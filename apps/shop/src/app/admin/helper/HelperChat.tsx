@@ -1,91 +1,176 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, Camera, FileText, ImagePlus, Mail, MessageSquareReply, Tag } from "lucide-react";
+import { ArrowUp, Camera, FileText, ImagePlus, MessageSquareReply, PencilLine, Tag, Ticket } from "lucide-react";
+import { money } from "../overview/OverviewParts";
+import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { openChat, say, settle, useChat, type HelperCard } from "./chat";
+import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleStock, useChat, type HelperMessage, type ProductCard } from "./chat";
+import { PlanLines, Skipped } from "./changes";
 import "./helperChat.css";
 
-export const SKILLS = [
-  { icon: ImagePlus, label: "Add a product from photos", ask: "Add a product from these photos" },
-  { icon: FileText, label: "Read a packing slip", ask: "Read this packing slip and add the stock" },
-  { icon: MessageSquareReply, label: "Reply to a customer", ask: "Draft a reply to the newest message" },
-  { icon: Mail, label: "Write a newsletter", ask: "Write a newsletter about what's new" },
-  { icon: Tag, label: "Start a sale", ask: "Put the mugs on sale, 20% off this weekend" },
+/** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
+export type Skill = { icon: typeof Tag; label: string; start?: string; does?: "photos" | "slip" | "reply" };
+export const SKILLS: Skill[] = [
+  { icon: ImagePlus, label: "Add a product from photos", does: "photos" },
+  { icon: FileText, label: "Read a packing slip", does: "slip" },
+  { icon: MessageSquareReply, label: "Reply to a customer", does: "reply" },
+  { icon: Tag, label: "Start a sale", start: "Start a sale on " },
+  { icon: PencilLine, label: "Change a price", start: "Change the price of " },
+  { icon: Ticket, label: "Make a discount code", start: "Make a code for 10% off until Friday" },
 ];
 
-function Card({ id, card }: { id: number; card: HelperCard }) {
-  if (card.kind === "jobs") return (
-    <ul className="hp-card hp-jobs">
-      {card.jobs.map((j) => <li key={j.title}><div><strong>{j.title}</strong><span>{j.detail}</span></div><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void say(j.ask)}>{j.action}</button></li>)}
-    </ul>
-  );
-  if (card.kind === "reply") return (
-    <div className="hp-card">
-      <blockquote><span>{card.to} wrote</span>{card.theirs}</blockquote>
-      <textarea className="rp-input hp-draft" aria-label={`Your reply to ${card.to}`} defaultValue={card.draft} rows={5} />
-      <div className="hp-acts"><button type="button" className="rp-btn rp-btn-primary rp-btn-sm">Send</button><span className="rp-hint">Nothing is sent until you press Send.</span></div>
-    </div>
-  );
-  if (card.kind === "product") return (
-    <div className="hp-card">
-      <div className="hp-product">
-        <img src={card.photos[0]} alt="" />
-        <div><strong>{card.name}</strong><span>{card.price}</span><p>{card.text}</p></div>
-      </div>
-      <p className="hp-check">{card.check}</p>
-      <div className="hp-acts"><button type="button" className="rp-btn rp-btn-primary rp-btn-sm">Open the draft</button><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm">Not now</button></div>
-    </div>
-  );
-  const done = card.status;
+function ChangeCard({ message }: { message: HelperMessage }) {
+  const change = message.change!;
+  const made = change.status === "done" || change.status === "partly";
+  const busy = message.busy;
   return (
-    <div className="hp-card" data-status={done}>
-      <strong>{card.kind === "plan" ? card.title : `Delivery from ${card.supplier}`}</strong>
-      <ul className="hp-lines">
-        {card.kind === "plan" ? card.lines.map((l) => <li key={l.label}><span>{l.label}</span><s>{l.from}</s><b>{l.to}</b></li>)
-          : <>{card.lines.map((l) => <li key={l.item}><span>{l.item}</span><em>+{l.got}</em><b>{l.now + l.got} in stock</b></li>)}<li><span>Bill to pay</span><em /><b>{card.bill}</b></li></>}
-      </ul>
+    <div className="hp-card" data-status={change.status}>
+      <p className="hp-title">{made ? "Done: " : change.status === "undone" ? "Put back: " : ""}{change.summary}</p>
+      {change.status === "proposed" && <PlanLines change={change} />}
+      <Skipped change={change} />
+      {message.error && <p className="hp-error" role="alert">{message.error}</p>}
       <div className="hp-acts">
-        {!done && <><button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => settle(id, "done")}>Yes, do it</button><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => settle(id, "dismissed")}>Not now</button></>}
-        {done === "done" && <><span className="hp-done">Done</span><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => settle(id, "undone")}>Undo</button></>}
-        {done === "undone" && <span className="hp-done">Put back the way it was</span>}
-        {done === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
+        {change.status === "proposed" && <>
+          <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "apply")}>{busy === "apply" ? "Making the change…" : "Yes, do it"}</button>
+          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "dismiss")}>Not now</button>
+        </>}
+        {made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "undo")}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
+        {change.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
       </div>
     </div>
   );
 }
 
-/** The conversation and the box to type in. `compact` is the pop-up, which shows the shortcuts as short pills. */
-export function HelperChat({ compact }: { compact?: boolean }) {
+function ProductDraft({ card, onOpen }: { card: ProductCard; onOpen: (card: ProductCard) => void }) {
+  const { prefill, review } = card;
+  return (
+    <div className="hp-card">
+      <div className="hp-product">
+        <img src={prefill.photos?.[0]?.url} alt={prefill.photos?.[0]?.altText || ""} />
+        <div><strong>{prefill.title}</strong><span>Price: you tell me</span><p>{prefill.description}</p></div>
+      </div>
+      {review.check.length > 0 && <p className="hp-check">Check {review.check.map((c) => c.label.toLowerCase()).join(", ")}. I read it from your photo.</p>}
+      <div className="hp-acts"><button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => onOpen(card)}>Open the draft</button></div>
+    </div>
+  );
+}
+
+function StockDelivery({ message }: { message: HelperMessage }) {
+  const card = message.stock!;
+  const found = card.lines.filter((l) => l.bookId);
+  return (
+    <div className="hp-card" data-status={card.status}>
+      <p className="hp-title">Delivery{card.supplier ? ` from ${card.supplier}` : ""}</p>
+      <ul className="hp-lines">
+        {card.lines.map((l, i) => (
+          <li key={i}>
+            <span>{l.title ? `${l.title}${l.edition ? `, ${l.edition}` : ""}` : l.name}</span>
+            <em>+{l.qty}</em>
+            <b>{l.bookId ? card.status === "proposed" ? `${(l.now || 0) + l.qty} in stock` : "" : "Not found, add by hand"}</b>
+          </li>
+        ))}
+        {card.total && <li><span>Bill to pay</span><em /><b>{money(Number(card.total))}</b></li>}
+      </ul>
+      {card.problems.map((p) => <p key={p} className="hp-error">{p}</p>)}
+      {message.error && <p className="hp-error" role="alert">{message.error}</p>}
+      <div className="hp-acts">
+        {card.status === "proposed" && <>
+          <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!message.busy || !found.length} onClick={() => void settleStock(message.id, "apply")}>{message.busy ? "Adding…" : "Yes, add the stock"}</button>
+          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!message.busy} onClick={() => void settleStock(message.id, "dismiss")}>Not now</button>
+        </>}
+        {card.status === "done" && <><span className="hp-done">Stock added</span><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!message.busy} onClick={() => void settleStock(message.id, "undo")}>{message.busy ? "Undoing…" : "Undo the stock"}</button></>}
+        {card.status === "undone" && <span className="rp-hint">The stock is back as it was.{card.total ? " The bill stays under Bills." : ""}</span>}
+        {card.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
+      </div>
+    </div>
+  );
+}
+
+function Reply({ message }: { message: HelperMessage }) {
+  const card = message.reply!;
+  const [body, setBody] = useState(card.draft);
+  return (
+    <div className="hp-card">
+      <blockquote><span>{card.name} wrote</span>{card.theirs}</blockquote>
+      <textarea className="rp-input hp-draft" aria-label={`Your reply to ${card.name}`} value={body} readOnly={card.sent} rows={6} onChange={(e) => setBody(e.target.value)} />
+      {message.error && <p className="hp-error" role="alert">{message.error}</p>}
+      <div className="hp-acts">
+        {card.sent ? <span className="hp-done">Sent</span> : <>
+          <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!message.busy || !body.trim()} onClick={() => void sendReply(message.id, body)}>{message.busy ? "Sending…" : "Send"}</button>
+          <span className="rp-hint">Nothing is sent until you press Send.</span>
+        </>}
+      </div>
+    </div>
+  );
+}
+
+function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
+  const { notices } = useChat();
+  if (!notices.length) return null;
+  return (
+    <ul className="hp-card hp-jobs" aria-label="What needs you">
+      {notices.map((n) => (
+        <li key={n.id}>
+          <div><strong>{n.title}</strong><span>{n.why}</span></div>
+          {n.prepare ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void prepareNotice(n)}>{n.prepareLabel || "Show me"}</button>
+            : n.tab ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => onOpenTab(n.tab!)}>Open</button> : null}
+          <button type="button" className="hp-skip" onClick={() => skipNotice(n.id)}>Not now</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The conversation and the box to type in. `compact` is the pop-up, which shows the starting points as short pills. */
+export function HelperChat({ compact, start, onOpenDraft, onOpenTab }: { compact?: boolean; start?: { skill: Skill; at: number }; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
   const { messages, thinking } = useChat();
+  const w = useShopWords();
   const [words, setWords] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [photos, setPhotos] = useState<string[]>([]);
-  useEffect(() => { openChat(); }, []);
-  useEffect(() => { const el = scroller.current; if (el) el.scrollTop = messages.length > 1 ? el.scrollHeight : 0; }, [messages, thinking]);
-  const send = (e: FormEvent) => { e.preventDefault(); const text = words.trim() || (photos.length ? "Here are the photos" : ""); setWords(""); setPhotos([]); void say(text, photos.length ? photos : undefined); };
+  const input = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const slipInput = useRef<HTMLInputElement>(null);
+  useEffect(() => { readNotices(); }, []);
+  const begin = (skill: Skill) => {
+    if (skill.does === "photos") photoInput.current?.click();
+    else if (skill.does === "slip") slipInput.current?.click();
+    else if (skill.does === "reply") void draftReply();
+    else { setWords(w(skill.start || "")); input.current?.focus(); }
+  };
+  // A starting point picked beside the chat (the tab's list).
+  useEffect(() => { if (start) begin(start.skill); }, [start?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; }, [messages, thinking]);
+  const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); void say(words); };
   return (
     <div className="hp-chat" data-compact={compact || undefined}>
       <div className="hp-scroll" ref={scroller} aria-live="polite">
+        <div className="hp-msg" data-from="helper">
+          <HelperLogo size={28} />
+          <div className="hp-msg-body"><p className="hp-bubble">Hi. What can I do for you?</p><Notices onOpenTab={onOpenTab} /></div>
+        </div>
         {messages.map((m) => (
           <div key={m.id} className="hp-msg" data-from={m.from}>
             {m.from === "helper" && <HelperLogo size={28} />}
             <div className="hp-msg-body">
-              {m.photos && <div className="hp-photos">{m.photos.map((p) => <img key={p} src={p} alt="Your photo" />)}</div>}
+              {m.photos && <div className="hp-photos">{m.photos.map((url) => <img key={url} src={url} alt="Your photo" />)}</div>}
               {m.text && <p className="hp-bubble">{m.text}</p>}
-              {m.card && <Card id={m.id} card={m.card} />}
+              {m.change && <ChangeCard message={m} />}
+              {m.product && <ProductDraft card={m.product} onOpen={onOpenDraft} />}
+              {m.stock && <StockDelivery message={m} />}
+              {m.reply && <Reply message={m} />}
+              {!m.change && !m.stock && !m.reply && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
             </div>
           </div>
         ))}
         {thinking && <div className="hp-msg" data-from="helper"><HelperLogo size={28} /><p className="hp-bubble hp-typing" role="status" aria-label="Working it out"><i /><i /><i /></p></div>}
       </div>
       <div className="hp-foot">
-        <ul className="hp-pills" data-phone-only={!compact || undefined}>{SKILLS.map((s) => <li key={s.label}><button type="button" onClick={() => void say(s.ask)}>{s.label}</button></li>)}</ul>
-        {photos.length > 0 && <div className="hp-photos">{photos.map((p) => <img key={p} src={p} alt="Ready to send" />)}</div>}
+        <ul className="hp-pills" data-phone-only={!compact || undefined}>{SKILLS.map((s) => <li key={s.label}><button type="button" onClick={() => begin(s)}>{w(s.label)}</button></li>)}</ul>
+        <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos([...(e.target.files || [])]); e.target.value = ""; }} />
+        <input ref={slipInput} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readSlip(f); e.target.value = ""; }} />
         <form className="hp-composer" onSubmit={send}>
-          <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => setPhotos([...(e.target.files || [])].slice(0, 4).map((f) => URL.createObjectURL(f)))} />
-          <button type="button" className="hp-round" aria-label="Add photos" onClick={() => fileRef.current?.click()}><Camera size={19} aria-hidden /></button>
-          <input className="hp-input" value={words} maxLength={600} onChange={(e) => setWords(e.target.value)} placeholder="Ask or add a photo" aria-label="Message the helper" />
-          <button type="submit" className="hp-round hp-send" aria-label="Send" disabled={(!words.trim() && !photos.length) || thinking}><ArrowUp size={19} aria-hidden /></button>
+          <button type="button" className="hp-round" aria-label="Add a product from photos" disabled={thinking} onClick={() => photoInput.current?.click()}><Camera size={19} aria-hidden /></button>
+          <input ref={input} className="hp-input" value={words} maxLength={600} onChange={(e) => setWords(e.target.value)} placeholder="Ask or add a photo" aria-label="Message the helper" />
+          <button type="submit" className="hp-round hp-send" aria-label="Send" disabled={!words.trim() || thinking}><ArrowUp size={19} aria-hidden /></button>
         </form>
         <p className="hp-promise">You see every change before it happens.</p>
       </div>

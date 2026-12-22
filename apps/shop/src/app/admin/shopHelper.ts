@@ -36,11 +36,13 @@ export type HelperChange = {
   make: null | { type: "product" | "discount"; data: Record<string, any> };
   skipped: { product: string; label: string; reason: string }[];
 };
-export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string };
+/** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
+export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string };
+export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[] };
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
 export const shopActionsApi = {
-  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss"; id: string } | { op: "list" }): Promise<HelperReply> {
+  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss"; id: string } | { op: "list" | "notices" } | { op: "propose"; request: unknown } | { op: "skip"; id: string }): Promise<HelperReply> {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("Sign in again to change this.");
     const res = await functionFetch("createStripeCheckoutSession", {

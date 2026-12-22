@@ -55,7 +55,7 @@ import { LaunchChecklist } from "./LaunchChecklist";
 import { addStorePage, askPersonPage, planLocked, storesPage, trialPill } from "./platformPlan";
 import { usePlatformPlan } from "./platformPlanApi";
 import { PlatformMessagesBar } from "./PlatformMessagesBar";
-import type { PhotoReview } from "./PhotoStartDialog";
+import type { PhotoReview } from "./helper/photos";
 import { LocalBackupAuto } from "./LocalBackupCard";
 // Automatic invoice reminders run in the owner's open combined admin (stockroom/autoRemind.ts); loaded only there.
 import { useAiWriter } from "./shopHelper";
@@ -128,7 +128,6 @@ const HomePage = lazy(() => import("./overview/HomePage").then(m => ({ default: 
 const ShopSettings = lazy(() => import("./ShopSettings").then(m => ({ default: m.ShopSettings })));
 const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
 const Collections = lazy(() => import("./CollectionsPage"));
-const PhotoStartDialog = lazy(() => import("./PhotoStartDialog").then((m) => ({ default: m.PhotoStartDialog })));
 const Messages = lazy(() => import("./Messages"));
 const HelperPage = lazy(() => import("./helper/HelperPage").then((m) => ({ default: m.HelperPage })));
 const HelperBubble = lazy(() => import("./helper/HelperBubble").then((m) => ({ default: m.HelperBubble })));
@@ -730,7 +729,6 @@ export function Dashboard() {
   // Each new product gets a fresh editor (its prefill is read once), so "Add another" starts clean (change 11).
   const [newBookRound, setNewBookRound] = useState(0);
   const [newBookStart, setNewBookStart] = useState<{ prefill: Record<string, any>; onCreated: (id: string) => void; review?: PhotoReview } | null>(null);
-  const [photoStarting, setPhotoStarting] = useState(false);
   const [pickingType, setPickingType] = useState(false);
 
   if (loading) {
@@ -1034,7 +1032,7 @@ export function Dashboard() {
     switch (activeTab) {
       case "overview":
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
-      case "helper": return <HelperPage />;
+      case "helper": return <HelperPage onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
@@ -1160,12 +1158,7 @@ export function Dashboard() {
       </Dialog>
       {pickingType && <Suspense fallback={null}>
         <AddProductPicker sells={sellsAnswer} appearance={appearance} title={w("Add a book")}
-          onClose={() => setPickingType(false)} onStart={startProduct} onContinue={continueDraft} onPhotos={() => { setPickingType(false); setPhotoStarting(true); }} />
-      </Suspense>}
-      {photoStarting && <Suspense fallback={null}>
-        <PhotoStartDialog appearance={appearance} onClose={() => setPhotoStarting(false)}
-          onFilled={(prefill, review) => { setPhotoStarting(false); startProduct(prefill, review); }}
-          onByHand={(prefill) => { setPhotoStarting(false); startProduct(prefill); }} />
+          onClose={() => setPickingType(false)} onStart={startProduct} onContinue={continueDraft} />
       </Suspense>}
       <AppShell
         appearance={appearance}
@@ -1346,7 +1339,7 @@ export function Dashboard() {
         {!showEditor && <PhoneNav items={railItems} activeId={activeItemId} onPick={(id) => { const it = railItems.find((n) => n.id === id); void openMenuPage(it?.children?.[0]?.id ?? id); }}
           fairMode={fairMode} onFair={COMBINED ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
           night={adminTheme === "dark"} onNight={toggleTheme} onNews={() => setNewsOpen(true)} />}
-        {helperOn && activeTab !== "helper" && !showEditor && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble onFull={() => { void goTo("helper"); }} /></Suspense>}
+        {helperOn && activeTab !== "helper" && !showEditor && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} /></Suspense>}
       </AppShell>
 
       <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}

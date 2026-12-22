@@ -21,35 +21,46 @@
 .hp-typing i:nth-child(2) { animation-delay: .15s; } .hp-typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes hp-dot { 50% { opacity: .25; transform: translateY(-3px); } }
 
-.hp-card { width: 100%; max-width: 560px; display: grid; gap: 12px; margin: 0; padding: 16px 18px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius-lg); background: var(--rp-surface); font-size: var(--rp-text-sm); list-style: none; }
-.hp-card[data-status="done"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); border-color: transparent; }
+.hp-bubble.hp-error { background: var(--rp-warning-tint); }
+.hp-card { width: 100%; max-width: 560px; display: grid; gap: 12px; margin: 0; padding: 16px 18px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius-lg); background: var(--rp-surface); font-size: var(--rp-text-sm); }
+.hp-card[data-status="done"], .hp-card[data-status="partly"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); border-color: transparent; }
 .hp-jobs { gap: 0; padding-block: 4px; }
-.hp-jobs li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--rp-border); }
+.hp-jobs li { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--rp-border); }
 .hp-jobs li:first-child { border-top: 0; }
 .hp-jobs li > div { display: grid; flex: 1; min-width: 0; gap: 1px; }
 .hp-jobs li span { color: var(--rp-text-muted); }
+.hp-skip { border: 0; background: none; padding: 4px; color: var(--rp-text-muted); font: 500 12px var(--rp-font-body); cursor: pointer; }
+.hp-title { margin: 0; font-weight: 600; font-size: 15px; line-height: 1.35; }
+.hp-error { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--rp-warning-tint); color: var(--rp-text); }
+.hp-photos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.hp-photos img { width: 92px; height: 92px; object-fit: cover; border-radius: 16px; background: var(--rp-surface-2); }
+.hp-product { display: flex; gap: 14px; align-items: flex-start; min-width: 0; }
+.hp-product img { flex: none; width: 96px; height: 96px; object-fit: cover; border-radius: 14px; background: var(--rp-surface-2); }
+.hp-product div { display: grid; gap: 2px; min-width: 0; }
+.hp-product strong { font-size: 15px; line-height: 1.35; }
+.hp-product span { color: var(--rp-text-muted); }
+.hp-product p { margin: 4px 0 0; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.hp-check { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--rp-warning-tint); }
 .hp-lines { margin: 0; padding: 0; list-style: none; }
-.hp-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--rp-border); font-variant-numeric: tabular-nums; }
-.hp-lines s { opacity: .65; } .hp-lines em { font-style: normal; }
+.hp-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--rp-border); }
+.hp-lines li:first-child { border-top: 0; }
+.hp-lines em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.hp-lines b { grid-column: 1 / -1; font-weight: 400; font-size: 12px; color: var(--rp-text-muted); }
+.hp-lines b:empty { display: none; }
+.hp-card blockquote { margin: 0; display: grid; gap: 2px; padding: 2px 0 2px 12px; border-left: 3px solid var(--rp-border-strong); line-height: 1.5; white-space: pre-line; }
+.hp-card blockquote span { font-size: 12px; color: var(--rp-text-muted); }
+.hp-draft { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; }
+.hp-done { font-weight: 600; }
+.hp-chat[data-compact] .hp-jobs li { flex-wrap: wrap; }
+.hp-chat[data-compact] .hp-jobs li > div { flex-basis: 100%; }
 .hp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.hp-done { font-weight: 600; margin-right: auto; }
-.hp-card blockquote { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--rp-surface-2); }
-.hp-card blockquote span { display: block; color: var(--rp-text-muted); }
-.hp-draft { width: 100%; resize: vertical; line-height: 1.5; }
-.hp-product { display: flex; gap: 14px; }
-.hp-product img { width: 96px; height: 96px; border-radius: 12px; object-fit: cover; flex: none; }
-.hp-product div { display: grid; gap: 2px; align-content: start; min-width: 0; }
-.hp-product p { margin: 4px 0 0; color: var(--rp-text-muted); }
-.hp-check { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--rp-warning-tint); }
-.hp-photos { display: flex; gap: 8px; flex-wrap: wrap; }
-.hp-photos img { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; }
-
 .hp-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 16px 12px; }
 .hp-pills { display: flex; gap: 8px; margin: 0; padding: 0 0 2px; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .hp-pills button { min-height: 34px; white-space: nowrap; padding: 6px 14px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 500 var(--rp-text-sm) var(--rp-font-body); cursor: pointer; }
 .hp-composer { display: flex; align-items: center; gap: 6px; padding: 6px; border: 1px solid var(--rp-border-strong); border-radius: 999px; background: var(--rp-input-bg); }
 .hp-composer:focus-within { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .hp-input { flex: 1; min-width: 0; min-height: 40px; border: 0; background: none; color: var(--rp-text); font: 400 16px var(--rp-font-body); outline: 0; }
+.hp-composer .hp-input:focus, .hp-composer .hp-input:focus-visible { outline: 0; box-shadow: none; }
 .hp-round { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .hp-round:hover { background: var(--rp-surface-2); }
 .hp-send, .hp-send:hover { background: var(--rp-ink); color: var(--rp-on-ink); }
@@ -94,6 +105,7 @@
   .hp-launch { width: 58px; height: 58px; }
   .hp-scroll { padding: 16px 14px 8px; }
   .hp-jobs li { flex-wrap: wrap; }
+  .hp-jobs li > div { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .hp-logo-eyes, .hp-typing i, .hp-pop, .hp-hello, .hp-launch { animation: none; transition: none; } }
 @media (min-width: 901px) { .hp-pills[data-phone-only] { display: none; } }

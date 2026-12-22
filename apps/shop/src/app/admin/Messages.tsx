@@ -1,8 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Archive, ArchiveRestore, CalendarPlus, Link2, Mail, MailOpen, Send, Trash2 } from "lucide-react";
-import { auth } from "../../lib/firebase";
 import { messagesData, type MessagesCursor } from "./messagesApi";
-import { functionFetch } from "../lib/functionsBase";
 import { plainError } from "./plainError";
 import { adminApi } from "./api";
 import { PaymentLinkDialog } from "./PaymentLinkDialog";
@@ -65,19 +63,6 @@ export function formAnswers(m: ContactMessage): { rows: Array<{ label: string; v
 }
 
 export const restoredStatus = (m: ContactMessage): ContactMessage["status"] => (hasReplied(m) ? "replied" : "read");
-
-async function replyCall(messageId: string, body: string) {
-  const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error("Sign in again as the shop administrator.");
-  const response = await functionFetch("sendTestEmail", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify({ action: "replyToMessage", messageId, body }),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `The email service answered ${response.status}. Try again in a moment.`);
-  return data.reply as { at: string; body: string; by?: string };
-}
 
 // The catalog for a payment link, read once per session (public fields are enough).
 let linkBooks: Promise<any[] | null> | null = null;
@@ -179,7 +164,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
     if (!body) { toast("Write a reply first.", { tone: "err" }); return; }
     setSending(m.id);
     try {
-      const reply = await replyCall(m.id, body);
+      const reply = await messagesData.reply(m.id, body);
       setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, status: "replied", replies: [...(x.replies || []), reply] } : x)));
       setDrafts((d) => { const { [m.id]: _, ...rest } = d; return rest; });
       toast(`Reply sent to ${m.email}`, { tone: "ok" });
