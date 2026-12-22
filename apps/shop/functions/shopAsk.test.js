@@ -42,7 +42,10 @@ describe("reading the answer", () => {
     expect(readAnswer(answer({ kind: "draft", name: "Mug", price: "12", stock: "", code: "X" })).request).toEqual({ action: "product.draft", title: "Mug", price: "12" });
     expect(readAnswer(answer({ kind: "sale_start", productIds: ["candle"], percentOff: "20%", startDate: "", endDate: "2026-12-27" })).request)
       .toEqual({ action: "sale.start", productIds: ["candle"], percentOff: "20", endsAt: "2026-12-27" });
-    expect(readAnswer(answer({ kind: "sale_end", productIds: ["candle"], more: true }))).toEqual({ request: { action: "sale.end", productIds: ["candle"] }, say: expect.stringContaining("two changes") });
+    expect(readAnswer(answer({ kind: "sale_end", productIds: ["candle"] }))).toEqual({ request: { action: "sale.end", productIds: ["candle"] }, say: "" });
+    expect(readAnswer(answer({ kind: "job", name: "Two things", steps: [{ date: "", kind: "sale_end", productIds: ["candle"] }, { date: "2026-12-27", kind: "draft", name: "Mug", price: "12" }] })).job)
+      .toEqual({ title: "Two things", steps: [{ on: "", request: { action: "sale.end", productIds: ["candle"] } }, { on: "2026-12-27", request: { action: "product.draft", title: "Mug", price: "12" } }] });
+    expect(readAnswer(answer({ kind: "job", steps: [{ kind: "sale_end", productIds: [] }] })).job).toBeUndefined();
     expect(readAnswer(answer('```json\n{"kind":"code","code":"TEN","codeType":"percentage","amount":"10","uses":""}\n```')).request)
       .toEqual({ action: "discount.create", code: "TEN", type: "percentage", value: "10" });
   });

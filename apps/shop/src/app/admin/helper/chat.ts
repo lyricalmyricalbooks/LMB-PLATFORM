@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { shopActionsApi, type HelperChange, type HelperNotice } from "../shopHelper";
+import { shopActionsApi, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice } from "../shopHelper";
 import { askAi } from "../aiWriter";
 import { helperData } from "./data";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
@@ -17,9 +17,9 @@ export type Waiting = { id: string; name: string; subject?: string; message: str
 export type WriteJob = { ask: string; draft: () => Promise<{ lines: { label: string; text: string }[]; use: () => (() => void) | null }> };
 export type WriteCard = { job: WriteJob; lines: { label: string; text: string }[]; use: () => (() => void) | null; undo?: () => void; status: "proposed" | "used" | "undone" | "dismissed" | "gone" };
 export type HelperMessage = {
-  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
+  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
   waiting?: Waiting[]; write?: WriteCard;
-  busy?: "apply" | "undo" | "dismiss" | "send"; error?: string;
+  busy?: "apply" | "undo" | "dismiss" | "send" | HelperJobOp; error?: string;
 };
 
 let messages: HelperMessage[] = [];
@@ -75,12 +75,23 @@ export function resetChat(kept = true) {
   emit();
 }
 
-/** What needs the owner, read once. The greeting stands alone when it can't be read. */
+/** A job still to watch: under way, or one that handed a step back in the last week. */
+const open = (job: HelperJob) => job.status === "running" || job.steps.some((s) => s.status === "needs-you" && Date.now() - Date.parse(s.on) < 7 * 86400000);
+
+/** What needs the owner and the jobs under way, read once. The greeting stands alone when they can't be read. */
 export function readNotices() {
   restore();
   if (askedNotices) return;
   askedNotices = true;
   void shopActionsApi.call({ op: "notices" }).then((r) => { notices = r.items || []; emit(); }, () => {});
+  // A job already in the kept chat is brought up to date where it is; one under way that isn't there is added.
+  void shopActionsApi.call({ op: "jobs" }).then((r) => {
+    for (const job of r.jobs || []) {
+      const shown = messages.find((m) => m.job?.id === job.id);
+      if (shown) patch(shown.id, { job });
+      else if (open(job)) add({ from: "helper", job });
+    }
+  }, () => {});
 }
 
 const drop = (id: string) => { notices = notices.filter((n) => n.id !== id); emit(); };
@@ -103,7 +114,7 @@ export async function say(words: string) {
   try {
     const reply = await shopActionsApi.call({ op: "ask", words: text });
     thinking = false;
-    add({ from: "helper", text: reply.say || (reply.change ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change });
+    add({ from: "helper", text: reply.say || (reply.change || reply.job ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job });
   } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
 }
 
@@ -115,6 +126,17 @@ export async function settle(id: number, op: "apply" | "undo" | "dismiss") {
   try {
     const reply = await shopActionsApi.call({ op, id: message.change.id });
     patch(id, { busy: undefined, change: reply.change || message.change });
+  } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
+}
+
+/** Yes, Not now, Stop or Undo on a job of several changes. */
+export async function settleJob(id: number, op: HelperJobOp) {
+  const message = messages.find((m) => m.id === id);
+  if (!message?.job || message.busy) return;
+  patch(id, { busy: op, error: "" });
+  try {
+    const reply = await shopActionsApi.call({ op, id: message.job.id });
+    patch(id, { busy: undefined, job: reply.job || message.job });
   } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
 }
 
