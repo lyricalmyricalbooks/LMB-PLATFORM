@@ -14,7 +14,7 @@
 .rp .evt-sold { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
 .rp .evt-bar { flex: 0 0 140px; height: 6px; border-radius: 999px; background: var(--rp-border); overflow: hidden; }
 .rp .evt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rp-text); }
-.rp .evt-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.rp .evt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
 
 /* Editor */
 .rp .evt-form { display: grid; gap: 16px; }

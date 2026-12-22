@@ -50,13 +50,19 @@ export function priceLine(i: RentalItem, money: (m: number) => string): string {
 }
 export const lengthWords = (r: Pick<AdminRental, "length" | "basis">) => `${r.length} ${r.basis === "hour" ? (r.length === 1 ? "hour" : "hours") : (r.length === 1 ? "day" : "days")}`;
 
-/** "Fri 20 Nov, 10:00 – 12:00" or "Fri 20 Nov – Thu 26 Nov", on the shop's clock. */
+/** A saved "09:00" as the rest of the admin writes times: "9:00 AM". */
+export function clockText(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h % 24 < 12 ? "AM" : "PM"}` : time;
+}
+
+/** "Fri, Nov 20, 10:00 AM – 12:00 PM" or "Fri, Nov 20 – Thu, Nov 26", on the shop's clock. */
 export function whenText(r: Pick<AdminRental, "startMs" | "endMs">, zone: string): string {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: zone, weekday: "short", day: "numeric", month: "short" });
   const time = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const a = new Date(r.startMs);
   const b = new Date(r.endMs);
-  return day.format(a) === day.format(b) ? `${day.format(a)}, ${time.format(a)} – ${time.format(b)}` : `${day.format(a)} – ${day.format(b)}`;
+  return day.format(a) === day.format(b) ? `${day.format(a)}, ${clockText(time.format(a))} – ${clockText(time.format(b))}` : `${day.format(a)} – ${day.format(b)}`;
 }
 
 /** The figures at the top: out now, picked up today, coming in the next week, and money taken this month. */

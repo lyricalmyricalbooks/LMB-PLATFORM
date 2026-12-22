@@ -39,6 +39,8 @@
 .rp .bkg-next-what { font-size: 14px; line-height: 1.45; opacity: 0.8; max-width: 46ch; }
 .rp .bkg-big { margin: 0; font: 600 34px/1.05 var(--rp-font-body); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rp .bkg-big.bkg-big-money { white-space: nowrap; overflow-wrap: normal; font-size: clamp(20px, 1.75vw, 28px); }
+/* Money is smaller than a count but keeps its line height, so the words under both start level across the row. */
+@media (min-width: 768px) { .rp .bkg-bento .bkg-big.bkg-big-money { line-height: 36px; } }
 .rp .bkg-sub { margin: 6px 0 0; font-size: 14px; color: var(--rp-text-muted); }
 .rp .bkg-pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp .bkg-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: 600 13px/1 var(--rp-font-body); text-decoration: none; cursor: pointer; }

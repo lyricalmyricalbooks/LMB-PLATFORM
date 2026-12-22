@@ -20,7 +20,7 @@ describe("rentals admin", () => {
     const now = Date.parse("2026-11-18T17:00:00Z");
     const rs = [rental({ status: "out", endMs: now - 1, paidAt: "2026-11-02" }), rental({ id: "r2", startMs: now + 86_400_000, paidAt: "2026-11-10" })];
     expect(rentalTotals(rs, now)).toEqual({ out: 1, late: 1, coming: 1, monthMinor: 8000 });
-    expect(whenText({ startMs: Date.parse("2026-11-20T15:00:00Z"), endMs: Date.parse("2026-11-20T17:00:00Z") }, "America/Toronto")).toBe("Fri, Nov 20, 10:00 – 12:00");
+    expect(whenText({ startMs: Date.parse("2026-11-20T15:00:00Z"), endMs: Date.parse("2026-11-20T17:00:00Z") }, "America/Toronto")).toBe("Fri, Nov 20, 10:00 AM – 12:00 PM");
   });
   test("the timeline puts each rental on its unit", () => {
     const rows = timelineRows({ ...item, repair: [2] }, [rental({ startMs: 25, endMs: 75 }), rental({ id: "x", status: "cancelled", startMs: 0, endMs: 100 })], 0, 100);

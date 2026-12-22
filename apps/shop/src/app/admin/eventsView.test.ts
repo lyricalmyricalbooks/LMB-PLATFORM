@@ -73,7 +73,7 @@ describe("the list", () => {
     expect(eventFigures([], NOW)).toEqual({ next: null, onSale: 0, sold: 0, places: 0, paidMinor: 0 });
   });
   test("dates and the sold line read in the shop's zone", () => {
-    expect(whenParts("2026-12-06T00:00:00.000Z", ZONE)).toMatchObject({ weekday: "Sat", day: "5", month: "Dec" });
+    expect(whenParts("2026-12-06T00:00:00.000Z", ZONE)).toEqual({ date: "Sat, Dec 5", day: "5", month: "Dec", time: "7:00 PM" });
     expect(soldLine(event())).toEqual({ text: "12 of 40 sold", percent: 30 });
     expect(soldLine(event({ placesTotal: 0, soldTotal: 0 })).percent).toBe(0);
   });

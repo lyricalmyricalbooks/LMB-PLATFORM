@@ -40,3 +40,7 @@
   .rp-an-funnel .rp-an-track { grid-column: 1 / -1; grid-row: 2; }
 }
 .rp-an-note { margin-top: 12px; }
+
+/* Customers and profit: tiles inside a table card need the chart card's padding and title size (22 December 2026 polish). */
+.rp-an-customers { padding-block: 22px; }
+.rp-an-customers .rp-tablecard-title { font: 600 14px/1.3 var(--rp-font-body); }

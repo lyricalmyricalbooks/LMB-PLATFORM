@@ -32,6 +32,7 @@
 .rp-till-step button { width: 28px; height: 28px; border: 0; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text); font: inherit; cursor: pointer; }
 .rp-till-step button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 1px; }
 @media (pointer: coarse) { .rp-till-step button { width: 40px; height: 40px; } }
+.rp-till-cart .rp-till-none + .rp-till-total { margin-top: 16px; }
 .rp-till-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; padding-top: 14px; border-top: 1px solid var(--rp-border); font-size: 26px; font-weight: 700; }
 .rp-till-total strong { font-variant-numeric: tabular-nums; text-align: right; }
 
