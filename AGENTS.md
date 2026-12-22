@@ -31,13 +31,14 @@ cd apps/shop/functions && npm ci                                                
 cd apps/stockroom && npm ci && npm test && npm run lint && npm run typecheck                         # stockroom copy
 ```
 
-Only the root `.github/workflows/ci.yml` runs (the copies' own workflows never do). Its jobs: `test` (platform),
-`shop`, `shop-studio`, `shop-accessibility`, `shop-admin-phone`, `shop-speed`, `starter-screens`, `stockroom`, `stockroom-phone`, `windows`,
+Only the root `.github/workflows/ci.yml` runs (the copies' own workflows never do). Its jobs: `changes` (decides what runs), `test` (platform),
+`shop`, `shop-studio`, `shop-accessibility` (also the template buttons), `shop-admin-phone`, `shop-speed`, `starter-screens`, `stockroom`, `stockroom-phone`, `windows`,
 the rules jobs (`shop-rules`, `stockroom-rules`, `waitlist-rules`: the real rules engine via
-`apps/shop/scripts/firestore-rules-emulator.mjs` and `apps/stockroom/scripts/rules-emulator.mjs`), and the browser checks
-(`release-check-browser`, `walkthrough-browser`, `demo-keeps-stockroom`).
-A **skipped** check counts as passed when merging: a `changes` job skips the stockroom checks when a PR can't affect
-them, a newer push cancels the older run, and a push to main runs only the quick checks (`docs/ci-speed.md`).
+`apps/shop/scripts/firestore-rules-emulator.mjs` and `apps/stockroom/scripts/rules-emulator.mjs`), the browser checks
+(`release-check-browser`, `walkthrough-browser`, `demo-keeps-stockroom`), and `ready to merge`, which is green only when everything
+the change needs has passed.
+A **skipped** check counts as passed when merging: the `changes` job runs only the checks a PR's files can
+affect, a newer push cancels the older run, and a push to main runs only the quick checks (`docs/ci-speed.md`).
 
 ## Rules
 
@@ -92,6 +93,9 @@ them, a newer push cancels the older run, and a push to main runs only the quick
 
 - Run `npm test` before pushing, plus the checks of any app copy you changed, from its folder.
 - After a change, end the reply with a "Next moves" list written for the shop owner, in plain words: up to 5 suggestions, best first, each with **What** (one concrete action), **Why it matters to you** (a real sale, customer, screen or order) and **Effort** (quick, medium or larger, and what that means). No code names in those sentences, tie them to what just changed, and offer to do the top one. If nothing is worth doing, say "nothing pressing".
-- **Merge your own PRs automatically (owner's instruction, 27 October 2026).** Open PRs ready for review, wait for every
-  check in `.github/workflows/ci.yml` to pass, then merge (merge commit, pinned to the head SHA) when GitHub reports no
-  conflict. Never merge with a red, pending or missing check: fix it first.
+- **Merge your own PRs automatically (owner's instruction, 27 October 2026).** Open PRs ready for review and wait for the
+  check named `ready to merge`. It is green only when every check this change needs has passed. Skipped checks count as
+  passed: a pull request runs only the checks its files can affect. Then merge (merge commit, pinned to the head SHA) if
+  there is no conflict. Never merge while it is red, pending or missing: fix it first.
+- If merging main into your branch touches `docs/agent-notes`, `tasks/lessons.md` or `docs/decisions.md`, git keeps both
+  sides by itself (`.gitattributes`). Read the result once for doubled lines.
