@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Lock, X } from "lucide-react";
 import { IconButton, useFocusTrap } from "../riso/components";
 import { StudioCopyField } from "./StudioCopyField";
-import { BackPill, MoreChoices } from "./StudioMoreChoices";
+import { BackPill, MoreChoices, type MoreGroup } from "./StudioMoreChoices";
 import { visibleTabs, type ElementRef, type ElementTabId, type ElementTabs, type PickedField } from "./elementCatalog";
 import { TARGET_LABELS } from "./targetLabels";
 import { STYLE_GROUPS } from "./styleSchema";
@@ -30,6 +30,14 @@ type Props = {
   onBack?: () => void;
   /** Where that goes, on the way-back button ("Home page"). */
   backLabel?: string;
+  /** The part's own everyday controls (Photos and buying: its layouts and pieces). With these, every tab waits under More choices. */
+  lead?: ReactNode;
+  /** Settings shown with the everyday controls, so they aren't listed twice. */
+  leadKeys?: string[];
+  /** More groups after the usual ones ("Smaller parts inside"). */
+  moreGroups?: MoreGroup[];
+  /** A piece inside a part: its way back shows on phones too, beside the close button. */
+  inside?: boolean;
 };
 
 /** The groups under More choices, in plain words. */
@@ -47,7 +55,7 @@ const GROUP_WORDS: Record<ElementTabId, { title: string; hint: string }> = {
 export function StudioElementInspector(p: Props) {
   const available = visibleTabs(p.tabs);
   // The part's own words show straight away. A part with no words shows its first group instead.
-  const first = available[0] || null;
+  const first = p.lead !== undefined ? null : available[0] || null;
   const rest = available.filter(id => id !== first);
   const [group, setGroup] = useState<string | null>(null);
   const [more, setMore] = useState(false);
@@ -66,7 +74,7 @@ export function StudioElementInspector(p: Props) {
   const q = search.trim().toLowerCase();
   const count = first === "words" ? p.tabs.words.length : first ? p.tabs[first].length : 0;
   const words = p.tabs.words.filter(f => !q || `${f.label} ${f.default} ${f.key}`.toLowerCase().includes(q));
-  const settings = (id: Exclude<ElementTabId, "words">, find = "") => p.tabs[id].filter(x => !find || `${x.field.label} ${x.field.key}`.toLowerCase().includes(find));
+  const settings = (id: Exclude<ElementTabId, "words">, find = "") => p.tabs[id].filter(x => !p.leadKeys?.includes(x.field.key)).filter(x => !find || `${x.field.label} ${x.field.key}`.toLowerCase().includes(find));
   const body = (id: ElementTabId, find = "") => id === "words" ? <>
     <p className="studio-hint">{p.tabs.wordsNarrowed ? "The words shown in this part." : `All words for ${p.tabs.copyGroups.join(" and ")}.`} Changes apply to every page.</p>
     {words.map(f => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />)}
@@ -90,7 +98,7 @@ export function StudioElementInspector(p: Props) {
   return <aside ref={ref as any} className="studio-inspector studio-element-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined}
     aria-label={`${p.element.label} settings`} tabIndex={-1} data-studio-element-inspector>
     <div className="studio-inspector-top">
-      {p.onBack && !overlay && <BackPill label={p.backLabel || "The page"} onClick={p.onBack} />}
+      {p.onBack && (!overlay || p.inside) && <BackPill label={p.backLabel || "The page"} onClick={p.onBack} />}
       {overlay && <IconButton label="Close settings" onClick={p.onClose}><X size={17} /></IconButton>}
     </div>
     <header className="studio-inspector-head">
@@ -99,20 +107,22 @@ export function StudioElementInspector(p: Props) {
     {first && first !== "words" && scope}
     {p.tabs.required && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
     <div className="studio-inspector-body">
-      {!available.length && <p className="studio-hint">This part is edited elsewhere — use the links below.</p>}
+      {p.lead}
+      {!available.length && p.lead === undefined && <p className="studio-hint">This part is edited elsewhere — use the links below.</p>}
       {count > 8 && <input className="studio-search" aria-label={`Search ${first} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
       {first && <div className="studio-element-first" data-element-group={first}>{body(first, q)}</div>}
       {none && <p className="studio-empty">No settings match “{search}”.</p>}
-      <MoreChoices label={p.element.label || "this part"} groups={rest.map(id => ({ id, ...GROUP_WORDS[id], render: () => body(id) }))}
-        top={first === "words" ? scope : undefined} open={more} onOpen={on => { setMore(on); if (!on) setGroup(null); }} group={group} onGroup={setGroup} />
-      <div className="studio-element-links">
+      <MoreChoices label={p.element.label || "this part"} groups={[
+        ...rest.filter(id => id === "words" || settings(id).length > 0).map(id => ({ id, ...GROUP_WORDS[id], render: () => body(id) })), ...(p.moreGroups || [])]}
+        top={first === "words" || p.lead !== undefined && rest.some(id => id !== "words") ? scope : undefined} open={more} onOpen={on => { setMore(on); if (!on) setGroup(null); }} group={group} onGroup={setGroup} />
+      {p.lead === undefined && <div className="studio-element-links">
         {/* A whole-page part spans several categories (colours, fonts, spacing): one button each, so "Space between sections" opens Layout & spacing. */}
         {p.tabs.styleGroups.length > 1 && !p.element.region
           ? p.tabs.styleGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(`style:${g}`)}>Open {styleGroupTitle(g)} in Style</button>)
           : p.tabs.styleGroups.length > 0 && <button type="button" className="studio-link-button" onClick={p.onOpenTheme}>Open in Style</button>}
         {p.tabs.copyGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenText(g)}>All words: {g}</button>)}
         {links.map(t => <button key={t} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(t)}>{TARGET_LABELS[t] || t}</button>)}
-      </div>
+      </div>}
     </div>
   </aside>;
 }

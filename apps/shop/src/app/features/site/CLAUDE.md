@@ -134,3 +134,4 @@ Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/ag
 - Rentals page (Rentals beta, R1b, 18 November 2026)
 - Size, colour and scent filters (18 November 2026)
 - Checkout fields, custom pages and footer (moved from the root guide)
+- The product page is made of parts (22 December 2026)

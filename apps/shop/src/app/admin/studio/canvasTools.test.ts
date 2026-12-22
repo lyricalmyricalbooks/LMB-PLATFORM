@@ -35,3 +35,15 @@ describe("canvas tools", () => {
   expect(applySpacing(design,{sectionId:"a",key:"paddingTop",device:"desktop",value:Infinity},["paddingTop"])).toBe(design);
  });
 });
+
+describe("the product page's built-in parts on the page", () => {
+  const d = { productPage: { sections: [{ id: "a", type: "RichTextSection", settings: {} }, { id: "pdp-main", type: "ProductMainSection", settings: {} }, { id: "pdp-related", type: "ProductRelatedSection", settings: {} }] } };
+  const key = () => "blocks";
+  it("Photos and buying can't be moved, hidden, copied or removed from its bar; You may also like moves and hides", () => {
+    expect(contextCapabilities(d, "pdp-main", undefined, key)).toMatchObject({ up: false, down: false });
+    for (const action of ["up", "down", "hide", "duplicate", "delete"]) expect(applyContextAction(d, { sectionId: "pdp-main", action }, key), action).toBe(d);
+    for (const action of ["duplicate", "delete"]) expect(applyContextAction(d, { sectionId: "pdp-related", action }, key), action).toBe(d);
+    expect(applyContextAction(d, { sectionId: "pdp-related", action: "up" }, key).productPage.sections.map((s: any) => s.id)).toEqual(["a", "pdp-related", "pdp-main"]);
+    expect(applyContextAction(d, { sectionId: "pdp-related", action: "hide" }, key).productPage.sections[2].visible).toBe(false);
+  });
+});

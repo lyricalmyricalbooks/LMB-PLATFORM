@@ -81,7 +81,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   // Products round two (step 17): what each starter's sample shop shows of the new product features.
   { id: "collection", group: "Shop pages", name: "A collection (New in)", kinds: ["products", "both"], steps: [{ go: "/collections/new-in" }], shows: { css: '[data-collection-page="sample-new-in"]' } },
   { id: "detail-filter", group: "Shop pages", name: "Filtering by a detail (Room, Fit…)", kinds: ["products", "both"], whenSample: "details", steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { css: '[data-option-filter^="d-"]' } },
-  { id: "goes-well-with", group: "Shop pages", name: "Goes well with (the row under a product)", kinds: ["products", "both"], whenOn: "showRelatedProducts", steps: [{ go: "product" }], shows: { region: "relatedBooks" } },
+  { id: "goes-well-with", group: "Shop pages", name: "Goes well with (the row under a product)", kinds: ["products", "both"], steps: [{ go: "product" }], shows: { region: "relatedBooks" } },
   { id: "launch", group: "Shop pages", name: "Launching soon (the countdown)", kinds: ["products", "both"], whenOn: "showPdpLaunchCountdown", steps: [{ go: "product-launch" }], shows: { css: "main .fm-pdp-launch-countdown" } },
   { id: "order-limit", group: "Shop pages", name: "Limit per order (the note)", kinds: ["products", "both"], whenOn: "showPdpOrderLimit", steps: [{ go: "product-limit" }], shows: { css: "main .fm-pdp-order-limit" } },
   { id: "search", group: "Shop pages", name: "Search pop-up and results", steps: [...SEARCH, { fill: { region: "searchField" }, text: "a" }], shows: { region: "searchPanel" } },

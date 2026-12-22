@@ -1215,3 +1215,11 @@ locked. Tests: `UnderConstructionWall.test.tsx`, Studio check "a coming-soon pag
 `scripts/discoveryFiles.mjs` writes `agent-commerce.json` (only while Marketing › Search lets AI tools read the shop) and
 IndexNow's `<key>.txt` at publish. The page refresh (`services/release-runner/run-page-refresh.js`) tells IndexNow which
 sitemap pages changed; a shop's first run only records `indexNowAt` on its registry row.
+
+## The product page is made of parts (22 December 2026)
+
+`BookDetail.tsx` no longer places its own rows. It hands the photos and buy card, "You may also like", the reviews and the
+recently viewed row to `TemplateSections` through `ProductPartsContext` (`components/productParts.tsx`), and
+`productPageSections` (`pageParts.ts`) says in which order they and the owner's sections come. `useSEO`, the one `h1` and the
+prerender markers stay at page level. Pieces inside the card carry `data-fm-block` in the Studio preview only. A page test that
+leaves the real sections out mocks `sectionRender` with `components/productParts.mock.tsx`, or the page draws nothing. How Studio edits it: `docs/agent-notes/studio.md`, same heading.

@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import { DESIGN_FORMAT, designFormatOf, upgradeDesign } from "./designFormat";
 import { normalizeDesign } from "../../admin/studio/studioModel";
 import { diffDesigns } from "../../admin/studio/designDiff";
+import { isPagePart } from "./pageParts";
 import { compactDesign } from "./designModel";
 
 describe("the version number on saved designs", () => {
-  it("numbers an older design without changing anything else in it", () => {
+  it("numbers an older design and writes only the product page parts into it", () => {
     const old = { accentColor: "#123456", heroPage: { sections: [{ id: "a", type: "HeroSection", settings: {} }] } };
     const before = JSON.stringify(old);
     expect(designFormatOf(old)).toBe(0);
-    expect(upgradeDesign(old)).toEqual({ ...old, designFormat: DESIGN_FORMAT });
+    const { productPage, ...rest } = upgradeDesign(old);
+    expect(rest).toEqual({ ...old, designFormat: DESIGN_FORMAT });
+    expect(productPage.sections.every((s: any) => isPagePart(s.type))).toBe(true); // format 2: the product page's parts
     expect(JSON.stringify(old)).toBe(before);
   });
   it("gives back the very same object when the design is already in today's shape", () => {

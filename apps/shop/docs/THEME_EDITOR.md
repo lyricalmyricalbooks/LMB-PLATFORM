@@ -467,7 +467,8 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
       JSX (moved, not rewritten) or `null`, and a card part renders only when something in it does. Added blocks resolve
       2.7 connections against the book (`resolveDynamicSettings`) and honour Hide when empty. Fix: buy-card region
       visibility now reads the shown template's design (`regionDesign`), so an alternate's own "hide sale end" etc.
-      applies. Studio: Page layout › **Buy box blocks** (`studio/StudioProductBlocks.tsx`, shown for book page templates):
+      applies. Studio (until 22 December 2026, when `StudioProductPart.tsx` took its place: Page › **Photos and buying**, see
+      `docs/agent-notes/studio.md`): Page layout › **Buy box blocks** (`studio/StudioProductBlocks.tsx`):
       Move up/down, hide (the title and Add to bag rows show "Always shown"), Add a block (Text, Collapsible note, Badge,
       Look inside link, Book detail, Divider), inline fields with Connect to a detail, Remove with Undo, and **Use the
       default book page's blocks** / **Reset to the standard order**. Writes `writeDesignValue(…, { surface: template })`.

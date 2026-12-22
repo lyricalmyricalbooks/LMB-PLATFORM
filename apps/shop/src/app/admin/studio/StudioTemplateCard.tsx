@@ -1,7 +1,7 @@
 // Page › Book page / Collection page template (Studio 2.8): which layout is being edited (the default or an
 // alternate), who uses it, and Create / Rename / Delete. Alternates: features/site/templateAlternates.ts.
 import { useShopWords } from "../shopWords";
-import { Copy, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, Pencil, Trash2 } from "lucide-react";
 import { ALT_BASE_LABELS, alternatesFor, altSurface, bookTemplateSurface, parseAltSurface, type AltBase } from "../../features/site/templateAlternates";
 
 type Props = {
@@ -41,7 +41,12 @@ export function StudioTemplateCard(p: Props) {
     : "Choose a category's template in Menus › Shop categories › Edit › Collection page template.";
 
   return (
-    <div className="studio-template-card" data-studio-panel="template">
+    // One quiet row says which products (or categories) this page is for; the rest opens under it.
+    <details key={p.templateId} className="studio-template-card" data-studio-panel="template">
+      <summary><span><small>{base === "productPage" ? w("Books using this page") : "Categories using this page"}</small>
+        <strong>{alt ? current?.name || "Its own page" : users.length ? `Every ${noun} but ${users.length}` : `Every ${noun}`}</strong></span>
+        <ChevronDown size={18} aria-hidden="true" /></summary>
+      <div className="studio-template-body">
       <label className="studio-scheme-field">{kind} template
         <select value={p.templateId} onChange={e => p.onSwitch(e.target.value)} aria-label={`${kind} template to edit`}>
           <option value={base}>Default (every {noun} unless chosen otherwise)</option>
@@ -70,6 +75,7 @@ export function StudioTemplateCard(p: Props) {
           <button type="button" className="studio-link-button" onClick={() => p.onDelete(base, alt.id, current.name)}><Trash2 size={13} aria-hidden /> Delete template</button>
         </>}
       </div>
-    </div>
+      </div>
+    </details>
   );
 }

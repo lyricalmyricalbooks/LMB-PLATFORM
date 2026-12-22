@@ -12,6 +12,7 @@ const EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
 
 /** Kept although no page reaches them. */
 const KEPT: Record<string, string> = {
+  "src/app/components/productParts.mock.tsx": "test helper: draws the product page's parts where a test leaves the real sections out",
   "src/app/admin/studio/themeReadability.ts": "test helper: the theme readability sweep",
   "src/app/admin/studio/themeCheck.ts": "test helper: every look and starter only sets keys Studio can change (Import a theme file left on 26 November 2026)",
   "src/app/admin/studio/starterScreens.ts": "the starter screen list, walked by scripts/starter-check.mjs (starter playbook part 1)",

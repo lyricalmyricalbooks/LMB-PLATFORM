@@ -79,3 +79,15 @@ describe("page structure", () => {
     expect(structurePath(null, "x")).toEqual([]);
   });
 });
+
+describe("named parts inside a section", () => {
+  it("lists each with its section and the piece it is drawn in, never on its own in the page's list", () => {
+    const s = buildPageStructure([
+      node("s:pdp-main", { section: "pdp-main" }),
+      node("t:copy:Product page|Stock line", { label: "Stock line", target: "copy:Product page", parent: "s:pdp-main", block: "price" }),
+      node("t:style:x|Breadcrumb", { label: "Breadcrumb", target: "style:x", parent: "s:pdp-main" }),
+    ]);
+    expect(s.inside.map(i => [i.label, i.section, i.block])).toEqual([["Stock line", "pdp-main", "price"], ["Breadcrumb", "pdp-main", ""]]);
+    expect(s.main).toEqual([]);
+  });
+});

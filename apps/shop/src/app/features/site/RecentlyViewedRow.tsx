@@ -11,7 +11,7 @@ import { framingStyle } from "./photoFraming";
 import { PhotoToneDefs } from "./PhotoToneDefs";
 import { productHref } from "../../lib/productHref";
 
-export default function RecentlyViewedRow({ excludeId }: { excludeId?: string }) {
+export default function RecentlyViewedRow({ excludeId, onProductPage }: { excludeId?: string; /** There the row is one of the page's parts (pageParts.ts), shown or hidden in its section list. */ onProductPage?: boolean }) {
   const { ids } = useRecentlyViewed();
   const { books, settings } = useSiteData();
 
@@ -21,7 +21,7 @@ export default function RecentlyViewedRow({ excludeId }: { excludeId?: string })
     .filter(Boolean)
     .slice(0, Math.max(1, designNumber(settings?.design, "recentlyViewedCount", 6))) as any[];
 
-  if (items.length === 0 || (settings?.design as any)?.showRecentlyViewed === false) return null;
+  if (items.length === 0 || !onProductPage && (settings?.design as any)?.showRecentlyViewed === false) return null;
 
   return (
     <section {...regionProps("recentRow")} data-ga-list="Recently viewed" className="border-t border-white/[0.06]">

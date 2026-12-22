@@ -1279,6 +1279,8 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   await page.locator("[data-library-type=HeroSection] .studio-library-card").first().click();
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-fm-section]").first().click({ position: { x: 40, y: 40 }, timeout: 10000 });
+  // The bar is drawn once Studio has answered the click, which takes a moment on a busy machine.
+  await frame.locator("[role=toolbar]").getByRole("button", { name: "Add a section below" }).waitFor({ timeout: 10000 });
   const bar = await frame.locator("[role=toolbar] button").evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.getAttribute("aria-label") || b.textContent.trim()));
   if (bar.join(", ") !== "Move up, Move down, Duplicate, Hide, Delete, Add a section below") throw new Error(`the bar reads ${bar.join(", ")}`);
   await page.locator("[data-studio-design-switch] select").selectOption({ label: "Split opening" });
@@ -1371,9 +1373,11 @@ await check("a section title on book pages connects to a custom book field", des
 await check("a new book page template gets its own sections and is listed in the page picker", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const card = page.locator("[data-studio-panel=template]");
+  await card.locator("summary").click();
   await card.getByRole("button", { name: "New template from this one" }).click();
   await page.getByRole("dialog").getByLabel("Name (e.g. Poetry)").fill("Poetry");
   await page.getByRole("dialog").getByRole("button", { name: "Create template" }).click();
+  await card.locator("summary", { hasText: "Poetry" }).click();
   await card.getByLabel("Book page template to edit").waitFor({ timeout: 5000 });
   if ((await card.getByLabel("Book page template to edit").inputValue()) !== "productPage~poetry") throw new Error("did not switch to the new template");
   await openAdd(page);
@@ -1406,9 +1410,11 @@ await check("product details you define: the Details tab shows them in the shop'
 await check("a category gives every product in it a product page layout", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const card = page.locator("[data-studio-panel=template]");
+  await card.locator("summary").click();
   await card.getByRole("button", { name: "New template from this one" }).click();
   await page.getByRole("dialog").getByLabel("Name (e.g. Poetry)").fill("Poetry");
   await page.getByRole("dialog").getByRole("button", { name: "Create template" }).click();
+  await card.locator("summary", { hasText: "Poetry" }).click();
   await card.getByLabel("Book page template to edit").waitFor({ timeout: 5000 });
   await openView(page, "Pages", "Menus");
   await page.locator(".studio-category-row").first().getByRole("button", { name: /^Edit / }).click();
@@ -1422,14 +1428,30 @@ await check("a category gives every product in it a product page layout", deskto
   if (!(design.categories || []).some(c => c && c.productTemplateId === "poetry")) throw new Error(`no category layout saved: ${JSON.stringify(design.categories)}`);
 }, "#designer?t=productPage");
 
-await check("the buy box follows Buy box blocks, and Add to bag still adds to the bag", desktop, async page => {
+// Product page as parts (22 December 2026): "Photos and buying" and its pieces, with sections anywhere around it.
+const productDesign = async page => {
+  await page.evaluate(() => { window.__studioFixture.calls.length = 0; });
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
+  return (await calls(page)).filter(c => c.method === "saveDesign").at(-1).args[0].design;
+};
+const previewFrame = page => { const f = page.frames().find(x => /preview=true/.test(x.url())); if (!f) throw new Error("no preview frame"); return f; };
+const openPhotosAndBuying = async page => {
   await expectText(page, "Preview connected", 30000);
-  const panel = page.locator("[data-studio-panel=product-blocks]");
-  await panel.getByRole("button", { name: "Move Price, sale end & stock up", exact: true }).click();
-  await panel.getByRole("button", { name: "Hide Category tag", exact: true }).click();
-  await panel.locator(".studio-pdp-add select").selectOption("collapsible");
-  const frame = page.frames().find(f => /preview=true/.test(f.url()));
-  if (!frame) throw new Error("no preview frame");
+  await page.locator(".studio-tree-label", { hasText: "Photos and buying" }).click();
+  await page.locator(".studio-layout-tiles").waitFor({ timeout: 8000 });
+};
+
+await check("Photos and buying: pieces move, hide and get added, and Add to bag still adds to the bag", desktop, async page => {
+  await openPhotosAndBuying(page);
+  await page.getByRole("button", { name: "Hide Category label", exact: true }).click();
+  await page.locator(".studio-piece-add").click();
+  await page.locator("[data-add-piece=collapsible]").click();
+  await page.locator(".studio-inspector h2", { hasText: "Fold-out note" }).waitFor({ timeout: 5000 });
+  await settingsBack(page).first().click();
+  await page.locator("[data-piece-row=price] .studio-tree-label").click();
+  const frame = previewFrame(page), bar = page.frameLocator("iframe").first().locator("[role=toolbar]");
+  await bar.getByRole("button", { name: "Move up" }).click({ timeout: 8000 });
   await frame.waitForFunction(() => {
     const card = document.querySelector(".fm-pdp-card");
     if (!card) return false;
@@ -1437,16 +1459,71 @@ await check("the buy box follows Buy box blocks, and Add to bag still adds to th
     return !!price && !!title && !!card.querySelector("details.fm-pdp-collapsible") && !card.querySelector(".fm-pdp-tag")
       && !!(price.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING);
   }, undefined, { timeout: 15000 });
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const design = (await calls(page)).find(c => c.method === "saveDesign").args[0].design;
-  const saved = design.productPage?.productInfoBlocks || [];
-  if (!saved.some(b => b.type === "collapsible") || !saved.find(b => b.type === "tag")?.hidden) throw new Error(`blocks not saved: ${JSON.stringify(saved)}`);
+  const saved = (await productDesign(page)).productPage?.productInfoBlocks || [];
+  if (!saved.some(b => b.type === "collapsible") || !saved.find(b => b.type === "tag")?.hidden) throw new Error(`pieces not saved: ${JSON.stringify(saved)}`);
   // Commerce safety: the moved buy box still buys.
   await page.getByRole("button", { name: "Try the links" }).click();
   await frame.evaluate(() => localStorage.removeItem("fm_cart"));
   await frame.locator(".fm-pdp-card [data-section=buttons]").click();
   await frame.waitForFunction(() => (JSON.parse(localStorage.getItem("fm_cart") || "[]")).length === 1, undefined, { timeout: 10000 });
+}, "#designer?t=productPage");
+
+await check("Photos and buying: each of the four layouts puts the photos where it says", desktop, async page => {
+  await openPhotosAndBuying(page);
+  const frame = previewFrame(page);
+  const where = { right: "photo.left > card.left + 100", top: "photo.bottom <= card.top + 4", column: "photo.right <= card.left + 4", left: "photo.right <= card.left + 4" };
+  for (const [layout, test] of Object.entries(where)) {
+    await page.locator(`[data-layout=${layout}]`).click();
+    await page.locator(`[data-layout=${layout}][aria-pressed=true]`).waitFor({ timeout: 5000 });
+    await frame.waitForFunction(rule => {
+      const photo = document.querySelector(".fm-pdp-photos")?.getBoundingClientRect(), card = document.querySelector(".fm-pdp-title")?.getBoundingClientRect();
+      return !!photo && !!card && { "photo.left > card.left + 100": photo.left > card.left + 100, "photo.bottom <= card.top + 4": photo.bottom <= card.top + 4, "photo.right <= card.left + 4": photo.right <= card.left + 4 }[rule];
+    }, test, { timeout: 8000 }).catch(() => { throw new Error(`${layout}: the photos are in the wrong place`); });
+    if (shots) await page.screenshot({ path: `${shots}/product-layout-${layout}.png` });
+  }
+}, "#designer?t=productPage");
+
+await check("a piece clicked on the page opens its settings; the title and Add to bag can't be hidden or removed", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first(), bar = frame.locator("[role=toolbar]");
+  await frame.locator('[data-fm-block="price"] .fm-pdp-price').first().click({ timeout: 15000 });
+  await page.locator(".studio-inspector h2").first().waitFor({ timeout: 8000 });
+  await page.locator(".studio-inspector h2", { hasText: "Price and stock" }).waitFor({ timeout: 8000 });
+  if (!(await bar.getByRole("button").evaluateAll(bs => bs.map(b => b.getAttribute("aria-label") || b.textContent))).includes("Hide")) throw new Error("the price can't be hidden from its bar");
+  await settingsBack(page).first().click();
+  await page.locator("[data-piece-row=buy] .studio-tree-label").click();
+  await page.locator(".studio-inspector h2", { hasText: "Add to bag" }).waitFor({ timeout: 5000 });
+  await page.waitForTimeout(400);
+  const buy = (await bar.getByRole("button").evaluateAll(bs => bs.map(b => b.getAttribute("aria-label") || b.textContent))).join(", ");
+  if (/Hide|Delete|Duplicate/.test(buy)) throw new Error(`Add to bag's bar offers ${buy}`);
+}, "#designer?t=productPage");
+
+await check("sections go below, between and above the product page's own parts, and You may also like hides and comes back", desktop, async page => {
+  await openPhotosAndBuying(page);
+  await page.frameLocator("iframe").first().locator("[role=toolbar]").getByRole("button", { name: "Add a section below" }).click({ timeout: 10000 });
+  await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
+  const frame = previewFrame(page);
+  const order = () => frame.evaluate(() => [...document.querySelectorAll("[data-section-id]")].map(n => n.getAttribute("data-section-id")));
+  await frame.getByText("New releases every month").first().waitFor({ timeout: 10000 });
+  let list = (await productDesign(page)).productPage.sections;
+  if (list[0].type !== "ProductMainSection" || list[1].type !== "PromoStripSection") throw new Error(`not right below: ${list.map(s => s.type)}`);
+  const id = list[1].id;
+  // Above the product part, from the row's own menu.
+  await showList(page);
+  const row = page.locator(".studio-tree-row", { hasText: "Promo strip" }).first();
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: "Move up" }).click();
+  await frame.waitForFunction(x => document.querySelector("[data-section-id]") && [...document.querySelectorAll("[data-section-id]")].findIndex(n => n.getAttribute("data-section-id") === x) < [...document.querySelectorAll("[data-section-id]")].findIndex(n => n.getAttribute("data-section-id") === "pdp-main"), id, { timeout: 8000 })
+    .catch(async () => { throw new Error(`not above: ${await order()}`); });
+  if (shots) await page.screenshot({ path: `${shots}/product-section-above.png` });
+  const like = page.locator(".studio-tree-row", { hasText: "You may also like" });
+  await like.hover();
+  await like.getByRole("button", { name: "Hide section" }).click();
+  if ((await productDesign(page)).productPage.sections.find(s => s.type === "ProductRelatedSection").visible !== false) throw new Error("You may also like is not hidden");
+  await like.hover();
+  await like.getByRole("button", { name: "Show section" }).click();
+  list = (await productDesign(page)).productPage.sections;
+  if (list.find(s => s.type === "ProductRelatedSection").visible === false || list[0].id !== id) throw new Error(`saved wrong: ${JSON.stringify(list.map(s => [s.type, s.visible]))}`);
 }, "#designer?t=productPage");
 
 await check("Version history compares a version with the draft and takes one section back", desktop, async page => {
@@ -2516,6 +2593,58 @@ for (let part = 0; part < 2; part++) {
   }, "?live=1");
 }
 
+// The product page lists a handful of sections; its many small parts live inside the pieces of "Photos and buying". Part 1
+// tries the list, parts 2 and 3 share out the pieces and everything under their "Smaller parts".
+async function checkPieceButtons(page, part, parts) {
+  const pieces = page.locator("[data-piece-row]:not([data-piece-row=divider])");
+  const openList = async () => {
+    await page.locator('nav[aria-label="Studio workspaces"] button[aria-label="Page"]').click();
+    await page.locator(".studio-structure").waitFor({ timeout: 8000 });
+    await page.locator(".studio-tree-label", { hasText: "Photos and buying" }).click();
+    await page.locator(".studio-layout-tiles").waitFor({ timeout: 8000 });
+    for (const d of await page.locator(".studio-piece-sometimes").all()) await d.evaluate(el => { el.open = true; });
+  };
+  const openPiece = async i => { await openList(); await pieces.nth(i).locator(".studio-tree-label").click(); await page.locator("[data-studio-element-inspector] .studio-back-pill", { hasText: "Photos and buying" }).waitFor({ timeout: 8000 }); };
+  const more = async () => {
+    const toggle = page.locator("[data-studio-more-toggle]");
+    if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  };
+  const dead = [];
+  let clicked = 0;
+  // Every panel names what was picked and holds at least one setting, straight away or in its groups.
+  const landed = async (what, name) => {
+    clicked++;
+    await page.waitForTimeout(400);
+    const panel = page.locator("[data-studio-element-inspector]");
+    const title = (await panel.locator("h2").first().innerText({ timeout: 5000 }).catch(() => "")).trim();
+    if (title !== name) dead.push(`${what} (opened "${title}")`);
+    if (await panel.locator("[data-studio-more-toggle]").count()) await more();
+    if (!await panel.locator(".studio-inspector-body input, .studio-inspector-body textarea, .studio-inspector-body select, [data-studio-more-group]").count()) dead.push(`${what} (no settings)`);
+    const links = await page.evaluate(() => { const l = window.__studioDeadLinks || []; window.__studioDeadLinks = []; return l; });
+    if (links.length) dead.push(`${what} (${links.join(", ")})`);
+  };
+  await openList();
+  const count = await pieces.count();
+  for (let i = part; i < count; i += parts) {
+    await openList();
+    const name = (await pieces.nth(i).locator(".studio-tree-label strong").innerText()).trim();
+    await openPiece(i);
+    await landed(name, name);
+    const inside = page.locator('[data-studio-more-group="inside"]');
+    if (!await inside.count()) continue;
+    await inside.locator(".studio-more-head").click();
+    const smaller = (await inside.locator(".studio-piece-link").allInnerTexts()).map(t => t.trim());
+    for (let j = 0; j < smaller.length; j++) {
+      if (j) { await openPiece(i); await more(); if (!await inside.locator(".studio-piece-link").count()) await inside.locator(".studio-more-head").click(); }
+      await inside.locator(".studio-piece-link").nth(j).click();
+      await landed(`${name} › ${smaller[j]}`, smaller[j]);
+    }
+  }
+  if (count < 8 || clicked < Math.floor(count / parts)) throw new Error(`Photos and buying listed only ${count} pieces (${clicked} buttons tried)`);
+  console.log(`  opened ${clicked} pieces and smaller parts, from ${count} pieces`);
+  if (dead.length) throw new Error(`pieces that open the wrong thing: ${dead.join(" · ")}`);
+}
+
 for (let part = 0; part < 3; part++) {
   await check(`every part's Style, Words and inspector buttons open real settings (book page, part ${part + 1} of 3)`, desktop, async page => {
     await expectText(page, "Preview connected", 30000);
@@ -2523,7 +2652,7 @@ for (let part = 0; part < 3; part++) {
     const slug = await frame.evaluate(() => window.__studioPreviewState?.books?.[0]?.slug);
     await frame.goto(new URL(`/books/${slug}?preview=true`, frame.url()).href);
     await page.waitForTimeout(3000);
-    await checkPartButtons(page, part, 3);
+    if (part) await checkPieceButtons(page, part - 1, 2); else await checkPartButtons(page);
   }, "?live=1");
 }
 
