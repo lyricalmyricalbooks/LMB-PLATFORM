@@ -117,6 +117,8 @@ const DESIGN_STRUCTURE_KEYS = new Set([
   "letterSpacing", "wordmarkStyle", "fontSize", "cornerStyle", "animationLevel",
   // The look a press started from, kept apart from their own edits (themeSwitch.ts, plan 3.5).
   "themeBase",
+  // The saved design's version number (features/site/designFormat.ts).
+  "designFormat",
 ]);
 
 const quoted = (items: string[]) => {
