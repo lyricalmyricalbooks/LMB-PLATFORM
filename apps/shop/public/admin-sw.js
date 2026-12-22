@@ -94,3 +94,31 @@ self.addEventListener('fetch', (event) => {
   else if (rule === 'asset') event.respondWith(asset(event.request));
   else if (rule === 'file') event.respondWith(file(event.request));
 });
+
+// A new-order alert (functions/phoneAlerts.js): show it, and open that order when it's tapped. Only addresses on the
+// shop's own site are opened.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { /* an empty alert still shows */ }
+  event.waitUntil(self.registration.showNotification(data.title || 'New order', {
+    body: data.body || '', tag: data.tag || undefined, data: { url: data.url || '' }, icon: new URL('admin-icon-192.png', self.location.href).href,
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  let url = new URL('admin#orders', self.location.href);
+  try {
+    const asked = new URL(event.notification.data.url, self.location.href);
+    if (asked.origin === self.location.origin) url = asked;
+  } catch { /* the Orders page */ }
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const admin = open.find((c) => new URL(c.url).pathname.startsWith(scopePath()));
+    if (admin) {
+      await admin.focus();
+      return admin.navigate ? admin.navigate(url.href).catch(() => self.clients.openWindow(url.href)) : null;
+    }
+    return self.clients.openWindow(url.href);
+  })());
+});

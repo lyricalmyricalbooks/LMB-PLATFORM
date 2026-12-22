@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { placeItemsTable, risoButton, risoLayout } from "./emailTheme";
 import { orderPreviewVars, previewItemsTable } from "./emailPreviewData";
 import { GmailSendingCard } from "./GmailSendingCard";
+import { PhoneAlertsCard } from "./PhoneAlertsCard";
 import { useSenderStatus } from "./senderStatus";
 import { currentRows } from "./emailLogDisplay";
 import { emailSenderData } from "./emailSenderApi";
@@ -810,7 +811,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             <section className="es-card es-editor" aria-labelledby="es-alerts-title">
               <div className="es-editor-head"><h2 className="es-title" id="es-alerts-title">Shop alerts</h2></div>
               <div className="rp-stack" style={{ gap: 16 }}>
-                <Toggle label="New order alerts — a paid order, or an order waiting for a manual payment" checked={shopAlerts.newOrder !== false}
+                <PhoneAlertsCard />
+                <Toggle label="New order email — a paid order, or an order waiting for a manual payment" checked={shopAlerts.newOrder !== false}
                   onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, newOrder: on } })} />
                 <p className="es-hint">Subject “[NEW ORDER] …”, fixed so filters keep working.</p>
                 <Toggle label="Shipped copy — a copy of each order you mark as shipped" checked={shopAlerts.shipped !== false}
