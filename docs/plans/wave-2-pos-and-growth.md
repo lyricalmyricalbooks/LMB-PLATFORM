@@ -6,7 +6,7 @@
 
 ## Area 10 — Omnichannel POS 2.0
 
-- [x] **BB 10.1 — Offline-First Fair & Pop-Up Queue** (`apps/shop/src/app/admin/stockroom/tillOffline.ts`): IndexedDB-backed sale queue with `localStorage` fallback, `rowId` deduplication, oldest-first ordering, and stock shortfall conflict reporting without dropping handed-over sales.
+- [x] **BB 10.1 — Offline-First Fair & Pop-Up Queue** (`apps/shop/src/app/admin/stockroom/tillOffline.ts`): IndexedDB-backed sale queue with `localStorage` fallback, `rowId` deduplication, oldest-first ordering, and stock shortfall conflict reporting without dropping handed-over sales. Removed in Phase 29: copy of the live till queue.
 - [x] **BB 10.2 — Unified Customer Lookup at the Counter** (`apps/shop/src/app/admin/stockroom/tillCustomer.ts`): QR/email/name/phone lookup and integer-cent stacking of gift cards, store credit, and loyalty points.
 - [x] **BB 10.3 — Split Tender, Tips & Instant QR/Email/SMS Receipts** (`apps/shop/src/app/admin/stockroom/tillTender.ts`): Quick tip presets + custom tips, split-tender validation with cash change due and non-cash overpayment protection, plus QR/email/SMS (`<= 160` char) receipts.
 - [x] **BB 10.4 — End-of-Day Cash Drawer Reconciliation & Z-Report** (`apps/shop/src/app/admin/stockroom/tillDrawer.ts`): Opening float, cash sales/refunds/drops/payouts, balanced/over/short variance check, and daily Z-report with bookkeeping rows.

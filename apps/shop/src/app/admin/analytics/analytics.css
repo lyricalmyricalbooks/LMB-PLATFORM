@@ -39,3 +39,4 @@
   .rp-an-funnel li { grid-template-columns: 1fr 5ch; }
   .rp-an-funnel .rp-an-track { grid-column: 1 / -1; grid-row: 2; }
 }
+.rp-an-note { margin-top: 12px; }

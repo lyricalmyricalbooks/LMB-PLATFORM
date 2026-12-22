@@ -31,6 +31,14 @@ describe("summarizeShipping", () => {
 });
 
 describe("shipping safety diagnostics", () => {
+  it("does not say books cannot ship when every profile is flat-priced, as checkout charges them", () => {
+    const summary = summarizeShipping([{ id: "row", name: "Everywhere else", base: 15, additional: 3 }], []);
+    expect(summary.issues).toEqual([]);
+    expect(summary.hints.map((h) => h.id)).toEqual(["profile:row:flat"]);
+  });
+  it("still blocks a profile with no zones and no saved price: the built-in default is not the owner's price", () => {
+    expect(summarizeShipping([{ id: "p", zones: [] }], []).issues.map((i) => i.id)).toEqual(["profile:p:zones"]);
+  });
   it("flags missing profiles", () => expect(summarizeShipping([], []).issues.map(i => i.id)).toContain("no-profiles"));
   it("flags empty destinations, overlapping zones, malformed rates, and duplicate names", () => {
     const summary = summarizeShipping([{ id: "p", name: "General", zones: [
@@ -96,7 +104,10 @@ describe("rate descriptions", () => {
 import { shippingIssueTab, issuesForTab, carrierIssues, SHIPPING_ISSUE_TAB_LABELS } from "./shippingHealth";
 describe("shipping problems by sub tab", () => {
   it("sends profile, zone, rate and missing-profile problems to Profiles", () => {
-    const summary = summarizeShipping([{ id: "general", name: "General", zones: [] }], [{ id: "orphan", shippingProfileId: "gone" }]);
+    const summary = summarizeShipping([
+      { id: "general", name: "General", zones: [] },
+      { id: "zoned", name: "Zoned", zones: [{ id: "a", name: "A", countries: ["CA"], rates: [{ id: "r", name: "S", base: 1, deliveryDays: "2" }] }] },
+    ], [{ id: "orphan", shippingProfileId: "gone" }]);
     expect(summary.issues.map(shippingIssueTab)).toEqual(["profiles", "profiles"]);
     expect(shippingIssueTab({ id: "no-profiles" })).toBe("profiles");
   });

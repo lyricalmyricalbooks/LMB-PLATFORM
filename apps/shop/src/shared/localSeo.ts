@@ -1,4 +1,4 @@
-// Local SEO & Google Local Product Inventory Feed helpers, shared between storefront, build, and Cloud Functions.
+// Google Local Product Inventory Feed, for the Phase 30 "in stock near me" card. Not published yet.
 // Pure: no Firebase, no DOM, no network.
 
 function escapeXml(value: unknown): string {
@@ -59,59 +59,4 @@ export function buildLocalInventoryFeedXml(input: {
     "  </channel>",
     "</rss>",
   ].join("\n");
-}
-
-const norm = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-const normPhone = (v: unknown) => String(v ?? "").replace(/[^0-9+]/g, "");
-
-/** Audits Name, Address, Phone, and City consistency across Footer, Schema JSON-LD, and Merchant Profile. */
-export function auditNapConsistency(input: {
-  footer?: { name?: string; address?: string; phone?: string; city?: string };
-  schema?: { name?: string; address?: string; phone?: string; city?: string };
-  profile?: { name?: string; address?: string; phone?: string; city?: string };
-}): { consistent: boolean; issues: Array<{ field: string; detail: string }> } {
-  const issues: Array<{ field: string; detail: string }> = [];
-  const check = (field: string, normalizer: (v: unknown) => string) => {
-    const vals = [
-      { src: "Footer", val: normalizer((input.footer as any)?.[field]) },
-      { src: "Search markup", val: normalizer((input.schema as any)?.[field]) },
-      { src: "Shop settings", val: normalizer((input.profile as any)?.[field]) },
-    ].filter((x) => x.val !== "");
-    if (vals.length < 2) return;
-    const unique = new Set(vals.map((v) => v.val));
-    if (unique.size > 1) {
-      issues.push({
-        field,
-        detail: `${field} differs across ${vals.map((v) => v.src).join(", ")}. Match them identically for Local Search.`,
-      });
-    }
-  };
-
-  check("name", norm);
-  check("address", norm);
-  check("phone", normPhone);
-  check("city", norm);
-
-  return { consistent: issues.length === 0, issues };
-}
-
-/** Builds a Google Business Profile review invite URL & plain-English prompt when `googlePlaceId` is valid. */
-export function buildLocalReviewPrompt(input: {
-  shopName: string;
-  googlePlaceId: string;
-  customerName?: string;
-  itemTitle?: string;
-}): { url: string; message: string } | null {
-  const placeId = String(input.googlePlaceId || "").trim();
-  if (!/^[A-Za-z0-9_-]{10,120}$/.test(placeId)) return null;
-  const shop = String(input.shopName || "our shop").trim();
-  const who = String(input.customerName || "").trim();
-  const item = String(input.itemTitle || "").trim();
-  const greeting = who ? `Hi ${who}, thanks` : "Thanks";
-  const about = item ? ` for picking up ${item} at ${shop}` : ` for visiting ${shop}`;
-  const url = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId)}`;
-  return {
-    url,
-    message: `${greeting}${about}! If you have 30 seconds, a quick Google review helps neighbors find us: ${url}`,
-  };
 }

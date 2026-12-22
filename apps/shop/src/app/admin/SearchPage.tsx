@@ -21,7 +21,7 @@ type Props = {
 
 type Notice = { tone: "success" | "warning" | "danger"; text: string; undo?: FillWrite[] };
 
-const SUMMARY_ORDER: ProblemId[] = ["noDescription", "photoAlt", "noPhoto", "sameTitle", "longTitle", "longDescription", "hidden"];
+const SUMMARY_ORDER: ProblemId[] = ["noDescription", "photoAlt", "noPhoto", "sameTitle", "longTitle", "longDescription", "hidden", "stale"];
 const KIND_WORDS = { product: "Product", page: "Page", post: "Blog post" } as const;
 
 /**

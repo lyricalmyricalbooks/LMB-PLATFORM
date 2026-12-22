@@ -7,10 +7,6 @@
     "reason": "HTTP utilities retained for handler migration",
     "disposition": "tooling"
   },
-  "functions/indexNow.js": {
-    "reason": "Pending page refresh integration",
-    "disposition": "deferred"
-  },
   "functions/lifecycleFlows.js": {
     "reason": "Optional email automation",
     "disposition": "deferred"
@@ -22,10 +18,6 @@
   "functions/shopperDsr.js": {
     "reason": "Shopper privacy requests awaiting integration",
     "disposition": "requires-integration"
-  },
-  "functions/singlePageRefresh.js": {
-    "reason": "Legacy page refresh implementation",
-    "disposition": "tooling"
   },
   "functions/storeCredit.js": {
     "reason": "Pending server-authorized redemption",

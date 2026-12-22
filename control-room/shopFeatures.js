@@ -22,6 +22,18 @@ import { PLANS } from "../setup/steps.js";
 import { dayKey } from "./incomeHistory.js";
 
 const DAY = 86_400_000;
+// Visit sources that are AI tools, compared by their letters. The same list as the shop's own Analytics
+// (apps/shop/src/app/lib/aiReferrals.ts); the server never imports the shop copy.
+const AI_SOURCE = /^(chatgpt(com)?|chatopenaicom|openai|perplexity(ai)?|claude(ai)?|gemini(googlecom)?|copilot(microsoftcom)?)$/;
+/** Days of the shop's own visit counters read for the AI visits line. */
+export const AI_DAYS = 30;
+
+/** Visits from AI tools in the daily counters (`analytics/<date>.sources`). */
+export function aiVisits(days) {
+  return days.flatMap((day) => Object.entries(day?.sources ?? {}))
+    .filter(([source]) => AI_SOURCE.test(source.toLowerCase().replace(/[^a-z]/g, "")))
+    .reduce((sum, [, visits]) => sum + (Number(visits) || 0), 0);
+}
 /** Orders looked at for parts and added items: the last 90 days. */
 export const ORDER_DAYS = 90;
 const MAX_ISSUES = 200;
@@ -299,6 +311,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         const products = (await shopData.find(shopId, "books", { limit: MAX_PRODUCTS })).map((d) => d.data);
         const history = [];
         for (const type of ["table_edit", "quick_edit"]) history.push(...(await shopData.find(shopId, "audit-log", { where: [["type", "==", type]], limit: MAX_HISTORY })).map((d) => d.data));
+        const counters = (await shopData.find(shopId, "analytics", { where: [["date", ">=", dayKey(new Date(nowMs - AI_DAYS * DAY))]], limit: AI_DAYS + 1 })).map((d) => d.data);
         return {
           shopId,
           features: {
@@ -311,6 +324,9 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             google: googleReadySummary(products),
             // Marketing › Search (search helpers plan, 3 December 2026): false when the shop asked AI tools not to read it.
             aiCrawlers: website?.aiCrawlers !== false,
+            aiVisits: aiVisits(counters),
+            // When the page refresh last told IndexNow about changed pages (services/release-runner/run-page-refresh.js).
+            indexNowAt: row.indexNowAt ?? null,
             appBlocks: appBlocksSummary(website),
             forms: formsSummary(website, messages),
             // Password pages (plan phase 5): how many pages ask for a password, from the public list of their addresses.

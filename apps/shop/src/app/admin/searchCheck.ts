@@ -15,7 +15,7 @@ import { missingSeo } from "./pageInsights";
 import { startingAlt } from "./photoStartAlt";
 
 export type CheckKind = "product" | "page" | "post";
-export type ProblemId = "noDescription" | "longDescription" | "longTitle" | "sameTitle" | "photoAlt" | "noPhoto" | "hidden";
+export type ProblemId = "noDescription" | "longDescription" | "longTitle" | "sameTitle" | "photoAlt" | "noPhoto" | "hidden" | "stale";
 /** `fix` counts against "ready for Google"; `note` is shown but may be on purpose (a page hidden from search). */
 export type Problem = { id: ProblemId; level: "fix" | "note"; text: string };
 /** What "Fill in the missing text" writes for one item, and its plain summary ("Google description, 2 photo descriptions"). */
@@ -39,8 +39,9 @@ export const TITLE_MAX = 60;
 export const DESCRIPTION_MAX = 160;
 /** Shorter than this, a description written for the owner says too little to pin (a product with only its name). */
 const FILL_MIN = 50;
+const STALE_MS = 90 * 86_400_000;
 
-const PROBLEM_ORDER: ProblemId[] = ["noDescription", "noPhoto", "photoAlt", "sameTitle", "longTitle", "longDescription", "hidden"];
+const PROBLEM_ORDER: ProblemId[] = ["noDescription", "noPhoto", "photoAlt", "sameTitle", "longTitle", "longDescription", "hidden", "stale"];
 
 /** The words the Search check shows for each problem, one shop's page at a time. */
 export const PROBLEM_WORDS: Record<ProblemId, { one: string; many: (n: number) => string }> = {
@@ -51,6 +52,7 @@ export const PROBLEM_WORDS: Record<ProblemId, { one: string; many: (n: number) =
   longTitle: { one: "Title may be cut off in Google", many: (n) => `${n} ${n === 1 ? "title is" : "titles are"} longer than Google shows` },
   longDescription: { one: "Description may be cut off in Google", many: (n) => `${n} ${n === 1 ? "description is" : "descriptions are"} longer than Google shows` },
   hidden: { one: "Hidden from search engines", many: (n) => `${n} ${n === 1 ? "page is" : "pages are"} hidden from search engines` },
+  stale: { one: "Not updated in 90 days", many: (n) => `${n} ${n === 1 ? "page hasn't" : "pages haven't"} been updated in 90 days` },
 };
 
 const titleKey = (title: string) => searchText(title).toLocaleLowerCase();
@@ -94,8 +96,10 @@ function checkProduct(book: any, siteName: string): CheckItem {
   return { kind: "product", id: String(book.id), title: searchText(book.title) || "Untitled", slug: String(book.slug || ""), problems, fill: words.length ? { patch, words } : null };
 }
 
-function checkPage(page: any): CheckItem {
+function checkPage(page: any, now: string): CheckItem {
   const problems: Problem[] = [];
+  // Pages only (a dated blog post or a product doesn't go stale), and only when the page records when it changed.
+  if (page.kind !== "post" && Date.parse(now) - Date.parse(String(page.updatedAt || "")) >= STALE_MS) problems.push({ id: "stale", level: "note", text: PROBLEM_WORDS.stale.one });
   const own = searchText(page.seoTitle) || searchText(page.title);
   const description = searchText(page.metaDescription);
   const patch = missingSeo(page) as Record<string, any>;
@@ -124,7 +128,7 @@ export function searchCheck(books: any[], pages: any[], options: { siteName?: st
   const now = options.now || new Date().toISOString();
   const products = options.servicesOnly ? [] : (books || []).filter((b) => b && !isGiftCardProduct(b) && isLiveBook(b, now));
   const livePages = (pages || []).filter((p) => p && p.status === "published" && p.slug && (!p.publishedOn || String(p.publishedOn) <= now.slice(0, 10)));
-  const items = [...products.map((b) => checkProduct(b, options.siteName || "")), ...livePages.map(checkPage)];
+  const items = [...products.map((b) => checkProduct(b, options.siteName || "")), ...livePages.map((page) => checkPage(page, now))];
   // Two pages Google can list with the same title: each gets a note (a hidden product doesn't compete).
   const byTitle = new Map<string, CheckItem[]>();
   for (const item of items) {

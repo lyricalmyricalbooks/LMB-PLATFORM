@@ -1,3 +1,4 @@
+import { legacyZone } from "./legacyShipping";
 import { providerName } from "./providerWords";
 import { duplicateBookData } from "./catalogList";
 import type { OrderActionBody, RefundOrderBody } from "../../shared/orderActions";
@@ -20,7 +21,6 @@ import { restampPreorderItems } from "../features/site/preorder";
 import { themeWrite } from "./themeWrite";
 import { draftFieldUpdate, readDraftField } from "./themeStore";
 import { splitWebsiteSecrets, splitNotificationSecrets, resendKeyProblem, type SecretPatch } from "./privateKeys";
-import { toCountryCodes } from "./shippingCountries";
 import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bookFileCleanup";
 import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
@@ -596,44 +596,8 @@ export const adminApi = {
 
       console.log("Found legacy shipping profiles, starting migration...");
 
-      const zones = legacyDocs.map(d => {
-        const rates: any[] = [
-          {
-            id: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36),
-            name: d.serviceName || "Standard Shipping",
-            base: Number(d.base) || 0,
-            additional: Number(d.additional) || 0,
-            deliveryDays: d.deliveryDays || null,
-            minPrice: null,
-            maxPrice: d.freeThreshold && Number(d.freeThreshold) > 0 ? Number(d.freeThreshold) : null
-          }
-        ];
-
-        if (d.freeThreshold && Number(d.freeThreshold) > 0) {
-          rates.push({
-            id: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36),
-            name: "Free Shipping",
-            base: 0,
-            additional: 0,
-            deliveryDays: d.deliveryDays || null,
-            minPrice: Number(d.freeThreshold),
-            maxPrice: null
-          });
-        }
-
-        // Store ISO codes (what checkout matches on) and flag catch-all regions.
-        const restOfWorld = /^(everywhere else|international|rest of world|worldwide)$/i.test(String(d.region || "").trim());
-        const code = restOfWorld ? null : toCountryCodes([d.region])[0];
-
-        return {
-          id: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36),
-          name: d.region,
-          region: d.region,
-          countries: code ? [code] : [],
-          restOfWorld,
-          rates
-        };
-      });
+      // A General profile that already has zones keeps them.
+      const zones = [...(docs.find(d => d.id === "general-profile" && d.zones)?.zones || []), ...legacyDocs.map(legacyZone)];
 
       const generalProfile = {
         name: "General Shipping Profile",
@@ -647,7 +611,9 @@ export const adminApi = {
 
       const booksSnap = await getDocs(collection(db, "books"));
       const batch = writeBatch(firestore);
-      booksSnap.docs.forEach(b => {
+      // Products already on a profile with zones stay there.
+      const zoned = new Set(docs.filter(d => d.zones).map(d => d.id));
+      booksSnap.docs.filter(b => !zoned.has(b.data().shippingProfileId)).forEach(b => {
         batch.update(b.ref, {
           shippingProfileId: "general-profile",
           updatedAt: new Date().toISOString()

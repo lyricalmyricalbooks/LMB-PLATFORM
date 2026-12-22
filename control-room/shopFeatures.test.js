@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, googleReadySummary, formsSummary, productFieldsSummary, productsRound2Summary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
+import { aiVisits, alertsSummary, appBlocksSummary, blogSummary, choicesSummary, createShopFeatures, googleReadySummary, formsSummary, productFieldsSummary, productsRound2Summary, newslettersSummary, ordersSummary, shopFeaturesRoutes } from "./shopFeatures.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { eventLine } from "./timeline.js";
 import { fakeShopData } from "../accounts/fakes.js";
@@ -229,4 +229,9 @@ test("product features across shops (products round two, step 18): admins only, 
   const app = readFileSync(new URL("./app.js", import.meta.url), "utf8");
   assert.match(app, /"\/control\/product-features"/);
   assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /id="product-features"/);
+});
+
+test("visits from AI tools are counted from the shop's daily counters", () => {
+  assert.equal(aiVisits([{ sources: { "chatgpt com": 2, google: 9 } }, { sources: { perplexity: 1 } }, {}]), 3);
+  assert.equal(aiVisits([]), 0);
 });

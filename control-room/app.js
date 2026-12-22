@@ -5803,8 +5803,9 @@ function shopFeaturesSection(shop) {
         ? `Ready for Google: ${gg.ready} of ${plural(gg.live, "live product")}${gg.missingWords ? `; ${gg.missingWords} missing search words` : ""}${gg.photosNotDescribed ? `; ${gg.photosNotDescribed} with photos not described` : ""}${gg.noPhoto ? `; ${gg.noPhoto} with no photo` : ""}${gg.keptOff ? `; ${gg.keptOff} kept off Google on purpose` : ""}.`
         : "Ready for Google: no live products yet." }),
       el("p", { className: "rp-hint", textContent: features.aiCrawlers === false
-        ? "AI tools: the shop asked them not to read it (Marketing › Search). Google is not affected."
-        : "AI tools: welcome to read the shop (Marketing › Search)." }),
+        ? "AI tools: the shop asked them not to read it (Marketing › Search), so its summary for them (agent-commerce.json) is off too. Google is not affected."
+        : "AI tools: welcome to read the shop (Marketing › Search); its summary for them (agent-commerce.json) goes out with its pages." }),
+      el("p", { className: "rp-hint", textContent: `Visits from AI tools in the last 30 days: ${features.aiVisits}. Search engines last told about changed pages: ${features.indexNowAt ? dateOnly(features.indexNowAt) : "not yet"}.` }),
       el("p", { className: "rp-hint", textContent: ab?.length
         ? `App blocks the website may show: ${ab.map((x) => `${x.name} (${x.appName}), placed in ${plural(x.placed, "section")}`).join("; ")}.`
         : "App blocks: none." }),

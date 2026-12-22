@@ -1848,3 +1848,8 @@ Products › More prints a wholesale line sheet of the filtered list. The select
 ## Shop helper (22 December 2026)
 - Switch and limit: Settings › Plan & billing, `ShopHelperCard.tsx`; shown only when the platform offers it. Sample: `admin-fixture.html?page=settings/billing&plan=open&helper=on` (off, full, trial, unpaid).
 - Every AI call in a Colophon shop goes through `functions/shopHelper.js` to `services/helper`, which enforces the switch, limit and ceiling. Never call an AI another way from a shop on Colophon.
+## 22 December 2026: till tips, split payment, cash float
+The Till (`stockroom/TillPage.tsx`) takes tips and split payments for one-currency carts. Tips and tenders ride on the
+queued sale but never on an item's history row, so they are not sales or royalty income. The float and the day's tips are
+per device (`lm-admin-till-day`). A split sale's note starts "Split (…)", which `fair-mode.js` `saleMethod` reads as Split
+without adding Split to `FAIR_METHODS` (that list is also the fair helper's payment buttons).
