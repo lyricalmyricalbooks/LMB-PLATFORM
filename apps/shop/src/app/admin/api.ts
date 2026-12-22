@@ -898,6 +898,15 @@ export const adminApi = {
     await adminApi.recordAuditLog("settings", `Added shop category ${added.name}`).catch(error => console.warn("Category saved; audit log unavailable", error));
   },
 
+  // The opener's "Returns within 30 days" (setup pages redesign, 22 December 2026): the days search engines are told and
+  // the returns policy's wording reads, live and in Studio's working copy, without touching any other word.
+  setReturnDays: async (days: number) => {
+    const seoReturnDays = String(days);
+    await setDoc(doc(db, "settings", "website"), { design: { copy: { seoReturnDays } } }, { mergeFields: ["design.copy.seoReturnDays"] });
+    await draftFieldUpdate({ copy: { ...((await readDraftField("copy")) || {}), seoReturnDays } });
+    await adminApi.recordAuditLog("settings", `Returns within ${days} days`).catch(error => console.warn("Saved; audit log unavailable", error));
+  },
+
   // Flip the storefront "under construction" wall live, keeping the Studio
   // draft in step so the next Publish doesn't silently undo it.
   setUnderConstruction: async (on: boolean) => {

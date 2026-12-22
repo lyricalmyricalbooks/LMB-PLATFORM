@@ -46,7 +46,8 @@ export function wordsShown(fields: CopyField[], design: any, text: string): Copy
   });
 }
 
-function classify(field: StyleField): "style" | "layout" | "visibility" {
+/** Which group a setting belongs to: its look, its spacing and size, or whether it shows. */
+export function fieldKind(field: StyleField): "style" | "layout" | "visibility" {
   if (VISIBILITY_KEY.test(field.key)) return "visibility";
   return LAYOUT_KEY.test(field.key) ? "layout" : "style";
 }
@@ -88,7 +89,7 @@ export function elementTabs(el: ElementRef, device: RegionDevice, design: any): 
   if (pattern) for (const group of STYLE_GROUPS) for (const field of group.fields) {
     if (!pattern.test(field.key)) continue;
     if (!out.styleGroups.includes(group.id)) out.styleGroups.push(group.id);
-    add(classify(field), group, field);
+    add(fieldKind(field), group, field);
   }
   // Otherwise every style category the part is linked to.
   if (!region && !pattern) for (const t of targets.filter(x => x.startsWith("style:"))) {
@@ -97,7 +98,7 @@ export function elementTabs(el: ElementRef, device: RegionDevice, design: any): 
     const group = STYLE_GROUPS.find(g => g.id === id);
     if (!group) continue;
     if (!out.styleGroups.includes(id)) out.styleGroups.push(id);
-    for (const field of group.fields) add(classify(field), group, field);
+    for (const field of group.fields) add(fieldKind(field), group, field);
   }
   return out;
 }

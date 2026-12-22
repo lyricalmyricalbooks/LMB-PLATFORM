@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { Copy, ExternalLink } from "lucide-react";
-import { PrimaryButton, SecondaryButton } from "../riso/components";
+import { useId, useState } from "react";
+import { shopProfile } from "../../../lib/shopProfile";
 import { suppressTourForVisit } from "./firstStep";
-import "./onboardingWizard.css";
+import { useOpenerFrench, useOpenerShop } from "./openerShop";
+import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
+import { WizardActions } from "./WizardActions";
 
+/** The shop's own address with nothing after it, or nothing when it isn't a web address. */
 function publicLink(address: string) {
   try {
     const link = new URL(address);
@@ -14,6 +16,32 @@ function publicLink(address: string) {
   } catch { return ""; }
 }
 
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** One sheet for the window: the shop's name, a code to scan and the address. */
+export async function posterHtml(url: string, name: string, scan: string): Promise<string> {
+  const { default: qrcode } = await import("qrcode-generator");
+  const code = qrcode(0, "M");
+  code.addData(url);
+  code.make();
+  return `<!doctype html><meta charset="utf-8"><title>${esc(name)}</title><style>@page{margin:18mm}body{margin:0;min-height:96vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:Archivo,Helvetica,Arial,sans-serif}h1{font-size:64pt;line-height:1;letter-spacing:-.04em;margin:0 0 16mm;overflow-wrap:anywhere}img{width:95mm;height:95mm;image-rendering:pixelated}p{font-size:22pt;margin:12mm 0 0;overflow-wrap:anywhere}</style><h1>${esc(name)}</h1><img alt="" src="${code.createDataURL(12, 0)}"><p>${esc(scan)}<br><b>${esc(url.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</b></p>`;
+}
+
+/** Prints a page of its own without leaving the shop. */
+function printPage(html: string) {
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;width:0;height:0;border:0";
+  frame.srcdoc = html;
+  frame.onload = () => {
+    frame.contentWindow?.addEventListener("afterprint", () => frame.remove());
+    frame.contentWindow?.focus();
+    frame.contentWindow?.print();
+  };
+  document.body.append(frame);
+}
+
+/** The moment the shop opens (setup pages redesign, 22 December 2026): its link to send, beside the shop itself. */
 export function WizardCelebration({ address, shopName, services = false, mixed = false, onOpen, onDone }: {
   address: string;
   shopName?: string;
@@ -22,13 +50,14 @@ export function WizardCelebration({ address, shopName, services = false, mixed =
   onOpen?: (tab: string) => void;
   onDone: () => void;
 }) {
-  const [fr, setFr] = useState(() => typeof document !== "undefined" && /^fr/i.test(document.documentElement.lang || navigator.language));
-  const t = (en: string, french: string) => fr ? french : en;
+  const [fr, toggle, t] = useOpenerFrench();
+  const shop = useOpenerShop();
+  const image = useLookImage();
+  const linkId = useId();
   const [message, setMessage] = useState("");
-  const [qr, setQr] = useState<{ url: string; data: string }>();
   const [busy, setBusy] = useState(false);
   const url = publicLink(address);
-  const name = shopName?.trim() || t("Your shop", "Votre boutique");
+  const name = shopName?.trim() || shopProfile.name || t("Your shop", "Votre boutique");
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -37,59 +66,53 @@ export function WizardCelebration({ address, shopName, services = false, mixed =
       setMessage(t("Select the address above to copy it.", "Sélectionnez l’adresse ci-dessus pour la copier."));
     }
   };
-  const makeCode = async () => {
+  const share = async () => {
+    if (!navigator.share) return copy();
+    try { await navigator.share({ title: name, url }); }
+    catch (e) { if ((e as Error)?.name !== "AbortError") await copy(); }
+  };
+  const poster = async () => {
     setBusy(true);
     setMessage("");
-    try {
-      const { default: qrcode } = await import("qrcode-generator");
-      const code = qrcode(0, "M");
-      code.addData(url);
-      code.make();
-      setQr({ url, data: code.createDataURL(12, 48) });
-    } catch {
-      setMessage(t("Couldn’t create the QR code. Try again or copy the link.", "Impossible de créer le code QR. Réessayez ou copiez le lien."));
-    } finally { setBusy(false); }
+    try { printPage(await posterHtml(url, name, t("Scan to visit", "Scannez pour visiter"))); }
+    catch { setMessage(t("The poster couldn't be made. Try again.", "L’affiche n’a pas pu être créée. Réessayez.")); }
+    finally { setBusy(false); }
   };
   const finish = (tab?: string) => {
     suppressTourForVisit();
     onDone();
     if (tab) onOpen?.(tab);
   };
-  const actions = { display: "flex", flexWrap: "wrap" as const, gap: 10 };
+  const own = (shop?.books || []).filter((b) => !b.isExample && b.status === "published");
   return (
-    <div className="rp-celebrate" data-wizard-celebration="" lang={fr ? "fr-CA" : "en"}>
-      <section className="rp-celebrate-hero" aria-labelledby="wizard-celebrate-title">
-        <div style={{ ...actions, justifyContent: "space-between" }}>
-          <p className="rp-wizard-kicker">{t("Website published", "Site publié")}</p>
-          <button className="rp-link-btn" type="button" onClick={() => { setFr(!fr); setMessage(""); }}>{fr ? "English" : "Français"}</button>
+    <div data-wizard-celebration="" lang={fr ? "fr-CA" : undefined}>
+      <StageFrame title={services ? t("You are open", "Vous êtes ouvert") : t("Your shop is open", "Votre boutique est ouverte")}
+        sub={url ? t(`${name} is live. Here is the link to send to your first ${services ? "client" : "customer"}.`, `${name} est en ligne. Voici le lien à envoyer à votre première personne cliente.`)
+          : t(`${name} is live. Check its web address in Settings before you share it.`, `${name} est en ligne. Vérifiez son adresse dans les paramètres avant de la partager.`)}
+        preview={{ tone: "mint", body: <ShopWindow {...(own.length ? { books: own } : {})} />, strip: { title: name, note: t("Open to everyone", "Ouverte à tout le monde"), image } }}>
+        <div className="rp-stage-fields">
+          {url && <>
+            <div className="rp-stage-inset" data-button="">
+              <label htmlFor={linkId} className="rp-sr-only">{t("Your shop's link", "Lien de votre boutique")}</label>
+              <input id={linkId} className="rp-input" readOnly value={url.replace(/^https?:\/\//, "").replace(/\/$/, "")} onFocus={(e) => e.currentTarget.select()} />
+              <button type="button" className="rp-btn rp-btn-secondary" onClick={() => void copy()}>{t("Copy link", "Copier le lien")}</button>
+            </div>
+            <div className="rp-stage-pills">
+              <a className="rp-stage-pill" href={url} target="_blank" rel="noopener noreferrer">{t("Visit your shop", "Visiter votre boutique")}</a>
+              <button type="button" className="rp-stage-pill" onClick={() => void share()}>{t("Share it", "Partager")}</button>
+              <button type="button" className="rp-stage-pill" disabled={busy} onClick={() => void poster()}>{t("Print a poster", "Imprimer une affiche")}</button>
+            </div>
+            {message && <p role="status" className="rp-stage-note">{message}</p>}
+          </>}
+          {!services && <p className="rp-stage-note">{t("Next, try a practice order so you know what happens when the first real one arrives.", "Ensuite, essayez une commande pour savoir ce qui se passe à l’arrivée de la première vraie.")}
+            {onOpen && <>{" "}<button type="button" className="rp-link-btn" onClick={() => finish("payments")}>{t("Try one", "Essayer")}</button></>}</p>}
+          <p className="rp-stage-links">
+            {onOpen && (services || mixed) && <button type="button" className="rp-link-btn" onClick={() => finish("bookings")}>{t("Open calendar", "Ouvrir le calendrier")}</button>}
+            <button type="button" className="rp-link-btn" lang={fr ? "en" : "fr-CA"} onClick={() => { toggle(); setMessage(""); }}>{fr ? "English" : "Français"}</button>
+          </p>
         </div>
-        <h3 id="wizard-celebrate-title" className="rp-sb-title" style={{ margin: 0, overflowWrap: "anywhere" }}>
-          {fr ? name + " est en ligne !" : name + " is open!"}
-        </h3>
-        <p style={{ margin: 0 }}>{t("Visit your website before sharing it. You can make it private again from the Shop open menu.", "Visitez votre site avant de le partager. Vous pouvez le rendre privé dans le menu d’ouverture de la boutique.")}</p>
-        {url ? <>
-          <span className="rp-celebrate-url rp-mono" style={{ overflowWrap: "anywhere", userSelect: "all" }}>{url}</span>
-          <div style={actions}>
-            <PrimaryButton icon={<ExternalLink size={16} aria-hidden />} onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>
-              {t("Visit your shop", "Visiter votre boutique")}
-            </PrimaryButton>
-            <SecondaryButton icon={<Copy size={16} aria-hidden />} onClick={() => void copy()}>{t("Copy link", "Copier le lien")}</SecondaryButton>
-            {qr?.url !== url && <SecondaryButton disabled={busy} onClick={() => void makeCode()}>{t("Create QR code", "Créer un code QR")}</SecondaryButton>}
-          </div>
-          {qr?.url === url && <div style={{ ...actions, alignItems: "center" }}>
-            <img width={144} height={144} src={qr.data} alt={t("QR code for ", "Code QR pour ") + name} />
-            <a className="rp-link-btn" href={qr.data} download="shop-qr.gif">{t("Download QR code", "Télécharger le code QR")}</a>
-          </div>}
-          {message && <p role="status" className="rp-hint">{message}</p>}
-        </> : <p role="status">{t("Check your website address in Settings before sharing.", "Vérifiez votre adresse Web dans les paramètres avant de la partager.")}</p>}
-      </section>
-      <p className="rp-hint" style={{ margin: 0 }}>{t("Home shows your next steps. Publishing leaves your payment and subscription settings unchanged.", "L’accueil présente les prochaines étapes. La publication ne modifie ni vos paiements ni votre abonnement.")}</p>
-      <div style={actions}>
-        <PrimaryButton onClick={() => finish()}>{t("Continue to Home", "Retour à l’accueil")}</PrimaryButton>
-        {onOpen && !services && <SecondaryButton onClick={() => finish("orders")}>{t("View orders", "Voir les commandes")}</SecondaryButton>}
-        {onOpen && (services || mixed) && <SecondaryButton onClick={() => finish("bookings")}>{t("Open calendar", "Ouvrir le calendrier")}</SecondaryButton>}
-        {onOpen && <SecondaryButton onClick={() => finish("payments")}>{t("Review payments", "Vérifier les paiements")}</SecondaryButton>}
-      </div>
+      </StageFrame>
+      <WizardActions primary={{ label: t("Go to my Home", "Aller à l’accueil"), onClick: () => finish() }} />
     </div>
   );
 }

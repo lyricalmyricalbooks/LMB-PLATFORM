@@ -190,3 +190,19 @@ describe("preview bridge typing hints", () => {
     h.remove();
   });
 });
+
+describe("showing a picked part", () => {
+  it("scrolls a part taller than the screen to its top and a smaller one to the middle, and drops the outline left by the pointer", async () => {
+    const section = document.querySelector<HTMLElement>("[data-fm-section=hero]")!;
+    const middle = vi.spyOn(Element.prototype, "scrollIntoView"), top = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const box = (height: number) => vi.spyOn(section, "getBoundingClientRect").mockReturnValue({ top: 300, left: 0, width: 400, height, right: 400, bottom: 300 + height, x: 0, y: 300, toJSON() {} } as DOMRect);
+    const show = async (instanceId: string | null) => { fromStudio({ type: "HIGHLIGHT_SECTION", instanceId, blockId: null, scroll: true }); await new Promise(r => setTimeout(r, 40)); };
+    box(120); await show("hero");
+    expect(middle).toHaveBeenCalledTimes(1); expect(top).not.toHaveBeenCalled();
+    await show(null);
+    box(3000); await show("hero");
+    expect(top).toHaveBeenCalledWith(expect.objectContaining({ top: 276 }));
+    expect(middle).toHaveBeenCalledTimes(1);
+    await show(null);
+  });
+});

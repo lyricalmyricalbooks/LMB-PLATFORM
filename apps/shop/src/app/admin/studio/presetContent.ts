@@ -21,7 +21,7 @@ export type PresetContent = {
   sections?: Record<string, PresetSectionSpec[]>;
   /** Studio › Pages starters this look comes with, by starter id (about, shipping, contact…). */
   starterPages?: string[];
-  /** The book page's buy box, top to bottom (Page › Buy box blocks); built-in and custom block types only. */
+  /** The product page's pieces beside the photos, top to bottom (Photos and buying › Pieces, in order); built-in and added piece types only. */
   productBlocks?: { type: string; hidden?: boolean; settings?: Record<string, any> }[];
   /**
    * A starter's own sample shop: a made-up brand's products with their own photos, words and options, shown whenever
@@ -343,7 +343,7 @@ export function presetContentSummary(design: any, preset: PresetLike, pages: { s
     const now = getSections(design, targetOf(id)).length;
     return `${PRESET_SECTION_TEMPLATES[id]}: its ${specs.length} sections replace ${now ? `your ${now} current section${now === 1 ? "" : "s"}` : "the default ones"}`;
   });
-  if (preset?.content?.productBlocks?.length) lines.push("Book pages: its buy box layout replaces yours");
+  if (preset?.content?.productBlocks?.length) lines.push("Product page: its pieces and their order replace yours");
   const adding = presetPagesToAdd(preset, pages);
   const kept = presetStarterPages(preset).filter(s => pages.some(p => p.slug === s.slug));
   if (adding.length) lines.push(`Pages added as drafts (not shown to shoppers until you publish them): ${adding.map(p => p.title).join(", ")}`);

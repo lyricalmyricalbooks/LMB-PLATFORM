@@ -83,7 +83,7 @@ directly for a book's sections.
 
 **Product information as blocks (2.9):** the buy card is the ordered list `productInfoBlocks` (on `productPage` or an
 alternate template) — rules in `features/site/productBlocks.ts`, rendered by `renderBlock` in `BookDetail.tsx`, edited in
-Page layout › **Buy box blocks** (`studio/StudioProductBlocks.tsx`). No list = the hand-written card exactly
+Page › **Photos and buying** › Pieces, in order (`studio/StudioProductPart.tsx`). No list = the hand-written card exactly
 (`productCard.parity.test.tsx` + `__fixtures__/productCardDom.json`); a new buy-card piece needs a built-in block type and a
 parity fixture refresh. `heading` and `buy` are required. Buy-card visibility reads `regionDesign` (the shown template).
 

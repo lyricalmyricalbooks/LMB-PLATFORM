@@ -15,6 +15,8 @@ export function homeCurrency(saved?: unknown): string {
   return code;
 }
 export const MONEY_SIGN = currencySign(SHOP_CURRENCY);
+/** The sign as the owner's own shoppers read it at home: "$", never "CA$". */
+export const HOME_SIGN = MONEY_SIGN.replace(/^[A-Z]+(?=\W)/, "");
 /** "Canadian dollars" or "US dollars". */
 export const MONEY_NAME = currencyName(SHOP_CURRENCY);
 /** "CA" or "US": the country the shop is in (shared/shopCurrency shopCountryOf). */

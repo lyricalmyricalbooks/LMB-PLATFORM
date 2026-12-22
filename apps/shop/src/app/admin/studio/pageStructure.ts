@@ -7,7 +7,11 @@ export type Zone = "header" | "main" | "footer" | "overlay";
 export type StructureNode = {
   key: string; label: string; target: string; region: string; section: string;
   parent: string; zone: Zone; hidden: boolean; count: number;
+  /** The piece of its section it is drawn in (data-fm-block), when there is one. */
+  block?: string;
 };
+/** A named part drawn inside a section or one of its pieces (a heading, a badge, a button). */
+export type InsideItem = StructureItem & { section: string; block: string };
 export type StructureItem = {
   key: string; label: string; target: string; region: string;
   hidden: boolean; count: number; children: StructureItem[];
@@ -22,6 +26,8 @@ export type PageStructure = {
   page: StructureItem[];
   /** Section ids in the order the preview rendered them. */
   sections: string[];
+  /** Named parts drawn inside sections, in page order: the settings of a part list the smaller ones in it. */
+  inside: InsideItem[];
 };
 
 const ZONES: Zone[] = ["header", "main", "footer", "overlay"];
@@ -41,6 +47,7 @@ export function readStructure(raw: unknown): StructureNode[] | null {
       key, zone, label: str((n as any).label, 120), target: str((n as any).target), region: str((n as any).region, 80),
       section: str((n as any).section, 120), parent: str((n as any).parent), hidden: (n as any).hidden === true,
       count: Math.max(1, Math.min(9999, Number((n as any).count) || 1)),
+      ...(str((n as any).block, 120) ? { block: str((n as any).block, 120) } : {}),
     });
   }
   return out;
@@ -57,9 +64,9 @@ export function buildPageStructure(nodes: StructureNode[]): PageStructure {
   const byKey = new Map(nodes.map(n => [n.key, n]));
   const isSection = (n?: StructureNode) => Boolean(n?.section);
   // Parts drawn inside a section belong to that section; the outline already lists it.
-  const insideSection = (n: StructureNode) => {
-    for (let p = byKey.get(n.parent), guard = 0; p && guard < 50; p = byKey.get(p.parent), guard++) if (isSection(p)) return true;
-    return false;
+  const sectionAround = (n: StructureNode) => {
+    for (let p = byKey.get(n.parent), guard = 0; p && guard < 50; p = byKey.get(p.parent), guard++) if (isSection(p)) return p.section;
+    return "";
   };
   // A wrapper holds sections, or is a page-body element holding the header, footer or a pop-over
   // (the whole storefront root): it is a page-wide setting, not a place on the page.
@@ -70,11 +77,12 @@ export function buildPageStructure(nodes: StructureNode[]): PageStructure {
     }
   }
   const items = new Map<string, StructureItem>();
-  const out: PageStructure = { header: [], main: [], footer: [], overlay: [], page: [], sections: [] };
+  const out: PageStructure = { header: [], main: [], footer: [], overlay: [], page: [], sections: [], inside: [] };
   for (const n of nodes) {
     if (isSection(n)) { out.sections.push(n.section); continue; }
-    if (insideSection(n)) continue;
+    const around = sectionAround(n);
     const item: StructureItem = { key: n.key, label: structureLabel(n), target: n.target, region: n.region, hidden: n.hidden, count: n.count, children: [] };
+    if (around) { out.inside.push({ ...item, section: around, block: n.block || "" }); continue; }
     items.set(n.key, item);
     if (wrappers.has(n.key)) { out.page.push(item); continue; }
     // Nest under the nearest listed ancestor in the same zone; otherwise it is a top-level part.

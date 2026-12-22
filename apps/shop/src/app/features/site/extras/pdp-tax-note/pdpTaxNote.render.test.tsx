@@ -14,7 +14,7 @@ vi.mock("../../shippingProfilesLoad", () => ({ loadShippingProfiles: async () =>
 vi.mock("../../../../lib/seo", () => ({ useSEO: () => {} }));
 vi.mock("../../../../lib/reviews", () => ({ reviewsApi: { listApproved: async () => [], summary: async () => null } }));
 vi.mock("../../../../lib/commerce", () => ({ funnelApi: new Proxy({}, { get: () => () => {} }) }));
-vi.mock("../../../../components/sectionRender", () => ({ TemplateSections: () => null, GlobalSections: () => null, SectionList: () => null }));
+vi.mock("../../../../components/sectionRender", async () => (await import("../../../../components/productParts.mock")).sectionRenderMock);
 vi.mock("../../RecentlyViewedRow", () => ({ default: () => null }));
 vi.mock("../../ReviewsSection", () => ({ default: () => null }));
 vi.mock("../../StoreHeader", () => ({ StoreHeader: () => null }));

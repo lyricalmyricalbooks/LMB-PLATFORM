@@ -1,617 +1,1140 @@
-/* Onboarding Wizard: full-screen modal sheet over the dimmed admin, Colophon look */
+/* The opener (setup pages redesign, 22 December 2026): the whole screen, one question at a time, the owner's own shop
+   beside it. Every page is a StageFrame; its buttons sit in one footer. Colours are admin tokens only. */
 
-.rp-wizard-backdrop {
+.rp-wizard {
   position: fixed;
   inset: 0;
   z-index: 250;
-  background: var(--rp-overlay);
   display: grid;
-  place-items: center;
-  padding: 20px;
-}
-
-.rp-wizard-sheet {
-  width: min(1040px, 100%);
-  height: min(820px, calc(100dvh - 40px));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 72px minmax(0, 1fr);
   background: var(--rp-canvas);
   color: var(--rp-text);
-  border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-lg);
-  box-shadow: var(--rp-shadow-lg, 0 24px 64px var(--rp-overlay));
-  display: grid;
-  /* minmax(0, 1fr): without it a long title or a row of choices widens the sheet past a phone's edge. */
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 .rp-wizard-head {
-  position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
-  padding: 16px 24px;
-  background: var(--rp-primary-tint);
-  border-bottom: 1px solid var(--rp-border);
+  padding: 0 32px;
 }
 
-.rp-wizard-head::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: 14px;
-  background: linear-gradient(to bottom, var(--rp-canvas), transparent);
-  pointer-events: none;
-  z-index: 2;
+.rp-wizard-brand {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
-.rp-wizard-head-left {
+.rp-wizard-leave {
+  grid-column: 3;
+  justify-self: end;
+}
+
+/* The steps: one slim line. Each part is a full-size button with its name under the pointer. */
+.rp-wizard-rail ol {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-wizard-rail li {
   flex: 1;
 }
 
-.rp-wizard-head-left > div {
+.rp-wizard-rail button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 44px;
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  color: var(--rp-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rp-wizard-rail i {
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rp-text) 16%, transparent);
+  transition: background-color 0.3s ease, height 0.15s ease;
+}
+
+.rp-wizard-rail button:hover i {
+  height: 8px;
+}
+
+.rp-wizard-rail button[data-state="done"] i,
+.rp-wizard-rail button[data-reached] i {
+  background: var(--rp-text);
+}
+
+/* Left for later: half there. */
+.rp-wizard-rail button[data-state="skipped"]:not([aria-current]) i {
+  background: color-mix(in srgb, var(--rp-text) 45%, transparent);
+}
+
+.rp-wizard-rail button span {
+  position: absolute;
+  top: 38px;
+  left: 50%;
+  z-index: 3;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--rp-text);
+  color: var(--rp-canvas);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
+}
+
+.rp-wizard-rail button:hover span,
+.rp-wizard-rail button:focus-visible span {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.rp-wizard-body {
+  display: grid;
+  grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+  min-height: 0;
+}
+
+/* A page with nothing to show beside it keeps to the middle. */
+.rp-wizard-body:has(.rp-wizard-side:empty) {
+  grid-template-columns: minmax(0, 780px);
+  justify-content: center;
+}
+
+.rp-wizard-side:empty {
+  display: none;
+}
+
+.rp-wizard-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.rp-wizard-stage {
+  min-width: 0;
+  padding: 28px 64px 24px;
+  overflow-y: auto;
+  scroll-padding-block: 24px;
+}
+
+.rp-wizard-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 64px 28px;
+}
+
+.rp-wizard-foot > .rp-btn-ghost,
+.rp-wizard-foot .rp-btn-ghost {
+  padding-inline: 12px;
+}
+
+.rp-wizard-foot > .rp-btn-ghost {
+  margin-left: -12px;
+}
+
+.rp-wizard-foot-slot {
+  flex: 1;
   min-width: 0;
 }
 
-.rp-wizard-kicker {
-  margin: 0;
-  font-size: var(--rp-text-xs);
-  color: var(--rp-text-muted);
-  letter-spacing: 0.02em;
+.rp-wizard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
 }
 
-/* The title takes focus only so screen readers start at the top; it is not a control, so no ring. */
-.rp .rp-wizard-title:focus,
-.rp .rp-wizard-title:focus-visible {
+.rp-wizard-foot .rp-btn-primary {
+  min-height: 52px;
+  padding-inline: 28px;
+  border-radius: 999px;
+  font-size: 16px;
+}
+
+/* ---- one page ---- */
+.rp-stage-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  animation: rp-stage-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes rp-stage-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.rp .rp-stage-title {
+  margin: 0 0 12px;
+  font-size: clamp(34px, 3.05vw, 44px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.rp .rp-stage-title:focus,
+.rp .rp-stage-title:focus-visible {
   outline: none;
   box-shadow: none;
 }
 
-.rp-wizard-title {
-  margin: 2px 0 0;
-  font-size: var(--rp-text-lg);
-  font-weight: 700;
-  line-height: 1.25;
-  text-wrap: balance;
+.rp-stage-sub {
+  max-width: 46ch;
+  margin: 0 0 26px;
+  color: var(--rp-text-muted);
+  font-size: 17px;
+  text-wrap: pretty;
+}
+
+.rp-stage-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.rp-stage-fields > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.rp-stage-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+
+.rp .rp-stage-group {
+  margin: 6px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.rp-stage-page .rp-field {
+  gap: 7px;
+}
+
+.rp-stage-page .rp-field > label,
+.rp-stage-page .rp-field > .rp-label {
+  color: var(--rp-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rp:not(.studio-editor) .rp-stage-page :is(.rp-input, .rp-select):not(textarea) {
+  min-height: 54px;
+}
+
+.rp:not(.studio-editor) .rp-stage-page :is(.rp-input, .rp-select, .rp-textarea) {
+  padding-inline: 16px;
+  border-radius: 14px;
+  background-color: var(--rp-surface);
+  font-size: 17px;
+}
+
+/* A price or an address with something inside the box: a currency, a button. */
+.rp-stage-inset {
+  position: relative;
+}
+
+.rp:not(.studio-editor) .rp-stage-page .rp-stage-inset > .rp-input {
+  width: 100%;
+  padding-right: 64px;
+}
+
+.rp-stage-inset > em {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  color: var(--rp-text-muted);
+  font-style: normal;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.rp .rp-stage-inset > .rp-btn {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+}
+
+.rp:not(.studio-editor) .rp-stage-page .rp-stage-inset:has(> .rp-btn) > .rp-input {
+  padding-right: 124px;
+}
+
+.rp-stage-error {
+  margin: 0;
+  color: var(--rp-danger);
+  font-weight: 500;
+}
+
+.rp-stage-note {
+  margin: 0;
+  color: var(--rp-text-muted);
+  font-size: 15px;
+  text-wrap: pretty;
+}
+
+/* ---- tiles with a photo ---- */
+.rp-stage-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rp-stage-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-items: center;
+  padding: 7px 7px 11px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.rp-stage-tile img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.15;
+  border-radius: 11px;
+  object-fit: cover;
+}
+
+.rp-stage-tile[data-look] img {
+  aspect-ratio: 1.5;
+  object-position: top;
+}
+
+.rp-stage-tile:hover {
+  box-shadow: 0 0 0 1.5px var(--rp-border-strong);
+}
+
+.rp-stage-tile:active {
+  transform: scale(0.98);
+}
+
+.rp-stage-tile[aria-pressed="true"],
+.rp-stage-tile[aria-checked="true"],
+.rp-stage-card[data-on] {
+  box-shadow: 0 0 0 2.5px var(--rp-text);
+}
+
+.rp-stage-tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--rp-tile-mint);
+  color: var(--rp-on-tile);
+}
+
+.rp-stage-tick[data-ink],
+.rp-stage-tile .rp-stage-tick {
+  background: var(--rp-text);
+  color: var(--rp-canvas);
+}
+
+.rp-stage-tile .rp-stage-tick {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  width: 25px;
+  height: 25px;
+}
+
+.rp-stage-tile-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.rp-stage-tile-name small {
+  color: var(--rp-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rp-stage-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rp-stage-tiles > .rp-stage-pills {
+  grid-column: 1 / -1;
+}
+
+.rp-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rp-stage-pill:hover {
+  box-shadow: 0 0 0 1.5px var(--rp-border-strong);
+}
+
+.rp-stage-pill[aria-pressed="true"],
+.rp-stage-pill[aria-checked="true"] {
+  background: var(--rp-text);
+  color: var(--rp-canvas);
+}
+
+.rp-stage-tile:disabled,
+.rp-stage-pill:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+/* ---- white cards with rows ---- */
+.rp-stage-card {
+  min-width: 0;
+  padding: 6px 22px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--rp-surface);
+}
+
+ul.rp-stage-card {
+  margin: 0;
+  list-style: none;
+}
+
+.rp-stage-card[data-tone="todo"] {
+  background: color-mix(in srgb, var(--rp-warning-tint) 65%, var(--rp-surface));
+}
+
+.rp-stage-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 60px;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rp-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.rp-stage-row:last-child {
+  border-bottom: 0;
+}
+
+button.rp-stage-row,
+label.rp-stage-row {
+  cursor: pointer;
+}
+
+.rp-stage-row-words {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rp-stage-row-words strong {
+  display: block;
+  font-weight: 600;
+}
+
+.rp-stage-row-words small {
+  display: block;
+  color: var(--rp-text-muted);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.rp-stage-card[data-tone="todo"] .rp-stage-row-words small {
+  color: inherit;
+}
+
+.rp-stage-row img {
+  flex: none;
+  width: 42px;
+  height: 54px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.rp-stage-row > .rp-stage-inset {
+  flex: none;
+  width: 116px;
+}
+
+.rp:not(.studio-editor) .rp-stage-page .rp-stage-row > .rp-stage-inset > .rp-input {
+  padding-inline: 30px 12px;
+}
+
+.rp-stage-row > .rp-stage-inset > em {
+  right: auto;
+  left: 16px;
+}
+
+.rp-stage-row input[type="checkbox"] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--rp-text);
+}
+
+.rp-stage-photo {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 116px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--rp-surface);
+  cursor: pointer;
+}
+
+.rp-stage-photo:hover {
+  box-shadow: 0 0 0 1.5px var(--rp-border-strong);
+}
+
+.rp-stage-photo:focus-within {
+  box-shadow: 0 0 0 2.5px var(--rp-text);
+}
+
+.rp-stage-photo img,
+.rp-stage-photo > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 10px;
+  background: var(--rp-tile-sky);
+  color: var(--rp-on-tile);
+  object-fit: cover;
+}
+
+.rp-stage-photo span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rp-stage-photo strong {
+  display: block;
+  font-weight: 600;
+}
+
+.rp-stage-photo u {
+  text-underline-offset: 4px;
+}
+
+.rp-stage-read {
+  max-height: 220px;
+  margin: 0;
+  padding: 0 0 16px;
+  overflow-y: auto;
+  color: var(--rp-text-muted);
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+
+/* ---- the shop beside the question ---- */
+.rp-wizard-side {
+  min-width: 0;
+  min-height: 0;
+  margin: 0 20px 20px 0;
+}
+
+.rp-stage-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  height: 100%;
+  padding: 40px;
+  border-radius: 28px;
+  color: var(--rp-on-tile);
+  overflow: hidden;
+  transition: background-color 0.35s ease;
+}
+
+.rp-stage-panel[data-tone="mint"], .rp-stage-strip[data-tone="mint"] { background: var(--rp-tile-mint); }
+.rp-stage-panel[data-tone="apricot"], .rp-stage-strip[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.rp-stage-panel[data-tone="sky"], .rp-stage-strip[data-tone="sky"] { background: var(--rp-tile-sky); }
+
+.rp-stage-panel-close,
+.rp-stage-strip {
+  display: none;
+}
+
+.rp-stage-caption {
+  justify-self: start;
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rp-stage-window {
+  width: min(100%, calc((100dvh - 250px) * 1.28));
+  border-radius: 14px;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--rp-inverse) 20%, transparent);
+  overflow: hidden;
+}
+
+.rp-stage-address {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  margin: 0;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--rp-border);
+  color: var(--rp-text-muted);
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.rp-wizard-head-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
+.rp-stage-screen {
+  aspect-ratio: 1.28;
 }
 
-.rp-wizard-preview {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
-  border-radius: var(--rp-radius-md);
-  color: var(--rp-text-muted);
-  font-size: var(--rp-text-sm);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.rp-wizard-preview:hover {
-  color: var(--rp-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.rp-wizard-body {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  min-height: 0;
+.rp-live-shop {
+  position: relative;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
 }
 
-.rp-wizard-body.is-celebrating {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.rp-wizard-rail {
-  border-right: 1px solid var(--rp-border);
-  background: var(--rp-surface);
-  padding: 20px 14px;
-  overflow-y: auto;
-}
-
-.rp-wizard-rail-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.rp-wizard-rail-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  min-height: 44px;
-  border: 0;
-  border-radius: var(--rp-radius-md);
-  background: transparent;
-  color: var(--rp-text);
-  text-align: left;
-  font: inherit;
-  font-size: var(--rp-text-sm);
-  cursor: pointer;
-  transition:
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 120ms ease;
-}
-
-.rp-wizard-rail-btn:hover {
-  background: var(--rp-surface-2);
-}
-
-.rp-wizard-rail-btn:active {
-  transform: scale(0.975);
-}
-
-.rp-wizard-rail-btn[aria-current="step"] {
-  background: var(--rp-primary-tint);
-  font-weight: 700;
-}
-
-.rp-wizard-rail-mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 700;
-  flex-shrink: 0;
-  border: 1.5px solid var(--rp-border-strong);
-  background: var(--rp-surface);
-}
-
-.rp-wizard-rail-btn[data-state="done"] .rp-wizard-rail-mark {
-  background: var(--rp-inverse);
-  color: var(--rp-on-inverse);
-  border-color: var(--rp-inverse);
-}
-
-.rp-wizard-rail-btn[aria-current="step"] .rp-wizard-rail-mark {
-  border-color: var(--rp-text);
-}
-
-.rp-wizard-rail-label {
-  flex: 1;
-  min-width: 0;
-}
-
-/* A step put off: a dashed circle and a quiet "Later", never a second pill. */
-.rp-wizard-rail-btn[data-state="skipped"] .rp-wizard-rail-mark {
-  border-style: dashed;
-  border-color: var(--rp-text-subtle);
-  color: var(--rp-text-muted);
-}
-
-.rp-wizard-rail-tag {
-  font-size: var(--rp-text-xs);
-  color: var(--rp-text-subtle);
-}
-
-.rp-wizard-stage {
-  padding: 24px 28px;
-  overflow-y: auto;
-  scroll-padding-block: 24px;
-  min-width: 0;
-}
-
-.rp-wizard-foot {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 24px;
-  background: var(--rp-surface);
-  border-top: 1px solid var(--rp-border);
-}
-
-.rp-wizard-foot-slot,
-.rp-wizard-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  min-width: 0;
-}
-
-.rp-wizard-foot::before {
-  content: "";
+.rp-live-shop > img {
   position: absolute;
-  bottom: 100%;
-  left: 0;
-  right: 0;
-  height: 14px;
-  background: linear-gradient(to top, var(--rp-canvas), transparent);
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* Mobile top stepper */
-.rp-wizard-mobile-stepper {
-  display: none;
-}
-
-/* QuickFirstProduct & BringShopStage mode switch */
-.rp-bring-modes {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--rp-surface-2);
-  border: 1px solid var(--rp-border);
-  margin-bottom: 18px;
-}
-
-.rp-bring-mode {
-  border: 0;
-  background: transparent;
-  color: var(--rp-text-muted);
-  font: inherit;
-  font-size: var(--rp-text-sm);
-  font-weight: 600;
-  padding: 8px 14px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.rp-bring-mode.is-active {
-  background: var(--rp-inverse);
-  color: var(--rp-on-inverse);
-}
-
-.rp-quick-product {
-  display: grid;
-  gap: 16px;
-}
-
-.rp-quick-product-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(110px, 1fr) minmax(110px, 1fr);
-  gap: 14px;
-}
-
-.rp-quick-service-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin: 14px 0 0;
-}
-
-.rp-quick-photo-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.rp-quick-photo-thumb {
-  width: 56px;
-  height: 56px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border-radius: var(--rp-radius-md);
-  border: 1px solid var(--rp-border);
+  object-position: top;
 }
 
-.rp-quick-photo-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: var(--rp-radius-md);
-  border: 1.5px dashed var(--rp-border-strong);
+.rp-live-shop > iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  opacity: 0;
+  transform-origin: 0 0;
+  transition: opacity 0.35s ease;
+}
+
+.rp-live-shop[data-drawn] > iframe {
+  opacity: 1;
+}
+
+.rp-stage-paper {
+  width: min(100%, 430px);
+  max-height: 100%;
+  padding: 30px 34px;
+  border-radius: 18px;
   background: var(--rp-surface);
-  font-size: var(--rp-text-sm);
+  color: var(--rp-text);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--rp-inverse) 18%, transparent);
+  overflow: auto;
+}
+
+.rp .rp-stage-paper h4 {
+  margin: 0 0 14px;
+  font-size: 23px;
   font-weight: 600;
-  cursor: pointer;
-}
-
-.rp-quick-done {
-  padding: 18px;
-  border-radius: var(--rp-radius-md);
-  background: var(--rp-primary-tint);
-  border: 1px solid var(--rp-primary);
-}
-
-.rp-quick-done-title {
-  margin: 0 0 4px;
-  font-weight: 700;
-}
-
-/* WizardCelebration */
-.rp-celebrate {
-  max-width: 680px;
-  margin: 12px auto;
-  display: grid;
-  gap: 20px;
-}
-
-.rp-celebrate-hero {
-  padding: 28px;
-  border-radius: var(--rp-radius-lg);
-  background: var(--rp-primary-tint);
-  border: 1px solid var(--rp-border);
-  display: grid;
-  gap: 12px;
-}
-
-.rp-celebrate-url {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--rp-surface);
-  border: 1px solid var(--rp-border);
-  font-size: var(--rp-text-sm);
-  width: fit-content;
-  max-width: 100%;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 768px) {
-  .rp-wizard-backdrop {
-    padding: 0;
-  }
-
-  .rp-wizard-sheet {
-    width: 100%;
-    height: 100dvh;
-    border-radius: 0;
-    border: 0;
-  }
-
-  .rp-wizard-head {
-    padding: 12px 16px;
-  }
-
-  .rp-wizard-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .rp-wizard-rail {
-    display: none;
-  }
-
-  .rp-wizard-mobile-stepper {
-    display: block;
-    background: var(--rp-surface);
-    border-bottom: 1px solid var(--rp-border);
-  }
-
-  .rp-wizard-mobile-toggle {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 16px;
-    min-height: 44px;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: var(--rp-text-sm);
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .rp-wizard-mobile-list {
-    padding: 4px 12px 12px;
-    border-top: 1px solid var(--rp-border);
-  }
-
-  .rp-wizard-stage {
-    padding: 16px;
-  }
-
-  .rp-wizard-foot {
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-    gap: 8px;
-  }
-
-  .rp-wizard-preview-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .rp-wizard-mobile-now {
-    flex: 1;
-    text-align: left;
-    min-width: 0;
-    display: grid;
-    gap: 6px;
-  }
-
-  .rp-wizard-mobile-now > span:first-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .rp-wizard-mobile-bar {
-    height: 4px;
-    border-radius: 2px;
-    background: var(--rp-surface-2);
-    overflow: hidden;
-  }
-
-  .rp-wizard-mobile-bar i {
-    display: block;
-    height: 100%;
-    background: var(--rp-inverse);
-  }
-
-  .rp-wizard-mobile-all {
-    flex: none;
-    font-weight: 500;
-    color: var(--rp-text-muted);
-  }
-
-  .rp-quick-product-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .rp-quick-product-grid > :first-child {
-    grid-column: 1 / -1;
-  }
-
-  /* Two equal halves, so the switch never wraps into a lopsided pill. */
-  .rp-bring-modes {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-radius: var(--rp-radius-md);
-  }
-
-  .rp-bring-mode {
-    min-height: 44px;
-    padding: 8px;
-    border-radius: calc(var(--rp-radius-md) - 4px);
-  }
+.rp-stage-paper p {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rp-wizard-rail-btn {
-    transition: none;
-  }
-
-  .rp-wizard-rail-btn:active {
-    transform: none;
-  }
+.rp-stage-paper p[data-mark] {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--rp-tile-apricot);
+  color: var(--rp-on-tile);
 }
 
-/* Calmer opener (8 December 2026): What do you sell as an even grid of tick tiles, never ragged pill rows. */
-.rp-offer-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
-  gap: 8px;
+.rp-stage-paper dl {
+  margin: 0;
 }
 
-.rp-offer-tile {
+.rp-stage-paper dl > div {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 10px 12px;
-  border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-md);
-  background: var(--rp-surface);
-  color: var(--rp-text);
-  font: inherit;
-  font-size: var(--rp-text-sm);
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
 }
 
-.rp-offer-tile:hover {
-  border-color: var(--rp-border-strong);
+.rp-stage-paper dt,
+.rp-stage-paper dd {
+  margin: 0;
+  font-weight: inherit;
 }
 
-.rp-offer-tile[aria-pressed="true"],
-.rp-offer-tile[aria-checked="true"] {
-  border-color: var(--rp-border-strong);
-  background: var(--rp-tile-mint, var(--rp-success-tint));
-  color: var(--rp-on-tile, var(--rp-text));
-}
-
-.rp-offer-tile:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
-.rp-offer-tick {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid var(--rp-border-strong);
-  border-radius: 5px;
-  background: var(--rp-surface);
-}
-
-.rp-offer-tick[data-round] {
-  border-radius: 999px;
-}
-
-.rp-offer-tile[aria-pressed="true"] .rp-offer-tick,
-.rp-offer-tile[aria-checked="true"] .rp-offer-tick {
-  background: var(--rp-inverse);
-  border-color: var(--rp-inverse);
-  color: var(--rp-on-inverse);
-}
-
-.rp-offer-tile-text {
-  min-width: 0;
-  display: grid;
-}
-
-.rp-offer-tile-text small {
-  font-size: var(--rp-text-xs);
-  font-weight: 400;
-  color: inherit;
-  opacity: 0.75;
-}
-
-/* Shipping step: the starting prices as a small table. */
-.rp-run-prices {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--rp-text-sm);
-}
-
-.rp-run-prices th,
-.rp-run-prices td {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--rp-border);
-  text-align: left;
-}
-
-.rp-run-prices th {
-  font-weight: 600;
-  color: var(--rp-text-subtle);
-  font-size: var(--rp-text-xs);
-}
-
-.rp-run-prices td.num,
-.rp-run-prices th.num {
-  text-align: right;
+.rp-stage-paper dd {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.rp-run-prices tr:last-child td {
-  border-bottom: 0;
+.rp-stage-paper [data-total] {
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rp-border);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.rp-stage-paper p[data-box] {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--rp-text);
+}
+
+.rp-stage-paper p[data-box][data-off] {
+  box-shadow: 0 0 0 1px var(--rp-border-strong);
+}
+
+.rp-stage-meter {
+  display: block;
+  height: 8px;
+  margin: 0 0 14px;
+  border-radius: 99px;
+  background: var(--rp-surface-sunken);
+  overflow: hidden;
+}
+
+.rp-stage-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--rp-text);
+}
+
+/* The shelf the products land on: empty, then the covers that came over. */
+.rp-stage-shelf {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  width: min(100%, 470px, calc((100dvh - 220px) * 0.95));
+}
+
+/* One or two covers stand in the middle, not at the left of an empty row. */
+.rp-stage-shelf[data-filled]:not(:has(> :nth-child(3))) {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 200px);
+  grid-auto-flow: column;
+  justify-content: center;
+}
+
+.rp-stage-shelf > i,
+.rp-stage-shelf > img {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 0.72;
+  padding: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--rp-surface) 55%, transparent);
+  color: inherit;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.rp-stage-shelf > img {
+  padding: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--rp-inverse) 22%, transparent);
+}
+
+.rp-stage-shelf > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: 90%;
+  padding: 14px 24px;
+  border-radius: 999px;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  font-weight: 600;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+/* ---- small parts of the pages ---- */
+.rp-stage-switch {
+  position: relative;
+  flex: none;
+  width: 50px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.rp-stage-switch::before {
+  position: absolute;
+  inset: 8px 0;
+  border-radius: 999px;
+  background: var(--rp-border-strong);
+  content: "";
+  transition: background-color 0.18s ease;
+}
+
+.rp-stage-switch::after {
+  position: absolute;
+  top: 11px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--rp-surface);
+  content: "";
+  transition: transform 0.18s ease;
+}
+
+.rp-stage-switch[aria-checked="true"]::before { background: var(--rp-text); }
+.rp-stage-switch[aria-checked="true"]::after { transform: translateX(22px); }
+.rp-stage-switch:disabled { cursor: progress; opacity: 0.6; }
+
+.rp-stage-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  color: var(--rp-text-muted);
+  font-size: 15px;
+}
+
+.rp-stage-ask {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 500;
+}
+
+.rp-stage-ask .rp-input {
+  width: 92px;
+}
+
+.rp-stage-noimg {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 54px;
+  border-radius: 6px;
+  background: var(--rp-surface-sunken);
+  color: var(--rp-text-muted);
+}
+
+.rp-stage-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.rp-stage-row > .rp-btn {
+  flex: none;
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+.rp .rp-stage-card[data-tone="todo"] .rp-stage-row > .rp-btn-secondary {
+  background: var(--rp-surface);
+}
+
+.rp-stage-row > b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-stage-hours {
+  display: grid;
+  gap: 16px;
+  padding: 0 0 18px;
+}
+
+.rp-stage-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rp-stage-days .rp-stage-pill {
+  min-width: 54px;
+  min-height: 44px;
+  padding: 0 10px;
+  justify-content: center;
+  box-shadow: inset 0 0 0 1px var(--rp-border-strong);
+}
+
+.rp-stage-days .rp-stage-pill[aria-pressed="true"] { box-shadow: none; }
+
+.rp-stage-cols[data-three] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rp-stage-notice {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--rp-warning-tint);
+}
+
+.rp-stage-notice[data-tone="danger"] { background: var(--rp-danger-tint); }
+.rp-stage-notice[data-tone="success"] { background: var(--rp-success-tint); }
+
+button.rp-stage-card {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.rp-stage-card:hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); }
+
+.rp-stage-practice {
+  display: grid;
+  gap: 12px;
+  padding-block: 18px;
+}
+
+/* A shorter computer screen keeps its first question in view. */
+@media (min-width: 769px) and (max-height: 780px) {
+  .rp-wizard { grid-template-rows: 60px minmax(0, 1fr); }
+  .rp-wizard-stage { padding-top: 12px; }
+  .rp-wizard-foot { padding-block: 12px 18px; }
+  .rp-stage-panel { padding: 28px; }
+  .rp-stage-sub { margin-bottom: 20px; }
+}
+
+@media (max-width: 1100px) {
+  .rp-wizard-stage { padding-inline: 32px; }
+  .rp-wizard-foot { padding-inline: 32px; }
+  .rp-stage-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rp-stage-panel { padding: 24px; }
+}
+
+@media (max-width: 768px) {
+  .rp-wizard {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .rp-wizard-head {
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+    padding: 10px 20px 0;
+  }
+
+  .rp-wizard-brand { font-size: 18px; }
+
+  .rp-wizard-leave {
+    grid-column: 2;
+    margin-right: -10px;
+  }
+
+  .rp-wizard-rail {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .rp-wizard-rail button { width: 100%; height: 40px; }
+  .rp-wizard-rail li:first-child button { padding-left: 0; }
+  .rp-wizard-rail li:last-child button { padding-right: 0; }
+  .rp-wizard-rail li:first-child button span { left: 0; transform: none; }
+  .rp-wizard-rail li:last-child button span { left: auto; right: 0; transform: none; }
+
+  .rp-wizard-body,
+  .rp-wizard-body:has(.rp-wizard-side:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rp-wizard-stage { padding: 6px 20px 24px; }
+
+  .rp-wizard-foot {
+    flex-wrap: wrap;
+    gap: 0 16px;
+    padding: 12px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--rp-border);
+  }
+
+  /* The main button on its own line, full width; Back and Do this later under it. */
+  .rp-wizard-foot-slot,
+  .rp-wizard-actions { display: contents; }
+
+  .rp-wizard-foot .rp-btn-primary {
+    order: -1;
+    flex: 1 0 100%;
+  }
+
+  .rp-wizard-foot .rp-btn-ghost { min-height: 44px; }
+
+  .rp-stage-title { margin-bottom: 8px; font-size: 33px; }
+  .rp-stage-sub { margin-bottom: 18px; font-size: 16px; }
+  .rp-stage-tiles { gap: 9px; }
+  .rp-stage-tiles[data-looks] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-stage-tile { font-size: 13.5px; }
+  .rp-stage-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp:not(.studio-editor) .rp-stage-page :is(.rp-input, .rp-select):not(textarea) { min-height: 50px; }
+  .rp-stage-card { padding: 2px 16px; }
+  .rp-stage-row { gap: 12px; }
+  .rp-stage-row > .rp-stage-inset { width: 100px; }
+  .rp-stage-photo { min-height: 90px; gap: 14px; }
+  .rp-stage-photo img, .rp-stage-photo > i { width: 66px; height: 66px; }
+
+  .rp-stage-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    margin-bottom: 18px;
+    padding: 10px;
+    border-radius: 18px;
+    color: var(--rp-on-tile);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .rp-stage-strip img {
+    flex: none;
+    width: 104px;
+    height: 66px;
+    border-radius: 9px;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .rp-stage-strip span { flex: 1; min-width: 0; padding-left: 4px; overflow-wrap: anywhere; }
+  .rp-stage-strip small { display: block; font-size: inherit; font-weight: 500; }
+
+  .rp-stage-strip button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  /* The preview waits off screen until View opens it over the page. */
+  .rp-wizard-side { margin: 0; height: 0; }
+  .rp-stage-panel { display: none; }
+
+  .rp-stage-panel[data-open] {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    align-content: center;
+    padding: 64px 16px 16px;
+    border-radius: 0;
+  }
+
+  .rp-stage-panel-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: block;
+  }
+
+  .rp-stage-cols[data-three] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-stage-cols[data-three] > [data-wide] { grid-column: 1 / -1; }
+  .rp-stage-page [data-desktop] { display: none; }
+  .rp-stage-card { padding: 2px 16px; }
+  .rp-stage-row > .rp-stage-inset { width: 100px; }
+
+  .rp-stage-window { width: 100%; }
+  .rp-stage-screen { aspect-ratio: auto; height: calc(100dvh - 170px); }
+  .rp-stage-paper { padding: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-stage-page { animation: none; }
+  .rp-stage-tile, .rp-stage-panel, .rp-wizard-rail i, .rp-wizard-rail button span, .rp-live-shop > iframe { transition: none; }
 }
 
 .rp-link-btn {
@@ -625,9 +1148,4 @@
   text-underline-offset: 3px;
   cursor: pointer;
   min-height: 24px;
-}
-
-/* The last step's list keeps each button beside its words on a phone, instead of under them. */
-.rp:not(.studio-editor) [role="dialog"] .rp-run-todo > li > span {
-  flex-basis: 180px;
 }

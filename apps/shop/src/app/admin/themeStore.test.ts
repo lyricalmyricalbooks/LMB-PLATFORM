@@ -1,4 +1,4 @@
-import { DESIGN_FORMAT } from "../features/site/designFormat";
+import { upgradeDesign } from "../features/site/designFormat";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A tiny in-memory Firestore: enough for the theme store's reads, field-path merges,
@@ -114,15 +114,15 @@ describe("Studio theme store", () => {
     const ws = await openWorkspace(clone(store.get("settings/website")));
     const next = { ...draft, primaryColor: "navy" };
     expect(await publishDesign(ws, next, ws.rev)).toBe(2);
-    expect(store.get("settings/website").design).toEqual({ ...next, designFormat: DESIGN_FORMAT });
+    expect(store.get("settings/website").design).toEqual(upgradeDesign(next));
     expect(store.get("settings/website").designPublishedAt).toMatch(/^\d{4}-/);
-    expect(store.get("themes/workspace").draft).toEqual({ ...next, designFormat: DESIGN_FORMAT });
+    expect(store.get("themes/workspace").draft).toEqual(upgradeDesign(next));
   });
 
   it("discard puts the published design back into the draft", async () => {
     const ws = await openWorkspace(clone(store.get("settings/website")));
     await discardDraft(ws, live, ws.rev);
-    expect(store.get("themes/workspace").draft).toEqual({ ...live, designFormat: DESIGN_FORMAT });
+    expect(store.get("themes/workspace").draft).toEqual(upgradeDesign(live));
     expect(store.get("settings/website").design).toEqual(live);
   });
 
@@ -160,6 +160,14 @@ describe("Studio theme store", () => {
     expect(store.get("themes/workspace").rev).toBe(2);
     expect(store.get("themes/workspace")).toMatchObject({ action: "field" });
     expect(store.get("settings/website").draftDesign).toBeUndefined();
+  });
+
+  it("the opener's returns answer reaches the shop and the draft, and nothing else in either changes", async () => {
+    await openWorkspace(clone(store.get("settings/website")));
+    const before = clone(store.get("settings/website").design), draftBefore = clone(store.get("themes/workspace").draft);
+    await adminApi.setReturnDays(30);
+    expect(store.get("settings/website").design).toEqual({ ...before, copy: { ...(before.copy || {}), seoReturnDays: "30" } });
+    expect(store.get("themes/workspace").draft).toEqual({ ...draftBefore, copy: { ...(draftBefore.copy || {}), seoReturnDays: "30" } });
   });
 
   it("a Studio opened before a field update can't save or publish its older copy over it", async () => {

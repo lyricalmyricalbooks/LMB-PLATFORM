@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Studio 2.9: the buy card follows Page › Buy box blocks — order, hiding, added blocks and per-template lists.
+// Studio 2.9: the buy card follows Page › Photos and buying › Pieces, in order — order, hiding, added blocks and per-template lists.
 import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -12,7 +12,7 @@ vi.mock("../../../lib/firebase", () => ({ firestore: {}, db: {}, auth: {} }));
 vi.mock("../../lib/seo", () => ({ useSEO: () => {} }));
 vi.mock("../../lib/reviews", () => ({ reviewsApi: { listApproved: async () => [], summary: async () => null } }));
 vi.mock("../../lib/commerce", () => ({ funnelApi: new Proxy({}, { get: () => () => {} }) }));
-vi.mock("../../components/sectionRender", () => ({ TemplateSections: () => null, GlobalSections: () => null, SectionList: () => null }));
+vi.mock("../../components/sectionRender", async () => (await import("../../components/productParts.mock")).sectionRenderMock);
 vi.mock("./RecentlyViewedRow", () => ({ default: () => null }));
 vi.mock("./ReviewsSection", () => ({ default: () => null }));
 vi.mock("./StoreHeader", () => ({ StoreHeader: () => null }));
@@ -39,7 +39,7 @@ async function card(design: any): Promise<HTMLElement> {
 const order = (c: HTMLElement) => [...c.querySelectorAll(".fm-pdp-tag:not(.fm-pdp-badge), .fm-pdp-title, .fm-pdp-price, [data-section=buttons], [data-pdp-block]")]
   .map(e => e.getAttribute("data-pdp-block") ? `custom:${e.getAttribute("data-pdp-block")}` : e.classList.contains("fm-pdp-tag") ? "tag" : e.classList.contains("fm-pdp-title") ? "title" : e.classList.contains("fm-pdp-price") ? "price" : "buy");
 
-describe("buy box blocks on the product page", () => {
+describe("the pieces beside the photos on the product page", () => {
   it("follows the saved order, skips hidden blocks and shows added ones with the book's details", async () => {
     const c = await card({ productPage: { productInfoBlocks: [
       { id: "b", type: "buy" }, { id: "heading", type: "heading" },

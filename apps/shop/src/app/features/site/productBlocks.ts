@@ -25,11 +25,11 @@ export const BUILT_IN_BLOCKS: { type: BuiltInBlockType; label: string; hint: str
 ];
 
 export const CUSTOM_BLOCKS: { type: CustomBlockType; label: string; defaults: Record<string, any> }[] = [
-  { type: "text", label: "Text", defaults: { text: "Add a short note about this book." } },
-  { type: "collapsible", label: "Collapsible note", defaults: { heading: "Shipping & returns", body: "Ships in 2–3 working days." } },
+  { type: "text", label: "Short note", defaults: { bold: "", text: "Add a short note here.", box: true } },
+  { type: "collapsible", label: "Fold-out note", defaults: { heading: "Shipping & returns", body: "Ships in 2–3 working days." } },
   { type: "badge", label: "Badge", defaults: { label: "Staff pick", tone: "accent" } },
-  { type: "lookInside", label: "Look inside link", defaults: { label: "Look inside", link: "" } },
-  { type: "customField", label: "Book detail", defaults: { fieldKey: "", label: "" } },
+  { type: "lookInside", label: "Look inside", defaults: { label: "Look inside", link: "" } },
+  { type: "customField", label: "Your own detail", defaults: { fieldKey: "", label: "" } },
 ];
 
 const BUILT_IN = new Set<string>(BUILT_IN_BLOCKS.map(b => b.type));
@@ -107,7 +107,7 @@ export function ruledSections(sections: ProductBlock[][]): ProductBlock[][] {
   return out;
 }
 
-// ── pure edits (Studio › Page › Buy box blocks) ────────────────────────────────────────────
+// ── pure edits (Studio › Page › Photos and buying) ────────────────────────────────────────────
 const newId = (type: string) => `${type}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export function addBlock(list: ProductBlock[], type: CustomBlockType | "divider", at = list.length): { list: ProductBlock[]; id: string } {

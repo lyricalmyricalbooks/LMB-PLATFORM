@@ -3,7 +3,8 @@ import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OnboardingWizard } from "./OnboardingWizard";
-import { WizardCelebration } from "./WizardCelebration";
+import { resetOpenerFrench } from "./openerShop";
+import { posterHtml, WizardCelebration } from "./WizardCelebration";
 import { LATER_LABEL, WizardActions } from "./WizardActions";
 import { isTourSuppressedForVisit, isWizardPaused, pauseWizard, resumeWizard } from "./firstStep";
 import type { WizardStepItem } from "../openList";
@@ -16,6 +17,7 @@ afterEach(() => {
   root = null;
   document.body.innerHTML = "";
   resumeWizard();
+  resetOpenerFrench();
   vi.clearAllMocks();
 });
 
@@ -46,7 +48,6 @@ describe("OnboardingWizard and WizardCelebration", () => {
             shopName: "Moth Press",
             steps: STEPS,
             activeStep: "payments",
-            previewUrl: "https://mothpress.example",
             onSelectStep,
             onBack,
             onPause,
@@ -60,11 +61,7 @@ describe("OnboardingWizard and WizardCelebration", () => {
     expect(text).toContain("Open Moth Press");
     // One count only (calmer opener): the rail's ticks, never a "2 of 5 done" pill beside them.
     expect(text).not.toContain("of 5 done");
-    expect(text).toContain("Later");
     expect(text).toContain("Payments stage body");
-    const previewLink = document.querySelector<HTMLAnchorElement>(".rp-wizard-head a.rp-wizard-preview");
-    expect(previewLink?.getAttribute("href")).toBe("https://mothpress.example");
-    expect(previewLink?.getAttribute("target")).toBe("_blank");
 
     // Clicking a step in the desktop rail jumps to it
     const lookBtn = document.querySelector<HTMLButtonElement>(".rp-wizard-rail [data-step='look']")!;
@@ -84,9 +81,9 @@ describe("OnboardingWizard and WizardCelebration", () => {
     act(() => [...foot.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Do this later")!.click());
     expect(onLater).toHaveBeenCalledTimes(1);
 
-    // The ✕ closes and keeps the owner's place (no separate Pause button)
+    // Save and leave closes and keeps the owner's place (no separate Pause button)
     expect([...document.querySelectorAll("button")].some((b) => b.textContent?.trim() === "Pause for now")).toBe(false);
-    act(() => document.querySelector<HTMLButtonElement>("[aria-label='Close, we keep your place']")!.click());
+    act(() => [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Save and leave")!.click());
     expect(onPause).toHaveBeenCalledTimes(1);
   });
 
@@ -98,7 +95,7 @@ describe("OnboardingWizard and WizardCelebration", () => {
     expect(isWizardPaused()).toBe(false);
   });
 
-  it("WizardCelebration suppresses the auto-tour on Continue to Home", () => {
+  it("WizardCelebration suppresses the auto-tour on Go to my Home", () => {
     const host = document.createElement("div");
     document.body.append(host);
     root = createRoot(host);
@@ -112,9 +109,9 @@ describe("OnboardingWizard and WizardCelebration", () => {
         }),
       );
     });
-    expect(document.body.textContent).toContain("Moth Press is open!");
-    expect(document.body.textContent).toContain("mothpress.example");
-    const goBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Continue to Home")!;
+    expect(document.body.textContent).toContain("Your shop is open");
+    expect(document.querySelector<HTMLInputElement>("input[readonly]")?.value).toBe("mothpress.example");
+    const goBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Go to my Home")!;
     act(() => goBtn.click());
     expect(isTourSuppressedForVisit()).toBe(true);
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -127,14 +124,20 @@ describe("OnboardingWizard and WizardCelebration", () => {
     const onDone = vi.fn(), onOpen = vi.fn();
     act(() => root!.render(h(WizardCelebration, { address: "https://shop.example/?preview=true#private", mixed: true, onOpen, onDone })));
     const button = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
-    expect(host.textContent).not.toContain("preview=true");
-    expect(button("View orders")).toBeDefined();
-    await act(async () => { button("Create QR code")!.click(); await vi.dynamicImportSettled(); });
-    expect(host.querySelector("a[download]")?.getAttribute("href")).toMatch(/^data:image\/gif;base64,/);
+    expect(host.innerHTML).not.toContain("preview=true");
+    expect(host.querySelector("a[target=_blank]")?.getAttribute("href")).toBe("https://shop.example/");
+    expect(button("Print a poster")).toBeDefined();
     act(() => button("Français")!.click());
     act(() => button("Ouvrir le calendrier")!.click());
     expect(onOpen).toHaveBeenCalledWith("bookings");
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("the poster has the name, a code to scan and the address, with nothing in the name read as markup", async () => {
+    const html = await posterHtml("https://shop.example/", "Moth <b>& Co", "Scan to visit");
+    expect(html).toContain("Moth &#60;b&#62;&#38; Co");
+    expect(html).toMatch(/src="data:image\/gif;base64,/);
+    expect(html).toContain("<b>shop.example</b>");
   });
 
   it("omits order and sharing actions for a service shop without a usable address", () => {
@@ -143,6 +146,6 @@ describe("OnboardingWizard and WizardCelebration", () => {
     root = createRoot(host);
     act(() => root!.render(h(WizardCelebration, { address: "", services: true, onOpen: vi.fn(), onDone: vi.fn() })));
     expect(host.textContent).toContain("Open calendar");
-    expect(host.textContent).not.toMatch(/View orders|Copy link|Visit your shop/);
+    expect(host.textContent).not.toMatch(/practice order|Copy link|Visit your shop/);
   });
 });

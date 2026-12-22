@@ -24,6 +24,9 @@ import { PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 export const THEME_META_KEYS = ["id", "name", "mood", "global", "homeLayoutTemplate", "palettePreset", "content", "styleId", "styleName", "checkId"];
 /** Older keys some themes still carry; the shop never reads them and Apply doesn't copy them. */
 export const THEME_LEGACY_KEYS = ["fontSize", "cornerStyle", "animationLevel"];
+/** Settings that became something else and that a design may still carry: "You may also like" is a part of the product
+ *  page now (pageParts.ts). Left in the designs, since taking one out would offer every shop on them an empty update. */
+export const RETIRED_KEYS = ["showRelatedProducts"];
 
 let cache: { style: Set<string>; copy: Set<string>; sectionStyle: Set<string> } | null = null;
 function controls() {
@@ -66,7 +69,7 @@ export function themeProblems(theme: any): string[] {
       for (const word of Object.keys((value as any) || {})) if (!copy.has(word)) problems.push(`${name}: the words "${word}" aren't in Text & labels`);
     } else if (key === "elementSchemes") {
       for (const part of Object.keys((value as any) || {})) if (!style.has(`elementSchemes.${part}`)) problems.push(`${name}: "${part}" can't follow a colour scheme in Style`);
-    } else if (!style.has(key)) {
+    } else if (!style.has(key) && !RETIRED_KEYS.includes(key)) {
       problems.push(`${name}: "${key}" has no Style control`);
     }
   }
@@ -93,8 +96,8 @@ export function themeProblems(theme: any): string[] {
   }
 
   for (const block of theme.content?.productBlocks || []) {
-    if (block?.type !== "divider" && !isBuiltIn(block?.type) && !CUSTOM_BLOCKS.some(c => c.type === block?.type)) problems.push(`${name}: "${block?.type}" isn't a buy box block`);
-    if (block?.hidden && isRequired(block.type)) problems.push(`${name}: the buy box can't hide "${block.type}"`);
+    if (block?.type !== "divider" && !isBuiltIn(block?.type) && !CUSTOM_BLOCKS.some(c => c.type === block?.type)) problems.push(`${name}: "${block?.type}" isn't a piece of the product page`);
+    if (block?.hidden && isRequired(block.type)) problems.push(`${name}: the product page can't hide "${block.type}"`);
   }
   for (const id of theme.content?.starterPages || []) {
     if (id === "blank" || !PAGE_STARTERS.some(s => s.id === id)) problems.push(`${name}: "${id}" isn't a Studio › Pages starter`);
@@ -149,7 +152,7 @@ export function importedThemeProblems(design: any, known: Iterable<string> = [])
       checkSections(value); // a section group (header, footer, pop-up…)
     } else if (value && typeof value === "object" && !Array.isArray(value) && Array.isArray((value as any).sections)) {
       checkSections((value as any).sections); // a page: Home, a book page, page:about…
-    } else if (!styleTop.has(key) && !DESIGN_STRUCTURE_KEYS.has(key) && !allowed.has(key) && !key.startsWith("page")) {
+    } else if (!styleTop.has(key) && !DESIGN_STRUCTURE_KEYS.has(key) && !allowed.has(key) && !RETIRED_KEYS.includes(key) && !key.startsWith("page")) {
       settings.push(key);
     }
   }

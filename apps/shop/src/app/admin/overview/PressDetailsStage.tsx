@@ -1,16 +1,26 @@
 import { useState } from "react";
-import { POSTAL_LABEL, US_SHOP } from "../moneySign";
-import { adminApi } from "../api";
 import { COUNTRIES } from "../../features/site/shippingZones";
-import { nameAndCountryKnown, pressDetailsFrom, pressDetailsPatch, pressDetailsProblems, type PressDetails, type PolicyFill, type PressDetailsField, type SignupFacts } from "../pressDetails";
+import type { PolicyKey } from "../../features/site/policyPages";
+import { adminApi } from "../api";
+import { HOME_SIGN, POSTAL_LABEL, US_SHOP } from "../moneySign";
+import { nameAndCountryKnown, pressDetailsFrom, pressDetailsPatch, pressDetailsProblems, type PolicyFill, type PressDetails, type PressDetailsField, type SignupFacts } from "../pressDetails";
+import { LoadingState, SecondaryButton, SelectField, TextField } from "../riso/components";
+import { starterFacts, starterPolicy } from "../starterPolicies";
 import { friendlyError } from "../studio/friendlyError";
-import { LoadingState, SecondaryButton, SectionCard, SelectField, TextField } from "../riso/components";
+import { sampleOrder, useOpenerShop } from "./openerShop";
+import { StageFrame, StagePaper } from "./StageFrame";
+import { StageSwitch } from "./StageParts";
 import { WizardActions } from "./WizardActions";
 
+const TITLE = "How can customers reach you?";
+const RETURN_DAYS = 30;
+const POLICY_NAMES: Partial<Record<PolicyKey, string>> = { shipping: "Delivery", returns: "Returns", privacy: "Privacy", terms: "Terms" };
+const money = (n: number) => `${HOME_SIGN}${n.toFixed(2)}`;
+
 /**
- * Get started, the first step (plan 17.2): the press's own details, asked once before Choose your look. Shows at the top of
- * the Overview for a new shop. `settings` is settings/website as the Overview read it: undefined while it loads, null
- * when it couldn't be read. `onDone` gets the time once the details are saved; the parent records it on `firstWeek`.
+ * Get started: contact and policies (plan 17.2; setup pages redesign, 22 December 2026), beside the receipt they go on.
+ * `settings` is settings/website as the Overview read it: undefined while it loads, null when it couldn't be read.
+ * `onDone` gets the time once the details are saved; the parent records it on `firstWeek`.
  */
 export function PressDetailsStage({ settings, known = {}, fill, onDone, onRetrySettings }: {
   settings: any;
@@ -21,30 +31,40 @@ export function PressDetailsStage({ settings, known = {}, fill, onDone, onRetryS
   onDone: (at: string) => Promise<void>;
   onRetrySettings?: () => void;
 }) {
+  const shop = useOpenerShop();
   const [form, setForm] = useState<PressDetails | null>(null);
   const [errors, setErrors] = useState<Partial<Record<PressDetailsField, string>>>({});
+  const [returns, setReturns] = useState(true);
+  const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  if (settings === undefined) {
-    return <SectionCard title="Get started" collapsible={false}><LoadingState label="Loading your details…" /></SectionCard>;
-  }
+  if (settings === undefined) return <StageFrame title={TITLE}><LoadingState label="Loading your details…" /></StageFrame>;
   if (settings === null) {
     return (
-      <SectionCard title="Get started" collapsible={false}>
-        <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>Your details couldn't be read. Check your connection.</p>
-        {onRetrySettings && <SecondaryButton size="sm" style={{ marginTop: 12 }} onClick={onRetrySettings}>Try again</SecondaryButton>}
-      </SectionCard>
+      <StageFrame title={TITLE}>
+        <p role="alert" className="rp-stage-error">Your details couldn't be read. Check your connection.</p>
+        {onRetrySettings && <div style={{ marginTop: 16 }}><SecondaryButton onClick={onRetrySettings}>Try again</SecondaryButton></div>}
+      </StageFrame>
     );
   }
 
   const current = form || pressDetailsFrom(settings, known);
-  // Sign-up asked the brand name and country (move 2 of the sign-up plan): they show as one line here, never as fields again.
+  // Sign-up asked the brand name and country (move 2 of the sign-up plan): they are never asked again.
   const asked = nameAndCountryKnown(settings, known);
   const set = (field: PressDetailsField, value: string) => {
     setForm({ ...current, [field]: value });
     if (errors[field]) setErrors({ ...errors, [field]: undefined });
   };
+
+  // The policies still empty are written here; one the owner wrote stays word for word.
+  const written = (key: PolicyKey) => String((settings?.policies || {})[key] || "").trim();
+  const empty = (fill?.keys || []).filter((k) => !written(k));
+  const asksReturns = empty.includes("returns");
+  const days = Math.floor(Number(settings?.design?.copy?.seoReturnDays)) || 0;
+  const returnDays = asksReturns ? (returns ? days || RETURN_DAYS : 0) : days;
+  // The policies' wording reads the same number of days shoppers are told, before it is saved.
+  const withDays = { ...settings, design: { ...(settings?.design || {}), copy: { ...(settings?.design?.copy || {}), seoReturnDays: String(returnDays) } } };
 
   const save = async () => {
     if (busy) return;
@@ -54,7 +74,8 @@ export function PressDetailsStage({ settings, known = {}, fill, onDone, onRetryS
     setBusy(true); setError("");
     try {
       // Settings first, then the marker: if the save fails the step is still open, and running it again is safe.
-      await adminApi.updateSettings(pressDetailsPatch(settings, current, fill));
+      await adminApi.updateSettings(pressDetailsPatch(withDays, current, fill));
+      if (asksReturns && returnDays !== days) await adminApi.setReturnDays(returnDays);
       await onDone(new Date().toISOString());
     } catch (e) {
       setError(friendlyError(e, "your details"));
@@ -63,35 +84,54 @@ export function PressDetailsStage({ settings, known = {}, fill, onDone, onRetryS
     }
   };
 
+  const services = shop?.kind === "services";
+  const order = sampleOrder(shop);
+  const delivery = services ? 0 : 6.5;
+  const cityLine = [current.city, current.state, current.zip].map((s) => s.trim()).filter(Boolean).join(" ");
+  const facts = starterFacts({ ...withDays, info: { ...(settings.info || {}), name: current.name, email: current.email }, location: { ...(settings.location || {}), ...current } }, fill?.sells, fill?.cards);
+  const read = <button type="button" className="rp-link-btn" aria-expanded={reading} onClick={() => setReading(!reading)}>{reading ? "Close" : "Read it"}</button>;
+
   return (
-    <SectionCard title={asked ? "Contact & policies" : "Your brand"} description={asked ? "Your email and address go on receipts, labels and your contact page." : "These go on receipts, labels and your contact page."} collapsible={false}>
-      <div style={{ display: "grid", gap: 14 }}>
-        {asked ? (
-          <p className="rp-hint" style={{ margin: 0 }}>
-            <b style={{ color: "var(--rp-text)" }}>{current.name}</b> in <b style={{ color: "var(--rp-text)" }}>{current.country}</b>, as you told us when you signed up. You can change either in Settings.
-          </p>
-        ) : (
-          <TextField label="Brand name" value={current.name} maxLength={100} error={errors.name} placeholder="Moth Press"
-            onChange={(e) => set("name", e.target.value)} />
-        )}
-        <TextField label="Contact email" type="email" value={current.email} error={errors.email} placeholder="hello@yourpress.example"
-          autoComplete="email" hint={asked ? "Customers write to this address. It can be different from the one you sign in with." : undefined} onChange={(e) => set("email", e.target.value)} />
-        <TextField label="Street address" value={current.street} error={errors.street} placeholder="12 Queen Street"
-          autoComplete="address-line1" hint="Your orders ship from here." onChange={(e) => set("street", e.target.value)} />
-        <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
-          <TextField label="City" value={current.city} error={errors.city} autoComplete="address-level2" onChange={(e) => set("city", e.target.value)} />
-          <TextField label={US_SHOP ? "State" : "State / province"} value={current.state} autoComplete="address-level1" onChange={(e) => set("state", e.target.value)} />
+    <StageFrame title={TITLE} sub={services ? "This goes on receipts and your contact page." : "This goes on receipts, parcels and your contact page."} preview={{
+      tone: "apricot",
+      body: (
+        <StagePaper title="Thank you for your order, Ana" lines={[[order.name, money(order.price)], ...(services ? [] : [["Delivery", money(delivery)] as [string, string]])]} total={["Total", money(order.price + delivery)]}
+          after={<p data-mark="">{current.name || "Your shop"}<br />{current.street || "Your street"}<br />{cityLine || "Your city"}<br />{current.email || "Your email"}</p>} />
+      ),
+      strip: { title: "Your receipt", note: "Shows this address" },
+    }}>
+      <form className="rp-stage-fields" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        {!asked && <TextField label="Brand name" value={current.name} maxLength={100} error={errors.name} placeholder="Moth Press" onChange={(e) => set("name", e.target.value)} />}
+        <TextField label="Email" type="email" value={current.email} error={errors.email} placeholder="hello@yourpress.example" autoComplete="email" onChange={(e) => set("email", e.target.value)} />
+        <TextField label="Street address" value={current.street} error={errors.street} placeholder="12 Queen Street" autoComplete="address-line1" onChange={(e) => set("street", e.target.value)} />
+        <div className="rp-stage-cols" data-three="">
+          <div data-wide=""><TextField label="City" value={current.city} error={errors.city} autoComplete="address-level2" onChange={(e) => set("city", e.target.value)} /></div>
+          <TextField label={US_SHOP ? "State" : "Province"} value={current.state} autoComplete="address-level1" onChange={(e) => set("state", e.target.value)} />
           <TextField label={POSTAL_LABEL} value={current.zip} error={errors.zip} autoComplete="postal-code" onChange={(e) => set("zip", e.target.value)} />
-          {!asked && (
-            <SelectField label="Country" value={current.country} error={errors.country} onChange={(e) => set("country", e.target.value)}>
-              {COUNTRIES.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
-            </SelectField>
-          )}
         </div>
-      </div>
-      {error && <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-danger)" }}>{error}</p>}
-      <WizardActions primary={{ label: busy ? "Saving…" : "Save and continue", disabled: busy, onClick: () => void save() }} />
-      {fill && <p className="rp-hint" style={{ margin: "12px 0 0" }}>We'll also fill in your {fill.keys.length === 2 ? "privacy and terms pages" : "shipping, returns, privacy and terms pages"} with these details, so you only need to read them over. Any page you've already written stays as it is.</p>}
-    </SectionCard>
+        {!asked && (
+          <SelectField label="Country" value={current.country} error={errors.country} onChange={(e) => set("country", e.target.value)}>
+            {COUNTRIES.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
+          </SelectField>
+        )}
+        {empty.length > 0 && (
+          <div className="rp-stage-card">
+            {asksReturns
+              ? <StageSwitch title={`Returns within ${days || RETURN_DAYS} days`} checked={returns} disabled={busy} onChange={setReturns}
+                  note={returns ? "Written for you, in plain words." : "People can cancel until you send it. Written for you."} action={read} />
+              : <div className="rp-stage-row"><span className="rp-stage-row-words"><strong>Your shop's policies</strong><small>Written for you, in plain words. {read}</small></span></div>}
+            {reading && (
+              <div className="rp-stage-read" tabIndex={0} role="region" aria-label="Your shop's policies">
+                {[...empty].sort((a, b) => Number(b === "returns") - Number(a === "returns")).map((k) => <div key={k}><strong>{POLICY_NAMES[k] || k}</strong>{"\n"}{starterPolicy(k, facts)}{"\n\n"}</div>)}
+                Change the words any time in Settings, under Policies.
+              </div>
+            )}
+          </div>
+        )}
+        {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        <button type="submit" hidden aria-hidden tabIndex={-1} />
+      </form>
+      <WizardActions primary={{ label: busy ? "Saving…" : "Save and continue", busy, onClick: () => void save() }} />
+    </StageFrame>
   );
 }

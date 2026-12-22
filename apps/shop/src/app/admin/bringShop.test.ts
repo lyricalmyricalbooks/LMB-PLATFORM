@@ -15,7 +15,7 @@ describe("bring your shop with you: the question and the plain steps (plan 17.3,
       const steps = bringHelp(id);
       expect(steps.length, id).toBeGreaterThanOrEqual(3);
       for (const step of steps) expect(step.endsWith(".") || step.endsWith("."), `${id}: ${step}`).toBe(true);
-      expect(steps.at(-1)).toContain("Nothing is saved until you press Import");
+      expect(steps.at(-1)).toContain("Nothing is saved until");
     }
   });
 

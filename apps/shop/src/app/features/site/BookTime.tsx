@@ -27,6 +27,7 @@ import { BOOK_TIME_CSS } from "./bookTimeStyle";
 import { servicesFor } from "./serviceSections";
 import { addDays, dayOf, bookingIcs, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
 import { DEMO_CONTACT, isBookingPreview, isShopDemo } from "./bookTimePreview";
+import { latestPreview, subscribePreview } from "./previewTab";
 import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import {
@@ -276,6 +277,19 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
     }).catch(() => setLoadFailed(true));
   };
   useEffect(load, []);
+  // In a preview, services that change while the page is open (the setup guide shows the one being typed) are read again.
+  const previewServices = useRef("");
+  useEffect(() => {
+    if (!isBookingPreview()) return;
+    previewServices.current = JSON.stringify(latestPreview()?.starterServices ?? null);
+    return subscribePreview((message) => {
+      if (message.type !== "STUDIO_PREVIEW_STATE") return;
+      const next = JSON.stringify(message.starterServices ?? null);
+      if (next === previewServices.current) return;
+      previewServices.current = next;
+      setListed(null); setStep("service"); load();
+    });
+  }, []);
   // A service's page has its own address, so Back in the browser goes from it to the list and from the times to it. A
   // link from before services had pages (`/book?about=<id>`), or from before a rename, moves on to today's address.
   const pages = useMemo(() => servicePages(info?.services || [], savedPages), [info, savedPages]);
@@ -291,7 +305,11 @@ function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /
     else if (step === "about" && !wanted.service) setStep("service");
   }, [serviceSlug, found?.page.id, found?.moved, wanted.about, info]);
   // Each step starts at the top of the page, with the heading read out.
-  useEffect(() => { headingRef.current?.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }, [step]);
+  useEffect(() => {
+    // A preview nobody is in (the setup guide's picture of the shop) never takes the focus ring.
+    if (!isBookingPreview() || document.hasFocus()) headingRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [step]);
 
   if (loadFailed) {
     return (
