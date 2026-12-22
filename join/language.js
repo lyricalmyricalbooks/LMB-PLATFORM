@@ -120,7 +120,7 @@ export const frenchWords = Object.freeze({
   "Save my setup": "Enregistrer mes réponses",
   "New shops can’t open yet. You can save your answers now. Your trial won’t start today.": "La création de boutiques est suspendue. Vous pouvez enregistrer vos réponses sans commencer votre essai.",
   "Saving…": "Enregistrement…",
-  "Saved for 24 hours. Sign in on another device to continue.": "Réponses enregistrées pour 24 heures. Connectez-vous sur un autre appareil pour continuer.",
+  "Saved. Come back within 24 hours, on any device, to carry on.": "Enregistré. Revenez dans les 24 heures, sur n'importe quel appareil, pour continuer.",
   "Couldn’t save to your account. Keep this tab open and try again.": "Impossible d’enregistrer vos réponses. Gardez cet onglet ouvert et réessayez.",
   "Setup changed on another device. Reload to compare your answers.": "La configuration a changé sur un autre appareil. Rechargez la page pour comparer vos réponses.",
   "Restored your saved answers.": "Vos réponses ont été rétablies.",

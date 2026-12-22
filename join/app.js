@@ -416,7 +416,7 @@ let draftStore, draftSync;
 try { draftStore = window.sessionStorage; } catch { /* private browsing */ }
 const draftWords = {
   saving: word("Saving…"),
-  saved: word("Saved for 24 hours. Sign in on another device to continue."),
+  saved: word("Saved. Come back within 24 hours, on any device, to carry on."),
   offline: word("Couldn’t save to your account. Keep this tab open and try again."),
   conflict: word("Setup changed on another device. Reload to compare your answers."),
 };
