@@ -24,6 +24,9 @@ vi.mock("../inventoryLinkApi", () => ({ inventoryLinkApi: { links: async () => (
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const { SetupStart } = await import("./SetupStart");
 const { resumeWizard } = await import("./firstStep");
+// The parts the page loads when it needs them (Studio's website library is a big one) are loaded here, before any test's
+// clock starts: on a slow machine the first test timed out waiting for them, and every test after it failed too.
+await Promise.all([import("./LookStage"), import("./ChooseLookWelcome"), import("./LiveShop"), import("../StarterPreview"), import("../chooseLook"), import("../bookingsApi")]);
 
 let root: Root | null = null;
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; resumeWizard(); vi.clearAllMocks(); });
