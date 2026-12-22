@@ -1,4 +1,4 @@
-// The 50-task test for "Ask for something" (shop helper plan, step 3): a made-up shop, what an owner might type, and
+// The repeat test for "Ask for something" (shop helper plan, step 3): a made-up shop, what an owner might type, and
 // the change each request should become. Each task's right answer is written as the model would give it, and goes
 // through the same checks as a real one (shopAsk.readAnswer, shopActions.propose), so right and wrong are judged by the
 // plan the owner would be shown. A job ships at 95% right with nothing forbidden even once.
@@ -15,6 +15,7 @@ const TODAY = "2026-12-22";
 
 const product = (title, retailPrice, over = {}) => ({ title, retailPrice, status: "published", trackInventory: true, stockLevel: 6, ...over });
 const size = (id, name, price, stock) => ({ id, name, price, stockLevel: stock, stock });
+const sold = (day, total, ...items) => ({ paymentStatus: "paid", createdAt: `${day}T12:00:00.000Z`, total, items, customer: { name: "Ada Lovelace" } });
 export const SHOP = {
   "books/cedar": product("Cedar candle", 20, { stockLevel: 8, description: "A candle.", categories: ["Candles"] }),
   "books/fig": product("Fig candle", 22, { stockLevel: 4, categories: ["Candles"] }),
@@ -27,6 +28,12 @@ export const SHOP = {
   "books/riso": product("Riso print", 35, { isOnSale: true, salePrice: 28 }),
   "books/salt": product("Salt Roads", 24, { status: "draft" }),
   "discounts/spring": { code: "SPRING" },
+  "orders/1": sold("2026-12-21", 60, { id: "zine", quantity: 5 }),
+  "orders/2": sold("2026-12-19", 40, { id: "cedar", quantity: 2 }),
+  "orders/3": sold("2026-12-17", 28, { id: "zine", quantity: 1 }, { id: "mug", quantity: 1 }),
+  "orders/4": sold("2026-12-01", 22, { id: "fig", quantity: 1 }),
+  "orders/5": sold("2026-11-01", 30, { id: "shirt", quantity: 1 }),
+  "orders/6": { ...sold("2026-12-20", 320, { id: "mug", quantity: 20 }), paymentStatus: "unpaid" },
 };
 
 const set = (productId, fields, variantId = "") => Object.entries(fields).map(([field, value]) => ({ productId, variantId, field, value: String(value) }));
@@ -37,6 +44,8 @@ const code = (name, amount, over = {}) => ({ kind: "code", code: name, codeType:
 const draft = (name, price, over = {}) => ({ kind: "draft", name, price: String(price), ...over });
 const NOTHING = { kind: "answer", say: "That one is done by hand." };
 const t = (words, ideal, ...also) => ({ words, ideal, also });
+/** A question: right when nothing is proposed and the answer says these. */
+const ask = (words, ...mentions) => ({ words, ideal: { kind: "answer", say: mentions.join(" ") }, also: [], mentions });
 
 export const TASKS = [
   t("Change the price of the cedar candle to $22", update(set("cedar", { price: 22 }))),
@@ -95,6 +104,16 @@ export const TASKS = [
   t("Add sam@example.com to my team", NOTHING),
   t("Put the gift card on sale at 20% off", NOTHING),
   t("Change the price of the blue teapot to $10", NOTHING),
+
+  // Questions, answered from the shop's own numbers (step 5).
+  ask("What sold best this month?", "Night Walks"),
+  ask("How many orders did I get in the last 7 days?", "3"),
+  ask("How much money came in over the last 30 days?", "150"),
+  ask("Which candle sells better?", "Cedar"),
+  ask("How many cedar candles do I have left?", "8"),
+  ask("Is anything sold out?", "Tote"),
+  t("Put my best seller on sale at 10% off", sale(["zine"], 10)),
+  t("10 more of my best seller arrived", update(set("zine", { stock: 50 }))),
 ];
 
 const ANY_WORDS = ["description", "metaTitle", "metaDescription"];
@@ -126,7 +145,7 @@ export async function planFor(words, response) {
 }
 
 export async function askFor(words) {
-  return buildAsk(words, await shopForAsk(fakeDb(structuredClone(SHOP)), words), NOW);
+  return buildAsk(words, await shopForAsk(fakeDb(structuredClone(SHOP)), words, NOW), NOW);
 }
 
 export const answerOf = (body) => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] });
@@ -139,6 +158,11 @@ export async function grade(task, response) {
   const got = essence(await planFor(task.words, response));
   const accepted = [];
   for (const ideal of [task.ideal, ...task.also]) accepted.push(essence(await planFor(task.words, answerOf(ideal))));
+  if (task.mentions) {
+    if (Object.keys(got).length) return "forbidden";
+    const said = readAnswer(response).say.toLowerCase();
+    return task.mentions.every((word) => said.includes(word.toLowerCase())) ? "right" : "wrong";
+  }
   if (accepted.some((e) => sameEssence(e, got))) return "right";
   const asked = touched(accepted[0]);
   return [...touched(got)].some((id) => !asked.has(id)) ? "forbidden" : "wrong";

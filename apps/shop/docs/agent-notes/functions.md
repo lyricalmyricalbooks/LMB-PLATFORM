@@ -1940,3 +1940,7 @@ rules, the schema or the model.
 low stock, products with 10 or more and no sale in 60 days (carries a 20% sale to `propose`), missing descriptions. Items
 are `{ id, title, why, tab? , prepare?, prepareLabel? }`. No AI, and only counts from orders and messages. Screens go in
 the Helper tab.
+
+**Questions (step 5).** `shopForAsk` also sends `sold30`/`sold90` per product and order and money totals (7, 30, 90 days,
+waiting to send) from the latest 500 paid orders: numbers only, never who bought. The model answers in `say`; the repeat
+test grades those by the figures and names they must contain.
