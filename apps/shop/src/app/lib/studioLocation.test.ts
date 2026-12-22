@@ -25,6 +25,7 @@ describe("Studio links", () => {
     expect(locationForPath("/ShopTrial/books/night-pages", base)).toEqual({ templateId: "productPage", productSlug: "night-pages" });
     expect(locationForPath("/ShopTrial/page/about", base)).toEqual({ templateId: "page:about" });
     expect(locationForPath("/ShopTrial/collections/zines", base)).toEqual({ templateId: "collectionPage", collectionSlug: "zines" });
+    expect(locationForPath("/ShopTrial/book/colour-and-cut", base)).toEqual({ templateId: "bookingsPage" });
     expect(locationForPath("/ShopTrial/", base)).toEqual({ templateId: "heroPage" });
   });
 
