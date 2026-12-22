@@ -3,7 +3,8 @@
 // the order records the swap. No money moves, so a price difference is refused for now (refund the return and let the
 // customer buy again). Pure: the handler reads the books and writes the result in one transaction.
 const { stockChanges } = require("./inventory");
-const { POOLS } = require("./stockPools");
+const { POOLS, poolMembers } = require("./stockPools");
+const { activeHolds, heldUnits } = require("./stockHolds");
 
 const fail = message => { const error = new Error(message); error.status = 409; throw error; };
 const priceOf = (book, variant) => Number(variant && variant.price !== undefined && variant.price !== "" ? variant.price : book.retailPrice);
@@ -12,9 +13,10 @@ const stockOf = variant => Number(variant.stockLevel !== undefined ? variant.sto
 /**
  * order: the paid order whose return was inspected. returnCase: its private return record. swaps: [{ index, toVariantId,
  * quantity }], one per order line, quantity up to the copies that came back. books: Map id -> book, as readBooks returns it.
+ * holds: Map id -> that product's `stock-holds` entries, so a copy a shopper is paying for is never given away.
  * Returns { updates: [{ id, data }], lines, oversold } or throws a 409 with plain words.
  */
-function planExchange(order, returnCase, swaps, books) {
+function planExchange(order, returnCase, swaps, books, holds = new Map(), now = Date.now()) {
   if (order.paymentStatus !== "paid") fail("Only paid orders can be exchanged.");
   if (order.refundRequest) fail("A refund has already been requested. Reconcile it before exchanging.");
   if (order.customerRequest?.type !== "return" || order.customerRequest.status !== "open") fail("This order has no open return to exchange.");
@@ -40,10 +42,14 @@ function planExchange(order, returnCase, swaps, books) {
     if (!to) fail("Choose another version of the same product.");
     if (to.id === item.variantId) fail("Choose a different version from the one that came back.");
     if (priceOf(book, to) !== priceOf(book, from)) fail("The new version costs a different price. Refund the return and let the customer buy it instead.");
-    const target = JSON.stringify([item.id, to.id]);
+    const pile = poolMembers(books[POOLS], item.id, to.id);
+    // Versions that share one pile are asked for together.
+    const target = JSON.stringify([item.id, [...pile].sort()[0]]);
     const needed = (reserved.get(target) || 0) + quantity;
     reserved.set(target, needed);
-    if (book.trackInventory && stockOf(to) < needed) fail(`${to.name || "That version"} has only ${stockOf(to)} left.`);
+    const others = activeHolds(holds.get(item.id), now, "");
+    const free = Math.max(0, stockOf(to) - pile.reduce((sum, key) => sum + heldUnits(others, key), 0));
+    if (book.trackInventory && free < needed) fail(`${to.name || "That version"} has only ${free} left.${free < stockOf(to) ? " Shoppers are paying for the rest right now; try again in a few minutes." : ""}`);
     const back = Math.min(quantity, Number(row.restockQuantity) || 0);
     if (back > 0) restock.push({ id: item.id, variantId: item.variantId || null, quantity: back });
     send.push({ id: item.id, variantId: to.id, quantity });

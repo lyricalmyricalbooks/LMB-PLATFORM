@@ -83,3 +83,16 @@ test("dismissal closes a new request without a refund or stock change", async ()
   expect(app.docs.books.a.stockLevel).toBe(3);
   expect(app.refunds).toEqual([]);
 });
+
+test("a swap never takes a copy another shopper is paying for right now", async () => {
+  const app = harness();
+  app.docs.books.a = { ...app.docs.books.a, variants: [{ id: "m", name: "M", price: 20, stockLevel: 1, stock: 1 }, { id: "l", name: "L", price: 20, stockLevel: 1, stock: 1 }] };
+  app.docs.orders.A.items[0].variantId = "m";
+  await app.approveInspect();
+  app.docs["stock-holds"] = { a: { holds: { OTHER: { lines: { l: 1 }, expiresAt: Date.now() + 60_000 } } } };
+  const refused = await app.call("manageReturn", { action: "exchange", swaps: [{ index: 0, toVariantId: "l", quantity: 1 }] });
+  expect(refused.code).toBe(409);
+  expect(app.docs.books.a.variants.find(v => v.id === "l").stock).toBe(1);
+  app.docs["stock-holds"].a.holds.OTHER.expiresAt = Date.now() - 1;
+  expect((await app.call("manageReturn", { action: "exchange", swaps: [{ index: 0, toVariantId: "l", quantity: 1 }] })).code).toBe(200);
+});
