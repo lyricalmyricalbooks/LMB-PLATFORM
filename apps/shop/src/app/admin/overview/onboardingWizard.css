@@ -290,8 +290,16 @@
 
 .rp-quick-product-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(110px, 1fr) minmax(110px, 1fr);
   gap: 14px;
+}
+
+.rp-quick-service-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 14px 0 0;
 }
 
 .rp-quick-photo-row {
@@ -469,7 +477,24 @@
   }
 
   .rp-quick-product-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rp-quick-product-grid > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  /* Two equal halves, so the switch never wraps into a lopsided pill. */
+  .rp-bring-modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: var(--rp-radius-md);
+  }
+
+  .rp-bring-mode {
+    min-height: 44px;
+    padding: 8px;
+    border-radius: calc(var(--rp-radius-md) - 4px);
   }
 }
 
@@ -600,4 +625,9 @@
   text-underline-offset: 3px;
   cursor: pointer;
   min-height: 24px;
+}
+
+/* The last step's list keeps each button beside its words on a phone, instead of under them. */
+.rp:not(.studio-editor) [role="dialog"] .rp-run-todo > li > span {
+  flex-basis: 180px;
 }
