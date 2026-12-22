@@ -1771,3 +1771,18 @@ Julian: "you need to redesign the footers on these ones". Each footer now follow
 - Every shop: the Cookie settings button inherits the copyright line's size (the base `button` font size made it larger),
   and the envelope icon only shows when the shop has an email. Previews and the demo use the starter's own `footerAbout`
   word when it has one, instead of the shop page's intro line.
+
+### Changing Studio from the inside, stage one (22 December 2026)
+
+The plan (approved by the owner): keep Studio and its sections, and move one fixed page at a time onto them, the product
+page first. No new settings on the fixed pages meanwhile; they would only have to be moved.
+
+- **Clicking words opens their own box.** The preview sends one message for every click, `SECTION_SELECT`; for words it
+  carries `field`. Studio opens the section (or block), the inspector goes to Content (`showField`) and the row marked
+  `data-section-field` is scrolled to and flashed. Keyboard focus stays on the page, so a double click still types. The old
+  `CANVAS_SELECT` only remembered the section and left the previous part's settings on screen; it is gone, and with it the
+  "section outlined isn't the one open" refusal: the outlined section is always the open one.
+- **Saved designs carry a version number**, `designFormat` (`features/site/designFormat.ts`). `upgradeDesign` runs in
+  `normalizeDesign` (everything Studio holds) and in the `themeStore.ts` writes. None = 0; a newer number than this version
+  knows is left alone. To change the shape of saved designs, add a step to `STEPS` there. The shop still reads designs as
+  saved, so a step that changes what the shop draws must also run where the shop reads its published design.

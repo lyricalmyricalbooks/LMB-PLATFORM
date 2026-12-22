@@ -509,6 +509,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [textCategory, setTextCategory] = useState<string | null>(null);
   // Field Find anything is jumping to, so its collapsed sub-section opens first.
   const [fieldFocus, setFieldFocus] = useState<{ key: string; nonce: number } | null>(null);
+  /** The words just clicked on the page: the open section shows that box. */
+  const [sectionField, setSectionField] = useState<{ sectionId: string; key: string; nonce: number } | null>(null);
   const [tipsNonce, setTipsNonce] = useState(0);
   const sidebarScrollRef = useRef<HTMLDivElement>(null);
   // Opening (or leaving) a category starts at its top; Find anything then scrolls to its field.
@@ -596,7 +598,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [openPage, setOpenPage] = useState<{ slug: string; nonce: number } | null>(null);
   const [fillSeoRequest, setFillSeoRequest] = useState(0);
-  const canvasSelectionRef = useRef<{sectionId: string; blockId: string | null} | null>(null);
   const inlineEditingRef = useRef(false);
   const [inlineEditing, setInlineEditing] = useState<string | null>(null);
   // What the preview actually rendered (Header · Page · Footer · Pop-overs) and the part under the pointer.
@@ -1175,9 +1176,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     return () => clearTimeout(t);
   }, [blockCandidate]); // eslint-disable-line react-hooks/exhaustive-deps
   // Re-highlight right away when the selection changes, but only after edits settle when the design changes.
-  useEffect(() => { canvasSelectionRef.current = null; highlight(selectedId); }, [selectedId, highlight]);
+  useEffect(() => { highlight(selectedId); }, [selectedId, highlight]);
   useEffect(() => { if (selectedId) setSelectedElement(null); }, [selectedId]);
-  useEffect(() => { const t = setTimeout(() => { const canvas = canvasSelectionRef.current; highlight(canvas?.sectionId || selectedId, false, canvas ? canvas.blockId : blockId); }, 250); return () => clearTimeout(t); }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => { highlight(selectedId, false, blockId); }, 250); return () => clearTimeout(t); }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
   // Arranging follows the selection: it stops when another section is chosen or Browse mode is on.
   useEffect(() => { if (arrangeId && (selectedId !== arrangeId || mode !== "edit")) setArrangeId(null); }, [selectedId, mode, arrangeId]);
@@ -1425,6 +1426,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (categoryOverlay) { postPreview({ type: "OPEN_OVERLAY", overlay: categoryOverlay }); return; }
     postPreview({ type: "OPEN_OVERLAY", overlay: "close" });
   }, [editingPopup, categoryOverlay, previewStatus, previewUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  const flashPanelRef = useRef<(selector: string) => void>(() => {});
   // preview → editor messages
   useEffect(() => {
     const h = (e: MessageEvent) => {
@@ -1468,7 +1470,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         return;
       }
       if (d.type === "NODE_HOVER") { setHoverKey(typeof d.key === "string" ? d.key : null); return; }
-      if (d.type === "CANVAS_SELECT" && d.sectionId) canvasSelectionRef.current = {sectionId:d.sectionId,blockId:d.blockId || null};
       if (d.type === "SECTION_SELECT" && d.instanceId) {
         // Any section group (under the header, above the footer, pop-up) or page.
         const owner = findSectionOwner(designRef.current, d.instanceId);
@@ -1479,6 +1480,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setLeftTab("sections");
         setSelectedId(d.instanceId);
         setBlockId(typeof d.blockId === "string" ? d.blockId : null);
+        // Words were clicked: their own box is brought into sight, whichever tab the panel was on.
+        if (typeof d.field === "string" && d.field) {
+          setSectionField({ sectionId: d.instanceId, key: d.field, nonce: Date.now() });
+          flashPanelRef.current(`[data-section-field="${CSS.escape(d.field)}"]`);
+        }
         // On a phone, tapping the page picks a part and stays on the page (its toolbar is there); the toolbar's
         // Edit (open) brings up the settings. From the other tabs, picking still opens them.
         setMobilePanel(panel => (d.open || panel !== "preview" ? "settings" : panel));
@@ -1537,7 +1543,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       }
       if (d.type === "CONTEXT_ACTION" && typeof d.sectionId === "string") {
         change(current => applyContextAction(current, d, getBlocksKey));
-        if (d.action === "delete" || d.action === "hide") { canvasSelectionRef.current = null; highlight(null,false,null); setSelectedId(null); setBlockId(null); }
+        if (d.action === "delete" || d.action === "hide") { highlight(null,false,null); setSelectedId(null); setBlockId(null); }
         if (d.action === "delete") say("warn", d.blockId ? "Block deleted." : "Section deleted.", undoAction());
       }
       if ((d.type === "SPACING_COMMIT" || d.type === "SPACING_RESET") && typeof d.sectionId === "string") {
@@ -1691,7 +1697,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [dirtyDraft, draftPage, pageBusy]);
   // One keyboard listener for the whole editor; the latest handlers are read through a ref, so it
   // is registered once. The preview forwards its key presses here too (KEY_COMMAND).
-  // `forPanel`: a command that names the panel's section itself (Find › current selection), not a keyboard shortcut.
   // A rail button that holds two workspaces (Style: Every setting · Basics; Pages: Pages · Menus) opens the one used last.
   const lastInRail = useRef<Partial<Record<LeftTab, LeftTab>>>({});
   useEffect(() => { lastInRail.current[railHome(leftTab)] = leftTab; }, [leftTab]);
@@ -1723,17 +1728,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (index < 0 || to < 0 || to >= sections.length) return;
     setList(l => moveSection(l, index, to), { label: `Move ${sectionTitle(selected).label} ${direction < 0 ? "up" : "down"}` });
   };
-  const runShortcut = (action: ShortcutAction, forPanel = false) => {
+  const runShortcut = (action: ShortcutAction) => {
     if (busy === "discard") return;
     if (inlineEditingRef.current && ["save", "undo", "redo", "delete", "duplicate", "moveUp", "moveDown"].includes(action)) {
       if (action === "save") say("err", "Finish the text edit first: press Done (or Escape to cancel), then save.");
-      return;
-    }
-    // A plain-text click outlines a section in the preview without opening it in the panel; the section
-    // shortcuts act on the panel's section, so refuse them while the outline is on a different one.
-    const outlined = canvasSelectionRef.current?.sectionId;
-    if (!forPanel && outlined && outlined !== selected?.id && ["delete", "duplicate", "moveUp", "moveDown"].includes(action)) {
-      say("err", "The section outlined in the preview isn't the one open in the panel. Click Edit on it first.");
       return;
     }
     const index = selected ? sections.findIndex(x => x.id === selected.id) : -1;
@@ -2070,10 +2068,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const runContext = (id: string) => {
     const sid = selected?.id;
     switch (id) {
-      case "section-duplicate": runShortcut("duplicate", true); break;
-      case "section-delete": runShortcut("delete", true); break;
-      case "section-up": runShortcut("moveUp", true); break;
-      case "section-down": runShortcut("moveDown", true); break;
+      case "section-duplicate": runShortcut("duplicate"); break;
+      case "section-delete": runShortcut("delete"); break;
+      case "section-up": runShortcut("moveUp"); break;
+      case "section-down": runShortcut("moveDown"); break;
       case "section-hide": if (sid) outlineActions.setVisible([sid], false); break;
       case "section-show": if (sid) outlineActions.setVisible([sid], true); break;
       case "section-copy": if (sid) outlineActions.copy(sid); break;
@@ -2102,6 +2100,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setTimeout(() => el.classList.remove("studio-flash"), 1600);
     if (focusInside) el.querySelector<HTMLElement>("input, textarea, select, button")?.focus({ preventScroll: true });
   }, 160);
+  flashPanelRef.current = flashPanel;
   const autoFitPage = (overwrite = false) => {
     const r = autoFitSections(sections, overwrite);
     const regions = autoFitRegions({ ...design.regions, ...(target.kind === "template" ? design[target.id]?.regions : {}) }, overwrite);
@@ -2801,7 +2800,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </main>
   );
   const inspectorPanel = selected && (
-          <StudioInspector section={selected} blockId={blockId} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
+          <StudioInspector section={selected} blockId={blockId} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
             canPasteBlock={canPasteBlock(copiedBlock, selected?.type)} onPasteBlock={afterId => pasteBlockNow(selected, afterId)}
