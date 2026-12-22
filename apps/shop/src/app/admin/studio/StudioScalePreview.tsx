@@ -31,7 +31,7 @@ export function StudioScalePreview({ design }: { design: any }) {
             </li>
           ))}
         </ul>
-        <p className="studio-hint">Pick one per section: click a section › Layout › Spacing › Space above and below.</p>
+        <p className="studio-hint">Pick one per section: click a section › More choices › Spacing and size › Space above and below.</p>
       </section>
       {radius && <section>
         <h4>Corners</h4>
