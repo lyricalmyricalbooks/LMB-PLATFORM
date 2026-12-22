@@ -388,7 +388,9 @@ exports.syncMemberRole = onDocumentWritten({ document: "members/{email}", secret
   // Someone new on the Team (or Send invite again) gets an invitation: what they can do, the address to open and
   // which Google account to use (teamInvite.js). Once per invite; a failed send never undoes the role.
   if (change.invite) {
-    const invite = teamInviteEmail({ email: event.params.email, role: after.role, shopName: shopConfig.senderName, siteUrl: shopConfig.siteUrl, invitedBy: after.addedBy });
+    // The shop's own name as it is today (Text & labels), not the one it signed up with.
+    const website = (await db.collection("settings").doc("website").get().catch(() => null))?.data?.() || {};
+    const invite = teamInviteEmail({ email: event.params.email, role: after.role, shopName: pressName(website, shopConfig.senderName), siteUrl: shopConfig.siteUrl, invitedBy: after.addedBy });
     if (invite) {
       try {
         await sendOrderEmailOnce(inviteKey(event.params.email, after), "teamInvite", { ...invite, secret: resendSecretValue() });

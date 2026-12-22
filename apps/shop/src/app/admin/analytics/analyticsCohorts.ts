@@ -36,7 +36,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function isEligibleOrder(order: any): boolean {
   if (!order) return false;
-  if (order.practice === true || order.test === true || order.sandbox === true) return false;
+  // Test and practice purchases are rehearsals: they never count as customers, revenue or profit.
+  if (order.isTest === true || order.sandboxPayment === true || order.practice === true || order.practiceOrder === true) return false;
+  if (order.test === true || order.sandbox === true) return false;
   if (order.paymentStatus && order.paymentStatus !== "paid") return false;
   if (order.status === "cancelled" || order.status === "refunded") return false;
   return true;

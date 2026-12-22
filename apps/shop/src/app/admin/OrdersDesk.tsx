@@ -200,6 +200,10 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const toPack = useMemo(() => stationQueue(orders || [], "", showTest).filter((o) => !o.shipsWith && deskQueue(o) === "Ready to pack"), [orders, showTest]);
   const printPickList = () => { if (toPack.length) void printPackingBatch(toPack, true, { goods }, adminApi.getPackingAdditions, toast.error); };
 
+  // A new owner's first sales are test ones, which the list leaves out: say so instead of "No orders yet".
+  const hiddenTests = showTest ? 0 : (orders || []).filter((o) => o?.isTest === true).length;
+  const onlyTests = hiddenTests > 0 && hiddenTests === orders?.length;
+  const hiddenTestsWords = `${hiddenTests} test ${hiddenTests === 1 ? "order is" : "orders are"} hidden. Real ones show here as soon as customers check out.`;
   const testToggle = <Toggle label="Show test orders" checked={showTest} onChange={setShowTest} />;
   const loadProblem = failed && orders ? (
     <p className="rp-hint" role="status" style={{ margin: 0, padding: "10px 14px", borderBottom: "1px solid var(--rp-border)" }}>
@@ -256,8 +260,8 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         {loadProblem}
         {notLoaded || (rows.length === 0 ? (
           <EmptyState sketch={search || shipping ? undefined : "rows"}
-            title={search ? "No orders match" : shipping ? "All caught up" : "No orders yet"}
-            description={search ? "Try a name, email or order number." : shipping ? "Nothing to pack or ship." : "Orders show up here once customers check out."}
+            title={search ? "No orders match" : shipping ? "All caught up" : onlyTests ? "No real orders yet" : "No orders yet"}
+            description={search ? "Try a name, email or order number." : shipping ? "Nothing to pack or ship." : onlyTests ? hiddenTestsWords : "Orders show up here once customers check out."}
           />
         ) : (
           <ul className="od-sheet" aria-label="Orders">
@@ -409,9 +413,10 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         {loadProblem}
         {notLoaded || (listed.length === 0 ? (
           <EmptyState
-            title={gridQuery.trim() ? "No orders match" : filter === "all" && !only ? "No orders yet" : "Nothing here"}
-            description={gridQuery.trim() ? "Try a name, email or order number." : filter === "all" && !only ? "Orders show up here as soon as customers check out." : "No orders under this filter right now."}
+            title={gridQuery.trim() ? "No orders match" : filter === "all" && !only ? (onlyTests ? "No real orders yet" : "No orders yet") : "Nothing here"}
+            description={gridQuery.trim() ? "Try a name, email or order number." : filter === "all" && !only ? (onlyTests ? hiddenTestsWords : "Orders show up here as soon as customers check out.") : "No orders under this filter right now."}
             action={gridQuery.trim() ? <SecondaryButton size="sm" onClick={() => setGridQuery("")}>Clear search</SecondaryButton>
+              : filter === "all" && !only && onlyTests ? <SecondaryButton size="sm" onClick={() => setShowTest(true)}>Show test orders</SecondaryButton>
               : filter === "all" && !only ? <SecondaryButton size="sm" onClick={() => setBringingPast(true)}>Bring past orders over</SecondaryButton> : undefined}
           />
         ) : (

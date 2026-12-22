@@ -102,4 +102,44 @@ describe("guestOrders", () => {
     await handler({ headers: {}, body: { orderDraft: { ...validDraft(), total: -5 } } }, badTotal);
     expect(badTotal.statusCode).toBe(400);
   });
+
+  const attempt = async (handler) => {
+    const res = makeRes();
+    await handler({ headers: { "idempotency-key": "same-bag" }, body: { orderDraft: validDraft() } }, res);
+    return res.body;
+  };
+
+  it("starts a new order when the same shopper buys the same bag again later", async () => {
+    const db = makeFakeDb();
+    const handler = createGuestOrderActions({ db, planPaused, hitLimit: async () => true, LIMITS: { checkout: {} } });
+    const first = await attempt(handler);
+    const orders = db._collections.get("orders");
+    orders.get(first.orderId).paymentStatus = "paid";
+
+    // Straight after paying, a repeat is a lost reply: the paid order stays the answer, so nothing is charged twice.
+    expect((await attempt(handler)).orderId).toBe(first.orderId);
+
+    // A month later it is a new purchase.
+    const [claim] = db._collections.get("guest-order-claims").values();
+    claim.createdAt = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const again = await attempt(handler);
+    expect(again.orderId).not.toBe(first.orderId);
+    expect(again.duplicate).toBeUndefined();
+    expect(orders.size).toBe(2);
+    // And that new attempt is itself retry-safe.
+    expect((await attempt(handler)).orderId).toBe(again.orderId);
+  });
+
+  it("starts a new order after the earlier one was cancelled or was a paid test", async () => {
+    const db = makeFakeDb();
+    const handler = createGuestOrderActions({ db, planPaused, hitLimit: async () => true, LIMITS: { checkout: {} } });
+    const first = await attempt(handler);
+    const orders = db._collections.get("orders");
+    orders.get(first.orderId).status = "cancelled";
+    const second = await attempt(handler);
+    expect(second.orderId).not.toBe(first.orderId);
+    Object.assign(orders.get(second.orderId), { paymentStatus: "paid", isTest: true });
+    expect((await attempt(handler)).orderId).not.toBe(second.orderId);
+    expect(orders.size).toBe(3);
+  });
 });
