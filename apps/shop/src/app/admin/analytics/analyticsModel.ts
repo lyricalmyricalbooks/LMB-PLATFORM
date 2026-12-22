@@ -1,6 +1,8 @@
 // The Analytics page (11 November 2026): store traffic for one period, from Google Analytics when it is connected and
 // recorded visitors, otherwise the shop's own daily counters. Pure; the page (AnalyticsPage.tsx) only loads and draws.
 // Rule: a signal that was never recorded is `null` ("Not recorded yet"), never a made-up zero.
+import { aiVisitsLine } from "../../lib/aiReferrals";
+import { rankTop404Paths } from "../../features/site/crawlBudget";
 import { addDays, orderDay } from "../../lib/shopDay";
 import type { Ga4Report } from "../googleAnalytics";
 import { isOwnOrder } from "../../lib/ownerDevice";
@@ -37,6 +39,10 @@ export interface AnalyticsModel {
   grain: "day" | "week" | "month";
   /** Where visitors came from. Google: channels; the shop's counter: sources with the orders they brought. */
   sources: Row[] | null;
+  /** Visits and orders from AI tools (the shop's counter only); null with none. */
+  ai: { visits: number; orders: number } | null;
+  /** Addresses shoppers asked for that don't exist (Google only); empty with none. */
+  missing: Row[];
   pages: Row[] | null;
   products: Row[] | null;
   devices: Row[] | null;
@@ -117,6 +123,12 @@ export function analyticsModel(input: {
       ? sourcePerformance(sumMap(rows, "sources"), cur).slice(0, 8).map(r => ({ key: r.source, label: sourceWord(r.source), value: r.visits, sub: r.orders ? `${r.orders} ${r.orders === 1 ? "order" : "orders"}` : undefined, extra: r.conversion !== null && r.orders ? `${r.conversion.toFixed(1)}%` : undefined }))
       : null;
 
+  const ai = !google && recorded("sources") ? aiVisitsLine(sourcePerformance(sumMap(rows, "sources"), cur)) : null;
+  const missing: Row[] = google
+    ? rankTop404Paths((google.notFound || []).map(r => ({ path: r.pagePath, referrer: r.pageReferrer, count: num(r.eventCount) })), { max: 5 })
+      .map(p => ({ key: p.path, label: p.path, value: p.hits, sub: p.topReferrer ? `Found from ${p.topReferrer.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}` : undefined }))
+    : [];
+
   const pages: Row[] | null = google
     ? google.pages.slice(0, 10).map(p => ({ key: String(p.pagePath), label: String(p.pagePath || "/"), value: num(p.screenPageViews), sub: `${num(p.activeUsers).toLocaleString("en-CA")} people` }))
     : null;
@@ -159,6 +171,6 @@ export function analyticsModel(input: {
     orders,
     conversion: traffic ? { cur: rate(orders.cur, traffic.visitors.cur), prev: rate(orders.prev, traffic.visitors.prev) } : { cur: null, prev: null },
     bars: [...buckets.values()], grain,
-    sources, pages, products, devices, countries, funnel, searches, noResults, campaigns,
+    sources, ai, missing, pages, products, devices, countries, funnel, searches, noResults, campaigns,
   };
 }

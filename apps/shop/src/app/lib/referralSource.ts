@@ -7,7 +7,9 @@ export function referralSourceOf(referrer: string, currentHost: string): string 
     const url = new URL(referrer);
     if (url.hostname.includes(currentHost)) return null;
     let source = url.hostname.replace("www.", "");
-    if (source.includes("google")) source = "google";
+    // Before the Google fold: Gemini is an AI tool, not a search visit.
+    if (source === "gemini.google.com") source = "gemini";
+    else if (source.includes("google")) source = "google";
     else if (source.includes("instagram")) source = "instagram";
     else if (source.includes("facebook")) source = "facebook";
     else if (source.includes("twitter") || source.includes("t.co")) source = "twitter";

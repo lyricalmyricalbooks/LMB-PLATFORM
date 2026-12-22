@@ -27,10 +27,6 @@ const KEPT: Record<string, string> = {
   "src/shared/emailFlows.ts": "shared lifecycle email automation rules read by functions/lifecycleFlows.js",
   "src/shared/onix3.ts": "shared bookshop-gated ONIX 3.0 feed builder compiled to functions/shared/",
   "src/shared/localSeo.ts": "shared LocalBusiness NAP audit & Google Local Inventory Feed XML builder compiled to functions/shared/",
-  "src/app/features/site/crawlBudget.ts": "tested URL canonicalizer, faceted robots rules, 404 ranker & orphan detector",
-  "src/app/lib/aiReferrals.ts": "tested AI search referrer classifier & revenue attribution aggregator",
-  "src/app/features/site/geoAnswerBlocks.ts": "tested Answer-First GEO summary & 90-day freshness helpers",
-  "src/app/admin/seoCoach.ts": "tested plain-English SEO health audit, SERP preview, OG SVG card & zero-result search helpers",
   "src/app/admin/stockroom/tillCustomer.ts": "tested counter customer lookup and gift card/store credit/loyalty stacking helpers",
 };
 
