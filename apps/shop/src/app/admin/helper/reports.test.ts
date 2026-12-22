@@ -47,6 +47,15 @@ describe("the helper's ready-made reports", () => {
   });
 
   it("writes a price list as a file a spreadsheet can't run", () => {
-    expect(priceListCsv([{ name: '=HYPERLINK("x")', sku: "", price: "4.50", description: 'A "good", one' }])).toBe('"Title","SKU","Price","Description"\n"\'=HYPERLINK(""x"")","","4.50","A ""good"", one"');
+    expect(priceListCsv([{ name: '=HYPERLINK("x")', sku: "", price: "4.50", description: 'A "good", one' }])).toBe('"Title","Item code","Price","Description"\n"\'=HYPERLINK(""x"")","","4.50","A ""good"", one"');
+  });
+});
+
+describe("a price list in the import window", () => {
+  it("reads as new products with their item codes", async () => {
+    const { planImport } = await import("../catalogImport");
+    const plan: any = planImport(priceListCsv([{ name: "Taper", sku: "BT-2", price: "4.50", description: "Wax." }, { name: "Snuffer", sku: "", price: "", description: "" }]), [], []);
+    expect(plan.rows.map((r: any) => r.action)).toEqual(["create", "create"]);
+    expect(JSON.stringify(plan.rows[0])).toContain("BT-2");
   });
 });

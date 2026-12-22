@@ -163,5 +163,5 @@ export function salePlan(orders: Order[], books: Book[], now = new Date()) {
 /** The lines read off a price list as the file Bring in products takes, so the owner checks them in the same window. */
 export function priceListCsv(lines: { name: string; sku: string; price: string; description: string }[]): string {
   const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
-  return [["Title", "SKU", "Price", "Description"], ...lines.map((l) => [l.name, l.sku, l.price, l.description])].map((row) => row.map(cell).join(",")).join("\n");
+  return [["Title", "Item code", "Price", "Description"], ...lines.map((l) => [l.name, l.sku, l.price, l.description])].map((row) => row.map(cell).join(",")).join("\n");
 }
