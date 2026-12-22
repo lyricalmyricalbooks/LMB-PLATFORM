@@ -259,7 +259,7 @@
 @media (max-width: 900px) {
   .fm-po-copy { padding: 95px 24px; }
   /* On a phone the words run the full width, so the shade comes down from the top instead of in from the side. */
-  .fm-po-shade { background: linear-gradient(180deg, rgb(var(--photo-shade-rgb, var(--fg-rgb))) 0%, rgb(var(--photo-shade-rgb, var(--fg-rgb))) 62%, rgba(var(--photo-shade-rgb, var(--fg-rgb)), .05) 100%); }
+  .fm-po-shade { background: linear-gradient(180deg, rgb(var(--photo-shade-rgb, var(--fg-rgb))) 0%, rgb(var(--photo-shade-rgb, var(--fg-rgb))) 78%, rgba(var(--photo-shade-rgb, var(--fg-rgb)), .05) 100%); }
   .fm-po-caption { left: 24px; right: 24px; }
   .fm-bi-in, .fm-bi-row { grid-template-columns: 1fr; gap: 40px; } .fm-bi-in { padding: 85px 24px; }
   .fm-duo { grid-template-columns: 1fr; } .fm-duo-a, .fm-duo-b { min-height: 600px; padding: 26px; } .fm-duo-photo { width: min(66vw, 380px); }
