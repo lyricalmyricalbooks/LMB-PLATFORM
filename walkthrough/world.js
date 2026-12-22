@@ -77,6 +77,9 @@ import { businessRoutes, createBusinessRoom } from "../control-room/business.js"
 import { fakeIncomeHistory } from "../control-room/fakes.js";
 import { runBusinessNightly } from "../control-room/nightly.js";
 import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
+import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
+import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
+import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
 import { createSharedSystemDesk, sharedSystemRoutes } from "../control-room/sharedSystem.js";
 import { createJobsPage, jobsRoutes } from "../control-room/jobs.js";
 import { weeklySummary } from "../control-room/weeklySummary.js";
@@ -245,6 +248,12 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const accessRequests = createAccessRequests({ store: fakeAccessRequestStore(), email, settings, now: clock.date });
   // Payments and email delivery per shop (19.12): nothing counts payment events in the practice world yet.
   const deliveryStats = fakeDeliveryStats();
+  // How many emails each shop sent this week and how many came back (seedRoom.js fills it): shopId -> { sent, back, spam }.
+  const shopMail = new Map();
+  const weekEmails = {
+    sentLog: { countSince: async (shopId) => shopMail.get(shopId)?.sent ?? 0 },
+    reputation: { events: async (shopId) => [...Array(shopMail.get(shopId)?.back ?? 0).fill({ kind: "bounces" }), ...Array(shopMail.get(shopId)?.spam ?? 0).fill({ kind: "complaints" })] },
+  };
   const shopAccess = fakeShopAccess();
   const practiceEraser = {
     holds: async (row) => ({ records: 1284, files: 212, bytes: 340_500_000, backups: 8, addresses: [row.freeAddress].filter(Boolean) }),
@@ -270,7 +279,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     googleReady: (at) => googleReadinessFromEnv({}, at),
     bills: (shopId, page) => billing.invoicePage(shopId, page),
     taxWatch: async () => watchTaxLines({ invoices: [], now: clock.date().getTime() }),
-    delivery: deliveryReader({ deliveryStats, now: clock.date }),
+    delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }),
   });
   const controls = createPlatformControls({
     admins, settingsStore: platformState, env: settingsEnv, activity, waitlist, signups: stores.signups, now: clock.date,
@@ -363,6 +372,16 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   // Messages to presses (19.14), what each shop costs (19.15; no billing export in the practice world, so the empty
   // state) and a press's data on request (19.16).
   const pressMessages = createPressMessages({ store: fakePressMessages(), registry, auditLog, shopData, email, activity, admins, now: clock.date });
+  // What each shop used, kept by month (seedRoom.js fills it), and the helper's ceiling: the Costs page has both.
+  const usageRecords = new Map();
+  const usageMeters = { get: async (shopId, month) => usageRecords.get(`${shopId}_${month}`) ?? null, set: async (shopId, month, record) => { usageRecords.set(`${shopId}_${month}`, record); } };
+  let helperCeiling = 5000;
+  const pretendHelper = {
+    ceilingCents: async () => helperCeiling,
+    setCeiling: async (cents) => (helperCeiling = Math.max(0, Math.round(Number(cents) || 0))),
+    monthUse: async () => ({ kestrel: { calls: 41, micros: 620_000 }, fieldnote: { calls: 12, micros: 180_000 } }),
+    cents: (_currency, micros) => Math.round(micros / 10_000),
+  };
   const costsDesk = createCostsDesk({ registry, reader: createCostReader({}), settings: live, admins, now: clock.date });
   const exportStorage = fakeExportStorage();
   const listDocs = async (projectId, collection) => [...services.world.docs.entries()]
@@ -396,7 +415,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...businessRoutes(business),
     ...timelineRoutes(timeline),
     // The shared system (no shared project here): release runs from the registry, use not metered.
-    ...sharedSystemRoutes(createSharedSystemDesk({ admins, registry, now: clock.date })),
+    ...sharedSystemRoutes(createSharedSystemDesk({ admins, registry, meters: usageMeters, helper: pretendHelper, now: clock.date })),
     ...jobsRoutes(jobsPage),
     ...notesRoutes(notes),
     ...setupRoutes(setupDesk),
@@ -415,6 +434,9 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now: clock.date })),
     ...shopLooksRoutes(shopLooks),
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: frontDoorStores.presses, signups: stores.signups, now: clock.date })),
+    ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now: clock.date })),
+    ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),
+    ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, now: clock.date })),
     ...shopStoryRoutes(createShopStories({ admins, registry, supportStore, signups: stores.signups, bills: (shopId) => billing.invoicePage(shopId, { limit: 12 }), now: clock.date })),
     ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now: clock.date })),
     ...starterSitesRoutes(starterSites),
@@ -452,12 +474,12 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   return {
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
-    deliveryStats, timeline, jobs, jobRuns, jobsPage, notes,
+    deliveryStats, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
     pressMessages, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */
     doc: (shopId, path) => services.world.docs.get(`${shopId} ${path}`) ?? null,
     // Income over time, why presses leave and failed plan payments (19.7-19.9), and their nightly run.
-    business, incomeHistory,
+    business, incomeHistory, usageMeters,
     nightly: () => runBusinessNightly({ registry, settings, incomeHistory, billing, now: clock.date }),
   };
 }

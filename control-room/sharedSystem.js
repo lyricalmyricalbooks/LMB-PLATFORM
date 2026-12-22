@@ -30,6 +30,7 @@ export function sharedRun(run) {
     finishedAt: run.finishedAt ?? null,
     ok: run.ok === true,
     error: run.error ?? null,
+    notes: Array.isArray(run.notes) ? run.notes : [],
     projects: (Array.isArray(run.projects) ? run.projects : []).map((p) => ({
       projectId: p.projectId ?? "",
       status: p.status ?? "not-run",

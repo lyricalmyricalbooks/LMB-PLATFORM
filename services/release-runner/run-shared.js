@@ -32,6 +32,7 @@ import { firestorePlatformState } from "../../clients/stores.js";
 import { pauseReview, releasesPaused } from "../../control-room/runbook.js";
 import { releaseBuilder } from "./builder.js";
 import { keepPackage } from "./packages.js";
+import { releaseNotes } from "./notes.js";
 import { commandRunner } from "./run.js";
 import { runSharedRelease, sharedProjectProfile } from "./shared.js";
 
@@ -133,6 +134,7 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
   const result = await runSharedRelease({
     version, dryRun, print, region, platformUrl: env.PLATFORM_URL, projects, registry, auditLog, builder, deploy,
     keepOnFailedCheck: testShopOnly,
+    notesOf: (v) => releaseNotes(builder.dir(v)),
     migrations: createRequire(import.meta.url)("../../apps/shop/functions/migrations/list.js").length,
     siteCheck: siteCheckClient({ fetch }),
     releaseCheck: (shopId, v) => realReleaseCheck({ shopId, env: { ...env, RELEASE_VERSION: v }, fetch, token, chromium, print }),

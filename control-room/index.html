@@ -105,15 +105,6 @@
   #gate .rp-login-brand .rp-wordmark-sub { color: var(--rp-text-muted); background: none; }
   #gate [aria-busy="true"] .rp-login-lede { color: var(--rp-text-muted); }
   .cr-status { padding: 12px 16px; background: var(--rp-inverse); color: var(--rp-on-inverse); font-size: 14px; font-weight: 600; box-shadow: var(--rp-shadow-float); }
-  /* Income over time (plan 19.7): one line, drawn in the theme's own colours. */
-  .cr-chart { display: block; width: 100%; height: auto; overflow: visible; }
-  .cr-chart .cr-chart-grid { stroke: var(--rp-border); stroke-width: 1; }
-  .cr-chart .cr-chart-axis { fill: var(--rp-text-subtle); font: 400 11px var(--rp-font-mono); }
-  .cr-chart .cr-chart-line { fill: none; stroke: var(--rp-primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-  .cr-chart .cr-chart-dot { fill: var(--rp-surface); stroke: var(--rp-primary); stroke-width: 2; }
-  .cr-chart .cr-chart-last { fill: var(--rp-primary); stroke: var(--rp-surface); stroke-width: 2; }
-  .cr-chart .cr-chart-label { fill: var(--rp-text); font: 600 12px var(--rp-font-body); }
-  .cr-chart .cr-chart-hit { fill: transparent; }
   @media (max-width: 767px) {
     .cr-facts { grid-template-columns: 1fr; gap: 2px; }
     .cr-facts dd { margin-bottom: 8px; }
@@ -204,7 +195,7 @@
           <span class="cr-find-words">Find a shop, person or page</span><kbd class="cr-kbd" id="find-key">Ctrl K</kbd>
         </button>
         <div class="rp-topbar-actions">
-          <a id="incident-banner" class="cr-incident-pill" href="#runbook" hidden></a>
+          <a id="incident-banner" class="cr-incident-pill" href="#incidents-box" hidden></a>
           <span class="cr-checked" id="last-checked" hidden></span>
           <button type="button" id="refresh" class="cr-round" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
         </div>
@@ -232,26 +223,28 @@
 
             <section data-page="money" aria-labelledby="h-money" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-money">Money</h1><p class="rp-page-desc">What came in and what went out this month.</p></div>
-                <div class="rp-page-actions"><button type="button" id="revenue-export" class="rp-btn rp-btn-secondary" hidden>Export CSV</button><span id="money-more"></span></div>
+                <div><h1 class="rp-page-title" id="h-money">Money</h1><p class="rp-page-desc" id="money-line">What shops pay, and what’s left after running costs.</p></div>
+                <div class="rp-page-actions"><span id="money-more"></span></div>
               </div>
-              <div id="income-figures" class="cr-money-tiles" aria-label="Money this month">
-                <div class="rp-card rp-metric cr-tile-lead" id="tile-kept"></div>
-                <div class="rp-card rp-metric" id="tile-billed"></div>
-                <div class="rp-card rp-metric" id="tile-costs"></div>
-                <div class="rp-card rp-metric" id="tile-lost"></div>
-              </div>
-              <div class="cr-money">
-                <div class="rp-card cr-income"><h2 class="cr-card-title" id="h-income">Income, last 12 months</h2><div id="income-chart"></div></div>
-                <div class="rp-card cr-costliest"><h2 class="cr-card-title">Most expensive shops to run</h2><div id="costliest"></div></div>
-              </div>
+              <div id="income-figures" class="cr-boards-stack" aria-label="Money this month"></div>
               <details class="cr-more" id="money-numbers">
                 <summary>More numbers</summary>
-                <div class="cr-more-body">
-                  <div id="revenue-intel"></div>
-                  <div class="rp-card cr-fair"><h2 class="cr-card-title">Fair till by month</h2><p class="rp-hint">Every shop's fair till sales, newest first. One checkout counts as one sale.</p><div id="fair-months"></div></div>
-                </div>
+                <div class="cr-boards-stack"><div class="cr-boards" data-shape="even"><div id="revenue-intel"></div><div id="fair-months"></div></div></div>
               </details>
+            </section>
+
+            <section data-page="bills" aria-labelledby="h-bills" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-bills">Money</h1><p class="rp-page-desc">Every bill Colophon sent, newest first.</p></div>
+              </div>
+              <div id="bills" class="cr-boards-stack"></div>
+            </section>
+
+            <section data-page="tax" aria-labelledby="h-tax" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-tax">Money</h1><p class="rp-page-desc">How close Colophon is to having to charge tax, place by place.</p></div>
+              </div>
+              <div id="tax-watch" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="failed-payments" aria-labelledby="h-failed" hidden>
@@ -273,16 +266,11 @@
 
             <section data-page="launch" aria-labelledby="h-launch" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-launch">Behind the scenes</h1><p class="rp-page-desc">What’s left to do before real shops can join.</p></div>
-                <div class="rp-page-actions"><span id="launch-summary"></span></div>
+                <div><h1 class="rp-page-title" id="h-launch">Behind the scenes</h1><p class="rp-page-desc" id="launch-lead">What’s left to do before real shops can join.</p></div>
               </div>
-              <div id="launch-checks" class="cr-todo"></div>
-              <div class="cr-head"><h2>Your test shops</h2></div>
-              <div id="launch-tests" class="cr-grid"></div>
-              <div class="cr-head"><h2>Extras, when you want them</h2></div>
-              <div id="launch-extras" class="cr-todo"></div>
-              <div class="cr-head"><h2 id="launch-walk-title">Try it as a shop</h2><button type="button" id="launch-walk-reset" class="rp-btn rp-btn-ghost rp-btn-sm">Start over</button></div>
-              <ol id="launch-walk" class="cr-walk" aria-labelledby="launch-walk-title"></ol>
+              <div id="launch-checks"></div>
+              <div id="launch-sides"></div>
+              <div id="launch-walk"></div>
             </section>
 
             <section data-page="shops" aria-labelledby="h-shops" hidden>
@@ -473,13 +461,10 @@
 
             <section data-page="repairs" aria-labelledby="h-repairs" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-repairs">Behind the scenes</h1><p class="rp-page-desc">Problems the daily checks found that need a person. One that passes again leaves by itself.</p></div>
+                <div><h1 class="rp-page-title" id="h-repairs">Behind the scenes</h1><p class="rp-page-desc">What the daily checks found and couldn’t fix alone. One that passes again leaves by itself.</p></div>
               </div>
-              <div class="rp-tabs cr-toolbar repair-filters" role="group" aria-label="Which repairs">
-                <button type="button" class="rp-tab" data-status="open" aria-pressed="true" aria-selected="true">To fix</button>
-                <button type="button" class="rp-tab" data-status="fixed" aria-pressed="false" aria-selected="false">Fixed</button>
-              </div>
-              <div id="repairs" class="cr-list"></div>
+              <div id="repair-picks"></div>
+              <div id="repairs" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="recovery" aria-labelledby="h-recovery" hidden>
@@ -498,16 +483,14 @@
 
             <section data-page="settings" aria-labelledby="h-settings" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-settings">Money</h1><p class="rp-page-desc">A new price is for new shops only. Shops already paying keep theirs.</p></div>
+                <div><h1 class="rp-page-title" id="h-settings">Money</h1><p class="rp-page-desc">A new price is for new plans only. Shops already paying keep theirs.</p></div>
               </div>
-              <form id="settings-form" class="rp-card">
-                <div class="rp-card-body cr-form" style="padding-top: 20px">
-                  <div id="settings-fields" class="cr-form"></div>
-                  <div class="cr-row"><button type="submit" class="rp-btn rp-btn-primary">Save settings</button> <span class="rp-hint" id="settings-updated"></span></div>
-                </div>
+              <form id="settings-form" class="cr-boards-stack">
+                <div id="settings-fields" class="cr-boards-stack"></div>
+                <div class="cr-save-row"><button type="submit" class="rp-btn rp-btn-primary">Save changes</button><p id="settings-updated"></p></div>
               </form>
-              <div class="cr-head"><h2>Founding seats &amp; custom fees</h2></div>
-              <div id="pricing-audit" class="cr-list"></div>
+              <div id="pricing-audit"></div>
+              <div id="apps-closing"></div>
             </section>
 
             <section data-page="payments" aria-labelledby="h-payments" hidden>
@@ -521,21 +504,21 @@
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-breaches">Behind the scenes</h1><p class="rp-page-desc">Every privacy breach, even a small one. Kept for two years. <span id="privacy-contact"></span></p></div>
               </div>
-              <div id="breaches" class="cr-list"></div>
-              <div class="cr-head"><h2>Write a new entry</h2></div>
-              <form id="breach-form" class="rp-card">
-                <div class="rp-card-body cr-form" style="padding-top: 20px">
+              <div id="breaches"></div>
+              <form id="breach-form" class="cr-tile cr-board-tile">
+                <h2>Write one down</h2>
+                <div class="cr-problem-form">
+                  <div class="rp-field"><label class="rp-label" for="breach-what">What happened</label><textarea id="breach-what" class="rp-textarea" name="what" rows="3" required maxlength="4000" placeholder="An order email went to the wrong person"></textarea></div>
                   <div class="cr-form-grid">
-                    <div class="rp-field"><label class="rp-label" for="breach-found">Day it was found</label><input id="breach-found" class="rp-input" type="date" name="foundOn" required></div>
-                    <div class="rp-field"><label class="rp-label" for="breach-shops">Shops affected</label><input id="breach-shops" class="rp-input" name="shops"><span class="rp-hint">Shop ids, separated by commas; empty if none.</span></div>
+                    <div class="rp-field"><label class="rp-label" for="breach-found">Day you found it</label><input id="breach-found" class="rp-input" type="date" name="foundOn" required></div>
+                    <div class="rp-field"><label class="rp-label" for="breach-people">Who it touched, and how many</label><input id="breach-people" class="rp-input" name="people" required maxlength="1000" placeholder="One customer"></div>
+                    <div class="rp-field"><label class="rp-label" for="breach-shops">Which shops, if any</label><input id="breach-shops" class="rp-input" name="shops" placeholder="Names, with a comma between"></div>
                   </div>
-                  <div class="rp-field"><label class="rp-label" for="breach-what">What happened</label><textarea id="breach-what" class="rp-textarea" name="what" required maxlength="4000"></textarea></div>
-                  <div class="rp-field"><label class="rp-label" for="breach-people">People affected (who, and about how many)</label><input id="breach-people" class="rp-input" name="people" required maxlength="1000"></div>
-                  <div class="cr-switches">
-                    <label class="rp-check"><input type="checkbox" name="reportedToCommissioner"> Reported to the Privacy Commissioner</label>
-                    <label class="rp-check"><input type="checkbox" name="peopleTold"> The people affected were told</label>
+                  <div class="cr-check-row">
+                    <label class="rp-check"><input type="checkbox" name="reportedToCommissioner"> The Privacy Commissioner knows</label>
+                    <label class="rp-check"><input type="checkbox" name="peopleTold"> The people it touched know</label>
                   </div>
-                  <div><button type="submit" class="rp-btn rp-btn-primary">Write it in the register</button></div>
+                  <div class="cr-run-actions"><button type="submit" class="rp-btn rp-btn-primary">Write it down</button></div>
                 </div>
               </form>
             </section>
@@ -543,54 +526,55 @@
             <section data-page="activity" aria-labelledby="h-activity" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-activity">Behind the scenes</h1><p class="rp-page-desc">Everything anyone did here, newest first. Kept for a year.</p></div>
-                <div class="rp-page-actions"><button type="button" id="activity-export-csv" class="rp-btn rp-btn-secondary">Export CSV</button><button type="button" id="activity-export-json" class="rp-btn rp-btn-secondary">Export JSON</button></div>
+                <div class="rp-page-actions"><span id="activity-more"></span></div>
               </div>
-              <form id="activity-form" class="cr-toolbar">
-                <div class="rp-field"><label class="rp-label" for="activity-shop">Shop</label><input id="activity-shop" class="rp-input" name="shopId" autocomplete="off" placeholder="Shop id"></div>
-                <div class="rp-field"><label class="rp-label" for="activity-by">Admin</label><input id="activity-by" class="rp-input" name="by" autocomplete="off" placeholder="Admin email"></div>
-                <div class="rp-field"><label class="rp-label" for="activity-what">Action</label><input id="activity-what" class="rp-input" name="what" autocomplete="off" placeholder="e.g. act-as, bulk"></div>
-                <div class="rp-field"><label class="rp-label" for="activity-window">Window</label><select id="activity-window" class="rp-select" name="window"><option value="">All</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select></div>
-                <button type="submit" class="rp-btn cr-outline">Filter</button>
+              <form id="activity-form" class="cr-shop-bar" role="search">
+                <label class="cr-shop-search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" name="words" autocomplete="off" placeholder="Find something someone did" aria-label="Find something someone did"></label>
+                <span class="cr-bar-btn cr-bar-sort"><select name="shopId" aria-label="Which shop"><option value="">Every shop</option></select></span>
+                <span class="cr-bar-btn cr-bar-sort"><select name="window" aria-label="How far back"><option value="1">Last day</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="">The whole year</option></select></span>
               </form>
-              <div id="activity"></div>
-              <div class="cr-head"><h2>Team &amp; access roles</h2></div>
-              <div id="team-matrix"></div>
+              <div id="activity" class="cr-boards-stack"></div>
+              <div id="team-matrix" class="cr-after"></div>
             </section>
 
             <section data-page="jobs" aria-labelledby="h-jobs" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-jobs">Behind the scenes</h1><p class="rp-page-desc">Everything Colophon does by itself, and whether it’s running.</p></div>
+                <div><h1 class="rp-page-title" id="h-jobs">Behind the scenes</h1><p class="rp-page-desc" id="running-line">How everything is running.</p></div>
               </div>
-              <div id="release-banner"></div>
-              <div id="service-status" class="cr-status-grid" aria-label="How the platform is doing"></div>
-              <div class="cr-pair">
-                <div class="rp-card cr-jobs-card"><h2 class="cr-card-title">What runs by itself</h2><div id="jobs"></div></div>
-                <div class="rp-card cr-protect-card"><h2 class="cr-card-title">Shops to keep an eye on</h2><div id="protection"></div></div>
+              <div id="running"></div>
+              <div class="cr-boards" data-shape="wide-first"><div id="next-update"></div><div id="if-wrong"></div></div>
+              <div id="protection"></div>
+            </section>
+
+            <section data-page="updates" aria-labelledby="h-updates" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-updates">Behind the scenes</h1><p class="rp-page-desc">Each update lands on your test shops first. You send it on to every shop.</p></div>
               </div>
-              <div id="updates-to-shops"></div>
-              <details class="cr-more" id="health-more">
-                <summary>Speed, release rings and past updates</summary>
-                <div class="cr-more-body">
-                  <div id="platform-slo-summary" hidden></div>
-                  <div class="rp-card" id="slo-desk"></div>
-                  <div id="fleet-release" class="cr-list"></div>
-                  <div id="shared-releases"></div>
-                </div>
-              </details>
+              <div class="cr-boards" data-shape="wide-first"><div data-next-update></div><div id="updates-to-shops"></div></div>
+              <div id="fleet-release"></div>
+              <div id="shared-releases"></div>
+            </section>
+
+            <section data-page="automatic" aria-labelledby="h-automatic" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-automatic">Behind the scenes</h1><p class="rp-page-desc">What Colophon does by itself, and when it last did.</p></div>
+              </div>
+              <div id="automatic" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="domains-watch" aria-labelledby="h-domains-watch" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-domains-watch">Behind the scenes</h1><p class="rp-page-desc">Every shop’s own web address, whether it opens, and when it runs out.</p></div>
+                <div><h1 class="rp-page-title" id="h-domains-watch">Behind the scenes</h1><p class="rp-page-desc" id="addresses-line">Every shop’s own web address, and whether it opens.</p></div>
               </div>
-              <div id="domains-fleet-board" class="cr-list"></div>
+              <div id="domains-fleet-board" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="backups" aria-labelledby="h-backups" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-backups">Behind the scenes</h1><p class="rp-page-desc">Every shop is copied each night. Once a month a copy is opened to prove it works.</p></div>
+                <div><h1 class="rp-page-title" id="h-backups">Behind the scenes</h1><p class="rp-page-desc" id="backups-line">Every shop is copied each night.</p></div>
+                <div class="rp-page-actions"><span id="backups-more"></span></div>
               </div>
-              <div id="backups-board" class="cr-list"></div>
+              <div id="backups-board" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="emails" aria-labelledby="h-emails" hidden>
@@ -612,9 +596,9 @@
 
             <section data-page="deliverability" aria-labelledby="h-deliverability" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-deliverability">Behind the scenes</h1><p class="rp-page-desc">Newsletters that bounced or were marked as spam in the last 7 days.</p></div>
+                <div><h1 class="rp-page-title" id="h-deliverability">Behind the scenes</h1><p class="rp-page-desc">A newsletter stops by itself when too many of its emails come back or are marked as spam.</p></div>
               </div>
-              <div id="deliverability-board" class="cr-list"></div>
+              <div id="deliverability-board" class="cr-boards-stack"></div>
             </section>
 
             <section data-page="messages" aria-labelledby="h-messages" hidden>
@@ -645,28 +629,18 @@
 
             <section data-page="costs" aria-labelledby="h-costs" hidden>
               <div class="rp-page-header">
-                <div><h1 class="rp-page-title" id="h-costs">Money</h1><p class="rp-page-desc">What each shop costs to run this month beside what it pays.</p></div>
+                <div><h1 class="rp-page-title" id="h-costs">Money</h1><p class="rp-page-desc">What each shop cost to run. It goes on the shop’s next bill, at cost.</p></div>
               </div>
-              <div id="costs"></div>
-              <div id="usage"></div>
-              <div class="cr-head"><h2>Tax lines</h2></div>
-              <p class="rp-hint">Plan sales over 12 months against the points where registering for tax is due. Not tax advice.</p>
-              <div id="tax-watch" class="cr-grid"></div>
-              <div class="cr-head"><h2>Legacy plan moves</h2></div>
-              <p class="rp-hint">Shops on an older plan move overnight at the same fee and get an email. Older closed apps keep their 90-day download.</p>
-              <div id="apps-closing"></div>
+              <div id="usage" class="cr-boards-stack"></div>
+              <div class="cr-boards" data-shape="even"><div id="costs"></div><div id="ceiling"></div></div>
             </section>
           </div>
 
           <section data-page="runbook" id="view-emergency" aria-labelledby="h-runbook" hidden>
             <div class="rp-page-header">
-              <div><h1 class="rp-page-title" id="h-runbook">Behind the scenes</h1><p class="rp-page-desc">For a bad day. Each switch asks yes or no first, and your backup person can use it too.</p></div>
+              <div><h1 class="rp-page-title" id="h-runbook">Behind the scenes</h1><p class="rp-page-desc">For a bad day. Nothing here happens without a yes.</p></div>
             </div>
-            <div id="emergency" class="cr-switch-cards"></div>
-            <div class="cr-security-pair" data-admin>
-              <div class="rp-card cr-security-card"><div id="incidents-box" class="cr-list"></div></div>
-              <div class="rp-card cr-security-card"><h2 class="cr-card-title">Admin sign-ins and actions</h2><div id="recent-actions"></div><a class="cr-card-link" href="#activity">See the whole activity log</a></div>
-            </div>
+            <div class="cr-boards-stack"><div id="incidents-box" class="cr-boards-stack" data-admin></div><div id="emergency"></div></div>
           </section>
         </div>
       </main>
