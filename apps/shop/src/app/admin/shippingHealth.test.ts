@@ -36,6 +36,9 @@ describe("shipping safety diagnostics", () => {
     expect(summary.issues).toEqual([]);
     expect(summary.hints.map((h) => h.id)).toEqual(["profile:row:flat"]);
   });
+  it("still blocks a profile with no zones and no saved price: the built-in default is not the owner's price", () => {
+    expect(summarizeShipping([{ id: "p", zones: [] }], []).issues.map((i) => i.id)).toEqual(["profile:p:zones"]);
+  });
   it("flags missing profiles", () => expect(summarizeShipping([], []).issues.map(i => i.id)).toContain("no-profiles"));
   it("flags empty destinations, overlapping zones, malformed rates, and duplicate names", () => {
     const summary = summarizeShipping([{ id: "p", name: "General", zones: [

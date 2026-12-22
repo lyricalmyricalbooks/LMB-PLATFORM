@@ -1,7 +1,7 @@
 // Settings › Shipping › Overview (Julian's shipping handoff, frame 1a): what stops customers buying first, with a Fix for
 // each, then three figures and every profile at a glance. Problems come from summarizeShipping and carrierIssues.
 import { useShopWords } from "../shopWords";
-import type { ShippingIssue } from "../shippingHealth";
+import { isFlatPriced, type ShippingIssue } from "../shippingHealth";
 import { GENERAL, zoneRate } from "./profilesWorkspace";
 import { lacksEverywhereElse } from "./zonePlaces";
 import "./shippingOverview.css";
@@ -71,8 +71,7 @@ export function ShippingOverview({ profiles, books, issues, liveRates, onFix, on
         <div className="shp-cards">
           {profiles.map((p) => {
             const zones = p.zones || [];
-            // With no zones anywhere, checkout charges every country the profile's one flat price (shared/shippingEngine).
-            const flat = !profiles.some((other) => other.zones?.length);
+            const flat = isFlatPriced(p, profiles);
             const from = fromPrice(p);
             const n = booksOn(p.id);
             const warn = !flat && (issueProfiles.has(p.id) || zones.length === 0 || lacksEverywhereElse(zones));

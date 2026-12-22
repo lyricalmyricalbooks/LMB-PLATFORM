@@ -21,6 +21,12 @@ export type ShippingSummary = {
   hints: ShippingIssue[];
 };
 
+/** A profile checkout charges at one saved price everywhere: no profile has zones, and this one has a price of its own.
+ * With no saved price checkout would charge its built-in default, which the owner never chose (shared/shippingEngine). */
+export function isFlatPriced(profile: any, profiles: any[]): boolean {
+  return !profiles.some((p) => Array.isArray(p?.zones) && p.zones.length > 0) && has(profile?.base);
+}
+
 /** Admin-only configuration summary. Checkout still resolves and validates rates server-side. */
 export function summarizeShipping(profiles: any[] = [], books: any[] = []): ShippingSummary {
   const countries = new Set<string>();
@@ -38,9 +44,6 @@ export function summarizeShipping(profiles: any[] = [], books: any[] = []): Ship
     });
   }
 
-  // With no zones anywhere, checkout charges each profile one flat price to every country (shared/shippingEngine).
-  const anyZones = profiles.some((p) => Array.isArray(p?.zones) && p.zones.length > 0);
-
   for (const profile of profiles) {
     const zones = Array.isArray(profile?.zones) ? profile.zones : [];
     const claimedCountries = new Set<string>();
@@ -48,7 +51,7 @@ export function summarizeShipping(profiles: any[] = [], books: any[] = []): Ship
     let wholeWorld = false;
     const continentsCovered = new Set<string>();
     zoneCount += zones.length;
-    if (zones.length === 0 && !anyZones) {
+    if (isFlatPriced(profile, profiles)) {
       hints.push({
         id: `profile:${profile.id}:flat`,
         label: `${profile.name || "Untitled profile"} ships at one flat price`,
