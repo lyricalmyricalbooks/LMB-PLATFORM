@@ -9,6 +9,7 @@
 // Pure reading of the registry rows (services/billing writes `billing.appsClosing`, `billing.appDrops` and `closedApps`
 // there; the email webhook `closingEmailBounce`). The test shop never counts.
 
+import { deletionAllowed } from "../services/billing/closing.js";
 import { DROP_REASONS } from "../services/billing/closedApps.js";
 import { PLAN_APPS } from "../services/billing/plans.js";
 
@@ -23,6 +24,7 @@ export function appsClosing(rows, now = new Date()) {
   const nowMs = now.getTime();
   const shops = [];
   const closed = [];
+  const retained = [];
   const drops = { dropped: 0, kept: 0, closed: 0, waiting: 0, reasons: {} };
   // Every shop gets the website and the stockroom (10 November 2026): shops still on an older plan, or whose missing app
   // is still being built, until billing's daily sweep and the shop maker have moved them.
@@ -30,6 +32,29 @@ export function appsClosing(rows, now = new Date()) {
   for (const row of rows) {
     if (row.testShop === true) continue;
     const who = { shopId: row.shopId, pressName: row.pressName ?? row.shopId, ownerEmail: row.ownerEmail ?? null, bounced: bounceOf(row, nowMs) };
+    if (row.closing?.stage === "closed") {
+      const c = row.closing;
+      const valid = value => typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null;
+      const downloadUntil = valid(c.downloadUntil);
+      const deleteAfter = valid(c.deleteAfter);
+      const notices = [30, 7].map(days => {
+        const sent = valid(c["warned" + days + "At"]);
+        return { days, sent, missing: !sent && deleteAfter && nowMs >= Date.parse(deleteAfter) - days * DAY };
+      });
+      const due = deletionAllowed(c, nowMs);
+      const shared = row.shared === true;
+      const missing = notices.find(n => n.missing);
+      const action = !downloadUntil || !deleteAfter ? "Check missing retention dates"
+        : who.bounced ? "Check the bounced email"
+        : missing ? "Check the " + missing.days + "-day warning"
+        : c.problem ? "Review the closing problem in the shop record"
+        : c.pending?.length ? "Review unfinished closing tasks"
+        : nowMs < Date.parse(downloadUntil) ? "Keep downloads available"
+        : !due ? "Wait for the warning periods to finish"
+        : shared ? "Review this shop’s records only. Keep the shared project intact." : "Review removal status";
+      const attention = Boolean(!downloadUntil || !deleteAfter || who.bounced || missing || c.problem || c.pending?.length || due);
+      retained.push({ ...who, shared, downloadUntil, deleteAfter, notices, action, attention });
+    }
     const gone = row.status === "abandoned" || ["closed", "deleted"].includes(row.closing?.stage);
     if (!gone && PLAN_APPS[row.plan] && (row.plan !== "both" || (row.builtPlan && row.builtPlan !== "both"))) {
       const has = PLAN_APPS[row.builtPlan ?? row.plan] ?? PLAN_APPS[row.plan];
@@ -63,5 +88,7 @@ export function appsClosing(rows, now = new Date()) {
   // The ones waiting to be deleted first (something is stuck), then the downloads ending soonest.
   closed.sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.daysLeft - b.daysLeft || a.pressName.localeCompare(b.pressName));
   moving.sort((a, b) => a.pressName.localeCompare(b.pressName));
-  return { moving, shops, closed, drops, reasonWords: DROP_REASONS };
+  retained.sort((a, b) => Number(b.attention) - Number(a.attention)
+    || (a.deleteAfter ?? "").localeCompare(b.deleteAfter ?? "") || a.shopId.localeCompare(b.shopId));
+  return { moving, shops, closed, retained, drops, reasonWords: DROP_REASONS };
 }
