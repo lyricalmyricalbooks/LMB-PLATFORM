@@ -160,6 +160,7 @@ const db = admin.firestore();
 const { createSettlement, sandboxStockTaken, sandboxTakesStock } = require("./settlePayment");
 const { recordOrderMoney, recordPayout } = require("./orderMoney");
 const { giftCardHold } = require("./orderReview");
+const { orderNoteHtml } = require("./orderNoteLine");
 // One per shop: whether sandbox payments take stock is the shop's own setting.
 const settlement = perShop(() => createSettlement({ db, increment: n => admin.firestore.FieldValue.increment(n), testShop: require("./shopConfig").shopConfig.testShop }));
 const settlePayment = (...args) => settlement.settlePayment(...args);
@@ -4341,6 +4342,7 @@ async function handleOrderUpdated(event) {
           ${order.fulfillment?.method === "pickup" && order.fulfillment.pickupAt ? `<p><strong>${escapeHtml(pickupTimeLine(order.fulfillment.pickupAt))}</strong></p>` : ""}
           <p><strong>Payment:</strong> ${escapeHtml(paymentMethodLabel(order.paymentMethod))}</p>
           ${preorderLines.length ? `<p><strong>Pre-order:</strong> ${preorderLines.map(escapeHtml).join(" ")} It waits in Orders › Awaiting release until then.</p>` : ""}
+          ${orderNoteHtml(order)}
           ${itemsTable}
           <p style="margin-top:24px;"><a href="${adminOrderUrl}">Open the order in the admin</a> to pack it, buy a label and mark it shipped.</p>
         </div>
@@ -5047,6 +5049,7 @@ exports.onOrderCreated = onDocumentCreated(
         <p><strong>Customer:</strong> ${escapeHtml(order.customer.name)} &lt;${escapeHtml(order.customer.email)}&gt;</p>
         <p><strong>Payment Method:</strong> ${escapeHtml(paymentMethodLabel(order.paymentMethod))}</p>
         <p><strong>Shipping Method:</strong> ${escapeHtml(order.shippingMethod || "Standard")}</p>
+        ${orderNoteHtml(order)}
         ${itemsTable}
       `;
 
