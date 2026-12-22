@@ -1,0 +1,17 @@
+/* Orders › Buy labels for the ticked orders (BatchLabelsDialog.tsx). Colours are the admin tokens. */
+.bl { display: flex; flex-direction: column; gap: 18px; }
+.bl-dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bl-note { margin: 0; }
+.bl-rest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: var(--rp-radius); border: 1px solid var(--rp-border-strong); font-size: var(--rp-text-sm); }
+.bl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 14px; align-items: center; padding: 12px 14px; border-radius: var(--rp-radius); background: var(--rp-surface-2); }
+.bl-who { display: flex; flex-direction: column; min-width: 0; }
+.bl-what { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; min-width: 0; }
+.bl-rate { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius-sm); background: var(--rp-surface); color: var(--rp-text); font: inherit; font-size: var(--rp-text-sm); }
+.bl-ok { font-weight: 600; font-size: var(--rp-text-sm); }
+.bl-print { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--rp-text); color: var(--rp-canvas); font-size: var(--rp-text-sm); font-weight: 600; text-decoration: none; }
+.bl-problem { grid-column: 1 / -1; margin: 0; font-size: var(--rp-text-sm); color: var(--rp-danger); }
+@media (max-width: 600px) {
+  .bl-row { grid-template-columns: minmax(0, 1fr); }
+  .bl-what { justify-content: flex-start; }
+}

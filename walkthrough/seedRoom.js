@@ -232,6 +232,8 @@ export async function seedRoom(world) {
   await world.shopData.set("lantern-zines", "settings/website", { ...(world.doc("lantern-zines", "settings/website") ?? {}), design: { themeStyle: "aurel", themeBase: { id: "aurel-editorial", name: "Aurel Sand", style: "sand", version: 1, look: {}, sig: "seed" }, sections: [{ type: "hero", sample: true }, { type: "featured" }] }, designPublishedAt: daysAgo(10) });
   await world.shopData.set("kestrel", "settings/notifications", { shopAlerts: { dailyOrderDigest: true, lowStock: true } });
   await world.shopData.set("kestrel", "systemStatus/lowStockAlerts", { items: { birdsong: "low", "wren-songs": "low", "old-zine": "out" } });
+  // One with a real-looking number, for the find bar.
+  await world.shopData.set("kestrel", "orders/7F3A19C2D4E8B60A5C91D27E", { orderId: "7F3A19C2D4E8B60A5C91D27E", paymentStatus: "paid", status: "shipped", createdAt: daysAgo(4), total: 46.5, currency: "CAD" });
   await world.shopData.set("kestrel", "orders/seed-parts", { paymentStatus: "paid", createdAt: daysAgo(8), total: 52, partShipments: [{ at: daysAgo(7) }, { at: daysAgo(3) }] });
   await world.shopData.set("kestrel", "orders/seed-added", { paymentStatus: "paid", status: "paid", source: "payment_link", createdAt: daysAgo(6), total: 18, shipsWith: "seed-parts", addedByCustomer: true });
   // Its blog: two posts showing (one taking comments, with one comment waiting and one published) and one dated ahead.

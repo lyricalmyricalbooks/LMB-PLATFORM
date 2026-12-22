@@ -76,6 +76,7 @@ import { chargesTax, discountedLineValues, productTaxGroup, taxPartsByKind, unta
 import { shippingTaxParts } from "../shared/taxShipping";
 import { choicePhoto, productKind } from "../shared/productOptions";
 import { bagNote, orderNoteBoxOn, rememberBagNote } from "./features/site/bagNote";
+import { GIFT_MESSAGE_MAX, giftBoxOn, giftFields } from "./features/site/gift";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
 import { previewSampleCart, PREVIEW_ORDER_ID, previewSampleOrder } from "./features/site/previewSampleCart";
@@ -136,6 +137,8 @@ export function Checkout() {
   const memberClaimed = useRef(false);
   // Starts from the bag's note (Style › Cart drawer › Order note box) and keeps it in step.
   const [orderNote, setOrderNoteState] = useState(() => bagNote());
+  const [isGift, setIsGift] = useState(false);
+  const [giftMessage, setGiftMessage] = useState("");
   const setOrderNote = (value: string) => setOrderNoteState(rememberBagNote(value));
   // Style › Checkout › policy tick box (off by default): Pay and the express wallet wait for it.
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -1419,6 +1422,7 @@ export function Checkout() {
         referralSource: (referralSource || "direct").slice(0, 200),
         ...(acquisition ? { acquisition } : {}),
         ...(orderNoteBoxOn(checkoutDesign) && orderNote.trim() ? { orderNote: orderNote.trim().slice(0, 500) } : {}),
+        ...giftFields(giftBoxOn(checkoutDesign) && !digitalOnly, isGift, giftMessage),
         addressVerified,
         addressError,
         items: cart.map(item => ({
@@ -1461,7 +1465,7 @@ export function Checkout() {
       localStorage.setItem("last_customer_email", customer.email);
       
       // The code is part of the key: removing a refused code must make a fresh order, even when the total is unchanged.
-      const cardKey = cardAttemptKey({ items: orderData.items, total: orderData.total, customer: orderData.customer, currency, fulfillmentSelection: sentSelection, discountCode: orderData.appliedDiscount?.code || null, giftCardCodes: giftCards.map(card => card.code), orderNote: (orderData as any).orderNote, addressVerified });
+      const cardKey = cardAttemptKey({ items: orderData.items, total: orderData.total, customer: orderData.customer, currency, fulfillmentSelection: sentSelection, discountCode: orderData.appliedDiscount?.code || null, giftCardCodes: giftCards.map(card => card.code), orderNote: (orderData as any).orderNote, gift: (orderData as any).gift ? (orderData as any).giftMessage || "" : null, addressVerified });
       // Same bag = same order; its PaymentIntent only while the server's holds are still alive.
       const reuse = payingByCardForm ? reusableCardOrder(pendingCardOrder.current, cardKey) : null;
       let orderId: string;
@@ -1536,6 +1540,7 @@ export function Checkout() {
               ...(acquisition ? { acquisition } : {}),
               ...(appliedDiscount?.code ? { appliedDiscount: { code: appliedDiscount.code } } : {}),
               ...(orderNoteBoxOn(checkoutDesign) && orderNote.trim() ? { orderNote: orderNote.trim().slice(0, 500) } : {}),
+              ...giftFields(giftBoxOn(checkoutDesign) && !digitalOnly, isGift, giftMessage),
               ...(digitalConsentNeeded && digitalConsent ? { digitalConsent: true } : {}),
               ...(tipMinor > 0 ? { tipMinor } : {}),
             },
@@ -2238,6 +2243,24 @@ export function Checkout() {
               availableRates={availableRates} localQuotes={localQuotes} availableFulfillmentMethods={availableFulfillmentMethods} perishable={physicalItems.length > 0 && parcelLimits.perishable} shippoRatesLoading={shippoRatesLoading} formatPrice={formatPrice}
               pickupNeedsAddress={pickupNeedsAddress} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} customer={customer} setCustomer={setCustomer} selectedLocalQuote={selectedLocalQuote}
               pickupTime={{ times: pickupTimes, loading: pickupTimesLoading, value: pickupAt, invalid: pickupTimeError, onChange: (iso) => { setPickupAt(iso); if (iso) setPickupTimeError(false); } }} />
+            )}
+
+            {giftBoxOn(checkoutDesign) && !digitalOnly && (
+              <section data-studio-target="style:checkout|copy:Checkout" data-studio-label="Gift tick box" className="fm-co-field flex flex-col gap-3">
+                <label htmlFor="checkout-gift" className="flex items-center gap-2.5">
+                  <input id="checkout-gift" type="checkbox" checked={isGift} onChange={e => setIsGift(e.target.checked)}
+                    className="h-5 w-5 shrink-0 accent-[color:var(--accent)]" />
+                  <span>{c("coGiftTick")}</span>
+                </label>
+                {isGift && (
+                  <>
+                    <label htmlFor="checkout-gift-message" className="fm-co-label fm-co-mono">{c("coGiftMessage")}</label>
+                    <textarea id="checkout-gift-message" value={giftMessage} onChange={e => setGiftMessage(e.target.value.slice(0, GIFT_MESSAGE_MAX))}
+                      maxLength={GIFT_MESSAGE_MAX} rows={3} className="fm-co-input" />
+                    {c("coGiftNote") && <p className="fm-co-note">{c("coGiftNote")}</p>}
+                  </>
+                )}
+              </section>
             )}
 
             {orderNoteBoxOn(checkoutDesign) && (

@@ -84,3 +84,10 @@ test("already sent parent never instructs staff to pack a late addition", async 
   expect(batch.picks).toEqual([parent]);
   expect(packingSlipHtml(parent, {}, [child])).not.toContain("pack in this parcel");
 });
+
+it("greets the person receiving a gift, prints the message and drops the buyer's thank-you", () => {
+  const html = packingSlipHtml({ ...order, orderNote: "", gift: true, giftMessage: "Love, <Ann>" }, { name: "Moth Press" });
+  expect(html).toContain("A present for Sam.");
+  expect(html).toContain("Love, &lt;Ann&gt;");
+  expect(html).not.toContain("Thank you for your order");
+});
