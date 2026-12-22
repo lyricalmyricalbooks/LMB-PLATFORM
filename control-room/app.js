@@ -8,7 +8,7 @@
 // class names the website admin's React pieces use (apps/shop/src/app/admin/riso/components.tsx).
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
-import { shopMatches } from "./shopSearch.js";
+import { shopMatches, routeId, shopRoute } from "./shopSearch.js";
 import { findResults, GROUPS } from "./palette.js";
 import { googleSteps, journeyReport, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
@@ -281,6 +281,7 @@ async function load() {
 
 // ── Shops: search and filters (plan 9.3), over the list already loaded. ──
 let allShops = [];
+let shopsLoaded = false;
 let attentionShopIds = new Set();
 const selectedShopIds = new Set();
 let activeSavedViewId = "";
@@ -401,6 +402,8 @@ function refreshBulkBar(shown) {
 
 async function loadShops() {
   allShops = (await api("GET", "/control/shops")).shops;
+  shopsLoaded = true;
+  if (routeId(location.hash).startsWith("shop/")) syncShopRoute();
   setBadge("brands-leaving", allShops.filter((s) => riskMatches(s, "at-risk")).length);
   showShops();
   renderToday();
@@ -1420,7 +1423,7 @@ function openProtection(key) {
   const row = PROTECTION_ROWS.find((r) => r.key === key);
   openDrawer(row.words, null, renderProtectionList({
     el, data: lastProtection, key, when: dateOnly,
-    openShop: (shopId) => { const shop = allShops.find((s) => s.shopId === shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
+    openShop: inspectShop,
     openRunbook: () => { closeDrawer(); window.location.hash = "#runbook"; },
   }), "Protection");
 }
@@ -2285,7 +2288,7 @@ function loadChitChats() {
       table({
         caption: "Shops using Chit Chats",
         rows: shops,
-        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
+        open: (s) => inspectShop(s.shopId),
         columns: [
           { header: "Brand", lead: true, render: (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.connectedAt ? `since ${dateOnly(s.connectedAt)}` : null, s.emailsOff ? "emails off" : null)) },
           { header: "Waiting for tracking", render: (s) => (s.waiting ? el("div", {}, el("p", { textContent: plural(s.waiting, "order") }), s.late ? pill("warning", `oldest over ${waitingDays} days`) : null) : "none") },
@@ -2312,7 +2315,7 @@ function loadMailchimp() {
       table({
         caption: "Shops using Mailchimp",
         rows: shops,
-        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
+        open: (s) => inspectShop(s.shopId),
         columns: [
           { header: "Brand", lead: true, render: (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.connectedAt ? `since ${dateOnly(s.connectedAt)}` : null)) },
           { header: "Audience", render: (s) => s.audience ?? "none yet" },
@@ -2343,7 +2346,7 @@ function loadQuickBooks() {
       table({
         caption: "Shops using QuickBooks",
         rows: shops,
-        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
+        open: (s) => inspectShop(s.shopId),
         columns: [
           { header: "Brand", lead: true, render: (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.connectedAt ? `since ${dateOnly(s.connectedAt)}` : null)) },
           { header: "Company", render: (s) => el("div", {}, el("p", { textContent: s.company ?? "unnamed" }), s.sandbox ? meta("test company") : null) },
@@ -3172,8 +3175,36 @@ function recordRecentPage(pageId) {
   }
 }
 
+function inspectShop(shopId) {
+  if (!shopId || shellRole !== "admin") return;
+  const shop = allShops.find(s => s.shopId === shopId);
+  if (shop) return openShop(shop);
+  const hash = "#shop/" + encodeURIComponent(shopId);
+  if (location.hash === hash) syncShopRoute();
+  else window.location.hash = hash;
+}
+
+function syncShopRoute() {
+  const match = shopRoute(location.hash, shellRole, allShops, shopsLoaded);
+  if (!match || match.waiting) return closeDrawer();
+  if (match.shop) {
+    if (drawer?.shopId !== match.shopId) openShop(match.shop, { fromRoute: true });
+    return;
+  }
+  const retry = button("Refresh shops", "secondary");
+  const note = el("p", { role: "status", textContent: "Check the link or refresh the list." });
+  retry.addEventListener("click", async () => {
+    retry.disabled = true;
+    note.textContent = "Refreshing…";
+    try { await loadShops(); }
+    catch { note.textContent = "Could not refresh shops. Try again."; }
+    finally { retry.disabled = false; }
+  });
+  openDrawer("Shop unavailable", match.shopId, [note, retry]);
+}
+
 function pageFor(hash) {
-  let id = decodeURIComponent(hash.slice(1));
+  let id = routeId(hash);
   if (!id) return null;
   if (id.startsWith("shop/")) id = "shops";
   id = ALIASES[id] ?? id;
@@ -3197,11 +3228,8 @@ function route() {
   // From shops reads every live shop's log, so only once its tab is opened.
   if (page.dataset.page === "shop-emails" && !shopEmailsRead) loadShopEmails();
   // A shared link to one shop (#shop/<id>) opens its record beside the list.
-  const id = decodeURIComponent(location.hash.slice(1));
-  if (id.startsWith("shop/")) {
-    const shop = allShops.find((s) => s.shopId === id.slice(5));
-    if (shop && drawer?.shopId !== shop.shopId) openShop(shop, { fromRoute: true });
-  } else closeDrawer();
+  const id = routeId(location.hash);
+  syncShopRoute();
   // A link to something on the page (the test shop, the stuck sign-ups) scrolls to it, opening "More on Today" if it is in it.
   const target = id === page.dataset.page || id.startsWith("shop/") ? null : document.getElementById(id);
   if (target && target !== page && page.contains(target)) {
@@ -3230,6 +3258,9 @@ function showShell(role) {
 /** The sign-in card with one step showing, and its own message under the title (empty: none). */
 function showGate(id, note = "") {
   shellRole = null;
+  shopsLoaded = false;
+  allShops = [];
+  closeDrawer();
   $("#shell").hidden = true;
   $("#gate").hidden = false;
   for (const view of ["#view-wait", "#view-signin", "#view-code", "#view-setup"]) $(view).hidden = view !== id;
@@ -3807,7 +3838,7 @@ async function loadPaymentTrouble() {
         { header: "Reminder", render: (s) => el("div", { className: "cr-remind" }, s.remindedAt && !sameDay(s.remindedAt) ? el("p", { className: "cr-meta", textContent: reminderWords(s.remindedAt) }) : null, reminderControl(s)) },
       ],
       rows: shops,
-      open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
+      open: (s) => inspectShop(s.shopId),
     }));
   } catch (failure) {
     target.replaceChildren(emptyState(failure.message));
@@ -3821,11 +3852,7 @@ async function loadAppsClosing() {
     const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
     const shopCell = (s) => el("div", {}, el("p", { className: "cr-title", textContent: s.pressName }), meta(s.shopId, s.ownerEmail));
     const bounced = (s) => (s.bounced ? pill("danger", "Email bounced") : null);
-    const openRow = (s) => {
-      const shop = allShops.find((x) => x.shopId === s.shopId);
-      if (shop) openShop(shop);
-      else { closeDrawer(); window.location.hash = "#shop/" + encodeURIComponent(s.shopId); }
-    };
+    const openRow = (s) => inspectShop(s.shopId);
     // Every shop gets everything (10 November 2026): the shops still being moved, then anything an older plan change
     // left closing (the move keeps it open, so this empties on the first nightly run).
     const movingList = moving.length
@@ -3910,7 +3937,7 @@ async function loadLeaving() {
           { header: "What they said", render: (s) => (s.label ? `${s.label}${s.words ? `: ${s.words}` : ""}` : "Nothing") },
         ],
         rows: answer.saveList,
-        open: (s) => { const shop = allShops.find((x) => x.shopId === s.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
+        open: (s) => inspectShop(s.shopId),
       })
       : emptyState("No plan is set to end.", "Nobody has cancelled, and no shop is waiting for a card."));
   } catch (failure) {
@@ -4253,7 +4280,7 @@ async function loadDomainsFleet() {
     setBadge("domains-watch", (data.counts?.down ?? 0) + (data.counts?.expiringSoon ?? 0));
     fill(host, renderDomainsFleet({
       el, pill, button, data,
-      onInspect: (shopId) => { const s = allShops.find((x) => x.shopId === shopId); if (s) openShop(s); },
+      onInspect: inspectShop,
       onDiagnose: async (d) => {
         try {
           const res = await api("POST", "/control/domain-diagnostics", { shopId: d.shopId, domain: d.domain });
@@ -4272,7 +4299,7 @@ async function loadBackups() {
     setBadge("backups", data.counts?.needsReview ?? data.counts?.failingOrStale ?? 0);
     fill(host, renderBackupRadar({
       el, pill, button, data,
-      onInspect: (shopId) => { const s = allShops.find((x) => x.shopId === shopId); if (s) openShop(s); },
+      onInspect: inspectShop,
       onRunDrill: async () => {
         try {
           if (!(await askYes("Test one eligible shop backup in an isolated database? The monthly limit still applies.", { yes: "Run restore drill" }))) return;
@@ -4303,7 +4330,7 @@ async function loadDeliverability() {
     setBadge("deliverability", data.pausedCount ?? 0);
     fill(host, renderDeliverabilityDesk({
       el, pill, button, data,
-      onInspect: (shopId) => { const s = allShops.find((x) => x.shopId === shopId); if (s) openShop(s); },
+      onInspect: inspectShop,
       onResumeNewsletter: async (s) => {
         if (!(await askYes(`Turn ${s.pressName}'s newsletter back on? Make sure they cleaned their subscriber list first.`, { yes: "Resume newsletter" }))) return;
         try {
@@ -4323,7 +4350,7 @@ async function loadPricingAudit() {
     const data = await api("GET", "/control/pricing-audit");
     fill(host, renderPricingAudit({
       el, pill, button, data,
-      onInspect: (shopId) => { const s = allShops.find((x) => x.shopId === shopId); if (s) openShop(s); },
+      onInspect: inspectShop,
     }));
   } catch { host.replaceChildren(); }
 }
@@ -4627,7 +4654,7 @@ async function loadCosts() {
     const shops = report.shops.length ? table({
       caption: `Costs per shop, ${report.month}`,
       rows: report.shops,
-      open: (row) => { const shop = allShops.find((s) => s.shopId === row.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
+      open: (row) => inspectShop(row.shopId),
       columns: [
         { header: "Shop", lead: true, render: (row) => el("div", {}, el("p", { className: "cr-title", textContent: row.pressName }), meta(row.shopId, row.testShop ? "test shop" : null, row.otherCurrencies ? `also ${Object.entries(row.otherCurrencies).map(([c, n]) => money(n, c)).join(", ")}` : null)) },
         { header: "Google this month", end: true, render: (row) => el("span", { className: "rp-mono", textContent: inPlans(row.googleCents) }) },
@@ -4671,7 +4698,7 @@ async function loadUsage(month) {
       report.shops.length ? table({
         caption: `Each shop's use, ${report.month}`,
         rows: report.shops,
-        open: (row) => { const shop = allShops.find((s) => s.shopId === row.shopId); if (shop) openShop(shop); else { closeDrawer(); window.location.hash = `#shop/${encodeURIComponent(shopId)}`; } },
+        open: (row) => inspectShop(row.shopId),
         columns: [
           { header: "Shop", lead: true, render: (row) => el("div", {}, el("p", { className: "cr-title", textContent: row.pressName }), meta(row.shopId, row.measured ? null : "nothing measured yet")) },
           { header: "Server work", end: true, render: (row) => el("div", {}, num(row.computeGbSeconds, (n) => `${Number(n.toFixed(1))} GB-s`), meta(row.invocations == null ? null : plural(row.invocations, "request"))) },
