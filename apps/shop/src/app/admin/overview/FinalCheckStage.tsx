@@ -1,7 +1,7 @@
 import { PracticeBooking } from "./PracticeBooking";
 import { jumpWhenShown } from "../settingsLayout";
 import { useState } from "react";
-import { LoadingState, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
+import { LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
 import { openBlockers } from "../firstWeek";
 import type { ReadinessItem } from "../launchReadiness";
 import { openerTodoWords, type FinalCheckMarker } from "../finalCheckStage";
@@ -55,7 +55,6 @@ export function FinalCheckStage({
   onDone,
   onFinishLater,
   onJumpStep,
-  stepNumber,
   services = false,
   mixed = false,
   platform = null,
@@ -68,8 +67,6 @@ export function FinalCheckStage({
   onDone: (finalCheck: FinalCheckMarker) => Promise<void>;
   onFinishLater: () => void;
   onJumpStep?: (step: RunStep) => void;
-  /** The step's number in this shop's opener, so a fix reads "Go to step 4". */
-  stepNumber?: (step: RunStep) => number | null;
   services?: boolean;
   mixed?: boolean;
   platform?: "stripe" | "square" | null;
@@ -115,15 +112,15 @@ export function FinalCheckStage({
     else onOpen?.(item.tab);
   };
 
-  const todoRow = (item: ReadinessItem) => {
+  // The first thing still missing gets the black button, since Open my shop waits until the list is empty.
+  const todoRow = (item: ReadinessItem, first = false) => {
     const translated = fr && frenchTasks[item.id];
-    const words = translated ? { title: translated[0], why: translated[1] } : openerTodoWords(item, services, w);
-    const target = onJumpStep ? wizardStepForBlocker(item.id, { services, platform }) : null;
-    const n = target && stepNumber ? stepNumber(target) : null;
+    const words: { title: string; why: string; go?: string } = translated ? { title: translated[0], why: translated[1] } : openerTodoWords(item, services, w);
+    const Go = first ? PrimaryButton : SecondaryButton;
     return (
       <li key={item.id} data-final-todo={item.id}>
         <span><strong>{words.title}</strong>{words.why && <span className="rp-hint">{words.why}</span>}</span>
-        <SecondaryButton size="sm" onClick={() => fixItem(item)}>{n ? t(`Go to step ${n}`, `Aller à l’étape ${n}`) : t(item.action, "Vérifier")}</SecondaryButton>
+        <Go size="sm" onClick={() => fixItem(item)}>{t(words.go || item.action, "Vérifier")}</Go>
       </li>
     );
   };
@@ -136,15 +133,14 @@ export function FinalCheckStage({
   return (
     <SectionCard title={blockers.length ? t("Almost there", "Encore quelques étapes") : title} description={intro} collapsible={false}>
       <div style={{ display: "grid", gap: 18 }}>
-        <button type="button" className="rp-link-btn" style={{ justifySelf: "end" }} onClick={() => setFr(!fr)} lang={fr ? "en" : "fr-CA"}>{fr ? "English" : "Français"}</button>
         {blockers.length > 0
-          ? <ul className="rp-run-todo" aria-label={t("Still to do before you open", "À faire avant l’ouverture")}>{blockers.map(todoRow)}</ul>
+          ? <ul className="rp-run-todo" aria-label={t("Still to do before you open", "À faire avant l’ouverture")}>{blockers.map((item, i) => todoRow(item, i === 0))}</ul>
           : <StatusBadge tone="success">{t("Ready to open", "Tout est prêt")}</StatusBadge>}
 
         {recommended.length > 0 && (
           <section aria-label={t("Worth doing first", "Avant de commencer")}>
             <h3 className="rp-card-title" style={{ fontSize: "var(--rp-text-base)", margin: "0 0 8px" }}>{t("Worth doing first", "Avant de commencer")}</h3>
-            <ul className="rp-run-todo">{recommended.map(todoRow)}</ul>
+            <ul className="rp-run-todo">{recommended.map(item => todoRow(item))}</ul>
           </section>
         )}
 
@@ -160,7 +156,8 @@ export function FinalCheckStage({
           {t("Tip: try a practice order first. No money moves.", "Essayez une commande d’essai sans frais avant d’ouvrir.")}{" "}
           <button type="button" className="rp-link-btn" onClick={() => { onOpen?.("payments"); window.location.hash = "#settings/payments/status"; jumpWhenShown("pay-test"); }}>{t("Try one", "Essayer une commande")}</button>
         </p>}
-        <p className="rp-hint" style={{ margin: 0 }}>{t("Opening makes your website public. Manage your subscription separately in Billing.", "L’ouverture rend votre vitrine publique. Gérez votre abonnement séparément dans Facturation.")}</p>
+        <p className="rp-hint" style={{ margin: 0 }}>{t("Opening makes your website public. Manage your subscription separately in Billing.", "L’ouverture rend votre vitrine publique. Gérez votre abonnement séparément dans Facturation.")}{" "}
+          <button type="button" className="rp-link-btn" onClick={() => setFr(!fr)} lang={fr ? "en" : "fr-CA"}>{fr ? "English" : "Français"}</button></p>
 
         {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
       </div>

@@ -35,8 +35,10 @@ Mockups https://claude.ai/artifact/FMQGsityiiR1TdTCQumw4i, Julian picked "build 
 - **What do you sell / What do people book** are tick tiles in `.rp-offer-grid`, never wrapping pill rows. Books is one
   tile (note shows once ticked); Something else stays last. Product group `not-parcel` is named "Downloads and gift cards".
 - **Final step** names blockers with `openerTodoWords` (finalCheckStage.ts; add a plain line there for any new block
-  check) and "Go to step N" when the fix is an opener step. A tab of `agree-terms` (the terms dialog, above the opener)
+  check) with a `go` button that says what happens ("Set prices"), never a step number; the first blocker is the black button. A tab of `agree-terms` (the terms dialog, above the opener)
   doesn't pause the opener.
+- **First product and first service forms** (22 December 2026) draw `WizardActions` themselves, so their save button sits in the
+  footer; the stage around them must not draw a second bar. The product form shows its stock count, never a silent one.
 
 ## Agreeing to Colophon's terms before opening (8 December 2026, legal protection plan part 3)
 
