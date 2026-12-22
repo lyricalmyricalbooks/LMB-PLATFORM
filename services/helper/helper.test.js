@@ -265,6 +265,8 @@ test("when no model answers, it is counted and the shop hears nothing was change
   const { call, helper } = setup({ testShop: true, ask: async () => { throw new Error("down"); } });
   assert.match((await call("helper.ask", { request })).message, /nothing was changed/);
   assert.equal((await helper.health()).failed, 1);
+});
+
 test("the control room's own questions count in everyone's month and never on a shop", async () => {
   const { helper, store, asked } = setup();
   assert.deepEqual(await helper.askForRoom(request), { ok: true, text: "ok" });
