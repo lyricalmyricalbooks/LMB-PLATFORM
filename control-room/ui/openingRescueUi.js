@@ -1,4 +1,4 @@
-// Modular Opening Doctor & Stuck Sign-Up Rescue UI for Control Room (Pillar C4).
+// Modular shop setup check & Stuck Sign-Up Rescue UI for Control Room (Pillar C4).
 // Pure DOM builder using el/button/pill helpers — zero innerHTML.
 
 export function renderOpeningDoctor({ data, el, button, pill, onRefresh }) {
@@ -9,7 +9,7 @@ export function renderOpeningDoctor({ data, el, button, pill, onRefresh }) {
   return el("div", { className: "rp-card" },
     el("div", { className: "rp-card-body", style: "padding-top: 16px" },
       el("div", { className: "cr-row", style: "margin-bottom: 10px" },
-        el("h3", { className: "cr-title cr-grow", textContent: "Shop opening pre-flight check" }),
+        el("h3", { className: "cr-title cr-grow", textContent: "Shop setup check" }),
         pill(data?.healthy ? "success" : "warning", data?.healthy ? "Healthy" : "Needs attention"),
         refresh),
       el("ul", { className: "cr-doctor-list" },
@@ -33,7 +33,7 @@ export function renderStuckSignups({ stuckSignups = [], el, button, pill, onForc
         pill("danger", `${stuckSignups.length} stuck`)),
       el("div", { className: "cr-list" },
         ...stuckSignups.map((item) => {
-          const resumeBtn = button("Force-resume", "primary");
+          const resumeBtn = button("Try again", "primary");
           resumeBtn.addEventListener("click", async () => {
             resumeBtn.disabled = true;
             await onForceResume(item.shopId);

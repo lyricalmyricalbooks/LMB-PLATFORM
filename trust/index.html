@@ -30,8 +30,16 @@
     </div>
 </footer>
 <script type="module">
-  import { renderTrust } from "./page.js";
-  document.getElementById("trust").innerHTML = renderTrust();
+  import { pageLanguage, renderTrust } from "./page.js";
+  import { PAGE_FR } from "./trustFr.js";
+  const lang = pageLanguage(location.search);
+  if (lang === "fr") {
+    document.documentElement.lang = "fr";
+    document.title = "Confiance · Colophon";
+    document.querySelector(".cp-title").textContent = PAGE_FR.title;
+    document.querySelector(".cp-lede").textContent = PAGE_FR.lede;
+  }
+  document.getElementById("trust").innerHTML = renderTrust(lang);
 </script>
 </body>
 </html>
