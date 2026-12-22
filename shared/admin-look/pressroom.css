@@ -2501,7 +2501,10 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-facts b { font: 600 20px/1.2 var(--rp-font-body); letter-spacing: -0.02em; }
 /* v4 Count stock rows: Item · Expected · Counted (− count +, 44px buttons) · Difference chip. */
 .rp .rp-count { gap: 0; padding-top: 14px; padding-bottom: 8px; }
-.rp .rp-count-search input { width: 100%; min-height: 44px; margin-bottom: 8px; padding: 11px 14px; border: 0; border-radius: 12px; background: var(--rp-input-bg); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
+.rp .rp-count-tools { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.rp .rp-count-tools .rp-btn { flex: 0 0 auto; min-height: 44px; }
+.rp .rp-count-search { flex: 1 1 auto; min-width: 0; }
+.rp .rp-count-search input { width: 100%; min-height: 44px; padding: 11px 14px; border: 0; border-radius: 12px; background: var(--rp-input-bg); color: var(--rp-text); font: 400 14px/1.4 var(--rp-font-body); }
 .rp .rp-count-search input:focus { outline: none; box-shadow: 0 0 0 2px var(--rp-info); }
 .rp .rp-count-head, .rp .rp-count-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 190px 120px; gap: 12px; align-items: center; }
 .rp .rp-count-head { padding: 12px 0; font: 400 11px/1.2 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--rp-text-subtle); }
