@@ -21,6 +21,7 @@ const PATHS = {
   flag: ["M6 20.5V4M6 5h11.5l-2.5 4 2.5 4H6"],
   alert: ["M12 4 3 19.5h18L12 4zM12 10v4.5M12 17h.01"],
   grid: ["M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"],
+  people: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"],
   list: ["M4 7h16M4 12h16M4 17h16"],
 };
 /** A line icon from the set above. */

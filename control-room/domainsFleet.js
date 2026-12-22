@@ -24,7 +24,7 @@ export function summarizeDomainsFleet({ rows = [], now = new Date() } = {}) {
     for (const d of custom) {
       if (!d?.name) continue;
       const rawState = String(d.state ?? "connecting").toLowerCase();
-      const isDown = Boolean(d.downSince) || rawState === "down" || rawState === "failed";
+      const isDown = Boolean(d.downSince || d.brokeAt) || rawState === "down" || rawState === "failed";
       const state = isDown ? "down" : rawState === "live" ? "live" : rawState === "securing" ? "securing" : "connecting";
       const expMs = d.expiresAt ? Date.parse(d.expiresAt) : NaN;
       const daysUntilExpiry = Number.isFinite(expMs) ? Math.ceil((expMs - nowMs) / DAY_MS) : null;

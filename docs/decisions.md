@@ -61,3 +61,9 @@ Each night the control room counts every shop's orders and what they came to, tw
 is noticed. Julian approved saying so in the terms ("Yes, add the sentence"), and the trust page says it too. Shoppers are
 never part of it. After the first count only the last few days are read again, a handful of reads, so it adds nothing to a shop's bill
 that anyone would see. A shop's page puts what needs you inside its Story tab, so the tabs stay in one place on every tab.
+
+## 2026-12-22: Money, Behind the scenes, and sending an update from the control room (redesign four, step 3)
+Money opens on what is kept after running costs, with US dollars never added to Canadian ones. The 30-day strips keep one
+small record a day for the whole platform, and a day nobody looked is drawn as "not looked at", never as fine. The control
+room holds no GitHub key: Send to all shops writes down one request, and the 15-minute workflow that is already signed in
+presses GitHub's own button with its short-lived token, so every check of a normal release still runs.

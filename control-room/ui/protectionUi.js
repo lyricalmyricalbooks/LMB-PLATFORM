@@ -3,10 +3,10 @@
 
 /** The four rows, in the order the tile shows them. */
 export const PROTECTION_ROWS = Object.freeze([
-  { key: "olderTerms", words: "On older terms", empty: "Every open shop has agreed to the terms in force now." },
-  { key: "sellerMissing", words: "Missing seller details", empty: "Every open shop's website says who sells." },
-  { key: "products", words: "Products to look at", empty: "Nothing from the weekly can't-be-sold check is waiting." },
-  { key: "problems", words: "Open problems", empty: "No open problems, and no card charged without its order." },
+  { key: "olderTerms", words: "On older terms", why: "Haven’t agreed to the newest words", empty: "Every open shop has agreed to the terms in force now." },
+  { key: "sellerMissing", words: "Missing seller details", why: "Their website doesn’t say who sells", empty: "Every open shop's website says who sells." },
+  { key: "products", words: "Products to look at", why: "Might not be allowed on Colophon", empty: "Nothing from the weekly can't-be-sold check is waiting." },
+  { key: "problems", words: "Open problems", why: "Told to shops, or a card charged with no order", empty: "No open problems, and no card charged without its order." },
 ]);
 
 /** The figure each row shows: shops for the first two, products for the third, problems for the last. */
