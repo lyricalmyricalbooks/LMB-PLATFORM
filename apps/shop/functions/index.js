@@ -1358,6 +1358,9 @@ async function checkoutTipFor(order, { link }) {
   return asked;
 }
 
+/** Sold out while the shopper was paying: say what to do next rather than "only 0 left". */
+const soldOut = name => `${name} has just sold out. Take it out of your bag to carry on.`;
+
 async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null } = {}) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(order.customer?.email || "").trim())) {
     throw new PricingError("Check the email address: it doesn't look complete.");
@@ -1429,10 +1432,10 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
         components.push({ id: part.id, variantId: part.variantId, quantity: part.quantity, title: partBook.title || "", ...(partVariant?.name ? { variantName: partVariant.name } : {}) });
       }
       const sets = bundleAvailable(book, id => booksById[id] || undefined);
-      if (sets < quantity) throw new PricingError(`Insufficient stock for ${book.title || label}. Only ${Math.max(0, sets)} left.`);
+      if (sets < quantity) throw new PricingError(sets < 1 ? soldOut(book.title || label) : `Insufficient stock for ${book.title || label}. Only ${sets} left.`);
     } else if (book.trackInventory && !book.allowBackorder) {
       const available = variant ? Number(variant.stock || 0) : Number(book.stockLevel || 0);
-      if (available < quantity) throw new PricingError(`Insufficient stock for ${book.title || label}${variant?.name ? ` (${variant.name})` : ""}. Only ${available} left.`);
+      if (available < quantity) throw new PricingError(available < 1 ? soldOut(`${book.title || label}${variant?.name ? ` (${variant.name})` : ""}`) : `Insufficient stock for ${book.title || label}${variant?.name ? ` (${variant.name})` : ""}. Only ${available} left.`);
     }
     const listPrice = catalogUnitPrice(book, variant);
     if (!Number.isFinite(listPrice) || listPrice < 0) throw new PricingError(`"${book.title || label}" is temporarily unavailable for purchase (pricing error).`);
