@@ -1927,3 +1927,10 @@ waiting deliveries go too). Tests in `bookingHooks.test.js`.
 
 ## Shop helper actions (22 December 2026)
 `shopActions.js`, behind `createStripeCheckoutSession` action `shopActions` (`op`: propose, apply, undo, dismiss, list; admin only; propose and apply only while the helper is switched on). Actions: `product.update` (words, price, stock), `product.draft`, `sale.start`, `sale.end`, `discount.create`. A plan is kept in `helperChanges/{id}` (server only, no rule) with each line's old and new value. Apply writes only lines still at the old value; a sale is all or nothing per product and is left out if the price it was worked from moved. Undo restores only lines still at the new value, archives a made draft and switches off a made code. Stockroom-linked and uncounted stock is refused. No screen yet: the asking screen is the plan's step 3.
+
+**Ask for something (step 3).** `shopActions` op `ask` (words ≤ 600) sends `shopAsk.buildAsk` to `shopHelper.ask` and
+turns the answer into a proposal (`{ change }`) or words only (`{ say }`). The model is shown products and discount
+codes, never orders, reviews or messages. The box is Home › Ask for something (`admin/overview/AskHelper.tsx`), shown
+only on a Colophon shop with the helper on; fixture: `admin-fixture.html?page=overview&helper=on`. The 50-task test is
+`scripts/askTasks.mjs`: run `node scripts/ask-test.mjs` (or the "Shop helper test" workflow) before changing the
+rules, the schema or the model.

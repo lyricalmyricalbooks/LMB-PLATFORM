@@ -28,6 +28,33 @@ export const shopHelperApi = {
   },
 };
 
+/** One line of a plan: what it is now, and what it would become. */
+export type HelperLine = { product: string; productId: string; variantId: string; field: string; label: string; from: unknown; to: unknown };
+export type HelperChange = {
+  id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed";
+  createdAt: string; appliedAt: string; undoneAt: string; changes: HelperLine[];
+  make: null | { type: "product" | "discount"; data: Record<string, any> };
+  skipped: { product: string; label: string; reason: string }[];
+};
+export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string };
+
+/** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
+export const shopActionsApi = {
+  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss"; id: string } | { op: "list" }): Promise<HelperReply> {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("Sign in again to change this.");
+    const res = await functionFetch("createStripeCheckoutSession", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ action: "shopActions", ...body }),
+    });
+    const data = await res.json().catch(() => null);
+    // These messages are the server's own plain words (shopActions.js, shopAsk.js, the helper's limit).
+    if (!res.ok || !data) throw new Error(data?.error || "That didn't work. Try again in a minute.");
+    return data as HelperReply;
+  },
+};
+
 /** Another tab may have switched it since, so an answer this old is asked for again when a screen opens. */
 const FRESH_MS = 5 * 60 * 1000;
 let writes = false;
