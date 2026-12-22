@@ -41,7 +41,21 @@ export function sampleSections(design) {
 
 // `version`: the starter's version the shop started from (apps/shop studio/starterVersions.ts); a look applied before
 // versions were recorded is version 1.
-const base = (design) => (design?.themeBase?.id ? { id: String(design.themeBase.id), name: String(design.themeBase.name ?? design.themeBase.id), version: Number(design.themeBase.version) || 1 } : null);
+// `mix`: the answers behind a website made in "Mix your own" (apps/shop studio/starterMaker/mixYourOwn.ts), only on one.
+const base = (design) => (design?.themeBase?.id ? { id: String(design.themeBase.id), name: String(design.themeBase.name ?? design.themeBase.id), version: Number(design.themeBase.version) || 1, ...(design.themeBase.mix ? { mix: mixOf(design.themeBase.mix) } : {}) } : null);
+
+const MIX_PARTS = ["feel", "colour", "opening"];
+const mixOf = (mix) => Object.fromEntries(MIX_PARTS.map((part) => [part, String(mix?.[part] ?? "").slice(0, 40)]));
+/** How many live shops wear a website from Mix your own, and what they chose in it, most chosen first. */
+export function mixTally(looks) {
+  const mixes = looks.map((look) => look.live?.mix).filter(Boolean);
+  const count = (part) => {
+    const counts = new Map();
+    for (const mix of mixes) if (mix[part]) counts.set(mix[part], (counts.get(mix[part]) ?? 0) + 1);
+    return [...counts].map(([id, n]) => ({ id, count: n })).sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+  };
+  return { count: mixes.length, ...Object.fromEntries(MIX_PARTS.map((part) => [part, count(part)])) };
+}
 
 /**
  * The look shoppers see, the draft's when it differs, and the welcome's pick. `waiting` is true when the welcome picked a
@@ -73,8 +87,9 @@ export function lookOf(settings, workspace, start) {
 export function lookTally(looks) {
   const counts = new Map();
   for (const look of looks) {
+    // Every mix shares one id (mix-your-own) under names of its own, so they count together.
     const key = look.live?.id ?? "";
-    const row = counts.get(key) ?? { id: key, name: look.live?.name ?? "", count: 0, versions: {} };
+    const row = counts.get(key) ?? { id: key, name: look.live?.mix ? "Mix your own" : look.live?.name ?? "", count: 0, versions: {} };
     row.count += 1;
     // How many are on each of the starter's versions (Setting up › Starter websites says how many are on the newest).
     if (look.live) row.versions[look.live.version] = (row.versions[look.live.version] ?? 0) + 1;
@@ -123,12 +138,12 @@ export function createShopLooks({ admins, registry, shopData, now = () => new Da
         try {
           const look = await read(row.shopId);
           looks.push(look);
-          if (look.live) wearers.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, starter: look.live.id, version: look.live.version, samples: look.samples });
+          if (look.live && !look.live.mix) wearers.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, starter: look.live.id, version: look.live.version, samples: look.samples });
         } catch (failure) {
           unread.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, error: failure.message });
         }
       });
-      return { looks: lookTally(looks), templates: templateTally(looks), shops: looks.length, waiting: looks.filter((l) => l.waiting).length,
+      return { looks: lookTally(looks), mixes: mixTally(looks), templates: templateTally(looks), shops: looks.length, waiting: looks.filter((l) => l.waiting).length,
         withSamples: looks.filter((l) => l.samples > 0).length,
         // Choose your look on the admin's first visit: picked one, or pressed Skip (which takes the first suggestion).
         welcome: { picked: looks.filter((l) => l.welcome && !l.welcome.skipped).length, skipped: looks.filter((l) => l.welcome?.skipped).length },

@@ -16,7 +16,8 @@ import { openWorkspace, saveDraft, saveSavedThemes, ThemeConflictError } from ".
 import { applyLook } from "./studio/themeSwitch";
 import { styledName } from "./studio/starterStyles";
 import type { LeadSide, StarterKind } from "./studio/starterDesign";
-import { currentWebsite, switchBackEntry, switchBackOffer, withSwitchBack } from "./websiteChoice";
+import { currentWebsite, keptMixes, MAX_KEPT_MIXES, switchBackEntry, switchBackOffer, withSwitchBack } from "./websiteChoice";
+import type { SavedTheme } from "./studio/savedThemes";
 import { withOwnBanner, withStarterWords } from "./sells";
 import { adminApi } from "./api";
 import { emailThemeFor } from "./lookGallery";
@@ -25,13 +26,16 @@ import type { LibraryTheme } from "./lookGallery";
 // The gallery itself (suggestions, previews) lives in lookGallery.ts; it is re-exported here for the shop's own admin.
 export * from "./lookGallery";
 
+/** The draft wearing `theme`: its look and layouts, the shop's own words, banner and menu. */
+const designWith = (theme: LibraryTheme, draft: any, publishes: string | null | undefined, as: { kind?: StarterKind; lead?: LeadSide }, books: any[]) =>
+  menuFromShop(withOwnBanner(withStarterWords(applyStarter(draft || {}, starterForShop(theme, as.kind ?? publishes, as.lead), getSectionMeta, wordsFor(publishes), starterPhotos(publishes)), publishes), theme, publishes), books);
+
 /**
  * Puts `theme` in Studio's draft the way Use this look does. If another tab saved the draft meanwhile, it reads the
  * draft again and tries once more, so nothing that tab saved is lost. Applying the same look twice gives the same draft.
  * A shop that doesn't sell books also gets its starter words (sells.ts, plan 10.1) under any words the owner wrote.
  */
 export async function applyChosenLook(theme: LibraryTheme, settings: any, publishes?: string | null, extra: { logo?: File | null; kind?: StarterKind; lead?: LeadSide; keepBefore?: boolean } = {}): Promise<void> {
-  const w = wordsFor(publishes);
   // The guided start's logo goes up first and into the header (brandKit's `logoUrl`). Best effort: a failed upload keeps
   // the shop name in the header, and the logo can be added in Studio › Style › Header.
   let logoUrl = "";
@@ -49,7 +53,7 @@ export async function applyChosenLook(theme: LibraryTheme, settings: any, publis
         await saveSavedThemes(ws, ws.savedThemes, withSwitchBack(ws.savedThemes, switchBackEntry(ws.draft, currentWebsite(ws.draft).name, styledName(theme))));
         kept = true;
       }
-      const next = menuFromShop(withOwnBanner(withStarterWords(applyStarter(ws.draft || {}, starterForShop(theme, extra.kind ?? publishes, extra.lead), getSectionMeta, w, starterPhotos(publishes)), publishes), theme, publishes), books);
+      const next = designWith(theme, ws.draft, publishes, extra, books);
       await saveDraft(ws, logoUrl ? { ...next, logoUrl } : next, ws.rev);
       break;
     } catch (error) {
@@ -114,6 +118,22 @@ export async function bringBackSaved(saved: { name: string; design: any }, setti
 export async function removeSaved(id: string, settings: any): Promise<void> {
   const ws = await openWorkspace(settings);
   await saveSavedThemes(ws, ws.savedThemes, (ws.savedThemes || []).filter((t) => t.id !== id));
+}
+
+/**
+ * Mix your own › Keep: the website waits with the shop's saved designs, and the draft stays as it is. Keeping the same
+ * one twice changes nothing. Gives back the saved designs, or null when the shop has kept as many as it can.
+ */
+export async function keepMix(mix: { key: string; name: string; theme: LibraryTheme }, settings: any, publishes: string | null | undefined, as: { kind?: StarterKind; lead?: LeadSide }): Promise<SavedTheme[] | null> {
+  const books: any[] = await Promise.resolve().then(() => adminApi.getAllBooks({ includePrivate: false })).catch(() => []);
+  const ws = await openWorkspace(settings);
+  const list: SavedTheme[] = ws.savedThemes || [];
+  if (list.some((t) => t.id === mix.key)) return list;
+  if (keptMixes(list).length >= MAX_KEPT_MIXES) return null;
+  const entry = JSON.parse(JSON.stringify({ id: mix.key, name: mix.name, savedAt: new Date().toISOString(), design: designWith(mix.theme, ws.draft, publishes, as, books), mix: { theme: mix.theme } }));
+  const next = [entry, ...list];
+  await saveSavedThemes(ws, list, next);
+  return next;
 }
 
 /** Online store › Colours: another colour version of the same starter, in the draft; layouts, words and edits stay. */

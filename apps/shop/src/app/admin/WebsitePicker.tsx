@@ -16,8 +16,8 @@ import { starterUpdate, type StarterUpdate } from "./studio/themeSwitch";
 import type { StarterKind } from "./studio/starterDesign";
 import type { StudioLocation } from "../lib/studioLocation";
 import {
-  currentWebsite, KIND_WORDS, ownSavedDesigns, startersForKind, STARTER_BLURB, starterTheme, switchBackOffer,
-  switchBackUntil, type CurrentWebsite, type ShowAs, type SwitchBack,
+  currentWebsite, keptMixes, KIND_WORDS, MAX_KEPT_MIXES, ownSavedDesigns, startersForKind, STARTER_BLURB, starterTheme, switchBackOffer,
+  switchBackUntil, type CurrentWebsite, type ShowAs, type KeptMix, type SwitchBack,
 } from "./websiteChoice";
 
 // The full-screen preview carries the section list and the storefront hand-over: it loads on the first Preview.
@@ -41,7 +41,8 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
   const [sells, setSells] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<{ id: string; style: string | null; mix?: any } | null>(null);
-  const [mixing, setMixing] = useState(false);
+  const [mixing, setMixing] = useState<false | "new" | "kept">(false);
+  const [kept, setKept] = useState<KeptMix[]>([]);
   const [draftDesign, setDraftDesign] = useState<any>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -51,6 +52,7 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
     setUpdate(ws.draft ? starterUpdate(ws.draft) : null);
     setSwitchBack(switchBackOffer(ws.savedThemes));
     setSaved(ownSavedDesigns(ws.savedThemes));
+    setKept(keptMixes(ws.savedThemes));
   }).catch(() => {});
   useEffect(() => {
     void load();
@@ -111,6 +113,30 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
       toast?.(name ? `${name} is back in your draft. Publish in Studio to make it live.` : "There's nothing to switch back to any more.", { tone: name ? "ok" : "warn" });
     } catch {
       toast?.("Couldn't switch back just now. Nothing changed. Try again in a moment.", { tone: "err" });
+    } finally { setBusy(null); }
+  };
+
+  // Mix your own › Keep, and its undo. The page stays put: only the list of kept websites changes.
+  const keep = async (mix: { key: string; name: string; theme: any }) => {
+    if (busy) return;
+    setBusy("keep");
+    try {
+      const list = await (await actions()).keepMix(mix, settings, sells, showAs);
+      // The button and the count at the top say it worked.
+      if (list) setKept(keptMixes(list));
+      else toast?.(`You've kept ${MAX_KEPT_MIXES} websites, the most there's room for. Remove one first.`, { tone: "warn" });
+    } catch {
+      toast?.("That website couldn't be kept. Try again in a moment.", { tone: "err" });
+    } finally { setBusy(null); }
+  };
+  const letGo = async (id: string) => {
+    if (busy) return;
+    setBusy("keep");
+    try {
+      await (await actions()).removeSaved(id, settings);
+      setKept((list) => list.filter((t) => t.id !== id));
+    } catch {
+      toast?.("That website couldn't be removed. Try again in a moment.", { tone: "err" });
     } finally { setBusy(null); }
   };
 
@@ -192,7 +218,10 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
           <div>
             <h3>Mix your own</h3>
             <p>Pick a feel and some colours. You get three websites made with your own products, and you choose one. It's free.</p>
-            <PrimaryButton onClick={() => setMixing(true)}>Start mixing</PrimaryButton>
+            <div className="rp-mix-card-acts">
+              <PrimaryButton onClick={() => setMixing("new")}>Start mixing</PrimaryButton>
+              {kept.length > 0 && <SecondaryButton onClick={() => setMixing("kept")}>{kept.length === 1 ? "See the one you kept" : `See the ${kept.length} you kept`}</SecondaryButton>}
+            </div>
           </div>
           <div className="rp-mix-card-pictures" aria-hidden="true">
             {["four", "beside"].map((p) => <img key={p} src={`${(import.meta.env.BASE_URL || "/").replace(/\/?$/, "/")}starters/thumbs/mix-${p}.jpg`} alt="" loading="lazy" decoding="async" />)}
@@ -233,7 +262,8 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
 
       {mixing && (
         <Suspense fallback={<div className="rp rp-starter-preview" role="status"><p className="rp-starter-preview-loading">Opening Mix your own…</p></div>}>
-          <MixYourOwn settings={mixSettings} sells={sells} showAs={showAs} busy={!!busy} covered={!!preview}
+          <MixYourOwn settings={mixSettings} sells={sells} showAs={showAs} busy={!!busy} covered={!!preview} kept={kept} startOnKept={mixing === "kept"} onKeep={keep} onLetGo={letGo}
+            onAddPhotos={() => { setMixing(false); window.location.hash = "catalog"; }}
             onUse={(theme) => use(theme.id, null, showAs, theme)} onPreview={(theme) => setPreview({ id: theme.id, style: null, mix: theme })} onClose={() => setMixing(false)} />
         </Suspense>
       )}

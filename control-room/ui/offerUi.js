@@ -80,6 +80,39 @@ export function renderStarters({ el, starters, wearersOf, scores, onOpen, onShow
   ];
 }
 
+// What Mix your own offers, in the words the shop shows (apps/shop studio/starterMaker/mixYourOwn.ts; a test keeps them in step).
+export const MIX_WORDS = Object.freeze({
+  feel: { calm: "Calm", soft: "Soft", bold: "Bold", crisp: "Crisp" },
+  colour: { forest: "Forest", berry: "Berry", ink: "Ink", night: "Night", clay: "Clay", sand: "Sand", logo: "Their logo's colours" },
+  opening: { photo: "Big photo", four: "Four photos", beside: "Side by side", row: "Headline first", card: "Words on a card", top: "Photo on top" },
+});
+
+/** Where live shops' websites came from: `worn` is /control/live-looks. A starter no longer offered counts as something else. */
+export function websiteChoices(worn, starters) {
+  const wearing = starters.map((s) => ({ name: s.name, n: worn.looks.find((look) => look.id === s.id)?.count ?? 0 })).filter((s) => s.n).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const starter = wearing.reduce((sum, s) => sum + s.n, 0);
+  const mix = worn.mixes?.count ?? 0;
+  return { shops: worn.shops, starter, mix, other: Math.max(0, worn.shops - starter - mix), top: wearing.filter((s) => s.n === wearing[0].n) };
+}
+
+/** Which websites owners choose: a starter, a mix or their own, then what the mixes have in common. */
+export function renderChoices({ el, worn, starters }) {
+  const c = websiteChoices(worn, starters);
+  const chosen = board({ el }, { title: "What shops chose", aside: c.shops ? plural(c.shops, "live shop") : null },
+    c.shops ? bars({ el }, [
+      { words: "A starter website", n: c.starter, of: c.shops, note: c.top.length ? `Most chosen: ${namesLine(c.top.map((s) => s.name))}` : null },
+      { words: "Mix your own", n: c.mix, of: c.shops },
+      { words: "Something else", n: c.other, of: c.shops, note: c.other ? "Their own design, or a look we no longer offer" : null },
+    ]) : nothing({ el }, "No shop is live yet", "This fills in when the first shop opens its website."));
+  if (!c.mix) return [chosen];
+  const top = (part) => {
+    const first = worn.mixes[part].filter((x) => x.count === worn.mixes[part][0].count);
+    return { end: `${first[0]?.count ?? 0} of ${c.mix}`, title: namesLine(first.map((x) => MIX_WORDS[part][x.id] ?? "Something else")) };
+  };
+  return [pair({ el }, "even", chosen, board({ el }, { title: "Popular in Mix your own", aside: plural(c.mix, "shop") },
+    rows({ el }, [["feel", "Feel"], ["colour", "Colours"], ["opening", "Top of the home page"]].map(([part, words]) => ({ ...top(part), sub: words })))))];
+}
+
 /** A starter's colours, each with its switch; its own always shows. */
 export function styleRows({ el }, starter, onStyle) {
   return el("ul", { className: "cr-rows" }, ...starter.styles.map((x) => el("li", {}, el("div", { className: "cr-row-line" },

@@ -4,7 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TEMPLATES, TEMPLATE_DETAIL_NAMES, createShopLooks, lookOf, lookTally, sampleSections, shopLooksRoutes } from "./shopLooks.js";
+import { TEMPLATES, TEMPLATE_DETAIL_NAMES, createShopLooks, lookOf, lookTally, mixTally, sampleSections, shopLooksRoutes } from "./shopLooks.js";
+import { MIX_WORDS, websiteChoices } from "./ui/offerUi.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { fakeShopData } from "../accounts/fakes.js";
 import { fakeRegistry } from "../setup/fakes.js";
@@ -79,6 +80,31 @@ test("across presses: live websites only, counted per look, their own designs la
 test("starter versions: each live shop counted on the version it started from (none recorded is version 1)", () => {
   const live = (version) => lookOf({ design: { themeBase: { id: "aurel-editorial", name: "Aurel Sand", ...(version ? { version } : {}) } } }, null, null);
   assert.deepEqual(lookTally([live(2), live(2), live(undefined), live(1)]), [{ id: "aurel-editorial", name: "Aurel Sand", count: 4, versions: { 1: 2, 2: 2 } }]);
+});
+
+test("Mix your own: counted apart from the starters, with what those shops chose in it", async () => {
+  const mixed = (name, mix) => ({ design: { themeBase: { id: "mix-your-own", name, mix } } });
+  const looks = [mixed("Big photo", { feel: "calm", colour: "forest", opening: "photo" }), mixed("Side by side", { feel: "calm", colour: "logo", opening: "beside" }), mixed("Odd", {}), { design: marquee }, { design: {} }].map((s) => lookOf(s, null, null));
+  const mixes = mixTally(looks);
+  assert.deepEqual(mixes, { count: 3, feel: [{ id: "calm", count: 2 }], colour: [{ id: "forest", count: 1 }, { id: "logo", count: 1 }], opening: [{ id: "beside", count: 1 }, { id: "photo", count: 1 }] });
+  assert.equal(lookTally(looks).find((l) => l.id === "mix-your-own").name, "Mix your own");
+  const worn = { looks: lookTally(looks), mixes, shops: 5 };
+  assert.deepEqual(websiteChoices(worn, [{ id: "marquee", name: "Marquee" }, { id: "atlas", name: "Atlas" }]), { shops: 5, starter: 1, mix: 3, other: 1, top: [{ name: "Marquee", n: 1 }] });
+  assert.equal(websiteChoices(worn, []).other, 2, "a look no longer offered counts as something else");
+  assert.deepEqual(websiteChoices({ looks: [], shops: 0 }, []), { shops: 0, starter: 0, mix: 0, other: 0, top: [] });
+  const w = await world();
+  await w.shopData.set("newt", "settings/website", mixed("Big photo", { feel: "bold", colour: "ink", opening: "photo" }));
+  const across = await w.desk.acrossPresses(ADMIN);
+  assert.equal(across.mixes.count, 1);
+  assert.ok(!across.wearers.some((x) => x.shopId === "newt"));
+});
+
+test("Mix your own's words are the shop's own", () => {
+  const ts = readFileSync(new URL("../apps/shop/src/app/admin/studio/starterMaker/mixYourOwn.ts", import.meta.url), "utf8");
+  const listed = (name) => Object.fromEntries([...ts.slice(ts.indexOf(name)).split(/^\];/m)[0].matchAll(/^  \{ id: "(\w+)", name: "([^"]+)"/gm)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(MIX_WORDS.feel, listed("export const FEELS"));
+  assert.deepEqual(MIX_WORDS.colour, { ...listed("export const MIX_COLOURS"), logo: "Their logo's colours" });
+  assert.deepEqual(MIX_WORDS.opening, listed("const OPENINGS"));
 });
 
 test("a shop that can't be read is named, not fatal", async () => {

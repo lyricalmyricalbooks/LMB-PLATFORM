@@ -2089,6 +2089,9 @@
 .rp.cl .cr-compare-words { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .rp.cl .cr-compare-words h3 { margin: 0; font: 600 15px/1.4 var(--rp-font-body); letter-spacing: 0; }
 .rp.cl .cr-compare-words span { flex: none; font-size: 14.5px; color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
+.rp.cl .cr-compare > li > p { margin: 8px 0 0; font-size: 14.5px; color: var(--rp-text-muted); }
+.rp.cl #starters-list > * + :is(.cr-boards, .cr-board-tile) { margin-top: 16px; }
+.rp.cl #starters-list .cr-compare { grid-template-columns: minmax(0, 1fr); }
 .rp.cl .cr-compare + .cr-row-facts { margin-top: 20px; }
 .rp.cl .cr-row-facts + .cr-board-lead { margin-top: 16px; }
 .rp.cl .cr-who-picks { flex: none; display: inline-flex; gap: 2px; padding: 3px; border-radius: 19px; background: var(--rp-canvas); }

@@ -74,6 +74,22 @@ function ownParts(design: any) {
   };
 }
 
+/**
+ * How many live products have no photo, when it is enough to spoil the picture: too few photos for a row of four, or a
+ * quarter of the shop. A big shop with a stray gap isn't bothered.
+ */
+export function photosMissing(books: any[]): number {
+  const missing = books.length - photosOf(books).length;
+  return missing && (books.length - missing < 4 || missing >= books.length / 4) ? missing : 0;
+}
+
+/** What a kept mix is called: "Big photo, Calm, Forest". */
+export const mixLabel = (m: { name: string }, a: MixAnswers) =>
+  [m.name, FEELS.find((f) => f.id === a.feel)?.name, a.colour === "logo" ? "My logo's colours" : MIX_COLOURS.find((c) => c.id === a.colour)?.name].filter(Boolean).join(", ");
+/** The same answers and the same card always give the same key, so a mix is kept once. */
+export const mixKey = (m: { id: string }, a: MixAnswers) =>
+  `mix_${[a.feel, a.colour, [...a.matters].sort().join("."), a.matters.includes("other") ? a.other || "" : "", m.id].join("_").toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}`.slice(0, 180);
+
 /** The ways a website can open. One that needs four photos waits until the shop has them. */
 const OPENINGS: { id: string; name: string; line: string; photos: number; lead: "new" | "categories" }[] = [
   { id: "photo", name: "Big photo", line: "One wide photo across the top, with your headline on it.", photos: 0, lead: "categories" },
@@ -178,7 +194,9 @@ export function mixThree(answers: MixAnswers, shop: MixShop, set = 0): Mix[] {
       starterPages: ["about", "shipping", "contact"],
       extra: { buttonRadius: feel.button, showCollectionMeta: false, showCardSwatches: true, showQuickView: false, cardPriceWeight: "500", navLinkWeight: "500" },
     };
-    return { id: `${set}-${n}-${opening.id}`, name: opening.name, line: opening.line, ours: top.settings.imageUrl === "", theme: themeFrom(recipe, { ...frame, bag: "right" }, rolesFrom(colours)) };
+    // What was picked travels with the design (themeBase.mix), so the control room can say which feels and colours shops choose.
+    const theme = { ...themeFrom(recipe, { ...frame, bag: "right" }, rolesFrom(colours)), mix: { feel: feel.id, colour: answers.colour, opening: opening.id } };
+    return { id: `${set}-${n}-${opening.id}`, name: opening.name, line: opening.line, ours: top.settings.imageUrl === "", theme };
   });
 }
 

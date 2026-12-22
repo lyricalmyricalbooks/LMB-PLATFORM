@@ -51,7 +51,12 @@ pure, and the same answers always make the same websites. `MixYourOwn.tsx` draws
   sample (`presetContent.ts`). It is read from the draft, published or not.
 - Openings are listed in `OPENINGS`. One that needs four photos waits until the shop has four. A book shop's covers stand
   tall, so wide openings start from our own photo instead. Product rows always fill to the end.
+- **Keep** saves a mix to `savedThemes` with its answers (`KeptMix`, `keepMix` in `chooseLook.ts`), six at most, under a key
+  made from the answers, so keeping the same one twice is one. Kept mixes show only inside Mix your own, not with the
+  shop's saved designs (`ownSavedDesigns`). The draft and the website don't change.
+- **Photos**: `photosMissing` counts products with no photo and speaks up when fewer than four have one or a quarter miss.
+- The answers go with the design (`themeBase.mix`), so the control room can count what shops choose (`shopLooks.js`).
 - To add a feel, a colour set or an opening, add it to its list. The tests run every feel with every set through
   `themeProblems` and every colour set through `colourProblems`.
-- Look at it: `/admin-fixture.html?page=design&mix=1` (a homeware shop) and `/studio-fixture.html?starter=mix-your-own/bold`.
+- Look at it: `/admin-fixture.html?page=design&mix=1` (a homeware shop; `&photos=few` leaves most without photos) and `/studio-fixture.html?starter=mix-your-own/bold`.
   The two pictures on the card come from `scripts/mix-thumbs.mjs`.

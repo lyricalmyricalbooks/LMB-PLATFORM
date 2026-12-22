@@ -82,7 +82,7 @@ export function themeBaseFor(theme: any, look: Record<string, any>): ThemeBase {
   const { themeLibraryPreset: _id, ...keys } = look;
   const base: ThemeBase = { id: theme.id, name: styledName(theme), look: keys, sig: theme.baseSig || lookSignature(theme) };
   const version = starterVersion(theme.id);
-  return { ...base, ...(theme.styleId ? { style: theme.styleId } : {}), ...(version ? { version } : {}) };
+  return { ...base, ...(theme.styleId ? { style: theme.styleId } : {}), ...(version ? { version } : {}), ...(theme.mix ? { mix: theme.mix } : {}) };
 }
 
 /** The look the design's own edits are measured against: its stored base, else the ready-made look out of the box. */

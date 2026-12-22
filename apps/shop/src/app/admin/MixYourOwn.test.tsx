@@ -11,13 +11,13 @@ vi.mock("./api", () => ({ adminApi: { getAllBooks: async () => books.list } }));
 
 const pots = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, title: `Pot ${i}`, slug: `pot-${i}`, status: "published", categories: [i % 2 ? "Cups" : "Bowls"], photos: [{ url: `https://cdn.example/${i}.jpg`, alt: `Pot ${i}` }] }));
 let root: Root | null = null, box: HTMLDivElement;
-const onUse = vi.fn(), onPreview = vi.fn(), onClose = vi.fn();
+const onUse = vi.fn(), onPreview = vi.fn(), onClose = vi.fn(), onKeep = vi.fn(), onLetGo = vi.fn(), onAddPhotos = vi.fn();
 const button = (name: string | RegExp) => [...box.querySelectorAll("button")].find((b) => { const n = b.getAttribute("aria-label") || b.textContent || ""; return typeof name === "string" ? n.includes(name) : name.test(n); })!;
 const names = () => [...box.querySelectorAll('[data-testid="mix-card"] strong')].map((e) => e.textContent);
 const click = (el: Element) => act(async () => { (el as HTMLElement).click(); });
 const open = async (over: any = {}) => {
   root = createRoot(box);
-  await act(async () => { root!.render(<MixYourOwn settings={{ info: { name: "Fern & Kiln" }, design: {} }} sells="other" showAs={{ kind: "products" }} onUse={onUse} onPreview={onPreview} onClose={onClose} {...over} />); });
+  await act(async () => { root!.render(<MixYourOwn settings={{ info: { name: "Fern & Kiln" }, design: {} }} sells="other" showAs={{ kind: "products" }} onUse={onUse} onPreview={onPreview} onClose={onClose} onKeep={onKeep} onLetGo={onLetGo} onAddPhotos={onAddPhotos} {...over} />); });
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 };
 
@@ -62,6 +62,36 @@ describe("Mix your own, on Online store", () => {
     expect(box.textContent).not.toContain("Categories");
     expect(box.textContent).not.toContain("your own products");
     expect(new Set(names()).size).toBe(3);
+  });
+
+  it("Keep saves the one picked under a name that says what it is, and a kept one can be used, previewed or removed", async () => {
+    await open();
+    await click(button("Keep Four photos"));
+    const mix = onKeep.mock.calls[0][0];
+    expect(mix).toMatchObject({ name: "Four photos, Calm, Forest", theme: { id: "mix-your-own", mix: { feel: "calm", colour: "forest", opening: "four" } } });
+    await act(async () => { root?.unmount(); });
+    const kept = [{ id: mix.key, name: mix.name, savedAt: "2026-12-22T12:00:00.000Z", design: {}, mix: { theme: mix.theme } }];
+    await open({ kept });
+    expect(button("Keep Four photos").getAttribute("aria-pressed")).toBe("true");
+    await click(button("See the 1 you kept"));
+    expect(names()).toEqual(["Four photos, Calm, Forest"]);
+    await click(button("Use Four photos"));
+    expect(onUse.mock.calls[0][0]).toEqual(mix.theme);
+    await click(button("Remove Four photos"));
+    expect(onLetGo).toHaveBeenCalledWith(mix.key);
+    await click(button("Mix more"));
+    expect(names()).toHaveLength(3);
+  });
+
+  it("asks for product photos only when enough are missing to spoil the picture", async () => {
+    await open();
+    expect(box.querySelector('[data-testid="mix-photos"]')).toBeNull();
+    await act(async () => { root?.unmount(); });
+    books.list = pots.map((p, i) => (i < 4 ? { ...p, photos: [] } : p));
+    await open();
+    expect(box.textContent).toContain("4 of your 6 products have no photo yet");
+    await click(button("Add photos"));
+    expect(onAddPhotos).toHaveBeenCalled();
   });
 
   it("Escape closes it, but not while a preview is open over it", async () => {
