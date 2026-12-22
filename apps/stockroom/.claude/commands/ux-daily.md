@@ -16,7 +16,7 @@ If an area of focus was given, use it to steer the choice in step 3: $ARGUMENTS
 
 Read these first, every run:
 
-- [CLAUDE.md](../../CLAUDE.md)
+- [AGENTS.md](../../AGENTS.md)
 - [.agents/UX_PATTERNS.md](../../.agents/UX_PATTERNS.md)
 - [.agents/skills/ux-designer/SKILL.md](../../.agents/skills/ux-designer/SKILL.md)
 
@@ -26,11 +26,9 @@ several of the choices in this codebase look like bugs if you don't know the his
 scheduled run that "fixes" one of them is doing damage, not polish.
 
 > [!IMPORTANT]
-> **Precedence.** Where this file, `CLAUDE.md`/`.agents/skills/ux-designer/SKILL.md`, and
-> `UX_PATTERNS.md` disagree, **`UX_PATTERNS.md` wins.** It records what was decided against
-> live specimens in this codebase; the others state general principles. Reopening one of its
-> rulings is a product decision to raise with the user, never something a run decides for
-> itself.
+> **Precedence.** The repo root `AGENTS.md` wins, then `apps/stockroom/AGENTS.md` and the `ux-designer` skill for how things
+> look (Colophon; Riso Press is retired). `UX_PATTERNS.md` decides which class to reuse, and its "Decisions on record" stand.
+> Reopening one of those is a product decision to raise with the user, never something a run decides for itself.
 
 Reuse the classes and tokens already proven in `UX_PATTERNS.md` before inventing anything new.
 Extend an existing pattern (a modifier class, a new `.pill` color) rather than creating a
@@ -68,7 +66,7 @@ Pick from these first — **visual and design work**:
 - weak hierarchy: everything the same size and weight, so nothing leads and the eye has no path
 - a typographic mismatch — sizes off the scale, the wrong family, headings that don't step down
 - a panel that looks unfinished or unlike the rest of the app — flat where others have elevation,
-  square where others are rounded, bare where others have a header
+  square where the look is rounded, bare where others have a header
 - misaligned numbers, ragged columns, or a table whose rows are hard to track across
 - a dark-mode gap, or a colour that survives the sweep but still looks wrong next to its neighbours
 - a component whose hover, focus, active, disabled and empty states aren't a considered set
@@ -115,7 +113,7 @@ screen against them before and after, and be able to say which one you moved:
 - **Alignment.** Things that belong to a column should share an edge — labels, numbers, and the
   left edge of every card in a stack. A ragged edge reads as sloppiness even when nobody can say
   why the screen feels off.
-- **Type.** Sizes come off the scale in `system.css`; Syne uppercase for labels, DM Mono for
+- **Type.** Sizes come off the scale in `system.css`; Archivo in sentence case for labels, DM Mono for
   figures. A heading two steps above its body text reads as a heading; one step above reads as an
   accident.
 - **Colour with intent.** Colour should carry meaning (status, emphasis) or recede. A screen where

@@ -1,5 +1,10 @@
 # UX Component Patterns — reuse before inventing
 
+> [!IMPORTANT]
+> **The look described here (Riso Press: square corners, ink outlines, offset shadows, capitals) is retired.** The look is
+> Colophon: `.agents/skills/ux-designer/SKILL.md` §1. Use this file for which class to reuse, how it behaves and the
+> "Decisions on record"; take shape, colour and type from Colophon. It is long: search it, don't read it whole.
+
 > [!NOTE]
 > This is the concrete companion to `.agents/skills/ux-designer/SKILL.md`. That file sets
 > the *principles* (shadows, motion curves, Fitts's/Hick's law, mandatory checklist). This

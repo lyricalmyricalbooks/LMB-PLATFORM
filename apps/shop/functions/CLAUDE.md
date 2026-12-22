@@ -1,6 +1,6 @@
 # Cloud Functions, payments, email and server rules
 
-Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discounts, email, privacy and the anonymous-abuse limits. Never weaken payment, inventory or webhook authority. The repo-wide rules are in the root `CLAUDE.md`.
+Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discounts, email, privacy and the anonymous-abuse limits. Never weaken payment, inventory or webhook authority. The shop-wide rules are in `apps/shop/AGENTS.md`.
 
 ## Standing rules
 
@@ -70,7 +70,7 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-notes/functions.md) (read the section before changing that feature; Grep its heading). Sections:
+Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-notes/functions.md) (read the section before changing that feature; Grep its heading). Newer notes are dated files in `docs/agent-notes/functions/`: list that folder too, and add new notes there, with no line here. Older sections:
 - One server for every shop (10 November 2026, the shared system)
 - Cloud Functions (`functions/index.js`)
 - Shipping engine
