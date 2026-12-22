@@ -8,6 +8,7 @@ import "./runningCosts.css";
 // choice through the shop's server (functions/shopHelper.js). Shops the helper isn't offered to see nothing.
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 /** The typed monthly limit in cents, or null when it isn't a whole-cent amount from $1 to $100. */
 export function helperLimitCents(typed: string): number | null {
   const text = typed.trim().replace(/^\$/, "");
@@ -16,7 +17,7 @@ export function helperLimitCents(typed: string): number | null {
   return cents >= 100 && cents <= 10_000 ? cents : null;
 }
 
-export function ShopHelperCard() {
+export function ShopHelperCard({ onChange }: { /** Told when the owner switches it or changes the limit. */ onChange?: (status: ShopHelperStatus) => void }) {
   const [status, setStatus] = useState<ShopHelperStatus | null>(null);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState<"switch" | "limit" | null>(null);
@@ -40,7 +41,10 @@ export function ShopHelperCard() {
   const change = async (what: "switch" | "limit", body: { on?: boolean; limitCents?: number }) => {
     setBusy(what); setError(""); setSaved(false);
     try {
-      show(await shopHelperApi.call({ op: "set", ...body }));
+      const next = await shopHelperApi.call({ op: "set", ...body });
+      // Saving answers without the earlier months on an older platform, so keep the ones already read.
+      const kept = { ...next, history: next.history ?? status?.history };
+      show(kept); onChange?.(kept);
       if (what === "limit") setSaved(true);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "That didn't save. Try again in a minute.");
@@ -61,7 +65,7 @@ export function ShopHelperCard() {
           <Toggle label={status.on ? "On" : "Off"} checked={status.on} disabled={busy !== null}
             onChange={(on) => void change("switch", { on })} />
           <span className="rp-hint">{status.on
-            ? "It drafts words and reads receipts for you to check. It sees only what you're working on, and never charges, deletes or emails anyone."
+            ? "It drafts words and prepares changes for you to check. Nothing changes or is sent until you say yes, and it never charges, refunds or deletes."
             : "While it's off, nothing is sent to an AI and nothing is billed."}</span>
         </div>
         {status.on && (
@@ -88,6 +92,16 @@ export function ShopHelperCard() {
               </form>
             </div>
           </>
+        )}
+        {!!status.history?.length && (
+          <div className="rp-rc-earlier">
+            <strong>Earlier months</strong>
+            <ul>
+              {status.history.map((h) => (
+                <li key={h.month}><span>{monthName(h.month)}</span><span>{money(h.billedCents)}{h.freeCents > 0 ? ` + ${money(h.freeCents)} free in your trial` : ""}</span></li>
+              ))}
+            </ul>
+          </div>
         )}
         {error && <p role="alert" className="rp-rc-note" data-tone="warn">{error}</p>}
       </div>

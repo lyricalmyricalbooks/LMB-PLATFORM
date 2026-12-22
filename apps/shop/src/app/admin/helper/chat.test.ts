@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn() } }));
+const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), who: () => "owner-1" } }));
 vi.mock("../shopHelper", () => ({ shopActionsApi: { call: (...a: unknown[]) => ask(...a) } }));
 vi.mock("../aiWriter", () => ({ askAi: (...a: unknown[]) => ai(...a) }));
 vi.mock("./data", () => ({ helperData: data }));
@@ -9,7 +9,7 @@ vi.mock("./photos", () => ({ fileData: async () => ({ fileType: "image/jpeg", fi
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, useChat, type HelperMessage } from "./chat";
+import { draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, type HelperMessage } from "./chat";
 
 function last(): HelperMessage {
   let chat!: ReturnType<typeof useChat>;
@@ -19,7 +19,7 @@ function last(): HelperMessage {
 const change = { id: "c1", status: "proposed", summary: "Change a price", changes: [], skipped: [] };
 
 describe("the helper's conversation", () => {
-  beforeEach(() => { resetChat(); vi.clearAllMocks(); });
+  beforeEach(() => { resetChat(); vi.clearAllMocks(); ask.mockResolvedValue({ items: [] }); });
 
   it("shows the change it is offered and makes it only on yes", async () => {
     ask.mockResolvedValueOnce({ change });
@@ -61,5 +61,48 @@ describe("the helper's conversation", () => {
     await sendReply(id, "This week.");
     expect(data.reply).toHaveBeenCalledTimes(1);
     expect(data.reply).toHaveBeenCalledWith("m1", "This week.");
+  });
+
+  it("asks which message when several are waiting", async () => {
+    data.messages.mockResolvedValue([{ id: "m1", name: "Priya", status: "new", message: "When?" }, { id: "m2", name: "Sam", status: "read", message: "Refund?" }]);
+    await draftReply();
+    expect(last().waiting!.map((v) => v.name)).toEqual(["Priya", "Sam"]);
+    expect(ai).not.toHaveBeenCalled();
+  });
+
+  it("adds a line the owner has matched by hand", async () => {
+    ai.mockResolvedValue({ lines: [{ name: "Blue glaze pot", qty: 2 }] });
+    data.products.mockResolvedValue([{ id: "v", title: "Bud vase", trackInventory: true, stockLevel: 1 }]);
+    data.adjust.mockResolvedValue({ ok: true });
+    await readSlip(new File(["x"], "slip.pdf", { type: "application/pdf" }));
+    pickLine(last().id, 0, "v:");
+    await settleStock(last().id, "apply");
+    expect(data.adjust.mock.calls[0].slice(0, 3)).toEqual(["v", null, { kind: "delta", delta: 2 }]);
+  });
+
+  it("puts a draft on the page only when used, can take it back, and says when the page has gone", async () => {
+    const undo = vi.fn();
+    const use = vi.fn().mockReturnValueOnce(undo).mockReturnValue(null);
+    const writeJob = { ask: "Write it", draft: async () => ({ lines: [{ label: "Description", text: "A vase." }], use }) };
+    await writeInChat(writeJob);
+    expect(use).not.toHaveBeenCalled();
+    settleWrite(last().id, "use");
+    expect(last().write!.status).toBe("used");
+    settleWrite(last().id, "undo");
+    expect(undo).toHaveBeenCalled();
+    await writeInChat(writeJob);
+    settleWrite(last().id, "use");
+    expect(last().write!.status).toBe("gone");
+  });
+
+  it("keeps the conversation over a reload, and marks a stock change that was cut off", async () => {
+    ai.mockResolvedValue({ lines: [{ name: "Bud vase", qty: 3 }] });
+    data.products.mockResolvedValue([{ id: "v", title: "Bud vase", trackInventory: true, stockLevel: 1 }]);
+    data.adjust.mockReturnValue(new Promise(() => {}));
+    await readSlip(new File(["x"], "slip.pdf", { type: "application/pdf" }));
+    void settleStock(last().id, "apply");
+    resetChat(false);
+    readNotices();
+    expect(last().stock!.status).toBe("interrupted");
   });
 });

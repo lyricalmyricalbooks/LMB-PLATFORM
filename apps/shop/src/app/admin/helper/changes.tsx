@@ -104,7 +104,7 @@ export function PastChanges({ open, onClose }: { open: boolean; onClose: () => v
   };
   return (
     <Dialog open={open} onClose={onClose} title="Past changes" description="What the helper has changed, newest first.">
-      {error && <p className="rp-ask-error" role="alert">{error} {!changes && <button type="button" className="rp-home-link" onClick={() => setAttempt((n) => n + 1)}>Try again</button>}</p>}
+      {error && <p className="rp-ask-error" role="alert">{error} {!changes && <button type="button" className="rp-link" onClick={() => setAttempt((n) => n + 1)}>Try again</button>}</p>}
       {!changes && !error && <p className="rp-hint" role="status">Loading…</p>}
       {changes && !changes.length && <p className="rp-hint">Nothing yet. Changes you say yes to are listed here.</p>}
       <ul className="rp-ask-past">

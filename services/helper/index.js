@@ -21,7 +21,8 @@
 // never billed. Limits are in the shop's own money.
 //
 // The shop door: POST /api/helper/shop, body { op, args }.
-//   helper.status                 { available, on, limitCents, usedCents, currency, trial, stopped }
+//   helper.status                 { available, on, limitCents, usedCents, currency, trial, stopped,
+//                                   history: [{ month, billedCents, freeCents }] (earlier months with any use) }
 //   helper.set { on?, limitCents? }  the same, after the change
 //   helper.ask { request }        { ok: true, data } | { ok: false, code, message }
 import { randomUUID } from "node:crypto";
@@ -144,6 +145,14 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
   /** What counts against the owner's limit: after the trial, only what they pay for. */
   const counted = (row, month) => month.micros - (trialing(row) ? 0 : month.free ?? 0);
 
+  /** The five months before this one, newest first: what each cost the shop (and what the trial covered). */
+  async function earlier(shopId, currency) {
+    const today = now();
+    const months = [1, 2, 3, 4, 5].map((back) => monthOf(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - back, 1))));
+    const records = await Promise.all(months.map((m) => store.getMonth(shopId, m)));
+    return records.filter((r) => r.calls > 0).map((r) => ({ month: r.month, billedCents: cents(currency, r.micros - (r.free ?? 0)), freeCents: cents(currency, r.free ?? 0) }));
+  }
+
   async function status(shopId, row) {
     if (!(await isOpen(row))) return { available: false, on: false, limitCents: DEFAULT_LIMIT_CENTS, usedCents: 0, currency: currencyOf(row), trial: false, stopped: "" };
     const settings = settingsOf(await store.getShop(shopId));
@@ -152,6 +161,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     return {
       available: true, ...settings, usedCents: cents(currency, counted(row, month)), currency,
       trial: trialing(row), trialLimitCents: TRIAL_LIMIT_CENTS, stopped: stopReason(row),
+      history: await earlier(shopId, currency),
     };
   }
 
