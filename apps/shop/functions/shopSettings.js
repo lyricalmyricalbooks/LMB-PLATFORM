@@ -34,6 +34,15 @@ function shopOrigin(settings) {
   };
 }
 
+/**
+ * The shop's name as it is today, for every email, receipt and card statement: Settings › Email sender name, else the
+ * name on the shop now, else the one typed at sign-up (`setupName`). Safe in an email header.
+ */
+function liveShopName(settings, setupName) {
+  const name = text(settings?.communications?.fromName) || pressName(settings, setupName);
+  return name.replace(/[\r\n"<>]+/g, " ").slice(0, 80);
+}
+
 /** Settings › General › Store status › Maintenance: no new checkouts while it is on. */
 function checkoutClosed(settings) {
   return settings?.maintenance?.enabled === true;
@@ -109,4 +118,4 @@ function backupStatusRecord({ ok, day, at, operation = "", error = "", previous 
   return record;
 }
 
-module.exports = { ORIGIN_FALLBACK, shopOrigin, checkoutClosed, planPaused, shopPrivate, dailyDigestEnabled, backupOutcome, backupStatusRecord, ownCopyDue };
+module.exports = { ORIGIN_FALLBACK, liveShopName, shopOrigin, checkoutClosed, planPaused, shopPrivate, dailyDigestEnabled, backupOutcome, backupStatusRecord, ownCopyDue };

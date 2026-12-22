@@ -5,7 +5,7 @@ import { useShopWords } from "./shopWords";
 import { pickupWhen } from "../features/site/pickupTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { canShipPart, partShipmentsOf } from "./partShipments";
-import {
+import { blockedTest,
   addressIssues,
   addressKey,
   copiesTakenOff,
@@ -104,7 +104,7 @@ export function FulfillmentWorkbench({
   const method = order.fulfillmentSelection?.method || "shipping";
   const active =
     ["Needs attention", "Ready to pack", "Ready to ship", "Ready for pickup", "Ready for local delivery"].includes(queue) &&
-    !order.isTest;
+    !blockedTest(order);
   const hold = order.operations?.hold;
   const issues = active ? addressIssues(order) : [];
   const labelPending = order.operations?.labelPurchasePending;
@@ -529,7 +529,9 @@ export function FulfillmentWorkbench({
                   </p>
                 )}
                 <p className="fw-summary">
-                  {order.labelUrl
+                  {order.isTest
+                    ? "This is a practice order, so no postage is bought. Type any made-up tracking number and mark it shipped: the shipping email goes to the address typed at checkout."
+                    : order.labelUrl
                     ? `Label bought · ${order.trackingCarrier || "Carrier"} · ${order.trackingNumber || "Tracking pending"}. Print it, hand the parcel to the carrier, then mark it shipped — you can add or check the tracking link the customer's email uses.`
                     : labelStep
                       ? "Choose the parcel and a rate, buy the label and print it. Mark the parcel shipped when it leaves: that sends the customer's shipping email."
@@ -556,6 +558,10 @@ export function FulfillmentWorkbench({
                         </SecondaryButton>
                       )}
                     </>
+                  ) : order.isTest ? (
+                    <PrimaryButton disabled={busy} onClick={onDispatch}>
+                      Enter tracking &amp; mark shipped
+                    </PrimaryButton>
                   ) : labelStep ? null : (
                     <>
                       <PrimaryButton disabled={busy} onClick={onLabel}>
@@ -567,7 +573,7 @@ export function FulfillmentWorkbench({
                     </>
                   )}
                 </div>
-                {!order.labelUrl && labelStep}
+                {!order.labelUrl && !order.isTest && labelStep}
               </>
             )
           )}
@@ -610,7 +616,7 @@ export function FulfillmentWorkbench({
                   open a claim with the carrier and contact the customer.
                 </p>
               )}
-              {!order.isTest && (onDeliveryStatus || onEditTracking) && (
+              {!blockedTest(order) && (onDeliveryStatus || onEditTracking) && (
                 <div className="fw-actions">
                   {onDeliveryStatus && order.fulfillmentStatus !== "out_for_delivery" && (
                     <SecondaryButton disabled={busy} onClick={() => onDeliveryStatus("out_for_delivery")}>
