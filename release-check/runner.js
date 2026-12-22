@@ -77,7 +77,8 @@ export async function runReleaseCheck({ shopId, version, registry, auditLog, cli
       try {
         const detail = waiting && check.needsPayment ? await check.whenWaiting(ctx) : await check.run(ctx);
         results.push({ check: check.number, name: check.name, status: "passed", ms: now().getTime() - began, ...(detail ? { detail } : {}) });
-        print(`${check.number}. ${check.name}: passed`);
+        // With no card form nothing was bought, so the log never reads as a proven purchase.
+        print(`${check.number}. ${check.name}: passed${waiting && check.needsPayment ? " without a purchase (card payments wait)" : ""}`);
         // Admin pages that need fixing (check 6's walk): one line each, so the run's log is the to-do list.
         for (const line of detail?.adminPagesToFix ?? []) print(`   admin page to fix: ${line}`);
       } catch (error) {

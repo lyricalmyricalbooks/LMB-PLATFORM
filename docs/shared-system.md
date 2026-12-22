@@ -114,10 +114,10 @@ needed a Google organization before any shop could be made ("In the queue") and 
   `SHOP_SITE_URL`) and profile (`siteUrl`) are fields of its record, which the shared server reads within 30 seconds:
   nothing is deployed. A shop with a project of its own is refused there in plain words. The shared server calls it at
   `PLATFORM_DOMAINS_URL` (`<platform>/api/domains`) with the shared server's key.
-  **Limit:** Firebase Hosting takes no wildcard address and only a few dozen own addresses per project, and each one
-  waits minutes to hours for its certificate. One per shop runs out at about 40 shops. A Google load balancer with a
+  **Limit:** Firebase Hosting takes no wildcard address and only 20 subdomains under one domain (Firebase's custom domain guide, checked 22 December 2026), and each one
+  waits minutes to hours for its certificate. One per shop runs out at 20 shops. A Google load balancer with a
   wildcard certificate in front of the front door removes both limits. Julian, 10 November 2026: stay on Hosting for
-  now and switch to the load balancer at about 40 shops. Until then a new shop opens once Google has secured its free
+  now and switch to the load balancer later (that day's figure was about 40 shops; the limit above means before the 20th). Until then a new shop opens once Google has secured its free
   address: the shop maker's step 9 puts it on the shared site and waits (`setup/runner.js` `StepWaiting`: no failure
   counted, the press told in plain words, a look every five minutes, a person told after a day), and the owner gets
   the "your address works" email when it does.

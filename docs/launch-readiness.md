@@ -1,5 +1,22 @@
 # Launch readiness
 
+## Order of work (checked 22 December 2026)
+
+Found that day on the live platform: shop making is off (`/api/plans` says `openingAvailable: false`), no test shop can
+take a card (`STRIPE_TEST_PUBLISHABLE_KEY` is missing, so the release check buys nothing), "Anyone can sign up" is on
+in test mode, and the repository is public.
+
+1. **Test purchase.** Set `STRIPE_TEST_PUBLISHABLE_KEY`, run "Make the test shop", then see all nine checks pass with a
+   purchase on all four test shops.
+2. **Close sign-up, then make shops.** Turn "Anyone can sign up" off **first**: it is on, so switching shop making on
+   would let any visitor open a shop. Then choose the domains, connect Google Workspace email, and add
+   `SHARED_SHOPS_PROJECT` and `SHARED_SHOPS_DOMAIN`. The shops' domain must differ from the platform's.
+3. **Invited shops.** An invite already opens a shop while sign-up is closed, so the first real shops need no public
+   opening. Real sales need the live setup under Deployment boundaries. Keep under 20 shops until the load balancer is
+   on (`docs/plans/wildcard-load-balancer.md`).
+4. **Public opening.** The evidence below. It is tied to one deployed revision and every merge to main makes a new one,
+   so stop merging while the seven stable days run.
+
 ## Evidence before opening
 
 Run `npm test` and `npm run --silent launch:inventory` at the repository root. The inventory scans the platform's published HTML and module graph. It includes conditional service adapters, including some that have real implementations when configured. Treat unreferenced files, missing adjacent tests, empty links and placeholder wording as review candidates. This analysis cannot establish whether a browser control works, data persists or production is available. The shop and Stockroom need their own build, browser and rules checks.
