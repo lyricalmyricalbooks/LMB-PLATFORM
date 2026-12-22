@@ -2,14 +2,17 @@ import { useEffect, useState } from "react";
 import { Maximize2, X } from "lucide-react";
 import { HelperChat } from "./HelperChat";
 import { HelperLogo } from "./HelperLogo";
-import type { ProductCard } from "./chat";
+import { chatOpened, useChat, type ProductCard } from "./chat";
 import "./helperChat.css";
 
 /** The pop-up chat in the corner of every admin page but the Helper tab itself. */
-export function HelperBubble({ onFull, onOpenDraft, onOpenTab }: { onFull: () => void; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
+/** `launcher` is off where the corner button would be in the way (a product page); a writing button still opens it. */
+export function HelperBubble({ launcher = true, onFull, onOpenDraft, onOpenTab }: { launcher?: boolean; onFull: () => void; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
   const [open, setOpen] = useState(false);
   const [hello, setHello] = useState(() => !sessionStorage.getItem("colophon-helper-hello"));
   const dismissHello = () => { sessionStorage.setItem("colophon-helper-hello", "1"); setHello(false); };
+  const { wantsOpen } = useChat();
+  useEffect(() => { if (wantsOpen) { setOpen(true); chatOpened(); } }, [wantsOpen]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -17,7 +20,7 @@ export function HelperBubble({ onFull, onOpenDraft, onOpenTab }: { onFull: () =>
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   return (
-    <div className="hp-float" data-open={open || undefined}>
+    <div className="hp-float" data-open={open || undefined} data-raised={!launcher || undefined}>
       {open && (
         <section className="hp-pop" role="dialog" aria-label="Colophon helper">
           <header>
@@ -29,13 +32,13 @@ export function HelperBubble({ onFull, onOpenDraft, onOpenTab }: { onFull: () =>
           <HelperChat compact onOpenDraft={(card) => { setOpen(false); onOpenDraft(card); }} onOpenTab={(tab) => { setOpen(false); onOpenTab(tab); }} />
         </section>
       )}
-      {!open && hello && (
+      {launcher && !open && hello && (
         <div className="hp-hello">
           <button type="button" onClick={() => { dismissHello(); setOpen(true); }}><strong>Hi!</strong> Ask me anything about your shop.</button>
           <button type="button" className="hp-hello-x" aria-label="Dismiss" onClick={dismissHello}><X size={14} aria-hidden /></button>
         </div>
       )}
-      {!open && <button type="button" className="hp-launch" aria-label="Open the Colophon helper" onClick={() => { dismissHello(); setOpen(true); }}><HelperLogo size={46} /></button>}
+      {launcher && !open && <button type="button" className="hp-launch" aria-label="Open the Colophon helper" onClick={() => { dismissHello(); setOpen(true); }}><HelperLogo size={46} /></button>}
     </div>
   );
 }

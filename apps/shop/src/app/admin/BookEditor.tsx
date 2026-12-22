@@ -84,7 +84,9 @@ import { BookSeoPane } from "./BookSeoPane";
 import { ProductReportCard } from "./ProductReportCard";
 import { lowLineFor } from "../../shared/lowStock";
 import { askAi, bookAiInput, photoAiUrl, runPool, DESCRIBE_AT_ONCE } from "./aiWriter";
-import { aiWriterPlace, useAiWriter } from "./shopHelper";
+import { aiWriterPlace, useAiWriter, useHelperChat } from "./shopHelper";
+import { writeInChat } from "./helper/chat";
+import { useSamePage } from "./helper/samePage";
 import { describedAlt } from "../features/site/photoAlt";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "../features/site/preorder";
 import { customsDefaultsFor, validHsCode } from "./customsFields";
@@ -1135,9 +1137,23 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const aiOn = useAiWriter();
   const [descAiBusy, setDescAiBusy] = useState(false);
   const [descBeforeAi, setDescBeforeAi] = useState<string | null>(null);
+  const inChat = useHelperChat();
+  const stillHere = useSamePage({ ...formData, id: book?.id });
+  const writeDescriptionInChat = () => writeInChat({ ask: w("Write the description for “{t}”").replace("{t}", String(formData.title)), draft: async () => {
+    const { description } = await askAi("bookDescription", bookAiInput(formData));
+    return { lines: [{ label: "Description", text: String(description) }], use: () => {
+      const now = stillHere();
+      if (!now) return null;
+      const before = String(now.description || "");
+      setDescBeforeAi(before);
+      set("description", description);
+      return () => { if (stillHere()) { set("description", before); setDescBeforeAi(null); } };
+    } };
+  } });
   const writeDescriptionWithAi = async () => {
     const current = String(formData.description || "");
     if (!String(formData.title || "").trim()) { toast.error(w("Give the book a title first.")); return; }
+    if (inChat) { void writeDescriptionInChat(); return; }
     if (current.trim() && !(await askConfirm({
       title: "Improve the description with AI?",
       message: w("The AI rewrites the description from what is written now and the book's details. You can undo it, and nothing is saved until you save the book. Check every fact before saving."),
@@ -1169,11 +1185,34 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => (p.id === photo.id ? { ...p, altText: out.alt } : p)) }));
     return out;
   };
+  const putAlts = (alts: Map<string, string>) => setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => (alts.has(p.id) ? { ...p, altText: alts.get(p.id) } : p)) }));
+  // One photo or several, shown in the chat first and put on the page together.
+  const describeInChat = (todo: { photo: any; index: number }[]) => writeInChat({ ask: todo.length === 1 ? `Describe ${todo[0].index === 0 ? "the cover" : `image ${todo[0].index + 1}`}` : `Describe ${todo.length} photos`, draft: async () => {
+    const made: { id: string; index: number; alt: string }[] = [];
+    const { firstError } = await runPool(todo, DESCRIBE_AT_ONCE, async ({ photo, index }) => {
+      const out = await askAi("photoAlt", { ...bookAiInput(formData), imageUrl: photoAiUrl(photo), photoNumber: index + 1 });
+      made.push({ id: photo.id, index, alt: String(out.alt) });
+    }, (err: any) => [412, 429].includes(err?.status));
+    if (!made.length) throw firstError;
+    made.sort((a, b) => a.index - b.index);
+    const missed = todo.length - made.length;
+    return {
+      lines: [...made.map((m) => ({ label: m.index === 0 ? "Cover" : `Image ${m.index + 1}`, text: m.alt })), ...(missed ? [{ label: "Not described", text: `${missed} ${missed === 1 ? "photo" : "photos"}. Try again in a minute.` }] : [])],
+      use: () => {
+        const now = stillHere();
+        if (!now) return null;
+        const before = new Map<string, string>(made.map((m) => [m.id, String(now.photos?.find((p: any) => p.id === m.id)?.altText || "")]));
+        putAlts(new Map(made.map((m) => [m.id, m.alt])));
+        return () => { if (stillHere()) putAlts(before); };
+      },
+    };
+  } });
   const backupNote = "Google's free AI allowance had run out, so OpenRouter wrote";
   const describeOne = async (id: string) => {
     if (!String(formData.title || "").trim()) { toast.error(w("Give the book a title first.")); return; }
     const index = formData.photos.findIndex((p: any) => p.id === id);
     if (index < 0) return;
+    if (inChat) { void describeInChat([{ photo: formData.photos[index], index }]); return; }
     const current = describedAlt(formData.photos[index].altText);
     if (current && !(await askConfirm({ title: "Replace this description?", message: `The AI writes a new description for this photo in place of “${current}”. ${w("Nothing is saved until you save the book.")}`, confirmLabel: "Replace it" }))) return;
     markDescribing(id, true);
@@ -1193,6 +1232,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     if (!String(formData.title || "").trim()) { toast.error(w("Give the book a title first.")); return; }
     const todo: { photo: any; index: number }[] = photosToDescribe.map((p: any) => ({ photo: p, index: formData.photos.findIndex((x: any) => x.id === p.id) }));
     if (!todo.length) return;
+    if (inChat) { void describeInChat(todo); return; }
     setDescribeAll({ done: 0, total: todo.length });
     let finished = 0;
     let byBackup = 0;

@@ -58,7 +58,7 @@ import { PlatformMessagesBar } from "./PlatformMessagesBar";
 import type { PhotoReview } from "./helper/photos";
 import { LocalBackupAuto } from "./LocalBackupCard";
 // Automatic invoice reminders run in the owner's open combined admin (stockroom/autoRemind.ts); loaded only there.
-import { useAiWriter } from "./shopHelper";
+import { useAiWriter, useHelperOffered } from "./shopHelper";
 const AlertsPage = lazy(() => import("./AlertsPage").then(m => ({ default: m.AlertsPage })));
 const HelpPage = lazy(() => import("./HelpPage").then(m => ({ default: m.HelpPage })));
 const AutoReminders = lazy(() => import("./stockroom/AutoReminders").then((m) => ({ default: m.AutoReminders })));
@@ -383,7 +383,8 @@ export function Dashboard() {
   // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
-  const hiddenPages = new Set([...(helperOn ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps"]),
+  const helperOffered = useHelperOffered();
+  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps"]),
     ...(hasPublisherTools(sellsAnswer) ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
     ...(menuKind === "services" ? [SETTINGS_ITEM_PREFIX + "shipping"] : [])]);
@@ -1339,7 +1340,7 @@ export function Dashboard() {
         {!showEditor && <PhoneNav items={railItems} activeId={activeItemId} onPick={(id) => { const it = railItems.find((n) => n.id === id); void openMenuPage(it?.children?.[0]?.id ?? id); }}
           fairMode={fairMode} onFair={COMBINED ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
           night={adminTheme === "dark"} onNight={toggleTheme} onNews={() => setNewsOpen(true)} />}
-        {helperOn && activeTab !== "helper" && !showEditor && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} /></Suspense>}
+        {helperOn && activeTab !== "helper" && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble launcher={!showEditor} onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} /></Suspense>}
       </AppShell>
 
       <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}

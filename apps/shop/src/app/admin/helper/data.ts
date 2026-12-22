@@ -1,6 +1,7 @@
 // What the chat reads and writes besides the helper itself, in one object so the admin fixture can swap in samples.
 import { adminApi } from "../api";
 import { inventoryApi } from "../inventoryApi";
+import { auth } from "../../../lib/firebase";
 import { uploadBookPhoto } from "../bookPhotoUpload";
 import { messagesData } from "../messagesApi";
 import { hasStockroom } from "../../../lib/shopProfile";
@@ -9,6 +10,8 @@ import { blankBill, saveBill } from "../stockroom/bills";
 import { saveTaxCenter } from "../stockroom/saveTaxCenter";
 
 export const helperData = {
+  /** Whose conversation it is, so one kept over a reload is never shown to someone else. */
+  who: () => auth.currentUser?.uid || "",
   products: () => adminApi.getAllBooks({ includePrivate: false }) as Promise<any[]>,
   upload: async (file: File) => (await uploadBookPhoto(file)).url,
   adjust: inventoryApi.adjustStock,

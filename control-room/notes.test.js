@@ -121,7 +121,7 @@ test("the page: the Jobs page is in the side menu, and the new routes are all us
   }
   assert.match(page, /href="#health" data-nav="health"/, "Health & Jobs is in the side menu");
   assert.match(page, /<section data-page="jobs"/);
-  assert.match(app, /import \{ shopMatches \} from "\.\/shopSearch\.js"/);
+  assert.match(app, /import \{ shopMatches\b[^}]*\} from "\.\/shopSearch\.js"/);
   assert.match(app, /"Show older"/);
   assert.match(app, /"Run now"/);
   assert.doesNotMatch(app, /innerHTML|insertAdjacentHTML|document\.write/);

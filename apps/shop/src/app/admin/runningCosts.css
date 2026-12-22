@@ -51,3 +51,6 @@
 .rp-rc-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--rp-tile-apricot, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); font-size: var(--rp-text-sm); }
 /* The tile is the field's own colour, so the box in it takes the card's. */
 .rp .rp-rc-alert .rp-input { background: var(--rp-surface); }
+.rp-rc-earlier { display: grid; gap: 4px; font-size: var(--rp-text-sm); }
+.rp-rc-earlier ul { margin: 0; padding: 0; list-style: none; }
+.rp-rc-earlier li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rp-border); font-variant-numeric: tabular-nums; }

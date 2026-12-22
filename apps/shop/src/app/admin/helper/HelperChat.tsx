@@ -3,7 +3,7 @@ import { ArrowUp, Camera, FileText, ImagePlus, MessageSquareReply, PencilLine, T
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleStock, useChat, type HelperMessage, type ProductCard } from "./chat";
+import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, type HelperMessage, type ProductCard } from "./chat";
 import { PlanLines, Skipped } from "./changes";
 import "./helperChat.css";
 
@@ -65,7 +65,13 @@ function StockDelivery({ message }: { message: HelperMessage }) {
           <li key={i}>
             <span>{l.title ? `${l.title}${l.edition ? `, ${l.edition}` : ""}` : l.name}</span>
             <em>+{l.qty}</em>
-            <b>{l.bookId ? card.status === "proposed" ? `${(l.now || 0) + l.qty} in stock` : "" : "Not found, add by hand"}</b>
+            <b>{l.bookId ? card.status === "proposed" ? `${(l.now || 0) + l.qty} in stock` : "" : card.status === "proposed" && card.choices?.length ? "" : "Not found, add by hand"}</b>
+            {card.status === "proposed" && (!l.bookId || l.picked) && !!card.choices?.length && (
+              <select className="rp-input hp-pick" aria-label={`Which product is ${l.name}?`} disabled={!!message.busy} value={l.bookId ? `${l.bookId}:${l.variantId ?? ""}` : ""} onChange={(e) => pickLine(message.id, i, e.target.value)}>
+                <option value="">{l.picked ? "Leave it out" : "Which product is this?"}</option>
+                {card.choices.map((c) => <option key={`${c.bookId}:${c.variantId ?? ""}`} value={`${c.bookId}:${c.variantId ?? ""}`}>{c.title}{c.edition ? `, ${c.edition}` : ""}</option>)}
+              </select>
+            )}
           </li>
         ))}
         {card.total && <li><span>Bill to pay</span><em /><b>{money(Number(card.total))}</b></li>}
@@ -78,6 +84,7 @@ function StockDelivery({ message }: { message: HelperMessage }) {
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!message.busy} onClick={() => void settleStock(message.id, "dismiss")}>Not now</button>
         </>}
         {card.status === "done" && <><span className="hp-done">Stock added</span><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!message.busy} onClick={() => void settleStock(message.id, "undo")}>{message.busy ? "Undoing…" : "Undo the stock"}</button></>}
+        {card.status === "interrupted" && <span className="hp-error">This was interrupted. Check the stock before adding it again.</span>}
         {card.status === "undone" && <span className="rp-hint">The stock is back as it was.{card.total ? " The bill stays under Bills." : ""}</span>}
         {card.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
       </div>
@@ -87,17 +94,37 @@ function StockDelivery({ message }: { message: HelperMessage }) {
 
 function Reply({ message }: { message: HelperMessage }) {
   const card = message.reply!;
-  const [body, setBody] = useState(card.draft);
+  const body = card.draft;
   return (
     <div className="hp-card">
       <blockquote><span>{card.name} wrote</span>{card.theirs}</blockquote>
-      <textarea className="rp-input hp-draft" aria-label={`Your reply to ${card.name}`} value={body} readOnly={card.sent} rows={6} onChange={(e) => setBody(e.target.value)} />
+      <textarea className="rp-input hp-draft" aria-label={`Your reply to ${card.name}`} value={body} readOnly={card.sent} rows={6} onChange={(e) => editReply(message.id, e.target.value)} />
       {message.error && <p className="hp-error" role="alert">{message.error}</p>}
       <div className="hp-acts">
         {card.sent ? <span className="hp-done">Sent</span> : <>
           <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!message.busy || !body.trim()} onClick={() => void sendReply(message.id, body)}>{message.busy ? "Sending…" : "Send"}</button>
           <span className="rp-hint">Nothing is sent until you press Send.</span>
         </>}
+      </div>
+    </div>
+  );
+}
+
+function Written({ message }: { message: HelperMessage }) {
+  const card = message.write!;
+  return (
+    <div className="hp-card" data-status={card.status === "used" ? "done" : card.status}>
+      {card.lines.map((l, i) => <div className="hp-written" key={i}><span>{l.label}</span><p>{l.text}</p></div>)}
+      <div className="hp-acts">
+        {card.status === "proposed" && <>
+          <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => settleWrite(message.id, "use")}>Use this</button>
+          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void writeInChat(card.job)}>Try again</button>
+          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => settleWrite(message.id, "dismiss")}>Not now</button>
+        </>}
+        {card.status === "used" && <><span className="hp-done">Added to the page. Check it, then save.</span><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => settleWrite(message.id, "undo")}>Undo</button></>}
+        {card.status === "undone" && <span className="rp-hint">Put back as it was.</span>}
+        {card.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
+        {card.status === "gone" && <span className="rp-hint">You've left that page. Open it and ask again.</span>}
       </div>
     </div>
   );
@@ -157,6 +184,17 @@ export function HelperChat({ compact, start, onOpenDraft, onOpenTab }: { compact
               {m.product && <ProductDraft card={m.product} onOpen={onOpenDraft} />}
               {m.stock && <StockDelivery message={m} />}
               {m.reply && <Reply message={m} />}
+              {m.write && <Written message={m} />}
+              {m.waiting && (
+                <ul className="hp-card hp-jobs" aria-label="Messages waiting">
+                  {m.waiting.map((v) => (
+                    <li key={v.id}>
+                      <div><strong>{v.name}</strong><span className="hp-clip">{v.subject || v.message}</span></div>
+                      <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={thinking} onClick={() => void replyTo(v)}>Draft a reply</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {!m.change && !m.stock && !m.reply && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
             </div>
           </div>
