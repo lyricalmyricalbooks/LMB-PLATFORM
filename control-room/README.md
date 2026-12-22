@@ -4,26 +4,23 @@ The platform's own admin (code plan 2.8; closing a shop, emergency payments, the
 are plan 8.4 to 8.7; the owner's controls are Phase 9). Platform admins only: a confirmed email on
 `PLATFORM_ADMIN_EMAILS` (comma-separated). The list is empty unless it is set, so nobody is an admin by accident.
 
-## Two-step sign-in (plan 9.1)
+## Signing in: Google alone
 
-Every control-room call, the support inbox's and account recovery's admin calls and the backup person's run book also
-need a sign-in that used a second step and is under 12 hours old (`controlRoom.js` `twoStepProblem`: the ID token's
-`firebase.sign_in_second_factor` and `auth_time`, both signed by Firebase). The page signs in with Google, then asks
-for the 6-digit code from an authenticator app. A listed admin who has no authenticator yet is shown a set-up screen
-(a code to scan, the key to type, then one code to confirm), and signs in again after it.
+Every control-room call, the support inbox's and account recovery's admin calls and the backup person's run book need a
+listed, confirmed address, a sign-in made **with Google**, and one under 12 hours old (`controlRoom.js` `signInProblem`:
+the ID token's `firebase.sign_in_provider` and `auth_time`, both signed by Firebase). The platform's other pages also
+take an emailed link; that never opens this room, even for the owner's address.
 
-Before it works, in the platform project (Julian's step): Authentication › Settings › **Multi-factor authentication**,
-turn on **Authenticator app (TOTP)** (this upgrades sign-in to Identity Platform, free at this size), then set
-`PLATFORM_ADMIN_EMAILS` to his address on the web door. Without that, the set-up screen says it isn't turned on yet.
+There is no authenticator code (22 December 2026, Julian: "just a google sign in is fine"; it was asked for from plan 9.1
+until then). Google sign-in keeps asking for a code while an app is on the account, so the web door takes it off the
+people in `PLATFORM_ADMIN_EMAILS` and `PLATFORM_BACKUP_PERSON` each time it starts (`adminCodes.js`). One effect to know:
+if one of them turns two-step on from the account page for a paid shop of their own, it comes off again. Shop owners'
+two-step sign-in (`accounts/twoStep.js`, the shop admin's Settings › Security) is separate and unchanged.
 
-The sign-in card (25 November 2026, Julian: "authenticator app sign in thing is buggy"): a kept sign-in shows
-"Checking your sign-in…", never the Google button, and the room opens as soon as Today answers (it used to wait for
-every panel, so a new tab sat on the Google button for seconds and looked signed out). Each failure has its own words in
-the card itself, not a vanishing toast (`signInSteps.js`: a wrong code stays on the code step, a code step that timed
-out goes back to Google, a closed Google window says nothing). Six digits typed or pasted sign in at once; "Start again
-with Google" leaves the code step; Google always asks which account. A refused sign-in (12 hours old, no code, not an
-admin) is signed out so the button starts clean. Try every state with `npm run walkthrough`, then `/control/?code=ask`
-(123456 signs in, 000000 plays a timed-out step, anything else is wrong).
+The sign-in card: a kept sign-in shows "Checking your sign-in…", never the Google button, and the room opens as soon as
+Today answers. Each failure has its own words in the card itself (`signInSteps.js`); a closed Google window says nothing.
+Google always asks which account. A refused sign-in is signed out so the button starts clean. See the card with
+`npm run walkthrough`, then `/control/?signin=ask`.
 
 ## Today (`today.js`, plan 9.2)
 

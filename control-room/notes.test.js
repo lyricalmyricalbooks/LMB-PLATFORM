@@ -18,7 +18,7 @@ import { platformSettings } from "../services/settings.js";
 
 const SHOP = "moth-press";
 const NOW = Date.parse("2026-11-02T12:00:00Z");
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 
 async function world() {
@@ -39,7 +39,7 @@ test("only platform admins read or change notes and tags", async () => {
   const w = await world();
   for (const [path, body] of [["/api/control/notes", {}], ["/api/control/notes", { shopId: SHOP }], ["/api/control/notes/add", { shopId: SHOP, words: "hello" }], ["/api/control/notes/delete", { shopId: SHOP, id: "x", reason: "a good reason here" }], ["/api/control/tags", { shopId: SHOP, tags: ["poetry"], reason: "a good reason here" }]]) {
     assert.equal((await w.ask(PRESS, path, body)).status, 403, path);
-    assert.equal((await w.ask({ ...ADMIN, firebase: {} }, path, body)).status, 403, `${path}: two-step sign-in`);
+    assert.equal((await w.ask({ ...ADMIN, firebase: {} }, path, body)).status, 403, `${path}: Google sign-in`);
   }
   assert.equal(w.store.docs.size, 0);
   assert.equal(w.activity.rows.size, 0);

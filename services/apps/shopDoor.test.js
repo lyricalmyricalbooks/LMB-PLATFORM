@@ -15,7 +15,7 @@ import { appInstallPublicRoutes, appInstallRoutes, appMakerRoutes, appShopDoorRo
 
 const MAKER = { uid: "uid-maker", email: "dev@tools.example", email_verified: true };
 const OWNER = { uid: "uid-ada", email: "ada@moth.example", email_verified: true };
-const ADMIN = { uid: "uid-admin", email: "team@platform.example", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
+const ADMIN = { uid: "uid-admin", email: "team@platform.example", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(Date.now() / 1000) };
 const RETURN = "https://tools.example/installed";
 const KEY = "sk_shop_moth_press_0123456789abcdef0123456789";
 const APP = { name: "Parcel Pal", tagline: "Cheaper labels", category: "orders-shipping", supportEmail: "help@tools.example", installAddress: "https://tools.example/start", returnAddresses: [RETURN], scopes: ["write_orders"] };

@@ -23,7 +23,8 @@ export const SECTIONS = Object.freeze([
 export const TO_WORDS = Object.freeze({ owner: "Owner", person: "The person", you: "You" });
 
 const L = "https://colophon.example/account";
-const day = (n) => new Date(Date.UTC(2026, 11, 8 + n, 12)).toISOString().slice(0, 10);
+// Dates in the samples read the way the real emails write them (services/billing dateText), not as 2026-12-08.
+const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(Date.UTC(2026, 11, 8 + n, 12)));
 
 /** [kind, name, section, when it goes, to, sample data, pausable?] */
 const ROWS = [
@@ -36,7 +37,7 @@ const ROWS = [
   ["waitlist-invite", "Waitlist invite", "signing-up", "You press Invite on the waitlist", "person", { link: L, trialDays: 14 }],
   ["invite", "Invite to a shop's team", "signing-up", "An owner invites someone to their team", "person", { pressName: "Moth Press", invitedBy: "Sam Reyes", roleWords: "staff", link: L, days: 7 }],
 
-  ["trial-ending", "Trial ending", "bills", "3 days before the free trial ends", "owner", { planName: "Colophon", price: "$5 a month plus use", date: day(3), link: L, hasCard: false }],
+  ["trial-ending", "Trial ending", "bills", "3 days before the free trial ends", "owner", { planName: "Colophon", price: "$5", date: day(3), link: L, hasCard: false }],
   ["card-needed", "Shop paused, card needed", "bills", "The trial ended with no card", "owner", { link: L }],
   ["payment-failed", "Payment didn't go through", "bills", "A monthly payment is declined", "owner", { price: "$7.40", nextTry: day(3), link: L }],
   ["payment-needs-confirming", "Bank wants a payment confirmed", "bills", "The bank asks the owner to confirm this month's payment", "owner", { price: "$7.40", link: L }],

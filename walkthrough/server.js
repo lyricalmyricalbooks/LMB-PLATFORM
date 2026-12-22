@@ -9,7 +9,7 @@
 // and a pretend Stripe. The card page is a stand-in for Stripe's too (`/walkthrough/card`). No network call is made.
 //
 // The path `/` is the start page (startPage.js, plan 9.11): every page as the platform owner and as a press. The control
-// room is served at `/control/`, and the stand-in sign-in lets admin@example.com in with the two-step sign-in done.
+// room is served at `/control/`, and the stand-in sign-in lets admin@example.com in as if with Google.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, join, normalize, sep } from "node:path";
@@ -58,7 +58,7 @@ export const MOUNTS = Object.freeze({
 /** The address of each page the walkthrough is for, with what to expect there. */
 export const PAGES = Object.freeze([
   { name: "Start page", path: "/", note: "every page below, as the platform owner and as a press, with who each signs in as" },
-  { name: "Control room", path: "/control/", note: "signs in as admin@example.com, the platform owner, with the two-step sign-in done" },
+  { name: "Control room", path: "/control/", note: "signs in as admin@example.com, the platform owner" },
   { name: "Waitlist", path: "/waitlist/", note: "the waitlist page with the plans and Start your free trial" },
   { name: "Sign up", path: "/signup/", note: "signs in as newcomer@example.com, who has no shop yet" },
   { name: "Account", path: "/account/", note: "signs in as owner@example.com, who has three made-up presses" },

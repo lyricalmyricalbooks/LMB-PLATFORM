@@ -16,7 +16,7 @@ import { WAYS, waysOn } from "../shared/ways/ways.js";
 
 const NOW = Date.parse("2026-11-17T12:00:00Z");
 const STAMP = new Date(NOW).toISOString();
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 const SHOP = "moth-press";
 // Events and rentals built, the rest not: what the room looks like part-way through the build.

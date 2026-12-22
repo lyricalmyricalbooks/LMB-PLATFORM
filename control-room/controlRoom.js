@@ -180,20 +180,20 @@ export function requireAuditReason(note, { minLength = 4 } = {}) {
   return clean.slice(0, 500);
 }
 
-/** A control-room sign-in lasts this long; after it, sign in again (with the code). */
+/** A control-room sign-in lasts this long; after it, sign in with Google again. */
 export const SIGN_IN_HOURS = 12;
 
-/** The two-step words the page shows. "two-step" in the message is how the page knows to offer the set-up. */
-export const TWO_STEP_NEEDED = "The control room needs two-step sign-in: a code from your authenticator app each time you sign in. Set it up, then sign in again.";
+/** What a listed person who signed in some other way (an emailed link) is told. */
+export const GOOGLE_NEEDED = "The control room opens with Google sign-in only. Sign in with Google.";
 
 /**
- * Why this sign-in may not open the control room (plan 9.1), or null: it must have used a second step (Firebase puts
- * `firebase.sign_in_second_factor` on the pass, "totp" for an authenticator app) and be under 12 hours old (`auth_time`,
- * in seconds). Both are on the ID token Firebase signs, so a browser can't add them.
+ * Why this sign-in may not open the control room, or null: it must have been made with Google (`firebase.sign_in_provider`;
+ * the platform's other pages also take an emailed link, which never opens this room) and be under 12 hours old
+ * (`auth_time`, in seconds). Both are on the ID token Firebase signs, so a browser can't add them. No authenticator code
+ * since 22 December 2026 (Julian's choice).
  */
-export function twoStepProblem(claims, nowMs = Date.now()) {
-  const factor = claims?.firebase?.sign_in_second_factor;
-  if (typeof factor !== "string" || !factor) return { status: 403, message: TWO_STEP_NEEDED };
+export function signInProblem(claims, nowMs = Date.now()) {
+  if (claims?.firebase?.sign_in_provider !== "google.com") return { status: 403, message: GOOGLE_NEEDED };
   const signedInAt = Number(claims.auth_time) * 1000;
   if (!Number.isFinite(signedInAt) || nowMs - signedInAt > SIGN_IN_HOURS * 3600_000) {
     return { status: 401, message: `Your control-room sign-in is more than ${SIGN_IN_HOURS} hours old. Sign in again.` };
@@ -203,7 +203,7 @@ export function twoStepProblem(claims, nowMs = Date.now()) {
 
 /**
  * The signed-in platform admin's email, or a refusal: an address on PLATFORM_ADMIN_EMAILS, confirmed, signed in with
- * two steps in the last 12 hours (plan 9.1). The two-step check comes after the list, so a stranger learns nothing.
+ * Google in the last 12 hours. That check comes after the list, so a stranger learns nothing.
  */
 export function adminOf(claims, admins, nowMs = Date.now()) {
   return adminRoleOf(claims, admins, nowMs).email;
@@ -216,7 +216,7 @@ export function adminRoleOf(claims, rolesOrAdmins, nowMs = Date.now()) {
     ? rolesOrAdmins.get(email) ?? null
     : (Array.isArray(rolesOrAdmins) && rolesOrAdmins.includes(email) ? "super-admin" : null);
   if (claims.email_verified !== true || !role) throw new ControlError(403, "The control room is for platform admins only.");
-  const problem = twoStepProblem(claims, nowMs);
+  const problem = signInProblem(claims, nowMs);
   if (problem) throw new ControlError(problem.status, problem.message);
   return { email, role };
 }

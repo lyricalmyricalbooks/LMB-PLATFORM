@@ -96,7 +96,9 @@ export function stockroomRunRows(state: StockroomTodoState, words: (text: string
     const more = g.items.length - 1;
     return (
       <RunRow key={`stockroom-${g.group || "other"}`} kind={words(g.kind)} label={words(g.label)} one={words(g.one)} count={g.items.length} loading={false}
-        detail={first ? `${words(first.label)}${more > 0 ? ` and ${more} more` : ""}` : ""}
+        // One job names itself ("4 paid orders haven't been sent"); several are counted, with the first named under them.
+        title={first && more === 0 ? words(first.label) : undefined}
+        detail={!first ? "" : more === 0 ? "In your stockroom" : `${words(first.label)} and ${more} more`}
         onOpen={() => (g.items.length === 1 ? stockroomBridge.openPage("todo", { todo: first.id }) : stockroomBridge.openPage("todo"))}
         openLabel={g.items.length === 1 ? "Show me" : "See them all"} />
     );

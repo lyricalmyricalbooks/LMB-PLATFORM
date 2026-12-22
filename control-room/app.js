@@ -15,7 +15,7 @@ import { renderFirstSteps, renderGrowth, renderReady, renderSnoozed, renderStree
 import { buildFixPanel } from "./ui/fixPanel.js";
 import { googleSteps, journeyReport, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
-import { cleanCode, codeProblem, googleProblem, roomRefusal } from "./signInSteps.js";
+import { googleProblem, roomRefusal } from "./signInSteps.js";
 import { previousCheck, renderTestLabBanners, renderTestLabTile } from "./ui/testLab.js";
 import { renderOpeningDoctor, renderStuckSignups } from "./ui/openingRescueUi.js";
 import { buildTabbedShopDrawer } from "./ui/shopDrawer.js";
@@ -32,7 +32,6 @@ import { BUILTIN_VIEWS, deleteCustomView, openShortcutsModal, readSavedViews, re
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut,
-  getMultiFactorResolver, multiFactor, TotpMultiFactorGenerator,
 } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
 
 const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
@@ -266,16 +265,12 @@ async function load() {
     loadDeliverability();
     loadPricingAudit();
   } catch (failure) {
-    // Refused before the room opened (plan 9.1): the sign-in card says why, and stays until the next step. A listed
-    // admin without an authenticator app yet gets the set-up screen.
-    const refusal = shellRole ? null : roomRefusal(failure.message, Boolean(auth.currentUser && multiFactor(auth.currentUser).enrolledFactors.length));
-    if (refusal?.show === "setup") {
-      status.textContent = "";
-      await startTwoStepSetup();
-    } else if (refusal) {
+    // Refused before the room opened (plan 9.1): the sign-in card says why, and stays until the next step.
+    const refusal = shellRole ? null : roomRefusal(failure.message);
+    if (refusal) {
       // Signed out too, so the Google button starts clean (and can pick another account).
       status.textContent = "";
-      showOnly("#view-signin", refusal.words);
+      showOnly("#view-signin", refusal);
       await signOut(auth).catch(() => {});
     } else {
       status.textContent = failure.message;
@@ -3213,16 +3208,11 @@ function showGate(id, note = "") {
   closeDrawer();
   $("#shell").hidden = true;
   $("#gate").hidden = false;
-  for (const view of ["#view-wait", "#view-signin", "#view-code", "#view-setup"]) $(view).hidden = view !== id;
+  for (const view of ["#view-wait", "#view-signin"]) $(view).hidden = view !== id;
   gateNote(note);
 }
-// Good news (two-step just turned on) reads calm with a tick; everything else is a warning to act on.
-const GOOD_NEWS = /^Two-step sign-in is on/;
 function gateNote(words = "") {
-  const good = GOOD_NEWS.test(words);
   $("#gate-note-words").textContent = words;
-  $("#gate-note").dataset.tone = good ? "neutral" : "warning";
-  $("#gate-note .cr-gate-note-glyph").textContent = good ? "✓" : "!";
   $("#gate-note").hidden = !words;
 }
 
@@ -3345,42 +3335,11 @@ new MutationObserver(() => {
   if (status.textContent && status.textContent !== "Loading…") statusTimer = setTimeout(() => { status.textContent = ""; }, 10_000);
 }).observe(status, { childList: true, characterData: true, subtree: true });
 
-// ── Signing in (plan 9.1): Google, then a code from the authenticator app. The server refuses a sign-in without it. ──
-// Every failure says what happened in the card itself (signInSteps.js), and buttons say when they're working, so a
-// slow answer never looks like a dead button (25 November 2026).
+// ── Signing in: Google alone. The server checks it is Google, a listed account and under 12 hours old. ──
+// Every failure says what happened in the card itself (signInSteps.js).
 const showOnly = showGate;
-let resolver = null;
-
-/** A button that is working: disabled, with its words swapped until done. */
-async function busy(buttonEl, words, work) {
-  const before = buttonEl.textContent;
-  buttonEl.disabled = true;
-  buttonEl.setAttribute("aria-busy", "true");
-  if (words) buttonEl.textContent = words;
-  try {
-    return await work();
-  } finally {
-    buttonEl.disabled = false;
-    buttonEl.removeAttribute("aria-busy");
-    buttonEl.textContent = before;
-  }
-}
-
-/** Google said yes; an authenticator app is needed: show the code step. */
-function askForCode(error) {
-  resolver = getMultiFactorResolver(auth, error);
-  if (!resolver.hints.some((h) => h.factorId === TotpMultiFactorGenerator.FACTOR_ID)) {
-    resolver = null;
-    showOnly("#view-signin", "This account's second step isn't an authenticator app, so the control room can't use it. Ask for help.");
-    return;
-  }
-  showOnly("#view-code");
-  $("#code-form").reset();
-  $("#code-form").code.focus();
-}
 
 function googleFailed(error) {
-  if (error?.code === "auth/multi-factor-auth-required") return askForCode(error);
   const words = googleProblem(error?.code);
   if (words) gateNote(words);
 }
@@ -3402,119 +3361,13 @@ googleButton.addEventListener("click", async () => {
   }
 });
 
-const codeForm = $("#code-form");
-// Six digits typed or pasted is the whole code: sign in without a second press.
-codeForm.code.addEventListener("input", () => {
-  if (cleanCode(codeForm.code.value) && !codeForm.querySelector("button[type=submit]").disabled) codeForm.requestSubmit();
-});
-codeForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const code = cleanCode(codeForm.code.value);
-  if (!code) {
-    gateNote("Type the 6 numbers your authenticator app shows for Colophon control room.");
-    codeForm.code.focus();
-    return;
-  }
-  const hint = resolver?.hints.find((h) => h.factorId === TotpMultiFactorGenerator.FACTOR_ID);
-  if (!hint) {
-    showOnly("#view-signin", "Sign in with Google first, then type the code.");
-    return;
-  }
-  gateNote("");
-  await busy(codeForm.querySelector("button[type=submit]"), "Checking the code…", async () => {
-    try {
-      await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hint.uid, code));
-      resolver = null;
-      codeForm.reset();
-      showOnly("#view-wait");
-    } catch (error) {
-      const problem = codeProblem(error?.code);
-      if (problem.restart) {
-        resolver = null;
-        showOnly("#view-signin", problem.words);
-        return;
-      }
-      gateNote(problem.words);
-      codeForm.code.select();
-    }
-  });
-});
-$("#code-restart").addEventListener("click", () => {
-  resolver = null;
-  showOnly("#view-signin");
-});
-
-let setupSecret = null;
-async function startTwoStepSetup() {
-  try {
-    setupSecret = await TotpMultiFactorGenerator.generateSecret(await multiFactor(auth.currentUser).getSession());
-  } catch (error) {
-    // Too long since Google (Firebase wants a fresh sign-in to add an app): sign out, so the button starts clean.
-    if (error?.code === "auth/requires-recent-login") {
-      await signOut(auth).catch(() => {});
-      showOnly("#view-signin", "Sign in with Google once more, then set up your authenticator app straight away.");
-    } else {
-      showOnly("#view-signin", "Two-step sign-in can't be set up yet: it has to be turned on for the platform first.");
-    }
-    return;
-  }
-  const link = setupSecret.generateQrCodeUrl(auth.currentUser.email, "Colophon control room");
-  $("#setup-key").textContent = setupSecret.secretKey.replace(/(.{4})/g, "$1 ").trim();
-  $("#setup-link").href = link;
-  try {
-    // qrcode-generator (loaded by index.html) draws the code as a picture; without it the key and link still work.
-    const qr = window.qrcode(0, "M");
-    qr.addData(link);
-    qr.make();
-    $("#setup-qr").replaceChildren(el("img", { src: qr.createDataURL(5, 2), alt: "Code to scan with your authenticator app" }));
-  } catch {
-    $("#setup-qr").textContent = "";
-  }
-  showOnly("#view-setup");
-  $("#setup-form").reset();
-}
-
-$("#setup-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const code = cleanCode(form.code.value);
-  if (!code) {
-    gateNote("Type the 6 numbers the app shows after you add the account.");
-    form.code.focus();
-    return;
-  }
-  gateNote("");
-  await busy(form.querySelector("button[type=submit]"), "Turning it on…", async () => {
-    try {
-      await multiFactor(auth.currentUser).enroll(TotpMultiFactorGenerator.assertionForEnrollment(setupSecret, code), "Authenticator app");
-      form.reset();
-      setupSecret = null;
-      await signOut(auth);
-      showOnly("#view-signin", "Two-step sign-in is on. Sign in with Google again, then type the code from the app.");
-    } catch (error) {
-      if (error?.code === "auth/requires-recent-login") {
-        await signOut(auth).catch(() => {});
-        showOnly("#view-signin", "That took a while, so Google wants you to sign in again. Then set up the app straight away.");
-        return;
-      }
-      gateNote(codeProblem(error?.code).words);
-      form.code.select();
-    }
-  });
-});
-$("#setup-restart").addEventListener("click", async () => {
-  setupSecret = null;
-  await signOut(auth).catch(() => {});
-});
-
 $("#refresh").addEventListener("click", load);
 onAuthStateChanged(auth, (user) => {
   if (user) {
     // Signed in (or kept from last time): "Checking your sign-in…" until the room answers, never the Google button.
     if (!shellRole) showOnly("#view-wait");
     load();
-  } else if ($("#view-code").hidden || !resolver) {
-    // Signed out. The code step stays put: Google's half is waiting on it, with nobody signed in yet.
+  } else {
     showOnly("#view-signin", $("#view-wait").hidden ? $("#gate-note-words").textContent : "");
   }
 });

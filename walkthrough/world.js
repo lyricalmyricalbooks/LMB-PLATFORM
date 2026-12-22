@@ -134,10 +134,10 @@ export const DAY = 86_400_000;
 const generousLimits = () => Object.fromEntries(Object.entries(DEFAULT_LIMITS).map(([kind, limit]) => [kind, { ...limit, max: limit.max * 100 }]));
 const WEBHOOK_SECRET = "whsec_pretend_billing";
 
-/** The platform admin the control room lets in (two-step sign-in, as the real one asks). */
+/** The platform admin the control room lets in (signed in with Google, as the real one asks). */
 export const ADMIN_EMAIL = "admin@example.com";
 export const adminClaims = (clock) => ({
-  uid: "uid-admin", email: ADMIN_EMAIL, email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(clock.ms() / 1000),
+  uid: "uid-admin", email: ADMIN_EMAIL, email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(clock.ms() / 1000),
 });
 
 /** A person signed in with a confirmed email: the pretend token is the JSON of these claims (signup/fakes.js). */

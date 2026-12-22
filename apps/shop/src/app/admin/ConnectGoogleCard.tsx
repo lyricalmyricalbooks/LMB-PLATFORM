@@ -1,13 +1,12 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { SectionCard } from "./riso/components";
 import { GoogleSignInButton } from "../components/brand/BrandLogo";
 import { friendlyError } from "./settingsLayout";
 import { GOOGLE_BUTTON_WORDS, RECONNECT_WORDS, googleConnectApi, takeGoogleOutcome, useGoogleConnect, type GoogleExtra, type GoogleStatus } from "./googleConnect";
 import { useShopWords } from "./shopWords";
 
 // Connect Google (plan 6.17): one sign-in links Analytics, search, Google Shopping and the shop's email. Every part, the
-// extras and Disconnect live on Settings › Google (GoogleSettings.tsx). This card (the Overview) shows one line and the
+// extras and Disconnect live on Settings › Google (GoogleSettings.tsx). This slim line at the foot of Home shows the
 // button until Google is connected; a shop not run by Colophon shows nothing here.
 
 // Google sends the press back with ?google=…; read it once per page load, whichever card shows first.
@@ -56,11 +55,14 @@ function GooglePrompt({ status }: { status: GoogleStatus | null }) {
   if (!status?.enabled || (status.connected && !status.needsReconnect)) return null;
   const again = !!status.needsReconnect;
   return (
-    <SectionCard logo="google" title={again ? RECONNECT_WORDS.title : "Connect Google"} description={again ? RECONNECT_WORDS.text : w("See where visitors come from, put your shop on Google search and your books on Google Shopping, with one sign-in.")}
-      actions={<GoogleSignInButton disabled={connect.busy} aria-busy={connect.busy || undefined} onClick={() => connect.go(status.extrasChosen ?? [])}>{GOOGLE_BUTTON_WORDS}</GoogleSignInButton>}>
-      <OutcomeLine />
-      {!again && <p className="rp-hint" style={{ margin: 0 }}>Until then, visit figures come from your shop's own counter. Extras like backups to your Google Drive are in Settings › Google.</p>}
-    </SectionCard>
+    <section className="rp-home-card rp-home-slim" aria-labelledby="home-google">
+      <div>
+        <h2 className="rp-home-h2" id="home-google">{again ? RECONNECT_WORDS.title : "Connect Google"}</h2>
+        <span className="rp-home-line rp-home-muted">{again ? RECONNECT_WORDS.text : w("See where visitors come from, and show your books on Google search and Shopping.")}</span>
+        <OutcomeLine />
+      </div>
+      <GoogleSignInButton disabled={connect.busy} aria-busy={connect.busy || undefined} onClick={() => connect.go(status.extrasChosen ?? [])}>{GOOGLE_BUTTON_WORDS}</GoogleSignInButton>
+    </section>
   );
 }
 

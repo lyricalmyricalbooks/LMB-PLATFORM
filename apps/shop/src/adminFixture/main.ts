@@ -1716,12 +1716,14 @@ if (new URLSearchParams(location.search).get("move")) {
 }
 // ?guide=1: Home's Setup guide for a private shop past Get started. `&sold=hair` (any sign-up answer) for another kind of
 // shop, `&products=1` for a services shop that sells products too (`&lead=products` leads with them), `&open=1` for the
-// same shop once open (Grow your shop), `&hidden=1` with the guide put away.
+// same shop once open (Grow your shop), `&hidden=1` with the guide put away, `&orders=none` before any order,
+// `&theme=starter-gallery` for the website chosen.
 if (new URLSearchParams(location.search).get("guide")) {
   const q = new URLSearchParams(location.search);
   const at = "2026-11-01T10:00:00.000Z";
+  if (q.get("orders") === "none") ORDERS.splice(0);
   const week: any = { plan: "both", sellingToday: q.get("answer") || "starting", publishes: q.get("sold") || "books", country: "CA", details: { at }, bring: { at, skipped: true },
-    welcome: { at, theme: "riso" }, google: { at, skipped: true }, payments: { at, skipped: true }, shipping: { at, skipped: true }, finalCheck: { at },
+    welcome: { at, theme: q.get("theme") || "riso" }, google: { at, skipped: true }, payments: { at, skipped: true }, shipping: { at, skipped: true }, finalCheck: { at },
     ...(q.get("products") ? { sellsProducts: true, leadSide: q.get("lead") === "products" ? "products" : "services" } : {}),
     ...(q.get("hidden") ? { hiddenAt: at, done: { growHidden: at } } : {}) };
   const api = adminApi as any;

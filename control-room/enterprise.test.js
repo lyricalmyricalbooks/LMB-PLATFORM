@@ -29,7 +29,7 @@ const fakeVerifyIdToken = (tokens) => async (t) => {
   return tokens[t];
 };
 
-const ADMIN = { uid: "admin-1", email: "owner@example.com", email_verified: true, auth_time: Math.floor(Date.now() / 1000), firebase: { sign_in_second_factor: "totp" } };
+const ADMIN = { uid: "admin-1", email: "owner@example.com", email_verified: true, auth_time: Math.floor(Date.now() / 1000), firebase: { sign_in_provider: "google.com" } };
 const SHOP_USER = { uid: "shop-1", email: "press@fable.example", email_verified: true, auth_time: Math.floor(Date.now() / 1000) };
 
 function fakePlatformState() {
