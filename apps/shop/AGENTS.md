@@ -87,15 +87,16 @@ before changing read/write shapes — rules are enforced server-side.
 
 This file holds the shop-wide facts and rules. Each area keeps its own guide next to its code, and Claude Code loads it
 when you work there. **Before changing an area, read its guide** (Grep across `**/CLAUDE.md` finds any topic).
-Add a new must-follow rule to the guide of the area you changed and feature detail to its `docs/agent-notes/` file, not here (`scripts/claudeGuides.test.ts` keeps this file short
-and checks the list below).
+Add a new must-follow rule to the guide of the area you changed and feature detail as a new file,
+`docs/agent-notes/<area>/YYYY-MM-DD-<topic>.md` (area: `admin`, `studio`, `site`, `functions`), not here and not in the older
+notes files listed below, which are only corrected (`scripts/claudeGuides.test.ts` keeps this file short and checks the list).
 
-- **`functions/CLAUDE.md`**: Cloud Functions, payments, email and server rules. Standing rules here; dated feature notes in `docs/agent-notes/functions.md`.
-- **`src/app/admin/CLAUDE.md`**: Admin dashboard. Standing rules here; dated feature notes in `docs/agent-notes/admin.md`.
-- **`src/app/admin/studio/CLAUDE.md`**: Studio (the theme editor). Standing rules here; dated feature notes in `docs/agent-notes/studio.md`.
+- **`functions/CLAUDE.md`**: Cloud Functions, payments, email and server rules. Standing rules here; older feature notes in `docs/agent-notes/functions.md`.
+- **`src/app/admin/CLAUDE.md`**: Admin dashboard. Standing rules here; older feature notes in `docs/agent-notes/admin.md`.
+- **`src/app/admin/studio/CLAUDE.md`**: Studio (the theme editor). Standing rules here; older feature notes in `docs/agent-notes/studio.md`.
 - **`.github/CLAUDE.md`**: Deployment and CI workflows. Sections: Deployment.
 - **`src/shared/CLAUDE.md`**: Rules shared by the shop and the server (one TypeScript source, a generated copy in `functions/shared/`).
-- **`src/app/features/site/CLAUDE.md`**: Storefront (shop pages, checkout, SEO, photos). Standing rules here; dated feature notes in `docs/agent-notes/site.md`.
+- **`src/app/features/site/CLAUDE.md`**: Storefront (shop pages, checkout, SEO, photos). Standing rules here; older feature notes in `docs/agent-notes/site.md`.
 
 - `docs/agent-notes/checks.md`: how each check works. `docs/agent-notes/older-notes.md`: history to search, not to read whole.
 

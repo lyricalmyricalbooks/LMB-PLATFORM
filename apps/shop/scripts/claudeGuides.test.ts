@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // The shop's AGENTS.md is read by every session here, so it stays a short index (CLAUDE.md only loads it); each area's
-// notes live in the CLAUDE.md next to its code. New notes go in the area guide or docs/agent-notes/, not in AGENTS.md.
+// notes live in the CLAUDE.md next to its code. New notes are new files in docs/agent-notes/<area>/, not in AGENTS.md.
 const root = join(__dirname, '..');
 const guide = readFileSync(join(root, 'AGENTS.md'), 'utf8');
 const index = guide.slice(guide.indexOf('## Where the rest lives'), guide.indexOf('## Commands'));

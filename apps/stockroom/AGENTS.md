@@ -39,7 +39,7 @@ src/style.css           Older token names (:root); src/styles/system.css scales,
 src/styles/admin-look/  The current look (Colophon): shared copies plus the stockroom's own bridge, shell and shapes
 apps-script/            Google Apps Script (Code.gs; copy verbatim to public/gas-code.txt)
 backend/server.js       Optional local Node helper for development; not deployed
-docs/agent-notes/       Dated feature notes (sizes, shop words, stockroom ready, till sheet)
+docs/agent-notes/       Feature notes; a new one is a new file, YYYY-MM-DD-<topic>.md (don't append to features.md)
 tests/                  Vitest tests;  scripts/rules-emulator.mjs  two-shop rules checks
 firestore.rules, database.rules.json, storage.rules   Security rules
 ```

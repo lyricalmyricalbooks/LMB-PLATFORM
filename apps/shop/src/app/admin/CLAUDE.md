@@ -79,7 +79,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agent-notes/admin.md) (read the section before changing that feature; Grep its heading). Sections:
+Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agent-notes/admin.md) (read the section before changing that feature; Grep its heading). Newer notes are dated files in `docs/agent-notes/admin/`: list that folder too, and add new notes there, with no line here. Older sections:
 - Inventory app link (11 October 2026)
 - Riso Press admin design system
 - Publisher fulfillment desk (2 October 2026)

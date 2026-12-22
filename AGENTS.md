@@ -16,8 +16,8 @@ project, each in its own folder** (`docs/shared-system.md`, decided 10 November 
 - `README.md` › *What lives here* is the folder map (every top-level folder in one line; `repo-layout.test.js` keeps it
   honest). Read it before adding a folder, and add the new folder's line there.
 - `apps/shop/AGENTS.md` and `apps/stockroom/AGENTS.md` guide the two app copies; each area of the shop has its own short
-  guide next to its code, with dated feature notes in `apps/shop/docs/agent-notes/`.
-- `docs/decisions.md` (choices made and why), `docs/shared-system.md` (one folder per shop), `docs/run-book.md` (what to do
+  guide next to its code, with feature notes in `apps/shop/docs/agent-notes/` (newer ones: a dated file in the area's folder).
+- `docs/decisions/` and the older `docs/decisions.md` (choices made and why), `docs/shared-system.md` (one folder per shop), `docs/run-book.md` (what to do
   about each alert), `docs/updating.md` (how a release reaches shops), `docs/test-shop.md`, `docs/code-plan.md`.
 
 ## Commands
@@ -59,7 +59,7 @@ affect, a newer push cancels the older run, and a push to main runs only the qui
 - **Customer-facing words never name a rival** (say "Bring your shop with you").
 - **Plain words.** Shop owners never read technical words (Firebase, key, webhook and the rest); `plain-words/` holds
   the list and the tests. Never show setup plumbing to a shop owner, and never suggest they hire a lawyer or accountant.
-- Node 22, plain ES modules. Each folder picks its own tools when its work starts and records it in `docs/decisions.md`
+- Node 22, plain ES modules. Each folder picks its own tools when its work starts and records it in `docs/decisions/`
   (the shop copy is React + Vite, the stockroom copy plain JavaScript, `setup/` and `signup/` have no framework).
 
 ## Design (Julian's top rule)
@@ -97,5 +97,20 @@ affect, a newer push cancels the older run, and a push to main runs only the qui
   check named `ready to merge`. It is green only when every check this change needs has passed. Skipped checks count as
   passed: a pull request runs only the checks its files can affect. Then merge (merge commit, pinned to the head SHA) if
   there is no conflict. Never merge while it is red, pending or missing: fix it first.
-- If merging main into your branch touches `docs/agent-notes`, `tasks/lessons.md` or `docs/decisions.md`, git keeps both
-  sides by itself (`.gitattributes`). Read the result once for doubled lines.
+
+### Working next to other threads
+
+Several threads change this repository at once. These rules come from replaying every clash since 8 December 2026.
+
+- **Before starting on a screen, look at what the open pull requests change** (`gh api repos/{owner}/{repo}/pulls`, then
+  each one's `/files`). If one changes the same file, build on its branch or wait until it merges.
+- **A new note is a new file, never an addition to a shared one.** Feature notes: `apps/shop/docs/agent-notes/<area>/YYYY-MM-DD-<topic>.md`
+  (area: `admin`, `studio`, `site` or `functions`), or
+  `apps/stockroom/docs/agent-notes/YYYY-MM-DD-<topic>.md`. Decisions: `docs/decisions/YYYY-MM-DD-<topic>.md`. The file name is the
+  index, so add no line anywhere else. Edit the older files (`agent-notes/<area>.md`, `docs/decisions.md`) only to correct them.
+- **If main itself is broken, fix it once, in its own small pull request,** and tell the coordinator so the other threads
+  know. Look for an open fix first, and never carry the same fix inside your own pull request.
+- **Merge main into your branch once, right before the final push,** not after every merge. Merge again only for a clash or
+  a fix you need.
+- When a notes file does clash, GitHub's page shows a conflict, but merging main on your machine keeps both sides by
+  itself (`.gitattributes`). Read the result once for doubled lines.
