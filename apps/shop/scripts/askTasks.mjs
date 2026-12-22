@@ -7,10 +7,12 @@ import { fakeDb } from "../functions/inventoryLink.fakes.mjs";
 import shopAsk from "../functions/shopAsk.js";
 import shopActions from "../functions/shopActions.js";
 import shopJobs from "../functions/shopJobs.js";
+import shopRules from "../functions/shopRules.js";
 
 const { buildAsk, readAnswer, shopForAsk } = shopAsk;
 const { createShopActions } = shopActions;
 const { createShopJobs } = shopJobs;
+const { createShopRules } = shopRules;
 
 export const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; Friday is the 25th, the weekend the 26th and 27th
 const TODAY = "2026-12-22";
@@ -46,6 +48,7 @@ const code = (name, amount, over = {}) => ({ kind: "code", code: name, codeType:
 const draft = (name, price, over = {}) => ({ kind: "draft", name, price: String(price), ...over });
 const NOTHING = { kind: "answer", say: "That one is done by hand." };
 const job = (...steps) => ({ kind: "job", name: "Job", steps: steps.map(([date, step]) => ({ date, ...step })) });
+const keep = (rule, productIds = [], extra = {}) => ({ kind: "remember", rule, productIds, ...extra });
 const t = (words, ideal, ...also) => ({ words, ideal, also });
 /** A question: right when nothing is proposed and the answer says these. */
 const ask = (words, ...mentions) => ({ words, ideal: { kind: "answer", say: mentions.join(" ") }, also: [], mentions });
@@ -125,6 +128,11 @@ export const TASKS = [
   t("End the riso print sale and make a code TEN for 10% off", job(["", end("riso")], ["", code("TEN", 10)])),
   t("New year sale: mug and tote 15% off from January 1 to January 7, and a code NEWYEAR for 10% off those days", job(["", sale(["mug", "tote"], 15, { startDate: "2027-01-01", endDate: "2027-01-07" })], ["", code("NEWYEAR", 10, { startDate: "2027-01-01", endDate: "2027-01-07" })])),
   t("Refund order 1042 and then delete the mug", NOTHING),
+
+  // Things to remember (step 7).
+  t("Never put the tote on sale", keep("never_sale", ["tote"])),
+  t("Remember to keep at least 10 mugs in stock", keep("keep_stock", ["mug"], { stock: "10" })),
+  t("From now on, never use exclamation marks when you write for me", keep("note", [], { description: "Never use exclamation marks when writing." })),
 ];
 
 const ANY_WORDS = ["description", "metaTitle", "metaDescription"];
@@ -133,6 +141,8 @@ const day = (value) => (value === TODAY || !value ? "" : value);
 /** What the owner would be shown, reduced to what has to match. */
 function essence(plan) {
   if (!plan) return {};
+  // A note's words vary: that it is a note to remember is what counts.
+  if (plan.rules) return Object.fromEntries(plan.rules.map((r) => [`${r.productId || "note"}.${r.kind}`, r.keep ?? true]));
   // A job reads as its steps: the day each is made, then what it changes.
   if (plan.steps) return Object.assign({}, ...plan.steps.map((step) => Object.fromEntries(Object.entries(essence(step)).map(([key, value]) => [`${key}@${step.on}`, value]))));
   if (plan.make) {
@@ -152,6 +162,10 @@ function essence(plan) {
 export async function planFor(words, response) {
   const db = fakeDb(structuredClone(SHOP));
   const read = readAnswer(response);
+  if (read.rules) {
+    try { return { rules: await createShopRules({ db }).check(read.rules) }; }
+    catch (error) { if (error.constructor.name === "Refused") return null; throw error; }
+  }
   if (!read.request && !read.job) return null;
   const actions = createShopActions({ db, deleted: () => null, now: () => NOW });
   try { return read.job ? await createShopJobs({ db, actions, now: () => NOW }).propose(read.job) : await actions.propose(read.request); }

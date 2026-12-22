@@ -20,6 +20,7 @@
 const { shopDate } = require("./shared/preorder");
 const { discountRecord } = require("./shared/discountRecord");
 const { check } = require("./shared/edge");
+const { readRules } = require("./shopRules");
 
 const COLLECTION = "helperChanges";
 const DAYS_TO_ANSWER = 7;
@@ -167,8 +168,11 @@ async function planSale(ctx, request, starting) {
   const { start, end } = starting ? period(request.startsAt, request.endsAt, now) : { start: "", end: "" };
   const reduced = (price) => cents(Number(price) * (1 - off / 100));
   const lines = [];
+  const never = starting ? new Set((await readRules(ctx.get, ctx.db)).filter((r) => r.kind === "never_sale").map((r) => r.productId)) : new Set();
+  const leftOut = [];
   for (const productId of ids) {
     const book = await readProduct(ctx, productId);
+    if (never.has(productId)) { leftOut.push(text(book.title, 200)); continue; }
     if (!starting) {
       if (book.isOnSale) lines.push(lineFor(book, productId, "", "isOnSale", false));
       continue;
@@ -187,7 +191,8 @@ async function planSale(ctx, request, starting) {
     ].filter((line) => !same(line.from, line.to) && !(line.from === null && line.to === ""));
     if (own.length) lines.push(...own.map((line, i) => (i === 0 ? { ...line, guards } : line)));
   }
-  return { lines };
+  if (!lines.length && leftOut.length) refuse(`You asked me never to put ${leftOut.join(" or ")} on sale.`);
+  return { lines, leftOut };
 }
 
 async function planDraft(_ctx, request) {
@@ -236,7 +241,7 @@ function discountDocument(data, at) {
 const ACTIONS = {
   "product.update": { plan: planUpdate, summary: (p) => `Change ${count_(p, "product")}` },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft product “${p.make.data.title}”` },
-  "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${count_(p, "product")} on sale, ${Number(r.percentOff)}% off` },
+  "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${count_(p, "product")} on sale, ${Number(r.percentOff)}% off${p.leftOut.length ? `, leaving out ${p.leftOut.join(" and ")}` : ""}` },
   "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${count_(p, "product")}` },
   "discount.create": { plan: planDiscount, summary: (p) => `Make the code ${p.make.data.code}` },
 };
@@ -275,11 +280,11 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     return { summary, changes: plan.lines.map(({ guards, ...line }) => line), make: plan.make || null };
   }
 
-  async function propose(request = {}, by = "") {
+  async function propose(request = {}, by = "", { routine = "" } = {}) {
     const at = now();
     const { plan, summary } = await planFor(request, at);
     const record = {
-      action: request.action, summary, status: "proposed", by,
+      action: request.action, summary, status: "proposed", by, ...(routine ? { routine } : {}),
       lines: plan.lines, make: plan.make || null,
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };

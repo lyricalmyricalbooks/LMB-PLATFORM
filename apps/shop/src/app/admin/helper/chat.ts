@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { shopActionsApi, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice } from "../shopHelper";
+import { shopActionsApi, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
 import { askAi } from "../aiWriter";
 import { helperData } from "./data";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
@@ -17,8 +17,9 @@ export type Waiting = { id: string; name: string; subject?: string; message: str
  *  an undo, or null when that page has been left. */
 export type WriteJob = { ask: string; draft: () => Promise<{ lines: { label: string; text: string }[]; use: () => (() => void) | null }> };
 export type WriteCard = { job: WriteJob; lines: { label: string; text: string }[]; use: () => (() => void) | null; undo?: () => void; status: "proposed" | "used" | "undone" | "dismissed" | "gone" };
+export type RememberCard = { rules: HelperRule[]; status: "proposed" | "done" | "undone" | "dismissed"; ids?: string[] };
 export type HelperMessage = {
-  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
+  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; remember?: RememberCard; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
   waiting?: Waiting[]; write?: WriteCard;
   /** A how-to question answered from the help articles, with the words asked. */
   help?: { entry: HelpEntry; words: string };
@@ -106,8 +107,9 @@ export function skipNotice(id: string) { drop(id); void shopActionsApi.call({ op
 
 /** Shows the change a morning item has ready, as the same card an ask gives. */
 export function prepareNotice(notice: HelperNotice) {
+  if (notice.remember) { drop(notice.id); add({ from: "helper", remember: { rules: notice.remember, status: "proposed" } }); return Promise.resolve(); }
   return job({ text: `${notice.prepareLabel || "Show me"}: ${notice.title}` }, async () => {
-    const reply = await shopActionsApi.call({ op: "propose", request: notice.prepare });
+    const reply = await shopActionsApi.call({ op: "propose", request: notice.prepare, routine: notice.routine });
     drop(notice.id);
     return { text: reply.say || "", change: reply.change };
   });
@@ -131,9 +133,9 @@ export async function ask(text: string, find?: FindHelp) {
   try {
     const reply = await shopActionsApi.call({ op: "ask", words: text });
     thinking = false;
-    const known = !reply.say && !reply.change && !reply.job ? find?.(text, true) : null;
+    const known = !reply.say && !reply.change && !reply.job && !reply.remember ? find?.(text, true) : null;
     if (known) add({ from: "helper", help: { entry: known, words: text } });
-    else add({ from: "helper", text: reply.say || (reply.change || reply.job ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job });
+    else add({ from: "helper", text: reply.say || (reply.change || reply.job || reply.remember ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" } });
   } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
 }
 
@@ -161,6 +163,26 @@ export async function settleJob(id: number, op: HelperJobOp) {
   try {
     const reply = await shopActionsApi.call({ op, id: message.job.id });
     patch(id, { busy: undefined, job: reply.job || message.job });
+  } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
+}
+
+/** Remember it, Not now, or Forget again. */
+export async function settleRemember(id: number, op: "apply" | "undo" | "dismiss") {
+  const message = messages.find((m) => m.id === id);
+  const card = message?.remember;
+  if (!card || message.busy) return;
+  if (op === "dismiss") { patch(id, { remember: { ...card, status: "dismissed" } }); return; }
+  patch(id, { busy: op, error: "" });
+  try {
+    if (op === "apply") {
+      const reply = await shopActionsApi.call({ op: "ruleAdd", rules: card.rules });
+      const same = (a: HelperRule, b: HelperRule) => a.kind === b.kind && (a.kind === "note" ? a.text === b.text : a.productId === b.productId);
+      const ids = (reply.rules || []).filter((saved) => card.rules.some((r) => same(saved, r))).map((r) => r.id!);
+      patch(id, { busy: undefined, remember: { ...card, status: "done", ids } });
+    } else {
+      for (const ruleId of card.ids || []) await shopActionsApi.call({ op: "ruleRemove", id: ruleId });
+      patch(id, { busy: undefined, remember: { ...card, status: "undone" } });
+    }
   } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
 }
 

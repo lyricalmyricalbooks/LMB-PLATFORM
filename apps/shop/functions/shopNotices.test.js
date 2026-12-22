@@ -23,7 +23,7 @@ describe("what the helper notices", () => {
 
   it("finds what is late, unread, low, slow and bare, and says nothing about customers", async () => {
     const items = await shop(seed()).list();
-    expect(items.map((i) => i.id)).toEqual(["late-orders", "messages", "restock", "slow-stock", "descriptions"]);
+    expect(items.map((i) => i.id)).toEqual(["late-orders", "messages", "restock", "slow-stock", "search-words", "descriptions"]);
     expect(items[0].title).toBe("1 order waiting to be sent");
     expect(items.find((i) => i.id === "slow-stock").why).toContain("Sleeper");
     expect(items.find((i) => i.id === "slow-stock").why).not.toContain("Just added");
