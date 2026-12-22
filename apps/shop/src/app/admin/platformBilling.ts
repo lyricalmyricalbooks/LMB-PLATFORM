@@ -12,6 +12,9 @@ export type BillingStatus = {
   plan: PlanId | null; planName: string; price: string; plusTax: boolean; status: string; access: string;
   trialEnd: string | null; trialDaysLeft: number | null; currentPeriodEnd: string | null; nextPaymentAt: string | null;
   cancelAtPeriodEnd: boolean; hasCard: boolean;
+  /** A season's break running now, or what one would cost (null when this plan can't take one). */
+  seasonPause?: { resumeAt: string; price: string } | null;
+  pauseOffer?: { months: number[]; price: string } | null;
   /** The day a cancel (asked for, or asked for now) closes the shop; a press paying as they sell leaves at its month's end. */
   cancelEndsAt?: string | null;
   card: { brand: string; last4: string; expMonth: number | null; expYear: number | null; words: string } | null;

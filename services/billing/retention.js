@@ -2,6 +2,8 @@ import { BillingError } from "./billing.js";
 import { LEAVING_REASONS } from "./leaving.js";
 
 export const SEASONAL_PAUSE_MONTHS = Object.freeze([1, 2, 3]);
+/** The share of the monthly fee a paused shop pays. */
+export const SEASONAL_PAUSE_FEE_PERCENT = 20;
 export const DUNNING_SCHEDULE_DAYS = Object.freeze([1, 3, 7, 14]);
 
 /**
@@ -12,7 +14,7 @@ export function planSeasonalPause({
   status,
   months,
   monthlyCents,
-  pauseFeePercent = 20,
+  pauseFeePercent = SEASONAL_PAUSE_FEE_PERCENT,
   now = new Date(),
 }) {
   if (!["active", "trialing"].includes(status)) {

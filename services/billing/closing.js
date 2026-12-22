@@ -292,7 +292,9 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
       await removeBackups(shop, (await registry.getShop(shop.shopId)).closing);
       return "deleted";
     }
-    const access = shop.billing?.access;
+    // A season's break the press chose is not a plan that stopped: no 60 days run, and nothing closes.
+    const resting = shop.billing?.seasonPause && shop.billing.access === "paused" && !["closed", "reopening"].includes(closing?.stage);
+    const access = resting ? "open" : shop.billing?.access;
     if (!access) return null;
 
     if (access === "open") return closing ? reopen(shop, closing) : null;

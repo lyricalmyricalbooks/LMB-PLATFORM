@@ -95,6 +95,21 @@ describe("Settings › Close shop", () => {
     expect(calls.some(([step]) => step === "keep")).toBe(true);
   });
 
+  it("offers a season's pause and answers the reason, sending it with the close", async () => {
+    planNow = { plan: HUB, failed: false };
+    billingNow = { ...OPEN, pauseOffer: { months: [1, 2, 3], price: "CA$1.00" } };
+    const c = await show();
+    const tile = c.querySelector('[aria-label="Before you go"]')!;
+    expect(tile.textContent).toContain("CA$1.00 a month");
+    const why = Array.from(tile.querySelectorAll("select")).pop()!;
+    await act(async () => { why.value = "moving"; why.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(tile.textContent).toContain("ready to take with you");
+    await act(async () => buttons(c, "Pause my shop")[0].click());
+    await act(async () => buttons(document.body, "Yes, pause my shop")[0].click());
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(calls.some(([step]) => step === "pause")).toBe(true);
+  });
+
   it("on a free trial: closes today, then offers Open my shop again", async () => {
     planNow = { plan: HUB, failed: false };
     billingNow = { ...OPEN, status: "trialing" };

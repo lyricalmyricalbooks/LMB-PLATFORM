@@ -523,6 +523,30 @@ export const PRESS_TEMPLATES_FR = {
     footer: signOff(settings),
   }),
 
+  /** French twin of "season-pause-started". */
+  "season-pause-started": ({ date, fee, link }, { settings, pressName }) => layout({
+    subject: `${pressName} fait une pause`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `${pressName} affiche maintenant sa page de courte pause et ne prend pas de commandes. Votre adresse et vos fiches restent en place, et rien n'est supprimé.`,
+      `Pendant la pause, vous payez ${fee} par mois, plus les frais d'exploitation de votre boutique. Elle rouvre toute seule le ${frenchDay(date)}, ou plus tôt si vous le voulez.`,
+    ],
+    buttons: [["Voir votre forfait", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** French twin of "season-pause-ended". */
+  "season-pause-ended": ({ price, link }, { settings, pressName }) => layout({
+    subject: `${pressName} est de nouveau ouverte`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `La pause est terminée : ${pressName} est ouverte et les clients peuvent commander.`,
+      `Votre forfait revient à ${price} par mois dès votre prochain paiement.`,
+    ],
+    buttons: [["Voir votre forfait", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
   /** French twin of "subscription-cancelled". */
   "subscription-cancelled": ({ date, link }, { settings, pressName }) => {
     const day = frenchDay(date);

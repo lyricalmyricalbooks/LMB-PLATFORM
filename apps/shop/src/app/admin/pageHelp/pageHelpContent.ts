@@ -346,6 +346,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Take everything with you", text: "Download everything before you go.", at: ["Take everything with you"] },
       { title: "Close your shop", text: "Close it to shoppers. You can still sign in, download everything or open it again.", at: ["Close your shop"] },
       { title: "What happens next", text: "The dates: closed to shoppers, reminder emails, then deleted after 90 days.", at: ["What happens next"] },
+      { title: "Just a quiet season?", text: "Pause for one to three months at a lower price instead. Your address and products stay.", at: ["Just a quiet season?"] },
     ],
   },
   "settings/plan": {

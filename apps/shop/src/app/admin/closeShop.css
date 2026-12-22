@@ -14,6 +14,10 @@
 .rp-cs-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .rp-cs-actions:empty { display: none; }
 
+.rp-cs-before { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px; align-items: start; }
+.rp-cs-before > div { display: grid; gap: 12px; align-content: start; }
+.rp-cs-before p { margin: 0; }
+.rp-cs-pick { align-items: flex-end; }
 .rp-cs-next { gap: 18px; }
 .rp-cs-line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
 .rp-cs-line > li { position: relative; display: grid; gap: 4px; align-content: start; padding: 22px 16px 0 0; border-top: 2px solid var(--rp-border); }

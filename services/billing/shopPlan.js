@@ -68,6 +68,7 @@ export function planDocument(row, { link, hub = null, at, closing = null, changi
     hasCard: Boolean(row.hasCard),
     cancelAtPeriodEnd: cancelling,
     endsAt,
+    seasonPause: row.seasonPause && access === "paused" ? { resumeAt: row.seasonPause.resumeAt } : null,
     paymentWay,
     link,
     hub,

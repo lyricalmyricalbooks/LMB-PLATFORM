@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DestructiveButton, Dialog, PrimaryButton, SecondaryButton, StatusBadge } from "./riso/components";
+import { DestructiveButton, Dialog, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea } from "./riso/components";
 import { DownloadShopButton } from "./DownloadShopCard";
 import { Problem, useBillingStatus, useChange } from "./BillingHub";
-import { billingCall, type BillingStatus } from "./platformBilling";
+import { billingCall, LEAVING_CHOICES, type BillingStatus } from "./platformBilling";
 import { hubReady, planDate, storesPage, type PlatformPlan } from "./platformPlan";
 import { closeShopStage, closesOn, deletedOn, type CloseStage } from "./closeShop";
 import "./closeShop.css";
@@ -43,11 +43,63 @@ function Timeline({ stops }: { stops: Stop[] }) {
   );
 }
 
+/** What we say back to each reason for leaving (services/billing retention.js has the same offers). */
+const REPLIES: Record<string, string> = {
+  price: "A pause costs much less than the full plan, and keeps everything where it is.",
+  "missing-feature": "Tell us what you needed below, and we'll let you know when it lands.",
+  "closed-press": "Take a full copy of your shop first: it's the download beside this.",
+  moving: "Your download has your products, customers, orders and pages, ready to take with you.",
+  other: "If something broke or slowed you down, tell us below. We read every one.",
+};
+
+/** Before closing: a season's break to take instead, and a plain answer to whatever is making them think of leaving. */
+function BeforeYouGo({ billing, plan, change, reason, setReason, words, setWords, onPause }: {
+  billing: BillingStatus; plan: HubPlan; change: ReturnType<typeof useChange>; reason: string; setReason: (v: string) => void; words: string; setWords: (v: string) => void; onPause: (months: number) => void;
+}) {
+  const [months, setMonths] = useState("1");
+  if (billing.seasonPause) {
+    return (
+      <section className="rp-cs-tile rp-cs-pause" aria-label="Your break">
+        <div className="rp-cs-head"><h3 className="rp-cs-title">On a break until {planDate(billing.seasonPause.resumeAt)}</h3><StatusBadge tone="warning">Paused</StatusBadge></div>
+        <p className="rp-cs-line-text">You pay {billing.seasonPause.price} a month, plus your running cost. It opens again by itself.</p>
+        <div className="rp-cs-actions"><PrimaryButton busy={change.busy === "resume"} onClick={() => void change.run("resume", () => billingCall(plan, "resume"))}>Open my shop now</PrimaryButton></div>
+      </section>
+    );
+  }
+  return (
+    <section className="rp-cs-tile rp-cs-pause rp-cs-before" aria-label="Before you go">
+      {billing.pauseOffer && (
+        <div>
+          <h3 className="rp-cs-title">Just a quiet season?</h3>
+          <p className="rp-cs-line-text">Pause instead of closing: {billing.pauseOffer.price} a month plus your running cost. Shoppers see a short-break page, and your address and listings stay.</p>
+          <div className="rp-cs-actions rp-cs-pick">
+            <SelectField label="For how long" value={months} onChange={(e) => setMonths(e.target.value)}>
+              {billing.pauseOffer.months.map((m) => <option key={m} value={String(m)}>{m === 1 ? "1 month" : `${m} months`}</option>)}
+            </SelectField>
+            <SecondaryButton onClick={() => onPause(Number(months))}>Pause my shop</SecondaryButton>
+          </div>
+        </div>
+      )}
+      <div>
+        <h3 className="rp-cs-title">Thinking of leaving?</h3>
+        <SelectField label="What's behind it? (optional)" value={reason} onChange={(e) => setReason(e.target.value)}>
+          {LEAVING_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+        </SelectField>
+        {reason && <p className="rp-cs-line-text" role="status">{REPLIES[reason]}</p>}
+        {reason && <TextArea label="Anything you'd like to tell us? It goes with your answer if you close." rows={2} maxLength={500} value={words} onChange={(e) => setWords(e.target.value)} />}
+      </div>
+    </section>
+  );
+}
+
 /** The closing tile and the timeline, for a shop whose plan the admin manages. */
 function ManagedClose({ plan, onStage }: { plan: HubPlan; onStage: (stage: CloseStage) => void }) {
   const { answer, error, load } = useBillingStatus(plan);
   const change = useChange(load);
   const [asking, setAsking] = useState(false);
+  const [pausing, setPausing] = useState(0);
+  const [reason, setReason] = useState("");
+  const [words, setWords] = useState("");
   const billing: BillingStatus | null = answer?.billing ?? null;
   const stage = closeShopStage(billing, { loaded: !!answer, failed: !answer && !!error });
   useEffect(() => { onStage(stage); }, [stage]);
@@ -58,8 +110,12 @@ function ManagedClose({ plan, onStage }: { plan: HubPlan; onStage: (stage: Close
   const deletes = stage === "closed" ? plan.closing?.deleteAfter ?? plan.closing?.downloadUntil ?? null : deletedOn(closes);
 
   const close = async () => {
-    const done = await change.run("close", () => billingCall(plan, "close"));
+    const done = await change.run("close", () => billingCall(plan, "close", { ...(reason ? { reason } : {}), ...(words.trim() ? { words: words.trim() } : {}) }));
     if (done !== undefined) setAsking(false);
+  };
+  const pause = async () => {
+    const done = await change.run("pause", () => billingCall(plan, "pause", { months: pausing }));
+    if (done !== undefined) setPausing(0);
   };
   const reopen = () => change.run("reopen", async () => {
     const answer = await billingCall<{ url?: string; opened?: boolean }>(plan, "reopen");
@@ -113,9 +169,10 @@ function ManagedClose({ plan, onStage }: { plan: HubPlan; onStage: (stage: Close
         <section className="rp-cs-tile rp-cs-close" data-stage={stage} aria-live="polite">
           <span className="rp-cs-step" aria-hidden="true">2</span>
           {tile}
-          {!asking && <Problem error={change.error} />}
+          {!asking && !pausing && <Problem error={change.error} />}
         </section>
       </div>
+      {billing && (stage === "open" || billing.seasonPause) && <BeforeYouGo billing={billing} plan={plan} change={change} reason={reason} setReason={setReason} words={words} setWords={setWords} onPause={(m) => { change.clear(); setPausing(m); }} />}
       <Timeline stops={stopsFor(stage === "closed" ? closedAt : closes, stage === "open" || stage === "cancelled" || stage === "closed" ? deletes : null, stage === "closed", stage === "open" ? "Today" : "When it closes")} />
 
       <Dialog open={asking} onClose={() => setAsking(false)} title="Close your shop?"
@@ -125,6 +182,15 @@ function ManagedClose({ plan, onStage }: { plan: HubPlan; onStage: (stage: Close
         footer={<>
           <SecondaryButton onClick={() => setAsking(false)}>No, keep it open</SecondaryButton>
           <DestructiveButton busy={change.busy === "close"} onClick={() => void close()}>Yes, close my shop</DestructiveButton>
+        </>}>
+        <Problem error={change.error} />
+      </Dialog>
+
+      <Dialog open={pausing > 0} onClose={() => setPausing(0)} title={`Pause your shop for ${pausing === 1 ? "1 month" : `${pausing} months`}?`}
+        description={`Shoppers see a short-break page and can't order. You pay ${billing?.pauseOffer?.price ?? billing?.seasonPause?.price ?? ""} a month plus your running cost, and you can open it again any day.`}
+        footer={<>
+          <SecondaryButton onClick={() => setPausing(0)}>No, keep it open</SecondaryButton>
+          <PrimaryButton busy={change.busy === "pause"} onClick={() => void pause()}>Yes, pause my shop</PrimaryButton>
         </>}>
         <Problem error={change.error} />
       </Dialog>
