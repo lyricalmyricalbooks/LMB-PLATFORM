@@ -23,9 +23,9 @@ export function diagnoseShopOpening({
     ok: hasSharedProject,
     severity: hasSharedProject ? "ok" : "block",
     summary: hasSharedProject
-      ? "Shared shops project is configured."
-      : "SHARED_SHOPS_PROJECT is missing or malformed — new shops cannot open.",
-    fix: "Set SHARED_SHOPS_PROJECT on the platform server.",
+      ? "The server knows where to put new shops."
+      : "New shops can't be made yet: the server hasn't been told where to put them.",
+    fix: "Switch shop making on (ask Claude to do it).",
   });
 
   const hasSharedDomain = /\./.test(String(env.SHARED_SHOPS_DOMAIN || "").trim());
@@ -34,19 +34,19 @@ export function diagnoseShopOpening({
     ok: hasSharedDomain,
     severity: hasSharedDomain ? "ok" : "block",
     summary: hasSharedDomain
-      ? "Shared shops domain is configured."
-      : "SHARED_SHOPS_DOMAIN is missing — new shops cannot get a free web address.",
-    fix: "Set SHARED_SHOPS_DOMAIN on the platform server.",
+      ? "New shops get a free web address."
+      : "New shops can't get a free web address yet: no address has been picked for them.",
+    fix: "Pick the address new shops start on (ask Claude to set it).",
   });
 
   checks.push({
     id: "jobs-nudge",
     ok: nudgeOk === true,
     severity: nudgeOk === true ? "ok" : "warn",
-    summary: nudgeOk === null ? "Immediate job start has not been checked on this server yet." : nudgeOk === true
-      ? "Jobs server immediate nudge is reachable."
-      : "Jobs server immediate nudge failed — signups fall back to the 5-minute schedule.",
-    fix: "Check Cloud Run invoker permission on the jobs server for shop-maker.",
+    summary: nudgeOk === null ? "Whether a new shop starts right away has not been checked yet." : nudgeOk === true
+      ? "A new shop starts being made right away."
+      : "A new shop waits up to 5 minutes before it starts being made.",
+    fix: "Ask Claude to check why new shops don't start right away.",
   });
 
   const hasEmail = Boolean(String(env.PLATFORM_SENDER_EMAIL ?? DEFAULT_SETTINGS.senderEmail).trim());
@@ -55,9 +55,9 @@ export function diagnoseShopOpening({
     ok: hasEmail,
     severity: hasEmail ? "ok" : "warn",
     summary: hasEmail
-      ? "Platform email sender is configured."
-      : "Platform sender email is missing — sign-in codes and welcome emails may not send.",
-    fix: "Set PLATFORM_SENDER_EMAIL and email provider settings.",
+      ? "Colophon's email is set up."
+      : "Sign-in codes and welcome emails may not send: no sending address is set.",
+    fix: "Set the address Colophon sends from (ask Claude to do it).",
   });
 
   const nowMs = typeof now === "number" ? now : Date.parse(now);
@@ -83,9 +83,9 @@ export function diagnoseShopOpening({
     ok: stuckSignups.length === 0,
     severity: stuckSignups.length === 0 ? "ok" : "warn",
     summary: stuckSignups.length === 0
-      ? "No stuck signups."
-      : `${stuckSignups.length} signup(s) need attention.`,
-    fix: "Run shop-maker sweep or rescue the stuck shop in Control Room.",
+      ? "No sign-up is stuck."
+      : stuckSignups.length === 1 ? "1 sign-up is stuck." : `${stuckSignups.length} sign-ups are stuck.`,
+    fix: "Try it again from the list below.",
   });
 
   checks.push({
@@ -93,9 +93,9 @@ export function diagnoseShopOpening({
     ok: expiredLocks.length === 0,
     severity: expiredLocks.length === 0 ? "ok" : "warn",
     summary: expiredLocks.length === 0
-      ? "No expired setup locks."
-      : `${expiredLocks.length} expired setup lock(s) found.`,
-    fix: "Clear expired locks or re-run the shop maker.",
+      ? "No shop setup was left half-finished."
+      : expiredLocks.length === 1 ? "1 shop setup stopped part way." : `${expiredLocks.length} shop setups stopped part way.`,
+    fix: "Try it again from the list below.",
   });
 
   const healthy = checks.every((c) => c.severity !== "block") && stuckSignups.length === 0;
