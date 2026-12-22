@@ -142,6 +142,8 @@ function orderFootprint(order, links, frozen = {}, partPrice = () => 0, partDigi
     });
   }
 
+  applyExchanges(order, resolve, touch, unlinked);
+
   const restockedLines = [];
   if (order && order.inventoryRestockedAt != null) {
     // A provider/admin refund records exactly what went back; the older manual-refund path restocks every line.
@@ -172,6 +174,42 @@ function orderFootprint(order, links, frozen = {}, partPrice = () => 0, partDigi
     net, books, lineLinks,
     unlinked: [...unlinked].map(([title, qty]) => ({ title, qty })).sort((a, b) => a.title.localeCompare(b.title)),
   };
+}
+
+/**
+ * A swapped size (exchanges.js): the copy that went out instead counts against its own inventory book. A copy that came
+ * back fit to sell takes its money with it; a damaged one stays gone where it was, and its replacement earns nothing.
+ * The old book keeps its sale (net 0, no money) when nothing else is left, so the inventory app voids that row.
+ */
+function applyExchanges(order, resolve, touch, unlinked) {
+  for (const row of (Array.isArray(order?.exchanges) ? order.exchanges : []).flatMap(swap => swap?.lines || [])) {
+    const item = (order.items || [])[Number(row?.index)];
+    const quantity = whole(row?.quantity);
+    if (!item || typeof row.id !== "string" || !quantity) continue;
+    const back = Math.min(quantity, whole(row.restocked));
+    const fromInv = resolve(row.id, row.fromVariantId), toInv = resolve(row.id, row.toVariantId);
+    let moved = 0, arriving = quantity - back;
+    if (fromInv !== toInv) {
+      arriving = quantity;
+      if (fromInv && back) {
+        const from = touch(fromInv);
+        moved = Math.min(from.merchCents, cents(item.price) * back);
+        from.merchCents -= moved;
+        if (from.sold > back) from.sold -= back;
+        else from.restocked += back;
+      }
+    }
+    if (!arriving) continue;
+    const title = text([item.title, row.toName].filter(Boolean).join(" — "), 160);
+    if (!toInv) {
+      unlinked.set(title || row.id, (unlinked.get(title || row.id) || 0) + arriving);
+      continue;
+    }
+    const to = touch(toInv);
+    to.sold += arriving;
+    to.merchCents += moved;
+    if (title && !to.titles.includes(title) && to.titles.length < 5) to.titles.push(title);
+  }
 }
 
 function withoutPartials(items, partials) {
