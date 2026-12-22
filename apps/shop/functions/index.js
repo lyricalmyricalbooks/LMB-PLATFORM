@@ -2051,8 +2051,6 @@ async function handleShopHelper(req, res) {
 const shopActions = require("./shopActions").createShopActions({ db, deleted: () => admin.firestore.FieldValue.delete() });
 // Jobs of several of those changes, each on its day (shopJobs.js). unpaidPaymentSweep makes the due steps.
 const shopJobs = require("./shopJobs").createShopJobs({ db, actions: shopActions });
-const shopRules = require("./shopRules").createShopRules({ db });
-const shopRoutines = require("./shopRoutines").createShopRoutines({ db, actions: shopActions, notices: () => require("./shopNotices").createShopNotices({ db }).list() });
 const helperOn = async () => { const status = shopHelper && await shopHelper.status(); return !!(status?.available && status.on); };
 async function handleShopActions(req, res) {
   const user = await requireAdmin(req, res);
@@ -2063,11 +2061,6 @@ async function handleShopActions(req, res) {
     if (op === "list") return void res.status(200).json({ changes: await shopActions.list() });
     if (op === "undo") return void res.status(200).json({ change: await shopActions.undo(id, by) });
     if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
-    if (op === "routines") return void res.status(200).json({ routines: await shopRoutines.list() });
-    if (op === "routineSet") return void res.status(200).json({ routines: await shopRoutines.set(req.body) });
-    if (op === "rules") return void res.status(200).json({ rules: await shopRules.list() });
-    if (op === "ruleAdd") return void res.status(200).json({ rules: await shopRules.add(req.body.rules) });
-    if (op === "ruleRemove") return void res.status(200).json({ rules: await shopRules.remove(id) });
     if (op === "jobs") return void res.status(200).json({ jobs: await shopJobs.list() });
     if (op === "jobStop") return void res.status(200).json({ job: await shopJobs.stop(id) });
     if (op === "jobUndo") return void res.status(200).json({ job: await shopJobs.undo(id, by) });
@@ -2077,7 +2070,7 @@ async function handleShopActions(req, res) {
     if (op === "notices" || op === "skip") {
       const shopNotices = require("./shopNotices").createShopNotices({ db });
       if (op === "skip") return void res.status((await shopNotices.skip(id)) ? 200 : 400).json({});
-      return void res.status(200).json({ items: await shopRoutines.show(await shopNotices.list()) });
+      return void res.status(200).json({ items: await shopNotices.list() });
     }
     // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
     if (op === "ask") {
@@ -2087,9 +2080,8 @@ async function handleShopActions(req, res) {
       const answer = await shopHelper.ask(buildAsk(words, await shopForAsk(db, words)));
       if (!answer?.ok) return void res.status(answer?.code === "limit" || answer?.code === "ceiling" || answer?.code === "busy" ? 429 : 409).json({ error: answer?.message || "The helper couldn't answer just now. Try again in a minute." });
       const read = readAnswer(answer.data);
-      if (!read.request && !read.job && !read.rules) return void res.status(200).json({ say: read.say });
+      if (!read.request && !read.job) return void res.status(200).json({ say: read.say });
       try {
-        if (read.rules) return void res.status(200).json({ remember: await shopRules.check(read.rules) });
         if (read.job) return void res.status(200).json({ job: await shopJobs.propose(read.job, by) });
         return void res.status(200).json({ change: await shopActions.propose(read.request, by), say: read.say });
       } catch (error) {
@@ -2097,7 +2089,7 @@ async function handleShopActions(req, res) {
         return void res.status(200).json({ say: error.message });
       }
     }
-    if (op === "propose") return void res.status(200).json({ change: await shopActions.propose(req.body.request, by, { routine: String(req.body.routine || "").slice(0, 40) }) });
+    if (op === "propose") return void res.status(200).json({ change: await shopActions.propose(req.body.request, by) });
     if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by) });
     if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id) });
     res.status(400).json({ error: "Unknown request." });
@@ -5664,15 +5656,6 @@ exports.unpaidPaymentSweep = onSchedule(
     catch (err) { console.error("unpaidPaymentSweep: journal schedule failed:", err.message); }
     try { await shopJobs.run(helperOn); }
     catch (err) { console.error("unpaidPaymentSweep: helper jobs failed:", err.message); }
-    // The helper's daily round (shopRoutines.js): from 9am, shop time.
-    try {
-      if (Number(new Intl.DateTimeFormat("en-CA", { timeZone: require("./shared/shopTimeZone").shopTimeZone(), hour: "2-digit", hour12: false }).format(new Date())) >= 9 && await helperOn()) {
-        await shopRoutines.run(
-          ({ subject, html }) => sendEmail({ to: ADMIN_TO(), kind: "helper-routine", subject, html, secret: RESEND_API_KEY.value() }),
-          { link: siteLink("/admin#helper"), shopName: shopConfig.senderName },
-        );
-      }
-    } catch (err) { console.error("unpaidPaymentSweep: helper round failed:", err.message); }
     const { suspectOrders, alertHtml } = require("./paymentSweep");
     // Newest unpaid orders first, within the 7-day window the sweep checks. Without an order
     // the 300 returned were an arbitrary slice, so new orders could be skipped for good.

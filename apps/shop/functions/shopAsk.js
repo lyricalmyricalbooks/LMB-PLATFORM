@@ -7,7 +7,6 @@
 //   shopForAsk(db, words)  -> the shop as the AI sees it
 "use strict";
 const { shopDate } = require("./shared/preorder");
-const { readRules } = require("./shopRules");
 
 const MAX_WORDS = 600;
 const MAX_PRODUCTS = 300;
@@ -29,7 +28,6 @@ Kinds:
 - "sale_end": end the sale on productIds.
 - "code": make a discount code: code, codeType ("percentage" or "fixed"), amount, and uses, startDate, endDate only when the owner says so.
 - "job": only when the request needs more than one of the kinds above, or a price or stock change on a later day. Give it a short name in name, and one entry in steps per change, each filled like a single request, with date the day to make it ("" for today). A sale or code with its own start and end dates is one change, not a job. Outside a job, steps is empty.
-- "remember": the owner wants something kept for next time ("never", "always", "from now on", "remember"). rule is "never_sale" (productIds), "keep_stock" (productIds, and stock, the fewest to keep) or "note" (description: the thing to remember, in the owner's words). A change to make now is not "remember".
 - "answer": questions, and anything else. Put a short plain answer or one question in say.
 
 Rules:
@@ -58,10 +56,9 @@ const FIELDS = {
   startDate: STRING, endDate: STRING,
 };
 const SCHEMA = object({
-  kind: pick(...CHANGE_KINDS, "job", "remember", "answer"),
+  kind: pick(...CHANGE_KINDS, "job", "answer"),
   ...FIELDS,
   steps: list(object({ date: STRING, kind: pick(...CHANGE_KINDS), ...FIELDS })),
-  rule: pick("never_sale", "keep_stock", "note"),
   say: STRING,
 });
 
@@ -102,8 +99,7 @@ function salesFrom(orders, now) {
 }
 
 async function shopForAsk(db, words, now = new Date()) {
-  const [remembered, books, codes, orders] = await Promise.all([
-    readRules((ref) => ref.get(), db),
+  const [books, codes, orders] = await Promise.all([
     db.collection("books").limit(MAX_PRODUCTS).get(), db.collection("discounts").limit(100).get(),
     db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).get(),
   ]);
@@ -130,7 +126,6 @@ async function shopForAsk(db, words, now = new Date()) {
     products.push(product);
   }
   return {
-    remembered: remembered.map((r) => r.text),
     products, codes: codes.docs.map((d) => text(d.data().code, 40)).filter(Boolean),
     sales: { ...totals, ...(orders.docs.length === MAX_ORDERS ? { note: `Counted from the latest ${MAX_ORDERS} orders only.` } : {}) },
   };
@@ -139,7 +134,7 @@ async function shopForAsk(db, words, now = new Date()) {
 function buildAsk(words, shop, now = new Date()) {
   return {
     systemInstruction: { parts: [{ text: RULES }] },
-    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}.\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
+    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}.\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: SCHEMA },
   };
 }
@@ -176,7 +171,7 @@ function requestFrom(out) {
   return (Object.hasOwn(request, out?.kind) && request[out.kind]()) || null;
 }
 
-/** The model's answer as `{ request }`, `{ job }`, `{ rules }` (to remember) or `{ say }`. Anything it got wrong is refused later, never guessed here. */
+/** The model's answer as `{ request }`, `{ job }` or `{ say }`. Anything it got wrong is refused later, never guessed here. */
 function readAnswer(data) {
   let out = null;
   try {
@@ -190,12 +185,6 @@ function readAnswer(data) {
     // A step that couldn't be read spoils the job: half of what was asked is not what was asked.
     if (!steps.length || steps.some((step) => !step.request)) return { say: UNCLEAR };
     return { job: { title: text(out.name, 120), steps }, say: "" };
-  }
-  if (out.kind === "remember") {
-    const ids = Array.isArray(out.productIds) ? out.productIds : [];
-    const rules = out.rule === "note" ? (text(out.description, 200) ? [{ kind: "note", text: text(out.description, 200) }] : [])
-      : ids.map((productId) => ({ kind: out.rule, productId, ...(out.rule === "keep_stock" ? { keep: String(out.stock || "").trim() } : {}) }));
-    return rules.length ? { rules, say: "" } : { say: UNCLEAR };
   }
   const request = requestFrom(out);
   return request ? { request, say: "" } : { say: text(out.say, 600) || UNCLEAR };

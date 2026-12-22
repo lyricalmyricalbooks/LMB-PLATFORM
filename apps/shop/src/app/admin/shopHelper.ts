@@ -41,17 +41,13 @@ export type HelperChange = {
 export type HelperStep = Pick<HelperChange, "summary" | "changes" | "make"> & { on: string; status: "waiting" | "doing" | "done" | "needs-you" | "stopped" | "undone"; note: string };
 export type HelperJob = { id: string; title: string; status: "proposed" | "running" | "done" | "stopped" | "undone" | "dismissed"; createdAt: string; steps: HelperStep[] };
 export type HelperJobOp = "jobApply" | "jobStop" | "jobUndo" | "jobDismiss";
-/** Something the owner asked the helper to remember (functions/shopRules.js). */
-export type HelperRule = { id?: string; kind: "never_sale" | "keep_stock" | "note"; text: string; productId?: string; keep?: number };
-/** What the helper may do while the owner is away (functions/shopRoutines.js). */
-export type HelperRoutines = { email: boolean; jobs: { id: string; title: string; level: "tell" | "ask" | "do"; yeses: number; needed: number; mayDo: boolean }[] };
 /** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
-export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string; remember?: HelperRule[]; routine?: string };
-export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines };
+export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string };
+export type HelperReply = { change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[] };
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
 export const shopActionsApi = {
-  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string } | { op: "list" | "notices" | "jobs" | "rules" | "routines" } | { op: "routineSet"; levels?: Record<string, string>; email?: boolean } | { op: "ruleAdd"; rules: unknown } | { op: "ruleRemove"; id: string } | { op: "propose"; request: unknown; routine?: string } | { op: "skip"; id: string }): Promise<HelperReply> {
+  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string } | { op: "list" | "notices" | "jobs" } | { op: "propose"; request: unknown } | { op: "skip"; id: string }): Promise<HelperReply> {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("Sign in again to change this.");
     const res = await functionFetch("createStripeCheckoutSession", {

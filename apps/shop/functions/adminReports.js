@@ -54,9 +54,7 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
       const { status, body } = await handleAiWrite(req.body || {}, {
         readSettings: async () => {
           const saved = await readAdminSecret("ai");
-          return { apiKey: saved.geminiKey, openrouterKey: saved.openrouterKey, openrouterModel: saved.openrouterModel, provider: saved.provider,
-            // The writing voice, and what the owner asked the helper to remember about how they like things.
-            voice: [saved.voice, ...await require("./shopRules").createShopRules({ db }).notes().catch(() => [])].filter(Boolean).join("\n") };
+          return { apiKey: saved.geminiKey, openrouterKey: saved.openrouterKey, openrouterModel: saved.openrouterModel, provider: saved.provider, voice: saved.voice };
         },
         allow: () => hitLimit(db, "ai-write", req, LIMITS.aiWrite),
         // A shop run by Colophon needs no pasted key: the platform's helper asks, within the owner's switch and limit.

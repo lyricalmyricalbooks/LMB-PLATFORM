@@ -3,7 +3,7 @@ import { ArrowUp, Camera, FileText, ImagePlus, MessageSquareReply, PencilLine, T
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
+import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
 import { dayText, PlanLines, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
@@ -82,27 +82,6 @@ function JobCard({ message }: { message: HelperMessage }) {
         {!proposed && made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobUndo")}>{busy === "jobUndo" ? "Undoing…" : running ? "Stop and undo" : "Undo"}</button>}
         {job.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
         {job.status === "stopped" && <span className="rp-hint">Nothing more will happen.</span>}
-      </div>
-    </div>
-  );
-}
-
-function Remember({ message }: { message: HelperMessage }) {
-  const card = message.remember!;
-  const busy = message.busy;
-  return (
-    <div className="hp-card" data-status={card.status}>
-      <p className="hp-title">{card.status === "done" ? "I'll remember" : "Should I remember this?"}</p>
-      <ul className="hp-rules">{card.rules.map((r) => <li key={`${r.kind}-${r.productId || r.text}`}>{r.text}</li>)}</ul>
-      {message.error && <p className="hp-error" role="alert">{message.error}</p>}
-      <div className="hp-acts">
-        {card.status === "proposed" && <>
-          <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settleRemember(message.id, "apply")}>{busy === "apply" ? "Saving…" : "Yes, remember it"}</button>
-          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleRemember(message.id, "dismiss")}>Not now</button>
-        </>}
-        {card.status === "done" && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleRemember(message.id, "undo")}>{busy === "undo" ? "Forgetting…" : "Forget it"}</button>}
-        {card.status === "undone" && <span className="rp-hint">Forgotten.</span>}
-        {card.status === "dismissed" && <span className="rp-hint">Not saved.</span>}
       </div>
     </div>
   );
@@ -206,7 +185,7 @@ function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
       {notices.map((n) => (
         <li key={n.id}>
           <div><strong>{n.title}</strong><span>{n.why}</span></div>
-          {n.prepare || n.remember ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void prepareNotice(n)}>{n.prepareLabel || "Show me"}</button>
+          {n.prepare ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void prepareNotice(n)}>{n.prepareLabel || "Show me"}</button>
             : n.tab ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => onOpenTab(n.tab!)}>Open</button> : null}
           <button type="button" className="hp-skip" onClick={() => skipNotice(n.id)}>Not now</button>
         </li>
@@ -254,7 +233,6 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
               {m.text && <p className="hp-bubble">{m.text}</p>}
               {m.change && <ChangeCard message={m} />}
               {m.job && <JobCard message={m} />}
-              {m.remember && <Remember message={m} />}
               {m.product && <ProductDraft card={m.product} onOpen={onOpenDraft} />}
               {m.stock && <StockDelivery message={m} />}
               {m.reply && <Reply message={m} />}
@@ -270,7 +248,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
                   ))}
                 </ul>
               )}
-              {!m.change && !m.job && !m.remember && !m.stock && !m.reply && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
+              {!m.change && !m.job && !m.stock && !m.reply && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
             </div>
           </div>
         ))}
