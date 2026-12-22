@@ -395,7 +395,9 @@ export function PaySheet({ open, totals, onClose, onCharge }: {
     ? validateSplitTender(toCents(due), rows.map((r) => ({ method: r.method, amountCents: Math.max(0, toCents(Number(r.amount) || 0)) })))
     : null;
   const go = () => {
-    if (pay === "Split" && single) {
+    if (pay === "Split") {
+      // Two currencies can't be split: nothing is charged until another way of paying is picked.
+      if (!single) { setWarn("This cart has two currencies, so pick one way to pay."); return; }
       if (!split?.valid) { setWarn("The card and QR amounts are more than the total."); return; }
       if (!split.covered) { setWarn(`${money(split.remainingCents / 100, single.cur)} still to pay`); return; }
       const tenders = keptTenders(rows, split.changeDueCents);
@@ -413,7 +415,7 @@ export function PaySheet({ open, totals, onClose, onCharge }: {
   return (
     <Dialog open={open} onClose={onClose} title="Take payment"
       footer={<><SecondaryButton onClick={onClose}>Back to till</SecondaryButton>
-        <PrimaryButton onClick={go} aria-disabled={short || (split && !(split.valid && split.covered)) || undefined}>Charge {total}</PrimaryButton></>}>
+        <PrimaryButton onClick={go} aria-disabled={short || (pay === "Split" && !single) || (split && !(split.valid && split.covered)) || undefined}>Charge {total}</PrimaryButton></>}>
       <div className="rp-till-sheet">
         <p className="rp-till-sheet-total" aria-hidden="true">{total}</p>
         <FormChoice label="How they pay" options={SHEET_PAYS.map((p) => ({ value: p.value, label: p.label }))} value={pay}

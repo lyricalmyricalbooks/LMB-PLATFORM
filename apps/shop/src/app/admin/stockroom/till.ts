@@ -271,6 +271,8 @@ export function addSaleToDay(record: TillDay, sale: TillSale, at = new Date(sale
 export function removeSaleFromDay(record: TillDay, sale: TillSale): TillDay {
   const cur = sale.lines[0]?.cur || SHOP_CURRENCY;
   const tips = sale.tipCents ? { ...record.tips, [cur]: Math.max(0, (record.tips[cur] || 0) - sale.tipCents) } : record.tips;
-  const drawer = record.drawer ? { ...record.drawer, movements: record.drawer.movements.filter((m) => m.note !== sale.num) } : null;
+  // Sale numbers repeat every few minutes, so the time of the sale is matched too.
+  const at = new Date(sale.at).toISOString();
+  const drawer = record.drawer ? { ...record.drawer, movements: record.drawer.movements.filter((m) => m.note !== sale.num || m.at !== at) } : null;
   return { ...record, tips, drawer };
 }

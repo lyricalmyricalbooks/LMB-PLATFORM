@@ -1212,7 +1212,7 @@ export function Dashboard() {
               )}
               <WhatsNew appearance={appearance} open={newsOpen} onOpenChange={setNewsOpen} onHistoryOpen={() => setSidebarOpen(false)}
                 alerts={shownAlerts} onOpenAlerts={() => { void goTo("overview"); }}
-                onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
+                onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (link.tab.startsWith(STOCKROOM_ITEM_PREFIX)) { openMenuPage(link.tab); return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
               <button type="button" className="rp-topbar-tool rp-topbar-help" data-tour="help" aria-label="Help" title="Help with this page"
                 aria-current={activeTab === "help" ? "page" : undefined} onClick={() => { if (helpForPage && activeTab !== "help" && !headOverride && !selectedOrder) setPageHelp({ mode: "panel" }); else void goTo("help"); }}>
                 <HelpCircle size={18} aria-hidden />

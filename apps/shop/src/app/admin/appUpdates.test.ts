@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { inlineEntries } from "../../../scripts/split-app-updates.mjs";
 import { APP_UPDATES, updateOrder } from "./appUpdates";
 import { NAV } from "./riso/nav";
+import { STOCKROOM_ITEM_PREFIX, stockroomPage } from "./combined";
 import { settingsPageOf } from "./adminRoute";
 import { parseStudioLocation } from "../lib/studioLocation";
 
@@ -17,6 +18,11 @@ describe("app release notes", () => {
       expect(entry.summary.trim()).not.toBe("");
       expect(entry.links.length).toBeGreaterThan(0);
       for (const link of entry.links) {
+        // A stockroom page (`stockroom/<page>`), as the menu names it.
+        if (link.tab.startsWith(STOCKROOM_ITEM_PREFIX)) {
+          expect(stockroomPage(link.tab.slice(STOCKROOM_ITEM_PREFIX.length)), link.label).toBeTruthy();
+          continue;
+        }
         const destination = NAV.find((item) => item.id === link.tab);
         expect(destination, link.label).toBeDefined();
         // Older notes may name a page id that now opens another page (SETTINGS_TAB_ALIASES).

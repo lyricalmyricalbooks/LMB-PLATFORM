@@ -7,7 +7,7 @@ export type AgentCatalogInput = {
   siteUrl: string;
   currency: string;
   sellsBooks?: unknown;
-  /** The shop's listed products, each with the price a shopper pays today. */
+  /** The products shoppers can see now, each with its page slug, today's price, `inStock` and `preorder`. */
   books: any[];
   /** "books" or "products": the folder its product pages live under. */
   productBase: string;
@@ -24,8 +24,6 @@ export function buildAgentCatalogManifest(input: AgentCatalogInput) {
   const products = (input.books || [])
     .filter((b) => b && (b.status === "published" || !b.status))
     .map((b) => {
-      const stock = b.stock === undefined || b.stock === null ? null : Number(b.stock);
-      const inStock = stock === null || stock > 0 || b.backorder === true;
       const slug = encodeURIComponent(String(b.slug || b.id || ""));
       return {
         id: String(b.id || ""),
@@ -34,7 +32,7 @@ export function buildAgentCatalogManifest(input: AgentCatalogInput) {
         ...(isBookshop && (b.isbn13 || b.isbn) ? { isbn13: String(b.isbn13 || b.isbn) } : {}),
         price: Number(b.price || b.retailPrice || 0),
         currency,
-        availability: b.preorder ? "preorder" : inStock ? "in_stock" : "out_of_stock",
+        availability: b.preorder ? "preorder" : b.inStock !== false ? "in_stock" : "out_of_stock",
         url: `${origin}/${input.productBase}/${slug}`,
       };
     });
