@@ -35,20 +35,21 @@ describe("what the helper is shown", () => {
 });
 
 describe("reading the answer", () => {
-  it("turns each kind into one action", () => {
-    expect(readAnswer(answer({ kind: "update", items: [{ productId: "candle", price: 22, title: "" }] })).request)
-      .toEqual({ action: "product.update", items: [{ productId: "candle", variantId: "", set: { price: 22 } }] });
-    expect(readAnswer(answer({ kind: "draft", draft: { title: "Mug", price: 12 } })).request).toEqual({ action: "product.draft", title: "Mug", price: 12 });
-    expect(readAnswer(answer({ kind: "sale_start", productIds: ["candle"], percentOff: 20, endsAt: "2026-12-27" })).request)
-      .toEqual({ action: "sale.start", productIds: ["candle"], percentOff: 20, endsAt: "2026-12-27" });
-    expect(readAnswer(answer({ kind: "sale_end", productIds: ["candle"] })).request).toEqual({ action: "sale.end", productIds: ["candle"] });
-    expect(readAnswer(answer('```json\n{"kind":"code","code":{"code":"TEN","type":"percentage","value":10}}\n```')).request)
-      .toEqual({ action: "discount.create", code: "TEN", type: "percentage", value: 10 });
+  it("turns each kind into one action, taking only that kind's fields", () => {
+    const change = (field, value, variantId = "") => ({ productId: "candle", variantId, field, value });
+    expect(readAnswer(answer({ kind: "update", changes: [change("price", "$22"), change("stock", "0"), change("title", "")], percentOff: "5", say: "I have updated it." })))
+      .toEqual({ request: { action: "product.update", items: [{ productId: "candle", variantId: "", set: { price: "22", stock: "0" } }] }, say: "" });
+    expect(readAnswer(answer({ kind: "draft", name: "Mug", price: "12", stock: "", code: "X" })).request).toEqual({ action: "product.draft", title: "Mug", price: "12" });
+    expect(readAnswer(answer({ kind: "sale_start", productIds: ["candle"], percentOff: "20%", startDate: "", endDate: "2026-12-27" })).request)
+      .toEqual({ action: "sale.start", productIds: ["candle"], percentOff: "20", endsAt: "2026-12-27" });
+    expect(readAnswer(answer({ kind: "sale_end", productIds: ["candle"], more: true }))).toEqual({ request: { action: "sale.end", productIds: ["candle"] }, say: expect.stringContaining("two changes") });
+    expect(readAnswer(answer('```json\n{"kind":"code","code":"TEN","codeType":"percentage","amount":"10","uses":""}\n```')).request)
+      .toEqual({ action: "discount.create", code: "TEN", type: "percentage", value: "10" });
   });
 
   it("only speaks when there is nothing safe to do", () => {
     expect(readAnswer(answer({ kind: "answer", say: "Refunds are done by hand." }))).toEqual({ say: "Refunds are done by hand." });
-    for (const bad of ["not json", { kind: "refund" }, { kind: "constructor" }, { kind: "update", items: [] }, { kind: "code" }]) {
+    for (const bad of ["not json", { kind: "refund" }, { kind: "constructor" }, { kind: "update", changes: [] }, { kind: "sale_end", productIds: [] }]) {
       const read = readAnswer(answer(bad));
       expect(read.request).toBeUndefined();
       expect(read.say).toBeTruthy();
