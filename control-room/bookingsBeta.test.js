@@ -16,7 +16,7 @@ import { platformSettings } from "../services/settings.js";
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-11-14T12:00:00Z");
 const at = (days) => new Date(NOW + days * DAY).toISOString();
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 const SHOP = "moth-press";
 

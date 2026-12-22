@@ -13,7 +13,7 @@ import { fakeVerifyIdToken } from "../../signup/fakes.js";
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
 const settings = platformSettings(TIERED_PRICES_ENV);
-const admin = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+const admin = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
 // Made-up presses; their project ids are their shop ids (named once, so apps-isolation.test.js sees no real project).
 const OWL = "owl-press";
 const FERN = "fern-press";

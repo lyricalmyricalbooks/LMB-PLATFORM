@@ -40,7 +40,7 @@ test("GET /api/control/apps-closing is for platform admins only, and the page ha
   const ask = (claims) => api({ method: "GET", path: "/api/control/apps-closing", headers: claims ? { Authorization: `Bearer ${JSON.stringify(claims)}` } : {} });
   assert.equal((await ask(null)).status, 401);
   assert.equal((await ask({ uid: "p", email: "owner@example.com", email_verified: true })).status, 403);
-  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW.getTime() / 1000) };
+  const admin = { uid: "a", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW.getTime() / 1000) };
   const answer = await ask(admin);
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.body.shops.map((s) => s.shopId), ["soon", "later"]);

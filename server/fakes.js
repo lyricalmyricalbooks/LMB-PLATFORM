@@ -27,11 +27,11 @@ export function fakeOutside({ projectId = TEST_PROJECT, nowMs = () => Date.now()
   };
 
   /** A Firebase sign-in for this project that the real check accepts. */
-  function signIn({ uid, email, emailVerified = true, secondFactor = null, name } = {}) {
+  function signIn({ uid, email, emailVerified = true, provider = "password", name } = {}) {
     const at = Math.floor(nowMs() / 1000);
     const claims = {
       iss: `https://securetoken.google.com/${projectId}`, aud: projectId, sub: uid, user_id: uid, email, email_verified: emailVerified,
-      auth_time: at - 10, iat: at - 10, exp: at + 3000, firebase: { sign_in_provider: "password", ...(secondFactor ? { sign_in_second_factor: secondFactor } : {}) },
+      auth_time: at - 10, iat: at - 10, exp: at + 3000, firebase: { sign_in_provider: provider },
       ...(name ? { name } : {}),
     };
     const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");

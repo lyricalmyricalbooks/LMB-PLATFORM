@@ -18,7 +18,7 @@ const MAKER = { uid: "uid-maker", email: "dev@tools.example", email_verified: tr
 const OWNER = { uid: "uid-ada", email: "ada@moth.example", email_verified: true };
 const STAFF = { uid: "uid-sam", email: "sam@moth.example", email_verified: true };
 const STRANGER = { uid: "uid-x", email: "x@example.com", email_verified: true };
-const ADMIN = { uid: "uid-admin", email: "team@platform.example", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
+const ADMIN = { uid: "uid-admin", email: "team@platform.example", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(Date.now() / 1000) };
 const RETURN = "https://tools.example/installed";
 const APP = {
   name: "Parcel Pal", tagline: "Cheaper labels", category: "orders-shipping", supportEmail: "help@tools.example",

@@ -18,7 +18,7 @@ import { firestoreRegistry } from "../clients/registry.js";
 
 const SHOP = "moth-press";
 const NOW = Date.parse("2026-11-02T12:00:00Z");
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 const t = (minutes) => new Date(Date.parse("2026-11-01T00:00:00Z") + minutes * 60_000).toISOString();
 
@@ -144,7 +144,7 @@ test("the door: platform admins only, a real shop, POST /api/control/timeline", 
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: timelineRoutes(timeline), log: () => {} });
   const ask = (claims, body) => api({ method: "POST", path: "/api/control/timeline", body, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
   assert.equal((await ask(PRESS, { shopId: SHOP })).status, 403);
-  assert.equal((await ask({ ...ADMIN, firebase: {} }, { shopId: SHOP })).status, 403, "two-step sign-in");
+  assert.equal((await ask({ ...ADMIN, firebase: {} }, { shopId: SHOP })).status, 403, "Google sign-in");
   assert.equal((await ask(ADMIN, { shopId: "no-such-shop" })).status, 404);
   const answer = await ask(ADMIN, { shopId: SHOP, kinds: ["support"] });
   assert.equal(answer.status, 200);

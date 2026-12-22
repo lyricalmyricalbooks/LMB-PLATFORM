@@ -11,7 +11,7 @@ import { fakeVerifyIdToken } from "../signup/fakes.js";
 import { platformSettings } from "../services/settings.js";
 
 const NOW = new Date("2026-11-20T12:00:00Z");
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW.getTime() / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW.getTime() / 1000) };
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 const admins = controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" });
 
