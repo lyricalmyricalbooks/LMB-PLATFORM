@@ -210,3 +210,12 @@
 #queue-list article > div { display: grid; gap: 6px; margin-top: 8px; }
 #queue-list a { display: flex; align-items: center; min-height: 44px; border-top: 1px solid #d5eadb; color: inherit; }
 #queue-list button { white-space: normal; max-width: 100%; min-height: 44px; }
+
+/* Plan & billing on a desktop: the page lines up under its own heading and uses the width. */
+@media (min-width: 861px) {
+  .account-page .cp-main > #view-billing { max-width: none; width: 100%; }
+  .account-page .cp-main > :is(#view-signin, #view-error, #view-choose) { margin-inline: 0; }
+  .billing-switch select { flex: 0 1 360px; }
+  .usage-alert > button { align-self: flex-start; justify-self: start; }
+  .bill-tools button { grid-column: auto; justify-self: start; }
+}
