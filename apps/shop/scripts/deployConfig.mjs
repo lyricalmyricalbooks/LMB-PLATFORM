@@ -41,7 +41,7 @@ export function checkRules(text) {
 // address belongs to. The build still makes them (for the test shop's data); they are left out here.
 export const FRONT_DOOR = "frontDoor";
 export const PER_SHOP_FILES = [
-  "shop-profile.js", "stockroom/shop-profile.js", "index.html", "books/**", "products/**", "page/**", "collections/**", "journal/**",
+  "shop-profile.js", "stockroom/shop-profile.js", "index.html", "books/**", "products/**", "page/**", "collections/**", "journal/**", "book/**",
   ...SECTIONS.map((name) => `${name}.html`),
   "sitemap.xml", "robots.txt", "rss.xml", "storefront-data.json", "agent-commerce.json", "llms.txt", "google-merchant-feed.xml", "social-product-feed.csv",
   "seo-published-fingerprint.txt", "prerender-routes.xml", "blog.xml",
@@ -51,8 +51,8 @@ const FRONT_DOOR_PATHS = [
   "/google-merchant-feed.xml", "/social-product-feed.csv", "/seo-published-fingerprint.txt", "/blog.xml",
 ];
 // The storefront pages a shop draws ahead (scripts/prerenderHtml.mjs routeOutputPath): home, books, products, pages, collections,
-// journal posts, and the pages with one address each.
-const FRONT_DOOR_PAGES = `^/(?:|(?:books|products|page|collections|journal)/[^/]+/?|(?:${SECTIONS.join("|")})/?)$`;
+// journal posts, services, and the pages with one address each.
+const FRONT_DOOR_PAGES = `^/(?:|(?:books|products|page|collections|journal|book)/[^/]+/?|(?:${SECTIONS.join("|")})/?)$`;
 // Google's Search Console proof file for the shop's address (functions/frontDoor.js VERIFICATION_FILE).
 const FRONT_DOOR_VERIFICATION = "^/google[0-9a-f]{8,32}\\.html$";
 // IndexNow's key file (functions/frontDoor.js KEY_FILE).

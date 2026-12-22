@@ -5,10 +5,13 @@ import { HeldRefresh } from "./HeldRefresh";
 // look is the order slip's (trackingStyle.ts) plus bookTimeStyle.ts. The server decides every time and every price
 // (functions/bookings.js); this page only shows what it answers.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ArrowLeft, CalendarPlus, ChevronLeft, ChevronRight, Clock, Loader2, MapPin, Star, Users } from "lucide-react";
 import { useSEO } from "../../lib/seo";
-import { bookingPageData } from "../../lib/sectionSeo";
+import { bookingPageData, servicePageData } from "../../lib/sectionSeo";
+import { findServicePage, servicePages, servicePath } from "../../../shared/servicePages";
+import { ServicePage } from "./ServicePage";
+import { depositNote, lengthsText, serviceNotes, serviceSearchWords } from "./serviceWords";
 import { shopSeo } from "./shopSeo";
 import { StoreChrome, useInStoreChrome } from "./StoreChrome";
 import { bookingsMenu, bookingsTiles } from "./bookingsMenu";
@@ -22,11 +25,11 @@ import { askBooking } from "./bookTimeAsk";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { BOOK_TIME_CSS } from "./bookTimeStyle";
 import { servicesFor } from "./serviceSections";
-import { addDays, bookingIcs, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
+import { addDays, dayOf, bookingIcs, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
 import { DEMO_CONTACT, isBookingPreview, isShopDemo } from "./bookTimePreview";
 import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
-import { type BookingPerson,
+import { 
   withCode, withTax, packFromSearch, packSaving, longDayText, type BookingCode, type BookingGift, type BookingPackUse, type BookingPackView,
   dayParts, firstOpenDay, groupTimes, lengthText, manageFromSearch, earlierFromSearch, type EarlierOfferView, wantedFromSearch, moneyText, monthLabel, pageDays, pageStep, paysUpFront, takesDeposit, timeText, upFrontMinor, bookingRange, movePreview, cancellationDeadline, answerByText, courseDateLines, tipMinorOf, tipOk, type TipPick,
   type BookingInfo, type BookingServiceView, type BookingView, browserZone, slotText,
@@ -89,8 +92,15 @@ function BookTimeContent() {
   const earlier = useMemo(() => earlierFromSearch(location.search), [location.search]);
   // A pack's own page: the link in its email, and where the card page sends the customer back after buying one.
   const packCode = useMemo(() => packFromSearch(location.search), [location.search]);
-  useSEO({ title: c("bookTimeTitle"), description: c("bookTimeSubtitle"), noindex: !!manage || !!packCode || !!earlier,
-    jsonLd: isBookingPreview() ? undefined : bookingPageData(offer, shopSeo(settings), c("bookTimeTitle")) });
+  // A service's own page (/book/<slug>): its own title, description, photo and offer for search engines.
+  const { serviceSlug } = useParams();
+  const pages = useMemo(() => servicePages(offer?.services || [], (settings as any)?.servicePages), [offer, settings]);
+  const onPage = serviceSlug ? findServicePage(pages, serviceSlug)?.page.id : undefined;
+  const shown = onPage ? offer?.services?.find((s) => s.id === onPage) : undefined;
+  const pathOf = (id: string) => servicePath(pages.find((p) => p.id === id)?.slug || "");
+  const words = shown && serviceSearchWords(shown, peopleFor(offer, shown.id), offer?.currency || "CAD", c);
+  useSEO({ title: words?.title || c("bookTimeTitle"), description: words?.description || c("bookTimeSubtitle"), image: shown?.photo, noindex: !!manage || !!packCode || !!earlier || (!!serviceSlug && !!offer && !shown),
+    jsonLd: isBookingPreview() ? undefined : shown ? servicePageData(shown, offer?.currency || "CAD", shopSeo(settings), c("bookTimeTitle"), pathOf(shown.id)) : bookingPageData(offer, shopSeo(settings), c("bookTimeTitle"), pathOf) });
   const menu = bookingsMenu(design);
   // With the menu and the shop's own header above, the page's "Back to store" bar is a second header: the logo goes home.
   const inChrome = useInStoreChrome();
@@ -110,11 +120,11 @@ function BookTimeContent() {
           <span className="fm-track-mono">{c("bookTimeEyebrow")}</span>
         </div>
       </nav>}
-      <main className={`max-w-3xl mx-auto px-5 sm:px-8 relative z-10 ${ownBar ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
+      <main className={`${serviceSlug ? "max-w-6xl" : "max-w-3xl"} mx-auto px-5 sm:px-8 relative z-10 ${ownBar ? "pt-12 sm:pt-16" : "pt-6 sm:pt-12"}`}>
         {isShopDemo() && <aside className="fm-track-notice mb-5" role="note">
           {c("bookTimeDemoNotice")}
         </aside>}
-        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking key={JSON.stringify([manage.id, manage.key])} id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage key={packCode} code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><TilesLayout.Provider value={menu && bookingsTiles(design)}><NewBooking c={c} onInfo={setOffer} /></TilesLayout.Provider></MenuLayout.Provider>}
+        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking key={JSON.stringify([manage.id, manage.key])} id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage key={packCode} code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><TilesLayout.Provider value={menu && bookingsTiles(design)}><NewBooking c={c} design={design} savedPages={(settings as any)?.servicePages} onInfo={setOffer} /></TilesLayout.Provider></MenuLayout.Provider>}
       </main>
       <TemplateSections design={design} templateId="bookingsPage" books={books} />
       <GlobalSections design={design} books={books} />
@@ -124,10 +134,10 @@ function BookTimeContent() {
 
 // ── Making a booking ───────────────────────────────────────────────────────────────────────────────────────────────
 
-/** "about": a service's own details page, between the menu and its times (Booking menu plan, part 3; menu only). */
+/** "about": a service's own page (/book/<slug>), between the list and its times. */
 type Step = "service" | "about" | "time" | "details";
 
-function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => void }) {
+function NewBooking({ c, design, savedPages, onInfo }: { c: Copy; design: any; /** The addresses the server keeps (settings/website.servicePages). */ savedPages: unknown; onInfo: (info: BookingInfo) => void }) {
   const embedded = useContext(Embedded);
   const menu = useContext(MenuLayout);
   const tiles = useContext(TilesLayout);
@@ -135,6 +145,7 @@ function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => voi
   // The waiting list's email links here with the service and day already chosen.
   const { search } = useLocation();
   const wanted = useMemo(() => wantedFromSearch(search), [search]);
+  const { serviceSlug } = useParams();
   useEffect(() => {
     hitBookingChannelOnce(bookingFrom(search, embedded), "book");
   }, [search, embedded]);
@@ -259,20 +270,26 @@ function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => voi
       // One service: straight to its times.
       const asked = next.on ? next.services?.find((sv) => sv.id === wanted.service) : undefined;
       const offered = wanted.person ? servicesFor(next, wanted.person) : next.services || [];
-      const about = next.on && menu ? next.services?.find((sv) => sv.id === wanted.about) : undefined;
+      if (serviceSlug || wanted.about) return; // its own page: the effect below opens it
       if (asked) { setListed(asked); setStep("time"); }
-      else if (about) { setListed(about); setStep("about"); }
       else if (next.on && offered.length === 1) { setListed(offered[0]); setStep("time"); }
     }).catch(() => setLoadFailed(true));
   };
   useEffect(load, []);
-  // The details page has its own address, so Back in the browser goes from it to the menu and from the times to it.
+  // A service's page has its own address, so Back in the browser goes from it to the list and from the times to it. A
+  // link from before services had pages (`/book?about=<id>`), or from before a rename, moves on to today's address.
+  const pages = useMemo(() => servicePages(info?.services || [], savedPages), [info, savedPages]);
+  const pageHref = (id: string) => ({ pathname: servicePath(pages.find((p) => p.id === id)?.slug || ""), search: pageSearch(search, {}) });
+  const found = serviceSlug ? findServicePage(pages, serviceSlug) : null;
+  const gone = !!serviceSlug && !found;
   useEffect(() => {
-    if (!info?.on || !menu) return;
-    const about = wanted.about ? info.services?.find((sv) => sv.id === wanted.about) : undefined;
-    if (about) { setListed(about); setStep("about"); }
-    else if (step === "about") setStep("service");
-  }, [wanted.about]);
+    if (!info?.on) return;
+    if (!serviceSlug && wanted.about && info.services?.some((sv) => sv.id === wanted.about)) { navigate(pageHref(wanted.about), { replace: true }); return; }
+    if (found?.moved) { navigate(pageHref(found.page.id), { replace: true }); return; }
+    const about = found && info.services?.find((sv) => sv.id === found.page.id);
+    if (about) { setListed(about); setStart(""); setAnswers({}); setProblems({}); setError(""); setStep("about"); }
+    else if (step === "about" && !wanted.service) setStep("service");
+  }, [serviceSlug, found?.page.id, found?.moved, wanted.about, info]);
   // Each step starts at the top of the page, with the heading read out.
   useEffect(() => { headingRef.current?.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }, [step]);
 
@@ -359,7 +376,7 @@ function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => voi
 
   // The menu opens on the services themselves (Booking menu plan, part 1): a modest title, the one place they're all at,
   // and no steps until one is picked.
-  const menuList = menu && (step === "service" || step === "about");
+  const menuList = (menu && step === "service") || step === "about";
   const here = menuList ? sharedLocation(offered) : "";
   return (
     <div>
@@ -374,16 +391,10 @@ function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => voi
           );
         })}
       </ol>}
-      {menuList ? (
+      {step === "about" ? null : menuList ? (
         <div {...regionProps("bookingsIntro")} className="fm-book-menu-intro">
-          {step === "about" ? (
-            <button type="button" className="fm-book-about-back fm-track-mono" onClick={() => navigate({ search: pageSearch(search, {}) })}>
-              <ArrowLeft size={14} aria-hidden="true" /> {c("bookTimeAllServices")}
-            </button>
-          ) : <>
-            <h1 ref={headingRef} tabIndex={-1} className="fm-book-menu-title outline-none">{c("bookTimeTitle")}</h1>
-            {here && <p className="fm-book-menu-place"><MapPin size={14} aria-hidden="true" /> {here}</p>}
-          </>}
+          <h1 ref={headingRef} tabIndex={-1} className="fm-book-menu-title outline-none">{c("bookTimeTitle")}</h1>
+          {here && <p className="fm-book-menu-place"><MapPin size={14} aria-hidden="true" /> {here}</p>}
         </div>
       ) : <div {...regionProps("bookingsIntro")} className="mb-8">
         <p className="fm-track-mono mb-3">{c("bookTimeEyebrow")}</p>
@@ -395,6 +406,8 @@ function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => voi
       </div>}
 
       {error && <div className="fm-track-notice mb-6" data-tone="danger" role="alert"><p>{error}</p></div>}
+      {/* A page kept for a service that isn't offered now: what is, below. */}
+      {gone && step === "service" && <div data-service-gone className="fm-track-notice mb-6" role="status"><p>{c("bookTimeServiceGone")}</p></div>}
 
       {step === "service" && (() => {
         const locs = info.locations || [];
@@ -464,12 +477,12 @@ function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => voi
           {groupServices(visibleServices).map(({ group, services: inGroup }, gi, all) => (
           <section key={group || "-"} className="fm-book-group" aria-labelledby={all.length > 1 || group ? `fm-book-group-${gi}` : undefined}>
           {(all.length > 1 || group) && <h2 {...regionProps("bookingsGroup")} id={`fm-book-group-${gi}`} className="fm-book-group-name fm-track-mono">{group || c("bookTimeGroupOther")}</h2>}
-          {inGroup.map((s) => { const shown = cardPrice(s, wanted.person ? [] : peopleFor(info, s.id)); const pick = () => { setListed(s); setStart(""); setAnswers({}); setProblems({}); setError(""); if (menu) navigate({ search: pageSearch(search, { about: s.id }) }); else setStep("time"); };
+          {inGroup.map((s) => { const shown = cardPrice(s, wanted.person ? [] : peopleFor(info, s.id)); 
             const price = shown.varies ? c("bookTimePriceVaries") : shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: moneyText(shown.minor, currency) }) : shown.minor > 0 ? moneyText(shown.minor, currency) : c("bookTimeFree");
             const taxed = !!s.taxMinor && shown.minor > 0 && !shown.varies;
             const notes = serviceNotes(s, currency, c);
             if (menu) return (
-            <button key={s.id} {...regionProps("bookingsService")} type="button" className="fm-book-row" data-photo={s.photo ? "true" : undefined} onClick={pick}>
+            <Link key={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-row" data-photo={s.photo ? "true" : undefined}>
               <span className="fm-book-row-text">
                 <h3>{s.name}</h3>
                 {s.description && <p>{s.description}</p>}
@@ -480,10 +493,10 @@ function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => voi
               </span>
               {s.photo && <img className="fm-book-row-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
               {tiles && <span className="fm-book-row-cta" aria-hidden="true">{c("bookTimeTileButton")}</span>}
-            </button>
+            </Link>
             );
             return (
-            <button key={s.id} {...regionProps("bookingsService")} type="button" className="fm-book-service" data-photo={s.photo ? "true" : undefined} onClick={pick}>
+            <Link key={s.id} {...regionProps("bookingsService")} to={pageHref(s.id)} className="fm-book-service" data-photo={s.photo ? "true" : undefined}>
               {s.photo && <img className="fm-book-service-photo" src={s.photo} alt="" loading="lazy" decoding="async" />}
               <h3>{s.name}</h3>
               <span className="fm-book-price" translate="no">{price}{taxed && <small> {c("bookTimePlusTax")}</small>}</span>
@@ -494,7 +507,7 @@ function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => voi
                 {(s.places || 1) > 1 && <span><Users size={12} aria-hidden="true" /> {c("bookTimeClassSize", { count: s.places! })}</span>}
                 {notes.map((n) => <span key={n} translate="no">{n}</span>)}
               </span>
-            </button>
+            </Link>
           ); })}
           </section>
           ))}
@@ -504,8 +517,10 @@ function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => voi
       })()}
 
       {step === "about" && listed && (
-        <ServiceAbout service={listed} people={wanted.person ? [] : peopleFor(info, listed.id)} cancelHours={info.cancelHours} currency={currency} c={c} headingRef={headingRef}
-          onChoose={() => { setStep("time"); navigate({ search: pageSearch(search, { service: listed.id }) }); }} />
+        <ServicePage service={listed} info={info} people={wanted.person ? [] : peopleFor(info, listed.id)} staffId={peopleFor(info, listed.id).some((p) => p.id === wanted.person) ? wanted.person : ""}
+          zone={zone} currency={currency} c={c} design={design} headingRef={headingRef}
+          allHref={`/book${pageSearch(search, {})}`} hrefOf={(s) => { const to = pageHref(s.id); return `${to.pathname}${to.search}`; }}
+          onChoose={(at) => { setStart(at || ""); setStep("time"); navigate({ pathname: "/book", search: pageSearch(search, { service: listed.id, ...(at ? { day: dayOf(Date.parse(at), zone) } : {}) }) }); }} />
       )}
 
       {step === "time" && service && (
@@ -1172,79 +1187,6 @@ function Loading({ c }: { c: Copy }) {
 }
 
 /** The chosen service's line under its heading: length, price (after a discount code, or "Paid with your pack"), place. */
-/** A service's lengths for its listing: "45 min", or "45 min – 1 hr 30 min" when it comes in several. */
-function lengthsText(s: BookingServiceView): string {
-  const all = (s.lengths?.length || 0) >= 2 ? s.lengths!.map((l) => l.minutes) : [s.minutes];
-  const lo = Math.min(...all), hi = Math.max(...all);
-  return lo === hi ? shownLength(lo, s.lengthAtLeast) : `${lengthText(lo)} – ${shownLength(hi, s.lengthAtLeast)}`;
-}
-
-/** What a client should know before picking a service: first-visit price, class minimum, course, how and when it's paid, packs. */
-function serviceNotes(s: BookingServiceView, currency: string, c: Copy): string[] {
-  return [
-    s.introPriceMinor && s.introPriceMinor < s.priceMinor ? c("bookTimeIntroPrice", { price: moneyText(s.introPriceMinor, currency) }) : "",
-    s.minPlaces ? c("bookTimeClassMinimum", { count: s.minPlaces }) : "",
-    s.courseStarts?.length ? (s.joining ? c("bookTimeCourseLate", { count: s.courseStarts.length, of: s.joining.of }) : c("bookTimeCourseCount", { count: s.courseStarts.length })) : "",
-    s.priceMinor > 0 && !paysUpFront(s) ? c("bookTimePayAtShop") : "",
-    takesDeposit(s) ? depositNote(s, currency, c) : "",
-    s.holdCard ? c("bookTimeCardNote", { fee: moneyText(s.lateFeeMinor || 0, currency) }) : "",
-    s.packVisits ? `${c("bookTimePackOffer", { visits: s.packVisits, price: `${moneyText(s.packPriceMinor || 0, currency)}${s.taxMinor ? ` ${c("bookTimePlusTax")}` : ""}` })}${s.packAnyClass ? ` · ${c("bookTimePackAnyClass")}` : ""}` : "",
-  ].filter(Boolean);
-}
-
-/**
- * A service's own page (Booking menu plan, part 3): its big photo, the whole description, its lengths and add-ons, how it
- * is paid and the cancel rule, then Choose a time. Display only: the times step and the server decide the rest.
- */
-function ServiceAbout({ service: s, people, cancelHours, currency, c, headingRef, onChoose }: { service: BookingServiceView; people: BookingPerson[]; cancelHours?: number; currency: string; c: Copy;
-  headingRef: React.RefObject<HTMLHeadingElement | null>; onChoose: () => void }) {
-  const shown = cardPrice(s, people);
-  const price = shown.varies ? c("bookTimePriceVaries") : shown.from && shown.minor > 0 ? c("bookTimeFromPrice", { price: moneyText(shown.minor, currency) }) : shown.minor > 0 ? moneyText(shown.minor, currency) : c("bookTimeFree");
-  const free = s.priceMinor <= 0;
-  const lengths = (s.lengths?.length || 0) >= 2 ? s.lengths! : [];
-  const terms = [...serviceNotes(s, currency, c), s.approval ? c("bookTimeRequestNote") : "", typeof cancelHours === "number" ? c("bookTimeCancelRule", { hours: cancelHours }) : ""].filter(Boolean);
-  return (
-    <article {...regionProps("bookingsServices")} className="fm-book-about" data-photo={s.photo ? "true" : undefined}>
-      {s.photo && <img className="fm-book-about-photo" src={s.photo} alt="" decoding="async" />}
-      <div className="fm-book-about-text">
-        <h1 ref={headingRef} tabIndex={-1} className="fm-book-about-title outline-none">{s.name}</h1>
-        <p className="fm-book-about-meta" translate="no">
-          {[`${price}${s.taxMinor && shown.minor > 0 && !shown.varies ? ` ${c("bookTimePlusTax")}` : ""}`, lengthsText(s), (s.places || 1) > 1 ? c("bookTimeClassSize", { count: s.places! }) : "", s.atClient ? c("bookTimeAtYourPlace") : s.location || ""].filter(Boolean).join(" · ")}
-        </p>
-        {s.description && <p className="fm-book-about-desc">{s.description}</p>}
-        {lengths.length > 0 && (
-          <section className="fm-book-about-part">
-            <h2 className="fm-track-mono">{c("bookTimeLengthHeading")}</h2>
-            <ul>{lengths.map((l) => <li key={l.id}><span>{l.name || lengthText(l.minutes)}</span><span translate="no">{[l.name ? lengthText(l.minutes) : "", free ? "" : moneyText(l.priceMinor, currency)].filter(Boolean).join(" · ")}</span></li>)}</ul>
-          </section>
-        )}
-        {!!s.extras?.length && (
-          <section className="fm-book-about-part">
-            <h2 className="fm-track-mono">{c("bookTimeExtras")}</h2>
-            <ul>{s.extras.map((x) => <li key={x.id}><span>{x.name}</span><span translate="no">{[x.minutes ? `+${lengthText(x.minutes)}` : "", !free && x.priceMinor ? `+${moneyText(x.priceMinor, currency)}` : ""].filter(Boolean).join(" · ")}</span></li>)}</ul>
-          </section>
-        )}
-        {terms.length > 0 && (
-          <section className="fm-book-about-part">
-            <h2 className="fm-track-mono">{c("bookTimeGoodToKnow")}</h2>
-            <ul className="fm-book-about-terms">{terms.map((t) => <li key={t} translate="no">{t}</li>)}</ul>
-          </section>
-        )}
-        <div className="fm-book-about-actions">
-          <button type="button" className="fm-track-btn" onClick={onChoose}>{c("bookTimeChooseTime")}</button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-/** The deposit line: what is taken now and what is left, or "the rest" when the price is set at the visit. */
-function depositNote(s: BookingServiceView, currency: string, c: Copy, addTax = true): string {
-  const p = addTax ? withTax(s) : s;
-  const deposit = moneyText(upFrontMinor(p), currency);
-  return s.priceShown === "varies" ? c("bookTimeDepositVaries", { deposit }) : c("bookTimeDepositNote", { deposit, rest: moneyText(p.priceMinor - upFrontMinor(p), currency) });
-}
-
 function ServiceMeta({ service, currency, c, paidWith = "" }: { service: BookingServiceView; currency: string; c: Copy; paidWith?: string }) {
   const varies = service.priceShown === "varies" && service.priceMinor > 0;
   return (

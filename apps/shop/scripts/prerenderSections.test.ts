@@ -15,5 +15,7 @@ it('passes on only the questions that read what is on', () => {
 });
 it('knows which routes it draws', () => {
   expect(isSectionRoute('/book')).toBe(true);
+  expect(isSectionRoute('/book/cut-and-style')).toBe(true);
+  expect(isSectionRoute('/book/a/b')).toBe(false);
   expect(isSectionRoute('/books/x')).toBe(false);
 });

@@ -71,6 +71,7 @@ describe("addresses", () => {
     expect(snapshotFile("/collections/new/")).toBe("collections/new.html");
     expect(snapshotFile("/books/l'été")).toBe("books/l'été.html");
     expect(snapshotFile("/book")).toBe("book.html");
+    expect(snapshotFile("/book/cut-and-style")).toBe("book/cut-and-style.html");
     expect(snapshotFile("/journal")).toBe("journal.html");
     for (const bad of ["/checkout", "/account", "/admin", "/books/a/b", "/books/..", "/books/%2e%2e", "/books/a%2Fb", "/other/x", "/books/%E0"]) expect(snapshotFile(bad), bad).toBeNull();
   });

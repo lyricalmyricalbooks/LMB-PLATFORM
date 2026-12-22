@@ -80,6 +80,7 @@ const {
 } = require("./shared/bookingTimes");
 const { waysAllowed, waysOn } = require("./shared/waysToSell");
 const { markPagesChanged } = require("./catalogVersion");
+const { servicePages } = require("./shared/servicePages");
 const { hooksFor } = require("./bookingHooks");
 const { cleanFeedUrl, feedHostAllowed, busyFromIcs, looksLikeCalendar, MAX_FEEDS, FEED_DAYS } = require("./shared/calendarFeeds");
 const { cleanPromo, cleanGroup, promoBody, promoHours, phoneKey, RECENT_DAYS, MAX_PROMO_TEXTS, PROMO_GAP_HOURS, PROMO_FROM_HOUR, PROMO_UNTIL_HOUR } = require("./shared/promoTexts");
@@ -536,8 +537,14 @@ function bookingActions({
       const changes = {};
       if ((had.bookingsLive === true) !== bookable) changes.bookingsLive = bookable;
       if ((had.classesLive === true) !== classes) changes.classesLive = classes;
+      // Every service's own page (/book/<slug>, shared/servicePages.js). Left alone while bookings are off, so the same
+      // addresses come back with them.
+      if (live === true) {
+        const pages = servicePages(listed, had.servicePages);
+        if (JSON.stringify(pages) !== JSON.stringify(had.servicePages ?? [])) changes.servicePages = pages;
+      }
       if (Object.keys(changes).length) await ref.set(changes, { merge: true });
-      if (bookable) await markPagesChanged(db);
+      if (bookable || Object.keys(changes).length) await markPagesChanged(db);
     } catch (err) {
       console.warn("bookings: the website link wasn't updated:", err?.message || err);
     }
@@ -2279,7 +2286,9 @@ function bookingActions({
           ...(settings.birthdayEmail ? { birthday: true } : {}),
           // The people a client can pick (the "With" choice); none when the shop books as one calendar.
           // With "anyone available" the page lists them (the Your team section) but offers no choice; with names hidden, nobody.
-          staff: booksByPerson(settings) && settings.teamShown !== "hidden" ? settings.staff.filter((p) => p.active).map(({ id, name, serviceIds, rates, photo, bio }) => ({ id, name, serviceIds, ...(rates?.length ? { rates } : {}), ...(photo ? { photo } : {}), ...(bio ? { bio } : {}) })) : [],
+          staff: booksByPerson(settings) && settings.teamShown !== "hidden" ? settings.staff.filter((p) => p.active).map(({ id, name, serviceIds, rates, photo, bio, hours }) => ({ id, name, serviceIds,
+            // The weekdays they usually work (0 = Sunday), for a service's own page.
+            days: (hours || []).flatMap((windows, day) => (windows?.length ? [day] : [])), ...(rates?.length ? { rates } : {}), ...(photo ? { photo } : {}), ...(bio ? { bio } : {}) })) : [],
           ...(settings.teamShown === "anyone" ? { staffPick: false } : {}),
           ...(activeLocations(settings).length >= 2 ? { locations: activeLocations(settings).map(({ id, name, address, phone }) => ({ id, name, address, ...(phone ? { phone } : {}) })) } : {}),
           ...(settings.links ? { links: settings.links } : {}),
@@ -4783,6 +4792,18 @@ function bookingActions({
   }
 
   /**
+   * Gives a shop that took bookings before services had pages of their own (/book/<slug>) its list, without waiting for
+   * its next change. Asked once an hour; one read once the list is there.
+   */
+  async function sweepServicePages() {
+    if (now().getUTCMinutes() >= 15 || !(await featureOn())) return { made: false };
+    const snap = await db.collection("settings").doc("website").get();
+    if (!snap.exists || snap.data()?.bookingsLive !== true || Array.isArray(snap.data()?.servicePages)) return { made: false };
+    await tellWebsite((await readSettings()).live);
+    return { made: true };
+  }
+
+  /**
    * The owner's morning list (`dailySummary`): from DAILY_SUMMARY_HOUR in the shop's time zone, one email naming the day's
    * bookings in time order. Claimed per day in `bookingSettings/summary` first, so two sweeps never send twice; a day with
    * nothing booked sends nothing.
@@ -5899,7 +5920,7 @@ function bookingActions({
     }
   }
 
-  return { handlePublic, handleAdmin, handleDesk, sweepHolds, sweepReminders, sweepSecondReminders, sweepTextReplies, sweepSummary, sweepStaffDays, sweepWaitlist, sweepTips, sweepThanks, sweepRebook, sweepKeepInTouch, sweepLoyalty, sweepMinimum, sweepTeamCalendars, sweepOtherCalendars, bookingChanged: (id, before, after) => hooks.bookingChanged(id, before, after, shopName()), sweepBookingHooks: () => hooks.sweepDeliveries(), featureOn, pickupCheck };
+  return { handlePublic, handleAdmin, handleDesk, sweepHolds, sweepReminders, sweepSecondReminders, sweepTextReplies, sweepServicePages, sweepSummary, sweepStaffDays, sweepWaitlist, sweepTips, sweepThanks, sweepRebook, sweepKeepInTouch, sweepLoyalty, sweepMinimum, sweepTeamCalendars, sweepOtherCalendars, bookingChanged: (id, before, after) => hooks.bookingChanged(id, before, after, shopName()), sweepBookingHooks: () => hooks.sweepDeliveries(), featureOn, pickupCheck };
 }
 
 /** A pickup time checkout can't take; `code` goes back to the shop's page with the words. */

@@ -1,4 +1,4 @@
-// Drawing the pages whose words come from the shop's server: /book, /events, /classes, /support, /membership, /rentals
+// Drawing the pages whose words come from the shop's server: /book, /book/<service>, /events, /classes, /support, /membership, /rentals
 // (src/shared/sectionPages.ts). The drawing browser opens the app on this computer, where the app asks a server on this
 // computer, so those requests are passed on to the shop's real server as if asked from the shop's own address. Only the
 // questions that read what is on are passed on; anything that would book, count or sell is refused.
@@ -13,7 +13,8 @@ export const SECTION_READS = Object.freeze({
 });
 const LOCAL_SERVER = /^http:\/\/127\.0\.0\.1:5001\/[^/]+\/[^/]+\/([\w-]+)(\?.*)?$/;
 
-export const isSectionRoute = route => Object.hasOwn(SECTION_PAGES, route.slice(1));
+/** A page with one address (/book, /events…) or a service's own (/book/<slug>): both ask the server what is on. */
+export const isSectionRoute = route => Object.hasOwn(SECTION_PAGES, route.slice(1)) || /^\/book\/[^/]+$/.test(route);
 
 /** The real address and question for one of the page's requests, or null when it must not be passed on. */
 export function sectionRequest(url, body, profile) {
@@ -63,6 +64,6 @@ export async function sectionReady(page, state, timeout = 30000) {
   if (!state.filled) return false;
   return page.waitForFunction(() => {
     const main = document.querySelector('[data-fm-store] main');
-    return !!main?.querySelector('h1') && !main.querySelector('.animate-spin, [data-tone="danger"]');
+    return !!main?.querySelector('h1') && !main.querySelector('.animate-spin, [data-tone="danger"], [data-service-gone]');
   }, undefined, { timeout }).then(() => true, () => false);
 }

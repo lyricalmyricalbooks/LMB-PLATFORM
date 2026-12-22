@@ -116,6 +116,25 @@ describe("the words of a page not drawn yet", () => {
   });
 });
 
+describe("a service's own page", () => {
+  const services = [{ id: "s1", slug: "cut-and-style", was: ["cut"] }];
+  const ask = (data) => routeChecker({ db: () => { throw new Error("no read"); }, read: async () => ({ ...CATALOG, ...data }), log: { error() {} } });
+  it("is live, moved to its new address, or gone; and never judged before the server has listed them", async () => {
+    const check = ask({ services });
+    expect(await check({ id: "press-a" }, "/book/cut-and-style")).toEqual({ state: "live" });
+    expect(await check({ id: "press-a" }, "/book/cut")).toEqual({ state: "missing", to: "/book/cut-and-style" });
+    expect(await check({ id: "press-a" }, "/book/perm")).toEqual({ state: "missing" });
+    expect(await ask({ services: null })({ id: "press-a" }, "/book/perm")).toEqual({ state: "unknown" });
+  });
+  it("takes its words from the shop's own service", async () => {
+    const seen = [];
+    const db = () => ({ collection: a => ({ doc: b => ({ collection: c => ({ doc: d => ({ get: async () => { seen.push([a, b, c, d].join("/")); return { exists: true, data: () => ({ name: "Cut & style", description: "A wash and a cut.", photo: "https://i.example/cut.jpg" }) }; } }) }) }) }) });
+    const check = routeChecker({ db, read: async () => ({ ...CATALOG, services }), log: { error() {} } });
+    expect(await check.words({ id: "press-a", record: { profile: { name: "Moth" } } }, "/book/cut-and-style")).toMatchObject({ title: "Cut & style — Moth", image: "https://i.example/cut.jpg" });
+    expect(seen).toEqual(["shops/press-a/bookingServices/s1"]);
+  });
+});
+
 describe("readCatalog", () => {
   const snap = docs => ({ docs: docs.map(([id, data]) => ({ id, data: () => data })) });
   const one = data => ({ exists: data !== undefined, data: () => data });

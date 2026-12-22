@@ -26,6 +26,6 @@ export function canonicalUrl(value: string, origin?: string): string {
   url.hash = '';
   // Content routes are published slash-less (`books/<slug>.html`, sitemap, JSON-LD); a visitor who
   // arrived on `/books/<slug>/` must still name the same canonical URL.
-  url.pathname = url.pathname.replace(/(\/(?:books|products|page|collections|journal)\/[^/]+|\/(?:book|events|classes|support|membership|rentals|journal))\/+$/, '$1');
+  url.pathname = url.pathname.replace(/(\/(?:books|products|page|collections|journal|book)\/[^/]+|\/(?:book|events|classes|support|membership|rentals|journal))\/+$/, '$1');
   return url.href;
 }

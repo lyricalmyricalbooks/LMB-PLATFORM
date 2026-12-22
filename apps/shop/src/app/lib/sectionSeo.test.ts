@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bookingPageData, eventData, eventsPageData } from "./sectionSeo";
+import { bookingPageData, servicePageData, eventData, eventsPageData } from "./sectionSeo";
 import { canonicalUrl } from "./canonicalUrl";
 import { bookStructuredData } from "./bookSeo";
 
@@ -32,4 +32,14 @@ it("sends a real barcode and never an empty list of photos", () => {
   const tote: any = bookStructuredData({ id: "t", title: "Tote", price: 20, category: "Bags", kind: "other", barcode: "4006381333931", photos: [] } as any, { currency: "CAD", url: "https://north.example/products/tote" } as any);
   expect(tote.gtin).toBe("4006381333931");
   expect(tote).not.toHaveProperty("image");
+});
+it("tells Google one service, its price as shown, and who offers it", () => {
+  const cut: any = { id: "s", name: "Cut", description: "A wash and a cut.", minutes: 30, priceMinor: 8500, payment: "full", location: "12 King St", group: "Hair" };
+  const read = (s: any) => servicePageData(s, "CAD", shop, "Book a time", "/book/cut") as any[];
+  const [service, trail] = read(cut);
+  expect(service).toMatchObject({ "@type": "Service", url: "https://north.example/book/cut", serviceType: "Hair", offers: { price: "85.00", priceCurrency: "CAD" }, provider: { "@type": "HairSalon", address: "12 King St" } });
+  expect(trail.itemListElement).toHaveLength(3);
+  expect(read({ ...cut, priceShown: "varies" })[0].offers).toBeUndefined();
+  expect(read({ ...cut, priceShown: "from" })[0].offers.priceSpecification.minPrice).toBe("85.00");
+  expect(read({ ...cut, lengths: [{ minutes: 30, priceMinor: 8500 }, { minutes: 60, priceMinor: 12000 }] })[0].offers).toMatchObject({ lowPrice: "85.00", highPrice: "120.00", offerCount: 2 });
 });

@@ -34,7 +34,7 @@ const VERIFICATION_FILE = /^google[0-9a-f]{8,32}\.html$/;
 /** IndexNow's proof that the shop owns its address (scripts/discoveryFiles.mjs), in the shop's site folder. */
 const KEY_FILE = /^[0-9a-f]{32}\.txt$/;
 const PROFILE_PATHS = new Set(["/shop-profile.js", "/stockroom/shop-profile.js"]);
-const SNAPSHOT_KINDS = new Set(["books", "products", "page", "collections", "journal"]);
+const SNAPSHOT_KINDS = new Set(["books", "products", "page", "collections", "journal", "book"]);
 const TYPES = {
   ".xml": "application/xml; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".json": "application/json; charset=utf-8",
   ".csv": "text/csv; charset=utf-8", ".html": "text/html; charset=utf-8",
@@ -84,7 +84,7 @@ function safeSlug(slug) {
 
 /**
  * The shop's file for a storefront page, as the prerender names it (apps/shop/scripts/prerenderHtml.mjs
- * routeOutputPath): "/" is index.html, "/books/x" is books/x.html, "/book" is book.html. Null for any other path or
+ * routeOutputPath): "/" is index.html, "/books/x" is books/x.html, "/book" is book.html, a service is book/<slug>.html. Null for any other path or
  * an unsafe name.
  */
 function snapshotFile(pathname) {

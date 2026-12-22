@@ -52,7 +52,7 @@ function services(): BookingServiceView[] {
   const own = previewState()?.starterServices;
   return Array.isArray(own) && own.length ? own : SERVICES;
 }
-const DEFAULT_STAFF = [{ id: "ana", name: "Ana", bio: "Ten years at the bench. Ask her about paper.", serviceIds: [] as string[], rates: [{ serviceId: "sample-session", minutes: 75, priceMinor: 6000 }] }, { id: "ben", name: "Ben", bio: "Runs the Saturday classes.", serviceIds: ["sample-session", "sample-class"] }];
+const DEFAULT_STAFF = [{ id: "ana", name: "Ana", bio: "Ten years at the bench. Ask her about paper.", serviceIds: [] as string[], days: [1, 2, 3, 4], rates: [{ serviceId: "sample-session", minutes: 75, priceMinor: 6000 }] }, { id: "ben", name: "Ben", bio: "Runs the Saturday classes.", serviceIds: ["sample-session", "sample-class"], days: [3, 4, 5, 6] }];
 function staff() {
   const own = previewState()?.starterTeam;
   return Array.isArray(own) && own.length ? own : DEFAULT_STAFF;

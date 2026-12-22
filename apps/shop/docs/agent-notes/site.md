@@ -1249,3 +1249,17 @@ The ready-made details an owner sets (`kindFacets`) show as Details rows through
 `kind:<detail>`), so every website design shows them in its own style and the owner can move, reword or hide each one. Left out:
 books, a detail shoppers pick on the page, and one the Material or Care box already answers. `factsData` (`lib/bookSeo.ts`) says the
 same rows to Google: named properties where schema.org has one, all of them as `additionalProperty`. Studio switch: `showPdpFacts`.
+
+## A page for each service (22 December 2026)
+
+Each service on **Book a time** has its own page, `/book/<slug>` (`ServicePage.tsx`; its words are built in `serviceWords.ts`, drawn
+by `fm-svcp-*` in `bookTimeStyle.ts`). `BookTime.tsx` still owns the page: it reads `:serviceSlug`, sets the title, description and
+`servicePageData` (Service + breadcrumbs) and carries the picked service on into the times step. With a photo the page is two columns,
+without one the free times sit in a panel. Lists link to it with real links.
+- **Addresses** live in the public website settings as `servicePages: [{ id, slug, was, off }]` (`src/shared/servicePages.ts`), written only
+  by the server (`functions/bookings.js` `tellWebsite`, plus an hourly `sweepServicePages`). A rename keeps the old address in `was`, which
+  sends people on. The front door, sitemap and page drawing all read this list; the website editor never saves it (`admin/api.ts`).
+- **Next free times** are true only right now, so they carry `data-fm-live` and are cut from the drawn page Google reads.
+- `/book?about=<id>` from before this still works and moves on to the new address. A service that is off shows the list with a line saying so
+  (`data-service-gone`), and is never drawn.
+- Words: Studio › Text & labels › Bookings page › **A service's own page**.

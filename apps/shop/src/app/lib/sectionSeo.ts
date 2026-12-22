@@ -2,7 +2,7 @@
 import { bookingReserveJsonLd } from "../../shared/bookingTimes";
 import { breadcrumbData, eventStructuredData, schemaTypeForShop } from "./bookSeo";
 import { canonicalUrl } from "./canonicalUrl";
-import type { BookingInfo } from "../features/site/bookTimeRules";
+import { cardPrice, type BookingInfo, type BookingServiceView } from "../features/site/bookTimeRules";
 import { eventState, lowestPrice, type EventView } from "../features/site/eventsRules";
 
 export type ShopSeo = { name: string; siteBase: string; sells?: unknown; home: string };
@@ -11,10 +11,10 @@ const crumbs = (shop: ShopSeo, name: string, url: string) => breadcrumbData([{ n
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** The shop as a place that takes bookings: its services with their prices, its opening hours and the way to book. */
-export function bookingPageData(info: BookingInfo | null, shop: ShopSeo, title: string) {
+export function bookingPageData(info: BookingInfo | null, shop: ShopSeo, title: string, pathOf?: (id: string) => string) {
   const url = new URL("book", shop.siteBase).href;
   if (!info?.on || !info.services?.length) return crumbs(shop, title, url);
-  const services = info.services.map((s) => ({ name: s.name, description: s.description, payment: s.payment, priceMinor: s.priceShown === "varies" ? 0 : s.priceMinor }));
+  const services = info.services.map((s) => ({ name: s.name, description: s.description, payment: s.payment, priceMinor: s.priceShown === "varies" ? 0 : s.priceMinor, ...(pathOf ? { url: new URL(pathOf(s.id).slice(1), shop.siteBase).href } : {}) }));
   const hours = (info.hours || []).flatMap((windows, day) => (windows || []).map((w) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: `https://schema.org/${DAYS[day]}`, opens: w.start, closes: w.end })));
   return [
     {
@@ -25,6 +25,30 @@ export function bookingPageData(info: BookingInfo | null, shop: ShopSeo, title: 
       ...(hours.length ? { openingHoursSpecification: hours } : {}),
     },
     crumbs(shop, title, url),
+  ];
+}
+
+/** One service on its own page: what it is, its price (or its lengths' prices), where it happens and who offers it. */
+export function servicePageData(s: BookingServiceView, currency: string, shop: ShopSeo, title: string, path: string) {
+  const url = new URL(path.slice(1), shop.siteBase).href;
+  const shown = cardPrice(s);
+  const money = (minor: number) => (minor / 100).toFixed(2);
+  const lengths = (s.lengths?.length || 0) >= 2 ? s.lengths! : [];
+  const offers = shown.varies ? null
+    : lengths.length ? { "@type": "AggregateOffer", lowPrice: money(Math.min(...lengths.map((l) => l.priceMinor))), highPrice: money(Math.max(...lengths.map((l) => l.priceMinor))), offerCount: lengths.length, priceCurrency: currency, url }
+    : shown.from ? { "@type": "Offer", url, priceSpecification: { "@type": "PriceSpecification", minPrice: money(shown.minor), priceCurrency: currency } }
+    : { "@type": "Offer", url, price: money(shown.minor), priceCurrency: currency };
+  return [
+    {
+      "@context": "https://schema.org", "@type": "Service", "@id": `${url}#service`, name: s.name, url,
+      ...(s.description ? { description: s.description } : {}),
+      ...(s.photo ? { image: s.photo } : {}),
+      ...(s.group ? { serviceType: s.group } : {}),
+      ...(offers ? { offers } : {}),
+      provider: { "@type": schemaTypeForShop(shop.sells), "@id": `${shop.siteBase}#organization`, name: shop.name, url: shop.siteBase, ...(s.location && !s.atClient && !s.online ? { address: s.location } : {}) },
+      potentialAction: { "@type": "ReserveAction", target: url },
+    },
+    breadcrumbData([{ name: shop.home, url: shop.siteBase }, { name: title, url: new URL("book", shop.siteBase).href }, { name: s.name, url }]),
   ];
 }
 

@@ -5332,6 +5332,8 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
     const minimum = await bookingDesk.sweepMinimum();
     if (minimum.cancelled || minimum.ran) console.log(`bookingSweep: ${minimum.ran} class times run, ${minimum.cancelled} cancelled for too few people`);
     if (every15) {
+      const pages = await bookingDesk.sweepServicePages().catch(err => { console.warn("bookingSweep: service pages failed:", err?.message || err); return {}; });
+      if (pages.made) console.log("bookingSweep: service pages listed");
       const summary = await bookingDesk.sweepSummary();
       if (summary.sent) console.log(`bookingSweep: day summary for ${summary.day} sent`);
       const staffDays = await bookingDesk.sweepStaffDays();

@@ -5,6 +5,7 @@ import { resolveProductRoutes } from '../src/app/features/site/productRouteData.
 import { createRequire } from 'node:module';
 // The server's copy of src/shared/shopSells.ts: the storefront hides a books shop's untouched menu in other shops.
 const { unusedBookMenu } = createRequire(import.meta.url)('../functions/shared/shopSells.js');
+const { liveServicePages, servicePath } = createRequire(import.meta.url)('../functions/shared/servicePages.js');
 const { liveSectionPages } = createRequire(import.meta.url)('../functions/shared/sectionPages.js');
 const escapeXml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]);
 const absoluteUrl = (value, base) => {
@@ -46,6 +47,8 @@ export function sitemapArtifacts(
   }
   // The pages the server says are on: Book a time, Events, Classes, Support, Membership, Rentals.
   for (const name of liveSectionPages(settings, Date.parse(nowISO))) urls.push({ loc: `${base}/${name}` });
+  // Each service's own page (Book a time › a service), while bookings are on.
+  for (const page of liveServicePages(settings)) urls.push({ loc: `${base}${servicePath(page.slug)}` });
   const posts = (Array.isArray(journalPosts) ? journalPosts : []).filter(post => post && (!post.status || post.status === 'published') && post.slug && safeSlug(post.slug));
   if (posts.length) urls.push({ loc: `${base}/journal`, lastmod: posts.map(post => String(post.updatedAt || post.publishedAt || '')).sort().pop() });
   for (const post of posts) {

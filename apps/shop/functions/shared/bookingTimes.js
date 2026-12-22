@@ -2016,6 +2016,7 @@ function bookingReserveJsonLd({ shopName, url, services, currency, }) {
                         "@type": "Service",
                         name: s.name,
                         ...(s.description ? { description: s.description } : {}),
+                        ...(s.url ? { url: s.url } : {}),
                     },
                     ...(s.payment !== "free" && s.priceMinor > 0 ? { price: (s.priceMinor / 100).toFixed(2), priceCurrency: currency || "CAD" } : {}),
                 })),

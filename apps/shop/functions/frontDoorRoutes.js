@@ -13,6 +13,7 @@
 const { aiCrawlersAllowed } = require("./shared/aiCrawlers");
 
 const { shopCalendarDay } = require("./shared/shopTimeZone");
+const { findServicePage, liveServicePages, servicePath } = require("./shared/servicePages");
 
 const TTL_MS = 5 * 60 * 1000;
 const MAX_SHOPS = 2000;
@@ -61,10 +62,10 @@ function pageWords(kind, doc, shopName, nowMs = Date.now()) {
   const day = page ? doc.publishedOn : doc.scheduleDate;
   if (day && (/^\d{4}-\d{2}-\d{2}$/.test(String(day)) ? String(day) > shopCalendarDay(nowMs) : Date.parse(day) > nowMs)) return null;
   const own = plainLine(doc.seoTitle);
-  const name = own || plainLine(doc.title);
+  const name = own || plainLine(doc.title || doc.name);
   if (!name) return null;
   const photos = Array.isArray(doc.photos) ? doc.photos : [];
-  const image = [doc.seoImage, photos.find((p) => p?.url && !p.videoUrl)?.url].find((url) => /^https:\/\//.test(String(url || "")));
+  const image = [doc.seoImage, photos.find((p) => p?.url && !p.videoUrl)?.url, doc.photo].find((url) => /^https:\/\//.test(String(url || "")));
   const description = plainLine(page ? doc.metaDescription : doc.seoDescription) || shortened(plainLine(page ? doc.body : doc.description));
   return {
     title: own && !page ? own : [name, shopName].filter(Boolean).join(" — "),
@@ -145,6 +146,8 @@ async function readCatalog(db, shopId) {
     productIds: idsBySlug(books.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(book => !book.status || book.status === "published"), book => [book.slug, titleSlug(book.title), book.id]),
     pageIds: idsBySlug(pages.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(page => page.status === "published"), page => [page.slug]),
     pages: pageSlugs,
+    // The services with a page of their own; null until the server has listed them (functions/bookings.js tellWebsite).
+    services: !settings.exists || (settings.data()?.bookingsLive === true && !Array.isArray(settings.data()?.servicePages)) ? null : liveServicePages(settings.data()),
     redirects: redirectMap({
       pages: redirectPages.docs.map(doc => ({ id: doc.id, items: doc.data()?.items })),
       legacy: legacy.exists ? legacy.data() : null,
@@ -183,6 +186,11 @@ function routeChecker({ db, now = () => Date.now(), read = readCatalog, log = co
     let live = null;
     if (kind === "books" || kind === "products") live = data.products.has(slug);
     else if (kind === "page") live = data.pages.has(slug);
+    else if (kind === "book" && data.services) {
+      const found = findServicePage(data.services, slug);
+      if (found?.moved) return { state: "missing", to: servicePath(found.page.slug) };
+      live = !!found;
+    }
     if (live === null) return { state: "unknown" };
     if (live) return { state: "live" };
     // A real page is never sent on (the storefront's own rule), so only a page known to be missing is.
@@ -194,9 +202,10 @@ function routeChecker({ db, now = () => Date.now(), read = readCatalog, log = co
     try {
       const [, kind, raw] = String(pathname || "").replace(/\/+$/, "").split("/");
       const data = await catalog(shop.id);
-      const id = (kind === "page" ? data.pageIds : data.productIds)?.get(decodeURIComponent(raw));
+      const slug = decodeURIComponent(raw);
+      const [from, id] = kind === "page" ? ["pages", data.pageIds?.get(slug)] : kind === "book" ? ["bookingServices", findServicePage(data.services || [], slug)?.page.id] : ["books", data.productIds?.get(slug)];
       if (!id) return null;
-      const doc = await db().collection("shops").doc(shop.id).collection(kind === "page" ? "pages" : "books").doc(id).get();
+      const doc = await db().collection("shops").doc(shop.id).collection(from).doc(id).get();
       return doc.exists ? pageWords(kind, doc.data() || {}, String(shop.record?.profile?.name || "").trim(), now()) : null;
     } catch (err) {
       log.error?.(`shop ${shop.id}: couldn't read the words for ${pathname}: ${err?.message || err}`);
