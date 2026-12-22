@@ -57,6 +57,7 @@ const { FALLBACK_COPY_GRAMS, parcelGrams } = require("./parcelWeight");
 const { addressMissing } = require("./shared/addressRules");
 const { orderLimitProblem } = require("./shared/orderLimit");
 const { pressName } = require("./shared/shopIdentity");
+const { clearTestOrders } = require("./testOrders");
 const { sellerSection, digitalConsentSection } = require("./sellerDetails");
 const emailFrench = require("./emailFrench");
 const { claimWebhookEvent, completeWebhookEvent, releaseWebhookEvent } = require("./webhookClaim");
@@ -346,25 +347,15 @@ exports.deleteTestOrders = onBrowserRequest(async (req, res) => {
     return;
   }
   if (!await requireAdmin(req, res)) return;
-
-  const orderIds = Array.isArray(req.body?.orderIds) ? req.body.orderIds : [];
-  if (!orderIds.length || orderIds.length > 100 || orderIds.some(id => typeof id !== "string" || !id)) {
-    res.status(400).json({ error: "Provide between 1 and 100 valid order IDs." });
-    return;
+  try {
+    res.json(await clearTestOrders(db, {
+      testShop: shopConfig.testShop,
+      release: (orderId, items) => releaseStock(db, orderId, items),
+    }));
+  } catch (err) {
+    console.error("Deleting test orders failed:", err);
+    res.status(500).json({ error: "Not every test order could be deleted. Try again in a moment." });
   }
-
-  const refs = orderIds.map(id => db.collection("orders").doc(id));
-  const snapshots = await db.getAll(...refs);
-  if (snapshots.some(snapshot => snapshot.exists && snapshot.data()?.isTest !== true)) {
-    res.status(400).json({ error: "Only records carrying isTest: true may be bulk deleted." });
-    return;
-  }
-
-  const existing = snapshots.filter(snapshot => snapshot.exists);
-  const batch = db.batch();
-  existing.forEach(snapshot => batch.delete(snapshot.ref));
-  await batch.commit();
-  res.json({ deleted: existing.length });
 });
 
 const RESEND_API_KEY = ownSecret("RESEND_API_KEY", defineSecret);

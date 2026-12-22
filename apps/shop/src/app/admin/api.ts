@@ -1305,19 +1305,18 @@ export const adminApi = {
     return snap.docs.map(d => ({ id: d.id, ...d.data(), _lastDoc: d }));
   },
 
-  deleteTestOrders: async (orderIds: string[]) => {
+  /** Every test and practice order, and the stock the practice ones took goes back (functions/testOrders.js). */
+  clearTestOrders: async (): Promise<{ deleted: number; restocked: number; more: boolean }> => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin to delete test orders.");
     const response = await functionFetch("deleteTestOrders", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({ orderIds }),
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
+      body: JSON.stringify({}),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Failed to delete test orders.");
+    try { await adminApi.recordAuditLog("orders", `Deleted ${result.deleted} test order${result.deleted === 1 ? "" : "s"}`); } catch { /* best effort */ }
     return result;
   },
 

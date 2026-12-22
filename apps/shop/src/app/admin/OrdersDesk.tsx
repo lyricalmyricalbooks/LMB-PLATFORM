@@ -204,7 +204,26 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const hiddenTests = showTest ? 0 : (orders || []).filter((o) => o?.isTest === true).length;
   const onlyTests = hiddenTests > 0 && hiddenTests === orders?.length;
   const hiddenTestsWords = `${hiddenTests} test ${hiddenTests === 1 ? "order is" : "orders are"} hidden. Real ones show here as soon as customers check out.`;
-  const testToggle = <Toggle label="Show test orders" checked={showTest} onChange={setShowTest} />;
+  // Before opening, an owner clears their rehearsals in one go. The server finds them all, so nothing real is named here.
+  const [clearing, setClearing] = useState(false);
+  const clearTests = async () => {
+    if (!(await confirm({ title: "Delete every test order?", message: "Practice and test orders are removed for good, and any copies they took go back into stock. Real orders are not touched.", confirmLabel: "Delete test orders", tone: "danger" }))) return;
+    setClearing(true);
+    try {
+      const out = await adminApi.clearTestOrders();
+      toast.success(`${out.deleted} test ${out.deleted === 1 ? "order" : "orders"} deleted.${out.restocked ? ` ${out.restocked} ${out.restocked === 1 ? "copy" : "copies"} back in stock.` : ""}${out.more ? " There are more: press it again." : ""}`);
+      setPicked(new Set());
+      setOrders(await refreshOrdersCache());
+    } catch (err: any) {
+      toast.error(err?.message || "The test orders couldn't be deleted. Try again.");
+    } finally {
+      setClearing(false);
+    }
+  };
+  const testToggle = <>
+    <Toggle label="Show test orders" checked={showTest} onChange={setShowTest} />
+    {showTest && (orders || []).some((o) => o?.isTest === true) ? <button type="button" className="od-link" disabled={clearing} onClick={() => void clearTests()}>{clearing ? "Deleting…" : "Delete test orders"}</button> : null}
+  </>;
   const loadProblem = failed && orders ? (
     <p className="rp-hint" role="status" style={{ margin: 0, padding: "10px 14px", borderBottom: "1px solid var(--rp-border)" }}>
       Couldn't refresh orders. Showing the last loaded list.{" "}
