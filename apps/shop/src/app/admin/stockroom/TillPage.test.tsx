@@ -10,7 +10,7 @@ vi.mock("./stockroomWrite", () => ({
 }));
 import { stockroomWriteApi } from "./stockroomWrite";
 import { Till } from "./TillPage";
-import { addTillLine, cashKept, readTillDay, writeTillDay, cartLines, cashChange, findItems, initials, leftFor, newTillSale, readQueue, tillItems, totalsOf, uploadLine, waitingCopies, writeQueue } from "./till";
+import { addTillLine, cashKept, readTillDay, writeTillDay, keepTillDay, retryTillDays, cartLines, cashChange, findItems, initials, leftFor, newTillSale, readQueue, tillItems, totalsOf, uploadLine, waitingCopies, writeQueue } from "./till";
 import type { StockroomRecords } from "./stockroomData";
 import { openCashDrawer } from "./tillDrawer";
 
@@ -60,6 +60,15 @@ describe("till rules", () => {
     expect(fairNameOf(hist[0].notes)).toBe("Harbour Fair");
     const day = registerSalesForDay([{ id: "tide", title: "Tidewrack", currency: "CAD", hist }], "2026-11-11");
     expect(day.sales[0]).toMatchObject({ num: sale.num, method: "Card", units: 2, totals: { CAD: 24 } });
+  });
+
+  it("holds a day the device refuses to store, and saves it once it can", () => {
+    const full = { setItem: () => { throw new Error("quota"); } };
+    expect(keepTillDay({ day: "2026-11-12", drawer: null, tips: { CAD: 300 } }, full)).toBe(false);
+    expect(readTillDay("2026-11-12").tips).toEqual({ CAD: 300 });
+    expect(retryTillDays()).toBe(true);
+    expect(JSON.parse(localStorage.getItem("lm-admin-till-day")!).tips).toEqual({ CAD: 300 });
+    localStorage.clear();
   });
 
   it("keeps the queue on the device and says what is waiting", () => {

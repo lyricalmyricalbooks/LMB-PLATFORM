@@ -19,7 +19,7 @@ import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 import {
   ALL_METHODS, OTHER_METHODS, QUICK_CASH, SHEET_PAYS, addTillLine, cashChange, cartLines, findItems, leftFor, money, newTillSale, readQueue, tillItems,
   totalText, totalsOf, uploadLine, waitingCopies, writeQueue, type Cart, type SheetPay, type TillSale,
-  addSaleToDay, readTillDay, removeSaleFromDay, splitMethodText, toCents, writeTillDay, type TillDay, type TillTender,
+  addSaleToDay, readTillDay, removeSaleFromDay, splitMethodText, toCents, writeTillDay, keepTillDay, retryTillDays, type TillDay, type TillTender,
 } from "./till";
 import { openCashDrawer, reconcileCashDrawer } from "./tillDrawer";
 import { QUICK_TIP_PERCENTS, computeTipCents, validateSplitTender } from "./tillTender";
@@ -48,6 +48,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
   const [queue, setQueueState] = useState<TillSale[]>(() => readQueue());
   const queueRef = useRef(queue);
   const [kept, setKept] = useState(true);
+  const [dayKept, setDayKept] = useState(true);
   const [isOnline, setOnline] = useState(online);
   const [last, setLast] = useState<{ num: string; at: number; text: string } | null>(null);
   const [problem, setProblem] = useState("");
@@ -133,7 +134,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
     window.addEventListener("online", up);
     window.addEventListener("offline", down);
     void flush();
-    const t = window.setInterval(() => { if (queueRef.current.length) void flush(); }, RETRY_MS);
+    const t = window.setInterval(() => { setDayKept(retryTillDays()); if (queueRef.current.length) void flush(); }, RETRY_MS);
     return () => { window.removeEventListener("online", up); window.removeEventListener("offline", down); window.clearInterval(t); };
   }, []);
 
@@ -142,7 +143,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
   function charge(method: string, extra: PayExtra = {}) {
     if (!lines.length) return;
     const sale: TillSale = { ...newTillSale(lines, method, fair, now()), ...(extra.tipCents ? { tipCents: extra.tipCents } : {}), ...(extra.tenders ? { tenders: extra.tenders } : {}) };
-    writeTillDay(addSaleToDay(readTillDay(sale.day), sale));
+    setDayKept(keepTillDay(addSaleToDay(readTillDay(sale.day), sale)));
     setQueue([...queueRef.current, sale]);
     setCart({});
     setPayOpen(false);
@@ -158,7 +159,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
     if (sale && !sale.lines.some((l) => l.stored)) {
       setQueue(queueRef.current.filter((s) => s !== sale));
       setCart(Object.fromEntries(sale.lines.map((l) => [l.bookId, l.qty])));
-      writeTillDay(removeSaleFromDay(readTillDay(sale.day), sale));
+      setDayKept(keepTillDay(removeSaleFromDay(readTillDay(sale.day), sale)));
     }
     setLast(null);
   }
@@ -260,6 +261,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
           </p>
         )}
         <p className="rp-till-upload" data-tone={upload.tone} role="status"><i aria-hidden="true" />{upload.text}</p>
+        {!dayKept && <p className="rp-till-warn" role="alert">This device couldn't save today's cash and tips. Keep this page open, and note the End of day figures before closing it.</p>}
         {stuck.length > 0 && (
           <div className="rp-till-stuck" role="alert">
             <p>{problem || "A sale couldn't be stored."} It stays on this device until it is stored.</p>

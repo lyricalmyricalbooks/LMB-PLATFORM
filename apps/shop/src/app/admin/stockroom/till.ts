@@ -235,8 +235,13 @@ export type TillDay = { day: string; drawer: CashDrawerState | null; tips: Recor
 const DAY_KEY = "lm-admin-till-day";
 const freshDay = (day: string): TillDay => ({ day, drawer: null, tips: {} });
 
+/** Day records this device refused to store (full or blocked storage), kept while the page is open. */
+const held = new Map<string, TillDay>();
+
 /** Today's record; another day's, or anything unreadable, counts as none. */
 export function readTillDay(day: string, storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage): TillDay {
+  const unsaved = held.get(day);
+  if (unsaved) return unsaved;
   try {
     const v = JSON.parse(storage?.getItem(DAY_KEY) || "null");
     if (v && v.day === day && typeof v === "object") return { day, drawer: v.drawer && Array.isArray(v.drawer.movements) ? v.drawer : null, tips: v.tips || {} };
@@ -245,7 +250,20 @@ export function readTillDay(day: string, storage: Pick<Storage, "getItem"> | und
 }
 
 export function writeTillDay(record: TillDay, storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage): boolean {
-  try { storage?.setItem(DAY_KEY, JSON.stringify(record)); return !!storage; } catch { return false; }
+  try { storage?.setItem(DAY_KEY, JSON.stringify(record)); if (storage) held.delete(record.day); return !!storage; } catch { return false; }
+}
+
+/** Saves a day that already took money: one the device refuses is held in memory and tried again. */
+export function keepTillDay(record: TillDay, storage?: Pick<Storage, "setItem">): boolean {
+  const saved = writeTillDay(record, storage);
+  if (!saved) held.set(record.day, record);
+  return saved;
+}
+
+/** Tries the held days again; true when nothing is left unsaved. */
+export function retryTillDays(): boolean {
+  for (const record of [...held.values()]) writeTillDay(record);
+  return held.size === 0;
 }
 
 /** The cash a sale leaves in the drawer, in cents (a cash sale with its tip, or the cash parts of a split). */

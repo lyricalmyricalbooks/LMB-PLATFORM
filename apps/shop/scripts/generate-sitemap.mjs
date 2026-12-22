@@ -7,10 +7,10 @@ import { listedProducts, sitemapArtifacts } from './sitemapData.mjs';
 import { readPublicStorefront, readShippingCountries, publishedFingerprint, effectivePublishedSettings, pageLive } from './publicStorefrontData.mjs';
 import { BLOG_FEED_FILE, blogFeedXml } from './blogFeed.mjs';
 import { llmsTxt } from './llmsTxt.mjs';
+import { agentProducts } from './agentProducts.mjs';
 import { writeDiscoveryFiles } from './discoveryFiles.mjs';
-import { resolveProductRoutes } from '../src/app/features/site/productRouteData.mjs';
 import { SHOP_BUILD_DIR, readShopProfileSync, shopDocumentsBase, shopSiteUrl } from './shopProfile.mjs';
-import { FEED_FILE, SOCIAL_FEED_FILE, feedShopName, kindCategoryFrom, merchantFeedItems, merchantFeedXml, saleActive, isLive, preorderDate, stockOf, bundleStock, socialFeedCsv } from '../src/app/features/site/merchantFeed.mjs';
+import { FEED_FILE, SOCIAL_FEED_FILE, feedShopName, kindCategoryFrom, merchantFeedItems, merchantFeedXml, socialFeedCsv } from '../src/app/features/site/merchantFeed.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const siteUrl = await shopSiteUrl();
 const { books, pages: allPages, settings, reviews } = await readPublicStorefront();
@@ -52,24 +52,13 @@ writeFileSync(resolve(dist, SOCIAL_FEED_FILE), socialFeedCsv(feed.items));
 // A shop that asked AI tools not to read it publishes none (and loses one copied in with the app's own build).
 if (aiCrawlersAllowed(settings)) writeFileSync(resolve(dist, 'llms.txt'), llmsTxt(siteUrl, listed, pages, settings, { shopName, productBase }));
 else rmSync(resolve(dist, 'llms.txt'), { force: true });
-/** What agent-commerce.json says about each product: the same page address, price and stock as the shop's own pages. */
-function agentProducts() {
-  const now = new Date();
-  const byId = new Map(listed.map(book => [book.id, book]));
-  return resolveProductRoutes(listed.filter(book => isLive(book, now))).map(book => {
-    const variants = (Array.isArray(book.variants) ? book.variants : []).filter(v => v && v.id && v.notMade !== true);
-    const copies = book.bundleItems?.length ? [bundleStock(book, id => byId.get(id))]
-      : variants.length ? variants.map(v => stockOf(book, v.id)) : [stockOf(book)];
-    return { ...book, price: saleActive(book, now) ? book.salePrice : book.price ?? book.retailPrice, inStock: copies.some(n => n > 0), preorder: preorderDate(book, now) !== null };
-  });
-}
 // AI agents read /agent-commerce.json (same switch as llms.txt), and search engines that take IndexNow are told
 // which pages changed (services/release-runner/run-page-refresh.js).
 const { buildAgentCatalogManifest } = createRequire(import.meta.url)('../functions/shared/agentDiscovery.js');
 const published = effectivePublishedSettings(settings);
 const manifest = aiCrawlersAllowed(settings) ? buildAgentCatalogManifest({
   shopName, siteUrl, productBase, sellsBooks: settings?.sells, currency: readShopProfileSync().currency,
-  books: agentProducts(),
+  books: agentProducts(listed, { now: new Date() }),
   shippingCountries: await readShippingCountries(await shopDocumentsBase()),
   returnDays: Number(published?.design?.copy?.seoReturnDays ?? published?.design?.seoReturnDays),
 }) : null;

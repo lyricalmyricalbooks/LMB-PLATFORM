@@ -1210,3 +1210,8 @@ but never sends. Words live in Text & labels › Under construction (`ucSoon*`, 
 Styles are token-only (`COMING_SOON_CSS`). There is no shop-wide password: the catalogue is public, so it would only look
 locked. Tests: `UnderConstructionWall.test.tsx`, Studio check "a coming-soon page"; the control room shows a line for it.
 
+
+## 2026-12-22: Discovery files and IndexNow (Phase 29)
+`scripts/discoveryFiles.mjs` writes `agent-commerce.json` (only while Marketing › Search lets AI tools read the shop) and
+IndexNow's `<key>.txt` at publish. The page refresh (`services/release-runner/run-page-refresh.js`) tells IndexNow which
+sitemap pages changed; a shop's first run only records `indexNowAt` on its registry row.

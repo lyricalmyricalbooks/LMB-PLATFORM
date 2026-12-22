@@ -233,3 +233,9 @@ down (`POST /api/control/emergency/status-note`). Say what is affected and when 
 - Each shop's history in the registry, and its own audit log, which the press sees under Activity logs.
 - The control room's activity log: every control-room action, kept a year.
 - The emergency log (`emergencyLog/`): every use of the run book, with who and why.
+
+## IndexNow pings
+
+The page refresh tells search engines which pages changed. The key is made from the shop's address and published as
+`/<key>.txt`; the last ping is on the shop's record in the Control Room (`indexNowAt` in the registry). A ping that fails
+is only noted in the run's log, and nothing needs doing.
