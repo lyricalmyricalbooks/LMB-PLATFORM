@@ -36,6 +36,7 @@ Julian's own website and stockroom repos are never changed for the platform; the
 | `services/costs/` | What each shop costs the platform: Google's bill per shop project from the billing export, next to what the shop pays, for the control room's Costs page and the spend guards. Waits for the billing export to be switched on. |
 | `services/tax-rates/` | The full US sales tax rate for each address (state, county, city, districts) from the states' own free files, built monthly and published on the platform site for the shops' checkout. |
 | `services/export/` | A press's data, on request: every collection of its shop and stockroom as spreadsheet files and one zip, with a download link emailed to the owner that works 7 days. |
+| `see-your-shop/` | See your own shop: type the address of the shop you have (or a name and three photos) and see it in our websites before signing up. |
 | `signup/` | Sign-up, plan choice and billing. |
 | `accounts/` | One sign-in for every shop a person belongs to: the shop switcher, and invites with a role for each shop's team. |
 | `waitlist/` | The public waitlist page. |

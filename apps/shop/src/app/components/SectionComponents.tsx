@@ -2371,18 +2371,18 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                       </button>
                     )}
                   </div>
-                  <div className="fm-showcase-meta mt-2.5 flex items-baseline justify-between gap-3">
+                  <div className="fm-showcase-meta mt-2.5 flex max-md:flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     {numbered && <span className="fm-showcase-number" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>}
                     <h3 className="fm-card-title min-w-0 text-[17px] leading-snug" style={hStyle(settings)}>{book.title}</h3>
                     {settings.showPrices !== false && (
-                      <p className="fm-card-price-wrap text-sm whitespace-nowrap fm-muted">
+                      <p className="fm-card-price-wrap text-sm fm-muted">
                         {onSale ? (
                           <>
-                            <span className="fm-card-price-old line-through opacity-60 mr-1.5">{formatBookPrice(book, true)}</span>
-                            <span className="fm-card-price">{formatBookPrice(book)}</span>
+                            <span className="fm-card-price-old whitespace-nowrap line-through opacity-60 mr-1.5">{formatBookPrice(book, true)}</span><wbr />
+                            <span className="fm-card-price whitespace-nowrap">{formatBookPrice(book)}</span>
                           </>
                         ) : (
-                          <span className="fm-card-price">{formatBookPrice(book)}</span>
+                          <span className="fm-card-price whitespace-nowrap">{formatBookPrice(book)}</span>
                         )}
                       </p>
                     )}

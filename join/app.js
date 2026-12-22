@@ -10,6 +10,7 @@ import { draftDifferences, clearOnboardingDraft, loadOnboardingDraft, normalizeC
 import { takeHandOff } from "../waitlist/frontPage.js";
 
 import { starterGallery, previewPath } from "./gallery.js";
+import { bringProducts, doneKeeping, drawKept, keptShop } from "./keep.js";
 import { frenchWords, localizeJoin } from "./language.js";
 
 const french = localizeJoin(document, new URL(location.href), navigator.language);
@@ -33,6 +34,12 @@ const STEP_OF = { email: "signin", code: "signin", pick: "brand", start: "brand"
 const ACCOUNT_PAGE = "../account/";
 const STATUS_WORDS = { setup: word("Not started"), opening: word("Being set up"), open: word("Open"), expired: word("Setup ran out") };
 const STEPS = ["signin", "brand"];
+
+// "Keep this shop" (keep.js): the shop they saw on see-your-shop/ before signing up, or null.
+const KEPT = (() => { try { return keptShop(location.search, localStorage, sessionStorage); } catch { return null; } })();
+const kept = KEPT && drawKept(document, KEPT, french);
+/** Their products being read and kept while they answer the questions; the store waits for it a little before it is made. */
+let bringing = null;
 
 let email = "";
 let press = null;
@@ -221,7 +228,7 @@ api("GET", "/plans").then((answer) => {
   if (answer.openingAvailable === false) {
     document.title = word("Save your setup · Colophon");
     $(".cp-word small").textContent = word("setup");
-    $("h1").textContent = word("Plan your shop");
+    $(".fd-left > h1").textContent = word("Plan your shop");
     $("#story-lede").textContent = word("Shop creation is paused. You can save your answers now. Your free trial won’t start until your shop is created.");
     $(".fd-strip").hidden = true;
     $(".fd-new-top .pill").textContent = word("Setup only");
@@ -230,6 +237,7 @@ api("GET", "/plans").then((answer) => {
   }
   showTypes(answer?.servicesOpen === true || servicesShown);
   pickWantedType();
+  kept?.ticks({ trialDays: Number.isInteger(plans?.trialDays) ? plans.trialDays : 14, opening: answer.openingAvailable !== false });
   termsVersion = plans?.termsVersion ?? "";
   if (Number.isInteger(plans?.trialDays)) {
     $("#new-days").textContent = (french ? `${plans.trialDays} jours` : `${plans.trialDays} days`);
@@ -249,6 +257,7 @@ api("GET", "/plans").then((answer) => {
 const STARTER_PICK = (() => {
   const q = new URLSearchParams(location.search);
   const id = (v) => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v ?? "") && v.length <= 40 ? v : "");
+  if (KEPT?.starter) return { look: KEPT.starter, lookStyle: KEPT.style, name: KEPT.starterName };
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem("colophon-starter") || "null"); } catch { kept = null; }
   const pick = id(q.get("starter")) ? { look: id(q.get("starter")), lookStyle: id(q.get("style")), name: (q.get("name") ?? "").slice(0, 60) } : kept && id(kept.look) ? { look: id(kept.look), lookStyle: id(kept.lookStyle), name: String(kept.name ?? "").slice(0, 60) } : null;
@@ -503,14 +512,15 @@ function fillAnswers(restored = null) {
   chosenStarter = press.design ? null : draft?.look !== undefined ? { look: draft.look, lookStyle: draft.lookStyle }
     : press.look ? { look: press.look, lookStyle: press.lookStyle } : STARTER_PICK;
   draftStatus("");
-  startForm.pressName.value = draft?.pressName ?? press.pressName ?? "";
+  startForm.pressName.value = (draft?.pressName ?? press.pressName ?? "") || (KEPT?.name ?? "");
   // A saved answer picks its shop type, and for Services or Both what the business does.
   const savedType = shopTypeOf(press.sells, press.sellsProducts);
   const type = draft?.shopType ?? savedType;
   pendingType = type;
   startForm.language.value = draft?.language ?? press.language ?? "";
   const requestedBooks = new URLSearchParams(location.search).get("catalogue") === "books";
-  startForm.catalogue.value = draft?.catalogue ?? (savedType === "products" ? press.sells : requestedBooks ? "books" : "");
+  startForm.catalogue.value = draft?.catalogue ?? (savedType === "products" ? press.sells : requestedBooks ? "books" : KEPT?.catalogue ?? "");
+  if (!startForm.catalogue.value) startForm.catalogue.value = "";
   startForm.termsAccepted.checked = false;
   // A press that already picked Services or Both keeps its card, even when new sign-ups no longer see it.
   showTypes(plans?.servicesOpen === true || SERVICE_TYPES.includes(savedType));
@@ -625,6 +635,12 @@ startForm.addEventListener("submit", (event) => {
       for (const input of inputs) input.disabled = false;
     }
     clearOnboardingDraft(draftStore);
+    // A slow old shop doesn't hold up the new one for long: its products can be brought in from the setup guide.
+    if (bringing) {
+      status.textContent = french ? "Nous apportons vos produits…" : "Bringing your products with you…";
+      await Promise.race([bringing, new Promise((done) => setTimeout(done, 25_000))]);
+      status.textContent = "";
+    }
     let opened;
     try {
       opened = await api("POST", "/press/open", { pressId: press.pressId, draftVersion: press.draftVersion, plan: TRIAL_PLAN, termsAccepted, termsVersion });
@@ -636,6 +652,7 @@ startForm.addEventListener("submit", (event) => {
       throw failure;
     }
     press = opened.press;
+    if (KEPT) doneKeeping(localStorage, sessionStorage);
     // Its country hasn't opened yet: nothing is made and the place is kept. A calm page says so, not an error.
     if (opened.shop?.status === "later") return showLater();
     // Nothing makes stores yet: no trial started, the answers are kept, and a calm page says so (3 December 2026).
@@ -853,6 +870,7 @@ function carryOn(chosen) {
     location.assign(ACCOUNT_PAGE);
     return;
   }
+  bringing ??= KEPT && !PREVIEW_SHOP ? bringProducts({ look: KEPT, press, api }) : null;
   const reviewing = compareAnswers(press);
   if (!reviewing) fillAnswers();
   show("start", { focus: signedInHere });
