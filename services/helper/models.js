@@ -18,8 +18,11 @@ export function toJsonSchema(node) {
   }));
 }
 
-/** The request as an open model takes it. With `loose`, the shape wanted is described in words instead of enforced. */
-export function toChat(body, model, { loose = false } = {}) {
+/**
+ * The request as an open model takes it. The shape wanted is written out in words, not enforced: with the schema
+ * enforced, DeepSeek on Google left numbers out and answered thinly (the real-model test, 22 December 2026).
+ */
+export function toChat(body, model) {
   const config = body.generationConfig ?? {};
   const words = (parts) => parts.map((part) => part.text ?? "").join("\n");
   const messages = [];
@@ -34,14 +37,14 @@ export function toChat(body, model, { loose = false } = {}) {
     });
   }
   const schema = config.responseSchema ? toJsonSchema(config.responseSchema) : null;
-  if (schema && loose) messages.push({ role: "system", content: `Answer with one JSON object that fits this schema and nothing else:\n${JSON.stringify(schema)}` });
+  if (schema) messages.push({ role: "system", content: `Answer with one JSON object that fits this schema and nothing else:\n${JSON.stringify(schema)}` });
   return {
     model,
     messages,
     max_tokens: config.maxOutputTokens,
     ...(config.temperature === undefined ? {} : { temperature: config.temperature }),
     ...(config.responseMimeType === "application/json"
-      ? { response_format: schema && !loose ? { type: "json_schema", json_schema: { name: "answer", schema } } : { type: "json_object" } }
+      ? { response_format: { type: "json_object" } }
       : {}),
   };
 }
@@ -81,13 +84,6 @@ export function googleModel({ fetch, token, projectId }) {
   const base = `${HOST}/projects/${projectId}/locations/global`;
   return async (model, body, { timeoutMs = 25_000 } = {}) => {
     if (!isOpenModel(model)) return post(fetch, `${base}/publishers/google/models/${encodeURIComponent(model)}:generateContent`, token, body, timeoutMs);
-    const url = `${base}/endpoints/openapi/chat/completions`;
-    try {
-      return fromChat(await post(fetch, url, token, toChat(body, model), timeoutMs));
-    } catch (error) {
-      // Some endpoints won't enforce a schema: ask again with the schema written out.
-      if (error.status !== 400 || !body.generationConfig?.responseSchema) throw error;
-      return fromChat(await post(fetch, url, token, toChat(body, model, { loose: true }), timeoutMs));
-    }
+    return fromChat(await post(fetch, `${base}/endpoints/openapi/chat/completions`, token, toChat(body, model), timeoutMs));
   };
 }
