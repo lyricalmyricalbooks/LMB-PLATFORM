@@ -31,7 +31,7 @@ cd apps/shop/functions && npm ci                                                
 cd apps/stockroom && npm ci && npm test && npm run lint && npm run typecheck                         # stockroom copy
 ```
 
-Only the root `.github/workflows/ci.yml` runs (the copies' own workflows never do). Its jobs: `changes` (decides what runs), `test` (platform),
+Only the root `.github/workflows/ci.yml` runs (the copies' own workflows never do). Its jobs: `changes` (decides what runs), `workflow-security`, `test` (platform),
 `shop`, `shop-studio`, `shop-accessibility` (also the template buttons), `shop-admin-phone`, `shop-speed`, `starter-screens`, `stockroom`, `stockroom-phone`, `windows`,
 the rules jobs (`shop-rules`, `stockroom-rules`, `waitlist-rules`: the real rules engine via
 `apps/shop/scripts/firestore-rules-emulator.mjs` and `apps/stockroom/scripts/rules-emulator.mjs`), the browser checks
