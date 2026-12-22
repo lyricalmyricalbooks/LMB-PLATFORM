@@ -186,7 +186,6 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
         <div className="rp-website-change-head">
           <div>
             <h2 id="website-change" className="rp-cardbox-title">Change your website</h2>
-            <p className="rp-hint">Each comes with its own layout and pages, shown here for {KIND_WORDS[kind].toLowerCase()}. Your products, words, logo and pages stay, and nothing changes for shoppers until you publish.</p>
           </div>
         </div>
         <div className="rp-mix-card" data-testid="mix-card-open">
@@ -206,6 +205,8 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
               isNew={fresh.includes(id)} busy={busy} onUse={(st) => use(id, st)} onPreview={(st) => setPreview({ id, style: st })} />;
           })}
         </ul>
+        {/* Under the websites, so the page keeps one sentence above them (page-budget-check.mjs). */}
+        <p className="rp-hint rp-website-saved">Shown here for {KIND_WORDS[kind].toLowerCase()}. Your products, words, logo and pages stay, and nothing changes for shoppers until you publish.</p>
         {savedCount > 0 && (
           <p className="rp-hint rp-website-saved">
             You have {savedCount} saved design{savedCount === 1 ? "" : "s"}. <button type="button" className="rp-link" onClick={() => setSavedOpen(true)}>Bring one back</button>
