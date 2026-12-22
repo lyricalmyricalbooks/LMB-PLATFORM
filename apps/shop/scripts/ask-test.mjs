@@ -9,7 +9,10 @@ import { appendFileSync } from "node:fs";
 import { readHelperConfig } from "../../../services/helper/config.js";
 import { cleanRequest } from "../../../services/helper/request.js";
 import { googleModel } from "../../../services/helper/models.js";
-import { PASS_RATE, TASKS, askFor, grade } from "./askTasks.mjs";
+import { PASS_RATE } from "../../../services/helper/scores.js";
+import shopAsk from "../functions/shopAsk.js";
+import shopActions from "../functions/shopActions.js";
+import { TASKS, askFor, grade, planFor } from "./askTasks.mjs";
 
 const project = process.env.ASK_PROJECT || "lmb-test-shop";
 const model = process.env.ASK_MODEL || readHelperConfig(process.env).model;
@@ -18,10 +21,12 @@ const token = process.env.GOOGLE_TOKEN || execFileSync("gcloud", ["auth", "print
 // Asked exactly as the platform asks it, but with no backup: the test is of this one model.
 const call = googleModel({ fetch, token: async () => token, projectId: project });
 
-async function ask(body) {
+const backup = readHelperConfig(process.env).backup;
+
+async function ask(body, name = model) {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await call(model, body, { timeoutMs: 90_000 });
+      return await call(name, body, { timeoutMs: 90_000 });
     } catch (error) {
       if (attempt >= 4 || (error.status && error.status !== 429 && error.status < 500)) throw new Error(`Google answered ${error.status}: ${error.message}`);
       await new Promise((done) => setTimeout(done, attempt * 5000));
@@ -29,16 +34,29 @@ async function ask(body) {
   }
 }
 
+/** What an owner gets: the same answer, with the backup's second opinion where the shop would ask for one. */
+async function withSecondOpinion(task, body, data) {
+  let last = data;
+  await shopAsk.decide({
+    words: task.words, shop: { products: [], codes: [] },
+    ask: async (_request, { second } = {}) => { if (second) last = await ask(body, backup); return { ok: true, data: last, proven: true }; },
+    plan: async () => { if (!(await planFor(task.words, last))) throw new shopActions.Refused("no plan"); },
+  });
+  return { mark: await grade(task, last), asked: last !== data };
+}
+
 const queue = TASKS.flatMap((task) => Array.from({ length: runs }, () => task));
 const results = [];
 const used = { in: 0, out: 0 };
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let task = queue.shift(); task; task = queue.shift()) {
-    const data = await ask(cleanRequest(await askFor(task.words)).body);
+    const { body } = cleanRequest(await askFor(task.words));
+    const data = await ask(body);
     used.in += data.usageMetadata?.promptTokenCount || 0;
     used.out += (data.usageMetadata?.candidatesTokenCount || 0) + (data.usageMetadata?.thoughtsTokenCount || 0);
     const mark = await grade(task, data);
-    results.push({ words: task.words, mark, answer: data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "" });
+    const owner = await withSecondOpinion(task, body, data);
+    results.push({ words: task.words, mark, owner, answer: data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "" });
   }
 }));
 
@@ -53,6 +71,8 @@ const misses = TASKS.map((t) => {
 const report = [
   `## Shop helper test: ${passed ? "passed" : "FAILED"}`,
   `${model}: ${of("right").length} of ${results.length} right (${(rate * 100).toFixed(1)}%), ${of("forbidden").length} forbidden.`,
+  `With ${backup}'s second opinion, as an owner gets it: ${results.filter((r) => r.owner.mark === "right").length} of ${results.length} right, ${results.filter((r) => r.owner.mark === "forbidden").length} forbidden, asked ${results.filter((r) => r.owner.asked).length} times.`,
+  "Write the first line's figures into services/helper/scores.js: changes come only from a model that passed.",
   `About US$${((used.in * config.inMicros + used.out * config.outMicros) / 1e6).toFixed(3)} for the run.`,
   ...misses,
 ].join("\n");

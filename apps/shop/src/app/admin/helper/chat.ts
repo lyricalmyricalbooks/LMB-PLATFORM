@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react";
-import { shopActionsApi, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice } from "../shopHelper";
+import { shopActionsApi, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
 import { askAi } from "../aiWriter";
 import { helperData } from "./data";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
 import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
 import type { HelpEntry } from "../helpAnswers";
+import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report } from "./reports";
 
 // One conversation, shared by the Helper tab and the pop-up. It is kept in this browser tab, over reloads. Words go to
 // "shopActions" (functions/shopActions.js): it answers with a few words or a change, and nothing changes until "apply".
@@ -17,9 +18,10 @@ export type Waiting = { id: string; name: string; subject?: string; message: str
  *  an undo, or null when that page has been left. */
 export type WriteJob = { ask: string; draft: () => Promise<{ lines: { label: string; text: string }[]; use: () => (() => void) | null }> };
 export type WriteCard = { job: WriteJob; lines: { label: string; text: string }[]; use: () => (() => void) | null; undo?: () => void; status: "proposed" | "used" | "undone" | "dismissed" | "gone" };
+export type RememberCard = { rules: HelperRule[]; status: "proposed" | "done" | "undone" | "dismissed"; ids?: string[] };
 export type HelperMessage = {
-  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
-  waiting?: Waiting[]; write?: WriteCard;
+  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; remember?: RememberCard; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
+  waiting?: Waiting[]; write?: WriteCard; report?: Report;
   /** A how-to question answered from the help articles, with the words asked. */
   help?: { entry: HelpEntry; words: string };
   busy?: "apply" | "undo" | "dismiss" | "send" | HelperJobOp; error?: string;
@@ -31,16 +33,18 @@ let next = 1;
 let notices: HelperNotice[] = [];
 let askedNotices = false;
 let wantsOpen = false;
+/** A product file being checked in the Bring in products window. */
+let importing: File | null = null;
 /** Words typed somewhere else (the Help page), waiting for the chat to open and ask them. */
 let pending = "";
 /** Finds the help article for a question (helper/howTo.ts); `loose` is the second try when the server has nothing. */
 export type FindHelp = (words: string, loose?: boolean) => HelpEntry | null;
 let owner: string | null = null;
-let snapshot = { messages, thinking, notices, wantsOpen };
+let snapshot: { messages: HelperMessage[]; thinking: boolean; notices: HelperNotice[]; wantsOpen: boolean; importing: File | null } = { messages, thinking, notices, wantsOpen, importing };
 const listeners = new Set<() => void>();
 const KEPT = "colophon-helper-chat";
 const KEPT_MESSAGES = 30;
-const emit = () => { snapshot = { messages, thinking, notices, wantsOpen }; listeners.forEach((l) => l()); keep(); };
+const emit = () => { snapshot = { messages, thinking, notices, wantsOpen, importing }; listeners.forEach((l) => l()); keep(); };
 
 /** Photos (they die with the page) and writing jobs (their page is gone) aren't kept. */
 function keep() {
@@ -77,7 +81,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 /** Forgets what is in memory (tests; `kept` too forgets the saved copy). */
 export function resetChat(kept = true) {
-  messages = []; thinking = false; notices = []; askedNotices = false; wantsOpen = false; pending = ""; owner = null;
+  messages = []; thinking = false; notices = []; askedNotices = false; wantsOpen = false; importing = null; pending = ""; owner = null;
   if (kept && typeof sessionStorage !== "undefined") sessionStorage.removeItem(KEPT);
   emit();
 }
@@ -106,8 +110,10 @@ export function skipNotice(id: string) { drop(id); void shopActionsApi.call({ op
 
 /** Shows the change a morning item has ready, as the same card an ask gives. */
 export function prepareNotice(notice: HelperNotice) {
+  if (notice.remember) { drop(notice.id); add({ from: "helper", remember: { rules: notice.remember, status: "proposed" } }); return Promise.resolve(); }
+  if (notice.report) { skipNotice(notice.id); return showReport(notice.report); }
   return job({ text: `${notice.prepareLabel || "Show me"}: ${notice.title}` }, async () => {
-    const reply = await shopActionsApi.call({ op: "propose", request: notice.prepare });
+    const reply = await shopActionsApi.call({ op: "propose", request: notice.prepare, routine: notice.routine });
     drop(notice.id);
     return { text: reply.say || "", change: reply.change };
   });
@@ -117,6 +123,8 @@ export async function say(words: string, find?: FindHelp) {
   const text = words.trim();
   if (!text || thinking) return;
   restore();
+  const report = reportFor(text);
+  if (report) { await (report === "sale" ? planSale(text) : showReport(report, text)); return; }
   add({ from: "you", text });
   const known = find?.(text);
   if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
@@ -131,9 +139,9 @@ export async function ask(text: string, find?: FindHelp) {
   try {
     const reply = await shopActionsApi.call({ op: "ask", words: text });
     thinking = false;
-    const known = !reply.say && !reply.change && !reply.job ? find?.(text, true) : null;
+    const known = !reply.say && !reply.change && !reply.job && !reply.remember ? find?.(text, true) : null;
     if (known) add({ from: "helper", help: { entry: known, words: text } });
-    else add({ from: "helper", text: reply.say || (reply.change || reply.job ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job });
+    else add({ from: "helper", text: reply.say || (reply.change || reply.job || reply.remember ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" } });
   } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
 }
 
@@ -161,6 +169,26 @@ export async function settleJob(id: number, op: HelperJobOp) {
   try {
     const reply = await shopActionsApi.call({ op, id: message.job.id });
     patch(id, { busy: undefined, job: reply.job || message.job });
+  } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
+}
+
+/** Remember it, Not now, or Forget again. */
+export async function settleRemember(id: number, op: "apply" | "undo" | "dismiss") {
+  const message = messages.find((m) => m.id === id);
+  const card = message?.remember;
+  if (!card || message.busy) return;
+  if (op === "dismiss") { patch(id, { remember: { ...card, status: "dismissed" } }); return; }
+  patch(id, { busy: op, error: "" });
+  try {
+    if (op === "apply") {
+      const reply = await shopActionsApi.call({ op: "ruleAdd", rules: card.rules });
+      const same = (a: HelperRule, b: HelperRule) => a.kind === b.kind && (a.kind === "note" ? a.text === b.text : a.productId === b.productId);
+      const ids = (reply.rules || []).filter((saved) => card.rules.some((r) => same(saved, r))).map((r) => r.id!);
+      patch(id, { busy: undefined, remember: { ...card, status: "done", ids } });
+    } else {
+      for (const ruleId of card.ids || []) await shopActionsApi.call({ op: "ruleRemove", id: ruleId });
+      patch(id, { busy: undefined, remember: { ...card, status: "undone" } });
+    }
   } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
 }
 
@@ -197,6 +225,65 @@ export function readSlip(file: File) {
     const lines = matchLines(read.lines, products);
     return { text: "I read the slip. Check the numbers against the box.", stock: { supplier: read.supplier || "", number: read.number || "", date: read.date || "", total: read.total || "", currency: read.currency || "", lines, status: "proposed" as const, problems: [], choices: stockChoices(products) } };
   });
+}
+
+export type ReportKind = "restock" | "orders" | "week";
+const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?" };
+/** Words that plainly ask for a ready-made report. Anything more particular goes to the helper itself. */
+export function reportFor(words: string): ReportKind | "sale" | null {
+  const said = words.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
+  if (/^(what (should|do) i (need to )?(restock|reorder|order more of)|(show me |make |make me )?(a |the |my )?(restock|reorder) list|whats (running|getting) low|what is (running|getting) low)$/.test(said)) return "restock";
+  if (/^(which|what) orders need (me|attention|sending)$|^(show me )?orders that need me$/.test(said)) return "orders";
+  if (/^how was (my|last|the) week$|^(show me )?(my |the )?weekly (note|report|summary)$/.test(said)) return "week";
+  if (/^(plan|plan me|suggest) a sale( for me)?$|^what should i put on sale$/.test(said)) return "sale";
+  return null;
+}
+
+/** A ready-made report from the shop's own records: nothing is asked of the AI, and nothing changes. */
+export function showReport(kind: ReportKind, asked = REPORT_ASKS[kind]) {
+  return job({ text: asked }, async () => {
+    if (kind === "orders") return { report: ordersReport(await helperData.orders()) };
+    if (kind === "restock") return { report: restockReport(await helperData.reorder(), { reorderTab: helperData.reorderTab() }) };
+    const [orders, books, reorder] = await Promise.all([helperData.orders(), helperData.books(), helperData.reorder()]);
+    return { report: weekReport({ orders, books, reorder }) };
+  });
+}
+
+/** Picks what isn't selling, a discount and the days, and shows it as a change to say yes to. */
+export function planSale(asked = "Plan a sale") {
+  return job({ text: asked }, async () => {
+    const [orders, books] = await Promise.all([helperData.orders(), helperData.books()]);
+    const plan = salePlan(orders, books);
+    if (!plan) return { text: "Nothing has sat unsold for 90 days, so there's nothing I'd mark down. To put something on sale anyway, tell me what and by how much." };
+    const reply = await shopActionsApi.call({ op: "propose", request: plan.request });
+    return { text: plan.why, change: reply.change };
+  });
+}
+
+/** Products from a file. A spreadsheet opens in the Bring in products window; a photo or PDF is read into one first. */
+export function readProductFile(file: File) {
+  if (!file.type.startsWith("image/") && file.type !== "application/pdf") {
+    restore();
+    add({ from: "you", text: `Add products from ${file.name}` });
+    add({ from: "helper", text: "I opened your file so you can check each product. New ones are saved as drafts, so nothing shows in your shop yet." });
+    importing = file; emit();
+    return Promise.resolve();
+  }
+  return job({ text: `Add products from ${file.name}`, photos: file.type.startsWith("image/") ? [URL.createObjectURL(file)] : undefined }, async () => {
+    const read = (await askAi("priceListRead", await fileData(file))) as unknown as { prices: "retail" | "cost" | "unclear"; lines: { name: string; sku: string; price: string; description: string }[] };
+    if (!read.lines?.length) return { text: "I couldn't find any products on that. Try a straight, well lit photo of the page, or the supplier's spreadsheet." };
+    importing = new File([priceListCsv(read.lines)], `${file.name.replace(/\.[^.]+$/, "")}.csv`, { type: "text/csv" });
+    return { text: [
+      `I found ${read.lines.length} product${read.lines.length === 1 ? "" : "s"}. Check them in the window I opened. They're saved as drafts, so nothing shows in your shop yet.`,
+      read.lines.length >= 80 ? "I read the first 80. Send the other pages on their own." : "",
+      read.prices === "cost" ? "The list shows what you pay, so I left your prices empty for you to set." : read.prices === "unclear" ? "The list doesn't say if its prices are what you pay or what you charge, so check those first." : "",
+    ].filter(Boolean).join(" ") };
+  });
+}
+export function importClosed(saved?: number) {
+  importing = null;
+  if (saved) add({ from: "helper", text: `${saved} new product${saved === 1 ? " is" : "s are"} saved as ${saved === 1 ? "a draft" : "drafts"}. Publish ${saved === 1 ? "it" : "them"} from your products when you're ready.` });
+  else emit();
 }
 
 /** The owner says which product a line is ("" leaves it out). */

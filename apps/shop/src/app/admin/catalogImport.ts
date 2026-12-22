@@ -27,7 +27,7 @@ export const IMPORT_COLUMNS: { field: ImportField; label: string; aliases: strin
   { field: "description", label: "Description", aliases: ["description", "blurb", "body"] },
   { field: "format", label: "Format", aliases: ["format", "binding"] },
   { field: "isbn", label: "ISBN", aliases: ["isbn", "isbn13", "isbn-13", "isbn 13", "barcode", "ean"] },
-  { field: "sku", label: "SKU", aliases: ["sku"] },
+  { field: "sku", label: "SKU", aliases: ["item code", "sku"] },
   { field: "barcode", label: "Barcode / UPC", aliases: ["upc", "gtin", "barcode / upc", "upc code", "barcode number"] },
   { field: "status", label: "Status", aliases: ["status"] },
   { field: "isFeatured", label: "Featured", aliases: ["featured"] },
