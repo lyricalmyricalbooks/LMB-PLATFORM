@@ -2060,7 +2060,9 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
   api.updatePage = record("updatePage", (id: string, patch: any) => { Object.assign(pages.find((p) => p.id === id) || {}, patch); return { id, ...patch }; });
   api.setAiCrawlers = record("setAiCrawlers", () => undefined);
   api.recordAuditLog = async () => undefined;
-  api.getSettings = async () => ({ info: { name: "Moth Press" }, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
+  // The home page's own words for Google: the starting ones, or written by the owner.
+  const homePage = ready ? { info: { name: "Moth Press", description: "Poetry and zines printed by hand on a risograph in our Toronto studio, in small numbered editions since 2019." }, design: { copy: { siteName: "Moth Press", siteDefaultTitle: "{name}: poetry and zines from Toronto" } } } : { info: { name: "Moth Press" } };
+  api.getSettings = async () => ({ ...homePage, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
 }
 
 if (new URLSearchParams(location.search).get("page") === "design") {

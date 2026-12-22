@@ -333,8 +333,8 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Errors & loading", match: /^(error|page(Loading|Eyebrow|HomeLink)|history)/ },
   ],
   "Site & sharing": [
-    { title: "Preview banners & checks", match: /^(themePreview|draftPreview|appVerification|googleSiteVerification)/ },
     { title: "Shop name & search listings", match: /^(site|seo)/ },
+    { title: "Preview banners & checks", match: /^(themePreview|draftPreview|appVerification|googleSiteVerification)/ },
   ],
   "Search & filters": [
     { title: "Sorting", match: /^(sort_|filterSortAria)/ },

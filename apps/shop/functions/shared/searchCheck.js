@@ -1,7 +1,8 @@
 // GENERATED from src/shared/searchCheck.ts by scripts/build-shared.mjs. Do not edit: change the .ts and run the script.
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PROBLEM_WORDS = exports.DESCRIPTION_SHORT = exports.DESCRIPTION_MAX = exports.TITLE_MAX = void 0;
+exports.STARTING_HOME_WORDS = exports.PROBLEM_WORDS = exports.DESCRIPTION_SHORT = exports.DESCRIPTION_MAX = exports.TITLE_MAX = void 0;
+exports.homeWords = homeWords;
 exports.searchCheck = searchCheck;
 exports.fillWrites = fillWrites;
 exports.fillSummary = fillSummary;
@@ -17,6 +18,7 @@ const descriptionText_1 = require("./descriptionText");
 const liveBook_1 = require("./liveBook");
 const productOptions_1 = require("./productOptions");
 const promotions_1 = require("./promotions");
+const shopIdentity_1 = require("./shopIdentity");
 const searchWords_1 = require("./searchWords");
 /** Google shows about 60 characters of a title and 160 of a description. */
 exports.TITLE_MAX = 60;
@@ -26,9 +28,11 @@ exports.DESCRIPTION_SHORT = 70;
 /** Shorter than this, a description written for the owner says too little to pin (a product with only its name). */
 const FILL_MIN = 50;
 const STALE_MS = 90 * 86_400_000;
-const PROBLEM_ORDER = ["noDescription", "noPhoto", "photoAlt", "sameTitle", "longTitle", "longDescription", "shortDescription", "hidden", "stale"];
+const PROBLEM_ORDER = ["startingTitle", "startingDescription", "noDescription", "noPhoto", "photoAlt", "sameTitle", "longTitle", "longDescription", "shortDescription", "hidden", "stale"];
 /** The words the Search check shows for each problem, one shop's page at a time. */
 exports.PROBLEM_WORDS = {
+    startingTitle: { one: "Google shows the title your shop started with", many: () => "your home page still has its starting title" },
+    startingDescription: { one: "Google shows the description your shop started with", many: () => "your home page still has its starting description" },
     noDescription: { one: "No Google description", many: (n) => `${n} ${n === 1 ? "page has" : "pages have"} no Google description` },
     noPhoto: { one: "No photo", many: (n) => `${n} ${n === 1 ? "product has" : "products have"} no photo` },
     photoAlt: { one: "Photos with no description", many: (n) => `${n} ${n === 1 ? "photo has" : "photos have"} no description` },
@@ -40,6 +44,47 @@ exports.PROBLEM_WORDS = {
     stale: { one: "Not updated in 90 days", many: (n) => `${n} ${n === 1 ? "page hasn't" : "pages haven't"} been updated in 90 days` },
 };
 const titleKey = (title) => (0, searchWords_1.searchText)(title).toLocaleLowerCase();
+/**
+ * The words a new shop's home page starts with (Text & labels › Site & sharing, Settings › General › About your shop), for
+ * every kind of shop and in both languages. `searchCheck.test.ts` checks this list
+ * against the real starting words, so a new starting sentence can't be missed.
+ */
+exports.STARTING_HOME_WORDS = [
+    "{name} — Independent Publishing House", "{name} — Independent shop", "{name} — Book online", "{name} — Maison d'édition indépendante",
+    "{name} is an independent press publishing well-made books.", "{name} is an independent shop of carefully made things.",
+    "{name}: see our services and book a time online.", "{name} est une maison d'édition indépendante qui publie des livres faits avec soin.",
+    "An independent press publishing well-made books.", "An independent publishing house of photography and art books, photobooks and artists' books.",
+];
+const STARTING_TAILS = exports.STARTING_HOME_WORDS.map((words) => titleKey(words.replace("{name}", "")));
+function homeWords(settings) {
+    const design = settings?.design || {};
+    const saved = (key) => String(design.copy?.[key] ?? design[key] ?? "");
+    return { name: (0, shopIdentity_1.shopNameFromSettings)(settings), title: saved("siteDefaultTitle"), description: String(settings?.info?.description || "") || saved("siteDefaultDescription") };
+}
+/** Still the starting words: blank, or a starting sentence with or without the shop's name filled in. */
+function isStarting(text, name) {
+    const key = titleKey(text);
+    if (!key)
+        return true;
+    const own = titleKey(name);
+    return STARTING_TAILS.some((tail) => key === tail || key === titleKey(`{name}${tail}`) || key === titleKey(`{name} ${tail}`) || (own !== "" && (key === `${own} ${tail}` || key === `${own}${tail}`)));
+}
+function checkHome(home) {
+    const problems = [];
+    const add = (id, level) => problems.push({ id, level, text: exports.PROBLEM_WORDS[id].one });
+    const shown = (text) => (0, searchWords_1.searchText)(text.replace(/\{name\}/g, home.name));
+    if (isStarting(home.title, home.name))
+        add("startingTitle", "fix");
+    else if (shown(home.title).length > exports.TITLE_MAX)
+        add("longTitle", "fix");
+    if (isStarting(home.description, home.name))
+        add("startingDescription", "fix");
+    else if (shown(home.description).length > exports.DESCRIPTION_MAX)
+        add("longDescription", "fix");
+    else if (shown(home.description).length < exports.DESCRIPTION_SHORT)
+        add("shortDescription", "note");
+    return { kind: "home", id: "home", title: "Home page", slug: "", problems, fill: null };
+}
 /** A live product's photos with no real description, and what each would be described as. */
 function photoFills(book) {
     const photos = Array.isArray(book?.photos) ? book.photos : [];
@@ -127,17 +172,19 @@ function checkPage(page, now) {
 }
 /**
  * The Search check for a shop. `servicesOnly`: a Services shop lists no products on Google (the sitemap leaves them
- * out), so only its pages are checked.
+ * out), so only its pages are checked. `home`: the home page's own words (`homeWords(settings)`), checked first.
  */
 function searchCheck(books, pages, options = {}) {
     const now = options.now || new Date().toISOString();
     const products = options.servicesOnly ? [] : (books || []).filter((b) => b && !(0, promotions_1.isGiftCardProduct)(b) && (0, liveBook_1.isLiveBook)(b, now));
     const livePages = (pages || []).filter((p) => p && p.status === "published" && p.slug && (!p.publishedOn || String(p.publishedOn) <= now.slice(0, 10)));
-    const items = [...products.map((b) => checkProduct(b, options.siteName || "")), ...livePages.map((page) => checkPage(page, now))];
+    const items = [...(options.home ? [checkHome(options.home)] : []), ...products.map((b) => checkProduct(b, options.siteName || "")), ...livePages.map((page) => checkPage(page, now))];
     // Two pages Google can list with the same title: each gets a note (a hidden product doesn't compete).
     const byTitle = new Map();
     for (const item of items) {
         if (item.problems.some((p) => p.id === "hidden"))
+            continue;
+        if (item.kind === "home")
             continue;
         const book = item.kind === "product" ? products.find((b) => String(b.id) === item.id) : null;
         const page = item.kind !== "product" ? livePages.find((p) => String(p.id) === item.id) : null;
@@ -163,7 +210,7 @@ function searchCheck(books, pages, options = {}) {
     counts.photoAlt = products.reduce((n, b) => n + (Array.isArray(b.photos) ? b.photos : []).filter((p) => p?.url && !(0, searchWords_1.describedAlt)(p.altText)).length, 0);
     const needsFix = (item) => item.problems.some((p) => p.level === "fix");
     const shown = items.filter((item) => item.problems.length)
-        .sort((a, b) => Number(needsFix(b)) - Number(needsFix(a)) || Number(!!b.fill) - Number(!!a.fill) || a.title.localeCompare(b.title));
+        .sort((a, b) => Number(b.kind === "home" && needsFix(b)) - Number(a.kind === "home" && needsFix(a)) || Number(needsFix(b)) - Number(needsFix(a)) || Number(!!b.fill) - Number(!!a.fill) || a.title.localeCompare(b.title));
     return {
         checked: items.length,
         ready: items.filter((item) => !needsFix(item)).length,

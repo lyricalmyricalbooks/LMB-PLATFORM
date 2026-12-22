@@ -1056,6 +1056,7 @@ export function Dashboard() {
       case "channels": return <SalesChannels onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
       case "searchCheck": return settings ? <SearchPage settings={settings} onOpenBook={(id) => openBookById.current(id)}
         onOpenStudio={(at) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setActiveTab("settings"); setSettingsTab("designer"); }}
+        onOpenSettings={() => { setActiveTab("settings"); setSettingsTab("general"); }}
         onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "socialPosts": return <SocialPosts onOpen={(page) => goTo(page)} startWithBook={postBook} onStarted={() => setPostBook(null)} />;
       case "design": return settings ? <DesignHome settings={settings} onViewSite={openSite}

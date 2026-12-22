@@ -6,7 +6,7 @@ import { useShopWords } from "./shopWords";
 import { plainError } from "./plainError";
 import { shopNameFromSettings } from "../features/site/shopIdentity";
 import { aiCrawlersAllowed } from "../../shared/aiCrawlers";
-import { PROBLEM_WORDS, fillSummary, fillWrites, needsWords, searchCheck, type CheckItem, type FillWrite, type ProblemId } from "../../shared/searchCheck";
+import { PROBLEM_WORDS, fillSummary, fillWrites, homeWords, needsWords, searchCheck, type CheckItem, type FillWrite, type ProblemId } from "../../shared/searchCheck";
 import type { StudioLocation } from "../lib/studioLocation";
 import "./search.css";
 
@@ -15,6 +15,8 @@ type Props = {
   settings: any;
   onOpenBook: (id: string) => void;
   onOpenStudio: (at?: StudioLocation) => void;
+  /** Settings › General, where About your shop (the home page's description) is. */
+  onOpenSettings: () => void;
   /** Tells the admin's copy of the settings about a change made here. */
   onSettingsChange: (patch: Record<string, any>) => void;
 };
@@ -22,14 +24,21 @@ type Props = {
 type Notice = { tone: "success" | "warning" | "danger"; text: string; undo?: FillWrite[] };
 
 const SUMMARY_ORDER: ProblemId[] = ["noDescription", "photoAlt", "noPhoto", "sameTitle", "longTitle", "longDescription", "shortDescription", "hidden", "stale"];
-const KIND_WORDS = { product: "Product", page: "Page", post: "Blog post" } as const;
+const KIND_WORDS = { home: "The first thing most people see", product: "Product", page: "Page", post: "Blog post" } as const;
+
+/** One line of what's wrong; a home page with both starting words says so once. */
+const problemText = (item: CheckItem) => (["startingTitle", "startingDescription"].every((id) => item.problems.some((p) => p.id === id))
+  ? "Google shows the title and description your shop started with" : item.problems.map((p) => p.text).join(" · "));
+
+/** The home page's title is changed in Studio; its description in Settings. */
+const HOME_TITLE: ProblemId[] = ["startingTitle", "longTitle"];
 
 /**
  * Marketing › Search (search helpers plan, 3 December 2026): how ready the shop's pages are for Google, what's missing
  * with a way to fix each one, "Fill in the missing text" from the shop's own words (no AI, no cost), and the switch for
  * AI tools reading the shop. The rules are in src/shared/searchCheck.ts and src/shared/aiCrawlers.ts.
  */
-export function SearchPage({ settings, onOpenBook, onOpenStudio, onSettingsChange }: Props) {
+export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings, onSettingsChange }: Props) {
   const w = useShopWords();
   const [data, setData] = useState<{ books: any[]; pages: any[] } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -50,8 +59,8 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onSettingsChang
   useEffect(() => { void load(); }, []);
 
   const check = useMemo(() => data
-    ? searchCheck(data.books, data.pages, { siteName: shopNameFromSettings(settings), servicesOnly: settings?.shopKind === "services" })
-    : null, [data, settings?.shopKind]);
+    ? searchCheck(data.books, data.pages, { siteName: shopNameFromSettings(settings), servicesOnly: settings?.shopKind === "services", home: homeWords(settings) })
+    : null, [data, settings]);
   const writes = useMemo(() => (check && data ? fillWrites(check, data.books, data.pages) : []), [check, data]);
 
   /** Writes each change (or puts the earlier words back), one page at a time; says how it went. */
@@ -131,8 +140,10 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onSettingsChang
     } finally { setBusy(null); }
   };
 
+  const openHomeTitle = () => onOpenStudio({ templateId: "heroPage", leftTab: "text", siteWords: true });
   const open = (item: CheckItem) => {
-    if (item.kind === "product") onOpenBook(item.id);
+    if (item.kind === "home") (HOME_TITLE.some((id) => item.problems.some((p) => p.id === id)) ? openHomeTitle : onOpenSettings)();
+    else if (item.kind === "product") onOpenBook(item.id);
     else onOpenStudio({ templateId: `page:${item.slug}`, leftTab: "pages" });
   };
 
@@ -185,15 +196,20 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onSettingsChang
             <NotesLine notes={summary.map((id) => PROBLEM_WORDS[id].many(check.counts[id]))} />
             <ul className="rp-listcard">
               {check.items.map((item) => (
-                <li key={`${item.kind}-${item.id}`} className="rp-search-item">
+                <li key={`${item.kind}-${item.id}`} className="rp-search-item" data-kind={item.kind}>
                   <button type="button" className="rp-listcard-main" onClick={() => open(item)} aria-label={`Open ${item.title}`}>
                     <span className="rp-listcard-name">{item.title}</span>
                     <span className="rp-listcard-sub">
-                      {w(KIND_WORDS[item.kind])} · {item.problems.map((p) => p.text).join(" · ")}
+                      {w(KIND_WORDS[item.kind])} · {problemText(item)}
                       {item.fill ? ` · We can fill in: ${item.fill.words.join(", ").toLowerCase().replace(/google/g, "Google")}` : needsWords(item) ? " · Needs a few words from you" : ""}
                     </span>
                   </button>
-                  {item.problems.some((p) => p.id === "hidden") && item.kind === "product"
+                  {item.kind === "home" ? (
+                    <span className="rp-search-home">
+                      {item.problems.some((p) => HOME_TITLE.includes(p.id)) && <SecondaryButton size="sm" onClick={openHomeTitle}>Change the title</SecondaryButton>}
+                      {item.problems.some((p) => !HOME_TITLE.includes(p.id)) && <SecondaryButton size="sm" onClick={onOpenSettings}>Change the description</SecondaryButton>}
+                    </span>
+                  ) : item.problems.some((p) => p.id === "hidden") && item.kind === "product"
                     ? <SecondaryButton size="sm" onClick={() => void showOnGoogle(item)} disabled={!!busy} busy={busy === item.id}>Show on Google</SecondaryButton>
                     : <StatusBadge tone={item.fill ? "info" : "warning"} glyph={false}>{item.fill ? "Can fill in" : "Open to fix"}</StatusBadge>}
                 </li>

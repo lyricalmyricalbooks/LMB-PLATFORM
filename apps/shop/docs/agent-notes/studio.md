@@ -1786,3 +1786,7 @@ page first. No new settings on the fixed pages meanwhile; they would only have t
   `normalizeDesign` (everything Studio holds) and in the `themeStore.ts` writes. None = 0; a newer number than this version
   knows is left alone. To change the shape of saved designs, add a step to `STEPS` there. The shop still reads designs as
   saved, so a step that changes what the shop draws must also run where the shop reads its published design.
+
+## Link to the home page's Google words (22 December 2026)
+`#designer?words=site` opens Text & labels › Site & sharing at the home page title. "Shop name & search listings" is that
+section's first group.

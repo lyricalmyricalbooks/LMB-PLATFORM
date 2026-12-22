@@ -44,6 +44,7 @@ export function ReturnSettings() {
   return (
     <div className="rp-stack">
       <SectionCard title="Returns" description="Let shoppers ask for a return from their order page. Off until you switch it on.">
+        <div className="rp-stack" style={{ gap: 16 }}>
         <Toggle label="Take returns" checked={enabled} onChange={setEnabled} disabled={!saved || busy} />
         <TextField label="Days to ask, after delivery" type="number" inputMode="numeric" min={1} max={RETURN_WINDOW_MAX} value={days}
           disabled={!saved || busy || !enabled} onChange={event => setDays(event.target.value)}
@@ -60,6 +61,7 @@ export function ReturnSettings() {
           ? 'Requests land in Orders under Needs me. You approve, check what came back, then refund or swap. Nothing is refunded until you do.'
           : 'Shoppers can only ask to cancel, before an order ships.'}</p>
         {notice && <p role="status" className="rp-hint">{notice}</p>}
+        </div>
       </SectionCard>
       <SaveBar dirty={dirty} saving={busy} onSave={() => void save()} onDiscard={discard}
         message={problem ? `Fix before saving: ${problem}` : 'You have unsaved returns changes.'} />

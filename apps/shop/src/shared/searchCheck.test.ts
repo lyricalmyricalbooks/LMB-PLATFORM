@@ -1,6 +1,10 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { fillSummary, fillWrites, needsWords, searchCheck } from "./searchCheck";
+import { FRENCH_COPY } from "../app/features/site/frenchCopy";
+import { DEFAULT_COPY } from "../app/features/site/storeCopy";
+import { DEFAULT_SHOP_DESCRIPTION, LEGACY_SHOP_DESCRIPTION } from "../app/admin/defaultSettings";
+import { withShopWordsFor } from "../app/admin/sells";
+import { STARTING_HOME_WORDS, fillSummary, fillWrites, homeWords, needsWords, searchCheck } from "./searchCheck";
 
 const NOW = "2026-12-03T12:00:00.000Z";
 const LONG = "A risograph zine of night-bus poems, printed in two colours on recycled paper. Thirty-two pages, stapled by hand in Toronto.";
@@ -97,5 +101,34 @@ describe("Search check", () => {
     expect(empty.fill).toBeNull();
     expect(needsWords(empty)).toBe(true);
     expect(fillSummary(fillWrites(out, [], [page()]))).toBe("1 Google description and 1 Google title");
+  });
+});
+
+describe("the home page's own words", () => {
+  const home = (settings: any) => searchCheck([], [], { now: NOW, home: homeWords(settings) });
+  const ids = (settings: any) => home(settings).items.flatMap((i) => i.problems.map((p) => p.id));
+  const written = { info: { name: "Moth Cups", description: "Hand-thrown cups and bowls made in small batches in Halifax, glazed with local clay and ash." }, design: { copy: { siteName: "Moth Cups", siteDefaultTitle: "{name}: handmade stoneware from Halifax" } } };
+
+  it("knows every starting title and description a shop can have", () => {
+    const start = (design: any) => [design.copy.siteDefaultTitle, design.copy.siteDefaultDescription];
+    const words = [DEFAULT_COPY.siteDefaultTitle, DEFAULT_COPY.siteDefaultDescription, FRENCH_COPY.siteDefaultTitle, FRENCH_COPY.siteDefaultDescription,
+      DEFAULT_SHOP_DESCRIPTION, LEGACY_SHOP_DESCRIPTION, ...["clothing", "services", "hair"].flatMap((sells) => start(withShopWordsFor({ copy: {} }, sells)))];
+    for (const text of words) expect(STARTING_HOME_WORDS).toContain(text);
+  });
+  it("points out starting words, blank or with the shop's name filled in, first in the list", () => {
+    expect(ids({})).toEqual(["startingTitle", "startingDescription"]);
+    expect(ids({ info: { name: "Moth Cups", description: "Moth Cups is an independent shop of carefully made things." }, design: { copy: { siteName: "Moth Cups", siteDefaultTitle: "Moth Cups — Independent shop" } } })).toEqual(["startingTitle", "startingDescription"]);
+    expect(ids({ design: { copy: { siteDefaultTitle: "{name} — Book online", siteDefaultDescription: "{name}: see our services and book a time online." } } })).toEqual(["startingTitle", "startingDescription"]);
+    const out = searchCheck([book({ description: "" })], [], { now: NOW, home: homeWords({}) });
+    expect(out.items.map((i) => i.kind)).toEqual(["home", "product"]);
+    expect(out).toMatchObject({ checked: 2, ready: 0 });
+  });
+  it("is ready once the owner wrote both, and only notes a long title or a short description", () => {
+    expect(home(written)).toMatchObject({ checked: 1, ready: 1, items: [] });
+    expect(ids({ ...written, info: { name: "Moth Cups", description: "Cups." } })).toEqual(["shortDescription"]);
+    expect(ids({ ...written, design: { copy: { siteName: "Moth Cups", siteDefaultTitle: "{name}: handmade stoneware cups, bowls, plates and vases from Halifax" } } })).toEqual(["longTitle"]);
+  });
+  it("stays out of the check when the caller gives no home words", () => {
+    expect(searchCheck([], [], { now: NOW }).checked).toBe(0);
   });
 });

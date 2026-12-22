@@ -1233,3 +1233,13 @@ written from the shop's own words) serve Marketing › Search, the editors and t
 (`functions/shared/searchCheck.js`). `bookSeo.ts`, `pageInsights.ts`, `photoAlt.ts` and `photoStartAlt.ts` re-export from
 there: change a rule in the shared file only. A new problem goes in `ProblemId`, `PROBLEM_ORDER`, `PROBLEM_WORDS` and
 SearchPage's `SUMMARY_ORDER`.
+
+## 2026-12-22: Returns, sales, category and delivery abroad for Google
+- **Returns**: `returnsPromise(settings)` (`src/shared/returnRequests.ts`) is the one answer to "how many days, who pays". Settings ›
+  Shipping › Returns decides while it is on, then the older `seoReturnDays`, then nothing. Never read either setting directly.
+- **Delivery**: `shippingDetailsList` (`lib/bookSeo.ts`) lists the home country and the big markets the shop's rules reach. A country
+  priced live by a carrier has no fixed cost, so it is left out: `functions/liveRateHint.js` keeps the public
+  `settings/website.liveRateCountries`. Only that file writes it.
+- **Handling days** have no starting answer: an unset `seoHandlingDays` promises nothing.
+- **Sales**: `saleData` gives the price before the sale and the day it ends, in the shop's own time zone (`feedTimeZone`, also used by
+  the feed, the sitemap and the published-change check). Tests: `searchPromises.test.ts`, `feedTimeZone.test.ts`.

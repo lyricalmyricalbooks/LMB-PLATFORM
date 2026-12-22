@@ -6,8 +6,12 @@
 .rp-search-ai { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
 .rp-search-ai-text { flex: 1 1 320px; display: grid; gap: 4px; min-width: 0; }
 .rp-search-fine { margin: 0; max-width: 62ch; color: var(--rp-text-muted); font-size: var(--rp-text-sm); line-height: 1.5; }
+/* The home page's two words, each changed in its own place. */
+.rp-search-home { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
 @media (max-width: 640px) {
   .rp-search-item { flex-wrap: wrap; }
+  .rp-search-item[data-kind="home"] > .rp-listcard-main { flex-basis: 100%; }
+  .rp-search-item[data-kind="home"] { row-gap: 4px; padding-bottom: 14px; }
   .rp-search-item > .rp-btn, .rp-search-item > .rp-badge { margin-left: 0; }
 }
 .rp-search .rp-notes-line { margin: -4px 0 8px; }

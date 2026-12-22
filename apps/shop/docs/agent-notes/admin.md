@@ -1868,3 +1868,8 @@ its own prompts and `PRODUCT_HONESTY`, no book words. Books are asked for exactl
 (`NewsletterAiDraft.tsx`, sends only the owner's notes; the shop's name is written as `{{shop_name}}`) and `postDraft` (Studio ›
 Journal, which used to lose its instruction in `rewrite`; hidden for a post with pictures, which a draft would drop).
 Reading a receipt photo hides while the helper is off too. Tests: `shopHelper.test.tsx`, `aiWriter.test.js`.
+
+## 22 December 2026: Search checks the home page
+Marketing › Search lists the home page first when Google would show words the shop started with (`checkHome`, `homeWords`,
+`STARTING_HOME_WORDS` in `src/shared/searchCheck.ts`; add a new starter's default words to that list). "Change the title" opens
+Studio at `#designer?words=site`; "Change the description" opens Settings › General.

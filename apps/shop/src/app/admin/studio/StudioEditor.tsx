@@ -1216,6 +1216,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     }, tries === 6 ? 120 : 200);
     land(6);
   };
+  // Marketing › Search sends the owner straight to the home page's own words for Google.
+  useEffect(() => {
+    if (!initialLocation?.siteWords) return;
+    openTarget("copy:Site & sharing");
+    const timer = setTimeout(() => flashPanelRef.current('[data-copy-key="siteDefaultTitle"]'), 900);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Page structure rows: a built-in region opens its own controls, anything else its click-to-edit settings.
   // Open a built-in part in the inspector (Words · Style · Layout · Visibility); the preview outlines it.
   const openElement = (el: ElementRef, scroll = false) => {
