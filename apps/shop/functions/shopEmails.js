@@ -14,7 +14,7 @@ function shopEmails({
   onBrowserRequest, onDocumentCreated, admin, db, mailer, applyCors, requireAdmin, ADMIN_TO,
   DEFAULT_NOTIFICATIONS, RESEND_API_KEY, claimEmailSend, cleanRecipients, compileEmailTemplate,
   loadNotificationSettings, logEmailAttempt, publicOutboxEntry, sendEmail, sendQueuedEmail,
-  sendWeeklySummary, sendFairDaySummary, siteLink, zone = shopTimeZone, now = () => Date.now(),
+  sendWeeklySummary, sendFairDaySummary, siteLink, zone = shopTimeZone, now = () => Date.now(), onNewMessage = async () => {},
 }) {
   // Studio › Style › Customer accounts. On unless the published design turns it off.
   async function customerAccountsEnabled() {
@@ -70,6 +70,8 @@ function shopEmails({
       // addresses can't drain the Gmail quota either.
       const notifyOwner = await claimEmailSend(db, "ownerNotify", senderOk ? m.email : "invalid-sender", { failOpen: true });
       if (!notifyOwner) console.warn("Contact message not emailed to the shop: sender or shop-wide email limit reached");
+      // The same hourly cap keeps a flood from buzzing the phone.
+      if (notifyOwner) await onNewMessage(event.data.ref?.id, m);
       if (notifyOwner) try {
         await sendEmail({
           queue: "contactNotify",

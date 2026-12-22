@@ -69,8 +69,11 @@ export function packingSlipHtml(o: any, shop: SlipShop = {}, added: any[] = []):
  const a = o.customer?.address || {};
  const from = [shop.name, ...shopAddressLines(shop.location)].filter(Boolean);
  const fromBlock = from.length ? `<div class="from"><strong>${escape(from[0])}</strong>${from.slice(1).map(l => `<br>${escape(l)}`).join("")}${shopAddressLines(shop.location).length ? (shop.fr ? "<br><small>Adresse de retour</small>" : "<br><small>Return address</small>") : ""}</div>` : "";
- const thanks = shop.thanks === undefined ? shop.fr ? "Merci pour votre commande!" : `Thank you for your order${shop.name ? ` from ${shop.name}` : ""}!` : shop.thanks;
- return `<section>${fromBlock}<h1>${shop.fr ? "Bon de préparation" : "Packing slip"}</h1><h2>${escape(o.orderId || o.id)}</h2><p>${escape(o.customer?.name)}<br>${escape([a.street, a.unit].filter(Boolean).join(", "))}<br>${escape(a.city)}, ${escape(a.state)} ${escape(a.zip)}<br>${escape(a.country)}</p>${(() => {
+ // A gift parcel is opened by someone else: it greets them, carries the buyer's message and drops the buyer's thank-you.
+ const giftFor = o.gift === true ? String(o.customer?.address?.name || o.customer?.name || "").trim().split(/\s+/)[0] : "";
+ const giftHtml = o.gift === true ? `<div class="note"><strong>${giftFor ? shop.fr ? `Un cadeau pour ${escape(giftFor)}.` : `A present for ${escape(giftFor)}.` : shop.fr ? "Un cadeau pour vous." : "A present for you."}</strong>${o.giftMessage ? `<p>${escape(o.giftMessage)}</p>` : ""}</div>` : "";
+ const thanks = o.gift === true ? "" : shop.thanks === undefined ? shop.fr ? "Merci pour votre commande!" : `Thank you for your order${shop.name ? ` from ${shop.name}` : ""}!` : shop.thanks;
+ return `<section>${fromBlock}<h1>${shop.fr ? "Bon de préparation" : "Packing slip"}</h1><h2>${escape(o.orderId || o.id)}</h2>${giftHtml}<p>${escape(o.customer?.name)}<br>${escape([a.street, a.unit].filter(Boolean).join(", "))}<br>${escape(a.city)}, ${escape(a.state)} ${escape(a.zip)}<br>${escape(a.country)}</p>${(() => {
   const items = itemsToPack(o);
   return packingTable(items, shop, o) + addedHtml(added, shop, !o.paymentStatus || packingStatus(o) === "ready");
  })()}${o.orderNote ? `<div class="note"><strong>${shop.fr ? "Note ou message cadeau du client" : "Note / gift message from the customer"}</strong><p>${escape(o.orderNote)}</p></div>` : ""}${thanks ? `<p class="thanks">${escape(thanks)}</p>` : ""}</section>`;

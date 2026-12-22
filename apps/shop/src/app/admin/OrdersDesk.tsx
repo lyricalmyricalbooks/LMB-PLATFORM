@@ -18,6 +18,8 @@ import { batchDispatchFields, listDate, orderMoney, waitedText } from "./orderLi
 import { printPackingBatch, type SlipShop } from "./orderPrint";
 import { getCopy } from "../features/site/storeCopy";
 import { packingKey, queueOf } from "./fulfillment";
+import { labelBatchOf } from "./batchLabels";
+import { BatchLabelsDialog } from "./BatchLabelsDialog";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { FilterTiles, MoreMenu, Toolbar } from "./riso/calm";
 import { useShopSells, useShopWords } from "./shopWords";
@@ -85,6 +87,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   /** Rows ticked on the list (v4 bulk bar). */
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [packing, setPacking] = useState<BatchKind | null>(null);
+  const [labelling, setLabelling] = useState<{ act: any[]; skipped: number } | null>(null);
   const [confirm, confirmNode] = useConfirm();
   const [showTest, setShowTest] = useState(false);
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia?.("(max-width: 900px)").matches);
@@ -389,6 +392,11 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
       <div className="rp-stack od-list-page" style={{ gap: 16 }}>
         <style>{DESK_CSS}</style>
         {confirmNode}
+        {labelling && <BatchLabelsDialog orders={labelling.act} skipped={labelling.skipped} onClose={(bought) => {
+          setLabelling(null);
+          // Ticks are kept, so "Mark shipped" is one more press.
+          if (bought) void refreshOrdersCache().then((data) => { setOrders(data); setFailed(false); }).catch(() => setFailed(true));
+        }} />}
         {/* Calmer admin (4 Dec 2026): one main button with More beside it, tiles that are the filters, then one toolbar. */}
         <PageActions>
           <MoreMenu actions={[
@@ -444,7 +452,15 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             {picked.size > 0 && (
               <div className="od-bulk" role="region" aria-label="Selected orders">
                 <strong>{picked.size} selected</strong>
-                {(["pack", "ship", "deliver"] as BatchKind[]).map((k) => (
+                {(["pack"] as BatchKind[]).map((k) => (
+                  <button key={k} type="button" className="od-bulk-btn" onClick={() => void runBatch(k)} disabled={!!packing}>{packing === k ? BATCH_WORDS[k].busy : BATCH_WORDS[k].button}</button>
+                ))}
+                <button type="button" className="od-bulk-btn" disabled={!!packing} onClick={() => {
+                  const batch = labelBatchOf(orders || [], picked);
+                  if (batch.act.length) setLabelling(batch);
+                  else toast("No ticked order is ready for a label. Pack it first, or it already has one.");
+                }}>Buy labels</button>
+                {(["ship", "deliver"] as BatchKind[]).map((k) => (
                   <button key={k} type="button" className="od-bulk-btn" onClick={() => void runBatch(k)} disabled={!!packing}>{packing === k ? BATCH_WORDS[k].busy : BATCH_WORDS[k].button}</button>
                 ))}
                 <button type="button" className="od-bulk-btn od-bulk-quiet" onClick={() => void printTicked(false)} disabled={!!packing}>Packing slips</button>

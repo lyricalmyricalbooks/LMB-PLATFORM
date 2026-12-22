@@ -84,3 +84,35 @@ describe("order alerts on the owner's phone", () => {
     expect(orderAlertWords("A-1", { ...order, paymentStatus: "pending" }, () => "$1").title).toBe("New order, waiting for payment");
   });
 });
+
+describe("choosing what buzzes a device", () => {
+  const { requestAlertWords, paymentFailedWords, bookingAlertWords } = require("./phoneAlerts");
+
+  it("sends each kind only to the devices that want it, and keeps the choice", async () => {
+    const { push, desk, call } = setup();
+    await call({ step: "add", subscription: sub("one") });
+    const two = await call({ step: "add", subscription: sub("two") });
+    expect(two.body.devices[0].kinds).toContain("stock");
+    const id = two.body.devices[0].id;
+    const chosen = await call({ step: "choose", id, kinds: ["orders", "nonsense"] });
+    expect(chosen.body.devices.find(d => d.id === id).kinds).toEqual(["orders"]);
+    await desk.alert("messages", { title: "New message", body: "", path: "/admin#messages", tag: "m" });
+    expect(push.sendNotification).toHaveBeenCalledTimes(1);
+    await desk.orderAlert("A1", order);
+    expect(push.sendNotification).toHaveBeenCalledTimes(3);
+  });
+
+  it("speaks up once for a new request, failed payment or booking, and never for a move", () => {
+    const asked = { customerRequest: { type: "return", status: "open", createdAt: "2026-12-22" }, customer: { name: "Pat" } };
+    expect(requestAlertWords("A1", {}, asked).title).toBe("Return asked for");
+    expect(requestAlertWords("A1", asked, asked)).toBeNull();
+    expect(paymentFailedWords("A1", { paymentStatus: "pending" }, { paymentStatus: "failed" }).title).toContain("didn't go through");
+    expect(paymentFailedWords("A1", { paymentStatus: "failed" }, { paymentStatus: "failed" })).toBeNull();
+    const when = () => "Tue 3 PM";
+    const booked = { status: "confirmed", serviceName: "Portrait", customer: { name: "Pat" } };
+    expect(bookingAlertWords("b", { status: "held" }, booked, when).body).toBe("Portrait · Pat · Tue 3 PM");
+    expect(bookingAlertWords("b", booked, { ...booked, start: "later" }, when)).toBeNull();
+    expect(bookingAlertWords("b", null, { ...booked, source: "admin" }, when)).toBeNull();
+    expect(bookingAlertWords("b", { status: "requested" }, booked, when)).toBeNull();
+  });
+});
