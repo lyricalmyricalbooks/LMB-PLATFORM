@@ -17,9 +17,9 @@ import { renderStatus } from "../status/page.js";
 import { STATUS_DOC } from "../status/publish.js";
 
 const FOLDER = "folders/000000000000";
-const BACKUP = { uid: "uid-backup", email: "backup@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Date.parse("2026-10-28T12:00:00Z") / 1000 };
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Date.parse("2026-10-28T12:00:00Z") / 1000 };
-const STRANGER = { uid: "uid-x", email: "someone@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Date.parse("2026-10-28T12:00:00Z") / 1000 };
+const BACKUP = { uid: "uid-backup", email: "backup@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Date.parse("2026-10-28T12:00:00Z") / 1000 };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Date.parse("2026-10-28T12:00:00Z") / 1000 };
+const STRANGER = { uid: "uid-x", email: "someone@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Date.parse("2026-10-28T12:00:00Z") / 1000 };
 const WHY = "Julian is away and checkout broke after the release";
 
 async function world({ env = { PLATFORM_ADMIN_EMAIL: "owner@example.com", PLATFORM_BACKUP_PERSON: "Backup@Example.com" }, emailFails = false, disabledRollback = false } = {}) {

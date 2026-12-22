@@ -11,7 +11,7 @@ import { useShopWords } from "./shopWords";
 import { BlogComments } from "./BlogComments";
 import { FilterTiles, Toolbar } from "./riso/calm";
 import {
-  ActionMenu, Checkbox, ConfirmButton, ConfirmDialog, Dialog, EmptyState, ErrorState, IconButton, LoadingState, PrimaryButton,
+  ActionMenu, Checkbox, ConfirmButton, ConfirmDialog, Dialog, EmptyState, ErrorState, LoadingState, PrimaryButton,
   SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, ToastProvider, useRisoToast, type BadgeTone,
 } from "./riso/components";
 import { productSegment } from "../lib/productHref";
@@ -240,7 +240,7 @@ function Queue() {
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                       {r.status !== "approved" && <ConfirmButton size="sm" icon={<Check size={16} aria-hidden />} aria-label={`Approve review by ${r.authorName}`} onClick={() => moderate([r.id], "approved")}>Approve</ConfirmButton>}
                       {r.status !== "rejected" && <SecondaryButton size="sm" icon={<X size={16} aria-hidden />} aria-label={`Reject review by ${r.authorName}`} onClick={() => moderate([r.id], "rejected")}>Reject</SecondaryButton>}
-                      <IconButton label={`${r.reply?.body ? "Edit reply to" : "Reply to"} review by ${r.authorName}`} onClick={() => { setReplying(r); setReplyText(r.reply?.body || ""); }}><MessageSquare size={18} aria-hidden /></IconButton>
+                      <SecondaryButton size="sm" icon={<MessageSquare size={16} aria-hidden />} aria-label={`${r.reply?.body ? "Edit reply to" : "Reply to"} review by ${r.authorName}`} onClick={() => { setReplying(r); setReplyText(r.reply?.body || ""); }}>{r.reply?.body ? "Edit reply" : "Reply"}</SecondaryButton>
                       <ActionMenu label={`More actions for review by ${r.authorName}`} actions={[
                         ...(!emails[r.id] ? [{ label: "Show email", icon: <Mail size={16} aria-hidden />, onSelect: () => { void showEmail(r); } }] : []),
                         { label: r.featured ? "Unpin from top of book page" : "Pin to top of book page", icon: r.featured ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />, onSelect: () => { void toggleFeatured(r); } },

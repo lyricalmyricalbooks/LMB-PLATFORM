@@ -11,7 +11,7 @@ import { platformSettings } from "../services/settings.js";
 const START = Date.parse("2026-11-02T12:00:00Z");
 const PRESS = { uid: "uid-press", email: "owner@example.com", email_verified: true };
 const OTHER = { uid: "uid-other", email: "other@example.com", email_verified: true };
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(START / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(START / 1000) };
 
 function make({ limits } = {}) {
   let clock = START;

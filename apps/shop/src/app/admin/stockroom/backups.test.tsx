@@ -49,7 +49,7 @@ describe("Stockroom › Backups", () => {
   let root: ReturnType<typeof createRoot> | null = null;
   afterEach(() => { act(() => root?.unmount()); el?.remove(); });
 
-  it("shows the one Backups list and backs up now", async () => {
+  it("shows the one list of copies and backs up now", async () => {
     nightlyBackupApi.status = vi.fn(async () => ({ ok: true, lastSuccessAt: new Date().toISOString(), lastAttemptAt: new Date().toISOString() }));
     nightlyBackupApi.list = vi.fn(async () => ({ backups: [] }));
     nightlyBackupApi.backupNow = vi.fn(async () => ({ ok: true }));
@@ -57,7 +57,7 @@ describe("Stockroom › Backups", () => {
     el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
     await act(async () => { root!.render(<BackupsPage />); });
     const text = el.textContent || "";
-    expect(el.querySelector("h2")?.textContent).toBe("Backups");
+    expect(el.querySelector("h2")?.textContent).toBe("Your copies");
     for (const line of ["Every night · kept 30 days", "Stockroom copies", "1 kept", "Download all your data", "Everything in one zip, or choose the parts", "Back up to a folder", "Spreadsheets"]) expect(text).toContain(line);
     const now = [...el.querySelectorAll("button")].find((b) => b.textContent === "Back up now")!;
     await act(async () => { now.click(); });

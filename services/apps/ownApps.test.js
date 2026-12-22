@@ -20,7 +20,7 @@ const ROOT = "a-link-phrase-of-plenty-length";
 const ZAPIER = { inviteUrl: "https://zapier.com/developer/public-invite/123/abc/", returnAddress: "https://zapier.com/dashboard/auth/oauth/return/App123CLIAPI/" };
 const URL_ = "https://platform.example";
 const OWNER = { uid: "uid-ada", email: "ada@moth.example", email_verified: true };
-const ADMIN = { uid: "uid-team", email: "team@platform.example", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(Date.now() / 1000) };
+const ADMIN = { uid: "uid-team", email: "team@platform.example", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(Date.now() / 1000) };
 
 test("own apps list themselves once, keep their secret, and stay off the store when an admin takes them off", async () => {
   const store = fakeAppStore();

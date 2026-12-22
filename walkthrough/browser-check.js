@@ -135,10 +135,12 @@ async function checkFrontDoor(browser, walk, log) {
       // Sign out sits in the header once signed in.
       if (!(await page.locator("header #sign-out").isVisible())) throw new Error("Sign out isn't in the header");
       await page.selectOption("#country", "CA");
+      // Time zone, language and the rest fold under one line; the owner opens it to change them.
+      await page.click("#more-choices > summary");
       await page.selectOption("#shop-zone", "America/Vancouver");
       await page.selectOption("#catalogue", "books");
       await page.selectOption("#language", "fr");
-      await page.waitForFunction(() => document.getElementById("draft-status").textContent.startsWith("Saved for"), null, { timeout: 8000 });
+      await page.waitForFunction(() => document.getElementById("draft-status").textContent.startsWith("Saved. "), null, { timeout: 8000 });
       // The second device has no cookies or local storage from the first one.
       await page.check("#start-form input[name=termsAccepted]");
       const second = await browser.newContext({ viewport: { width: 1440, height: 900 } });

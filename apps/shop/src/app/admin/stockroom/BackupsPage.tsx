@@ -50,7 +50,7 @@ export function BackupsPage() {
       </PageActions>
 
       <section className="rp-cardbox" aria-labelledby="sr-backups">
-        <h2 id="sr-backups" className="rp-cardbox-title">Backups</h2>
+        <h2 id="sr-backups" className="rp-cardbox-title">Your copies</h2>
         <ul className="rp-listcard">
           <li>
             <button type="button" className="rp-listcard-main" onClick={() => setOpen("nightly")} aria-label="Show the nightly backups">
@@ -66,7 +66,7 @@ export function BackupsPage() {
               <span className="rp-listcard-name">Stockroom copies</span>
               <span className="rp-listcard-sub">{copiesLine(copies.list, copies.failed)}</span>
             </button>
-            <SecondaryButton size="sm" onClick={() => setOpen("copies")}>Open</SecondaryButton>
+            <SecondaryButton size="sm" onClick={() => setOpen("copies")}>See copies</SecondaryButton>
           </li>
           <li>
             <div className="rp-listcard-main">
@@ -74,7 +74,7 @@ export function BackupsPage() {
               <span className="rp-listcard-sub">{shop.summary ? `Saved: ${shop.summary}` : "Everything in one zip, or choose the parts"}</span>
             </div>
             <span className="flex flex-wrap gap-2">
-              <SecondaryButton size="sm" disabled={shop.busy} onClick={() => setChoosing(true)}>Choose</SecondaryButton>
+              <SecondaryButton size="sm" disabled={shop.busy} onClick={() => setChoosing(true)}>Choose parts</SecondaryButton>
               <SecondaryButton size="sm" busy={shop.busy} onClick={() => void shop.run()}>{shop.busy ? shop.label : "Download"}</SecondaryButton>
             </span>
           </li>
@@ -83,14 +83,14 @@ export function BackupsPage() {
               <span className="rp-listcard-name">Back up to a folder</span>
               <span className="rp-listcard-sub">{folder.sub}</span>
             </button>
-            <StatusBadge tone={folder.tone}>{folder.label}</StatusBadge>
+            {folder.label === "Off" ? <SecondaryButton size="sm" onClick={() => setOpen("folder")}>Set up</SecondaryButton> : <StatusBadge tone={folder.tone}>{folder.label}</StatusBadge>}
           </li>
           <li>
             <button type="button" className="rp-listcard-main" onClick={() => setOpen("sheets")} aria-label="Show the spreadsheet downloads">
               <span className="rp-listcard-name">Spreadsheets</span>
               <span className="rp-listcard-sub">Catalog, customers, orders, bookkeeping</span>
             </button>
-            <SecondaryButton size="sm" onClick={() => setOpen("sheets")}>Choose</SecondaryButton>
+            <SecondaryButton size="sm" onClick={() => setOpen("sheets")}>See files</SecondaryButton>
           </li>
         </ul>
       </section>

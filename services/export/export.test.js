@@ -59,7 +59,7 @@ async function world({ plan = "both" } = {}) {
   const exports = createDataExports({ shopData, stockroomData, storage, store, registry, auditLog, activity, email, roleIn, admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), now });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}), routes: exportRoutes(exports) });
   const ask = (claims, path, body) => api({ method: "POST", path, body, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
-  const admin = () => ({ uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(clock / 1000) });
+  const admin = () => ({ uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(clock / 1000) });
   return { registry, shopData, stockroomData, storage, store, auditLog, activity, email, exports, ask, admin, now, tick: (ms) => void (clock += ms) };
 }
 
@@ -119,7 +119,7 @@ test("a shop-only plan exports the shop, a stockroom-only plan the stockroom", a
 
 test("the control room's export: admins only, with a reason, logged in the registry, the shop's log and the activity log, and emailed", async () => {
   const w = await world();
-  assert.equal((await w.ask({ ...OWNER, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(START / 1000) }, "/api/control/export", { shopId: "moth-press", reason: "the press asked by phone" })).status, 403);
+  assert.equal((await w.ask({ ...OWNER, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(START / 1000) }, "/api/control/export", { shopId: "moth-press", reason: "the press asked by phone" })).status, 403);
   assert.equal((await w.ask(w.admin(), "/api/control/export", { shopId: "nobody-press", reason: "the press asked by phone" })).status, 404);
   assert.equal(w.storage.files.size, 0);
 
