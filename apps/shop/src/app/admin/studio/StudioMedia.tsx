@@ -113,7 +113,7 @@ function MediaGrid({ items, onOpen, badges }: { items: MediaItem[]; onOpen: (ite
 }
 
 const FILTERS: { id: MediaFilter; label: string }[] = [
-  { id: "all", label: "All" }, { id: "unused", label: "Unused" }, { id: "over", label: "Over size budget" }, { id: "noalt", label: "No description" },
+  { id: "all", label: "All" }, { id: "unused", label: "Unused" }, { id: "over", label: "Too large" }, { id: "noalt", label: "No description" },
 ];
 
 type Names = Parameters<typeof usagePlaces>[2];
@@ -188,7 +188,7 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
       {!lib.items.length ? <p className="studio-empty">No images yet. Upload pictures here, or use <strong>Upload image</strong> on any image field.</p>
         : !visible.length ? <p className="studio-empty">No images match. Try another word or show All.</p>
         : <MediaGrid items={visible} onOpen={item => setOpenId(item.id)} badges={item => [
-            ...(!isUsed(item) ? ["Unused"] : []), ...(isOverBudget(item) ? ["Over budget"] : []), ...(missingAlt(item) ? ["No description"] : []),
+            ...(!isUsed(item) ? ["Unused"] : []), ...(isOverBudget(item) ? ["Too large"] : []), ...(missingAlt(item) ? ["No description"] : []),
           ]} />}
     </div>
   );
