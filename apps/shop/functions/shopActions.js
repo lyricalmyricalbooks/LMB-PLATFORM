@@ -9,7 +9,7 @@
 //   dismiss(id), list()
 //
 // Actions:
-//   product.update  { items: [{ productId, variantId?, set: { title, description, metaTitle, metaDescription, price, stock } }] }
+//   product.update  { items: [{ productId, variantId?, set: { title, description, metaTitle, metaDescription, price, stock } }] }   stock "+3" or "-2" changes the count by that much
 //   product.draft   { title, description?, price, stock? }
 //   sale.start      { productIds, percentOff, startsAt?, endsAt? }
 //   sale.end        { productIds }
@@ -20,6 +20,8 @@
 const { shopDate } = require("./shared/preorder");
 const { discountRecord } = require("./shared/discountRecord");
 const { check } = require("./shared/edge");
+const { readRules } = require("./shopRules");
+const { kindsOf } = require("./shopApprovals");
 
 const COLLECTION = "helperChanges";
 const DAYS_TO_ANSWER = 7;
@@ -152,7 +154,9 @@ async function planUpdate(ctx, request) {
       if (!variantId && variantsOf(book).length) refuse("This product has sizes, colours or editions: say which one.");
       if (book.trackInventory !== true) refuse(`The shop doesn't count stock for ${text(book.title, 200)}.`);
       if (linked(links, productId, variantId)) refuse(`${text(book.title, 200)}'s stock comes from the stockroom. Change it there.`);
-      push("stockLevel", count(set.stock));
+      // "+10" and "-2" are counted from what is there now, so the AI never does the sum.
+      const more = /^[+-]\d{1,7}$/.test(String(set.stock).trim());
+      push("stockLevel", more ? count((Number(lineFor(book, productId, variantId, "stockLevel", 0).from) || 0) + Number(set.stock)) : count(set.stock));
     }
   }
   return { lines };
@@ -167,8 +171,11 @@ async function planSale(ctx, request, starting) {
   const { start, end } = starting ? period(request.startsAt, request.endsAt, now) : { start: "", end: "" };
   const reduced = (price) => cents(Number(price) * (1 - off / 100));
   const lines = [];
+  const never = starting ? new Set((await readRules(ctx.get, ctx.db)).filter((r) => r.kind === "never_sale").map((r) => r.productId)) : new Set();
+  const leftOut = [];
   for (const productId of ids) {
     const book = await readProduct(ctx, productId);
+    if (never.has(productId)) { leftOut.push(text(book.title, 200)); continue; }
     if (!starting) {
       if (book.isOnSale) lines.push(lineFor(book, productId, "", "isOnSale", false));
       continue;
@@ -187,7 +194,8 @@ async function planSale(ctx, request, starting) {
     ].filter((line) => !same(line.from, line.to) && !(line.from === null && line.to === ""));
     if (own.length) lines.push(...own.map((line, i) => (i === 0 ? { ...line, guards } : line)));
   }
-  return { lines };
+  if (!lines.length && leftOut.length) refuse(`You asked me never to put ${leftOut.join(" or ")} on sale.`);
+  return { lines, leftOut };
 }
 
 async function planDraft(_ctx, request) {
@@ -236,7 +244,7 @@ function discountDocument(data, at) {
 const ACTIONS = {
   "product.update": { plan: planUpdate, summary: (p) => `Change ${count_(p, "product")}` },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft product “${p.make.data.title}”` },
-  "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${count_(p, "product")} on sale, ${Number(r.percentOff)}% off` },
+  "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${count_(p, "product")} on sale, ${Number(r.percentOff)}% off${p.leftOut.length ? `, leaving out ${p.leftOut.join(" and ")}` : ""}` },
   "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${count_(p, "product")}` },
   "discount.create": { plan: planDiscount, summary: (p) => `Make the code ${p.make.data.code}` },
 };
@@ -252,7 +260,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     id, action: record.action, summary: record.summary, status: record.status, createdAt: record.createdAt, expiresAt: record.expiresAt,
     appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
     changes: record.lines.map(({ guards, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
-    make: record.make || null, skipped: record.skipped || [],
+    make: record.make || null, skipped: record.skipped || [], kinds: kindsOf(record),
   });
   const stockLinks = async (get) => {
     const snap = await get(db.collection("systemStatus").doc("inventoryLink"));
@@ -275,11 +283,12 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     return { summary, changes: plan.lines.map(({ guards, ...line }) => line), make: plan.make || null };
   }
 
-  async function propose(request = {}, by = "") {
+  /** `origin`: what the owner typed and which model read it ({ asked, model, secondOpinion }), kept for the activity list. */
+  async function propose(request = {}, by = "", { routine = "", origin = {} } = {}) {
     const at = now();
     const { plan, summary } = await planFor(request, at);
     const record = {
-      action: request.action, summary, status: "proposed", by,
+      action: request.action, summary, status: "proposed", by, ...origin, ...(routine ? { routine } : {}),
       lines: plan.lines, make: plan.make || null,
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
@@ -336,11 +345,13 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     return { writes, done, skipped };
   }
 
-  async function apply(id, by = "") {
+  /** `check(kinds)` refuses a yes this person may not give (shopApprovals.js). */
+  async function apply(id, by = "", check = () => {}) {
     return db.runTransaction(async (tx) => {
       const { ref, record } = await readRecord(tx, id);
       if (record.status === "done" || record.status === "partly") return view(id, record);
       if (record.status !== "proposed") refuse("That change was already answered.");
+      check(kindsOf(record));
       const at = now().toISOString();
       if (at > record.expiresAt) refuse("That plan is more than a week old. Ask again.");
       let madeId = "";

@@ -50,6 +50,15 @@ describe("reading the answer", () => {
       .toEqual({ action: "discount.create", code: "TEN", type: "percentage", value: "10" });
   });
 
+  it("lets a job's sale and code carry their own later start, and leaves other steps on their day", () => {
+    const job = (steps) => readAnswer({ candidates: [{ content: { parts: [{ text: JSON.stringify({ kind: "job", name: "New year", steps }) }] } }] }, new Date("2026-12-22T15:00:00Z")).job.steps;
+    const sale = { kind: "sale_start", productIds: ["mug"], percentOff: "15", endDate: "2027-01-07" };
+    expect(job([{ ...sale, date: "2027-01-01", startDate: "2027-01-01" }])[0]).toMatchObject({ on: "", request: { startsAt: "2027-01-01" } });
+    expect(job([{ ...sale, date: "2027-01-01", startDate: "" }])[0]).toMatchObject({ on: "", request: { startsAt: "2027-01-01" } });
+    expect(job([{ ...sale, date: "2026-12-22", startDate: "" }])[0].request.startsAt).toBeUndefined();
+    expect(job([{ kind: "sale_end", productIds: ["mug"], date: "2027-01-01" }])[0].on).toBe("2027-01-01");
+  });
+
   it("only speaks when there is nothing safe to do", () => {
     expect(readAnswer(answer({ kind: "answer", say: "Refunds are done by hand." }))).toEqual({ say: "Refunds are done by hand." });
     for (const bad of ["not json", { kind: "refund" }, { kind: "constructor" }, { kind: "update", changes: [] }, { kind: "sale_end", productIds: [] }]) {

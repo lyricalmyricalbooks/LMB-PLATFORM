@@ -47,11 +47,11 @@ export function fakeDb(seed = {}) {
       delete: async () => { delete docs[path]; },
     };
   };
-  const query = (col, filters = [], order = [], max = Infinity, after = null) => ({
-    where: (f, op, v) => query(col, [...filters, [f, op, v]], order, max, after),
-    orderBy: f => query(col, filters, [...order, f], max, after),
-    limit: n => query(col, filters, order, n, after),
-    startAfter: (...vals) => query(col, filters, order, max, vals),
+  const query = (col, filters = [], order = [], max = Infinity, after = null, desc = false) => ({
+    where: (f, op, v) => query(col, [...filters, [f, op, v]], order, max, after, desc),
+    orderBy: (f, way) => query(col, filters, [...order, f], max, after, way === "desc"),
+    limit: n => query(col, filters, order, n, after, desc),
+    startAfter: (...vals) => query(col, filters, order, max, vals, desc),
     count: () => ({ get: async () => { const snap = await query(col, filters, order, max, after).get(); return { data: () => ({ count: snap.size }) }; } }),
     get: async () => {
       let rows = Object.keys(docs).filter(p => p.startsWith(`${col}/`) && p.split("/").length === 2).map(snapOf);
@@ -61,11 +61,13 @@ export function fakeDb(seed = {}) {
           if (op === "==") return x === v;
           if (op === ">=") return x != null && x >= v;
           if (op === ">") return x != null && x > v;
+          if (op === "<") return x != null && x < v;
           return false;
         });
       }
       const key = (s, f) => (typeof f === "string" ? getPath(s.data(), f) : s.id);
       rows.sort((a, b) => { for (const f of order) { const x = key(a, f), y = key(b, f); if (x < y) return -1; if (x > y) return 1; } return 0; });
+      if (desc) rows.reverse();
       if (after) rows = rows.filter(s => order.map(f => key(s, f)).join("\u0000") > after.join("\u0000"));
       rows = rows.slice(0, max);
       return { docs: rows, size: rows.length, empty: !rows.length };

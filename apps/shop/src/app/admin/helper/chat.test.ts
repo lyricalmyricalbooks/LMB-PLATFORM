@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), who: () => "owner-1" } }));
+const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", who: () => "owner-1" } }));
 vi.mock("../shopHelper", () => ({ shopActionsApi: { call: (...a: unknown[]) => ask(...a) } }));
 vi.mock("../aiWriter", () => ({ askAi: (...a: unknown[]) => ai(...a) }));
 vi.mock("./data", () => ({ helperData: data }));
@@ -9,7 +9,7 @@ vi.mock("./photos", () => ({ fileData: async () => ({ fileType: "image/jpeg", fi
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ask as askHelper, askInChat, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, type HelperMessage } from "./chat";
+import { ask as askHelper, askInChat, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, readProductFile, importClosed, type HelperMessage } from "./chat";
 
 function last(): HelperMessage {
   let chat!: ReturnType<typeof useChat>;
@@ -45,6 +45,46 @@ describe("the helper's conversation", () => {
     askInChat("  how do I get paid? ");
     expect(takePending()).toBe("how do I get paid?");
     expect(takePending()).toBe("");
+  });
+
+  it("makes a report only for plain asks, and leaves the rest to the helper", () => {
+    expect(["How was my week?", "What should I restock?", "which orders need me", "Plan a sale"].map(reportFor)).toEqual(["week", "restock", "orders", "sale"]);
+    for (const more of ["How was my week compared to last year?", "Restock the mug to 20", "Plan a sale on mugs", "start a sale"]) expect(reportFor(more)).toBeNull();
+  });
+
+  it("answers a report from the shop's records without asking the AI", async () => {
+    data.reorder.mockResolvedValue([]);
+    await say("What should I restock?");
+    expect(last().report!.title).toBe("Nothing to restock");
+    expect(ask).not.toHaveBeenCalled();
+    expect(ai).not.toHaveBeenCalled();
+  });
+
+  it("only proposes the sale it plans, and says so when nothing has stalled", async () => {
+    data.orders.mockResolvedValue([]); data.books.mockResolvedValue([]);
+    await planSale();
+    expect(ask).not.toHaveBeenCalled();
+    data.books.mockResolvedValue([{ id: "p", title: "Print", status: "published", retailPrice: 45, stockLevel: 9, trackInventory: true, createdAt: "2020-01-01T00:00:00Z" }]);
+    ask.mockResolvedValueOnce({ change });
+    await planSale();
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledWith({ op: "propose", request: expect.objectContaining({ action: "sale.start", productIds: ["p"], percentOff: 30 }) });
+    expect(last().change).toEqual(change);
+  });
+
+  it("opens a spreadsheet to check, and reads a price list into one first", async () => {
+    const chat = () => { let c!: ReturnType<typeof useChat>; renderToStaticMarkup(createElement(() => { c = useChat(); return null; })); return c; };
+    const sheet = new File(["Title"], "stock.csv", { type: "text/csv" });
+    await readProductFile(sheet);
+    expect(chat().importing).toBe(sheet);
+    expect(ai).not.toHaveBeenCalled();
+    importClosed(2);
+    expect(chat().importing).toBeNull();
+    expect(last().text).toContain("2 new products are saved as drafts");
+    ai.mockResolvedValueOnce({ prices: "cost", lines: [{ name: "Taper", sku: "", price: "", description: "" }] });
+    await readProductFile(new File(["x"], "list.pdf", { type: "application/pdf" }));
+    expect(chat().importing!.name).toBe("list.csv");
+    expect(last().text).toContain("what you pay");
   });
 
   it("says what went wrong in the server's words", async () => {

@@ -10,6 +10,7 @@ on:
       - apps/shop/functions/shopAsk.js
       - apps/shop/functions/shopActions.js
       - apps/shop/functions/shopJobs.js
+      - apps/shop/functions/shopRules.js
       - apps/shop/scripts/askTasks.mjs
       - apps/shop/scripts/ask-test.mjs
       - services/helper/config.js

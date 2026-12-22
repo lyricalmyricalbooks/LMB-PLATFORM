@@ -8,11 +8,25 @@ import { hasStockroom } from "../../../lib/shopProfile";
 import { SHOP_CURRENCY } from "../moneySign";
 import { blankBill, saveBill } from "../stockroom/bills";
 import { saveTaxCenter } from "../stockroom/saveTaxCenter";
+import { getOrdersCached } from "../ordersCache";
+import { lowStockThreshold } from "../inventoryInsights";
+import { buildReorder, type ReorderRow } from "../reorderList";
+import { stockroomApi } from "../stockroom/stockroomData";
+import { REORDER_TAB } from "../combined";
 
 export const helperData = {
   /** Whose conversation it is, so one kept over a reload is never shown to someone else. */
   who: () => auth.currentUser?.uid || "",
   products: () => adminApi.getAllBooks({ includePrivate: false }) as Promise<any[]>,
+  /** Every order and product, for the ready-made reports. */
+  orders: () => getOrdersCached() as Promise<any[]>,
+  books: () => adminApi.getAllBooks() as Promise<any[]>,
+  /** What is running out, worked out as the Reorder list does. A stockroom that can't be read is a failure, not an empty list. */
+  async reorder(): Promise<ReorderRow[]> {
+    const [stockroom, shopBooks, orders, setting] = await Promise.all([hasStockroom() ? stockroomApi.load() : null, helperData.books(), helperData.orders(), inventoryApi.lowStockSetting()]);
+    return buildReorder({ stockroom, shopBooks, paidOrders: orders.filter((o) => o.paymentStatus === "paid" && o.isTest !== true), shopThreshold: lowStockThreshold(setting) });
+  },
+  reorderTab: () => (hasStockroom() ? REORDER_TAB : ""),
   upload: async (file: File) => (await uploadBookPhoto(file)).url,
   adjust: inventoryApi.adjustStock,
   messages: async () => (await messagesData.page(20, null)).messages,

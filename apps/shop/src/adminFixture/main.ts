@@ -2279,10 +2279,26 @@ let helperShown = false;
       if (sample === "full") throw new Error("This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.");
       if (body.op === "list") return { changes: past };
       const step = (on: string, status: string, over: object) => ({ on, status, note: "", changes: [], make: null, ...over });
+      const seen = (id: string, over: object): any => ({ type: "change", id, summary: "", asked: "", by: "owner@example.com", approvedBy: "", undoneBy: "", model: "deepseek-ai/deepseek-v4.1-flash-maas", secondOpinion: false, createdAt: "2026-12-22T15:00:00Z", approvedAt: "", undoneAt: "", status: "done", changes: [], make: null, skipped: [], ...over });
+      if (body.op === "activity") return { more: body.before ? "" : "2026-12-01T00:00:00Z", activity: body.before ? [seen("a9", { summary: "Add the draft product “Linen tea towel”", asked: "Add a linen tea towel for $14", createdAt: "2026-11-30T15:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-11-30T15:01:00Z", make: { type: "product", data: { title: "Linen tea towel", retailPrice: 14, stockLevel: 0 } } })] : [
+        seen("a1", { summary: "Change 1 product", asked: "Put the press shirt up to $34", by: "sam@example.com", status: "proposed", changes: [line("Press shirt", "retailPrice", "Price", 30, 34)] }),
+        seen("a2", { summary: "Put 2 products on sale, 20% off", asked: "Both candles 20% off until Sunday, please", model: "gemini-3.1-flash-lite", secondOpinion: true, createdAt: "2026-12-21T16:20:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-21T16:22:00Z", changes: sale().changes.slice(0, 5) }),
+        seen("a3", { type: "job", summary: "Holiday prices", asked: "Fig candle to $25 now and back to $22 on January 4", status: "running", createdAt: "2026-12-20T14:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-20T14:01:00Z", steps: [step("2026-12-20", "done", { summary: "Change 1 product", changes: [line("Fig leaf candle", "retailPrice", "Price", 22, 25)] }), step("2027-01-04", "waiting", { summary: "Change 1 product", changes: [line("Fig leaf candle", "retailPrice", "Price", 25, 22)] })] }),
+        seen("a4", { summary: "Make the code WINTER10", asked: "Make a code for 10% off", status: "undone", createdAt: "2026-12-18T12:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-18T12:01:00Z", undoneBy: "sam@example.com", undoneAt: "2026-12-19T09:30:00Z", make: { type: "discount", data: { code: "WINTER10", type: "percentage", value: 10 } } }),
+      ] };
+      if (body.op === "approvals" || body.op === "approvalSet") return { owner: true, approvals: [["price", "Prices"], ["sale", "Sales"], ["code", "Discount codes"], ["stock", "Stock counts"], ["words", "Names, descriptions and search words"], ["draft", "New product drafts"]].map(([id, title]) => ({ id, title, who: (body.op === "approvalSet" && body.who[id]) || (id === "price" ? "owner" : "team") })) as any };
       const jobOf = (status: string, steps: string[]): any => ({ id: "j1", title: "Holiday sale", status, createdAt: "2026-12-22T15:00:00Z", steps: [
         step("2026-12-22", steps[0], { summary: "Put 1 product on sale, 20% off", changes: [line("Fig leaf candle", "isOnSale", "On sale", false, true), line("Fig leaf candle", "salePrice", "Sale price", null, 17.6)] }),
         step("2026-12-27", steps[1], { summary: "End the sale on 1 product", changes: [line("Fig leaf candle", "isOnSale", "On sale", true, false)] }),
       ] });
+      const rule = (id: string, text: string, kind: "never_sale" | "keep_stock" | "note" = "never_sale") => ({ id, kind, text, productId: id });
+      if (body.op === "rules") return { rules: [rule("r1", "Never put Gift set on sale"), rule("r2", "Keep at least 10 of Round bud vase", "keep_stock"), rule("r3", "No exclamation marks", "note")] };
+      if (body.op === "ruleAdd") return { rules: [rule("r1", "Never put Gift set on sale")] };
+      if (body.op === "ruleRemove") return { rules: [] };
+      if (body.op === "routines" || body.op === "routineSet") return { routines: { email: false, jobs: [
+        { id: "search-words", title: "Fill in missing search words", level: "do" as const, yeses: 12, needed: 10, mayDo: true },
+        { id: "slow-stock", title: "Put products that aren't selling on sale", level: "ask" as const, yeses: 3, needed: 10, mayDo: false },
+      ] } };
       if (body.op === "jobs") return { jobs: sample === "job" ? [jobOf("running", ["done", "waiting"])] : [] };
       if (body.op === "jobApply") return { job: jobOf("running", ["done", "waiting"]) };
       if (body.op === "jobStop") return { job: jobOf("stopped", ["done", "stopped"]) };
@@ -2291,11 +2307,14 @@ let helperShown = false;
       if (body.op === "notices") return { items: [
         { id: "orders", title: "2 orders to ship", why: "The oldest is from yesterday.", tab: "orders" },
         { id: "stock", title: "Round bud vase: 1 left", why: "You sold 4 this month.", prepare: { kind: "sample" }, prepareLabel: "Set the new count" },
+        { id: "week", title: "Your week", why: "What sold, what stalled and what to do next.", report: "week" as const, prepareLabel: "Read it" },
       ] };
+      if (body.op === "propose" && (body.request as any)?.action === "sale.start") return { change: (current = plan("Put 2 products on sale at 30% off", { changes: [line("Linen tea towel", "salePrice", "Sale price", null, 9.8), line("Winter print, A3", "salePrice", "Sale price", null, 31.5)] })) };
       if (body.op === "propose") return { change: (current = plan("Set the stock of Round bud vase to 13", { changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13)] })) };
       if (body.op === "skip") return {};
       if (body.op === "ask") {
         if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
+        if (/never|remember/i.test(body.words)) return { remember: [{ kind: "never_sale" as const, productId: "set", text: "Never put Gift set on sale" }] };
         if (/holiday/i.test(body.words)) return { job: jobOf("proposed", ["waiting", "waiting"]) };
         current = /code/i.test(body.words) ? plan("Make the code TEN, 10% off", { make: { type: "discount", data: { code: "TEN", type: "percentage", value: 10, expiryDate: "2026-12-26" } } }) : sale();
         return { change: current };
@@ -2311,6 +2330,20 @@ let helperShown = false;
       { id: "m", title: "Studio mug", trackInventory: true, variants: [{ id: "moss", name: "Moss", stockLevel: 6 }, { id: "sand", name: "Sand", stockLevel: 9 }] },
     ];
     helperData.upload = async (file) => URL.createObjectURL(file);
+    // The ready-made reports, from a small shop: a good week, one order to sort out, two products that never sold.
+    const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+    const toronto = { street: "12 Queen St", city: "Toronto", state: "ON", zip: "M5V 2A1", country: "CA" };
+    const bought = (orderId: string, days: number, items: [string, string, number, number][], over: object = {}) => ({ id: orderId, orderId, createdAt: ago(days), paidAt: ago(days), paymentStatus: "paid", fulfillmentStatus: "unfulfilled", total: items.reduce((n, i) => n + i[2] * i[3], 0), items: items.map(([id, title, quantity, price]) => ({ id, title, quantity, price })), customer: { address: toronto }, ...over });
+    helperData.orders = async () => (sample === "quiet" ? [] : [
+      bought("1042", 1, [["v", "Round bud vase", 2, 38]]), bought("1041", 4, [["m", "Studio mug", 1, 32]]),
+      bought("1040", 5, [["c", "Cedar and smoke candle", 3, 24]], { customer: { address: { ...toronto, zip: "M5V" } } }),
+      bought("1038", 6, [["m", "Studio mug", 4, 32]], { fulfillmentStatus: "delivered", status: "completed" }), bought("1037", 8, [["v", "Round bud vase", 3, 38], ["c", "Cedar and smoke candle", 2, 24]], { fulfillmentStatus: "delivered", status: "completed" }),
+      bought("1031", 13, [["m", "Studio mug", 2, 32]], { fulfillmentStatus: "delivered", status: "completed" }), bought("1030", 15, [["v", "Round bud vase", 2, 38]], { fulfillmentStatus: "delivered", status: "completed" }),
+    ]);
+    const kept = (id: string, title: string, stockLevel: number, retailPrice: number) => ({ id, title, stockLevel, retailPrice, trackInventory: true, status: "published", createdAt: ago(300) });
+    helperData.books = async () => [kept("v", "Round bud vase", 1, 38), kept("m", "Studio mug", 15, 32), kept("c", "Cedar and smoke candle", 0, 24), kept("t", "Linen tea towel", 42, 14), kept("p", "Winter print, A3", 26, 45)];
+    helperData.reorder = async () => { const { buildReorder } = await import("../app/admin/reorderList"); return buildReorder({ stockroom: null, shopBooks: await helperData.books(), paidOrders: await helperData.orders(), shopThreshold: 5 }); };
+    helperData.reorderTab = () => "reorder";
     helperData.adjust = async () => ({ ok: true, from: 0, to: 1, patch: {} }) as never;
     helperData.addBill = async () => {};
     helperData.keepsBills = () => true;
@@ -2326,6 +2359,7 @@ let helperShown = false;
       photoAlt: { alt: "A sample photo description" },
       messageReply: { reply: "Hi Priya,\n\nYes, I can send it this week. It usually takes 2 to 3 working days to reach Ottawa.\n\nThanks" },
       slipRead: { supplier: "Harbour Clay Co.", number: "PS-118", date: "2026-12-21", total: "312.00", currency: "CAD", lines: [{ name: "Round bud vase", qty: 12 }, { name: "Studio mug moss", qty: 24 }, { name: "Kiln wash 1kg", qty: 1 }] },
+      priceListRead: { prices: "cost", lines: [{ name: "Beeswax taper, pair", sku: "BT-2", price: "", description: "Hand dipped, 25 cm." }, { name: "Brass candle snuffer", sku: "BS-1", price: "", description: "" }] },
       productFromPhotos: new URLSearchParams(location.search).get("photos") === "unclear" ? { title: "" } : { title: "Round terracotta bud vase", typeId: "ceramics",
         description: "A small round vase with a narrow neck, made for a stem or two of dried grass or a single flower.\n\nThe fine lines from the wheel are left on the outside, and the surface has a soft shine.",
         metaTitle: "Round terracotta bud vase", metaDescription: "A small round terracotta vase with a narrow neck, for a stem or two of dried or fresh flowers.",

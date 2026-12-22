@@ -9,6 +9,7 @@
 "use strict";
 const { shopDate } = require("./shared/preorder");
 const { Refused } = require("./shopActions");
+const { kindsOf } = require("./shopApprovals");
 
 const COLLECTION = "helperJobs";
 const MAX_STEPS = 10;
@@ -30,10 +31,11 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
   const view = (id, job) => ({
     id, title: job.title, status: job.status, createdAt: job.createdAt,
+    kinds: [...new Set(job.steps.flatMap((step) => kindsOf({ action: step.request.action, changes: step.shown.changes })))],
     steps: job.steps.map(({ on, summary, status, note, shown }) => ({ on, summary, status, note: note || "", changes: shown.changes, make: shown.make })),
   });
 
-  async function propose({ title, steps } = {}, by = "") {
+  async function propose({ title, steps } = {}, by = "", origin = {}) {
     const list = Array.isArray(steps) ? steps : [];
     if (!list.length || list.length > MAX_STEPS) refuse(`A job has between 1 and ${MAX_STEPS} steps.`);
     const at = now();
@@ -57,7 +59,7 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
       planned.push({ on, request, summary: shown.summary, shown, status: "waiting" });
       assume.push(...shown.changes);
     }
-    const job = { title: String(title || "").trim().slice(0, 120) || planned[0].summary, status: "proposed", steps: planned, by, createdAt: at.toISOString() };
+    const job = { title: String(title || "").trim().slice(0, 120) || planned[0].summary, status: "proposed", steps: planned, by, ...origin, createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString() };
     const ref = records().doc();
     await ref.set(job);
     return view(ref.id, job);
@@ -115,11 +117,12 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
     }
   }
 
-  async function apply(id) {
+  async function apply(id, by = "", check = () => {}) {
     await edit(id, (job) => {
       if (job.status !== "proposed") return false;
       if (now().getTime() - Date.parse(job.createdAt) > DAYS_TO_ANSWER * 86400000) refuse("That plan is more than a week old. Ask again.");
-      job.status = "running";
+      check([...new Set(job.steps.flatMap((step) => kindsOf({ action: step.request.action, changes: step.shown.changes })))]);
+      Object.assign(job, { status: "running", appliedBy: by, appliedAt: now().toISOString() });
     });
     return runJob(id);
   }
@@ -156,7 +159,7 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
       const change = await actions.undo(step.changeId, by);
       results.push([i, { status: "undone", note: change.skipped.length ? "Some of it had changed since and was left." : "" }]);
     }
-    return view(id, await edit(id, (j) => { for (const [i, result] of results) Object.assign(j.steps[i], result); j.status = "undone"; }));
+    return view(id, await edit(id, (j) => { for (const [i, result] of results) Object.assign(j.steps[i], result); Object.assign(j, { status: "undone", undoneBy: by, undoneAt: now().toISOString() }); }));
   }
 
   async function dismiss(id) {
