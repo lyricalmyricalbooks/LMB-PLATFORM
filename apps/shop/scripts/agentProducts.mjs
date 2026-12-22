@@ -7,7 +7,7 @@ const { stillComingSoon } = createRequire(import.meta.url)('../functions/shared/
 
 export function agentProducts(listed, { now }) {
   const byId = new Map(listed.map(book => [book.id, book]));
-  return resolveProductRoutes(listed.filter(book => isLive(book, now))).map(book => {
+  return resolveProductRoutes(listed.filter(book => isLive(book, now) && book.isExample !== true)).map(book => {
     const variants = (Array.isArray(book.variants) ? book.variants : []).filter(v => v && v.id && v.notMade !== true);
     const copies = book.bundleItems?.length ? [bundleStock(book, id => byId.get(id))]
       : variants.length ? variants.map(v => stockOf(book, v.id)) : [stockOf(book)];

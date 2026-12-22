@@ -15,4 +15,8 @@ describe('agent products', () => {
     expect(one({ retailPrice: 10, comingSoon: true, launchAt: '2027-01-01T00:00:00Z' }).inStock).toBe(false);
     expect(one({ retailPrice: 10, comingSoon: true, launchAt: '2026-12-01T00:00:00Z' }).inStock).toBe(true);
   });
+
+  it('leaves out example products, which are never sold', () => {
+    expect(agentProducts([{ id: 'e', title: 'Example', status: 'published', isExample: true }], { now })).toEqual([]);
+  });
 });

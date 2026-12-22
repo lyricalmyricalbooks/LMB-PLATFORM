@@ -280,7 +280,7 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
     const kind = kindOf(book);
     // A book's subtitle line names its authors; for anything else it is just a subtitle.
     const creators = isBook(kind) ? creatorNames(book) : [];
-    if (book.productType === 'giftCard') continue;
+    if (book.productType === 'giftCard' || book.isExample === true) continue; // examples are never sold
     if (book.seoNoindex === true) { skipped.push({ id: book.id, title, reason: 'Hidden from search engines (Search (SEO) › Hide from search)' }); continue; }
     const link = `${base}/${productBase}/${encodeURIComponent(book.slug)}`;
     const photos = [...new Set((Array.isArray(book.photos) ? book.photos : []).map(p => httpsUrl(p?.url, base + '/')).filter(Boolean))];
