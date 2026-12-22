@@ -149,9 +149,9 @@ test("seeding fills the shop, the stockroom, the photos and the owner, all on th
   assert.equal(emulators.files.size, 6 + sampleProducts().reduce((sum, product) => sum + product.art.length, 0));
   // Nothing went anywhere but the local emulators.
   for (const { url } of emulators.requests) assert.match(url, /^http:\/\/127\.0\.0\.1:(9099|9199|8080|9000)\//);
-  // The owner carries the Team owner role, which both apps accept.
+  // No role goes on the owner's sign-in: the server would take it off again and sign the owner out mid-seed.
   const update = emulators.requests.find(({ url }) => url.endsWith("accounts:update"));
-  assert.deepEqual(JSON.parse(JSON.parse(update.body).customAttributes), { role: "owner" });
+  assert.equal(JSON.parse(update.body).customAttributes, undefined);
   // The stockroom's books are in its own database, switched to the newer storage.
   // Inside the shop's folder, next to the copy of its record (docs/shared-system.md).
   assert.ok(emulators.docs.has("stockroom/documents/shops/demo-colophon-test/settings/catalog"));

@@ -177,6 +177,14 @@ describe("admin: Add to the shop", () => {
     const taken = await inventoryLinkAdmin(deps(db, store), { op: "linkNewBook", bookId: "new1", inventoryBookId: "hound" });
     expect(taken.status).toBe(409);
   });
+  test("the very first match works before the link has any record", async () => {
+    const db = fakeDb({ "books/b1": { title: "The Hound" } });
+    const store = fakeStore();
+    store.catalog = APP;
+    const res = await inventoryLinkAdmin(deps(db, store), { op: "linkNewBook", bookId: "b1", inventoryBookId: "zine" });
+    expect(res.status).toBe(200);
+    expect(stateOf(db).links.b1).toEqual({ _: "zine" });
+  });
   test("matches each printed edition on its own; editions of one book may share a stockroom book, other books may not", async () => {
     const db = fakeDb({ "systemStatus/inventoryLink": { ...STATE },
       "books/b2": { title: "Altrove", variants: [{ id: "pb", name: "Paperback" }, { id: "hc", name: "Hardcover" }, { id: "eb", name: "Ebook", digital: true }] },
