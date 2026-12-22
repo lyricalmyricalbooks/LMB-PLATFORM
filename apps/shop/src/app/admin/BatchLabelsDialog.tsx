@@ -1,6 +1,8 @@
 import "./fulfillment.css";
 import "./batchLabels.css";
 import { useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
+import { plainError } from "./plainError";
 import { adminApi } from "./api";
 import { buyRow, cheapestForRest, labelTotals, needingService, priceRow, rateOf, readyRows, type BoxSize, type LabelRow } from "./batchLabels";
 import { suggestedParcelWeightGrams } from "./fulfillment";
@@ -63,13 +65,35 @@ export function BatchLabelsDialog({ orders, skipped, onClose }: {
     setBusy("");
     spending.current = false;
   };
+  const [joining, setJoining] = useState(false);
+  const boughtIds = rows.filter((r) => r.bought).map((r) => r.order.id);
+  const printAll = async () => {
+    // Opened on the press itself, so the browser doesn't block it; filled when the file arrives.
+    const tab = window.open("", "_blank");
+    setJoining(true);
+    try {
+      const url = URL.createObjectURL(await adminApi.getCombinedLabels(boughtIds));
+      if (tab) tab.location.href = url;
+      else window.location.assign(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      tab?.close();
+      toast.error(plainError(err, "Couldn't join the labels. Print them one by one."));
+    } finally {
+      setJoining(false);
+    }
+  };
+
   // Money is moving: the window stays until every purchase has answered.
   const close = () => { if (!busy) onClose(anyBought.current); };
 
   return (
     <Dialog open onClose={close} size="lg" title={`Buy labels for ${orders.length} order${plural(orders.length)}`}
       description={skipped ? `${skipped} ticked order${plural(skipped)} left out: not packed yet, or already labelled.` : undefined}
-      footer={done ? <PrimaryButton onClick={close}>Done</PrimaryButton> : <>
+      footer={done ? <>
+        <SecondaryButton onClick={close}>Done</SecondaryButton>
+        {boughtIds.length > 1 && <PrimaryButton disabled={joining} onClick={() => void printAll()}>{joining ? "Joining the labels…" : `Print all ${boughtIds.length} labels`}</PrimaryButton>}
+      </> : <>
         <SecondaryButton disabled={!!busy} onClick={close}>{anyBought.current ? "Close" : "Cancel"}</SecondaryButton>
         {!priced
           ? <PrimaryButton disabled={!!busy || !valid} onClick={() => void getPrices()}>{busy ? `Getting prices ${at} of ${orders.length}…` : "Get prices"}</PrimaryButton>
@@ -141,7 +165,7 @@ export function BatchLabelsDialog({ orders, skipped, onClose }: {
           })}
         </ul>
         {!done && priced && <p className="rp-hint bl-note">Buying charges your Shippo account. Customers are emailed only when you mark their parcel shipped.</p>}
-        {done && <p className="rp-hint bl-note">Print each label, stick it on its parcel, then tick the orders and press Mark shipped when they leave.</p>}
+        {done && <p className="rp-hint bl-note">Print the labels, stick each on its parcel, then tick the orders and press Mark shipped when they leave.</p>}
       </div>
     </Dialog>
   );

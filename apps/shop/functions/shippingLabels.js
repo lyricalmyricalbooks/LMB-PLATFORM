@@ -11,6 +11,7 @@ const { lineCopyGrams, parcelGrams, FALLBACK_COPY_GRAMS } = require("./parcelWei
 const { shipLimits, airService } = require("./shared/shippingLimits");
 const { labelRatesFor, isPurchasableRate, isSoldRate: isSoldRateName, isHomeCarrierRate, homeCarrierName, soldName } = require("./labelRates");
 const { needsCustoms, customsItems, customsDeclaration, parcelContents } = require("./customs");
+const { labelSheet } = require("./labelSheet");
 
 function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors, admin, requireAdmin, db, getShippoToken, callShippo, IS_EMULATOR, originAddress, getStateCode, getCountryCode }) {
   const createShippingLabel = onBrowserRequest(
@@ -28,6 +29,19 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
       if (!adminUser) return;
 
       const { orderId, mode, shipmentId, rateId } = req.body;
+      // Print all: several orders' bought labels as one PDF (no money involved).
+      if (mode === "combined") {
+        try {
+          const sheet = await labelSheet(db, req.body.orderIds);
+          if (sheet.status !== 200) { res.status(sheet.status).json({ error: sheet.error }); return; }
+          res.set("Content-Type", "application/pdf");
+          res.status(200).send(sheet.pdf);
+        } catch (err) {
+          console.error("combined labels failed:", err);
+          res.status(500).json({ error: "The labels couldn't be joined. Print them one by one." });
+        }
+        return;
+      }
       if (!orderId) {
         res.status(400).json({ error: "Missing orderId" });
         return;
