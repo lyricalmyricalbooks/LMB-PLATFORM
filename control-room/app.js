@@ -2626,7 +2626,7 @@ function ticketCard(ticket) {
     late,
     tools: [openIt, more],
     messages: ticket.messages.map((m) => ({ from: m.from, meta: `${m.from === "press" ? who : m.by} · ${when(m.at)}`, body: m.body })),
-    fold: notesFold,
+    fold: el("div", { className: "cr-list" }, supportMailStatus(ticket), notesFold),
     foot: closed ? el("p", { className: "rp-hint cr-convo-closed", textContent: "This request is closed. If they write again, it opens here." })
       : el("div", { className: "cr-composer" }, savedRow, answer, el("div", { className: "cr-composer-actions" }, close, send)),
   });
@@ -6095,4 +6095,23 @@ function paymentReviewPanel(record) {
     el("h3", { className: "cr-section", textContent: "Payment confirmations" }),
     el("p", { className: "rp-hint", textContent: "Checks orders flagged as paid by the provider between one hour and seven days ago. Refreshing does not charge, refund or email anyone." }),
     results, message, refresh);
+}
+
+
+function supportMailStatus(ticket) {
+  const check = button("Check support emails", "secondary");
+  const output = el("div", { role: "status", className: "rp-hint" });
+  check.addEventListener("click", async () => {
+    check.disabled = true;
+    output.textContent = "Checking…";
+    try {
+      const { notices } = await api("POST", "/control/support/mail", { id: ticket.id });
+      const names = { receipt: "Request copy", reply: "Latest reply", team: "Latest team alert" };
+      output.replaceChildren(...notices.map(n => el("p", { textContent: [names[n.type], "Message " + n.position,
+        n.status === "sent" ? "Accepted by mail service" : n.status === "failed" ? "Sending failed" : "Unconfirmed",
+        n.at && when(n.at)].filter(Boolean).join(" · ") })));
+    } catch { output.textContent = "Could not check email status. Try again."; }
+    finally { check.disabled = false; }
+  });
+  return el("div", {}, check, output);
 }

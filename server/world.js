@@ -401,7 +401,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     people, admins, state: platformState, email, registry, auditLog, now,
     runBook: runBook({ state: platformState, registry, platform, rollBack: notConnectedFn(NOT_CONNECTED.rollBack), now }),
   });
-  const support = createSupportInbox({ store: supportStore, email, registry, settings, admins, roleIn: (who, shopId) => accounts.roleIn(who, shopId), now });
+  const support = createSupportInbox({ store: supportStore, email, sentLog, registry, settings, admins, roleIn: (who, shopId) => accounts.roleIn(who, shopId), now });
   // Outside apps registered by app makers (code plan 26.1).
   const appStore = firestoreApps(platform);
   // Colophon's own apps (Chit Chats...) list themselves, with secrets made from the link phrase the server already has.

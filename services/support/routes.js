@@ -13,6 +13,8 @@ export function supportRoutes(inbox) {
   const body = (request) => (request.body && typeof request.body === "object" ? request.body : {});
   return {
     "POST /api/support/open": (claims, request) => inbox.open(claims, body(request)),
+    "POST /api/support/mail": (claims, request) => inbox.myMail(claims, body(request)),
+    "POST /api/control/support/mail": (claims, request) => inbox.teamMail(claims, body(request)),
     "GET /api/support/mine": (claims) => inbox.mine(claims),
     "POST /api/support/add": (claims, request) => inbox.addTo(claims, body(request)),
     "POST /api/control/support": (claims, request) => inbox.list(claims, body(request)),
