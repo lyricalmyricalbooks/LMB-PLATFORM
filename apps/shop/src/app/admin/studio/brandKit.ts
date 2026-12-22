@@ -231,7 +231,7 @@ export function brandKitSummary(design: any, choice: BrandKitChoice): string[] {
     `Colours: ${choice.palette.label} on every page, header, footer, bag and checkout`,
     `Type: ${choice.personality.headingFont} headings, ${choice.personality.bodyFont} text`,
     `Buttons: ${choice.personality.buttonStyle}, ${choice.personality.buttonRadius ? "soft" : "square"} corners`,
-    "A “Brand colour” scheme you can give any section (Style tab › Colour scheme)",
+    "A “Brand colour” scheme you can give any section (More choices › Colours and type › Colour scheme)",
     ...(followed.length ? [`Parts that followed a colour scheme (${followed.length}) take the brand colours instead`] : []),
     choice.home === "starter" && layout
       ? `Home page: replaced with the ${layout.name} layout${home ? ` (your ${home} current section${home === 1 ? "" : "s"} go)` : ""}`

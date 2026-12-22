@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, Eye, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Eye } from "lucide-react";
 import type { ShopMapBlock } from "./settingsMap";
 
 // Presentation-only pieces for Studio's friendlier Style / Text & labels homes.
@@ -141,18 +141,3 @@ export function SettingsSubsection({ title, count, changed, defaultOpen = false,
   );
 }
 
-const HINT_KEY = "studio-click-hint-dismissed";
-const readHintHidden = () => { try { return window.localStorage.getItem(HINT_KEY) === "1"; } catch { return false; } };
-
-/** One line at the top of Page: the preview itself is the quickest way to find a setting. */
-export function PreviewClickHint() {
-  const [hidden, setHidden] = useState(readHintHidden);
-  if (hidden) return null;
-  const dismiss = () => { setHidden(true); try { window.localStorage.setItem(HINT_KEY, "1"); } catch { /* private mode */ } };
-  return (
-    <p className="studio-click-hint" role="note">
-      <span><b>Tip:</b> click anything in the preview to edit it. Or use <b>Style</b> and <b>Words</b> beside a part below.</span>
-      <button type="button" className="studio-click-hint-close" aria-label="Hide this tip" onClick={dismiss}><X size={13} aria-hidden="true" /></button>
-    </p>
-  );
-}
