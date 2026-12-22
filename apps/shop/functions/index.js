@@ -57,6 +57,7 @@ const { FALLBACK_COPY_GRAMS, parcelGrams } = require("./parcelWeight");
 const { addressMissing } = require("./shared/addressRules");
 const { orderLimitProblem } = require("./shared/orderLimit");
 const { pressName } = require("./shared/shopIdentity");
+const { clearTestOrders } = require("./testOrders");
 const { sellerSection, digitalConsentSection } = require("./sellerDetails");
 const emailFrench = require("./emailFrench");
 const { claimWebhookEvent, completeWebhookEvent, releaseWebhookEvent } = require("./webhookClaim");
@@ -346,25 +347,15 @@ exports.deleteTestOrders = onBrowserRequest(async (req, res) => {
     return;
   }
   if (!await requireAdmin(req, res)) return;
-
-  const orderIds = Array.isArray(req.body?.orderIds) ? req.body.orderIds : [];
-  if (!orderIds.length || orderIds.length > 100 || orderIds.some(id => typeof id !== "string" || !id)) {
-    res.status(400).json({ error: "Provide between 1 and 100 valid order IDs." });
-    return;
+  try {
+    res.json(await clearTestOrders(db, {
+      testShop: shopConfig.testShop,
+      release: (orderId, items) => releaseStock(db, orderId, items),
+    }));
+  } catch (err) {
+    console.error("Deleting test orders failed:", err);
+    res.status(500).json({ error: "Not every test order could be deleted. Try again in a moment." });
   }
-
-  const refs = orderIds.map(id => db.collection("orders").doc(id));
-  const snapshots = await db.getAll(...refs);
-  if (snapshots.some(snapshot => snapshot.exists && snapshot.data()?.isTest !== true)) {
-    res.status(400).json({ error: "Only records carrying isTest: true may be bulk deleted." });
-    return;
-  }
-
-  const existing = snapshots.filter(snapshot => snapshot.exists);
-  const batch = db.batch();
-  existing.forEach(snapshot => batch.delete(snapshot.ref));
-  await batch.commit();
-  res.json({ deleted: existing.length });
 });
 
 const RESEND_API_KEY = ownSecret("RESEND_API_KEY", defineSecret);
@@ -1367,6 +1358,9 @@ async function checkoutTipFor(order, { link }) {
   return asked;
 }
 
+/** Sold out while the shopper was paying: say what to do next rather than "only 0 left". */
+const soldOut = name => `${name} has just sold out. Take it out of your bag to carry on.`;
+
 async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null } = {}) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(order.customer?.email || "").trim())) {
     throw new PricingError("Check the email address: it doesn't look complete.");
@@ -1438,10 +1432,10 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
         components.push({ id: part.id, variantId: part.variantId, quantity: part.quantity, title: partBook.title || "", ...(partVariant?.name ? { variantName: partVariant.name } : {}) });
       }
       const sets = bundleAvailable(book, id => booksById[id] || undefined);
-      if (sets < quantity) throw new PricingError(`Insufficient stock for ${book.title || label}. Only ${Math.max(0, sets)} left.`);
+      if (sets < quantity) throw new PricingError(sets < 1 ? soldOut(book.title || label) : `Insufficient stock for ${book.title || label}. Only ${sets} left.`);
     } else if (book.trackInventory && !book.allowBackorder) {
       const available = variant ? Number(variant.stock || 0) : Number(book.stockLevel || 0);
-      if (available < quantity) throw new PricingError(`Insufficient stock for ${book.title || label}${variant?.name ? ` (${variant.name})` : ""}. Only ${available} left.`);
+      if (available < quantity) throw new PricingError(available < 1 ? soldOut(`${book.title || label}${variant?.name ? ` (${variant.name})` : ""}`) : `Insufficient stock for ${book.title || label}${variant?.name ? ` (${variant.name})` : ""}. Only ${available} left.`);
     }
     const listPrice = catalogUnitPrice(book, variant);
     if (!Number.isFinite(listPrice) || listPrice < 0) throw new PricingError(`"${book.title || label}" is temporarily unavailable for purchase (pricing error).`);
@@ -2054,6 +2048,9 @@ async function handleShopHelper(req, res) {
 // The shop helper's safe actions (shopActions.js): show the change, make it, undo it. Offered only while the helper is
 // switched on; looking at the record and undoing stay open after it is switched off.
 const shopActions = require("./shopActions").createShopActions({ db, deleted: () => admin.firestore.FieldValue.delete() });
+// Jobs of several of those changes, each on its day (shopJobs.js). unpaidPaymentSweep makes the due steps.
+const shopJobs = require("./shopJobs").createShopJobs({ db, actions: shopActions });
+const helperOn = async () => { const status = shopHelper && await shopHelper.status(); return !!(status?.available && status.on); };
 async function handleShopActions(req, res) {
   const user = await requireAdmin(req, res);
   if (!user) return;
@@ -2063,8 +2060,11 @@ async function handleShopActions(req, res) {
     if (op === "list") return void res.status(200).json({ changes: await shopActions.list() });
     if (op === "undo") return void res.status(200).json({ change: await shopActions.undo(id, by) });
     if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
-    const status = shopHelper && await shopHelper.status();
-    if (!status?.available || !status.on) return void res.status(409).json({ error: "Turn the shop helper on in Settings › Plan & billing first." });
+    if (op === "jobs") return void res.status(200).json({ jobs: await shopJobs.list() });
+    if (op === "jobStop") return void res.status(200).json({ job: await shopJobs.stop(id) });
+    if (op === "jobUndo") return void res.status(200).json({ job: await shopJobs.undo(id, by) });
+    if (op === "jobDismiss") return void res.status(200).json({ job: await shopJobs.dismiss(id) });
+    if (!await helperOn()) return void res.status(409).json({ error: "Turn the shop helper on in Settings › Plan & billing first." });
     // What the helper notices (shopNotices.js): rules only, so no AI is asked.
     if (op === "notices" || op === "skip") {
       const shopNotices = require("./shopNotices").createShopNotices({ db });
@@ -2079,8 +2079,9 @@ async function handleShopActions(req, res) {
       const answer = await shopHelper.ask(buildAsk(words, await shopForAsk(db, words)));
       if (!answer?.ok) return void res.status(answer?.code === "limit" || answer?.code === "ceiling" || answer?.code === "busy" ? 429 : 409).json({ error: answer?.message || "The helper couldn't answer just now. Try again in a minute." });
       const read = readAnswer(answer.data);
-      if (!read.request) return void res.status(200).json({ say: read.say });
+      if (!read.request && !read.job) return void res.status(200).json({ say: read.say });
       try {
+        if (read.job) return void res.status(200).json({ job: await shopJobs.propose(read.job, by) });
         return void res.status(200).json({ change: await shopActions.propose(read.request, by), say: read.say });
       } catch (error) {
         if (!(error instanceof require("./shopActions").Refused)) throw error;
@@ -2089,6 +2090,7 @@ async function handleShopActions(req, res) {
     }
     if (op === "propose") return void res.status(200).json({ change: await shopActions.propose(req.body.request, by) });
     if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by) });
+    if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id) });
     res.status(400).json({ error: "Unknown request." });
   } catch (error) {
     if (error instanceof require("./shopActions").Refused) return void res.status(400).json({ error: error.message });
@@ -2149,6 +2151,7 @@ const { handlePracticeCheckout, practiceFor } = practiceCheckoutActions({ db, pl
 const lateSendEmail = (...args) => sendEmail(...args);
 
 const { handleCancelOrder, handleResolveMismatch, handleCheckoutStatus, handleTrackingLink, handleTrackOrder, handleOrderRequest } = orderRequestActions({
+  orderAdminUrl: id => siteLink(`/admin#orders/${encodeURIComponent(id)}`),
   db, admin, crypto, ADMIN_TO, LIMITS, RESEND_API_KEY, canViewOrder, cancelRefusal, chargedRedemptions,
   checkStripeReversal, claimEmailSend, escapeHtml, hitLimit, intentAsSession,
   normMarketingEmail, orderActionBody, orderRequestIdentity, orderRequestKey, orderRequestProblem,
@@ -3597,7 +3600,7 @@ const DEFAULT_NOTIFICATIONS = {
   },
   order_refunded: {
     subject: "Order refunded: {{order_id}}",
-    body: "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for your order. The funds should return to your original payment method in 5-10 business days.",
+    body: "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for order {{order_id}}. The funds should return to your original payment method in 5-10 business days.",
     buttonText: "",
     signoff: "Best,\nThe {{shop_name}} team",
     enabled: true
@@ -5650,6 +5653,8 @@ exports.unpaidPaymentSweep = onSchedule(
     catch (err) { console.error("unpaidPaymentSweep: theme schedule failed:", err.message); }
     try { await require("./journalSchedule").runJournalSchedule(db); }
     catch (err) { console.error("unpaidPaymentSweep: journal schedule failed:", err.message); }
+    try { await shopJobs.run(helperOn); }
+    catch (err) { console.error("unpaidPaymentSweep: helper jobs failed:", err.message); }
     const { suspectOrders, alertHtml } = require("./paymentSweep");
     // Newest unpaid orders first, within the 7-day window the sweep checks. Without an order
     // the 300 returned were an arbitrary slice, so new orders could be skipped for good.

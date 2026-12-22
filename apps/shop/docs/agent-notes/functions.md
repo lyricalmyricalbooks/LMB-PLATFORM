@@ -1945,6 +1945,8 @@ the Helper tab.
 waiting to send) from the latest 500 paid orders: numbers only, never who bought. The model answers in `say`; the repeat
 test grades those by the figures and names they must contain.
 
+**Jobs (step 6, `shopJobs.js`, `helperJobs/{id}`, server only).** `ask` may answer `{job}`: up to 10 steps within 90 days, each a `shopActions` request. Each is previewed (written nowhere) as it will be after the steps before it. `jobApply` makes today's steps; `unpaidPaymentSweep` makes the rest, only while the helper is on. On its day a step is made only if it still does what was shown, otherwise it is `needs-you`. `jobStop`, `jobUndo` (newest first) and `jobDismiss` stay open with the helper off.
+
 ## 2026-12-22: The front door between a release and the next drawing
 A drawn page names the app files it was drawn with, which a release removes. `frontDoor.js` `refit` swaps in today's files
 **in place** and keeps the words, where it used to answer with the blank page. The app's script must stay after
