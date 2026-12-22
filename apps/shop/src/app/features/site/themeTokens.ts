@@ -26,7 +26,7 @@
  */
 import { STOREFRONT_COLOR_CLASSES } from "./storefrontColorClasses";
 import { trackingEm } from "./shopTypography";
-import { contrastRatio, parseColor } from "./colorSchemes";
+import { contrastRatio, parseColor, photoColours } from "./colorSchemes";
 
 export function hexToRgbTriplet(input?: string, fallback = "255, 255, 255"): string {
   if (!input) return fallback;
@@ -118,11 +118,14 @@ export function buildStorefrontTokenVars(design: StorefrontTokenInput = {}): str
   const muted = design?.mutedTextColor || "#94a3b8";
   const fgTriplet = hexToRgbTriplet(fg, "255, 255, 255");
 
+  const photo = photoColours(fg, bg);
   const candidateFocus = design?.focusRingColor || accent;
   const focusRing = (contrastRatio(candidateFocus, bg) ?? 0) >= 3 ? candidateFocus : fg;
 
   return [
     `--fg-rgb: ${fgTriplet};`,
+    `--photo-ink: ${photo.ink};`,
+    `--photo-shade-rgb: ${hexToRgbTriplet(photo.shade, "10, 10, 10")};`,
     `--focus-ring: ${focusRing};`,
     `--fg-faint: ${faintFloor(fg, bg)};`,
     // Border tint: follows the dedicated "Border" color when set, else the

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { STARTER_SITES } from "../lookGallery";
 import { THEME_LIBRARY } from "./themeLibrary";
 import { starterForShop } from "./starterDesign";
 import { starterSampleBooks } from "./presetContent";
@@ -8,7 +9,7 @@ const starters = THEME_LIBRARY.filter((t: any) => t.content?.sampleBrand);
 
 describe("starterWalkthrough (Online store › Preview and the demo shops walk the same pages)", () => {
   it("gives every starter its own About and Contact pages, published, and Shipping when it sells things", () => {
-    expect(starters.length).toBe(9);
+    expect(starters.length).toBe(STARTER_SITES.length);
     for (const theme of starters) {
       const pages = starterSamplePages(starterForShop(theme, "products"));
       const slugs = pages.map((p) => p.slug);

@@ -34,6 +34,7 @@ import { ControlError, adminOf, noteOf } from "./controlRoom.js";
 import { activityEntry } from "./activity.js";
 import { moveOf } from "./broughtOver.js";
 import { histOf } from "./salesChannels.js";
+import { countSales } from "./sales.js";
 import { PLANS } from "../setup/steps.js";
 
 const DAY = 86_400_000;
@@ -99,6 +100,16 @@ export function driftOf({ recent, before, lastSignInAt, sellingWeeks }, nowMs) {
 export const watched = (row) => row?.testShop !== true && row?.status === "live" && !row.closure && PAYING.has(row.billing?.status);
 
 export function createDriftWatch({ registry, shopData, stockroomData = null, shopAccess = null, memberships = null, email, settings = {}, now = () => new Date() }) {
+  // The fair till's history, for both counts of a shop's orders in one sweep: read once a shop.
+  let till = { shopId: null, hist: null };
+  async function tillOf(row) {
+    if (till.shopId !== row.shopId) {
+      const has = (PLANS[row.plan] ?? { stockroom: true }).stockroom && stockroomData && (await stockroomData.ready(row.shopId));
+      till = { shopId: row.shopId, hist: has ? await histOf(stockroomData, row.shopId) : null };
+    }
+    return till.hist;
+  }
+
   async function ordersOf(row, nowMs) {
     const shopId = row.shopId;
     const since = new Date(nowMs - WEEKS * 2 * 7 * DAY).toISOString();
@@ -116,11 +127,12 @@ export function createDriftWatch({ registry, shopData, stockroomData = null, sho
     }
     // Fair till checkouts (one per sale number, a voided row left out), by the till's own day.
     const fair = { recent: 0, before: 0 };
-    if (apps.stockroom && stockroomData && (await stockroomData.ready(shopId))) {
+    const hist = await tillOf(row);
+    if (hist) {
       const sinceDay = since.slice(0, 10);
       const splitDay = new Date(split).toISOString().slice(0, 10);
       const seen = new Set();
-      for (const [bookId, rows] of Object.entries(await histOf(stockroomData, shopId))) {
+      for (const [bookId, rows] of Object.entries(hist)) {
         for (const [i, h] of rows.entries()) {
           if (!h || h.chan !== "Book Fair" || h.voided || typeof h.date !== "string" || h.date < sinceDay) continue;
           const key = h.num ? `${h.date} ${h.num}` : `${bookId} ${i}`;
@@ -193,15 +205,45 @@ export function createDriftWatch({ registry, shopData, stockroomData = null, sho
     return Boolean(mark);
   }
 
+  // The look the shop's website wears, kept on the row (`website` { starter, style }) only when it changed: the control
+  // room draws the shop's picture from it (shopPicture.js). Null for a look of the shop's own, or a plan with no website.
+  async function checkLook(row) {
+    if (row.status !== "live" || row.closure || !shopData.get || !(PLANS[row.plan] ?? { shop: true }).shop) return;
+    const base = (await shopData.get(row.shopId, "settings/website"))?.design?.themeBase;
+    const website = base?.id ? { starter: String(base.id).slice(0, 60), style: base.style ? String(base.style).slice(0, 40) : null } : null;
+    if (JSON.stringify(website) !== JSON.stringify(row.website ?? null)) await registry.updateShop(row.shopId, { website });
+  }
+
+  // How many orders the shop got each day (sales.js), for its page and the Shops list. Written every day: the count's own
+  // date is how the next one knows which days to read again.
+  async function checkSales(row, nowMs) {
+    if (row.status !== "live" || row.closure || row.billing?.access === "closed") return;
+    const website = (PLANS[row.plan] ?? { shop: true }).shop;
+    const shop = website ? shopData : { find: async () => [] };
+    const sales = await countSales({ row, shopData: shop, hist: await tillOf(row), nowMs });
+    await registry.updateShop(row.shopId, { sales });
+  }
+
   return {
     async sweep() {
       const nowMs = now().getTime();
+      till = { shopId: null, hist: null };
       const tally = { fine: 0, watch: 0, drifting: 0, emailed: 0, movesStuck: 0, newslettersPaused: 0, failed: [] };
       for (const row of await registry.listShops()) {
         try {
           if (await checkMove(row, nowMs)) tally.movesStuck += 1;
         } catch (failure) {
           tally.failed.push({ shopId: row.shopId, error: `move: ${failure.message}` });
+        }
+        try {
+          await checkLook(row);
+        } catch (failure) {
+          tally.failed.push({ shopId: row.shopId, error: `look: ${failure.message}` });
+        }
+        try {
+          await checkSales(row, nowMs);
+        } catch (failure) {
+          tally.failed.push({ shopId: row.shopId, error: `orders: ${failure.message}` });
         }
         try {
           if (await checkNewsletter(row)) tally.newslettersPaused += 1;

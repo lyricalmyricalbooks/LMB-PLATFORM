@@ -1,13 +1,13 @@
 import { goHint } from "./shortcuts";
-import { Fragment, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { FileText, Images, LayoutList, Navigation, Palette, Sparkles, Type } from "lucide-react";
 
 export type RailTab = "essentials" | "sections" | "style" | "text" | "menus" | "pages" | "media";
-type Workspace = { id: RailTab; label: string; short: string; Icon: typeof Palette; hint: string; section?: string; home?: RailTab };
+type Workspace = { id: RailTab; label: string; short: string; Icon: typeof Palette; hint: string; home?: RailTab };
 /**
  * Every workspace, with the name the breadcrumb, Find and the panel heading use (starters and Studio rethink, step 6).
- * Three sit on the rail: Page, Style and Pages (Designs left on 26 November 2026: the website is chosen on Online store). Basics opens inside Style and Menus inside Pages (`home`), each
- * with a switch at the top of the panel; Text & labels and Media sit under "More".
+ * On the rail: Page, Style and Pages (Designs left on 26 November 2026: the website is chosen on Online store). Basics opens inside Style and Menus inside Pages (`home`), each
+ * with a switch at the top of the panel; then Text & labels and Media.
  */
 export const WORKSPACES: Workspace[] = [
   { id: "sections", label: "Page", short: "Page", Icon: LayoutList, hint: "This page's sections, top to bottom: add, arrange and edit them" },
@@ -15,7 +15,7 @@ export const WORKSPACES: Workspace[] = [
   { id: "style", label: "Style", short: "Style", Icon: Palette, hint: "The whole shop's look: colours, fonts, buttons and every part" },
   { id: "pages", label: "Pages", short: "Pages", Icon: FileText, hint: "About, Contact, policies and the menus that reach them" },
   { id: "menus", label: "Menus", short: "Menus", Icon: Navigation, hint: "Menus, shop categories and their order", home: "pages" },
-  { id: "text", label: "Text & labels", short: "Words", Icon: Type, hint: "Every word shoppers see, including emails and checkout", section: "More" },
+  { id: "text", label: "Text & labels", short: "Words", Icon: Type, hint: "Every word shoppers see, including emails and checkout" },
   { id: "media", label: "Media", short: "Media", Icon: Images, hint: "Your uploaded images: descriptions, sizes and where each is used" },
 ];
 /** The rail's buttons, in order. */
@@ -65,13 +65,10 @@ export function StudioRail({ active, onSelect }: { active: RailTab; onSelect: (i
   }, [active]);
   return (
     <nav ref={nav} className="studio-rail" aria-label="Studio workspaces">
-      {RAIL_TABS.map(({ id, label, short, Icon, hint, section }) => (
-        <Fragment key={id}>
-          {section && <span className="studio-rail-section" role="presentation">{section}</span>}
-          <button type="button" aria-pressed={railHome(active) === id} aria-label={label} title={`${label} — ${hint} (${goHint(id)})`} onClick={() => onSelect(id)}>
+      {RAIL_TABS.map(({ id, label, short, Icon, hint }) => (
+          <button key={id} type="button" aria-pressed={railHome(active) === id} aria-label={label} title={`${label} — ${hint} (${goHint(id)})`} onClick={() => onSelect(id)}>
             <Icon size={18} aria-hidden /><span aria-hidden>{short}</span>
           </button>
-        </Fragment>
       ))}
     </nav>
   );

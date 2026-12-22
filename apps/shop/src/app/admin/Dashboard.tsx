@@ -845,6 +845,8 @@ export function Dashboard() {
     return true;
   };
   // A menu page: a module id, or `settings/<page>` (riso/nav.ts).
+  /** What the chat needs to answer how-to questions from the help articles. */
+  const helperHelp = { combined: COMBINED, sells: sellsAnswer, kind: shopType, askUrl: askPersonPage(platformPlan), onOpen: (page: string) => openMenuPage(page) };
   const openMenuPage = (id: string) => {
     if (id.startsWith(SETTINGS_ITEM_PREFIX)) void openSettingsPage(id.slice(SETTINGS_ITEM_PREFIX.length));
     else if (id.startsWith(STOCKROOM_ITEM_PREFIX)) void openStockroomPage(id.slice(STOCKROOM_ITEM_PREFIX.length));
@@ -1033,7 +1035,7 @@ export function Dashboard() {
     switch (activeTab) {
       case "overview":
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
-      case "helper": return <HelperPage onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} />;
+      case "helper": return <HelperPage help={helperHelp} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
@@ -1043,6 +1045,7 @@ export function Dashboard() {
       case "help": return <HelpPage combined={COMBINED} sells={sellsAnswer} kind={shopType} askUrl={askPersonPage(platformPlan)}
         fromPage={helpFrom.current?.page} fromLabel={helpFrom.current?.label}
         onTour={(start) => startTour(start)} onOpen={(page) => openMenuPage(page)}
+        onAskHelper={helperOn ? (words) => { void import("./helper/chat").then((chat) => chat.askInChat(words)); } : undefined}
         onSetupGuide={() => { void adminApi.showSetupGuideAgain().then(() => goTo("overview"), () => toast.error("The setup guide couldn't be brought back. Check your connection and try again.")); }} />;
       case "alerts": return alertsView(false);
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
@@ -1340,7 +1343,7 @@ export function Dashboard() {
         {!showEditor && <PhoneNav items={railItems} activeId={activeItemId} onPick={(id) => { const it = railItems.find((n) => n.id === id); void openMenuPage(it?.children?.[0]?.id ?? id); }}
           fairMode={fairMode} onFair={COMBINED ? () => setFair(!fairMode) : undefined} onHelp={() => { void goTo("help"); }}
           night={adminTheme === "dark"} onNight={toggleTheme} onNews={() => setNewsOpen(true)} />}
-        {helperOn && activeTab !== "helper" && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble launcher={!showEditor} onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} /></Suspense>}
+        {helperOn && activeTab !== "helper" && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble launcher={!showEditor} help={helperHelp} onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={(tab) => { void goTo(tab); }} /></Suspense>}
       </AppShell>
 
       <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}

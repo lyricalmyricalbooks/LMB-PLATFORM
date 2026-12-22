@@ -326,6 +326,14 @@ export const TEMPLATES = {
     footer: signOff(settings),
   }),
 
+  /** To a shop's owner: the team writes first (the control room's Fix it panel and Write to the owner). */
+  "support-note": ({ subject, body }, { settings }) => layout({
+    subject,
+    greeting: "Hello,",
+    paragraphs: [body, "You can answer from Help & support on your account page."],
+    footer: signOff(settings),
+  }),
+
   // ── Billing (services/billing), sent to the person who pays. `data`: { pressName, planName, price, date, link }. ──
 
   /** Three days before the trial ends. With no card yet, it asks for one; with a card, it says when the first charge is. */

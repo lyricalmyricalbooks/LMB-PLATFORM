@@ -8,7 +8,7 @@ import { buildSite, drawAhead, DRAWN_AHEAD, firebaseJson, liveConfig, neededFile
 
 test("the live site publishes every page the walkthrough has, at the same address", () => {
   for (const [address, folder] of Object.entries(MOUNTS)) {
-    if (address === "/look/" || address === "/app/") continue; // the walkthrough's start page look; setup mode is copied whole
+    if (["/look/", "/app/", "/control/pictures/"].includes(address)) continue; // the walkthrough's start page look; setup mode and the starter pictures are copied whole
     assert.equal(SITE_MOUNTS[address], folder, address);
   }
   assert.equal(SITE_MOUNTS["/"], "waitlist", "the front page stays the one live today");

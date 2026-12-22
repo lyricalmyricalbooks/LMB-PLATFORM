@@ -185,6 +185,7 @@ const PRESS_EMAILS = {
   "terms-changed": [{ changes: ["Every plan now has both the website and the stockroom."], changesFr: ["Chaque forfait comprend maintenant le site web et la réserve."], appliesOn: "10 December 2026", link: "https://platform.example/terms/", billing: LINK }],
   invite: [{ pressName: "Moth Press", invitedBy: "owner@example.com", roleWords: "a manager", link: LINK, days: 7 }],
   "support-received": [{ ticketId: "T-1", subject: "A question", body: "How do I add a book?" }],
+  "support-note": [{ subject: "Your web address", body: "Your web address ran out on Monday." }],
   "support-reply": [{ ticketId: "T-1", subject: "A question", body: "Open Books and press Add book." }],
   "trial-ending": [{ ...BILLING, hasCard: false }, { ...BILLING, hasCard: true }],
   "card-needed": [{ link: LINK }],

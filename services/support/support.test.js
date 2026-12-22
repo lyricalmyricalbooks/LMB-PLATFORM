@@ -32,7 +32,7 @@ function world(sentLog = null) {
   });
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings, routes: supportRoutes(inbox) });
   const ask = async (claims, method, path, body) => api({ method, path, body, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
-  return { store, email, ask, tick: (minutes) => { clock += minutes * 60_000; } };
+  return { store, email, registry, ask, tick: (minutes) => { clock += minutes * 60_000; } };
 }
 
 test("a press opens a request; they get a copy and the team is told", async () => {
@@ -232,4 +232,21 @@ test("only staff can retry a confirmed failure once, using the saved message", a
   assert.ok((await read()) > revision);
   await ask(ADMIN, "POST", "/api/control/support/close", { id });
   assert.equal(await read(), undefined);
+});
+
+test("the team writes to a shop's owner first: one email however often it is sent, never to a test shop", async () => {
+  const { ask, email, store, registry } = world();
+  await registry.updateShop("moth-press", { ownerEmail: "Ada@Moth.example" });
+  registry.shops.set("test", { shopId: "test", pressName: "Test Press", testShop: true, ownerEmail: "t@example.com" });
+  const note = { shopId: "moth-press", subject: "Your web address", body: "It ran out on Monday.", requestId: "note-00000001" };
+  assert.equal((await ask(ADA, "POST", "/api/control/support/write", note)).status, 403);
+  assert.equal((await ask(ADMIN, "POST", "/api/control/support/write", { ...note, shopId: "nope" })).status, 404);
+  assert.equal((await ask(ADMIN, "POST", "/api/control/support/write", { ...note, shopId: "test" })).status, 409);
+  assert.equal((await ask(ADMIN, "POST", "/api/control/support/write", { ...note, body: " " })).status, 400);
+  const res = await ask(ADMIN, "POST", "/api/control/support/write", note);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.to, "ada@moth.example");
+  assert.equal((await ask(ADMIN, "POST", "/api/control/support/write", note)).body.ticket.id, res.body.ticket.id);
+  assert.equal((await store.get(res.body.ticket.id)).messages.length, 1);
+  assert.deepEqual([...new Set(email.list().map((m) => `${m.kind} ${m.to}`))], ["support-note ada@moth.example"]);
 });

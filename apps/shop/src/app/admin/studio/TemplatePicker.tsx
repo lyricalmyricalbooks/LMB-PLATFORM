@@ -36,8 +36,8 @@ export function TemplatePicker({ options, current, onPick }: {
     <div className="studio-picker" ref={wrap}>
       <button type="button" className="studio-picker-trigger" aria-haspopup="listbox" aria-expanded={open} aria-label="Page to edit"
         title="Choose the page you are designing" onClick={() => setOpen(o => !o)}>
-        <span className="studio-picker-group">{w(current?.group || "Page")}</span>
-        <span className="studio-picker-label">{current?.label || "Choose a page"}</span>
+        <span className="studio-picker-group">Editing</span>
+        <span className="studio-picker-label">{!current?.label ? "Choose a page" : current.label === "Home" ? "Home page" : current.label}</span>
         <ChevronDown size={14} aria-hidden />
       </button>
       {open && (

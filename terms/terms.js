@@ -5,7 +5,7 @@
 // words they agreed to. Words here are customer-facing: plain words, never a rival's name.
 
 /** The id of these words. Sign-up stores it with the date the press ticked the box. */
-export const TERMS_VERSION = "2026-12-08.2";
+export const TERMS_VERSION = "2026-12-22";
 
 /** These are the final words Julian chose (12 November 2026): no draft notice on the page. */
 export const DRAFT = false;
@@ -67,20 +67,10 @@ export const HELPERS = Object.freeze([
 export const CHANGES = Object.freeze({
   version: TERMS_VERSION,
   en: Object.freeze([
-    "Colophon is not a marketplace: each shop sells through its own payment account, and Colophon collects no sales tax for any shop.",
-    "Your press answers for everyone it lets into its admin, and covers our costs when a claim comes from its team or from breaking these terms or a law.",
-    "Colophon's software, starters and sample photos stay ours, for use only in your own shop. Your shop's words never train AI.",
-    "Our total responsibility is what you paid in the last 12 months, or CA$100, whichever is more.",
-    "You can opt out of arbitration within 30 days of first agreeing. We may end a plan for another reason with 30 days' notice and a refund of unused months.",
-    "New lines on anti-spam laws, accessibility, sanctions, fake reviews and children's details, being 18 or over, and telling us within 60 days if a bill looks wrong.",
+    "Each night we count how many orders your shop got and what they came to, so we can see how shops are doing and offer help when one goes quiet. We keep two totals for each day, never who bought or what.",
   ]),
   fr: Object.freeze([
-    "Colophon n'est pas une place de marché : chaque boutique vend avec son propre compte de paiement, et Colophon ne perçoit aucune taxe de vente pour une boutique.",
-    "Votre maison répond de toutes les personnes qu'elle laisse entrer dans son administration, et couvre nos frais quand une réclamation vient de son équipe ou d'un manquement à ces conditions ou à une loi.",
-    "Le logiciel, les modèles de départ et les photos d'exemple de Colophon restent à nous, pour votre seule boutique. Les textes de votre boutique n'entraînent jamais d'IA.",
-    "Notre responsabilité totale est ce que vous nous avez payé dans les 12 derniers mois, ou 100 $ CA, selon le plus élevé.",
-    "Vous pouvez refuser l'arbitrage dans les 30 jours suivant votre premier accord. Nous pouvons mettre fin à un forfait pour une autre raison avec 30 jours d'avis et le remboursement des mois non utilisés.",
-    "De nouvelles lignes sur les lois anti-pourriel, l'accessibilité, les sanctions, les faux avis et les données d'enfants, l'âge de 18 ans, et le délai de 60 jours pour signaler une facture.",
+    "Chaque nuit, nous comptons le nombre de commandes de votre boutique et leur montant total, pour voir comment vont les boutiques et offrir notre aide quand l'une d'elles ralentit. Nous gardons deux totaux par jour, jamais qui a acheté ni quoi.",
   ]),
 });
 
@@ -211,6 +201,7 @@ export const SECTIONS = Object.freeze([
     title: "Your data and your shoppers' data",
     paragraphs: [
       "Your products, services, orders, bookings, customers and newsletter list belong to your press. We look after them for you and use them only to run your shop. You can download all of it at any time from Settings, under Download your shop.",
+      "Each night we count how many orders your shop got and what they came to, so we can see how shops are doing and offer help when one goes quiet. We keep two totals for each day, never who bought or what.",
       "When a shopper buys from you, your press decides what is kept about them. We keep it on your behalf and follow your instructions, given through your settings and your requests.",
       "If a law ever makes us do something else with it, we tell you first, unless that law forbids it.",
       "Everyone on our team who can see your data has promised to keep it private. Our team looks inside your shop only when you ask for help, and only for as long as it takes. Every look is recorded.",

@@ -4,6 +4,7 @@ import { askAi } from "../aiWriter";
 import { helperData } from "./data";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
 import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
+import type { HelpEntry } from "../helpAnswers";
 
 // One conversation, shared by the Helper tab and the pop-up. It is kept in this browser tab, over reloads. Words go to
 // "shopActions" (functions/shopActions.js): it answers with a few words or a change, and nothing changes until "apply".
@@ -19,6 +20,8 @@ export type WriteCard = { job: WriteJob; lines: { label: string; text: string }[
 export type HelperMessage = {
   id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
   waiting?: Waiting[]; write?: WriteCard;
+  /** A how-to question answered from the help articles, with the words asked. */
+  help?: { entry: HelpEntry; words: string };
   busy?: "apply" | "undo" | "dismiss" | "send" | HelperJobOp; error?: string;
 };
 
@@ -28,6 +31,10 @@ let next = 1;
 let notices: HelperNotice[] = [];
 let askedNotices = false;
 let wantsOpen = false;
+/** Words typed somewhere else (the Help page), waiting for the chat to open and ask them. */
+let pending = "";
+/** Finds the help article for a question (helper/howTo.ts); `loose` is the second try when the server has nothing. */
+export type FindHelp = (words: string, loose?: boolean) => HelpEntry | null;
 let owner: string | null = null;
 let snapshot = { messages, thinking, notices, wantsOpen };
 const listeners = new Set<() => void>();
@@ -70,7 +77,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 /** Forgets what is in memory (tests; `kept` too forgets the saved copy). */
 export function resetChat(kept = true) {
-  messages = []; thinking = false; notices = []; askedNotices = false; wantsOpen = false; owner = null;
+  messages = []; thinking = false; notices = []; askedNotices = false; wantsOpen = false; pending = ""; owner = null;
   if (kept && typeof sessionStorage !== "undefined") sessionStorage.removeItem(KEPT);
   emit();
 }
@@ -106,17 +113,34 @@ export function prepareNotice(notice: HelperNotice) {
   });
 }
 
-export async function say(words: string) {
+export async function say(words: string, find?: FindHelp) {
   const text = words.trim();
   if (!text || thinking) return;
+  restore();
   add({ from: "you", text });
+  const known = find?.(text);
+  if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
+  await ask(text, find);
+}
+
+/** Sends the words to the helper itself: a change, or an answer about the shop. */
+export async function ask(text: string, find?: FindHelp) {
+  if (thinking) return;
+  restore();
   thinking = true; emit();
   try {
     const reply = await shopActionsApi.call({ op: "ask", words: text });
     thinking = false;
-    add({ from: "helper", text: reply.say || (reply.change || reply.job ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job });
+    const known = !reply.say && !reply.change && !reply.job ? find?.(text, true) : null;
+    if (known) add({ from: "helper", help: { entry: known, words: text } });
+    else add({ from: "helper", text: reply.say || (reply.change || reply.job ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job });
   } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
 }
+
+/** Opens the pop-up and, when there are words, asks them there. */
+export function askInChat(words = "") { restore(); pending = words.trim(); wantsOpen = true; emit(); }
+/** The words waiting to be asked, once. */
+export function takePending() { const words = pending; pending = ""; return words; }
 
 /** Yes, Not now or Undo on a change. The card follows the server's answer. */
 export async function settle(id: number, op: "apply" | "undo" | "dismiss") {

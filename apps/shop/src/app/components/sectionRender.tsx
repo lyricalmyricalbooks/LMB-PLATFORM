@@ -289,6 +289,9 @@ const LAZY_EXCLUDED_TYPES = new Set(["StickyAddToBagSection"]);
  * Renders an ordered list of theme sections. Pure (no router/data hooks) so it
  * can be used on any surface. Returns null when there is nothing to render.
  */
+/** Openings that draw the page's main heading (`<h1>`) themselves. */
+const MAIN_HEADING_TYPES = new Set(["HeroSection", "ProductCoverCarouselSection", "SplitOpeningSection", "PhotoOpeningSection", "ImageCollageSection", "BuildBoxSection", "PageContentSection"]);
+
 export function SectionList({
   sections,
   colorSchemes,
@@ -316,6 +319,9 @@ export function SectionList({
   // The scheme list this stack was given (a page's own, else the design's), else the starter schemes.
   const schemes: any[] = schemeList({ colorSchemes });
 
+  // A home page opened by a banner has no other main heading, so the banner's words become it.
+  const bannerIsHeading = dataSection === "homepage" && list[0].type === "ImageBannerSection" && !list.some((x: any) => MAIN_HEADING_TYPES.has(x.type));
+
   return (
     <SectionDesignContext.Provider value={design || null}>
     <div className="flex flex-col">
@@ -327,7 +333,7 @@ export function SectionList({
         // leaves the section out where its connected details are missing.
         const dyn = resolveDynamicSettings(resolveSectionSharedBlocks(section.settings || {}, sharedBlocks), pageContext, { preview, htmlKeys: HTML_SETTING_KEYS[section.type] });
         if (dyn.hidden) return null;
-        const s = { ...dyn.settings, __sectionId: section.id, __sharedBlocks: sharedBlocks };
+        const s = { ...dyn.settings, __sectionId: section.id, __sharedBlocks: sharedBlocks, ...(bannerIsHeading && index === 0 ? { __mainHeading: true } : {}) };
         // Style tab › Colour scheme. `data-scheme` picks up the scheme's variables (schemeCss, emitted by
         // StorefrontOverrides); the inline background/text is what every scheme has always painted.
         const scheme: any = findScheme(schemes, s.colorSchemeId);

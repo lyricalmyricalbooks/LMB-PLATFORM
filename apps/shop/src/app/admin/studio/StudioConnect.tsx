@@ -29,7 +29,7 @@ export function ConnectedField({ label, path, onDisconnect }: { label: string; p
     <div className="studio-connected" data-connected-field={path}>
       <span className="studio-connected-label">{label}</span>
       <p><Link2 size={13} aria-hidden /> Connected to <strong>{sourceLabel(path, ctx?.fields)}</strong></p>
-      {where && <small>Filled in {where}. Elsewhere it is empty; Visibility › Hide when a connected detail is empty can hide the section there.</small>}
+      {where && <small>Filled in {where}. Elsewhere it is empty. To hide the section there, open More choices › Show it only sometimes.</small>}
       <button type="button" className="studio-link-button" onClick={onDisconnect}><Unlink size={13} aria-hidden /> Disconnect</button>
     </div>
   );
@@ -44,7 +44,8 @@ export function ConnectMenu({ label, kind, onConnect }: { label: string; kind: D
   return (
     <div className="studio-connect">
       <label htmlFor={id} className="sr-only">Connect {label} to a detail</label>
-      <select id={id} value="" onChange={e => { if (e.target.value) onConnect(connect(e.target.value)); }}>
+      <Link2 className="studio-connect-mark" size={14} aria-hidden="true" />
+      <select id={id} value="" title="Connect to a detail" onChange={e => { if (e.target.value) onConnect(connect(e.target.value)); }}>
         <option value="">Connect to a detail…</option>
         {groups.map(g => (
           <optgroup key={g} label={g}>

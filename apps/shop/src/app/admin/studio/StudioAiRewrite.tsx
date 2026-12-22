@@ -83,7 +83,7 @@ export function StudioAiRewrite({ kind, label, where, value, onChange, localUndo
   return (
     <div className="studio-ai-rewrite" data-studio-ai-rewrite onKeyDown={e => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); } }}>
       <button type="button" className="studio-link-button" aria-expanded={open} aria-controls={menuId} disabled={busy}
-        aria-label={`Rewrite ${label} with AI`} onClick={() => setOpen(o => !o)}>
+        aria-label={`Rewrite ${label} with AI`} title="Rewrite with AI" onClick={() => setOpen(o => !o)}>
         {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Sparkles size={13} aria-hidden />} {busy ? "Rewriting…" : "Rewrite with AI"}
       </button>
       {open && <div className="studio-ai-menu" id={menuId} role="group" aria-label={`Rewrite ${label}`}>

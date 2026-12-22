@@ -17,6 +17,11 @@ website" pictures (`scripts/starter-thumbs.mjs`).
 | salon/ | Salon (Rosewater Studio) opening, services & products | 27–28 November 2026 |
 | workshop/ | Workshop (Clayhouse Studio) studio, classes & products | 27–28 November 2026 |
 | commission/ | Commission (Hollis & Pine Joinery) workshop & furniture | 26–28 November 2026 |
+| tarnfell/ | Expedition (Tarnfell) | 22 December 2026 |
+
+Two pictures in `tarnfell/` show real people outdoors, so they are photos, not made-up pictures. `opening.jpg` (photo
+1551632811-561732d1e306) and `accessories.jpg` (photo 1539183204366-63a0589187ab) come from Unsplash under the Unsplash
+License (free for commercial use, no credit needed), with makers' marks on the packs painted out. The rest were made in Figma.
 
 Every sample product has a second photo, `<name>-2.jpg` (a close-up or the product in use, made 26 November 2026 in the
-same light as its first), listed as `morePhotos`; `sampleShops.test.ts` checks every file exists. Keep each product photo under about 150 KB (an opening photo under about 260 KB). All 9 starters use their own bespoke photography in `public/starters/`.
+same light as its first), listed as `morePhotos`; `sampleShops.test.ts` checks every file exists. Keep each product photo under about 150 KB (an opening photo under about 260 KB). All starters use their own bespoke photography in `public/starters/`.
