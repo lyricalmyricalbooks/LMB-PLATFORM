@@ -85,3 +85,12 @@
 .rp-till-sheet-warn { margin: 0; font-size: var(--rp-text-sm); font-weight: 600; color: var(--rp-text); }
 .rp-dialog-foot .rp-btn[aria-disabled="true"] { opacity: 0.55; }
 @media (max-width: 480px) { .rp-till-cash-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* Tips, split payment and the drawer count. */
+.rp-till-split { display: grid; gap: 10px; }
+.rp-till-split > .rp-btn { justify-self: start; }
+.rp-till-split-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.rp-till-split-row :is(select, input) { width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--rp-radius); background: var(--rp-input-bg); color: var(--rp-text); font: inherit; font-size: 16px; }
+.rp-till-split-row input { text-align: right; font-variant-numeric: tabular-nums; }
+.rp-till-tips { display: flex; justify-content: space-between; gap: 12px; margin: 0; }
+.rp-till-day > .rp-till-change { margin-top: 12px; }

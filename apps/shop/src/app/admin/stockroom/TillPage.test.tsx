@@ -10,8 +10,9 @@ vi.mock("./stockroomWrite", () => ({
 }));
 import { stockroomWriteApi } from "./stockroomWrite";
 import { Till } from "./TillPage";
-import { addTillLine, cartLines, cashChange, findItems, initials, leftFor, newTillSale, readQueue, tillItems, totalsOf, uploadLine, waitingCopies, writeQueue } from "./till";
+import { addTillLine, cashKept, readTillDay, writeTillDay, cartLines, cashChange, findItems, initials, leftFor, newTillSale, readQueue, tillItems, totalsOf, uploadLine, waitingCopies, writeQueue } from "./till";
 import type { StockroomRecords } from "./stockroomData";
+import { openCashDrawer } from "./tillDrawer";
 
 const records = (): StockroomRecords => ({
   books: [
@@ -179,6 +180,67 @@ describe("the Till page", () => {
     await act(async () => { window.dispatchEvent(new Event("online")); });
     expect(host.querySelector(".rp-till-stuck")!.textContent).toContain("Only the owner can record sales.");
     expect(readQueue()[0].problem).toBe("Only the owner can record sales.");
+  });
+});
+
+describe("tips, split payments and the cash drawer", () => {
+  const roots: ReturnType<typeof createRoot>[] = [];
+  beforeEach(() => { localStorage.clear(); save.mockReset(); document.body.innerHTML = ""; });
+  afterEach(async () => { await act(async () => { roots.splice(0).forEach((r) => r.unmount()); }); });
+  const clock = { t: new Date(2026, 10, 11, 14).getTime() };
+  const type = async (input: HTMLInputElement, value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const click = async (el: HTMLElement) => act(async () => { el.click(); });
+  const charge = () => [...document.querySelectorAll<HTMLButtonElement>(".rp-dialog-foot button")].pop()!;
+  async function open(add = "Add Salt Almanac") {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    roots.push(root);
+    await act(async () => { root.render(<Till records={records()} now={() => clock.t} />); });
+    await click(host.querySelector<HTMLButtonElement>(`[aria-label^='${add}']`)!);
+    await click(host.querySelector<HTMLButtonElement>(".rp-till-pay button")!);
+    return host;
+  }
+
+  it("adds a tip to the charge and the change, keeps it off the line, and counts it for the day", async () => {
+    await open();
+    await click(button(document.body, "15%"));
+    expect(charge().textContent).toBe("Charge $20.70");
+    await type(document.querySelector<HTMLInputElement>(".rp-till-cash input")!, "30");
+    expect(document.querySelector(".rp-till-change")!.textContent).toBe("Change due$9.30");
+    await click(charge());
+    const [sale] = readQueue();
+    expect(sale.tipCents).toBe(270);
+    expect(sale.lines[0].price).toBe(18);
+    expect(readTillDay(sale.day).tips).toEqual({ CAD: 270 });
+    await click(button(document.body, "Undo"));
+    expect(readTillDay(sale.day).tips.CAD).toBe(0);
+  });
+
+  it("waits until a split covers the total, and keeps only the cash that stays", async () => {
+    await open();
+    const day = "2026-11-11";
+    writeTillDay({ day, drawer: openCashDrawer({ id: day, openingFloatCents: 5000, currency: "CAD", openedBy: "till", openedAt: "" }), tips: {} });
+    await click(button(document.body, "Split"));
+    const amounts = () => [...document.querySelectorAll<HTMLInputElement>(".rp-till-split input")];
+    await type(amounts()[1], "10");
+    await click(charge());
+    expect(readQueue()).toEqual([]);
+    expect(document.querySelector(".rp-till-sheet-warn")!.textContent).toBe("$8.00 still to pay");
+    await type(amounts()[0], "10");
+    await click(charge());
+    const [sale] = readQueue();
+    expect(sale.method).toBe("Split (Cash 8.00 + Card 10.00)");
+    expect(cashKept(sale)).toBe(800);
+    expect(readTillDay(day).drawer!.movements.map((m) => m.amountCents)).toEqual([800]);
+  });
+
+  it("forgets yesterday's float and tips", () => {
+    writeTillDay({ day: "2026-11-10", drawer: null, tips: { CAD: 500 } });
+    expect(readTillDay("2026-11-11")).toEqual({ day: "2026-11-11", drawer: null, tips: {} });
   });
 });
 

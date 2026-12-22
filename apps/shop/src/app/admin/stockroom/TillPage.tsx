@@ -19,7 +19,10 @@ import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 import {
   ALL_METHODS, OTHER_METHODS, QUICK_CASH, SHEET_PAYS, addTillLine, cashChange, cartLines, findItems, leftFor, money, newTillSale, readQueue, tillItems,
   totalText, totalsOf, uploadLine, waitingCopies, writeQueue, type Cart, type SheetPay, type TillSale,
+  addSaleToDay, readTillDay, removeSaleFromDay, splitMethodText, toCents, writeTillDay, type TillDay, type TillTender,
 } from "./till";
+import { openCashDrawer, reconcileCashDrawer } from "./tillDrawer";
+import { QUICK_TIP_PERCENTS, computeTipCents, validateSplitTender } from "./tillTender";
 import "./stockroom.css";
 import "./till.css";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -51,6 +54,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
   const [payOpen, setPayOpen] = useState(false);
   const [eventOpen, setEventOpen] = useState(false);
   const [dayOpen, setDayOpen] = useState(false);
+  const [floatOpen, setFloatOpen] = useState(false);
   const today = localDay(new Date(now()));
   // The morning after a market day: shown once, then marked seen on this device (the old app's key).
   const [marketDay, setMarketDay] = useState(() => {
@@ -135,14 +139,16 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
 
   const add = (id: string, by = 1) => setCart((c) => { const n = Math.max(0, (c[id] || 0) + by); const next = { ...c }; if (n) next[id] = n; else delete next[id]; return next; });
 
-  function charge(method: string) {
+  function charge(method: string, extra: PayExtra = {}) {
     if (!lines.length) return;
-    const sale = newTillSale(lines, method, fair, now());
+    const sale: TillSale = { ...newTillSale(lines, method, fair, now()), ...(extra.tipCents ? { tipCents: extra.tipCents } : {}), ...(extra.tenders ? { tenders: extra.tenders } : {}) };
+    writeTillDay(addSaleToDay(readTillDay(sale.day), sale));
     setQueue([...queueRef.current, sale]);
     setCart({});
     setPayOpen(false);
-    const label = ALL_METHODS.find((m) => m.value === method)?.label || method;
-    setLast({ num: sale.num, at: sale.at, text: `Sold · ${totalText(totals)} · ${label}` });
+    const label = extra.tenders ? "Split" : ALL_METHODS.find((m) => m.value === method)?.label || method;
+    const tip = sale.tipCents ? ` + ${money(sale.tipCents / 100, lines[0].cur)} tip` : "";
+    setLast({ num: sale.num, at: sale.at, text: `Sold · ${totalText(totals)}${tip} · ${label}` });
     window.setTimeout(() => { setLast((l) => (l && l.at === sale.at ? null : l)); void flush(); }, FAIR_UNDO_MS + 100);
   }
 
@@ -152,6 +158,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
     if (sale && !sale.lines.some((l) => l.stored)) {
       setQueue(queueRef.current.filter((s) => s !== sale));
       setCart(Object.fromEntries(sale.lines.map((l) => [l.bookId, l.qty])));
+      writeTillDay(removeSaleFromDay(readTillDay(sale.day), sale));
     }
     setLast(null);
   }
@@ -166,6 +173,7 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
         <MoreMenu actions={[
           bookingsOn && { label: "Check in a booking", onSelect: () => setCheckingIn(true) },
           { label: "Till-only items", onSelect: () => setExtrasOpen(true) },
+          { label: "Cash float", onSelect: () => setFloatOpen(true) },
           { label: "Event settings", onSelect: () => setEventOpen(true) },
         ]} />
         <PrimaryButton onClick={() => setDayOpen(true)}>End of day</PrimaryButton>
@@ -265,10 +273,89 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
       <TillExtrasDialog open={extrasOpen} onClose={() => setExtrasOpen(false)} extras={extras} onSaved={setExtras}
         currency={String(records.books[0]?.currency || SHOP_CURRENCY)} />
 
+      <CashFloatDialog open={floatOpen} day={today} now={now} onClose={() => setFloatOpen(false)} />
+
       <EventDialog open={eventOpen} fair={fair} onClose={() => setEventOpen(false)}
         onSave={(name) => { setFair(saveCurrentFair(name, today) || ""); setEventOpen(false); }} />
 
       <EndOfDay open={dayOpen} onClose={() => setDayOpen(false)} records={records} states={states} day={today} fair={fair} waiting={queue.length} />
+    </div>
+  );
+}
+
+export type PayExtra = { tipCents?: number; tenders?: TillTender[] };
+type SplitRow = { method: TillTender["method"]; amount: string };
+const SPLIT_METHODS = [{ value: "Cash", label: "Cash" }, { value: "Card", label: "Card reader" }, { value: "Stripe QR", label: "QR" }] as const;
+const startRows = (): SplitRow[] => [{ method: "Cash", amount: "" }, { method: "Card", amount: "" }];
+
+/** What each part of a split payment keeps: change comes out of the cash, and empty rows are dropped. */
+function keptTenders(rows: SplitRow[], changeCents: number): TillTender[] {
+  let change = changeCents;
+  return rows.map((r) => {
+    let cents = Math.max(0, toCents(Number(r.amount) || 0));
+    if (r.method === "Cash") { const back = Math.min(change, cents); cents -= back; change -= back; }
+    return { method: r.method, cents };
+  }).filter((t) => t.cents > 0);
+}
+
+/** The cash in the drawer at the start of today, kept on this device. Changing it keeps the sales already counted. */
+function CashFloatDialog({ open, day, now, onClose }: { open: boolean; day: string; now: () => number; onClose: () => void }) {
+  const [value, setValue] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const drawer = readTillDay(day).drawer;
+    setValue(drawer ? (drawer.openingFloatCents / 100).toFixed(2) : "");
+    setFailed(false);
+  }, [open, day]);
+  const amount = Number(value);
+  const ready = value.trim() !== "" && Number.isFinite(amount) && amount >= 0;
+  const save = () => {
+    if (!ready) return;
+    const record = readTillDay(day);
+    const drawer = record.drawer
+      ? { ...record.drawer, openingFloatCents: toCents(amount) }
+      : openCashDrawer({ id: day, openingFloatCents: toCents(amount), currency: SHOP_CURRENCY, openedBy: "till", openedAt: new Date(now()).toISOString() });
+    if (writeTillDay({ ...record, drawer })) onClose(); else setFailed(true);
+  };
+  return (
+    <Dialog open={open} onClose={onClose} title="Cash float" description="Count what is in the drawer before you start selling."
+      footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={save} aria-disabled={!ready || undefined}>Save</PrimaryButton></>}>
+      <form onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <TextField label="Cash in the drawer at the start" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={value}
+          onChange={(e) => setValue(e.target.value)} hint="Kept on this device for today. End of day checks your count against it." />
+      </form>
+      {failed && <p className="rp-till-sheet-warn" role="alert">This browser wouldn't save it. Turn off private browsing and try again.</p>}
+    </Dialog>
+  );
+}
+
+const tookMoney = (record: TillDay) => !!record.drawer?.movements.length || Object.values(record.tips).some((cents) => cents > 0);
+
+/** Today's tips and, with a float set, the drawer count. */
+function DrawerCount({ record }: { record: TillDay }) {
+  const [counted, setCounted] = useState("");
+  const tips = Object.entries(record.tips).filter(([, cents]) => cents > 0);
+  const drawer = record.drawer;
+  const amount = Number(counted);
+  const result = drawer && counted.trim() !== "" && Number.isFinite(amount) && amount >= 0
+    ? reconcileCashDrawer(drawer, { actualCashCents: toCents(amount), closedBy: "till", closedAt: new Date().toISOString() }) : null;
+  const expected = drawer ? reconcileCashDrawer(drawer, { actualCashCents: 0, closedBy: "till", closedAt: "" }).expectedCashCents : 0;
+  if (!tips.length && !drawer) return null;
+  const show = (cents: number) => money(cents / 100, drawer?.currency || SHOP_CURRENCY);
+  return (
+    <div className="rp-till-day">
+      {tips.length > 0 && <p className="rp-till-tips"><span>Tips (this device)</span><strong>{tips.map(([cur, cents]) => money(cents / 100, cur)).join(" + ")}</strong></p>}
+      {drawer && (
+        <>
+          <h3>Cash drawer</h3>
+          <TextField label="Count the cash" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={counted} onChange={(e) => setCounted(e.target.value)} />
+          <div className="rp-till-change" data-tone={result ? (result.status === "balanced" ? "covered" : "short") : undefined} role="status" aria-live="polite">
+            <span>Expected {show(expected)}{result ? ` · counted ${show(result.actualCashCents)}` : ""}</span>
+            <strong>{!result ? "—" : result.status === "balanced" ? "Balanced" : `${show(Math.abs(result.varianceCents))} ${result.status}`}</strong>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -284,41 +371,88 @@ const OTHER_NOTES: Record<string, string> = {
  * typed is short. A cart in two currencies has no cash maths: the cash is counted by hand.
  */
 export function PaySheet({ open, totals, onClose, onCharge }: {
-  open: boolean; totals: Array<{ cur: string; amount: number }>; onClose: () => void; onCharge: (method: string) => void;
+  open: boolean; totals: Array<{ cur: string; amount: number }>; onClose: () => void; onCharge: (method: string, extra?: PayExtra) => void;
 }) {
   const [pay, setPay] = useState<SheetPay>("Cash");
   const [other, setOther] = useState<string>(OTHER_METHODS[0].value);
   const [given, setGiven] = useState("");
   const [warn, setWarn] = useState("");
   const givenRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) { setGiven(""); setWarn(""); } }, [open]);
+  const [tipChoice, setTipChoice] = useState("0");
+  const [tipOther, setTipOther] = useState("");
+  const [rows, setRows] = useState<SplitRow[]>(startRows);
+  useEffect(() => { if (open) { setGiven(""); setWarn(""); setTipChoice("0"); setTipOther(""); setRows(startRows()); } }, [open]);
   const single = totals.length === 1 ? totals[0] : null;
+  const free = pay === "Other" && other === "Comp/Gift";
+  const tipCents = !single || free ? 0 : computeTipCents(toCents(single.amount), tipChoice === "other"
+    ? { customCents: toCents(Number(tipOther) || 0) } : { percent: Number(tipChoice) });
+  const due = single ? (toCents(single.amount) + tipCents) / 100 : 0;
   const cash = pay === "Cash" && !!single;
-  const change = cash && single ? cashChange(single.amount, given) : null;
+  const change = cash && single ? cashChange(due, given) : null;
   const short = !!change && !change.covered;
-  const total = totalText(totals);
+  const total = single ? money(due, single.cur) : totalText(totals);
+  const split = pay === "Split" && single
+    ? validateSplitTender(toCents(due), rows.map((r) => ({ method: r.method, amountCents: Math.max(0, toCents(Number(r.amount) || 0)) })))
+    : null;
   const go = () => {
+    if (pay === "Split" && single) {
+      if (!split?.valid) { setWarn("The card and QR amounts are more than the total."); return; }
+      if (!split.covered) { setWarn(`${money(split.remainingCents / 100, single.cur)} still to pay`); return; }
+      const tenders = keptTenders(rows, split.changeDueCents);
+      onCharge(splitMethodText(tenders), { tipCents, tenders });
+      return;
+    }
     if (short && single && change) {
       setWarn(`${money(change.amount, single.cur)} still to pay`);
       givenRef.current?.focus();
       return;
     }
-    onCharge(pay === "Other" ? other : pay);
+    onCharge(pay === "Other" ? other : pay, tipCents ? { tipCents } : undefined);
   };
   const quick = (amount: number) => { setGiven(amount.toFixed(2)); setWarn(""); };
   return (
     <Dialog open={open} onClose={onClose} title="Take payment"
       footer={<><SecondaryButton onClick={onClose}>Back to till</SecondaryButton>
-        <PrimaryButton onClick={go} aria-disabled={short || undefined}>Charge {total}</PrimaryButton></>}>
+        <PrimaryButton onClick={go} aria-disabled={short || (split && !(split.valid && split.covered)) || undefined}>Charge {total}</PrimaryButton></>}>
       <div className="rp-till-sheet">
         <p className="rp-till-sheet-total" aria-hidden="true">{total}</p>
         <FormChoice label="How they pay" options={SHEET_PAYS.map((p) => ({ value: p.value, label: p.label }))} value={pay}
           onChange={(v) => { setPay(v); setWarn(""); }} />
+        {single && !free && (
+          <>
+            <FormChoice label="Tip" options={[...QUICK_TIP_PERCENTS.map((p) => ({ value: String(p), label: p ? `${p}%` : "No tip" })), { value: "other", label: "Other" }]}
+              value={tipChoice} onChange={(v) => { setTipChoice(v); setWarn(""); }} />
+            {tipChoice === "other" && (
+              <FormField label="Tip amount">
+                {(p) => <input {...p} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={tipOther} onChange={(e) => { setTipOther(e.target.value); setWarn(""); }} />}
+              </FormField>
+            )}
+          </>
+        )}
+        {pay === "Split" && !single && <p className="rp-till-sheet-note">The cart is in two currencies, so it can't be split. Choose another way to pay.</p>}
+        {split && single && (
+          <div className="rp-till-split">
+            {rows.map((row, i) => (
+              <div className="rp-till-split-row" key={i}>
+                <select aria-label={`Way ${i + 1} to pay`} value={row.method} onChange={(e) => { setRows(rows.map((r, at) => (at === i ? { ...r, method: e.target.value as TillTender["method"] } : r))); setWarn(""); }}>
+                  {SPLIT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                </select>
+                <input type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" aria-label={`Amount ${i + 1}`} value={row.amount}
+                  onChange={(e) => { setRows(rows.map((r, at) => (at === i ? { ...r, amount: e.target.value } : r))); setWarn(""); }} />
+              </div>
+            ))}
+            {rows.length < 4 && <SecondaryButton size="sm" onClick={() => setRows([...rows, { method: "Card", amount: "" }])}>Add a way to pay</SecondaryButton>}
+            <div className="rp-till-change" data-tone={split.valid && split.covered ? "covered" : "short"} role="status" aria-live="polite">
+              <span>{!split.valid ? "Over the total" : split.covered ? "Change due" : "Still to pay"}</span>
+              <strong>{money((!split.valid ? split.paidCents - split.totalDueCents : split.covered ? split.changeDueCents : split.remainingCents) / 100, single.cur)}</strong>
+            </div>
+          </div>
+        )}
         {pay === "Cash" && !single && <p className="rp-till-sheet-note">The cart is in two currencies: count the cash by hand, then charge.</p>}
         {cash && single && (
           <div className="rp-till-cash">
             <div className="rp-fk-choice" role="group" aria-label="Quick amounts">
-              <button type="button" onClick={() => quick(single.amount)}>Exact</button>
+              <button type="button" onClick={() => quick(due)}>Exact</button>
               {QUICK_CASH.map((n) => <button key={n} type="button" onClick={() => quick(n)}>{money(n, single.cur).replace(/\.00$/, "")}</button>)}
             </div>
             <div className="rp-till-cash-row">
@@ -377,7 +511,8 @@ function EndOfDay({ open, onClose, records, states, day, fair, waiting }: {
     <Dialog open={open} onClose={onClose} title="End of day" description={fair ? `${fair} · today` : "Today at the till"}
       footer={<PrimaryButton onClick={onClose}>Done</PrimaryButton>}>
       {sum && (sum.sales === 0
-        ? <p className="rp-till-none">No till sales stored today yet.</p>
+        // Till-only items never reach the stock history, so say nothing here if the drawer or tips show they sold.
+        ? (tookMoney(readTillDay(day)) ? null : <p className="rp-till-none">No till sales stored today yet.</p>)
         : <div className="rp-till-day">
           <p className="rp-till-day-total"><strong>{totalsLine(sum.totals)}</strong> · {sum.sales} {sum.sales === 1 ? "sale" : "sales"} · {w(`${sum.units} ${sum.units === 1 ? "copy" : "copies"}`)}</p>
           <h3>By payment</h3>
@@ -385,6 +520,7 @@ function EndOfDay({ open, onClose, records, states, day, fair, waiting }: {
           <h3>{w("By book")}</h3>
           <ul>{sum.titles.map((t) => <li key={t.bookId}><span>{t.title} × {t.units}{t.left != null ? ` · ${t.left} left` : ""}</span><span>{totalsLine(t.totals)}</span></li>)}</ul>
         </div>)}
+      {open && <DrawerCount record={readTillDay(day)} />}
       {waiting > 0 && <p className="rp-till-warn">{waiting} {waiting === 1 ? "sale is" : "sales are"} still waiting to upload and not counted here yet.</p>}
     </Dialog>
   );
