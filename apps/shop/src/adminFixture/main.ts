@@ -2252,6 +2252,14 @@ let helperShown = false;
         step("2026-12-22", steps[0], { summary: "Put 1 product on sale, 20% off", changes: [line("Fig leaf candle", "isOnSale", "On sale", false, true), line("Fig leaf candle", "salePrice", "Sale price", null, 17.6)] }),
         step("2026-12-27", steps[1], { summary: "End the sale on 1 product", changes: [line("Fig leaf candle", "isOnSale", "On sale", true, false)] }),
       ] });
+      const rule = (id: string, text: string, kind: "never_sale" | "keep_stock" | "note" = "never_sale") => ({ id, kind, text, productId: id });
+      if (body.op === "rules") return { rules: [rule("r1", "Never put Gift set on sale"), rule("r2", "Keep at least 10 of Round bud vase", "keep_stock"), rule("r3", "No exclamation marks", "note")] };
+      if (body.op === "ruleAdd") return { rules: [rule("r1", "Never put Gift set on sale")] };
+      if (body.op === "ruleRemove") return { rules: [] };
+      if (body.op === "routines" || body.op === "routineSet") return { routines: { email: false, jobs: [
+        { id: "search-words", title: "Fill in missing search words", level: "do" as const, yeses: 12, needed: 10, mayDo: true },
+        { id: "slow-stock", title: "Put products that aren't selling on sale", level: "ask" as const, yeses: 3, needed: 10, mayDo: false },
+      ] } };
       if (body.op === "jobs") return { jobs: sample === "job" ? [jobOf("running", ["done", "waiting"])] : [] };
       if (body.op === "jobApply") return { job: jobOf("running", ["done", "waiting"]) };
       if (body.op === "jobStop") return { job: jobOf("stopped", ["done", "stopped"]) };
@@ -2265,6 +2273,7 @@ let helperShown = false;
       if (body.op === "skip") return {};
       if (body.op === "ask") {
         if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
+        if (/never|remember/i.test(body.words)) return { remember: [{ kind: "never_sale" as const, productId: "set", text: "Never put Gift set on sale" }] };
         if (/holiday/i.test(body.words)) return { job: jobOf("proposed", ["waiting", "waiting"]) };
         current = /code/i.test(body.words) ? plan("Make the code TEN, 10% off", { make: { type: "discount", data: { code: "TEN", type: "percentage", value: 10, expiryDate: "2026-12-26" } } }) : sale();
         return { change: current };
