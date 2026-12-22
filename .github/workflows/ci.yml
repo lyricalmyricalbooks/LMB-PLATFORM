@@ -190,8 +190,9 @@ jobs:
             timeout 600 pnpm exec playwright install-deps chromium
           fi
       - run: pnpm run test:a11y
-        env:
-          A11Y_SHARD: ${{ matrix.shard }}/3
+      # Every template's own buttons do something, three templates at once (TEMPLATE_WORKERS).
+      - if: always()
+        run: pnpm run test:template-buttons
 
   # Studio (the shop designer) clicked through in a real browser (apps/shop/scripts/studio-e2e.mjs): the real editor over
   # in-memory data (studio-fixture.html), so nothing is read from or saved to a shop. These checks came with the shop's

@@ -9,7 +9,7 @@ way to merge faster is to ask for fewer machines.
 
 - **Only the checks a change can affect.** The `changes` job runs `.github/scripts/affected.mjs` on the changed files. For the
   browser checks it follows the imports of the page each check opens (`importGraph.mjs`), so an Orders page change skips Studio,
-  the starters and the storefront checks. On the last 100 merges the typical pull request goes from 30 machines to 8 and from
+  the starters and the storefront checks. On 77 recent merges the typical pull request goes from 30 machines to 8 and from
   100 machine-minutes to 18.
   - Everything runs when `.github/` changes, when the list of files can't be read, and after a merge to main.
   - Packages, Vite settings and `public/` run every browser check. A folder nobody listed runs the shop's tests.

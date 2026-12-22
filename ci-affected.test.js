@@ -72,6 +72,16 @@ test("every check in the workflow is known here, and `ready to merge` waits for 
   assert.deepEqual([...needs].sort(), [...jobs].sort());
 });
 
+test("no browser check drops out of the workflow, and no job reads a machine number it doesn't have", () => {
+  const { scripts } = JSON.parse(readFileSync("apps/shop/package.json", "utf8"));
+  const browser = Object.keys(scripts).filter((s) => s.startsWith("test:") && /scripts\/[\w-]+\.mjs/.test(scripts[s]) && readFileSync(`apps/shop/${/scripts\/[\w-]+\.mjs/.exec(scripts[s])[0]}`, "utf8").includes("listCovers("));
+  assert.ok(browser.length >= 8, browser.join());
+  for (const s of browser) assert.match(workflow, new RegExp(`pnpm run ${s}\\b(?!-)`), `${s} runs in no job`);
+  for (const job of workflow.slice(workflow.indexOf("\njobs:")).split(/\n(?= {2}[a-z][\w-]*:\n)/)) {
+    if (/\$\{\{ matrix\.|if: matrix\./.test(job)) assert.match(job, /\n {6}matrix:/, job.trim().split("\n")[0]);
+  }
+});
+
 test("every page and stored file named here exists", () => {
   for (const { pages, scripts, extra = [] } of Object.values(BROWSER)) {
     for (const f of [...pages, ...scripts.map((s) => `scripts/${s}.mjs`), ...extra]) assert.ok(existsSync(`apps/shop/${f}`), f);
