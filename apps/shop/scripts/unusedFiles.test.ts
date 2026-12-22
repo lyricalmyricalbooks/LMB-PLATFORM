@@ -20,13 +20,12 @@ const KEPT: Record<string, string> = {
   "src/shared/membershipRules.ts": "memberships rules the server uses now; the Members and Membership pages read it in M1c",
   "src/app/admin/studio/appBlocks.ts": "tested Studio app block slot & payload validator",
   "src/app/admin/studio/collaboration.ts": "tested Studio 3-way draft merge & comment helpers",
-  "src/app/features/site/agentDiscovery.ts": "tested agent-commerce.json & enhanced llms.txt builders used by build/publish scripts",
   "src/app/features/site/experiments.ts": "tested deterministic A/B experiment bucketing & z-test significance helpers",
   "src/shared/b2bPriceLists.ts": "shared B2B wholesale price list & MOQ rules compiled to functions/shared/",
   "src/shared/bookingsPlan6.ts": "shared Bookings Plan 6 recurring, waitlist & video rules compiled to functions/shared/",
   "src/shared/emailFlows.ts": "shared lifecycle email automation rules read by functions/lifecycleFlows.js",
   "src/shared/onix3.ts": "shared bookshop-gated ONIX 3.0 feed builder compiled to functions/shared/",
-  "src/shared/localSeo.ts": "shared LocalBusiness NAP audit & Google Local Inventory Feed XML builder compiled to functions/shared/",
+  "src/shared/localSeo.ts": "Phase 30: local inventory feed",
   "src/app/admin/stockroom/tillCustomer.ts": "tested counter customer lookup and gift card/store credit/loyalty stacking helpers",
 };
 
@@ -62,6 +61,17 @@ function globFiles(from: string, pattern: string, files: string[]): string[] {
 
 const IMPORT = /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]|import\.meta\.glob[^(]*\(\s*['"]([^'"]+)['"]/g;
 
+/** The shared rules a build script or a function loads through their compiled copy (functions/shared/<name>.js). */
+export function sharedNamesLoaded(texts: string[]): string[] {
+  return texts.flatMap(t => [...t.matchAll(/\(\s*['"](?:\.\.\/functions\/shared|\.\/shared)\/(\w+)(?:\.js)?['"]\s*\)/g)].map(m => m[1]));
+}
+
+function serverEntries(): string[] {
+  const texts = ["scripts", "functions"].flatMap(dir => readdirSync(path.join(root, dir))
+    .filter(n => /\.(mjs|js)$/.test(n) && !isTest(n)).map(n => readFileSync(path.join(root, dir, n), "utf8")));
+  return sharedNamesLoaded(texts).map(name => path.join(src, "shared", `${name}.ts`)).filter(f => existsSync(f));
+}
+
 function unusedFiles(): string[] {
   const files = walk(src);
   const edges = new Map<string, string[]>();
@@ -78,7 +88,7 @@ function unusedFiles(): string[] {
   const entries = readdirSync(root).filter(n => n.endsWith(".html"))
     .flatMap(n => [...readFileSync(path.join(root, n), "utf8").matchAll(/src="(\/src\/[^"]+)"/g)].map(m => path.join(root, m[1])));
   const seen = new Set<string>();
-  const stack = [...entries];
+  const stack = [...entries, ...serverEntries()];
   while (stack.length) {
     const f = stack.pop()!;
     if (seen.has(f)) continue;
@@ -92,6 +102,10 @@ function unusedFiles(): string[] {
 describe("unused files", () => {
   it("every source file is reached from a page the build serves", () => {
     expect(unusedFiles()).toEqual([]);
+  });
+  it("counts a shared rule as used when a script or function loads its compiled copy", () => {
+    expect(sharedNamesLoaded([`require("./shared/aiCrawlers")`, `createRequire(u)('../functions/shared/productTypes.js')`, `require("./other")`]))
+      .toEqual(["aiCrawlers", "productTypes"]);
   });
   it("every kept file still exists", () => {
     for (const f of Object.keys(KEPT)) expect(existsSync(path.join(root, f)), f).toBe(true);

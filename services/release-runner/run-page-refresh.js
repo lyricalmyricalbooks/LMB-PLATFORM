@@ -7,6 +7,7 @@
 // so the workflow only sets up the build tools when a shop changed. The token comes from `gcloud auth
 // print-access-token`. Only shops' own published files are written (their site folders); nothing else changes.
 import { appendFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gcloudToken } from "../../release-check/run.js";
@@ -22,6 +23,27 @@ import { sharedProjects } from "./run-shared.js";
 import { refreshShopPages } from "./pageRefresh.js";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const { submitIndexNow } = createRequire(import.meta.url)("../../apps/shop/functions/indexNow.js");
+
+/**
+ * Tells the search engines that take IndexNow which of the shop's pages changed since the last time (the sitemap's
+ * dates are whole days, so a page changed that day may be named twice). A shop's first run only records the time,
+ * and a shop that is paused or closing is left alone. A failed ping never fails the run; its pages aren't resent.
+ */
+export async function tellSearchEngines({ registry, row, indexNow, siteUrl, startedAt, submit = submitIndexNow, print = () => {} }) {
+  if (!indexNow?.key || !siteUrl || row.closing?.stage) return null;
+  try {
+    const since = typeof row.indexNowAt === "string" ? row.indexNowAt.slice(0, 10) : null;
+    const urls = since ? (indexNow.urls ?? []).filter((u) => u.lastmod && u.lastmod >= since).map((u) => u.loc) : [];
+    const sent = urls.length ? await submit({ host: new URL(siteUrl).host, key: indexNow.key, urls }) : null;
+    await registry.updateShop(row.shopId, { indexNowAt: startedAt });
+    if (sent) print(`${row.shopId}: told search engines about ${urls.length} changed page(s)${sent.ok ? "" : ", which didn't go through"}.`);
+    return sent;
+  } catch (error) {
+    print(`${row.shopId}: couldn't tell search engines about its pages (${error instanceof Error ? error.message : String(error)}).`);
+    return null;
+  }
+}
 
 /** What the run did, in plain words, for the run's summary page on GitHub. */
 export function refreshSummary(result, { listOnly = false } = {}) {
@@ -52,12 +74,14 @@ export async function realPageRefresh({ listOnly = false, env = process.env, fet
     async publishShop(row, version) {
       const record = await storesOf(row.projectId).records.get(row.shopId);
       if (!record) throw new Error("its record is missing from the shared project");
+      const startedAt = new Date().toISOString();
       // Built once per version: a finished build is kept and reused (builder.js).
       await builder.build(version);
-      await buildAndPublish({
+      const { indexNow } = await buildAndPublish({
         shop: { id: row.shopId, record, tenant: record.tenant }, siteFiles: google.siteFiles, projectId: row.projectId,
         appDir: join(builder.dir(version), "apps", "shop"), print,
       });
+      await tellSearchEngines({ registry, row, indexNow, siteUrl: record.profile?.siteUrl, startedAt, print });
     },
   });
 }

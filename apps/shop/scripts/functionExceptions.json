@@ -7,10 +7,6 @@
     "reason": "HTTP utilities retained for handler migration",
     "disposition": "tooling"
   },
-  "functions/indexNow.js": {
-    "reason": "Pending page refresh integration",
-    "disposition": "deferred"
-  },
   "functions/lifecycleFlows.js": {
     "reason": "Optional email automation",
     "disposition": "deferred"

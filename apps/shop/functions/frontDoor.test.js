@@ -277,6 +277,16 @@ describe("the AI crawler switch (Marketing › Search)", () => {
     expect((await ask("www.press-b.example", "/llms.txt")).body).toBe("# Press B");
     expect((await ask("www.press-b.example", "/robots.txt")).body).not.toContain("GPTBot");
   });
+  it("turned off, takes agent-commerce.json down too; IndexNow's key file is served either way", async () => {
+    const key = "0123456789abcdef".repeat(2);
+    const extra = { ...files, "shops/press-a/site/agent-commerce.json": "{}", [`shops/press-a/site/${key}.txt`]: key };
+    const off = door({ files: extra, routeCheck: switchFor(["press-a"]) });
+    expect((await off.ask("press-a.example", "/agent-commerce.json")).status).toBe(404);
+    expect((await off.ask("press-a.example", `/${key}.txt`)).body.toString()).toBe(key);
+    const on = door({ files: extra, routeCheck: switchFor([]) });
+    expect((await on.ask("press-a.example", "/agent-commerce.json")).status).toBe(200);
+    expect((await on.ask("press-a.example", `/${"f".repeat(32)}.txt`)).status).toBe(404);
+  });
   it("turned off with no robots file published yet, blocks them on the plain default too", async () => {
     const { ask } = door({ routeCheck: switchFor(["press-a"]) });
     const robots = (await ask("press-a.example", "/robots.txt")).body;

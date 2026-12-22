@@ -152,3 +152,20 @@ test("the bucket client reads and writes only inside a shop's site folder", asyn
   }
   await assert.rejects(siteFiles.list("p", ""), /isn't a shop's site folder/);
 });
+
+test("IndexNow's key file is published and the list of pages comes back to the caller", async () => {
+  const dist = await builtApp();
+  const key = "ab".repeat(16);
+  const scripts = fakeScripts();
+  const run = async (script, options) => {
+    await scripts.run(script, options);
+    if (basename(script) !== "generate-sitemap.mjs") return;
+    await writeFile(join(options.env.SHOP_BUILD_DIR, `${key}.txt`), key);
+    await writeFile(join(options.env.SHOP_BUILD_DIR, ".indexnow.json"), JSON.stringify({ key, urls: [] }));
+  };
+  const bucket = fakeBucket();
+  const result = await buildAndPublish({ shop: SHOP("press-a"), siteFiles: bucket, projectId: "lmb-test-shop", distDir: dist, run });
+  assert.deepEqual(result.indexNow, { key, urls: [] });
+  assert.equal(bucket.objects.get(`shops/press-a/site/${key}.txt`).body, key);
+  assert.equal(bucket.objects.has("shops/press-a/site/.indexnow.json"), false);
+});

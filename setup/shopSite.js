@@ -19,7 +19,7 @@ import { publicRoutes, routeOutputPath } from "../apps/shop/scripts/prerenderHtm
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SHOP_APP = resolve(here, "../apps/shop");
-const { SITE_FILES, TYPES, snapshotFile } = createRequire(import.meta.url)("../apps/shop/functions/frontDoor.js");
+const { SITE_FILES, TYPES, snapshotFile, KEY_FILE } = createRequire(import.meta.url)("../apps/shop/functions/frontDoor.js");
 
 /** The shop's folder of published files in the shared bucket. */
 export const siteFolder = (shopId) => `shops/${shopId}/site/`;
@@ -68,7 +68,17 @@ export async function buildShopSite({ shop, appDir = SHOP_APP, distDir = join(ap
     // Only a page the front door will ask for by this name.
     if (snapshotFile(route) === name && (await exists(join(dir, name)))) files.push(name);
   }
-  return { workDir: dir, files };
+  const indexNow = await readJson(join(dir, ".indexnow.json"));
+  if (indexNow?.key && KEY_FILE.test(`${indexNow.key}.txt`) && (await exists(join(dir, `${indexNow.key}.txt`)))) files.push(`${indexNow.key}.txt`);
+  return { workDir: dir, files, indexNow };
+}
+
+async function readJson(file) {
+  try {
+    return JSON.parse(await readFile(file, "utf8"));
+  } catch {
+    return null;
+  }
 }
 
 /** The catalogue file shoppers' pages read (apps/shop/src/app/features/site/storefrontDataFile.ts). */
@@ -113,8 +123,9 @@ export async function publishShopSite({ siteFiles, projectId, shopId, workDir, f
 export async function buildAndPublish({ shop, siteFiles, projectId, appDir, distDir, run, env, print }) {
   const workDir = await mkdtemp(join(tmpdir(), "shop-site-"));
   try {
-    const { files } = await buildShopSite({ shop, appDir, distDir, workDir, run, env });
-    return await publishShopSite({ siteFiles, projectId, shopId: shop.id, workDir, files, print });
+    const { files, indexNow } = await buildShopSite({ shop, appDir, distDir, workDir, run, env });
+    const result = await publishShopSite({ siteFiles, projectId, shopId: shop.id, workDir, files, print });
+    return indexNow ? { ...result, indexNow } : result;
   } finally {
     await rm(workDir, { recursive: true, force: true });
   }
