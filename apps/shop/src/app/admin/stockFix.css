@@ -1,0 +1,17 @@
+/* The stock side panel on an order (StockFixDrawer). */
+.sfix-row { display: grid; gap: 14px; }
+.sfix-row + .sfix-row { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--rp-divider); }
+.sfix-row h3 { margin: 0; font-size: var(--rp-text-md); }
+.sfix-row form { display: grid; gap: 8px; }
+.sfix-row label { font-weight: 600; font-size: var(--rp-text-sm); }
+.sfix-row input { min-height: 48px; padding: 10px 14px; border: 1px solid var(--rp-border-strong); border-radius: 12px; background: var(--rp-surface); color: var(--rp-text); font: 600 var(--rp-text-lg) var(--rp-font-body); }
+.sfix-row form .rp-btn { min-height: 46px; margin-top: 4px; }
+.sfix-edition, .sfix-hint, .sfix-note, .sfix-more { margin: 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.sfix-count { display: grid; gap: 2px; justify-items: start; padding: 16px 18px; border-radius: 14px; background: var(--rp-surface-2); font-size: var(--rp-text-sm); }
+.sfix-count b { font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sfix-low { font-weight: 600; color: var(--rp-warning); }
+.sfix-problem { margin: 0; font-size: var(--rp-text-sm); color: var(--rp-danger); }
+.sfix-saved { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px; border: 1px solid var(--rp-border); border-radius: 12px; font-size: var(--rp-text-sm); font-weight: 600; }
+.sfix-more { margin-top: 22px; }
+.fw-item-count { display: block; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--rp-text); font: 600 var(--rp-text-sm) var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+@media (pointer: coarse) { .fw-item-count { min-height: var(--rp-touch); } }
