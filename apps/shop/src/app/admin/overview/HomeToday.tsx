@@ -152,7 +152,7 @@ export function HomeToday({ ownerName, orders, ordersFailed, fair, combined, tod
               <button type="button" className="rp-home-link" onClick={() => onOpen("orders")}>All orders →</button>
             </div>
             {!orders ? <p className="rp-home-empty">{ordersFailed ? "Couldn't load orders." : "Loading…"}</p>
-              : !latest.length ? <p className="rp-home-empty">No orders yet. Each new one shows up here as soon as someone checks out.</p>
+              : !latest.length ? <p className="rp-home-empty">{orders.some((o) => o?.isTest === true) ? "No real orders yet. Test orders are left out here; you can see them on the Orders page." : "No orders yet. Each new one shows up here as soon as someone checks out."}</p>
               : (
                 <ul className="rp-home-rows">
                   {latest.map((o) => {

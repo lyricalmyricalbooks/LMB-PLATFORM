@@ -2,6 +2,13 @@
 
 const defaultCrypto = require("node:crypto");
 
+const { checkoutRefusal } = require("./paymentGuards");
+
+// How long the same bag, typed by the same shopper, is read as one attempt being retried (the browser keeps a card
+// attempt 25 minutes). After that it is a new purchase: without a limit, anyone buying the same things twice was handed
+// their old order back and told it was already paid.
+const CLAIM_REUSE_MS = 30 * 60 * 1000;
+
 const ORDER_ID_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 function randomCode(crypto, length) {
@@ -50,6 +57,35 @@ function isAlreadyExists(err) {
     || err?.code === "already-exists"
     || err?.code === "ALREADY_EXISTS"
     || /ALREADY_EXISTS/i.test(String(err?.message || ""));
+}
+
+// True while a retry of this attempt should get the same order back.
+async function stillSameAttempt(db, claim, now) {
+  if (!claim?.orderId || !(Date.parse(now) - Date.parse(claim.createdAt) < CLAIM_REUSE_MS)) return false;
+  const snap = await db.collection("orders").doc(claim.orderId).get();
+  // No order yet: the first request is still writing it.
+  if (!snap?.exists) return true;
+  const order = snap.data() || {};
+  const refusal = checkoutRefusal(order);
+  // A paid order stays the answer (a lost reply must not charge twice), except a test one, which can't be paid again.
+  return refusal !== "closed" && !(refusal === "paid" && order.isTest === true);
+}
+
+/** Takes the claim for this attempt. Returns the earlier claim when this request is a retry of it, else null. */
+async function claimOrder(db, claimRef, claim) {
+  try {
+    if (typeof claimRef.create === "function") {
+      await claimRef.create(claim);
+      return null;
+    }
+  } catch (err) {
+    if (!isAlreadyExists(err)) throw err;
+  }
+  const existing = await claimRef.get();
+  const data = existing?.exists ? existing.data() || {} : null;
+  if (data && await stillSameAttempt(db, data, claim.createdAt)) return data;
+  await claimRef.set(claim);
+  return null;
 }
 
 function createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto = defaultCrypto }) {
@@ -105,29 +141,8 @@ function createGuestOrderActions({ db, planPaused, hitLimit, LIMITS, crypto = de
       if (rawIdemKey) {
         const hash = crypto.createHash("sha256").update(rawIdemKey).digest("hex").slice(0, 40);
         claimRef = db.collection("guest-order-claims").doc(hash);
-        if (typeof claimRef.create === "function") {
-          try {
-            await claimRef.create({ orderId, trackingKey, createdAt: now });
-          } catch (err) {
-            if (isAlreadyExists(err)) {
-              const existing = await claimRef.get();
-              const data = existing?.data?.() || {};
-              if (data.orderId) {
-                return res.status(200).json({ ok: true, orderId: data.orderId, trackingKey: data.trackingKey || null, duplicate: true });
-              }
-            }
-            throw err;
-          }
-        } else {
-          const existing = await claimRef.get();
-          if (existing?.exists) {
-            const data = existing.data() || {};
-            if (data.orderId) {
-              return res.status(200).json({ ok: true, orderId: data.orderId, trackingKey: data.trackingKey || null, duplicate: true });
-            }
-          }
-          await claimRef.set({ orderId, trackingKey, createdAt: now });
-        }
+        const earlier = await claimOrder(db, claimRef, { orderId, trackingKey, createdAt: now });
+        if (earlier) return res.status(200).json({ ok: true, orderId: earlier.orderId, trackingKey: earlier.trackingKey || null, duplicate: true });
       }
 
       const notes = Array.isArray(req.body?.notes)
