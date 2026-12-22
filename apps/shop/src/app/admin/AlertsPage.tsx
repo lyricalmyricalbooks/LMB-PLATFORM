@@ -1,9 +1,10 @@
 import { alertRoute, type AdminAlert, type AlertRoute } from "./adminAlerts";
 import { useShopWords } from "./shopWords";
 import "./overview/overviewViz.css";
-import { TODO_CAP, TileMenu, useReportTodoTiles } from "./overview/OverviewParts";
+import { useContext } from "react";
+import { ALERT_CAP, AlertPartContext, TileMenu, TodoLine, useReportAlerts } from "./overview/OverviewParts";
 
-// The Alerts page (#alerts, Julian 12 November 2026): each alert as a tile like Home's To do (v4), urgent first.
+// The Alerts page (#alerts, Julian 12 November 2026): each alert as a tile (v4), urgent first; on Home, a line of its To do.
 // The list and the hidden ones come from AdminAlerts.tsx (visibleAlerts, useAlertDismissals) via the Dashboard.
 
 /** The tile's small label and tone per alert tone (v4: alert tile for urgent, apricot for a look, white for reminders). */
@@ -55,14 +56,29 @@ export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, onOpe
     else runAction(a);
   };
 
-  // On Home the alerts take at most the To do cap (urgent first); the rest wait on the Alerts page.
-  const drawn = onHome ? alerts.slice(0, TODO_CAP) : alerts;
-  const rest = alerts.length - drawn.length;
-  useReportTodoTiles(onHome ? drawn.length : 0);
-  if (onHome && !alerts.length && !hiddenCount) return null;
+  // On Home the alerts are lines of its To do list: urgent ones above the jobs, one reminder below, the rest a link away.
+  const part = useContext(AlertPartContext);
+  const isUrgent = (a: AdminAlert) => a.tone === "danger" || a.tone === "warning";
+  const mine = onHome ? alerts.filter((a) => isUrgent(a) === (part === "urgent")) : alerts;
+  const drawn = onHome ? mine.slice(0, part === "urgent" ? ALERT_CAP : 1) : alerts;
+  const rest = mine.length - drawn.length;
+  useReportAlerts(onHome ? drawn.length : 0, onHome ? mine.length : 0, onHome && part === "urgent" && drawn.length > 0);
+  if (onHome) {
+    return (
+      <>
+        {drawn.map((a, i) => (
+          <TodoLine key={a.id} title={w(a.title)} detail={w(a.detail)} lead={part === "urgent" && i === 0} alert={a.tone === "danger"}
+            action={ACTION_LABEL[a.action] || "Review orders"} onAction={() => run(a)}
+            menu={{ label: `More for ${w(a.title)}`, actions: [{ label: "Hide for now", onSelect: () => onDismiss(a) }] }} />
+        ))}
+        {rest > 0 && onSeeAll && <li><button type="button" className="rp-home-link" onClick={onSeeAll}>{rest} more {part === "urgent" ? (rest === 1 ? "alert" : "alerts") : (rest === 1 ? "reminder" : "reminders")}</button></li>}
+        {part === "rest" && hiddenCount > 0 && <li className="rp-hint">{hiddenCount} hidden for now. <button type="button" className="rp-home-link" onClick={onShowHidden}>Show them again</button></li>}
+      </>
+    );
+  }
   return (
-    <div className="rp-stack" style={onHome ? { marginBottom: "var(--rp-space-4, 16px)" } : undefined}>
-      <ul className="rp-todo-tiles" aria-label={onHome ? "Needs a look" : `Alerts (${alerts.length})`}>
+    <div className="rp-stack">
+      <ul className="rp-todo-tiles" aria-label={`Alerts (${alerts.length})`}>
         {drawn.map((a) => (
           <li key={a.id} className="rp-todo-tile" data-tone={TONE[a.tone] || "plain"} role={a.tone === "danger" ? "alert" : undefined}>
             <span className="rp-todo-kind">{KIND[a.tone] || "Reminder"}</span>
@@ -74,16 +90,13 @@ export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, onOpe
             <TileMenu label={`More for ${w(a.title)}`} actions={[{ label: "Hide for now", onSelect: () => onDismiss(a) }]} />
           </li>
         ))}
-        {!alerts.length && !onHome && (
+        {!alerts.length && (
           <li className="rp-todo-tile" data-quiet="" data-clear="">
             <span className="rp-todo-title">All clear</span>
             <span className="rp-todo-body">Nothing needs you right now. New alerts show up here and in the top bar.</span>
           </li>
         )}
       </ul>
-      {rest > 0 && onSeeAll && (
-        <p className="rp-hint"><button type="button" className="rp-home-link" onClick={onSeeAll}>{rest} more {rest === 1 ? "alert" : "alerts"}</button></p>
-      )}
       {hiddenCount > 0 && (
         <p className="rp-hint">
           {hiddenCount} hidden for now. <button type="button" className="rp-home-link" onClick={onShowHidden}>Show them again</button>

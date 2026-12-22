@@ -40,9 +40,9 @@ export const PROMISES = Object.freeze([
     proof: { file: "docs/keep-times.md", pattern: "at least six years" },
   },
   {
-    id: "two-step",
-    title: "Our own staff sign in with two steps",
-    words: "Anyone at Colophon who can see a shop has to prove who they are twice, and every time they look at a shop it is written in that shop's log.",
+    id: "staff-sign-in",
+    title: "Only our own team can look inside a shop",
+    words: "Only the people on our short list get in, with their Google account, and they sign in again every 12 hours. Every time they look at a shop, it is written in that shop's log.",
     proof: { file: "control-room/supportAccess.js", pattern: "logged the visit" },
   },
   {

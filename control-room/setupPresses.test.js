@@ -14,7 +14,7 @@ import { platformSettings } from "../services/settings.js";
 
 const NOW = Date.parse("2026-11-03T12:00:00Z");
 const DAY = 86_400_000;
-const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_second_factor: "totp" }, auth_time: Math.floor(NOW / 1000) };
+const ADMIN = { uid: "uid-admin", email: "admin@example.com", email_verified: true, firebase: { sign_in_provider: "google.com" }, auth_time: Math.floor(NOW / 1000) };
 const PRESS = { uid: "uid-owner", email: "owner@example.com", email_verified: true };
 const ago = (days) => new Date(NOW - days * DAY).toISOString();
 
@@ -43,7 +43,7 @@ async function world() {
 test("only platform admins see the presses setting up", async () => {
   const w = await world();
   assert.equal((await w.ask(PRESS)).status, 403);
-  assert.equal((await w.ask({ ...ADMIN, firebase: {} })).status, 403, "two-step sign-in is needed, like every control-room call");
+  assert.equal((await w.ask({ ...ADMIN, firebase: {} })).status, 403, "Google sign-in is needed, like every control-room call");
   const seen = await w.ask(ADMIN);
   assert.equal(seen.status, 200);
   assert.equal(seen.body.presses.length, 5);

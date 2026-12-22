@@ -4,7 +4,7 @@ import { controlRoomAdmins } from "./controlRoom.js";
 import { createSecretsDesk, secretsRoutes } from "./secrets.js";
 
 const NOW = Date.parse("2026-12-06T12:00:00Z");
-const claims = { uid: "u1", email: "admin@example.com", email_verified: true, auth_time: Math.floor(NOW / 1000) - 30, firebase: { sign_in_second_factor: "totp" } };
+const claims = { uid: "u1", email: "admin@example.com", email_verified: true, auth_time: Math.floor(NOW / 1000) - 30, firebase: { sign_in_provider: "google.com" } };
 const admins = controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" });
 
 test("secretsDesk returns rotation age metadata without secret values and blocks non-admins", async () => {

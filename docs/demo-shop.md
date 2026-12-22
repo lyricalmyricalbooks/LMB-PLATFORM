@@ -227,8 +227,8 @@ To start the shop and the stockroom at the same time (the demo above, so it need
 npm run walkthrough:all
 ```
 
-- **As the platform owner** (`/control/`): the control room, signed in as **admin@example.com** with the two-step
-  sign-in already done (the real control room asks for a code from your authenticator app). It has three shops: Moth
+- **As the platform owner** (`/control/`): the control room, signed in as **admin@example.com**
+  (the real control room asks for your Google sign-in). It has three shops: Moth
   Press, Paper Wasp Press and your test shop, whose links open the demo shop. Three people wait on the waitlist.
 - **Sign up** (`/signup/`): "Continue with Google" signs in as a made-up new press, **newcomer@example.com**. Fill in
   the form and watch the shop being made. Then open the account page to see it.
