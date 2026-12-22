@@ -174,6 +174,16 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
       { name: "Sam", bio: "Teaches the hand-building evenings and looks after the kilns." },
     ],
   },
+  "starter-expedition": {
+    words: {
+      about: page(h2("Made for bad weather"), p("Tarnfell makes packs, shells and layers for people who go out whatever the forecast says. We test everything on wet hills before it's sold."), h2("Fewer, better pieces"), p("We keep a range small enough to know well. A piece stays until we can make it better, and then the old one can still be repaired."), h2("Where it's made"), p("Our packs and shells are sewn by two family-run factories we've worked with since the start. Repairs are done in our own workshop.")),
+      contact: page(h2("Talk to us"), p("Ask about sizes, repairs or an order. We answer within one working day."), h2("Try it on"), p("Our shop is open every day from 10 to 6, with every size on the rail and a rucksack fitter on weekends.")),
+      shipping: page(h2("Delivery"), p("Two to four working days in Canada. Orders over $120 travel free, and smaller ones cost $9."), h2("Returns"), p("Send anything back within 60 days for free, even if you've worn it outside. Clean it first, and tell us what didn't work."), h2("Repairs"), p("Fill in the repair form, send the piece in, and we'll have it back to you in about ten days. Zips and seams are free for life.")),
+    },
+    about: { eyebrow: "The repair room", title: "We'd rather mend it", body: "Every zip, buckle and strap we use can be replaced.", photo: "/starters/tarnfell/repair.jpg", alt: "A technician mending an orange jacket at a sewing machine", ctaText: "Shop all gear", ctaUrl: "/collections/all" },
+    contact: { title: "Send us a question", subtitle: "We answer within one working day.", buttonLabel: "Send", map: { title: "Visit the shop", address: "Banff, Alberta" } },
+    shopWords: { newsletterHeading: "First to know about new gear", newsletterText: "One email a month: new pieces, repair tips and early access.", newsletterButton: "Sign up", footerAbout: "Packs, shells and layers, repaired for as long as you own them." },
+  },
   "starter-commission": {
     words: {
       about: page(h2("A joinery workshop"), p("Two of us make chairs, tables and shelves in solid oak, ash and walnut, to the measurements of the room they're going into."), h2("How we build"), p("Traditional joints, pegged and glued, finished in hard wax oil. Nothing is screwed together that could be joined instead."), h2("Built to be handed on"), p("Every piece comes with a care card, and we'll refinish it for free in its first ten years.")),

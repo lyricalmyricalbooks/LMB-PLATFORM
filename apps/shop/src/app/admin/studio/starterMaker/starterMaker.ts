@@ -1,0 +1,82 @@
+// SAMPLE (22 December 2026, thread "Plan a system that generates website starters"): the starter maker. A starter is
+// written as a short recipe (brand, colours, fonts, one choice for each part of the frame, photos, products, page by
+// page sections and words) and this turns it into an ordinary THEME_LIBRARY entry. It writes only Studio settings, so
+// everything it makes is editable, and the same tests that guard the nine hand-made starters guard it.
+
+export type Recipe = {
+  id: string; name: string; mood: string; brand: string;
+  bestFor: string[]; strengths?: string[];
+  colours: { paper: string; ink: string; soft: string; muted: string; line: string; accent: string; onAccent: string; footer: string; onFooter: string; footerMuted: string };
+  fonts: { heading: string; headingWeight: number; body: string };
+  /** Each part's wishes, best first. The maker takes the best mix that no finished starter already has (pickFrame). */
+  frame: { header: string[]; product: string[]; card: string[]; shop: string[]; footer: string[]; bag: string[] };
+  shape: { corners: number; photo: string; columns: number };
+  /** Lines about the business. A real shop never inherits these as promises (withOwnBanner). */
+  notice: string; shopHeading: string; shopIntro: string;
+  products: Record<string, unknown>[];
+  pages: Record<string, { type: string; settings: Record<string, unknown> }[]>;
+  starterPages: string[];
+  extra?: Record<string, unknown>;
+};
+
+/**
+ * The house rules: every setting at least six of the nine finished starters agree on (measured, not chosen). New
+ * starters inherit the calm bag, the full-screen phone menu, the filter drawer and the rest without restating them.
+ */
+export const HOUSE = { pdpChipCase: "none", pdpChipBorderWidth: 1, cardTagStyle: "pill", showCategoryChips: true, categoryChipShowCounts: false, categoryChipsShowPages: false, catalogFilterLayout: "drawer", showCatalogCount: false, showCardHoverPhoto: true, stickyHeader: true, pdpSwatchStyle: "swatches", pdpShowDetailIcons: true, pdpStickyPhoneOnly: false, cartDrawerEmptyPicks: true, navShopLink: "menu", phoneMenuFullScreen: true, sectionReveal: "fade-zoom", hideNewsletter: true, relatedHeadingStyle: "heading", showSocialInFooter: true, showPaymentBadges: true, showNotFoundSearch: true, showNotFoundProducts: true, pdpStickyBar: true, productDetailsLayoutPhone: "accordions", cartDrawerMetaCase: "none", cartDrawerMetaSize: 13, cartDrawerTitleCase: "none", cartDrawerTitleSize: 26, cartDrawerItemTitleSize: 15, cartDrawerShowItemNumbers: false, cartDrawerEdgeWidth: 1, cartDrawerShadowOffset: 0, cartDrawerCheckoutShadow: false, cartDrawerUpsellShadow: false, cartDrawerThumbOutline: false, cartDrawerShowUnitPrice: false, cartDrawerShippingPreviewLayout: "link", showCartTrustBadges: false, pdpThumbsPhone: "hidden", showSocialShare: false, productCtaWidth: "full", showAmbientGlow: false, pdpShowTag: false, pdpShowCaption: false, pdpShowBackLink: false, showPdpTaxNote: true, pdpDetailsPlacement: "column", mobileNavStyle: "icon", logoPosition: "left", navPlacement: "inline", navLinkTransform: "none", navLinkSpacing: 0, hideCurrencySelector: true, hideThemeToggle: true, hideHeaderWishlist: true, announcementScrolling: false, lineHeight: 1.6, buttonUppercase: false } as const;
+
+const luminance = (hex: string) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
+/** The maker's own check, before the starter tests: words that can't be read stop it. */
+export function recipeProblems(r: Recipe): string[] {
+  const c = r.colours;
+  const pairs: [string, string, string][] = [["words on the page", c.ink, c.paper], ["quiet words on the page", c.muted, c.paper], ["quiet words on a soft band", c.muted, c.soft], ["buttons in the accent", c.onAccent, c.accent], ["the footer", c.onFooter, c.footer], ["quiet footer words", c.footerMuted, c.footer]];
+  return pairs.filter(([, a, b]) => contrast(a, b) < 4.5).map(([what, a, b]) => `${r.name}: ${what} are too faint (${contrast(a, b).toFixed(1)} to 1)`);
+}
+
+type Parts = { header: string; product: string; card: string; shop: string; footer: string; bag: string };
+const partsOf = (g: any): string[] => [g.headerLayout || "", g.pdpLayout || "", g.cardDesign || "", g.shopPageLayout || "", g.footerDesign || "", g.cartDrawerSide || "right", `${g.headingFont}/${g.bodyFont}`, String(g.backgroundColor || "").toLowerCase()];
+
+/** Every mix of the wishes, keeping those that share at most two of the eight parts with any other starter; best wishes win. */
+export function pickFrame(r: Recipe, others: { id: string; global: any }[]): Parts {
+  const f = r.frame;
+  const found: { frame: Parts; cost: number }[] = [];
+  f.header.forEach((header, a) => f.product.forEach((product, b) => f.card.forEach((card, c) => f.shop.forEach((shop, d) => f.footer.forEach((footer, e) => f.bag.forEach((bag, g) => {
+    if ([product, card, shop, footer].filter(Boolean).length + (bag !== "right" ? 1 : 0) < 2) return;
+    const mine = [header, product, card, shop, footer, bag, `${r.fonts.heading}/${r.fonts.body}`, r.colours.paper];
+    if (others.some((o) => partsOf(o.global).filter((v, i) => v === mine[i]).length > 2)) return;
+    found.push({ frame: { header, product, card, shop, footer, bag }, cost: a + b + c + d + e + g });
+  }))))));
+  if (!found.length) throw new Error(`${r.name}: no mix of parts is different enough from the finished starters`);
+  return found.sort((x, y) => x.cost - y.cost)[0].frame;
+}
+
+export function makeStarter(r: Recipe, others: { id: string; global: any }[]) {
+  const frame = pickFrame(r, others);
+  const problems = recipeProblems(r);
+  if (problems.length) throw new Error(problems.join("\n"));
+  const c = r.colours;
+  const body = r.fonts.body;
+  return {
+    id: r.id, name: r.name, mood: r.mood, palettePreset: "warehouse", font: body, buttonStyle: "solid", productCardStyle: "minimal",
+    productHoverEffect: "zoom", imageAspectRatio: r.shape.photo, productColumnsDesktop: r.shape.columns, productColumnsMobile: 2, cardRadius: r.shape.corners,
+    productCTA: "Add to bag", catalogLayoutStyle: "modern", showCatalogControls: true, homeLayoutTemplate: "starter-warehouse",
+    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings } }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
+    global: {
+      ...HOUSE, smallPrintCase: "none", catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
+      headerLayout: frame.header, pdpLayout: frame.product, cardDesign: frame.card, shopPageLayout: frame.shop, footerDesign: frame.footer, cartDrawerSide: frame.bag,
+      headingFont: r.fonts.heading, headingWeight: r.fonts.headingWeight, bodyFont: body, cartDrawerMetaFont: body, pdpMetaFont: body, checkoutMetaFont: body, cardPriceFont: body,
+      backgroundColor: c.paper, textColor: c.ink, primaryColor: c.accent, secondaryColor: c.soft, surfaceColor: c.soft, mutedTextColor: c.muted, borderColor: c.line,
+      buttonColor: c.ink, buttonTextColor: c.paper, buttonHoverBgColor: c.accent, buttonHoverTextColor: c.onAccent, buttonRadius: r.shape.corners,
+      headerBg: c.paper, headerColor: c.ink, footerBg: c.footer, footerTextColor: c.onFooter, footerHeadingColor: c.footerMuted,
+      showAnnouncement: true, announcementText: r.notice, announcementBg: c.footer, announcementColor: c.onFooter,
+      cartDrawerBg: c.paper, cartDrawerText: c.ink, checkoutAccentColor: c.ink, checkoutBgColor: c.paper, linkColorHover: c.accent, navLinkActiveColor: c.ink,
+      catalogHeading: r.shopHeading, catalogIntro: r.shopIntro, pdpChipRadius: r.shape.corners,
+      ...r.extra,
+    },
+  };
+}

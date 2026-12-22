@@ -62,7 +62,9 @@ export const THEME_APPLIED_KEYS = [
   "catalogLayoutStyle", "showCatalogControls",
 ];
 
-export const THEME_LIBRARY = withStarterPages([
+import { makeStarter } from "./starterMaker/starterMaker";
+import { TARNFELL } from "./starterMaker/tarnfell";
+const HAND_MADE = withStarterPages([
   {
     id: RISO_NOIR_ID,
     name: "Riso Noir",
@@ -1123,3 +1125,5 @@ export const THEME_LIBRARY = withStarterPages([
       headerBg: "#ede4d8", headerColor: "#2a1d14", footerBg: "#ede4d8", footerTextColor: "#2a1d14", footerHeadingColor: "#7a4a2b", showAnnouncement: false,
       cartDrawerBg: "#ede4d8", cartDrawerText: "#2a1d14", checkoutAccentColor: "#7a4a2b", checkoutBgColor: "#ede4d8", linkColorHover: "#7a4a2b", navLinkActiveColor: "#7a4a2b" } },
 ]);
+/** The hand-made looks, then the starters the maker makes, each checked against every one before it. */
+export const THEME_LIBRARY = [...HAND_MADE, ...withStarterPages([makeStarter(TARNFELL, (HAND_MADE as any[]).filter((t) => t.content?.sampleBrand)) as any])] as unknown as typeof HAND_MADE;

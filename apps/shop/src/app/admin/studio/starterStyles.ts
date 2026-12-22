@@ -174,6 +174,15 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
       global: { ...palette({ bg: "#eff3fa", text: "#101b33", accent: "#1e4ed8", second: "#ffe066", surface: "#e1e8f5", muted: "#44506b", border: "#c0cde3", button: "#101b33", buttonText: "#eff3fa", hover: "#1e4ed8", hoverText: "#ffffff", footer: "#101b33", footerText: "#eff3fa", footerHeading: "#ffe066", checkout: "#1e4ed8" }),
         navLinkActiveColor: "#1e4ed8", headingFont: "Space Grotesk", headingWeight: 700, bodyFont: "Nunito" } },
   ],
+  "starter-expedition": [
+    { id: "ridge", name: "Ridge", swatches: ["#fbfcfc", "#14191b", "#b5441c"], feels: ["bold", "calm"] },
+    { id: "harbour", name: "Harbour", swatches: ["#ffffff", "#0f1d33", "#1f5fa8"], feels: ["calm"],
+      global: { ...palette({ bg: "#ffffff", text: "#0f1d33", accent: "#1f5fa8", second: "#e9eef4", surface: "#e9eef4", muted: "#50607a", border: "#d0d9e4", button: "#0f1d33", buttonText: "#ffffff", hover: "#1f5fa8", hoverText: "#ffffff", footer: "#0f1d33", footerText: "#ffffff", footerHeading: "#aebfd6", announce: "#0f1d33", announceText: "#ffffff" }), navLinkActiveColor: "#0f1d33", headingFont: "Archivo" } },
+    { id: "summit", name: "Summit", swatches: ["#121516", "#f1f4f3", "#f0b429"], feels: ["bold"],
+      global: { ...palette({ bg: "#121516", text: "#f1f4f3", accent: "#f0b429", second: "#1e2325", surface: "#1e2325", muted: "#a7b0b2", border: "#343b3d", button: "#f0b429", buttonText: "#121516", hover: "#f1f4f3", hoverText: "#121516", footer: "#0a0c0d", footerText: "#f1f4f3", footerHeading: "#a7b0b2", announce: "#f0b429", announceText: "#121516", overlay: "#000000" }), navLinkActiveColor: "#f0b429" } },
+    { id: "studio", name: "Studio", swatches: ["#f4f4f2", "#161616", "#5a4fcf"], feels: ["classic", "calm"],
+      global: { ...palette({ bg: "#f4f4f2", text: "#161616", accent: "#5a4fcf", second: "#e6e6e2", surface: "#e6e6e2", muted: "#55554f", border: "#d2d2cc", button: "#161616", buttonText: "#f4f4f2", hover: "#5a4fcf", hoverText: "#ffffff", footer: "#161616", footerText: "#f4f4f2", footerHeading: "#b5b5ae", announce: "#161616", announceText: "#f4f4f2" }), navLinkActiveColor: "#161616", headingFont: "Outfit", headingWeight: 500, bodyFont: "Work Sans" } },
+  ],
   "starter-commission": [
     { id: "walnut", name: "Walnut", swatches: ["#ede4d8", "#2a1d14", "#7a4a2b"], feels: ["classic", "calm"] },
     { id: "espresso", name: "Espresso", swatches: ["#16130f", "#efe8dc", "#c99a6b"], feels: ["bold", "classic"],

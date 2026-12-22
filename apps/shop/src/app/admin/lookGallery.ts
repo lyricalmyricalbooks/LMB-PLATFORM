@@ -49,7 +49,7 @@ const PICKER_LOOKS = ["press-atlas", "press-folio", "press-rows", "press-arch", 
  * Starter websites (plan "Editable starter websites", step 4): whole sites made only of Studio sections, on the Standard
  * style, which gets the templates' shared readable floor (templateStyles.ts `themeStyleCss`). Listed after the ten built looks until the gallery (step 5) groups them.
  */
-export const STARTER_SITES = ["juniper-slow-season", "juniper-catalogue", "aurel-editorial", "starter-gallery", "starter-warehouse", "starter-larder", "starter-salon", "starter-workshop", "starter-commission"];
+export const STARTER_SITES = ["juniper-slow-season", "juniper-catalogue", "aurel-editorial", "starter-gallery", "starter-warehouse", "starter-larder", "starter-salon", "starter-workshop", "starter-commission", "starter-expedition"];
 /**
  * New starters (round three, 25 November 2026) wait for the platform owner's yes: until the control room's Starter
  * websites page is saved with one turned on, shops are not offered it (control-room/starterSites.js `AWAITING_YES`).

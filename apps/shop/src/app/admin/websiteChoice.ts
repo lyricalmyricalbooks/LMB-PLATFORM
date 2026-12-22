@@ -19,6 +19,7 @@ export const STARTER_BLURB: Record<string, string> = {
   "starter-larder": "Four photos on your colour, three steps to order and a rounded footer card. Made for food and drink.",
   "starter-salon": "A side menu, a soft blush page and your prices up front. Made for appointments.",
   "starter-workshop": "A giant headline, a photo mosaic and class times. Made for classes and workshops.",
+  "starter-expedition": "A wide campaign photo and a row for each part of the range. Made for established shops.",
   "starter-commission": "A side menu, past work shown large and an enquiry form. Made for work made to order.",
 };
 
