@@ -4,7 +4,7 @@ import { SectionCard, TextArea, TextField } from "./riso/components";
 import type { ProductType } from "../../shared/productTypes";
 import { factValue, safetyLine, withFact, withSafety } from "./typeFacts";
 
-export function TypeFactsCard({ form, type, onPatch }: { form: any; type: ProductType; onPatch: (patch: Record<string, any>) => void }) {
+export function TypeFactsCard({ form, type, onPatch, check = [] }: { /** Facts read from a photo that the owner should confirm. */ check?: string[]; form: any; type: ProductType; onPatch: (patch: Record<string, any>) => void }) {
   const facts = type.facts;
   const safety = safetyLine(form);
   if (!facts.length && !type.traits.safety && !safety) return null;
@@ -16,6 +16,7 @@ export function TypeFactsCard({ form, type, onPatch }: { form: any; type: Produc
         {facts.map((fact) => (
           <TextField key={fact.key} name={`fact-${fact.key}`} label={fact.law ? `${fact.label} (required by law)` : fact.label}
             value={factValue(form, fact.key)} maxLength={500} placeholder={fact.example ? `e.g. ${fact.example}` : undefined}
+            hint={check.includes(`fact-${fact.key}`) ? "Check this. We read it from your photo." : undefined}
             onChange={(e) => onPatch(withFact(form, fact, e.target.value))} />
         ))}
         {(type.traits.safety || safety) && (

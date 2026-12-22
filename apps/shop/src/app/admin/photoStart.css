@@ -1,0 +1,39 @@
+/* Add product › Start from photos (PhotoStartDialog.tsx). Tokens only. */
+.rp-tp-photos { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; margin-bottom: 20px; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--rp-tile-mint, var(--rp-success-tint)); color: var(--rp-text); text-align: left; cursor: pointer; }
+.rp-tp-photos:hover { box-shadow: inset 0 0 0 1.5px var(--rp-text); }
+.rp-tp-photos:focus-visible, .ps-drop:focus-visible, .ps-more:focus-visible, .ps-review button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-tp-photos > span:nth-child(2) { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.rp-tp-photos .rp-tp-group { color: var(--rp-text); }
+.rp-tp-photos + .rp-tp-resume { background: var(--rp-surface-2); }
+.ps-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 999px; background: var(--rp-inverse); color: var(--rp-on-inverse); }
+.rp-tp-photos .ps-icon { width: 40px; height: 40px; }
+.ps-drop { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; min-height: 220px; border: 2px dashed var(--rp-border); border-radius: 18px; background: var(--rp-surface-2); color: var(--rp-text); cursor: pointer; font-size: var(--rp-text-sm); }
+.ps-drop strong { margin-top: 8px; font-size: 16px; }
+.ps-drop[data-over], .ps-drop:hover { border-color: var(--rp-text); }
+.ps-phone { display: none; }
+.ps-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ps-strip li { position: relative; aspect-ratio: 1; }
+.ps-strip img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+.ps-strip li > button:not(.ps-more) { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); cursor: pointer; }
+.ps-main { position: absolute; left: 6px; bottom: 6px; padding: 4px 8px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font-size: 12px; font-weight: 600; }
+.ps-more { display: grid; place-items: center; align-content: center; gap: 6px; width: 100%; height: 100%; border: 2px dashed var(--rp-border); border-radius: 14px; background: transparent; color: var(--rp-text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.ps-tip { margin: 14px 0 0; color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
+.ps-steps { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; }
+.ps-steps li { display: flex; align-items: center; gap: 10px; }
+.ps-steps li[data-done] { color: var(--rp-text-muted); font-weight: 400; }
+.ps-review { margin: 0 0 18px; padding: 20px 22px; border-radius: 22px; background: var(--rp-tile-mint, var(--rp-success-tint)); color: var(--rp-text); }
+.ps-review .ps-review-head button.rp-btn { flex: none; background: var(--rp-surface); }
+.ps-review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ps-review h2 { margin: 0; font-size: 18px; line-height: 1.3; }
+.ps-review p { margin: 2px 0 0; font-size: var(--rp-text-sm); line-height: 1.6; }
+.ps-review h3 { margin: 0 0 2px; font-size: var(--rp-text-sm); font-weight: 700; }
+.ps-review-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--rp-text) 16%, transparent); }
+.ps-review ul { margin: 0; padding: 0; list-style: none; font-size: var(--rp-text-sm); line-height: 1.6; }
+.ps-review li button { margin-right: 8px; }
+.ps-review-cols button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ps-flag { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--rp-warning-tint); color: var(--rp-warning); font-size: 12px; font-weight: 600; }
+@media (max-width: 640px) {
+  .ps-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ps-desk { display: none; } .ps-phone { display: inline; }
+  .ps-review-head { flex-direction: column; } .ps-review-cols { grid-template-columns: 1fr; }
+}

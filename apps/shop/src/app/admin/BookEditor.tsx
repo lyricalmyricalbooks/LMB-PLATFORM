@@ -122,6 +122,7 @@ import { inventoryLinkApi } from "./inventoryLinkApi";
 import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { releaseArrived } from "../features/site/liveBook";
 import { withStandardKind } from "./ProductKindField";
+import { PhotoReviewCard, type PhotoReview } from "./PhotoStartDialog";
 import type { StandardKind } from "../../shared/productKinds";
 import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
 import { productHref } from "../lib/productHref";
@@ -212,6 +213,8 @@ interface BookEditorProps {
   onSave: (opts?: { stayOpen?: boolean }) => void;
   /** A new book only: fields to start from (e.g. "Add to the shop" from a stockroom book). */
   prefill?: Record<string, any> | null;
+  /** Filled in from photos: what to check, noted at the top of the page. */
+  photoReview?: PhotoReview | null;
   /** A new book only: called once with its id after the first save creates it. */
   onCreated?: (id: string) => void;
   /** A new product only: after it is saved, start the next one from it (product types plan, change 11). */
@@ -236,7 +239,7 @@ const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] =
 // The combined admin (shop + stockroom plan): the book page has a Stock and sales tab from the stockroom.
 const COMBINED_ADMIN = combinedAdmin();
 
-export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen }: BookEditorProps) {
+export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen }: BookEditorProps) {
   const { rates } = useCurrency();
   const usdRate = US_SHOP ? 1 : rates.USD || 0.73;
   const eurRate = rates.EUR || (US_SHOP ? 0.67 / 0.73 : 0.67);
@@ -1127,6 +1130,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   };
   // Write with AI (Gemini, Settings › General › AI writing assistant): drafts or improves the description in
   // the box; the text before it stays one click away (Undo AI draft).
+  const [review, setReview] = useState(photoReview);
   const aiOn = useAiWriter();
   const [descAiBusy, setDescAiBusy] = useState(false);
   const [descBeforeAi, setDescBeforeAi] = useState<string | null>(null);
@@ -1543,6 +1547,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
         message="You have edits that haven't been saved. Closing now will lose them."
         onConfirm={() => { setConfirmDiscard(false); onClose(); }} onCancel={() => setConfirmDiscard(false)} />
 
+      {review && <PhotoReviewCard review={review} onDone={() => setReview(null)} onGo={(field) => goTo(field === "retailPrice" ? "pricing" as BookTab : field === "stockLevel" ? "inventory" as BookTab : "details" as BookTab, field)} />}
       {pageTabs.length > 1 && (
         <div className="be-tabbar shrink-0">
           <Tabs variant="page" label={w("Book editor sections")} tabs={pageTabs} value={shownTab} onChange={setTab} />
@@ -1943,7 +1948,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                     )}
               </SectionCard></Part></div>
               {!bookKind && !giftCard && typeOfProduct(formData) && (
-                <div className="be-sec" hidden={!showSubTab("basics")}><TypeFactsCard form={formData} type={typeOfProduct(formData)!} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} /></div>
+                <div className="be-sec" hidden={!showSubTab("basics")}><TypeFactsCard form={formData} type={typeOfProduct(formData)!} check={review?.check.map((c) => c.field)} onPatch={(patch) => setFormData((prev: any) => ({ ...prev, ...patch }))} /></div>
               )}
               {!bookKind && !giftCard && (
                 <div className="be-sec" hidden={!showSubTab("basics")}><KindDetailsCard form={formData} onDetails={(kindDetails) => setFormData((prev: any) => ({ ...prev, kindDetails }))} /></div>

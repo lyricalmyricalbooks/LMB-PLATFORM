@@ -2231,6 +2231,11 @@ let helperShown = false;
       bookDescription: { description: "A sample description written for you to check." },
       bookSeo: { metaTitle: "A sample search title", metaDescription: "A sample search summary, written for you to check before you save it." },
       photoAlt: { alt: "A sample photo description" },
+      productFromPhotos: new URLSearchParams(location.search).get("photos") === "unclear" ? { title: "" } : { title: "Round terracotta bud vase", typeId: "ceramics",
+        description: "A small round vase with a narrow neck, made for a stem or two of dried grass or a single flower.\n\nThe fine lines from the wheel are left on the outside, and the surface has a soft shine.",
+        metaTitle: "Round terracotta bud vase", metaDescription: "A small round terracotta vase with a narrow neck, for a stem or two of dried or fresh flowers.",
+        alts: ["Round terracotta vase with two stems of dried grass on a grey background", "Close view of the vase's narrow neck and wheel lines"],
+        facts: [{ key: "material", value: "Terracotta", sure: false }] },
     };
     setAiTransport(async (body) => {
       await new Promise((done) => setTimeout(done, 600));

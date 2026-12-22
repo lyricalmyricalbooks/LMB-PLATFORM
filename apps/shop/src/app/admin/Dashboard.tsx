@@ -55,6 +55,7 @@ import { LaunchChecklist } from "./LaunchChecklist";
 import { addStorePage, askPersonPage, planLocked, storesPage, trialPill } from "./platformPlan";
 import { usePlatformPlan } from "./platformPlanApi";
 import { PlatformMessagesBar } from "./PlatformMessagesBar";
+import type { PhotoReview } from "./PhotoStartDialog";
 import { LocalBackupAuto } from "./LocalBackupCard";
 // Automatic invoice reminders run in the owner's open combined admin (stockroom/autoRemind.ts); loaded only there.
 const AlertsPage = lazy(() => import("./AlertsPage").then(m => ({ default: m.AlertsPage })));
@@ -126,6 +127,7 @@ const HomePage = lazy(() => import("./overview/HomePage").then(m => ({ default: 
 const ShopSettings = lazy(() => import("./ShopSettings").then(m => ({ default: m.ShopSettings })));
 const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
 const Collections = lazy(() => import("./CollectionsPage"));
+const PhotoStartDialog = lazy(() => import("./PhotoStartDialog").then((m) => ({ default: m.PhotoStartDialog })));
 const Messages = lazy(() => import("./Messages"));
 
 // Every shared orders load also refreshes the Orders list memory (its instant return and "Ship orders").
@@ -721,7 +723,8 @@ export function Dashboard() {
   // A new book's starting values and what to do once it's saved ("Add to the shop" from an inventory app book).
   // Each new product gets a fresh editor (its prefill is read once), so "Add another" starts clean (change 11).
   const [newBookRound, setNewBookRound] = useState(0);
-  const [newBookStart, setNewBookStart] = useState<{ prefill: Record<string, any>; onCreated: (id: string) => void } | null>(null);
+  const [newBookStart, setNewBookStart] = useState<{ prefill: Record<string, any>; onCreated: (id: string) => void; review?: PhotoReview } | null>(null);
+  const [photoStarting, setPhotoStarting] = useState(false);
   const [pickingType, setPickingType] = useState(false);
 
   if (loading) {
@@ -788,9 +791,9 @@ export function Dashboard() {
 
   // Add product asks "What is it?" first (product types plan, change 3); the picked type shapes the new product's page.
   const handleAddBook = () => setPickingType(true);
-  const startProduct = (start: Record<string, any> | null) => {
+  const startProduct = (start: Record<string, any> | null, review?: PhotoReview) => {
     setPickingType(false);
-    setNewBookStart(start ? { prefill: start, onCreated: () => {} } : null);
+    setNewBookStart(start ? { prefill: start, onCreated: () => {}, review } : null);
     setEditingBook(null);
     setNewBookRound((n) => n + 1);
     setShowEditor(true);
@@ -1150,7 +1153,12 @@ export function Dashboard() {
       </Dialog>
       {pickingType && <Suspense fallback={null}>
         <AddProductPicker sells={sellsAnswer} appearance={appearance} title={w("Add a book")}
-          onClose={() => setPickingType(false)} onStart={startProduct} onContinue={continueDraft} />
+          onClose={() => setPickingType(false)} onStart={startProduct} onContinue={continueDraft} onPhotos={() => { setPickingType(false); setPhotoStarting(true); }} />
+      </Suspense>}
+      {photoStarting && <Suspense fallback={null}>
+        <PhotoStartDialog appearance={appearance} onClose={() => setPhotoStarting(false)}
+          onFilled={(prefill, review) => { setPhotoStarting(false); startProduct(prefill, review); }}
+          onByHand={(prefill) => { setPhotoStarting(false); startProduct(prefill); }} />
       </Suspense>}
       <AppShell
         appearance={appearance}
@@ -1312,6 +1320,7 @@ export function Dashboard() {
                 onOpenCopy={openCopy}
                 renameOnOpen={!!editingBook && renameBookId === editingBook.id}
                 prefill={editingBook ? null : newBookStart?.prefill}
+                photoReview={editingBook ? null : newBookStart?.review}
                 onCreated={editingBook ? undefined : newBookStart?.onCreated}
                 onClose={() => setShowEditor(false)}
                 onSave={(opts) => {
