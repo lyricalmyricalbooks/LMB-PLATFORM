@@ -20,10 +20,10 @@ describe("the menu of a shop that does both", () => {
   });
 
   it("puts Calendar first for a shop people book with, and Orders and products first for one they buy from", () => {
-    expect(BOTH_BY_BOOKINGS_SIDE.map((i) => i.label).slice(0, 3)).toEqual(["Home", "Calendar", "Clients"]);
-    expect(BOTH_BY_PRODUCTS_SIDE.map((i) => i.label).slice(0, 5)).toEqual(["Home", "Orders", "Messages", "Books", "Calendar"]);
-    expect(BOTH_BY_BOOKINGS_MENU[1].label).toBe("Calendar");
-    expect(BOTH_BY_PRODUCTS_MENU[1].label).toBe("Orders");
+    expect(BOTH_BY_BOOKINGS_SIDE.map((i) => i.label).slice(0, 4)).toEqual(["Home", "Helper", "Calendar", "Clients"]);
+    expect(BOTH_BY_PRODUCTS_SIDE.map((i) => i.label).slice(0, 6)).toEqual(["Home", "Helper", "Orders", "Messages", "Books", "Calendar"]);
+    expect(BOTH_BY_BOOKINGS_MENU[2].label).toBe("Calendar");
+    expect(BOTH_BY_PRODUCTS_MENU[2].label).toBe("Orders");
     // Shipping stays: the shop sends products.
     expect(pages(BOTH_BY_BOOKINGS_SIDE)).toContain("settings/shipping");
   });

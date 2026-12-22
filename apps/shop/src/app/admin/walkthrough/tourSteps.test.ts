@@ -17,7 +17,7 @@ describe("the stops", () => {
   it("gives a shop without a stockroom only its own menu and no stockroom words", () => {
     const steps = tourFor({ combined: false, books: true, menuItems: firsts(MENU) });
     expect(steps.some((s) => s.chapter === "stockroom")).toBe(false);
-    expect(steps.map((s) => s.id)).toEqual(["search", "status", "home", "orders", "products", "design", "settings", "help"]);
+    expect(steps.map((s) => s.id)).toEqual(["search", "status", "home", "helper", "orders", "products", "design", "settings", "help"]);
     for (const s of steps) expect(s.text).not.toMatch(/stockroom|fair mode/i);
   });
   it("leaves out a stop whose menu item is hidden", () => {

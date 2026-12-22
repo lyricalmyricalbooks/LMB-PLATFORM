@@ -2228,7 +2228,7 @@ let helperShown = false;
     const { shopHelperApi } = await import("../app/admin/shopHelper");
     let helper: any = { available: true, on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "" };
     shopHelperApi.call = async ({ op: _op, ...change } = {}) => (helper = { ...helper, ...change });
-    // Home › Ask for something answers with a sample plan: "code" or "new" for the other kinds, "refund" for words only.
+    // The helper's chat answers with a sample plan: "code" or "new" for the other kinds, "refund" for words only.
     const { shopActionsApi } = await import("../app/admin/shopHelper");
     const line = (product: string, field: string, label: string, from: unknown, to: unknown) => ({ product, productId: product, variantId: "", field, label, from, to });
     const plan = (summary: string, over: object): any => ({ id: `c${summary.length}`, action: "", summary, status: "proposed", createdAt: "2026-12-22T15:00:00Z", appliedAt: "", undoneAt: "", changes: [], make: null, skipped: [], ...over });
@@ -2245,6 +2245,12 @@ let helperShown = false;
       await new Promise((done) => setTimeout(done, 600));
       if (sample === "full") throw new Error("This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.");
       if (body.op === "list") return { changes: past };
+      if (body.op === "notices") return { items: [
+        { id: "orders", title: "2 orders to ship", why: "The oldest is from yesterday.", tab: "orders" },
+        { id: "stock", title: "Round bud vase: 1 left", why: "You sold 4 this month.", prepare: { kind: "sample" }, prepareLabel: "Set the new count" },
+      ] };
+      if (body.op === "propose") return { change: (current = plan("Set the stock of Round bud vase to 13", { changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13)] })) };
+      if (body.op === "skip") return {};
       if (body.op === "ask") {
         if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
         current = /code/i.test(body.words) ? plan("Make the code TEN, 10% off", { make: { type: "discount", data: { code: "TEN", type: "percentage", value: 10, expiryDate: "2026-12-26" } } }) : sale();
@@ -2254,6 +2260,18 @@ let helperShown = false;
       if (body.op === "undo") return { change: { ...(past.find((c) => c.id === body.id) || current), status: "undone" } };
       return { change: { ...current, status: "dismissed" } };
     };
+    // What the chat reads and writes besides the helper: samples, kept in memory.
+    const { helperData } = await import("../app/admin/helper/data");
+    helperData.products = async () => [
+      { id: "v", title: "Round bud vase", trackInventory: true, stockLevel: 1 },
+      { id: "m", title: "Studio mug", trackInventory: true, variants: [{ id: "moss", name: "Moss", stockLevel: 6 }, { id: "sand", name: "Sand", stockLevel: 9 }] },
+    ];
+    helperData.upload = async (file) => URL.createObjectURL(file);
+    helperData.adjust = async () => ({ ok: true, from: 0, to: 1, patch: {} }) as never;
+    helperData.addBill = async () => {};
+    helperData.keepsBills = () => true;
+    helperData.messages = async () => [{ id: "msg1", name: "Priya", email: "priya@example.com", status: "new", message: "Hi! If I order a mug today, will it reach Ottawa before the 30th?" }] as never;
+    helperData.reply = async (_id, body) => ({ at: "2026-12-22T15:00:00Z", body });
     // The writing help answers with samples after a moment; &helper=full refuses as a used-up month does.
     const { setAiTransport } = await import("../app/admin/aiWriter");
     const words: Record<string, object> = {
@@ -2261,6 +2279,13 @@ let helperShown = false;
       bookDescription: { description: "A sample description written for you to check." },
       bookSeo: { metaTitle: "A sample search title", metaDescription: "A sample search summary, written for you to check before you save it." },
       photoAlt: { alt: "A sample photo description" },
+      messageReply: { reply: "Hi Priya,\n\nYes, I can send it this week. It usually takes 2 to 3 working days to reach Ottawa.\n\nThanks" },
+      slipRead: { supplier: "Harbour Clay Co.", number: "PS-118", date: "2026-12-21", total: "312.00", currency: "CAD", lines: [{ name: "Round bud vase", qty: 12 }, { name: "Studio mug moss", qty: 24 }, { name: "Kiln wash 1kg", qty: 1 }] },
+      productFromPhotos: new URLSearchParams(location.search).get("photos") === "unclear" ? { title: "" } : { title: "Round terracotta bud vase", typeId: "ceramics",
+        description: "A small round vase with a narrow neck, made for a stem or two of dried grass or a single flower.\n\nThe fine lines from the wheel are left on the outside, and the surface has a soft shine.",
+        metaTitle: "Round terracotta bud vase", metaDescription: "A small round terracotta vase with a narrow neck, for a stem or two of dried or fresh flowers.",
+        alts: ["Round terracotta vase with two stems of dried grass on a grey background", "Close view of the vase's narrow neck and wheel lines"],
+        facts: [{ key: "material", value: "Terracotta", sure: false }] },
     };
     setAiTransport(async (body) => {
       await new Promise((done) => setTimeout(done, 600));

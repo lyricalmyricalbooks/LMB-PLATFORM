@@ -16,9 +16,9 @@ describe("phone admin (Pocket Pressroom)", () => {
     expect(waitedText("2026-10-24T12:00:00Z", now)).toBe("now");
   });
 
-  it("gives the phone drawer the same five items, with pages listed under the open one", () => {
+  it("gives the phone drawer the same six items, with pages listed under the open one", () => {
     const items = sidebarItems(NAV);
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(6);
     expect(items.some((i: any) => i.group)).toBe(false);
   });
 

@@ -36,6 +36,15 @@ const BOOKKEEPING_INTRO = "Bookkeeping is the record of money in and out. Each p
 
 export const PAGE_HELP: Record<string, PageHelpEntry> = {
   // ── Website ──
+  helper: {
+    intro: "Ask for a change or add a photo. Nothing happens to your shop until you say yes.",
+    parts: [
+      { title: "Ask", text: "Say what you want in your own words, like a sale or a new price.", at: ["$.hp-composer"] },
+      { title: "Photos and packing slips", text: "Add photos to start a product, or a packing slip to add stock.", at: ["$.hp-composer"] },
+      { title: "Things I can do", text: "Pick one to start. You check it before anything changes.", at: ["Things I can do"] },
+      { title: "Past changes", text: "See what was changed and undo it.", at: ["Past changes"] },
+    ],
+  },
   alerts: {
     intro: "Anything in your shop that needs you, most urgent first. When nothing does, it says All clear.",
     parts: [

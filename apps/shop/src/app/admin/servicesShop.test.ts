@@ -39,7 +39,8 @@ describe("services shops", () => {
       const pages = menu.flatMap((item) => item.pages);
       expect(new Set(pages).size).toBe(pages.length);
       expect(menu[0].pages[0]).toBe("overview");
-      expect(menu[1]).toMatchObject({ label: "Calendar", pages: ["bookings"] });
+      expect(menu[1].pages).toEqual(["helper"]);
+      expect(menu[2]).toMatchObject({ label: "Calendar", pages: ["bookings"] });
       for (const gone of ["catalog", "inventory", "channels", "settings/shipping"]) expect(pages).not.toContain(gone);
       expect(pages).toContain("customers");
       expect(pages).toContain("settings/payments");

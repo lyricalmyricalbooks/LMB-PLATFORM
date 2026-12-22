@@ -1,15 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, StatusBadge } from "../riso/components";
-import { shopActionsApi, useAiWriter, type HelperChange, type HelperLine } from "../shopHelper";
-import { runsOnColophon } from "../../../lib/shopProfile";
-import { money } from "./OverviewParts";
-import "./askHelper.css";
+import { shopActionsApi, type HelperChange, type HelperLine } from "../shopHelper";
+import { money } from "../overview/OverviewParts";
+import "./changes.css";
 
-// Home › Ask for something (shop helper plan, step 3): the owner types what they want, sees each value as it is and as
-// it would be, and says yes or not now. Every change made here can be undone. Shown only on a Colophon shop whose
-// helper is switched on. Nothing in this file changes the shop: the server does, and only what it showed.
+// What a change from the helper looks like (shop helper plan, step 3): each value as it is and as it would be, and
+// the record of past changes. Nothing in this file changes the shop: the server does, and only what it showed.
 
-const EXAMPLES = ["Put one product on sale for 20% this weekend", "Make a code for 10% off until Friday", "Change the price of a product"];
 
 const PRICES = ["retailPrice", "price", "salePrice"];
 /** "2026-12-27" as "27 Dec", read as a plain calendar day. */
@@ -40,7 +37,7 @@ const byProduct = (lines: HelperLine[]) => {
   return [...groups];
 };
 
-function PlanLines({ change }: { change: HelperChange }) {
+export function PlanLines({ change }: { change: HelperChange }) {
   if (change.make) {
     return (
       <dl className="rp-ask-made">
@@ -69,7 +66,7 @@ function PlanLines({ change }: { change: HelperChange }) {
   );
 }
 
-function Skipped({ change }: { change: HelperChange }) {
+export function Skipped({ change }: { change: HelperChange }) {
   if (!change.skipped.length) return null;
   return (
     <ul className="rp-ask-skipped">
@@ -81,7 +78,7 @@ function Skipped({ change }: { change: HelperChange }) {
 const STATUS_WORDS: Record<HelperChange["status"], string> = { proposed: "Waiting for your yes", done: "Done", partly: "Partly done", undone: "Undone", dismissed: "Not done" };
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : "That didn't work. Try again in a minute.");
 
-function PastChanges({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function PastChanges({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [changes, setChanges] = useState<HelperChange[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -125,75 +122,4 @@ function PastChanges({ open, onClose }: { open: boolean; onClose: () => void }) 
       </ul>
     </Dialog>
   );
-}
-
-function AskBox() {
-  const [words, setWords] = useState("");
-  const [busy, setBusy] = useState<"" | "asking" | "applying" | "undoing">("");
-  const [change, setChange] = useState<HelperChange | null>(null);
-  const [say, setSay] = useState("");
-  const [error, setError] = useState("");
-  const [past, setPast] = useState(false);
-
-  const run = async (kind: "asking" | "applying" | "undoing", body: Parameters<typeof shopActionsApi.call>[0]) => {
-    setBusy(kind); setError("");
-    try {
-      const reply = await shopActionsApi.call(body);
-      setChange(reply.change || null);
-      setSay(reply.say || "");
-    } catch (e) { setError(messageOf(e)); }
-    setBusy("");
-  };
-  const ask = (event: FormEvent) => {
-    event.preventDefault();
-    if (words.trim() && !busy) { setChange(null); setSay(""); void run("asking", { op: "ask", words: words.trim() }); }
-  };
-  const notNow = () => { const id = change!.id; setChange(null); setSay(""); shopActionsApi.call({ op: "dismiss", id }).catch(() => {}); };
-  const made = change && (change.status === "done" || change.status === "partly");
-
-  return (
-    <section className="rp-home-card rp-ask" aria-labelledby="home-ask">
-      <div className="rp-home-card-head">
-        <div>
-          <h3 className="rp-home-h3" id="home-ask">Ask for something</h3>
-          <p className="rp-hint">You see every change before it happens.</p>
-        </div>
-        <button type="button" className="rp-home-link" onClick={() => setPast(true)}>Past changes</button>
-      </div>
-      <form className="rp-ask-form" onSubmit={ask}>
-        <input className="rp-input" value={words} maxLength={600} aria-label="What should change?" placeholder="What should change?" onChange={(e) => setWords(e.target.value)} />
-        <button type="submit" className="rp-btn rp-btn-primary" disabled={!words.trim() || !!busy}>Ask</button>
-      </form>
-      {!change && !say && !error && !busy && (
-        <ul className="rp-ask-examples" aria-label="Examples">
-          {EXAMPLES.map((example) => <li key={example}><button type="button" onClick={() => setWords(example)}>{example}</button></li>)}
-        </ul>
-      )}
-      <div aria-live="polite">
-        {busy === "asking" && <p className="rp-ask-wait"><span className="rp-spinner" aria-hidden /> Working it out…</p>}
-        {error && <p className="rp-ask-error" role="alert">{error}</p>}
-        {say && <p className="rp-ask-say">{say}</p>}
-        {change && (
-          <div className="rp-ask-plan" data-status={change.status}>
-            <p className="rp-ask-summary">{made ? "Done: " : change.status === "undone" ? "Put back: " : ""}{change.summary}</p>
-            {change.status === "proposed" && <PlanLines change={change} />}
-            <Skipped change={change} />
-            <div className="rp-ask-acts">
-              {change.status === "proposed" && <>
-                <button type="button" className="rp-btn rp-btn-primary" disabled={!!busy} onClick={() => run("applying", { op: "apply", id: change.id })}>{busy === "applying" ? "Making the change…" : "Yes, do it"}</button>
-                <button type="button" className="rp-btn rp-btn-secondary" disabled={!!busy} onClick={notNow}>Not now</button>
-              </>}
-              {made && <button type="button" className="rp-btn rp-btn-secondary" disabled={!!busy} onClick={() => run("undoing", { op: "undo", id: change.id })}>{busy === "undoing" ? "Undoing…" : "Undo"}</button>}
-            </div>
-          </div>
-        )}
-      </div>
-      <PastChanges open={past} onClose={() => setPast(false)} />
-    </section>
-  );
-}
-
-export function AskHelper() {
-  const on = useAiWriter();
-  return runsOnColophon() && on ? <AskBox /> : null;
 }
