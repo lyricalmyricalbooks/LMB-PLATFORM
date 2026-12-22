@@ -312,20 +312,20 @@ const radio = (value: string) => document.querySelector(`input[type=radio][value
 describe("Get started, step 2: bring your shop with you (plan 17.3)", () => {
   const withDetails = { plan: "both", ...LOOKED };
 
-  it("after the look, a new shop starts on Add your first product and can switch to Bring from a file or shop", async () => {
+  it("after the look, a new shop starts on Add your first product and can switch to From a file or shop", async () => {
     api.getFirstWeek.mockResolvedValue(withDetails);
     await mount({ waitForWelcome: false });
     expect(text()).toContain("Add your first book");
     expect(document.querySelector("[data-testid=choose-website]")).toBeNull();
     expect(document.querySelector(".rp-wizard-rail [data-step=bring][aria-current=step]")).not.toBeNull();
-    await act(async () => { button("Bring from a file or shop")!.click(); });
+    await act(async () => { button("From a file or shop")!.click(); });
     expect(text()).toContain("Where do you sell now?");
   });
 
   it("choosing an answer shows its plain steps, and nothing is saved until the press asks for the import", async () => {
     api.getFirstWeek.mockResolvedValue(withDetails);
     await mount({ waitForWelcome: false });
-    await act(async () => { button("Bring from a file or shop")!.click(); });
+    await act(async () => { button("From a file or shop")!.click(); });
     expect(text()).not.toContain(bringHelp("spreadsheet")[0]);
     await act(async () => { radio("spreadsheet").click(); });
     expect(text()).toContain(bringHelp("spreadsheet")[0]);
@@ -336,7 +336,7 @@ describe("Get started, step 2: bring your shop with you (plan 17.3)", () => {
   it("starting fresh records the step as skipped, with the answer, and then shows contact details", async () => {
     api.getFirstWeek.mockResolvedValue(withDetails);
     await mount({ waitForWelcome: false });
-    await act(async () => { button("Bring from a file or shop")!.click(); });
+    await act(async () => { button("From a file or shop")!.click(); });
     await act(async () => { radio("fairs").click(); });
     await act(async () => { button("Do this later")!.click(); });
     await flush();
