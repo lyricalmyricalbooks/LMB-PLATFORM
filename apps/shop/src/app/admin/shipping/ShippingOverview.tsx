@@ -71,16 +71,18 @@ export function ShippingOverview({ profiles, books, issues, liveRates, onFix, on
         <div className="shp-cards">
           {profiles.map((p) => {
             const zones = p.zones || [];
+            // With no zones anywhere, checkout charges every country the profile's one flat price (shared/shippingEngine).
+            const flat = !profiles.some((other) => other.zones?.length);
             const from = fromPrice(p);
             const n = booksOn(p.id);
-            const warn = issueProfiles.has(p.id) || zones.length === 0 || lacksEverywhereElse(zones);
+            const warn = !flat && (issueProfiles.has(p.id) || zones.length === 0 || lacksEverywhereElse(zones));
             const first = zoneRate(zones[0]);
             return (
               <button key={p.id} type="button" className="shp-card" onClick={() => onOpenProfile(p)} aria-label={`Open ${p.name || "profile"}`}>
                 <b>{p.name || "Untitled profile"}{warn && <i className="spw-dot" aria-label="Some customers can't buy" />}</b>
                 <small>{w(`${n} book${n === 1 ? "" : "s"}`)}{p.id === GENERAL ? " · default" : ""}</small>
-                <span>{zones.length ? zones.map((z: any) => z.name || "Zone").join(", ") : "Ships nowhere yet"}</span>
-                <strong>{from === null ? (first ? "no prices yet" : "no zones yet") : from === 0 ? "free" : `from ${money(from)}`}</strong>
+                <span>{zones.length ? zones.map((z: any) => z.name || "Zone").join(", ") : flat ? "Ships everywhere" : "Ships nowhere yet"}</span>
+                <strong>{flat ? "one flat price" : from === null ? (first ? "no prices yet" : "no zones yet") : from === 0 ? "free" : `from ${money(from)}`}</strong>
               </button>
             );
           })}

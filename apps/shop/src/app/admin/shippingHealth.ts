@@ -38,6 +38,9 @@ export function summarizeShipping(profiles: any[] = [], books: any[] = []): Ship
     });
   }
 
+  // With no zones anywhere, checkout charges each profile one flat price to every country (shared/shippingEngine).
+  const anyZones = profiles.some((p) => Array.isArray(p?.zones) && p.zones.length > 0);
+
   for (const profile of profiles) {
     const zones = Array.isArray(profile?.zones) ? profile.zones : [];
     const claimedCountries = new Set<string>();
@@ -45,6 +48,15 @@ export function summarizeShipping(profiles: any[] = [], books: any[] = []): Ship
     let wholeWorld = false;
     const continentsCovered = new Set<string>();
     zoneCount += zones.length;
+    if (zones.length === 0 && !anyZones) {
+      hints.push({
+        id: `profile:${profile.id}:flat`,
+        label: `${profile.name || "Untitled profile"} ships at one flat price`,
+        detail: "Every country pays the same. Add a zone to set prices by destination.",
+        profileId: profile.id,
+      });
+      continue;
+    }
     if (zones.length === 0) {
       issues.push({
         id: `profile:${profile.id}:zones`,

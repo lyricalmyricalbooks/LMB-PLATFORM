@@ -2,7 +2,7 @@
 // signed in. On a paid plan the owner needs it for changes to the plan, cards and billing details (Settings › Plan and
 // Billing), which then finish right here in the admin. The steps are in adminTwoStep.ts; the picture to scan is drawn
 // in the browser (qrcode-generator), so the setup key never leaves the page.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, Download, KeyRound, ShieldCheck } from "lucide-react";
 import type { TotpSecret, User } from "firebase/auth";
 import { auth } from "../../lib/firebase";
@@ -37,7 +37,9 @@ function readBackupNote(): number | null {
   }
 }
 
-export function SecuritySettings({ two = firebaseTwoStep(auth), user = auth.currentUser, backup: backupApi }: { two?: TwoStepAuth; user?: User | null; backup?: BackupApi }) {
+export function SecuritySettings({ two: givenTwo, user = auth.currentUser, backup: backupApi }: { two?: TwoStepAuth; user?: User | null; backup?: BackupApi }) {
+  // Made once: a new one on every render would re-run the effect below without end.
+  const two = useMemo(() => givenTwo ?? firebaseTwoStep(auth), [givenTwo]);
   const backup = backupApi ?? (user ? backupApiFor(user) : null);
   const [apps, setApps] = useState(() => (user ? appsSetUp(two, user) : []));
   const [setup, setSetup] = useState<Setup | null>(null);

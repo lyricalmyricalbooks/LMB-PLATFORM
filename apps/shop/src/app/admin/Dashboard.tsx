@@ -512,7 +512,8 @@ export function Dashboard() {
   const endTour = () => { markTourSeen(); void markTourSeenOnAccount(); };
   // Change 3 (simpler admin): on Home the welcome waits until Get started and the setup guide are done.
   const setupShowing = useSetupShowing();
-  const tourMayOffer = activeTab !== "overview" || setupShowing === false;
+  // Studio has its own short tour, so the welcome waits until the owner is out of it.
+  const tourMayOffer = !(activeTab === "settings" && settingsTab === "designer") && (activeTab !== "overview" || setupShowing === false);
   useEffect(() => {
     if (!user || tourSeen() || !tourMayOffer || isTourSuppressedForVisit()) return;
     let alive = true;
