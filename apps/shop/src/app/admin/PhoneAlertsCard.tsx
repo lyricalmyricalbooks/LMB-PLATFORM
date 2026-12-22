@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { alertSupport, phoneAlerts, thisDeviceId, turnAlertsOff, turnAlertsOn, type AlertState } from "./phoneAlerts";
 import { plainError } from "./plainError";
-import { GhostButton, PrimaryButton, SecondaryButton, StatusBadge } from "./riso/components";
+import { BellRing, CheckCircle2, ShoppingBag } from "lucide-react";
 
 const ASIDE: Record<string, string> = {
   install: "On iPhone or iPad, first add this page to your Home Screen (Share, then Add to Home Screen). Open the admin from that icon and turn alerts on here.",
@@ -40,33 +40,42 @@ export function PhoneAlertsCard() {
   };
 
   const on = !!here && !!state?.devices.some((d) => d.id === here);
+  const others = state?.devices.filter((d) => d.id !== here) ?? [];
   return (
-    <section className="rp-stack" style={{ gap: 12, padding: 16, border: "1px solid var(--rp-border)", borderRadius: 16 }} aria-label="Order alerts on your phone">
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <strong>Alerts on your phone</strong>
-        {on && <StatusBadge tone="success">On for this device</StatusBadge>}
+    <section className="es-card es-phone" aria-label="Order alerts on your phone">
+      <p className="es-kicker">On your phone</p>
+      <h3 className="es-phone-title">{on ? "You'll hear every order" : "Know the moment an order lands"}</h3>
+      <div className="es-note-demo" aria-hidden>
+        <span className="es-note-icon"><ShoppingBag size={18} /></span>
+        <span><b>New order · $48.00</b><span>Pat Shopper · 1 item</span></span>
+        <span className="es-note-when">now</span>
       </div>
-      <p className="es-hint" style={{ margin: 0 }}>Your phone or computer buzzes when an order comes in, even with the admin closed. Free, and each person turns on their own.</p>
+      <p className="es-phone-words">A buzz on this phone or computer, even with the admin closed. Free, and each person turns on their own.</p>
       {failed ? (
-        <p className="es-hint" role="status" style={{ margin: 0 }}>Couldn't check alerts. <button type="button" className="od-link" onClick={load}>Try again</button></p>
+        <p className="es-phone-words" role="status">Couldn't check alerts. <button type="button" className="od-link" onClick={load}>Try again</button></p>
       ) : !state ? (
-        <p className="es-hint" role="status" style={{ margin: 0 }}>Checking…</p>
+        <p className="es-phone-words" role="status">Checking…</p>
       ) : !on && support !== "ready" ? (
-        <p className="es-hint" role="status" style={{ margin: 0 }}>{ASIDE[support]}</p>
+        <p className="es-phone-aside" role="status">{ASIDE[support]}</p>
       ) : !on ? (
-        <div><PrimaryButton size="sm" disabled={busy} onClick={() => void run(() => turnAlertsOn(state.publicKey), "Alerts are on for this device.")}>{busy ? "Turning on…" : "Turn on alerts on this device"}</PrimaryButton></div>
+        <button type="button" className="es-phone-main" disabled={busy} onClick={() => void run(() => turnAlertsOn(state.publicKey), "Alerts are on for this device.")}>
+          <BellRing size={17} aria-hidden /> {busy ? "Turning on…" : "Turn on alerts on this device"}
+        </button>
       ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <SecondaryButton size="sm" disabled={busy} onClick={() => void run(() => phoneAlerts("test", { id: here }), "Test alert sent.")}>Send a test alert</SecondaryButton>
-          <GhostButton size="sm" disabled={busy} onClick={() => void run(() => turnAlertsOff(here), "Alerts are off for this device.")}>Turn off</GhostButton>
-        </div>
+        <>
+          <p className="es-phone-on" role="status"><CheckCircle2 size={17} aria-hidden /> On for this device</p>
+          <div className="es-row">
+            <button type="button" className="es-phone-main" disabled={busy} onClick={() => void run(() => phoneAlerts("test", { id: here }), "Test alert sent.")}>Send a test alert</button>
+            <button type="button" className="es-phone-quiet" disabled={busy} onClick={() => void run(() => turnAlertsOff(here), "Alerts are off for this device.")}>Turn off</button>
+          </div>
+        </>
       )}
-      {!!state?.devices.filter((d) => d.id !== here).length && (
-        <ul className="rp-stack" style={{ gap: 8, listStyle: "none", margin: 0, padding: 0 }} aria-label="Other devices with alerts">
-          {state.devices.filter((d) => d.id !== here).map((d) => (
-            <li key={d.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <span>{d.label} <span className="es-hint">{d.email}</span></span>
-              <GhostButton size="sm" disabled={busy} onClick={() => void run(() => turnAlertsOff(d.id), `Removed ${d.label}.`)}>Remove</GhostButton>
+      {others.length > 0 && (
+        <ul className="es-devices" aria-label="Other devices with alerts">
+          {others.map((d) => (
+            <li key={d.id}>
+              <span><b>{d.label}</b><span>{d.email}</span></span>
+              <button type="button" className="es-phone-quiet" disabled={busy} onClick={() => void run(() => turnAlertsOff(d.id), `Removed ${d.label}.`)}>Remove</button>
             </li>
           ))}
         </ul>
