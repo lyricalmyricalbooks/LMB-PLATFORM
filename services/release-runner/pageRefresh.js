@@ -25,6 +25,14 @@ export function timeKey(value) {
   return m ? `${m[1]}.${(m[2] ?? "").padEnd(9, "0")}` : null;
 }
 
+/**
+ * When something a shop's pages show last changed, from its settings/catalogVersion: `changedAt` (the catalogue) or
+ * `pagesChangedAt` (a service, an event, a journal post; apps/shop/functions/catalogVersion.js), whichever is later.
+ */
+export function lastChange(marker) {
+  return [marker?.changedAt, marker?.pagesChangedAt].filter((at) => timeKey(at)).sort((a, b) => (timeKey(a) < timeKey(b) ? 1 : -1))[0] ?? null;
+}
+
 /** The shops whose pages the platform draws: live shared shops in the given projects, never one being deleted. */
 export function drawnShops(rows, projectIds) {
   const projects = new Set(projectIds);
@@ -35,7 +43,7 @@ export function drawnShops(rows, projectIds) {
 
 /**
  * Why the shop's pages need drawing again, or null when they are up to date.
- * - `readMarker(row)`: the shop's settings/catalogVersion `changedAt`, or null when the shop never changed its catalogue.
+ * - `readMarker(row)`: when the shop's pages last changed (`lastChange`), or null when they never did.
  * - `readLabels(row)`: the labels on the shop's published catalogue file, or null when it has no file yet.
  */
 export async function stalePages(row, { readMarker, readLabels }) {

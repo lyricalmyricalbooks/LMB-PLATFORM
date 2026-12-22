@@ -68,6 +68,22 @@ export async function readPublishedPages(endpoint, fetchImpl = fetch) {
   const rows = await response.json();
   return (Array.isArray(rows) ? rows : []).filter(row => row && row.document).map(row => decodeDocument(row.document));
 }
+/** The journal's published posts (Studio › Journal). [] when they can't be read: the rest of the shop is still drawn. */
+export async function readPublishedPosts(endpoint, fetchImpl = fetch) {
+  try {
+    const query = publishedPagesQuery();
+    query.structuredQuery.from = [{ collectionId: 'posts' }];
+    const response = await fetchImpl(endpoint.replace(/\/$/, '') + ':runQuery', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(query), signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw new Error(`Public data read failed: ${response.status}`);
+    const rows = await response.json();
+    return (Array.isArray(rows) ? rows : []).filter(row => row && row.document).map(row => decodeDocument(row.document));
+  } catch (error) {
+    console.warn(`::warning::The journal's posts couldn't be read, so they are left out this time: ${error?.message || error}`);
+    return [];
+  }
+}
 // Approved reviews are the only public ones (firestore.rules) and feed each book page's aggregateRating JSON-LD,
 // so an approval must rebuild the snapshots even though no book, page or settings document changed.
 export const approvedReviewsQuery = (afterName = '', size = 300) => ({

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { listedProducts, sitemapArtifacts } from './sitemapData.mjs';
-import { readPublicStorefront, readShippingCountries, publishedFingerprint, effectivePublishedSettings, pageLive } from './publicStorefrontData.mjs';
+import { readPublicStorefront, readPublishedPosts, readShippingCountries, publishedFingerprint, effectivePublishedSettings, pageLive } from './publicStorefrontData.mjs';
 import { BLOG_FEED_FILE, blogFeedXml } from './blogFeed.mjs';
 import { llmsTxt } from './llmsTxt.mjs';
 import { agentProducts } from './agentProducts.mjs';
@@ -13,7 +13,10 @@ import { SHOP_BUILD_DIR, readShopProfileSync, shopDocumentsBase, shopSiteUrl } f
 import { FEED_FILE, SOCIAL_FEED_FILE, feedShopName, kindCategoryFrom, merchantFeedItems, merchantFeedXml, socialFeedCsv } from '../src/app/features/site/merchantFeed.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const siteUrl = await shopSiteUrl();
-const { books, pages: allPages, settings, reviews } = await readPublicStorefront();
+const [{ books, pages: allPages, settings, reviews }, journalPosts] = await Promise.all([
+  readPublicStorefront(),
+  shopDocumentsBase().then(base => readPublishedPosts(base)),
+]);
 // Blog posts dated after today wait for their day (pageLive); the fingerprint below sees every page and changes that day.
 const pages = allPages.filter(page => pageLive(page));
 // A Services shop's products stay out of the site map, the page drawings, the feeds and llms.txt (sitemapData.mjs).
@@ -23,9 +26,9 @@ const productBase = createRequire(import.meta.url)('../functions/shared/shopSell
 // Marketing › Search › Let AI tools read my shop (the server's copy of src/shared/aiCrawlers.ts): turned off, robots.txt
 // asks the AI readers to stay away and llms.txt isn't published. The front door applies the same rule at once.
 const { aiCrawlersAllowed, robotsFor } = createRequire(import.meta.url)('../functions/shared/aiCrawlers.js');
-const indexed = sitemapArtifacts(siteUrl, books, pages, [], settings, { productBase });
+const indexed = sitemapArtifacts(siteUrl, books, pages, [], settings, { productBase, journalPosts });
 // Keep noindex public listings crawlable so Google can read their robots tags.
-const rendered = sitemapArtifacts(siteUrl, listed.map(book => ({ ...book, seoNoindex: false })), pages, [], settings, { includeEmptyCollections: true, productBase });
+const rendered = sitemapArtifacts(siteUrl, listed.map(book => ({ ...book, seoNoindex: false })), pages, [], settings, { includeEmptyCollections: true, productBase, journalPosts });
 const dist = SHOP_BUILD_DIR;
 // A publish run (SHOP_BUILD_DIR set) writes only into its own copy, never into the app's public folder.
 for (const directory of process.env.SHOP_BUILD_DIR ? [dist] : [dist, resolve(root, 'public')]) {

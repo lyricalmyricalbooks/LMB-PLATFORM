@@ -31,6 +31,7 @@ const {
   TICKET_MESSAGES, MAX_EVENTS,
 } = require("./shared/eventTickets");
 const { waysOn } = require("./shared/waysToSell");
+const { markPagesChanged } = require("./catalogVersion");
 const { ticketDiscountMinor, tooSmallForCard, TicketCodeProblem, NOT_FOR_TICKETS } = require("./eventDiscount");
 
 /** How long an order's places are kept while the customer pays. */
@@ -204,6 +205,7 @@ function eventActions({
       const snap = await ref.get();
       const had = snap.exists ? snap.data() : null;
       if (had && ((had.eventsLive === true) !== live || (had.eventsLiveUntil || null) !== until)) await ref.set({ eventsLive: live, eventsLiveUntil: until }, { merge: true });
+      if (live) await markPagesChanged(db);
       return live;
     } catch (err) {
       console.warn("events: the website link wasn't updated:", err?.message || err);

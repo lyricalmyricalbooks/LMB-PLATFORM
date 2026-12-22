@@ -30,6 +30,7 @@ const RETRY_DELAYS_MS = [500, 1000, 2000, 4000];
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function bumpCatalogVersion(db, FieldValue, source, { delays = RETRY_DELAYS_MS, sleep = wait } = {}) {
+  // Replaces the whole marker: a later `changedAt` covers an earlier `pagesChangedAt` (markPagesChanged).
   const write = () => db.collection(MARKER[0]).doc(MARKER[1]).set({
     changedAt: FieldValue.serverTimestamp(),
     source: String(source || "").slice(0, 120),
@@ -44,4 +45,17 @@ async function bumpCatalogVersion(db, FieldValue, source, { delays = RETRY_DELAY
   }
 }
 
-module.exports = { bumpCatalogVersion, touchesCatalogFile, MARKER, RETRY_DELAYS_MS };
+/**
+ * Something the shop's drawn pages show changed that the catalog file doesn't hold: a service, an event, a plan, a
+ * journal post. Kept beside `changedAt`, so the pages are drawn again (services/release-runner/pageRefresh.js) while
+ * shoppers go on reading the catalog file. Never stops the save it follows.
+ */
+async function markPagesChanged(db, at = new Date()) {
+  try {
+    await db.collection(MARKER[0]).doc(MARKER[1]).set({ pagesChangedAt: at }, { merge: true });
+  } catch (err) {
+    console.warn("catalogVersion: the pages weren't marked for drawing again:", err?.message || err);
+  }
+}
+
+module.exports = { markPagesChanged, bumpCatalogVersion, touchesCatalogFile, MARKER, RETRY_DELAYS_MS };

@@ -79,6 +79,7 @@ const {
   activeLocations, settingsForLocation, serviceAtLocation, channelRoiRows,
 } = require("./shared/bookingTimes");
 const { waysAllowed, waysOn } = require("./shared/waysToSell");
+const { markPagesChanged } = require("./catalogVersion");
 const { hooksFor } = require("./bookingHooks");
 const { cleanFeedUrl, feedHostAllowed, busyFromIcs, looksLikeCalendar, MAX_FEEDS, FEED_DAYS } = require("./shared/calendarFeeds");
 const { cleanPromo, cleanGroup, promoBody, promoHours, phoneKey, RECENT_DAYS, MAX_PROMO_TEXTS, PROMO_GAP_HOURS, PROMO_FROM_HOUR, PROMO_UNTIL_HOUR } = require("./shared/promoTexts");
@@ -536,6 +537,7 @@ function bookingActions({
       if ((had.bookingsLive === true) !== bookable) changes.bookingsLive = bookable;
       if ((had.classesLive === true) !== classes) changes.classesLive = classes;
       if (Object.keys(changes).length) await ref.set(changes, { merge: true });
+      if (bookable) await markPagesChanged(db);
     } catch (err) {
       console.warn("bookings: the website link wasn't updated:", err?.message || err);
     }

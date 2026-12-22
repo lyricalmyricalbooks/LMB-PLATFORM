@@ -8,7 +8,7 @@ import { useParams, useSearchParams } from "react-router";
 import { useSiteData } from "./useSiteData";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { TemplateSections, GlobalSections, SectionList } from "../../components/sectionRender";
-import { isPost, postCover, postDate, postScheduled, postTags } from "./blogPosts";
+import { isPost, postCover, postDate, postExcerpt, postScheduled, postTags } from "./blogPosts";
 import { SectionPageContext } from "../../components/sectionCopy";
 import { CurrentPageContext, PageContentSection } from "../../components/SectionComponents";
 import { policyPageFor } from "./policyPages";
@@ -18,7 +18,7 @@ import { StoreHeader } from "./StoreHeader";
 import { googleFontHref } from "./fonts";
 import { useSEO } from "../../lib/seo";
 import { shopOrigin } from "../../lib/canonicalUrl";
-import { breadcrumbData } from "../../lib/bookSeo";
+import { blogPostingData, breadcrumbData } from "../../lib/bookSeo";
 import { firstBodyImage } from "./pageBody";
 import { useMembershipsLive } from "./membershipLive";
 import { MembersOnlyBox, MEMBERS_ONLY_CSS, useMembersPage } from "./membersPage";
@@ -100,10 +100,21 @@ export function PageView() {
     image: seoPage ? seoPage.seoImage || (isPost(seoPage) ? postCover(seoPage) : firstBodyImage(String(seoPage.body || ""))) || undefined : undefined,
     jsonLd: seoPage ? (() => {
       const siteBase = new URL(import.meta.env.BASE_URL, shopOrigin()).href;
-      return breadcrumbData([
+      const post = isPost(seoPage);
+      const crumbs = breadcrumbData([
         { name: getCopy(settings?.design, "breadcrumbHome"), url: siteBase },
         { name: seoPage.title || seoPage.seoTitle || "", url: new URL(`page/${encodeURIComponent(slug || seoPage.slug || "")}`, siteBase).href },
       ]);
+      if (!post || !postDate(seoPage)) return crumbs;
+      return [blogPostingData({
+        headline: seoPage.title || seoPage.seoTitle || "",
+        description: seoPage.metaDescription || postExcerpt(seoPage) || undefined,
+        url: new URL(`page/${encodeURIComponent(slug || seoPage.slug || "")}`, siteBase).href,
+        image: seoPage.seoImage || postCover(seoPage) || undefined,
+        authorName: String(seoPage.author || "").trim() || undefined,
+        publisherName: getCopy(settings?.design, "siteName"), publisherUrl: siteBase,
+        datePublished: postDate(seoPage), dateModified: typeof seoPage.updatedAt === "string" ? seoPage.updatedAt : undefined,
+      }), crumbs];
     })() : undefined,
   });
 

@@ -2,7 +2,7 @@
 // address answered with its own shop's profile, files and pages, never another's.
 import { gunzipSync, brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-const { frontDoor, hostOf, snapshotFile, safeSlug, SITE_FILES, PUBLIC_PAGE_CACHE, PUBLIC_FILE_CACHE } = require("./frontDoor");
+const { frontDoor, refit, hostOf, snapshotFile, safeSlug, SITE_FILES, PUBLIC_PAGE_CACHE, PUBLIC_FILE_CACHE } = require("./frontDoor");
 import { PER_SHOP_FILES, frontDoorHosting } from "../scripts/deployConfig.mjs";
 import { safeSlug as prerenderSafeSlug } from "../scripts/routeSafety.mjs";
 
@@ -70,7 +70,9 @@ describe("addresses", () => {
     expect(snapshotFile("/books/night-buses")).toBe("books/night-buses.html");
     expect(snapshotFile("/collections/new/")).toBe("collections/new.html");
     expect(snapshotFile("/books/l'été")).toBe("books/l'été.html");
-    for (const bad of ["/admin", "/books/a/b", "/books/..", "/books/%2e%2e", "/books/a%2Fb", "/other/x", "/books/%E0"]) expect(snapshotFile(bad), bad).toBeNull();
+    expect(snapshotFile("/book")).toBe("book.html");
+    expect(snapshotFile("/journal")).toBe("journal.html");
+    for (const bad of ["/checkout", "/account", "/admin", "/books/a/b", "/books/..", "/books/%2e%2e", "/books/a%2Fb", "/other/x", "/books/%E0"]) expect(snapshotFile(bad), bad).toBeNull();
   });
 
   it("takes exactly the slugs the prerender writes files for", () => {
@@ -297,6 +299,70 @@ describe("the AI crawler switch (Marketing › Search)", () => {
     const { ask } = door({ files, routeCheck: switchFor([]) });
     expect((await ask("press-a.example", "/robots.txt")).body).not.toContain("GPTBot");
     expect((await ask("press-a.example", "/llms.txt")).body).toBe("# Press A");
+  });
+});
+
+describe("a drawn page after a newer app went online", () => {
+  const DRAWN = '<html><head><title>Night Buses</title><link rel="modulepreload" href="/assets/Chunk-old.js">\n<link rel="stylesheet" href="/assets/index-old.css"></head><body><h1>Night Buses</h1><img src="/assets/kept.png"><script defer="" src="/shop-profile.js"></script><script type="module" crossorigin="" src="/assets/index-old1.js"></script></body></html>';
+  const TODAY = '<html><head><title>Your Press</title>\n<script type="module" crossorigin src="/assets/index-new1.js"></script>\n<link rel="stylesheet" crossorigin href="/assets/index-new.css"></head><body></body></html>';
+  it("keeps its words and runs today's app, never the blank page", async () => {
+    const { ask } = door({ shell: TODAY, files: { ...FILES, "shops/press-a/site/books/night-buses.html": DRAWN } });
+    const out = await ask("press-a.example", "/books/night-buses");
+    expect(out.status).toBe(200);
+    expect(out.body).toContain("<h1>Night Buses</h1>");
+    expect(out.body).toContain("<title>Night Buses</title>");
+    expect(out.body).toContain("/assets/index-new1.js");
+    expect(out.body).toContain("/assets/index-new.css");
+    expect(out.body).not.toContain("old");
+    // The shop's profile runs first: an app started before it would open as another shop.
+    expect(out.body.indexOf("/shop-profile.js")).toBeLessThan(out.body.indexOf("/assets/index-new1.js"));
+    expect(out.body.indexOf("/assets/index-new.css")).toBeLessThan(out.body.indexOf("</head>"));
+    expect(out.body).toContain('<img src="/assets/kept.png">');
+  });
+  it("sends a page drawn with today's app untouched", async () => {
+    const same = DRAWN.replace("index-old1", "index-new1");
+    const { ask } = door({ shell: TODAY, files: { ...FILES, "shops/press-a/site/index.html": same } });
+    expect((await ask("press-a.example", "/")).body).toBe(same);
+  });
+  it("can't refit a page with no head, or from a shell that names no files", () => {
+    expect(refit("<p>x</p>", TODAY)).toBeNull();
+    expect(refit(DRAWN, "<html><head></head></html>")).toBeNull();
+  });
+});
+
+describe("pages with one address each (/book, /events…)", () => {
+  const files = { ...FILES, "shops/press-a/site/book.html": "<html>A booking page</html>", "shops/press-a/site/events.html": "<html>A events</html>" };
+  it("are drawn like the rest, whatever an ad added to the address", async () => {
+    const { ask } = door({ files });
+    expect((await ask("press-a.example", "/book")).body).toBe("<html>A booking page</html>");
+    expect((await ask("press-a.example", "/book", "GET", { url: "/book?utm_source=ig" })).body).toBe("<html>A booking page</html>");
+  });
+  it("show a visitor's own booking or event live, and never keep it", async () => {
+    const { ask } = door({ files, shell: SHELL });
+    const mine = await ask("press-a.example", "/book", "GET", { url: "/book?booking=abc&key=k" });
+    expect(mine.body).not.toContain("A booking page");
+    expect(mine.headers["Cache-Control"]).toBe("no-cache");
+    expect(mine.body).toContain('<link rel="canonical" href="https://press-a.example/book" />');
+    const event = await ask("press-a.example", "/events", "GET", { url: "/events?event=abc123def&x=1" });
+    expect(event.body).toContain('<link rel="canonical" href="https://press-a.example/events?event=abc123def" />');
+    expect(event.headers["Cache-Control"]).toBe("no-cache");
+  });
+  it("carry the shop's own address when not drawn yet", async () => {
+    const { ask } = door({ shell: SHELL });
+    const out = await ask("press-a.example", "/rentals");
+    expect(out.status).toBe(200);
+    expect(out.body).toContain('<link rel="canonical" href="https://press-a.example/rentals" />');
+  });
+});
+
+describe("a page not drawn yet, with its words", () => {
+  const routeCheck = Object.assign(async () => ({ state: "live" }), { words: async () => ({ title: 'Tea & "Toast"', description: "Warm $1 words.", image: "https://img.example/a.jpg" }) });
+  it("says what it is, safely", async () => {
+    const { ask } = door({ shell: SHELL, routeCheck });
+    const { body } = await ask("press-a.example", "/books/tea-toast");
+    expect(body).toContain("<title>Tea &amp; &quot;Toast&quot;</title>");
+    expect(body).toContain('<meta property="og:image" content="https://img.example/a.jpg" />');
+    expect(body).toContain('<meta name="description" content="Warm $1 words."');
   });
 });
 

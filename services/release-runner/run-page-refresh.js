@@ -20,7 +20,7 @@ import { liveDatabaseUrl, sharedStores } from "../../clients/shared.js";
 import { releaseBuilder } from "./builder.js";
 import { commandRunner } from "./run.js";
 import { sharedProjects } from "./run-shared.js";
-import { refreshShopPages } from "./pageRefresh.js";
+import { lastChange, refreshShopPages } from "./pageRefresh.js";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { submitIndexNow } = createRequire(import.meta.url)("../../apps/shop/functions/indexNow.js");
@@ -69,7 +69,7 @@ export async function realPageRefresh({ listOnly = false, env = process.env, fet
   return refreshShopPages({
     registry, listOnly, print,
     projectIds: sharedProjects(env).map((p) => p.projectId),
-    readMarker: async (row) => (await storesOf(row.projectId).shopDb(row.shopId).get("settings/catalogVersion"))?.changedAt ?? null,
+    readMarker: async (row) => lastChange(await storesOf(row.projectId).shopDb(row.shopId).get("settings/catalogVersion")),
     readLabels: (row) => google.siteFiles.labels(row.projectId, siteFolder(row.shopId), CATALOGUE_FILE),
     async publishShop(row, version) {
       const record = await storesOf(row.projectId).records.get(row.shopId);

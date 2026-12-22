@@ -12,6 +12,8 @@
 
 const { aiCrawlersAllowed } = require("./shared/aiCrawlers");
 
+const { shopCalendarDay } = require("./shared/shopTimeZone");
+
 const TTL_MS = 5 * 60 * 1000;
 const MAX_SHOPS = 2000;
 const POLICY_KEYS = ["shipping", "returns", "privacy", "terms", "accessibility"];
@@ -33,6 +35,43 @@ function productSlugs(books) {
     for (const slug of [book.id, book.slug, titleSlug(book.title)]) if (typeof slug === "string" && slug) slugs.add(slug);
   }
   return slugs;
+}
+
+/** Which product or page document an address opens, for the one read `words` makes. The first document of an address wins. */
+function idsBySlug(docs, slugsOf) {
+  const ids = new Map();
+  for (const doc of docs) for (const slug of slugsOf(doc)) if (typeof slug === "string" && slug && !ids.has(slug)) ids.set(slug, doc.id);
+  return ids;
+}
+
+const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
+/** Saved words as one plain line: no tags, no link or heading marks, single spaces. */
+const plainLine = (value) => String(value ?? "")
+  .replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#*]+/g, "")
+  .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (e) => ENTITIES[e]).replace(/\s+/g, " ").trim();
+/** At most `max` characters, ended at a whole word. */
+const shortened = (text, max = 160) => (text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`);
+
+/**
+ * What a product or page not drawn yet says about itself in search and link previews: the owner's search words, else its
+ * own name and the start of its text. Null for one still waiting for its day.
+ */
+function pageWords(kind, doc, shopName, nowMs = Date.now()) {
+  const page = kind === "page";
+  const day = page ? doc.publishedOn : doc.scheduleDate;
+  if (day && (/^\d{4}-\d{2}-\d{2}$/.test(String(day)) ? String(day) > shopCalendarDay(nowMs) : Date.parse(day) > nowMs)) return null;
+  const own = plainLine(doc.seoTitle);
+  const name = own || plainLine(doc.title);
+  if (!name) return null;
+  const photos = Array.isArray(doc.photos) ? doc.photos : [];
+  const image = [doc.seoImage, photos.find((p) => p?.url && !p.videoUrl)?.url].find((url) => /^https:\/\//.test(String(url || "")));
+  const description = plainLine(page ? doc.metaDescription : doc.seoDescription) || shortened(plainLine(page ? doc.body : doc.description));
+  return {
+    title: own && !page ? own : [name, shopName].filter(Boolean).join(" — "),
+    ...(description ? { description } : {}),
+    ...(image ? { image } : {}),
+    ...(doc.seoNoindex === true ? { noindex: true } : {}),
+  };
 }
 
 // The redirect list's own rules (features/site/redirects.ts normalizePath / normalizeTarget; parity-tested).
@@ -103,6 +142,8 @@ async function readCatalog(db, shopId) {
     // Marketing › Search › Let AI tools read my shop (shared/aiCrawlers.js): only an explicit false turns it off.
     aiCrawlers: aiCrawlersAllowed(settings.exists ? settings.data() : null),
     products: productSlugs(books.docs.map(doc => ({ id: doc.id, ...doc.data() }))),
+    productIds: idsBySlug(books.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(book => !book.status || book.status === "published"), book => [book.slug, titleSlug(book.title), book.id]),
+    pageIds: idsBySlug(pages.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(page => page.status === "published"), page => [page.slug]),
     pages: pageSlugs,
     redirects: redirectMap({
       pages: redirectPages.docs.map(doc => ({ id: doc.id, items: doc.data()?.items })),
@@ -148,6 +189,20 @@ function routeChecker({ db, now = () => Date.now(), read = readCatalog, log = co
     const to = data.redirects.get(normalizePath(pathname));
     return to ? { state: "missing", to } : { state: "missing" };
   }
+  /** The title, description and picture of a live product or page with no drawn copy: one read of that document. */
+  check.words = async function words(shop, pathname) {
+    try {
+      const [, kind, raw] = String(pathname || "").replace(/\/+$/, "").split("/");
+      const data = await catalog(shop.id);
+      const id = (kind === "page" ? data.pageIds : data.productIds)?.get(decodeURIComponent(raw));
+      if (!id) return null;
+      const doc = await db().collection("shops").doc(shop.id).collection(kind === "page" ? "pages" : "books").doc(id).get();
+      return doc.exists ? pageWords(kind, doc.data() || {}, String(shop.record?.profile?.name || "").trim(), now()) : null;
+    } catch (err) {
+      log.error?.(`shop ${shop.id}: couldn't read the words for ${pathname}: ${err?.message || err}`);
+      return null;
+    }
+  };
   /** Whether the shop lets AI tools read it, from the same five-minute read. A failed read keeps it on (the file the
    *  shop published already carries its own choice), so robots.txt is never left unanswered. */
   check.aiCrawlersAllowed = async function aiCrawlersOn(shop) {
@@ -161,4 +216,4 @@ function routeChecker({ db, now = () => Date.now(), read = readCatalog, log = co
   return check;
 }
 
-module.exports = { routeChecker, readCatalog, productSlugs, redirectMap, normalizePath, normalizeTarget, titleSlug, TTL_MS };
+module.exports = { routeChecker, pageWords, readCatalog, productSlugs, redirectMap, normalizePath, normalizeTarget, titleSlug, TTL_MS };

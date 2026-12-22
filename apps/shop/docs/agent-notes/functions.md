@@ -1944,3 +1944,10 @@ the Helper tab.
 **Questions (step 5).** `shopForAsk` also sends `sold30`/`sold90` per product and order and money totals (7, 30, 90 days,
 waiting to send) from the latest 500 paid orders: numbers only, never who bought. The model answers in `say`; the repeat
 test grades those by the figures and names they must contain.
+
+## 2026-12-22: The front door between a release and the next drawing
+A drawn page names the app files it was drawn with, which a release removes. `frontDoor.js` `refit` swaps in today's files
+**in place** and keeps the words, where it used to answer with the blank page. The app's script must stay after
+`/shop-profile.js`: moved into `<head>` it starts first and opens as the template's shop. A live product or page with no
+drawn copy gets its own title, description and picture (`routeCheck.words`, one read). `markPagesChanged(db)` notes
+`pagesChangedAt` beside `changedAt` when a service, event, plan or post changes, so the page refresh draws the shop again.

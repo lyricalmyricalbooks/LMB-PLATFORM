@@ -22,6 +22,7 @@ const zlib = require("node:zlib");
 const { usageLine } = require("./usageLog");
 const { isShopId } = require("./shopScope");
 const { withAiCrawlersBlocked } = require("./shared/aiCrawlers");
+const { isSectionPage, plainSectionQuery } = require("./shared/sectionPages");
 
 /** Files every shop publishes for itself, served from its own site folder. */
 const SITE_FILES = new Set([
@@ -49,6 +50,25 @@ const PUBLIC_FILE_CACHE = "public, max-age=60, s-maxage=300, stale-while-revalid
 /** The app's own script a page loads ("index-abc123.js"), or null when it names none. */
 const appScript = (html) => /<script[^>]+src="[^"]*\/assets\/(index-[\w-]+\.js)"/.exec(String(html ?? ""))?.[1] ?? null;
 
+// A page's own code and styles: <script src>, <link href> under /assets/ (never a link in the page's text).
+const APP_FILES = /[ \t]*<(?:script\b[^>]*\ssrc|link\b[^>]*\shref)="[^"]*\/assets\/[^"]*"[^>]*>(?:\s*<\/script>)?\n?/g;
+
+/**
+ * A drawn page made to run today's app: the code and styles it was drawn with (gone once a release is out) replaced by
+ * the ones the app's blank page loads. Its words, title and search data stay, so no one meets an empty page between a
+ * release going out and the shop's pages being drawn again.
+ */
+function refit(drawn, shell) {
+  const files = (String(shell).match(APP_FILES) || []).map((tag) => tag.trim());
+  const main = files.find((tag) => appScript(tag));
+  if (!main || !appScript(drawn)) return null;
+  // The app starts where it did, after /shop-profile.js says which shop this is: earlier, it would open as another shop.
+  const html = String(drawn).replace(APP_FILES, (tag) => (appScript(tag) ? main : ""));
+  const end = html.indexOf("</head>");
+  if (end < 0) return null;
+  return html.slice(0, end) + files.filter((tag) => tag !== main).join("\n") + "\n" + html.slice(end);
+}
+
 /** The address the visitor typed, lower case, without a port; "" when it isn't a plain host name. */
 function hostOf(req) {
   const raw = String(req.get?.("x-forwarded-host") || req.headers?.["x-forwarded-host"] || req.hostname || req.headers?.host || "");
@@ -64,11 +84,13 @@ function safeSlug(slug) {
 
 /**
  * The shop's file for a storefront page, as the prerender names it (apps/shop/scripts/prerenderHtml.mjs
- * routeOutputPath): "/" is index.html, "/books/x" is books/x.html. Null for any other path or an unsafe name.
+ * routeOutputPath): "/" is index.html, "/books/x" is books/x.html, "/book" is book.html. Null for any other path or
+ * an unsafe name.
  */
 function snapshotFile(pathname) {
   if (pathname === "/" || pathname === "/index.html") return "index.html";
   const parts = pathname.replace(/\/+$/, "").split("/");
+  if (parts.length === 2 && isSectionPage(parts[1])) return `${parts[1]}.html`;
   if (parts.length !== 3 || !SNAPSHOT_KINDS.has(parts[1])) return null;
   let slug;
   try { slug = decodeURIComponent(parts[2]); } catch { return null; }
@@ -105,23 +127,46 @@ function siteOf(profile) {
   }
 }
 
-/** A storefront page's own address, as the pages name it (lib/canonicalUrl.ts: no trailing slash on a content page). */
-function pageUrl(site, pathname) {
+/**
+ * A storefront page's own address, as the pages name it (lib/canonicalUrl.ts: no trailing slash on a content page). One
+ * event has its own address (/events?event=<id>, EventsPage.tsx); every other query is left out.
+ */
+function pageUrl(site, pathname, query = "") {
   const path = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
-  return site + path;
+  const event = path === "/events" ? new URLSearchParams(query).get("event") || "" : "";
+  return site + path + (/^[A-Za-z0-9_-]{6,40}$/.test(event) ? `?event=${event}` : "");
+}
+
+/** The page's own title, description and picture in the blank page's <head> (`words` from frontDoorRoutes.js `words`). */
+function withWords(head, words) {
+  let out = head;
+  const set = (pattern, value) => { if (value) out = out.replace(pattern, (_, before, after) => before + escapeHtml(value) + after); };
+  set(/(<title>)[^<]*(<\/title>)/, words.title);
+  set(/(<meta property="og:title" content=")[^"]*(")/, words.title);
+  set(/(<meta name="twitter:title" content=")[^"]*(")/, words.title);
+  set(/(<meta name="description" content=")[^"]*(")/, words.description);
+  set(/(<meta property="og:description" content=")[^"]*(")/, words.description);
+  set(/(<meta name="twitter:description" content=")[^"]*(")/, words.description);
+  if (words.image) {
+    set(/(<meta name="twitter:card" content=")[^"]*(")/, "summary_large_image");
+    out += `  <meta property="og:image" content="${escapeHtml(words.image)}" />\n  <meta name="twitter:image" content="${escapeHtml(words.image)}" />\n  `;
+  }
+  if (words.noindex) set(/(<meta name="robots" content=")[^"]*(")/, "noindex");
+  return out;
 }
 
 /**
  * The app's blank page as this shop's: its address in place of the template's (og:url names the page itself, with a
  * canonical link when the page exists), its name in place of the template's, its country in og:locale, and none of the
- * template's no-JS shop description. A page that doesn't exist says noindex. Only <head> is changed.
+ * template's no-JS shop description. A page that doesn't exist says noindex; one not drawn yet carries its own title,
+ * description and picture (`words`). Only <head> is changed.
  */
-function shopShell(html, profile, pathname, { missing = false } = {}) {
+function shopShell(html, profile, pathname, { missing = false, query = "", words = null } = {}) {
   const site = siteOf(profile);
   const end = html.indexOf("</head>");
   if (end < 0) return html;
   let head = html.slice(0, end).replace(STATIC_JSON_LD, "");
-  const here = site ? pageUrl(site, pathname) : "";
+  const here = site ? pageUrl(site, pathname, query) : "";
   if (here) {
     head = head.replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${escapeHtml(here)}$2`);
     head = head.replace(/\s*<link rel="canonical"[^>]*>/g, "");
@@ -130,6 +175,7 @@ function shopShell(html, profile, pathname, { missing = false } = {}) {
   const name = typeof profile?.name === "string" ? profile.name.trim() : "";
   if (name) head = head.split(TEMPLATE_NAME).join(escapeHtml(name));
   if (profile?.currency === "USD") head = head.replace(/(<meta property="og:locale" content=")[^"]*(")/, "$1en_US$2");
+  if (words && !missing) head = withWords(head, words);
   if (missing) head = head.replace(/(<meta name="robots" content=")[^"]*(")/, "$1noindex$2");
   return head + html.slice(end);
 }
@@ -249,19 +295,25 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
     return shell.html;
   }
 
-  // A drawn page loads the app it was drawn with. When a shop's pages couldn't be drawn again for the app now online
-  // (the drawing failed in a release), that app's files are gone and the page would show with no styling at all, so
-  // the blank page of today's app answers instead until the shop's pages are drawn again. A shell that can't be read
-  // never hides a drawn page.
-  async function sameApp(body) {
-    const drawn = appScript(body);
-    if (!drawn) return true;
+  // A drawn page loads the app it was drawn with. Once a newer app is online (between a release and the shop's pages
+  // being drawn again, or when that drawing failed) those files are gone, so the page is sent with today's files in
+  // their place (`refit`), kept beside the drawn copy until either changes. A shell that can't be read never hides a
+  // drawn page. Null only when the page can't be refitted; the blank page answers then.
+  async function readyPage(entry) {
+    const drawn = appScript(entry.body);
+    if (!drawn) return entry;
     try {
-      if (appScript(await blankPage()) === drawn) return true;
-      const current = appScript(await blankPage(true));
-      return !current || current === drawn;
+      let current = appScript(await blankPage());
+      if (current === drawn) return entry;
+      current = appScript(await blankPage(true));
+      if (!current || current === drawn) return entry;
+      if (entry.refitted?.app === current) return entry.refitted;
+      const body = refit(entry.body, await blankPage());
+      if (!body) return null;
+      entry.refitted = { app: current, body, br: null, gzip: null };
+      return entry.refitted;
     } catch {
-      return true;
+      return entry;
     }
   }
 
@@ -350,13 +402,20 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
       const away = main !== host && (await shopIdFor(main)) === shop.id;
       const slash = pathname !== "/" && pathname.endsWith("/");
       if (away || slash) {
-        const asked = pathOf(req, pathname);
-        const query = asked.includes("?") ? asked.slice(asked.indexOf("?")) : "";
+        const from = pathOf(req, pathname);
+        const query = from.includes("?") ? from.slice(from.indexOf("?")) : "";
         return moved((away ? site : `https://${host}`) + (slash ? pathname.replace(/\/+$/, "") : pathname) + query);
       }
     }
-    const entry = snapshot ? await siteFileEntry(shop.id, snapshot) : null;
-    if (entry?.body && (await sameApp(entry.body))) return send(200, TYPES[".html"], entry.body, ownerView ? "no-cache" : PUBLIC_PAGE_CACHE, entry);
+    // A booking, an event or a gift someone opens from a link (/book?booking=…), or the booking page inside another
+    // site's frame, is that visitor's own view: never the drawn list, and never kept by the CDN.
+    const asked = pathOf(req, pathname);
+    const query = asked.includes("?") ? asked.slice(asked.indexOf("?") + 1) : "";
+    const section = isSectionPage(pathname.replace(/^\/|\/+$/g, ""));
+    const ownPage = section && (ownerView || !plainSectionQuery(query));
+    const entry = snapshot && !ownPage ? await siteFileEntry(shop.id, snapshot) : null;
+    const ready = entry?.body ? await readyPage(entry) : null;
+    if (ready) return send(200, TYPES[".html"], ready.body, ownerView ? "no-cache" : PUBLIC_PAGE_CACHE, ready);
     // Not drawn yet: a product added since the last publish run (blank page, 200), or one that isn't there (404).
     const check = snapshot && snapshot !== "index.html" && routeCheck && !ownerView ? await routeCheck(shop, pathname) : { state: "unknown" };
     if (check.state === "missing" && check.to) {
@@ -364,8 +423,10 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
       return moved(to);
     }
     const missing = check.state === "missing";
-    return send(missing ? 404 : 200, TYPES[".html"], shopShell(await blankPage(), profile, pathname, { missing }), missing || ownerView ? "no-cache" : PUBLIC_PAGE_CACHE);
+    // Until it is drawn, the page still says what it is to search engines, AI readers and link previews.
+    const words = check.state === "live" && typeof routeCheck.words === "function" ? await routeCheck.words(shop, pathname) : null;
+    return send(missing ? 404 : 200, TYPES[".html"], shopShell(await blankPage(), profile, pathname, { missing, query, words }), missing || ownerView || ownPage ? "no-cache" : PUBLIC_PAGE_CACHE);
   };
 }
 
-module.exports = { appScript, shopShell, siteOf, defaultRobots, TEMPLATE_NAME, BOOKING_CALENDAR_PATH, CALENDAR_PATH, frontDoor, hostOf, snapshotFile, safeSlug, profileScript, SITE_FILES, TYPES, ADDRESS_TTL_MS, VERIFICATION_FILE, KEY_FILE, PUBLIC_PAGE_CACHE, PUBLIC_FILE_CACHE };
+module.exports = { appScript, refit, shopShell, siteOf, defaultRobots, TEMPLATE_NAME, BOOKING_CALENDAR_PATH, CALENDAR_PATH, frontDoor, hostOf, snapshotFile, safeSlug, profileScript, SITE_FILES, TYPES, ADDRESS_TTL_MS, VERIFICATION_FILE, KEY_FILE, PUBLIC_PAGE_CACHE, PUBLIC_FILE_CACHE };

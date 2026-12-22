@@ -1215,3 +1215,14 @@ locked. Tests: `UnderConstructionWall.test.tsx`, Studio check "a coming-soon pag
 `scripts/discoveryFiles.mjs` writes `agent-commerce.json` (only while Marketing › Search lets AI tools read the shop) and
 IndexNow's `<key>.txt` at publish. The page refresh (`services/release-runner/run-page-refresh.js`) tells IndexNow which
 sitemap pages changed; a shop's first run only records `indexNowAt` on its registry row.
+
+## 2026-12-22: Every page reaches Google as itself
+- **Section pages** (`src/shared/sectionPages.ts`): `/book`, `/events`, `/classes`, `/support`, `/membership`, `/rentals` and
+  `/journal` are drawn, listed in the sitemap and answered by the front door as `<name>.html`. Which are on comes from the
+  public `settings/website` flags (`liveSectionPages`). A new page with one address goes in that list and nowhere else.
+- **Drawing them** (`scripts/prerenderSections.mjs`): their words come from the shop's server, so the drawing browser's
+  questions are passed on to it, only those in `SECTION_READS` (reads). A page that can't be filled is skipped with a warning.
+- **Search data**: `lib/sectionSeo.ts` (booking, events), `shopSeo(settings)`; posts use `blogPostingData`. One event is
+  its own page, `/events?event=<id>`: `canonicalUrl` keeps that one query and drops every other.
+- `seoReturnDays` is empty until the owner sets it: "0" told Google the shop takes no returns.
+- `PageHeadingFallback` gives a home or list page with no main heading an unseen one.

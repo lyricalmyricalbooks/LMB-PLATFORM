@@ -5387,6 +5387,11 @@ const catalogChanged = (source, { publishedOnly = false } = {}) => async event =
   catch (err) { console.error("catalogVersion: could not record a change:", err.message); throw err; }
 };
 exports.catalogVersionPages = onDocumentWritten("pages/{pageId}", catalogChanged("pages", { publishedOnly: true }));
+// A journal post isn't in the file, but its page is drawn ahead: published, changed or taken down, the pages are drawn again.
+exports.journalPostPages = onDocumentWritten("posts/{postId}", async event => {
+  const { markPagesChanged, touchesCatalogFile } = require("./catalogVersion");
+  if (touchesCatalogFile(event.data?.before?.data(), event.data?.after?.data())) await markPagesChanged(db);
+});
 exports.catalogVersionSettings = onDocumentWritten("settings/website", catalogChanged("settings"));
 // The file also carries the public shipping profiles (book pages' shipping figure, the bag's estimate and bar).
 exports.catalogVersionShipping = onDocumentWritten("shipping-profiles/{profileId}", catalogChanged("shipping-profiles"));

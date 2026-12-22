@@ -5,6 +5,7 @@ import { formatKey } from '../features/site/CatalogControls';
 import { descriptionPlainText } from '../features/site/descriptionLinks';
 import { describedAlt } from '../features/site/photoAlt';
 import { canonicalUrl } from './canonicalUrl';
+import { gtinOf } from '../features/site/merchantFeed.mjs';
 import { isBookKind, photoChoice, productKind, productOptions } from '../../shared/productOptions';
 import { variantSalePrice } from '../../shared/promotions';
 
@@ -432,6 +433,18 @@ export function shippingDetailsData(quote: { price: number; deliveryDays?: strin
   };
 }
 
+/** A product's photos; left out when it has none (an empty list is an error to Google). */
+function imageData(urls: unknown[], base: string): { image?: string[] } {
+  const image = [...new Set(urls.map(url => (typeof url === 'string' && url.trim() ? absolute(url.trim(), base) : '')).filter(Boolean))];
+  return image.length ? { image } : {};
+}
+
+/** The barcode on the box, when it is a real one: Google matches the product to the same one elsewhere. */
+function gtinData(barcode: unknown): { gtin?: string } {
+  const gtin = gtinOf(barcode);
+  return gtin ? { gtin } : {};
+}
+
 /** Which schema.org property an option fills (Google reads size, color, material and pattern); '' for any other. */
 function variesByKey(name: string): 'size' | 'color' | 'material' | 'pattern' | '' {
   const key = String(name).trim().toLowerCase();
@@ -481,6 +494,7 @@ export function productGroupData(book: Book & Record<string, any>, options: { cu
       '@type': 'Product',
       name: `${searchText(book.title)} – ${searchText(String(v.name || picked.join(' / ')))}`,
       ...(v.sku ? { sku: String(v.sku) } : {}),
+      ...gtinData(v.barcode),
       ...(photo && abs(photo) ? { image: abs(photo) } : {}),
       ...attrs,
       ...(material && !attrs.material ? { material } : {}),
@@ -498,7 +512,7 @@ export function productGroupData(book: Book & Record<string, any>, options: { cu
     url: options.url,
     name: book.title,
     description: searchText(descriptionPlainText(book.description)),
-    image: [...new Set(photos.map(p => abs(p.url)).filter(Boolean))],
+    ...imageData(photos.map(p => p.url), options.url),
     ...(groupId ? { productGroupID: groupId } : {}),
     ...(variesBy.length ? { variesBy } : {}),
     ...(options.seller ? { brand: { '@type': 'Brand', name: options.seller } } : {}),
@@ -564,8 +578,9 @@ function goodsStructuredData(book: Book & Record<string, any>, options: { curren
     url: options.url,
     name: book.title,
     description: searchText(descriptionPlainText(book.description)),
-    image: [...new Set([...(book.photos || []).map((p: any) => p.url), book.seoImage].filter((url): url is string => !!url?.trim()).map((url: string) => absolute(url.trim(), options.url)).filter(Boolean))],
+    ...imageData([...(book.photos || []).map((p: any) => p.url), book.seoImage], options.url),
     ...(book.sku ? { sku: book.sku } : {}),
+    ...gtinData(book.barcode),
     ...(material ? { material } : {}),
     // Google's merchant listings ask for a brand: the shop's.
     ...(options.seller ? { brand: { '@type': 'Brand', name: options.seller } } : {}),
@@ -591,8 +606,8 @@ export function bookStructuredData(book: Book & Record<string, any>, options: { 
     url: options.url,
     name: book.title,
     description: searchText(descriptionPlainText(book.description)),
-    image: [...new Set([...(book.photos || []).map(p => p.url), book.seoImage].filter((url): url is string => !!url?.trim()).map(url => absolute(url.trim(), options.url)).filter(Boolean))],
-    ...(book.isbn ? { isbn: String(book.isbn).trim() } : {}),
+    ...imageData([...(book.photos || []).map(p => p.url), book.seoImage], options.url),
+    ...(book.isbn ? { isbn: String(book.isbn).trim() } : gtinData(book.barcode)),
     ...bookFacts(book),
     ...(book.sku ? { sku: book.sku } : {}),
     ...(book.language ? { inLanguage: book.language } : {}),
@@ -710,6 +725,7 @@ export function eventStructuredData(options: {
   price?: number;
   currency?: string;
   availability?: 'InStock' | 'SoldOut';
+  cancelled?: boolean;
   organizerName?: string;
   organizerUrl?: string;
 }) {
@@ -732,7 +748,7 @@ export function eventStructuredData(options: {
     eventAttendanceMode: isOnline
       ? 'https://schema.org/OnlineEventAttendanceMode'
       : 'https://schema.org/OfflineEventAttendanceMode',
-    eventStatus: 'https://schema.org/EventScheduled',
+    eventStatus: `https://schema.org/${options.cancelled ? 'EventCancelled' : 'EventScheduled'}`,
     location,
     url,
     ...(options.image ? { image: canonicalUrl(options.image) } : {}),

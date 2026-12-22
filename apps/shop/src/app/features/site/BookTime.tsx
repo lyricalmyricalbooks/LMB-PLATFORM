@@ -8,6 +8,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type F
 import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowLeft, CalendarPlus, ChevronLeft, ChevronRight, Clock, Loader2, MapPin, Star, Users } from "lucide-react";
 import { useSEO } from "../../lib/seo";
+import { bookingPageData } from "../../lib/sectionSeo";
+import { shopSeo } from "./shopSeo";
 import { StoreChrome, useInStoreChrome } from "./StoreChrome";
 import { bookingsMenu, bookingsTiles } from "./bookingsMenu";
 import { bookEmbedded, bookingFrom, closeEmbed, goToPayment } from "./bookEmbed";
@@ -20,7 +22,7 @@ import { askBooking } from "./bookTimeAsk";
 import { GlobalSections, TemplateSections } from "../../components/sectionRender";
 import { BOOK_TIME_CSS } from "./bookTimeStyle";
 import { servicesFor } from "./serviceSections";
-import { addDays, bookingIcs, bookingReserveJsonLd, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
+import { addDays, bookingIcs, googleCalendarLink, inArea, serviceAtLocation, zonesDiffer } from "../../../shared/bookingTimes";
 import { DEMO_CONTACT, isBookingPreview, isShopDemo } from "./bookTimePreview";
 import { hitBookingChannelOnce } from "./LinksHub";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
@@ -81,11 +83,14 @@ function BookTimeContent() {
   const c: Copy = (key, vars) => getCopy(design, key, vars);
   const location = useLocation();
   const manage = useMemo(() => manageFromSearch(location.search), [location.search]);
+  // What the shop offers, for search engines (lib/sectionSeo.ts).
+  const [offer, setOffer] = useState<BookingInfo | null>(null);
   // An earlier time held for a booking: the link in its email.
   const earlier = useMemo(() => earlierFromSearch(location.search), [location.search]);
   // A pack's own page: the link in its email, and where the card page sends the customer back after buying one.
   const packCode = useMemo(() => packFromSearch(location.search), [location.search]);
-  useSEO({ title: c("bookTimeTitle"), description: c("bookTimeSubtitle"), noindex: !!manage || !!packCode || !!earlier });
+  useSEO({ title: c("bookTimeTitle"), description: c("bookTimeSubtitle"), noindex: !!manage || !!packCode || !!earlier,
+    jsonLd: isBookingPreview() ? undefined : bookingPageData(offer, shopSeo(settings), c("bookTimeTitle")) });
   const menu = bookingsMenu(design);
   // With the menu and the shop's own header above, the page's "Back to store" bar is a second header: the logo goes home.
   const inChrome = useInStoreChrome();
@@ -109,7 +114,7 @@ function BookTimeContent() {
         {isShopDemo() && <aside className="fm-track-notice mb-5" role="note">
           {c("bookTimeDemoNotice")}
         </aside>}
-        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking key={JSON.stringify([manage.id, manage.key])} id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage key={packCode} code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><TilesLayout.Provider value={menu && bookingsTiles(design)}><NewBooking c={c} /></TilesLayout.Provider></MenuLayout.Provider>}
+        {earlier ? <EarlierOffer id={earlier.id} ekey={earlier.ekey} c={c} /> : manage ? <ManageBooking key={JSON.stringify([manage.id, manage.key])} id={manage.id} manageKey={manage.key} confirmAsked={new URLSearchParams(location.search).get("confirm") === "1"} c={c} /> : packCode ? <PackPage key={packCode} code={packCode} c={c} /> : <MenuLayout.Provider value={menu}><TilesLayout.Provider value={menu && bookingsTiles(design)}><NewBooking c={c} onInfo={setOffer} /></TilesLayout.Provider></MenuLayout.Provider>}
       </main>
       <TemplateSections design={design} templateId="bookingsPage" books={books} />
       <GlobalSections design={design} books={books} />
@@ -122,7 +127,7 @@ function BookTimeContent() {
 /** "about": a service's own details page, between the menu and its times (Booking menu plan, part 3; menu only). */
 type Step = "service" | "about" | "time" | "details";
 
-function NewBooking({ c }: { c: Copy }) {
+function NewBooking({ c, onInfo }: { c: Copy; onInfo: (info: BookingInfo) => void }) {
   const embedded = useContext(Embedded);
   const menu = useContext(MenuLayout);
   const tiles = useContext(TilesLayout);
@@ -250,6 +255,7 @@ function NewBooking({ c }: { c: Copy }) {
     ask("bookingInfo").then((answer) => {
       const next = answer as BookingInfo;
       setInfo(next);
+      onInfo(next);
       // One service: straight to its times.
       const asked = next.on ? next.services?.find((sv) => sv.id === wanted.service) : undefined;
       const offered = wanted.person ? servicesFor(next, wanted.person) : next.services || [];
@@ -390,16 +396,6 @@ function NewBooking({ c }: { c: Copy }) {
 
       {error && <div className="fm-track-notice mb-6" data-tone="danger" role="alert"><p>{error}</p></div>}
 
-      {!isBookingPreview() && offered.length > 0 && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{
-          __html: JSON.stringify(bookingReserveJsonLd({
-            shopName: document.title || "Shop",
-            url: typeof window !== "undefined" ? window.location.href.split("?")[0] : "",
-            services: offered,
-            currency,
-          })),
-        }} />
-      )}
       {step === "service" && (() => {
         const locs = info.locations || [];
         const pickedLoc = locs.find((l) => l.id === locationId) || null;
