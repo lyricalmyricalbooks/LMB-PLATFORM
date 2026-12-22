@@ -2107,6 +2107,22 @@ if (new URLSearchParams(location.search).get("page") === "design") {
   } as any);
 }
 
+// ── Online store › Mix your own (`?page=design&mix=1`): a homeware shop with twelve photographed products and categories
+// of its own, so the three websites show real photos. Also what the two pictures on its card are taken from
+// (scripts/mix-thumbs.mjs). ──
+if (new URLSearchParams(location.search).get("mix")) {
+  const { libraryLook } = await import("../app/admin/lookGallery");
+  const { starterSampleBooks } = await import("../app/admin/studio/presetContent");
+  const products = starterSampleBooks(libraryLook("starter-gallery"));
+  const api = adminApi as any;
+  (shopProfile as any).name = "Fern & Kiln";
+  api.getFirstWeek = async () => ({ publishes: "other", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });
+  api.getBooks = async () => products;
+  api.getAllBooks = async () => products;
+  const settings = await api.getSettings();
+  api.getSettings = async () => ({ ...settings, info: { ...(settings.info || {}), name: "Fern & Kiln" } });
+}
+
 let helperShown = false;
 // Fair helpers: the owner's admin keeps the menu and the inbox in memory (nothing reaches Firestore). `?helper=1` shows
 // the Fair till a helper sees instead of the admin, with three items and one sale rung up earlier today.

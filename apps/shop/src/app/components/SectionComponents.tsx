@@ -1814,31 +1814,33 @@ export function CollectionListSection({ settings, books, enableAnimations }: any
   // Photos over a ruled caption bar (Warehouse's Pure White Index, 2 December 2026): the tiles run edge to edge, each
   // photo sits over a bar with the name and a count (Count words, "{count} styles"), and on phones the tiles become a
   // row of outlined buttons, the first one filled. Colours and fonts are theme tokens, CSS `.fm-cl-bar*`.
-  if (settings.design === "bar") {
+  // "cards" is the soft version: rounded photos inside the page width with the name under each, two across on phones.
+  if (settings.design === "bar" || settings.design === "cards") {
+    const k = settings.design === "cards" ? "fm-cl-cards" : "fm-cl-bar";
     const countWords = typeof settings.countLabel === "string" ? settings.countLabel : "";
     return (
-      <section className="fm-cl-bar" style={bgStyle(settings)}>
+      <section className={k} style={bgStyle(settings)}>
         {(settings.title || settings.subtitle) && (
-          <div className={`fm-cl-bar-head ${textAlign}`} data-studio-spacing="" style={spacingStyle(settings)}>
+          <div className={`${k}-head ${textAlign}`} data-studio-spacing="" style={spacingStyle(settings)}>
             {settings.title && <h2 style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
             {settings.subtitle && <p style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
           </div>
         )}
-        <ul className="fm-cl-bar-grid" style={{ "--fm-cl-cols": cols } as any}>
+        <ul className={`${k}-grid`} style={{ "--fm-cl-cols": cols } as any}>
           {items.map((item: any, idx: number) => {
             const count = countWords ? categoryCount(books, item) : 0;
             // "{count} style|{count} styles": the words before the bar are for one product.
             const [one, many = one] = countWords.split("|");
             const note = item.subtitle || (count ? (count === 1 ? one : many).replace("{count}", String(count)).trim() : "");
             return (
-              <li key={idx} className="fm-cl-bar-item">
-                <a href={siteHref(item.linkUrl)} {...blockEditAttrs(item, idx)} className="fm-cl-bar-link">
-                  <span className="fm-cl-bar-photo">
+              <li key={idx} className={`${k}-item`}>
+                <a href={siteHref(item.linkUrl)} {...blockEditAttrs(item, idx)} className={`${k}-link`}>
+                  <span className={`${k}-photo`}>
                     {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes={`(min-width: 768px) ${Math.round(100 / cols)}vw, 50vw`} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />}
                   </span>
-                  <span className="fm-cl-bar-cap">
-                    <span className="fm-cl-bar-name" style={hStyle(settings)}>{item.title || fb("CollectionListSection.item.title")}</span>
-                    {note && <span className="fm-cl-bar-note">{note} <span aria-hidden="true">→</span></span>}
+                  <span className={`${k}-cap`}>
+                    <span className={`${k}-name`} style={hStyle(settings)}>{item.title || fb("CollectionListSection.item.title")}</span>
+                    {note && <span className={`${k}-note`}>{note} <span aria-hidden="true">→</span></span>}
                   </span>
                 </a>
               </li>

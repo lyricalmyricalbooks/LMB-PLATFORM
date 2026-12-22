@@ -29,3 +29,29 @@ in `templateStyles.ts`).
 ## Not yet
 - Product page, header and footer sections wait for Studio's move to blocks; then the made starters are re-made.
 - Titles and descriptions for search belong to the SEO code, never to a starter.
+
+### Lifting the older starters (22 December 2026)
+
+Warehouse and Larder went to twelve sample products in at least four categories. Two rows on one home page must not repeat
+the same products: the first eight in `sampleProducts` fill the "new" row, and the category row below it is sorted by price
+(`productSort: "priceLow"`, four shown) so it lands on the other four. Check that again when a price or the order changes.
+`CollectionListSection` gained the design `cards` (rounded photos, name underneath, two across on phones); the older
+rounded design keeps all its columns on phones, so don't use it for four categories. French lives in
+`demoShop/french/lifted.ts`.
+
+### Mix your own (22 December 2026, approved by the owner: option A, choose from three)
+
+Online store › Change your website › Mix your own. The owner picks a feel, colours and what matters on the home page, and
+sees three finished websites with the shop's own products. No AI and no cost: `starterMaker/mixYourOwn.ts` (`mixThree`) is
+pure, and the same answers always make the same websites. `MixYourOwn.tsx` draws each one with the real storefront, small.
+- A mix is an ordinary theme with the id `mix-your-own`, made by the maker's `themeFrom`. Use this goes through
+  `applyChosenLook` like any starter, so it lands in the draft and Switch back works for 30 days. It is not in
+  `THEME_LIBRARY`: once used, the shop is on its own design.
+- What the owner wrote (headline, story, questions, opening photo) comes along and is marked `own`, so it never shows as a
+  sample (`presetContent.ts`). It is read from the draft, published or not.
+- Openings are listed in `OPENINGS`. One that needs four photos waits until the shop has four. A book shop's covers stand
+  tall, so wide openings start from our own photo instead. Product rows always fill to the end.
+- To add a feel, a colour set or an opening, add it to its list. The tests run every feel with every set through
+  `themeProblems` and every colour set through `colourProblems`.
+- Look at it: `/admin-fixture.html?page=design&mix=1` (a homeware shop) and `/studio-fixture.html?starter=mix-your-own/bold`.
+  The two pictures on the card come from `scripts/mix-thumbs.mjs`.
