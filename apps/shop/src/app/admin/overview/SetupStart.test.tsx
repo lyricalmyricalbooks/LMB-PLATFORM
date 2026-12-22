@@ -129,7 +129,10 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
     const open = [...document.querySelectorAll(".rp-sg-task-head[aria-expanded='true']")];
     expect(open.map(b => b.textContent)).toEqual(["Add your first book"]);
     expect(document.querySelector("#setup-task-add-books")?.textContent).toContain("Add a book");
-    expect(document.querySelector(".rp-sg-sub")?.textContent).toBe("Optional");
+    // The optional extras wait under one folded line, and the shop being built is shown beside the guide.
+    expect(document.querySelector(".rp-sg-extras-head")?.getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector("#setup-task-practice")).toBeNull();
+    expect(document.querySelector("#home-shop")?.textContent).toBe("Your shop");
     expect(text()).not.toContain("Private · only you can see it");
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ progress: { steps: expect.any(Array), done: [], at: expect.any(String) } });
     const { getRunLeft } = await import("./firstStep");
@@ -140,6 +143,7 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
     api.getFirstWeek.mockResolvedValue({ plan: "both", welcome: { theme: "press-zine", at: "now" } });
     await mount({ onOpen: vi.fn() });
     const head = (id: string) => document.querySelector(`button[aria-controls='setup-task-${id}']`) as HTMLButtonElement;
+    act(() => (document.querySelector(".rp-sg-extras-head") as HTMLButtonElement).click());
     act(() => head("address").click());
     expect(head("address").getAttribute("aria-expanded")).toBe("true");
     expect(head("add-books").getAttribute("aria-expanded")).toBe("false");

@@ -1,4 +1,4 @@
-import { Children, createContext, isValidElement, useContext, useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
+import { Fragment, Children, createContext, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import "./overviewViz.css";
 import { SecondaryButton, SectionCard, StatusBadge, GhostButton, ErrorState, ActionMenu, type BadgeTone, type MenuAction } from "../riso/components";
 import { change } from "./overviewInsights";
@@ -119,6 +119,8 @@ export function RunRow({ label, one, detail, detailOne, count, loading, onOpen, 
   label: string; one?: string; detail: string; detailOne?: string; count: number | null; loading: boolean; onOpen: () => void; openLabel: string;
   /** Home's To do tile names the kind of job above it ("Orders", "Sales", "Stock"); the list doesn't show it. */
   kind?: string;
+  /** Home's To do line says this instead of "3 orders to ship" (a single job named by itself). */
+  title?: string;
 }) {
   const clear = count === 0;
   const single = count === 1;
@@ -159,29 +161,64 @@ export function RunList({ children, label = "Things that need attention" }: { ch
 }
 
 /**
- * Home's "To do" row (redesign, 11 November 2026): the same lines as the Needs you list, each one with something to do
- * as a tile (how many, what, a line, one button). Shown when the Needs you widget is full width. While every line is
- * still counting it says so, and an all-clear day says so in one tile.
- */
-/**
  * Colour on Home's To do means urgency and nothing else (critique 9 December 2026): apricot is "needs you now" (orders to
- * ship, sales to sort out, payments to chase), every other job is a white tile. Mint stays for the All clear tile.
+ * ship, sales to sort out, payments to chase), and only the first of those is coloured; every other job is a plain line.
  */
-export const TODO_TONE: Record<string, "apricot" | "plain"> = { Orders: "apricot", Sales: "apricot", Payments: "apricot" };
+export const TODO_TONE: Record<string, "apricot" | "plain"> = { Orders: "apricot", Fees: "apricot", Sales: "apricot", Payments: "apricot" };
 export const todoTone = (kind?: string) => (kind && TODO_TONE[kind]) || "plain";
 
-/** Home shows this many To do tiles, alerts first; the rest wait in one "More to do" list. */
-export const TODO_CAP = 3;
-/** How many tiles the alerts already use, so the job tiles take only what is left of the cap. */
-const TodoCapContext = createContext<{ used: number; setUsed: (n: number) => void } | null>(null);
+/** Home's To do list shows this many lines, alerts first; the rest wait behind "N more to do". */
+export const TODO_CAP = 5;
+/** At most this many lines are urgent alerts, so jobs always get a place. */
+export const ALERT_CAP = 3;
+
+/** What the alerts drawn on Home say about themselves: lines drawn, how many there are, and whether one leads the list. */
+type AlertReport = { used: number; total: number; lead: boolean };
+const NO_ALERTS: AlertReport = { used: 0, total: 0, lead: false };
+type AlertPart = "urgent" | "rest";
+/** Home draws the urgent alerts above the jobs and the plain reminders below them; the alerts list asks which it is. */
+export const AlertPartContext = createContext<AlertPart>("urgent");
+type TodoState = {
+  alerts: Record<AlertPart, AlertReport>; setAlerts: (part: AlertPart, r: AlertReport) => void;
+  /** How many jobs wait; null while they are still being counted. */
+  jobs: number | null; setJobs: (n: number | null) => void;
+};
+const TodoContext = createContext<TodoState | null>(null);
+/** Wraps Home, so its greeting can say how many things the To do list holds. */
 export function TodoCap({ children }: { children: ReactNode }) {
-  const [used, setUsed] = useState(0);
-  return <TodoCapContext.Provider value={{ used, setUsed }}>{children}</TodoCapContext.Provider>;
+  const [alerts, setAll] = useState<Record<AlertPart, AlertReport>>({ urgent: NO_ALERTS, rest: NO_ALERTS });
+  const [jobs, setJobs] = useState<number | null>(null);
+  const setAlerts = useCallback((part: AlertPart, r: AlertReport) => setAll((was) => ({ ...was, [part]: r })), []);
+  const value = useMemo(() => ({ alerts, setAlerts, jobs, setJobs }), [alerts, setAlerts, jobs]);
+  return <TodoContext.Provider value={value}>{children}</TodoContext.Provider>;
 }
-/** An alerts list says how many tiles it draws on Home. */
-export function useReportTodoTiles(n: number) {
-  const cap = useContext(TodoCapContext);
-  useEffect(() => { cap?.setUsed(n); return () => cap?.setUsed(0); }, [n, cap?.setUsed]);
+/** An alerts list says how many lines it draws on Home. */
+export function useReportAlerts(used: number, total: number, lead: boolean) {
+  const part = useContext(AlertPartContext);
+  const set = useContext(TodoContext)?.setAlerts;
+  useEffect(() => { set?.(part, { used, total, lead }); return () => set?.(part, NO_ALERTS); }, [part, used, total, lead, set]);
+}
+/** How many things need the owner now (alerts and jobs), or null while they are being counted. */
+export function useTodoTotal(): number | null {
+  const state = useContext(TodoContext);
+  return !state || state.jobs === null ? null : state.jobs + state.alerts.urgent.total + state.alerts.rest.total;
+}
+
+/** One line of Home's To do: what it is, a short detail, one button and the rare action in its ⋯. The most urgent is orange. */
+export function TodoLine({ title, detail, lead = false, alert = false, action, onAction, menu }: {
+  title: ReactNode; detail?: ReactNode; lead?: boolean; alert?: boolean; action: string; onAction: () => void;
+  menu: { label: string; actions: MenuAction[] };
+}) {
+  return (
+    <li className="rp-home-job" data-lead={lead || undefined} role={alert ? "alert" : undefined}>
+      <span className="rp-home-job-words">
+        <strong className="rp-home-job-title">{title}</strong>
+        {detail && <span className="rp-home-job-detail">{detail}</span>}
+      </span>
+      <button type="button" className="rp-home-go" data-main={lead || undefined} onClick={onAction}>{action}</button>
+      <ActionMenu label={menu.label} actions={menu.actions} />
+    </li>
+  );
 }
 
 /** The ⋯ at a To do tile's corner: Mark done or Hide for now live here so the tile keeps one button. */
@@ -189,7 +226,7 @@ export function TileMenu({ label, actions }: { label: string; actions: MenuActio
   return <span className="rp-todo-more"><ActionMenu label={label} actions={actions} /></span>;
 }
 
-/** Home's Mark done: a tile stays hidden while its count is the one it had when marked (this browser only). */
+/** Home's Mark done: a line stays hidden while its count is the one it had when marked (this browser only). */
 export const DONE_KEY = "lm:home-done";
 export const todoKey = (kind: string | undefined, label: string) => `${kind || ""}|${label}`;
 export function readDone(): Record<string, number> {
@@ -197,24 +234,43 @@ export function readDone(): Record<string, number> {
 }
 function writeDone(done: Record<string, number>) { try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch { /* storage blocked */ } }
 
+/** The `RunRow`s among some children, however they are grouped (a fragment's own rows count too). */
+const runRows = (children: ReactNode): Array<ReactElement<Parameters<typeof RunRow>[0]>> =>
+  Children.toArray(children).filter(isValidElement).flatMap((c) => (c.type === Fragment ? runRows((c.props as { children?: ReactNode }).children) : [c as ReactElement<Parameters<typeof RunRow>[0]>]));
+
 /**
- * Home's To do tiles (v4 mockup): each line with something to do as a tile (kind, how many, a line, the action and Mark
- * done). Mark done hides the tile until its count changes, so a new order or sale brings it back. Nothing left: All clear.
+ * Home's To do (Home redesign, 22 December 2026): one list, most urgent first. Only the first urgent line is orange, so one
+ * thing stands out. Mark done (in the ⋯) hides a line until its count changes, so a new order or sale brings it back.
  */
-export function RunTiles({ children, label = "To do" }: { children: ReactNode; label?: string }) {
-  const rows = Children.toArray(children).filter(isValidElement) as Array<ReactElement<Parameters<typeof RunRow>[0]>>;
+export function TodoList({ children, alerts = null, note, hideEmpty = false }: {
+  /** `RunRow` elements: only their props are read. */
+  children: ReactNode;
+  /** The shop's alerts (AlertsPage `onHome`): drawn twice, the urgent ones above the jobs and the reminders below. */
+  alerts?: ReactNode;
+  /** A line under the list, such as counts that couldn't be loaded. */
+  note?: ReactNode;
+  /** A shop still being set up shows no list at all while nothing waits. */
+  hideEmpty?: boolean;
+}) {
+  const rows = runRows(children);
   const [done, setDone] = useState(readDone);
-  const cap = useContext(TodoCapContext);
+  const state = useContext(TodoContext);
   const [moreOpen, setMoreOpen] = useState(false);
   const all = rows.filter((r) => !r.props.loading && (r.props.count ?? 0) > 0 && done[todoKey(r.props.kind, r.props.label)] !== r.props.count);
-  // Urgent jobs first (apricot), then the rest in the order Home lists them.
-  const ready = [...all].sort((x, y) => Number(todoTone(y.props.kind) === "apricot") - Number(todoTone(x.props.kind) === "apricot"));
-  const room = Math.max(1, TODO_CAP - (cap?.used ?? 0));
-  const shown = ready.slice(0, room);
-  const more = ready.slice(room);
+  const urgent = (r: (typeof rows)[number]) => todoTone(r.props.kind) === "apricot";
+  const ready = [...all].sort((x, y) => Number(urgent(y)) - Number(urgent(x)));
+  const above = state?.alerts.urgent ?? NO_ALERTS;
+  const below = state?.alerts.rest ?? NO_ALERTS;
+  const room = Math.max(1, TODO_CAP - above.used - below.used);
+  // One line past the limit is shown rather than hidden behind a link as tall as itself.
+  const shown = moreOpen || ready.length === room + 1 ? ready : ready.slice(0, room);
+  const hidden = ready.length - room;
   const counting = rows.some((r) => r.props.loading);
+  const jobs = counting && !ready.length ? null : ready.length;
+  const setJobs = state?.setJobs;
+  useEffect(() => { setJobs?.(jobs); }, [jobs, setJobs]);
   const markDone = (key: string, count: number) => {
-    // Forget marks whose tile has nothing to do any more, so the list never grows.
+    // Forget marks whose line has nothing to do any more, so the list never grows.
     const live = new Set(rows.filter((r) => (r.props.count ?? 0) > 0).map((r) => todoKey(r.props.kind, r.props.label)));
     setDone((was) => {
       const next = Object.fromEntries(Object.entries({ ...was, [key]: count }).filter(([k]) => live.has(k)));
@@ -222,52 +278,39 @@ export function RunTiles({ children, label = "To do" }: { children: ReactNode; l
       return next;
     });
   };
+  // An alert needs the owner too, so "all caught up" never shows beside one.
+  const empty = !ready.length && !above.total && !below.total;
   return (
-    <ul className="rp-todo-tiles" aria-label={label}>
-      {shown.map((r) => {
-        const { label: many, one, count, detail, detailOne, onOpen, openLabel, kind } = r.props;
-        const single = count === 1;
-        return (
-          <li key={r.key} className="rp-todo-tile" data-tone={todoTone(kind)}>
-            {kind && <span className="rp-todo-kind">{kind}</span>}
-            <TileMenu label={`More for ${count} ${single && one ? one : many}`} actions={[{ label: "Mark done", onSelect: () => markDone(todoKey(kind, many), count ?? 0) }]} />
-            <span className="rp-todo-title">{count} {single && one ? one : many}</span>
-            <span className="rp-todo-body">{single && detailOne ? detailOne : detail}</span>
-            <span className="rp-todo-acts">
-              <button type="button" className="rp-todo-go" onClick={onOpen}>{openLabel}</button>
-            </span>
-          </li>
-        );
-      })}
-      {more.length > 0 && (
-        <li className="rp-todo-more-list">
-          <button type="button" className="rp-todo-more-toggle" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
-            {moreOpen ? "Show less" : `${more.length} more to do`}
-          </button>
-          {moreOpen && (
-            <ul className="rp-todo-more-rows">
-              {more.map((r) => {
-                const { label: many, one, count, onOpen, openLabel, kind } = r.props;
-                return (
-                  <li key={r.key} className="rp-todo-more-row">
-                    <span><strong>{count}</strong> {count === 1 && one ? one : many}{kind ? <em> · {kind}</em> : null}</span>
-                    <button type="button" className="rp-todo-more-go" onClick={onOpen}>{openLabel}</button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </li>
+    <section className="rp-home-card rp-home-todo" aria-labelledby="home-todo" hidden={hideEmpty && empty && !note}>
+      <h2 className="rp-home-h2" id="home-todo">To do</h2>
+      <ul className="rp-home-jobs" aria-label="To do">
+        <AlertPartContext.Provider value="urgent">{alerts}</AlertPartContext.Provider>
+        {shown.map((r, i) => {
+          const { label: many, one, title, count, detail, detailOne, onOpen, openLabel, kind } = r.props;
+          const words = title ?? `${count} ${count === 1 && one ? one : many}`;
+          return (
+            <TodoLine key={todoKey(kind, many)} title={words} detail={count === 1 && detailOne ? detailOne : detail} lead={i === 0 && !above.lead && urgent(r)}
+              action={openLabel} onAction={onOpen}
+              menu={{ label: `More for ${words}`, actions: [{ label: "Mark done", onSelect: () => markDone(todoKey(kind, many), count ?? 0) }] }} />
+          );
+        })}
+        <AlertPartContext.Provider value="rest">{alerts}</AlertPartContext.Provider>
+      </ul>
+      {hidden > 1 && (
+        <button type="button" className="rp-home-link rp-home-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+          {moreOpen ? "Show less" : `${hidden} more to do`}
+        </button>
       )}
-      {/* An alert already on Home needs the owner, so All clear beside it would be wrong. */}
-      {!shown.length && !cap?.used && (
-        <li className="rp-todo-tile" data-quiet="" data-clear={counting ? undefined : ""}>
-          {counting ? <span className="rp-todo-kind">…</span> : null}
-          <span className="rp-todo-title">{counting ? "Counting…" : "All clear"}</span>
-          {!counting && <span className="rp-todo-body">Nothing needs you right now.</span>}
-        </li>
-      )}
-    </ul>
+      {empty && (counting
+        ? <p className="rp-home-empty" role="status">Checking what needs you…</p>
+        : (
+          <div className="rp-home-clear">
+            <strong className="rp-home-mid">You're all caught up</strong>
+            <span className="rp-home-line rp-home-muted">New orders, messages and anything that needs you show here.</span>
+          </div>
+        ))}
+      {note && <p className="rp-hint">{note}</p>}
+    </section>
   );
 }
 
