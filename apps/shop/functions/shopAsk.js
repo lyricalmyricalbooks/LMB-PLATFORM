@@ -17,7 +17,7 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 const text = (value, max) => String(value ?? "").trim().slice(0, max);
 const lower = (value) => String(value ?? "").toLowerCase();
 
-const RULES = `You turn a shop owner's request into ONE change to their shop, as JSON. The shop software shows the owner the exact change and only makes it if they say yes.
+const RULES = `You turn a shop owner's request into ONE change, or one job of several changes, as JSON. The shop software shows the owner exactly what would change and only does it if they say yes.
 
 Fill every field. A field that doesn't belong to this kind is "" (or an empty list, or false). Numbers are plain digits with no currency or percent sign. Dates are exactly YYYY-MM-DD.
 
@@ -27,6 +27,7 @@ Kinds:
 - "sale_start": put products on sale. productIds and percentOff are needed (half price is 50). startDate and endDate only when the owner says when.
 - "sale_end": end the sale on productIds.
 - "code": make a discount code: code, codeType ("percentage" or "fixed"), amount, and uses, startDate, endDate only when the owner says so.
+- "job": only when the request needs more than one of the kinds above, or a price or stock change on a later day. Give it a short name in name, and one entry in steps per change, each filled like a single request, with date the day to make it ("" for today). A sale or code with its own start and end dates is one change, not a job. Outside a job, steps is empty.
 - "answer": questions, and anything else. Put a short plain answer or one question in say.
 
 Rules:
@@ -37,7 +38,6 @@ Rules:
 - Answer questions about sales, stock and orders only from the numbers given: sold30 and sold90 are how many sold in the last 30 and 90 days. Name products and give figures in digits. If the numbers don't say, say so.
 - "Best seller" means the most sold in the last 30 days.
 - You cannot refund, charge, pay, mark paid, delete, publish, email anyone or change settings. For those, use "answer" and say it has to be done by hand.
-- One kind of change per request. If they ask for two different kinds, do the first and set more to true.
 - Words you write must be true to what the list says about the product.
 - say is only for "answer": plain and short, in the language of the request. Never say a change has been made.`;
 
@@ -47,14 +47,18 @@ const list = (items) => ({ type: "ARRAY", items });
 const pick = (...values) => ({ type: "STRING", enum: values });
 // Every field is required, in this order: the small model left out the ones it was allowed to (the 50-task test, 22
 // December 2026). Values are words, not numbers, because it also ran on for hundreds of decimals.
-const SCHEMA = object({
-  kind: pick("update", "draft", "sale_start", "sale_end", "code", "answer"),
+const CHANGE_KINDS = ["update", "draft", "sale_start", "sale_end", "code"];
+const FIELDS = {
   changes: list(object({ productId: STRING, variantId: STRING, field: pick("title", "description", "metaTitle", "metaDescription", "price", "stock"), value: STRING })),
   productIds: list(STRING),
   percentOff: STRING, name: STRING, description: STRING, price: STRING, stock: STRING,
   code: STRING, codeType: pick("percentage", "fixed"), amount: STRING, uses: STRING,
   startDate: STRING, endDate: STRING,
-  more: { type: "BOOLEAN" },
+};
+const SCHEMA = object({
+  kind: pick(...CHANGE_KINDS, "job", "answer"),
+  ...FIELDS,
+  steps: list(object({ date: STRING, kind: pick(...CHANGE_KINDS), ...FIELDS })),
   say: STRING,
 });
 
@@ -144,15 +148,9 @@ const only = (source, names) => Object.fromEntries(Object.entries(names).flatMap
   return value ? [[to, value]] : [];
 }));
 
-/** The model's answer as an action shopActions can check. Anything it got wrong is refused there, never guessed here. */
-function readAnswer(data) {
-  let out = null;
-  try {
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    out = JSON.parse(parts.map((p) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, ""));
-  } catch { /* said below */ }
-  if (!out || typeof out !== "object") return { say: UNCLEAR };
-  const productIds = Array.isArray(out.productIds) ? out.productIds : [];
+/** One change (the whole answer, or a job's step) as the request shopActions checks, or null. */
+function requestFrom(out) {
+  const productIds = Array.isArray(out?.productIds) ? out.productIds : [];
   const request = {
     update: () => {
       const items = new Map();
@@ -168,11 +166,28 @@ function readAnswer(data) {
     draft: () => ({ action: "product.draft", ...only(out, { name: "title", description: "description", price: "price", stock: "stock" }) }),
     sale_start: () => productIds.length && { action: "sale.start", productIds, ...only(out, { percentOff: "percentOff", startDate: "startsAt", endDate: "endsAt" }) },
     sale_end: () => productIds.length && { action: "sale.end", productIds },
-    code: () => ({ action: "discount.create", ...only(out, { code: "code", codeType: "type", amount: "value", startDate: "startDate", endDate: "expiryDate", uses: "usageLimit" }) }),
+    code: () => ({ action: "discount.create", ...only(out.code !== undefined ? out : {}, { code: "code", codeType: "type", amount: "value", startDate: "startDate", endDate: "expiryDate", uses: "usageLimit" }) }),
   };
-  const made = Object.hasOwn(request, out.kind) ? request[out.kind]() : null;
+  return (Object.hasOwn(request, out?.kind) && request[out.kind]()) || null;
+}
+
+/** The model's answer as `{ request }`, `{ job }` or `{ say }`. Anything it got wrong is refused later, never guessed here. */
+function readAnswer(data) {
+  let out = null;
+  try {
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    out = JSON.parse(parts.map((p) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, ""));
+  } catch { /* said below */ }
+  if (!out || typeof out !== "object") return { say: UNCLEAR };
   // Nothing the model wrote is shown beside a plan: the plan itself says what will happen.
-  return made ? { request: made, say: out.more === true ? "That was two changes. Ask for the other one after this." : "" } : { say: text(out.say, 600) || UNCLEAR };
+  if (out.kind === "job") {
+    const steps = (Array.isArray(out.steps) ? out.steps : []).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
+    // A step that couldn't be read spoils the job: half of what was asked is not what was asked.
+    if (!steps.length || steps.some((step) => !step.request)) return { say: UNCLEAR };
+    return { job: { title: text(out.name, 120), steps }, say: "" };
+  }
+  const request = requestFrom(out);
+  return request ? { request, say: "" } : { say: text(out.say, 600) || UNCLEAR };
 }
 
 module.exports = { buildAsk, readAnswer, shopForAsk, MAX_WORDS };

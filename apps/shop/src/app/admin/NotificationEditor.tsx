@@ -147,7 +147,7 @@ const DEFAULT_SETTINGS: NotificationSettings = {
   },
   order_refunded: {
     subject: "Order refunded: {{order_id}}",
-    body: "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for your order. The funds should return to your original payment method in 5-10 business days.",
+    body: "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for order {{order_id}}. The funds should return to your original payment method in 5-10 business days.",
     buttonText: "",
     signoff: "Best,\nThe {{shop_name}} team",
     enabled: true

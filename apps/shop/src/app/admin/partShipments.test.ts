@@ -1,6 +1,6 @@
 // Ship part of an order now and the rest later (code plan 24.5).
 import { describe, expect, it } from "vitest";
-import { addressKey } from "./fulfillment";
+import { addressKey, blockedTest, dispatchProblem } from "./fulfillment";
 import { canShipPart, newPartShipment, partShipmentProblem, shippableLines } from "./partShipments";
 
 const address = { street: "1 Main St", city: "Toronto", state: "ON", zip: "M5V 2T6", country: "CA" };
@@ -47,7 +47,7 @@ describe("partShipmentProblem", () => {
     expect(partShipmentProblem({ ...order(), operations: {} }, { 0: 1 })).toMatch(/address/);
     expect(partShipmentProblem(order({ operations: { hold: "Waiting" } }), { 0: 1 })).toMatch(/hold/);
     expect(partShipmentProblem(order({ paymentStatus: "unpaid" }), { 0: 1 })).toMatch(/paid/);
-    expect(partShipmentProblem(order({ isTest: true }), { 0: 1 })).toMatch(/Practice/);
+    expect(partShipmentProblem(order({ isTest: true }), { 0: 1 })).toMatch(/Test orders/);
     expect(partShipmentProblem(order({ fulfillmentSelection: { method: "pickup" } }), { 0: 1 })).toMatch(/Pickup/);
     expect(partShipmentProblem(order({ fulfillmentStatus: "shipped" }), { 0: 1 })).toMatch(/already shipped/);
     expect(canShipPart(order({ items: [{ id: "a", title: "One", quantity: 1 }] }))).toBe(false);
@@ -60,5 +60,14 @@ describe("newPartShipment", () => {
     expect(newPartShipment(o, { 2: 1, 0: 0 }, tracking, "2026-11-03T12:00:00Z")).toEqual({
       id: "p2", lines: [{ line: 2, title: "Tee – Medium", quantity: 1 }], ...tracking, shippedAt: "2026-11-03T12:00:00Z",
     });
+  });
+});
+
+describe("rehearsing with a practice order", () => {
+  it("can be packed like a real one, while other test orders can't", () => {
+    expect(blockedTest({ isTest: true, practiceOrder: true })).toBe(false);
+    expect(blockedTest({ isTest: true })).toBe(true);
+    expect(blockedTest({})).toBe(false);
+    expect(dispatchProblem({ isTest: true, practiceOrder: true, paymentStatus: "paid", items: [] } as any)).not.toMatch(/Test orders/);
   });
 });

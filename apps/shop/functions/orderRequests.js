@@ -8,7 +8,7 @@ const { isPaymentId, isCheckoutId } = require("./payments/ids");
 const { providerName } = require("./payments");
 
 function orderRequestActions({
-  db, admin, crypto, ADMIN_TO, LIMITS, RESEND_API_KEY, canViewOrder, cancelRefusal, chargedRedemptions,
+  db, admin, crypto, ADMIN_TO, orderAdminUrl, LIMITS, RESEND_API_KEY, canViewOrder, cancelRefusal, chargedRedemptions,
   checkStripeReversal, claimEmailSend, escapeHtml, hitLimit, intentAsSession,
   normMarketingEmail, orderActionBody, orderRequestIdentity, orderRequestKey, orderRequestProblem,
   orderRequestRecord, payments, publicErrorMessage, publicOrderView, readBody, recordStripeReconciliation,
@@ -289,7 +289,7 @@ function orderRequestActions({
         secret: RESEND_API_KEY.value(),
         to: (typeof ADMIN_TO === "function" ? ADMIN_TO() : ADMIN_TO),
         subject: `${request.type === "cancel" ? "Cancellation" : "Return"} request · order ${orderId}`,
-        html: `<p>${escapeHtml(order.customer?.name || order.customer?.email || "A customer")} asked to <strong>${request.type === "cancel" ? "cancel" : "return"}</strong> order <strong>${escapeHtml(orderId)}</strong>.</p>${request.message ? `<blockquote>${escapeHtml(request.message)}</blockquote>` : ""}<p>Open it in Admin › Orders (Needs me). Refunds and cancellations are done from the order as usual; mark the request handled when you have replied.</p>`,
+        html: `<p>${escapeHtml(order.customer?.name || order.customer?.email || "A customer")} asked to <strong>${request.type === "cancel" ? "cancel" : "return"}</strong> order <strong>${escapeHtml(orderId)}</strong>.</p>${request.message ? `<blockquote>${escapeHtml(request.message)}</blockquote>` : ""}<p><a href="${escapeHtml(orderAdminUrl(orderId))}">Open the order</a> to answer it. Refunds and cancellations are done from the order as usual; mark the request handled when you have replied.</p>`,
       }).catch(err => console.warn("order request email failed:", err.message));
       res.status(200).json({ order: publicOrderView(orderId, order) });
     } catch (err) {
