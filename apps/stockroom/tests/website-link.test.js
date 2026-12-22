@@ -24,6 +24,7 @@ import {
   webRowUid,
   websiteOrderNumber,
   websiteStockFeed,
+  websiteVoidReason,
 } from '../src/lib/website-link.js';
 import { deriveOnHand, deriveOnHandRaw } from '../src/lib/inventory.js';
 
@@ -1019,5 +1020,16 @@ describe('isShippoTestKey', () => {
   it('a test label never counts as a label for the website', () => {
     const row = { webOrderId: 'A', trackingNumber: 'T1', trackingSimulated: true, shipped: true };
     expect(appShipmentFor([row], null, null)).toBeNull();
+  });
+});
+
+describe('websiteVoidReason', () => {
+  it('does not call a size swap a refund', () => {
+    expect(websiteVoidReason({ webRefundState: 'none' })).toBe('Swapped or returned on the website');
+  });
+
+  it('names a refund a refund', () => {
+    expect(websiteVoidReason({ webRefunded: true })).toBe('Refunded on the website');
+    expect(websiteVoidReason({ webRefundState: 'partial' })).toBe('Refunded on the website');
   });
 });

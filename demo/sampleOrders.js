@@ -8,10 +8,11 @@
 // Only run the first time the sample press is added (seed.js). Everything goes to the local emulators and the
 // practice services; the people and addresses are made up.
 import { randomBytes } from "node:crypto";
-import { DEMO_OWNER, DEMO_PROJECT, PORTS, SHOP_FOLDER, url } from "./config.js";
+import { DEMO_OWNER, DEMO_PROJECT, DEMO_SHOP_ID, PORTS, SHOP_FOLDER, url } from "./config.js";
 
 const FIRESTORE = url(PORTS.firestore, `/v1/projects/${DEMO_PROJECT}/databases/(default)/documents/${SHOP_FOLDER}`);
-const FUNCTION = (name) => url(PORTS.functions, `/${DEMO_PROJECT}/us-central1/${name}`);
+// The server code is shared by every shop, so each call says which shop it is for.
+const FUNCTION = (name) => url(PORTS.functions, `/${DEMO_PROJECT}/us-central1/${name}?shop=${DEMO_SHOP_ID}`);
 const ORIGIN = url(PORTS.shop);
 const IDENTITY = url(PORTS.auth, "/identitytoolkit.googleapis.com/v1");
 
@@ -72,7 +73,7 @@ async function readOrder(fetch, orderId) {
   return plain({ mapValue: (await response.json()) });
 }
 
-/** The demo owner's sign-in token, with the owner role on it (seed.js ensureOwner gave the account the role). */
+/** The demo owner's sign-in token (the server knows the owner by the email on the shop's record). */
 async function ownerToken(fetch) {
   const idToken = JSON.stringify({ sub: DEMO_OWNER.uid, email: DEMO_OWNER.email, email_verified: true, name: DEMO_OWNER.name });
   const response = await fetch(`${IDENTITY}/accounts:signInWithIdp?key=demo-api-key`, {

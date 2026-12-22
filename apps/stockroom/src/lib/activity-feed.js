@@ -137,7 +137,8 @@ function eventsForBook(book, state) {
         const rev = event({
           book, date: h.voidedAt || h.date, tie: h.voidedAt, kind: 'reversal', icon: '↩️',
           text: `Sale reversed — ${copies(qty)}${book?.title || 'a book'}${order}${h.voidedReason ? ` · ${h.voidedReason}` : ''}`,
-          amount: `−${fmt(qty * (Number(h.price) || 0), cur)}`,
+          // A swapped item's money moved to the new one: nothing was taken back.
+          amount: Number(h.price) ? `−${fmt(qty * Number(h.price), cur)}` : null,
           tone: 'neg',
         });
         rev.key = `hist-void:${rowKey}`;

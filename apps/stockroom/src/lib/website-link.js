@@ -190,6 +190,15 @@ function shippingMethodOf(method) {
 }
 
 /**
+ * Why a website sale's row was reversed. A size swap moves the copy (and its
+ * money) to the new item with no refund, so it mustn't read as one.
+ */
+export function websiteVoidReason(row) {
+  const state = String((row && row.webRefundState) || 'none');
+  return (row && row.webRefunded) || state !== 'none' ? 'Refunded on the website' : 'Swapped or returned on the website';
+}
+
+/**
  * What each book on the order actually brought in, in whole CAD cents, after
  * the order discount and any partial refund — so revenue and the author's
  * share are what the customer really paid.
