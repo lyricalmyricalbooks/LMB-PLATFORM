@@ -1,5 +1,8 @@
 # Adding a starter website (recipe, 24 November 2026; playbook 1 December 2026)
 
+**A new starter is a recipe now:** see `starter-maker.md` (22 December 2026). This page still explains each list a starter
+is added to and the checks it must pass.
+
 **Read first: the starter playbook** (https://claude.ai/artifact/Mthn75yNavnPxC392tvM8u, Julian, 1 December 2026). It
 replaces the order of work below; the steps here are the technical how-to for its stages. The playbook in short:
 1. Brief (what the shop sells, which existing features it shows off; a starter is a design, never a feature).
