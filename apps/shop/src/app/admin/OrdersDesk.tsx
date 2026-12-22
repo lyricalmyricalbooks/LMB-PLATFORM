@@ -13,7 +13,7 @@ import toast from "react-hot-toast";
 import { loadOrderBooks, loadOrderSearchCatalog, patchOrdersCache, refreshOrdersCache } from "./ordersStore";
 import { ActionMenu, EmptyState, LoadingState, MetricCard, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
 import { NEEDS_ME_QUEUES, nextToOpen, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
-import { LIST_FILTERS, badgeText, gridCounts, batchOf, printableOf, type BatchKind, listFulfilment, listPayment, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
+import { LIST_FILTERS, badgeText, gridCounts, batchOf, printableOf, type BatchKind, attentionReason, listFulfilment, listPayment, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
 import { batchDispatchFields, listDate, orderMoney, waitedText } from "./orderListHelpers";
 import { printPackingBatch, type SlipShop } from "./orderPrint";
 import { getCopy } from "../features/site/storeCopy";
@@ -443,6 +443,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                   const s = listFulfilment(o);
                   const pay = listPayment(o);
                   const where = shipsTo(o);
+                  const why = attentionReason(o);
                   return (
                     <tr key={o.id} onClick={() => openInStation(o.id)} data-picked={picked.has(o.id) || undefined}>
                       <td className="od-check-col" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${o.orderId || o.id}`} checked={picked.has(o.id)} onChange={(e) => tick(o.id, e.target.checked)} /></td>
@@ -452,7 +453,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                       <td className="od-table-muted">{itemCount(o)}</td>
                       <td className="od-num-col"><strong>{orderMoney(o).text}</strong></td>
                       <td><StatusBadge tone={pay.tone} glyph={false}>{pay.text}</StatusBadge></td>
-                      <td><StatusBadge tone={s.tone} glyph={false}>{s.text}</StatusBadge></td>
+                      <td><StatusBadge tone={s.tone} glyph={false}>{s.text}</StatusBadge>{why ? <span className="od-table-sub">{why}</span> : null}</td>
                     </tr>
                   );
                 })}
