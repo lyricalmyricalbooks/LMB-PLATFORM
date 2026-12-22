@@ -110,6 +110,7 @@ const { checkoutAdminActions } = require("./checkoutAdmin");
 const { customDomainActions } = require("./customDomains");
 const { googleConnectActions } = require("./googleConnect");
 const { appsLinkActions } = require("./appsLink");
+const { tellWebsiteLiveRates } = require("./liveRateHint");
 const { shippoLinkActions, shippoAuthHeaders } = require("./shippoLink");
 const { bookkeepingActions, dayFromOrders } = require("./quickbooksLink");
 const { socialActions } = require("./socialLink");
@@ -2029,7 +2030,7 @@ const { handleApps } = appsLinkActions({ url: shopConfig.platformAppsUrl, shopId
 // Settings › Shipping › Live rates and labels on a Colophon shop: Connect Shippo, the press's own account, through the
 // same app store door (shippoLink.js). The token lands in this shop's own Shippo record, read by getShippoToken.
 const { handleShippoLink } = shippoLinkActions({ url: shopConfig.platformAppsUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, requireOwner,
-  configDoc: () => SHIPPO_CONFIG_DOC(), callShippo: (...args) => callShippo(...args) });
+  configDoc: () => SHIPPO_CONFIG_DOC(), onLiveRatesOff: () => tellWebsiteLiveRates(db, {}), callShippo: (...args) => callShippo(...args) });
 
 // Bookkeeping › Transactions › Bank feed (beta, a paid add-on, bankFeed.js): the shop's bank transactions through the
 // platform's bank door (Plaid, read-only). The bookkeeper may look; connecting and deciding are the admin's.

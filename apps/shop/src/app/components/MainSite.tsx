@@ -49,7 +49,7 @@ import { displayPrice as cardDisplayPrice, showsSale, salePercentOff } from "../
 import { useSEO } from "../lib/seo";
 import { shopOrigin } from "../lib/canonicalUrl";
 import { ga4FilterUse } from "../lib/ga4";
-import { breadcrumbData, collectionStructuredData, leadSentences, profileLinks, seoTopicList, siteStructuredData } from "../lib/bookSeo";
+import { breadcrumbData, collectionStructuredData, leadSentences, profileLinks, seoTopicList, shopReturnsFrom, siteStructuredData } from "../lib/bookSeo";
 import { CatalogControls, applyCatalogControls, soldOutLastOn, appliedFilters, filterView, EMPTY_FILTERS, type CatalogFilterState, type SortKey } from "../features/site/CatalogControls";
 import RecentlyViewedRow from "../features/site/RecentlyViewedRow";
 import { StoreHeader } from "../features/site/StoreHeader";
@@ -599,6 +599,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
         topics: seoTopicList(getCopy(settings?.design, "seoTopics")),
         email: settings?.info?.email,
         area: { city: settings?.location?.city, region: settings?.location?.state, country: settings?.location?.country },
+        returnPolicy: shopReturnsFrom(settings, siteBase),
       });
     })(),
   });

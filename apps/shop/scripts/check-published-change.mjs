@@ -1,8 +1,10 @@
 import { appendFile } from 'node:fs/promises';
-import { shopDocumentsBase, shopSiteUrl } from './shopProfile.mjs';
+import { readShopProfileSync, shopDocumentsBase, shopSiteUrl } from './shopProfile.mjs';
 import { readPublicStorefront, publishedFingerprint } from './publicStorefrontData.mjs';
 import { isFingerprint } from './assetManifest.mjs';
 import { STOREFRONT_DATA_FILE, markerNewerThanFile, readShippingProfiles, shippingProfilesDiffer } from './storefrontDataFile.mjs';
+// The shop's own clock, as generate-sitemap.mjs, so both make the same fingerprint for the same day.
+globalThis.__SHOP_PROFILE__ ??= readShopProfileSync();
 const siteUrl = await shopSiteUrl();
 const fingerprint = publishedFingerprint(await readPublicStorefront());
 let previous = '';

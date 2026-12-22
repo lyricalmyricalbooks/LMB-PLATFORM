@@ -22,7 +22,7 @@ export const FRENCH_COPY: Record<string, string> = {
   seoProfiles: "",
   seoReturnDays: "",
   seoShippingOnListings: "yes",
-  seoHandlingDays: "1-3",
+  seoHandlingDays: "",
   siteTitleFormat: "{title} — {name}",
   seoArchiveTitle: "",
   seoWishlistTitle: "Votre liste de souhaits",

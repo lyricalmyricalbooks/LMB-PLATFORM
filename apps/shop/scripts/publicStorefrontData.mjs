@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { shopDocumentsBase } from './shopProfile.mjs';
-import { saleActive, preorderDate } from '../src/app/features/site/merchantFeed.mjs';
+import { feedTimeZone, saleActive, preorderDate } from '../src/app/features/site/merchantFeed.mjs';
 
 export function decodeValue(value = {}) {
   if ('mapValue' in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([key, child]) => [key, decodeValue(child)]));
@@ -125,7 +125,7 @@ export function releaseArrived(scheduleDate, nowISO = new Date().toISOString()) 
   if (!scheduleDate) return true;
   const value = String(scheduleDate);
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowISO));
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: feedTimeZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(nowISO));
     return value <= today;
   }
   const at = Date.parse(value);
@@ -139,7 +139,7 @@ export function dateDrivenState(book, nowISO) {
 }
 /** Today in the shop's time zone (Toronto, where schedules live) for an ISO instant, as YYYY-MM-DD. */
 export const shopDay = (now = new Date().toISOString()) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+  new Intl.DateTimeFormat('en-CA', { timeZone: feedTimeZone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
 /** A published page shoppers can read now: a blog post dated after today (src/app/features/site/blogPosts.ts
  *  postScheduled) waits for its day, so the site map, feed and drawings add it then (the fingerprint changes that day). */
 export const pageLive = (page, now = new Date().toISOString()) => page?.status === 'published'

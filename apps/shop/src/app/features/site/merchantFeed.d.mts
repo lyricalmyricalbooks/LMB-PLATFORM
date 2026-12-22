@@ -28,3 +28,6 @@ export function merchantFeedXml(siteUrl: string, items: MerchantFeedItem[], opti
 export function wasPrice(book: any, now?: Date): number;
 export const SOCIAL_FEED_FILE: string;
 export function socialFeedCsv(items: MerchantFeedItem[]): string;
+export function feedTimeZone(): string;
+export function shopOffset(day: string): string;
+export function googleCategory(format: unknown, kind?: string, own?: string): string;

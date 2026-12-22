@@ -18,7 +18,7 @@ import { StoreHeader } from "./StoreHeader";
 import { googleFontHref } from "./fonts";
 import { useSEO } from "../../lib/seo";
 import { shopOrigin } from "../../lib/canonicalUrl";
-import { blogPostingData, breadcrumbData } from "../../lib/bookSeo";
+import { blogPostingData, breadcrumbData, returnsPageData, shopReturnsFrom } from "../../lib/bookSeo";
 import { firstBodyImage } from "./pageBody";
 import { useMembershipsLive } from "./membershipLive";
 import { MembersOnlyBox, MEMBERS_ONLY_CSS, useMembersPage } from "./membersPage";
@@ -105,6 +105,9 @@ export function PageView() {
         { name: getCopy(settings?.design, "breadcrumbHome"), url: siteBase },
         { name: seoPage.title || seoPage.seoTitle || "", url: new URL(`page/${encodeURIComponent(slug || seoPage.slug || "")}`, siteBase).href },
       ]);
+      // The Returns policy page carries the shop's returns rule, where search engines look for it.
+      const shopReturns = policyPage?.id === "policy-returns" ? shopReturnsFrom(settings, siteBase) : null;
+      if (shopReturns) return [returnsPageData({ name: getCopy(settings?.design, "siteName"), url: siteBase, sells: (settings as any)?.sells, returnPolicy: shopReturns }), crumbs];
       if (!post || !postDate(seoPage)) return crumbs;
       return [blogPostingData({
         headline: seoPage.title || seoPage.seoTitle || "",

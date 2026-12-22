@@ -12,6 +12,8 @@ import { writeDiscoveryFiles } from './discoveryFiles.mjs';
 import { SHOP_BUILD_DIR, readShopProfileSync, shopDocumentsBase, shopSiteUrl } from './shopProfile.mjs';
 import { FEED_FILE, SOCIAL_FEED_FILE, feedShopName, kindCategoryFrom, merchantFeedItems, merchantFeedXml, socialFeedCsv } from '../src/app/features/site/merchantFeed.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
+// Sale and release days follow the shop's own clock (shopTimeZone.ts, merchantFeed.mjs), read from the profile as on a page.
+globalThis.__SHOP_PROFILE__ ??= readShopProfileSync();
 const siteUrl = await shopSiteUrl();
 const [{ books, pages: allPages, settings, reviews }, journalPosts] = await Promise.all([
   readPublicStorefront(),
@@ -63,7 +65,7 @@ const manifest = aiCrawlersAllowed(settings) ? buildAgentCatalogManifest({
   shopName, siteUrl, productBase, sellsBooks: settings?.sells, currency: readShopProfileSync().currency,
   books: agentProducts(listed, { now: new Date() }),
   shippingCountries: await readShippingCountries(await shopDocumentsBase()),
-  returnDays: Number(published?.design?.copy?.seoReturnDays ?? published?.design?.seoReturnDays),
+  returnDays: createRequire(import.meta.url)('../functions/shared/returnRequests.js').returnsPromise(published).days,
 }) : null;
 writeDiscoveryFiles({ dist, siteUrl, sitemapXml: indexed.xml, manifest });
 // Feed readers and Google follow the blog at /blog.xml (Studio › Pages › Blog posts); none without posts.
