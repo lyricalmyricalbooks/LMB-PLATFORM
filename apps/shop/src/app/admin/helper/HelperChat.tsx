@@ -3,8 +3,10 @@ import { ArrowUp, Camera, FileText, ImagePlus, MessageSquareReply, PencilLine, T
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
-import { PlanLines, Skipped } from "./changes";
+import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
+import { dayText, PlanLines, Skipped } from "./changes";
+import { shopDate } from "../../../shared/preorder";
+import type { HelperStep } from "../shopHelper";
 import { HelpAnswer, type HelperHelp } from "./HelpAnswer";
 import { articlesFor } from "@help/articles.js";
 import { howTo } from "./howTo";
@@ -39,6 +41,47 @@ function ChangeCard({ message }: { message: HelperMessage }) {
         </>}
         {made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "undo")}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
         {change.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
+      </div>
+    </div>
+  );
+}
+
+const STEP_WORDS: Record<HelperStep["status"], string> = { waiting: "Waiting", doing: "Being made", done: "Done", "needs-you": "Needs you", stopped: "Stopped", undone: "Put back" };
+
+function JobCard({ message }: { message: HelperMessage }) {
+  const job = message.job!;
+  const busy = message.busy;
+  const proposed = job.status === "proposed";
+  const running = job.status === "running";
+  const made = job.steps.some((s) => s.status === "done");
+  const today = shopDate(new Date());
+  return (
+    <div className="hp-card" data-status={job.status}>
+      <p className="hp-title">{job.title}</p>
+      <ol className="hp-steps">
+        {job.steps.map((step, i) => (
+          <li key={i} data-status={proposed ? undefined : step.status}>
+            <div className="hp-step-head">
+              <b>{step.on === today ? "Today" : dayText(step.on).replace(/,? \d{4}$/, "")}</b>
+              <span>{step.summary}</span>
+              {!proposed && job.status !== "dismissed" && <em>{STEP_WORDS[step.status]}</em>}
+            </div>
+            {proposed && <PlanLines change={step} />}
+            {step.note && <p className="hp-check">{step.note}</p>}
+          </li>
+        ))}
+      </ol>
+      {message.error && <p className="hp-error" role="alert">{message.error}</p>}
+      <div className="hp-acts">
+        {proposed && <>
+          <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobApply")}>{busy === "jobApply" ? "Starting…" : "Yes, do it"}</button>
+          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobDismiss")}>Not now</button>
+          <span className="rp-hint">Each step is made on its day.</span>
+        </>}
+        {running && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobStop")}>{busy === "jobStop" ? "Stopping…" : "Stop"}</button>}
+        {!proposed && made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobUndo")}>{busy === "jobUndo" ? "Undoing…" : running ? "Stop and undo" : "Undo"}</button>}
+        {job.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
+        {job.status === "stopped" && <span className="rp-hint">Nothing more will happen.</span>}
       </div>
     </div>
   );
@@ -189,6 +232,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
               {m.photos && <div className="hp-photos">{m.photos.map((url) => <img key={url} src={url} alt="Your photo" />)}</div>}
               {m.text && <p className="hp-bubble">{m.text}</p>}
               {m.change && <ChangeCard message={m} />}
+              {m.job && <JobCard message={m} />}
               {m.product && <ProductDraft card={m.product} onOpen={onOpenDraft} />}
               {m.stock && <StockDelivery message={m} />}
               {m.reply && <Reply message={m} />}
@@ -204,7 +248,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
                   ))}
                 </ul>
               )}
-              {!m.change && !m.stock && !m.reply && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
+              {!m.change && !m.job && !m.stock && !m.reply && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
             </div>
           </div>
         ))}

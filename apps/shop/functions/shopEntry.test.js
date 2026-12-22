@@ -149,3 +149,33 @@ describe("usage", () => {
     expect(lines).toEqual([{ shop: "press-a", kind: "tick", ms: 10 }]);
   });
 });
+
+describe("the shop's name today", () => {
+  const recs = { "press-n": { tenant: "t-n", ownerEmail: "o@n.example", server: { SHOP_SENDER_NAME: "Old Name Press" } } };
+  const rootNamed = saved => {
+    const base = rootWith(recs).rootDb();
+    return () => ({ collection: name => {
+      const q = base.collection(name);
+      return { ...q, orderBy: () => q, doc: id => ({ ...q.doc(id), collection: () => ({ doc: () => ({ get: async () => { if (saved instanceof Error) throw saved; return { data: () => saved.now }; } }) }) }) };
+    } });
+  };
+
+  it("replaces the name typed at sign-up once the owner renames the shop, on requests and on the tick", async () => {
+    let t = 0;
+    const saved = { now: {} };
+    const entry = shopEntries({ rootDb: rootNamed(saved), env: {}, log: quiet, usage: () => {}, now: () => t });
+    expect((await entry.loadShop("press-n")).config.senderName).toBe("Old Name Press");
+    saved.now = { design: { copy: { siteName: "New <Name> Books" } } };
+    t = 61_000;
+    expect((await entry.loadShop("press-n")).config.senderName).toBe("New  Name  Books");
+    saved.now = { communications: { fromName: "Sent From" } };
+    t = 122_000;
+    const [result] = await entry.eachShop(async shop => shop.config.senderName);
+    expect(result.value).toBe("Sent From");
+  });
+
+  it("keeps the record's name when the shop's settings can't be read", async () => {
+    const entry = shopEntries({ rootDb: rootNamed(new Error("down")), env: {}, log: quiet });
+    expect((await entry.loadShop("press-n")).config.senderName).toBe("Old Name Press");
+  });
+});
