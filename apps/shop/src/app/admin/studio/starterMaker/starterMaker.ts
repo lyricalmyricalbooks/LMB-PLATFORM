@@ -19,7 +19,7 @@ export type Recipe = {
   /** Lines about the business. A real shop never inherits these as promises (withOwnBanner). */
   notice: string; shopHeading: string; shopIntro: string;
   products: Record<string, unknown>[];
-  pages: Record<string, { type: string; settings: Record<string, unknown> }[]>;
+  pages: Record<string, { type: string; settings: Record<string, unknown>; own?: boolean }[]>;
   starterPages: string[];
   extra?: Record<string, unknown>;
 };
@@ -41,11 +41,15 @@ export const RANGE = { products: 12, categories: 4 } as const;
 
 const settingsOf = (r: Recipe) => Object.values(r.pages).flat().map((x) => x.settings);
 
+/** Every pair of colours a shopper has to read, checked at 4.5 to 1. */
+export function colourProblems(name: string, c: Recipe["colours"]): string[] {
+  const pairs: [string, string, string][] = [["words on the page", c.ink, c.paper], ["quiet words on the page", c.muted, c.paper], ["quiet words on a soft band", c.muted, c.soft], ["buttons in the accent", c.onAccent, c.accent], ["the footer", c.onFooter, c.footer], ["quiet footer words", c.footerMuted, c.footer]];
+  return pairs.filter(([, a, b]) => contrast(a, b) < 4.5).map(([what, a, b]) => `${name}: ${what} are too faint (${contrast(a, b).toFixed(1)} to 1)`);
+}
+
 /** The maker's own checks, before the starter tests. A recipe that fails one doesn't become a starter. */
 export function recipeProblems(r: Recipe): string[] {
-  const c = r.colours;
-  const pairs: [string, string, string][] = [["words on the page", c.ink, c.paper], ["quiet words on the page", c.muted, c.paper], ["quiet words on a soft band", c.muted, c.soft], ["buttons in the accent", c.onAccent, c.accent], ["the footer", c.onFooter, c.footer], ["quiet footer words", c.footerMuted, c.footer]];
-  const out = pairs.filter(([, a, b]) => contrast(a, b) < 4.5).map(([what, a, b]) => `${r.name}: ${what} are too faint (${contrast(a, b).toFixed(1)} to 1)`);
+  const out = colourProblems(r.name, r.colours);
   const categories = new Set(r.products.map((p) => p.category));
   if (r.products.length < RANGE.products) out.push(`${r.name}: ${r.products.length} products, needs at least ${RANGE.products}`);
   if (categories.size < RANGE.categories) out.push(`${r.name}: ${categories.size} categories, needs at least ${RANGE.categories}`);
@@ -55,7 +59,7 @@ export function recipeProblems(r: Recipe): string[] {
   return out;
 }
 
-type Parts = { header: string; product: string; card: string; shop: string; footer: string; bag: string };
+export type Parts = { header: string; product: string; card: string; shop: string; footer: string; bag: string };
 const partsOf = (g: any): string[] => [g.headerLayout || "", g.pdpLayout || "", g.cardDesign || "", g.shopPageLayout || "", g.footerDesign || "", g.cartDrawerSide || "right", `${g.headingFont}/${g.bodyFont}`, String(g.backgroundColor || "").toLowerCase()];
 
 /** Every mix of the wishes, keeping those that share at most two of the eight parts with any other starter; best wishes win. */
@@ -76,13 +80,18 @@ export function makeStarter(r: Recipe, others: { id: string; global: any }[]) {
   const frame = pickFrame(r, others);
   const problems = recipeProblems(r);
   if (problems.length) throw new Error(problems.join("\n"));
+  return themeFrom(r, frame);
+}
+
+/** The ordinary theme entry a recipe and its chosen parts make. Mix your own (mixYourOwn.ts) uses it with the shop's own things. */
+export function themeFrom(r: Recipe, frame: Parts) {
   const c = r.colours;
   const body = r.fonts.body;
   return {
     id: r.id, name: r.name, mood: r.mood, palettePreset: "warehouse", font: body, buttonStyle: "solid", productCardStyle: "minimal",
     productHoverEffect: "zoom", imageAspectRatio: r.shape.photo, productColumnsDesktop: r.shape.columns, productColumnsMobile: 2, cardRadius: r.shape.corners,
     productCTA: "Add to bag", catalogLayoutStyle: "modern", showCatalogControls: true, homeLayoutTemplate: "starter-warehouse",
-    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings } }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
+    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
     global: {
       ...HOUSE, smallPrintCase: "none", catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
       headerLayout: frame.header, pdpLayout: frame.product, cardDesign: frame.card, shopPageLayout: frame.shop, footerDesign: frame.footer, cartDrawerSide: frame.bag,

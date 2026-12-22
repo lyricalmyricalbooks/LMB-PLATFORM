@@ -85,7 +85,9 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
     const { libraryLook } = await import("../../lookGallery");
     const { getSectionMeta } = await import("../../ThemeEditorExtensions");
     const sold = new URLSearchParams(location.search).get("sells");
-    const theme = libraryLook(id);
+    // `?starter=mix-your-own/bold`: a website from Mix your own, made with this shop's products (starterMaker/mixYourOwn.ts).
+    const { FIRST_ANSWERS, MIX_ID, mixThree } = await import("../starterMaker/mixYourOwn");
+    const theme: any = id === MIX_ID ? mixThree({ ...FIRST_ANSWERS, ...(style ? { feel: style as any } : {}) }, { name: "Fern & Kiln", books: fixture.books })[0].theme : libraryLook(id);
     if (theme) fixture.settings.draftDesign = applyStarter({}, starterForShop(withStyle(theme, style), sold), getSectionMeta as any, undefined, starterPhotos(sold));
     // `&starterPages=1`: the starter's pages arrive as drafts, as on a real shop (presetPagesToAdd).
     if (theme && new URLSearchParams(location.search).get("starterPages") === "1") {
