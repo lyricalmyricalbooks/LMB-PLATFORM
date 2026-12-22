@@ -189,6 +189,7 @@ test("while the test shop can't take a card, the purchase checks wait and the st
   assert.ok(shop.world.calls.includes("openStockroom:owner@example.com"), "the stockroom still opens as the test owner");
   assert.ok(!shop.world.calls.includes("buy"), "nothing is bought");
   assert.ok(lines.some((line) => /test purchase waits/.test(line)));
+  assert.ok(lines.includes("2. Buy a book with Stripe's test card: passed without a purchase (card payments wait)"));
   const [entry] = await registry.readReleaseChecks(ID);
   assert.match(entry.waiting, /no payments connected/);
 });
