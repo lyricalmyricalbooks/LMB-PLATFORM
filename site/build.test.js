@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MOUNTS } from "../walkthrough/server.js";
@@ -141,8 +141,9 @@ test("the trust page's words are in the published page, for readers that don't r
   buildSite({ out });
   const html = readFileSync(join(out, "public", "trust", "index.html"), "utf8");
   const box = html.slice(html.indexOf('<div id="trust"'));
-  assert.match(box, /^<div id="trust"[^>]*>\s*(<div class="cp-alertline"[\s\S]*?<\/div>\s*)?<div class="cp-promises">/, "the promises are drawn into the box");
+  assert.match(box, /^<div id="trust"[^>]*>\s*(<div class="cp-alertline"[\s\S]*?<\/div>\s*)?<p><a href="\.\/\?lang=fr"[\s\S]*?<\/p>\s*<div class="cp-promises">/, "the promises are drawn into the box");
   assert.match(box, /Who else handles your data/);
+  assert.ok(existsSync(join(out, "public", "trust", "trustFr.js")), "the French words are published too");
   assert.match(html, /rel="canonical" href="https:\/\/lmb-platform-prod\.web\.app\/trust\/"/, "the usual search tags still go in");
   assert.ok(Object.keys(DRAWN_AHEAD).every((page) => page.endsWith(".html")));
 });

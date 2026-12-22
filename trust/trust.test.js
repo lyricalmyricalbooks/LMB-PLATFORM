@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { COMPANIES, PROMISES, RUNNING } from "./trust.js";
-import { renderTrust } from "./page.js";
+import { pageLanguage, renderTrust } from "./page.js";
+import { COMPANIES_FR, PROMISES_FR, RUNNING_FR } from "./trustFr.js";
 
 const root = new URL("..", import.meta.url);
 
@@ -37,4 +38,13 @@ test("plain words, short sentences, no rival's name", () => {
   assert.doesNotMatch(text, /(firestore|firebase|api|json|webhook|server|database)/i);
   assert.doesNotMatch(text + readFileSync(new URL("./index.html", import.meta.url), "utf8"), /\b(big ?cartel|shopify|squarespace|etsy|wix|woocommerce)\b/i);
   for (const sentence of text.split(/(?<=[.?!;])\s+/)) assert.ok(sentence.split(/\s+/).length <= 36, `"${sentence}" is too long`);
+});
+
+test("the French page says every promise and company the English one does", () => {
+  assert.deepEqual(Object.keys(PROMISES_FR), PROMISES.map((p) => p.id));
+  assert.deepEqual(Object.keys(RUNNING_FR), RUNNING.map((p) => p.id));
+  assert.deepEqual(Object.keys(COMPANIES_FR), COMPANIES.map((c) => c.name));
+  assert.equal(pageLanguage("?lang=fr"), "fr");
+  assert.match(renderTrust("fr"), /Vos données restent au Canada/);
+  assert.doesNotMatch(renderTrust("fr"), /undefined/);
 });
