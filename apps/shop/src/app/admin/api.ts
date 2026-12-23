@@ -156,6 +156,17 @@ async function keepPagePassword(pageId: string, status: unknown, password: unkno
   }
 }
 
+async function askPriceDrop(body: Record<string, unknown>): Promise<any> {
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) throw new Error("Sign in again first.");
+  const response = await functionFetch("createStripeCheckoutSession", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` }, body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "The emails couldn't be started.");
+  return data;
+}
+
 export const adminApi = {
   /** The signed-in person's admin role; a restored session learns the owner's address first (one server call). */
   myRole: () => currentAdminRole(auth.currentUser, refreshMyRole),
@@ -870,6 +881,17 @@ export const adminApi = {
     return data as { hello: { sent: number; back: number }; missed: { sent: number; back: number; people: number | null } };
   },
 
+  /** The product page's "Tell them it's $6 less?" (functions/priceDrop.js): who saved it and may hear, then the send. */
+  getPriceDropPeople: async (bookId: string) => {
+    const data = await askPriceDrop({ action: "priceDropPeople", bookId });
+    return data as { on: boolean; people: number; initials: string[]; address: boolean; dropPercent: number; everyDays: number };
+  },
+  tellPriceDrop: async (bookId: string, was: number) => {
+    const { people } = await askPriceDrop({ action: "tellPriceDrop", bookId, was });
+    if (people) await adminApi.recordAuditLog("catalog", `Told ${people} ${people === 1 ? "person" : "people"} about a lower price`).catch(() => {});
+    return Number(people) || 0;
+  },
+
   /** Settings › Google › In stock near you: only this writes `shelf` (merchantFeed.mjs shelfSettings reads it). */
   setShelf: async (choice: ShelfSettings) => {
     const shelf = { on: choice.on, code: choice.code, codeDone: choice.codeDone, locationId: choice.locationId };
@@ -1162,22 +1184,22 @@ export const adminApi = {
   getAuditLog: (limitCount = 100) => auditLog.list(limitCount),
 
   // ORDERS
-  // Every order, newest first, read in pages so nothing is cut off at a fixed count.
+  // Every order, newest first, read in pages so nothing is cut off at a fixed count. Each page waits for the one before
+  // it, so pages are big: 3,000 orders are 4 trips instead of 16, for the same number of reads.
   getAllOrders: async () => {
     const orders: any[] = [];
     let cursor: any = null;
     while (true) {
-      const page = await adminApi.getOrders(200, cursor);
+      const page = await adminApi.getOrders(1000, cursor);
       orders.push(...page);
-      if (page.length < 200) break;
+      if (page.length < 1000) break;
       cursor = page[page.length - 1]._lastDoc;
     }
     return orders;
   },
 
   getFulfillmentOrders: async () => {
-    const orders = await adminApi.getAllOrders();
-    const operations = await getDocs(collection(db, "order-operations"));
+    const [orders, operations] = await Promise.all([adminApi.getAllOrders(), getDocs(collection(db, "order-operations"))]);
     const byId = new Map(operations.docs.map(d => [d.id, d.data()]));
     return orders.map(o => ({ ...o, operations: byId.get(o.id) || {} }));
   },

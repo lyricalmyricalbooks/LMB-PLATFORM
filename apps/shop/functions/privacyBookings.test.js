@@ -149,6 +149,11 @@ function setup() {
       'ada@example.com': { email: 'ada@example.com', bookId: 'b1', at: '2026-12-22T10:00:00.000Z', dueAt: '2026-12-23T10:00:00.000Z', sent: ['b0'] },
       'bo@example.com': { email: 'bo@example.com', bookId: 'b2', at: '2026-12-22T10:00:00.000Z' },
     },
+    // What each has saved (priceDrop.js), under the same hash.
+    savedProducts: {
+      'ada@example.com': { email: 'ada@example.com', items: ['b1'], at: '2026-12-22T10:00:00.000Z' },
+      'bo@example.com': { email: 'bo@example.com', items: ['b2'], at: '2026-12-22T10:00:00.000Z' },
+    },
     // "Tell me if an earlier time opens".
     bookingEarlier: {
       free1: { bookingId: 'free1', serviceName: 'Studio visit', start: '2026-11-20T15:00:00.000Z', name: 'Ada', email: 'ada@example.com' },
@@ -317,8 +322,10 @@ describe('the product they last looked at', () => {
     const out = res();
     await handlePrivacyAdmin({ body: { action: 'privacyExport', email: 'ada@example.com' } }, out);
     expect(out.body.lastLookedAt).toEqual({ productId: 'b1', at: '2026-12-22T10:00:00.000Z', emailedAbout: ['b0'] });
+    expect(out.body.savedProducts).toEqual({ productIds: ['b1'], at: '2026-12-22T10:00:00.000Z', lastEmailedAt: null });
     await handlePrivacyAdmin({ body: { action: 'privacyErase', email: 'ada@example.com' } }, res());
     expect([...db.store.get('productLooks').keys()]).toEqual(['bo@example.com']);
+    expect([...db.store.get('savedProducts').keys()]).toEqual(['bo@example.com']);
   });
 });
 

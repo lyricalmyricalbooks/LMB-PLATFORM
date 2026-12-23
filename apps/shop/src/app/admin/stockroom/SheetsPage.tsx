@@ -1,22 +1,32 @@
-// Stockroom › Sheets, drawn by the admin itself as the mockup shows it: one "Google Sheet" card with the sheet and the
-// "Copy sales to sheet" switch, and Send now by the title. The sheet lives in the press's own Drive through the shop's
+// Stockroom › Sheets, drawn by the admin itself as the mockup shows it: when the sheet was last sent and what it
+// holds, the "Copy sales to sheet" switch, the newest sales as the sheet lists them, and Send now by the title. The sheet lives in the press's own Drive through the shop's
 // one Google sign-in (Settings › Google with Drive on): Stock is read by the server, Sales and Expenses come from the
 // stockroom's records (sheets.ts). With the switch on, opening the page sends the sheet again once it is six hours old.
 import { useEffect, useRef, useState } from "react";
 
 import { googleConnectApi, useGoogleConnect, type GoogleStatus } from "../googleConnect";
-import { EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, SectionCard, Toggle } from "../riso/components";
+import { DataTable, EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, Toggle, type Column } from "../riso/components";
+import { Board, BoardTile, ListCard } from "../riso/board";
 import { friendlyError } from "../settingsLayout";
 import { RecordsGate } from "./RecordsGate";
 import { SaveNoteLine, type SaveNote } from "./SaleWriter";
-import { sheetCounts, sheetDue, sheetState, sheetTabs } from "./sheets";
+import { latestSales, sheetDue, sheetFigures, sheetState, sheetTabs, type SheetSale } from "./sheets";
 import { sheetsStore } from "./sheetsStore";
 import type { StockroomRecords } from "./stockroomData";
 import { sentWords } from "@stockroom/google-sheet.js";
+import { fmt, fmtD } from "@stockroom/money.js";
+import "../settingsBoards.css";
 import "./stockroom.css";
 import "./sales.css";
 
 const GOOGLE_SETTINGS = "#settings/google";
+const LATEST: Column<SheetSale>[] = [
+  { key: "title", header: "Product", lead: true, render: (l) => <>{l.title}<small className="rp-sheet-when">{[fmtD(l.date), l.where, Number(l.qty) > 1 ? `${l.qty} sold` : ""].filter(Boolean).join(" · ")}</small></> },
+  { key: "date", header: "Date", render: (l) => fmtD(l.date) },
+  { key: "where", header: "Sold", render: (l) => l.where || "—" },
+  { key: "qty", header: "Quantity", numeric: true, render: (l) => l.qty },
+  { key: "total", header: "Total", numeric: true, render: (l) => (l.total === "" ? "—" : fmt(Number(l.total), l.currency)) },
+];
 
 export function SheetsCard({ records, status, send = googleConnectApi.sendStockSheet, loadCopy = sheetsStore.load, saveCopy = sheetsStore.save, now = Date.now }: {
   records: StockroomRecords; status: GoogleStatus;
@@ -76,6 +86,7 @@ export function SheetsCard({ records, status, send = googleConnectApi.sendStockS
     );
   }
   const sent = sentWords(sheet?.writtenAt, now());
+  const latest = latestSales(sheetTabs(records).sales);
   return (
     <div className="rp-sr">
       <PageActions>
@@ -83,23 +94,29 @@ export function SheetsCard({ records, status, send = googleConnectApi.sendStockS
         <PrimaryButton onClick={() => void sendNow()} busy={busy}>{busy ? "Sending…" : sheet?.url ? "Send now" : "Make my sheet"}</PrimaryButton>
       </PageActions>
       <SaveNoteLine note={note} />
-      <SectionCard title="Google Sheet" description="Sales are copied to your sheet." collapsible={false} bodyClassName="rp-formrows">
-        <div className="rp-field">
-          <span className="rp-label">Sheet</span>
-          <span className="rp-field-control">
-            {sheet?.url ? <a href={sheet.url} target="_blank" rel="noreferrer noopener">Open in Google Sheets</a> : <span className="rp-hint">Not made yet</span>}
-          </span>
-          <p className="rp-hint">{sheet?.url ? [sent, sheetCounts(sheet)].filter(Boolean).join(" · ") : "Made in your own Drive the first time you send."}</p>
-        </div>
-        <div className="rp-field">
-          <span className="rp-label">Copy sales to sheet</span>
-          <span className="rp-field-control">
-            <Toggle label={copy === false ? "Off" : "On"} checked={copy !== false} disabled={copy === null} onChange={(on) => void flip(on)} />
-          </span>
-          <p className="rp-hint">Sent again by itself when you open this page, at most every six hours.</p>
-        </div>
-      </SectionCard>
-      <p className="rp-hint rp-sheet-foot">One way only: typing in the sheet never changes your stock.</p>
+      <Board label="Your sheet at a glance" wide>
+        <BoardTile title="Your Google Sheet" tone="mint">
+          <p className="rp-btile-big" data-size="words">{sheet?.url ? sent || "In your Drive" : "Not made yet"}</p>
+          {sheet?.url ? (
+            <div className="st-figures rp-sheet-figures">
+              {sheetFigures(sheet).map((f) => <div key={f.label}><strong>{f.n.toLocaleString("en")}</strong>{f.label}</div>)}
+            </div>
+          ) : <p className="rp-btile-line">Made in your own Drive the first time you send.</p>}
+        </BoardTile>
+        <BoardTile title="Copy sales to sheet" phone>
+          <p className="rp-btile-line">Sent again by itself when you open this page, at most every six hours.</p>
+          <p className="rp-btile-note">One way only: typing in the sheet never changes your stock.</p>
+          <div className="rp-btile-foot">
+            <Toggle label={copy === false ? "Off" : "On"} aria-label="Copy sales to sheet" checked={copy !== false} disabled={copy === null} onChange={(on) => void flip(on)} />
+          </div>
+        </BoardTile>
+      </Board>
+      {latest.length > 0 && (
+        <ListCard label="Latest sales">
+          <h2 className="rp-sheet-title">Latest sales</h2>
+          <div className="rp-sheet-latest"><DataTable caption="Latest sales in the sheet" columns={LATEST} rows={latest} rowKey={(l) => l.key} stackOnPhone={false} /></div>
+        </ListCard>
+      )}
     </div>
   );
 }

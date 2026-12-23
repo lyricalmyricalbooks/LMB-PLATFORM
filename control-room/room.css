@@ -76,8 +76,8 @@
 /* Tables sit in a tile and scroll sideways inside it on a phone. */
 .rp.cl .rp-table-wrap { border: 0; border-radius: var(--cl-radius-tile); background: var(--rp-surface); box-shadow: none; padding: 8px 12px; }
 .rp.cl .rp-table th { background: transparent; color: var(--rp-text-subtle); border-bottom: 1px solid var(--rp-divider); font: 500 11px/1 var(--rp-font-mono); letter-spacing: 0.06em; }
-.rp.cl .rp-table td { border-bottom: 1px solid var(--rp-divider); }
-.rp.cl .rp-table tbody tr:last-child td { border-bottom: 0; }
+.rp.cl .rp-table td { border-bottom: var(--rp-row-line, 1px solid var(--rp-divider)); }
+.rp.cl .rp-table tbody tr:last-child { --rp-row-line: 0; }
 .rp.cl .rp-table tbody tr:hover td { background: var(--cl-hover); }
 
 /* Buttons, badges, fields: pills and soft fills. */

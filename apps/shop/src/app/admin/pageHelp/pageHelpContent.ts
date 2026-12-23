@@ -583,7 +583,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   "stockroom/sheets": {
     intro: "Your stock, sales and costs copied to a Google Sheet in your own Drive, kept up to date.",
     parts: [
-      { title: "Your spreadsheet", text: "Connect Google once and the sheet fills itself.", at: ["$.rp-page-main .rp-card", "$.rp-page-main section"] },
+      { title: "Your spreadsheet", text: "Connect Google once and the sheet fills itself.", at: ["$.rp-page-main .rp-board", "$.rp-page-main section"] },
     ],
   },
   "stockroom/backups": {

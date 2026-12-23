@@ -14,6 +14,7 @@
 // and `net` in cents of the order's own currency (converted here like refunds), `payoutId`, `payoutDate`
 // (YYYY-MM-DD); an order without them shows blanks there.
 import type { TaxLine } from "./taxBooks";
+import { dateFormat } from "./dateFormats";
 
 type Money = number | string | null | undefined;
 type Line = { price?: Money; quantity?: Money; giftCard?: boolean };
@@ -107,14 +108,23 @@ const PAID = new Set(["paid", "refunded", "refund_pending"]);
 const cents = (value: Money) => Math.round((Number(value) || 0) * 100);
 const whole = (value: Money) => (value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? null : Math.round(Number(value)));
 
+const knownDays = new Map<string, string>();
+
 /** "YYYY-MM-DD" of a moment in a time zone ("" when it isn't a date). Accepts ISO text, "YYYY-MM-DD", seconds or ms. */
 export function dayOf(value: unknown, timeZone = "UTC"): string {
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const ms = typeof value === "number" ? (value < 1e12 ? value * 1000 : value) : typeof value === "string" ? Date.parse(value) : NaN;
   if (!Number.isFinite(ms)) return "";
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(ms));
+  // The money pages ask for the same orders' days once per tax period, so each answer is kept.
+  const key = `${timeZone}|${ms}`;
+  const known = knownDays.get(key);
+  if (known) return known;
+  const parts = dateFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(ms));
   const part = (type: string) => parts.find((p) => p.type === type)?.value || "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  const day = `${part("year")}-${part("month")}-${part("day")}`;
+  if (knownDays.size >= 50_000) knownDays.clear();
+  knownDays.set(key, day);
+  return day;
 }
 
 /** Real money only: no test, sandbox or practice orders, and only orders that were paid. */
@@ -175,17 +185,25 @@ const giftCardsSold = (order: BookkeepingOrder) => (Array.isArray(order.items) ?
 
 /** Sheet 2: each sale and refund in the month, oldest first. */
 export function bookkeepingOrderLines(orders: BookkeepingOrder[], options: BookkeepingOptions): BookkeepingOrderLine[] {
+  return orderLines(orders, options, (day) => day.slice(0, 7) === options.month);
+}
+
+/** The same lines for any run of days (both ends included), read in one go however many months it covers. */
+export function bookkeepingLinesBetween(orders: BookkeepingOrder[], options: Omit<BookkeepingOptions, "month"> & { start: string; end: string }): BookkeepingOrderLine[] {
+  return orderLines(orders, options, (day) => day >= options.start && day <= options.end);
+}
+
+function orderLines(orders: BookkeepingOrder[], options: Omit<BookkeepingOptions, "month">, wanted: (day: string) => boolean): BookkeepingOrderLine[] {
   const currency = String(options.currency || "CAD").toUpperCase();
   const timeZone = options.timeZone || "UTC";
-  const inMonth = (day: string) => day.slice(0, 7) === options.month;
   const out: BookkeepingOrderLine[] = [];
   for (const order of orders) {
     if (!countsForBooks(order)) continue;
     const orderId = String(order.orderId || order.id || "");
     const payoutId = order.payoutId ? String(order.payoutId) : null;
-    const payoutDate = order.payoutDate != null && order.payoutDate !== "" ? dayOf(order.payoutDate, timeZone) || null : null;
     const paidDay = dayOf(order.paidAt || order.createdAt, timeZone);
-    if (paidDay && inMonth(paidDay)) {
+    if (paidDay && wanted(paidDay)) {
+      const payoutDate = order.payoutDate != null && order.payoutDate !== "" ? dayOf(order.payoutDate, timeZone) || null : null;
       const soldCards = giftCardsSold(order);
       const totalCents = cents(order.total);
       const feeCents = serviceCents(order, order.fee, currency);
@@ -206,7 +224,7 @@ export function bookkeepingOrderLines(orders: BookkeepingOrder[], options: Bookk
       });
     }
     for (const [day, amount] of refundsOf(order, currency, timeZone)) {
-      if (!inMonth(day)) continue;
+      if (!wanted(day)) continue;
       out.push({
         date: day, orderId, kind: "Refund",
         salesCents: 0, shippingCents: 0, tipsCents: 0, discountsCents: 0, giftCardsSoldCents: 0, giftCardsUsedCents: 0,

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bell } from "lucide-react";
-import { Dialog, PrimaryButton } from "./riso/components";
+import { Dialog, LoadingState, PrimaryButton } from "./riso/components";
 import "./alerts.css";
-import { APP_UPDATES, type AppUpdate } from "./appUpdates";
+import type { AppUpdate } from "./appUpdates";
+import { dateFormat } from "../../shared/dateFormats";
 import { lastUpdated, lastUpdatedLine } from "./lastUpdated";
 import type { AdminAlert } from "./adminAlerts";
 
@@ -13,7 +14,23 @@ const SEEN_KEY = "lm:whats-new-seen";
 /** "2026-10-19" → "19 Oct 2026" (the reader's own date style); anything else is shown as written. */
 function friendlyDate(date: string): string {
   const d = new Date(`${date}T12:00:00`);
-  return isNaN(d.getTime()) ? date : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return isNaN(d.getTime()) ? date : dateFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(d);
+}
+
+// Over a thousand notes, more than half of what the admin used to download before its first page: they come on their own,
+// once the page is up or the bell is pressed. A failed download (offline) is tried again on the next press.
+let notesKept: AppUpdate[] | null = null;
+function useNotes(open: boolean): AppUpdate[] | null {
+  const [notes, setNotes] = useState(notesKept);
+  useEffect(() => {
+    if (notes) return;
+    let live = true;
+    const load = () => { import("./appUpdates").then((m) => { notesKept = m.APP_UPDATES; if (live) setNotes(notesKept); }).catch(() => {}); };
+    if (open) { load(); return () => { live = false; }; }
+    const timer = window.setTimeout(load, 1500);
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [open, notes]);
+  return notes;
 }
 
 function seenId(): string {
@@ -33,18 +50,20 @@ export function WhatsNew({ onNavigate, onHistoryOpen, appearance, open: openProp
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const setOpen = (next: boolean) => { setOwnOpen(next); onOpenChange?.(next); };
-  const latest = APP_UPDATES[0];
+  const notes = useNotes(open);
+  const latest = notes?.[0];
   const stamp = lastUpdated();
-  const [unread, setUnread] = useState(() => !!latest && seenId() !== latest.id);
+  const [seen, setSeen] = useState(seenId);
+  const unread = !open && !!latest && seen !== latest.id;
   const navigate = (link: UpdateLink) => { setOpen(false); onNavigate(link); };
   const urgent = alerts.some((a) => a.tone === "danger");
   const alertWords = `${alerts.length} ${alerts.length === 1 ? "alert" : "alerts"}`;
+  useEffect(() => { if (open) onHistoryOpen(); }, [open]);
   useEffect(() => {
-    if (!open) return;
-    onHistoryOpen();
-    setUnread(false);
-    try { if (latest) localStorage.setItem(SEEN_KEY, latest.id); } catch { /* private window: the dot just comes back */ }
-  }, [open]);
+    if (!open || !latest) return;
+    setSeen(latest.id);
+    try { localStorage.setItem(SEEN_KEY, latest.id); } catch { /* private window: the dot just comes back */ }
+  }, [open, latest]);
   const entry = (update: AppUpdate, index: number) => (
     <article className="rp-update-entry" key={update.id}>
       <time dateTime={update.date}>{friendlyDate(update.date)}</time>
@@ -83,7 +102,7 @@ export function WhatsNew({ onNavigate, onHistoryOpen, appearance, open: openProp
         </section>
       )}
       {stamp && <p className="rp-update-stamp" title={`Version ${stamp.version}`}>{lastUpdatedLine(stamp)}</p>}
-      {APP_UPDATES.map(entry)}
+      {open && (notes ? notes.map(entry) : <LoadingState label="Loading what's new…" />)}
     </Dialog>, document.body)}
   </>;
 }

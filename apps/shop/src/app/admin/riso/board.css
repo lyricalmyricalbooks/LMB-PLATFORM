@@ -117,11 +117,11 @@
 
 .rp-listcard :is(.rp-empty, .rp-loading) { background: none; }
 .rp-listtable { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.4; }
-.rp-listtable :is(td, th) { padding: 12px 10px; border-bottom: 1px solid var(--rp-divider); text-align: left; vertical-align: middle; }
+.rp-listtable :is(td, th) { padding: 12px 10px; border-bottom: var(--rp-row-line, 1px solid var(--rp-divider)); text-align: left; vertical-align: middle; }
 .rp-listtable :is(td, th):first-child { padding-left: 24px; }
 .rp-listtable :is(td, th):last-child { padding-right: 24px; }
 .rp-listtable th { padding-block: 10px; font: 500 12.5px/1.2 var(--rp-font-body); color: var(--rp-text-muted); }
-.rp-listtable tbody tr:last-child td { border-bottom: 0; }
+.rp-listtable tbody tr:last-child { --rp-row-line: 0; }
 .rp-listtable tbody tr[data-open] { cursor: pointer; }
 .rp-listtable tbody tr[data-open]:hover td { background: var(--rp-surface-sunken); }
 .rp-listtable .rp-num { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -201,7 +201,7 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
 }
 @media (max-width: 767px) {
   .rp-board { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .rp-board > :nth-child(n) { grid-column: auto; }
+  .rp-board > :nth-child(n):nth-child(n) { grid-column: auto; }
   /* The wide tile, then the list: the two small ones are a laptop's extras, so the rows stay in reach of a thumb. */
   .rp-board > :nth-child(n + 2):not([data-phone]) { display: none; }
   .rp-btile-top { flex-wrap: wrap; gap: 2px 12px; }

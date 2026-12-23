@@ -2117,6 +2117,18 @@ if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
   api.setReferrals = async (p: any) => (referrals = { on: p.on, friendReward: p.friendReward, referrerCreditCents: p.rewardCents });
   api.getFriendOrders = async () => (friends ? [] : [38, 24.5, 31, 45, 22, 27, 26.5].map((total, i) => ({ id: `f${i}`, total, paymentStatus: "paid", referralReward: { minor: 500 } })));
 }
+// The product page after a price comes down (`?page=catalog/book/<id>&told=1`): 17 people saved it. `told=off`: the email is
+// off, `told=address`: no postal address yet. Writes stay in memory.
+{
+  const told = new URLSearchParams(location.search).get("told");
+  if (told) {
+    const api = adminApi as any;
+    const calls: any[] = ((window as any).__adminFixture.calls ||= []);
+    api.getPriceDropPeople = async () => ({ on: told !== "off", people: 17, initials: ["A", "P", "S"], address: told !== "address", dropPercent: 10, everyDays: 30 });
+    api.tellPriceDrop = async (...a: any[]) => { calls.push(["tellPriceDrop", ...a]); return 17; };
+    api.getNotificationSettings = async () => ({ price_drop: { enabled: true } });
+  }
+}
 // Marketing › Bring people back: both on with some results (`?back=off`: nothing switched on, `?back=address`: on, but no
 // postal address, `?back=error`: the settings can't be read).
 if (new URLSearchParams(location.search).get("page") === "bring-people-back") {
@@ -2601,14 +2613,24 @@ if (new URLSearchParams(location.search).has("desk")) {
 // ── A busy general shop (`?busy=1`): photos, sixty orders, stock at two stores (busyShop.ts), for judging how a page looks.
 if (new URLSearchParams(location.search).get("busy")) {
   const busy = await import("./busyShop");
+  // `?busy=years`: the same shop after three years of trading (bigShop.ts), for judging how fast a page is.
+  const years = new URLSearchParams(location.search).get("busy") === "years" ? await import("./bigShop") : null;
+  const orders = years?.YEARS_ORDERS || busy.BUSY_ORDERS;
+  const products = years?.YEARS_PRODUCTS || busy.BUSY_PRODUCTS;
   const api = adminApi as any;
   const week = api.getFirstWeek;
   api.getFirstWeek = async () => ({ ...(await week?.()), publishes: "mixed" });
   (shopProfile as any).sells = "mixed";
-  for (const name of ["getOrders", "getAllOrders", "getFulfillmentOrders", "getRecentFulfillmentOrders"]) api[name] = async () => busy.BUSY_ORDERS;
-  api.getOrderById = async (id: string) => busy.BUSY_ORDERS.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
-  api.getBooks = async () => busy.BUSY_PRODUCTS;
-  api.getAllBooks = async () => busy.BUSY_PRODUCTS;
+  for (const name of ["getOrders", "getAllOrders", "getFulfillmentOrders", "getRecentFulfillmentOrders"]) api[name] = async () => orders;
+  if (years) {
+    // The real calls answer a page at a time; the small samples never needed that.
+    const paged = (all: any[]) => async (count = 50, last: any = null) => { const from = last ?? 0; return all.slice(from, from + count).map((o, i) => ({ ...o, _lastDoc: from + i + 1 })); };
+    api.getOrders = paged(orders);
+    api.getRecentFulfillmentOrders = async (count = 100) => orders.slice(0, count);
+  }
+  api.getOrderById = async (id: string) => orders.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
+  api.getBooks = years ? async (count = 50) => products.slice(0, count) : async () => products;
+  api.getAllBooks = async () => products;
   const visits = api.getDailyAnalyticsBetween;
   api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: {} }));
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
@@ -2640,7 +2662,11 @@ if (new URLSearchParams(location.search).get("busy")) {
     backup: () => ({ status: async () => ({ left: 8, madeAt: "2026-11-03T12:00:00Z" }), make: async () => ({ codes: Array.from({ length: 10 }, (_, i) => `ABCD${i}-FGHJK`), madeAt: new Date().toISOString() }) }),
   });
   const base = stockroomApi.load;
-  stockroomApi.load = async () => busy.busyRecords(await base());
+  stockroomApi.load = async () => (years ? years.yearsRecords : busy.busyRecords)(await base());
+  if (years) {
+    const bank = bankFeedApi.status;
+    bankFeedApi.status = async () => { const v = await bank(); return { ...v, waiting: [...v.waiting.filter((l) => !l.id.startsWith("y-line-")), ...years.YEARS_BANK_LINES] }; };
+  }
 }
 
 if (!helperShown) {

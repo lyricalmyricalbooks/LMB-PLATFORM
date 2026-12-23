@@ -40,7 +40,7 @@
 /* Stockroom › Sheets: a row's control that isn't an input (a link, a switch) sits in the row's control column. */
 .rp-formrows > .rp-field > .rp-field-control { grid-area: control; justify-self: end; display: flex; align-items: center; gap: 8px; }
 @media (max-width: 767px) { .rp-formrows > .rp-field > .rp-field-control { justify-self: start; } }
-.rp-sheet-foot { margin: 12px 4px 0; }
+.rp:not(.studio-editor) .rp-sheet-title { margin: 0; padding: 20px 24px 8px; font: 600 15px/1.35 var(--rp-font-body); letter-spacing: -0.01em; }
 /* All sales tiles (design polish, 18 November 2026): three across from a laptop up, the figures sized to their tile so a
    sum never breaks in the middle ("CA$4,990.0 / 0"), and each currency on a line of its own. */
 .rp-sr > .rp-tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
@@ -80,4 +80,17 @@
 @media (max-width: 767px) {
   .rp-sr-table .rp-sr-photo { width: 66px; }
   .rp-sr-table .rp-num { width: auto; }
+}
+.rp-sheet-when { display: none; }
+@media (max-width: 767px) {
+  .rp-sheet-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .rp-sheet-figures > div { padding: 12px; }
+  .rp-sheet-figures strong { font-size: 24px; }
+  /* A phone keeps the name and the total: the date, where it sold and how many go under the name. */
+  .rp-sheet-latest .rp-table { min-width: 0; }
+  .rp-sheet-latest :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) { display: none; }
+  .rp:not(.studio-editor) .rp-sheet-latest .rp-table-wrap { margin: 0; padding: 0 18px 8px; }
+  .rp:not(.studio-editor) .rp-sheet-latest .rp-table :is(th, td) { padding-left: 0; padding-right: 0; }
+  .rp-sheet-when { display: block; margin-top: 2px; font-size: var(--rp-text-sm); font-weight: 400; color: var(--rp-text-muted); }
+  .rp:not(.studio-editor) .rp-sheet-title { padding: 18px 18px 4px; }
 }

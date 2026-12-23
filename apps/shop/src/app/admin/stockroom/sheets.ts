@@ -27,11 +27,17 @@ export function sheetDue(status: GoogleStatus | null | undefined, copy: boolean,
   return !Number.isFinite(at) || now - at > REFRESH_AFTER_MS;
 }
 
-/** "24 products · 130 sales · 12 costs", from what the sheet last received. */
-export function sheetCounts(sheet: GoogleStatus["sheet"]): string {
-  if (!sheet) return "";
-  const n = (v: number | null | undefined, one: string, many: string) => `${v ?? 0} ${(v ?? 0) === 1 ? one : many}`;
-  return [n(sheet.rows, "product", "products"), n(sheet.sales, "sale", "sales"), n(sheet.expenses, "cost", "costs")].join(" · ");
+/** What the sheet last received, one figure each: products, sales, costs. */
+export function sheetFigures(sheet: GoogleStatus["sheet"]): Array<{ n: number; label: string }> {
+  if (!sheet) return [];
+  const one = (v: number | null | undefined, single: string, many: string) => ({ n: v ?? 0, label: (v ?? 0) === 1 ? single : many });
+  return [one(sheet.rows, "product", "products"), one(sheet.sales, "sale", "sales"), one(sheet.expenses, "cost", "costs")];
+}
+
+export type SheetSale = { key: string; date: string; title: string; where: string; qty: string | number; total: string | number; currency: string };
+/** The newest lines of the Sales tab, for the page (the tab's own columns: date, product, order, where, quantity, price, total, currency). */
+export function latestSales(sales: (string | number)[][], count = 6): SheetSale[] {
+  return sales.slice(0, count).map((l, i) => ({ key: `${i}-${l[2]}`, date: String(l[0]), title: String(l[1]), where: String(l[3]), qty: l[4], total: l[6], currency: String(l[7]) }));
 }
 
 /** The switch's saved form: anything unreadable is "on", the stockroom's old behaviour. */
