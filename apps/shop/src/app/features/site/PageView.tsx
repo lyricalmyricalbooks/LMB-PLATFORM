@@ -17,6 +17,7 @@ import { PostComments } from "./PostComments";
 import { StoreHeader } from "./StoreHeader";
 import { googleFontHref } from "./fonts";
 import { useSEO } from "../../lib/seo";
+import { autoSeo } from "../../../shared/searchWords";
 import { shopOrigin } from "../../lib/canonicalUrl";
 import { blogPostingData, breadcrumbData, returnsPageData, shopReturnsFrom } from "../../lib/bookSeo";
 import { firstBodyImage } from "./pageBody";
@@ -92,7 +93,7 @@ export function PageView() {
   const seoPage: any = policyPage || page;
   useSEO({
     title: seoPage ? seoPage.seoTitle || seoPage.title : undefined,
-    description: seoPage ? seoPage.metaDescription || String(seoPage.body || "").replace(/<[^>]+>/g, " ").replace(/[#*]/g, "").replace(/\s+/g, " ").trim().substring(0, 160) : undefined,
+    description: seoPage ? seoPage.metaDescription || autoSeo(seoPage).metaDescription.replace(/[#*]/g, "").trim() || undefined : undefined,
     type: "article",
     // Pages behind a password stay out of search results, open or not.
     noindex: pagePassword.state === "open" || pagePassword.state === "locked" || undefined,

@@ -60,3 +60,23 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
 - `share.paid` settles the whole share. If the owner said another amount, the card says what it comes to instead.
 - A trip changed or deleted, and stock written off, have no Undo: they change many entries, or the product's count too.
 - On any card, a row worked out in the browser takes the place of the server's row with the same name (`FinishCard.tsx`).
+
+## Step 9: settings
+
+- `functions/shopDo/delivery.js`, `taxes.js` and `emails.js` (parts `shipping`, `tax`, `emails`; rights `delivery` and
+  `emails`) check what was said. `admin/helper/finishDelivery.ts`, `finishSettings.ts` and `finishEmails.ts` read the
+  setting in the owner's browser, show old and new, and save with the settings pages' own functions and checks.
+- `settingChange.ts` `change({ read, plan, save })` is one card for one saved setting: it stops with "It's like that
+  already" when nothing would change, saves once, and Undo puts the old value back only while the new one still stands.
+  It sends `SETTINGS_SAVED` (`settingsDirty.ts`); the Dashboard reads the settings again unless a page has unsaved edits.
+- **Tax rates never come from the AI.** `tax.setup` takes answers (registered, provinces, states, how often) and the
+  page's own rules make the rates. `tax.rate` sets one percent only when the owner names it and the place. Rates the
+  owner set by hand stay, and the card says so.
+- **`shop.doors`** opens, hides or pauses the shop. Opening runs the same last check as the page's button
+  (`blockersBeforeOpening`) and stops with what's missing. Closing for good stays on its own page.
+- Emails show and take their changing details in square brackets (`[order number]`), as the page names them. One the email
+  can't fill in stops the card and lists those it can; one that drops out is a "Careful" row.
+- `email.test` goes to the signed-in owner only. Their address is read in the browser, never sent to the AI.
+- `shop.social` and `shop.limits` (settings.js) are ordinary undoable server actions.
+- Still only opened: payments, keys, connecting a company, the team, sign-in, the plan, closing the shop.
+- On a card, a row called "After" is small print. What changes goes in one row as "old → new".

@@ -67,7 +67,7 @@ export const START_SECTIONS = Object.freeze([
     title: "4. As a press, finding and joining the platform",
     intro: "A press finding the platform, signing up and paying for its plan. Nothing is charged: payments are pretend.",
     links: [
-      { name: "Waitlist", href: "/waitlist/", who: null, try: "The plans and Start your free trial. Joining the waitlist keeps your email only in this walkthrough." },
+      { name: "Public website", href: "/waitlist/", who: null, try: "The front page, Pricing, Websites and the pages in the footer, in English and French." },
       { name: "See your own shop", href: "/see-your-shop/", who: null, try: "Type hollowandpine.example: the made-up shop's ten things show in a Colophon website. Any other address says it couldn't look, and takes a name and photos instead. Keep this shop carries it into sign-up." },
       { name: "Start your shop (the front door)", href: "/join/", who: null, try: "Type any made-up email: the six-digit code lands in the practice inbox. Then what you sell (try I already sell online with hollowandpine.example) and a name, and the shop is made with a free trial." },
       { name: "Sign up", href: "/signup/?as=newcomer@example.com", who: "newcomer@example.com", try: "Continue with Google, answer the questions and pick a plan. The new shop is made in about a minute, then shows on the account page." },
