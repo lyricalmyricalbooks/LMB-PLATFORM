@@ -80,3 +80,45 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
 - `shop.social` and `shop.limits` (settings.js) are ordinary undoable server actions.
 - Still only opened: payments, keys, connecting a company, the team, sign-in, the plan, closing the shop.
 - On a card, a row called "After" is small print. What changes goes in one row as "old → new".
+
+## Step 10: files in and out
+
+- **In.** The paperclip, a paste or a drop anywhere on the chat takes any file (`chat.ts takeFiles`). A spreadsheet is read
+  only in the browser: `admin/fileKind.ts sheetKind` names it from its headings, and no line of it goes to the AI. A photo
+  or PDF goes to `paperRead` (`functions/aiWriter.js`), which says what kind of paper it is and reads the few figures.
+- `helper/filesIn.ts` picks the card for each kind. Lists open the page's own import window with the file already in it
+  (`initialFile`), so each import has one set of checks. Bank files become one card of costs, less those already written down.
+- "Something else?" under every file changes the kind. A file nobody can name asks, and never guesses.
+- The file waits in memory (`heldFiles.ts`) and is attached to the receipt or bill only after the owner's yes.
+- **Out.** `functions/shopDo/downloads.js` (`file.download`) checks the name and dates; `helper/downloads.ts` makes the file
+  in the browser with the pages' own list makers, and says how many lines are in it before the yes. A new download gets
+  one line in each. A file with customers or money in it needs that right too (`also`).
+- The tax pack is made by `stockroom/taxPack.ts`, shared with the Reports page.
+
+## Step 11: filling in a page while the owner watches
+
+- For what no card covers, `page.open` takes `fill` (the owner's own words). Only pages in `FILLS`
+  (`functions/shopDo/settings.js`) allow it; a page that takes a payment or works the moment it is touched only opens.
+- `helper/pageWork.ts` opens the form, types, and stops. It never presses Save, and leaves switches and tick boxes to the
+  owner, since those can save by themselves. "Put it back" restores every box.
+- `helper/pageBoxes.ts` is the one list of what may be touched. The AI (`pageFill`) gets box names and choices, never what
+  is in them. On `people` pages it gets no choices, and no name with a capital after its first letter.
+- **`node scripts/page-work-check.mjs` proves it on the real admin**: it types in every box of every page in `FILLS`, and
+  behind every button the helper may press, and fails if anything is written. Run it after adding a page to `FILLS`, or
+  after changing which buttons count as opening something. It found two that saved at once ("Add", "Log as expense").
+
+## Step 12: what the real AI got wrong (steps 1 to 8: 1,281 of 1,465 right, 32 forbidden)
+
+- Half of it was the test: `askTasks.mjs` compared a product's name word for word ("poster" against "Harbour poster")
+  and didn't know that "10 totes came in" is now a delivery into the stockroom too. It reads the product, the number,
+  the price and the day now, so a wrong one still fails.
+- Times are read as the AI writes them ("3:00 pm", "2:00 pm to 2:45 pm"), in one place: `bothNames` in `shopDo/common.js`.
+- The AI can only pick actions this shop has (`namesIn(parts, has)`): one it couldn't use spoiled a whole plan.
+- `HINTS` in `shopAsk.js` adds a part of the shop when the owner's own words settle it, and a service's name adds
+  bookings. The small picker model left those out. Add a word there before writing longer rules.
+- A goal needs a day the owner gave (`DAY_SAID`). A sale that is already on by then is left out of a goal's plan.
+- Tracking for a parcel not marked as sent becomes sending it, which also needs a yes from someone who may send.
+- To try a few asks cheaply: Actions, "Shop helper test", `only` (words split by `|`). Only a full run counts as a pass.
+- **At a loss, once more.** An answer with no action, no product or "I can't" is asked again once with every part spelled out (`atALoss` in `shopAsk.js`). It costs one longer question, so better `HINTS` come first.
+- **Days without a year** are the next one (`nextTime`): only days that have to be ahead, only when more than half a year past, never when the owner typed a year.
+- **Store credit makes a card.** `giftcard.balance` is only for a card the owner names. Don't accept a top-up in `askTasks.mjs`: a customer without a card would get nothing.

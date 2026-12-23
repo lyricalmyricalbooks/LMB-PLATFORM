@@ -5,10 +5,12 @@ import { describedAlt } from "../../features/site/photoAlt";
 import { designPhotos, pagePhotos } from "./sitePhotos";
 import { helperData } from "./data";
 import { FINISHERS, type FinishCheck } from "./finish";
-import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
-import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
+import { MAX_PHOTOS, type PhotoReview } from "./photos";
+import type { StockChoice, StockLine } from "./slip";
+import { fileAnswer, photosAnswer, priceListAnswer, slipAnswer, type FileCard, type FileKind } from "./filesIn";
+import { heldFile } from "./heldFiles";
 import type { HelpEntry } from "../helpAnswers";
-import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report, type ReportDoes } from "./reports";
+import { ordersReport, restockReport, salePlan, weekReport, type Report, type ReportDoes } from "./reports";
 import type { SiteEdit } from "../studio/helperEdits";
 import { linksReport, postIdeasReport, searchWeekReport, whyNotReport } from "./searchReports";
 import { forwards } from "../../../shared/missedPages";
@@ -36,6 +38,8 @@ export type HelperMessage = {
   waiting?: Waiting[]; write?: WriteCard; report?: Report;
   /** A how-to question answered from the help articles, with the words asked. */
   help?: { entry: HelpEntry; words: string };
+  /** The file it came from, or one still to be sorted (filesIn.ts). */
+  file?: FileCard;
   /** Filled in for the owner to finish on its own page. */
   open?: HelperOpen;
   /** What is left for the owner to finish after the change above (a project's last steps). */
@@ -53,14 +57,15 @@ let next = 1;
 let notices: HelperNotice[] = [];
 let askedNotices = false;
 let wantsOpen = false;
-/** A product file being checked in the Bring in products window. */
-let importing: File | null = null;
+/** A list being checked line by line in its own window, and the card it was opened from. */
+export type Importing = { file: File; kind: FileKind; from?: number };
+let importing: Importing | null = null;
 /** Words typed somewhere else (the Help page), waiting for the chat to open and ask them. */
 let pending = "";
 /** Finds the help article for a question (helper/howTo.ts); `loose` is the second try when the server has nothing. */
 export type FindHelp = (words: string, loose?: boolean) => HelpEntry | null;
 let owner: string | null = null;
-let snapshot: { messages: HelperMessage[]; thinking: boolean; notices: HelperNotice[]; wantsOpen: boolean; importing: File | null } = { messages, thinking, notices, wantsOpen, importing };
+let snapshot: { messages: HelperMessage[]; thinking: boolean; notices: HelperNotice[]; wantsOpen: boolean; importing: Importing | null } = { messages, thinking, notices, wantsOpen, importing };
 const listeners = new Set<() => void>();
 const KEPT = "colophon-helper-chat";
 const KEPT_MESSAGES = 30;
@@ -364,25 +369,12 @@ async function job(you: Omit<HelperMessage, "id" | "from"> | null, work: () => P
 export function addPhotos(files: File[]) {
   const chosen = files.filter((f) => f.type.startsWith("image/")).slice(0, MAX_PHOTOS);
   if (!chosen.length) return Promise.resolve();
-  return job({ text: "Add a product from these photos", photos: chosen.map((f) => URL.createObjectURL(f)) }, async () => {
-    const photos = await Promise.all(chosen.map(smallImage));
-    const read = (await askAi("productFromPhotos", { kind: "product", photos, types: PRODUCT_TYPES_FOR_AI() })) as unknown as PhotoRead;
-    if (!read.title) return { text: "I couldn't tell what this is. A brighter photo with only the product in it usually works." };
-    const urls: string[] = [];
-    for (const file of chosen) urls.push(await helperData.upload(file));
-    return { text: "I filled in a draft from your photos. It isn't saved or in your shop until you say so.", product: photoStart(read, urls) };
-  });
+  return job({ text: "Add a product from these photos", photos: chosen.map((f) => URL.createObjectURL(f)) }, () => photosAnswer(chosen));
 }
 
 export function readSlip(file: File) {
   const photo = file.type.startsWith("image/") ? [URL.createObjectURL(file)] : undefined;
-  return job({ text: "Read this packing slip", photos: photo }, async () => {
-    const read = (await askAi("slipRead", await fileData(file))) as Record<string, any>;
-    if (!read.lines?.length) return { text: "I couldn't find any items on that. Try a straight, well lit photo of the whole page." };
-    const products = await helperData.products();
-    const lines = matchLines(read.lines, products);
-    return { text: "I read the slip. Check the numbers against the box.", stock: { supplier: read.supplier || "", number: read.number || "", date: read.date || "", total: read.total || "", currency: read.currency || "", lines, status: "proposed" as const, problems: [], choices: stockChoices(products) } };
-  });
+  return job({ text: "Read this packing slip", photos: photo }, () => slipAnswer(file));
 }
 
 export type ReportKind = "restock" | "orders" | "week" | "search" | "whyNot" | "links" | "ideas";
@@ -551,25 +543,67 @@ export function readProductFile(file: File) {
     restore();
     add({ from: "you", text: `Add products from ${file.name}` });
     add({ from: "helper", text: "I opened your file so you can check each product. New ones are saved as drafts, so nothing shows in your shop yet." });
-    importing = file; emit();
+    importing = { file, kind: "products" }; emit();
     return Promise.resolve();
   }
   return job({ text: `Add products from ${file.name}`, photos: file.type.startsWith("image/") ? [URL.createObjectURL(file)] : undefined }, async () => {
-    const read = (await askAi("priceListRead", await fileData(file))) as unknown as { prices: "retail" | "cost" | "unclear"; lines: { name: string; sku: string; price: string; description: string }[] };
-    if (!read.lines?.length) return { text: "I couldn't find any products on that. Try a straight, well lit photo of the page, or the supplier's spreadsheet." };
-    importing = new File([priceListCsv(read.lines)], `${file.name.replace(/\.[^.]+$/, "")}.csv`, { type: "text/csv" });
-    return { text: [
-      `I found ${read.lines.length} product${read.lines.length === 1 ? "" : "s"}. Check them in the window I opened. They're saved as drafts, so nothing shows in your shop yet.`,
-      read.lines.length >= 80 ? "I read the first 80. Send the other pages on their own." : "",
-      read.prices === "cost" ? "The list shows what you pay, so I left your prices empty for you to set." : read.prices === "unclear" ? "The list doesn't say if its prices are what you pay or what you charge, so check those first." : "",
-    ].filter(Boolean).join(" ") };
+    const { text, csv } = await priceListAnswer(file);
+    if (csv) importing = { file: csv, kind: "products" };
+    return { text };
   });
 }
-export function importClosed(saved?: number) {
+/** The window closed. `saved`: how many it brought in, or true when it doesn't count them. */
+export function importClosed(saved?: number | boolean, error?: string) {
+  const from = importing?.from, card = messages.find((m) => m.id === from)?.file;
   importing = null;
-  if (saved) add({ from: "helper", text: `${saved} new product${saved === 1 ? " is" : "s are"} saved as ${saved === 1 ? "a draft" : "drafts"}. Publish ${saved === 1 ? "it" : "them"} from your products when you're ready.` });
+  if (error) { if (from !== undefined && card) patch(from, { error }); else add({ from: "helper", error }); return; }
+  if (saved && from !== undefined && card) patch(from, { file: { ...card, waits: false, status: "in" } });
+  if (typeof saved === "number" && saved) add({ from: "helper", text: `${saved} new product${saved === 1 ? " is" : "s are"} saved as ${saved === 1 ? "a draft" : "drafts"}. Publish ${saved === 1 ? "it" : "them"} from your products when you're ready.` });
   else emit();
 }
+
+const MOST_FILES = 10;
+/** Files dropped, pasted or picked: each one is told apart and goes to its place, one answer at a time. */
+export async function takeFiles(files: File[]) {
+  restore();
+  if (thinking || !files.length) return;
+  const now = files.slice(0, MOST_FILES);
+  add({ from: "you", text: now.map((f) => f.name).join(", ").slice(0, 400), photos: now.filter((f) => f.type.startsWith("image/")).map((f) => URL.createObjectURL(f)) });
+  thinking = true; emit();
+  const products: File[] = [];
+  for (const file of now) {
+    try {
+      // Several pictures of one thing make one product: once the first is a product, the rest join it.
+      if (products.length && products.length < MAX_PHOTOS && file.type.startsWith("image/")) { products.push(file); continue; }
+      const got = await fileAnswer(file, undefined, undefined, now.length > 1 ? () => { products.push(file); } : undefined);
+      got.forEach((m) => add({ from: "helper", ...m }));
+    } catch (error) { add({ from: "helper", error: now.length > 1 ? `${file.name}: ${messageOf(error)}` : messageOf(error) }); }
+  }
+  if (products.length) try { add({ from: "helper", ...(await photosAnswer(products)) }); } catch (error) { add({ from: "helper", error: messageOf(error) }); }
+  if (files.length > now.length) add({ from: "helper", text: `I took the first ${MOST_FILES}. Add the other ${files.length - now.length} next.` });
+  thinking = false; emit();
+}
+
+/** The owner says what a file is, on its card: read again as that. */
+export async function fileIs(id: number, kind: FileKind) {
+  const card = messages.find((m) => m.id === id)?.file, file = card && heldFile(card.held);
+  if (!card || thinking || kind === card.kind) return;
+  if (!file) { patch(id, { error: "This page was reloaded, so add the file again." }); return; }
+  thinking = true;
+  const m = messages.find((x) => x.id === id)!;
+  patch(id, { file: { ...card, waits: false, status: "dismissed" }, ...(m.open?.finish && !m.open.finish.status ? { open: { ...m.open, finish: { ...m.open.finish, status: "dismissed" } } } : {}), ...(m.stock?.status === "proposed" ? { stock: { ...m.stock, status: "dismissed" } } : {}) });
+  try { (await fileAnswer(file, kind, card.held)).forEach((r) => add({ from: "helper", ...r })); }
+  catch (error) { add({ from: "helper", error: messageOf(error) }); }
+  thinking = false; emit();
+}
+/** Opens the window that reads this list. */
+export function bringIn(id: number) {
+  const card = messages.find((m) => m.id === id)?.file, file = card && heldFile(card.held);
+  if (!card?.kind) return;
+  if (!file) { patch(id, { error: "This page was reloaded, so add the file again." }); return; }
+  importing = { file, kind: card.kind, from: id }; patch(id, { error: undefined });
+}
+export const fileLater = (id: number) => { const m = messages.find((x) => x.id === id); if (m?.file) patch(id, { file: { ...m.file, waits: false, status: "dismissed" } }); };
 
 /** The owner says which product a line is ("" leaves it out). */
 export function pickLine(id: number, index: number, key: string) {

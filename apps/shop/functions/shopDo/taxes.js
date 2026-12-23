@@ -66,7 +66,7 @@ const show = () => card("The sales tax you charge", "showTax", {});
 const open = (ai, plan) => ({ kind: "delivery", ai, plan });
 module.exports = {
   opens: {
-    "tax.show": open("no fields: show which sales tax the shop charges and where", show),
+    "tax.show": open("no fields: show which sales tax the shop charges and where. Not returns or when one is due: that is money.show about tax", show),
     "tax.setup": open("any of registered? (yes when the owner is registered to collect sales tax; no stops charging it), number? (their tax number), files? (monthly, quarterly, yearly or their words), quick_method? (Canada, yes or no), add_provinces?, drop_provinces? (Canada: BC, SK, MB or QC, where they're registered for the province's own tax), home_state?, add_states?, drop_states? (US: where they hold a permit): turn sales tax on or off. The right rates follow by themselves, never give one here", setup),
     "tax.rate": open("place (province, state or country), percent, products? (children's clothing, groceries, books, digital, clothing, shoes, jewelry, art, music, other; leave out for everything), reason? (why, in the owner's words): one tax rate, only when the owner names the percent and the place", rate),
     "tax.rate_remove": open("place, products?: delete one tax rate", rateRemove),

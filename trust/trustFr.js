@@ -38,7 +38,7 @@ export const RUNNING_FR = Object.freeze({
 
 export const COMPANIES_FR = Object.freeze({
   Google: ["Google", "Le site, les dossiers et les photos de votre boutique, et la connexion que vous utilisez. Hébergés à Montréal."],
-  "Stripe or Square": ["Stripe ou Square", "Les paiements par carte de vos clients, dans votre propre compte chez eux. Colophon ne détient pas votre argent."],
+  "Stripe": ["Stripe", "Les paiements par carte de vos clients, dans votre propre compte Stripe. Colophon ne détient pas votre argent."],
   "Our email sender": ["Notre service de courriel", "Les courriels de commande et de compte envoyés au nom de votre boutique : l'adresse du destinataire et le message."],
   "Twilio (only if you turn on text reminders)": ["Twilio (seulement si vous activez les rappels par texto)", "Le numéro de cellulaire du client et le texte du rappel."],
   "Shippo (only if you turn on shipping labels)": ["Shippo (seulement si vous activez les étiquettes d'envoi)", "L'adresse de livraison de la commande expédiée."],

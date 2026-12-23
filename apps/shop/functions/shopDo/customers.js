@@ -24,12 +24,13 @@ async function countryIn(ctx, said) {
 }
 
 async function group(ctx, request) {
-  const name = text(request.name, 60);
-  if (!name) refuse("Give the group a name.");
   const who = lower(request.who).replace(/[\s-]+/g, "_") || "everyone", mail = lower(request.newsletter).replace(/[\s-]+/g, "_");
   if (!Object.hasOwn(WHO, who)) refuse("I can group people by how often they buy, whether they get your newsletter, a tag or a country.");
   if (mail && !Object.hasOwn(MAIL, mail)) refuse("Say if they are on your newsletter or not.");
   const tag = text(request.tag, 60), country = given(request.country) ? text(await countryIn(ctx, text(request.country, 60)), 60) : "";
+  const words = [WHO[who][1], mail && MAIL[mail], tag && `Tagged ${tag}`, country && `In ${/^[A-Z]{2}$/.test(country) ? NAMES.of(country) : country}`].filter(Boolean).filter((w, i, l) => l.length === 1 || w !== "Everyone").join(", ");
+  // Not given a name: it is called what it is.
+  const name = text(request.name, 60) || text(words, 60);
   const { data } = await ctx.read(GROUPS);
   const all = Array.isArray(data.data) ? data.data : [];
   const same = all.find((g) => lower(g?.name) === lower(name));
@@ -37,7 +38,6 @@ async function group(ctx, request) {
   const id = same?.id || idFrom("group", lower(name)).slice(0, 12);
   const made = { id, name, seg: WHO[who][0], q: "", consent: mail ? mail.replace("_", "-") : "all", tag, country, sort: "spent" };
   if (made.seg === "all" && made.consent === "all" && !tag && !country) refuse("Say who belongs in the group.");
-  const words = [WHO[who][1], mail && MAIL[mail], tag && `Tagged ${tag}`, country && `In ${/^[A-Z]{2}$/.test(country) ? NAMES.of(country) : country}`].filter(Boolean).filter((w, i, l) => l.length === 1 || w !== "Everyone").join(", ");
   return { name, lines: [lineAt(GROUPS, data, ["data", `#${id}`], made, { on: `Group: ${name}`, label: "Who is in it", show: { from: same ? "As it was" : "Not there", to: words } })] };
 }
 
@@ -129,7 +129,7 @@ async function facts({ read }) {
 
 module.exports = {
   actions: {
-    "customer.group": { kind: "customer", ai: `name, who (${Object.keys(WHO).join(", ")}), newsletter? (${Object.keys(MAIL).join(", ")}), tag?, country?: save a group of customers to pick on the Customers page`, plan: group, summary: (p) => `Save the customer group “${p.name}”` },
+    "customer.group": { kind: "customer", ai: `name?, who (${Object.keys(WHO).join(", ")}), newsletter? (${Object.keys(MAIL).join(", ")}), tag?, country?: save a group of customers to pick on the Customers page`, plan: group, summary: (p) => `Save the customer group “${p.name}”` },
     "customer.note": { kind: "customer", inside: true, together: true, ai: "note, and customer (exactly the name or email the owner typed) or order (its number): keep a private note on a customer", plan: note, summary: () => "Add a private note on a customer" },
     "customer.tags": { kind: "customer", inside: true, together: true, ai: "add and/or remove (tags), and customer (exactly the name or email the owner typed) or order (its number): tag a customer, or take a tag off", plan: tags, summary: () => "Change a customer's tags" },
     "customer.group_remove": { kind: "customer", ai: "group (its name): take away a saved group; the customers in it stay", plan: groupRemove, summary: (p) => `Take away the customer group “${p.name}”` },

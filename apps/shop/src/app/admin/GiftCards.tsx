@@ -136,7 +136,7 @@ export function IssueDialog({ onClose, onIssued, initial, credit = false }: {
  * Bring gift cards over (plan 23.5): the old shop's gift card file → a preview → the server writes the cards, keeping
  * each balance (and each code, when the file has it whole). Bringing the same file again adds nothing.
  */
-export function ImportDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+export function ImportDialog({ onClose, onDone, initialFile }: { onClose: () => void; onDone: () => void; initialFile?: File }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [file, setFile] = useState<GiftCardFile | null>(null);
@@ -153,6 +153,9 @@ export function ImportDialog({ onClose, onDone }: { onClose: () => void; onDone:
     try { const read = await readSpreadsheet(picked, sheet); setBook({ file: picked, ...read }); setFile(readGiftCardFile(read.text, shopDate())); }
     catch (err) { setFile(null); setError(readProblem(err)); }
   };
+
+  // A file dropped somewhere else (the Helper’s chat) is read as soon as the window opens.
+  useEffect(() => { if (initialFile) void choose(initialFile); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bring = async () => {
     if (!file?.cards.length || busy) return;

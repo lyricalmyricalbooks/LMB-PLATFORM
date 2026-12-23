@@ -1,5 +1,5 @@
 import { recordMoveStep } from "./moveProgress";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { adminApi } from "./api";
 import { emailHash } from "./Customers";
@@ -27,7 +27,7 @@ type Ready = {
  * becomes private notes and tags here, and, only when the owner confirms they have permission, newsletter subscribers.
  * Nothing is written before the preview; a second run of the same file changes nothing.
  */
-export function CustomerMoveDialog({ onClose, onDone, services = false }: { onClose: () => void; onDone: () => void; services?: boolean }) {
+export function CustomerMoveDialog({ onClose, onDone, services = false, initialFile }: { onClose: () => void; onDone: () => void; services?: boolean; initialFile?: File }) {
   // A services shop brings its clients over from a booking tool: the same file reader, its own words.
   const w = services ? servicesWords : (text: string) => text;
   const oldPlace = services ? "your old booking tool" : "your old shop";
@@ -62,6 +62,9 @@ export function CustomerMoveDialog({ onClose, onDone, services = false }: { onCl
       setReadError("This file couldn't be read. Save it as CSV or Excel (.xlsx) and try again.");
     }
   }
+
+  // A file dropped somewhere else (the Helper’s chat) is read as soon as the window opens.
+  useEffect(() => { if (initialFile) void choose(initialFile); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const work = ready ? ready.writes.filter(w => w.action !== "unchanged") : [];
   const joining = permission && ready ? ready.joiners : [];

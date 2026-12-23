@@ -1994,7 +1994,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "coPaypalOption", label: "PayPal payment option", default: "PayPal" },
       { key: "coDiscountRejected", label: "Discount code refused at payment", default: "Your discount code couldn’t be used and has been removed: {reason} Review your total and try again.", hint: "Use {reason} for why the code was refused." },
       { key: "coNoPayment", label: "No payment method message", multiline: true, default: "No payment method is currently available. Please contact the store before placing your order." },
-      { key: "coSquareNote", label: "Card payment on Square's page (Square shops)", multiline: true, default: "You’ll enter your card on Square’s secure checkout page, in the shop’s own currency, then come back here for your receipt." },
+      { key: "coSquareNote", label: "Card payment on the card company's own page", multiline: true, default: "You’ll enter your card on the card company’s secure checkout page, in the shop’s own currency, then come back here for your receipt." },
       { key: "coStripeConfigError", label: "Card payment configuration error", multiline: true, default: "Card payments are temporarily unavailable. Please contact the store or choose another payment method." },
       { key: "coSoldBy", label: "Who sells, under Pay", default: "You’re buying from {seller}.", hint: "{seller} is your legal business name, from Settings › Your shop." },
       { key: "coPrivacyNote", label: "Payment privacy note", multiline: true, default: "Card details go straight to the payment provider" },

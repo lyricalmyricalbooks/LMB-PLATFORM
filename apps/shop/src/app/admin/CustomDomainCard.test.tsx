@@ -66,6 +66,14 @@ describe("Settings: the addresses a shop has", () => {
     expect(el.querySelectorAll("[data-domain]")).toHaveLength(0);
   });
 
+  it("the cursor waits in the box when moving between finding a name and typing one", async () => {
+    answers.find = () => ({ names: [] });
+    await mount();
+    await press(button("I want a new one"));
+    await press(button("I already have one"));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Your address");
+  });
+
   it("a shop without the domain service keeps the older field", async () => {
     answers.list = () => { throw Object.assign(new Error("no"), { code: "not_available" }); };
     expect((await mount()).textContent).toBe("fallback");

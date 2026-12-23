@@ -1,0 +1,21 @@
+/* The helper filling in a page while the owner watches (PageWorker.tsx). Tokens only. */
+.hp-worker { position: fixed; right: 24px; bottom: 24px; z-index: 1200; display: flex; flex-direction: column; gap: 10px; width: 340px; max-width: calc(100vw - 24px); max-height: min(60dvh, 520px); padding: 12px; box-sizing: border-box; border: 1px solid var(--rp-border); border-radius: 26px; background: var(--rp-surface); color: var(--rp-text); box-shadow: var(--rp-shadow-float); font-size: 14px; }
+.hp-worker[data-beside] { right: auto; left: 24px; }
+.hp-worker header { display: flex; align-items: center; gap: 10px; }
+.hp-worker header > div { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.hp-worker header strong { font-size: 16px; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; }
+.hp-worker header i { height: 3px; border-radius: 999px; background: linear-gradient(90deg, var(--rp-surface-2), var(--rp-tile-lilac), var(--rp-surface-2)) 0 / 200% 100%; animation: hp-work 1.2s linear infinite; }
+.hp-worker ul { display: grid; gap: 6px; min-height: 0; overflow: auto; border-radius: 18px; margin: 0; padding: 0; list-style: none; }
+.hp-worker li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr); gap: 0 8px; align-items: center; padding: 10px 14px; border-radius: 18px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.hp-worker li[data-yours] { background: var(--rp-tile-apricot); }
+.hp-worker li span { font-size: 13px; }
+.hp-worker li strong, .hp-worker li s { grid-column: 3; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.hp-worker li s { font-size: 13px; font-weight: 400; }
+.hp-worker > p { margin: 0 6px; line-height: 1.45; color: var(--rp-text-muted); }
+.hp-worker footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 6px; color: var(--rp-text-muted); }
+[data-hp-fill] { outline: 3px solid var(--rp-tile-mint) !important; outline-offset: 2px; border-radius: 12px; transition: outline-color .2s; scroll-margin: 120px; }
+[data-hp-fill="now"] { outline-color: var(--rp-tile-lilac) !important; }
+[data-hp-fill="yours"] { outline-color: var(--rp-tile-apricot) !important; }
+@keyframes hp-work { to { background-position: -200% 0; } }
+@media (max-width: 760px) { .hp-worker, .hp-worker[data-beside] { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; max-height: 42dvh; } }
+@media (prefers-reduced-motion: reduce) { .hp-worker header i { animation: none; } }
