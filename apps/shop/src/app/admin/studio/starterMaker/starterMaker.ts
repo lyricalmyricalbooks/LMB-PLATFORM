@@ -99,7 +99,7 @@ export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string>
       headingFont: r.fonts.heading, headingWeight: r.fonts.headingWeight, bodyFont: body, cartDrawerMetaFont: body, pdpMetaFont: body, checkoutMetaFont: body, cardPriceFont: body,
       backgroundColor: c.paper, textColor: c.ink, primaryColor: c.accent, secondaryColor: c.soft, surfaceColor: c.soft, mutedTextColor: c.muted, borderColor: c.line,
       buttonColor: c.ink, buttonTextColor: c.paper, buttonHoverBgColor: c.accent, buttonHoverTextColor: c.onAccent, buttonRadius: r.shape.corners,
-      headerBg: c.paper, headerColor: c.ink, footerBg: c.footer, footerTextColor: c.onFooter, footerHeadingColor: c.footerMuted,
+      headerBg: c.paper, headerColor: c.ink, navLinkOpacity: 0.75, footerBg: c.footer, footerTextColor: c.onFooter, footerHeadingColor: c.footerMuted,
       showAnnouncement: true, announcementText: r.notice, announcementBg: c.footer, announcementColor: c.onFooter,
       cartDrawerBg: c.paper, cartDrawerText: c.ink, checkoutAccentColor: c.ink, checkoutBgColor: c.paper, linkColorHover: c.accent, navLinkActiveColor: c.ink,
       badgeBgPrimary: c.accent, badgeTextPrimary: c.onAccent, badgeBgSecondary: c.soft, badgeTextSecondary: c.ink, pdpPanelBorderColor: c.line,

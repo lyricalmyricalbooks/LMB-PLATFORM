@@ -231,31 +231,31 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 1, date: "2026-12-22", note: "The first version, in Ridge, Harbour, Summit and Studio." },
       { version: 2, date: "2026-12-23", note: "Calmer product pages: the details fold open between thin lines instead of heavy boxes, coming soon and sold out are small rounded tags in the website's own colours, and the row under the product matches the shop page's corners." },
     ],
-    looks: { ridge: "1of0zg7", harbour: "1bp3j7i", summit: "pxt7gn", studio: "11kh8n1" },
+    looks: { ridge: "oc6fi9", harbour: "vszczs", summit: "g2utt", studio: "9ph18n" },
   },
   "starter-ritual": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Plum, Moss, Midnight and Apricot." },
     ],
-    looks: { plum: "2o9zmg", moss: "17mazyl", midnight: "1ceydmf", apricot: "1gb2cmn" },
+    looks: { plum: "ywbfky", moss: "pf2xsn", midnight: "19ez14x", apricot: "1fojbeh" },
   },
   "starter-residence": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Fern, Clay, Slate and Evening." },
     ],
-    looks: { fern: "3qkbtx", clay: "12lel0r", slate: "1dzr4yc", evening: "t5a0zq" },
+    looks: { fern: "oghban", clay: "b2sayd", slate: "1fa2xq", evening: "xxkdn4" },
   },
   "starter-wardrobe": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Mono, Bone, Noir and Rouge." },
     ],
-    looks: { mono: "1jsdwev", bone: "hony8d", noir: "hdlzsj", rouge: "z4oo6" },
+    looks: { mono: "156q2qp", bone: "ju89p3", noir: "62h3zx", rouge: "g28mwg" },
   },
   "starter-toolroom": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Amber, Daylight, Cobalt and Ember." },
     ],
-    looks: { amber: "1ndx13g", daylight: "tshr7h", cobalt: "1iqaaz2", ember: "1th8q4z" },
+    looks: { amber: "1op9ceu", daylight: "1r7yqfb", cobalt: "go2pg8", ember: "13pqnq5" },
   },
   "starter-commission": {
     releases: [
