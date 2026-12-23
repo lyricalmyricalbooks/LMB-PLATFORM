@@ -23,6 +23,7 @@ import { eventsLinkShown, useEventsLive } from "./eventsLive";
 import { classesLinkShown, useClassesLive } from "./classesLive";
 import { supportLinkShown, useGivingLive } from "./supportLive";
 import { buildNavItems, catName as nameOf, childCategories, headerNav, navWord, referenceNavCategories, splitNavigation, usesReferenceHeader, type NavItem } from "./navItems";
+import { useWideScreen } from "./useWideScreen";
 import { isExternal, resolveHref, type MenuItem } from "./storeMenu";
 // Search loads the first time it opens (button, Ctrl/⌘+K or Studio's Search pop-over), not with every page.
 const SearchOverlay = lazy(() => import("./SearchOverlay").then(m => ({ default: m.SearchOverlay })));
@@ -386,6 +387,8 @@ function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCou
   /** The "Book a time" button a website that leads with booking shows beside (or instead of) the bag. */
   bookButton: ReactNode;
 }) {
+  // Currency, light and dark, and language: small phones have them in the menu instead.
+  const roomForChoices = useWideScreen("(max-width:639.98px)");
   const bookingsLive = useBookingsLive();
   // A website that leads with booking shows a Book a time button in the bag's style; others keep the small icon.
   const bookingsLead = useBookingsLead();
@@ -455,7 +458,7 @@ function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCou
           <UserIcon size={14} />
         </Link>
       )}
-      {(!flags?.hideCurrencySelector || !flags?.hideThemeToggle || isBilingual(copyDesign)) && (
+      {roomForChoices && (!flags?.hideCurrencySelector || !flags?.hideThemeToggle || isBilingual(copyDesign)) && (
         <div className="hidden items-center justify-center gap-2 sm:flex">
           {isBilingual(copyDesign) && (() => {
             const currentLang = activeLanguageFromPath(location.pathname, copyDesign);
@@ -585,6 +588,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const navOrder = design?.navOrder || sf?.navOrder;
   const navItems = useMemo(() => buildNavItems(categories, pages || [], navOrder), [categories, pages, navOrder]);
   const catImages = useMemo(() => categoryImageMap(books), [books]);
+  const wide = useWideScreen();
   const headerRowRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const navRightRef = useRef<HTMLElement>(null);
@@ -750,7 +754,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                 <button
                   onClick={() => setIsCartOpen(true)}
                   data-studio-target="style:header|copy:Header" data-studio-label="Header bag"
-                  className={`flex shrink-0 items-center gap-2 pt-1 text-lg md:text-2xl font-black leading-none whitespace-nowrap hover:opacity-70 transition-opacity ${shop.logoPosition === "center" ? "absolute right-0 top-0" : shop.logoPosition === "right" ? "" : "ml-auto"}`}
+                  className={`fm-hdr-word flex shrink-0 items-center gap-2 pt-1 text-lg md:text-2xl font-black leading-none whitespace-nowrap hover:opacity-70 transition-opacity ${shop.logoPosition === "center" ? "absolute right-0 top-0" : shop.logoPosition === "right" ? "" : "ml-auto"}`}
                   style={{ color: headerTextColor }}
                 >
                   <ShoppingCart size={28} strokeWidth={2.4} />
@@ -800,16 +804,16 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                 <Link to="/admin" className="hover:opacity-100 transition-opacity opacity-70"><span data-studio-copy="navAdmin">{getCopy(design, "navAdmin")}</span></Link>
               )}
               {showBag && cartPlacement === "nav-end" && (
-                <button onClick={() => setIsCartOpen(true)} aria-label={getCopy(design, "ariaCart")} data-studio-target="style:header|copy:Header" data-studio-label="Header bag" className="hover:opacity-70 transition-opacity">
+                <button onClick={() => setIsCartOpen(true)} aria-label={getCopy(design, "ariaCart")} data-studio-target="style:header|copy:Header" data-studio-label="Header bag" className="fm-hdr-word hover:opacity-70 transition-opacity">
                   {cartCount} | {cartAmount}
                 </button>
               )}
               {/* The rest of what the owner put in the header, at the end of the bar (computers; phones have it in their menu). */}
-              <div data-hdr-fixed data-studio-target="style:header|copy:Header" data-studio-label="Header icons & cart" className="ml-auto hidden items-center gap-4 text-xs font-semibold md:flex">
+              {wide && <div data-hdr-fixed data-studio-target="style:header|copy:Header" data-studio-label="Header icons & cart" className="ml-auto hidden items-center gap-4 text-xs font-semibold md:flex">
                 {search === "box" && <HeaderSearchBox design={flags} copyDesign={design} onSearch={onSearch} />}
                 <HeaderActions flags={flags} copyDesign={design} color={headerTextColor} search={search === "word" ? null : search} onSearch={onSearch}
                   wishlistCount={wishlistCount} showAdmin={false} cartButton={null} bookButton={bookButton} />
-              </div>
+              </div>}
             </div>
             <div style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
           </div>
