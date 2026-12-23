@@ -33,7 +33,7 @@
 .rp-an-step { font-weight: 600; }
 .rp-an-funnel strong { font-size: 20px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .rp-an-track { grid-column: 1 / -1; display: block; height: 22px; }
-.rp-an-track i { display: block; height: 100%; border-radius: 6px; background: var(--rp-on-tile); }
+.rp-an-track i { display: block; height: 100%; border-radius: 6px; background: var(--rp-chart); }
 .rp-an-of { grid-column: 1 / -1; font-size: var(--rp-text-sm); opacity: 0.82; }
 
 @media (max-width: 1100px) { .rp-an-grid { columns: 1; } }

@@ -52,6 +52,7 @@ const FIRST_VISIT = "first-visit";
 function startAt(query) {
   if (query === FIRST_VISIT) return "";
   if (query.includes("tab=")) return query;
+  if (query.includes("yours=1")) return query; // opens on the page itself
   if (query.startsWith("#designer")) return query + (query.includes("?") ? "&" : "?") + "tab=sections";
   return query + "#designer?tab=sections";
 }
@@ -103,6 +104,12 @@ const previewReady = async (page, timeout = 30000) => page.locator(".studio-prev
 const calls = page => page.evaluate(() => window.__studioFixture.calls);
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const desktop = { width: 1440, height: 900 };
+/** For a check about Publish meeting unsaved work: a draft saves by itself 1.2 s after an edit (AUTOSAVE_MS), so on a slow
+ * machine that save met the other tab first and its own question covered Publish. This keeps the edit unsaved. */
+const holdAutosave = page => page.addInitScript(() => {
+  const real = window.setTimeout;
+  window.setTimeout = (run, ms, ...rest) => real(run, ms === 1200 ? 600000 : ms, ...rest);
+});
 
 // Where the workspaces open from. On a computer (page fills the screen, 23 December 2026) the top bar has Parts, Add and
 // Look and the rest wait in the ⋯ menu; a phone keeps its row of buttons. Checks name them by their old names.
@@ -1564,11 +1571,14 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   await openAdd(page);
   await page.locator("[data-library-type=HeroSection] .studio-library-card").first().click();
   const frame = page.frameLocator("iframe").first();
-  await frame.locator("[data-fm-section]").first().click({ position: { x: 40, y: 40 }, timeout: 10000 });
+  // From the list, not a click on the page: once its photo has loaded, that click opens Choose a photo instead.
+  await showList(page);
+  await page.locator(".studio-tree-section .studio-tree-label").first().click();
   // The bar is drawn once Studio has answered the click, which takes a moment on a busy machine.
   await frame.locator("[role=toolbar]").getByRole("button", { name: "Opening" }).waitFor({ timeout: 10000 });
   if (!await (await addBeside(page)).isVisible()) throw new Error("no way to add a part under this one");
-  const bar = await frame.locator("[role=toolbar] button").evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.getAttribute("aria-label") || b.textContent.trim()));
+  // Only the section's own bar: when the click lands on its photo, the photo brings a small bar of its own.
+  const bar = await frame.locator("[role=toolbar]:not([data-studio-photo-bar]) button").evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.getAttribute("aria-label") || b.textContent.trim()));
   if (bar.join(", ") !== "Opening, Move up, Move down, Duplicate, Hide, Delete") throw new Error(`the bar reads ${bar.join(", ")}`);
   await page.locator("[data-studio-design-switch]").getByRole("button", { name: /^Show all/ }).click();
   await page.locator("[data-studio-design-switch] [data-design^=SplitOpeningSection]").first().click();
@@ -1975,7 +1985,7 @@ await check("a save conflict keeps both tabs' other changes, and a conflict duri
   if (publish.args[0].design.accentColor !== "#123456") throw new Error("their accent colour was lost");
   const kept = (publish.args[0].design.heroPage.sections || []).map(x => x.type);
   if (kept.join() !== "NewsletterSection") throw new Error(`Home sections published as ${kept.join(", ")}`);
-});
+}, "", holdAutosave);
 
 await check("Studio Health checks the previewed page, shows a finding and opens its part", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
@@ -2011,7 +2021,7 @@ await check("Studio Health checks the previewed page, shows a finding and opens 
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   const line = page.locator("[data-publish-health]");
   await line.waitFor({ timeout: 5000 });
-  if (!/Studio Health checked Home on desktop only/.test(await line.textContent())) throw new Error(`publish line reads "${await line.textContent()}"`);
+  if (!/could work better for shoppers/.test(await line.textContent())) throw new Error(`publish line reads "${await line.textContent()}"`);
 });
 
 await check("Check every page: audits each kind of page in a hidden preview, Stop works, Open this page switches the canvas", desktop, async page => {
@@ -2378,7 +2388,7 @@ await check("Schedule publishing saves a campaign in Toronto time and lists it, 
   await openAdd(page);
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await page.getByRole("button", { name: "Schedule instead…" }).click();
+  await page.getByRole("button", { name: "Choose a time" }).click();
   const dialog = page.getByRole("dialog", { name: "Schedule publishing" });
   await dialog.locator("[data-scheduler-health='never']").waitFor({ timeout: 5000 });
   await dialog.getByLabel("Campaign: from a time until a time, then switch back").check();
@@ -3587,10 +3597,11 @@ await check("the Client reviews section shows sample reviews of visits with star
   if (process.env.STUDIO_SHOTS) await frame.locator(".fm-svc-reviews").first().screenshot({ path: `${process.env.STUDIO_SHOTS}/services-reviews.png` });
 });
 
-// Make it yours (round three phase 3): a new shop that just picked Aurel opens on the four steps; a style, a font pair and
+// The four steps (round three phase 3), opened from Essentials: a style, a font pair and
 // a homepage shape each change the draft at once (one Undo each), and the end lists the four things left.
-await check("Make it yours: four steps after the pick change the real preview, each undoable, and end on four things left", desktop, async page => {
+await check("Make it yours: the four steps in Essentials change the real preview, each undoable, and end on four things left", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
+  await page.locator("[data-open-make-it-yours]").click();
   const panel = page.locator("[data-studio-make-it-yours]");
   await panel.waitFor({ timeout: 8000 });
   await panel.getByRole("button", { name: "Next", exact: true }).click();
@@ -3621,6 +3632,7 @@ await check("Make it yours: four steps after the pick change the real preview, e
 // section with its Sample words menu, and Keep makes it the owner's own (one undoable change).
 await check("Make it yours lists what is still sample; Show me opens it and Keep makes it yours", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
+  await page.locator("[data-open-make-it-yours]").click();
   const panel = page.locator("[data-studio-make-it-yours]");
   await panel.waitFor({ timeout: 8000 });
   for (let i = 0; i < 3; i++) await panel.getByRole("button", { name: "Next", exact: true }).click();
@@ -3637,6 +3649,48 @@ await check("Make it yours lists what is still sample; Show me opens it and Keep
   await page.getByRole("menuitem", { name: "Keep these words and pictures" }).click();
   await sample.waitFor({ state: "detached", timeout: 3000 });
 }, "?starter=starter-larder#designer?tab=essentials&yours=1");
+
+// Make it yours (designer step 4): the green prompt walks through the page itself, name first, and types where the owner
+// types; then Publish shows the page shoppers have beside the one they will get.
+await check("The green prompt: each Next goes to the place on the page, and what is done is ticked off", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const prompt = page.locator("[data-studio-yours]"), next = prompt.getByRole("button"), f = page.frameLocator('iframe[title="Live preview"]');
+  const asks = async id => { await page.locator(`[data-studio-yours="${id}"]`).waitFor({ timeout: 6000 }); };
+  const typing = () => f.locator("[contenteditable]:focus").waitFor({ timeout: 6000 });
+  await asks("name");
+  if (await page.locator("[data-studio-make-it-yours]").count()) throw new Error("the four steps opened over the page");
+  await next.click(); await typing();
+  await prompt.waitFor({ state: "detached", timeout: 3000 });
+  await page.keyboard.type("Harbour Press"); await page.keyboard.press("Enter");
+  await asks("headline");
+  if ((await f.locator("header .fm-logo").first().textContent()).trim() !== "Harbour Press") throw new Error("the header doesn't say the new name");
+  await next.click(); await typing();
+  await page.keyboard.type("Pots for every day"); await page.keyboard.press("Enter");
+  await asks("photo");
+  await next.click();
+  await page.locator("[data-photo-panel], .studio-inspector").first().getByText("Choose a photo").waitFor({ timeout: 5000 });
+  await page.keyboard.press("Escape");
+  // Left for later, so the next thing is asked for instead.
+  await asks("story");
+  await next.click(); await typing();
+  await page.keyboard.type("Two of us, one kiln"); await page.keyboard.press("Enter");
+  await asks("look");
+  await next.click();
+  await page.locator(".studio-look").waitFor({ timeout: 5000 });
+  await page.keyboard.press("Escape");
+  await asks("photo");
+  if (!/4 of 5 done/.test(await prompt.innerText())) throw new Error(`the prompt reads "${await prompt.innerText()}"`);
+  await page.locator("[data-studio-publish]:visible").first().click();
+  const review = page.locator("[data-publish-review]");
+  await review.locator('[data-publish-shot="live"] iframe').waitFor({ timeout: 20000 });
+  await review.locator('[data-publish-shot="draft"] iframe').waitFor({ timeout: 20000 });
+  if (!/Your shop name/.test(await review.locator("[data-publish-count]").innerText())) throw new Error("Publish doesn't say the name changed");
+  if (!/^Still the sample: opening photo/.test((await review.locator("[data-publish-samples] p").innerText()).trim())) throw new Error("Publish doesn't name the photo as sample");
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/publish.png` });
+  await page.getByRole("button", { name: "Publish now" }).click();
+  await page.locator('[data-studio-status="live"]').waitFor({ timeout: 8000 });
+  if (await prompt.count()) throw new Error("the prompt stayed after publishing");
+}, "?starter=starter-gallery&starterPages=1&fresh=1#designer?yours=1");
 
 // Ask the Helper (23 December 2026): a change said in words shows on the page at once and is in no draft until Keep it;
 // each has its own Undo, Before shows the page as it was, and one yes in the chat publishes. The answers are the fixture's.

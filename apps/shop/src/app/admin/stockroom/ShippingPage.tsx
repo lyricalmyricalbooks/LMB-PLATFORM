@@ -63,19 +63,19 @@ export function ShippingBoard({ view: base }: { view: ShippingView }) {
             {next.shopOrderId && <div className="rp-btile-foot"><InkButton onClick={() => setLabelFor(next)}>Buy this label</InkButton></div>}
           </BoardTile>
         ) : (
-          <BoardTile title="To post" tone="mint">
+          <BoardTile title="To post" art="parcel" tone="mint">
             <p className="rp-btile-big" data-size="words">Nothing to post</p>
             <p className="rp-btile-note">Every paid order with an address has gone out, or has a label.</p>
           </BoardTile>
         )}
         {next && (
-          <BoardTile title="Waiting to go">
+          <BoardTile title="Waiting to go" chart="sky">
             <p className="rp-btile-big">{waiting.length} <small>{waiting.length === 1 ? "parcel" : "parcels"}</small></p>
             <p className="rp-btile-note">{lateCount ? `${lateCount} waiting ${LATE_AFTER_DAYS} days or more` : `None has waited ${LATE_AFTER_DAYS} days`}</p>
             <div className="rp-btile-foot"><PartBar tall parts={[{ key: "late", value: lateCount, name: "Late", look: "accent" }, { key: "rest", value: waiting.length - lateCount, name: "On time", look: "ink" }]} /></div>
           </BoardTile>
         )}
-        <BoardTile title="Lost on postage" phone={view.losses.length > 0}>
+        <BoardTile title="Lost on postage" chart="apricot" phone={view.losses.length > 0}>
           {view.losses.length ? <>
             <p className="rp-btile-big" data-size="money">{fmt(view.lossTotal, SHOP_CURRENCY)}</p>
             <p className="rp-btile-note">more than customers paid, in the last {LOSS_WITHIN_DAYS} days</p>

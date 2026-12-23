@@ -14,14 +14,14 @@
 .rp-rc-name { font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
 .rp-rc-amount { font-variant-numeric: tabular-nums; font-family: var(--rp-font-mono, monospace); }
 .rp-rc-bar { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: var(--rp-surface-2); overflow: hidden; }
-.rp-rc-bar > span { display: block; height: 100%; min-width: 2px; border-radius: 999px; background: var(--rp-text); }
+.rp-rc-bar > span { display: block; height: 100%; min-width: 2px; border-radius: 999px; background: var(--rp-chart); }
 .rp-rc-used { font-weight: 400; }
 
 .rp-rc-months { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 64px); justify-content: start; gap: 8px; height: 168px; }
 .rp-rc-month { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; justify-items: center; align-items: end; min-width: 0; }
 .rp-rc-month-amount { font: 500 11px/1.2 var(--rp-font-mono, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 14px; }
-.rp-rc-month-bar { width: 100%; max-width: 44px; border-radius: 8px 8px 3px 3px; background: var(--rp-text); align-self: end; }
-.rp-rc-month[data-now] .rp-rc-month-bar { background: var(--rp-tile-apricot, var(--rp-surface-2)); outline: 1.5px dashed var(--rp-text); outline-offset: -1.5px; }
+.rp-rc-month-bar { width: 100%; max-width: 44px; border-radius: 8px 8px 3px 3px; background: color-mix(in srgb, var(--rp-chart-apricot) 42%, transparent); align-self: end; }
+.rp-rc-month[data-now] .rp-rc-month-bar { background: var(--rp-chart-apricot, var(--rp-surface-2)); outline: 1.5px dashed var(--rp-text); outline-offset: -1.5px; }
 .rp-rc-month[data-empty] .rp-rc-month-bar { height: 2px !important; background: var(--rp-divider); }
 .rp-rc-month-name { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 .rp-rc-month[data-now] .rp-rc-month-name { color: var(--rp-text); font-weight: 600; }
@@ -36,7 +36,7 @@
 .rp-rc-alert-field { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .rp-rc-watch { display: grid; gap: 8px; flex: 1 1 240px; min-width: 0; padding-bottom: 6px; }
 .rp-rc-meter { height: 8px; border-radius: 999px; background: var(--rp-surface); overflow: hidden; }
-.rp-rc-meter > span { display: block; height: 100%; min-width: 2px; border-radius: 999px; background: var(--rp-text); }
+.rp-rc-meter > span { display: block; height: 100%; min-width: 2px; border-radius: 999px; background: var(--rp-chart); }
 .rp-rc-watch-words { font-size: var(--rp-text-sm); }
 
 @media (max-width: 767px) {

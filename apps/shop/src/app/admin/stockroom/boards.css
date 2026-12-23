@@ -18,7 +18,7 @@
 .sb-group + .sb-group { border-top: 1px solid var(--rp-divider); }
 
 /* Codes as cards: the real code on its colour, so the right one is found by eye. */
-.sb-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.sb-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .sb-code { display: flex; min-width: 0; flex-direction: column; gap: 14px; padding: 10px 10px 14px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
 .sb-code-open { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; align-content: start; padding: 0; border: 0; background: none; color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
 .sb-code-open:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 18px; }
@@ -75,8 +75,8 @@
 .bk-nights { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; margin: 22px 0 0; padding: 0; list-style: none; }
 .bk-nights[data-weekly] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .bk-nights li { display: grid; gap: 6px; justify-items: center; }
-.bk-nights i { width: 100%; height: 64px; border-radius: 7px; background: var(--rp-on-tile); }
-.bk-nights li[data-state="none"] i { background: color-mix(in srgb, var(--rp-on-tile) 16%, transparent); }
+.bk-nights i { width: 100%; height: 88px; border-radius: 9px; background: var(--rp-chart); }
+.bk-nights li[data-state="none"] i { background: color-mix(in srgb, var(--rp-chart) 20%, transparent); }
 .bk-nights li[data-state="bad"] i { background: none; box-shadow: inset 0 0 0 2px var(--rp-on-tile); }
 .bk-nights b { font: 500 12px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
 .bk-list { margin: 0; padding: 0; list-style: none; }

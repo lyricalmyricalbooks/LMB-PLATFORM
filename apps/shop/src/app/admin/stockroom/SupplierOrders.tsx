@@ -8,6 +8,7 @@ import { inventoryApi } from "../inventoryApi";
 import { SHOP_CURRENCY } from "../moneySign";
 import type { ReorderRow } from "../reorderList";
 import { Board, BoardTile, Initials, ListCard, Meter, Photo, TileList, TileRow } from "../riso/board";
+import { TileArt } from "../riso/tileArt";
 import { ActionMenu, Dialog, EmptyState, GhostButton, PageActions, PageHead, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextField, useConfirm, useRisoToast } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import type { PhotoFinder } from "../productPhotos";
@@ -55,7 +56,7 @@ export function OnTheWayTile({ desk, photoOf, onOpen }: { desk: SupplierDesk; ph
   const today = dayOf(Date.now());
   const shown = open.slice(0, 3);
   return (
-    <BoardTile title="Already on the way" tone="sky" aside={open.length > shown.length ? `${open.length} orders` : undefined}>
+    <BoardTile title="Already on the way" tone="sky" art="truck" aside={open.length > shown.length ? `${open.length} orders` : undefined}>
       <TileList label="Press an order when it arrives">
         {shown.map((o) => {
           const first = o.lines.find((l) => left(l) > 0) || o.lines[0];
@@ -364,16 +365,16 @@ export function PastOrders({ desk, records, onArrived, onAgain, onBack }: { desk
     <div className="so">
       <PageHead title="Your orders" description="Everything you've ordered from your suppliers." back={{ label: "Reorder", onClick: onBack }} />
       {desk.orders.length > 0 && <Board label="Your orders at a glance">
-        <BoardTile title="On the way" tone={coming.length ? "sky" : undefined}>
+        <BoardTile title="On the way" media={<TileArt name="truck" />} tone={coming.length ? "sky" : undefined}>
           <p className="rp-btile-big">{coming.length} <small>{coming.length === 1 ? "order" : "orders"}</small></p>
           <p className="rp-btile-line">{coming[0] ? `${waitingWords(coming[0])} from ${coming[0].supplier}` : "Nothing is on its way."}</p>
           {coming[0] && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => onArrived(coming[0])}>It arrived</SecondaryButton></div>}
         </BoardTile>
-        <BoardTile title="Arrived" tone="mint" phone>
+        <BoardTile title="Arrived" art="parcel" tone="mint" phone>
           <p className="rp-btile-big">{desk.orders.filter((o) => o.status === "arrived").length}</p>
           <p className="rp-btile-note">put on your shelf</p>
         </BoardTile>
-        <BoardTile title="Suppliers" tone="lilac" phone>
+        <BoardTile title="Suppliers" art="people" tone="lilac" phone>
           <p className="rp-btile-big">{new Set(desk.orders.map((o) => o.supplier)).size}</p>
           <p className="rp-btile-note">you've ordered from</p>
         </BoardTile>

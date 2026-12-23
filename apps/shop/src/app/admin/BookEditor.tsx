@@ -2411,7 +2411,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
               target?.scrollIntoView({ block: "start", behavior: "smooth" });
             });
           }} />}
-          <SummaryRail tone="mint" title="You keep"
+          <SummaryRail art="coins" tone="mint" title="You keep"
             value={giftCard || activePrice <= 0 ? "—" : `${marginPct.toFixed(0)}%`}
             sub={giftCard ? "Gift cards have no cost" : activePrice > 0 ? `${MONEY_SIGN}${fmt(activePrice - num(formData.costPrice))} on each sale` : "Set a price to see it"}
             rows={[

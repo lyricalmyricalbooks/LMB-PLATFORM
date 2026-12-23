@@ -2051,6 +2051,7 @@ if (new URLSearchParams(location.search).get("variants")) {
   api.getFirstWeek = async () => ({ publishes: "clothing", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });
   api.getBooks = async () => products;
   api.getAllBooks = async () => products;
+  api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;
   api.getBook = async (id: string) => products.find((b) => b.id === id) ?? null;
   // Count stock and other stock changes save in memory, so Inventory › Count stock reaches its count report.
   const { inventoryApi } = await import("../app/admin/inventoryApi");
@@ -2290,6 +2291,7 @@ if (new URLSearchParams(location.search).get("mix")) {
   api.getFirstWeek = async () => ({ publishes: "other", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });
   api.getBooks = async () => products;
   api.getAllBooks = async () => products;
+  api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;
   const settings = await api.getSettings();
   api.getSettings = async () => ({ ...settings, info: { ...(settings.info || {}), name: "Fern & Kiln" } });
 }
@@ -2834,6 +2836,7 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getOrderById = async (id: string) => orders.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
   api.getBooks = years ? async (count = 50) => products.slice(0, count) : async () => products;
   api.getAllBooks = async () => products;
+  api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;
   const visits = api.getDailyAnalyticsBetween;
   api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: {} }));
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;

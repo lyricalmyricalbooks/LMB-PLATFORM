@@ -5,6 +5,7 @@ import {
   StatusBadge, TextField, useConfirm,
 } from "./riso/components";
 import { Bars, Board, BoardTile } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import { StIcon } from "./settingsBoards";
 import { printBill } from "./billPaper";
 import { RunningCostCard } from "./RunningCosts";
@@ -211,7 +212,7 @@ export function PlanPage({ plan }: Hub) {
   return (
     <div className="rp-stack" style={{ gap: 16 }} data-billing-hub="plan">
       <Board label="Your plan at a glance" wide>
-        <BoardTile title="Your plan" tone={ended || billing.cancelAtPeriodEnd || badge.tone === "danger" || badge.tone === "warning" ? "apricot" : "mint"} aside={<StatusBadge tone={badge.tone}>{badge.word}</StatusBadge>}>
+        <BoardTile title="Your plan" media={<TileArt name="star" />} tone={ended || billing.cancelAtPeriodEnd || badge.tone === "danger" || badge.tone === "warning" ? "apricot" : "mint"} aside={<StatusBadge tone={badge.tone}>{badge.word}</StatusBadge>}>
           <p className="rp-btile-big" data-size="name">{billing.planName || "Not chosen yet"}</p>
           <p className="rp-btile-line">{price}</p>
           {when.length > 0 && <dl className="st-dl">{when.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
@@ -222,7 +223,7 @@ export function PlanPage({ plan }: Hub) {
             </div>
           )}
         </BoardTile>
-        <BoardTile title="Paid with">
+        <BoardTile title="Paid with" chart="sky" art="card">
           {billing.card
             ? <span className="st-card" data-big=""><span>{billing.card.words}{billing.card.expMonth && billing.card.expYear ? <small>Expires {String(billing.card.expMonth).padStart(2, "0")}/{billing.card.expYear}</small> : null}</span></span>
             : <p className="rp-btile-empty">{billing.paymentWay === "payAsYouSell" ? "No card needed while you pay as you sell." : "No card yet"}</p>}
@@ -417,7 +418,7 @@ export function BillingPage({ plan }: Hub) {
       <TwoStepNote answer={answer} />
 
       <Board label="Bills at a glance" wide>
-        <BoardTile title="Next bill" tone={bill ? "mint" : undefined} aside={bill ? (bill.date ? planDate(bill.date) : "When your trial ends") : undefined}>
+        <BoardTile title="Next bill" art="receipt" tone={bill ? "mint" : undefined} aside={bill ? (bill.date ? planDate(bill.date) : "When your trial ends") : undefined}>
           {failed.bill && bill === undefined ? <ErrorState title="Next bill not loaded" description={failed.bill} onRetry={() => void loadParts()} />
             : bill === undefined ? <LoadingState label="Working out your next bill…" />
             : !bill ? <p className="rp-btile-line">{billing.paymentWay === "payAsYouSell" ? "You pay as you sell: a small share comes out of each website sale, so there's no monthly bill." : billing.cancelAtPeriodEnd ? "No more bills: your plan ends at the end of this period." : "No bill is coming."}</p>
@@ -431,7 +432,7 @@ export function BillingPage({ plan }: Hub) {
             </>}
         </BoardTile>
         {past.length > 1 && (
-          <BoardTile title="Bills so far"><Bars label="Bills so far" ends bars={past} /></BoardTile>
+          <BoardTile title="Bills so far" chart="sky"><Bars label="Bills so far" ends bars={past} /></BoardTile>
         )}
       </Board>
 

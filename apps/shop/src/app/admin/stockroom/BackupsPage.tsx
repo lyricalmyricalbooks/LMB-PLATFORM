@@ -62,11 +62,11 @@ export function BackupsPage() {
             <SecondaryButton onClick={() => setOpen("nightly")}>See every backup</SecondaryButton>
           </div>
         </BoardTile>
-        <BoardTile title="Records kept safe">
+        <BoardTile title="Records kept safe" chart="sky" art="shield">
           <p className="rp-btile-big">{docs ? docs.toLocaleString("en-CA") : "—"}</p>
           <p className="rp-btile-note">{docs ? "In the newest backup" : "Counted after the first backup"}</p>
         </BoardTile>
-        <BoardTile title="On this computer" tone={folder.label === "On" ? "sky" : undefined}>
+        <BoardTile title="On this computer" chart="lilac" art="sheet" tone={folder.label === "On" ? "sky" : undefined}>
           <p className="rp-btile-big" data-size="name">{folder.label === "On" ? "On" : folder.label === "Off" ? "Not set up" : "Not here"}</p>
           <p className="rp-btile-note">{folder.sub}</p>
           {folder.label !== "Not here" && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setOpen("folder")}>{folder.label === "Off" ? "Set up a folder" : "Change"}</SecondaryButton></div>}

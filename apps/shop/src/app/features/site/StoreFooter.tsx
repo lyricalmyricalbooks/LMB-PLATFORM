@@ -13,7 +13,7 @@ import { regionProps } from "./storefrontRegions";
 import { sellerWithPlace, soldByWords } from "./sellerLine";
 import { GroupedFooterNavigation } from "../../components/GroupedFooterNavigation";
 import { FooterMenu } from "../../components/StoreMenu";
-import { wordmarkSecondaryStyle } from "../../components/LogoMark";
+import { wordmarkSecondaryStyle, wordmarkTyped } from "../../components/LogoMark";
 import { footerDesign, footerDesignCss, footerLinksAlign, footerSignup, footerStyleCss } from "./footerStyle";
 import { footerLinkGroups, namedGroups, pageInFooter } from "./footerNavigation";
 import { FooterGiantName, FooterHours, footerHoursOn } from "./FooterPieces";
@@ -122,8 +122,8 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
           {/* Footer design › Card: the newsletter sign-up takes the place of the name and about words. */}
           {signupHere ? <NewsletterBox design={d} inFooter footerLook={design !== "card"} /> : showNameWords && <>
           {footerLogoSrc && footerLogoMode === "image" ? null : d?.wordmarkStyle === "two-part" ? (
-            <p className="fm-footer-name text-white text-xl" style={{ fontFamily: wordmarkFontFamily, fontWeight: d?.wordmarkWeight ?? 600, letterSpacing: "-0.01em" }}>
-              <span data-studio-style-text="wordmarkPrimary">{d.wordmarkPrimary ?? nameWords.first}</span> <span data-studio-style-text="wordmarkSecondary" style={wordmarkSecondaryStyle(d)}>{d.wordmarkSecondary ?? nameWords.rest}</span>
+            <p {...wordmarkTyped(d).whole} className="fm-footer-name text-white text-xl" style={{ fontFamily: wordmarkFontFamily, fontWeight: d?.wordmarkWeight ?? 600, letterSpacing: "-0.01em" }}>
+              <span {...wordmarkTyped(d).first}>{d.wordmarkPrimary ?? nameWords.first}</span> <span {...wordmarkTyped(d).second} style={wordmarkSecondaryStyle(d)}>{d.wordmarkSecondary ?? nameWords.rest}</span>
             </p>
           ) : (
             <p className="fm-footer-name text-white font-bold tracking-widest text-xs uppercase"><span data-studio-copy="footerWordmark">{getCopy(settings?.design, "footerWordmark")}</span></p>

@@ -95,14 +95,14 @@ export function Newsletter({ shopName }: { shopName: string }) {
                     <div className="rp-btile-foot"><SecondaryButton onClick={() => setView({ at: "issue", id: sent[0].id })}>See how it did</SecondaryButton></div>
                   </BoardTile>
                 )}
-                <BoardTile title="On your list" tone="lilac" phone>
+                <BoardTile title="On your list" art="letter" tone="lilac" phone>
                   <p className="rp-btile-big">{audience === null ? "…" : audience.toLocaleString("en-CA")}</p>
                   <p className="rp-btile-note">{audience === 1 ? "person asked for your news" : "people asked for your news"}</p>
                 </BoardTile>
                 {soFar ? (
-                  <BoardTile title="Opened" aside={soFar.count === 1 ? "1 issue" : `${soFar.count} issues`}><Donut share={soFar.share} part="Opened" rest="Not opened" /></BoardTile>
+                  <BoardTile title="Opened" chart="lilac" aside={soFar.count === 1 ? "1 issue" : `${soFar.count} issues`}><Donut share={soFar.share} part="Opened" rest="Not opened" /></BoardTile>
                 ) : (
-                  <BoardTile title="Opened"><p className="rp-btile-empty">The share who opened shows here after your next one.</p></BoardTile>
+                  <BoardTile title="Opened" chart="lilac" art="letter"><p className="rp-btile-empty">The share who opened shows here after your next one.</p></BoardTile>
                 )}
               </Board>
             )}

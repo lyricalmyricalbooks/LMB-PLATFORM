@@ -7,7 +7,7 @@
 .rp-setup-count { flex: none; font-weight: 600; text-align: right; }
 .rp-setup-segs { display: flex; gap: 5px; margin-top: 8px; justify-content: flex-end; }
 .rp-setup-segs i { width: 34px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--rp-text) 16%, transparent); }
-.rp-setup-segs i[data-done] { background: var(--rp-text); }
+.rp-setup-segs i[data-done] { background: var(--rp-chart-mint); }
 .rp-setup-note { margin: 0; padding: 14px 20px; border-radius: 18px; background: var(--rp-surface); }
 
 .rp-setup-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: 234px; gap: 14px; }

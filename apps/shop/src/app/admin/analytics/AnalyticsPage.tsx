@@ -155,12 +155,12 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
               <section className="rp-an-ever" data-testid="analytics-cohorts-panel" aria-labelledby="an-ever">
                 <h2 className="rp-an-h2" id="an-ever">Since you opened</h2>
                 <Board label="Customers and profit since you opened">
-                  <BoardTile title="Customers who came back" className="rp-an-back"
+                  <BoardTile title="Customers who came back" chart="lilac" className="rp-an-back"
                     media={<Donut share={ever.ltv.repeatRatePct / 100} part={`${fmt(ever.ltv.repeatCustomers)} came back`} rest={`${fmt(ever.ltv.uniqueCustomers - ever.ltv.repeatCustomers)} bought once`} />}>
                     <p className="rp-btile-big" data-size="words">{backWords(ever.ltv.repeatRatePct)}</p>
                     <p className="rp-btile-note">A thank-you note or a small code after a first order brings more people back.</p>
                   </BoardTile>
-                  <BoardTile title="Each customer spends">
+                  <BoardTile title="Each customer spends" art="coins">
                     <p className="rp-btile-big" data-size="money">{shopMoney(ever.ltv.avgLtv, SHOP_CURRENCY)}</p>
                     <p className="rp-btile-note">on average, over all their orders</p>
                   </BoardTile>
@@ -174,7 +174,7 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
                         { key: "cost", value: Math.min(100, 100 - ever.margins.grossMarginPct), name: "Costs", look: "soft" }]} /></div>
                     </BoardTile>
                   ) : (
-                    <BoardTile title="Sold" phone>
+                    <BoardTile title="Sold" chart="sky" art="bag" phone>
                       <p className="rp-btile-big" data-size="money">{shopMoney(ever.margins.grossRevenue, SHOP_CURRENCY)}</p>
                       <p className="rp-btile-note">{w("Your books have no cost saved, so profit can't be worked out here.")}</p>
                     </BoardTile>
@@ -248,7 +248,7 @@ function Overview({ model, before, productPages }: { model: AnalyticsModel; befo
         <p className="rp-btile-note">{against(model.orders, before)}</p>
         {model.orders.cur > 0 && <Bars tone="ink" ends label={`Orders per ${per}`} bars={bars((b) => b.orders, (n) => `${fmt(n)} ${n === 1 ? "order" : "orders"}`)} />}
       </BoardTile>
-      <BoardTile title="Bought something" phone>
+      <BoardTile title="Bought something" chart="apricot" art="bag" phone>
         <p className="rp-btile-big">{pct(model.conversion.cur)}</p>
         <p className="rp-btile-note">{model.conversion.cur === null ? "No visitors yet" : model.conversion.cur > 0 ? `About 1 visitor in ${fmt(Math.max(1, Math.round(100 / model.conversion.cur)))}` : "Nobody has bought in this period yet"}</p>
         {model.conversion.prev !== null && <p className="rp-btile-foot rp-btile-note">It was {pct(model.conversion.prev)} {before}</p>}
@@ -275,14 +275,14 @@ function Products({ rows }: { rows: Row[] | null }) {
           <p className="rp-btile-line">{fmt(top.value)} {top.value === 1 ? "view" : "views"}</p>
           <p className="rp-btile-note">{top.sold ? `${fmt(top.sold)} bought in the same days` : "Nobody has bought it in these days"}</p>
         </BoardTile>
-        <BoardTile title="Looked at, then bought">
+        <BoardTile title="Looked at, then bought" chart="mint">
           {best ? <>
             <Photo src={photo(best)} name={best.label} size={72} className="rp-an-best" />
             <p className="rp-btile-big" data-size="name">{best.extra ?? "—"}</p>
             <p className="rp-btile-note">{w(best.label)}, the best of these</p>
           </> : <p className="rp-btile-empty">Nothing here has sold in this period yet.</p>}
         </BoardTile>
-        <BoardTile title="Looked at, not bought">
+        <BoardTile title="Looked at, not bought" chart="apricot">
           {unsold.length ? <TileList label="Looked at, not bought">{unsold.map((r) => <TileRow key={r.key} media={<Photo src={photo(r)} name={r.label} size={40} />} name={w(r.label)} note={`${fmt(r.value)} ${r.value === 1 ? "view" : "views"}`} />)}</TileList>
             : <p className="rp-btile-empty">Everything people looked at also sold.</p>}
         </BoardTile>
@@ -355,13 +355,13 @@ function Checkout({ steps }: { steps: Array<{ key: string; label: string; count:
           ))}
         </ol>
       </BoardTile>
-      <BoardTile title="Where most people stop" phone>
+      <BoardTile title="Where most people stop" chart="apricot" art="list" phone>
         {worst ? <>
           <p className="rp-btile-big" data-size="words">{STOP_WORDS[worst.to.key] || `Before “${worst.to.label.toLowerCase()}”`}</p>
           <p className="rp-btile-note">{fmt(worst.lost)} of {fmt(worst.from.count)} people went no further.</p>
         </> : <p className="rp-btile-empty">Nobody has dropped out on the way.</p>}
       </BoardTile>
-      <BoardTile title="Made it to the end" tone="mint" phone>
+      <BoardTile title="Made it to the end" art="bag" tone="mint" phone>
         <p className="rp-btile-big">{pct((last.count / Math.max(1, steps[0].count)) * 100)}</p>
         <p className="rp-btile-note">of the people who started</p>
       </BoardTile>

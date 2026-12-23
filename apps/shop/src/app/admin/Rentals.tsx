@@ -2,6 +2,7 @@
 // day, a week's timeline per unit, and the rentals coming up with their steps (picked up, returned, cancel with refund),
 // in the Colophon bento look (bookings.css tiles + rentals.css, tokens only). Shown only when Rentals is on for the
 // shop (both switches, Dashboard.tsx). Every read and change goes through the server (rentalsApi.ts).
+import { TileArt } from "./riso/tileArt";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, CalendarDays, Check, Coins, CreditCard, ExternalLink, Link2, Package, PackageOpen, Pencil, Plus, ShieldCheck, Trash2, Undo2, Wrench } from "lucide-react";
 import { FormGroup } from "./riso/FormKit";
@@ -94,7 +95,7 @@ export function Rentals() {
           {next.length ? <TileList label="To hand out in the next 7 days">{next.map((r) => <TileRow key={r.id} media={<Initials name={r.name} plain />} name={r.name} note={`${r.itemName}, ${momentText(r.startMs, data.zone)}`} />)}</TileList>
             : <p className="rp-btile-empty">Nothing to hand out this week.</p>}
         </BoardTile>
-        <BoardTile title="This month">
+        <BoardTile title="This month" art="coins">
           <p className="rp-btile-big" data-size="money">{money(totals.monthMinor)}</p>
           <p className="rp-btile-note">taken for rentals</p>
         </BoardTile>
@@ -112,9 +113,9 @@ export function Rentals() {
         </div>
       ) : (
         <ul className="rnt-items" aria-label="Items">
-          {data.items.map((item) => (
+          {data.items.map((item, i) => (
             <li key={item.id} className="bkg-tile rnt-item" data-hidden={item.status === "draft" || undefined}>
-              <div className="rnt-item-pic" aria-hidden>{item.photo ? <img src={item.photo} alt="" loading="lazy" decoding="async" /> : <PackageOpen />}</div>
+              <div className="rnt-item-pic" data-tone={(["apricot", "sky", "lilac"] as const)[i % 3]} aria-hidden>{item.photo ? <img src={item.photo} alt="" loading="lazy" decoding="async" /> : <TileArt name="key" />}</div>
               <div className="rnt-item-top">
                 <div>
                   <div className="rnt-item-name">

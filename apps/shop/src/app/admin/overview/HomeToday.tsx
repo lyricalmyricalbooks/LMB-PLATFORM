@@ -1,6 +1,7 @@
 // Home for a shop that sells things (Home redesign, 22 December 2026, design A "One list"): the To do list beside the
 // day's takings, then the latest orders and this week's best sellers, and slim lines for the till and Connect Google.
 // The greeting is HomeHead (HomePage.tsx). Nothing here reads Firestore: the figures come from HomePage.
+import { TileArt } from "../riso/tileArt";
 import type { ReactNode } from "react";
 import { StatusBadge, type BadgeTone } from "../riso/components";
 import { Initials, Photo, PhotoStack } from "../riso/board";
@@ -40,9 +41,22 @@ export function todayFigures(orders: Order[], fair: StockroomFair | null, now = 
   const days = (from: number, to: number) => { const a = addDays(today, from), z = addDays(today, to); return totals(paid.filter((o) => { const d = orderDay(o.createdAt); return d >= a && d <= z; })).net; };
   return {
     total: totals(site).net + fairCad(fair), siteSales: site.length, tillSales: till, bars,
+    /** The same twelve bars a week each, the week ending today last: drawn when the last twelve days were quiet. */
+    weeks: Array.from({ length: BAR_DAYS }, (_, i) => (BAR_DAYS - 1 - i) * 7).map((ago) => days(-ago - 6, -ago) + (ago ? 0 : fairCad(fair))),
     // The seven days ending today, and the seven before them.
     week: days(-6, 0) + fairCad(fair), lastWeek: days(-13, -7),
   };
+}
+
+/** The best sellers of the shortest stretch that has any, so a quiet week shows the month's instead of an empty tile. Pure. */
+export function recentBest(orders: Order[], now = Date.now()) {
+  const paid = orders.filter(isRealPaidOrder);
+  const today = shopDayKey(now);
+  for (const [days, title] of [[7, "Best sellers this week"], [30, "Best sellers, last 30 days"], [90, "Best sellers, last 90 days"]] as const) {
+    const rows = bestSellers(paid.filter((o) => orderDay(o.createdAt) >= addDays(today, 1 - days)), 3);
+    if (rows.length) return { title, rows };
+  }
+  return { title: "Best sellers", rows: bestSellers(paid, 3) };
 }
 
 /** "This week $612.00, up from $518.00": the week so far against the one before (pure). */
@@ -91,10 +105,12 @@ export function HomeToday({ orders, ordersFailed, fair, combined, photos, todo, 
   const w = useShopWords();
   const now = Date.now();
   const figures = orders ? todayFigures(orders, fair, now) : null;
-  const max = figures ? Math.max(...figures.bars, 0) : 0;
+  // Twelve quiet days would draw nothing, so the bars become the last twelve weeks; a shop with no takings at all shows them at rest.
+  const byWeek = !!figures && Math.max(...figures.bars, 0) <= 0 && Math.max(...figures.weeks, 0) > 0;
+  const bars = figures ? (byWeek ? figures.weeks : figures.bars) : [];
+  const max = Math.max(...bars, 0);
   const latest = orders ? newestSales(orders, 4) : [];
-  const weekStart = addDays(shopDayKey(now), -6);
-  const best = orders ? bestSellers(orders.filter((o) => isRealPaidOrder(o) && orderDay(o.createdAt) >= weekStart), 3) : [];
+  const best = recentBest(orders ?? [], now);
   const fairOn = fairWorthShowing(fair);
   const wait = ordersFailed ? "—" : "…";
   const sales = figures ? figures.siteSales + figures.tillSales : 0;
@@ -115,16 +131,16 @@ export function HomeToday({ orders, ordersFailed, fair, combined, photos, todo, 
             {figures ? `${sales === 0 ? "No sales yet" : sales === 1 ? "1 sale" : `${sales} sales`}${figures.tillSales ? ` (${figures.siteSales} website, ${figures.tillSales} ${fair?.fair ? `at ${fair.fair}` : "at the till"})` : ""}. ${weekLine(figures.week, figures.lastWeek)}`
               : ordersFailed ? <>Orders couldn't be loaded. <button type="button" className="rp-home-link" onClick={onRetry}>Try again</button></> : "Counting…"}
           </span>
-          {figures && max > 0 && (
+          {figures && (
             <>
-              <div className="rp-home-bars" role="img" aria-label={`Takings for the last ${BAR_DAYS} days, today last`}>
-                {figures.bars.map((v, i) => (
-                  <span key={i} style={{ height: `${Math.max(6, (v / max) * 100)}%` }} data-today={i === figures.bars.length - 1 || undefined} />
+              <div className="rp-home-bars" role="img" aria-label={max > 0 ? `Takings for the last ${BAR_DAYS} ${byWeek ? "weeks, this week" : "days, today"} last` : `No takings in the last ${BAR_DAYS} weeks`}>
+                {bars.map((v, i) => (
+                  <span key={i} style={{ height: `${max > 0 ? Math.max(6, (v / max) * 100) : 6}%` }} data-today={i === bars.length - 1 || undefined} />
                 ))}
               </div>
               <div className="rp-home-bars-key" aria-hidden="true">
-                <span>{when(now - (BAR_DAYS - 1) * 864e5, { month: "short", day: "numeric" })}</span>
-                <span>Today</span>
+                <span>{when(now - (byWeek ? BAR_DAYS * 7 - 1 : BAR_DAYS - 1) * 864e5, { month: "short", day: "numeric" })}</span>
+                <span>{byWeek ? "This week" : "Today"}</span>
               </div>
             </>
           )}
@@ -160,12 +176,12 @@ export function HomeToday({ orders, ordersFailed, fair, combined, photos, todo, 
 
         {everSold && (
           <section className="rp-home-tile" data-tone="sky" aria-labelledby="home-best">
-            <h2 className="rp-home-h2" id="home-best">Best sellers this week</h2>
+            <h2 className="rp-home-h2" id="home-best">{orders ? best.title : "Best sellers"}</h2>
             {!orders ? <p className="rp-home-empty">{ordersFailed ? "Couldn't load orders." : "Loading…"}</p>
-              : !best.length ? <p className="rp-home-empty">No website sales this week yet. Your best sellers show up here.</p>
+              : !best.rows.length ? <p className="rp-home-empty">Nothing sold on the website yet. Your best sellers show up here.</p>
               : (
-                <ol className="rp-home-podium" data-count={best.length}>
-                  {best.map((b) => (
+                <ol className="rp-home-podium" data-count={best.rows.length}>
+                  {best.rows.map((b) => (
                     <li key={b.id}>
                       <Photo src={photos[b.id]} name={b.title} />
                       <span><strong>{b.title}</strong><em>{b.units} sold · {money(b.revenue)}</em></span>
@@ -188,6 +204,7 @@ export function HomeToday({ orders, ordersFailed, fair, combined, photos, todo, 
               </span>
             </div>
             <button type="button" className="rp-home-go" onClick={onOpenTill}>Open till</button>
+            {!fairOn && <TileArt name="card" corner />}
           </section>
         )}
         {slim}
