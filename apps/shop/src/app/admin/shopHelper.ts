@@ -49,7 +49,7 @@ export const ownAiApi = {
 /** One line of a plan: what it is now, and what it would become. */
 export type HelperLine = { product: string; productId: string; variantId: string; field: string; label: string; from: unknown; to: unknown };
 export type HelperChange = {
-  id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed";
+  id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed" | /** Corrected by a later message. */ "replaced";
   createdAt: string; appliedAt: string; undoneAt: string; changes: HelperLine[];
   make: null | { type: "product" | "discount"; data: Record<string, any> };
   skipped: { product: string; label: string; reason: string }[];
@@ -75,11 +75,11 @@ export type HelperRule = { id?: string; kind: "never_sale" | "keep_stock" | "not
 export type HelperRoutines = { email: boolean; jobs: { id: string; title: string; level: "tell" | "ask" | "do"; yeses: number; needed: number; mayDo: boolean }[] };
 /** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
 export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string; remember?: HelperRule[]; routine?: string; /** A ready-made report to show (helper/reports.ts). */ report?: "week" };
-export type HelperReply = { waiting?: number; change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; /** The person asking is the shop's owner. */ owner?: boolean };
+export type HelperReply = { /** What it looked at for this answer, in plain words. */ looked?: string[]; /** Waiting changes this one takes over from. */ replaced?: string[]; waiting?: number; change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; /** The person asking is the shop's owner. */ owner?: boolean };
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
 export const shopActionsApi = {
-  async call(body: { op: "ask"; words: string } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string } | { op: "list" | "notices" | "jobs" | "rules" | "routines" | "approvals" | "waiting" } | { op: "activity"; before?: string } | { op: "approvalSet"; who: Record<string, string> } | { op: "routineSet"; levels?: Record<string, string>; email?: boolean } | { op: "ruleAdd"; rules: unknown } | { op: "ruleRemove"; id: string } | { op: "propose"; request: unknown; routine?: string } | { op: "skip"; id: string } | { op: "miss"; asked: string; said: string; want: string }): Promise<HelperReply> {
+  async call(body: { op: "ask"; words: string; before?: { asked: string; got: string }[]; waiting?: string[] } | { op: "apply" | "undo" | "dismiss" | HelperJobOp; id: string } | { op: "list" | "notices" | "jobs" | "rules" | "routines" | "approvals" | "waiting" } | { op: "activity"; before?: string } | { op: "approvalSet"; who: Record<string, string> } | { op: "routineSet"; levels?: Record<string, string>; email?: boolean } | { op: "ruleAdd"; rules: unknown } | { op: "ruleRemove"; id: string } | { op: "propose"; request: unknown; routine?: string } | { op: "skip"; id: string } | { op: "miss"; asked: string; said: string; want: string }): Promise<HelperReply> {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("Sign in again to change this.");
     const res = await functionFetch("createStripeCheckoutSession", {

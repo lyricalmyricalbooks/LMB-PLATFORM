@@ -56,7 +56,7 @@ describe("a second opinion", () => {
     expect((await run("Candle 20% off", says(sale("20"), { proven: false }), says(sale("20"), { proven: false }))).say).toMatch(/can't prepare changes/);
     expect(planned()).toBe(0);
     asked = [];
-    expect(await run("How many are left?", says({ kind: "answer", say: "8 left." }, { proven: false }))).toEqual({ say: "8 left." });
+    expect(await run("How many are left?", says({ kind: "answer", say: "8 left." }, { proven: false }))).toEqual({ say: "8 left.", looked: ["your products and recent orders"] });
     expect(asked).toEqual([false]);
   });
 

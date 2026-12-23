@@ -9,6 +9,7 @@ on:
     paths:
       - apps/shop/functions/shopAsk.js
       - apps/shop/functions/shopBookings.js
+      - apps/shop/functions/shopLookups.js
       - apps/shop/functions/shopActions.js
       - apps/shop/functions/shopJobs.js
       - apps/shop/functions/shopRules.js

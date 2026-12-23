@@ -2116,15 +2116,19 @@ async function handleShopActions(req, res) {
     if (op === "miss") return void res.status(200).json(await require("./shopMisses").createShopMisses({ db, send: shopHelper.miss }).report(req.body));
     // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
     if (op === "ask") {
-      const { decide, shopForAsk, MAX_WORDS } = require("./shopAsk");
+      const { decide, shopForAsk, readBefore, MAX_WORDS } = require("./shopAsk");
       const words = String(req.body.words || "").trim();
       if (!words || words.length > MAX_WORDS) return void res.status(400).json({ error: words ? "Say it in a few sentences." : "Say what you'd like changed." });
+      const before = readBefore(req.body.before);
       const answer = await decide({
-        words, shop: await shopForAsk(db, words), ask: shopHelper.ask,
+        words, before, shop: await shopForAsk(db, [words, ...before.map((turn) => turn.asked)].join(" ")), ask: shopHelper.ask,
+        look: require("./shopLookups").createShopLookups({ db }).run,
         plan: async (read, origin) => {
           if (read.rules) return { remember: await shopRules.check(read.rules) };
           if (read.job) return { job: marked(await shopJobs.propose(read.job, by, origin)) };
-          return { change: marked(await shopActions.propose(read.request, by, { origin })), say: "" };
+          const change = marked(await shopActions.propose(read.request, by, { origin }));
+          // "Make it 10% instead": the one it corrects no longer waits for a yes.
+          return { change, replaced: await shopActions.replace(req.body.waiting, change.id), say: "" };
         },
       });
       if (answer.failed) return void res.status(["limit", "ceiling", "busy"].includes(answer.failed.code) ? 429 : 409).json({ error: answer.failed.message || "The helper couldn't answer just now, so nothing was changed. Try again in a minute." });

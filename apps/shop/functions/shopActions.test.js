@@ -148,6 +148,23 @@ describe("sales", () => {
   });
 });
 
+describe("a correction in the chat", () => {
+  const sale = (percentOff, ...productIds) => ({ action: "sale.start", productIds, percentOff });
+  it("takes over from the waiting change it covers, and never from an answered or a wider one", async () => {
+    const twenty = await actions.propose(sale(20, "candle"));
+    const both = await actions.propose(sale(20, "candle", "shirt"));
+    const made = await actions.propose(update({ productId: "candle", set: { stock: 9 } }));
+    await actions.apply(made.id);
+    const ten = await actions.propose(sale(10, "candle"));
+    expect(await actions.replace([twenty.id, both.id, made.id, ten.id, "nope", "../x", null], ten.id)).toEqual([twenty.id]);
+    expect(at(`helperChanges/${twenty.id}`)).toMatchObject({ status: "replaced", replacedBy: ten.id });
+    await expect(actions.apply(twenty.id)).rejects.toThrow();
+    expect((await actions.list()).map((c) => c.id)).not.toContain(twenty.id);
+    expect(at(`helperChanges/${both.id}`).status).toBe("proposed");
+    expect(await actions.replace(undefined, ten.id)).toEqual([]);
+  });
+});
+
 describe("draft products and codes", () => {
   it("adds a draft, and Undo archives it rather than deleting it", async () => {
     const plan = await actions.propose({ action: "product.draft", title: "Wick trimmer", price: 12 });

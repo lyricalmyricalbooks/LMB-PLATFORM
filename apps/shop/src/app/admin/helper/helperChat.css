@@ -16,6 +16,7 @@
 .hp-msg[data-from="you"] .hp-msg-body { justify-items: end; }
 .hp-bubble { margin: 0; max-width: 46ch; padding: 10px 16px; border-radius: 6px 18px 18px 18px; background: var(--rp-surface-2); font-size: var(--rp-text-sm); line-height: 1.5; white-space: pre-line; }
 .hp-msg[data-from="you"] .hp-bubble { border-radius: 18px 6px 18px 18px; background: var(--rp-ink); color: var(--rp-on-ink); }
+.hp-looked { margin: -2px 0 0 16px; max-width: 60ch; font-size: 12px; line-height: 1.45; color: var(--rp-text-muted); }
 .hp-typing { display: flex; gap: 5px; padding-block: 16px; }
 .hp-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--rp-text-muted); animation: hp-dot 1s infinite; }
 .hp-typing i:nth-child(2) { animation-delay: .15s; } .hp-typing i:nth-child(3) { animation-delay: .3s; }
