@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Archive, ArchiveRestore, CalendarPlus, Link2, Mail, MailOpen, Send, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, CalendarPlus, Link2, ListChecks, Mail, MailOpen, Send, Trash2 } from "lucide-react";
 import { messagesData, type MessagesCursor } from "./messagesApi";
 import { plainError } from "./plainError";
 import { adminApi } from "./api";
@@ -9,9 +9,12 @@ import { useBookingsOn } from "./bookingsApi";
 import type { BookAgain } from "./Bookings";
 import { canBookFrom, noteFromMessage } from "./bookFromMessage";
 import {
-  ActionMenu, Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, GhostButton, LoadingState, PrimaryButton,
-  PageActions, SearchField, SecondaryButton, StatusBadge, Tabs, TextArea, ToastProvider, useRisoToast,
+  ActionMenu, Checkbox, ConfirmDialog, EmptyState, ErrorState, GhostButton, InkButton, LoadingState, PrimaryButton,
+  PageActions, SearchField, SecondaryButton, StatusBadge, TextArea, ToastProvider, useRisoToast,
 } from "./riso/components";
+import { MoreMenu } from "./riso/calm";
+import { Bars, Board, BoardTile, Donut, FilterTabs, Initials, ListCard } from "./riso/board";
+import "./messages.css";
 
 // Book from a message (plan 4, 3.6): the New booking window, read only when used.
 const BookAgainDialog = lazy(() => import("./Bookings").then((m) => ({ default: m.BookAgainDialog })));
@@ -70,6 +73,26 @@ const loadLinkBooks = () => (linkBooks ||= adminApi.getAllBooks({ includePrivate
 
 type OrderSummary = { count: number; latestId: string | null; more: boolean };
 
+const DAY = 86_400_000;
+/** Messages on each of the last seven days, today last. */
+export function lastSevenDays(list: ContactMessage[], now = new Date()): Array<{ day: Date; count: number }> {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 6 + i);
+    return { day, count: list.filter((m) => toDate(m.createdAt)?.toDateString() === day.toDateString()).length };
+  });
+}
+/** The message to answer first: the one that has waited longest without a reply. */
+export function waitingLongest(list: ContactMessage[]): ContactMessage | null {
+  return list.filter((m) => m.status !== "archived" && !hasReplied(m) && isUnread(m))
+    .sort((a, b) => (toDate(a.createdAt)?.getTime() || 0) - (toDate(b.createdAt)?.getTime() || 0))[0] || null;
+}
+/** "Today", "Yesterday", "3 days ago". */
+function waited(d: Date, now = new Date()): string {
+  const days = Math.round((new Date(now.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / DAY);
+  return days <= 0 ? "Came in today" : days === 1 ? "Came in yesterday" : `Waiting ${days} days`;
+}
+
 function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) => void; onOpenCustomers?: (email: string) => void }) {
   const toast = useRisoToast();
   const [messages, setMessages] = useState<ContactMessage[]>([]);
@@ -83,6 +106,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<ContactMessage[] | null>(null);
+  const [picking, setPicking] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sending, setSending] = useState<string | null>(null);
@@ -196,6 +220,8 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
   const unread = totals?.unread ?? loadedCounts.unread;
   const chosen = list.filter((m) => selected.has(m.id));
   const allChosen = list.length > 0 && chosen.length === list.length;
+  const first = useMemo(() => waitingLongest(messages), [messages]);
+  const week = useMemo(() => lastSevenDays(messages), [messages]);
   const tabCounts: Record<Filter, number | undefined> = {
     inbox: totals ? totals.all - totals.archived : loadedCounts.inbox, unread, replied: hasMore ? undefined : loadedCounts.replied,
     archived: totals?.archived ?? loadedCounts.archived,
@@ -203,16 +229,38 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
 
   return (
     <div className="rp-stack">
-      <Tabs<Filter> label="Message folder" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
-        tabs={([["inbox", "Inbox"], ["unread", "Unread"], ["replied", "Replied"], ["archived", "Archived"]] as const).map(([id, label]) => ({ id, label, count: tabCounts[id] }))} />
-      <FilterBar>
-        <div className="rp-grow"><SearchField label="Search messages" placeholder="Search name, email or text…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-      </FilterBar>
-
       <PageActions>
-        <SecondaryButton disabled={!messages.some(isUnread)} onClick={() => setStatuses(messages.filter(isUnread), (m) => (hasReplied(m) ? "replied" : "read"))}>Mark all read</SecondaryButton>
+        <MoreMenu actions={[
+          messages.some(isUnread) && { label: "Mark all read", icon: <MailOpen size={16} aria-hidden />, onSelect: () => void setStatuses(messages.filter(isUnread), (m) => (hasReplied(m) ? "replied" : "read")) },
+          list.length > 0 && { label: picking ? "Stop picking" : "Pick several", icon: <ListChecks size={16} aria-hidden />, onSelect: () => { setPicking(!picking); setSelected(new Set()); } },
+        ]} />
       </PageActions>
-      <div className="rp-card rp-msg-card">
+      {!loading && !error && messages.length > 0 && (
+        <Board label="Your messages">
+          {first ? (
+            <BoardTile title="Answer first" aside={toDate(first.createdAt) ? waited(toDate(first.createdAt)!) : undefined} tone="apricot">
+              <p className="ms-quote">{first.message}</p>
+              <div className="rp-btile-foot ms-first">
+                <Initials name={first.name || first.email} plain size={44} />
+                <span className="ms-who"><strong>{first.name}</strong>{first.subject || first.form || first.email}</span>
+                <InkButton onClick={() => { setFilter("inbox"); setQ(""); if (open !== first.id) toggleOpen(first); window.setTimeout(() => document.getElementById(`message-${first.id}`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 60); }}>Read & reply</InkButton>
+              </div>
+            </BoardTile>
+          ) : (
+            <BoardTile title="Answer first" tone="mint"><p className="rp-btile-big" data-size="words">Every message has been read</p><p className="rp-btile-note">New ones from your website show up here.</p></BoardTile>
+          )}
+          <BoardTile title="The last seven days" tone="lilac">
+            {week.some((d) => d.count) ? <Bars tone="ink" label="Messages each day" bars={week.map((d, i) => ({ key: String(+d.day), value: d.count, strong: i === 6, tip: `${d.day.toLocaleDateString("en-US", { month: "short", day: "numeric" })}: ${d.count}`, axis: d.day.toLocaleDateString("en-US", { weekday: "narrow" }), label: d.count ? String(d.count) : undefined }))} />
+              : <p className="rp-btile-empty">No messages this week.</p>}
+          </BoardTile>
+          <BoardTile title="Answered here"><Donut share={loadedCounts.inbox ? loadedCounts.replied / loadedCounts.inbox : 0} part="Replied" rest="Not yet" /></BoardTile>
+        </Board>
+      )}
+      <ListCard label="Messages" head={<>
+        <FilterTabs<Filter> label="Message folder" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
+          tabs={([["inbox", "Inbox"], ["unread", "Unread"], ["replied", "Replied"], ["archived", "Archived"]] as const).map(([id, label]) => ({ id, label, count: tabCounts[id] }))} />
+        <SearchField label="Search messages" placeholder="Name, email or words" value={q} onChange={(e) => setQ(e.target.value)} />
+      </>}>
         {loading ? <LoadingState label="Loading messages…" />
           : error ? <ErrorState description="Messages could not be loaded." onRetry={load} />
           : list.length === 0 ? (
@@ -225,7 +273,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
             )
           ) : (
             <>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", padding: "12px 16px", borderBottom: "1px solid var(--rp-border)" }}>
+              {picking && <div className="ms-pick">
                 <Checkbox label={chosen.length ? `${chosen.length} selected` : "Select all"} checked={allChosen}
                   onChange={(e) => setSelected(e.target.checked ? new Set(list.map((m) => m.id)) : new Set())} />
                 {chosen.length > 0 && <>
@@ -235,8 +283,8 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                     : <SecondaryButton size="sm" onClick={() => archive(chosen)}>Archive</SecondaryButton>}
                   <GhostButton size="sm" onClick={() => setDeleting(chosen)}>Delete…</GhostButton>
                 </>}
-              </div>
-              <ul className="rp-list" aria-label="Messages">
+              </div>}
+              <ul className="ms-list" aria-label="Messages">
                 {list.map((m) => {
                   const when = toDate(m.createdAt);
                   const expanded = open === m.id;
@@ -244,46 +292,33 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                   const form = formAnswers(m);
                   const ord = orders[m.email.trim().toLowerCase()];
                   return (
-                    <li key={m.id} data-unread={isUnread(m) ? "true" : undefined}
-                      style={isUnread(m) ? { boxShadow: "inset 3px 0 0 var(--rp-primary)" } : undefined}>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start", justifyContent: "space-between" }}>
-                        <div style={{ display: "flex", gap: 10, minWidth: 0, flex: "1 1 320px" }}>
-                          <input type="checkbox" aria-label={`Select message from ${m.name}`} style={{ marginTop: 4 }}
-                            checked={selected.has(m.id)} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(m.id); else n.delete(m.id); return n; })} />
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div className="rp-row-meta" style={{ marginBottom: 6 }}>
-                              {isUnread(m) && <StatusBadge tone="warning">New</StatusBadge>}
-                              {hasReplied(m) && <StatusBadge tone="success">Replied</StatusBadge>}
-                              {m.status === "archived" && <StatusBadge tone="neutral">Archived</StatusBadge>}
-                              {m.form && <StatusBadge tone="neutral">{`Form: ${m.form}`}</StatusBadge>}
-                              {when && <time dateTime={when.toISOString()}>{sentAt(when)}</time>}
-                            </div>
-                            <h3 style={{ margin: "0 0 4px", fontSize: "var(--rp-text-base)", fontWeight: isUnread(m) ? 700 : 600 }}>
-                              <button type="button" className="rp-disclosure" onClick={() => toggleOpen(m)} aria-expanded={expanded} aria-controls={panelId}
-                                style={{ background: "none", border: 0, padding: 0, font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>
-                                {m.subject || m.name}
-                              </button>
-                            </h3>
-                            {expanded && form.rows.length > 0 && (
-                              <dl className="rp-form-answers" aria-label={`Answers to ${m.form || "the form"}`}>
-                                {form.rows.map((a, i) => (
-                                  <div key={i}><dt>{a.label}</dt><dd>{a.value}</dd></div>
-                                ))}
-                              </dl>
-                            )}
-                            {!(expanded && form.messageIsAnswers) && (
-                              <p style={{ margin: "0 0 6px", lineHeight: 1.55, overflowWrap: "anywhere", whiteSpace: expanded ? "pre-wrap" : "normal" }}>
-                                {expanded || m.message.length <= 180 ? m.message : `${m.message.slice(0, 180)}…`}
-                              </p>
-                            )}
-                            <p className="rp-hint" style={{ margin: 0 }}>
-                              {m.name} · {m.email}{m.phone ? ` · ${m.phone}` : ""}{expanded && m.page ? ` · sent from ${m.page}` : ""}
-                            </p>
+                    <li key={m.id} id={`message-${m.id}`} data-unread={isUnread(m) ? "true" : undefined}>
+                      <div className="ms-row">
+                        {picking ? <input type="checkbox" aria-label={`Select message from ${m.name}`}
+                          checked={selected.has(m.id)} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(m.id); else n.delete(m.id); return n; })} /> : null}
+                        <Initials name={m.name || m.email} size={44} />
+                        <div className="ms-words">
+                          <div className="ms-top">
+                            <strong>{m.name || m.email}</strong>
+                            {isUnread(m) && <StatusBadge glyph={false} tone="warning">New</StatusBadge>}
+                            {hasReplied(m) && <StatusBadge glyph={false} tone="success">Replied</StatusBadge>}
+                            {m.status === "archived" && <StatusBadge glyph={false} tone="neutral">Archived</StatusBadge>}
+                            {when && <time dateTime={when.toISOString()}>{sentAt(when)}</time>}
                           </div>
+                          <h3><button type="button" onClick={() => toggleOpen(m)} aria-expanded={expanded} aria-controls={panelId}>{m.subject || m.form || "Message from your website"}</button></h3>
+                          {expanded && form.rows.length > 0 && (
+                            <dl className="rp-form-answers" aria-label={`Answers to ${m.form || "the form"}`}>
+                              {form.rows.map((a, i) => (
+                                <div key={i}><dt>{a.label}</dt><dd>{a.value}</dd></div>
+                              ))}
+                            </dl>
+                          )}
+                          {!(expanded && form.messageIsAnswers) && <p className="ms-text" data-open={expanded || undefined}>{m.message}</p>}
+                          {expanded && <p className="ms-from">{m.email}{m.phone ? `, ${m.phone}` : ""}{m.form && m.subject ? `, from the form ${m.form}` : ""}{m.page ? `, sent from ${m.page}` : ""}</p>}
                         </div>
                         {/* Calmer admin plan, part 2: Read & reply is the row's one button; the rest sit behind its ⋯. */}
-                        <div style={{ display: "grid", gridTemplateColumns: "minmax(104px, auto) 40px", gap: 4, alignItems: "center", justifyItems: "end" }}>
-                          <SecondaryButton size="sm" aria-expanded={expanded} aria-controls={panelId} onClick={() => toggleOpen(m)} style={{ width: "100%" }}>
+                        <div className="ms-acts">
+                          <SecondaryButton size="sm" aria-expanded={expanded} aria-controls={panelId} onClick={() => toggleOpen(m)}>
                             {expanded ? "Close" : hasReplied(m) ? "Open" : "Read & reply"}
                           </SecondaryButton>
                           <ActionMenu label={`More for the message from ${m.name}`} actions={[
@@ -296,7 +331,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                         </div>
                       </div>
                       {expanded && (
-                        <div id={panelId} className="rp-stack" style={{ marginTop: 12, paddingLeft: 30 }}>
+                        <div id={panelId} className="rp-stack ms-panel">
                           {ord && ord !== "loading" && ord !== "error" && ord.count > 0 && (
                             <p className="rp-hint" style={{ margin: 0, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                               <span>{ord.count}{ord.more ? "+" : ""} order{ord.count === 1 ? "" : "s"} from this customer</span>
@@ -305,7 +340,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                             </p>
                           )}
                           {(m.replies || []).map((r, i) => (
-                            <div key={i} className="rp-card" style={{ padding: 12, boxShadow: "none", background: "var(--rp-surface-sunken)" }}>
+                            <div key={i} className="ms-reply">
                               <div className="rp-hint">You replied · {sentAt(new Date(r.at))}</div>
                               <p style={{ margin: "6px 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.body}</p>
                             </div>
@@ -351,7 +386,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
               )}
             </>
           )}
-      </div>
+      </ListCard>
 
       {bookFrom && (
         <Suspense fallback={null}>

@@ -1,0 +1,56 @@
+/* To-do, Insights, QR codes and Payments (23 December 2026), on riso/board.tsx. Tokens only. */
+.sb-listhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 66px; padding: 10px 16px 10px 24px; border-bottom: 1px solid var(--rp-divider); }
+.rp:not(.studio-editor) .sb-listhead h2 { margin: 0; font: 600 17px/1.3 var(--rp-font-body); letter-spacing: -0.015em; text-transform: none; }
+.sb-pic { width: 1%; padding-right: 4px !important; }
+.sb-weeks { width: 26%; color: var(--rp-text); }
+.sb-weeks .rp-meter { height: 10px; border-radius: 4px; }
+.sb-weeks[data-tone="danger"] .rp-meter { background: var(--rp-danger-tint); }
+.sb-split { width: 44%; padding-inline: 20px !important; }
+.sb-split .rp-row-sub { margin-top: 6px; }
+.rp-listtable th.sb-split { width: auto; }
+
+/* A job that isn't about one product: its picture on its own colour. */
+.sb-jobpic { display: grid; place-items: center; flex: none; border-radius: 12px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.sb-jobpic[data-tone="sky"] { background: var(--rp-tile-sky); }
+.sb-jobpic[data-tone="mint"] { background: var(--rp-tile-mint); }
+.sb-jobpic[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.rp:not(.studio-editor) .sb-group > h2 { margin: 0; padding: 20px 24px 6px; font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text-muted); }
+.sb-group + .sb-group { border-top: 1px solid var(--rp-divider); }
+
+/* Codes as cards: the real code on its colour, so the right one is found by eye. */
+.sb-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.sb-code { display: flex; min-width: 0; flex-direction: column; gap: 14px; padding: 10px 10px 14px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
+.sb-code-open { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; align-content: start; padding: 0; border: 0; background: none; color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
+.sb-code-open:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 18px; }
+.sb-code-open:hover .sb-code-name { text-decoration: underline; text-underline-offset: 3px; }
+.sb-code-art { display: grid; place-items: center; height: 196px; border-radius: 18px; background: var(--rp-tile-mint); }
+.sb-code-art[data-tone="sky"] { background: var(--rp-tile-sky); }
+.sb-code-art[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.sb-code-art .rp-qr-picture { border-radius: 14px; }
+.sb-code-name { margin: 14px 8px 0; font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.sb-code-sub { margin: 2px 8px 0; font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.rp:not(.studio-editor) .sb-code > .rp-btn { margin: 0 8px; border-color: transparent; background: var(--rp-surface-2); }
+.rp:not(.studio-editor) .sb-code > .rp-btn:hover { background: var(--rp-surface-inset); }
+@media (max-width: 767px) {
+  .sb-listhead { padding-left: 14px; }
+  .rp:not(.studio-editor) .sb-group > h2 { padding-inline: 14px; }
+  .sb-codes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sb-code-art { height: 156px; }
+  .sb-code[data-next] .rp-photo { width: 52px; height: 52px; }
+  .sb-code-art .rp-qr-picture { width: 104px; height: 104px; }
+}
+
+/* Count */
+.iv-name { display: flex; align-items: center; gap: 14px; }
+.iv-levels { margin-top: auto; padding-top: 22px; }
+.iv-levels dl { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 12px 0 0; }
+.iv-levels dl > div { display: flex; align-items: baseline; gap: 7px; font-size: 14px; line-height: 1.3; }
+.iv-levels dl > div::before { content: ""; align-self: center; width: 10px; height: 10px; border-radius: 3px; background: var(--rp-on-tile); }
+.iv-levels dl > div[data-look="accent"]::before { background: var(--rp-surface); }
+.iv-levels dl > div[data-look="soft"]::before { background: color-mix(in srgb, var(--rp-on-tile) 28%, transparent); }
+.iv-levels dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-btile[data-tone] .rp-tilelist button:hover { background: color-mix(in srgb, var(--rp-on-tile) 9%, transparent); }
+.sb-code[data-next] .sb-code-art { background: var(--rp-surface-2); }
+.sb-code[data-next] .sb-code-open { cursor: default; }
+.sb-code[data-next] .sb-code-open:hover .sb-code-name { text-decoration: none; }
+.sb-code[data-next] .rp-photo { box-shadow: 0 0 0 3px var(--rp-surface-2); }
