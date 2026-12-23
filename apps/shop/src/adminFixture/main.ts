@@ -1974,6 +1974,10 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
     else pasted[app] = { state: "working", counts: "orders", count: 0, lastAt: null };
     return pasted[app];
   };
+  // ?signin=on: Klaviyo and Discord offer their own sign-in; it comes straight back here with a pretend ticket.
+  if (new URLSearchParams(location.search).get("signin") === "on") for (const id of ["klaviyo", "discord"]) pasted[id] = { ...pasted[id], signIn: true };
+  appsApi.signIn = async (app) => `${location.origin}/admin-fixture.html?page=settings/apps/${app}&signin=on&appSignIn=ok&appTicket=${"a".repeat(48)}`;
+  appsApi.finish = async (app) => appsApi.connect(app, {});
   appsApi.choose = async (app, id) => { const c = pasted[app]; return (pasted[app] = { ...c, state: "working", count: 0, choice: c.choices.find((x: any) => x.id === id) }); };
   appsApi.test = async () => {};
   appsApi.disconnect = async (app) => { pasted[app] = { state: "off" }; };
@@ -2775,7 +2779,9 @@ if (!helperShown) {
     if (new URLSearchParams(location.search).get("tour") === "1") localStorage.removeItem("lm:admin-tour");
     else localStorage.setItem("lm:admin-tour", "tour-2");
   } catch { /* storage blocked: the welcome may show */ }
-  history.replaceState(null, "", `/admin?debug=true${page ? `#${page}` : ""}`);
+  // Back from an app's pretend sign-in: the page finishes it from the address, as in a real shop.
+  const back = new URLSearchParams(location.search).get("appSignIn") ? `&appSignIn=${new URLSearchParams(location.search).get("appSignIn")}&appTicket=${new URLSearchParams(location.search).get("appTicket")}` : "";
+  history.replaceState(null, "", `/admin?debug=true${back}${page ? `#${page}` : ""}`);
   await import("../main");
 }
 

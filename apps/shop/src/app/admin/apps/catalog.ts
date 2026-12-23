@@ -44,6 +44,7 @@ export type AppEntry = {
    * connect page, with a permission step) or "here" (its steps are drawn on this page, QuickBooks).
    */
   connect: "paste" | "settings" | "page" | "here";
+  /** What to do, first to last. A "paste" app's own last step, pasting, is drawn by its page. */
   steps: AppStep[];
   fields?: AppField[];
   /** The second question once connected ("Which list?"). */
@@ -71,7 +72,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Card details", "Buyers who didn't join your newsletter"],
     cost: `${NOTHING_EXTRA} Klaviyo has its own plans.`,
     connect: "paste", choose: "Which Klaviyo list should your readers join?",
-    steps: [{ text: "Open this page in Klaviyo and sign in", open: { label: "Open Klaviyo", url: "https://www.klaviyo.com/settings/account/api-keys" } }, { text: "Choose Create private, pick full access, and copy the code that starts with pk_" }, { text: "Paste it here" }],
+    steps: [{ text: "Open Klaviyo and sign in. It opens on the right page.", open: { label: "Open Klaviyo", url: "https://www.klaviyo.com/create-private-api-key?scopes=accounts:read,lists:read,lists:write,profiles:read,profiles:write,subscriptions:write,events:write" } }, { text: "Give it any name, press Create and copy the code. What it may do is already picked." }],
     fields: [{ key: "key", label: "Klaviyo private code", placeholder: "pk_…", secret: true }],
   },
   {
@@ -84,7 +85,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Card details", "Orders", "Buyers who didn't join your newsletter"],
     cost: `${NOTHING_EXTRA} MailerLite has its own plans.`,
     connect: "paste", choose: "Which MailerLite group should your readers join?",
-    steps: [{ text: "Open this page in MailerLite and sign in", open: { label: "Open MailerLite", url: "https://dashboard.mailerlite.com/integrations/api" } }, { text: "Generate a new token and copy it" }, { text: "Paste it here" }],
+    steps: [{ text: "Open MailerLite and sign in. It opens on the right page.", open: { label: "Open MailerLite", url: "https://dashboard.mailerlite.com/integrations/api" } }, { text: "Press Generate new token, give it any name and copy it" }],
     fields: [{ key: "key", label: "MailerLite token", placeholder: "eyJ…", secret: true, hint: "Everyone on your list joins now. If your group has a welcome email, pause it first." }],
   },
   {
@@ -106,7 +107,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Your customer's name, email or address", "Card details"],
     cost: `${NOTHING_EXTRA} Discord is free.`,
     connect: "paste", test: "Sends a hello to your channel.",
-    steps: [{ text: "In Discord, open your channel's settings, then Integrations", open: { label: "Open Discord", url: "https://discord.com/channels/@me" } }, { text: "Pick the first choice there, make a new one and copy its address" }, { text: "Paste it here" }],
+    steps: [{ text: "Open Discord, press the cog beside your channel, then Integrations", open: { label: "Open Discord", url: "https://discord.com/channels/@me" } }, { text: "Press Create in the first box, open the new one and copy its address" }],
     fields: [{ key: "address", label: "Discord channel address", placeholder: "https://discord.com/api/webhooks/…", secret: true }],
   },
   {
@@ -129,7 +130,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Card details", "Pickup and digital orders"],
     cost: `${NOTHING_EXTRA} You pay Stallion for postage.`,
     connect: "paste",
-    steps: [{ text: "In Stallion, open Settings, then Integrations", open: { label: "Open Stallion", url: "https://ship.stallion.ca/" } }, { text: "Make a token that can change orders and see shipments, and copy it" }, { text: "Paste it here" }],
+    steps: [{ text: "Open Stallion, then Settings and Integrations", open: { label: "Open Stallion", url: "https://ship.stallion.ca/" } }, { text: "Make a token that can read and change orders and read shipments, and copy it" }],
     fields: [{ key: "key", label: "Stallion token", placeholder: "Your token", secret: true }],
   },
   {
@@ -153,7 +154,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Shoppers who said no to cookies", "Anything at checkout"],
     cost: `${NOTHING_EXTRA} tawk.to is free.`,
     connect: "paste",
-    steps: [{ text: "In tawk.to, open Administration, then Chat widget", open: { label: "Open tawk.to", url: "https://dashboard.tawk.to/" } }, { text: "Copy the direct chat link" }, { text: "Paste it here" }],
+    steps: [{ text: "Open tawk.to, press the cog, then Chat Widget", open: { label: "Open tawk.to", url: "https://dashboard.tawk.to/" } }, { text: "Under Direct Chat Link, press Copy" }],
     fields: [{ key: "link", label: "Direct chat link", placeholder: "https://tawk.to/chat/…", hint: "The chat shows once a shopper says yes to cookies, so keep your cookie banner on." }],
   },
   {
@@ -176,7 +177,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Checkout, account and order pages"],
     cost: `${NOTHING_EXTRA} Clarity is free.`,
     connect: "paste",
-    steps: [{ text: "In Clarity, choose New project and give your shop's address", open: { label: "Open Clarity", url: "https://clarity.microsoft.com/" } }, { text: "Under Settings, choose Masking, then Strict" }, { text: "Copy the project ID from Settings, then Overview, and paste it here" }],
+    steps: [{ text: "Open Clarity, choose New project and give your shop's address", open: { label: "Open Clarity", url: "https://clarity.microsoft.com/" } }, { text: "Under Settings, choose Masking, then Strict" }, { text: "Under Settings, choose Overview and copy the project ID" }],
     fields: [{ key: "id", label: "Clarity project ID", placeholder: "abc12def34" }],
   },
   {
@@ -188,7 +189,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Names, emails or addresses", "Shoppers who said no to cookies"],
     cost: `${NOTHING_EXTRA} You pay Meta only for ads you run.`,
     connect: "paste",
-    steps: [{ text: "In Meta Events Manager, open your pixel", open: { label: "Open Meta", url: "https://business.facebook.com/events_manager2" } }, { text: "Copy its ID, a long number" }, { text: "Paste it here" }],
+    steps: [{ text: "Open Meta Events Manager and choose your pixel", open: { label: "Open Meta", url: "https://business.facebook.com/events_manager2" } }, { text: "Copy its ID, a long number" }],
     fields: [{ key: "id", label: "Pixel ID", placeholder: "1234567890123456" }],
   },
   {
@@ -200,7 +201,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Names, emails or addresses", "Shoppers who said no to cookies"],
     cost: `${NOTHING_EXTRA} You pay Pinterest only for ads you run.`,
     connect: "paste",
-    steps: [{ text: "In Pinterest Ads, open Conversions, then Tag manager", open: { label: "Open Pinterest", url: "https://ads.pinterest.com/" } }, { text: "Copy the tag ID, a long number" }, { text: "Paste it here" }],
+    steps: [{ text: "Open Pinterest Ads, then Conversions and Tag manager", open: { label: "Open Pinterest", url: "https://ads.pinterest.com/" } }, { text: "Copy the tag ID, a long number" }],
     fields: [{ key: "id", label: "Tag ID", placeholder: "2612345678901" }],
   },
   {
@@ -212,7 +213,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Names, emails or addresses", "Shoppers who said no to cookies"],
     cost: `${NOTHING_EXTRA} You pay TikTok only for ads you run.`,
     connect: "paste",
-    steps: [{ text: "In TikTok Events Manager, open Web events", open: { label: "Open TikTok", url: "https://ads.tiktok.com/" } }, { text: "Copy the pixel ID, capital letters and numbers" }, { text: "Paste it here" }],
+    steps: [{ text: "Open TikTok Events Manager and choose Web events", open: { label: "Open TikTok", url: "https://ads.tiktok.com/i18n/events_manager" } }, { text: "Copy the pixel ID, capital letters and numbers" }],
     fields: [{ key: "id", label: "Pixel ID", placeholder: "C4ABCD1234EFGH5678IJ" }],
   },
   {
@@ -224,7 +225,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Card details", "A way to change your shop"],
     cost: `${NOTHING_EXTRA} Make has its own plans.`,
     connect: "paste", test: "Sends a made-up order, so Make can learn its shape.",
-    steps: [{ text: "In Make, start a new scenario that begins when something is sent to it", open: { label: "Open Make", url: "https://www.make.com/en/login" } }, { text: "Add one and copy its address" }, { text: "Paste it here" }],
+    steps: [{ text: "Open Make and start a new scenario that begins when something is sent to it", open: { label: "Open Make", url: "https://www.make.com/en/login" } }, { text: "Add one and copy its address" }],
     fields: [{ key: "address", label: "Make address", placeholder: "https://hook.eu2.make.com/…", secret: true }],
   },
   {
@@ -256,7 +257,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Card details", "A way to change your shop"],
     cost: NOTHING_EXTRA,
     connect: "paste", test: "Sends a made-up order.",
-    steps: [{ text: "In the other app, find where it can receive orders or updates" }, { text: "Copy the web address it gives you" }, { text: "Paste it here" }],
+    steps: [{ text: "In the other app, find where it can receive orders or updates" }, { text: "Copy the web address it gives you" }],
     fields: [{ key: "address", label: "Web address", placeholder: "https://…", secret: true }],
   },
 ];

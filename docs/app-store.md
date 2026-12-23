@@ -272,6 +272,29 @@ scopes, so it reads and changes the shop only through the app connection.
 the signing phrase on the app's page; `signatureOf` in `services/connectors/addresses.js` is the format. A repeat has the
 same `id`, so the other app can ignore it.
 
+### Continue with Klaviyo, Continue with Discord (built 23 December 2026, off until Colophon is registered)
+
+`services/connectors/signIn.js`. The owner presses one button, signs in at the company, says yes and is back on the app's
+page, connected. Pasting stays as the other way, and is the only way shown until that company's codes are in place.
+
+1. The shop's own server asks (`apps.signIn`, owner only) and gets the company's "allow" page. A one-use record in
+   `connectorSignIns/<id>` holds which shop asked, for 30 minutes.
+2. The company sends the owner to `GET /api/connect/<app>/signed-in`, which sends them on to the shop's admin with a one-use
+   ticket good for five minutes.
+3. The shop's server hands the ticket in (`apps.finish`, owner only, for the shop that asked). It is then saved the same way
+   as a pasted code, sealed. So a link sent by a stranger can't join their account to someone else's shop.
+
+Klaviyo's hour-long passes are kept in memory only. Disconnecting tells Klaviyo to forget the shop, and deletes the channel
+address Discord made for it; an address the owner pasted is left alone. One Klaviyo account in two shops: disconnecting
+one asks the other to connect again.
+
+Turning them on (Julian, a few minutes each; register, put the secrets in Secret Manager, run the deploy):
+
+| | Register at | Return address | Allow | Secrets |
+|---|---|---|---|---|
+| Discord | https://discord.com/developers/applications (OAuth2) | `https://<platform address>/api/connect/discord/signed-in` | nothing to pick; turn on Public Client | `discord-client-id` |
+| Klaviyo | https://www.klaviyo.com/manage-apps | `https://<platform address>/api/connect/klaviyo/signed-in` | the list in `KLAVIYO_PERMISSIONS` (`services/connectors/klaviyo.js`) | `klaviyo-client-id`, `klaviyo-client-secret` |
+
 **tawk.to** has no platform side. The chat's public address is in the shop's `settings/website.analytics.tawkChat`, and
 `apps/shop/src/app/lib/tawkChat.ts` loads it only after a shopper says yes to cookies, never at checkout, account or order
 tracking.
@@ -317,7 +340,7 @@ Colophon builds these itself, as apps on the same plumbing any app maker uses. T
 
 - A Zapier developer account to push the Zapier app (26.13, `services/zapier/README.md`).
 - Klaviyo, MailerLite, Stallion Express, Discord, Make and tawk.to accounts to try the built-in connections on a test shop
-  (below). None needs Colophon to register with the company.
+  (above). Pasting needs no registration; the one-tap sign-ins for Klaviyo and Discord do ("Turning them on" above).
 - Mailchimp: register the app and add its two secrets (26.12, "Turning it on" above), then try it with a free Mailchimp
   account on the test shop.
 - A Chit Chats account (sandbox first) to try the Chit Chats app (26.11) on the test shop, and Chit Chats' permission to

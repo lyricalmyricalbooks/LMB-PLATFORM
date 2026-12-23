@@ -41,6 +41,8 @@ export function createAppShopDoor({ registry, installs, makers, connections = nu
     },
     ...(connectors ? {
       "apps.connect": async (shopId, args) => ({ connection: await connectors.connect(shopId, args.app, args.values, args.by) }),
+      "apps.signIn": async (_shopId, args, row) => connectors.signIn(row, args.app, args.returnUrl),
+      "apps.finish": async (shopId, args) => ({ connection: await connectors.finish(shopId, args.app, args.ticket, args.by) }),
       "apps.choose": async (shopId, args) => ({ connection: await connectors.choose(shopId, args.app, args.choice) }),
       "apps.test": async (shopId, args) => ({ connection: await connectors.test(shopId, args.app) }),
       "apps.disconnect": async (shopId, args) => ({ connection: await connectors.disconnect(shopId, args.app, args.by) }),
@@ -62,7 +64,7 @@ export function createAppShopDoor({ registry, installs, makers, connections = nu
       if (shippo && typeof body.op === "string" && body.op.startsWith("shippo.")) return shippo.op(row, body.op, args);
       const op = Object.hasOwn(OPS, body.op) ? OPS[body.op] : null;
       if (!op) throw new SignupError(400, "Unknown call.");
-      return op(shopId, args);
+      return op(shopId, args, row);
     },
   };
 }

@@ -101,6 +101,9 @@
 .ap-steps { counter-reset: step; margin: 0; padding: 0; list-style: none; font-size: 15px; }
 .ap-steps li { counter-increment: step; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; }
 .ap-steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--rp-surface-2); font-size: 13px; font-weight: 600; }
+.ap-steps li[data-done]::before { content: "✓"; background: var(--rp-success-tint); color: var(--rp-success); }
+.ap-steps li.ap-paste { align-items: start; }
+.ap-paste > div { grid-column: 2 / -1; min-width: 0; }
 .ap-form { display: grid; gap: 14px; margin: 0; }
 .ap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .ap-ticks { display: grid; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
@@ -150,10 +153,13 @@
   .ap-list .rp-btn { grid-column: 3; grid-row: 1 / 3; }
   .ap-list .rp-badge { grid-column: 2; justify-self: start; }
   .ap-page-hero { gap: 20px; padding: 20px; }
+  /* Not connected yet: the opening sentence says what it does, so Connect comes without scrolling. */
+  .ap-page[data-off] .ap-flow { display: none; }
   .ap-page-name .ap-logo { --ap-logo: 56px !important; }
   .ap-page-lead { margin-top: 16px !important; font-size: 16px; }
   .ap-tile-card { padding: 20px; }
   .ap-steps li { align-items: start; }
   .ap-steps li > span { padding-top: 3px; }
   .ap-steps li > a { grid-column: 2; justify-self: start; }
+  .ap-paste .ap-actions .rp-btn { flex: 1 1 auto; }
 }
