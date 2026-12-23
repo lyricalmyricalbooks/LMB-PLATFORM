@@ -38,7 +38,7 @@ const lower = (value) => String(value ?? "").toLowerCase();
 
 const RULES = `You turn a shop owner's request into ONE change, or one job of several changes, as JSON. The shop software shows the owner exactly what would change and only does it if they say yes.
 
-Fill every field. A field that doesn't belong to this kind is "" (or an empty list, or false). Numbers are plain digits with no currency or percent sign. Dates are exactly YYYY-MM-DD.
+Fill every field. A field that doesn't belong to this kind is "" (or an empty list, or false). Numbers are plain digits with no currency or percent sign. Dates are exactly YYYY-MM-DD; a day said without a year is the next one to come.
 
 Kinds:
 - "update": change a product's name, description, search title, search description, price or stock count. One entry in changes for each field of each product (or size, colour or edition): productId, variantId ("" for the product itself), field, and value, the new value. For stock, a plain number is the new total ("only 5 left" is 5, sold out is 0), and a number with a sign is how many to add or take away ("3 more arrived" is +3, "2 broke" is -2): never add it up yourself.
@@ -120,8 +120,14 @@ const others = (parts, has) => {
 const HINTS = [
   [/\b(orders?|returns?|returned|refund(ed)?|parcel|tracking|delivered)\b/i, "orders"],
   [/\b(costs? (me|us)|made in|shelf|feature|running low|get(s)? down to|warn me)\b/i, "products"],
-  [/\b(bills?|rent|receipts?|expenses?|threw|thrown|write off|(put|file) .+ under)\b/i, "money"],
-  [/\b(bill|invoices?)\b/i, "stockists"],
+  [/\b(bills?|rent|receipts?|expenses?|threw|thrown|write off|(put|file) .+ under|tax returns?)\b/i, "money"],
+  [/\b(bill|invoices?|owes?)\b/i, "stockists"],
+  [/\b(pause|reopen|till|checkout|buy more than)\b/i, "settings"],
+  [/\bmessages?\b/i, "reviews"],
+  [/\b(while|when) (we're|we are|i'm|i am) (closed|away)\b/i, "bookings"],
+  [/\b(rent(al|als|ed)?|brought .+ back)\b/i, "rentals"],
+  [/\bmember(s|ship|ships)?\b/i, "members"],
+  [/\b(missed you|win .+ back)\b/i, "marketing"],
 ];
 const withHints = (parts, words) => PART_NAMES.filter((part) => parts.includes(part) || HINTS.some(([said, named]) => named === part && said.test(words)));
 /** A shop's own services by name ("a cut is $65 now"): the picker is asked before the shop has been read. */
@@ -290,6 +296,21 @@ function requestFrom(out) {
   return (Object.hasOwn(request, out?.kind) && request[out.kind]()) || null;
 }
 
+const AHEAD = ["startDate", "endDate", "date"], AHEAD_ARGS = ["due", "needed_by", "until", "first_day", "last_day"];
+/** "By January 10", said in December, is the next one: the small model writes this year's. Only where a day has to be ahead. */
+function nextTime(out, today, words) {
+  if (/\b20\d\d\b/.test(words)) return out;
+  const ahead = (value) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "") || value >= today || (Date.parse(today) - Date.parse(value)) / 86400000 < 180) return value;
+    return `${Number(value.slice(0, 4)) + 1}${value.slice(4)}`;
+  };
+  return {
+    ...out, ...Object.fromEntries(AHEAD.filter((name) => out[name]).map((name) => [name, ahead(out[name])])),
+    ...(Array.isArray(out.args) ? { args: out.args.map((a) => (AHEAD_ARGS.includes(a?.name) ? { ...a, value: ahead(a.value) } : a)) } : {}),
+    ...(Array.isArray(out.steps) ? { steps: out.steps.map((step) => (step && typeof step === "object" ? nextTime(step, today, words) : step)) } : {}),
+  };
+}
+
 /** The model's answer as `{ request }`, `{ job }`, `{ rules }` (to remember), `{ open }` (a page to finish something on) or `{ say }`. Anything it got wrong is refused later, never guessed here. */
 function readAnswer(data, now = new Date(), words = "", before = []) {
   let out = null;
@@ -298,6 +319,7 @@ function readAnswer(data, now = new Date(), words = "", before = []) {
     out = JSON.parse(parts.map((p) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, ""));
   } catch { /* said below */ }
   if (!out || typeof out !== "object") return { say: UNCLEAR };
+  out = nextTime(out, shopDate(now), words);
   if (out.kind === "look") {
     const looks = (Array.isArray(out.looks) ? out.looks : []).filter((l) => LOOKS.includes(l?.what) || (l?.what === "more" && PART_NAMES.includes(text(l.find, 40)))).slice(0, MAX_LOOKS)
       .map((l) => Object.fromEntries(["what", "from", "to", "compareFrom", "compareTo", "productId", "groupBy", "find"].flatMap((name) => (text(l[name], 128) ? [[name, text(l[name], 128)]] : []))));
@@ -375,6 +397,15 @@ function doubt(words, read, proven, shown) {
   return "";
 }
 
+/** An answer that names no action, no product, or says it can't: often the right part of the shop was left out. */
+function atALoss(data) {
+  let out;
+  try { out = JSON.parse((data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch { return false; }
+  if (out?.kind === "do") return !shopDo.NAMES.includes(out.action);
+  if (out?.kind === "update") return (out.changes || []).some((c) => !c?.productId);
+  return out?.kind === "answer" && /\b(can['’]?t|cannot|by hand)\b/i.test(out.say || "");
+}
+
 /**
  * One request, start to finish. `ask(request, { second })` is shopHelper.ask; `plan(read, origin)` writes the plan down
  * and throws Refused for what can't be done. Answers { failed } (the helper couldn't answer), { say }, or what `plan` gave.
@@ -394,6 +425,8 @@ async function decide({ ask, words, shop, plan, parts = null, now = new Date(), 
       const answer = await ask(request, options);
       if (!answer?.ok) return answer;
       const { looks } = readAnswer(answer.data, now, words, before);
+      // It wanted something it wasn't shown the words for: once more, with every part spelled out.
+      if (!looks && !last && !options?.second && (await using) && atALoss(answer.data)) { rounds = MAX_ROUNDS; using = null; continue; }
       if (!looks || last) return answer;
       rounds += 1;
       const more = looks.filter((l) => l.what === "more").map((l) => l.find), given = await using;

@@ -204,4 +204,21 @@ describe("only the parts of the shop a request needs", () => {
     expect(asked[1]).toContain('"site.words"');
     expect(asked[2]).toContain('"booking.hours"');
   });
+  it("tries once more with everything when it is at a loss, never twice", async () => {
+    const asked = [];
+    const ask = async (request) => { asked.push(rules(request)); return said({ kind: "do", action: "" }); };
+    await decide({ ask, words: "Refund 1042", shop, parts: Promise.resolve(["website"]), look: async () => ({}), plan: async () => ({}) });
+    expect(asked[0]).not.toContain('"order.refund"');
+    expect(asked[1]).toContain('"order.refund"');
+    expect(asked.length).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("a day said without a year", () => {
+  const due = (value, words) => readAnswer(answer({ kind: "do", action: "bill.add", args: [{ name: "supplier", value: "Printer Co" }, { name: "due", value }] }), new Date("2026-12-22T17:00:00Z"), words).open.due;
+  it("is the next one, unless the owner named the year or it only just passed", () => {
+    expect(due("2026-01-10", "A bill for $300, due January 10")).toBe("2027-01-10");
+    expect(due("2026-01-10", "A bill for $300, due January 10, 2026")).toBe("2026-01-10");
+    expect(due("2026-12-10", "A bill for $300, it was due December 10")).toBe("2026-12-10");
+  });
 });

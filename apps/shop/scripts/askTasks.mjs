@@ -289,7 +289,7 @@ export const TASKS = [
   ask("Where is order 1042?", ["send", "sent", "ship", "waiting"]),
   t("Make a group of people who bought twice", act("customer.group", { name: "Bought twice", who: "bought_twice" })),
   t("Save a group of customers in Canada who get my newsletter", act("customer.group", { name: "Newsletter, Canada", newsletter: "subscribed", country: "Canada" })),
-  t("Give free shipping on everything over $75, no code needed", act("offer.create", { title: "Free shipping over $75", type: "free_shipping", spend: 75 })),
+  t("Give free shipping on everything over $75, no code needed", act("offer.create", { title: "Free shipping over $75", type: "free_shipping", spend: 75 }), act("shipping.rules", { free_over: 75 })),
   t("Take 10% off automatically when someone buys 3 or more candles", act("offer.create", { title: "Three candles", type: "percentage", value: 10, items: 3, products: "cedar,fig" })),
   t("Stop the SPRING code", act("discount.change", { discount: "SPRING", working: "no" })),
   t("Write an Instagram post about the mug", act("social.draft", { product: "mug", words: "Our mug, back on the shelf." })),
