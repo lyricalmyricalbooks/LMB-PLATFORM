@@ -1,4 +1,5 @@
 import { CardMark } from "./cardMark";
+import { TileArt, type TileArtName } from "./tileArt";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import "./foldSection.css";
@@ -115,12 +116,12 @@ export function FormReadOnly({ label, value, action }: { label: string; value: R
 
 export type RailTone = "mint" | "sky" | "apricot" | "white";
 /** What the form adds up to: a title, one big value (optional), a short line, then a few rows and a note. */
-export function SummaryRail({ tone = "white", title, value, sub, rows, note, picture }: {
-  tone?: RailTone; /** What it is about, on top. */ picture?: ReactNode; title: string; value?: ReactNode; sub?: ReactNode; rows?: { label: string; value: ReactNode }[]; note?: ReactNode;
+export function SummaryRail({ tone = "white", title, value, sub, rows, note, picture, art }: {
+  tone?: RailTone; /** What it is about, on top. */ picture?: ReactNode; /** A drawing on top when there is no picture. */ art?: TileArtName; title: string; value?: ReactNode; sub?: ReactNode; rows?: { label: string; value: ReactNode }[]; note?: ReactNode;
 }) {
   return (
     <div className="rp-fk-summary" data-tone={tone} aria-live="polite">
-      {picture}
+      {picture ?? (art && <TileArt name={art} />)}
       <div className="rp-fk-summary-title">{title}</div>
       {value != null && value !== "" && <div className="rp-fk-summary-value">{value}</div>}
       {sub && <div className="rp-fk-summary-sub">{sub}</div>}

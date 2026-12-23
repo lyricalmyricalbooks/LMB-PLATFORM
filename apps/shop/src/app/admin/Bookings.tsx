@@ -44,6 +44,7 @@ import { saveFile } from "./xlsxWriter";
 import { PhotoField } from "./PhotoField";
 import { ServiceImportDialog } from "./ServiceImportDialog";
 import { Bars, FilterTabs, Initials, InitialsStack, Meter } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import { FormGroup } from "./riso/FormKit";
 import { DayBar, HoursTop, PacksTop, PayTop, ServiceArt, ServicesTop, ServiceTime, SetupPart, TeamTop, TileTitle, WeekDots } from "./BookingSetupTops";
 import { MoreMenu, NotesLine } from "./riso/calm";
@@ -214,7 +215,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
           <p className="bkg-kicker">Taken by card</p>
           <p className="bkg-big bkg-big-money">{moneyText(figures.takenMinor, SHOP_CURRENCY)}</p>
           <p className="bkg-sub">{thisWeek ? "this week" : weekLabel.toLowerCase()}</p>
-          <CreditCard className="bkg-tile-mark" size={22} aria-hidden />
+          <TileArt name="card" corner />
         </div>
         <button type="button" className="bkg-tile bkg-figure bkg-requests-tile" data-tone={waiting.length ? "apricot" : undefined}
           aria-expanded={waiting.length ? showRequests : undefined} aria-controls="bkg-requests" disabled={!waiting.length}
@@ -222,7 +223,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
           <span className="bkg-kicker">Requests to answer</span>
           <span className="bkg-big">{waiting.length}</span>
           <span className="bkg-sub">{waiting.length ? (showRequests ? "Tap to hide them" : "Tap to see them") : "None waiting"}</span>
-          {waiting.length ? <InitialsStack names={waiting.map((b) => b.customer.name)} size={36} /> : <BellRing className="bkg-tile-mark" size={22} aria-hidden />}
+          {waiting.length ? <InitialsStack names={waiting.map((b) => b.customer.name)} size={36} /> : <TileArt name="letter" corner />}
         </button>
       </section>
 

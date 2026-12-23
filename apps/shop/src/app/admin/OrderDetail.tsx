@@ -1,4 +1,5 @@
 import { paymentEvidence } from "./paymentEvidence";
+import { Initials } from "./riso/board";
 import { useHandOver } from "./helper/handOver";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { HOME_CARRIER } from "./moneySign";
@@ -1081,7 +1082,8 @@ export function OrderDetail({
           {/* Who and what was paid: side by side under the workbench when the order page is narrow. */}
           <div className="rp-stack fw-aside-info">
           <SectionCard title="Customer">
-            <strong>{order.customer?.name || "Guest customer"}</strong>
+            <div className="fw-who"><Initials name={order.customer?.name || "Guest"} size={48} />
+            <strong>{order.customer?.name || "Guest customer"}</strong></div>
             <p className="fw-summary">
               {customerMailto(order) ? <a href={customerMailto(order)}>{order.customer?.email}</a> : order.customer?.email}
               <br />
@@ -1151,7 +1153,7 @@ export function OrderDetail({
               </dl>
             </SectionCard>
           )}
-          <SectionCard title="Payment summary">
+          <SectionCard title="Payment summary" bodyClassName="fw-paid">
             <dl style={{ margin: 0, display: "grid", gap: 12 }}>
               {[
                 ["Subtotal", money(order.subtotal)],
@@ -1184,9 +1186,9 @@ export function OrderDetail({
                   display: "flex",
                   justifyContent: "space-between",
                   gap: 12,
-                  borderTop: "1px solid var(--rp-divider)",
-                  paddingTop: 16,
+                  alignItems: "baseline",
                 }}
+                className="fw-paid-total"
               >
                 <dt>
                   <strong>{giftCardPaid(order) > 0 ? "Paid by card / PayPal" : "Total"}</strong>

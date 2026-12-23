@@ -470,7 +470,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
           ) : (
             <BoardTile title="Check these first" tone="mint"><p className="rp-btile-big" data-size="words">Nothing is running out</p></BoardTile>
           )}
-          <BoardTile title="Where your money sits">
+          <BoardTile title="Where your money sits" chart="sky">
             {richest.length ? <RankBars label="Value on the shelf" rows={richest.map((r) => ({ key: r.id, name: rowName(r), value: r.value, text: round(r.value), tone: "sky" }))} /> : <p className="rp-btile-empty">Add prices to see what your shelf is worth.</p>}
           </BoardTile>
         </Board>

@@ -31,7 +31,7 @@ export function SalesBoard({ title, aside, taken, note, sales, today, from, mone
           }))} />
         ) : null}
       </BoardTile>
-      <BoardTile title="Where it sold">
+      <BoardTile title="Where it sold" chart="sky">
         {places.length ? <RankBars label="Takings in each place" rows={places.slice(0, 4).map((p) => ({ key: p.channel, name: p.channel, value: p.amount, text: money(p.amount, trend!.currency), tone: channelTile(p.channel) }))} /> : nothing}
       </BoardTile>
       <BoardTile title="Best sellers">

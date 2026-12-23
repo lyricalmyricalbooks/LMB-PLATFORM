@@ -2,6 +2,8 @@
 // lines to match, receipts missing, costs noted or maybe missing, and category checks. Each row has one button; the ⋯
 // holds the rest (set aside, remind me later, Ask my bookkeeper). Tags filter by kind, and See all opens every row in a
 // side panel. The rows come from needsYou.ts; nothing here invents a figure.
+import { Camera, Landmark, Percent, ReceiptText, Tag, type LucideIcon } from "lucide-react";
+import { RowPic } from "../riso/board";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@stockroom/money.js";
 
@@ -22,6 +24,7 @@ import "./money.css";
 type Row = Record<string, any>;
 type Input = Omit<Parameters<typeof needsYouItems>[0], "bank">;
 const SHOWN = 5;
+const KIND_PIC: Record<NeedKind, LucideIcon> = { bank: Landmark, receipt: Camera, cost: Tag, bill: ReceiptText, tax: Percent };
 const KIND_WORD: Record<NeedKind, string> = { bank: "Bank line", receipt: "Receipt", cost: "Cost", bill: "Bill", tax: "Tax" };
 
 export function NeedsYou({ input, taxCenter, today, onSaved, onOpen, onLogCost, onConfirmNoted, bankApi = bankFeedApi, inboxApi = receiptInboxApi, onEmailed, upload = defaultUpload, show }: {
@@ -149,7 +152,7 @@ function NeedRow({ need: n, asked, today, onSaved, onNote, onOpen, onLogCost, on
   return (
     <li className="rp-needs-row" data-pick={picked === undefined ? undefined : ""}>
       {picked !== undefined && <span className="rp-needs-pick"><input type="checkbox" aria-label={`Pick ${n.title}`} checked={picked} onChange={(e) => onPick(e.currentTarget.checked)} /></span>}
-      <span className="rp-needs-kind">{KIND_WORD[n.kind]}</span>
+      <span className="rp-needs-kind"><RowPic icon={KIND_PIC[n.kind]} /><span className="rp-sr-only">{KIND_WORD[n.kind]}</span></span>
       <div className="rp-needs-main"><strong>{n.title}</strong><small>{n.detail}{asked && <> · <StatusBadge glyph={false}>Asked</StatusBadge></>}</small></div>
       <span className="rp-needs-amt">{n.amount == null ? "" : `${n.amount > 0 ? "+" : "−"}${fmt(Math.abs(n.amount), n.currency)}`}</span>
       <span className="rp-needs-act">{main}</span>

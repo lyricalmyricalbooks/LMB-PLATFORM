@@ -23,10 +23,10 @@
 .rp-cs-next { gap: 18px; }
 .rp-cs-line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; }
 .rp-cs-line > li { position: relative; display: grid; gap: 4px; align-content: start; padding: 22px 16px 0 0; border-top: 2px solid var(--rp-border); }
-.rp-cs-line > li[data-tone="now"] { border-top-color: var(--rp-text); }
+.rp-cs-line > li[data-tone="now"] { border-top-color: var(--rp-chart-mint); }
 .rp-cs-dot { position: absolute; top: -7px; left: 0; width: 12px; height: 12px; border-radius: 999px; background: var(--rp-surface); border: 2px solid var(--rp-text-muted, var(--rp-border-strong)); }
-.rp-cs-line > li[data-tone="now"] .rp-cs-dot { background: var(--rp-tile-mint, var(--rp-surface)); border-color: var(--rp-text); }
-.rp-cs-line > li[data-tone="end"] .rp-cs-dot { background: var(--rp-tile-alert, var(--rp-surface)); border-color: var(--rp-text); }
+.rp-cs-line > li[data-tone="now"] .rp-cs-dot { background: var(--rp-chart-mint); border-color: var(--rp-chart-mint); }
+.rp-cs-line > li[data-tone="end"] .rp-cs-dot { background: var(--rp-chart-apricot); border-color: var(--rp-chart-apricot); }
 .rp-cs-when { font: 500 var(--rp-text-xs)/1.3 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--rp-text-muted); }
 .rp-cs-detail { color: var(--rp-text-muted); font-size: var(--rp-text-sm); line-height: 1.45; }
 
@@ -43,3 +43,9 @@
 /* Close shop is the page's one action: a full pill outlined in the danger colour, not a quiet text button. */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-cs-close .rp-cs-actions .rp-btn.rp-btn-danger, .rp:not(.studio-editor) .rp-cs-close .rp-cs-actions .rp-btn.rp-btn-danger { min-height: 40px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--rp-danger); background: var(--rp-surface); color: var(--rp-danger); font-weight: 600; }
 :root .rp:not(.studio-editor) .rp-cs-close .rp-cs-actions .rp-btn.rp-btn-danger:hover { background: var(--rp-danger-tint); color: var(--rp-danger-hover, var(--rp-danger)); }
+.rp-cs-take { --rp-corner-on: var(--rp-tile-mint); }
+.rp-cs-close[data-stage="cancelled"] { --rp-corner-on: var(--rp-tile-apricot); --rp-chart: var(--rp-chart-apricot); }
+.rp-cs-tile > .rp-tileart { top: 20px; bottom: auto; width: 126px; height: 90px; }
+:is(.rp-cs-take, .rp-cs-close) { min-height: 236px; }
+:is(.rp-cs-take, .rp-cs-close) > .rp-cs-title { margin-top: 44px; }
+@media (max-width: 767px) { :is(.rp-cs-take, .rp-cs-close) { min-height: 0; } .rp-cs-tile > .rp-tileart { width: 84px; height: 60px; top: 16px; right: 16px; } :is(.rp-cs-take, .rp-cs-close) > .rp-cs-title { margin-top: 20px; } }

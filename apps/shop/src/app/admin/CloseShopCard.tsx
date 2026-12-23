@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { TileArt } from "./riso/tileArt";
 import { DestructiveButton, Dialog, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea } from "./riso/components";
 import { DownloadShopButton } from "./DownloadShopCard";
 import { Problem, useBillingStatus, useChange } from "./BillingHub";
@@ -170,6 +171,7 @@ function ManagedClose({ plan, onStage }: { plan: HubPlan; onStage: (stage: Close
           <span className="rp-cs-step" aria-hidden="true">2</span>
           {tile}
           {!asking && !pausing && <Problem error={change.error} />}
+          <TileArt name="store" corner />
         </section>
       </div>
       {billing && (stage === "open" || billing.seasonPause) && <BeforeYouGo billing={billing} plan={plan} change={change} reason={reason} setReason={setReason} words={words} setWords={setWords} onPause={(m) => { change.clear(); setPausing(m); }} />}
@@ -221,6 +223,7 @@ function DownloadTile() {
       <h3 className="rp-cs-title">Take everything with you</h3>
       <p className="rp-cs-line-text">Products, customers, orders, pages and photos, in one zip.</p>
       <DownloadShopButton />
+      <TileArt name="parcel" corner />
     </section>
   );
 }
@@ -244,6 +247,7 @@ export function CloseShopCard({ plan, focus }: { plan: PlatformPlan | null; focu
               <section className="rp-cs-tile rp-cs-close" data-stage={stage}>
                 <span className="rp-cs-step" aria-hidden="true">2</span>
                 <NoPlan account={storesPage(plan)} link={plan?.link} />
+                <TileArt name="store" corner />
               </section>
             </div>
             <Timeline stops={stopsFor(null, null, false, "When it closes")} />

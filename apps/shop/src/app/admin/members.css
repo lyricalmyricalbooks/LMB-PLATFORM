@@ -7,7 +7,7 @@
 .rp .mbr-title { margin: 0; font: 600 20px/1.2 var(--rp-font-body); letter-spacing: -0.01em; }
 .rp .mbr-meta { margin: 0; font-size: 13px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
 
-.rp .mbr-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.rp .mbr-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .rp .mbr-plan { display: flex; flex-direction: column; min-width: 0; padding: 8px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
 .rp .mbr-face { display: flex; flex-direction: column; min-height: 196px; padding: 20px 22px; border-radius: calc(var(--rp-radius-lg) - 8px); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .rp .mbr-plan[data-tone="sky"] .mbr-face { background: var(--rp-tile-sky); }
