@@ -6,10 +6,14 @@
 //   apply(id)    the yes: today's steps are made at once       run()      every job's due steps (the 15 minute sweep)
 //   stop(id)     nothing further happens                       undo(id)   stop, and put back what was made
 //   dismiss(id), list()
+//
+// With a `goal` (checked by shopGoals.js) the job is the plan to reach it: `goal.active` from the yes until it is
+// stopped, undone or long over. A goal may have no steps yet.
 "use strict";
 const { shopDate } = require("./shared/preorder");
 const { Refused } = require("./shopActions");
 const { kindsOf } = require("./shopApprovals");
+const { aim } = require("./shopGoals");
 
 const COLLECTION = "helperJobs";
 const MAX_STEPS = 10;
@@ -31,13 +35,14 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
   const view = (id, job) => ({
     id, title: job.title, status: job.status, createdAt: job.createdAt,
+    ...(job.goal ? { goal: { aim: aim(job.goal), by: job.goal.by, start: job.goal.start ?? null, active: job.goal.active === true } } : {}),
     kinds: [...new Set(job.steps.flatMap((step) => kindsOf({ action: step.request.action, changes: step.shown.changes })))],
     steps: job.steps.map(({ on, summary, status, note, shown }) => ({ on, summary, status, note: note || "", changes: shown.changes, make: shown.make })),
   });
 
-  async function propose({ title, steps } = {}, by = "", origin = {}) {
+  async function propose({ title, steps, goal } = {}, by = "", origin = {}) {
     const list = Array.isArray(steps) ? steps : [];
-    if (!list.length || list.length > MAX_STEPS) refuse(`A job has between 1 and ${MAX_STEPS} steps.`);
+    if ((!list.length && !goal) || list.length > MAX_STEPS) refuse(`A job has between 1 and ${MAX_STEPS} steps.`);
     const at = now();
     const today = shopDate(at);
     const last = shopDate(new Date(at.getTime() + MAX_DAYS_AHEAD * 86400000));
@@ -59,7 +64,7 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
       planned.push({ on, request, summary: shown.summary, shown, status: "waiting" });
       assume.push(...shown.changes);
     }
-    const job = { title: String(title || "").trim().slice(0, 120) || planned[0].summary, status: "proposed", steps: planned, by, ...origin, createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString() };
+    const job = { title: String(title || "").trim().slice(0, 120) || planned[0]?.summary || "Goal", status: "proposed", steps: planned, ...(goal ? { goal } : {}), by, ...origin, createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString() };
     const ref = records().doc();
     await ref.set(job);
     return view(ref.id, job);
@@ -123,6 +128,7 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
       if (now().getTime() - Date.parse(job.createdAt) > DAYS_TO_ANSWER * 86400000) refuse("That plan is more than a week old. Ask again.");
       check([...new Set(job.steps.flatMap((step) => kindsOf({ action: step.request.action, changes: step.shown.changes })))]);
       Object.assign(job, { status: "running", appliedBy: by, appliedAt: now().toISOString() });
+      if (job.goal) job.goal = { ...job.goal, active: true, from: shopDate(now()) };
     });
     return runJob(id);
   }
@@ -137,10 +143,11 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
   const halt = (job) => {
     for (const step of job.steps) if (step.status === "waiting") Object.assign(step, { status: "stopped", note: "" });
     job.status = "stopped";
+    if (job.goal) job.goal.active = false;
   };
 
   async function stop(id) {
-    return view(id, await edit(id, (job) => { if (job.status !== "running") return false; halt(job); }));
+    return view(id, await edit(id, (job) => { if (job.status !== "running" && !job.goal?.active) return false; halt(job); }));
   }
 
   async function undo(id, by = "") {

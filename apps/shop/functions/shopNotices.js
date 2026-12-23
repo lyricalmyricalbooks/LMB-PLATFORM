@@ -7,6 +7,7 @@
 const { lowStockLine, lowStockRows } = require("./lowStockAlert");
 const { readRules } = require("./shopRules");
 const { shopDate } = require("./shared/preorder");
+const { saleActive } = require("./shared/promotions");
 
 const COLLECTION = "helperNotices";
 const DAY = 86400000;
@@ -15,6 +16,11 @@ const LATE_AFTER_DAYS = 3;
 const SLOW_DAYS = 60;
 const SLOW_STOCK = 10;
 const SLOW_PICKS = 3;
+/** Trouble: a quiet week is judged against at least this many weeks before it, of at least this many orders each. */
+const NORMAL_WEEKS = 8;
+const FEWEST_WEEKS = 4;
+const NORMAL_ORDERS = 5;
+const MAX_ORDERS = 500;
 const SALE = { percentOff: 20, days: 14 };
 const DISPATCHED = ["shipped", "out_for_delivery", "delivered", "collected"];
 const UNREAD = ["new", "emailed", undefined, ""];
@@ -30,8 +36,43 @@ const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const paid = (order) => order.paymentStatus === "paid" && !order.isTest && !order.sandbox && order.status !== "cancelled";
 const age = (order, at) => (at - Date.parse(order.paidAt || order.createdAt || "")) / DAY;
 
+/**
+ * Something going wrong: far fewer orders than usual, more refunds than usual, or a price below what the thing cost.
+ * `costs` is what each product cost, by id. Pure.
+ */
+function trouble({ books, orders, costs = {} }, at) {
+  const found = [];
+  const weekOf = (iso) => { const days = (at - Date.parse(iso || "")) / DAY; return days >= 0 ? Math.floor(days / 7) : -1; };
+  const real = orders.filter((o) => !o.isTest && !o.sandbox);
+  // Only whole weeks count, and only as far back as was read.
+  const oldest = Math.max(-1, ...orders.map((o) => weekOf(o.createdAt)));
+  const weeks = Math.min(NORMAL_WEEKS, oldest - 1);
+  if (weeks >= FEWEST_WEEKS) {
+    const perWeek = (list, field) => { const n = Array(weeks + 1).fill(0); for (const o of list) { const w = weekOf(field(o)); if (w >= 0 && w <= weeks) n[w] += 1; } return n; };
+    const usual = (n) => n.slice(1).reduce((a, b) => a + b, 0) / weeks;
+    const sales = perWeek(real.filter((o) => ["paid", "refunded"].includes(o.paymentStatus)), (o) => o.createdAt);
+    if (usual(sales) >= NORMAL_ORDERS && sales[0] <= usual(sales) * 0.4) found.push({ id: `quiet-${mondayOf(at)}`, title: "Sales are well below normal", why: `${many(sales[0], "order")} in the last 7 days, usually about ${Math.round(usual(sales))}.`, asks: "Why are my sales down this week, compared with the weeks before?", prepareLabel: "Look into it" });
+    const refunds = perWeek(real.filter((o) => o.refundedAt), (o) => o.refundedAt);
+    if (refunds[0] >= 3 && refunds[0] >= usual(refunds) * 3) found.push({ id: `refunds-${mondayOf(at)}`, title: "Refunds are up", why: `${refunds[0]} this week, usually ${usual(refunds) < 0.5 ? "none" : `about ${Math.round(usual(refunds))}`}.`, tab: "orders" });
+  }
+  const now = new Date(at);
+  const priced = (b) => Number(saleActive(b, now) ? b.salePrice : b.retailPrice);
+  const below = books.filter((b) => b.status === "published" && b.productType !== "giftCard" && Number(costs[b.id]) > 0 && priced(b) > 0 && priced(b) < Number(costs[b.id]));
+  if (below.length) {
+    const cash = (n) => `$${Number(n).toFixed(2).replace(/\.00$/, "")}`;
+    // On sale below cost, and fine at its own price: ending the sale puts it right.
+    const bySale = below.filter((b) => saleActive(b, now) && Number(b.retailPrice) >= Number(costs[b.id]));
+    found.push({
+      id: "below-cost", title: below.length === 1 ? `${below[0].title} sells for less than it cost` : `${below.length} products sell for less than they cost`,
+      why: below.length === 1 ? `It sells for ${cash(priced(below[0]))} and cost you ${cash(costs[below[0].id])}.` : `${names(below.map((b) => b.title))}.`,
+      ...(bySale.length === below.length ? { prepare: { action: "sale.end", productIds: below.slice(0, 50).map((b) => b.id) }, prepareLabel: "See ending the sale" } : { tab: "books" }),
+    });
+  }
+  return found;
+}
+
 /** The items, most pressing first. Pure. */
-function notices({ books, orders, messages, settings, rules = [], changes = [] }, at) {
+function notices({ books, orders, messages, settings, rules = [], changes = [], costs = {}, goals = [], results = [] }, at) {
   const found = [];
   // The weekly note, from Monday until it is read (the chat works it out: helper/reports.ts). Quiet until there has been an order.
   const real = orders.filter(paid);
@@ -43,6 +84,8 @@ function notices({ books, orders, messages, settings, rules = [], changes = [] }
 
   const unread = messages.filter((m) => UNREAD.includes(m.status));
   if (unread.length) found.push({ id: "messages", title: `${many(unread.length, "message")} not read`, why: "Someone is waiting to hear from you.", tab: "messages" });
+
+  found.push(...trouble({ books, orders, costs }, at), ...goals, ...results);
 
   // "Keep at least N" is a low point of its own: low below N.
   const keep = new Map(rules.filter((r) => r.kind === "keep_stock").map((r) => [r.productId, r.keep - 1]));
@@ -104,18 +147,24 @@ function createShopNotices({ db, now = () => new Date() }) {
   const readSkipped = async () => { const snap = await skipped.get(); return snap.exists ? snap.data() : {}; };
   const rows = async (query) => (await query.get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 
+  /** Worked out apart: a fault in one never takes the morning list with it. */
+  const extra = (name, work) => work().catch((error) => { console.error(`shopNotices: ${name} could not be read`, error); return []; });
+
   async function list() {
-    const [books, orders, messages, settings, hidden, rules, changes] = await Promise.all([
+    const [books, orders, messages, settings, hidden, rules, changes, costs, results, goals] = await Promise.all([
       rows(db.collection("books").limit(1000)),
-      rows(db.collection("orders").orderBy("createdAt", "desc").limit(500)),
+      rows(db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS)),
       rows(db.collection("contactMessages").orderBy("createdAt", "desc").limit(100)),
       db.collection("settings").doc("website").get(),
       readSkipped(),
       readRules((ref) => ref.get(), db),
       rows(db.collection("helperChanges").orderBy("createdAt", "desc").limit(30)),
+      rows(db.collection("inventoryCosts").limit(1000)),
+      extra("results", require("./shopResults").createShopResults({ db, now }).list),
+      extra("goals", require("./shopGoals").createShopGoals({ db, now }).notices),
     ]);
     const at = now().getTime();
-    return notices({ books, orders, messages, settings: settings.exists ? settings.data() : {}, rules, changes }, at).filter((item) => !(hidden[item.id] > at));
+    return notices({ books, orders, messages, settings: settings.exists ? settings.data() : {}, rules, changes, costs: Object.fromEntries(costs.map((c) => [c.id, c.costPrice])), goals, results }, at).filter((item) => !(hidden[item.id] > at));
   }
 
   async function skip(id) {
@@ -127,4 +176,4 @@ function createShopNotices({ db, now = () => new Date() }) {
   return { list, skip };
 }
 
-module.exports = { createShopNotices, notices };
+module.exports = { createShopNotices, notices, trouble };
