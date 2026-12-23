@@ -15,8 +15,11 @@ import { chargedOf, formatMinor, parseMoneyToMinor, refundableMinor } from "../o
 import { providerName } from "../providerWords";
 import { missingLawFacts } from "../typeFacts";
 import { typeOfProduct } from "../../../shared/productTypes";
+import { BOOKING_FINISHERS } from "./finishBookings";
+import { CATALOG_FINISHERS } from "./finishCatalog";
 import { byHand, ORDER_FINISHERS, orderNow, trackingLink } from "./finishOrders";
 import { REVIEW_FINISHERS } from "./finishReviews";
+import { WAYS_FINISHERS } from "./finishWays";
 
 export type FinishCheck = { yes: string; rows: [string, string][]; stop?: undefined } | { stop: string };
 export type Finisher = {
@@ -171,18 +174,18 @@ const deletePost: Finisher = {
 
 const sendNewsletter: Finisher = {
   busy: "Sending…",
-  async check() {
+  async check({ sendAt }) {
     const { audience = 0 } = await adminApi.newsletterAdmin("audience", { to: "list" });
     if (!audience) return { stop: "Nobody on your mailing list has confirmed yet, so there's no one to send it to." };
-    return { yes: `Send to ${people(audience)}`, rows: [["Goes to", `${people(audience)} on your mailing list`], ["When", "Now. It starts within 15 minutes and can't be taken back."]] };
+    return { yes: sendAt ? `Plan it for ${people(audience)}` : `Send to ${people(audience)}`, rows: [["Goes to", `${people(audience)} on your mailing list`], sendAt ? ["After", "You can stop it until then"] : ["When", "Now. It starts within 15 minutes and can't be taken back."]] };
   },
-  async run({ subject, body, itemIds }) {
-    const r = await adminApi.newsletterAdmin("send", { subject, body, buttonText: "", buttonUrl: "", to: "list", itemIds });
-    return `Sending to ${people(r.audience ?? 0)}. You can stop the rest under Newsletter.`;
+  async run({ subject, body, itemIds, sendAt }) {
+    const r = await adminApi.newsletterAdmin("send", { subject, body, buttonText: "", buttonUrl: "", to: "list", itemIds, ...(sendAt ? { sendAt } : {}) });
+    return sendAt ? `Planned for ${people(r.audience ?? 0)}. You can change or stop it under Newsletter.` : `Sending to ${people(r.audience ?? 0)}. You can stop the rest under Newsletter.`;
   },
 };
 
-export const FINISHERS: Record<string, Finisher> = { refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS };
+export const FINISHERS: Record<string, Finisher> = { refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS, ...CATALOG_FINISHERS, ...BOOKING_FINISHERS, ...WAYS_FINISHERS };
 
 /** Orders are kept for a minute by the screens that list them: one changed here is read again. */
 export const afterFinish = (run: string) => { if (run === "refund" || run === "send" || Object.hasOwn(ORDER_FINISHERS, run)) invalidateOrders(); };

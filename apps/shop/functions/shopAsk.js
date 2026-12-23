@@ -13,6 +13,7 @@ const { shopDate } = require("./shared/preorder");
 const { readRules } = require("./shopRules");
 const { createShopGoals, MEASURES } = require("./shopGoals");
 const { bookingsForAsk, BOOKING_RULES } = require("./shopBookings");
+const { hasFor } = require("./shopDo/has");
 const shopDo = require("./shopDo");
 const { reader } = require("./shopDo/common");
 const { LOOK_RULES, KINDS: LOOKS, GROUPS } = require("./shopLookups");
@@ -170,14 +171,14 @@ function readBefore(list) {
 }
 
 async function shopForAsk(db, words, now = new Date()) {
-  const [remembered, books, codes, orders, bookings, goals, more] = await Promise.all([
+  const [remembered, books, codes, orders, bookings, goals, { has, more }] = await Promise.all([
     readRules((ref) => ref.get(), db),
     db.collection("books").limit(MAX_PRODUCTS).get(), db.collection("discounts").limit(100).get(),
     db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).get(),
     // Without them the rest can still be answered.
     bookingsForAsk(db, now).catch((error) => { console.error("The helper could not read the bookings", error); return null; }),
     createShopGoals({ db, now: () => now }).forAsk().catch((error) => { console.error("The helper could not read the goals", error); return []; }),
-    shopDo.factsFor({ db, now, ...reader({ db, get: (ref) => ref.get() }) }),
+    hasFor(db).then(async (has) => ({ has, more: await shopDo.factsFor({ db, now, get: (ref) => ref.get(), ...reader({ db, get: (ref) => ref.get() }) }, has) })),
   ]);
   const { sold, totals } = salesFrom(orders.docs.map((d) => d.data()), now);
   const products = [];
@@ -206,7 +207,7 @@ async function shopForAsk(db, words, now = new Date()) {
     remembered: remembered.map((r) => r.text),
     products, codes: codes.docs.map((d) => text(d.data().code, 40)).filter(Boolean),
     sales: { ...totals, ...(orders.docs.length === MAX_ORDERS ? { note: `Counted from the latest ${MAX_ORDERS} orders only.` } : {}) },
-    more, has: { bookings: !!bookings },
+    more, has,
     ...(bookings ? { bookings } : {}), ...(goals.length ? { goals } : {}),
   };
 }
@@ -242,7 +243,7 @@ const only = (source, names) => Object.fromEntries(Object.entries(names).flatMap
 /** Something from shopDo, with its details by name. Ids the model put in productIds instead still count. */
 function doRequest(out) {
   if (!shopDo.NAMES.includes(out.action)) return null;
-  const args = Object.fromEntries((Array.isArray(out.args) ? out.args : []).map((a) => [String(a?.name || "").trim(), a?.value]).filter(([name, value]) => /^[a-zA-Z]{1,30}$/.test(name) && name !== "action" && String(value ?? "").trim()));
+  const args = Object.fromEntries((Array.isArray(out.args) ? out.args : []).map((a) => [String(a?.name || "").trim(), a?.value]).filter(([name, value]) => /^[a-zA-Z_]{1,30}$/.test(name) && name !== "action" && String(value ?? "").trim()));
   if (!args.products && !args.product && Array.isArray(out.productIds) && out.productIds.length) args.products = out.productIds;
   return { ...args, action: out.action };
 }
