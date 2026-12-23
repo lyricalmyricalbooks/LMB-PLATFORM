@@ -289,7 +289,7 @@ describe("the owner's yes on a card their own page carries out", () => {
     for (const [name, open] of Object.entries(opens)) {
       expect(canDo({ bookings: true }).some((a) => a.action === name)).toBe(false);
       await expect(actions.propose({ action: name })).rejects.toThrow("finish that one yourself");
-      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review", "gift", "customer", "setting", "booking", "ways", "stock", "stockroom", "money"].includes(open.kind)).toBe(true);
+      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review", "gift", "customer", "setting", "booking", "ways", "stock", "stockroom", "money", "delivery", "emails", "doors"].includes(open.kind)).toBe(true);
     }
   });
 });

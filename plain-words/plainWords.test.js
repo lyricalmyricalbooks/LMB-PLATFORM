@@ -5,6 +5,7 @@
 // The shop's admin and the stockroom are read by their own tests, from the same list (apps/shop/src/app/admin/
 // platformPlainWords.test.ts, apps/stockroom/tests/platformPlainWords.test.js); the last tests here make sure those
 // two exist and read the same list. The domain card and `services/domains` are row 6.15's and are not read here.
+import { publicPages } from "../site/pages/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -43,10 +44,11 @@ function problemsIn(label, text, allowed = ALLOWED) {
 
 // ── The pages, as a press reads them ───────────────────────────────────────────────────────────────────────────────
 
-const PAGES = ["signup/index.html", "accounts/index.html", "accounts/billing.html", "accounts/keep.html", "accounts/install.html", "accounts/connect-ai.html", "accounts/chitchats.html", "accounts/mailchimp.html", "help/index.html", "experts/index.html", "status/index.html", "terms/index.html", "waitlist/index.html"];
+const PAGES = ["signup/index.html", "accounts/index.html", "accounts/billing.html", "accounts/keep.html", "accounts/install.html", "accounts/connect-ai.html", "accounts/chitchats.html", "accounts/mailchimp.html", "help/index.html", "experts/index.html", "status/index.html", "terms/index.html"];
 
 test("every page a press opens says nothing technical", () => {
   const found = PAGES.flatMap((page) => problemsIn(page, visibleText(read(page))));
+  for (const [page, html] of Object.entries(publicPages({ helper: true, demo: true }))) found.push(...problemsIn(page, visibleText(html)));
   assert.deepEqual(found, []);
 });
 
@@ -59,7 +61,7 @@ const PRESS_FACING_CODE = [
   "services/connectors/connectors.js", "services/connectors/states.js", "services/connectors/klaviyo.js", "services/connectors/mailerlite.js", "services/connectors/addresses.js", "services/connectors/stallion.js", "accounts/mailchimp.js", "services/mailchimp/app.js", "services/mailchimp/client.js", "accounts/billingWords.js", "accounts/billingRoutes.js",
   "accounts/devices.js", "accounts/recovery.js", "accounts/recoveryRoutes.js", "accounts/roles.js", "accounts/routes.js", "accounts/teamSync.js",
   "help/articles.js", "help/page.js", "help/support.js", "experts/directory.js", "experts/page.js", "status/page.js", "status/summary.js", "terms/page.js", "terms/terms.js",
-  "waitlist/pricing.js", "waitlist/signup.js", "waitlist/domain-check.js",
+  "waitlist/pricing.js", "waitlist/site.js", "waitlist/estimate.js", "waitlist/signup.js", "waitlist/domain-check.js",
   "services/billing/billing.js", "services/billing/closing.js", "services/billing/paymentWay.js", "services/billing/plans.js",
   "services/support/inbox.js", "services/support/routes.js", "services/payments/requirements.js",
   "services/email/templates.js", "services/email/closingTemplates.js", "services/email/reputation.js",
