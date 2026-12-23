@@ -148,6 +148,6 @@ module.exports = {
     "product.missing": { ai: `what? (${Object.keys(GAPS).join(", ")}): show which products lack something, or what is still unfinished on them. The products you are shown don't say, so never answer it yourself`, plan: missing },
     "product.take_out": { kind: "publish", ai: "products (ids), how? (draft to keep working on it, else archived): take products out of the shop, hide or archive them. It keeps them; deleting is something else", plan: takeOut },
     "product.tell_savers": { kind: "send", ai: "product (id), was? (the price before): email the people who saved a product that it costs less now", plan: tellSavers },
-    "product.tell_buyers": { kind: "send", ai: "product (id), note?: email everyone who bought a download that there's a new version", plan: tellBuyers },
+    "product.tell_buyers": { kind: "send", ai: "product (id), note?: email everyone who bought a download that there's a new version of it. Only for a download: to tell buyers anything else, like a product that is back, use newsletter.draft with to: buyers", plan: tellBuyers },
   },
 };

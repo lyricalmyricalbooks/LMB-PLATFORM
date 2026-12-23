@@ -110,6 +110,22 @@ describe("what the Test Press day found missing", () => {
     expect(JSON.stringify(shown)).not.toMatch(/Ignore|Ada/);
     await expect(actions.open({ action: "review.show", days: 1 })).rejects.toThrow("No review");
   });
+  it("takes what it is asked the way people say it", async () => {
+    db.docs["reviews/r"] = { ...db.docs["books/a"], data: { bookId: "a", rating: 2, createdAt: "2026-12-20T10:00:00.000Z" } };
+    expect((await actions.open({ action: "visitors.show", period: "last week" })).finish.args).toEqual({ period: "7d" });
+    expect((await actions.open({ action: "review.show", stars: "1,2" })).finish.args.reviews).toEqual(["r"]);
+    expect((await actions.open({ action: "review.show", stars: "1-3" })).finish.args.reviews).toEqual(["r"]);
+    await expect(actions.open({ action: "review.show", stars: "1,9" })).rejects.toThrow("1 to 5");
+    await expect(actions.open({ action: "review.reply" })).rejects.toThrow("What should the reply say");
+    db.docs["reviews/r"].data.rating = 5;
+    expect((await actions.open({ action: "review.reply" })).finish.args.words).toContain("Thank you");
+    // "Who bought the mug" must never turn into the best customers.
+    expect((await actions.open({ action: "customer.show", bought: "a" })).finish.args).toEqual({ about: "bought", productId: "a" });
+    expect((await actions.open({ action: "expense.log", what: "Dye", amount: 84, tax_paid: 84 })).finish.args.tax).toBeNull();
+    await expect(actions.open({ action: "expense.log", what: "Dye", amount: 84, tax_paid: 90 })).rejects.toThrow("must be less");
+    db.docs["newsletterIssues/w"] = { ...db.docs["books/a"], data: { subject: "Winter news", status: "paused" } };
+    expect((await actions.open({ action: "newsletter.resume", subject: "the winter newsletter" })).finish.args.id).toBe("w");
+  });
   it("tells the AI the shop's own shipping promises, short", async () => {
     db.docs["shipping-profiles/general-profile"] = { ...db.docs["books/a"], data: { freeShippingOver: 75, zones: [{ name: "Canada", rates: [{ name: "Standard", base: 8, additional: 2, deliveryDays: "3-7" }, { name: "Old", base: 1, enabled: false }] }] } };
     const { "shipping and returns": told } = await factsFor({ db, now: NOW, get: (ref) => ref.get(), read: async (path) => ({ data: at(path) || {} }) }, {});
