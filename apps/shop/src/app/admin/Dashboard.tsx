@@ -29,7 +29,7 @@ import { inventoryLinkView, setInventoryLink, type AppBookEntry } from "./appSwi
 import { AppSwitcher, AppSwitchPill, useWebsiteTabName } from "./AppSwitcher";
 import { getOrdersCached, peekOrders, setOrdersLoader } from "./ordersCache";
 import { usePageCounts } from "./pageCounts";
-import { anyDirty, useBeforeUnloadWhenDirty } from "./settingsDirty";
+import { anyDirty, SETTINGS_SAVED, useBeforeUnloadWhenDirty } from "./settingsDirty";
 import { adminApi } from "./api";
 import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
@@ -686,6 +686,15 @@ export function Dashboard() {
       setSettingsLoading(false);
     }
   }
+
+  // A card in the Helper saved a setting: read them again, unless a page here holds changes of its own.
+  const reread = useRef(loadSettings);
+  reread.current = loadSettings;
+  useEffect(() => {
+    const again = () => { if (!anyDirty()) void reread.current(); };
+    window.addEventListener(SETTINGS_SAVED, again);
+    return () => window.removeEventListener(SETTINGS_SAVED, again);
+  }, []);
 
   // Returns true only when the save reached Firestore, so callers never announce a
   // save that failed.

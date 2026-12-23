@@ -17,7 +17,7 @@ import { SalesTaxSetup } from "./SalesTaxSetup";
 import { SalesTaxSummary } from "./SalesTaxSummary";
 import { salesTaxSetupOf } from "../../shared/salesTaxSetup";
 import { SHOP_COUNTRY, US_SHOP } from "./moneySign";
-import { TAX_GROUPS, taxGroupKey } from "../../shared/taxByKind";
+import { TAX_GROUPS } from "../../shared/taxByKind";
 import { PRODUCT_TYPES, type TaxGroup } from "../../shared/productTypes";
 import { useShopWords } from "./shopWords";
 

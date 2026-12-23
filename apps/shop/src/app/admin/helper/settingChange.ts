@@ -1,5 +1,6 @@
 // One card, one saved setting (finishDelivery.ts, finishSettings.ts): read as it is now, shown, saved with the page's own
 // function, and put back by Undo only while it still stands as the card left it.
+import { SETTINGS_SAVED } from "../settingsDirty";
 import type { Finisher } from "./finish";
 import { card, stop, UNDO, type Rec, type Row } from "./stockroomFind";
 
@@ -8,8 +9,7 @@ const steady = (v: any): any => (Array.isArray(v) ? v.map(steady) : v && typeof 
 export const alike = (a: unknown, b: unknown) => JSON.stringify(steady(a)) === JSON.stringify(steady(b));
 export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null));
 
-/** The open pages read the shop's settings once; this tells them to read again (Dashboard.tsx). */
-export const SETTINGS_SAVED = "shop-settings-saved";
+/** The open pages read the shop's settings once; this tells them to read again. */
 const tell = () => { if (typeof window !== "undefined") window.dispatchEvent(new Event(SETTINGS_SAVED)); };
 
 export type Made<T> = { yes: string; rows: Row[]; next: T; said: string };

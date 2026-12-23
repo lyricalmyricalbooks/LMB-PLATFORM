@@ -72,7 +72,7 @@ function rateAdd(_ctx, request) {
   if (!priced(set)) refuse("Say what it costs. 0 is free.");
   return card("profiles", `Add ${set.name} for ${at.place?.name || at.said}`, "addRate", { group: profile(request), at, set });
 }
-const rateRemove = (_ctx, request) => { const at = where(request), rate = need(request.name, 80, "Say which way of sending."); return card("profiles", `Stop offering ${rate} to ${at.place?.name || at.said}`, "removeRate", { group: profile(request), at, rate }, [], ["remove"]); };
+const rateRemove = (_ctx, request) => { const at = where(request), rate = need(request.name, 80, "Say which way of sending."); return card("profiles", `Stop offering ${rate} to ${at.place?.name || at.said}`, "deleteRate", { group: profile(request), at, rate }, [], ["remove"]); };
 function placeAdd(_ctx, request) {
   const list = places(request.places), set = rateFields(request), like = text(request.same_as, 80), names = listed(list.map((p) => p.name));
   if (list.some((p) => p.rest) && list.length > 1) refuse("Add everywhere else on its own.");

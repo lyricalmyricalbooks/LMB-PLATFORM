@@ -9,7 +9,7 @@ import { TAX_GROUPS, taxGroupKey } from "../../shared/taxByKind";
 /** What a rate can be limited to, in words. */
 export const KIND_LABELS: Record<string, string> = { book: "Printed books", ebook: "E-books", clothing: "Clothing", shoes: "Shoes", jewelry: "Jewelry", art: "Art and prints", music: "Music", other: "Other items" };
 // Tax groups come from each product's type (product types round 2): a group's rate wins over its kind's.
-const GROUP_LABELS: Record<string, string> = Object.fromEntries((Object.keys(TAX_GROUPS) as TaxGroup[]).map((g) => [taxGroupKey(g), TAX_GROUPS[g]]));
+export const GROUP_LABELS: Record<string, string> = Object.fromEntries((Object.keys(TAX_GROUPS) as TaxGroup[]).map((g) => [taxGroupKey(g), TAX_GROUPS[g]]));
 export const appliesLabel = (kind: string) => GROUP_LABELS[kind] || KIND_LABELS[kind] || kind;
 
 // A rate may be limited to one kind of product (plan 12.2, src/shared/taxByKind.ts): `kinds: ["clothing"]`. No list = every

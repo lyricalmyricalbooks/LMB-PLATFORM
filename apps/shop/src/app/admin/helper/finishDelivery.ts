@@ -101,7 +101,7 @@ const changeRate = prices("Saving…", ({ at, rate, set }, p) => {
   if (on(zone) && !on(after)) stop(`That's the only way to send to ${zoneName(zone)}. Nobody there could check out. Ask me to stop shipping there instead.`);
   return {
     yes: "Change it", zones: swap(p.zones, zone, after), said: "Saved. Your checkout uses it now.",
-    rows: [covers(zone), ...(zone.rates.length > 1 || set.name ? [["Called", set.name && named(was) !== now.name ? `${named(was)} → ${now.name}` : named(was)] as Row] : []), ["Now", costs(was)], ["After", costs(now)]],
+    rows: [covers(zone), ...(zone.rates.length > 1 || set.name ? [["Called", set.name && named(was) !== now.name ? `${named(was)} → ${now.name}` : named(was)] as Row] : []), ["Costs", `${costs(was)} → ${costs(now)}`]],
   };
 });
 const addRate = prices("Adding…", ({ at, set }, p) => {
@@ -109,7 +109,7 @@ const addRate = prices("Adding…", ({ at, set }, p) => {
   if ((zone.rates || []).some((r: Rec) => named(r).toLowerCase() === rate.name.toLowerCase())) stop(`${zoneName(zone)} already has ${rate.name}. Ask me to change it instead.`);
   return { yes: `Add ${rate.name}`, zones: swap(p.zones, zone, { ...zone, rates: [...(zone.rates || []), rate] }), said: `Added. People there can pick ${rate.name} now.`, rows: [covers(zone), ["Costs", costs(rate)], ["Beside", ways(zone)]] };
 });
-const removeRate = prices("Deleting…", ({ at, rate }, p) => {
+const deleteRate = prices("Deleting…", ({ at, rate }, p) => {
   const zone = zoneAt(p, at), was = rateIn(zone, rate), after = { ...zone, rates: zone.rates.filter((r: Rec) => r.id !== was.id) };
   if (!on(after)) stop(`That's the only way to send to ${zoneName(zone)}. Ask me to stop shipping there instead.`);
   return { yes: `Delete ${named(was)}`, zones: swap(p.zones, zone, after), said: "Deleted.", rows: [covers(zone), ["It cost", costs(was)], ["Still offered", ways(after)]] };
@@ -184,7 +184,7 @@ const moveToShippingGroup = change<Record<string, string>>({
   async plan({ group, products }, now) {
     const list = await all(), to = groupIn(list, group), from = [...new Set(Object.values(now))].filter((id) => id !== to.id).map((id) => groupName(list.find((p) => p.id === id) || { id }));
     if (!Object.keys(now).length) stop("Those products aren't in your shop any more.");
-    return { yes: "Move them", next: Object.fromEntries(Object.keys(now).map((id) => [id, to.id])), said: `Saved. ${n(products.length, "product")} now ship at ${to.id === GENERAL ? "your usual prices" : `the ${groupName(to)} prices`}.`, rows: [["Now", from.join(", ") || groupName(to)], ["After", groupName(to)], ["That costs", (to.zones || []).slice(0, 4).map((z: Rec) => `${zoneName(z)}: ${ways(z)}`).join(". ")]] };
+    return { yes: "Move them", next: Object.fromEntries(Object.keys(now).map((id) => [id, to.id])), said: `Saved. ${n(products.length, "product")} now ship at ${to.id === GENERAL ? "your usual prices" : `the ${groupName(to)} prices`}.`, rows: [["Prices they use", from.length ? `${from.join(", ")} → ${groupName(to)}` : groupName(to)], ["That costs", (to.zones || []).slice(0, 4).map((z: Rec) => `${zoneName(z)}: ${ways(z)}`).join(". ")]] };
   },
   async save(next) { for (const to of new Set(Object.values(next))) await adminApi.assignProductsToShippingProfile(to, Object.keys(next).filter((id) => next[id] === to)); },
 });
@@ -244,6 +244,7 @@ const setPickup = local("Saving…", ({ spot, add, set, address }, now, home) =>
   if (add && matches(spots, set.name, (x) => x.name).length) stop(`You have ${set.name} already. Ask me to change it instead.`);
   if (!was && !add && set.enabled === false) stop("Pick-up is off already.");
   const start = was || { id: newId(), enabled: true, name: "Local pickup", price: 0, postalPrefixes: [], address: { street: "", city: home.city || "", state: home.state || "", zip: "", country: SHOP_COUNTRY === "US" ? "United States" : "Canada" }, hours: "", estimate: "", instructions: "Free pickup. We’ll email you the pickup details." };
+  if ((address.street || start.address.street) && !(address.city || start.address.city) || !(address.state || start.address.state)) stop(`Say which city and ${SHOP_COUNTRY === "US" ? "state" : "province"} it's in too.`);
   const spotNow: Rec = { ...start, ...set, address: { ...start.address, ...address } }, next = was ? spots.map((x) => (x.id === was.id ? spotNow : x)) : [...spots, spotNow];
   return { yes: set.enabled === false ? "Turn it off" : was ? "Save it" : "Add it", next: { ...now, enabled: spotNow.enabled ? true : now.enabled, pickupLocations: next as never }, said: spotNow.enabled ? "Saved. Shoppers can choose it at the checkout." : "Saved. Shoppers can't choose it now.", rows: [...(was && spots.length > 1 ? [["Spot", was.name] as Row] : []), ...differs(was, spotNow), ...(!was && !inShort({ ...spotNow.address, city: "", state: "" }) ? [["Careful", "There's no street yet. Tell shoppers where to come, or add it"] as Row] : [])] };
 });
@@ -293,4 +294,4 @@ const showShipping = showing(async ({ at }) => {
   ];
 });
 
-export const DELIVERY = { changeRate, addRate, removeRate, addPlaces, removePlaces, shippingRules, addShippingGroup, moveToShippingGroup, deleteShippingGroup, liveRates, setPickup, setDeliveryArea, deleteLocal, setReturns, showShipping };
+export const DELIVERY = { changeRate, addRate, deleteRate, addPlaces, removePlaces, shippingRules, addShippingGroup, moveToShippingGroup, deleteShippingGroup, liveRates, setPickup, setDeliveryArea, deleteLocal, setReturns, showShipping };

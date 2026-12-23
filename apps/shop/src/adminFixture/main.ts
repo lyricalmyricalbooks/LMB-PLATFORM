@@ -2547,6 +2547,19 @@ let helperShown = false;
           if (/supplier/i.test(body.words)) return card("sendSupplierOrder", "stock", "Order from Kiln Co", "Open Reorder", { supplier: "Kiln Co", email: "kiln@example.com", lines: [{ qty: 30, what: product, price: 6 }], dueBy: "", note: "", send: true });
           return card("addStock", "dashboard", `Add 12 of ${product} to your stock`, "Open Stock and sales", { product, qty: 12, size: "" });
         }
+        // Step 9: settings, on the page's own sample shop.
+        if (/shipping|gst|open my shop|review email|shipped email|pick up|which emails/i.test(body.words)) {
+          const card = (run: string, tab: string, title: string, button: string, args: object) => ({ open: { finish: { run, args, id: `f-${run}`, request: {} }, tab: `settings/${tab}`, title, button, prefill: {}, rows: [] } }) as any;
+          const canada = { said: "Canada", place: { country: "CA", name: "Canada" } };
+          if (/what does shipping/i.test(body.words)) return card("showShipping", "shipping/profiles", "How you ship", "Open Shipping", { at: null });
+          if (/shipping/i.test(body.words)) return card("changeRate", "shipping/profiles", "Change shipping to Canada", "Open Shipping", { group: "", at: canada, rate: "", set: { base: 12 } });
+          if (/gst/i.test(body.words)) return card("taxSetup", "taxes", "Change how you charge sales tax", "Open Sales tax", { set: { registered: true, businessNumber: "123456789RT0001", frequency: "quarterly", addProvinces: ["BC"] } });
+          if (/open my/i.test(body.words)) return card("shopDoors", "general", "Open your shop", "Open Your shop", { to: "open", message: "" });
+          if (/review/i.test(body.words)) return card("emailSwitch", "notifications", "Send the email “Ask for a review”", "Open Emails", { email: "review_request", on: true });
+          if (/which/i.test(body.words)) return card("showEmails", "notifications", "The emails your shop sends", "Open Emails", { email: "" });
+          if (/pick/i.test(body.words)) return card("setPickup", "shipping/local", "Change pick-up", "Open Shipping", { spot: "", add: false, set: { enabled: true, hours: "Fridays 3 to 6" }, address: { street: "12 Lane Street" } });
+          return card("emailWords", "notifications", "Change the words of “Shipped”", "Open Emails", { email: "shipping_confirmation", fr: false, usual: false, set: { subject: "On its way, [customer name]", body: "Hello [customer name],\n\nYour order [order number] left the studio today. You can follow it here: [tracking link]" } });
+        }
         // Step 8: the books. What to show is the page's own sample year, bills and repeating costs.
         if (/spent|profit|cash|bill|tape|repeat/i.test(body.words)) {
           const card = (run: string, tab: string, title: string, button: string, args: object, rows: string[][] = []) => ({ open: { finish: { run, args, id: `f-${run}`, request: {} }, tab: `stockroom/${tab}`, title, button, prefill: {}, rows } }) as any;
