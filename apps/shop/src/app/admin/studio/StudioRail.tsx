@@ -30,12 +30,13 @@ export const workspaceGroup = (tab: RailTab): Workspace[] => {
 export const workspaceLabel = (tab: RailTab) => WORKSPACES.find(w => w.id === tab)?.label || tab;
 
 /** The switch at the top of a panel whose rail button holds two workspaces (Style: Basics · Every setting). */
-export function WorkspaceSwitch({ active, onSelect }: { active: RailTab; onSelect: (id: RailTab) => void }) {
+export function WorkspaceSwitch({ active, onSelect, onLooks }: { active: RailTab; onSelect: (id: RailTab) => void; /** Back to the ready looks (a computer's Look). */ onLooks?: () => void }) {
   const group = workspaceGroup(active);
   if (group.length < 2) return null;
   const name = (w: Workspace) => w.id === "style" ? "Every setting" : w.label;
   return (
     <div className="studio-workspace-switch" role="group" aria-label={`${workspaceLabel(railHome(active))} views`} data-studio-workspace-switch>
+      {onLooks && <button type="button" aria-pressed={false} onClick={onLooks}>Looks</button>}
       {group.map(w => (
         <button key={w.id} type="button" aria-pressed={w.id === active} onClick={() => onSelect(w.id)}>{name(w)}</button>
       ))}

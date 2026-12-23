@@ -64,6 +64,9 @@ The editor is **not** a blank slate. It already supports:
 |------|------|
 | `src/app/admin/studio/StudioEditor.tsx` | Studio shell and the single `change(fn)` edit entry point (every change saves itself as a draft). On a computer the page fills the screen and one panel (`#studio-left`) opens for what is picked or for a workspace; a phone keeps the rail. |
 | `src/app/admin/studio/StudioTopBar.tsx` / `StudioPartChoices.tsx` / `partNames.ts` | The computer's one bar (page name, Parts, Add, Look, undo, redo, shopper view, phone, Helper, more, Publish); a picked part's layouts, colours and space as pictures; the plain names of parts and layouts. |
+| `src/app/admin/studio/pageCamera.ts` / `PagePicture.tsx` / `readyPart.ts` | Real pictures of the shop's own pages and parts, taken from one hidden storefront; a part exactly as Add pictures it. |
+| `src/app/admin/studio/StudioAllPages.tsx` / `allPages.ts` / `previewPaths.ts` | All pages as pictures, grouped, with what isn't published yet; where each page is on the storefront. |
+| `src/app/admin/studio/StudioLook.tsx` / `looks.ts` | Look: ready looks in one click, colours and fonts one by one. |
 | `src/app/admin/studio/StudioOutline.tsx` / `StudioInspector.tsx` | Section/block outline and the section/block inspector (Content, Layout & style). |
 | `src/app/admin/studio/styleSchema.ts` / `settingsMap.ts` | Every Theme settings control (`STYLE_GROUPS`, region groups) and where each one lives. |
 | `src/app/admin/studio/previewBridge.ts` / `canvasBridge.ts` | Script injected into the preview: click-to-edit, inline text, canvas toolbar, spacing handles. |
@@ -232,7 +235,8 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
       (gone since 23 December 2026: one panel opens when it is needed) and the inspector stays docked with a
       "Nothing selected" state, so the preview never jumps. `StudioPreviewFrame.tsx` keeps the iframe at the
       device's real width and scales it (**Zoom**: Fit to screen / 100% / 75% / 50%), so the full 1200px desktop
-      fits on a laptop. One searchable **Page to edit** picker (`TemplatePicker.tsx`, `templatePicker.ts`) lists
+      fits on a laptop. One searchable **Page to edit** picker (`TemplatePicker.tsx`, `templatePicker.ts`; since 23 December 2026
+      a computer shows All pages as pictures instead, `StudioAllPages.tsx`) lists
       store pages, every shop category, every book, custom pages (drafts included) and the every-page sections,
       replacing the three dropdowns; switching page keeps the open workspace. Page, workspace, device, zoom and
       preview book/collection are remembered per browser (`studioUiState.ts`). Phones keep the
@@ -394,7 +398,8 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
       copies). Deleting a scheme in use asks first, then removes its `colorSchemeId` / `elementSchemes` references so
       those parts fall back to theme colours (undoable). The buy card, bag and card-title click targets also show their
       scheme choice in the element inspector.
-- [x] 2.6 Section library 2.0 + new sections. Add section is a panel in Page layout (`studio/StudioSectionLibrary.tsx`,
+- [x] 2.6 Section library 2.0 + new sections (the panel and its try-on candidate were replaced by the Add sheet with real
+      pictures on 23 December 2026, `docs/agent-notes/studio/2026-12-23-look-add-all-pages.md`). Add section is a panel in Page layout (`studio/StudioSectionLibrary.tsx`,
       a non-modal `role="dialog"` named "Add section") instead of a pop-up over the preview. Pointing at (or focusing) a
       card shows that section on the page at the insert spot: Studio adds a transient `__studio-candidate` section to the
       preview snapshot only (`sectionLibrary.withCandidate`, `CANDIDATE_ID`) — never to the draft, history or saves — and
@@ -726,7 +731,7 @@ without a yes.
   change with a toast Undo; if the owner typed meanwhile, the answer is dropped.
 - [x] **Draft a section with AI** (Page layout › Add section, Find anything "Draft a section with AI",
   `studio/StudioAiDraft.tsx`): six section kinds (`DRAFT_TYPES` in `studio/aiStudio.ts` = the server's; never quotes,
-  testimonials or reviews). The draft shows on the page as the preview-only candidate; **Add to page** is one change.
+  testimonials or reviews). The draft shows as pictures inside Add; **Add to page** is one change.
 - [x] **Pictures stay put (follow-up):** rich text with pictures, videos, dividers, alignment or indents is rewritten word by
   word. `protectRichText` (`studio/aiStudio.ts`) swaps each picture/video/divider for `[[keep-N]]` and each aligned or
   indented line's layout for a leading `[[line-N]]`; `restoreRichText` puts them back and refuses (nothing changes) if the AI
