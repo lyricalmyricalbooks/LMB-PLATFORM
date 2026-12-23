@@ -11,7 +11,7 @@ const { handlePastOrdersImport, handlePastOrdersRemove, handlePastOrderRate } = 
 const { handleExchangeRates, getBankJson } = require("./pastOrderRates");
 const { shopCurrency } = require("./shopMoney");
 const { handleSocialCheck } = require("./socialCheck");
-const { handleOldLinksRead, handleOldPagesRead, handleOldShopRead, readOldLinks, readOldPages, readOldShop, recordScan } = require("./oldShopRead");
+const { handleOldLinksRead, handleOldPagesRead, handleOldShopRead, handleOldDetailsRead, handleOldCollectionsRead, handleOldPostsRead, readOldDetails, readOldCollections, readOldPosts, readOldLinks, readOldPages, readOldShop, recordScan } = require("./oldShopRead");
 
 function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdmin, readAdminSecret, hitLimit, LIMITS, shopHelper = null, sellsAnswer = async () => "" }) {
   /** Settings › General › Backups & export › the daily list (op "list") and Download (op "download", body.day). */
@@ -177,6 +177,19 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
     }
   }
 
+  // The bring-over page (23 December 2026): one more public read of the old shop (its details, collections or posts).
+  const oldShopRead = (name, handle, read) => async (req, res) => {
+    const adminUser = await requireAdmin(req, res);
+    if (!adminUser) return;
+    try {
+      const { status, body } = await handle(req.body || {}, { allow: () => hitLimit(db, "old-shop", req, LIMITS.oldShop), read });
+      res.status(status).json(body);
+    } catch (err) {
+      console.error(`${name} failed:`, err?.message || err);
+      res.status(500).json({ error: "We couldn't read that part of your old shop just now. Try again in a minute." });
+    }
+  };
+
   // Settings › General › Check your old links (plan 23.8): the old shop's page addresses, from its site map.
   async function handleOldLinksRequest(req, res) {
     const adminUser = await requireAdmin(req, res);
@@ -274,6 +287,9 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
     removePastOrders: handlePastOrdersRemoveRequest,
     importPastOrders: handlePastOrdersRequest,
     readOldShop: handleOldShopRequest,
+    readOldDetails: oldShopRead("readOldDetails", handleOldDetailsRead, readOldDetails),
+    readOldCollections: oldShopRead("readOldCollections", handleOldCollectionsRead, readOldCollections),
+    readOldPosts: oldShopRead("readOldPosts", handleOldPostsRead, readOldPosts),
     readOldLinks: handleOldLinksRequest,
     readOldPages: handleOldPagesRequest,
     checkSocialLinks: handleSocialCheckRequest,

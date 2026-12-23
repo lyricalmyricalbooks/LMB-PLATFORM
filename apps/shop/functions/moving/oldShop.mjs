@@ -11,13 +11,21 @@
 // that last one shows stock counts; the others only say "sold out" (0). When none answers, the old shop's site map is
 // read for its product pages: a store page found there is read as above, else each product page's own description of
 // the product (productPages.js). Press-facing words never name another shop system.
+//
+// A big shop is read in parts (the bring-over page, 23 December 2026): each answer says where the next part starts
+// (`next`), and the caller asks again with it as `cursor`, up to MAX_CATALOG products in all.
 import { getPublicJson, getPublicPage, getPublicText } from "./safeFetch.mjs";
 import { readOldLinks } from "./oldLinks.mjs";
 import { MAX_PAGE_PRODUCTS, readProductPages } from "./productPages.mjs";
 
 export const MAX_PRODUCTS = 2000;
 const PAGE_SIZE = 100;
-const MAX_PAGES = MAX_PRODUCTS / PAGE_SIZE;
+/** One part of a big shop, small enough to answer well inside the server's time limit. */
+export const PART = 1000;
+/** The most products one move brings over. */
+export const MAX_CATALOG = 10_000;
+/** A part stops starting new reads here and says where to carry on. */
+const PART_MS = 35_000;
 
 export const NOT_AN_ADDRESS = "Type your old shop's web address, like yourshop.com.";
 export const NOTHING_FOUND = "We couldn't read the products at that address. Download the product file from your old shop instead, and choose it here.";
@@ -25,6 +33,7 @@ export const UNREACHABLE = "We couldn't reach that address. Check it and try aga
 export const MARKETPLACE = "Big marketplaces don't let other sites read your shop. Download your listings file there and choose it here instead.";
 /** Marketplaces that refuse every outside read: the press is sent to their file straight away. */
 const MARKETPLACES = /(^|\.)(etsy\.com|ebay\.[a-z.]+|amazon\.[a-z.]+|faire\.com|redbubble\.com|society6\.com|depop\.com|vinted\.[a-z.]+)$/i;
+export const isMarketplace = (host) => MARKETPLACES.test(String(host));
 
 /** The old shop's address as an https origin, from whatever the press typed ("yourshop.com", "http://…/shop"). */
 export function shopOrigin(input) {
@@ -113,7 +122,7 @@ export function fromPermalinkList(items, origin) {
     const versions = opts.length ? (several ? opts.map(version) : [version(opts[0])]) : [version({ price: p.price })];
     const categories = (Array.isArray(p.categories) ? p.categories : []).map((c) => text(c?.name)).filter(Boolean);
     return {
-      handle: text(p.permalink).toLowerCase(), title: text(p.name), html: text(p.description), type: categories[0] || "", tags: categories.slice(1),
+      handle: text(p.permalink).toLowerCase(), title: text(p.name), html: text(p.description), type: categories[0] || "", tags: categories.slice(1), groups: categories,
       options: several ? ["Option"] : [], versions,
       photos: (Array.isArray(p.images) ? p.images : []).map((i) => https(i?.secure_url || i?.url, origin)).filter(Boolean),
       oldPath: pathOf(p.url, origin) || `/product/${text(p.permalink).toLowerCase()}`,
@@ -145,6 +154,7 @@ export function fromStoreList(items, origin, notes) {
     return {
       handle: text(p.slug).toLowerCase(), title: text(p.name), html: text(p.description) || text(p.short_description),
       type: (Array.isArray(p.categories) ? p.categories : []).map((c) => text(c?.name)).filter(Boolean)[0] || "",
+      groups: (Array.isArray(p.categories) ? p.categories : []).map((c) => text(c?.name)).filter(Boolean),
       tags: (Array.isArray(p.tags) ? p.tags : []).map((t) => text(t?.name)).filter(Boolean), options: [],
       versions: [{ picks: [], sku: text(p.sku), grams: "", stock: storeStock(p), price: now, was: Number(regular) > Number(now) ? regular : "" }],
       photos: (Array.isArray(p.images) ? p.images : []).map((i) => https(i?.src, origin)).filter(Boolean),
@@ -177,6 +187,7 @@ export function fromStorePage(items, origin) {
     const photos = (Array.isArray(p.items) ? p.items : []).map((i) => https(i?.assetUrl, origin)).filter(Boolean);
     return {
       handle: text(p.urlId).toLowerCase(), title: text(p.title), html: text(p.body) || text(p.excerpt), type: (Array.isArray(p.categories) ? p.categories.map(text).filter(Boolean) : [])[0] || "",
+      groups: Array.isArray(p.categories) ? p.categories.map(text).filter(Boolean) : [],
       tags: Array.isArray(p.tags) ? p.tags.map(text).filter(Boolean) : [], options: versions.some((v) => v.picks.length) ? options : [],
       versions, photos: photos.length ? photos : [https(p.assetUrl, origin)].filter(Boolean), oldPath: pathOf(p.fullUrl, origin),
     };
@@ -186,24 +197,38 @@ export function fromStorePage(items, origin) {
 const STORE_PAGES = ["/shop", "/store", "/products", "/shop-1"];
 const isStorePage = (j) => j?.collection?.typeName === "products" && Array.isArray(j?.items);
 
-/** A store page's items, following its next-page links on the same site. Null when no page is a store page. */
-async function storePageItems(origin, typedPath, getJson, usual = STORE_PAGES) {
-  for (const path of [...new Set([typedPath, ...usual].filter(Boolean))]) {
-    let page = await getJson(`${origin}${path}?format=json`);
+/** The store page's address after `page`, on the same site, or "" at the end. */
+function nextStorePage(page, origin) {
+  if (!page?.pagination?.nextPage) return "";
+  try {
+    const next = new URL(text(page.pagination.nextPageUrl), origin);
+    if (next.origin !== origin || next.pathname === "/") return "";
+    next.searchParams.delete("format");
+    return `${next.pathname}${next.search}`;
+  } catch { return ""; }
+}
+
+/**
+ * A store page's items, following its next-page links on the same site: { items, next } (next: where the next part
+ * starts, "" at the end). Null when no page is a store page. `from` starts at a page an earlier part answered.
+ */
+async function storePageItems(origin, typedPath, getJson, { usual = STORE_PAGES, max = MAX_PRODUCTS, from = "", late = () => false } = {}) {
+  const jsonAt = (path) => { const u = new URL(path, origin); u.searchParams.set("format", "json"); return u.href; };
+  for (const path of from ? [from] : [...new Set([typedPath, ...usual].filter(Boolean))]) {
+    let page = await getJson(jsonAt(path));
     if (!isStorePage(page)) continue;
     const items = [];
     const seen = new Set();
     // Each product once, by its address word: a next-page link that leads back to a page already read ends the list.
     const add = (batch) => batch.filter((p) => { const key = text(p?.urlId).toLowerCase(); if (key && seen.has(key)) return false; seen.add(key); items.push(p); return true; }).length;
     add(page.items);
-    for (let n = 1; n < MAX_PAGES && items.length < MAX_PRODUCTS && page.pagination?.nextPage; n++) {
-      const next = pathOf(page.pagination.nextPageUrl, origin) && new URL(text(page.pagination.nextPageUrl), origin);
-      if (!next || next.origin !== origin) break;
-      next.searchParams.set("format", "json");
-      page = await getJson(next.href);
-      if (!isStorePage(page) || !page.items.length || !add(page.items)) break;
+    let next = nextStorePage(page, origin);
+    for (let n = 1; next && n < 100 && items.length < max && !late(); n++) {
+      page = await getJson(jsonAt(next));
+      if (!isStorePage(page) || !page.items.length || !add(page.items)) { next = ""; break; }
+      next = nextStorePage(page, origin);
     }
-    return items.slice(0, MAX_PRODUCTS);
+    return { items: items.slice(0, max), next };
   }
   return null;
 }
@@ -212,18 +237,19 @@ async function storePageItems(origin, typedPath, getJson, usual = STORE_PAGES) {
  * The last way in: the old shop's public site map. A store page it lists (an address like /books/p/fern-atlas lives on
  * the store page /books) is read like the store pages above; else its product pages are read one by one.
  */
-async function fromSiteMap(origin, input, { getJson, getText, getPage, notes, shown }) {
+async function fromSiteMap(origin, input, { getJson, getText, getPage, notes, shown, from = 0, parts, max, late }) {
   let links;
   try { links = await readOldLinks(input, { getText }); } catch { return null; }
   if (!links?.ok) return null;
   const stores = [...new Set(links.paths.map((p) => /^((?:\/[^/]+){1,2})\/p\/[^/]+$/.exec(p)?.[1]).filter(Boolean))];
-  for (const store of stores.slice(0, 3)) {
-    const items = await storePageItems(origin, store, getJson, []);
-    if (items?.length) { shown(); return fromStorePage(items, origin); }
+  for (const store of from ? [] : stores.slice(0, 3)) {
+    const read = await storePageItems(origin, store, getJson, { usual: [], max, late });
+    if (read?.items.length) { shown(); return { products: fromStorePage(read.items, origin), next: read.next && `next:${read.next}` }; }
   }
-  const read = await readProductPages(origin, links.paths, getPage);
+  const read = await readProductPages(origin, links.paths, getPage, { from });
+  if (parts) return { products: read.products, next: read.more ? `map:${read.at}` : "" };
   if (read.more || read.products.length >= MAX_PAGE_PRODUCTS) notes.push(`We read your first ${read.products.length} products from their pages. Bring your old shop's product file for the rest.`);
-  return read.products;
+  return { products: read.products, next: "" };
 }
 
 /** The products as a product file in the one-line-per-edition layout. */
@@ -246,21 +272,23 @@ export function productsCsv(products) {
  * so a page that brings nothing new ends the list rather than repeating every product up to the cap. A later page that
  * can't be read (the site stopped answering, or asked us to slow down) keeps what was read and calls `onCut`.
  */
-async function pages(first, next, read, keyOf, onCut = () => {}, max = MAX_PRODUCTS) {
+async function pages(first, next, read, keyOf, { onCut = () => {}, max = MAX_PRODUCTS, start = 1, late = () => false, onMore = () => {} } = {}) {
   const items = [];
   const seen = new Set();
-  for (let page = 1; page <= Math.ceil(max / PAGE_SIZE); page++) {
+  for (let page = start; page < start + Math.ceil(max / PAGE_SIZE); page++) {
     let raw;
-    if (page === 1) raw = await first;
+    if (page > start && late()) { onMore(page); break; }
+    if (page === start) raw = await first;
     else {
       try { raw = await next(page); } catch { raw = null; }
       if (raw == null) { onCut(items.length); break; }
     }
     const batch = read(raw);
-    if (!batch) return page === 1 ? null : items;
+    if (!batch) return page === start ? null : items;
     const fresh = batch.filter((item) => { const key = text(keyOf(item)).toLowerCase(); if (key && seen.has(key)) return false; seen.add(key); return true; });
     items.push(...fresh);
-    if (!fresh.length || batch.length < PAGE_SIZE || items.length >= max) break;
+    if (!fresh.length || batch.length < PAGE_SIZE) break;
+    if (items.length >= max || page + 1 >= start + Math.ceil(max / PAGE_SIZE)) { onMore(page + 1); break; }
   }
   return items.slice(0, max);
 }
@@ -268,46 +296,96 @@ async function pages(first, next, read, keyOf, onCut = () => {}, max = MAX_PRODU
 const publicJson = (url) => getPublicJson(url);
 const none = async () => null;
 
+/** Where a part starts: { kind: "page" | "store" | "map" | "next", at } from an earlier answer's `next`, or null. */
+function readCursor(cursor) {
+  const m = /^(page|store|map):(\d{1,5})$/.exec(String(cursor ?? ""));
+  if (m) return { kind: m[1], at: Number(m[2]) };
+  const path = /^next:(\/[^\s\\]{1,500})$/.exec(String(cursor ?? ""))?.[1];
+  return path && !path.startsWith("//") ? { kind: "next", at: path } : null;
+}
+
 /**
- * The products of the shop at `input` (whatever was typed), at most `max`: { ok: true, host, items, stockShown, notes }
- * or { ok: false, message } in plain words. `getJson`, `getText` (site maps) and `getPage` (product pages) are the careful
- * fetch, injectable for tests; a test that gives `getJson` alone reads no site map or page.
+ * The products of the shop at `input` (whatever was typed), at most `max`: { ok: true, host, items, stockShown, notes, next }
+ * or { ok: false, message } in plain words. With `parts`, one part of the shop is read and `next` says where the next one
+ * starts ("" at the end); pass it back as `cursor`. `getJson`, `getText` (site maps) and `getPage` (product pages) are the
+ * careful fetch, injectable for tests; a test that gives `getJson` alone reads no site map or page.
  */
-export async function readOldProducts(input, { max = MAX_PRODUCTS, getJson = publicJson, getText = getJson === publicJson ? (url) => getPublicText(url) : none, getPage = getJson === publicJson ? (url) => getPublicPage(url) : none } = {}) {
+export async function readOldProducts(input, { parts = false, cursor = "", max = parts ? PART : MAX_PRODUCTS, now = () => Date.now(), getJson = publicJson, getText = getJson === publicJson ? (url) => getPublicText(url) : none, getPage = getJson === publicJson ? (url) => getPublicPage(url) : none } = {}) {
   const origin = shopOrigin(input);
   if (!origin) return { ok: false, message: NOT_AN_ADDRESS };
   const host = new URL(origin).hostname;
   if (MARKETPLACES.test(host)) return { ok: false, message: MARKETPLACE };
+  const from = readCursor(cursor);
+  if (cursor && !from) return { ok: false, message: NOTHING_FOUND };
+  const began = now();
+  const late = () => parts && now() - began > PART_MS;
   const notes = [];
   let stockShown = false;
+  let next = "";
   const listUrl = (page) => `${origin}/products.json?limit=${PAGE_SIZE}&page=${page}`;
   const storeUrl = (page) => `${origin}/wp-json/wc/store/v1/products?per_page=${PAGE_SIZE}&page=${page}`;
-  const cut = (n) => notes.push(`Your old shop stopped answering after ${n} products. Try again in a few minutes, or bring its product file for the rest.`);
+  const shown = () => { stockShown = true; };
+  const options = (kind, start = 1) => ({
+    max, start, late,
+    onMore: (page) => { if (parts) next = `${kind}:${page}`; },
+    onCut: (n) => notes.push(`Your old shop stopped answering after ${n} products. Try again in a few minutes, or bring its product file for the rest.`),
+  });
+  const listPage = from?.kind === "page" ? from.at : 1;
+  const storePage = from?.kind === "store" ? from.at : 1;
+  const readMap = async () => {
+    const read = await fromSiteMap(origin, input, { getJson, getText, getPage, notes, shown, from: from?.kind === "map" ? from.at : 0, parts, max, late });
+    next = read?.next || "";
+    return read?.products ?? null;
+  };
   try {
-    const first = await getJson(listUrl(1));
     let products = null;
-    if (Array.isArray(first?.products)) {
-      products = fromProductsList(await pages(first, (n) => getJson(listUrl(n)), (j) => (Array.isArray(j?.products) && j.products.length ? j.products : null), (p) => p?.handle, cut, max) ?? [], origin);
-    } else if (Array.isArray(first) && first.some((p) => p && "permalink" in p)) {
-      products = fromPermalinkList(await pages(first, (n) => getJson(listUrl(n)), (j) => (Array.isArray(j) && j.length ? j : null), (p) => p?.permalink, cut, max) ?? [], origin);
+    if (from?.kind === "map") products = await readMap();
+    else if (from?.kind === "next") {
+      const read = await storePageItems(origin, "", getJson, { from: from.at, max, late });
+      if (read) { products = fromStorePage(read.items, origin); next = read.next && `next:${read.next}`; shown(); }
     } else {
-      const store = await pages(getJson(storeUrl(1)), (n) => getJson(storeUrl(n)), (j) => (Array.isArray(j) && j.length && j.some((p) => p && "slug" in p) ? j : null), (p) => p?.slug, cut, max);
-      if (store) products = fromStoreList(store, origin, notes);
-      else {
-        const page = await storePageItems(origin, shopPath(input), getJson);
-        if (page) { products = fromStorePage(page, origin); stockShown = true; }
-        else products = await fromSiteMap(origin, input, { getJson, getText, getPage, notes, shown: () => { stockShown = true; } });
+      const first = from?.kind === "store" ? null : await getJson(listUrl(listPage));
+      if (Array.isArray(first?.products)) {
+        products = fromProductsList(await pages(first, (n) => getJson(listUrl(n)), (j) => (Array.isArray(j?.products) && j.products.length ? j.products : null), (p) => p?.handle, options("page", listPage)) ?? [], origin);
+      } else if (Array.isArray(first) && first.some((p) => p && "permalink" in p)) {
+        products = fromPermalinkList(await pages(first, (n) => getJson(listUrl(n)), (j) => (Array.isArray(j) && j.length ? j : null), (p) => p?.permalink, options("page", listPage)) ?? [], origin);
+      } else if (from?.kind !== "page") {
+        const store = await pages(getJson(storeUrl(storePage)), (n) => getJson(storeUrl(n)), (j) => (Array.isArray(j) && j.length && j.some((p) => p && "slug" in p) ? j : null), (p) => p?.slug, options("store", storePage));
+        if (store) products = fromStoreList(store, origin, notes);
+        else if (!from) {
+          const page = await storePageItems(origin, shopPath(input), getJson, { max, late });
+          if (page) { products = fromStorePage(page.items, origin); if (parts) next = page.next && `next:${page.next}`; shown(); }
+          else products = await readMap();
+        }
       }
     }
-    if (!products?.length) return { ok: false, message: NOTHING_FOUND };
+    // A later part with nothing in it is the end of the list, not a shop without products.
+    if (!products?.length) return from ? { ok: true, host, items: [], stockShown, notes, next: "" } : { ok: false, message: NOTHING_FOUND };
     if (products.every((p) => p.versions.every((v) => v.stock !== ""))) stockShown = true;
-    return { ok: true, host, items: products, stockShown, notes };
+    return { ok: true, host, items: products, stockShown, notes, next };
   } catch {
     return { ok: false, message: UNREACHABLE };
   }
 }
 
-/** The same read as a product file: { ok: true, host, csv, products, forSale, stockShown, notes } or { ok: false, message }. */
+/**
+ * The old shop's own groups of products, from each product's categories: { name, products: [old address] }. A shop that
+ * answers its collections as lists of their own is read by oldCollections.js instead.
+ */
+export function groupsOf(products) {
+  const found = new Map();
+  for (const p of products) for (const raw of p.groups ?? []) {
+    const name = raw.replace(/\s+/g, " ").trim().slice(0, 100);
+    const key = name.toLowerCase();
+    if (!key || !p.oldPath || /^(uncategori[sz]ed|all|all products|none)$/.test(key)) continue;
+    if (!found.has(key)) found.set(key, { name, products: [] });
+    const group = found.get(key);
+    if (!group.products.includes(p.oldPath)) group.products.push(p.oldPath);
+  }
+  return [...found.values()];
+}
+
+/** The same read as a product file: { ok: true, host, csv, products, forSale, stockShown, notes, groups, next } or { ok: false, message }. */
 export async function readOldShop(input, { readProducts = readOldProducts, ...options } = {}) {
   const read = await readProducts(input, options);
   if (!read.ok) return read;
@@ -316,7 +394,7 @@ export async function readOldShop(input, { readProducts = readOldProducts, ...op
     notes.push(stockShown ? "Stock counts came from your old shop's pages. Check them before you open." : "Stock counts aren't shown publicly, so check how many you have of each before you open.");
     // Products not sold out: the tile shows these when the old shop doesn't show how many it has.
     const forSale = products.filter((p) => !p.versions.length || p.versions.some((v) => v.stock !== "0")).length;
-    return { ok: true, host, csv: productsCsv(products), products: products.length, forSale, stockShown, notes };
+    return { ok: true, host, csv: productsCsv(products), products: products.length, forSale, stockShown, notes, groups: groupsOf(products), next: read.next || "" };
   } catch {
     return { ok: false, message: UNREACHABLE };
   }
