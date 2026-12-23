@@ -1,5 +1,6 @@
 # More ways to be found (platform search plan, stage 3, 23 December 2026)
 
+- **The AI gets a page task's input as sent** (`PAGE_TASKS` in `aiWriter.js`): `bookFacts` keeps only a product's own fields, so a new task about a page or a group goes in that set, with a `handleAiWrite` test, or its facts are dropped.
 - **Links that lead nowhere**: the front door tells `functions/missedPagesStore.js` about each GET it answers "not found". It is
   kept in the shop's `helperSearch/missed`: address, times, last day, and only the *name* of the website that sent them (or "own").
   Once an hour per address, 12 new ones an hour per shop, robots' addresses never. Reading the list drops what is over 28

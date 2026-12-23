@@ -670,9 +670,11 @@ ${plainText(f.notes, 6000) || "(nothing yet)"}`,
 const NEWSLETTER_BRIEF_MAX = 800;
 // The words the owner asked for rather than a product's facts: these follow STUDIO_HONESTY and may run longer.
 const OWNER_WORDS = new Set(["rewrite", "sectionDraft", "pageDraft", "starterWords", "newsletterDraft", "postDraft", "pageFill"]);
+// Written about a page or a group of products, not one product: their facts go to the task as they were sent.
+const PAGE_TASKS = new Set(["pageSeo", "collectionIntro"]);
 const LONG_ANSWERS = new Set(["productFromPhotos", "slipRead", "priceListRead", "messageReply", "rewrite", "sectionDraft", "pageDraft", "postDraft"]);
 const NEEDS_FIRST = {
-  pageSeo: "Write the page title or some text first.", rewrite: "There's no text to rewrite yet.", sectionDraft: "Say what the section should be about first.",
+  pageSeo: "Write the page title or some text first.", collectionIntro: "Put a few products with a name in the collection first.", rewrite: "There's no text to rewrite yet.", sectionDraft: "Say what the section should be about first.",
   pageDraft: "Say what the page should be about first.", starterWords: "Write a sentence about your shop first.",
   newsletterDraft: "Say what the newsletter should be about first.", postDraft: "Give the post a title first.", pageFill: "Say what to fill in first.",
 };
@@ -1140,7 +1142,7 @@ async function handleAiWrite(body, { readSettings, allow, fetchImpl = fetch, sit
     if (!image || (provider.name === "openrouter" && image.mimeType === "application/pdf")) return { status: 400, body: { error: "That file can't be read. Use a photo or a PDF under 7 MB." } };
   }
   const receipt = task === "receiptEmail" || task === "receiptRead" || task === "slipRead" || task === "priceListRead" || task === "paperRead";
-  if (!TASKS[task].needs(receipt || task === "productFromPhotos" || task === "messageReply" || task === "pageSeo" || OWNER_WORDS.has(task) ? input : bookFacts(input))) {
+  if (!TASKS[task].needs(receipt || task === "productFromPhotos" || task === "messageReply" || PAGE_TASKS.has(task) || OWNER_WORDS.has(task) ? input : bookFacts(input))) {
     return { status: 400, body: { error: NEEDS_FIRST[task] || nameFirst } };
   }
   // What the shop sells sets who the words are for. A receipt is only read, so it never needs it.

@@ -89,6 +89,15 @@ describe("AI writing assistant (Gemini)", () => {
     expect(d.fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("writes a collection's introduction from the products sent with it", async () => {
+    const text = "Paper things for desks and walls, printed in small runs and packed flat for the post.";
+    const d = deps({ fetchImpl: vi.fn(async () => answer({ text })) });
+    const out = await handleAiWrite({ task: "collectionIntro", input: { title: "Paper goods", products: "Art print: a risograph print\nSticker pack: ten stickers" } }, d);
+    expect(out).toMatchObject({ status: 200, body: { result: { text } } });
+    expect(d.fetchImpl.mock.calls[0][1].body).toContain("Sticker pack: ten stickers");
+    expect((await handleAiWrite({ task: "collectionIntro", input: { title: "Paper goods" } }, deps())).body.error).toMatch(/Put a few products/);
+  });
+
   it("is rate limited and refuses unknown tasks", async () => {
     expect((await handleAiWrite({ task: "bookSeo", input: { title: "Salt" } }, deps({ allow: async () => false }))).status).toBe(429);
     expect((await handleAiWrite({ task: "deleteEverything" }, deps())).status).toBe(400);
