@@ -364,7 +364,7 @@ export function createDomainService({
       const own = ownAddress(row);
       await email.sendPlatform({
         kind: DOMAIN_NOT_POINTING_EMAIL, to: row.ownerEmail, shopId, idempotencyKey: `${DOMAIN_NOT_POINTING_EMAIL}-${shopId}-${name}-${brokeAt}`,
-        data: { pressName: row.pressName || shopId, domain: name, own, link: `https://${own}/admin#settings/general` },
+        data: { pressName: row.pressName || shopId, domain: name, own, link: `https://${own}/admin#settings/general/address` },
       });
       fields.brokenEmailedAt = iso();
     }
@@ -384,7 +384,7 @@ export function createDomainService({
     if (state === "live" && entry.connect && !entry.liveEmailedAt && email && row.ownerEmail) {
       await email.sendPlatform({
         kind: DOMAIN_LIVE_EMAIL, to: row.ownerEmail, shopId, idempotencyKey: `${DOMAIN_LIVE_EMAIL}-${shopId}-${name}`,
-        data: { pressName: row.pressName || shopId, domain: name, link: `https://${name}/admin#settings/general` },
+        data: { pressName: row.pressName || shopId, domain: name, link: `https://${name}/admin#settings/general/address` },
       });
       fields.liveEmailedAt = iso();
       await logChange(shopId, `domain-live-emailed-${name}`, { kind: "domains.live-emailed", domain: name });
@@ -393,7 +393,7 @@ export function createDomainService({
     if (state === "live" && entry.free && !entry.former && !entry.liveEmailedAt && email && row.ownerEmail) {
       await email.sendPlatform({
         kind: FREE_ADDRESS_LIVE_EMAIL, to: row.ownerEmail, shopId, idempotencyKey: `${FREE_ADDRESS_LIVE_EMAIL}-${shopId}-${name}`,
-        data: { pressName: row.pressName || shopId, domain: name, link: `https://${name}/admin#settings/general` },
+        data: { pressName: row.pressName || shopId, domain: name, link: `https://${name}/admin#settings/general/address` },
       });
       fields.liveEmailedAt = iso();
       await logChange(shopId, `domain-live-emailed-${name}`, { kind: "domains.live-emailed", domain: name, free: true });
@@ -842,7 +842,7 @@ export function createDomainService({
     const row = typeof shop === "string" && shop ? await registry.getShop(shop) : null;
     if (!row) return null;
     const shopId = row.shopId ?? shop;
-    const back = `https://${mainAddress(row)}/admin#settings/general`;
+    const back = `https://${mainAddress(row)}/admin#settings/general/address`;
     const name = normalDomain(domain);
     const entry = domainsOf(row).find((d) => d.name === name);
     const link = entry?.connect?.link;

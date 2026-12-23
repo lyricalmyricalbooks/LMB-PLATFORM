@@ -19,6 +19,7 @@ export const SETTINGS_TABS = ["general", "shipping", "payments", "notifications"
 
 /** Sub tabs per page (a Settings page id, or a top-level tab): address slug → the page's own tab id. The first is the default. */
 export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
+  general: [["details", "gs-details"], ["address", "gs-address"], ["offer", "gs-offers"], ["policies", "gs-rules"], ["store", "gs-store"]],
   payments: [["status", "pay-status"], ["methods", "pay-methods"], ["more", "pay-more"]],
   notifications: [["templates", "email-templates"], ["setup", "email-setup"], ["deliveries", "email-deliveries"]],
   shipping: [["overview", "overview"], ["profiles", "profiles"], ["carrier", "carrier"], ["local", "local"], ["returns", "returns"]],
@@ -83,7 +84,7 @@ export function routeFromHash(hash: string, combined: boolean = combinedAdmin())
   }
   const [page, slug] = rest.split("/");
   if (head === "settings") {
-    // Simpler admin, change 7: General is one page now; its old Visitors and Tools tabs moved to Google and Your data.
+    // Simpler admin, change 7: General's old Visitors and Tools tabs moved to Google and Your data.
     if (page === "general" && slug === "visitors") return { tab: "settings", settingsTab: "google" };
     if (page === "general" && slug === "tools") return { tab: "settings", settingsTab: "data" };
     // Close your shop has its own page (18 November 2026); the older addresses the help centre, the account page and
