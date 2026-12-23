@@ -93,6 +93,9 @@
 .rp:not(.studio-editor) .rp-listcard-head .rp-search .rp-input { min-height: 38px; border-color: transparent; border-radius: 999px; background-color: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-listcard-head .rp-btn.rp-menu-pill:not([data-pressed]) { background: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-listcard-head .rp-btn.rp-menu-pill:not([data-pressed]):hover:not(:disabled) { background: var(--rp-surface-inset); }
+/* On the white card a plain button would lose its edge. */
+.rp:not(.studio-editor) .rp-listcard :is(td, li) > * > .rp-btn-secondary, .rp:not(.studio-editor) .rp-listcard :is(td, li, .rv-pick, .rv-more) > .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+.rp:not(.studio-editor) .rp-listcard :is(td, li) > * > .rp-btn-secondary:hover:not(:disabled), .rp:not(.studio-editor) .rp-listcard :is(td, li, .rv-pick, .rv-more) > .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); }
 .rp-listcard-head > .rp-menu-wrap:not(.rp-search ~ *) { margin-left: auto; }
 .rp-ftabs { display: flex; gap: 2px; min-width: 0; }
 .rp-ftab { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: var(--rp-text-muted); font: 600 13.5px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer; }

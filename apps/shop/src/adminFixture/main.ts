@@ -2510,6 +2510,11 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getAllBooks = async () => busy.BUSY_PRODUCTS;
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
   api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
+  const cols = api.getCollections;
+  api.getCollections = async () => (await cols()).map((c: any) => ({ ...c, productIds: busy.BUSY_COLLECTIONS[c.name] || c.productIds }));
+  const queue = reviewQueueData.load;
+  const about = (d: any) => ({ id: d.id, data: () => ({ ...d.data(), bookId: busy.BUSY_REVIEWED[Number(d.id.slice(1)) - 1] }) });
+  reviewQueueData.load = async (...a: Parameters<typeof queue>) => { const p = await queue(...a); return { ...p, recent: p.recent.map(about), pending: p.pending.map(about) } as any; };
   const base = stockroomApi.load;
   stockroomApi.load = async () => busy.busyRecords(await base());
 }

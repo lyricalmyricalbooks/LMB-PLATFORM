@@ -83,7 +83,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Books about to run out, most urgent first, with how many to order or reprint.",
     books: "Titles about to run out, most urgent first, with how many copies to reprint.",
     parts: [
-      { title: "Suggestions", text: "Worked out from how fast each one sells and how many you have.", at: ["Reprint suggestions"] },
+      { title: "Suggestions", text: "Worked out from how fast each one sells and how many you have.", at: ["$.rp-board"] },
       { title: "Weeks left", text: "How long your stock lasts at today's pace.", at: ["Weeks left"] },
       { title: "To order", text: "A suggested amount to order. Change it to suit you.", at: ["To order"] },
       { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet.", at: ["Download"] },
@@ -139,7 +139,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Extra groups of products, like Staff picks or Gifts under $40. Each one gets its own page on your website.",
     parts: [
       { title: "New collection", text: "Name it, then add products and drag them into the order shoppers see.", at: ["New collection"] },
-      { title: "Your collections", text: "Click one to change its picture, description, search words or products.", at: ["Your collections"] },
+      { title: "Your collections", text: "Click one to change its picture, description, search words or products.", at: ["$.cv-list"] },
       { title: "From the product list", text: "Tick products on the list, then More › Add to collection.", at: ["New collection"] },
     ],
   },
@@ -147,8 +147,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "What customers say about your books. Nothing shows on your website until you approve it.",
     parts: [
       { title: "Waiting", text: "New reviews land here. Approve them, or hide the ones you don't want shown.", at: ["Waiting"] },
-      { title: "Views", text: "Switch between waiting, published, hidden or all.", at: [TABS] },
-      { title: "Search and stars", text: "Find a review by words or by its star rating.", at: ["Search reviews", "All ratings"] },
+      { title: "Views", text: "Switch between waiting, published, hidden or all.", at: ["$.rp-listcard .rp-ftabs"] },
+      { title: "Search and stars", text: "Find a review by words or by its star rating.", at: ["Search reviews", "Stars"] },
     ],
   },
   messages: {
@@ -435,9 +435,9 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Shops holding your copies: what they have, what they sold and what they owe you.",
     books: "Bookshops holding your copies: what they have, what they sold and what they owe you.",
     parts: [
-      { title: "Totals", text: "Copies out, sold but not paid, and settled this year.", at: ["$.rp-sk-tiles"] },
-      { title: "Stockists", text: "Each shop, what they owe and when you last settled.", at: ["Stockists"] },
-      { title: "Settle or bill", text: "One button per shop: settle up, or send them an invoice.", at: ["Action"] },
+      { title: "Totals", text: "What they owe you, what is on their shelves, and settled this year.", at: ["$.rp-board"] },
+      { title: "Stockists", text: "Each shop, what they owe and when you last settled.", at: ["$.rp-listcard"] },
+      { title: "Settle or bill", text: "One button per shop: settle up, or send them an invoice.", at: ["Settle", "Bill them", "$.rp-listcard"] },
       { title: "Each stockist", text: "Tap a shop to see its invoices and every copy sent out, sold or returned.", at: ["Stockists"] },
     ],
   },

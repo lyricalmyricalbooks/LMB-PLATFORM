@@ -76,6 +76,8 @@ export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] -
 export function busyRecords(records: any): any {
   const code = "CAD";
   const books = PRODUCTS.map(([id, title, price, , , , made]) => ({ id: `item-${id}`, title, author: "", maxPrint: made, threshold: 5, listPrice: price, currency: code }));
+  const shop = (i: number) => ["Corner Goods", "Harbour Gifts", "Atelier Nord", "Mill Street Mercantile"][i / 5];
+  const soldOf = (i: number) => [6, 9, 4, 0][i / 5];
   const states: Record<string, any> = Object.fromEntries(PRODUCTS.map(([id, , price, stock, , , made], i) => {
     const away = i % 5 === 0 ? 12 : 0;
     const web = BUSY_ORDERS.filter((o) => o.paymentStatus === "paid").flatMap((o) => o.items.filter((l: any) => l.id === id).map((l: any) => ({ num: o.orderId, chan: "Website", qty: l.quantity, price, date: o.createdAt.slice(0, 10), shipName: o.customer.name, shipEmail: o.customer.email })));
@@ -83,8 +85,11 @@ export function busyRecords(records: any): any {
     const months = [5, 12, 19, 33, 47, 61, 75, 96, 118, 140, 171, 203];
     const till = left ? months.map((ago, k) => ({ num: "", chan: ["POS", "Book Fair", "Direct", "Consignment"][(k + i) % 4], qty: Math.floor(left / months.length) + (k < left % months.length ? 1 : 0), price, date: day(ago) })).filter((h) => h.qty) : [];
     return [`item-${id}`, {
-      hist: [...web, ...till], stores: away ? [{ id: i + 1, name: i ? "Harbour Gifts" : "Corner Goods", city: "Halifax", country: "Canada", rate: 40, sent: away, sold: 0, returned: 0, outstanding: away, amountOwed: 0 }] : [],
-      ledger: away ? [{ id: `sh${i}`, type: "Shipment", storeId: i + 1, storeName: i ? "Harbour Gifts" : "Corner Goods", qty: away, date: day(40 + i), status: "OK" }] : [],
+      hist: [...web, ...till],
+      stores: away ? [{ id: i + 1, name: shop(i), city: ["Halifax", "Toronto", "Montréal", "Hudson"][i / 5], region: ["NS", "ON", "QC", "NY"][i / 5], country: i / 5 === 3 ? "United States" : "Canada", rate: 40, sent: away + soldOf(i), sold: soldOf(i), returned: 0, outstanding: away, amountOwed: i / 5 < 2 ? soldOf(i) * price * 0.6 : 0 }] : [],
+      ledger: away ? [{ id: `sh${i}`, type: "Shipment", storeId: i + 1, storeName: shop(i), qty: away + soldOf(i), date: day(90 + i), status: "OK" },
+        ...(soldOf(i) ? [{ id: `sl${i}`, type: "Sale", storeId: i + 1, storeName: shop(i), qty: soldOf(i), rate: 40, amountDue: soldOf(i) * price * 0.6, date: day(50), status: i / 5 < 2 ? "pending" : "paid" }] : [])] : [],
+      invoices: away && soldOf(i) && i !== 5 ? [{ id: `iv${i}`, num: `INV-20${i}`, status: i ? "paid" : "sent", ...(i ? { paidAt: Date.parse(at(24)) } : {}), date: day(48), dueDate: day(18), total: soldOf(i) * price * 0.6, currency: code, storeName: shop(i), storeId: i + 1 }] : [],
     }];
   }));
   return { ...records, books, states };
@@ -106,3 +111,7 @@ export const BUSY_GIFT_CARDS = [
   { id: "g4", last4: "B810", balanceMinor: 0, initialMinor: 4000, currency: "CAD", source: "order", orderId: "busy30", recipientName: "Kit Alder", createdAt: at(70) },
   { id: "g5", last4: "0C9D", balanceMinor: 5000, initialMinor: 5000, currency: "CAD", source: "manual", enabled: false, createdAt: at(90) },
 ];
+
+/** Products inside the two hand-picked collections, and reviews of real products of this shop. */
+export const BUSY_COLLECTIONS: Record<string, string[]> = { "Staff picks": ["mug", "cardigan", "print", "tea", "stool"], "Gifts under $40": ["candle", "notebook", "jam"] };
+export const BUSY_REVIEWED = ["mug", "scarf", "mug", "print", "candle", "tins"];

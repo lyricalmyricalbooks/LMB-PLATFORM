@@ -2,31 +2,32 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Mail, MessageSquare, Pin, PinOff, Star, Trash2, X } from "lucide-react";
 import { adminApi } from "./api";
 import { getOrdersCached } from "./ordersCache";
-import { filterReviews, isVerifiedPurchase, moderationOutcome, purchaseIndex, reviewStats } from "./reviewInsights";
+import { bestLoved, filterReviews, isVerifiedPurchase, moderationOutcome, purchaseIndex, reviewStats } from "./reviewInsights";
 import { resolveProductRoutes } from "../features/site/productRoutes";
 import { db } from "../../lib/firebase";
 import { reviewsApi, type Review } from "../lib/reviews";
 import { PENDING_PAGE, reviewQueueData, type QueueDoc } from "./reviewQueue";
 import { useShopWords } from "./shopWords";
 import { BlogComments } from "./BlogComments";
-import { FilterTiles, Toolbar } from "./riso/calm";
+import { usePhotoFinder } from "./productPhotos";
+import { Board, BoardTile, FilterTabs, ListCard, Meter, Photo, TileList, TileRow } from "./riso/board";
+import "./lists.css";
 import {
   ActionMenu, Checkbox, ConfirmButton, ConfirmDialog, Dialog, EmptyState, ErrorState, LoadingState, PrimaryButton,
-  SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, ToastProvider, useRisoToast, type BadgeTone,
+  SearchField, SecondaryButton, StatusBadge, TextArea, ToastProvider, useRisoToast, type BadgeTone,
 } from "./riso/components";
 import { productSegment } from "../lib/productHref";
 
 type Filter = "pending" | "approved" | "rejected" | "all";
 const TONE: Record<Review["status"], BadgeTone> = { approved: "success", rejected: "danger", pending: "warning" };
-const STATUS_WORD: Record<Review["status"], string> = { approved: "Approved", rejected: "Rejected", pending: "Pending" };
+const STATUS_WORD: Record<Review["status"], string> = { approved: "Published", rejected: "Hidden", pending: "Waiting" };
 
-function Stars({ rating }: { rating: number }) {
+function Stars({ rating, size = 15 }: { rating: number; size?: number }) {
   return (
-    <span role="img" aria-label={`${rating} out of 5 stars`} style={{ display: "inline-flex", gap: 2 }}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} size={14} aria-hidden style={{ color: n <= rating ? "var(--rp-warning)" : "var(--rp-border)" }}
-          fill={n <= rating ? "currentColor" : "none"} />
-      ))}
+    <span role="img" aria-label={`${rating} out of 5 stars`} className="rv-stars">
+      {[1, 2, 3, 4, 5].map((n) => n <= Math.round(rating)
+        ? <Star key={n} size={size} aria-hidden fill="currentColor" strokeWidth={1.5} />
+        : <i key={n}><Star size={size} aria-hidden strokeWidth={1.5} /></i>)}
     </span>
   );
 }
@@ -105,6 +106,12 @@ function Queue() {
   const verified = (r: Review) => r.source === "booking" || isVerifiedPurchase(r, purchases);
   const bookUrl = (id: string) => `${import.meta.env.BASE_URL}${productSegment()}/${encodeURIComponent(slugs[id] || id)}`;
   const stats = useMemo(() => reviewStats(reviews), [reviews]);
+  const photoOf = usePhotoFinder();
+  const live = useMemo(() => reviews.filter((r) => r.status === "approved" && Number(r.rating) >= 1), [reviews]);
+  // The newest five-star review with something to say, a pinned one first.
+  const praise = useMemo(() => live.filter((r) => Number(r.rating) === 5 && (r.body || "").trim().length > 10).sort((a, b) => Number(!!b.featured) - Number(!!a.featured))[0], [live]);
+  const loved = useMemo(() => bestLoved(live), [live]);
+  const startReply = (r: Review) => { setReplying(r); setReplyText(r.reply?.body || ""); };
 
   const counts = useMemo(() => ({
     pending: pendingTotal ?? reviews.filter((r) => r.status === "pending").length,
@@ -175,27 +182,47 @@ function Queue() {
 
   return (
     <div className="rp-stack">
-      {/* Calmer admin: the tiles are the filters (no second row of tabs repeating their counts). */}
-      <FilterTiles<Filter> label="Which reviews to show" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
-        tiles={[
-          { id: "pending", label: "Waiting", count: counts.pending, note: "Hidden until approved", tone: counts.pending ? "apricot" : undefined },
-          { id: "approved", label: "Published", count: `${counts.approved}${capped ? "+" : ""}`, note: stats.approvedAverage ? `Average ${stats.approvedAverage.toFixed(1)}` : "No ratings yet" },
-          { id: "rejected", label: "Hidden", count: `${counts.rejected}${capped ? "+" : ""}`, note: "Not on your website" },
-          { id: "all", label: "All", count: `${counts.all}${capped ? "+" : ""}`, note: "Every review" },
+      {stats.approvedAverage > 0 && (
+        <Board label="What people say">
+          <BoardTile title="What people say" tone="lilac">
+            <div className="rv-score">
+              <div><p className="rp-btile-big">{stats.approvedAverage.toFixed(1)}</p><Stars rating={stats.approvedAverage} size={22} /></div>
+              <ul className="rv-spread" aria-label="Published reviews by star rating">
+                {[5, 4, 3, 2, 1].map((n) => {
+                  const count = live.filter((r) => Math.round(Number(r.rating)) === n).length;
+                  return <li key={n}><span>{n} star{n === 1 ? "" : "s"}</span><Meter value={count} of={Math.max(1, live.length)} label={`${n} star${n === 1 ? "" : "s"}`} /><span>{count}</span></li>;
+                })}
+              </ul>
+            </div>
+          </BoardTile>
+          {praise ? (
+            <BoardTile title="A kind word">
+              <p className="rv-quote">“{praise.body}”</p>
+              <div className="rv-by"><Photo src={photoOf({ id: praise.bookId })} name={titles[praise.bookId] || praise.authorName} size={44} /><span><strong>{praise.authorName}</strong>{praise.source === "booking" ? praise.serviceName || "a booking" : titles[praise.bookId] || ""}</span></div>
+            </BoardTile>
+          ) : null}
+          <BoardTile title="Best loved">
+            <TileList label="Best loved">{loved.map((p) => <TileRow key={p.id} media={<Photo src={photoOf({ id: p.id })} name={titles[p.id] || ""} size={48} />} name={titles[p.id] || w("A book")} note={`${p.average.toFixed(1)} from ${p.count} review${p.count === 1 ? "" : "s"}`} />)}</TileList>
+          </BoardTile>
+        </Board>
+      )}
+
+      <ListCard label="Reviews" head={<>
+        <FilterTabs<Filter> label="Which reviews to show" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }} tabs={[
+          { id: "pending", label: "Waiting", count: counts.pending },
+          { id: "approved", label: "Published", count: `${counts.approved}${capped ? "+" : ""}` },
+          { id: "rejected", label: "Hidden", count: `${counts.rejected}${capped ? "+" : ""}` },
+          { id: "all", label: "All", count: `${counts.all}${capped ? "+" : ""}` },
         ]} />
-
-      <Toolbar>
-        <div className="rp-grow"><SearchField label="Search reviews" placeholder={w("Search reviewer, book or text…")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <SelectField label="Rating" hideLabel value={rating} onChange={(e) => setRating(e.target.value)}>
-          <option value="all">All ratings</option>
-          {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} star{n === 1 ? "" : "s"}</option>)}
-        </SelectField>
-      </Toolbar>
-
-      <SectionCard flush collapsible={false} title={({ pending: "Waiting for you", approved: "Published", rejected: "Hidden", all: "All reviews" } as const)[filter]} description={q.trim() || rating !== "all" ? `${list.length} match${list.length === 1 ? "es" : ""} your search` : undefined}
-        actions={list.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-            <Checkbox label="Select all" checked={allSelected}
+        <SearchField label="Search reviews" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+        <ActionMenu label="Filter by stars" text={rating === "all" ? "Stars" : `${rating} star${rating === "1" ? "" : "s"}`} actions={[
+          { label: "All ratings", onSelect: () => setRating("all") },
+          ...[5, 4, 3, 2, 1].map((n) => ({ label: `${n} star${n === 1 ? "" : "s"}`, onSelect: () => setRating(String(n)) })),
+        ]} />
+      </>}>
+        {list.length > 1 && !loading && !error && (
+          <div className="rv-pick" data-on={bulk.length > 0 || undefined}>
+            <Checkbox label={bulk.length ? `${bulk.length} selected` : "Select all"} aria-label="Select all" checked={allSelected}
               onChange={(e) => setSelected(e.target.checked ? new Set(list.map((r) => r.id)) : new Set())} />
             {/* The bulk buttons appear once something is picked, instead of sitting greyed out on every visit. */}
             {bulk.length > 0 && <>
@@ -203,7 +230,7 @@ function Queue() {
               <SecondaryButton size="sm" onClick={() => moderate(bulk, "rejected")}>{`Reject ${bulk.length}`}</SecondaryButton>
             </>}
           </div>
-        )}>
+        )}
         {loading ? <LoadingState label="Loading reviews…" />
           : error ? <ErrorState description="Reviews could not be loaded." onRetry={load} />
           : list.length === 0 ? (
@@ -215,71 +242,51 @@ function Queue() {
                 description={filter === "pending" ? "New customer reviews wait here until you approve them. Nothing shows on the shop before that." : "Nothing has this status yet."} />
             )
           ) : (
-            <ul className="rp-list" aria-label="Reviews">
+            <ul className="rv-list" aria-label="Reviews">
               {list.map((r) => (
                 <li key={r.id}>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start", justifyContent: "space-between" }}>
-                    <div style={{ display: "flex", gap: 12, minWidth: 0, flex: "1 1 320px" }}>
-                      <Checkbox label="" aria-label={`Select review by ${r.authorName}`} checked={selected.has(r.id)}
-                        onChange={(e) => setSelected((s) => { const n = new Set(s); e.target.checked ? n.add(r.id) : n.delete(r.id); return n; })} />
-                      <div style={{ minWidth: 0 }}>
-                        <div className="rp-row-meta" style={{ marginBottom: 8 }}>
-                          <Stars rating={r.rating} />
-                          {filter === "all" && <StatusBadge tone={TONE[r.status as Review["status"]]}>{STATUS_WORD[r.status as Review["status"]] || r.status}</StatusBadge>}
-                          {verified(r) && <StatusBadge tone="success">{r.source === "booking" ? "✓ Real visit" : "✓ Verified purchase"}</StatusBadge>}
-                          {r.featured && <StatusBadge tone="info">Pinned to top</StatusBadge>}
-                          <time dateTime={r.createdAt} title={new Date(r.createdAt).toLocaleString()}>{new Date(r.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time>
-                        </div>
-                        {r.title && <h3 style={{ margin: "0 0 4px", fontSize: "var(--rp-text-base)", fontWeight: 600 }}>{r.title}</h3>}
-                        <p style={{ margin: "0 0 8px", lineHeight: 1.55, overflowWrap: "anywhere" }}>{r.body}</p>
-                        <p className="rp-hint" style={{ margin: 0 }}>{r.authorName}{emails[r.id] ? ` · ${emails[r.id]}` : ""} · {r.source === "booking" ? <>visit: {r.serviceName || "a booking"}{r.staffName ? ` with ${r.staffName}` : ""}</> : <>on <a href={bookUrl(r.bookId)} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 }}>{titles[r.bookId] || r.bookId}</a></>}</p>
-                        {r.reply?.body && <p className="rp-hint" style={{ margin: "8px 0 0", borderLeft: "2px solid var(--rp-border-strong)", paddingLeft: 8 }}>Your reply: {r.reply.body}</p>}
-                      </div>
+                  <Checkbox label="" aria-label={`Select review by ${r.authorName}`} checked={selected.has(r.id)}
+                    onChange={(e) => setSelected((s) => { const n = new Set(s); e.target.checked ? n.add(r.id) : n.delete(r.id); return n; })} />
+                  <Photo src={photoOf({ id: r.bookId })} name={titles[r.bookId] || r.serviceName || r.authorName} size={64} />
+                  <div>
+                    <div className="rv-top">
+                      <Stars rating={r.rating} />
+                      <time dateTime={r.createdAt} title={new Date(r.createdAt).toLocaleString()}>{new Date(r.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</time>
+                      {filter === "all" && <StatusBadge glyph={false} tone={TONE[r.status as Review["status"]]}>{STATUS_WORD[r.status as Review["status"]] || r.status}</StatusBadge>}
+                      {verified(r) && <StatusBadge tone="success">{r.source === "booking" ? "Real visit" : "Verified purchase"}</StatusBadge>}
+                      {r.featured && <StatusBadge glyph={false} tone="info">Pinned to top</StatusBadge>}
                     </div>
-                    {/* The decision first (worded buttons), then Reply, then the rarely used actions under More. */}
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                      {r.status !== "approved" && <ConfirmButton size="sm" icon={<Check size={16} aria-hidden />} aria-label={`Approve review by ${r.authorName}`} onClick={() => moderate([r.id], "approved")}>Approve</ConfirmButton>}
-                      {r.status !== "rejected" && <SecondaryButton size="sm" icon={<X size={16} aria-hidden />} aria-label={`Reject review by ${r.authorName}`} onClick={() => moderate([r.id], "rejected")}>Reject</SecondaryButton>}
-                      <SecondaryButton size="sm" icon={<MessageSquare size={16} aria-hidden />} aria-label={`${r.reply?.body ? "Edit reply to" : "Reply to"} review by ${r.authorName}`} onClick={() => { setReplying(r); setReplyText(r.reply?.body || ""); }}>{r.reply?.body ? "Edit reply" : "Reply"}</SecondaryButton>
-                      <ActionMenu label={`More actions for review by ${r.authorName}`} actions={[
-                        ...(!emails[r.id] ? [{ label: "Show email", icon: <Mail size={16} aria-hidden />, onSelect: () => { void showEmail(r); } }] : []),
-                        { label: r.featured ? "Unpin from top of book page" : "Pin to top of book page", icon: r.featured ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />, onSelect: () => { void toggleFeatured(r); } },
-                        { label: "Delete review…", tone: "danger" as const, icon: <Trash2 size={16} aria-hidden />, onSelect: () => setDeleting(r) },
-                      ]} />
-                    </div>
+                    {r.title && <h3 className="rv-title">{r.title}</h3>}
+                    <p className="rv-body">{r.body}</p>
+                    <p className="rv-who"><strong>{r.authorName}</strong>{emails[r.id] ? `, ${emails[r.id]}` : ""} {r.source === "booking" ? <>on a visit: {r.serviceName || "a booking"}{r.staffName ? ` with ${r.staffName}` : ""}</> : <>on <a href={bookUrl(r.bookId)} target="_blank" rel="noreferrer">{titles[r.bookId] || r.bookId}</a></>}</p>
+                    {r.reply?.body && <p className="rv-reply"><strong>Your reply</strong>{r.reply.body}</p>}
+                  </div>
+                  {/* The decision first (worded buttons), then the rarely used actions under More. */}
+                  <div className="rv-acts">
+                    {r.status !== "approved" && <ConfirmButton size="sm" icon={<Check size={16} aria-hidden />} aria-label={`Approve review by ${r.authorName}`} onClick={() => moderate([r.id], "approved")}>Approve</ConfirmButton>}
+                    {r.status === "pending" && <SecondaryButton size="sm" icon={<X size={16} aria-hidden />} aria-label={`Reject review by ${r.authorName}`} onClick={() => moderate([r.id], "rejected")}>Reject</SecondaryButton>}
+                    {r.status !== "rejected" && <SecondaryButton size="sm" icon={<MessageSquare size={16} aria-hidden />} aria-label={`${r.reply?.body ? "Edit reply to" : "Reply to"} review by ${r.authorName}`} onClick={() => startReply(r)}>{r.reply?.body ? "Edit reply" : "Reply"}</SecondaryButton>}
+                    <ActionMenu label={`More actions for review by ${r.authorName}`} actions={[
+                      ...(r.status === "rejected" ? [{ label: "Reply", icon: <MessageSquare size={16} aria-hidden />, onSelect: () => startReply(r) }] : []),
+                      ...(r.status === "approved" ? [{ label: "Hide from the website", icon: <X size={16} aria-hidden />, onSelect: () => { void moderate([r.id], "rejected"); } }] : []),
+                      ...(!emails[r.id] ? [{ label: "Show email", icon: <Mail size={16} aria-hidden />, onSelect: () => { void showEmail(r); } }] : []),
+                      { label: r.featured ? "Unpin from top of book page" : "Pin to top of book page", icon: r.featured ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />, onSelect: () => { void toggleFeatured(r); } },
+                      { label: "Delete review…", tone: "danger" as const, icon: <Trash2 size={16} aria-hidden />, onSelect: () => setDeleting(r) },
+                    ]} />
                   </div>
                 </li>
               ))}
             </ul>
           )}
         {cursor && !loading && !error && filter === "pending" && (
-          <div style={{ padding: 12 }}>
+          <div className="rv-more">
             <SecondaryButton size="sm" disabled={loadingMore} onClick={morePending}>
-              {loadingMore ? "Loading…" : `Load ${PENDING_PAGE} more pending reviews`}
+              {loadingMore ? "Loading…" : `Load ${PENDING_PAGE} more waiting reviews`}
             </SecondaryButton>
           </div>
         )}
-      </SectionCard>
+      </ListCard>
 
-      {stats.total > 0 && (
-        <SectionCard title="Rating spread" description={capped ? "Newest 200 reviews plus the pending ones loaded" : "All reviews"}>
-          <ul aria-label="Reviews by star rating" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
-            {[5, 4, 3, 2, 1].map((n) => {
-              const count = stats.distribution[n - 1] || 0;
-              const max = Math.max(1, ...stats.distribution);
-              return (
-                <li key={n} style={{ display: "grid", gridTemplateColumns: "56px 1fr 40px", gap: 8, alignItems: "center" }}>
-                  <span className="rp-hint">{n} star{n === 1 ? "" : "s"}</span>
-                  <span aria-hidden className="rp-ratebar">
-                    <span style={{ width: `${(count / max) * 100}%` }} />
-                  </span>
-                  <span className="rp-ratecount">{count}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </SectionCard>
-      )}
       <BlogComments />
       <Dialog open={!!replying} onClose={() => setReplying(null)} title="Reply publicly" description={w("Shown under the review on the book page once the review is approved. Leave empty to remove your reply.")}
         footer={<>
