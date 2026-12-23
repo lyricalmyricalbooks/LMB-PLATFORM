@@ -130,12 +130,12 @@ async function forget(ctx, request) {
 // Who they are is found and shown in the owner's browser (helper/showPeople.ts): the AI only names what to show.
 const SHOWS = { best: "Your best customers", quiet: "Customers who went quiet", new: "New customers, last 30 days", bought: "Who bought", person: "Your customer" };
 async function show(ctx, request) {
-  const about = lower(request.about) || (given(request.customer) || given(request.order) || given(request.email) ? "person" : given(request.product) ? "bought" : "best");
+  const about = lower(request.about) || (given(request.customer) || given(request.order) || given(request.email) ? "person" : given(request.product) || given(request.bought) ? "bought" : "best");
   if (!Object.hasOwn(SHOWS, about)) refuse("Say what to show: your best customers, new ones, ones who went quiet, who bought a product, or one person.");
   const args = { about };
   let title = SHOWS[about];
   if (about === "bought") {
-    const [picked] = await ctx.products(request.product, { max: 1 });
+    const [picked] = await ctx.products(given(request.product) ? request.product : request.bought, { max: 1 });
     args.productId = picked.id; title = `Who bought ${text(picked.book.title, 200)}`;
   }
   if (about === "person") args.who = given(request.order) ? (await whoIs(ctx, { order: request.order })).email : text(request.email, 200) || text(request.customer, 200) || refuse("Say who: their name, their email or an order's number.");
@@ -156,7 +156,7 @@ module.exports = {
     "customer.group_remove": { kind: "customer", ai: "group (its name): take away a saved group; the customers in it stay", plan: groupRemove, summary: (p) => `Take away the customer group “${p.name}”` },
   },
   opens: {
-    "customer.show": { kind: "customer", ai: "about (best; new; quiet = no order for six months; bought, with product (id); person, with customer (the name or email exactly as the owner typed it) or order): show the owner who their customers are, or one customer's details and orders. For any question about who: you don't see names yourself", plan: show },
+    "customer.show": { kind: "customer", ai: "about (one of best, new, quiet, bought, person). quiet is no order for six months; bought needs product (id), like about: bought, product: mug; person goes with customer (the name or email exactly as the owner typed it) or order): show the owner who their customers are, or one customer's details and orders. For any question about who: you don't see names yourself", plan: show },
     "customer.subscribe": { kind: "customer", ai: "email (exactly as the owner typed it), or customer or order: add someone who agreed to it to the newsletter list", plan: subscribe },
     "customer.data": { kind: "customer", ai: "email, customer or order: download everything the shop keeps about one person, because they asked for it", plan: theirData },
     "customer.forget": { kind: "remove", ai: "email, customer or order, reviews? (keep, hide or blank): delete one person's details from the shop for good, because they asked for it", plan: forget },

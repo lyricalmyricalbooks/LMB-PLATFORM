@@ -243,3 +243,5 @@
 .hp-jobs li strong { font-size: 15px; letter-spacing: -0.01em; } .hp-jobs li span { font-size: 14px; }
 .hp-skip { font-size: 13px; }
 @media (max-width: 900px) { .hp-jobs li:has(> .hp-face) > div { flex-basis: 0; } .hp-jobs li:has(> .hp-face) { align-items: flex-start; } }
+/* A browser that always draws its scroll bars shows a thin one, out of the tiles' way. */
+.hp-scroll, .hp-side { scrollbar-width: thin; scrollbar-color: var(--rp-border) transparent; }

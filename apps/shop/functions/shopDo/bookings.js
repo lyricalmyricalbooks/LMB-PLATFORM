@@ -68,6 +68,9 @@ async function serviceAdd(ctx, request) {
   if (!all.length) refuse("Add your first service on the Bookings page. After that I can add more.");
   if (all.length >= MAX_SERVICES) refuse(`A shop can have up to ${MAX_SERVICES} services.`);
   const name = text(request.name, 80);
+  // A pack is part of its service: "Cut, pack of 5" beside "Cut" goes on Cut, or a client would find two of them.
+  const visits = given(request.pack_visits) && all.filter((s) => lower(name) === lower(s.name) || (/\bpack\b/i.test(name) && lower(name).includes(lower(s.name)))).sort((a, b) => b.name.length - a.name.length)[0];
+  if (visits) return serviceChange(ctx, { service: visits.id, pack_visits: request.pack_visits, pack_price: given(request.pack_price) ? request.pack_price : request.price, pack_days: request.pack_days });
   if (all.some((s) => lower(s.name) === lower(name))) refuse(`You already have a service called ${name}.`);
   const price = given(request.price) ? money(request.price) : null;
   const pay = lower(request.pay);
@@ -225,7 +228,7 @@ async function facts(ctx) {
 const booking = (action) => ({ kind: "booking", needs: "bookings", log: "settings", ...action });
 module.exports = {
   actions: {
-    "booking.service_add": booking({ ai: "name, minutes, price (0 when free), pay? (\"now\" to pay when booking, \"visit\" to pay at the visit), deposit? (20 or 25%: what they pay when booking; 0 for none), no_show_fee? (0 for none), pack_visits? and pack_price? (a pack of visits is part of its service, never a service of its own), pack_days?, first_price? (what a first visit costs), description?, places? (more than 1 makes it a class), class_times? (like \"Tuesday 18:00, Thursday 18:00\"): add a service or a class people can book", plan: serviceAdd, summary: (p) => `Add the service “${p.name}”` }),
+    "booking.service_add": booking({ ai: "name, minutes, price (0 when free), pay? (\"now\" to pay when booking, \"visit\" to pay at the visit), deposit? (20 or 25%: what they pay when booking; 0 for none), no_show_fee? (0 for none), pack_visits? and pack_price? (a pack of visits is part of its service, never a service of its own), pack_days?, first_price? (what a first visit costs), description?, places? (more than 1 makes it a class), class_times? (like \"Tuesday 18:00, Thursday 18:00\"): add a service or a class people can book", plan: serviceAdd, summary: (p) => (p.make ? `Add the service “${p.name}”` : `Change the service “${p.name}”`) }),
     "booking.service_change": booking({ ai: "service (its id), and any of name?, minutes?, price?, description?, shown? (\"yes\" or \"no\"), pay? (now: all of it when booking, or visit), deposit? (20 or 25%: what they pay when booking; 0 for none), no_show_fee? (0 for none), pack_visits? and pack_price? (a pack of visits is part of its service, never a service of its own; 0 visits stops it), pack_days?, first_price? (what a first visit costs), places?, class_times?, gap_after? (minutes kept free), group?, location?, approval? (yes: each booking waits for the owner's yes): change one service; bookings already made keep their price and length", plan: serviceChange, summary: (p) => `Change the service “${p.name}”` }),
     "booking.hours": booking({ ai: "days (Monday, Tuesday and so on with commas, or \"weekdays\", \"weekend\", \"every day\"), hours (like \"10:00 to 17:00\", two stretches with a comma between, or \"closed\"): change the usual weekly opening hours", plan: hours, summary: () => "Change your opening hours" }),
     "booking.days_off": booking({ ai: "from, to? (dates), closed? (\"no\" to open again): close bookings on certain days, or open them again", plan: daysOff, summary: (p) => `${p.open ? "Open" : "Close"} bookings on ${p.when}` }),

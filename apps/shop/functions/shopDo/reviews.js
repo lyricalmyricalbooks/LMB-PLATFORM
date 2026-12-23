@@ -9,13 +9,21 @@ const MAX = 20;
 const DO = { show: ["Show", "approved"], hide: ["Hide", "rejected"], delete: ["Delete", "delete"] };
 const WAITS = { waiting: "pending", shown: "approved", hidden: "rejected" };
 
+/** "5", "1,2" or "1-2": the stars that fit, or null for any. */
+function starsOf(value) {
+  if (!given(value)) return null;
+  const said = String(value).trim(), span = /^([1-5])\s*(?:-|to)\s*([1-5])$/.exec(said);
+  const list = span ? [1, 2, 3, 4, 5].filter((n) => n >= Math.min(span[1], span[2]) && n <= Math.max(span[1], span[2])) : said.split(/\s*(?:,|and|or|\s)\s*/).filter(Boolean).map(Number);
+  if (!list.length || list.some((n) => !(n >= 1 && n <= 5))) refuse("Stars go from 1 to 5.");
+  return list;
+}
+
 /** The reviews the owner means, newest first. */
 async function reviewsFor(ctx, request, usual = "") {
   const state = WAITS[text(request.state, 20).toLowerCase()] || usual;
-  const product = text(request.product, 128), stars = given(request.stars) ? Number(request.stars) : null;
-  if (stars !== null && !(stars >= 1 && stars <= 5)) refuse("Stars go from 1 to 5.");
+  const product = text(request.product, 128), stars = starsOf(request.stars);
   const all = (await ctx.get(ctx.db.collection("reviews").limit(1000))).docs.map((d) => ({ id: d.id, ...d.data() }))
-    .filter((r) => (!state || (r.status || "pending") === state) && (!product || r.bookId === product) && (stars === null || Number(r.rating) === stars))
+    .filter((r) => (!state || (r.status || "pending") === state) && (!product || r.bookId === product) && (!stars || stars.includes(Number(r.rating))))
     .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   if (!all.length) refuse(state === "pending" ? "No review like that is waiting." : "I can't find a review like that.");
   return all;
@@ -42,9 +50,9 @@ async function decide(ctx, request) {
 }
 
 async function reply(ctx, request) {
-  const words = text(request.words, 1000);
-  if (!words) refuse("What should the reply say?");
   const [review] = await reviewsFor(ctx, request);
+  // A plain thank-you is safe under a happy review; anything lower needs the owner's words.
+  const words = text(request.words, 1000) || (Number(review.rating) >= 4 ? "Thank you so much for your kind review!" : refuse("What should the reply say?"));
   return card({
     title: "Reply to a review", finish: { run: "replyReview", args: { id: review.id, words, was: text(review.reply?.body, 1000) } },
     rows: [["On", await where(ctx, [review])], ["Your reply", words]],
@@ -78,7 +86,7 @@ async function show(ctx, request) {
   });
 }
 
-const PICK = "product? (id), stars?, state? (waiting, shown or hidden)";
+const PICK = "product? (id), stars? (5, or several like 1,2), state? (waiting, shown or hidden)";
 module.exports = {
   actions: {},
   opens: {

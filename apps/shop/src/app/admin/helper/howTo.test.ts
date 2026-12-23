@@ -20,6 +20,9 @@ describe("how-to questions in the chat", () => {
     "Change the price of the blue mug to 20",
     "How many orders came in this week?",
     "what are my best sellers",
+    "What do I still have to do before I can open?",
+    "what is left to do",
+    "Where is order 1042?",
     "what is the weather like on mars",
   ])("leaves %s to the helper", (words) => {
     expect(howTo(list, words)).toBeNull();

@@ -121,7 +121,7 @@ const socialStop = (run, title) => async (ctx, request) => {
 
 const NEWSLETTER = { stop: [["scheduled", "queued", "sending"], "Stop a newsletter", "stopNewsletter"], resume: [["paused"], "Carry on with a newsletter", "resumeNewsletter"] };
 const newsletterChange = (what) => async (ctx, request) => {
-  const [states, title, run] = NEWSLETTER[what], said = text(request.subject, 150).toLowerCase();
+  const [states, title, run] = NEWSLETTER[what], said = text(request.subject, 150).toLowerCase().replace(/\b(the|my|newsletter|email)\b/g, " ").trim().replace(/\s+/g, " ");
   const all = (await ctx.get(ctx.db.collection("newsletterIssues").limit(200))).docs.map((d) => ({ id: d.id, ...d.data() }))
     .filter((n) => states.includes(n.status) && (!said || String(n.subject || "").toLowerCase().includes(said))).sort((a, b) => String(a.sendAt || a.createdAt || "").localeCompare(String(b.sendAt || b.createdAt || "")));
   if (!all.length) refuse(what === "stop" ? "No newsletter is on its way or waiting." : "No newsletter is paused.");
@@ -182,7 +182,7 @@ async function facts(ctx) {
 
 module.exports = {
   actions: {
-    "offer.create": { kind: "code", log: "campaigns", ai: "(not for members of a membership: that is membership.change) title (what shoppers see) or code (what they type), type (percentage, fixed, free_shipping or buy_get), value? (percent or amount), buy? and get? (how many, for buy_get), spend? (smallest order), items? (fewest items), most? (the most taken off), once? (yes: once per customer), uses?, products? (ids) or tags?, from?, to?: an automatic discount with no code to type, or a code that needs more than a percent or an amount off everything. For a plain code use \"code\" instead", plan: offer, summary: (p) => (p.code ? `Make the code ${p.code}` : `Start the offer “${p.title}”`) },
+    "offer.create": { kind: "code", log: "campaigns", ai: "(not for members of a membership: that is membership.change; not a pack of visits to a service: that is booking.service_change) title (what shoppers see) or code (what they type), type (percentage, fixed, free_shipping or buy_get), value? (percent or amount), buy? and get? (how many, for buy_get), spend? (smallest order), items? (fewest items), most? (the most taken off), once? (yes: once per customer), uses?, products? (ids) or tags?, from?, to?: an automatic discount with no code to type, or a code that needs more than a percent or an amount off everything. For a plain code use \"code\" instead", plan: offer, summary: (p) => (p.code ? `Make the code ${p.code}` : `Start the offer “${p.title}”`) },
     "friend.program": { kind: "setting", ai: "on? (yes or no), friend? (5, 10 or 15 percent, or free shipping), reward? (3, 5 or 10 dollars for the one who shared): the Tell a friend program", plan: friends, summary: () => "Change Tell a friend" },
     "bringback.set": { kind: "setting", ai: "email (hello: after a first order; missed: after a long while without one), on? (yes or no), after? (days: 1, 2 or 7 for hello; 60, 90 or 180 for missed): the emails that bring customers back", plan: bringBack, summary: (p) => `Change the email “${p.name}”` },
     "marketing.switch": { kind: "setting", ai: "what (review_photos: shoppers may add photos to reviews; ai_tools: AI tools like ChatGPT may read the shop), on (yes or no)", plan: marketingSwitch, summary: (p) => `Turn ${p.on ? "on" : "off"}: ${p.label}` },
