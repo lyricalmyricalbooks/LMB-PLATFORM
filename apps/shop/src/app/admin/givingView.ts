@@ -3,6 +3,7 @@ import { MAX_AMOUNTS, MAX_GIFT_MINOR, MIN_GIFT_MINOR } from "../../shared/giving
 import { MAX_GOAL_MINOR, MAX_REWARDS, MIN_GOAL_MINOR, MIN_REWARD_MINOR, daysLeft, goalProgress, type PublicFundraiser, type Reward, type ShipTo } from "../../shared/fundraiserRules";
 import type { AdminGift, BlockedTries, FundraiserUpdate } from "./givingApi";
 import type { Bar } from "./riso/board";
+import { monthBars } from "./riso/monthBars";
 import { charityNumber, type Charity } from "../../shared/charityReceipts";
 
 /** An amount the owner typed in dollars ("25", "12.50", "$40") as cents, or the problem in plain words. */
@@ -154,11 +155,5 @@ export function receiptText(gift: Pick<AdminGift, "receipt" | "receiptAsked" | "
  */
 export function giftMonths(gifts: AdminGift[], total: number, money: (minor: number) => string, now = new Date()): Bar[] {
   if (gifts.length < total) return [];
-  const bars = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + i, 1))).map((m, i) => {
-    const key = m.toISOString().slice(0, 7);
-    const value = gifts.filter((g) => (g.paidAt || g.createdAt).slice(0, 7) === key).reduce((sum, g) => sum + g.amountMinor, 0);
-    const name = (month: "short" | "long") => m.toLocaleDateString("en-CA", { month, timeZone: "UTC" }).replace(".", "");
-    return { key, value, axis: name("short"), tip: `${name("long")}: ${money(value)}`, strong: i === 5 };
-  });
-  return bars.filter((b) => b.value > 0).length > 1 ? bars : [];
+  return monthBars(gifts.map((g) => ({ at: g.paidAt || g.createdAt, minor: g.amountMinor })), money, now);
 }

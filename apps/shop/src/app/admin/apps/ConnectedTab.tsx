@@ -18,7 +18,17 @@ export function ConnectedTab({ states, others, checking, onOpen, onStore }: {
       </div>
     );
   }
-  return (
+  const fix = mine.filter((a) => needsOwner(states[a.id]));
+  const looks = [...mine.map((a) => ({ id: a.id, look: a.look })), ...others.map((a) => ({ id: a.appId, look: lookOf(a) }))];
+  const total = looks.length;
+  return (<>
+    <section className="ap-now" data-tone={fix.length ? "fix" : "ok"} aria-label="How your apps are doing">
+      <div>
+        <p className="ap-now-big">{fix.length ? (fix.length === 1 ? `${fix[0].name} needs you` : `${fix.length} apps need you`) : total === 1 ? "Your app is working" : `All ${total} apps are working`}</p>
+        <p className="ap-line">{fix.length ? (total > fix.length ? `The other ${total - fix.length === 1 ? "one is" : `${total - fix.length} are`} working.` : "Fix it below and it starts again.") : "Nothing for you to do."}</p>
+      </div>
+      <div className="ap-stack">{looks.slice(0, 5).map((a) => <AppLogo key={a.id} look={a.look} />)}</div>
+    </section>
     <ul className="ap-list">
       {mine.map((a) => {
         const state = states[a.id]!;
@@ -42,5 +52,5 @@ export function ConnectedTab({ states, others, checking, onOpen, onStore }: {
         </li>
       ))}
     </ul>
-  );
+  </>);
 }

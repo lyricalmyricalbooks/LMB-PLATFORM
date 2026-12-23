@@ -163,3 +163,11 @@
   .ap-steps li > a { grid-column: 2; justify-self: start; }
   .ap-paste .ap-actions .rp-btn { flex: 1 1 auto; }
 }
+
+/* Connected: how the apps are doing, above the list. */
+.ap-now { display: flex; align-items: center; justify-content: space-between; gap: 20px 28px; flex-wrap: wrap; margin-bottom: 16px; padding: 24px 26px; border-radius: var(--rp-radius-lg); background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.ap-now[data-tone="fix"] { background: var(--rp-tile-apricot); }
+.ap-now-big { margin: 0 0 6px; font: 600 26px/1.15 var(--rp-font-body); letter-spacing: -.025em; }
+.ap-now .ap-line { color: inherit; }
+.ap-who { display: inline-flex; align-items: center; gap: 12px; }
+@media (max-width: 700px) { .ap-now { padding: 20px; } .ap-now-big { font-size: 22px; } }

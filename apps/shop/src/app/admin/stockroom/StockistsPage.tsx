@@ -7,7 +7,7 @@ import { LEDGER_TYPE_FILTERS } from "@stockroom/consignment-ledger-filter.js";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { usePhotoFinder } from "../productPhotos";
-import { Board, BoardTile, FilterTabs, Initials, ListCard, PartBar, PhotoStack, TileList, TileRow } from "../riso/board";
+import { Board, BoardTile, FilterTabs, Initials, ListCard, PartBar, PhotoStack, RankBars, TileList, TileRow } from "../riso/board";
 import { Checkbox, Dialog, Drawer, EmptyState, InkButton, PageActions, SearchField, SecondaryButton, StatusBadge, type BadgeTone } from "../riso/components";
 import { copyWord, useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
@@ -275,6 +275,10 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
       <p className="rp-btile-note">When a shop sells something of yours, what it owes shows here.</p>
     </BoardTile>
   );
+  // Who has paid this year, the three biggest. One currency only: bars in two can't be compared.
+  const code = summary.settledThisYear.length === 1 ? summary.settledThisYear[0].code : "";
+  const settlers = !code ? [] : view.stockists.map((x) => ({ key: x.key, name: x.name, total: x.invoices.reduce((n, i) => (i.paidAt != null && new Date(i.paidAt).getFullYear() === new Date().getFullYear() ? n + i.total : n), 0) }))
+    .filter((x) => x.total > 0).sort((p, q) => q.total - p.total).slice(0, 3);
   const said = (text: string) => setNotice({ tone: "ok", lines: [text] });
   return (
     <div className="rp-sk">
@@ -292,9 +296,10 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
               ? <div className="rp-btile-foot"><SecondaryButton onClick={() => { setNotice(null); setTheirPages(true); }}>Their pages</SecondaryButton></div>
               : <PhotoStack items={onShelves.map((t) => ({ src: photoOf(t), name: t.title }))} />}
           </BoardTile>
-          {!counted.length && !asking.length && <BoardTile title="Settled this year" chart="mint" art="coins">
+          {!counted.length && !asking.length && <BoardTile title="Settled this year" chart="mint" art={settlers.length > 1 ? undefined : "coins"}>
             <p className="rp-btile-big" data-size="money">{moneyText(summary.settledThisYear) || "Nothing yet"}</p>
             {summary.settledCount > 0 && <p className="rp-btile-note">{summary.settledCount === 1 ? "1 invoice paid" : `${summary.settledCount} invoices paid`}</p>}
+            {settlers.length > 1 && <RankBars label="Settled this year, by stockist" rows={settlers.map((x) => ({ key: x.key, name: x.name, value: x.total, text: moneyText([{ code, amount: x.total }]) }))} />}
           </BoardTile>}
         </Board>
         {view.otherOverdue > 0 && (

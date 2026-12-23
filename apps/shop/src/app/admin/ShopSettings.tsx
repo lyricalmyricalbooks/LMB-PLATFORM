@@ -1,4 +1,5 @@
 import { shopTimeZone } from "../../shared/shopTimeZone";
+import { paymentIcon } from "../features/site/paymentIcons";
 import { lazy, Suspense, useState, useEffect, useMemo, type ReactNode } from "react";
 import { SHIPPING_SECTIONS } from "./riso/nav";
 import { adminApi } from "./api";
@@ -984,7 +985,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
                 // Afterpay / Klarna aren't offered at checkout; shown only if an older save picked them.
                 ...[{ id: "afterpay", label: "Afterpay" }, { id: "klarna", label: "Klarna" }].filter((b) => footerBadges.includes(b.id)),
               ].map((badge) => (
-                <Checkbox key={badge.id} label={badge.label} checked={footerBadges.includes(badge.id)}
+                <Checkbox key={badge.id} label={<span className="st-badge"><i aria-hidden="true">{paymentIcon(badge.id, { paymentIconsFullColour: true })}</i>{badge.label}</span>} checked={footerBadges.includes(badge.id)}
                   onChange={() => {
                     const next = footerBadges.includes(badge.id) ? footerBadges.filter((b: string) => b !== badge.id) : [...footerBadges, badge.id];
                     setSettings({ ...settings, payments: { ...settings.payments, footerBadges: next } });

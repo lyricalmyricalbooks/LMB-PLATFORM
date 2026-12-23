@@ -286,3 +286,16 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
   .rp:not(.studio-editor) .rp-person { grid-template-columns: 42px minmax(0, 1fr); padding-inline: 14px; }
   .rp:not(.studio-editor) .rp-person > :nth-child(3) { grid-column: 2; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; text-align: left; }
 }
+
+/* Charts grow in once when a page opens; values show on hover (and are always read out). */
+@keyframes rp-grow-up { from { transform: scaleY(0); } }
+@keyframes rp-grow-out { from { transform: scaleX(0); } }
+@keyframes rp-ring-in { from { stroke-dasharray: 0 252; } }
+@media (prefers-reduced-motion: no-preference) {
+  .rp-bars-plot i { animation: rp-grow-up .55s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: bottom; }
+  .rp-bars li:nth-child(3n + 2) .rp-bars-plot i { animation-delay: 40ms; }
+  .rp-bars li:nth-child(3n) .rp-bars-plot i { animation-delay: 80ms; }
+  .rp-rankbars i, .rp-partbar i, .rp-meter i { animation: rp-grow-out .6s cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: left; }
+  .rp-donut-ring circle[data-part] { animation: rp-ring-in .8s cubic-bezier(.2, .8, .2, 1) backwards; }
+}
+@media (max-width: 480px) { .rp-btile-media .rp-donut-ring { width: 104px; height: 104px; } .rp-btile-media .rp-donut-ring strong { font-size: 21px; } }

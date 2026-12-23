@@ -15,6 +15,11 @@ import { GENERAL, cleanProfile, nameProblem, normalizeRate, profileHasProblems, 
 import { ZonePage, type FirstRate } from "./ZonePage";
 import { RateEditor, blankRate } from "./RateEditor";
 import "./profilesWorkspace.css";
+import { Photo, PhotoStack } from "../riso/board";
+import { usePhotoFinder } from "../productPhotos";
+
+/** A profile with more products than this shows the first ones and a way to see the rest. */
+const GOODS_SHOWN = 23;
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v ?? null));
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -138,6 +143,8 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
     setRateEdit(null);
   };
 
+  const photoOf = usePhotoFinder();
+  const [allGoods, setAllGoods] = useState(false);
   if (!profile) return null;
   const zones = profile.zones || [];
   const here = booksOn(profile.id);
@@ -158,9 +165,6 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
   return (
     <div className="spw">
       <aside className="spw-rail" aria-label="Shipping profiles">
-        <div className="spw-railhead">
-          <span className="spw-mono">Profiles</span>
-        </div>
         <div className="spw-strip">
         {draft.map((p) => {
           const zs = p.zones || [];
@@ -168,6 +172,7 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
           const flat = isFlatPriced(p, draft);
           return (
             <button key={p.id} type="button" className="spw-prof" aria-current={p.id === profile.id} onClick={() => select(p.id)}>
+              <PhotoStack size={36} items={booksOn(p.id).slice(0, 3).map((b) => ({ src: photoOf(b), name: b.title }))} />
               <b>{p.name || "Untitled profile"}{!flat && (zs.length === 0 || lacksEverywhereElse(zs)) && <i className="spw-dot" aria-label="Some customers can't buy" />}</b>
               <small>{w(`${n} book${n === 1 ? "" : "s"}`)}{p.id === GENERAL ? " · default" : ""}</small>
               <span>{zs.length ? zs.slice(0, 3).map((z: any) => z.name || "Zone").join(", ") + (zs.length > 3 ? ` · +${zs.length - 3}` : "") : flat ? "Ships everywhere, one flat price" : "Ships nowhere yet"}</span>
@@ -196,16 +201,14 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
           {here.length === 0 ? (
             <div className="spw-empty">{w("No books use this profile yet. Press Assign books to move some here.")}</div>
           ) : (
-            <div className="spw-chips">
-              {here.map((b) => (
-                <span key={b.id} className="spw-chip">{b.title || "Untitled"}
-                  <button type="button" aria-label={`Move ${b.title} to General`} onClick={() => {
-                    if (isGeneral) { toast(w("Every book needs a profile. Move it by assigning it to another one.")); return; }
-                    setAssign((a) => ({ ...a, [b.id]: GENERAL }));
-                  }}>✕</button>
-                </span>
+            <ul className="spw-goods">
+              {(allGoods ? here : here.slice(0, GOODS_SHOWN)).map((b) => (
+                <li key={b.id}><Photo src={photoOf(b)} name={b.title || ""} size={44} /><span>{b.title || "Untitled"}</span>
+                  {!isGeneral && <button type="button" aria-label={`Move ${b.title} to General`} onClick={() => setAssign((a) => ({ ...a, [b.id]: GENERAL }))}>✕</button>}
+                </li>
               ))}
-            </div>
+              {here.length > GOODS_SHOWN && !allGoods && <li><button type="button" className="spw-goods-more" onClick={() => setAllGoods(true)}>Show all {here.length}</button></li>}
+            </ul>
           )}
           {bookPicker && (
             <div className="spw-panel">
@@ -221,6 +224,7 @@ export function ProfilesWorkspace({ profiles, books, refreshProfiles, reloadBook
                   return (
                     <label key={b.id} className={`spw-book${on ? " on" : ""}`}>
                       <input type="checkbox" checked={on} disabled={isGeneral && on} onChange={() => setAssign((a) => ({ ...a, [b.id]: on ? GENERAL : profile.id }))} />
+                      <Photo src={photoOf(b)} name={b.title || ""} size={40} />
                       <span><b>{b.title || "Untitled"}</b><small>{kindOf(b)} · {nameOfProfile(assign[b.id])}</small></span>
                     </label>
                   );

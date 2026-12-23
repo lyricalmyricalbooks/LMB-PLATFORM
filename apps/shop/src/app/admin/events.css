@@ -22,7 +22,7 @@
 .rp .evt-photo { width: 132px; height: 88px; border-radius: 14px; object-fit: cover; background: var(--rp-surface-inset); }
 .rp .evt-row:has(.evt-photo:not([hidden])) { grid-template-columns: auto auto minmax(0, 1fr) auto; }
 .rp .evt-row { padding-block: 18px; }
-.rp .evt-date span { font: 500 11px/1 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.rp .evt-date span { font: 600 12.5px/1.35 var(--rp-font-body); }
 .rp .evt-date strong { font: 600 28px/1.1 var(--rp-font-body); letter-spacing: -0.03em; }
 .rp .evt-main { display: grid; gap: 6px; min-width: 0; }
 .rp .evt-title-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -38,7 +38,7 @@
 .rp .evt-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .rp .evt-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .rp .evt-tickets { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: 16px; min-width: 0; }
-.rp .evt-tickets legend { padding: 0 6px; font: 500 11px/1.3 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .evt-tickets legend { padding: 0 6px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .evt-ticket { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 10px; align-items: start; }
 .rp .evt-ticket > .rp-icon-btn { margin-top: 26px; }
 .rp .evt-ticket-gap { width: 40px; }
@@ -51,7 +51,7 @@
 .rp .evt-door { display: grid; gap: 14px; margin: 0 0 20px; padding: 18px; border: 1px solid var(--rp-border); border-radius: 20px; background: var(--rp-surface-2); }
 .rp .evt-door-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-variant-numeric: tabular-nums; }
 .rp .evt-door-count strong { font: 600 40px/1 var(--rp-font-body); letter-spacing: -0.03em; }
-.rp .evt-door-count span { font: 500 11px/1.3 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .evt-door-count span { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .evt-door-count .evt-bar { flex: 1 1 100%; }
 .rp .evt-door-form { display: grid; gap: 12px; }
 .rp .evt-door-input { font: 500 22px/1.2 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
@@ -59,13 +59,13 @@
 .rp .evt-arrival { display: grid; gap: 4px; padding: 18px; border-radius: 18px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .evt-arrival[data-state="already"], .rp .evt-arrival[data-state="refused"] { background: var(--rp-tile-apricot); }
 .rp .evt-arrival-name { margin: 0; font: 600 22px/1.2 var(--rp-font-display, inherit); }
-.rp .evt-arrival-what { margin: 0; font: 500 12px/1.5 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.rp .evt-arrival-what { margin: 0; font: 600 12.5px/1.35 var(--rp-font-body); }
 .rp .evt-arrival-say { margin: 6px 0 0; font-weight: 600; }
 .rp .evt-guest-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 12px; }
 .rp .evt-guest-tools .evt-guest-count { margin: 0; }
 .rp .evt-guest-tools > :last-child:not(.evt-guest-count) { flex: 1 1 240px; max-width: 320px; }
 .rp .evt-guest-none { margin: 0 0 12px; font-size: 14px; color: var(--rp-text-muted); }
-.rp .evt-guest-count { margin: 0 0 12px; font: 500 11px/1.3 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .evt-guest-count { margin: 0 0 12px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .evt-guests { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .rp .evt-guest { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--rp-border); border-radius: 16px; }
 .rp .evt-guest > .rp-btn { justify-self: start; }
@@ -78,11 +78,11 @@
 .rp .evt-guest[data-refunded="true"] strong { color: var(--rp-text-muted); }
 .rp .evt-guest-gone { margin: 0; font-size: 14px; color: var(--rp-text-muted); }
 .rp .evt-guest-extras { margin: 0; font-size: 14px; }
-.rp .evt-guest-extras > span { margin-right: 6px; font: 500 11px/1.3 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .evt-guest-extras > span { margin-right: 6px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .evt-guest-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .rp .evt-refund { display: grid; gap: 16px; }
 .rp .evt-refund-list { display: grid; gap: 4px; }
-.rp .evt-refund-list > p { margin: 0 0 6px; font: 500 11px/1.3 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .evt-refund-list > p { margin: 0 0 6px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .evt-refund-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; min-height: 40px; }
 .rp .evt-refund-row > span { font-size: 13px; color: var(--rp-text-muted); }
 .rp .evt-refund-sum { margin: 0; padding: 14px 16px; border: 1px solid var(--rp-border); border-radius: 14px; font-size: 15px; line-height: 1.45; }

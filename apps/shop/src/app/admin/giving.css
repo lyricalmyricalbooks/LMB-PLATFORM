@@ -20,7 +20,7 @@
 
 .rp .gvg-form { display: grid; gap: 20px; }
 .rp .gvg-amounts { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: 16px; min-width: 0; }
-.rp .gvg-amounts legend { padding: 0 6px; font: 500 11px/1.3 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .gvg-amounts legend { padding: 0 6px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .gvg-hint { margin: 0; font-size: 13px; color: var(--rp-text-muted); }
 .rp .gvg-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rp .gvg-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 14px; border-radius: 999px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -48,7 +48,7 @@
 .rp .gvg-rewards { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--rp-border); }
 .rp .gvg-rewards-head { display: grid; gap: 4px; }
 .rp .gvg-rewards-head .gvg-section-title { margin: 0; font-size: 17px; }
-.rp .gvg-section-title small { margin-left: 6px; font: 500 11px/1 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .gvg-section-title small { margin-left: 6px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .gvg-reward { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: 16px; min-width: 0; background: var(--rp-surface); }
 .rp .gvg-reward[data-problem] { border-color: var(--rp-danger, var(--rp-text)); }
 .rp .gvg-reward-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
