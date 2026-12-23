@@ -23,7 +23,7 @@ modules, no packages of its own, no emulators, no network. The plain-words guide
 | --- | --- | --- |
 | `/` (and `/start`) | the start page (`startPage.js`) | Five sections: as a shopper (the demo's shop, checkout, practice inbox), the press's website admin, its stockroom, a press joining the platform, and the platform owner. |
 | `/control/` | `control-room/index.html` | Signs in as `admin@example.com` as if with Google (`firebase.sign_in_provider: "google.com"`, a fresh `auth_time`), so every panel opens. This sign-in is never remembered, so the other pages keep their own person. `?signin=ask` opens signed out, on the sign-in card. |
-| `/waitlist/` | `waitlist/index.html` | Plans from `/api/plans` and **Start your free trial** (the walkthrough turns sign-up on). The form keeps sign-ups in memory. |
+| `/waitlist/` | the front page (`site/pages/`) | Also `/pricing`, `/websites`, `/services`, `/bookshops/`, `/retail/` and `/fr/…`. The walkthrough turns sign-up on; the waitlist keeps sign-ups in memory. |
 | `/signup/` | `signup/index.html` | "Continue with Google" signs in as `newcomer@example.com`, who has no shop yet. |
 | `/account/` (and `/accounts/`) | `accounts/index.html` | Signs in as `owner@example.com`, who has three presses: Moth Press (trial), Paper Wasp Press (paused) and Fieldnote Editions (paying). |
 | `/account/billing?shop=moth-press` | `accounts/billing.html` | The press on its free trial. |

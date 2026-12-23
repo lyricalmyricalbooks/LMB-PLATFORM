@@ -3,6 +3,7 @@
 // for any other. The shelf and the preview use the shop page's own rule for what can be picked (features/site/pickSets.ts).
 import { useMemo, useState } from "react";
 import { Check, Plus } from "lucide-react";
+import { CardMark } from "./riso/cardMark";
 import toast from "react-hot-toast";
 import { SET_SIZES, canBeInSet, inSetEdition, setRange, setSize } from "../../shared/pickSet";
 import { choicePhoto } from "../../shared/productOptions";
@@ -78,7 +79,7 @@ export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
       <div className="so">
         <div className="so-main">
           <section className="so-card" aria-labelledby="so-offer">
-            <h2 id="so-offer">The offer</h2>
+            <div className="so-card-head"><CardMark title="The offer" /><h2 id="so-offer">The offer</h2></div>
             <FormChoice label="How many they pick" value={String(size)} onChange={(v) => setSizeOf(Number(v))} options={SET_SIZES.map((n) => ({ value: String(n), label: String(n) }))} />
             <FormRow>
               <FormField label="Price for the set" required empty={!(price > 0)} prefix={MONEY_SIGN} error={errors.value}>
@@ -92,7 +93,7 @@ export function SetOfferForm({ initial, books, shopName, onClose, onSave }: {
 
           <section className="so-card" aria-labelledby="so-shelf">
             <div className="so-card-top">
-              <h2 id="so-shelf">What's on the shelf</h2>
+              <div className="so-card-head"><CardMark title="What's on the shelf" /><h2 id="so-shelf">What's on the shelf</h2></div>
               {shelf.length > 0 && <SecondaryButton onClick={() => setChoosing(true)}>Choose items</SecondaryButton>}
             </div>
             {!shelf.length ? (

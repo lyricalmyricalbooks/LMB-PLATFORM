@@ -6,7 +6,7 @@ import { deriveOnHand } from "@stockroom/inventory.js";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import type { PhotoFinder } from "../productPhotos";
-import { BoardTile, Initials, ListCard, Photo, PhotoStack } from "../riso/board";
+import { Board, BoardTile, InitialsStack, Meter, Initials, ListCard, Photo, PhotoStack } from "../riso/board";
 import { ActionMenu, Dialog, EmptyState, ErrorState, LoadingState, PageHead, PrimaryButton, SecondaryButton, TextArea, TextField, useConfirm, useRisoToast } from "../riso/components";
 import { copyWord, useShopWords } from "../shopWords";
 import { fileCountLine, sendCopies } from "./stockistMoves";
@@ -171,10 +171,28 @@ export function StockistPagesView({ stockists, pages, onPages, onRetry, onBack }
   const renew = async (shop: Stockist) => {
     if (await ask({ title: "Make a new link?", message: `The link ${shop.name} has now stops working.`, confirmLabel: "Make a new link" })) await give(shop);
   };
+  const pageOf = (s: Stockist) => pages.find((p) => p.key === s.key);
+  const withPage = stockists.filter(pageOf);
+  const asked = stockists.filter((s) => pageOf(s)?.more);
   return (
     <div className="rp-sk">
       {head}
-      {stockists.length ? (
+      {stockists.length ? <>
+        <Board label="Their pages at a glance">
+          <BoardTile title="Shops with their own page" tone="lilac">
+            <p className="rp-btile-big">{withPage.length} <small>of {stockists.length}</small></p>
+            <Meter value={withPage.length} of={stockists.length} label={`${withPage.length} of ${stockists.length} have a page`} />
+            <p className="rp-btile-note">{withPage.length < stockists.length ? "Give the others a page and they count, pay and reorder without an email back and forth." : "Every stockist can count, pay and reorder on their own page."}</p>
+          </BoardTile>
+          <BoardTile title="Asked for more" tone={asked.length ? "apricot" : undefined} phone>
+            <p className="rp-btile-big">{asked.length}</p>
+            {asked.length ? <div className="rp-btile-foot"><InitialsStack names={asked.map((s) => s.name)} /></div> : <p className="rp-btile-note">When a shop wants more, it shows here.</p>}
+          </BoardTile>
+          <BoardTile title="Shelves counted" tone="sky">
+            <p className="rp-btile-big">{withPage.filter((s) => pageOf(s)?.countedAt).length}</p>
+            <p className="rp-btile-note">counted by the shops themselves</p>
+          </BoardTile>
+        </Board>
         <ListCard label="Their pages">
           <ul className="stp-list">
             {stockists.map((s) => {
@@ -198,7 +216,7 @@ export function StockistPagesView({ stockists, pages, onPages, onRetry, onBack }
             })}
           </ul>
         </ListCard>
-      ) : <EmptyState title="No stockists yet" description="Add a stockist first, then give them a page." />}
+      </> : <EmptyState title="No stockists yet" description="Add a stockist first, then give them a page." />}
       {asking && <NoteDialog to={asking.shop.email} title={asking.fresh ? `${asking.shop.name}'s page is ready` : `Ask ${asking.shop.name} for a count`} action="Email the link" onClose={() => setAsking(null)}
         start={{ subject: asking.fresh ? "Your page for counting your shelf" : "Could you count your shelf?", text: `Hi ${asking.shop.contact || asking.shop.name},\n\n${asking.fresh ? w("Here is your own page. Tell us how many copies are left on your shelf, and it works out what sold and what's owed. You can pay by card there, or later, and ask for more.") : w("Could you tell us how many copies are left on your shelf? It takes a minute on your page.")}\n\n${asking.url}\n\nAnyone with this link can open it, so please keep it to yourselves.` }}
         onSent={(to) => { setAsking(null); toast(`Sent to ${to}`); }} />}

@@ -5,13 +5,18 @@ import { START_NUDGE_FIRST_DAY, START_NUDGE_LAST_DAY, START_NUDGE_WORDS, START_S
 const step = (...ids) => ids.reduce((doc, id) => ({ ...doc, [id]: id === "welcome" ? { at: "t", firstRun: true } : { at: "t" } }), { plan: "both" });
 const started = step("welcome");
 
-test("the run's stages come in order, the look first, and each is done by its marker (sign-up plan, move 4)", () => {
-  assert.deepEqual(START_STAGES.map((s) => s.id), ["look", "bring", "services", "payments", "details", "shipping", "final"]);
+test("the steps are the cards a shop can't open without, in Home's order", () => {
+  assert.deepEqual(START_STAGES.map((s) => s.id), ["look", "bring", "services", "payments", "hours", "final"]);
   assert.equal(nextStartStage({ plan: "both" }), "look");
   assert.equal(nextStartStage(started, { platformCards: false }), "bring");
-  assert.equal(nextStartStage(step("welcome", "bring"), {}), "details");
-  assert.equal(nextStartStage(step("welcome", "bring", "details"), {}), "shipping");
-  assert.deepEqual(stagesLeft(started, { platformCards: true }), ["bring", "payments", "details", "shipping", "final"]);
+  assert.equal(nextStartStage(step("welcome", "bring"), {}), "final");
+  assert.deepEqual(stagesLeft(started, { platformCards: true }), ["bring", "payments", "final"]);
+});
+
+test("what the shop really has counts, wherever it was done; a page put off doesn't", () => {
+  const added = { ...started, progress: { steps: ["add-books", "payments"], done: ["add-books"], at: "t" } };
+  assert.deepEqual(stagesLeft(added, { platformCards: true }), ["payments", "final"]);
+  assert.deepEqual(stagesLeft({ ...started, bring: { at: "t", skipped: true }, payments: { at: "t", skipped: true } }, { platformCards: true }), ["bring", "payments", "final"]);
 });
 
 test("an older shop that chose its look before the run existed hears nothing; one part-way through the old order does", () => {
@@ -19,21 +24,21 @@ test("an older shop that chose its look before the run existed hears nothing; on
   assert.equal(nextStartStage({ plan: "both", details: { at: "t" } }), "look");
 });
 
-test("a services shop adds its services and has no shipping stage", () => {
+test("a services shop adds its services and its hours", () => {
   const salon = { publishes: "hair", welcome: { at: "t", firstRun: true } };
-  assert.deepEqual(stagesLeft(salon), ["services", "details", "final"]);
-  assert.deepEqual(stagesLeft({ ...salon, sellsProducts: true }), ["bring", "details", "shipping", "final"]);
+  assert.deepEqual(stagesLeft(salon), ["services", "hours", "final"]);
+  assert.deepEqual(stagesLeft({ ...salon, progress: { steps: [], done: ["add-services", "hours"] } }), ["final"]);
+  assert.deepEqual(stagesLeft({ ...salon, sellsProducts: true }), ["bring", "final"]);
 });
 
-test("Get paid is a stage only for a press whose cards go through the platform", () => {
+test("Get paid is a step only for a shop whose cards go through the platform", () => {
   const doc = step("welcome", "bring");
-  assert.equal(nextStartStage(doc, { platformCards: false }), "details");
+  assert.equal(nextStartStage(doc, { platformCards: false }), "final");
   assert.equal(nextStartStage(doc, { platformCards: true }), "payments");
 });
 
-test("a finished run, a stockroom-only plan, and an open shop have nothing to nudge", () => {
-  const done = step("welcome", "bring", "details", "shipping", "finalCheck");
-  assert.equal(nextStartStage(done), null);
+test("a stockroom-only plan and an open shop have nothing to nudge", () => {
+  assert.equal(nextStartStage({ ...started, finalCheck: { at: "t", opened: true }, bring: { at: "t" } }), null);
   assert.equal(nextStartStage({ ...started, plan: "stockroom" }), null);
   assert.equal(nextStartStage(started, { open: true }), null);
 });
@@ -53,14 +58,14 @@ test("each stage is nudged at most once, and the next stage gets its own nudge, 
   const record = { startNudges: { bring: { day: 1, at: "t" } } };
   assert.deepEqual(startNudgeDue({ day: 2, doc: started, record }), { nudge: null, why: "already-sent" });
   const next = step("welcome", "bring");
-  assert.deepEqual(startNudgeDue({ day: 2, doc: next, record }), { nudge: { day: 2, stage: "details", left: 3 }, why: "due" });
+  assert.deepEqual(startNudgeDue({ day: 2, doc: next, record }), { nudge: { day: 2, stage: "final", left: 1 }, why: "due" });
 });
 
 test("one nudge a day at most: a press that finishes a stage after today's nudge hears about the next one tomorrow", () => {
   const record = { startNudges: { bring: { day: 3, at: "t" } } };
   const next = step("welcome", "bring");
   assert.deepEqual(startNudgeDue({ day: 3, doc: next, record }), { nudge: null, why: "already-sent" });
-  assert.equal(startNudgeDue({ day: 4, doc: next, record }).nudge.stage, "details");
+  assert.equal(startNudgeDue({ day: 4, doc: next, record }).nudge.stage, "final");
 });
 
 test("the subject says how close the press is, and the one next step", () => {
@@ -72,7 +77,7 @@ test("tips off, days outside the window, and a finished run send nothing", () =>
   assert.equal(startNudgeDue({ day: 2, doc: started, record: { off: true } }).why, "tips-off");
   assert.equal(startNudgeDue({ day: 0, doc: started }).why, "not-a-nudge-day");
   assert.equal(startNudgeDue({ day: 12, doc: started }).why, "not-a-nudge-day");
-  assert.equal(startNudgeDue({ day: 2, doc: step("welcome", "bring", "details", "shipping", "finalCheck") }).why, "nothing-to-nudge");
+  assert.equal(startNudgeDue({ day: 2, doc: { ...step("welcome", "bring"), finalCheck: { at: "t", opened: true } } }).why, "nothing-to-nudge");
 });
 
 test("every stage of the run has its nudge in plain words, naming no rival or technical term", () => {

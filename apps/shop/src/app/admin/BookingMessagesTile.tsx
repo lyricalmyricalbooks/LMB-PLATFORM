@@ -1,7 +1,8 @@
 // Bookings › Hours & rules › Emails and texts to clients (plan 4, 3.5): the owner's own words for each booking
 // message, in English and French. Blank fields keep the standard words (shown as the placeholder).
+import { TileTitle } from "./BookingSetupTops";
 import { useState } from "react";
-import { SecondaryButton, SelectField, StatusBadge, Tabs, TextArea, TextField } from "./riso/components";
+import { SecondaryButton, SelectField, Tabs, TextArea, TextField } from "./riso/components";
 import {
   DEFAULT_MESSAGES, MAX_HEADING, MAX_LEAD, MAX_SUBJECT, MAX_TEXT, MESSAGE_LIST, ownWords, placeholdersFor,
   type BookingMessages, type EmailKind, type MessageKind, type MessageLanguage, type TextKind,
@@ -30,7 +31,7 @@ export function BookingMessagesTile({ messages, onChange }: { messages: BookingM
   const base = DEFAULT_MESSAGES[lang] as any;
   return (
     <section className="bkg-tile" data-messages-tile>
-      <h2 className="bkg-tile-title">Emails and texts to clients <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <TileTitle title="Emails and texts to clients" beta />
       <p className="bkg-cal-text">Change the words of any booking message. A blank box keeps the standard words. Clients get the French words when they booked on the French page.</p>
       <div className="bkg-msg">
         <Tabs label="Language" value={lang} onChange={setLang} idPrefix="bkg-msg-" tabs={LANGS} />
