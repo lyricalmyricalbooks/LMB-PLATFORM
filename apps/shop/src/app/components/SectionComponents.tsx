@@ -1488,6 +1488,30 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
       </section>
     );
   }
+  // Photos on top, no boxes (Commission, 23 December 2026). CSS `.fm-mc-plain*`.
+  if (settings.cardStyle === "plain") {
+    return (
+      <section style={bgStyle(settings)}>
+        <div className="fm-mc-plain" data-studio-spacing="" style={spacingStyle(settings)}>
+          {settings.title && <h2 className={`fm-mc-plain-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+          <ul className="fm-mc-plain-list" style={{ "--fm-mc-cols": cols } as any}>
+            {items.map((item: any, idx: number) => (
+              <li key={idx} {...blockEditAttrs(item, idx)}>
+                {item.imageUrl && (
+                  <div className="fm-mc-plain-photo">
+                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 25vw, 50vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />
+                  </div>
+                )}
+                <h3 className="fm-mc-plain-title" style={{ ...hStyle(settings), fontSize: undefined }}>{item.title || fb("MulticolumnSection.item.title")}</h3>
+                {item.body && <p className="fm-mc-plain-body" style={bStyle(settings)}>{item.body}</p>}
+                {item.linkText && <a href={siteHref(item.linkUrl)} className="fm-mc-link">{item.linkText}</a>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
   if (settings.cardStyle === "ruled") {
     return (
       <section className="fm-mc-ruled-wrap" style={bgStyle(settings)}>
@@ -3062,6 +3086,114 @@ function BookingHeading({ settings, type, enableAnimations, className = "mb-10" 
 /** A booking button in the shop's button look (Studio's button colour wins). */
 const bookButtonStyle = (settings: any) => ({ backgroundColor: settings.accentColor || "var(--btn-bg, var(--accent))", color: "var(--btn-text, var(--on-accent))", borderRadius: "var(--btn-radius, 0px)", ...btnS(settings) });
 
+/* The plain booking designs (23 December 2026, starters with real photographs): no boxes, no small capitals, sizes people
+   can read. A price list in columns like the one on a salon's wall, classes as large photos, a team with real portraits. */
+
+/** A plain booking section's heading, with an optional line under it. */
+function PlainBookingHead({ settings, type }: { settings: any; type: string }) {
+  return (
+    <div className={`fm-bk-head ${aClass(settings)}`}>
+      <h2 className="fm-bk-title" style={hStyle(settings)} data-theme-field="title">{settings.title ?? fb(`${type}.title`)}</h2>
+      {settings.subtitle && <p className="fm-bk-sub" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+    </div>
+  );
+}
+
+/** What a service costs, in the shop's words: "From $150", "$95" or Free. */
+function ServicePrice({ service, info, currency }: { service: any; info: any; currency: string }) {
+  const c = useSectionCopy();
+  const shown = cardPrice(service, peopleFor(info, service.id));
+  return <>{shown.minor > 0 ? (shown.from ? c("bookTimeFromPrice", { price: bookingMoney(shown.minor, currency) }) : bookingMoney(shown.minor, currency)) : c("bookTimeFree")}</>;
+}
+
+/** Price list, Columns design: each group in its own column, every line a link that starts a booking for it. */
+function ServiceMenuColumns({ settings, services, info, currency, book }: any) {
+  const c = useSectionCopy();
+  const groups = groupServices(services as any[]);
+  return (
+    <section className="fm-bk fm-bk-menu" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
+      <div className="fm-bk-in" data-studio-spacing="" style={spacingStyle(settings)}>
+        <PlainBookingHead settings={settings} type="ServiceMenuSection" />
+        <div className="fm-bk-groups" style={{ "--fm-bk-cols": Math.min(4, groups.length) } as any}>
+          {groups.map(({ group, services: inGroup }) => (
+            <div key={group || "-"} className="fm-bk-group">
+              {(groups.length > 1 || group) && <h3 className="fm-bk-group-name" style={hStyle(settings)}>{group || c("bookTimeGroupOther")}</h3>}
+              <ul className="fm-bk-lines">
+                {inGroup.map((s: any) => (
+                  <li key={s.id}>
+                    <a className="fm-bk-line" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${book}: ${s.name}`}>
+                      <span className="fm-bk-line-name" style={bStyle(settings)}>{s.name}</span>
+                      <span className="fm-bk-line-price" translate="no" style={bStyle(settings)}><ServicePrice service={s} info={info} currency={currency} /></span>
+                      {settings.showDescription !== false && s.description && <span className="fm-bk-line-note" style={bStyle(settings)}>{s.description}</span>}
+                      {settings.showLength !== false && <span className="fm-bk-line-note" style={bStyle(settings)}>{lengthText(s.minutes)}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        {settings.showBook !== false && <a href={siteHref("/book")} className="fm-bk-button" style={bookButtonStyle(settings)} data-theme-field="buttonLabel">{book}</a>}
+      </div>
+    </section>
+  );
+}
+
+/** Book a time, Photos design: one large photo per class with its name, price, length and places under it. */
+function BookTimePhotos({ settings, services, info, currency, more }: any) {
+  const c = useSectionCopy();
+  const book = settings.buttonLabel ?? fb("BookTimeSection.buttonLabel");
+  return (
+    <section className="fm-bk fm-bk-photos" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
+      <div className="fm-bk-in" data-studio-spacing="" style={spacingStyle(settings)}>
+        <PlainBookingHead settings={settings} type="BookTimeSection" />
+        <ul className="fm-bk-cards" style={{ "--fm-bk-cols": services.length > 4 ? 3 : services.length } as any}>
+          {services.map((s: any) => (
+            <li key={s.id}>
+              <a className="fm-bk-card" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${book}: ${s.name}`}>
+                {s.photo && <span className="fm-bk-photo"><img src={s.photo} alt="" loading="lazy" decoding="async" /></span>}
+                <span className="fm-bk-card-top">
+                  <span className="fm-bk-card-name" style={hStyle(settings)}>{s.name}</span>
+                  {settings.showPrice !== false && <span className="fm-bk-card-price" translate="no" style={bStyle(settings)}><ServicePrice service={s} info={info} currency={currency} /></span>}
+                </span>
+                {settings.showLength !== false && <span className="fm-bk-card-facts" style={bStyle(settings)}>{lengthText(s.minutes)}{(s.places || 1) > 1 ? `, ${c("bookTimeClassSize", { count: s.places }).toLowerCase()}` : ""}</span>}
+                {settings.showDescription !== false && s.description && <span className="fm-bk-card-note" style={bStyle(settings)}>{s.description}</span>}
+                <span className="fm-bk-card-go" style={bStyle(settings)} data-theme-field="buttonLabel">{book}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        {more && settings.showAll !== false && <a href={siteHref("/book")} className="fm-bk-all" style={bStyle(settings)} data-theme-field="allLabel">{settings.allLabel ?? fb("BookTimeSection.allLabel")}</a>}
+      </div>
+    </section>
+  );
+}
+
+/** Your team, Portraits design: a large photo of each person, then what they do and a link that books with them. */
+function BookingTeamPortraits({ settings, people, words }: any) {
+  const c = useSectionCopy();
+  return (
+    <section className="fm-bk fm-bk-team" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
+      <div className="fm-bk-in" data-studio-spacing="" style={spacingStyle(settings)}>
+        <PlainBookingHead settings={settings} type="BookingTeamSection" />
+        <ul className="fm-bk-cards" style={{ "--fm-bk-cols": Math.min(4, people.length) } as any}>
+          {people.map((p: any) => (
+            <li key={p.id}>
+              <a className="fm-bk-card" href={siteHref(bookWithHref(p.id))}>
+                <span className="fm-bk-photo">{p.photo ? <img src={p.photo} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true" className="fm-bk-initial" style={hStyle(settings)}>{p.name.trim().charAt(0).toUpperCase()}</span>}</span>
+                <span className="fm-bk-card-name" style={hStyle(settings)}>{p.name}</span>
+                {p.bio && <span className="fm-bk-card-note" style={bStyle(settings)}>{p.bio}</span>}
+                {settings.showServices !== false && <span className="fm-bk-card-note" style={bStyle(settings)}>{p.services.length ? p.services.join(", ") : c("bookTimeTeamAll")}</span>}
+                <span className="fm-bk-card-go" style={bStyle(settings)}>{personWords(words, p.name)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function BookTimeSection({ settings, enableAnimations }: any) {
   const c = useSectionCopy();
   const info = useBookingInfo();
@@ -3073,6 +3205,7 @@ export function BookTimeSection({ settings, enableAnimations }: any) {
   // Three to a row; four make two rows of two, so the fourth never sits alone.
   const cols = services.length === 4 ? 2 : Math.min(3, services.length);
   const more = (info?.services?.length || 0) > services.length;
+  if (settings.design === "photos") return <BookTimePhotos settings={settings} services={services} info={info} currency={currency} more={more} />;
   return (
     <section style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className={`py-20 px-6 mx-auto ${mw(settings, "max-w-6xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
@@ -3148,6 +3281,7 @@ export function ServiceMenuSection({ settings, enableAnimations }: any) {
   if (!services.length) return null;
   const currency = info?.currency || "CAD";
   const book = settings.buttonLabel ?? fb("ServiceMenuSection.buttonLabel");
+  if (settings.design === "columns") return <ServiceMenuColumns settings={settings} services={services} info={info} currency={currency} book={book} />;
   if (settings.design === "tabs") return <ServiceMenuTabs settings={settings} services={services} info={info} currency={currency} book={book} />;
   return (
     <section className="fm-svc-menu" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
@@ -3266,6 +3400,7 @@ export function BookingTeamSection({ settings, enableAnimations }: any) {
   const people = teamRows(useBookingInfo());
   if (!people.length) return null;
   const words = settings.buttonLabel ?? fb("BookingTeamSection.buttonLabel");
+  if (settings.design === "portraits") return <BookingTeamPortraits settings={settings} people={people} words={words} />;
   const cols = Math.min(3, people.length);
   return (
     <section className="fm-svc-team" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
@@ -3350,7 +3485,7 @@ export function BookingHoursSection({ settings, enableAnimations }: any) {
   const rule = settings.showCancelRule !== false && hours > 0;
   const note = String(settings.note || "").trim();
   return (
-    <section className="fm-svc-hours" style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
+    <section className={`fm-svc-hours${settings.design === "plain" ? " fm-bk-hours" : ""}`} style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className={`py-20 px-6 mx-auto ${mw(settings, "max-w-6xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <BookingHeading settings={settings} type="BookingHoursSection" enableAnimations={enableAnimations} />
         <div className="grid gap-10 md:grid-cols-2 text-left">

@@ -26,7 +26,7 @@ describe("Canadian French sample shops", () => {
   });
   it("localizes service descriptions and appointment labels", () => {
     const salon = frenchSample(demoDesign(demoChoice({ starter: "starter-salon", kind: "services" })));
-    expect(salon.bookingSamples.starterServices[0]).toMatchObject({ name: "Coupe et mise en plis", group: "Coiffure" });
+    expect(salon.bookingSamples.starterServices[0]).toMatchObject({ name: "Coupe et mise en plis", group: "Coupes" });
     expect(salon.bookingSamples.starterServices[0].description).toContain("Shampoing");
   });
 });

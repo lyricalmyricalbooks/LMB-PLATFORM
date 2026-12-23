@@ -28,8 +28,8 @@ describe("a service's words", () => {
     expect(workDaysText([], c)).toBe("");
   });
   it("show a price only when there is one to show", () => {
-    expect(priceLine(cut, [], "USD", c)).toBe("$68.00");
-    expect(priceLine({ ...cut, priceShown: "from" }, [], "USD", c)).toBe("From $68.00");
+    expect(priceLine(cut, [], "USD", c)).toBe("$68");
+    expect(priceLine({ ...cut, priceShown: "from" }, [], "USD", c)).toBe("From $68");
     expect(priceLine({ ...cut, priceShown: "varies" }, [], "USD", c)).toBe("Price varies");
     expect(priceLine({ ...cut, priceMinor: 0 }, [], "USD", c)).toBe("Free");
     expect(ownPrice(cut, { id: "a", name: "Ana", serviceIds: [] } as any, "USD")).toBe("");

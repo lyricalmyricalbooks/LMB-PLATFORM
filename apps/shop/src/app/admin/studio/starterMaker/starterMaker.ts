@@ -20,6 +20,8 @@ export type Recipe = {
   notice: string; shopHeading: string; shopIntro: string;
   /** One size guide, shown on every product that comes in sizes. */
   sizeGuide?: string;
+  /** A business that mostly takes bookings: a short shelf of products is the real thing, so it needs 8, in 3 categories. */
+  shortShelf?: boolean;
   products: Record<string, unknown>[];
   pages: Record<string, { type: string; settings: Record<string, unknown>; own?: boolean }[]>;
   starterPages: string[];
@@ -40,6 +42,7 @@ export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a)
 
 /** A range starter's sample shop shows a real range: this many products, in at least this many categories. */
 export const RANGE = { products: 12, categories: 4 } as const;
+export const SHORT_SHELF = { products: 8, categories: 3 } as const;
 
 const settingsOf = (r: Recipe) => Object.values(r.pages).flat().map((x) => x.settings);
 
@@ -53,8 +56,9 @@ export function colourProblems(name: string, c: Recipe["colours"]): string[] {
 export function recipeProblems(r: Recipe): string[] {
   const out = colourProblems(r.name, r.colours);
   const categories = new Set(r.products.map((p) => p.category));
-  if (r.products.length < RANGE.products) out.push(`${r.name}: ${r.products.length} products, needs at least ${RANGE.products}`);
-  if (categories.size < RANGE.categories) out.push(`${r.name}: ${categories.size} categories, needs at least ${RANGE.categories}`);
+  const need = r.shortShelf ? SHORT_SHELF : RANGE;
+  if (r.products.length < need.products) out.push(`${r.name}: ${r.products.length} products, needs at least ${need.products}`);
+  if (categories.size < need.categories) out.push(`${r.name}: ${categories.size} categories, needs at least ${need.categories}`);
   for (const name of categories) if (r.products.filter((p) => p.category === name).length < 2) out.push(`${r.name}: only one product in ${name}`);
   if (!r.products.some((p) => p.soldOut)) out.push(`${r.name}: no sold-out product, so its sold-out page can't be checked`);
   for (const s of settingsOf(r)) if (s.imageUrl && !s.imageAlt) out.push(`${r.name}: the picture ${s.imageUrl} has no description`);

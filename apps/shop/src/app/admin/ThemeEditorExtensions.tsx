@@ -2189,7 +2189,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "subtitle", label: "Subtitle / Description", kind: "textarea", rows: 2 },
     { key: "columns", label: "Columns", kind: "range", min: 2, max: 6 },
     { key: "align", label: "Alignment", kind: "select", options: ALIGN_OPTIONS },
-    { key: "cardStyle", label: "Look", kind: "select", options: [{ value: "", label: "Round photos" }, { value: "cards", label: "Cards with a photo on top" }, { value: "ruled", label: "Columns between thin lines, numbers large in the accent colour" }, { value: "lead", label: "First card filled with your second colour, its links as round buttons" }, { value: "split", label: "Photo beside the words, the first card's words on your accent colour" }] },
+    { key: "cardStyle", label: "Look", kind: "select", options: [{ value: "", label: "Round photos" }, { value: "plain", label: "Photos on top, no boxes" }, { value: "cards", label: "Cards with a photo on top" }, { value: "ruled", label: "Columns between thin lines, numbers large in the accent colour" }, { value: "lead", label: "First card filled with your second colour, its links as round buttons" }, { value: "split", label: "Photo beside the words, the first card's words on your accent colour" }] },
     { key: "numbered", label: "Number each card", kind: "toggle", defaultValue: false },
   ],
   SlideshowSection: [
@@ -2353,6 +2353,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "errorMessage", label: "Error message (if sending fails)", kind: "text" },
   ],
   BookTimeSection: [
+    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Cards with a frame (default)" }, { value: "photos", label: "Large photos, the words under them" }] },
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
@@ -2370,6 +2371,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "design", label: "Design", kind: "select", options: [
       { value: "", label: "A list, one service per row (default)" },
       { value: "tabs", label: "Tabs: one tab per group, each service on a rounded card" },
+      { value: "columns", label: "Columns: one per group, like a printed price list" },
     ] },
     { key: "imageUrl", label: "Photo beside the list (Tabs design, computers)", kind: "image" },
     { key: "imageAlt", label: "Photo description", kind: "text" },
@@ -2384,6 +2386,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "accentColor", label: "Button colour", kind: "color" },
   ],
   BookingTeamSection: [
+    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "Cards with a small round photo (default)" }, { value: "portraits", label: "Large portraits, the words under them" }] },
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },
@@ -2402,6 +2405,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "accentColor", label: "Button colour", kind: "color" },
   ],
   BookingHoursSection: [
+    { key: "design", label: "Design", kind: "select", options: [{ value: "", label: "With frames (default)" }, { value: "plain", label: "Plain: larger words, no frames" }] },
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },
     { key: "title", label: "Title", kind: "text" },
     { key: "subtitle", label: "Subtitle", kind: "textarea", rows: 2 },

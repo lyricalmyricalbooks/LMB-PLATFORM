@@ -20,14 +20,14 @@ export const STARTER_STRENGTHS: Record<string, { size: CatalogueSize; strengths:
   "starter-gallery": { size: "few", strengths: ["Products hung like pieces on a gallery wall", "One wide photo, your words in three columns", "Your story beside a photo with three short facts"] },
   "starter-warehouse": { size: "range", strengths: ["Your name huge over one wide photo", "Rows of products that run off the edge", "Sizes, a size guide and quick view"] },
   "starter-larder": { size: "either", strengths: ["Four photos beside your opening words", "Three steps that explain how ordering works", "Questions answered beside a photo"] },
-  "starter-salon": { size: "services", strengths: ["A price list people can book from", "Your team with their own photos", "Opening hours and where to find you"] },
-  "starter-workshop": { size: "services", strengths: ["Upcoming classes with dates and places left", "What every class includes, at a glance", "A friendly, bright look"] },
+  "starter-salon": { size: "services", strengths: ["Your whole price list on the home page", "Portraits of the people who work with you", "Hours, address and the questions clients ask"] },
+  "starter-workshop": { size: "services", strengths: ["Classes as big photos with prices", "What's included, said once in large words", "A shelf of things to buy under the classes"] },
   "starter-expedition": { size: "range", strengths: ["Every category in photos under the opening", "A row for each part of the range", "A service story with three facts"] },
   "starter-ritual": { size: "either", strengths: ["Opens on a wall of photos and colour", "Tap a dot on a photo to see the product", "Shades, refills and returns answered"] },
   "starter-residence": { size: "range", strengths: ["A room photo shoppers can buy from", "Categories shown as photos", "Free samples and delivery explained early"] },
   "starter-wardrobe": { size: "range", strengths: ["Two big photos side by side", "Six pieces across, shown on people", "Sizing and returns answered on the home page"] },
   "starter-toolroom": { size: "range", strengths: ["Search at the top of every page", "Filters by the number that matters", "Parts, cover and trade accounts explained"] },
-  "starter-commission": { size: "few", strengths: ["Recent work shown large", "How a commission works, step by step", "An enquiry form on the home page"] },
+  "starter-commission": { size: "either", strengths: ["Products standing on one plain background", "How an order works in four photos", "An enquiry form on the home page"] },
 };
 
 export const goodFor = (id: string | undefined | null): string => {

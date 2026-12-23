@@ -7,6 +7,9 @@ import { NORTHLINE_FRENCH } from "./french/northline";
 import { TOBIN_FRENCH } from "./french/tobin";
 import { TOOLROOM_FRENCH } from "./french/toolroom";
 import { WARDROBE_FRENCH } from "./french/wardrobe";
+import { PALMERSTON_FRENCH } from "./french/palmerston";
+import { RUSHTON_FRENCH } from "./french/rushton";
+import { WABASH_FRENCH } from "./french/wabash";
 import { LIFTED_FRENCH } from "./french/lifted";
 
 const words: Record<string, string> = {
@@ -378,10 +381,11 @@ const words: Record<string, string> = {
   "Shop now": "Voir la boutique",
   "Add to bag": "Ajouter au panier",
   ...EXPEDITION_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...RESIDENCE_FRENCH, ...WARDROBE_FRENCH, ...TOOLROOM_FRENCH,
+  ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
 };
 
 const translate = (value: string) => Object.prototype.hasOwnProperty.call(words, value) ? words[value] : value;
-const textFields = /^(title|text|name|label|heading|description|body|eyebrow|accentWord|alt|imageAlt|secondImageAlt|leadImageAlt|photo\d+Alt|caption\w*|badge\w*|ctaText|secondaryCtaText|plusLabel|group|catalogIntro|subtitle|buttonText|question|answer|announcementText|detail|buttonLabel|allLabel|kicker|linkText|fact\d+Title|fact\d+Text|cartLabel|searchLabel|shopButtonLabel|soldOutLabel|productCTA|addToBagLabel|catalogHeading)$/;
+const textFields = /^(title|text|name|label|heading|description|body|eyebrow|accentWord|alt|imageAlt|secondImageAlt|leadImageAlt|photo\d+Alt|caption\w*|badge\w*|ctaText|secondaryCtaText|plusLabel|group|catalogIntro|subtitle|buttonText|question|answer|announcementText|detail|buttonLabel|allLabel|kicker|linkText|fact\d+Title|fact\d+Text|cartLabel|searchLabel|shopButtonLabel|soldOutLabel|productCTA|addToBagLabel|catalogHeading|subjectLabel|subjectChoices|messageLabel|visitTitle|visitHours)$/;
 
 function sampleWords(value: any, key = ""): any {
   if (typeof value === "string") return textFields.test(key) ? translate(value) : value;

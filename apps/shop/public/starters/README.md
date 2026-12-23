@@ -23,6 +23,9 @@ website" pictures (`scripts/starter-thumbs.mjs`).
 | carlaw/ | Ritual (Carlaw) | 23 December 2026, real photographs, see below |
 | halden-row/ | Residence (Halden Row) | 22 December 2026 |
 | dovercourt/ | Wardrobe (Dovercourt) | 23 December 2026, real photographs, see below |
+| palmerston/ | Salon (Palmerston) | 23 December 2026, real photographs, see below |
+| wabash/ | Workshop (Wabash Pottery) | 23 December 2026, real photographs, see below |
+| rushton/ | Commission (Rushton) | 23 December 2026, real photographs, see below |
 | kilnforth/ | Toolroom (Kilnforth) | 22 December 2026 |
 
 Two pictures in `tarnfell/` show real people outdoors, so they are photos, not made-up pictures. `opening.jpg` (photo
@@ -49,6 +52,9 @@ the Pexels License (free for commercial use, no credit needed). They are cropped
 - `tobin/`: 8801040, 8801041, 8801056, 8801059, 8801061, 8801063, 8801067, 8801076, 8801077, 8801079, 8801080, 8801081, 8801082, 8801084, 8801086, 8801088, 8801091, 8801103, 8801110, 8801114, 8801116, 8801126, 8801127, 8801129, 8801131, 8801132, 8801146, 8801159, 8801161, 8801169, 8801176, 8801183, 8801190.
 - `northline/`: 5319489, 5319495 to 5319498, 5319500, 5319501, 5319503, 5319505 to 5319507, 5319510, 5319511, 5319517, 5319518, 5319569,
   5319577, 5319578, 5319581, 5319585, 5319586, 5319589 to 5319591, 5319593, 5319594, 5319596, 5319597.
+- `palmerston/`: 7755143, 7755144, 7755145, 7755146, 7755150, 7755157, 7755171, 7755183, 7755209, 7755210, 7755214, 7755219, 7755221, 7755222, 7755237, 7755239, 7755241, 7755250, 8533211, 8533212, 8533213, 8533214, 8533215, 8533216, 8533222, 8533223, 8533224, 8533226, 8533228.
+- `wabash/`: 6611417, 6611418, 6611419, 6611420, 6611421, 6611423, 6611424, 6611425, 6611426, 6611427, 6611429, 6611430, 6611431, 6611432, 40895252, 40895253, 40895268, 40895278, 40895282, 40895286, 40895288, 40895295, 40895297, 40895300, 40895301.
+- `rushton/`: 5973903, 5973905, 5973910, 5973912, 5973917, 5973928, 11112728, 11112729, 11112731, 11112732, 11112733, 11112734, 11112735, 11112736, 11112737, 11112738, 11112739, 11112740, 11112741, 11112742, 11112743, 11112744, 11112745, 11112746, 11112748, 11112749, 11112750.
 
 To find a set: photo numbers that follow each other are usually one shoot by one photographer, so once one picture fits,
 look at the numbers around it.

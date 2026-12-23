@@ -17,14 +17,14 @@ export const STARTER_BLURB: Record<string, string> = {
   "starter-gallery": "A photo that fills the screen and products shown large. Made for makers with a few pieces.",
   "starter-warehouse": "Your name in huge letters over one wide photo, then rows of products. Made for sportswear and a big range.",
   "starter-larder": "Four photos on your colour, three steps to order and a rounded footer card. Made for food and drink.",
-  "starter-salon": "A side menu, a soft blush page and your prices up front. Made for appointments.",
-  "starter-workshop": "A giant headline, a photo mosaic and class times. Made for classes and workshops.",
+  "starter-salon": "A big opening in your colour, your full price list and your team. Made for appointments.",
+  "starter-workshop": "One wide photo, then your classes with prices. Made for classes and workshops.",
   "starter-expedition": "A wide campaign photo and a row for each part of the range. Made for established shops.",
   "starter-ritual": "A wall of photos and bright colour blocks, and products you pick from a photo. Made for make-up and beauty.",
   "starter-residence": "A whole room to open with and a photo shoppers can buy from. Made for furniture and home.",
   "starter-wardrobe": "Two big photos side by side, then six pieces across. Made for fashion labels.",
   "starter-toolroom": "A dark page with search up top and the numbers people compare. Made for tools and electronics.",
-  "starter-commission": "A side menu, past work shown large and an enquiry form. Made for work made to order.",
+  "starter-commission": "Products on one plain background, how an order works and an enquiry form. Made for work made to order.",
 };
 
 /** Which kinds of shop each starter was made for, best first. The rest suit products and both. */

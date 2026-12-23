@@ -202,8 +202,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 17, date: "2026-12-02", note: "Sage Ritual: a full photo with your words on a soft card, treatments in tabs, a monthly plan on a sage band, a gift card row, a floating rounded header, rounded cards everywhere and calm new type." },
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
+      { version: 19, date: "2026-12-23", note: "A new design with real photographs: a big opening in blue, your full price list in columns, portraits of the team, and hours with a map. The colour versions are now Blue, Coral, Black and Green." },
     ],
-    looks: { sage: "1cwdd3a", blush: "1kamahc", night: "1octaac", dusk: "1tp65xp" },
+    looks: { sage: "cgsi45", blush: "14g2gvo", night: "tagurg", dusk: "1sxqx39" },
   },
   "starter-workshop": {
     releases: [
@@ -225,8 +226,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 16, date: "2026-11-29", note: "Class-first split opening with a next-class spotlight and upcoming classes moved right under the hero." },
       { version: 17, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
+      { version: 19, date: "2026-12-23", note: "A new design with real photographs: one wide photo, your classes as big pictures with prices, what's included in large words, and a shelf of things for sale. The colour versions are now Yellow, Blue, Blackboard and Red clay." },
     ],
-    looks: { sunny: "16slotg", mint: "1acv1x7", night: "2aqha6", cobalt: "mst0ok" },
+    looks: { sunny: "asedoc", mint: "1lltreq", night: "1uzv20y", cobalt: "dzpmpe" },
   },
   "starter-expedition": {
     releases: [
@@ -286,8 +288,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 18, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 19, date: "2026-12-02", note: "A new design, Walnut Portfolio: a warm light look with a big serif headline over a row of photos, commission or ready-made side by side, a portfolio with filter buttons, the makers' own words and a walnut call to action. Walnut is now the first colour version, with Espresso as the dark one." },
       { version: 20, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
+      { version: 21, date: "2026-12-23", note: "A new design with real photographs: furniture standing on one plain grey, the maker at the bench, how an order works in four photos and an enquiry form. The colour versions are now Green, Charcoal, White and Rust." },
     ],
-    looks: { walnut: "f2amb", espresso: "1b3ir0c", chalk: "wfi8m7", cedar: "1wbpmtc" },
+    looks: { walnut: "9ntqx6", espresso: "yiwhx", chalk: "14nmwp0", cedar: "pyhqyv" },
   },
 };
 

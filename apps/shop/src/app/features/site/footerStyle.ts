@@ -88,7 +88,7 @@ function footerDesignOwnCss(d: any = {}): string {
   const s = `${FOOTER_SCOPE}[data-footer-design="${footerDesign(d)}"]`;
   switch (footerDesign(d)) {
     case "wordmark":
-      return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 4px;font-weight:700;line-height:.82;letter-spacing:-.045em;white-space:nowrap;overflow:hidden;text-overflow:clip;color:inherit;}`;
+      return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 .16em;font-weight:700;line-height:.82;letter-spacing:-.045em;white-space:nowrap;overflow:hidden;text-overflow:clip;color:inherit;}`;
     case "line":
       return `${s} .fm-footer-main{display:flex !important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 40px;}`
         + `${s} .fm-footer-brand{max-width:none;border-right:0 !important;padding-right:0 !important;display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:12px 20px;}`

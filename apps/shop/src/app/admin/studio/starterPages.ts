@@ -10,7 +10,7 @@
 export type StarterService = { name: string; minutes: number; price: number; description: string; group: string; photo: string; places?: number;
   /** How the price and length show (booking menu plan, part 2): "From $150", "2 hr+". */ priceShown?: "from"; longer?: boolean };
 /** One person on a booking starter's team. */
-export type StarterTeamMember = { name: string; bio: string };
+export type StarterTeamMember = { name: string; bio: string; photo?: string };
 
 export type StarterPageSet = {
   /** Page words by Studio › Pages starter id (about, contact, shipping, box): plain HTML, headings and paragraphs only. */
@@ -133,49 +133,54 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-salon": {
     words: {
-      about: page(h2("Four chairs and plenty of light"), p("We opened in 2019 in an old print shop with big windows. Tea is always on, nobody is rushed, and each stylist sees one client at a time."), h2("How a visit works"), p("Every appointment starts with a proper chat about what you want and how you wear your hair. Prices include a wash and finish."), h2("Products we use"), p("Gentle colour, salon-only care and refills, so less plastic leaves the studio.")),
-      contact: page(h2("Write to us"), p("Questions about a service or a booking: we reply within a day."), h2("Opening times"), p("Tuesday to Friday, 9 am to 7 pm. Saturday, 9 am to 5 pm. Closed Sunday and Monday."), h2("Changing a booking"), p("You can change or cancel up to 24 hours before your visit from the link in your booking email.")),
-      shipping: page(h2("Delivery"), p("Hair care orders go out within two working days by tracked post, and are free over $75. Or pick them up at your next visit."), h2("Returns"), p("Unopened products can be returned within 30 days. If something doesn't suit your hair, tell us at your next visit and we'll help you swap it.")),
+      about: page(p("Palmerston is a hair and nail salon with four chairs and one long nail table. Elena opened it in 2019 in what used to be a print shop, painted it pink over a weekend and never changed it back."), h2("How it works"), p("You see one person from start to finish. We book a little extra time for new clients, so nobody is rushed out for the next one."), h2("What we don't do"), p("Perms, extensions and anything that needs a doctor. If we're not the right people for your hair, we'll tell you who is.")),
+      contact: page(p("For anything about a booking, the link in your booking email is fastest. For everything else, write to us here and we'll answer the same day we're open."), h2("Opening hours"), p("Monday to Wednesday and Friday, 9 to 5. Thursday, 9 to 8. Saturday, 10 to 4. Closed on Sunday.")),
+      shipping: page(h2("Delivery"), p("Products go out within two working days. It's $9 in Canada and free over $75, or pick them up from the desk."), h2("Returns"), p("Unopened products can come back within 30 days. If you've opened something and it doesn't suit your hair, bring it in and we'll swap it."), h2("Changing a booking"), p("Change or cancel up to 24 hours before from the link in your booking email.")),
     },
-    about: { eyebrow: "The studio", title: "Good hair, no rush", body: "Cuts, colour and care in a bright studio. Every visit starts with a chat.", photo: "/starters/salon/about.jpg", alt: "Calm apothecary treatment room with linen drape and ceramic bowls", ctaText: "Book a time", ctaUrl: "/book" },
-    contact: { title: "Send us a message", subtitle: "We reply within a day.", buttonLabel: "Send message", map: { title: "Find the studio", address: "Dundas Street West, Toronto" } },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/palmerston/room.jpg", alt: "Two pink velvet armchairs and a lamp against a dark blue wall", ctaText: "Book a time", ctaUrl: "/book" },
+    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send", map: { title: "Find the salon", address: "Palmerston Avenue, Toronto" } },
     services: [
-      { name: "Cut & finish", minutes: 60, price: 95, description: "Wash, cut and blow-dry with your stylist.", group: "Hair", photo: "/starters/salon/cut.jpg" },
-      { name: "Restyle", minutes: 90, price: 130, description: "A bigger change, with time to talk it through first.", group: "Hair", photo: "/starters/salon/opening.jpg" },
-      { name: "Curl cut", minutes: 75, price: 115, description: "Cut dry, curl by curl, then styled.", group: "Hair", photo: "/starters/salon/cut.jpg" },
-      { name: "Blow-dry", minutes: 45, price: 55, description: "Wash and a smooth or bouncy finish.", group: "Hair", photo: "/starters/salon/opening.jpg" },
-      { name: "Children's cut", minutes: 30, price: 45, description: "Ages 5 to 12, with a lot of patience.", group: "Hair", photo: "/starters/salon/cut.jpg" },
-      { name: "Full colour", minutes: 120, price: 150, description: "All-over colour with a gloss, then a cut-in finish. Longer or thicker hair takes more time.", group: "Colour", photo: "/starters/salon/colour.jpg", priceShown: "from", longer: true },
-      { name: "Gloss and tone", minutes: 45, price: 70, description: "Refreshes colour and shine between full colour visits.", group: "Colour", photo: "/starters/salon/colour.jpg" },
-      { name: "Scalp ritual", minutes: 45, price: 75, description: "A slow scalp massage, a mask and a rinse, then a simple finish.", group: "Skin & scalp", photo: "/starters/salon/about.jpg" },
-      { name: "Calming facial", minutes: 45, price: 85, description: "Cleanse, mask and a slow massage, with products chosen for your skin.", group: "Skin & scalp", photo: "/starters/salon/facial.jpg" },
-      { name: "Gel manicure", minutes: 40, price: 45, description: "Shape, cuticle care and a gel colour that lasts two weeks.", group: "Nails", photo: "/starters/salon/manicure.jpg" },
-      { name: "Hand ritual", minutes: 30, price: 35, description: "Soak, scrub and a warm hand massage, with or without polish.", group: "Nails", photo: "/starters/salon/manicure.jpg" },
+      { name: "Cut and blow-dry", minutes: 60, price: 95, description: "Wash, cut and blow-dry, any length.", group: "Cuts", photo: "/starters/palmerston/cut.jpg" },
+      { name: "Curl cut", minutes: 75, price: 115, description: "Cut dry, curl by curl, then washed and set.", group: "Cuts", photo: "/starters/palmerston/curls.jpg" },
+      { name: "Short cut", minutes: 45, price: 70, description: "Clippers, scissors or both.", group: "Cuts", photo: "/starters/palmerston/trim.jpg" },
+      { name: "Children's cut", minutes: 30, price: 45, description: "Under 12, with a box of toys.", group: "Cuts", photo: "/starters/palmerston/trim.jpg" },
+      { name: "Blow-dry", minutes: 45, price: 55, description: "Wash and a smooth or bouncy finish.", group: "Cuts", photo: "/starters/palmerston/mirror.jpg" },
+      { name: "Full colour", minutes: 120, price: 150, description: "All-over colour, then a blow-dry. Long or thick hair takes more colour.", group: "Colour", photo: "/starters/palmerston/colour.jpg", priceShown: "from", longer: true },
+      { name: "Roots", minutes: 90, price: 105, description: "Up to 3 cm of regrowth.", group: "Colour", photo: "/starters/palmerston/colour.jpg" },
+      { name: "Highlights", minutes: 150, price: 190, description: "Half or full head, with a gloss at the end.", group: "Colour", photo: "/starters/palmerston/curls.jpg", priceShown: "from", longer: true },
+      { name: "Gloss", minutes: 45, price: 70, description: "Brings colour and shine back between visits.", group: "Colour", photo: "/starters/palmerston/colour.jpg" },
+      { name: "Gel manicure", minutes: 50, price: 55, description: "Shape, cuticles and gel. Lasts about two weeks.", group: "Nails", photo: "/starters/palmerston/nails.jpg" },
+      { name: "Plain manicure", minutes: 35, price: 38, description: "Shape, cuticles and polish, or no polish.", group: "Nails", photo: "/starters/palmerston/nails-2.jpg" },
+      { name: "Nail art", minutes: 75, price: 80, description: "Bring a picture. We'll say if it needs longer.", group: "Nails", photo: "/starters/palmerston/swatches.jpg", priceShown: "from" },
+      { name: "Gel removal", minutes: 20, price: 15, description: "Free if you're having a new set.", group: "Nails", photo: "/starters/palmerston/nails-2.jpg" },
     ],
     team: [
-      { name: "Mara", bio: "Owner and colourist. Twenty years behind the chair and still loves a big change." },
-      { name: "Theo", bio: "Precise cuts and short hair. Calm, quick and happy to talk you out of a fringe." },
-      { name: "Ines", bio: "Facials and nails, Thursday to Saturday." },
+      { name: "Elena", bio: "Cuts and curls. She opened the salon and still does the Saturdays.", photo: "/starters/palmerston/team-elena.jpg" },
+      { name: "Ruth", bio: "Colour, from one grey hair to a full bleach.", photo: "/starters/palmerston/team-ruth.jpg" },
+      { name: "Joy", bio: "Nails, Tuesday to Saturday. Ask to see her sketchbook.", photo: "/starters/palmerston/team-joy.jpg" },
     ],
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
   },
   "starter-workshop": {
     words: {
-      about: page(h2("Classes for everyone"), p("Clayhouse is a small pottery studio with six wheels, two kilns and a long table for hand-building. Most people who come have never touched clay before."), h2("How classes work"), p("Eight people at most, with clay, tools, glazes and two firings included. Your finished pieces are ready to collect two weeks later."), h2("Who teaches"), p("Fifteen years at the wheel and ten teaching. Classes are slow, messy and full of laughing.")),
-      contact: page(h2("Write to us"), p("Questions about a class, a gift or a private group: we reply within a day."), h2("Private groups"), p("Birthdays, teams and families: book the whole studio for up to ten people on a Sunday."), h2("Changing a booking"), p("Change or cancel up to 48 hours before your class from the link in your booking email.")),
-      shipping: page(h2("Delivery"), p("Pottery is wrapped by hand and sent within three working days, free over $100. Or collect it from the studio during any class."), h2("Breakages"), p("If a piece arrives broken, send us a photo within a week and we'll make you a new one."), h2("Returns"), p("Pieces can be returned unused within 14 days. Class places can be moved up to 48 hours before.")),
+      about: page(p("Wabash Pottery is six wheels, two kilns and a long table in an old school building. Peter started it in 2011 when his basement ran out of room."), h2("Who comes"), p("Mostly people who have never touched clay. About a third come back, and a few now sell pots on our shelf."), h2("What we use"), p("Stoneware and terracotta from a supplier in Hamilton, and glazes we mix ourselves. Everything is safe to eat from and goes in the dishwasher.")),
+      contact: page(p("Write to us about a class, a gift or a group. We answer in the evening, once the wheels are clean."), h2("Groups"), p("You can have the whole studio on a Sunday for six to eight people. It's $480 with a teacher, clay and firing."), h2("Open hours"), p("Weekdays, 9 to 5, and until 8 on Thursday. Saturday, 10 to 4. The shelf is open whenever a class is on.")),
+      shipping: page(h2("Delivery"), p("We wrap pots in paper and send them within three working days. It's $14 in Canada and free over $120, or collect from the studio."), h2("If it arrives broken"), p("Send a photo within a week. We'll replace it, or refund you if it was the only one."), h2("Returns"), p("Unused pots can come back within 14 days."), h2("Moving a class"), p("Change or cancel up to 48 hours before from the link in your booking email. After that, you can send a friend instead.")),
     },
-    about: { eyebrow: "The studio", title: "Six wheels and a long table", body: "Come for one evening or a whole term. We'll have the clay ready.", photo: "/starters/workshop/story.jpg", alt: "Freshly fired stoneware mugs and bowls on a kiln shelf", ctaText: "See the classes", ctaUrl: "/book" },
-    contact: { title: "Send us a message", subtitle: "We reply within a day.", buttonLabel: "Send message", map: { title: "Find the studio", address: "Queen Street East, Toronto" } },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/wabash/teacher.jpg", alt: "Peter in a clay-covered apron, holding a finished pot", ctaText: "See the classes", ctaUrl: "/book" },
+    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send", map: { title: "Find the studio", address: "Wabash Avenue, Toronto" } },
     services: [
-      { name: "Saturday beginners' class", minutes: 120, price: 55, description: "Your first time on the wheel. You'll make two or three pieces to glaze next week.", group: "Classes", photo: "/starters/workshop/group.jpg", places: 8 },
-      { name: "Hand-building evening", minutes: 180, price: 90, description: "Pinch, coil and slab a small set of bowls or a planter, no wheel needed.", group: "Classes", photo: "/starters/workshop/hand-building.jpg", places: 6 },
-      { name: "Glazing session", minutes: 60, price: 25, description: "Glaze pieces from an earlier class, with help choosing colours.", group: "Classes", photo: "/starters/workshop/glazing.jpg", places: 6 },
-      { name: "One-to-one wheel lesson", minutes: 60, price: 75, description: "An hour on the wheel with a teacher, at your own pace.", group: "One-to-one", photo: "/starters/workshop/wheel.jpg" },
+      { name: "First time on the wheel", minutes: 120, price: 65, description: "Centre, open and pull. You'll make two or three pots and keep the best ones.", group: "Classes", photo: "/starters/wabash/wheel.jpg", places: 8 },
+      { name: "Friday hand-building", minutes: 150, price: 65, description: "Bowls and planters without a wheel. Bring something to drink if you like.", group: "Classes", photo: "/starters/wabash/handles.jpg", places: 8 },
+      { name: "Glazing", minutes: 90, price: 35, description: "Come back and colour what you made. We fire it that week.", group: "Classes", photo: "/starters/wabash/glazing.jpg", places: 8 },
+      { name: "One wheel, two people", minutes: 90, price: 140, description: "A lesson for two with one teacher. The price is for both of you.", group: "Private lessons", photo: "/starters/wabash/pair.jpg" },
     ],
     team: [
-      { name: "Noor", bio: "Runs the studio and teaches most classes. Fifteen years at the wheel." },
-      { name: "Sam", bio: "Teaches the hand-building evenings and looks after the kilns." },
+      { name: "Peter", bio: "Started the studio. Teaches the wheel on Wednesdays and Saturdays.", photo: "/starters/wabash/teacher-2.jpg" },
+      { name: "Nora", bio: "Hand-building on Fridays. She makes most of the bowls on our shelf.", photo: "/starters/wabash/teacher-3.jpg" },
+      { name: "Dan", bio: "Glazing and private lessons. He also runs the kilns.", photo: "/starters/wabash/teacher-4.jpg" },
     ],
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
   },
   "starter-expedition": {
     words: {
@@ -229,12 +234,13 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-commission": {
     words: {
-      about: page(h2("A joinery workshop"), p("Two of us make chairs, tables and shelves in solid oak, ash and walnut, to the measurements of the room they're going into."), h2("How we build"), p("Traditional joints, pegged and glued, finished in hard wax oil. Nothing is screwed together that could be joined instead."), h2("Built to be handed on"), p("Every piece comes with a care card, and we'll refinish it for free in its first ten years.")),
-      contact: page(h2("Start an enquiry"), p("Send a few photos of the room, rough sizes and a budget, and we'll reply within two working days."), h2("Visit the workshop"), p("By appointment on weekdays. Come and see the wood and finishes before you decide.")),
-      shipping: page(h2("Delivery"), p("We deliver and set up every piece ourselves within 200 km of the workshop. Delivery is free within 50 km and at cost beyond that."), h2("How long it takes"), p("Pieces made to order take six to ten weeks. Pieces in stock are delivered within two weeks."), h2("Returns"), p("Pieces in stock can be returned within 14 days. Made-to-order pieces can't be returned, but we'll fix anything that isn't right.")),
+      about: page(p("Rushton is three people in a workshop on Barton Street in Hamilton. We make furniture from old timber when we can find it and new Ontario oak when we can't."), h2("How we build"), p("Joints first, glue second, and screws only where something has to come apart again. Everything gets three coats of oil."), h2("What we turn down"), p("Kitchens, stairs and anything painted white. There are people nearby who do those better, and we'll give you their numbers.")),
+      contact: page(p("Send a photo of the room and rough sizes. We answer within two working days, usually with a question."), h2("Visit"), p("Barton Street East, Hamilton. Saturdays 10 to 3, or phone first on a weekday. Bring your measurements and old shoes.")),
+      shipping: page(h2("Delivery"), p("We bring it in our own van within 200 km of Hamilton for $80. Farther away we use a furniture carrier and tell you the price before you pay."), h2("How long it takes"), p("Pieces in stock arrive within two weeks. Made to order takes six to ten, and the product page says which."), h2("Returns"), p("Stock pieces can come back within 14 days. Something made to your size can't, but we'll fix it if it isn't right.")),
     },
-    about: { eyebrow: "The workshop", title: "Built for one room", body: "We draw every piece for the room it's going into, then make it by hand in about eight weeks.", photo: "/starters/commission/about.jpg", alt: "Walnut and oak workbench with hand planes and chisels under an amber task lamp", ctaText: "Start an enquiry", ctaUrl: "/page/contact" },
-    contact: { title: "Tell us about your project", subtitle: "Photos, sizes and a budget help. We reply within two working days.", buttonLabel: "Send enquiry" },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/rushton/maker.jpg", alt: "A furniture maker holding a thick board in front of a rack of chisels", ctaText: "Ask for a quote", ctaUrl: "/page/contact" },
+    contact: { title: "Ask for a quote", subtitle: "", buttonLabel: "Send", map: { title: "Visit the workshop", address: "Barton Street East, Hamilton, Ontario" } },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
   },
 };
 
@@ -305,6 +311,6 @@ export function starterBookingSamples(look: any): { starterServices: any[]; star
       payment: "full", location: "The studio", group: s.group, photo: s.photo, ...(s.places && s.places > 1 ? { places: s.places } : {}),
       ...(s.priceShown ? { priceShown: s.priceShown } : {}), ...(s.longer ? { lengthAtLeast: true } : {}),
     })),
-    starterTeam: team.map((t, i) => ({ id: `starter-team-${i + 1}`, name: t.name, bio: t.bio, serviceIds: [], days: [[2, 3, 4, 5], [3, 4, 5, 6], [1, 2, 4]][i % 3] })),
+    starterTeam: team.map((t, i) => ({ id: `starter-team-${i + 1}`, name: t.name, bio: t.bio, ...(t.photo ? { photo: t.photo } : {}), serviceIds: [], days: [[2, 3, 4, 5], [3, 4, 5, 6], [1, 2, 4]][i % 3] })),
   };
 }

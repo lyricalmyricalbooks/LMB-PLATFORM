@@ -683,6 +683,11 @@
   ],
   "starter-salon": [
     {
+      "version": 19,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a big opening in blue, your full price list in columns, portraits of the team, and hours with a map. The colour versions are now Blue, Coral, Black and Green."
+    },
+    {
       "version": 18,
       "date": "2026-12-03",
       "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio."
@@ -774,6 +779,11 @@
     }
   ],
   "starter-workshop": [
+    {
+      "version": 19,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: one wide photo, your classes as big pictures with prices, what's included in large words, and a shelf of things for sale. The colour versions are now Yellow, Blue, Blackboard and Red clay."
+    },
     {
       "version": 18,
       "date": "2026-12-03",
@@ -931,6 +941,11 @@
     }
   ],
   "starter-commission": [
+    {
+      "version": 21,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: furniture standing on one plain grey, the maker at the bench, how an order works in four photos and an enquiry form. The colour versions are now Green, Charcoal, White and Rust."
+    },
     {
       "version": 20,
       "date": "2026-12-03",

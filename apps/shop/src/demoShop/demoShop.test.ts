@@ -84,6 +84,7 @@ describe("Show as: a demo as a products, services or both shop", () => {
 });
 
 describe("the booking starters show their own price list and team", () => {
+  const PHOTOS: Record<string, string> = { "starter-salon": "palmerston", "starter-workshop": "wabash" };
   it("Salon and Workshop bring their own services, never the general samples", () => {
     for (const starter of ["starter-salon", "starter-workshop"]) {
       const { bookingSamples } = demoDesign(demoChoice({ starter }), "/demo/");
@@ -91,7 +92,7 @@ describe("the booking starters show their own price list and team", () => {
       expect(bookingSamples.starterTeam.length, starter).toBeGreaterThanOrEqual(2);
       for (const s of bookingSamples.starterServices) {
         expect(s.name).not.toMatch(/example|sample/i);
-        expect(s.photo).toMatch(new RegExp(`^/demo/starters/${starter.replace("starter-", "")}/`));
+        expect(s.photo).toMatch(new RegExp(`^/demo/starters/${PHOTOS[starter]}/`));
         expect(s.priceMinor).toBeGreaterThan(0);
       }
     }
@@ -103,7 +104,7 @@ describe("the booking starters show their own price list and team", () => {
       expect(books.length, starter).toBeGreaterThanOrEqual(4);
       for (const b of books) {
         expect(b.title, starter).not.toMatch(/example|sample/i);
-        expect(b.photos[0].url, starter).toMatch(new RegExp(`^/demo/starters/${starter.replace("starter-", "")}/`));
+        expect(b.photos[0].url, starter).toMatch(new RegExp(`^/demo/starters/${PHOTOS[starter]}/`));
       }
     }
   });

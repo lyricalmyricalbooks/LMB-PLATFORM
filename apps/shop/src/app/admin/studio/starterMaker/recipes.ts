@@ -8,5 +8,8 @@ import { DOVERCOURT } from "./dovercourt";
 import { KILNFORTH } from "./kilnforth";
 import { TOBIN } from "./tobin";
 import { NORTHLINE } from "./northline";
+import { PALMERSTON } from "./palmerston";
+import { WABASH } from "./wabash";
+import { RUSHTON } from "./rushton";
 
-export const RECIPES: Recipe[] = [TARNFELL, CARLAW, HALDEN_ROW, DOVERCOURT, KILNFORTH, TOBIN, NORTHLINE];
+export const RECIPES: Recipe[] = [TARNFELL, CARLAW, HALDEN_ROW, DOVERCOURT, KILNFORTH, TOBIN, NORTHLINE, PALMERSTON, WABASH, RUSHTON];

@@ -14,7 +14,7 @@ export function demoAppointments(theme: Parameters<typeof starterBookingSamples>
 
   const consultation = (id: string, name: string, description: string, minutes: number, priceMinor: number) => ({
     id, name, description, minutes, priceMinor, payment: priceMinor ? "full" : "free",
-    location: t("Hollis & Pine workshop", "Atelier Hollis & Pine"),
+    location: t("Rushton workshop", "Atelier Rushton"),
     group: t("Custom furniture", "Meubles sur mesure"),
   });
   return {
