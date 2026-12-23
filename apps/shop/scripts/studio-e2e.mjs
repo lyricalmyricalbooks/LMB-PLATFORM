@@ -104,6 +104,12 @@ const previewReady = async (page, timeout = 30000) => page.locator(".studio-prev
 const calls = page => page.evaluate(() => window.__studioFixture.calls);
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const desktop = { width: 1440, height: 900 };
+/** For a check about Publish meeting unsaved work: a draft saves by itself 1.2 s after an edit (AUTOSAVE_MS), so on a slow
+ * machine that save met the other tab first and its own question covered Publish. This keeps the edit unsaved. */
+const holdAutosave = page => page.addInitScript(() => {
+  const real = window.setTimeout;
+  window.setTimeout = (run, ms, ...rest) => real(run, ms === 1200 ? 600000 : ms, ...rest);
+});
 
 // Where the workspaces open from. On a computer (page fills the screen, 23 December 2026) the top bar has Parts, Add and
 // Look and the rest wait in the ⋯ menu; a phone keeps its row of buttons. Checks name them by their old names.
@@ -1565,7 +1571,9 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   await openAdd(page);
   await page.locator("[data-library-type=HeroSection] .studio-library-card").first().click();
   const frame = page.frameLocator("iframe").first();
-  await frame.locator("[data-fm-section]").first().click({ position: { x: 40, y: 40 }, timeout: 10000 });
+  // From the list, not a click on the page: once its photo has loaded, that click opens Choose a photo instead.
+  await showList(page);
+  await page.locator(".studio-tree-section .studio-tree-label").first().click();
   // The bar is drawn once Studio has answered the click, which takes a moment on a busy machine.
   await frame.locator("[role=toolbar]").getByRole("button", { name: "Opening" }).waitFor({ timeout: 10000 });
   if (!await (await addBeside(page)).isVisible()) throw new Error("no way to add a part under this one");
@@ -1977,7 +1985,7 @@ await check("a save conflict keeps both tabs' other changes, and a conflict duri
   if (publish.args[0].design.accentColor !== "#123456") throw new Error("their accent colour was lost");
   const kept = (publish.args[0].design.heroPage.sections || []).map(x => x.type);
   if (kept.join() !== "NewsletterSection") throw new Error(`Home sections published as ${kept.join(", ")}`);
-});
+}, "", holdAutosave);
 
 await check("Studio Health checks the previewed page, shows a finding and opens its part", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
