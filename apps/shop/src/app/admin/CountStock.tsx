@@ -4,6 +4,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { PageHead, SecondaryButton, PrimaryButton } from "./riso/components";
+import { Board, BoardTile, Meter, PhotoStack } from "./riso/board";
 import { toCsv } from "./spreadsheetFile";
 import { StatusBar } from "./riso/FormKit";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
@@ -46,6 +47,7 @@ export function CountStock({ items, onFinish, onClose, money = (n: number) => n.
   const setCount = (id: string, n: number | undefined) => { setNote(""); setCounts((c) => { const next = { ...c }; if (n === undefined) delete next[id]; else next[id] = Math.max(0, n); return next; }); };
   const shown = q.trim() ? items.filter((i) => `${i.title} ${i.sub || ""}`.toLowerCase().includes(q.trim().toLowerCase())) : items;
 
+  const next = items.filter((i) => counts[i.id] === undefined);
   const later = () => { writeCountSession(summary.counted ? { startedAt: session.startedAt, counts } : null); onClose(); };
   const finish = async () => {
     setBusy(true); setNote("");
@@ -67,11 +69,22 @@ export function CountStock({ items, onFinish, onClose, money = (n: number) => n.
   return (
     <>
       <PageHead title="Count stock" description={`Shelf check · started ${startedText(session.startedAt)}`} back={{ label: "Inventory", onClick: later }} />
-      <div className="rp-fk-facts">
-        <div><span>Counted</span><b>{summary.counted} / {summary.total}</b></div>
-        <div><span>Differences</span><b>{summary.differences}</b></div>
-        <div><span>Net change</span><b>{summary.net > 0 ? "+" : summary.net < 0 ? "−" : ""}{Math.abs(summary.net)}</b></div>
-      </div>
+      <Board label="This count at a glance">
+        <BoardTile title="Counted so far" tone="sky">
+          <p className="rp-btile-big">{summary.counted} <small>of {summary.total}</small></p>
+          <Meter value={summary.counted} of={summary.total} label={`${summary.counted} of ${summary.total} counted`} />
+          {next.length > 0 ? <div className="rp-btile-foot rp-count-next"><PhotoStack items={next.slice(0, 4).map((i) => ({ src: i.cover || undefined, name: i.title }))} /><span>{summary.counted ? "Still to count" : "Start anywhere on the shelf"}</span></div>
+            : <p className="rp-btile-note">Everything is counted. Finish when you're ready.</p>}
+        </BoardTile>
+        <BoardTile title="Differences" tone={summary.differences ? "apricot" : undefined} phone>
+          <p className="rp-btile-big">{summary.differences}</p>
+          <p className="rp-btile-note">{summary.differences ? "Finish the count to put these right." : "Where the shelf and the records don't match."}</p>
+        </BoardTile>
+        <BoardTile title="Net change" tone={summary.net > 0 ? "mint" : summary.net < 0 ? "apricot" : undefined} phone>
+          <p className="rp-btile-big">{signed(summary.net)}</p>
+          <p className="rp-btile-note">{summary.net < 0 ? "fewer than expected" : summary.net > 0 ? "more than expected" : "No change to your stock yet."}</p>
+        </BoardTile>
+      </Board>
       <div className="rp-fk-card rp-count">
         <div className="rp-count-tools">
           <label className="rp-count-search">
@@ -133,11 +146,21 @@ function CountReportView({ report, at, money, onDone }: { report: CountReport; a
   return (
     <>
       <PageHead title="Count report" description={`Counted ${startedText(at)}`} back={{ label: "Inventory", onClick: onDone }} />
-      <div className="rp-fk-facts">
-        <div><span>Matched</span><b>{report.matched}</b></div>
-        <div><span>Missing</span><b>{report.missing}{report.valueMissing ? <small> · {money(report.valueMissing)}</small> : null}</b></div>
-        <div><span>Found</span><b>{report.found}{report.valueFound ? <small> · {money(report.valueFound)}</small> : null}</b></div>
-      </div>
+      <Board label="How the count came out">
+        <BoardTile title="Matched" tone="mint">
+          <p className="rp-btile-big">{report.matched} <small>of {report.matched + report.rows.length}</small></p>
+          <Meter value={report.matched} of={report.matched + report.rows.length} label={`${report.matched} matched`} />
+          <p className="rp-btile-note">{report.rows.length ? "The rest are put right below." : "The shelf and your records agree."}</p>
+        </BoardTile>
+        <BoardTile title="Missing" tone={report.missing ? "apricot" : undefined} phone>
+          <p className="rp-btile-big">{report.missing}</p>
+          <p className="rp-btile-note">{report.valueMissing ? `${money(report.valueMissing)} at cost` : "Nothing went missing."}</p>
+        </BoardTile>
+        <BoardTile title="Found" tone={report.found ? "sky" : undefined} phone>
+          <p className="rp-btile-big">{report.found}</p>
+          <p className="rp-btile-note">{report.valueFound ? `${money(report.valueFound)} at cost` : "No extras turned up."}</p>
+        </BoardTile>
+      </Board>
       <div className="rp-fk-card rp-count">
         {report.rows.length === 0
           ? <p className="rp-fk-hint" style={{ padding: "12px 0" }}>Everything on the shelf matched. Nothing was changed.</p>
