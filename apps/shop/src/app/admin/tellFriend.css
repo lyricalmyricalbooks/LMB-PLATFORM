@@ -1,0 +1,14 @@
+/* Marketing › Tell a friend. The admin's colours are tokens; the preview takes the shop's own (themeTokens.ts). */
+.rp .tf-steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: tf; }
+.rp .tf-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; counter-increment: tf; }
+.rp .tf-steps li::before { content: counter(tf); grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--rp-text); color: var(--rp-surface); font: 700 13px/1 var(--rp-font-body); }
+.rp .tf-steps strong { font: 600 15px/1.4 var(--rp-font-body); color: var(--rp-text); }
+.rp .tf-steps span { grid-column: 2; font: 400 13px/1.5 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .tf-preview { margin: 0 0 18px; display: flex; flex-direction: column; gap: 10px; }
+.rp .tf-preview figcaption { text-align: center; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .tf-shop { padding: 16px; border-radius: 22px; background: var(--tf-bg); }
+.rp .tf-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); color: var(--tf-ink); }
+.rp .tf-title { margin: 0; font: 700 23px/1.2 var(--rp-font-body); text-wrap: balance; overflow-wrap: anywhere; }
+.rp .tf-text { margin: 0; font: 400 13px/1.5 var(--rp-font-body); opacity: .8; }
+.rp .tf-link { padding: 10px 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; font: 400 12px/1.4 var(--rp-font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp .tf-button { padding: 12px; border-radius: 8px; background: var(--accent); color: var(--on-accent, var(--tf-ink)); text-align: center; font: 600 14px/1.2 var(--rp-font-body); }

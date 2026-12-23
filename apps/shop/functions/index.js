@@ -11,6 +11,8 @@
 
 const { httpStatus, refundRefused } = require("./refundRefusal");
 const { isFirstRealSale, firstSaleWords } = require("./firstOrder");
+const { registerReferralCode, friendOffer, friendsOf, rewardSharer, cardsMadeBy } = require("./tellFriend");
+const { referralProgram } = require("./shared/referrals");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { onSchedule: onScheduleReal } = require("firebase-functions/v2/scheduler");
 // Code plan 15.16: sweeps register with the tick (tick.js) instead of each owning a Cloud Scheduler job.
@@ -1590,6 +1592,11 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       if (offer.type === "gift") await priceGift(offer);
       offers.push(offer);
     }
+    // Tell a friend (tellFriend.js): a new customer who came through a shared link gets the shop's saving.
+    if (!link && !stockist && order.referralCode) {
+      const friend = await friendOffer({ db, settings, code: order.referralCode, email, orderId, locale: order.locale });
+      if (friend) offers.push(friend);
+    }
     const best = pickAutomaticDiscount(offers, discountable, booksById, offer => giftPrices[offer.id]);
     if (best) {
       verifiedDiscount = best.discount;
@@ -2530,6 +2537,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   shopHelper: handleShopHelper,
   shopActions: handleShopActions,
   create_guest_order: handleCreateGuestOrder,
+  myReferralCode: handleMyReferralCode,
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,
   status: handleCheckoutStatus,
@@ -2814,7 +2822,7 @@ async function applyOrderRefund(orderId, { provider, refundId = null, amountMino
     const shouldRestoreGiftCards = !!order.giftCardsDebitedAt && !order.giftCardsRestoredAt && charged.length > 0;
     const giftCards = shouldRestoreGiftCards ? await readGiftCards(transaction, db, charged) : new Map();
     // Gift cards this order bought stop working once their purchase is refunded.
-    const issuedCards = !order.giftCardsVoidedAt ? await readGiftCards(transaction, db, order.giftCardsIssued) : new Map();
+    const issuedCards = !order.giftCardsVoidedAt ? await readGiftCards(transaction, db, cardsMadeBy(order)) : new Map();
 
     if (shouldRestock) writeStock(transaction, db, itemList, books, 1, now);
     if (shouldRestoreGiftCards) writeGiftCardChange(transaction, db, orderId, charged, giftCards, 1, now);
@@ -2964,7 +2972,7 @@ async function revertFailedRefund(orderId, { refundId = null, source = "", charg
     const discountDoc = discountRef ? await transaction.get(discountRef) : null;
     const charged = order.giftCardsRestoredAt ? chargedRedemptions(order) : [];
     const cards = charged.length ? await readGiftCards(transaction, db, charged) : new Map();
-    const voided = order.giftCardsVoidedAt ? await readGiftCards(transaction, db, order.giftCardsIssued) : new Map();
+    const voided = order.giftCardsVoidedAt ? await readGiftCards(transaction, db, cardsMadeBy(order)) : new Map();
     const giftShort = charged.length ? debitShortfall(charged, cards) : null;
     const notes = [];
 
@@ -3101,6 +3109,17 @@ async function checkStripeReversal(orderId, order, source, { keys = null, onChec
     if (onChecked) onChecked();
     return synced;
   });
+}
+
+// The signed-in customer's own share link for their account page (tellFriend.js). Only for a proven email address.
+async function handleMyReferralCode(req, res) {
+  if (!(await hitLimit(db, "referralcode", req, LIMITS.autoDiscount))) return res.status(429).json({ error: "Too many attempts. Please wait a few minutes and try again." });
+  const who = await orderRequestIdentity(req);
+  if (!who?.email || who.email_verified !== true) return res.status(401).json({ error: "Please sign in." });
+  const website = (await db.collection("settings").doc("website").get()).data() || {};
+  if (!referralProgram(website.referrals).on) return res.status(200).json({ code: "" });
+  const code = await registerReferralCode(db, who.email);
+  return res.status(200).json({ code, ...(await friendsOf(db, code)) });
 }
 
 async function orderRequestIdentity(req) {
@@ -4102,6 +4121,32 @@ async function issueGiftCardsForOrder(orderId) {
   }
 }
 
+// Tell a friend: once a friend's order is paid, the sharer is emailed a gift card (tellFriend.js). A card is as good as
+// cash, so it waits, like bought gift cards, while the order needs the owner's look.
+async function rewardReferral(orderId) {
+  const orderRef = db.collection("orders").doc(orderId);
+  const first = (await orderRef.get()).data() || {};
+  if (!first.referralCode || first.referralReward) return;
+  if (first.stripePaymentIntentId && !first.review) {
+    await recordOrderMoney({ db, payments, orderId }).catch(err => console.warn(`Order ${orderId}: the payment's risk wasn't read (${err?.message || err}).`));
+  }
+  const settings = (await db.collection("settings").doc("website").get()).data() || {};
+  const own = { above: Number(settings.payments?.reviewAbove) || 0 };
+  const made = await rewardSharer({
+    db, orderId, settings, shopName: shopConfig.senderName,
+    held: async (order, tx) => {
+      if (order.isTest === true || order.sandboxPayment === true) return { hold: false };
+      const operations = await tx.get(db.collection("order-operations").doc(orderId));
+      return giftCardHold(order, operations.exists ? operations.data() : {}, own);
+    },
+  });
+  if (!made) return;
+  const notificationSettings = await loadNotificationSettings();
+  if (notificationSettings.gift_card?.enabled === false) return;
+  // A test-card purchase never emails a customer: the shop gets one [TEST] copy.
+  await emailGiftCard(made.id, made.data, made.data.isTest ? { notificationSettings, to: ADMIN_TO(), test: true } : { notificationSettings, queue: "giftCard" });
+}
+
 // The owner pressed "It looks fine" on an order under review (admin api.ts clear_review writes reviewCleared): the gift
 // cards it held go out now. issueGiftCardsForOrder issues them once, so a repeat write changes nothing.
 exports.onOrderReviewCleared = onDocumentWritten(
@@ -4114,6 +4159,7 @@ exports.onOrderReviewCleared = onDocumentWritten(
     if ((order.isTest === true && order.sandboxPayment !== true) || order.source === "import") return;
     // Keys held while the order waited for the owner's look go out now (no email: the order page shows them).
     await assignLicenceKeys({ db, orderId: event.params.orderId }).catch(err => console.error(`Could not hand out held licence keys for ${event.params.orderId}:`, err));
+    await rewardReferral(event.params.orderId).catch(err => console.error(`Could not send the held referral reward for ${event.params.orderId}:`, err));
     if (!(order.items || []).some(item => item && item.giftCard === true)) return;
     try {
       await issueGiftCardsForOrder(event.params.orderId);
@@ -4220,6 +4266,15 @@ async function handleOrderUpdated(event) {
         await db.collection("abandoned-carts").doc(after.cartId).set({ recovered: true, recoveredAt: new Date().toISOString() }, { merge: true });
       } catch (err) {
         console.warn("Could not mark checkout cart recovered", err);
+      }
+    }
+    if (becamePaid && after.source !== "import") {
+      try {
+        const website = (await db.collection("settings").doc("website").get()).data() || {};
+        if (referralProgram(website.referrals).on) await registerReferralCode(db, after.customer.email);
+        if (after.referralCode) await rewardReferral(orderId);
+      } catch (err) {
+        console.error(`Could not handle tell-a-friend for ${orderId}:`, err);
       }
     }
     if (becamePaid && (after.items || []).some(item => item && item.giftCard === true)) {
@@ -4967,7 +5022,14 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
       return;
     }
     try {
-      const offers = await cachedAutomaticDiscounts();
+      let offers = await cachedAutomaticDiscounts();
+      // A shared link's saving shows at checkout too. Pricing checks the shopper is new, and checkout tells them if the
+      // total changed before they pay.
+      if (req.body.referralCode) {
+        const settings = (await db.collection("settings").doc("website").get()).data() || {};
+        const friend = await friendOffer({ db, settings, code: req.body.referralCode });
+        if (friend) offers = [...offers, friend];
+      }
       res.status(200).json({ discounts: offers.map(d => ({
         id: d.id, title: String(d.title || ""), type: d.type, value: d.value ?? null,
         minOrderAmount: d.minOrderAmount ?? null, minQuantity: d.minQuantity ?? null, maxDiscountAmount: d.maxDiscountAmount ?? null,

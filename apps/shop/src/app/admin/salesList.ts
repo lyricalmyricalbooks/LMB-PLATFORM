@@ -6,6 +6,7 @@ import { refundedAmount, type Order } from "./overview/overviewInsights";
 import type { StockroomSale } from "./stockroomBridge";
 import { channelWords } from "./StockroomBookPanel";
 import { SHOP_CURRENCY } from "./moneySign";
+import type { TrendSale } from "./salesTrend";
 
 export type SaleRow = {
   key: string; date: string; channel: string; what: string; qty: number; amount: number; cur: string; who: string;
@@ -13,6 +14,8 @@ export type SaleRow = {
   orderId?: string; bookId?: string; refunded?: boolean;
   /** A till sale only: its checkout number and fair (stockroom `salesRows`). */
   sale?: string; fair?: string;
+  /** A website order's products, for the best sellers and the row's photo. */
+  lines?: TrendSale["lines"];
 };
 
 /** The shop's own money: website orders are charged in it. */
@@ -66,6 +69,7 @@ export function websiteSaleRows(orders: Order[], since: string): SaleRow[] {
         qty: (o.items || []).reduce((n: number, i: any) => n + (Number(i?.quantity) || 0), 0),
         amount: refunded ? 0 : bookTakings(o),
         cur: SHOP_CURRENCY, who: String(o.customer?.name || o.customer?.email || ""), orderId: o.id, refunded,
+        lines: (o.items || []).map((i: any) => ({ id: String(i?.id || ""), title: String(i?.title || i?.name || "").trim(), qty: Number(i?.quantity) || 0 })),
       };
     })
     .filter((r) => !since || !r.date || r.date >= since);
@@ -80,6 +84,10 @@ export function stockroomSaleRows(sales: StockroomSale[]): SaleRow[] {
     ...(s.chan === FAIR_CHANNEL ? { sale: s.sale || "", fair: s.fair || "" } : {}),
   }));
 }
+
+/** The rows as the top of the page reads them (salesTrend.ts); a refunded order sold nothing. */
+export const trendSales = (rows: SaleRow[]): TrendSale[] => rows.filter((r) => !r.refunded)
+  .map((r) => ({ date: r.date, channel: channelWords(r.channel), amount: r.amount, cur: r.cur, lines: r.lines || [{ id: r.bookId || "", title: r.what, qty: r.qty }] }));
 
 /** The stockroom's channel for sales rung up at the Fair till. */
 export const FAIR_CHANNEL = "Book Fair";

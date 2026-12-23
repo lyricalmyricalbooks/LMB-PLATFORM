@@ -1,3 +1,4 @@
+import { ownDomain } from "./overview/publicAddress";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { SHIPPING_SECTIONS } from "./riso/nav";
@@ -369,7 +370,7 @@ function GeneralSettings({ openTab, settings, setSettings, originalSettings, has
                   <legend className="rp-sr-only">Store status</legend>
                   <div style={{ marginBottom: 12 }}>
                     <StatusBadge tone={status === "open" ? "success" : "warning"}>{status === "open" ? "Website open" : status === "maintenance" ? "Checkout paused" : "Behind construction wall"}</StatusBadge>
-                    {settings.domain?.custom && <span className="rp-hint" style={{ marginLeft: 12 }}>Domain: {settings.domain.custom}</span>}
+                    {ownDomain(settings) && <span className="rp-hint" style={{ marginLeft: 12 }}>Domain: {ownDomain(settings)}</span>}
                   </div>
                   <div className="rp-choices">
                     {options.map((o) => (

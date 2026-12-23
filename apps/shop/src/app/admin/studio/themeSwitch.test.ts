@@ -12,6 +12,13 @@ const sw = (before: any, id: string) => {
   return { after, report: themeSwitchReport(before, after, BASE, theme(id)) };
 };
 
+describe("the shop's own switches", () => {
+  it("no look opens a private shop or turns its cookie notice back on", () => {
+    const shop = { showUnderConstruction: true, showUnderConstructionAdmin: false, showCookieBanner: false };
+    for (const look of THEME_LIBRARY as any[]) expect(applyLook(shop, look), look.id).toMatchObject(shop);
+  });
+});
+
 describe("theme switch report", () => {
   it("reports nothing when the press hadn't changed anything, from the start or from another look", () => {
     expect(sw(BASE, "press-broadsheet").report).toMatchObject({ kept: [], replaced: [] });

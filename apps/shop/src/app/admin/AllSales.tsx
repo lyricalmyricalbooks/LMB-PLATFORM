@@ -4,12 +4,16 @@
 // sales are changed. The stockroom stays the master count, so its sales are asked of it (stockroomBridge.ts).
 import { useEffect, useMemo, useState } from "react";
 import { ActionMenu, DataTable, EmptyState, ErrorState, LoadingState, PageActions, SearchField, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
-import { MoreMenu, NotesLine, Toolbar } from "./riso/calm";
+import { FilterTabs, ListCard, Photo } from "./riso/board";
+import { MoreMenu, NotesLine } from "./riso/calm";
+import { PlaceTag, SalesBoard } from "./SalesBoard";
+import { usePhotoFinder } from "./productPhotos";
+import { shopDayKey } from "../lib/shopDay";
 import { getOrdersCached } from "./ordersCache";
 import { stockroomBridge, type StockroomSale } from "./stockroomBridge";
 import { useShopWords } from "./shopWords";
 import {
-  FAIR_CHANNEL, PERIODS, channelCounts, channelId, fairDays, inChannel, mergeSales, saleTotals, salesCsv, salesCsvName, sinceFor, stockroomSaleRows, websiteSaleRows,
+  FAIR_CHANNEL, PERIODS, channelCounts, channelId, fairDays, inChannel, mergeSales, saleTotals, salesCsv, salesCsvName, sinceFor, stockroomSaleRows, trendSales, websiteSaleRows,
   type FairDay, type PeriodId, type SaleRow,
 } from "./salesList";
 import { channelWords, money } from "./StockroomBookPanel";
@@ -69,6 +73,8 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
     return q ? inIt.filter((r) => `${r.what} ${r.who || ""} ${r.orderId || ""}`.toLowerCase().includes(q)) : inIt;
   }, [rows, active, search]);
   const totals = useMemo(() => saleTotals(visible), [visible]);
+  const sold = useMemo(() => trendSales(visible), [visible]);
+  const photoOf = usePhotoFinder();
   // Fair days side by side, on the fairs tab: which fairs earn their table fee.
   const fairs = useMemo(() => (active === channelId(FAIR_CHANNEL) ? fairDays(visible) : []), [visible, active]);
 
@@ -90,18 +96,6 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
     if (r.orderId) onOpenOrder(r.orderId);
     else if (r.bookId) stockroomBridge.openBook("history", r.bookId);
   };
-  const columns = [
-    { key: "date", header: "Date", render: (r: SaleRow) => <span style={{ whiteSpace: "nowrap" }}>{day(r.date)}</span> },
-    { key: "what", header: w("What sold"), lead: true, render: (r: SaleRow) => (
-      <button type="button" className="rp-link" onClick={() => open(r)}>{r.what}</button>
-    ) },
-    { key: "channel", header: "Channel", render: (r: SaleRow) => (
-      <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={r.orderId ? "info" : "neutral"} glyph={false}>{channelWords(r.channel)}</StatusBadge>{r.refunded ? <> <StatusBadge tone="warning">Refunded</StatusBadge></> : null}</span>
-    ) },
-    { key: "who", header: "Who", render: (r: SaleRow) => r.who || "—" },
-    { key: "qty", header: "Copies", numeric: true, render: (r: SaleRow) => r.qty },
-    { key: "amount", header: "Takings", numeric: true, render: (r: SaleRow) => money(r.amount, r.cur) },
-  ];
   const takingsText = (t: FairDay["takings"]) => (t.length ? t.map((x) => money(x.amount, x.cur)).join(" + ") : money(0, SHOP_CURRENCY));
   const fairColumns = [
     { key: "date", header: "Day", render: (d: FairDay) => <span style={{ whiteSpace: "nowrap" }}>{day(d.date)}</span> },
@@ -113,6 +107,9 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
   ];
   const periodLabel = PERIODS.find((p) => p.id === period)?.label || "";
   const channelLabel = channels.find((c) => c.id === active)?.label || "Everywhere";
+  // Four places fit beside the search; a shop that sells in more finds the rest in a menu.
+  const morePlaces = channels.length > 4 ? channels.slice(3) : [];
+  const copies = (n: number) => `${n.toLocaleString()} ${n === 1 ? (w("copies") === "copies" ? "copy" : "item") : w("copies")}`;
   // The rows on screen, every one (not only the first hundred), as a spreadsheet for the books or an accountant.
   const download = () => {
     const url = URL.createObjectURL(new Blob([salesCsv(visible, { period: periodLabel, channel: channelLabel, words: w })], { type: "text/csv;charset=utf-8" }));
@@ -132,42 +129,46 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
       <PageActions>
         <MoreMenu actions={[visible.length > 0 && { label: "Download spreadsheet", onSelect: download }]} />
       </PageActions>
-      <div className="rp-tiles">
-        <div className="rp-tile" data-tone="mint">
-          <span className="rp-tile-label">Takings</span>
-          <span className="rp-tile-value">{takings}</span>
-          <span className="rp-tile-sub">{periodLabel} · {w("books only, after refunds")}</span>
-        </div>
-        <div className="rp-tile">
-          <span className="rp-tile-label">Sales</span>
-          <span className="rp-tile-value">{totals.sales.toLocaleString()}</span>
-          <span className="rp-tile-sub">{channels[0] ? `Most from ${channels[0].label.toLowerCase()}` : "None yet"}</span>
-        </div>
-        <div className="rp-tile">
-          <span className="rp-tile-label">Copies sold</span>
-          <span className="rp-tile-value">{totals.copies.toLocaleString()}</span>
-          <span className="rp-tile-sub">{periodLabel}</span>
-        </div>
-      </div>
-      <Toolbar>
-        <div className="rp-grow"><SearchField label="Search sales" placeholder="Search sales" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-        <ActionMenu label="Where" text={active ? channelLabel : "Everywhere"} pressed={!!active}
-          actions={[{ label: "Everywhere", hint: String(rows.length), checked: !active, onSelect: () => setChannel("") },
-            ...channels.map((c) => ({ label: c.label, hint: String(c.count), checked: active === c.id, onSelect: () => setChannel(c.id) }))]} />
-        <ActionMenu label="When" text={periodLabel} pressed={period !== "90"}
-          actions={PERIODS.map((p) => ({ label: p.label, checked: period === p.id, onSelect: () => setPeriod(p.id) }))} />
-      </Toolbar>
+      <SalesBoard title={period === "all" ? "Takings, every sale" : `Takings, ${periodLabel.toLowerCase()}`} aside={copies(totals.copies)}
+        taken={takings} note={w("Books only, after refunds")} sales={sold} today={shopDayKey(Date.now())} from={since} money={money} photoOf={photoOf} />
       <NotesLine notes={notes} />
       {fairs.length > 0 && (
         <SectionCard title="Fair days side by side" description="One line for each fair day in this period. Name the fair on the Till and it shows here.">
           <DataTable caption="Fair days" rowKey={(d) => d.key} rows={fairs} columns={fairColumns} stackOnPhone />
         </SectionCard>
       )}
-      <DataTable caption="Every sale" rowKey={(r) => r.key} rows={visible.slice(0, shown)} columns={columns} stackOnPhone onRowClick={open}
-        empty={<EmptyState title="No sales in this period" description="Website orders, fair sales, stockists and invoices all show here." action={(active || search || period !== "all") ? <SecondaryButton size="sm" onClick={() => { setChannel(""); setSearch(""); setPeriod("all"); }}>Show all sales</SecondaryButton> : undefined} />} />
-      {visible.length > shown && (
-        <div><SecondaryButton onClick={() => setShown((n) => n + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, visible.length - shown)} more</SecondaryButton></div>
-      )}
+      <ListCard label="Every sale" head={<>
+        <FilterTabs<string> label="Where it sold" value={active} onChange={setChannel}
+          tabs={[{ id: "", label: "Everywhere", count: rows.length }, ...channels.map((c) => ({ id: c.id, label: c.label, count: c.count, narrow: morePlaces.includes(c) }))]} />
+        <SearchField label="Search sales" placeholder="Search sales" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {morePlaces.length > 0 && <span className="rp-wide-only"><ActionMenu label="More places" text={morePlaces.find((c) => c.id === active)?.label || "More places"} pressed={morePlaces.some((c) => c.id === active)}
+          actions={morePlaces.map((c) => ({ label: c.label, hint: String(c.count), checked: active === c.id, onSelect: () => setChannel(c.id) }))} /></span>}
+        <ActionMenu label="When" text={periodLabel} pressed={period !== "90"}
+          actions={PERIODS.map((p) => ({ label: p.label, checked: period === p.id, onSelect: () => setPeriod(p.id) }))} />
+      </>}>
+        {visible.length ? (
+          <table className="rp-listtable rp-sr-table">
+            <caption className="rp-sr-only">Every sale</caption>
+            <thead className="rp-sr-only"><tr><th scope="col">Photo</th><th scope="col">{w("What sold")}</th><th scope="col">Who</th><th scope="col">Channel</th><th scope="col">Date</th><th scope="col">Takings</th></tr></thead>
+            <tbody>
+              {visible.slice(0, shown).map((r) => (
+                <tr key={r.key} data-open="" onClick={() => open(r)}>
+                  <td className="rp-sr-photo"><Photo src={photoOf(r.lines?.[0] || { id: r.bookId, title: r.what })} name={r.what} size={48} /></td>
+                  <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); open(r); }}>{r.what}</button>
+                    <span className="rp-row-sub">{copies(r.qty)}<span className="rp-narrow">, {day(r.date)}</span></span></td>
+                  <td className="rp-wide">{r.who}</td>
+                  <td className="rp-wide"><PlaceTag channel={channelWords(r.channel)} />{r.refunded ? <> <StatusBadge tone="warning" glyph={false}>Refunded</StatusBadge></> : null}</td>
+                  <td className="rp-wide rp-sr-quiet">{day(r.date)}</td>
+                  <td className="rp-num">{money(r.amount, r.cur)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <EmptyState inline title="No sales in this period" description="Website orders, fair sales, stockists and invoices all show here." action={(active || search || period !== "all") ? <SecondaryButton size="sm" onClick={() => { setChannel(""); setSearch(""); setPeriod("all"); }}>Show all sales</SecondaryButton> : undefined} />}
+        {visible.length > shown && (
+          <p className="rp-sr-more"><SecondaryButton onClick={() => setShown((n) => n + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, visible.length - shown)} more</SecondaryButton> <span>Showing {shown} of {visible.length}</span></p>
+        )}
+      </ListCard>
     </div>
   );
 }

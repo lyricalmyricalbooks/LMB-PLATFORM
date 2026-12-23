@@ -8,6 +8,7 @@ import { useShopWords } from "../shopWords";
 import { friendlyError } from "../studio/friendlyError";
 import { QuickFirstService } from "./QuickFirstService";
 import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
+import { StageError } from "./StageParts";
 import { LATER_LABEL, WizardActions } from "./WizardActions";
 
 const TITLE = "Your services";
@@ -42,7 +43,7 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
   if (bookings && !ready.length) {
     return <>
       <QuickFirstService onSaved={async (s) => { setCreated(s); await finish(); }} onCalendar={() => onOpen?.("bookings")} later={later} />
-      {error && <p role="alert" className="rp-stage-error" style={{ marginTop: 16 }}>{error}</p>}
+      {error && <div style={{ marginTop: 16 }}><StageError>{error}</StageError></div>}
     </>;
   }
   const price = (s: BookingService) => (s.payment === "free" ? "Free" : `${shopCurrency()} ${(s.priceMinor / 100).toFixed(2)}`);
@@ -63,7 +64,7 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
           </ul>
         )}
         {ready.length > 0 && <div className="rp-stage-pills"><button type="button" className="rp-stage-pill" disabled={busy} onClick={() => onOpen?.("bookings")}>Add another in Calendar</button></div>}
-        {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        {error && <StageError>{error}</StageError>}
       </div>
       <WizardActions
         primary={ready.length > 0 ? { label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish() } : { label: "Open Calendar", disabled: busy, onClick: () => onOpen?.("bookings") }}

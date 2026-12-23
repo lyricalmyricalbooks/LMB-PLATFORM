@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
+import { ArrowUp, CalendarClock, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
@@ -13,14 +13,15 @@ import { howTo } from "./howTo";
 import type { HelpEntry } from "../helpAnswers";
 import { ReportCard } from "./ReportCard";
 import { helperData } from "./data";
+import { useBookingsOn } from "../bookingsApi";
 import { SPREADSHEET_ACCEPT } from "../spreadsheetFile";
 import "./helperChat.css";
 
 /** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
-export type Skill = { icon: typeof Tag; label: string; start?: string; does?: "photos" | "slip" | "reply" | "file" | "sale" | "seo" | ReportKind };
+export type Skill = { icon: typeof Tag; label: string; start?: string; asks?: string; does?: "photos" | "slip" | "reply" | "file" | "sale" | "seo" | ReportKind };
 
 const BookImportDialog = lazy(() => import("../BookImportDialog").then((m) => ({ default: m.BookImportDialog })));
-export const SKILLS: Skill[] = [
+const SKILLS: Skill[] = [
   { icon: CalendarDays, label: "How was my week?", does: "week" },
   { icon: PackageCheck, label: "Orders that need me", does: "orders" },
   { icon: ShoppingBasket, label: "Restock list", does: "restock" },
@@ -33,6 +34,13 @@ export const SKILLS: Skill[] = [
   { icon: PencilLine, label: "Change a price", start: "Change the price of " },
   { icon: Ticket, label: "Make a discount code", start: "Make a code for 10% off until Friday" },
 ];
+const BOOKED: Skill = { icon: CalendarClock, label: "What’s booked this week?", asks: "What’s booked this week?" };
+
+/** The starting points for this shop: one that takes bookings can also ask what is booked. */
+export function useSkills(): Skill[] {
+  const bookings = useBookingsOn(true);
+  return useMemo(() => (bookings ? [SKILLS[0], BOOKED, ...SKILLS.slice(1)] : SKILLS), [bookings]);
+}
 
 function ChangeCard({ message }: { message: HelperMessage }) {
   const change = message.change!;
@@ -257,6 +265,7 @@ function ProductFile({ file }: { file: File }) {
 export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { compact?: boolean; start?: { skill: Skill; at: number }; help?: HelperHelp; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
   const { messages, thinking, notices, wantsOpen, importing } = useChat();
   const w = useShopWords();
+  const skills = useSkills();
   const [words, setWords] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -275,6 +284,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
     else if (skill.does === "reply") void draftReply();
     else if (skill.does === "sale") void planSale();
     else if (skill.does === "seo") void improveSeo();
+    else if (skill.asks) void say(skill.asks);
     else if (skill.does) void showReport(skill.does);
     else { setWords(w(skill.start || "")); input.current?.focus(); }
   };
@@ -329,7 +339,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
         {thinking && <div className="hp-msg" data-from="helper"><HelperLogo size={28} /><p className="hp-bubble hp-typing" role="status" aria-label="Working it out"><i /><i /><i /></p></div>}
       </div>
       <div className="hp-foot">
-        <ul className="hp-pills" data-phone-only={!compact || undefined}>{SKILLS.map((s) => <li key={s.label}><button type="button" onClick={() => begin(s)}>{w(s.label)}</button></li>)}</ul>
+        <ul className="hp-pills" data-phone-only={!compact || undefined}>{skills.map((s) => <li key={s.label}><button type="button" onClick={() => begin(s)}>{w(s.label)}</button></li>)}</ul>
         <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos([...(e.target.files || [])]); e.target.value = ""; }} />
         <input ref={slipInput} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readSlip(f); e.target.value = ""; }} />
         <input ref={listInput} type="file" accept={`${SPREADSHEET_ACCEPT},image/*,application/pdf`} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readProductFile(f); e.target.value = ""; }} />

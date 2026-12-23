@@ -2057,6 +2057,15 @@ if (new URLSearchParams(location.search).get("variants")) {
   }
 }
 
+// Marketing › Tell a friend: switched on, with a month of friends (`?friends=none`: on, nobody yet; `?friends=off`: not switched on).
+if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
+  const friends = new URLSearchParams(location.search).get("friends");
+  const api = adminApi as any;
+  let referrals: any = friends === "off" ? undefined : { on: true, friendReward: "percent10", referrerCreditCents: 500 };
+  api.getSettings = async () => ({ info: { name: "Moth Press" }, design: { primaryColor: "#f2b632", backgroundColor: "#1a2048", surfaceColor: "#232a5c", textColor: "#f6f1e4" }, referrals });
+  api.setReferrals = async (p: any) => (referrals = { on: p.on, friendReward: p.friendReward, referrerCreditCents: p.rewardCents });
+  api.getFriendOrders = async () => (friends ? [] : [38, 24.5, 31, 45, 22, 27, 26.5].map((total, i) => ({ id: `f${i}`, total, paymentStatus: "paid", referralReward: { minor: 500 } })));
+}
 if (new URLSearchParams(location.search).get("page") === "search-check") {
   // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a one-line description, photos
   // still named by the camera, a page with no description, a hidden product). `&search=ready` shows a shop with none,
@@ -2513,6 +2522,23 @@ if (new URLSearchParams(location.search).has("desk")) {
       return { ...w, ...(w?.welcome && q.get("site") ? { welcome: { ...w.welcome, theme: q.get("site") } } : {}), ...(q.get("allset") ? { payments: { at: "2026-11-01T10:00:00.000Z", ready: true } } : {}) };
     };
   }
+}
+
+// ── A busy general shop (`?busy=1`): photos, sixty orders, stock at two stores (busyShop.ts), for judging how a page looks.
+if (new URLSearchParams(location.search).get("busy")) {
+  const busy = await import("./busyShop");
+  const api = adminApi as any;
+  const week = api.getFirstWeek;
+  api.getFirstWeek = async () => ({ ...(await week?.()), publishes: "mixed" });
+  (shopProfile as any).sells = "mixed";
+  for (const name of ["getOrders", "getAllOrders", "getFulfillmentOrders", "getRecentFulfillmentOrders"]) api[name] = async () => busy.BUSY_ORDERS;
+  api.getOrderById = async (id: string) => busy.BUSY_ORDERS.find((o) => o.id === id) || null;
+  api.getBooks = async () => busy.BUSY_PRODUCTS;
+  api.getAllBooks = async () => busy.BUSY_PRODUCTS;
+  api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
+  api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
+  const base = stockroomApi.load;
+  stockroomApi.load = async () => busy.busyRecords(await base());
 }
 
 if (!helperShown) {

@@ -12,8 +12,8 @@ import { adminApi } from "./api";
 import toast from "react-hot-toast";
 import { loadOrderBooks, loadOrderSearchCatalog, patchOrdersCache, refreshOrdersCache } from "./ordersStore";
 import { ActionMenu, EmptyState, LoadingState, MetricCard, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
-import { NEEDS_ME_QUEUES, nextToOpen, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
-import { LIST_FILTERS, badgeText, gridCounts, batchOf, printableOf, type BatchKind, attentionReason, listFulfilment, listPayment, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
+import { NEEDS_ME_QUEUES, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
+import { LIST_FILTERS, badgeText, gridCounts, batchOf, printableOf, type BatchKind, gridOrders, itemCount, listOrders, outsideQueue, shipsTo, stationQueue, stationStats, stationStep, type GridSort, type GridTab, type ListFilter } from "./shipStation";
 import { batchDispatchFields, listDate, orderMoney, waitedText } from "./orderListHelpers";
 import { printPackingBatch, type SlipShop } from "./orderPrint";
 import { getCopy } from "../features/site/storeCopy";
@@ -21,7 +21,9 @@ import { packingKey, queueOf } from "./fulfillment";
 import { labelBatchOf } from "./batchLabels";
 import { BatchLabelsDialog } from "./BatchLabelsDialog";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
-import { FilterTiles, MoreMenu, Toolbar } from "./riso/calm";
+import { MoreMenu } from "./riso/calm";
+import { Bars, Board, BoardTile, FilterTabs, ListCard, Photo, PhotoStack, StepTrack, TileList, TileRow } from "./riso/board";
+import { nextUp, onTheWay, orderContents, orderProgress, ordersByDay } from "./orderBoard";
 import { useShopSells, useShopWords } from "./shopWords";
 import { sellsBooks } from "../../shared/shopSells";
 import { FRENCH_ORDER_HINT, orderInFrench } from "./orderLanguage";
@@ -194,7 +196,8 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const pickLayout = (l: Layout) => setLayout(l);
   const showOnly = (o: Exclude<Only, "">) => {
     setOnly(o); setGridQuery("");
-    setFilter(o === "Unpaid" ? "unpaid" : o === "In transit" ? "shipped" : "unfulfilled");
+    setFilter(o === "Unpaid" ? "unpaid" : o === "In transit" ? "transit" : "unfulfilled");
+    if (o !== "Awaiting release" && !phone) setOnly("");
     pickLayout("grid");
   };
   // From the covers page: open the order in the station (it stays open even when it isn't in the queue).
@@ -248,6 +251,46 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     </header>
   );
 
+  // The top of the page (23 December 2026): the next order with its photos, the last seven days, the parcels out.
+  const photosOf = (o: any) => {
+    const lines = (o?.items || []).filter((i: any) => i && !i.promoGift);
+    return lines.map((i: any) => ({ src: rowCover({ items: [i] }, booksById), name: String(i.title || i.name || "") }));
+  };
+  const next = orders ? nextUp(orders, showTest) : null;
+  const week = ordersByDay(orders || [], showTest);
+  const away = onTheWay(orders || [], showTest);
+  const board = (openOrder: (id: string) => void, tools?: React.ReactNode) => !orders || !listCounts.all ? null : (
+    <Board label="Orders today">
+      {next ? (
+        <BoardTile title={next.title} aside={next.waited} tone="apricot"
+          media={<>{photosOf(next.order).slice(0, 2).map((p: any, i: number) => <Photo key={i} {...p} />)}</>}>
+          <p className="rp-btile-big" data-size="name">{next.order.customer?.name || "No name"}</p>
+          <p className="rp-btile-line">{[orderContents(next.order), shipsTo(next.order)].filter(Boolean).join(", to ").replace(", to Pickup", ", to pick up")}</p>
+          <div className="rp-btile-foot">
+            <PrimaryButton onClick={() => openOrder(next.order.id)}>{next.button}</PrimaryButton>{tools}
+          </div>
+        </BoardTile>
+      ) : (
+        <BoardTile title="Nothing to send" tone="mint">
+          <p className="rp-btile-big" data-size="words">Every order is packed and on its way</p>
+          <p className="rp-btile-foot">New paid orders show up here first.</p>
+        </BoardTile>
+      )}
+      <BoardTile title="Orders this week">
+        {week.some((d) => d.count) ? <Bars label="Orders on each of the last seven days" bars={week.map((d, i) => {
+          const at = new Date(`${d.day}T12:00:00Z`);
+          const say = i === 6 ? "Today" : at.toLocaleDateString(undefined, { weekday: "long", timeZone: "UTC" });
+          return { key: d.day, value: d.count, label: d.count ? String(d.count) : undefined, strong: i === 6, axis: at.toLocaleDateString(undefined, { weekday: "narrow", timeZone: "UTC" }), tip: `${say}: ${d.count} order${plural(d.count)}` };
+        })} /> : <p className="rp-btile-empty">No orders in the last seven days.</p>}
+      </BoardTile>
+      <BoardTile title="On the way">
+        {away.length ? <TileList label="Parcels on their way">{away.slice(0, 3).map(({ order: o, note, late }) => (
+          <TileRow key={o.id} media={<Photo {...(photosOf(o)[0] || {})} size={44} />} name={o.customer?.name || "No name"} note={note} warn={late} onOpen={() => openOrder(o.id)} />
+        ))}</TileList> : <p className="rp-btile-empty">No parcels out right now. They show here until they arrive.</p>}
+      </BoardTile>
+    </Board>
+  );
+
   // Phones, concept A "Pocket Pressroom": four tabs, the three figures, one search, a flat sheet of rows, and
   // Start shipping / Pick list pinned to the bottom. An open order fills the screen (its own Back returns here).
   if (phone && !selectedId) {
@@ -262,9 +305,9 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     return (
       <div className="rp-stack od-phone" style={{ gap: 16 }}>
         <style>{DESK_CSS}</style>
-        {/* Calmer admin: one swipe row of tiles that are the lists (the tabs and the three figure cards it replaces repeated the To ship count). */}
-        <FilterTiles<PhoneTab> label="Order lists" value={only ? "open" : phoneTab} onChange={pickPhoneTab} tiles={[
-          { id: "ship", label: "To ship", count: orders ? stats.toShip : "–", tone: orders && stats.toShip ? "apricot" : undefined },
+        {shipping && !search ? board(openOnPhone, toPack.length > 1 ? <SecondaryButton onClick={printPickList}>Pick list</SecondaryButton> : null) : null}
+        <FilterTabs<PhoneTab> label="Order lists" value={only ? "open" : phoneTab} onChange={pickPhoneTab} tabs={[
+          { id: "ship", label: "To ship", count: orders ? stats.toShip : "–" },
           { id: "open", label: "Open", count: orders ? phoneCounts.open : "–" },
           { id: "completed", label: "Done", count: orders ? phoneCounts.completed : "–" },
           { id: "all", label: "All", count: orders ? phoneCounts.all : "–" },
@@ -298,7 +341,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                 <li key={o.id}>
                   <button type="button" className={`od-sheet-row${refund ? ` is-refunded is-refunded-${refund}` : ""}`} onClick={() => openOnPhone(o.id)}
                     aria-label={`${o.customer?.name || "No name"}, order ${o.orderId || o.id}, ${m.text}, ${badgeText(badge.text)}`}>
-                    <span className="od-sheet-cover" aria-hidden="true">{cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : null}</span>
+                    <Photo src={cover} name={String(o.items?.[0]?.title || "")} size={52} />
                     <span className="od-sheet-body">
                       <span className="od-sheet-name">{o.customer?.name || "—"}{o.isTest ? <span className="rp-hint"> · test</span> : null}</span>
                       <span className="od-sheet-meta">{meta}</span>
@@ -326,10 +369,6 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             {testToggle}
           </div>
         )}
-        <div className="od-phone-bar">
-          <PrimaryButton disabled={!list.length} onClick={() => { const next = nextToOpen(list, null); if (next) openOnPhone(next); }}>Start shipping</PrimaryButton>
-          <SecondaryButton disabled={!toPack.length} onClick={printPickList}>Pick list</SecondaryButton>
-        </div>
       </div>
     );
   }
@@ -381,12 +420,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
       } catch { /* print without the shop block */ }
       await printPackingBatch(list, false, { ...shop, goods }, adminApi.getPackingAdditions, toast.error);
     };
-    type ListTile = "unfulfilled" | "unpaid" | "transit" | "shipped" | "all";
-    const listTile: ListTile = only === "In transit" ? "transit" : only || filter === "refunded" ? ("" as ListTile) : (filter as ListTile);
-    const pickListTile = (t: ListTile) => {
-      setPicked(new Set());
-      if (t === "transit") { setOnly("In transit"); setFilter("all"); } else { setOnly(""); setFilter(t); }
-    };
+    const pickList = (f: ListFilter) => { setPicked(new Set()); setOnly(""); setFilter(f); };
     const menuPick = only === "Awaiting release" ? "Pre-orders" : filter === "refunded" && !only ? "Refunded" : "";
     return (
       <div className="rp-stack od-list-page" style={{ gap: 16 }}>
@@ -404,29 +438,13 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             toPack.length > 0 && { label: "Print pick list", hint: String(toPack.length), onSelect: printPickList },
             { label: "Bring past orders over", onSelect: () => setBringingPast(true) },
           ]} />
-          <PrimaryButton onClick={() => setMakingLink(true)}>Create order</PrimaryButton>
+          {/* The black button is the next order's, in the wide tile; with nothing to send, making an order is the main step. */}
+          {next ? <SecondaryButton onClick={() => setMakingLink(true)}>Create order</SecondaryButton> : <PrimaryButton onClick={() => setMakingLink(true)}>Create order</PrimaryButton>}
         </PageActions>
-        <FilterTiles<ListTile> label="Which orders to show" value={listTile} onChange={pickListTile} tiles={[
-          { id: "unfulfilled", label: "To ship", count: orders ? listCounts.unfulfilled : "–", tone: listCounts.unfulfilled ? "apricot" : undefined,
-            note: orders && stats.toShip ? (stats.oldestDays ? `Oldest waiting ${stats.oldestDays} day${stats.oldestDays === 1 ? "" : "s"}` : "All from today") : "Paid, not sent yet" },
-          { id: "unpaid", label: "Unpaid", count: orders ? listCounts.unpaid : "–", note: "Waiting on payment" },
-          { id: "transit", label: "On the way", count: orders ? outside.inTransit : "–", note: "Sent, not delivered" },
-          { id: "shipped", label: "Shipped", count: orders ? listCounts.shipped : "–", note: "Sent or delivered" },
-          { id: "all", label: "All", count: orders ? listCounts.all : "–", note: "Every order" },
-        ]} />
+        {board(openInStation)}
         <PaymentReview orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
         <ReturnsQueue orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
         <LinkedOrders orders={orders || []} showTest={showTest} catalog={catalog} onOpen={openInStation} />
-        <Toolbar>
-          <div className="rp-grow"><SearchField label="Find an order" placeholder={goods ? w("Order, name, email or product") : "Order, name, email, book or ISBN"} value={gridQuery}
-            onChange={(e) => { setGridQuery(e.target.value); setPicked(new Set()); }} /></div>
-          <ActionMenu label={menuPick ? `Filter: ${menuPick}` : "More filters"} text={menuPick || "Filter"} pressed={!!menuPick} actions={[
-            { label: "Refunded", hint: orders ? String(listCounts.refunded) : "…", checked: filter === "refunded" && !only, onSelect: () => { setOnly(""); setFilter("refunded"); setPicked(new Set()); } },
-            { label: "Pre-orders waiting", hint: orders ? String(outside.preorders) : "…", checked: only === "Awaiting release", onSelect: () => { setOnly("Awaiting release"); setFilter("all"); setPicked(new Set()); } },
-            { label: showTest ? "Hide test orders" : "Show test orders", onSelect: () => setShowTest(!showTest) },
-            ...(menuPick ? [{ label: "Show every order", onSelect: () => pickListTile("all") }] : []),
-          ]} />
-        </Toolbar>
         {bringingPast && <PastOrdersDialog onClose={() => setBringingPast(false)} onDone={() => void refreshOrdersCache().then((data) => { setOrders(data); setFailed(false); }).catch(() => setFailed(true))} />}
         <PaymentLinkDialog open={makingLink} onClose={() => setMakingLink(false)} loadBooks={loadOrderBooks} makeLink={adminApi.makePaymentLink}
           onMade={async (orderId) => {
@@ -438,6 +456,23 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             openInStation(made.id);
           }} />
         {showTest ? <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>{testToggle}</div> : null}
+        <ListCard label="Orders" head={<>
+          <FilterTabs<ListFilter> label="Which orders to show" value={only || filter === "refunded" ? "" : filter} onChange={pickList} tabs={[
+            { id: "all", label: "All", count: orders ? listCounts.all : "–" },
+            { id: "unfulfilled", label: "To ship", count: orders ? listCounts.unfulfilled : "–" },
+            { id: "unpaid", label: "Unpaid", count: orders ? listCounts.unpaid : "–" },
+            { id: "transit", label: "On the way", count: orders ? listCounts.transit : "–" },
+            { id: "done", label: "Done", count: orders ? listCounts.done : "–" },
+          ]} />
+          <SearchField label="Find an order" placeholder={goods ? w("Order, name or product") : "Order, name, book or ISBN"} value={gridQuery}
+            onChange={(e) => { setGridQuery(e.target.value); setPicked(new Set()); }} />
+          <ActionMenu label={menuPick ? `Filter: ${menuPick}` : "More filters"} text={menuPick || "Filter"} pressed={!!menuPick} actions={[
+            { label: "Refunded", hint: orders ? String(listCounts.refunded) : "…", checked: filter === "refunded" && !only, onSelect: () => pickList("refunded") },
+            { label: "Pre-orders waiting", hint: orders ? String(outside.preorders) : "…", checked: only === "Awaiting release", onSelect: () => { pickList("all"); setOnly("Awaiting release"); } },
+            { label: showTest ? "Hide test orders" : "Show test orders", onSelect: () => setShowTest(!showTest) },
+            ...(menuPick ? [{ label: "Show every order", onSelect: () => pickList("all") }] : []),
+          ]} />
+        </>}>
         {loadProblem}
         {notLoaded || (listed.length === 0 ? (
           <EmptyState
@@ -448,7 +483,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
               : filter === "all" && !only ? <SecondaryButton size="sm" onClick={() => setBringingPast(true)}>Bring past orders over</SecondaryButton> : undefined}
           />
         ) : (
-          <div className="od-table-card">
+          <>
             {picked.size > 0 && (
               <div className="od-bulk" role="region" aria-label="Selected orders">
                 <strong>{picked.size} selected</strong>
@@ -468,35 +503,35 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                 <button type="button" className="od-link" onClick={() => setPicked(new Set())}>Clear</button>
               </div>
             )}
-            <table className="od-table">
-              <thead>
-                <tr><th scope="col" className="od-check-col"><input type="checkbox" aria-label="Select every order shown" checked={allTicked}
-                  ref={(el) => { if (el) el.indeterminate = tickedHere > 0 && !allTicked; }}
-                  onChange={(e) => setPicked((p) => { const next = new Set(p); page.forEach((o) => (e.target.checked ? next.add(o.id) : next.delete(o.id))); return next; })} /></th><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Date</th><th scope="col">Items</th><th scope="col" className="od-num-col">Total</th><th scope="col">Payment</th><th scope="col">Shipping</th></tr>
+            <table className="rp-listtable od-table">
+              <thead className="rp-sr-only">
+                <tr><th scope="col">Select</th><th scope="col">Photo</th><th scope="col">Customer</th><th scope="col">Items</th><th scope="col">Progress</th><th scope="col">Total</th></tr>
               </thead>
               <tbody>
                 {page.map((o) => {
-                  const s = listFulfilment(o);
-                  const pay = listPayment(o);
+                  const at = orderProgress(o);
                   const where = shipsTo(o);
-                  const why = attentionReason(o);
+                  const refund = refundState(o);
                   return (
-                    <tr key={o.id} onClick={() => openInStation(o.id)} data-picked={picked.has(o.id) || undefined}>
+                    <tr key={o.id} data-open="" onClick={() => openInStation(o.id)} data-picked={picked.has(o.id) || undefined}>
                       <td className="od-check-col" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${o.orderId || o.id}`} checked={picked.has(o.id)} onChange={(e) => tick(o.id, e.target.checked)} /></td>
-                      <td><button type="button" className="od-table-open rp-mono" onClick={(e) => { e.stopPropagation(); openInStation(o.id); }}>{o.orderId || o.id}</button>{orderInFrench(o) ? <> <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>FR</StatusBadge></span></> : null}{o.isTest ? <> <StatusBadge tone="danger" glyph={false}>Test</StatusBadge></> : null}</td>
-                      <td><span className="od-table-name">{o.customer?.name || o.customer?.email || "—"}</span>{where ? <span className="od-table-sub">{where}</span> : null}</td>
-                      <td className="od-table-muted">{listDate(o.paidAt || o.createdAt)}</td>
-                      <td className="od-table-muted">{itemCount(o)}</td>
-                      <td className="od-num-col"><strong>{orderMoney(o).text}</strong></td>
-                      <td><StatusBadge tone={pay.tone} glyph={false}>{pay.text}</StatusBadge></td>
-                      <td><StatusBadge tone={s.tone} glyph={false}>{s.text}</StatusBadge>{why ? <span className="od-table-sub">{why}</span> : null}</td>
+                      <td className="od-photo-col"><PhotoStack items={photosOf(o)} /></td>
+                      <td><button type="button" className="rp-row-name" aria-label={`Open order ${o.orderId || o.id}, ${o.customer?.name || o.customer?.email || "no name"}`} onClick={(e) => { e.stopPropagation(); openInStation(o.id); }}>{o.customer?.name || o.customer?.email || "No name"}</button>
+                        <span className="rp-row-sub">{o.orderId || o.id}, {listDate(o.paidAt || o.createdAt)}{orderInFrench(o) ? <> <span title={FRENCH_ORDER_HINT}><StatusBadge tone="neutral" glyph={false}>FR</StatusBadge></span></> : null}{o.isTest ? <> <StatusBadge tone="danger" glyph={false}>Test</StatusBadge></> : null}</span></td>
+                      <td>{orderContents(o) || itemCount(o)}{where ? <span className="rp-row-sub">{where}</span> : null}</td>
+                      <td className="od-steps-col"><StepTrack step={at.step} text={at.text} warn={at.warn} strong={at.strong} /></td>
+                      <td className="rp-num" data-refunded={refund === "full" || undefined}>{orderMoney(o).text}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
+            {page.length > 1 && <label className="od-tickall"><input type="checkbox" aria-label="Select every order shown" checked={allTicked}
+              ref={(el) => { if (el) el.indeterminate = tickedHere > 0 && !allTicked; }}
+              onChange={(e) => setPicked((p) => { const all = new Set(p); page.forEach((o) => (e.target.checked ? all.add(o.id) : all.delete(o.id))); return all; })} /> Select all shown</label>}
+          </>
         ))}
+        </ListCard>
         {orders && (
           <div className="od-grid-foot">
             {listed.length > 0 && <span className="rp-hint">{page.length} of {listed.length}</span>}
@@ -600,22 +635,14 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
 
 const DESK_CSS = `
 .od-head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
-.od-title{margin:0;font:400 20px/1.05 var(--rp-font-display);text-transform:uppercase;letter-spacing:.01em}
 .od-head-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.od-stats{display:flex;gap:18px;margin:0;padding:8px 0;border:0;border-top:2px solid var(--rp-rule,var(--rp-text));border-bottom:1px solid var(--rp-border);background:transparent}
-.od-stats div{display:flex;flex-direction:column}
-.od-stats dd{margin:0;font-size:20px;font-weight:500}
 .od-desk{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:24px;align-items:start}
 .od-desk[data-open]{grid-template-columns:minmax(0,1fr)}
 @media (max-width:900px){.od-desk{grid-template-columns:minmax(0,1fr)}}
 .od-list{position:sticky;top:16px;display:flex;flex-direction:column;border:var(--rp-hair) solid var(--rp-border);box-shadow:var(--rp-shadow);background:var(--rp-surface);max-height:calc(100vh - 140px);min-height:420px}
 @media (max-width:900px){.od-list{position:static;max-height:none}}
 .od-list-head{display:flex;flex-direction:column;gap:12px;padding:14px;border-bottom:1px solid var(--rp-border)}
-.od-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--rp-border)}
-.od-switch button{min-height:36px;padding:0 14px;border:0;border-left:1px solid var(--rp-border);background:transparent;color:var(--rp-text);font:400 13px var(--rp-font-body);cursor:pointer}
-.od-switch button:first-child{border-left:0}
-.od-switch button.is-on{background:var(--rp-text);color:var(--rp-canvas)}
-.od-switch button:focus-visible,.od-row:focus-visible,.od-card:focus-visible{outline:2px solid var(--rp-focus);outline-offset:2px}
+.od-row:focus-visible{outline:2px solid var(--rp-focus);outline-offset:2px}
 .od-rows{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
 .od-row{display:flex;flex-direction:row;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--rp-border);border-left:6px solid transparent;background:transparent;color:var(--rp-text);cursor:pointer;font:inherit}
 .od-row:hover{background:var(--rp-surface-sunken)}
@@ -625,7 +652,6 @@ const DESK_CSS = `
 .od-row-body{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
 .od-cover{flex:none;width:36px;aspect-ratio:2/3;border:1px solid var(--rp-border-strong);background:var(--rp-surface-sunken);overflow:hidden}
 .od-cover img{display:block;width:100%;height:100%;object-fit:cover}
-.od-row-title{font-size:13px;font-weight:700;color:var(--rp-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .od-row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
 .od-row-mid{font-size:13px;color:var(--rp-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .od-row-bot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
@@ -642,39 +668,7 @@ const DESK_CSS = `
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .od-list-foot{border-top:1px solid var(--rp-divider);padding:14px 16px}
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .od-list p.rp-label{font:600 var(--rp-text-sm)/1.4 var(--rp-font-body);letter-spacing:0;text-transform:none;color:var(--rp-text)}
 .od-empty{padding:40px 0}
-.od-grid-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
-.od-grid-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;width:100%}
-.od-grid-actions{margin-left:auto}
-.od-grid-tools .rp-field{min-width:150px}
-.od-switch-inline{display:inline-grid}
 .od-only{margin:0;font-size:14px}
-.od-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
-.od-card{display:flex;flex-direction:column;width:100%;height:100%;padding:0;text-align:left;border:1px solid var(--rp-border);border-top:2px solid var(--rp-rule,var(--rp-text));background:var(--rp-surface);color:var(--rp-text);box-shadow:none;cursor:pointer;font:inherit}
-.od-card:hover{border-color:var(--rp-text)}
-.od-card-cover{display:block;height:150px;border-bottom:1px solid var(--rp-divider);background:var(--rp-surface-sunken);overflow:hidden}
-.od-card-cover img{display:block;width:100%;height:100%;object-fit:cover}
-.od-card-blank{display:flex;height:100%;align-items:center;justify-content:center;padding:12px;text-align:center;font:400 18px/1.1 var(--rp-font-display);text-transform:uppercase;color:var(--rp-text-subtle)}
-.od-card-body{display:flex;flex-direction:column;gap:7px;padding:12px 14px 14px;min-width:0}
-.od-card-who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--rp-text-muted)}
-.od-card-who>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.od-card-who .od-row-amount{flex:none;color:var(--rp-text)}
-.od-card-who strong{color:var(--rp-text)}
-.od-card-chips{display:flex;flex-wrap:wrap;gap:6px}
-.od-card.is-refunded{background:var(--rp-danger-tint)}
-.od-card.is-refunded-full .od-row-amount{text-decoration:line-through;color:var(--rp-danger)}
-.od-card.is-refunded .od-card-cover{opacity:.55}
-@media (max-width:640px){
-.od-grid-tools{width:100%}
-.od-grid-tools>*{flex:1 1 140px}
-.od-grid-tools>:first-child,.od-grid-tools>[role=group]{flex:1 1 100%}
-.od-card-chips .rp-badge{height:auto;min-height:24px;padding:3px 8px;white-space:normal;line-height:1.2;max-width:100%}
-.od-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.od-card-cover{height:110px}
-.od-card-blank{font-size:14px;padding:8px}
-.od-card-body{padding:10px 10px 12px;gap:6px}
-.od-card-who{flex-direction:column;gap:2px}
-}
-.od-phone{padding-bottom:84px}
 .rp .od-phone .od-figures.rp-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .rp .od-phone .od-figures .rp-metric-foot{display:none}
 .rp .od-phone .od-figures.rp-kpi-grid>.rp-metric:nth-child(n+2){padding-left:12px}
@@ -686,30 +680,22 @@ const DESK_CSS = `
 .od-sheet-row:focus-visible{outline:2px solid var(--rp-focus);outline-offset:-2px}
 .od-sheet-row.is-refunded{background:var(--rp-danger-tint)}
 .od-sheet-row.is-refunded-full .od-sheet-amount{text-decoration:line-through;color:var(--rp-danger)}
-.od-sheet-cover{flex:none;width:40px;height:52px;border:0;border-radius:8px;background:var(--rp-surface-sunken);overflow:hidden}
-.od-sheet-cover img{display:block;width:100%;height:100%;object-fit:cover}
 .od-sheet-body{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
 .od-sheet-name{font-size:15px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .od-sheet-meta{font-size:12px;line-height:1.3;color:var(--rp-text-subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .od-sheet-end{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .od-sheet-amount{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .od-phone-foot{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-.od-phone-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rp-text);background:var(--rp-canvas)}
-.od-phone-bar .rp-btn{min-height:48px}
-.od-phone-bar .rp-btn-primary{flex:1}
 .od-grid-foot{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;border-top:1px solid var(--rp-border);padding-top:14px}
 /* The page count and Show more sit left; Bring past orders over and the test switch sit together on the right. */
 .od-grid-foot>.od-link,.od-grid-foot>:last-child:not(.od-link ~ *){margin-left:auto}
-.od-pills{display:flex;flex-wrap:wrap;gap:8px}
-.od-pill{min-height:36px;padding:0 18px;border:0;border-radius:999px;background:var(--rp-surface);color:var(--rp-text);font:600 var(--rp-text-sm)/1 var(--rp-font-body);cursor:pointer}
-.od-pill[aria-pressed="true"]{background:var(--rp-text);color:var(--rp-canvas)}
-.od-pill:focus-visible,.od-table-open:focus-visible{outline:2px solid var(--rp-focus);outline-offset:2px}
-.od-table-card{background:var(--rp-surface);border-radius:var(--rp-radius-lg);padding:8px 22px;overflow-x:auto}
-.od-table{width:100%;border-collapse:collapse;font-size:var(--rp-text-sm)}
-.od-table th{padding:14px 10px 12px 0;text-align:left;font:500 var(--rp-text-xs)/1 var(--rp-font-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--rp-text-muted);border-bottom:1px solid var(--rp-border)}
-.od-table td{padding:14px 10px 14px 0;border-bottom:1px solid var(--rp-border);vertical-align:middle}
-.od-table tbody tr:last-child td{border-bottom:0}
-.od-table tbody tr{cursor:pointer}
+.od-list-page .od-photo-col{width:132px}
+.od-list-page .od-steps-col{width:230px}
+.od-list-page .od-table .od-check-col{width:52px;padding-right:0!important}
+.od-list-page td[data-refunded]{color:var(--rp-text-muted);text-decoration:line-through}
+.od-tickall{display:flex;align-items:center;gap:12px;padding:12px 24px 6px;border-top:1px solid var(--rp-divider);font-size:var(--rp-text-sm);color:var(--rp-text-muted);cursor:pointer}
+.od-tickall input{width:18px;height:18px;accent-color:var(--rp-text)}
+.od-list-page .od-bulk{margin:10px 16px 6px}
 .od-check-col{width:36px;padding-right:6px!important}
 .od-check-col input{width:18px;height:18px;accent-color:var(--rp-text);cursor:pointer}
 .od-table tbody tr[data-picked] td{background:var(--rp-surface-2)}
@@ -718,12 +704,5 @@ const DESK_CSS = `
 .od-bulk-btn:disabled{opacity:.6;cursor:default}
 .od-bulk-quiet{background:transparent;color:var(--rp-text);box-shadow:inset 0 0 0 1.5px var(--rp-text)}
 .od-bulk-btn:focus-visible,.od-check-col input:focus-visible{outline:2px solid var(--rp-focus);outline-offset:2px}
-.od-table tbody tr:hover td{background:var(--rp-surface-sunken)}
-.od-table td.od-num-col,.od-table th.od-num-col{text-align:right;white-space:nowrap;padding-right:28px}
 .od-list-page .od-grid-foot{border-top:0;padding-top:0}
-.od-table-open{border:0;background:none;padding:0;color:var(--rp-text);font:500 var(--rp-text-sm)/1.2 var(--rp-font-mono);cursor:pointer}
-.od-table-name{display:block;color:var(--rp-text)}
-.od-table-sub{display:block;margin-top:3px;font-size:var(--rp-text-xs);color:var(--rp-text-muted)}
-.od-table-muted{color:var(--rp-text-muted);white-space:nowrap}
-@media (max-width:767px){.od-table-card{padding:4px 14px}.od-table th:nth-child(3),.od-table td:nth-child(3),.od-table th:nth-child(4),.od-table td:nth-child(4){display:none}}
 `;

@@ -1,0 +1,108 @@
+// A busy general shop on made-up data (`?busy=1`): eighteen products with photos, about sixty orders, gift cards, codes
+// and stock at two stores, so a page can be looked at the way it is on a real working day. Only the admin fixture loads
+// it, and only when asked; every other check keeps the small sample.
+import { addressKey, packingKey } from "../app/admin/fulfillment";
+
+const DAY = 86_400_000;
+const at = (daysAgo: number, hour = 14) => { const d = new Date(Date.now() - daysAgo * DAY); d.setUTCHours(hour, (daysAgo * 17) % 60, 0, 0); return new Date(Math.min(d.getTime(), Date.now() - 900_000)).toISOString(); };
+const day = (daysAgo: number) => at(daysAgo).slice(0, 10);
+
+type P = [id: string, title: string, price: number, stock: number, photo: string, category: string, made: number];
+const PRODUCTS: P[] = [
+  ["mug", "Stoneware mug", 28, 42, "/samples/home/mug.webp", "Home", 200],
+  ["napkins", "Linen napkins", 36, 4, "/samples/home/napkins.webp", "Home", 120],
+  ["tins", "Candle tin set", 32, 0, "/samples/home/candle-tins.webp", "Home", 60],
+  ["print", "Botanical print", 24, 58, "/samples/books/botanical-print.webp", "Prints", 150],
+  ["cardigan", "Crochet cardigan", 148, 6, "/samples/clothing/cardigan.webp", "Clothing", 24],
+  ["oil", "Olive oil", 22, 31, "/samples/food/olive-oil.webp", "Pantry", 90],
+  ["jam", "Strawberry jam", 11, 3, "/samples/food/jam.webp", "Pantry", 100],
+  ["tea", "Loose leaf tea", 16, 26, "/samples/food/loose-tea.webp", "Pantry", 80],
+  ["plates", "Dinner plates", 84, 12, "/samples/home/plates.webp", "Home", 40],
+  ["bowls", "Serving bowls", 56, 9, "/samples/home/bowls.webp", "Home", 40],
+  ["notebook", "Lined notebook", 14, 73, "/samples/books/notebook.webp", "Paper", 160],
+  ["scarf", "Wool scarf", 62, 14, "/starters/warehouse/wool-scarf.jpg", "Clothing", 40],
+  ["honey", "Wildflower honey", 13, 0, "/starters/larder/honey.jpg", "Pantry", 60],
+  ["beanie", "Ribbed beanie", 34, 21, "/starters/warehouse/ribbed-beanie.jpg", "Clothing", 60],
+  ["candle", "Pillar candle", 18, 37, "/samples/home/pillar-candle.webp", "Home", 80],
+  ["towels", "Bath towels", 48, 16, "/samples/home/towels.webp", "Home", 50],
+  ["tee", "Striped tee", 44, 0, "/samples/clothing/striped-tee.webp", "Clothing", 40],
+  ["stool", "Oak stool", 220, 2, "/samples/made/stool.webp", "Furniture", 12],
+];
+const product = (id: string) => PRODUCTS.find((p) => p[0] === id)!;
+
+export const BUSY_PRODUCTS = PRODUCTS.map(([id, title, price, stock, photo, category], i) => ({
+  id, slug: title.toLowerCase().replace(/ /g, "-"), title, authorName: "", retailPrice: price, stockLevel: stock, trackInventory: true, kind: "other",
+  status: id === "tee" ? "draft" : "published", categories: [category], isFeatured: i < 3, photos: [{ id: `ph-${id}`, url: photo, alt: title }], description: `<p>${title}.</p>`, weight: 300,
+  createdAt: at(120 - i * 5), updatedAt: at(i),
+}));
+
+const PEOPLE = ["Priya Nair", "Tom Wells", "Dana Oduya", "Jules Martin", "Ada Moreau", "Ben Okafor", "Cleo Tran", "Dee Walsh", "Dev Shah", "Cy Romano", "Flo Beck", "Gus Lind", "Hana Ito", "Ivo Marsh", "Jo Pike", "Kit Alder", "Lena Voss", "Marc Dubois", "Noor Haddad"];
+const PLACES = [["Toronto", "ON", "Canada", "M5V 1A1"], ["Montréal", "QC", "Canada", "H2T 2V5"], ["Vancouver", "BC", "Canada", "V6B 1A1"], ["Halifax", "NS", "Canada", "B3H 1A1"], ["Portland", "ME", "United States", "04101"]];
+type Row = [person: number, items: Array<[string, number]>, daysAgo: number, state: "pack" | "label" | "transit" | "late" | "done" | "unpaid" | "address" | "refunded"];
+const RECENT: Row[] = [
+  [0, [["mug", 2], ["napkins", 1]], 1, "pack"], [1, [["cardigan", 1]], 0, "pack"], [2, [["oil", 1], ["jam", 2], ["tea", 1]], 0, "pack"],
+  [3, [["print", 1]], 2, "label"], [4, [["plates", 1]], 3, "address"], [5, [["tins", 1]], 2, "transit"], [6, [["bowls", 1], ["mug", 1]], 4, "transit"],
+  [7, [["print", 2]], 19, "late"], [8, [["scarf", 1]], 0, "unpaid"], [9, [["notebook", 3]], 3, "done"], [10, [["beanie", 1]], 4, "done"], [11, [["honey", 2], ["jam", 1]], 5, "done"],
+  [12, [["towels", 1]], 5, "refunded"], [13, [["mug", 1]], 5, "done"], [14, [["candle", 2]], 6, "done"], [15, [["stool", 1]], 6, "done"],
+];
+const pool = PRODUCTS.map((p) => p[0]);
+const OLDER: Row[] = Array.from({ length: 46 }, (_, i) => [(i * i + 3) % 16, [[pool[(i * 5) % pool.length], 1 + (i % 3 === 0 ? 1 : 0)], ...(i % 4 === 0 ? [[pool[(i * 5 + 4) % pool.length], 1] as [string, number]] : [])], 8 + i * 3, "done"]);
+
+// Three who bought in the spring and not since: the "Worth a hello" tile on Customers.
+const QUIET: Row[] = [[16, [["bowls", 1], ["print", 2]], 205, "done"], [17, [["scarf", 1]], 221, "done"], [18, [["tins", 1]], 248, "done"]];
+
+export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] - b[2]).map(([who, lines, ago, state], i, all) => {
+  const name = PEOPLE[who];
+  const [city, st, country, zip] = PLACES[who % PLACES.length];
+  const items = lines.map(([id, quantity]) => ({ id, title: product(id)[1], quantity, price: product(id)[2] }));
+  const subtotal = items.reduce((n, l) => n + l.price * l.quantity, 0);
+  const sent = ["transit", "late", "done"].includes(state);
+  const o: any = {
+    id: `busy${all.length - i}`, orderId: String(1100 + all.length - i), createdAt: at(ago, 9 + (i % 9)), paidAt: state === "unpaid" ? null : at(ago, 9 + (i % 9)),
+    status: state === "unpaid" ? "pending" : sent ? "shipped" : "paid", paymentStatus: state === "unpaid" ? "pending" : state === "refunded" ? "refunded" : "paid",
+    customer: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` }, items, subtotal, shippingCost: 9, total: subtotal + 9, currency: "CAD", fee: Math.round(subtotal * 3), payoutId: `po_${Math.floor(ago / 7)}`, payoutDate: at(Math.max(0, ago - 3)),
+    shippingAddress: { street: state === "address" ? "" : "12 Example St", city, state: st, zip, country },
+    fulfillmentStatus: state === "done" ? "delivered" : sent ? "shipped" : state === "label" ? "packed" : "unfulfilled",
+    ...(state === "label" ? { status: "packed", packedAt: at(1) } : {}),
+    ...(sent ? { shippedAt: at(Math.max(0, ago - 1)), trackingNumber: `70231100${1000 + i}`, trackingCarrier: "Canada Post" } : {}), ...(state === "done" ? { deliveredAt: at(Math.max(0, ago - 3)) } : {}),
+    ...(who === 1 ? { locale: "fr-CA" } : {}),
+  };
+  o.customer.address = o.shippingAddress;
+  if (state !== "address") o.operations = { addressReviewed: addressKey(o) };
+  if (state === "label") o.operations.packed = packingKey(o);
+  return o;
+});
+
+export function busyRecords(records: any): any {
+  const code = "CAD";
+  const books = PRODUCTS.map(([id, title, price, , , , made]) => ({ id: `item-${id}`, title, author: "", maxPrint: made, threshold: 5, listPrice: price, currency: code }));
+  const states: Record<string, any> = Object.fromEntries(PRODUCTS.map(([id, , price, stock, , , made], i) => {
+    const away = i % 5 === 0 ? 12 : 0;
+    const web = BUSY_ORDERS.filter((o) => o.paymentStatus === "paid").flatMap((o) => o.items.filter((l: any) => l.id === id).map((l: any) => ({ num: o.orderId, chan: "Website", qty: l.quantity, price, date: o.createdAt.slice(0, 10), shipName: o.customer.name, shipEmail: o.customer.email })));
+    const left = Math.max(0, made - stock - away - web.reduce((n: number, h: any) => n + h.qty, 0));
+    const months = [5, 12, 19, 33, 47, 61, 75, 96, 118, 140, 171, 203];
+    const till = left ? months.map((ago, k) => ({ num: "", chan: ["POS", "Book Fair", "Direct", "Consignment"][(k + i) % 4], qty: Math.floor(left / months.length) + (k < left % months.length ? 1 : 0), price, date: day(ago) })).filter((h) => h.qty) : [];
+    return [`item-${id}`, {
+      hist: [...web, ...till], stores: away ? [{ id: i + 1, name: i ? "Harbour Gifts" : "Corner Goods", city: "Halifax", country: "Canada", rate: 40, sent: away, sold: 0, returned: 0, outstanding: away, amountOwed: 0 }] : [],
+      ledger: away ? [{ id: `sh${i}`, type: "Shipment", storeId: i + 1, storeName: i ? "Harbour Gifts" : "Corner Goods", qty: away, date: day(40 + i), status: "OK" }] : [],
+    }];
+  }));
+  return { ...records, books, states };
+}
+
+export const BUSY_DISCOUNTS = [
+  { id: "d1", code: "WINTER10", method: "code", type: "percentage", value: 10, minOrderAmount: 30, isActive: true, usageCount: 41, usageLimit: 100, expiryDate: day(-8), createdAt: at(30) },
+  { id: "d2", code: "HELLO15", method: "code", type: "percentage", value: 15, isActive: true, usageCount: 12, createdAt: at(90) },
+  { id: "d3", method: "automatic", title: "Two mugs for $48", type: "fixed", value: 8, minQuantity: 2, isActive: true, usageCount: 19, createdAt: at(60) },
+  { id: "d4", code: "SHIPFREE", method: "code", type: "freeship", minOrderAmount: 80, isActive: true, usageCount: 7, createdAt: at(45) },
+  { id: "d5", code: "LAUNCH", method: "code", type: "freeship", isActive: true, expiryDate: day(40), usageCount: 31, createdAt: at(200) },
+  { id: "d6", code: "FRIENDS", method: "code", type: "fixed", value: 5, isActive: false, usageCount: 3, createdAt: at(150) },
+];
+
+export const BUSY_GIFT_CARDS = [
+  { id: "g1", last4: "4F2A", balanceMinor: 5000, initialMinor: 5000, currency: "CAD", source: "order", orderId: "busy12", recipientName: "Cleo Tran", createdAt: at(3) },
+  { id: "g2", last4: "77B1", balanceMinor: 1850, initialMinor: 7500, currency: "CAD", source: "order", orderId: "busy20", recipientName: "Gus Lind", createdAt: at(26) },
+  { id: "g3", last4: "9E04", balanceMinor: 2500, initialMinor: 2500, currency: "CAD", source: "manual", recipientName: "Hana Ito", createdAt: at(34) },
+  { id: "g4", last4: "B810", balanceMinor: 0, initialMinor: 4000, currency: "CAD", source: "order", orderId: "busy30", recipientName: "Kit Alder", createdAt: at(70) },
+  { id: "g5", last4: "0C9D", balanceMinor: 5000, initialMinor: 5000, currency: "CAD", source: "manual", enabled: false, createdAt: at(90) },
+];

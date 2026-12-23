@@ -33,6 +33,9 @@ function Source({ card }: { card: any }) {
   if (card.source === "order" && card.orderId) {
     return <a style={LINK} href={`#orders/${encodeURIComponent(card.orderId)}`}>Bought in order {card.orderId}</a>;
   }
+  if (card.source === "referral" && card.orderId) {
+    return <a style={LINK} href={`#orders/${encodeURIComponent(card.orderId)}`}>Earned by telling a friend (order {card.orderId})</a>;
+  }
   if (card.source === "import") return <span>Brought over from your old shop</span>;
   return <span>Issued by you</span>;
 }

@@ -34,6 +34,15 @@ export function StageFrame({ title, sub, preview, children }: { title: string; s
   const [open, setOpen] = useState(false);
   const back = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  // A new page starts at its top, and a screen reader hears its question. Done here, not in the wizard: a page's code can
+  // arrive after the step has changed. When the opener itself opens, its own name is read instead.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const wizard = heading.current?.closest(".rp-wizard"), stage = heading.current?.closest(".rp-wizard-stage");
+    if (!wizard || !stage) return;
+    stage.scrollTop = 0;
+    if (document.activeElement === document.body || wizard.contains(document.activeElement)) heading.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (!open) return;
     const opener = back.current;
@@ -45,7 +54,7 @@ export function StageFrame({ title, sub, preview, children }: { title: string; s
   }, [open]);
   return (
     <div className="rp-stage-page">
-      <h3 className="rp-stage-title" tabIndex={-1} data-stage-title="">{title}</h3>
+      <h3 ref={heading} className="rp-stage-title" tabIndex={-1} data-stage-title="">{title}</h3>
       {sub && <p className="rp-stage-sub">{sub}</p>}
       {slot && preview && (
         <div className="rp-stage-strip" data-tone={preview.tone}>
