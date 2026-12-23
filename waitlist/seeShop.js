@@ -1,5 +1,5 @@
-// "See your own shop on Colophon" (item 30, 22 December 2026): the front page's box hands the address to see-your-shop/,
-// after the # so it never reaches a server log. Used by the English front page and the French one (site/home.fr-CA.html).
+// "See your own shop on Colophon" (item 30, 22 December 2026): the Websites page's box hands the address to see-your-shop/,
+// after the # so it never reaches a server log. Used in English and French (site/pages/websites.js).
 import { typedAddress } from "../see-your-shop/look.js";
 
 const form = document.getElementById("see");

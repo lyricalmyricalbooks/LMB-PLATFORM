@@ -1,10 +1,13 @@
-# The front page's pictures
+# The public website's pictures
 
-`waitlist/pictures/` holds real pictures, never drawings (Julian: show the real thing).
+`waitlist/pictures/` holds real pieces of the real product, never drawings and never stock photos of people or places
+(Julian, 23 December 2026: "just stick to the colophon look and things inside the admin").
 
-- `admin-home.webp`: the shop admin's Home from the sample admin (`apps/shop/admin-fixture.html?page=overview&busy=1&guide=1&open=1&hidden=1`),
-  1280 by 900, with the sample names changed to "Fern & Kiln" and "Eva". Retake it when Home changes.
-- `shop-gallery.webp`: the Gallery starter's own picture (`apps/shop/public/starters/thumbs/starter-gallery-stone.jpg`).
-- `mug`, `planter`, `bowl`, `class`, `book`: 240 px squares cut from the starters' sample photos.
+- `admin-*`: single tiles and lists cut from the sample admin (`apps/shop/admin-fixture.html`) at 2x or more, never a whole screen
+  shrunk down. Pages: `overview` (today, best sellers, orders), `bookings` (the week), `inventory&busy=1&hidden=1` (shelf, check first),
+  Online store (designs). The sample shop is called Fern & Kiln. Retake one when its part of the admin changes.
+- `product-*`, `book-*`: product cards from `page=catalog` (`&sold=books&hidden=1` for the books).
+- `website-*`: the sample shop Fern & Kiln in eight website designs at 1500 by 1055, and four of them on a phone.
+- `helper-*`: the Helper's answers, for the pages `site/pages/switches.js` keeps hidden until it is open to real shops.
 
-Keep each under 70 KB: this is the first page a visitor loads.
+Keep each under about 120 KB, and give each its width and height in the page so nothing jumps while it loads.

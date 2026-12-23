@@ -4,23 +4,23 @@
 (() => {
   document.documentElement.setAttribute("data-rp-appearance", "light");
 
-  // The top bar's button follows sign-up (the control room's "Anyone can sign up", read from /api/plans). Each page
-  // ships it as "Join the waitlist", the closed state and the default; only a clear "open" answer turns it into
-  // "Start free trial". Unreachable or closed, it stays the waitlist, like the front page (waitlist/frontPage.js).
-  const openTrialButtons = () => {
+  // The top bar's button goes to the front door, as on the public website (site/pages/layout.js). Only a clear "sign-up
+  // is closed" from /api/plans (the control room's "Anyone can sign up") turns it into the waitlist.
+  const closeTrialButtons = () => {
     const buttons = document.querySelectorAll("a[data-signup-cta]");
     if (!buttons.length || typeof fetch !== "function") return;
     fetch("/api/plans")
       .then((response) => (response.ok ? response.json() : null))
       .then((answer) => {
-        if (!answer || answer.signupOpen !== true) return;
+        if (!answer || answer.signupOpen !== false) return;
+        const french = document.documentElement.lang.startsWith("fr");
         for (const button of buttons) {
-          button.textContent = answer.openingAvailable === false ? "Save your setup" : "Start free trial";
-          button.setAttribute("href", "/join/");
+          button.textContent = french ? "Liste d’attente" : "Join the waitlist";
+          button.setAttribute("href", french ? "/fr/#start" : "/#start");
         }
       })
-      .catch(() => { /* stays the waitlist */ });
+      .catch(() => { /* stays as it is */ });
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", openTrialButtons);
-  else openTrialButtons();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", closeTrialButtons);
+  else closeTrialButtons();
 })();

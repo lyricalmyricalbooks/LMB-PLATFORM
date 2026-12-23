@@ -21,7 +21,7 @@ export const SIGNED_IN_VIEW = Object.freeze({
   "/signup/": "#details-form",
   "/join/": "#view-start",
   "/see-your-shop/": "form",
-  "/waitlist/": "form",
+  "/waitlist/": "[data-start]",
   "/help/": "main",
   "/terms/": "main",
   "/trust/": "main",
@@ -62,17 +62,37 @@ async function checkFrontDoor(browser, walk, log) {
   };
   const visible = (selector) => page.locator(selector).waitFor({ state: "visible", timeout: 10_000 });
   try {
-    await step("sample businesses", async () => {
+    await step("front page", async () => {
       await page.goto(walk.url + "/waitlist/");
-      await visible(".example-panel");
-      const actions = page.locator(".example-panel button");
-      const metrics = page.locator(".example-stats strong");
-      for (const [i, capacity] of [8, 5, 4].entries()) {
-        await page.locator("#examples > .example-options button").nth(i).click();
-        for (let n = 0; n < capacity; n++) await actions.first().click();
-        if (await actions.first().isEnabled() || await metrics.first().textContent() !== "0") throw new Error("sample exceeded capacity");
-        await actions.last().click();
-        if (await metrics.first().textContent() !== String(capacity)) throw new Error("sample failed to reset");
+      await page.locator("[data-start]").first().waitFor();
+      if (!/\$\d/.test(await page.locator("h1").textContent())) throw new Error("the headline lost its price");
+      await page.keyboard.press("Tab");
+      if (await page.evaluate(() => document.activeElement.className) !== "skip") throw new Error("the first stop isn't Skip to content");
+      const menu = page.locator(".menu summary");
+      if (await menu.isVisible()) {
+        await menu.click();
+        await visible(".menu nav");
+        await page.keyboard.press("Escape");
+        if (await page.locator(".menu nav").isVisible()) throw new Error("the menu stays open after Escape");
+      }
+    });
+    await step("waitlist while sign-up is closed", async () => {
+      const closed = async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), signupOpen: false } });
+      };
+      await page.route("**/api/plans", closed);
+      try {
+        await page.goto(walk.url + "/waitlist/");
+        await visible("#start-email");
+        await page.fill("#start-email", "not an email");
+        await page.click("#waitlist button");
+        await visible("#start-error");
+        await page.fill("#start-email", "later@example.com");
+        await page.click("#waitlist button");
+        await page.locator("#start-status", { hasText: "on the list" }).waitFor({ timeout: 10_000 });
+      } finally {
+        await page.unroute("**/api/plans", closed);
       }
     });
     await step("availability before sign-in", async () => {
@@ -318,7 +338,7 @@ async function checkFrontDoor(browser, walk, log) {
   return errors.map((error) => `/join/ flow: ${error}`);
 }
 
-/** See your own shop: the front page's box, the made-up shop's things, and Keep this shop into sign-up, on a phone. */
+/** See your own shop: the Websites page's box, the made-up shop's things, and Keep this shop into sign-up, on a phone. */
 async function checkOwnShop(browser, walk, log) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
@@ -326,7 +346,7 @@ async function checkOwnShop(browser, walk, log) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/*", (route) => route.request().url().startsWith(walk.url) ? route.continue() : route.abort());
   try {
-    await page.goto(walk.url + "/waitlist/");
+    await page.goto(walk.url + "/websites");
     await page.fill("#see-address", "hollowandpine.example");
     await page.press("#see-address", "Enter");
     await page.waitForSelector(".sy-show");
@@ -337,7 +357,7 @@ async function checkOwnShop(browser, walk, log) {
     await page.waitForURL("**/join/**");
     await page.waitForSelector(".fd-kept", { state: "attached" });
     // A shop with products but no photos is asked for a photo first, and keeps its products.
-    await page.goto(walk.url + "/waitlist/");
+    await page.goto(walk.url + "/websites");
     await page.fill("#see-address", "plainshelf.example");
     await page.press("#see-address", "Enter");
     await page.waitForSelector("h1:has-text('Add a photo or two')");
@@ -346,7 +366,7 @@ async function checkOwnShop(browser, walk, log) {
     const plain = await page.evaluate(() => JSON.parse(localStorage.getItem("colophon-shop-look")));
     if (plain.name !== "Plain Shelf" || plain.products.length !== 3) throw new Error("the shop without photos lost its name or products");
   } catch (error) { errors.push(error.message.split("\n")[0]); } finally { await page.close(); }
-  log(`${errors.length ? "✗" : "✓"} See your own shop, from the front page to sign-up${errors.length ? `\n    ${errors.join("\n    ")}` : ""}`);
+  log(`${errors.length ? "✗" : "✓"} See your own shop, from the Websites page to sign-up${errors.length ? `\n    ${errors.join("\n    ")}` : ""}`);
   return errors.map((error) => `/see-your-shop/ flow: ${error}`);
 }
 

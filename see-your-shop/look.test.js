@@ -1,3 +1,4 @@
+import { publicPages } from "../site/pages/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -39,7 +40,11 @@ test("the websites that suit come first and none is lost", () => {
   assert.equal(lookPreview({ starter: "starter-gallery", style: "linen", country: "US", french: true }), "/demo/?own=1&embed=1&starter=starter-gallery&style=linen&country=US&lang=fr");
 });
 
-test("the front pages hand the address over after the #, never in the address's query", () => {
-  for (const file of ["../waitlist/index.html", "../site/home.fr-CA.html"]) assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /<form class="cp-fp-see" id="see"/, file);
+test("the Websites pages hand the address over after the #, never in the address's query", () => {
+  const pages = publicPages();
+  for (const file of ["/waitlist/websites.html", "/fr/websites/index.html"]) {
+    assert.match(pages[file], /<form class="fld" id="see"/, file);
+    assert.match(pages[file], /src="\/waitlist\/seeShop\.js"/, file);
+  }
   assert.match(readFileSync(new URL("../waitlist/seeShop.js", import.meta.url), "utf8"), /#a=\$\{encodeURIComponent\(address\)\}/);
 });

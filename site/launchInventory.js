@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
 import { pathToFileURL } from "node:url";
 import { neededFiles, referencesIn } from "./build.js";
-import { businessPages } from "./business.js";
+import { publicPages } from "./pages/index.js";
 import { NOT_CONNECTED } from "../server/notConnected.js";
 
 const read = file => readFileSync(file, "utf8");
@@ -47,10 +47,8 @@ export function inventory() {
   }
 
   const pages = Object.fromEntries([...published.filter(p => p.endsWith(".html")).map(p => [p, read(p)]),
-    ["/fr/index.html", read("site/home.fr-CA.html")],
     ["/fr/help/index.html", read("site/help.fr-CA.html")],
-    ["/fr/pricing/index.html", read("site/pricing.fr-CA.html")],
-    ...Object.entries(businessPages({ demo: true }))]);
+    ...Object.entries(publicPages({ demo: true }))]);
   return {
     exceptions: [
       ...Object.entries(exceptions).map(([path, review]) => ({ path, ...review })),
