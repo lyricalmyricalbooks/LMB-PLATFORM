@@ -28,7 +28,7 @@ export type Recipe = {
  * The house rules: every setting at least six of the nine finished starters agree on (measured, not chosen). New
  * starters inherit the calm bag, the full-screen phone menu, the filter drawer and the rest without restating them.
  */
-export const HOUSE = { utilityPagesDesign: "quiet", pdpChipCase: "none", pdpChipBorderWidth: 1, cardTagStyle: "pill", showCategoryChips: true, categoryChipShowCounts: false, categoryChipsShowPages: false, catalogFilterLayout: "drawer", showCatalogCount: false, showCardHoverPhoto: true, stickyHeader: true, pdpSwatchStyle: "swatches", pdpShowDetailIcons: true, pdpStickyPhoneOnly: false, cartDrawerEmptyPicks: true, navShopLink: "menu", phoneMenuFullScreen: true, sectionReveal: "fade-zoom", hideNewsletter: true, relatedHeadingStyle: "heading", showSocialInFooter: true, showPaymentBadges: true, showNotFoundSearch: true, showNotFoundProducts: true, pdpStickyBar: true, productDetailsLayoutPhone: "accordions", cartDrawerMetaCase: "none", cartDrawerMetaSize: 13, cartDrawerTitleCase: "none", cartDrawerTitleSize: 26, cartDrawerItemTitleSize: 15, cartDrawerShowItemNumbers: false, cartDrawerEdgeWidth: 1, cartDrawerShadowOffset: 0, cartDrawerCheckoutShadow: false, cartDrawerUpsellShadow: false, cartDrawerThumbOutline: false, cartDrawerShowUnitPrice: false, cartDrawerShippingPreviewLayout: "link", showCartTrustBadges: false, pdpThumbsPhone: "hidden", showSocialShare: false, productCtaWidth: "full", showAmbientGlow: false, pdpShowTag: false, pdpShowCaption: false, pdpShowBackLink: false, showPdpTaxNote: true, pdpDetailsPlacement: "column", mobileNavStyle: "icon", logoPosition: "left", navPlacement: "inline", navLinkTransform: "none", navLinkSpacing: 0, hideCurrencySelector: true, hideThemeToggle: true, hideHeaderWishlist: true, announcementScrolling: false, lineHeight: 1.6, buttonUppercase: false } as const;
+export const HOUSE = { productDetailsLayout: "accordions", pdpDetailLines: "thin", pdpDetailsPlacement: "column", showBundleWidget: false, catalogCardRuleWidth: 0, soldOutBadgeStyle: "pill", utilityPagesDesign: "quiet", pdpChipCase: "none", pdpChipBorderWidth: 1, cardTagStyle: "pill", showCategoryChips: true, categoryChipShowCounts: false, categoryChipsShowPages: false, catalogFilterLayout: "drawer", showCatalogCount: false, showCardHoverPhoto: true, stickyHeader: true, pdpSwatchStyle: "swatches", pdpShowDetailIcons: true, pdpStickyPhoneOnly: false, cartDrawerEmptyPicks: true, navShopLink: "menu", phoneMenuFullScreen: true, sectionReveal: "fade-zoom", hideNewsletter: true, relatedHeadingStyle: "heading", showSocialInFooter: true, showPaymentBadges: true, showNotFoundSearch: true, showNotFoundProducts: true, pdpStickyBar: true, productDetailsLayoutPhone: "accordions", cartDrawerMetaCase: "none", cartDrawerMetaSize: 13, cartDrawerTitleCase: "none", cartDrawerTitleSize: 26, cartDrawerItemTitleSize: 15, cartDrawerShowItemNumbers: false, cartDrawerEdgeWidth: 1, cartDrawerShadowOffset: 0, cartDrawerCheckoutShadow: false, cartDrawerUpsellShadow: false, cartDrawerThumbOutline: false, cartDrawerShowUnitPrice: false, cartDrawerShippingPreviewLayout: "link", showCartTrustBadges: false, pdpThumbsPhone: "hidden", showSocialShare: false, productCtaWidth: "full", showAmbientGlow: false, pdpShowTag: false, pdpShowCaption: false, pdpShowBackLink: false, showPdpTaxNote: true, mobileNavStyle: "icon", logoPosition: "left", navPlacement: "inline", navLinkTransform: "none", navLinkSpacing: 0, hideCurrencySelector: true, hideThemeToggle: true, hideHeaderWishlist: true, announcementScrolling: false, lineHeight: 1.6, buttonUppercase: false } as const;
 
 const luminance = (hex: string) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -61,6 +61,11 @@ export function recipeProblems(r: Recipe): string[] {
 
 export type Parts = { header: string; product: string; card: string; shop: string; footer: string; bag: string };
 const partsOf = (g: any): string[] => [g.headerLayout || "", g.pdpLayout || "", g.cardDesign || "", g.shopPageLayout || "", g.footerDesign || "", g.cartDrawerSide || "right", `${g.headingFont}/${g.bodyFont}`, String(g.backgroundColor || "").toLowerCase()];
+
+/** Words like "Order confirmed" and a form's mistake, readable on the paper they sit on: light ones on a dark website. */
+export const statusColours = (paper: string) => luminance(paper) < 0.2
+  ? { successColor: "#34d399", successTextColor: "#04150f", dangerColor: "#fb7185", warningColor: "#f5b942" }
+  : { successColor: "#1f6e4c", successTextColor: "#ffffff", dangerColor: "#b33f34", warningColor: "#80651e" };
 
 /** Every mix of the wishes, keeping those that share at most two of the eight parts with any other starter; best wishes win. */
 export function pickFrame(r: Recipe, others: { id: string; global: any }[]): Parts {
@@ -99,9 +104,10 @@ export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string>
       headingFont: r.fonts.heading, headingWeight: r.fonts.headingWeight, bodyFont: body, cartDrawerMetaFont: body, pdpMetaFont: body, checkoutMetaFont: body, cardPriceFont: body,
       backgroundColor: c.paper, textColor: c.ink, primaryColor: c.accent, secondaryColor: c.soft, surfaceColor: c.soft, mutedTextColor: c.muted, borderColor: c.line,
       buttonColor: c.ink, buttonTextColor: c.paper, buttonHoverBgColor: c.accent, buttonHoverTextColor: c.onAccent, buttonRadius: r.shape.corners,
-      headerBg: c.paper, headerColor: c.ink, footerBg: c.footer, footerTextColor: c.onFooter, footerHeadingColor: c.footerMuted,
+      ...statusColours(c.paper), headerBg: c.paper, headerColor: c.ink, navLinkOpacity: 0.75, footerBg: c.footer, footerTextColor: c.onFooter, footerHeadingColor: c.footerMuted,
       showAnnouncement: true, announcementText: r.notice, announcementBg: c.footer, announcementColor: c.onFooter,
       cartDrawerBg: c.paper, cartDrawerText: c.ink, checkoutAccentColor: c.ink, checkoutBgColor: c.paper, linkColorHover: c.accent, navLinkActiveColor: c.ink,
+      badgeBgPrimary: c.accent, badgeTextPrimary: c.onAccent, badgeBgSecondary: c.soft, badgeTextSecondary: c.ink, pdpPanelBorderColor: c.line,
       catalogHeading: r.shopHeading, catalogIntro: r.shopIntro, pdpChipRadius: r.shape.corners,
       ...r.extra,
     },

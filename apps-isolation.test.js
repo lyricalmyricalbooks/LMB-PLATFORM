@@ -227,12 +227,15 @@ const PLACEHOLDER_ADDRESSES = new Set([
 // Canada Post's own published API description, kept as downloaded: its examples are theirs.
 const VENDORED = new Set(["apps/stockroom/docs/shipping-api-openapi.yaml"]);
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+// Google's own service agents, one per service: the number in front of the @ is the project's.
+const GOOGLE_AGENTS = new Set(["gcp-sa-firebasestorage.iam.gserviceaccount.com"]);
 const SERVICE_ACCOUNT = ".iam.gserviceaccount.com";
 
 function emailAllowed(address) {
   const lower = address.toLowerCase();
   const domain = lower.slice(lower.indexOf("@") + 1);
   if (PLACEHOLDER_DOMAIN.test(domain) || THROWAWAY_DOMAIN.test(domain)) return true;
+  if (GOOGLE_AGENTS.has(domain)) return true;
   if (domain.endsWith(SERVICE_ACCOUNT)) return projectAllowed(domain.slice(0, -SERVICE_ACCOUNT.length));
   return SENDER_DOMAINS.has(domain) || PLACEHOLDER_ADDRESSES.has(lower);
 }

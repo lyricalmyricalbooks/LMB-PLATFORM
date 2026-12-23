@@ -1,6 +1,10 @@
 // Sample-only content. Never applied to a merchant's Studio draft or published catalogue.
 import { FRENCH_COPY } from "../app/features/site/frenchCopy";
 import { EXPEDITION_FRENCH } from "./french/expedition";
+import { RESIDENCE_FRENCH } from "./french/residence";
+import { RITUAL_FRENCH } from "./french/ritual";
+import { TOOLROOM_FRENCH } from "./french/toolroom";
+import { WARDROBE_FRENCH } from "./french/wardrobe";
 import { LIFTED_FRENCH } from "./french/lifted";
 
 const words: Record<string, string> = {
@@ -371,7 +375,7 @@ const words: Record<string, string> = {
   "Buy now": "Acheter",
   "Shop now": "Voir la boutique",
   "Add to bag": "Ajouter au panier",
-  ...EXPEDITION_FRENCH, ...LIFTED_FRENCH,
+  ...EXPEDITION_FRENCH, ...LIFTED_FRENCH, ...RITUAL_FRENCH, ...RESIDENCE_FRENCH, ...WARDROBE_FRENCH, ...TOOLROOM_FRENCH,
 };
 
 const translate = (value: string) => Object.prototype.hasOwnProperty.call(words, value) ? words[value] : value;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BACKUP_ROLE, PROBE_FILE, googleClients } from "./google.js";
+import { BACKUP_ROLE, PROBE_FILE, STORAGE_RULES_ROLE, googleClients } from "./google.js";
 import { scriptedFetch, token } from "./fake-fetch.js";
 
 const P = "lmb-test-shop";
@@ -160,6 +160,23 @@ test("realtime database: the default instance is found across locations, and mad
   assert.equal(await google.realtimeDatabase.getInstance(P), null);
   await google.realtimeDatabase.createInstance(P, { location: "us-central1" });
   assert.deepEqual(await google.realtimeDatabase.getInstance(P), { name: `${P}-default-rtdb`, location: "us-central1" });
+  fetch.done();
+});
+
+test("storage rules: Google's storage service may read the shop's record, given once", async () => {
+  const member = "serviceAccount:service-123456789012@gcp-sa-firebasestorage.iam.gserviceaccount.com";
+  const bindings = [{ role: "roles/owner", members: ["user:owner@example.com"] }];
+  const read = (list) => ({ method: "POST", url: `${RM}/projects/${P}:getIamPolicy`, body: { options: { requestedPolicyVersion: 3 } }, json: { version: 1, etag: "e1", bindings: list } });
+  const given = [...bindings, { role: STORAGE_RULES_ROLE, members: [member] }];
+  const { fetch, google } = clients([
+    firebaseProject, read(bindings),
+    firebaseProject, read(bindings),
+    { method: "POST", url: `${RM}/projects/${P}:setIamPolicy`, body: { policy: { version: 3, etag: "e1", bindings: given }, updateMask: "bindings,etag" }, json: {} },
+    firebaseProject, read(given),
+  ]);
+  assert.equal(await google.storageRules.hasPermission(P), false);
+  await google.storageRules.grantPermission(P);
+  assert.equal(await google.storageRules.hasPermission(P), true);
   fetch.done();
 });
 

@@ -184,6 +184,46 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     contact: { title: "Send us a question", subtitle: "We answer within one working day.", buttonLabel: "Send", map: { title: "Visit the shop", address: "Banff, Alberta" } },
     shopWords: { catalogAllCategories: "All", newsletterHeading: "First to know about new gear", newsletterText: "One email a month: new pieces, repair tips and early access.", newsletterButton: "Sign up", footerAbout: "Packs, shells and layers, repaired for as long as you own them." },
   },
+  "starter-ritual": {
+    words: {
+      about: page(h2("Twelve things, made slowly"), p("Isolde Quay started at a kitchen table with one cleanser. We now make twelve products, and we'd rather improve one than add a thirteenth."), h2("What goes in"), p("Plant oils, butters, clays and a few well-understood ingredients from the lab. Every page lists all of them, in plain words."), h2("Glass, and refills"), p("Our bottles and jars are glass. Body wash comes as a refill, and more will follow as we work out how to post them safely.")),
+      contact: page(h2("Ask us anything"), p("Tell us what your skin is like and what you use now, and we'll suggest where to start. We answer within one working day.")),
+      shipping: page(h2("Delivery"), p("Two to five working days in Canada. Orders over $75 travel free, and smaller ones cost $8."), h2("Returns"), p("If something doesn't suit you, send it back within 30 days, even opened. We'll refund it or help you choose something else."), h2("Broken in the post"), p("Glass sometimes breaks. Send us a photo within a week and we'll post another the same day.")),
+    },
+    about: { eyebrow: "Small batches", title: "Made on Mondays", body: "A few hundred of each at a time, with the date stamped on the base.", photo: "/starters/isolde-quay/shelf.jpg", alt: "Bottles and jars on a bathroom shelf", ctaText: "Shop everything", ctaUrl: "/collections/all" },
+    contact: { title: "Ask about your skin", subtitle: "We answer within one working day.", buttonLabel: "Send" },
+    shopWords: { catalogAllCategories: "All", newsletterHeading: "One letter a month", newsletterText: "New batches, how to use them, and early access when something is nearly gone.", newsletterButton: "Sign up", footerAbout: "Twelve things for face and body, made in small batches." },
+  },
+  "starter-residence": {
+    words: {
+      about: page(h2("Rooms people live in"), p("Halden Row makes sofas, tables and lights for houses with children, dogs and long dinners. If it can't take daily life, we don't sell it."), h2("How it's made"), p("Frames are solid wood, joined and glued. Covers come off for cleaning, and we keep every fabric so you can order a new one years later."), h2("Two showrooms"), p("Everything on this website is on show in Toronto and Montréal. Come and sit on it.")),
+      contact: page(h2("Talk to the showroom"), p("Ask for samples, send us your measurements, or tell us about the room. We answer within one working day."), h2("Visit"), p("Open every day from 10 to 6. You don't need an appointment.")),
+      shipping: page(h2("Delivery"), p("Small pieces cost $15 and leave within a week. Furniture is carried into the room you want for $120, with the packaging taken away."), h2("Made for you"), p("Sofas, tables and benches take about six weeks. We call to agree a day before we set off."), h2("Returns"), p("Keep it for 60 nights. If it isn't right, we'll collect it and refund the price of the piece.")),
+    },
+    about: { eyebrow: "The showrooms", title: "Come and sit on it", body: "Two showrooms, open every day.", photo: "/starters/halden-row/showroom.jpg", alt: "A bright showroom with furniture in small groups", ctaText: "Find a showroom", ctaUrl: "/page/contact" },
+    contact: { title: "Tell us about the room", subtitle: "Rough sizes and a photo help. We answer within one working day.", buttonLabel: "Send", map: { title: "The Toronto showroom", address: "Toronto, Ontario" } },
+    shopWords: { catalogAllCategories: "Everything", footerAbout: "Furniture, lights and textiles for rooms that get used." },
+  },
+  "starter-wardrobe": {
+    words: {
+      about: page(h2("Twelve pieces a season"), p("Maren Voss makes one small collection at a time. Every piece is cut to be worn with the others, and none of them comes back."), h2("Where it's made"), p("The patterns are drawn, cut and sewn on one floor. The wool and silk come from mills we've visited."), h2("Made to last"), p("We mend anything we've made, at any age, for the cost of the post.")),
+      contact: page(h2("Ask about a size"), p("Send us your measurements and the piece you like. We'll tell you which size to take and how it will sit."), h2("Come and try it on"), p("The workroom is open by appointment, Tuesday to Saturday.")),
+      shipping: page(h2("Delivery"), p("Two to four working days in Canada, free on every order."), h2("Returns"), p("Send a piece back within 30 days, unworn and with its label. It costs you nothing."), h2("Mending"), p("Post the piece to the workroom with a note. We'll have it back to you in about three weeks.")),
+    },
+    about: { eyebrow: "The workroom", title: "Made where we can see it", body: "The patterns are drawn, cut and sewn on one floor.", photo: "/starters/maren-voss/workroom.jpg", alt: "Paper patterns and shears on a cutting table", ctaText: "Arrange a visit", ctaUrl: "/page/contact" },
+    contact: { title: "Write to the workroom", subtitle: "We answer within one working day.", buttonLabel: "Send" },
+    shopWords: { catalogAllCategories: "All", footerAbout: "Small collections, made once." },
+  },
+  "starter-toolroom": {
+    words: {
+      about: page(h2("Tools for people who use them"), p("Kilnforth makes and sells tools for workshops, sites and benches. Everything runs on one battery, so you buy it once."), h2("A month on our bench"), p("Every tool spends a month in our own workshop before we sell it. If it annoys us, it goes back."), h2("Made to be mended"), p("Each part has a number and can be bought on its own, for at least ten years after we stop making the tool.")),
+      contact: page(h2("Ask the workshop"), p("Need a part, a price for a team, or help choosing? Write to us and someone who uses the tools will answer, usually the same day.")),
+      shipping: page(h2("Delivery"), p("Order by 3 pm on a weekday and it leaves that afternoon. Most of Canada takes two to three days. Orders over $100 travel free, and smaller ones cost $10."), h2("Returns"), p("Send a tool back within 60 days, even if you've used it. Put it in its box and tell us what was wrong."), h2("Five years covered"), p("If a tool fails in normal use within five years, we'll mend it or send another.")),
+    },
+    about: { eyebrow: "The workshop", title: "We use what we sell", body: "Every tool spends a month on our own bench first.", photo: "/starters/kilnforth/bench.jpg", alt: "A tidy workbench with tools on the wall", ctaText: "Ask us something", ctaUrl: "/page/contact" },
+    contact: { title: "Ask the workshop", subtitle: "We usually answer the same day.", buttonLabel: "Send" },
+    shopWords: { catalogAllCategories: "All tools", footerAbout: "Tools that share a battery, and parts for all of them." },
+  },
   "starter-commission": {
     words: {
       about: page(h2("A joinery workshop"), p("Two of us make chairs, tables and shelves in solid oak, ash and walnut, to the measurements of the room they're going into."), h2("How we build"), p("Traditional joints, pegged and glued, finished in hard wax oil. Nothing is screwed together that could be joined instead."), h2("Built to be handed on"), p("Every piece comes with a care card, and we'll refinish it for free in its first ten years.")),

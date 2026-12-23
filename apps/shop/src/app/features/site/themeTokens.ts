@@ -55,6 +55,8 @@ export function hexToRgbTriplet(input?: string, fallback = "255, 255, 255"): str
 }
 
 export interface StorefrontTokenInput {
+  /** Button corners, in pixels. */
+  buttonRadius?: number | string | null;
   /** Base foreground (text / icon) color. */
   textColor?: string;
   /** Page background. */
@@ -118,12 +120,16 @@ export function buildStorefrontTokenVars(design: StorefrontTokenInput = {}): str
   const muted = design?.mutedTextColor || "#94a3b8";
   const fgTriplet = hexToRgbTriplet(fg, "255, 255, 255");
 
+  const buttonRadius = design?.buttonRadius == null || design.buttonRadius === "" ? NaN : Number(design.buttonRadius);
   const photo = photoColours(fg, bg);
   const candidateFocus = design?.focusRingColor || accent;
   const focusRing = (contrastRatio(candidateFocus, bg) ?? 0) >= 3 ? candidateFocus : fg;
 
   return [
     `--fg-rgb: ${fgTriplet};`,
+    // Buttons inside sections read this, so the Button corners control reaches them too (23 December 2026). Only when
+    // the design sets it: without it each section keeps its own shape.
+    ...(Number.isFinite(buttonRadius) ? [`--btn-radius: ${Math.max(0, Math.min(999, buttonRadius))}px;`] : []),
     `--photo-ink: ${photo.ink};`,
     `--photo-shade-rgb: ${hexToRgbTriplet(photo.shade, "10, 10, 10")};`,
     `--focus-ring: ${focusRing};`,

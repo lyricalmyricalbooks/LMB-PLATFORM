@@ -649,6 +649,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "productImageGlowColor", label: "Glow color", kind: "color" },
       { key: "productDetailsLayout", label: "Details layout", kind: "select", options: [{ value: "sections", label: "Sections" }, { value: "tabs", label: "Tabs" }, { value: "accordions", label: "Accordions" }] },
       { key: "productDetailsLayoutPhone", label: "Details on phones", kind: "select", defaultValue: "same", options: [{ value: "same", label: "Same as computers" }, { value: "accordions", label: "Fold-open rows (when the layout is Tabs: a row of tabs wraps on a phone)" }] },
+      { key: "pdpDetailLines", label: "Lines and boxes around the details and the quantity", kind: "select", defaultValue: "", options: [{ value: "", label: "Outlined boxes" }, { value: "thin", label: "Thin lines, no boxes" }] },
       { key: "productCtaWidth", label: "Add-to-bag width", kind: "select", options: [{ value: "full", label: "Full" }, { value: "auto", label: "Auto" }] },
       { key: "productCtaSize", label: "Add-to-bag size", kind: "select", defaultValue: "large", options: [{ value: "medium", label: "Medium" }, { value: "large", label: "Large" }] },
       { key: "productCtaAnimation", label: "Add-to-bag animation", kind: "select", options: [{ value: "none", label: "None" }, { value: "pulse", label: "Pulse" }, { value: "glow", label: "Glow" }, { value: "scale", label: "Scale" }] },

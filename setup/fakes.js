@@ -140,7 +140,7 @@ export function fakeProfileFiles() {
 export function fakeGoogle({ failOnce = [] } = {}) {
   const world = {
     projects: new Map(), billing: new Map(), firebase: new Set(), apps: new Map(), services: new Map(), databases: new Map(), buckets: new Map(),
-    backupPermission: new Set(), backups: new Map(), testFiles: new Set(),
+    backupPermission: new Set(), storageRulesPermission: new Set(), backups: new Map(), testFiles: new Set(),
     // Each project's Functions secrets: "projectId NAME" -> list of versions, newest last.
     secrets: new Map(),
     // The stockroom's own pieces (plan 1.20): named databases by "<project>/<database>", extra buckets by name, and
@@ -266,6 +266,14 @@ export function fakeGoogle({ failOnce = [] } = {}) {
         change("realtimeDatabase.createInstance", projectId);
         needProject(projectId);
         world.realtimeDatabases.set(projectId, { name: `${projectId}-default-rtdb`, location });
+      },
+    },
+    storageRules: {
+      hasPermission: async (projectId) => world.storageRulesPermission.has(projectId),
+      async grantPermission(projectId) {
+        change("storageRules.grantPermission", projectId);
+        needProject(projectId);
+        world.storageRulesPermission.add(projectId);
       },
     },
     backups: {

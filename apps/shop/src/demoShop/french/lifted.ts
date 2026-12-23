@@ -1,4 +1,4 @@
-// Words added when Warehouse and Larder grew to twelve products (22 December 2026), in Canadian French.
+// Words added when Warehouse, Larder (22 December 2026) and Aurel (23 December) grew to twelve products, in Canadian French.
 // Sample words only, never a shop's own. Category names stay as they are.
 export const LIFTED_FRENCH: Record<string, string> = {
   "Heavyweight tee": "T-shirt épais",
@@ -31,4 +31,17 @@ export const LIFTED_FRENCH: Record<string, string> = {
   "Walk the aisles": "Parcourez les rayons",
   "For the pantry shelf": "Pour le garde-manger",
   "See the whole pantry": "Voir tout le garde-manger",
+  "Satchel crossbody": "Sac cartable à bandoulière",
+  "A small structured bag on a long strap, with a brass clasp you can open with one hand. Room for a phone, a wallet and a passport.": "Un petit sac structuré à longue bandoulière, avec un fermoir en laiton qui s’ouvre d’une main. Il contient un téléphone, un portefeuille et un passeport.",
+  "Slim card holder": "Porte-cartes mince",
+  "Three slots and a middle pocket, thin enough for a front pocket. Holds six cards and a few folded notes.": "Trois fentes et une poche centrale, assez mince pour une poche avant. Il contient six cartes et quelques billets pliés.",
+  "Leather fob": "Porte-clés en cuir",
+  "A folded strap of bridle leather, riveted around a solid brass ring. Easy to find at the bottom of a bag.": "Une lanière de cuir pliée et rivetée autour d’un anneau en laiton massif. Facile à trouver au fond d’un sac.",
+  "Hammered pendant": "Pendentif martelé",
+  "A small oval of recycled silver, hammered by hand so it catches the light. The chain is 45 cm long.": "Un petit ovale en argent recyclé, martelé à la main pour capter la lumière. La chaîne mesure 45 cm.",
+  "Signet ring": "Chevalière",
+  "Recycled silver with a brushed flat face and hammered sides. We can engrave up to three letters.": "En argent recyclé, avec un plateau brossé et des côtés martelés. Nous pouvons graver jusqu’à trois lettres.",
+  "Leather gloves": "Gants en cuir",
+  "Soft lambskin with a wool lining and a small notch at the wrist. They loosen to your hands in a week.": "En agneau souple doublé de laine, avec une petite encoche au poignet. Ils s’adaptent à vos mains en une semaine.",
+  "All jewellery": "Tous les bijoux",
 };

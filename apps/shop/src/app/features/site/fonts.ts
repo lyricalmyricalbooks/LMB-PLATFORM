@@ -36,6 +36,12 @@ export const FONT_CHOICES: FontChoice[] = [
   { name: "Outfit", weights: [400, 500, 600, 700] },
   { name: "EB Garamond", weights: [400, 500, 600], italic: true, note: "Book serif with real italics (Commission)" },
   { name: "Schibsted Grotesk", weights: [400, 500, 600, 700] },
+  { name: "Hedvig Letters Serif", weights: [400], note: "Soft serif display (Ritual)" },
+  { name: "Gantari", weights: [400, 500, 600, 700], note: "Rounded sans (Residence)" },
+  { name: "Bodoni Moda", weights: [400, 500, 600, 700], note: "Fashion serif (Wardrobe)" },
+  { name: "Saira", weights: [400, 500, 600, 700, 800], note: "Technical sans (Toolroom)" },
+  { name: "Figtree", weights: [400, 500, 600, 700, 800] },
+  { name: "IBM Plex Sans", weights: [400, 500, 600, 700] },
 ];
 
 export const FONT_SELECT_OPTIONS = FONT_CHOICES.map(f => ({ value: f.name, label: f.note ? `${f.name} — ${f.note}` : f.name }));
