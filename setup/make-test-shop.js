@@ -250,7 +250,7 @@ export async function makeTestShopWith({
 }) {
   testShop(ownerEmail); // the owner's address is checked before anything is touched
   print(`The shared test project ${TEST_PROJECT}:`);
-  const project = await runProjectSteps({ projectId: TEST_PROJECT, steps: sharedProjectSteps({ google, region, photoRules: true }), apply, print });
+  const project = await runProjectSteps({ projectId: TEST_PROJECT, steps: sharedProjectSteps({ google, region }), apply, print });
   if (!project.ok) return { ok: false, stage: "project", error: project.error };
   if (!project.ready) {
     print("The rest waits until the project is ready.");

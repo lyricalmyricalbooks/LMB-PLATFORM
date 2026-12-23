@@ -12,7 +12,7 @@ function setup() {
   const google = fakeGoogle();
   // The project itself is made once by a person (site/README.md); everything after that is the steps'.
   google.world.projects.set(P, { projectId: P, state: "ACTIVE", parent: "folders/1" });
-  const steps = sharedProjectSteps({ google, photoRules: true });
+  const steps = sharedProjectSteps({ google });
   const lines = [];
   const run = (apply) => runProjectSteps({ projectId: P, steps, apply, print: (line) => lines.push(line) });
   return { google, steps, run, lines };
@@ -24,7 +24,6 @@ test("the shared project's steps are numbered and complete", () => {
   const { steps } = setup();
   assert.deepEqual(stepProblems(steps), []);
   assert.equal(steps.length, 12);
-  assert.ok(!sharedProjectSteps({ google: fakeGoogle() }).some((s) => s.number === 12), "the real shops' project waits for the owner's yes");
 });
 
 test("a dry run only looks, and says what a real run would do", async () => {
@@ -76,7 +75,7 @@ test("the old builds' cleanup rule waits for the first deploy, then is set", asy
   turnOnGoogleSignIn(google);
   // Before the first deploy there is no build repository: nothing to set yet, and the step counts as done.
   const noRepository = { ...google, buildCleanup: { ...google.buildCleanup, has: async () => null } };
-  const early = await runProjectSteps({ projectId: P, steps: sharedProjectSteps({ google: noRepository, photoRules: true }), apply: true });
+  const early = await runProjectSteps({ projectId: P, steps: sharedProjectSteps({ google: noRepository }), apply: true });
   assert.equal(early.ready, true);
   assert.equal(early.ran.at(-4).status, "already-done");
   assert.equal(google.world.buildCleanup.has(P), false);
