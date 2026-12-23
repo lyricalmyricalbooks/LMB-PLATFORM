@@ -6,7 +6,8 @@
 // asks or changes.
 import { DESCRIPTION_MAX, TITLE_MAX, descriptionStart, homeWords, livePlaces, searchCheck, type CheckItem, type CheckKind, type OtherPlaces, type ProblemId, type SearchCheck } from "../../../shared/searchCheck";
 import { pageBodyText, searchText } from "../../../shared/searchWords";
-import { bookInCategory, collectionAsCategory, inCollectionOrder, shopCollections } from "../../features/site/categoryMembership.mjs";
+import { bookInCategory, shopCollections } from "../../features/site/categoryMembership.mjs";
+import { collectionCategoryFor, orderCollection } from "../../features/site/collectionRules";
 import { rarelyOpened } from "../searchedWords";
 import { shopNameFromSettings } from "../../features/site/shopIdentity";
 import type { SearchRow } from "../googleAnalytics";
@@ -69,7 +70,7 @@ export function seoPlan(shop: SeoShop, written: ReadonlySet<string> = new Set(),
     ...shop.books.map((book): Place => ({ kind: "product", id: String(book?.id), name: String(book?.title || ""), now: { title: String(book?.metaTitle || ""), description: String(book?.metaDescription || "") }, book })),
     ...live.collections.map((c): Place => {
       const col = collections.get(String(c.id));
-      const inside = col ? inCollectionOrder(inShop.filter((b) => bookInCategory(b, collectionAsCategory(col))), col) : [];
+      const inside = col ? orderCollection(inShop.filter((b) => bookInCategory(b, collectionCategoryFor(col, shop.settings?.design?.categories))), col) : [];
       return { kind: "collection", id: String(c.id), name: String(c.name), now: { title: String(c.seoTitle || ""), description: String(c.seoDescription || "") }, text: [searchText(String(c.description || "")), inside.length ? `${inside.length} products in it, such as: ${names(inside, "title", 10)}.` : ""].filter(Boolean).join("\n") };
     }),
     ...live.services.map((s): Place => ({ kind: "service", id: String(s.id), name: String(s.name), now: { title: String(s.searchTitle || ""), description: String(s.searchDescription || "") }, text: searchText(String(s.description || "")) && [searchText(String(s.description || "")), `It lasts ${s.minutes} minutes.`, s.atClient ? "It is done at the client's place." : s.location ? `Where: ${s.location}.` : city ? `The shop is in ${city}.` : ""].filter(Boolean).join("\n") })),

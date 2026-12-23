@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { DESCRIPTION_MAX, TITLE_MAX } from "../../../shared/searchCheck";
 import type { HelperChange, HelperLine } from "../shopHelper";
 import { reviewWords, settle, type HelperMessage } from "./chat";
+import { Lead } from "./tiles";
 import "./searchReview.css";
 
 // New Google words, page by page (platform search plan, stage 1): what Google shows now beside what it would show, a
@@ -66,12 +67,12 @@ export function SearchReview({ message }: { message: HelperMessage }) {
   const blank = picks.some((p) => p.to !== undefined && !p.to.trim());
   return (
     <div className="hp-card sr" data-status={change.status}>
-      <div className="sr-top" aria-hidden><span>On Google now</span><span>New words</span></div>
+      <Lead tone="apricot" title={`New words on Google for ${pages.length === 1 ? pages[0].name : `${pages.length} pages`}`} note="Untick a page to leave it as it is. Tap any words to change them." />
       <ul className="sr-pages">
         {pages.map((page) => {
           const off = review.off.includes(page.key);
           return (
-            <li key={page.key} data-off={off || undefined}>
+            <li key={page.key} className="hb-tile" data-off={off || undefined}>
               <label className="sr-page">
                 <input type="checkbox" checked={!off} disabled={busy} onChange={() => reviewWords(message.id, { off: off ? review.off.filter((k) => k !== page.key) : [...review.off, page.key] })} />
                 <span><strong>{page.name}</strong><small>{KIND[page.kind]}</small></span>
@@ -87,7 +88,7 @@ export function SearchReview({ message }: { message: HelperMessage }) {
           : <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={busy || !on.length || blank} onClick={() => void settle(message.id, "apply", picks)}>
             {message.busy === "apply" ? "Making the change…" : on.length === pages.length ? (pages.length === 1 ? "Use these words" : `Use all ${pages.length}`) : `Use ${on.length} of ${pages.length}`}</button>}
         <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={busy} onClick={() => void settle(message.id, "dismiss")}>Not now</button>
-        <span className="rp-hint">{blank ? "Write something in the empty line, or untick its page." : "You can undo it afterwards."}</span>
+        <span className="rp-hint">{blank ? "Write something in the empty line, or untick its page." : "You can undo it."}</span>
       </div>
     </div>
   );

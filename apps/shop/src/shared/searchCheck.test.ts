@@ -132,3 +132,14 @@ describe("the home page's own words", () => {
     expect(searchCheck([], [], { now: NOW }).checked).toBe(0);
   });
 });
+
+describe("collections, services and events", () => {
+  const home = { title: "Kiln: mugs", description: "Mugs, bowls and plates thrown by hand in our Halifax studio since 2019.", titleSet: true, descriptionSet: true } as any;
+  const words = "Mugs, bowls and plates that all belong together, thrown by hand in our studio.";
+  const check = (places: any) => searchCheck([], [], { siteName: "Kiln", home, places, now: "2026-12-23T12:00:00Z" }).items.filter((i) => i.kind !== "home").map((i) => [i.kind, i.id, i.problems.map((p) => p.id)]);
+  it("are checked like every other page, only while shoppers can open them", () => {
+    expect(check({ collections: [{ id: "c1", name: "Table", description: words }, { id: "c2", name: "Bare" }] })).toEqual([["collection", "c2", ["noDescription"]]]);
+    expect(check({ services: [{ id: "s1", name: "Lesson", active: true, description: "One to one." }, { id: "s2", name: "Old", active: false }] })).toEqual([]);
+    expect(check({ events: [{ id: "e1", title: "Kiln night", status: "live", start: "2027-01-01T20:00:00Z", photo: "u", description: "" }, { id: "e2", title: "Gone", status: "live", start: "2025-01-01T20:00:00Z", description: "" }] })).toEqual([["event", "e1", ["noDescription"]]]);
+  });
+});

@@ -3,6 +3,7 @@
 .rp-search-meter { display: block; height: 8px; border-radius: 999px; background: var(--rp-divider); overflow: hidden; margin: 4px 0 2px; }
 .rp-search-meter > i { display: block; height: 100%; border-radius: 999px; background: currentColor; }
 .rp-search-item > .rp-btn, .rp-search-item > .rp-badge { flex-shrink: 0; }
+.rp .rp-search-ai { padding: 22px 24px; }
 .rp-search-ai { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
 .rp-search-ai-text { flex: 1 1 320px; display: grid; gap: 4px; min-width: 0; }
 .rp-search-fine { margin: 0; max-width: 62ch; color: var(--rp-text-muted); font-size: var(--rp-text-sm); line-height: 1.5; }

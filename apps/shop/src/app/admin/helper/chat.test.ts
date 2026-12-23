@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", pages: vi.fn(), settings: vi.fn(), searched: vi.fn(), who: () => "owner-1" } }));
+const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { places: vi.fn(), products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", pages: vi.fn(), settings: vi.fn(), searched: vi.fn(), who: () => "owner-1" } }));
 vi.mock("../shopHelper", () => ({ shopActionsApi: { call: (...a: unknown[]) => ask(...a) } }));
 vi.mock("../aiWriter", async (real) => ({ ...(await real<typeof import("../aiWriter")>()), askAi: (...a: unknown[]) => ai(...a) }));
 vi.mock("./data", () => ({ helperData: data }));
@@ -103,17 +103,28 @@ describe("the helper's conversation", () => {
   it("writes Google words as one change to say yes to, and moves on to other products next time", async () => {
     const book = (id: string) => ({ id, title: `Mug ${id}`, slug: id, status: "published", retailPrice: 20, description: "A stoneware mug glazed in moss green and thrown by hand", photos: [{ url: "u", altText: "A green mug" }] });
     data.books.mockResolvedValue([book("a")]); data.pages.mockResolvedValue([]); data.orders.mockResolvedValue([]); data.searched.mockResolvedValue(null);
-    data.settings.mockResolvedValue({ shopName: "Kiln" });
+    data.places.mockResolvedValue({ collections: [], services: [], events: [] });
+    data.settings.mockResolvedValue({ info: { name: "Kiln", description: "Mugs, bowls and plates thrown by hand in our studio in Halifax since 2019." }, design: { copy: { siteDefaultTitle: "Kiln: mugs made by hand" } } });
     const metaDescription = "A hand-thrown stoneware mug in a moss green glaze, made in small batches for tea, coffee and slow mornings.";
     ai.mockResolvedValue({ metaTitle: "Ignored: the title is fine", metaDescription });
     ask.mockResolvedValueOnce({ change });
     await improveSeo();
     expect(ask).toHaveBeenCalledTimes(1);
-    expect(ask).toHaveBeenCalledWith({ op: "propose", request: { action: "product.update", items: [{ productId: "a", set: { metaDescription } }] } });
-    expect(last()).toMatchObject({ change, report: { title: "0 of 2 pages ready for Google" } });
+    expect(ask).toHaveBeenCalledWith({ op: "propose", request: { action: "search.words", items: [{ kind: "product", id: "a", description: metaDescription }] } });
+    expect(last()).toMatchObject({ change, report: { title: "1 of 2 pages ready for Google" } });
     await improveSeo();
     expect(ai).toHaveBeenCalledTimes(1);
     expect(last().change).toBeUndefined();
+  });
+
+  it("sends only what was ticked, and tells the Search page beside it to look again", async () => {
+    ask.mockResolvedValueOnce({ change: { ...change, action: "search.words" } });
+    await say("get found on google");
+    const heard = vi.fn(); window.addEventListener("colophon:search-words", heard, { once: true });
+    ask.mockResolvedValueOnce({ change: { ...change, action: "search.words", status: "done" } });
+    await settle(last().id, "apply", [{ key: "home:home:title", to: "Kiln, Halifax" }]);
+    expect(ask).toHaveBeenLastCalledWith({ op: "apply", id: "c1", picks: [{ key: "home:home:title", to: "Kiln, Halifax" }] });
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 
   it("opens a spreadsheet to check, and reads a price list into one first", async () => {

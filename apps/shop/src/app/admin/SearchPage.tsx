@@ -13,6 +13,7 @@ import type { StudioLocation } from "../lib/studioLocation";
 import { useSubTab } from "./settingsLayout";
 import { SearchedWords } from "./SearchedWordsView";
 import type { SearchedPlace } from "./searchedWords";
+import type { SearchRow } from "./googleAnalytics";
 import { readSearchPlaces } from "./searchPlaces";
 import { useHelperChat } from "./shopHelper";
 import { SEARCH_WORDS_CHANGED, seoKey, seoPlan } from "./helper/seo";
@@ -74,6 +75,9 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
   const photoOf = usePhotoFinder();
   const aiOn = aiCrawlersAllowed(settings);
   const helper = useHelperChat();
+  const [searched, setSearched] = useState<SearchRow[] | null>(null);
+  // Pages Google shows and hardly anyone opens are worth new words too; the count says so once Google has answered.
+  useEffect(() => { if (helper) void import("./helper/data").then(({ helperData }) => helperData.searched()).then(setSearched, () => {}); }, [helper]);
   const [kind, setKind] = useState<CheckKind | "all">("all");
 
   const load = async (fresh?: any) => {
@@ -101,9 +105,9 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
   /** The pages the Helper has enough to write from, while it is on. */
   const writable = useMemo(() => {
     if (!data || !helper) return new Set<string>();
-    const plan = seoPlan({ books: data.books, pages: data.pages, settings, places: data.places }, new Set(), undefined, Infinity);
+    const plan = seoPlan({ books: data.books, pages: data.pages, settings, places: data.places, searched }, new Set(), undefined, Infinity);
     return new Set(plan.picks.map(seoKey));
-  }, [data, settings, helper]);
+  }, [data, settings, helper, searched]);
   const askHelper = async () => { setNotice(null); await (await import("./helper/chat")).improveSeoInChat(); };
 
   /** Writes each change (or puts the earlier words back), one page at a time; says how it went. */
@@ -233,7 +237,8 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
           <BoardTile title="The Helper can write" tone="apricot" media={fillPhotos.length ? <>{fillPhotos.map((p) => <Photo key={p.name} src={p.src} name={p.name} />)}</> : undefined}>
             <p className="rp-btile-big">{writable.size} <small>{writable.size === 1 ? "page" : "pages"}</small></p>
             <p className="rp-btile-note">New titles and descriptions for Google. You read every line before it’s used.</p>
-            <div className="rp-btile-foot"><InkButton onClick={() => void askHelper()} disabled={!!busy}>Write them for me</InkButton></div>
+            <div className="rp-btile-foot"><InkButton onClick={() => void askHelper()} disabled={!!busy}>{writable.size === 1 ? "Write it for me" : "Write them for me"}</InkButton>
+              {check.fillable > 0 && <SecondaryButton onClick={() => void fillAll()} disabled={!!busy} busy={busy === "fill"}>Fill in from my own words</SecondaryButton>}</div>
           </BoardTile>
         ) : check.fillable > 0 ? (
           <BoardTile title="We can fill in" tone="apricot" media={fillPhotos.length ? <>{fillPhotos.map((p) => <Photo key={p.name} src={p.src} name={p.name} />)}</> : undefined}>
@@ -276,7 +281,7 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
                   : <span className="sp-icon" data-tone={tone} aria-hidden="true"><Icon size={20} /></span>}
                 <button type="button" className="sp-main" onClick={() => open(item)} aria-label={`Open ${item.title}`}>
                   <span className="rp-row-name">{item.title}</span>
-                  <span className="rp-row-sub">{item.kind === "product" ? "" : `${w(KIND_WORDS[item.kind])} · `}{problemText(item)}{!item.fill && !writable.has(seoKey(item)) && needsWords(item) ? " · Needs a few words from you" : ""}</span>
+                  <span className="rp-row-sub">{item.kind === "product" ? "" : `${item.kind === "home" ? "" : `${w(KIND_WORDS[item.kind])} · `}`}{problemText(item)}{!item.fill && !writable.has(seoKey(item)) && needsWords(item) ? " · Needs a few words from you" : ""}</span>
                 </button>
                 {writable.has(seoKey(item)) ? <StatusBadge tone="info" glyph={false}>Helper can write</StatusBadge> : item.kind === "home" ? (
                   <span className="rp-search-home">

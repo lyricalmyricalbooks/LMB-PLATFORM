@@ -443,7 +443,7 @@ export function improveSeo(asked = "Get found on Google") {
     items.sort((a, b) => order.indexOf(seoKey(a)) - order.indexOf(seoKey(b)));
     const reply = await shopActionsApi.call({ op: "propose", request: { action: "search.words", items } });
     const seen = plan.picks.filter((p) => p.seen && items.some((i) => seoKey(i) === seoKey(p))).length;
-    return { text: `I wrote new Google words for ${items.length === 1 ? SEO_NOUN[items[0].kind] : `${items.length} pages`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}. Untick any you'd rather keep, or tap the words to change them.`, change: reply.change, report };
+    return { text: `I wrote new Google words for ${items.length === 1 ? SEO_NOUN[items[0].kind] : `${items.length} pages`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}.`, change: reply.change, report };
   });
 }
 
