@@ -7044,15 +7044,13 @@ async function voidCanadaPostLabelAction(pin) {
   const targetPin = context.trackingPin || pin;
   const shipmentId = context.shipmentId || targetPin;
 
-  const userConfirmed = typeof confirmDialog === 'function'
-    ? await confirmDialog({
-        title: 'Void & Refund Canada Post Label?',
-        message: `Are you sure you want to request a refund for Canada Post label ${escapeHtml(targetPin)}? This will send a cancellation/refund request to Canada Post and remove the cached label from this device.`,
-        confirmText: 'Request Refund',
-        cancelText: 'Keep Label',
-        danger: true
-      })
-    : window.confirm(`Request refund for Canada Post label ${targetPin}?`);
+  const userConfirmed = await confirmDialog({
+    title: 'Refund this label?',
+    message: `Canada Post is asked to cancel and refund ${escapeHtml(targetPin)}, and the label comes off this device.`,
+    confirmText: 'Ask for refund',
+    cancelText: 'Keep label',
+    danger: true
+  });
 
   if (!userConfirmed) return;
 
@@ -8418,7 +8416,7 @@ async function editPostageCost(bookId, orderIdentifier) {
   if (!h) return;
 
   const current = h.postagePaid || 0;
-  const input = prompt(`Enter postage cost (shipping cost you paid) for order ${h.num} (in CAD):`, current);
+  const input = await promptDialog(`What you paid to ship order ${h.num}, in CAD.`, current, { title: 'Postage paid', okLabel: 'Save', inputType: 'number' });
   if (input === null) return;
 
   const val = Number(input);

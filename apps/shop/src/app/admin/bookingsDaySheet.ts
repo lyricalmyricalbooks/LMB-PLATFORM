@@ -1,6 +1,7 @@
 // Bookings › the day's list on paper (15 November 2026): who is coming, start by start, with a box to tick at the door.
-// Plain black on white so it prints the same from any shop; opened the hidden-frame way the line sheet prints.
+// Drawn with the document kit, so it matches the packing slip and the invoice; opened the hidden-frame way the line sheet prints.
 import type { DayListGroup } from "./bookingsView";
+import { documentCss, documentFrame } from "../../shared/documentKit";
 
 const escape = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
@@ -14,33 +15,26 @@ export function daySheetHtml(groups: readonly DayListGroup[], { title, shopName 
 ${attendance ? "" : `<td>${escape(p.payment)}</td>
 <td>${[p.note ? `<p>${escape(p.note)}</p>` : "", ...p.answers.map((a) => `<p><b>${escape(a.label)}</b> ${escape(a.answer)}</p>`)].join("")}</td>`}
 </tr>`;
-  const group = (g: DayListGroup) => `<section>
+  const group = (g: DayListGroup) => `<section class="start">
 <h2><span>${escape(g.time)}</span> ${escape(g.serviceName)}${g.people.length > 1 ? ` <small>${g.people.length} ${people(g.people.length)}</small>` : ""}</h2>
-<table><thead><tr><th class="tick">${fr ? "Présence" : "Here"}</th><th>${fr ? "Nom" : "Name"}</th>${attendance ? "" : fr ? "<th>Paiement</th><th>Notes et réponses</th>" : "<th>Payment</th><th>Notes and answers</th>"}</tr></thead><tbody>${g.people.map(person).join("")}</tbody></table>
+<table class="doc-table"><thead><tr><th class="tick">${fr ? "Présence" : "Here"}</th><th>${fr ? "Nom" : "Name"}</th>${attendance ? "" : fr ? "<th>Paiement</th><th>Notes et réponses</th>" : "<th>Payment</th><th>Notes and answers</th>"}</tr></thead><tbody>${g.people.map(person).join("")}</tbody></table>
 </section>`;
   return `<!doctype html><html lang="${fr ? "fr-CA" : "en"}"><head><meta charset="utf-8"><title>${escape(title)}</title><style>
-@page { margin: 14mm; }
-* { box-sizing: border-box; }
-body { margin: 0; font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #000; background: #fff; }
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 8px; border-bottom: 2px solid #000; }
-h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
-header p { margin: 0; font-size: 12px; }
-section { margin-top: 18px; break-inside: avoid; }
-h2 { margin: 0 0 6px; font-size: 14px; }
-h2 span { display: inline-block; min-width: 64px; font-variant-numeric: tabular-nums; }
-h2 small { font-weight: 400; font-size: 12px; }
-table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; padding: 4px 8px 4px 0; border-bottom: 1px solid #000; }
-td { vertical-align: top; padding: 8px 8px 8px 0; border-bottom: 1px solid #bbb; }
-td span { font-size: 11px; }
+${documentCss()}
+body { font-size: 12px; }
+.start { margin-top: 20px; break-inside: avoid; }
+h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 16px; }
+h2 span { background: #1f1e1b; color: #ffffff; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+h2 small { font-weight: 400; font-size: 12px; color: #55524b; }
+.doc-table th { padding: 7px 10px; } .doc-table td { padding: 9px 10px; overflow-wrap: anywhere; }
+.doc-table td strong { font-size: 13px; }
+td span { font-size: 11px; color: #55524b; }
 td p { margin: 0 0 2px; }
-em { font-style: normal; font-size: 10px; border: 1px solid #000; border-radius: 99px; padding: 0 6px; }
-tr { break-inside: avoid; } td { overflow-wrap: anywhere; }
+em { font-style: normal; font-size: 10px; font-weight: 600; background: #f0c7f9; border-radius: 99px; padding: 2px 8px; }
 .tick { width: 72px; }
-.tick i { display: block; width: 16px; height: 16px; border: 1.5px solid #000; border-radius: 3px; }
+.tick i { display: block; width: 18px; height: 18px; border: 2px solid #1f1e1b; border-radius: 6px; }
 </style></head><body>
-<header><h1>${escape(title)}</h1><p>${[shopName, `${count} ${people(count)}`].filter(Boolean).map(escape).join(" · ")}</p></header>
-${groups.map(group).join("")}
+${documentFrame({ press: { name: shopName }, title, reference: `${count} ${people(count)}`, body: groups.map(group).join("") })}
 </body></html>`;
 }
 

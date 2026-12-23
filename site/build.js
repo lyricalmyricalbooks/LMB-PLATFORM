@@ -302,6 +302,15 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
     cpSync(picturesDir, join(publicDir, "control", "pictures"), { recursive: true });
     for (const name of readdirSync(picturesDir)) files.push(`/control/pictures/${name}`);
   }
+  // The round pictures at the top of Colophon's own emails (services/email/look.js).
+  const mailPictures = join(root, "site", "mail");
+  if (existsSync(mailPictures)) {
+    mkdirSync(join(publicDir, "mail"), { recursive: true });
+    for (const name of readdirSync(mailPictures).filter((n) => n.endsWith(".png"))) {
+      cpSync(join(mailPictures, name), join(publicDir, "mail", name));
+      files.push(`/mail/${name}`);
+    }
+  }
   // What search engines read: the share picture, which pages to skip, and the map of the ones to list (site/seo.js).
   cpSync(join(root, "site", "share.png"), join(publicDir, SHARE_IMAGE));
   writeFileSync(join(publicDir, "robots.txt"), robotsTxt());

@@ -3,6 +3,7 @@ import { adminApi } from './api';
 import type { LocalFulfillmentConfig } from '../features/site/types';
 import { quoteLocalFulfillment, validateLocalFulfillment } from '../features/site/localFulfillment';
 import { SecondaryButton, DestructiveButton, SectionCard, TextField, TextArea, Toggle, SelectField, SaveBar, useConfirm } from './riso/components';
+import { LocalBoard } from './shippingBoards';
 import { useSettingsDirty } from './settingsDirty';
 import { friendlyError } from './settingsLayout';
 import { useShopWords } from "./shopWords";
@@ -15,8 +16,8 @@ const GRID = { display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, 
 // talks about ZIP codes and states, and its quick pickup is open to everyone until the owner lists ZIP areas.
 const WORDS_US = {
   quick: 'Free local pickup',
-  quickOn: 'On — shoppers see a free "Local pickup" option at checkout. This switch saves straight away, on its own — other edits below still need Save.',
-  quickOff: 'Off. Switch on to offer free pickup — add your city and state below first. You can add your address, hours and instructions too.',
+  quickOn: 'Shoppers see a free "Local pickup" option at checkout. This switch saves by itself; changes below need Save.',
+  quickOff: 'Add your city and state below, then switch it on.',
   pickupDesc: 'Collect in person.',
   areaHint: 'Checked against the ZIP code the shopper enters at checkout.',
   custom: 'Specific ZIP areas…', areas: 'Pickup ZIP areas', areasHint: '100 = every ZIP code starting with 100. 10001 = one ZIP code.',
@@ -28,8 +29,8 @@ const WORDS_US = {
 };
 const WORDS_TORONTO = {
   quick: 'Free local pickup for Toronto shoppers',
-  quickOn: 'On — shoppers with a Toronto postal code (starting with M) see a free "Local pickup" option at checkout. This switch saves straight away, on its own — other edits below still need Save.',
-  quickOff: 'Off. Switch on to offer free pickup to Toronto shoppers — no other setup needed. You can add your address, hours and instructions below.',
+  quickOn: 'Toronto postal codes (starting with M) see a free "Local pickup" option. This switch saves by itself; changes below need Save.',
+  quickOff: 'Switch it on for Toronto shoppers. Address, hours and instructions can come later.',
   pickupDesc: 'Collect in person. Toronto codes start with M.',
   areaHint: 'Checked against the postal code the shopper enters at checkout.',
   custom: 'Specific postal areas…', areas: 'Pickup postal areas', areasHint: 'M = all of Toronto. M6G = one area.',
@@ -44,7 +45,7 @@ const WORDS_CANADA = {
   ...WORDS_TORONTO,
   quick: 'Free local pickup',
   quickOn: WORDS_US.quickOn,
-  quickOff: 'Off. Switch on to offer free pickup. You can add your address, hours and instructions below.',
+  quickOff: 'Switch it on to offer it free. Address, hours and instructions can come later.',
   pickupDesc: 'Collect in person.',
   areasHint: 'The start of a postal code. V = all of British Columbia. V6B = one area.',
   firstArea: '',
@@ -142,13 +143,9 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
   const quotes = quoteLocalFulfillment(config, { country: L.country, zip: postal }, subtotal === '' ? NaN : Number(subtotal), [{ quantity: 1 }]);
   return <div className="rp-stack">
     <fieldset disabled={!loaded || busy} style={{ border: 0, padding: 0, margin: 0 }} className="rp-stack">
-    <SectionCard title="Pickup & local delivery" description="Pickup and nearby delivery. Off until you switch it on.">
-      <Toggle label={L.quick} checked={pickupOn} onChange={on => void setQuickPickup(on)} />
-      <p className="rp-hint">{pickupOn ? L.quickOn : L.quickOff}</p>
-      <Toggle label="Offer pickup and local delivery" checked={config.enabled} onChange={enabled => setConfig({ ...config, enabled })} />
-    </SectionCard>
+    <LocalBoard config={config} pickupLabel={L.quick} pickupHint={pickupOn ? L.quickOn : L.quickOff} onPickup={on => void setQuickPickup(on)} onOffer={enabled => setConfig({ ...config, enabled })} />
 
-    <SectionCard title="Local pickup" description={L.pickupDesc} actions={<SecondaryButton onClick={() => setConfig({ ...config, pickupLocations: [...config.pickupLocations, newPickup()] })}>Add pickup location</SecondaryButton>}>
+    <SectionCard title="Pickup spots" description={L.pickupDesc} actions={<SecondaryButton onClick={() => setConfig({ ...config, pickupLocations: [...config.pickupLocations, newPickup()] })}>Add pickup location</SecondaryButton>}>
       {!config.pickupLocations.length && <p className="rp-hint">No pickup spot yet. Add one, fill in the address, switch it on.</p>}
     </SectionCard>
     {config.pickupLocations.map((record, index) => {

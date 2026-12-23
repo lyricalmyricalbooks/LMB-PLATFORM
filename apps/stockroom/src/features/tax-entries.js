@@ -161,7 +161,7 @@ async function setTripBudgetPrompt(tripName) {
   if (!tripName) return;
   if (!TAX_CENTER.tripBudgets) TAX_CENTER.tripBudgets = {};
   const currentBudget = TAX_CENTER.tripBudgets[tripName] || '';
-  const input = window.prompt(`Set Target Budget (${TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY}) for trip "${tripName}":\n(Leave blank to clear budget limit)`, currentBudget);
+  const input = await promptDialog(`The most you plan to spend, in ${TAX_CENTER.settings?.baseCurrency || HOME_CURRENCY}. Leave it blank for no budget.`, currentBudget, { title: `Budget for ${tripName}`, okLabel: 'Save', inputType: 'number' });
   if (input === null) return;
 
   const val = parseFloat(input.trim());
@@ -654,10 +654,12 @@ function showTripDetail(tripName) {
   openM('tc-trip-detail');
 }
 
-function renameTripPrompt() {
-  if (!_tcOpenTripName) return;
-  const next = (window.prompt('Rename trip', _tcOpenTripName) || '').trim();
-  if (!next || next === _tcOpenTripName) return;
+async function renameTripPrompt() {
+  const openTrip = _tcOpenTripName;
+  if (!openTrip) return;
+  const next = (await promptDialog('Its expenses move to the new name.', openTrip, { title: 'Rename trip', okLabel: 'Save' }) || '').trim();
+  // The trip could have been closed or swapped while the question was open.
+  if (!next || next === openTrip || _tcOpenTripName !== openTrip) return;
   let changed = 0;
   (TAX_CENTER.businessExpenses || []).forEach(e => {
     if ((e.trip || '') === _tcOpenTripName) { e.trip = next; changed++; }

@@ -10,6 +10,8 @@ import { isEmail } from "../signup/form.js";
 import { ROLES, ROLE_HINTS, ROLE_NAMES } from "./roles.js";
 import { deviceId } from "../signup/device.js";
 import { changingLines } from "./billingWords.js";
+import { ask } from "./look/ask.js";
+import { picture } from "./look/marks.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const {
@@ -252,7 +254,7 @@ $("#account-security").addEventListener("click", () => $("#open-twostep").click(
 $("#account-recovery").addEventListener("click", () => $("#open-recovery").click());
 
 if (isSignInWithEmailLink(auth, location.href)) {
-  const email = stored(EMAIL_KEY) || window.prompt("Which email address did you use?") || "";
+  const email = stored(EMAIL_KEY) || await ask({ title: "Which email address did you use?", text: "Type the one we sent the link to.", ok: "Sign in", input: { type: "email", label: "Email" } }) || "";
   try {
     await signInWithEmailLink(auth, email, location.href);
     store(EMAIL_KEY, "");
@@ -605,8 +607,10 @@ dayLanguage.addEventListener("click", () => {
 const statusBox = $("#day-status");
 function showOperatingStatus(shop, state) {
   if (!state) return;
-  const entry = (title, value, section) => el("a", { href: shop.adminUrl + "/#settings/" + section },
-    el("span", { textContent: title + " ↗" }), el("strong", { textContent: value }));
+  // A green picture means it works, apricot that it needs a look, plain that the shop's own settings know more.
+  const entry = (title, value, section, name, good) => el("a", { href: shop.adminUrl + "/#settings/" + section },
+    picture(name, good === null ? "plain" : good ? "mint" : "apricot"),
+    el("div", {}, el("span", { textContent: title }), el("strong", { textContent: value })));
   const visibility = {
     building: dayText("Under construction", "En construction"), paused: dayText("Maintenance", "En maintenance"),
     open: dayText("Open", "Ouverte"), unknown: dayText("Check settings", "Vérifier les réglages"),
@@ -624,12 +628,12 @@ function showOperatingStatus(shop, state) {
   const review = dayText("Check provider", "Vérifier auprès du fournisseur");
   const enabled = dayText("Enabled", "Activés");
   statusBox.replaceChildren(
-    entry(dayText("Storefront setting", "État de la vitrine"), visibility[state.visibility], "general"),
-    entry(state.address || dayText("Web address", "Adresse Web"), domains[state.domain], "general"),
+    entry(dayText("Storefront setting", "État de la vitrine"), visibility[state.visibility], "general", "shop", state.visibility === "unknown" ? null : state.visibility === "open"),
+    entry(state.address || dayText("Web address", "Adresse Web"), domains[state.domain], "general", "globe", state.domain === "unknown" ? null : state.domain === "live"),
     entry(dayText("Card payments", "Paiements par carte"), state.cards === null ? review
-      : state.cards ? enabled : dayText("Not enabled", "Désactivés"), "payments"),
+      : state.cards ? enabled : dayText("Not enabled", "Désactivés"), "payments", "card", state.cards),
     entry(dayText("Payouts", "Virements"), state.payouts === null ? review
-      : state.payouts ? schedule[state.schedule] || enabled : dayText("Paused", "Suspendus"), "payments"));
+      : state.payouts ? schedule[state.schedule] || enabled : dayText("Paused", "Suspendus"), "payments", "bank", state.payouts));
 }
 const setupBox = $("#day-setup");
 function showSetup(shop, setup) {
@@ -843,30 +847,26 @@ async function refreshDay() {
     href: "/account/billing?shop=" + encodeURIComponent(shop.shopId) + "#invoice-title",
     textContent: dayText("Invoices", "Factures"),
   }));
-  links.push(el("a", {
-    href: "/account/?shop=" + encodeURIComponent(shop.shopId) + (dayFrench ? "&supportLanguage=fr" : "") + "#get-help",
-    textContent: dayText("Get help", "Obtenir de l’aide"),
-  }));
   $("#day-actions").replaceChildren(...links);
   shortcutPicker(shop, $("#day-actions"));
   const costBox = $("#day-cost");
   costBox.replaceChildren();
   if (shop.billing) {
     const bill = el("a", { className: "day-estimate", href: "/account/billing?shop=" + encodeURIComponent(shop.shopId) + "#usage" },
-      el("span", { textContent: dayText("Plan and usage ↗", "Forfait et utilisation ↗") }), el("strong", { textContent: dayText("View costs", "Voir les coûts") }));
+      picture("card", "lilac"), el("span", { textContent: dayText("Plan and usage", "Forfait et utilisation") }), el("strong", { textContent: dayText("View costs", "Voir les coûts") }));
     costBox.append(bill);
     api("POST", "/billing/costs", { shopId: shop.shopId }).then(({ costs }) => {
       if (dayRequest !== request) return;
       const summary = costSummary(costs, dayFrench);
       if (!summary) return;
-      bill.firstChild.textContent = summary.label + dayText(" · Estimate before tax ↗", " · Estimation avant taxes ↗");
+      bill.querySelector("span:not(.cp-mark)").textContent = summary.label + dayText(" · Plan and usage, estimate before tax", " · Forfait et utilisation, estimation avant taxes");
       bill.lastChild.textContent = summary.amount === "Trial" ? dayText("Trial", "Essai")
         : summary.amount === "Pending" ? dayText("Pending", "En attente") : summary.amount;
     }).catch(() => { /* The link remains usable when metering is unavailable. */ });
   }
-  const tile = (label, value, hint, tab, tone) => {
-    const link = el("a", { className: "day-tile " + tone, href: shop.adminUrl + "/#" + tab },
-      el("span", { textContent: label + " ↗" }), el("strong", { textContent: String(value) }),
+  const tile = (label, value, hint, tab, tone, name = { bookings: "calendar", overview: "shop" }[tab] ?? "receipt") => {
+    const link = el("a", { className: "day-tile " + tone, href: shop.adminUrl + "/#" + tab }, picture(name, ""),
+      el("span", { textContent: label }), el("strong", { textContent: String(value) }),
       el("small", { textContent: hint }));
     return link;
   };
@@ -885,8 +885,8 @@ async function refreshDay() {
       const amount = sales.grossCents === null ? "—" : new Intl.NumberFormat(locale, {
         style: "currency", currency, currencyDisplay: "code",
       }).format(sales.grossCents / 100);
-      tiles.push(tile(dayText("Paid order value", "Valeur des commandes payées"), amount, sales.grossCents === null ? dayText("Review order totals", "Vérifier les montants") : dayText("Before refunds", "Avant remboursements"), "orders", "day-mint"),
-        tile(dayText("Paid orders", "Commandes payées"), sales.paid, sales.latest ? dayText("Last placed at ", "Dernière commande à ") + clock(sales.latest) : dayText("View orders", "Voir les commandes"), "orders", "day-ink"));
+      tiles.push(tile(dayText("Paid order value", "Valeur des commandes payées"), amount, sales.grossCents === null ? dayText("Review order totals", "Vérifier les montants") : dayText("Before refunds", "Avant remboursements"), "orders", "day-mint", "chart"),
+        tile(dayText("Paid orders", "Commandes payées"), sales.paid, sales.latest ? dayText("Last placed at ", "Dernière commande à ") + clock(sales.latest) : dayText("View orders", "Voir les commandes"), "orders", "day-sky", "bag"));
     } else {
       tiles.push(tile(dayText("Orders", "Commandes"), dayText("View orders", "Voir les commandes"), sales.state === "large" ? dayText("High volume · open the full list", "Volume élevé · voir la liste complète") : dayText("Summary unavailable", "Résumé indisponible"), "orders", "day-mint"));
     }
@@ -894,7 +894,7 @@ async function refreshDay() {
       const ready = bookings.state === "ready";
       tiles.push(tile(dayText("Confirmed bookings", "Réservations confirmées"), ready ? bookings.confirmed : dayText("Calendar", "Calendrier"), ready
         ? (bookings.next ? dayText("Next at ", "Prochaine à ") + clock(bookings.next) : dayText("No more today", "Aucune autre aujourd’hui"))
-        : (bookings.state === "large" ? dayText("View the full day", "Voir toute la journée") : dayText("Summary unavailable", "Résumé indisponible")), "bookings", "day-peach"));
+        : (bookings.state === "large" ? dayText("View the full day", "Voir toute la journée") : dayText("Summary unavailable", "Résumé indisponible")), "bookings", "day-lilac"));
     }
     const followUps = [];
     const follow = (title, hint, href) => followUps.push(el("a", { href },
@@ -924,35 +924,30 @@ async function refreshDay() {
     if (requests?.state === "ready" && requests.count > 0) {
       const target = requests.orderId ? "orders/" + encodeURIComponent(requests.orderId) : "orders";
       follow(dayText("Returns and cancellations", "Retours et annulations"), dayText("Review requests", "Examiner les demandes") + " · " + requests.count, admin + target);
-      tiles.push(tile(dayText("Open requests", "Demandes en cours"), requests.count, dayText("Returns or cancellations · all dates", "Retours ou annulations · toutes les dates"), target, "day-peach"));
     } else if (requests && requests.state !== "ready") {
-      tiles.push(tile(dayText("Customer requests", "Demandes de la clientèle"), dayText("Check orders", "Vérifier les commandes"), dayText("Open the full list", "Voir la liste complète"), "orders", "day-peach"));
+      follow(dayText("Customer requests", "Demandes de la clientèle"), dayText("Check orders", "Vérifier les commandes"), admin + "orders");
     }
+    // What waits is one list, never a tile and a line for the same thing: stock and shipping come from the morning's count.
     const morning = today.morning;
     if (morning) {
       const at = new Date(morning.asOf).toLocaleString(locale, { timeZone, weekday: "short", hour: "numeric", minute: "2-digit" });
       const { stock, shipping } = morning;
-      if (stock && (stock.low || stock.out)) {
-        tiles.push(tile(dayText("Stock alerts", "Alertes de stock"), stock.low + stock.out,
-          stock.out + dayText(" sold out · ", " en rupture · ") + stock.low + dayText(" low · ", " à réapprovisionner · ") + at,
-          "inventory", "day-peach"));
-      }
+      const counts = (...notes) => [...notes.filter(Boolean), at].join(" · ");
       if (shipping && (shipping.unshipped || shipping.delayed || shipping.labels || shipping.limited)) {
-        const notes = [
+        follow(dayText("Shipping follow-up", "Suivi des expéditions"), counts(
           shipping.unshipped && shipping.unshipped + dayText(" awaiting shipment", " à expédier"),
           shipping.delayed && shipping.delayed + dayText(" delayed in transit", " en retard"),
           shipping.labels && shipping.labels + dayText(" label checks", " étiquettes à vérifier"),
-          shipping.limited && dayText("Partial list", "Liste partielle"), at,
-        ].filter(Boolean);
-        tiles.push(tile(dayText("Shipping follow-up", "Suivi des expéditions"),
-          dayText("Review orders", "Voir les commandes"), notes.join(" · "), "orders", "day-peach"));
+          shipping.limited && dayText("Partial list", "Liste partielle")), admin + "orders");
+      }
+      if (stock && (stock.low || stock.out)) {
+        follow(dayText("Stock alerts", "Alertes de stock"), counts(
+          stock.out && stock.out + dayText(" sold out", " en rupture"),
+          stock.low && stock.low + dayText(" low", " à réapprovisionner")), admin + "inventory");
       }
     }
-    const snapshot = morning ? new Date(morning.asOf).toLocaleString(locale, { timeZone, weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
-    if (morning?.shipping?.delayed) follow(dayText("Delayed shipments", "Expéditions en retard") + " · " + morning.shipping.delayed, dayText("Review orders", "Voir les commandes") + " · " + snapshot, admin + "orders");
-    if (morning?.stock?.out) follow(dayText("Out of stock", "Ruptures de stock") + " · " + morning.stock.out, dayText("Review inventory", "Vérifier les stocks") + " · " + snapshot, admin + "inventory");
     if (followUps.length) {
-      priorities.replaceChildren(el("h4", { id: "priority-title", textContent: dayText("Needs attention", "À traiter") }), ...followUps);
+      priorities.replaceChildren(el("h4", { id: "priority-title", textContent: dayText("Waiting for you", "À traiter") }), ...followUps);
       priorities.hidden = false;
     }
     dayCards.replaceChildren(...tiles);
@@ -1156,8 +1151,8 @@ function memberRow(member) {
   select.setAttribute("aria-label", `Role for ${member.email}`);
   select.addEventListener("change", () => act(select, "/accounts/role", { email: member.email, role: select.value }, `${member.email} is now ${ROLE_NAMES[select.value]}.`));
   const remove = el("button", { type: "button", className: "ghost danger", textContent: "Remove" });
-  remove.addEventListener("click", () => {
-    if (window.confirm(`Take ${member.email} off the team? They lose access straight away.`)) act(remove, "/accounts/remove", { email: member.email }, `${member.email} is off the team.`);
+  remove.addEventListener("click", async () => {
+    if (await ask({ title: `Take ${member.email} off the team?`, text: "They lose access straight away.", ok: "Remove", mark: "bin" })) act(remove, "/accounts/remove", { email: member.email }, `${member.email} is off the team.`);
   });
   return el("li", { className: "row" }, el("span", { textContent: member.email }), select, remove);
 }
@@ -1782,9 +1777,14 @@ function dataButton(shop) {
     const what = !has("shop") ? dayText("catalogue, stock, sales and settings", "catalogue, stocks, ventes et paramètres")
       : !has("stockroom") ? dayText("catalogue, orders, customers and settings", "catalogue, commandes, clientèle et paramètres")
         : dayText("catalogue, orders, customers, stockroom and settings", "catalogue, commandes, clientèle, stocks et paramètres");
-    if (!window.confirm(shop.pressName + " · " + what + "\n" + dayText(
-      "Email the owner a link valid for seven days? You can request one copy per day.",
-      "Envoyer au propriétaire un lien valide sept jours? Une demande par jour est permise."))) return;
+    if (!await ask({
+      title: dayText("Download a copy of ", "Télécharger une copie de ") + shop.pressName + (dayFrench ? " ?" : "?"),
+      text: what[0].toUpperCase() + what.slice(1) + ". " + dayText(
+        "We email the owner a link that works for seven days. You can ask once a day.",
+        "Nous envoyons au propriétaire un lien valide sept jours. Une demande par jour est permise."),
+      ok: dayText("Email the link", "Envoyer le lien"), cancel: dayText("Cancel", "Annuler"),
+    })) return;
+    if (user !== auth.currentUser || data.disabled) return;
     data.disabled = true;
     status.textContent = dayText("Gathering your data…", "Préparation de vos données…");
     try {

@@ -396,7 +396,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       </Dialog>
 
       {open && (
-        <Dialog open size="lg" title={open.name || open.email} description={`${open.email} · ${segLabel(open.segment)} · Marketing: ${CONSENT_LABELS[consentFor(open)]}`} onClose={() => { void closeCustomer(); }}>
+        <Dialog open size="lg" title={open.name || open.email} mark={{ node: <Initials name={open.name || open.email} size={48} /> }} description={`${open.email} · ${segLabel(open.segment)} · Marketing: ${CONSENT_LABELS[consentFor(open)]}`} onClose={() => { void closeCustomer(); }}>
           <CustomerDetail customer={open} tab={detailTab} onTab={setDetailTab} draft={draft} onDraft={setDraft}
             notesState={notesState} onRetryNotes={loadNotes} savingNote={savingNote} onSaveNote={saveNote} knownTags={allTags} onOpenOrder={() => setOpen(null)} showBookings={bookingsOn}
             packs={packs} services={servicesShop} onBookAgain={(again) => { void startBookAgain(again); }} />
@@ -464,7 +464,7 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
                   <p className="cc-value">{c.orderCount}</p>
                   <p className="cc-foot">{c.firstOrderAt ? `First ${shortDate(c.firstOrderAt)}` : "None yet"}</p>
                 </div>
-                <div className="cc-tile">
+                <div className="cc-tile" data-money>
                   <p className="cc-kicker">Lifetime spent</p>
                   <p className="cc-value">{money(c.totalSpent)}</p>
                   <p className="cc-foot">After refunds</p>

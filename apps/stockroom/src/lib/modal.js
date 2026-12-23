@@ -308,6 +308,25 @@ function renderConfirmBody(body, args) {
   }
 }
 
+// The picture and colour above a question, read from its button: a bin for deleting, a plane for sending.
+const MARKS = {
+  bin: 'M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6',
+  plug: 'M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z',
+  back: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+  send: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
+  warn: 'M12 3 2 20h20zM12 10v4M12 17v.01',
+  check: 'M20 6 9 17l-5-5',
+};
+export function askMark(label = '', danger = false) {
+  const l = String(label).trim().toLowerCase();
+  if (/^(delete|remove|discard|clear|erase)/.test(l)) return { path: MARKS.bin, tone: 'alert' };
+  const path = /^(disconnect|unlink|turn off|stop)/.test(l) ? MARKS.plug
+    : /^(undo|void|reverse|restore|reset|ask for refund)/.test(l) ? MARKS.back
+      : /send|email/.test(l) ? MARKS.send
+        : danger ? MARKS.warn : MARKS.check;
+  return { path, tone: danger ? 'apricot' : path === MARKS.send ? 'sky' : 'mint' };
+}
+
 // Styled replacement for window.confirm — returns a Promise<boolean>.
 // Falls back to native confirm() if the modal isn't present (e.g. very
 // early bootstrap or unit tests).
@@ -327,6 +346,12 @@ export function confirmDialog(message, opts = {}) {
   if (titleEl) titleEl.textContent = args.title || 'Are you sure?';
   ok.textContent = args.okLabel || 'Confirm';
   cancel.textContent = args.cancelLabel || 'Cancel';
+  const mark = $('m-confirm-mark');
+  if (mark) {
+    const { path, tone } = askMark(args.okLabel, args.danger);
+    mark.dataset.tone = tone;
+    mark.innerHTML = `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+  }
   ok.classList.toggle('danger-btn', args.danger);
   ok.classList.toggle('gold', !args.danger);
 

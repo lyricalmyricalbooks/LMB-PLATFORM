@@ -4,7 +4,7 @@ import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { GoogleStatus } from "../googleConnect";
-import { readCopySwitch, sheetCounts, sheetDue, sheetState, sheetTabs } from "./sheets";
+import { latestSales, readCopySwitch, sheetFigures, sheetDue, sheetState, sheetTabs } from "./sheets";
 import { SheetsCard } from "./SheetsPage";
 import type { StockroomRecords } from "./stockroomData";
 
@@ -51,8 +51,9 @@ describe("sheet rules", () => {
   });
 
   it("counts and reads the switch", () => {
-    expect(sheetCounts({ rows: 1, sales: 2, expenses: null })).toBe("1 product · 2 sales · 0 costs");
-    expect(sheetCounts(null)).toBe("");
+    expect(sheetFigures({ rows: 1, sales: 2, expenses: null })).toEqual([{ n: 1, label: "product" }, { n: 2, label: "sales" }, { n: 0, label: "costs" }]);
+    expect(sheetFigures(null)).toEqual([]);
+    expect(latestSales(sheetTabs(records()).sales, 1)).toEqual([{ key: "0-W-2", date: "2026-11-05", title: "Salt Almanac", where: "Website", qty: 1, total: 18, currency: "CAD" }]);
     expect(readCopySwitch('{"copy":false}')).toBe(false);
     expect(readCopySwitch('{"copy":true}')).toBe(true);
     expect(readCopySwitch("not json")).toBe(true);
@@ -74,7 +75,8 @@ describe("Sheets page", () => {
     const host = await draw({ send });
     expect(send).toHaveBeenCalledTimes(1);
     expect((send.mock.calls[0] as unknown as [{ sales: unknown[] }])[0].sales).toHaveLength(2);
-    expect(host.textContent).toContain("Sent just now · 1 product · 2 sales · 0 costs");
+    expect(host.textContent).toContain("Sent just now1product2sales0costs");
+    expect(host.querySelectorAll("tbody tr")).toHaveLength(2);
     expect(host.querySelector('a[href="https://docs.google.com/spreadsheets/d/x/edit"]')).not.toBeNull();
   });
 

@@ -1,6 +1,7 @@
 import { SELLS } from "./sells.js";
 // Draws the help page from articles.js. Pure string building, so the tests check the same markup the page shows.
 import { TOPICS, articlesFor, searchArticles } from "./articles.js";
+import { mark } from "./look/marks.js";
 import { TOPICS_FR, HELP_FR } from "./fr-CA.js";
 
 function answers(plan, sells, kind, fr) {
@@ -77,6 +78,9 @@ ${list.map((a) => article(a, a.id === openId || (search && found.length <= 3), f
   }).join("\n");
 }
 
+/** Each topic's picture, in TOPICS order. */
+const PICTURES = [["spark"], ["truck", "apricot"], ["bag", "mint"], ["receipt", "sky"], ["box", "apricot"], ["person", "lilac"]];
+
 const slug = (topic) => topic.toLowerCase().replace(/[^a-z]+/g, "-");
 
 /** The six topics as sheets over the answers: how many answers each has and its first three questions. */
@@ -86,7 +90,7 @@ export function renderTopics({ plan = "both", sells = null, kind = null, fr = fa
     const list = all.filter((a) => a.topic === topic);
     if (!list.length) return "";
     // The topic's name leads to all its answers; each question opens its own answer.
-    return `<div class="card cp-topic"><a class="cp-topic-name" href="#t-${esc(slug(topic))}"><b>${esc(heading(topic, fr))}</b><span>${list.length} ${unit(list.length, fr)}</span></a>
+    return `<div class="card cp-topic"><a class="cp-topic-name" href="#t-${esc(slug(topic))}">${mark(...(PICTURES[TOPICS.indexOf(topic)] ?? []))}<b>${esc(heading(topic, fr))}</b><span>${list.length} ${unit(list.length, fr)}</span></a>
 <ul>${list.slice(0, 3).map((a) => `<li><a href="#${esc(a.id)}">${esc(a.question)}</a></li>`).join("")}</ul></div>`;
   }).join("\n");
 }

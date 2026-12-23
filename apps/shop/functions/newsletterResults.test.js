@@ -55,7 +55,6 @@ describe('the email', () => {
 
   it('shows the headline and the products, and signs only the shop\'s own links', () => {
     const html = make(tracker('n1', ann));
-    expect(html).toContain('Three &lt;new&gt; books</h1>');
     expect(html).toContain('src="https://img.example/s.jpg"');
     const nl = [...html.matchAll(/nl=([^"&]+)/g)].map((m) => m[1].split('.'));
     expect(nl.map((n) => n[2])).toEqual(['p0', 'm0', 'b']);

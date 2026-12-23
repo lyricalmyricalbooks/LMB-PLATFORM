@@ -821,6 +821,7 @@ export function Dashboard() {
   };
 
   const appearance = adminTheme === "dark" ? "dark" : "light";
+  // The old utility remaps (adminCompat.css) reach Studio's takeover only: every admin page wears the shared look on its own.
   const legacyProps = {
     className: `${adminTheme === "light" ? "admin-light" : ""} admin-reso`,
     "data-admin-theme": adminTheme === "light" ? "reso" : "dark",
@@ -1022,7 +1023,6 @@ export function Dashboard() {
   ];
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === STOCKROOM_TAB || isCombinedTab(activeTab) || activeTab === "reviews" || activeTab === "collections" || activeTab === "helper" || activeTab === "messages" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "help" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "newsletter" || activeTab === "tellFriend" || activeTab === "bringBack" || activeTab === "bookings" || activeTab === "takePayment" || activeTab === "events" || activeTab === "classes" || activeTab === "giving" || activeTab === "memberships" || activeTab === "rentals" || activeTab === "channels" || activeTab === "socialPosts" || activeTab === "searchCheck" || activeTab === "design" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications" || settingsTab === "plan" || settingsTab === "billing" || settingsTab === "security" || settingsTab === "google" || settingsTab === "apps" || settingsTab === "data" || settingsTab === "move" || settingsTab === "close"));
   // Change 4 (simpler admin): alerts show at the top of Home's To do; #alerts still opens them on their own.
   const alertsView = (onHome: boolean) => (<AlertsPage onHome={onHome} onSeeAll={onHome ? () => setActiveTab("alerts") : undefined} alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length}
         onDismiss={alertHides.dismiss} onShowHidden={alertHides.showAll}
@@ -1325,8 +1325,7 @@ export function Dashboard() {
           {!selectedOrder && !ownPage && pageTabs}
           <div className="rp-page-main">
           {!ownMasthead && pageAlerts}
-          {/* Feature pages still use legacy utility classes; scope the compatibility layer to them only. */}
-          <div {...(migrated ? {} : legacyProps)} style={{ background: "transparent", minHeight: 480 }}>
+          <div style={{ background: "transparent", minHeight: 480 }}>
             <AnimatePresence mode="wait">
               <m.div
                 key={activeTab + (selectedOrder ? "-detail" : "") + settingsTab + (showEditor ? "-editor" : "")}

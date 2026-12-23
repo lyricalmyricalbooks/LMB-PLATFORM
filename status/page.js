@@ -1,5 +1,6 @@
 // The status page's reading and drawing, kept apart from index.html so tests can run it. Reads the one public document
 // (publicStatus/current) over Firestore's REST address; no sign-in and no Firebase library.
+import { mark } from "./look/marks.js";
 import { statusWords } from "./summary.js";
 
 /** A Firestore REST value as plain JSON. */
@@ -59,7 +60,7 @@ export function renderStatus(summary, { now = () => new Date(), error = null, la
   const when = words.checkedAt
     ? `<p class="checked">${escape(w.checked)} ${escape(new Date(words.checkedAt).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }))}</p>`
     : "";
-  const rows = words.parts.map((part) => `<li class="part state-${part.state}"><span>${escape(part.name)}</span><strong class="pill" data-tone="${part.state === "working" ? "success" : part.state === "most" ? "danger" : "warning"}">${escape(part.words)}</strong></li>`).join("");
+  const rows = words.parts.map((part) => `<li class="part state-${part.state}">${mark(PICTURES[part.id] ?? "check", part.state === "working" ? "mint" : part.state === "most" ? "alert" : "apricot")}<span>${escape(part.name)}</span><strong class="pill" data-tone="${part.state === "working" ? "success" : part.state === "most" ? "danger" : "warning"}">${escape(part.words)}</strong></li>`).join("");
   // The team's own note about a known problem, when there is one, above what the checks see.
   const note = summary?.note?.text
     ? `<p class="note" role="note">${escape(summary.note.text)}${summary.note.at ? ` <span class="checked">(${escape(new Date(summary.note.at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }))})</span>` : ""}</p>`
@@ -67,8 +68,11 @@ export function renderStatus(summary, { now = () => new Date(), error = null, la
   // An open problem the checks can't see (email, sign-in) never sits under "Everything is working."
   const open = (summary?.incidents?.active ?? []).length;
   const headline = open && words.tone === "good" ? { tone: "warn", text: open === 1 ? w.one : w.many(open) } : { tone: words.tone, text: words.headline };
-  return `${note}${activeIncidents(summary, locale, w)}<p class="headline tone-${headline.tone}">${escape(headline.text)}</p>${rows ? `<ul class="parts">${rows}</ul>` : ""}${when}${pastIncidents(summary, locale, lang, w)}`;
+  return `${note}${activeIncidents(summary, locale, w)}<p class="headline tone-${headline.tone}">${mark(headline.tone === "good" ? "check" : headline.tone === "quiet" ? "clock" : "tool")}<span>${escape(headline.text)}</span></p>${rows ? `<ul class="parts">${rows}</ul>` : ""}${when}${pastIncidents(summary, locale, lang, w)}`;
 }
+
+/** Each part's picture; its colour says how it is doing. */
+const PICTURES = Object.fromEntries([["pages", "shop"], ["checkout", "bag"], ["errors", "target"], ["webhook", "card"], ["backup", "moon"], ["platformApi", "door"], ["email", "mail"]]);
 
 const day = (iso, locale) => new Date(iso).toLocaleDateString(locale, { dateStyle: "medium" });
 const moment = (iso, locale) => new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
@@ -99,6 +103,6 @@ function activeIncidents(summary, locale, w) {
 function pastIncidents(summary, locale, lang, w) {
   if (!summary?.incidents) return "";
   const past = summary.incidents.past ?? [];
-  const items = past.map((i) => `<li><p class="checked">${escape(day(i.openedAt, locale))} · ${escape(i.area)} · ${escape(fixedIn(i.openedAt, i.resolvedAt, lang))}</p><h3>${escape(i.title)}</h3>${i.writeUp ? `<p>${escape(i.writeUp)}</p>` : ""}</li>`).join("");
+  const items = past.map((i) => `<li>${mark("check", "mint")}<div><p class="checked">${escape(day(i.openedAt, locale))} · ${escape(i.area)} · ${escape(fixedIn(i.openedAt, i.resolvedAt, lang))}</p><h3>${escape(i.title)}</h3>${i.writeUp ? `<p>${escape(i.writeUp)}</p>` : ""}</div></li>`).join("");
   return `<section class="past"><h2>${escape(w.past)}</h2>${items ? `<ol>${items}</ol>` : `<p class="hint">${escape(w.none)}</p>`}</section>`;
 }

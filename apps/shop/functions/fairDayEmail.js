@@ -112,7 +112,7 @@ function buildFairDayEmail(summary, { link = p => p, words = t => t } = {}) {
   const where = summary.fairs.length ? summary.fairs.join(" and ") : "the Fair till";
   const things = words(summary.units === 1 ? "book" : "books");
   const headline = `${totalsText(summary.totals)} at ${where}`;
-  const row = (label, note, value) => `<tr><td style="padding:6px 0;">${escapeHtml(label)}<div style="color:#777;font-size:13px;">${escapeHtml(note)}</div></td><td style="padding:6px 0;text-align:right;font-weight:600;white-space:nowrap;">${escapeHtml(value)}</td></tr>`;
+  const row = (label, note, value) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eee;">${escapeHtml(label)}<div style="color:#777;font-size:13px;">${escapeHtml(note)}</div></td><td style="padding:10px 0;border-bottom:1px solid #eee;text-align:right;font-weight:600;white-space:nowrap;">${escapeHtml(value)}</td></tr>`;
   const methods = summary.methods.map(m => row(m.label, `${m.sales} ${m.sales === 1 ? "sale" : "sales"}`, totalsText(m.totals))).join("");
   // With fair helpers at the table, each person's takings, to check against the cash they hand over.
   const helped = (summary.people || []).some(p => p.by);
@@ -121,7 +121,7 @@ function buildFairDayEmail(summary, { link = p => p, words = t => t } = {}) {
   const more = summary.titles.length > 10 ? `<p style="margin:8px 0 0;color:#777;font-size:13px;">${escapeHtml(words(`and ${summary.titles.length - 10} more books`))}</p>` : "";
   const html = `
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
-      <p style="margin:0;color:#777;font-size:13px;">${escapeHtml(dayWords(summary.day))}</p>
+      <h4>${escapeHtml(dayWords(summary.day))}</h4>
       <h2 style="margin:8px 0 4px;">${escapeHtml(headline)}</h2>
       <p style="margin:0 0 16px;">${summary.units} ${escapeHtml(things)} in ${summary.sales} ${summary.sales === 1 ? "sale" : "sales"}.</p>
       <h3 style="margin:24px 0 4px;">By way of paying</h3>

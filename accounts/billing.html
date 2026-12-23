@@ -27,11 +27,12 @@
     <button type="button" class="ghost" id="cost-language" lang="fr-CA">Français</button>
     <a id="back-to-admin" class="button" href="/account/" hidden>Back to shop admin</a>
   </div>
-  <div class="cp-page-head"><p class="cp-kicker" id="press">Your shop</p><h1 class="cp-title">Plan &amp; billing</h1></div>
-
-  <div class="billing-switch" hidden>
-    <label for="billing-business">Business</label>
-    <select id="billing-business"></select>
+  <div class="billing-head">
+    <div class="cp-page-head"><p class="cp-kicker" id="press">Your shop</p><h1 class="cp-title">Plan &amp; billing</h1></div>
+    <div class="billing-switch" hidden>
+      <label for="billing-business">Business</label>
+      <select id="billing-business"></select>
+    </div>
   </div>
   <section id="view-choose" class="card stack" hidden>
     <h2 tabindex="-1">Choose a business</h2>
@@ -56,21 +57,13 @@
 
   <section id="view-billing" class="stack" hidden aria-labelledby="plan-title">
     <h2 id="plan-title" tabindex="-1" class="rp-sr-only">Your plan</h2>
-    <!-- The plan at a glance: price, the trial or the next bill, the card, where it stands. -->
-    <nav class="billing-jumps" aria-label="Billing sections">
-      <a href="#plan-card">Plan</a>
-      <a href="#card-button">Payment method</a>
-      <a href="#usage">Usage</a>
-      <a href="#invoice-title">Invoices</a>
-    </nav>
-    <div class="cp-ledger" id="plan-ledger" style="--n:4"></div>
     <!-- When the shop is paused or a payment failed: what happened and the one button that fixes it. -->
     <div class="cp-alertline" id="plan-alert" role="alert" hidden><p id="plan-alert-words"></p><button type="button" class="primary" id="plan-alert-button">Add a card</button></div>
 
-    <div class="cp-split cp-split-wide">
-      <div class="stack">
+    <!-- The plan at a glance: the price and where it stands, the one date or count that matters now, and the card. -->
+    <div class="billing-top">
         <!-- The plan: name, price and where it stands (trial days left, next payment, cancelled, paused). -->
-        <div class="card" id="plan-card">
+        <div class="card cp-tone-mint" id="plan-card">
           <div class="row"><h3>Your plan</h3><span class="pill" id="plan-state"></span></div>
           <p><span class="price" id="plan-price"></span> <span id="plan-per" class="hint">a month</span></p>
           <p id="plan-name"></p>
@@ -78,7 +71,18 @@
           <p class="hint" id="plan-closing" hidden></p>
           <div class="cp-actions cp-start"><button type="button" id="keep-closing" hidden></button></div>
         </div>
+        <div class="cp-ledger" id="plan-ledger"></div>
+        <!-- The card on file. Stripe's own page collects the card; it comes back here. -->
+        <div class="card" id="card-card">
+          <h3>Card</h3>
+          <p id="card-words"></p>
+          <div class="cp-actions cp-start"><button type="button" id="card-button">Add a card</button></div>
+          <p class="note">Cards are kept by our payment company. We never see the number.</p>
+        </div>
+    </div>
 
+    <div class="cp-split cp-split-wide">
+      <div class="stack">
         <!-- Change plan: what changes and the prorated amount first, then the change. -->
         <form class="card" id="change-form" novalidate>
           <h3>Get the website and stockroom</h3>
@@ -103,8 +107,6 @@
           </div>
           <div id="usage-body" class="stack"><p>Loading costs…</p></div>
         </section>
-        <section id="payment-way" class="card" hidden aria-label="How you pay"></section>
-
         <div class="card">
           <h3 id="invoice-title" tabindex="-1">Invoices</h3>
           <div id="invoices" class="stack"><p class="loading">Loading invoices…</p></div>
@@ -112,13 +114,7 @@
       </div>
 
       <div class="stack">
-        <!-- The card on file. Stripe's own page collects the card; it comes back here. -->
-        <div class="card" id="card-card">
-          <h3>Card</h3>
-          <p id="card-words"></p>
-          <div class="cp-actions cp-start"><button type="button" class="primary" id="card-button">Add a card</button></div>
-          <p class="note">Cards are kept by our payment company. We never see the number.</p>
-        </div>
+        <section id="payment-way" class="card" hidden aria-label="How you pay"></section>
 
         <!-- The language of Colophon's emails to this account (services/email/templatesFr.js). -->
         <div class="card" id="language-card">

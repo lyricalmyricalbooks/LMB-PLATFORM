@@ -171,7 +171,7 @@ async function sendDrop(ref, deps, limit) {
       const [listed, optedOut] = await Promise.all([db.collection("newsletter").doc(email).get(), db.collection("marketing-optout").doc(optOutId(email)).get()]);
       if (!listed.exists || !mayMail(listed.data()) || optedOut.exists || await boughtBefore(db, email, "", job.bookId)) { await giveBack(); continue; }
       const footer = `<p style="margin-top:28px;font-size:12px;color:#888;">${french ? "Vous recevez ce courriel parce que vous avez gardé cet article et accepté nos nouvelles." : "You get this because you saved this and said yes to email."} <a href="${esc(deps.unsubscribeUrl(email))}">${french ? "Ne plus en recevoir" : "Stop these emails"}</a>.</p>`;
-      const compiled = deps.compileEmailTemplate("price_drop", notificationSettings, values, footer, { language: french ? "fr" : "en", headline: true });
+      const compiled = deps.compileEmailTemplate("price_drop", notificationSettings, values, footer, { language: french ? "fr" : "en" });
       await deps.sendEmail({ to: email, subject: compiled.subject, html: compiled.html, bulk: true, kind: "price-drop" });
       sent += 1;
     } catch (err) {

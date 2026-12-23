@@ -11799,6 +11799,18 @@ html:not([data-website="off"]) [data-no-website-only] { display: none !important
 #m-confirm-body.has-details { white-space: normal; }
 .confirm-message { margin: 0; }
 
+/* The round picture above a question: what the button does, at a glance (askMark in lib/modal.js picks it). */
+.ask-mark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: var(--space-3); border-radius: 50%; background: var(--rp-tile-mint, var(--surface-sunken)); color: var(--content-primary); }
+.ask-mark svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ask-mark[data-tone="sky"] { background: var(--rp-tile-sky, var(--surface-sunken)); }
+.ask-mark[data-tone="apricot"] { background: var(--rp-tile-apricot, var(--surface-sunken)); }
+.ask-mark[data-tone="alert"] { background: var(--rp-danger-tint, var(--surface-sunken)); }
+
+:is(#m-confirm, #m-prompt) .modal-title { display: block; margin-bottom: 0; padding-bottom: var(--space-2); border-bottom: 0; font-weight: 600; }
+:is(#m-confirm, #m-prompt) .modal-footer { border-top: 0; }
+:is(#m-confirm, #m-prompt) .modal-title::after,
+:is(#m-confirm, #m-prompt) .modal-footer::before { content: none; }
+
 #m-confirm .modal-footer .btn,
 #m-prompt .modal-footer .btn {
   min-height: var(--target-min, 44px);

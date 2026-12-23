@@ -37,25 +37,25 @@ export function tallySheetHtml(o: TallyOptions): string {
   }).join("");
   const heads = Array.from({ length: cols }, (_, i) => `<th class="num">${i + 1}</th>`).join("");
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(o.heading)}${o.event ? ` — ${esc(o.event)}` : ""}</title><style>
-@page{size:letter landscape;margin:.4in}*{box-sizing:border-box}html,body{background:#fff;color:#17130f;margin:0;padding:0}
+@page{size:letter landscape;margin:.4in}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{background:#fff;color:#1f1e1b;margin:0;padding:0}
 body{font-family:"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif;padding:.2in}
-.header{text-align:center;margin-bottom:14px;border-bottom:2px solid #17130f;padding-bottom:8px}.header h1{margin:0;font-family:"Anton",Impact,sans-serif;font-size:26pt;font-weight:800;letter-spacing:.035em;text-transform:uppercase}
-.meta{display:flex;gap:${z.metaGap};margin-bottom:12px;font-size:${z.metaFontSize}}.meta-row{flex:1;display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid #17130f;padding-bottom:4px;min-height:1.4em}.meta-row .label{font-weight:800}.meta-row .value{flex:1;font-weight:500}
-table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1.2px solid #17130f;padding:0}
-thead th{background:#e8e1d6;font-size:${z.thFontSize};font-weight:800;text-align:center;height:${z.thHeight}px;padding:4px;text-transform:uppercase;letter-spacing:.04em}
-thead th.title-col{text-align:left;padding-left:10px;width:22%}thead th.total-col{background:#e6b4a8;width:80px}
-td.title{padding:8px 10px;vertical-align:middle}td.title .title-name{font-family:"Anton",Impact,sans-serif;font-weight:700;font-size:${z.titleFontSize};line-height:1.2;text-transform:uppercase;letter-spacing:.02em}
-td.title .title-meta{font-size:${z.authorFontSize};color:#555;margin-top:2px}td.title .title-packed{font-size:${z.packedFontSize};font-weight:700;color:#654400;margin-top:2px}
+.header{display:flex;align-items:center;gap:${z.metaGap};margin-bottom:10px;background:#efede8;border-radius:16px;padding:8px 18px}.header h1{margin:0;white-space:nowrap;font-size:22pt;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.meta{flex:1;display:flex;gap:20px;font-size:${z.metaFontSize}}.meta-row{flex:1 1 auto;display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid #1f1e1b;padding-bottom:4px;min-height:1.4em}.meta-row .label{font-weight:700}.meta-row .value{flex:1;font-weight:500}
+table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:1.5px solid #1f1e1b;border-radius:14px;overflow:hidden}th,td{border:0 solid #a39f94;border-width:0 1px 1px 0;padding:0}tr:not(.price-row)>:last-child{border-right-width:0}
+thead th{background:#efede8;font-size:${z.thFontSize};font-weight:700;text-align:center;height:${z.thHeight}px;padding:4px;border-color:#1f1e1b}
+thead th.title-col{text-align:left;padding-left:12px;width:22%}thead th.total-col{background:#a9e8c6;width:80px}
+td.title{padding:8px 12px;vertical-align:middle}td.title .title-name{font-weight:700;font-size:${z.titleFontSize};line-height:1.2;letter-spacing:-.01em}
+td.title .title-meta{font-size:${z.authorFontSize};color:#55524b;margin-top:2px}td.title .title-packed{font-size:${z.packedFontSize};font-weight:600;color:#55524b;margin-top:2px}
 thead{display:table-header-group}tbody tr{break-inside:avoid;page-break-inside:avoid}
-td.tally{height:${tallyRowHeight}px}td.total{background:#f4ded8;height:${tallyRowHeight}px}
-td.price-paid{background:#fafafa;height:${priceRowHeight}px;text-align:center;vertical-align:middle}tr.price-row td.price-paid::before{content:"${esc(o.currencySymbol)} ___";color:#bbb;font-size:8pt}
-.grand-row{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:${z.grandMarginTop}}.grand-label{font-size:${z.grandLabelFontSize};font-weight:800}.grand-box{width:${z.grandBoxW};height:${z.grandBoxH};border:2px solid #17130f;background:#f4ded8}
+td.tally{height:${tallyRowHeight}px}td.total{background:#ddf5e7;height:${tallyRowHeight}px}
+td.price-paid{background:#f5f4ef;height:${priceRowHeight}px;text-align:center;vertical-align:middle}tr.price-row td.price-paid::before{content:"${esc(o.currencySymbol)} ___";color:#8a867c;font-size:8pt}
+.grand-row{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:${z.grandMarginTop}}.grand-label{font-size:${z.grandLabelFontSize};font-weight:700}.grand-box{width:${z.grandBoxW};height:${z.grandBoxH};border:2px solid #1f1e1b;border-radius:12px;background:#a9e8c6}
 @media print{body{padding:0}}</style></head><body>
-<div class="header"><h1>${esc(o.heading)}</h1></div>
+<div class="header"><h1>${esc(o.heading)}</h1>
 <div class="meta"><div class="meta-row"><span class="label">Event:</span><span class="value">${esc(o.event) || "&nbsp;"}</span></div>
 <div class="meta-row"><span class="label">Date:</span><span class="value">${esc(dateLabel) || "&nbsp;"}</span></div>
-${packed > 0 ? `<div class="meta-row"><span class="label">Packed:</span><span class="value">${packed} cop${packed === 1 ? "y" : "ies"}</span></div>` : ""}</div>
-<table><thead><tr><th class="title-col">${esc(o.titleHeading)}</th>${heads}<th class="total-col">TOTAL</th></tr></thead><tbody>${body}</tbody></table>
-<div class="grand-row"><div class="grand-label">GRAND TOTAL</div><div class="grand-box"></div></div>
+${packed > 0 ? `<div class="meta-row"><span class="label">Packed:</span><span class="value">${packed} cop${packed === 1 ? "y" : "ies"}</span></div>` : ""}</div></div>
+<table><thead><tr><th class="title-col">${esc(o.titleHeading)}</th>${heads}<th class="total-col">Total</th></tr></thead><tbody>${body}</tbody></table>
+<div class="grand-row"><div class="grand-label">Grand total</div><div class="grand-box"></div></div>
 <script>window.onload=function(){window.print()}</script></body></html>`;
 }

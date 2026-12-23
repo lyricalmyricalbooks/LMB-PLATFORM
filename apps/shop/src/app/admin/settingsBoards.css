@@ -71,6 +71,9 @@
 .st-figures > div { padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--rp-surface) 60%, transparent); font-size: var(--rp-text-sm); line-height: 1.4; }
 .st-figures strong { display: block; font: 600 30px/1.1 var(--rp-font-body); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
+/* Two fields side by side in a card; on a phone one above the other. */
+.st-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; align-items: start; }
+
 /* Security: a phone with its code, the app that is set up, and the codes still unused. */
 .rp-btile-media:has(> .st-phone) { flex: none; }
 .st-phone { display: grid; align-content: center; justify-items: center; gap: 14px; width: 112px; min-height: 176px; margin: auto 0 auto auto; border: 5px solid var(--rp-inverse); border-radius: 24px; background: var(--rp-surface); color: var(--rp-text); }

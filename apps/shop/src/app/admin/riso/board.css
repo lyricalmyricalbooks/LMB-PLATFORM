@@ -205,7 +205,7 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
 }
 @media (max-width: 767px) {
   .rp-board { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .rp-board > :nth-child(n) { grid-column: auto; }
+  .rp-board > :nth-child(n):nth-child(n) { grid-column: auto; }
   /* The wide tile, then the list: the two small ones are a laptop's extras, so the rows stay in reach of a thumb. */
   .rp-board > :nth-child(n + 2):not([data-phone]) { display: none; }
   .rp-btile-top { flex-wrap: wrap; gap: 2px 12px; }

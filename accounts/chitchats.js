@@ -6,6 +6,7 @@
 // Plain browser JavaScript like the other account pages; the server (services/chitchats/app.js) checks everything again.
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
+import { ask } from "./look/ask.js";
 import { CHITCHATS_FR, localizePage } from "./pageFrench.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -160,7 +161,7 @@ $("#emails").addEventListener("change", async (event) => {
 $("#again").addEventListener("click", () => goToPermission(current.appId));
 $("#edit").addEventListener("click", () => showConnect(current ?? {}));
 $("#disconnect").addEventListener("click", async () => {
-  if (!window.confirm(t("Disconnect Chit Chats? New orders stop going there. Orders already there stay."))) return;
+  if (!await ask({ title: t("Disconnect Chit Chats?"), text: t("New orders stop going there. Orders already there stay."), ok: t("Disconnect"), mark: "plug" })) return;
   try {
     await api("/chitchats/disconnect", { shopId });
     current = await api("/chitchats/status", { shopId });

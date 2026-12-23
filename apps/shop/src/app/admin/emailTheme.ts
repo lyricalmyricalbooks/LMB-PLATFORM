@@ -52,6 +52,14 @@ function risoize(html, accent, theme) {
   void accent;
   return String(html || "")
     .replace(/font-family:\s*sans-serif;?/gi, "")
+    // A body written as its own page (600px, its own margins) fills the tile it now sits on.
+    .replace(/max-width:\s*600px;\s*margin:\s*0 auto;\s*padding:\s*24px;?/gi, "")
+    // Boxes inside the words: a soft round tile, never an outline; their titles read as titles, not shouted labels.
+    .replace(/border:\s*2px solid #111;?/gi, `background:${p.sunken};border-radius:20px;`)
+    .replace(/background:\s*#(ecfdf5|fffbeb|f8f6ff);\s*border-radius:\s*16px;\s*border:\s*1px solid #[0-9a-f]{8};?/gi, `background:${p.sunken};border-radius:20px;`)
+    .replace(/font-size:\s*13px;\s*letter-spacing:\s*\.15em;\s*text-transform:\s*uppercase;(\s*color:\s*#[0-9a-f]{6};?)?/gi, "font-size:17px;")
+    .replace(/#065f46|#451a03/gi, p.text)
+    .replace(/font-size:\s*1[0-2]px/gi, "font-size:13px")
     .replace(/font-family:\s*monospace;?/gi, `font-family:${FONT_MONO};`)
     .replace(/box-shadow:\s*0 [^;"]*;?/gi, "")
     .replace(/background(-color)?:\s*#7c3aed;\s*color:\s*#fff(fff)?;?/gi, "background:" + p.pill + ";color:\u0001pill;border-radius:999px;")
@@ -70,17 +78,61 @@ function risoize(html, accent, theme) {
     .replace(/\u0001pill/g, p.onPill);
 }
 
-// The bento shell: the shop's name (or logo) on its accent tile, the words on a white tile, the footer under them.
-// shopName: the shop's own name (the server's {{shop_name}}), escaped; it heads the email and signs the footer.
-function risoLayout(inner, { logoUrl = "", accent = "", theme = "light", year = new Date().getFullYear(), shopName = "" } = {}) {
+// The words an email opens with, shown large on the top tile: its own first heading (with the small line above it), or
+// else its subject, where "[NEW ORDER] #1042" reads as "New order" over "#1042". Returns the words left for the body.
+function emailOpening(inner, subject) {
+  const html = String(inner || "");
+  const m = /^\s*(<div\b[^>]*>\s*)?(?:<h4\b[^>]*>([\s\S]*?)<\/h4>\s*)?(?:<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>)?/.exec(html);
+  if (m[2] || m[3]) return { small: m[3] ? m[2] || "" : "", big: m[3] || m[2], rest: (m[1] || "") + html.slice(m[0].length) };
+  const words = String(subject || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]).trim();
+  const tags = /^((?:\[[^\]]{1,30}\]\s*)*)([\s\S]*)$/.exec(words);
+  const small = (tags[1].match(/[^[\]]+(?=\])/g) || []).map((t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()).join(" · ");
+  return tags[2] ? { small, big: tags[2], rest: html } : { small: "", big: small, rest: html };
+}
+
+// The lines of an order, a gift or a sale, with their totals: one soft tile. `rows` and `totals` are table rows.
+function risoLines(rows, totals = "") {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f9fafb" style="margin:24px 0;background:#f9fafb;border-radius:20px;border-collapse:separate;"><tr><td style="padding:8px 20px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.45;">${rows}${totals}</table></td></tr></table>`;
+}
+
+// One line of it: the picture (or a blank tile when others have one), the words, the amount.
+function risoLine({ picture = "", pictures = false, words, amount }) {
+  const photo = safeLogoUrl(picture);
+  const cell = pictures ? `<td width="68" valign="top" style="width:68px;padding:12px 0;border-bottom:1px solid #eee;">${photo ? `<img src="${photo}" alt="" width="52" style="display:block;width:52px;height:auto;border-radius:10px;border:0;" />` : `<div style="width:52px;height:64px;border-radius:10px;background:#eee;"></div>`}</td>` : "";
+  return `<tr>${cell}<td valign="middle" style="padding:12px 12px 12px 0;border-bottom:1px solid #eee;font-weight:600;">${words}</td><td width="1%" valign="middle" align="right" style="width:1%;padding:12px 0;border-bottom:1px solid #eee;text-align:right;white-space:nowrap;">${amount}</td></tr>`;
+}
+
+// A code to type in (a gift card's), large enough to read off a phone. `code` is already escaped.
+function risoCode(code) {
+  return `<strong style="font-family:${FONT_MONO};font-size:20px;font-weight:600;letter-spacing:0.06em;white-space:nowrap;">${code}</strong>`;
+}
+
+// A total under the lines; the last one is the sum, in large type. `good` colours a saving.
+function risoTotal(label, amount, { sum = false, good = false, pictures = false } = {}) {
+  const tone = good ? "color:#0a7;" : sum ? "" : "color:#666;";
+  const size = sum ? "padding:14px 0 6px;font-size:20px;font-weight:700;letter-spacing:-0.01em;" : "padding:8px 0 0;";
+  return `<tr><td${pictures ? ' colspan="2"' : ""} style="${size}${tone}">${label}</td><td align="right" style="${size}${good ? tone : ""}text-align:right;white-space:nowrap;">${amount}</td></tr>`;
+}
+
+// The bento shell: the shop's name (or logo) and the email's opening words on its accent tile, the rest on a white tile,
+// the footer under them. shopName: the shop's own name (the server's {{shop_name}}), escaped; it heads the email and
+// signs the footer. subject: opens an email whose words have no heading of their own.
+function risoLayout(inner, { logoUrl = "", accent = "", theme = "light", year = new Date().getFullYear(), shopName = "", subject = "" } = {}) {
   const a = risoAccent(accent);
   const on = onAccent(a);
   const p = risoPalette(theme);
   const logo = safeLogoUrl(logoUrl);
   const name = String(shopName || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const masthead = logo
-    ? `<img src="${logo}" alt="${name}" height="44" style="max-height:44px;width:auto;display:block;border:0;" />`
-    : `<div style="font-family:${FONT_BODY};font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-0.01em;color:${on};">${name}</div>`;
+  const opening = emailOpening(inner, subject);
+  const { small, big } = opening;
+  // The first and last paragraphs sit against the tile's own padding.
+  const rest = opening.rest.replace(/^(\s*(?:<div\b[^>]*>\s*)?)<p>/, '$1<p style="margin-top:0;">');
+  const masthead = (logo
+    ? `<img src="${logo}" alt="${name}" height="40" style="max-height:40px;width:auto;display:block;border:0;" />`
+    : `<div style="font-family:${FONT_BODY};font-size:${big ? 16 : 26}px;line-height:1.15;font-weight:700;letter-spacing:-0.01em;color:${on};">${name}</div>`)
+    + (big ? `<div style="height:${small ? 30 : 34}px;line-height:${small ? 30 : 34}px;font-size:0;">&nbsp;</div>` : "")
+    + (small ? `<div style="margin:0 0 6px;font-family:${FONT_BODY};font-size:15px;line-height:1.35;font-weight:600;color:${on};">${small}</div>` : "")
+    + (big ? `<h1 style="margin:0;font-family:${FONT_BODY};font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-0.02em;word-break:break-word;text-wrap:balance;color:${on};">${big}</h1>` : "");
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -95,6 +147,7 @@ function risoLayout(inner, { logoUrl = "", accent = "", theme = "light", year = 
   h1, h2, h3 { font-family:${FONT_BODY}; font-weight:700; letter-spacing:-0.01em; color:${p.text}; }
   h4 { font-family:${FONT_MONO}; font-weight:500; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:${p.subtle}; }
   table td { font-family:${FONT_BODY}; }
+  .bento-tile > p:last-child, .bento-tile > div > p:last-child { margin-bottom:0; }
   @media (max-width:520px) { .bento-tile { padding:22px 20px !important; border-radius:20px !important; } .bento-wrap { padding:14px 10px !important; } }
 </style>
 </head>
@@ -104,18 +157,13 @@ function risoLayout(inner, { logoUrl = "", accent = "", theme = "light", year = 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;border-collapse:separate;">
 <tr><td class="bento-tile" bgcolor="${a}" style="background:${a};border-radius:24px;padding:26px 32px;">${masthead}</td></tr>
 <tr><td style="height:10px;line-height:10px;font-size:0;">&nbsp;</td></tr>
-<tr><td class="bento-tile" bgcolor="${p.card}" style="background:${p.card};border-radius:24px;padding:32px;font-family:${FONT_BODY};font-size:15px;line-height:1.6;color:${p.text};">${risoize(inner, a, theme)}</td></tr>
+<tr><td class="bento-tile" bgcolor="${p.card}" style="background:${p.card};border-radius:24px;padding:32px;font-family:${FONT_BODY};font-size:15px;line-height:1.6;color:${p.text};">${risoize(rest, a, theme)}</td></tr>
 <tr><td align="center" style="padding:18px 12px 0;font-family:${FONT_MONO};font-size:11px;line-height:1.6;letter-spacing:0.04em;color:${p.subtle};">&copy; ${year} ${name}<!--fm-footer-extra--></td></tr>
 </table>
 </td></tr>
 </table>
 </body>
 </html>`;
-}
-
-// The big line at the top of an email that brings people back. `words` is already escaped.
-function emailHeadline(words) {
-  return `<h1 style="margin:0 0 14px;font-family:${FONT_BODY};font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-0.02em;text-wrap:balance;">${words}</h1>`;
 }
 
 // The order table goes where {{items_table}} sits in the (already line-broken) body; a body
@@ -127,4 +175,4 @@ function placeItemsTable(bodyHtml, tableHtml) {
   return { body: String(bodyHtml), after: table };
 }
 
-export { RISO, RISO_THEMES, risoPalette, risoAccent, onAccent, safeLogoUrl, risoButton, risoize, risoLayout, emailHeadline, placeItemsTable };
+export { RISO, RISO_THEMES, risoPalette, risoAccent, onAccent, safeLogoUrl, risoButton, risoize, risoLayout, risoLines, risoLine, risoTotal, risoCode, emailOpening, placeItemsTable };

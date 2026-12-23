@@ -175,7 +175,7 @@ async function runKind(which, deps, state, french) {
     const esc = deps.escapeHtml;
     const footer = `<p style="margin-top:28px;font-size:12px;color:#888;">${french ? "Vous recevez ce courriel parce que vous avez accepté nos nouvelles." : "You get this because you said yes to email."} <a href="${esc(deps.unsubscribeUrl(email))}">${french ? "Ne plus en recevoir" : "Stop these emails"}</a>.</p>`;
     try {
-      const compiled = deps.compileEmailTemplate(meta.template, notificationSettings, filled, footer, { language: french ? "fr" : "en", headline: true });
+      const compiled = deps.compileEmailTemplate(meta.template, notificationSettings, filled, footer, { language: french ? "fr" : "en" });
       await deps.sendEmail({ to: email, subject: compiled.subject, html: compiled.html, bulk: true, kind: meta.kind });
       sent += 1;
       pass();

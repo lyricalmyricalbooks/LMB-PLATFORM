@@ -4769,7 +4769,7 @@ window.performFullMigration = async () => {
     { title: 'Mass migration', okLabel: 'Proceed', danger: true }
   ))) return;
 
-  if (prompt('Type "CONFIRM" to start massive data migration:') !== "CONFIRM") {
+  if (await promptDialog('Type CONFIRM to start.', '', { title: 'Move everything', okLabel: 'Start' }) !== "CONFIRM") {
     return showToast('Migration aborted.', 'warn');
   }
 
@@ -10331,8 +10331,8 @@ function confirmImport() {
 // voiding one sale is (stock and revenue reversed, the Google Sheet row
 // removed), so it can still be brought back row by row. Rows already paid out
 // in an author settlement are left alone and counted.
-function undoImport(importId) {
-  const s = getState(), book = getBook();
+async function undoImport(importId) {
+  const s = getState(), book = getBook(), bookId = activeBook;
   const rows = (s.hist || []).filter(h => h.importId === importId && !h.voided);
   if (!rows.length) return;
   // As voiding one sale by hand: a sale paid out in an author settlement, or
@@ -10342,13 +10342,13 @@ function undoImport(importId) {
   const undoable = rows.filter(h => !isLocked(h));
   if (!undoable.length) { showToast(words('Every row of this import is in an author settlement or matched to a website order, so it stays.'), 'warn', 5000); return; }
   const name = rows[0].importName ? ` from “${rows[0].importName}”` : '';
-  if (!confirm(`Undo this import${name}? ${undoable.length} order${undoable.length === 1 ? '' : 's'} will be voided, and their stock and revenue reversed.`)) return;
-  undoable.forEach(h => {
+  if (!await confirmDialog({ title: `Undo this import${name}?`, message: `${undoable.length} order${undoable.length === 1 ? '' : 's'} will be voided, and their stock and revenue reversed.`, okLabel: 'Undo import', danger: true })) return;
+  undoable.filter(h => !h.voided && !isLocked(h)).forEach(h => {
     voidHistEntry(s, book, h, { recompute: false });
     h.voidedReason = 'Import undone';
   });
   recomputeAfters(s, book);
-  saveState(activeBook);
+  saveState(bookId);
   renderHist();
   updateDash();
   showToast(`Import undone: ${undoable.length} order${undoable.length === 1 ? '' : 's'} voided${locked.length ? `. ${locked.length} in an author settlement or matched to a website order ${locked.length === 1 ? 'was' : 'were'} kept` : ''}.`, locked.length ? 'warn' : 'ok', 5000);
@@ -19030,10 +19030,10 @@ function reconDismissGroup(gi) {
 }
 
 // Bulk: dismiss everything currently visible (after filters). Guard-railed.
-function reconDismissAllShown() {
+async function reconDismissAllShown() {
   const ids = window._reconShownIds || [];
   if (!ids.length) return;
-  if (!confirm(`Dismiss all ${ids.length} shown payment${ids.length === 1 ? '' : 's'} as "not inventory"? You can undo any of them from Reconciled below.`)) return;
+  if (!await confirmDialog({ title: `Dismiss ${ids.length} payment${ids.length === 1 ? '' : 's'}?`, message: 'They are marked "not inventory". You can undo any of them from Reconciled below.', okLabel: 'Dismiss' })) return;
   const mem = getReconMemory();
   let n = 0;
   ids.forEach(id => { if (!mem.dismissed[id] && !mem.recorded[id]) { mem.dismissed[id] = true; _reconSession.dismissed++; n++; } });

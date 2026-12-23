@@ -83,6 +83,14 @@
     "reason": "Optional automation provider",
     "disposition": "deferred"
   },
+  "shared/admin-look/ask.js": {
+    "reason": "Copied into each page by the design sync script",
+    "disposition": "tooling"
+  },
+  "shared/admin-look/marks.js": {
+    "reason": "Copied into each page by the design sync script",
+    "disposition": "tooling"
+  },
   "shared/admin-look/platform-look.js": {
     "reason": "Copied into each page by the design sync script",
     "disposition": "tooling"

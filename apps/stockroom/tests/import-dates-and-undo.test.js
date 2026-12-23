@@ -4,6 +4,9 @@ import { loadApp, makeBook } from './helpers/load-app.js';
 
 const todayStr = '2026-10-27';
 
+// The question is the app's own pop-up now, not the browser's grey box.
+const answerYes = async (asked) => { document.getElementById('m-confirm-ok').click(); await asked; };
+
 describe('parseImportDate', () => {
   it('reads ISO dates exactly', () => {
     expect(parseImportDate('2025-03-04', { todayStr })).toEqual({ date: '2025-03-04', issue: null });
@@ -89,16 +92,14 @@ describe('importing a file, then undoing it', () => {
     expect(st().sold).toBe(4);
   });
 
-  it('offers the undo at the top of History and reverses the whole import', () => {
+  it('offers the undo at the top of History and reverses the whole import', async () => {
     app.window.renderHist();
     const notice = document.getElementById('hist-import-notice');
     expect(notice.hidden).toBe(false);
     expect(notice.textContent).toMatch(/Imported 3 orders from “old-orders.csv”/);
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const id = st().hist.find(h => h.num === 'A-1').importId;
-    app.window.undoImport(id);
-    confirmSpy.mockRestore();
+    await answerYes(app.window.undoImport(id));
 
     expect(st().hist.filter(h => h.importId === id).every(h => h.voided)).toBe(true);
     expect(st().sold).toBe(0);
@@ -141,9 +142,7 @@ describe('importing a file, then undoing it', () => {
     app.window.confirmImport();
     const w1 = st().hist.find(h => h.num === 'W-1');
     w1.webOrderId = 'order-77';
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    app.window.undoImport(w1.importId);
-    confirmSpy.mockRestore();
+    await answerYes(app.window.undoImport(w1.importId));
     expect(st().hist.find(h => h.num === 'W-1').voided).toBeFalsy();
     expect(st().hist.find(h => h.num === 'W-2').voided).toBe(true);
   });

@@ -2,7 +2,7 @@
 // shop's look and a sample (Settings › Emails and Marketing › Bring people back). Mirrors compileEmailTemplate in
 // functions/index.js.
 import { useRef, useState } from "react";
-import { emailHeadline, placeItemsTable, risoButton, risoLayout } from "./emailTheme";
+import { placeItemsTable, risoButton, risoCode, risoLayout } from "./emailTheme";
 import { orderPreviewVars, previewItemsTable, previewProductCard, previewProductRow, sampleDrop, type PreviewProduct } from "./emailPreviewData";
 import type { PriceDropRules } from "./PriceDropSettings";
 import type { StillThinkingTimes } from "./StillThinkingSettings";
@@ -244,14 +244,14 @@ export const WORD_FIELDS = ["subject", "body", "buttonText", "signoff"] as const
 export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "still_thinking", "price_drop", "first_hello", "missed_you"]);
 /** Emails that stay off until the owner switches them on (the server checks `enabled === true`). */
 export const OFF_UNTIL_ON = new Set<string>(["review_request", "still_thinking", "price_drop", "first_hello", "missed_you"]);
-/** Emails that open with their subject as a headline and greet by first name. */
-export const HEADLINE_EMAILS = new Set<string>(["price_drop", "first_hello", "missed_you"]);
+/** Emails that greet by first name. */
+export const FIRST_NAME_EMAILS = new Set<string>(["price_drop", "first_hello", "missed_you"]);
 /** Emails that bring people back: they wait until the shop has a postal address to show. */
 export const NEEDS_ADDRESS: TemplateKey[] = ["still_thinking", "price_drop", "first_hello", "missed_you"];
 /** Emails about products rather than an order, so the preview shows the shop's own. */
 export const PRODUCT_EMAILS = new Set<string>(NEEDS_ADDRESS);
 /** The greeting name in a sample. */
-export const sampleName = (templateId: string): Record<string, string> => (HEADLINE_EMAILS.has(templateId) ? { customer_name: "Ann" } : {});
+export const sampleName = (templateId: string): Record<string, string> => (FIRST_NAME_EMAILS.has(templateId) ? { customer_name: "Ann" } : {});
 export type WordField = typeof WORD_FIELDS[number];
 /** Status and request words as a French email fills them (functions/emailFrench.js VALUES_FR). */
 export const FRENCH_SAMPLES = { status: "en cours de livraison", request: "retourner" };
@@ -289,9 +289,10 @@ export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSe
   const values = { shop_name: shopName, item_title: product.title, item_price: product.price, price_off: sampleDrop(product).off, ...sampleName(templateId), ...orderPreviewVars(order), ...(french ? FRENCH_SAMPLES : {}), ...more };
   const buttonText = fillSample(templateId, template.buttonText || "", values);
   const signoff = fillSample(templateId, template.signoff || fallback.signoff, values);
+  const inBody = { ...values, ...((PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("code") ? { code: risoCode(fillSample(templateId, "{{code}}", values)) } : {}) };
   // {{items_table}} survives filling so it lands where the owner put it, as the server does.
   const hasTable = (PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("items_table");
-  const placed = placeItemsTable(fillSample(templateId, body, hasTable ? { ...values, items_table: "{{items_table}}" } : values).replace(/\n/g, "<br/>"), hasTable ? (PRODUCT_EMAILS.has(templateId) ? productsTable(templateId, products, brand.emailTheme) : previewItemsTable(order, brand.emailTheme, french ? "fr" : "en")) : "");
+  const placed = placeItemsTable(fillSample(templateId, body, hasTable ? { ...inBody, items_table: "{{items_table}}" } : inBody).replace(/\n/g, "<br/>"), hasTable ? (PRODUCT_EMAILS.has(templateId) ? productsTable(templateId, products, brand.emailTheme) : previewItemsTable(order, french ? "fr" : "en")) : "");
   const finalBody = placed.body;
 
   const ctaButtonHtml = buttonText ? risoButton("#", buttonText, brandColor, brand.emailTheme) : "";
@@ -300,14 +301,12 @@ export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSe
 
   const signoffHtml = signoff.replace(/\n/g, "<br/>");
 
-  const headlineHtml = HEADLINE_EMAILS.has(templateId)
-    ? emailHeadline(fillSample(templateId, template.subject || fallback.subject, values).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!))) : "";
   return risoLayout(`
-    ${headlineHtml}<p style="margin-top:0;">${finalBody}</p>
+    <p style="margin-top:0;">${finalBody}</p>
     ${ctaButtonHtml}
     ${itemsTableHtml}
     <p style="margin-top:30px;font-weight:600;">${signoffHtml}</p>
-  `, { logoUrl: brand.logoUrl || "", accent: brandColor, theme: brand.emailTheme, shopName });
+  `, { logoUrl: brand.logoUrl || "", accent: brandColor, theme: brand.emailTheme, shopName, subject: fillSample(templateId, template.subject || fallback.subject, values) });
 }
 
 /** The email itself, as tall as it needs to be. No scripts run in it. */

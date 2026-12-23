@@ -6,6 +6,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PAUSABLE_KINDS, PLATFORM_EMAILS, SECTIONS, TO_WORDS, previewEmail } from "./catalog.js";
 import { DEFAULT_WORDS, SHOP_EMAILS, SHOP_SECTIONS, SHOP_TO_WORDS, kindKey, previewShopEmail, shopEmailChoices, shopEmailFor } from "./shopCatalog.js";
+import { LOOKS, TILES } from "./look.js";
 import { TEMPLATES } from "./templates.js";
 import { TEMPLATES_FR } from "./templatesFr.js";
 import { platformSettings } from "../settings.js";
@@ -133,4 +134,23 @@ test("a shop's choices read as ids only: off, and written in its own words", () 
   assert.deepEqual(choices.off, ["order-confirmed", "carrier-delivery-update", "still-thinking", "price-drop", "first-hello", "missed-you", "new-order", "low-stock"]);
   assert.deepEqual(choices.own, ["order-confirmed"]);
   assert.ok(!shopEmailChoices({ shopAlerts: { newOrder: true }, new_order_admin: { enabled: false } }).off.includes("new-order"));
+});
+
+test("every email has a look, and every picture it names is there", () => {
+  for (const { kind } of PLATFORM_EMAILS) {
+    const look = LOOKS[kind];
+    assert.ok(look, `${kind} has no look (look.js)`);
+    assert.ok(TILES[look[0]], `${kind}: ${look[0]} is no tile`);
+    assert.ok(fs.existsSync(new URL(`../../site/mail/${look[1]}.png`, import.meta.url)), `${kind}: site/mail/${look[1]}.png is missing`);
+  }
+  assert.deepEqual(Object.keys(LOOKS).filter((kind) => !PLATFORM_EMAILS.some((e) => e.kind === kind)), []);
+});
+
+test("the top tile takes its kind's colour, picture and amount, and works with no picture", () => {
+  const bill = previewEmail("bill-paid", { settings }).html;
+  assert.match(bill, /\/mail\/receipt\.png/);
+  assert.match(bill, /font-size:44px[^>]*>\$7\.40</);
+  assert.ok(previewEmail("payment-failed", { settings }).html.includes(TILES.apricot));
+  assert.ok(previewEmail("payment-failed", { settings, language: "fr" }).html.includes(TILES.apricot));
+  assert.doesNotMatch(previewEmail("bill-paid", { settings: { ...settings, platformUrl: "javascript:x" } }).html, /<img/);
 });

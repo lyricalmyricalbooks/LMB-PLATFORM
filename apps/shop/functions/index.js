@@ -36,7 +36,7 @@ const onDocumentWritten = shopEntry.trigger(firestoreTriggers.onDocumentWritten)
 const onRequest = shopEntry.request(require("firebase-functions/v2/https").onRequest);
 const crypto = require("crypto");
 const { browserRequestHandler } = require("./appCheck");
-const { risoButton, risoLayout, emailHeadline, placeItemsTable } = require("./emailTheme");
+const { risoButton, risoLayout, risoLines, risoLine, risoTotal, risoCode, placeItemsTable } = require("./emailTheme");
 // Stripe, nodemailer and Resend load on first use, so the many functions that never pay or mail start faster.
 // `new Stripe(key)` / `new Resend(key)` work unchanged (a constructor that returns an object hands that object back).
 // The platform's walkthrough (LMB-PLATFORM demo/practicePay.js) runs the shop on the emulators with a practice card
@@ -470,21 +470,45 @@ function moneyFmt(n) {
   return `$${Number(n || 0).toFixed(2)}`;
 }
 
-// The customer's items + totals table, in the currency they paid.
-function customerTotalsTable(order, say = text => text) {
-  const m = v => orderMoneyFmt(v, order);
-  return `
-        <table style="width:100%;border-collapse:collapse;margin:24px 0;font-size:13px;">
-          ${orderRowsHtml(order.items, order, say)}
-          <tr><td colspan="2" style="padding:8px 0;text-align:right;color:#666;">${say("Subtotal")}</td><td style="text-align:right;">${m(order.subtotal)}</td></tr>
-          <tr><td colspan="2" style="padding:8px 0;text-align:right;color:#666;">${say("Shipping")}</td><td style="text-align:right;">${m(order.shipping)}</td></tr>
-          ${order.tax ? `<tr><td colspan="2" style="padding:8px 0;text-align:right;color:#666;">${say("Tax")}</td><td style="text-align:right;">${m(order.tax)}</td></tr>` : ""}
-          ${order.tip > 0 ? `<tr><td colspan="2" style="padding:8px 0;text-align:right;color:#666;">${say("Tip")}</td><td style="text-align:right;">${m(order.tip)}</td></tr>` : ""}
-          ${order.discount ? `<tr><td colspan="2" style="padding:8px 0;text-align:right;color:#0a7;">${discountLabel(order, say)}</td><td style="text-align:right;color:#0a7;">−${m(order.discount)}</td></tr>` : ""}
-          ${order.giftCardAmount ? `<tr><td colspan="2" style="padding:8px 0;text-align:right;color:#666;">${say((order.giftCardRedemptions || []).length > 1 ? "Gift cards" : "Gift card")} ${escapeHtml((order.giftCardRedemptions || []).map(r => `••••${r.last4 || ""}`).join(", "))}</td><td style="text-align:right;">−${m(order.giftCardAmount)}</td></tr>` : ""}
-          <tr><td colspan="2" style="padding:12px 0;text-align:right;font-weight:bold;">${say("Total")}</td><td style="text-align:right;font-weight:bold;">${chargedTotalFmt(order)}</td></tr>
-        </table>
-      `;
+// The items + totals tile of an order email. `money` writes an amount, `total` is the sum as it reads; `pictures` maps a
+// product's id to its photo (orderPictures).
+function orderLinesTile(order, { money, total, say = text => text, pictures = {} }) {
+  const items = order.items || [];
+  const withPictures = items.some(i => pictures[i.id]);
+  const line = (label, value, options) => risoTotal(label, value, { pictures: withPictures, ...options });
+  return risoLines(
+    items.map(i => risoLine({
+      picture: pictures[i.id], pictures: withPictures,
+      words: `${escapeHtml(i.title)}${i.variantName ? ` <span style="color:#888;font-weight:400;">(${escapeHtml(i.variantName)})</span>` : ""}<div style="color:#888;font-size:13px;font-weight:400;">${lineCountHtml(i)}</div>${lineExtrasHtml(i, say)}`,
+      amount: money(i.price * i.quantity),
+    })).join(""),
+    [
+      line(say("Subtotal"), money(order.subtotal)),
+      line(say("Shipping"), money(order.shipping)),
+      order.tax ? line(say("Tax"), money(order.tax)) : "",
+      order.tip > 0 ? line(say("Tip"), money(order.tip)) : "",
+      order.discount ? line(discountLabel(order, say), `−${money(order.discount)}`, { good: true }) : "",
+      order.giftCardAmount ? line(`${say((order.giftCardRedemptions || []).length > 1 ? "Gift cards" : "Gift card")} ${escapeHtml((order.giftCardRedemptions || []).map(r => `••••${r.last4 || ""}`).join(", "))}`, `−${money(order.giftCardAmount)}`) : "",
+      line(say("Total"), total, { sum: true }),
+    ].join(""),
+  );
+}
+
+// The customer's items + totals, in the currency they paid.
+function customerTotalsTable(order, say, pictures) {
+  return orderLinesTile(order, { money: v => orderMoneyFmt(v, order), total: chargedTotalFmt(order), say, pictures });
+}
+
+// Each product's first photo, for the lines of an order email. An email never waits on or fails for a picture.
+async function orderPictures(order) {
+  const ids = [...new Set((order.items || []).map(i => i?.id).filter(id => typeof id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(id)))].slice(0, 12);
+  const found = await Promise.all(ids.map(async id => {
+    try {
+      const snap = await db.collection("books").doc(id).get();
+      return [id, snap.exists ? require("./socialLink").bookPhotos(snap.data())[0] || "" : ""];
+    } catch { return [id, ""]; }
+  }));
+  return Object.fromEntries(found);
 }
 
 // "Discount" / "Discount (SPRING)" / the automatic offer's title.
@@ -507,21 +531,6 @@ function lineExtrasHtml(i, say = text => text) {
 // "×2" for copies; "1.5 m" for a line sold by the metre or the gram.
 function lineCountHtml(i) {
   return i?.amount?.unit ? escapeHtml(formatAmount(i.amount.unit, Number(i.amount.value) || 0)) : `×${i.quantity}`;
-}
-
-function orderRowsHtml(items = [], order = null, say = text => text) {
-  return items
-    .map(
-      i => `
-      <tr>
-        <td style="padding:12px 0;border-bottom:1px solid #eee;">
-          ${escapeHtml(i.title)}${i.variantName ? ` <span style="color:#888;">(${escapeHtml(i.variantName)})</span>` : ""}${lineExtrasHtml(i, say)}
-        </td>
-        <td style="padding:12px 0;border-bottom:1px solid #eee;text-align:right;color:#888;">${lineCountHtml(i)}</td>
-        <td style="padding:12px 0;border-bottom:1px solid #eee;text-align:right;">${order ? orderMoneyFmt(i.price * i.quantity, order) : moneyFmt(i.price * i.quantity)}</td>
-      </tr>`,
-    )
-    .join("");
 }
 
 // Every email the server sends goes through functions/email (code plan 1.13). `sendEmail` stays index.js's own name for
@@ -4044,7 +4053,7 @@ function getTrackingUrl(carrier, trackingNum, customUrl) {
 
 // `language` "fr" sends the French words (emailFrench.js, code plan 25.9) where the email has them. `transform`
 // rewrites the body that is sent (both languages), for example to drop tracking lines when there is no tracking number.
-function compileEmailTemplate(templateId, settings, vars, additionalSection, { language = "en", transform = null, headline = false } = {}) {
+function compileEmailTemplate(templateId, settings, vars, additionalSection, { language = "en", transform = null } = {}) {
   const brand = settings.brand || {};
   // {{shop_name}} is known to every email; a caller's own value wins.
   const shopName = String(settings.shopName || shopConfig.senderName || "");
@@ -4077,7 +4086,7 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
     // The order table is HTML: it belongs in the body only.
     subject = subject.replace(regex, () => (key === "items_table" ? "" : text.replace(/[\r\n]+/g, " ")));
     // items_table is placed after line breaks are added (placeItemsTable), so it is left in the body here.
-    if (key !== "items_table") body = body.replace(regex, () => escapeHtml(text));
+    if (key !== "items_table") body = body.replace(regex, () => (key === "code" && text ? risoCode(escapeHtml(text)) : escapeHtml(text)));
     if (key !== "items_table") signoff = signoff.replace(regex, () => escapeHtml(text));
   }
 
@@ -4096,15 +4105,13 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
   const itemsTableHtml = placed.after;
   const signoffHtml = signoff.replace(/\n/g, "<br/>");
 
-  // Emails that bring people back open with their subject as a headline (admin preview: customerEmail.ts).
-  const headlineHtml = headline ? emailHeadline(escapeHtml(subject)) : "";
   const html = risoLayout(`
-    ${headlineHtml}<p style="margin-top:0;">${finalBody}</p>
+    <p style="margin-top:0;">${finalBody}</p>
     ${ctaButtonHtml}
     ${itemsTableHtml}
     ${additionalSection || ""}
     <p style="margin-top:30px;font-weight:600;">${signoffHtml}</p>
-  `, { logoUrl, accent: brandColor, theme: brand.emailTheme, shopName });
+  `, { logoUrl, accent: brandColor, theme: brand.emailTheme, shopName, subject });
 
   return { subject, html };
 }
@@ -4441,7 +4448,7 @@ async function handleOrderUpdated(event) {
         `;
       }
 
-      const itemsTable = customerTotalsTable(order, say);
+      const itemsTable = customerTotalsTable(order, say, await orderPictures(order));
 
       let paymentConfirmedSection = "";
       if (order.paymentMethod && !["Stripe", "PayPal", "Free"].includes(order.paymentMethod)) {
@@ -4493,7 +4500,7 @@ async function handleOrderUpdated(event) {
         : "—";
       const adminPaidHtml = `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
-          <h2 style="margin-top:0;color:#16a34a;">&#10003; Payment Received</h2>
+          <h4>Payment received</h4><h2>${escapeHtml(chargedTotalFmt(order))} from ${escapeHtml(order.customer.name || "a customer")}</h2>
           <p><strong>Order:</strong> ${escapeHtml(order.orderId || orderId)} &nbsp;·&nbsp; <strong>${escapeHtml(chargedTotalFmt(order))}</strong></p>
           ${risoButton(adminOrderUrl, "Fulfil this order &rarr;", notificationSettings.brand?.brandColor, notificationSettings.brand?.emailTheme)}
           <p><strong>Customer:</strong> ${escapeHtml(order.customer.name)} &lt;${escapeHtml(order.customer.email)}&gt;${order.customer.phone ? ` · ${escapeHtml(order.customer.phone)}` : ""}</p>
@@ -4565,8 +4572,7 @@ async function handleOrderUpdated(event) {
 
       const shippedAdminHtml = `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
-          <h2 style="margin-top:0;">&#128666; Order Shipped</h2>
-          <p><strong>Order:</strong> ${escapeHtml(after.orderId || orderId)}</p>
+          <h4>Order shipped</h4><h2>${escapeHtml(after.orderId || orderId)}${after.customer?.name ? ` to ${escapeHtml(after.customer.name)}` : ""}</h2>
           <p><strong>Customer:</strong> ${escapeHtml(after.customer?.name)} &lt;${escapeHtml(after.customer?.email)}&gt;</p>
           <p><strong>Carrier:</strong> ${escapeHtml(after.trackingCarrier || "—")} &nbsp;·&nbsp; <strong>Tracking:</strong> ${escapeHtml(after.trackingNumber || "—")}</p>
           ${after.trackingNumber && /^https?:\/\//i.test(trackingUrl) ? `<p><a href="${escapeHtml(trackingUrl)}">Track shipment &rarr;</a></p>` : ""}
@@ -5196,17 +5202,7 @@ exports.onOrderCreated = onDocumentCreated(
     // hears about those once, when they're paid (onOrderUpdated). Only manual-payment
     // orders, which are paid later by e-Transfer/cash, are news when placed.
     if (notificationSettings.shopAlerts?.newOrder !== false && order.paymentStatus === "pending") {
-      const itemsTable = `
-        <table style="width:100%;border-collapse:collapse;margin:24px 0;font-size:13px;">
-          ${orderRowsHtml(order.items)}
-          <tr><td colspan="2" style="padding:8px 0;text-align:right;color:#666;">Subtotal</td><td style="text-align:right;">${moneyFmt(order.subtotal)}</td></tr>
-          <tr><td colspan="2" style="padding:8px 0;text-align:right;color:#666;">Shipping</td><td style="text-align:right;">${moneyFmt(order.shipping)}</td></tr>
-          ${order.tax ? `<tr><td colspan="2" style="padding:8px 0;text-align:right;color:#666;">Tax</td><td style="text-align:right;">${moneyFmt(order.tax)}</td></tr>` : ""}
-          ${order.tip > 0 ? `<tr><td colspan="2" style="padding:8px 0;text-align:right;color:#666;">Tip</td><td style="text-align:right;">${moneyFmt(order.tip)}</td></tr>` : ""}
-          ${order.discount ? `<tr><td colspan="2" style="padding:8px 0;text-align:right;color:#0a7;">Discount</td><td style="text-align:right;color:#0a7;">−${moneyFmt(order.discount)}</td></tr>` : ""}
-          <tr><td colspan="2" style="padding:12px 0;text-align:right;font-weight:bold;">Total</td><td style="text-align:right;font-weight:bold;">${moneyFmt(order.total)}</td></tr>
-        </table>
-      `;
+      const itemsTable = orderLinesTile(order, { money: moneyFmt, total: moneyFmt(order.total), pictures: await orderPictures(order) });
 
       const adminHtml = `
         <p>A new order has been placed: <strong>${escapeHtml(order.orderId || orderId)}</strong> · ${moneyFmt(order.total)}</p>
@@ -5236,7 +5232,7 @@ exports.onOrderCreated = onDocumentCreated(
     // 2. Customer Email: Send "Order Received (Pending Payment)" confirmation email if order was placed via manual payment method (i.e. starts as "pending")
     if (order.paymentStatus === "pending" && notificationSettings.order_pending_payment?.enabled !== false) {
       const say = emailFrench.sayer(emailFrench.emailLanguage(order));
-      const itemsTable = customerTotalsTable(order, say);
+      const itemsTable = customerTotalsTable(order, say, await orderPictures(order));
 
       // Instructions come from the shop's own settings, never from the order
       // document (which a browser can write), so nobody can make the shop email
@@ -5350,13 +5346,15 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
       const title = esc(book.title || alert.bookTitle);
       const variant = alert.variantName ? ` (${esc(alert.variantName)})` : "";
       const isRelease = released || alert.releasePending === true;
+      const photo = require("./socialLink").bookPhotos(book)[0] || "";
       await sendEmail({
         // Both senders down: the retry queue delivers it later (this trigger won't run again).
         queue: "backInStock",
         to: alert.email,
         subject: isRelease ? `Out now: ${book.title || alert.bookTitle}` : `Back in stock: ${book.title || alert.bookTitle}`,
         html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;">
-            <h2 style="margin-top:0;">${isRelease ? "It's here!" : "It's back!"}</h2>
+            <h4>${isRelease ? "It's here!" : "It's back!"}</h4><h2>${title}${variant}</h2>
+            ${photo ? `<p style="margin:0 0 20px;"><img src="${esc(photo)}" alt="${title}" width="180" style="display:block;width:180px;max-width:100%;height:auto;border-radius:12px;" /></p>` : ""}
             <p style="font-size:15px;line-height:1.6;"><strong>${title}</strong>${variant} ${isRelease ? "is out now and ready to order." : `is available again. Stock is limited, so grab ${sellsBooks(restockSettings.sells) ? "your copy" : "yours"} while you can.`}</p>
             ${risoButton(link, "Shop now", restockSettings.brand?.brandColor, restockSettings.brand?.emailTheme)}
             <p style="font-size:12px;color:#888;">You received this because you asked to be notified. This is a one-time message.</p>
@@ -5682,11 +5680,10 @@ exports.onBookWritten = onDocumentWritten(
     if (shouldAlert && alertLines.length > 0) {
       await phoneAlerts.alert("stock", stockAlertWords(event.params?.bookId, after.title, alertLines.some(line => line.endsWith("sold out!"))));
       const alertHtml = `
-        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;border:1px solid #f3f4f6;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
-          <h2 style="margin-top:0;color:#dc2626;font-size:18px;">&#9888; Inventory Alert</h2>
-          <p style="font-size:14px;color:#374151;line-height:1.6;">${alertLines.join("<br><br>")}</p>
-          <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;">
-          <p style="font-size:12px;color:#9ca3af;margin-bottom:0;">
+        <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
+          <h4>Inventory alert</h4><h2>${escapeHtml(after.title)}</h2>
+          <p>${alertLines.join("<br><br>")}</p>
+          <p style="font-size:12px;color:#888;margin:24px 0 0;">
             This email was sent automatically because inventory tracking is enabled for this item.
             You can update your catalog settings in the storefront dashboard.
           </p>

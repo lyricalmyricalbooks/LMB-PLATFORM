@@ -4,6 +4,7 @@
 // table): index.js passes in its own Firebase wrappers, db, email module (functions/email) and email helpers, so the vm-based handler
 // tests' fakes still apply, and keeps each `exports.<name> =` line.
 
+const { risoLine, risoLines, risoTotal } = require("./emailTheme");
 const { withPlatformKey } = require("./platformKey");
 const { sellsBooks } = require("./shared/shopSells");
 const { shopCountry, shopSign } = require("./shopMoney");
@@ -57,9 +58,8 @@ function shopEmails({
       const senderOk = !!cleanRecipients(m.email) && cleanRecipients(m.email).length === 1;
       const html = `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
-          <h2 style="margin-top:0;">New message from your website</h2>
+          <h4>New message from your website</h4><h2>${escContact(m.subject || m.name || "New message")}</h2>
           <p><strong>From:</strong> ${escContact(m.name)} &lt;<a href="mailto:${escContact(m.email)}">${escContact(m.email)}</a>&gt;${m.phone ? ` · ${escContact(m.phone)}` : ""}</p>
-          ${m.subject ? `<p><strong>Subject:</strong> ${escContact(m.subject)}</p>` : ""}
           ${contactAnswersHtml(m, escContact)}
           ${onlyAnswers(m) ? "" : `<p style="white-space:pre-wrap;border-left:3px solid #ccc;padding-left:12px;">${escContact(m.message)}</p>`}
           ${m.page ? `<p style="color:#888;font-size:12px;">Sent from ${escContact(m.page)}</p>` : ""}
@@ -391,29 +391,10 @@ function shopEmails({
           // Payment link (payment_link)
           note: french ? "Merci pour votre commande de 40 exemplaires." : "Thanks for ordering 40 copies.",
           shop_url: siteLink("/"),
-          items_table: `
-            <div style="margin: 30px 0; border-top: 1px solid #eeeeee; padding-top: 20px;">
-              <h4 style="margin-top: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #888888;">${french ? "Détails de la commande" : "Order Details"}</h4>
-              <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-                <tr style="border-bottom: 1px solid #eeeeee;">
-                  <td style="padding: 10px 0; font-weight: bold;">Visions of Toronto - Limited Edition (x1)</td>
-                  <td style="padding: 10px 0; text-align: right; font-family: monospace;">CA$35.00</td>
-                </tr>
-                <tr>
-                  <td style="padding: 10px 0; color: #666666;">${say("Subtotal")}</td>
-                  <td style="padding: 10px 0; text-align: right; font-family: monospace;">CA$35.00</td>
-                </tr>
-                <tr>
-                  <td style="padding: 5px 0; color: #666666;">${say("Shipping")}</td>
-                  <td style="padding: 5px 0; text-align: right; font-family: monospace;">CA$10.00</td>
-                </tr>
-                <tr style="font-size: 15px; font-weight: bold; border-top: 1px solid #dddddd;">
-                  <td style="padding: 15px 0;">${say("Total")}</td>
-                  <td style="padding: 15px 0; text-align: right; font-family: monospace;">CA$45.00</td>
-                </tr>
-              </table>
-            </div>
-          `
+          items_table: risoLines(
+            risoLine({ words: `Visions of Toronto<div style="color:#888;font-size:13px;font-weight:400;">×1</div>`, amount: "CA$35.00" }),
+            risoTotal(say("Subtotal"), "CA$35.00") + risoTotal(say("Shipping"), "CA$10.00") + risoTotal(say("Total"), "CA$45.00", { sum: true }),
+          ),
         };
 
         let sampleDownloadSection = "";
@@ -434,7 +415,7 @@ function shopEmails({
           `;
         }
 
-        const compiled = compileEmailTemplate(templateId, notificationSettings, { ...mockVars, ...(french ? { expires_on: "5 novembre 2026" } : {}), ...(stillThinking || {}), ...(priceDrop || {}), ...(bringBack || {}) }, sampleDownloadSection, { language: french ? "fr" : "en", headline: bringsBack || !!priceDrop });
+        const compiled = compileEmailTemplate(templateId, notificationSettings, { ...mockVars, ...(french ? { expires_on: "5 novembre 2026" } : {}), ...(stillThinking || {}), ...(priceDrop || {}), ...(bringBack || {}) }, sampleDownloadSection, { language: french ? "fr" : "en" });
 
         await sendEmail({
           to: email,
