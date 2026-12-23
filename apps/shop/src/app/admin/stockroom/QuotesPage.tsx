@@ -1,11 +1,11 @@
-// Stockroom › Invoices › Quotes (v4 look, like Invoices: three tiles, filter pills with counts, one action per row,
-// Create quote in the header). A quote is made in the invoice editor (`kind="quote"`), emailed from the shop's own
+// Stockroom › Invoices › Quotes (on the board kit, like Invoices: one action per row, Create quote in the header). A quote is made in the invoice editor (`kind="quote"`), emailed from the shop's own
 // address, and turned into a draft invoice in one click once the customer says yes. Rules in quoteMake.ts; every save
 // goes through stockroomWrite.ts and its result is shown (WRITING.md).
 import { useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { ActionMenu, DataTable, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, Tabs, useConfirm, type Column } from "../riso/components";
+import { Board, BoardTile, Donut, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
+import { ActionMenu, Dialog, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { InvoiceEditor, invoiceSettingsOf, useShopNameForInvoices, type InvoiceNotice } from "./InvoiceDialogs";
 import { newInvoiceId, stockistNames, todayText, type InvoiceForm } from "./invoiceMake";
@@ -24,6 +24,7 @@ import "./money.css";
 import "./sales.css";
 import "./stockroom.css";
 import "./stockists.css";
+import "./boards.css";
 
 type Rec = Record<string, any>;
 
@@ -109,17 +110,13 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
     if (r.status === "draft") return <SecondaryButton size="sm" busy={acting === r.id} disabled={!!acting} onClick={() => run(r, markQuoteSentChange(r.id, Date.now()), `${r.num || "Quote"} is marked sent.`)} aria-label={`Mark ${r.num} sent`}>Mark sent</SecondaryButton>;
     if (r.status === "sent" || r.status === "expired") return <SecondaryButton size="sm" busy={acting === r.id} disabled={!!acting} onClick={() => accept(r)} aria-label={`Turn ${r.num} into an invoice`}>Make invoice</SecondaryButton>;
     if (r.status === "accepted" && r.invoiceNum) return <span className="rp-hint">Invoice {r.invoiceNum}</span>;
-    return <span className="rp-sk-uptodate">—</span>;
+    return null;
   };
-  const columns: Column<QuoteRow>[] = [
-    { key: "num", header: "Quote", lead: true, render: (r) => <button type="button" className="rp-sr-open" onClick={() => { setNotice(null); setOpen({ kind: "view", id: r.id }); }} aria-label={`Open ${r.num || "quote"} for ${r.billedTo}`}>{r.num || "Quote"}</button> },
-    { key: "who", header: "Customer", render: (r) => r.person ? <>{r.billedTo}<div className="rp-hint">Not a stockist</div></> : r.billedTo },
-    { key: "date", header: "Date", render: (r) => r.date ? fmtD(r.date) : "—" },
-    { key: "until", header: "Valid until", render: (r) => r.validUntil ? fmtD(r.validUntil) : "—" },
-    { key: "total", header: "Amount", numeric: true, render: (r) => fmt(r.total, r.code) },
-    { key: "status", header: "Status", render: badge },
-    { key: "action", header: "Action", render: action },
-  ];
+  const view = (r: QuoteRow) => { setNotice(null); setOpen({ kind: "view", id: r.id }); };
+  const waiting = rows.filter((r) => r.status === "sent").sort((x, y) => (x.validUntil || "9").localeCompare(y.validUntil || "9"));
+  const acceptedAt = (r: QuoteRow) => Number(r.quote.acceptedAt) || 0;
+  const wonLately = rows.filter((r) => r.status === "accepted" && acceptedAt(r) >= Date.now() - 30 * 86_400_000).sort((x, y) => acceptedAt(y) - acceptedAt(x));
+  const answered = summary.counts.accepted + summary.counts.declined + summary.counts.expired;
 
   if (open?.kind === "edit") {
     return <InvoiceEditor kind="quote" records={records} settings={settings} start={open.form} onClose={() => setOpen(null)}
@@ -132,22 +129,51 @@ export function QuotesBoard({ initial, onOpen }: { initial: StockroomRecords; on
       </PageActions>
       {notice && <Note notice={notice} />}
       {rows.length ? <>
-        <ul className="rp-sk-tiles" aria-label="Quotes at a glance">
-          <li className="rp-sk-tile" data-tone="sky"><span>Waiting on a reply</span><strong>{moneyText(summary.waiting) || "Nothing"}</strong>
-            <small>{summary.waitingCount === 1 ? "1 quote" : `${summary.waitingCount} quotes`}</small></li>
-          <li className="rp-sk-tile" data-tone="mint"><span>Won, last 30 days</span><strong>{moneyText(summary.won30) || "Nothing yet"}</strong>
-            <small>{summary.won30Count === 1 ? "1 quote" : `${summary.won30Count} quotes`}</small></li>
-          <li className="rp-sk-tile" data-tone={summary.expiredCount ? "apricot" : undefined}><span>Past their date</span><strong>{summary.expiredCount || "None"}</strong>
-            <small>{summary.expiredCount ? "Follow up or let go" : "All current"}</small></li>
-        </ul>
-        <Tabs label="Show quotes" idPrefix="quo-" value={filter} onChange={(f) => { setFilter(f); setShown(10); }}
-          tabs={QUOTE_FILTERS.map((f) => ({ id: f.id, label: f.label, count: summary.counts[f.id] }))} />
-        <section className="rp-card rp-reorder-card" aria-label="Quotes">
+        {/* Restyle, 23 December 2026: the quote to follow up first, then what was won and how often a quote is. */}
+        <Board label="Quotes at a glance">
+          <BoardTile title="Waiting on a reply" tone={waiting.length ? "sky" : undefined}>
+            <p className="rp-btile-big" data-size={waiting.length ? undefined : "words"}>{waiting.length ? moneyText(summary.waiting) : "No quote is waiting"}</p>
+            {waiting.length
+              ? <TileList label="Waiting on a reply, first to run out">{waiting.slice(0, 3).map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} plain />} name={r.billedTo} note={`${fmt(r.total, r.code)}${r.validUntil ? `, good until ${fmtD(r.validUntil)}` : ""}`} onOpen={() => view(r)} />)}</TileList>
+              : <p className="rp-btile-note">Send one and it waits here until they answer.</p>}
+          </BoardTile>
+          <BoardTile title="Won in the last 30 days" tone="mint">
+            <p className="rp-btile-big" data-size="money">{moneyText(summary.won30) || "Nothing yet"}</p>
+            {wonLately[0] && <p className="rp-btile-note">Last from {wonLately[0].billedTo}</p>}
+            {wonLately.length > 0 && <div className="rp-btile-foot"><InitialsStack names={[...new Set(wonLately.map((r) => r.billedTo))]} /></div>}
+          </BoardTile>
+          <BoardTile title="How often they say yes">
+            {answered ? <Donut share={summary.counts.accepted / answered} part="Yes" rest="No, or ran out" />
+              : <p className="rp-btile-empty">Shows once a customer has answered a quote.</p>}
+          </BoardTile>
+        </Board>
+        <ListCard label="Quotes" head={<FilterTabs<QuoteFilter> label="Show quotes" value={filter} onChange={(f) => { setFilter(f); setShown(10); }}
+          tabs={QUOTE_FILTERS.filter((f) => f.id === "all" || f.id === filter || summary.counts[f.id] > 0).map((f) => ({ id: f.id, label: f.label, count: summary.counts[f.id] }))} />}>
           {listed.length ? <>
-            <DataTable caption="Quotes" columns={columns} rows={listed.slice(0, shown)} rowKey={(r) => r.id} stackOnPhone onRowClick={(r) => { setNotice(null); setOpen({ kind: "view", id: r.id }); }} />
-            {listed.length > shown && <SecondaryButton size="sm" onClick={() => setShown((n) => n + 20)}>Show more ({listed.length - shown} left)</SecondaryButton>}
+            <table className="rp-listtable">
+              <caption className="rp-sr-only">Quotes</caption>
+              <thead><tr>
+                <th scope="col" colSpan={2}>Customer</th>
+                <th scope="col" className="rp-wide">Date</th>
+                <th scope="col" className="rp-wide">Status</th>
+                <th scope="col" className="rp-num">Amount</th>
+                <th scope="col" className="rp-wide"><span className="rp-sr-only">What to do</span></th>
+              </tr></thead>
+              <tbody>{listed.slice(0, shown).map((r) => (
+                <tr key={r.id} data-open="" onClick={() => view(r)}>
+                  <td className="sb-pic"><Initials name={r.billedTo} /></td>
+                  <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); view(r); }} aria-label={`Open ${r.num || "quote"} for ${r.billedTo}`}>{r.billedTo}</button>
+                    <span className="rp-row-sub">{r.num || "Quote"}{r.person && <span className="rp-wide-only">, not a stockist</span>}</span></td>
+                  <td className="rp-wide">{r.date ? fmtD(r.date) : "—"}</td>
+                  <td className="rp-wide">{badge(r)}{(r.status === "sent" || r.status === "expired") && r.validUntil && <span className="rp-row-sub">{r.status === "sent" ? "Good until" : "Ran out"} {fmtD(r.validUntil)}</span>}</td>
+                  <td className="rp-num">{fmt(r.total, r.code)}<span className="rp-narrow"><span className="rp-row-sub">{STATUS[r.status].word}</span></span></td>
+                  <td className="rp-wide sb-acts" onClick={(e) => e.stopPropagation()}>{action(r)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+            {listed.length > shown && <div className="sb-more"><SecondaryButton size="sm" onClick={() => setShown((n) => n + 20)}>Show more ({listed.length - shown} left)</SecondaryButton></div>}
           </> : <EmptyState inline icon="📝" title="Nothing here" description="No quotes with this status." />}
-        </section>
+        </ListCard>
       </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="📝" title="No quotes yet" description={w(canMake ? "Send a price before the sale. When they say yes, it becomes an invoice in one click." : "Add a title first, then send quotes from here.")} /></section>}
       {confirmNode}
       {current && (
