@@ -355,7 +355,7 @@ export function SectionList({
         // leaves the section out where its connected details are missing.
         const dyn = resolveDynamicSettings(resolveSectionSharedBlocks(section.settings || {}, sharedBlocks), pageContext, { preview, htmlKeys: HTML_SETTING_KEYS[section.type] });
         if (dyn.hidden) return null;
-        const s = { ...dyn.settings, __sectionId: section.id, __sharedBlocks: sharedBlocks, ...(bannerIsHeading && index === 0 ? { __mainHeading: true } : {}) };
+        const s = { ...dyn.settings, __sectionId: section.id, __sharedBlocks: sharedBlocks, ...(bannerIsHeading && index === 0 ? { __mainHeading: true } : {}), ...(index === 1 ? { __nearTop: true } : {}) };
         // Style tab › Colour scheme. `data-scheme` picks up the scheme's variables (schemeCss, emitted by
         // StorefrontOverrides); the inline background/text is what every scheme has always painted.
         const soft = s.colorSchemeId === SOFT_SCHEME_ID && !findScheme(schemes, SOFT_SCHEME_ID);

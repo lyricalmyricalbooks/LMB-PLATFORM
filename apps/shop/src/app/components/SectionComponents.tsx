@@ -2151,7 +2151,7 @@ export function ProductGridHeaderSection({ settings, books, onProductClick, enab
                         src={book.photos[0].url}
                         {...photoSrcSet(book.photos[0], gridPhotoSizes([{ from: 0, cols: mobileCols }, { from: 1024, cols }], { photo: book.photos[0], frame: aspect, cover: fit === "cover" }))}
                         alt={book.title}
-                        loading="lazy"
+                        loading={settings.__nearTop && idx === 0 ? "eager" : "lazy"}
                         decoding="async"
                         className="w-full h-full transition-transform duration-700 group-hover:scale-105"
                         style={{ objectFit: fit, objectPosition: focal, ...framingStyle(book.photos[0]) }}
@@ -2423,7 +2423,8 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                         src={book.photos[0].url}
                         {...photoSrcSet(book.photos[0], gridPhotoSizes([{ from: 0, cols: mobileCols }, { from: 1024, cols }], { photo: book.photos[0], frame: aspect }))}
                         alt={book.title}
-                        loading="lazy"
+                        // Right under the opening, the first photo is already on a phone's first screen, so it doesn't wait.
+                        loading={settings.__nearTop && idx === 0 ? "eager" : "lazy"}
                         decoding="async"
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                         style={framingStyle(book.photos[0])}
