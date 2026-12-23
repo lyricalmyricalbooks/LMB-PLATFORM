@@ -39,18 +39,11 @@
         <p class="cp-fp-svline">Run a salon, studio or lessons? <a href="/services">Colophon takes bookings too <span aria-hidden="true">→</span></a></p>
         <ul class="cp-fp-trust"><li>Free setup</li><li>No credit card</li><li>Built in Canada</li></ul>
       </div>
-      <!-- A drawing of the admin with made-up figures: it shows the idea, it is not a live shop. -->
-      <div class="cp-fp-visual" role="img" aria-label="A sample Colophon dashboard: good morning, net sales $2,840, 84 orders, 6 items low on stock, and a sales chart for the week">
+      <!-- The real admin's Home, on made-up figures (retake it when Home changes: docs/front-page-pictures.md). -->
+      <div class="cp-fp-visual">
         <span class="cp-fp-blob cp-fp-blob-a"></span><span class="cp-fp-blob cp-fp-blob-b"></span>
-        <div class="cp-fp-dash" aria-hidden="true">
-          <div class="cp-fp-side"><i class="cp-fp-dot cp-fp-dot-on"></i><i class="cp-fp-dot"></i><i class="cp-fp-dot"></i><i class="cp-fp-dot"></i></div>
-          <div class="cp-fp-main">
-            <small>Monday, May 12</small><h3>Good morning, Eva.</h3>
-            <div class="cp-fp-kpis"><div class="cp-fp-kpi cp-fp-kpi-dark"><small>Net sales</small><b>$2,840</b><em>↑ 18% from last week</em></div><div class="cp-fp-kpi"><small>Orders</small><b>84</b><em>72 online · 12 in person</em></div><div class="cp-fp-kpi cp-fp-kpi-warm"><small>Low stock</small><b>6</b><em>Needs your attention</em></div></div>
-            <div class="cp-fp-chart"><small>Sales overview</small><b>$8,490</b><span class="bars"><i style="height:38%"></i><i style="height:52%"></i><i style="height:42%"></i><i style="height:70%"></i><i style="height:48%"></i><i style="height:92%"></i><i style="height:64%"></i></span></div>
-          </div>
-          <div class="cp-fp-toast"><i></i><span>New order<small>Linen Tote · $48.00</small></span></div>
-        </div>
+        <img class="cp-fp-admin" src="./pictures/admin-home.webp" width="1280" height="900" fetchpriority="high" alt="The Colophon admin for a sample shop: what needs doing today, today's takings, the latest orders and best sellers">
+        <div class="cp-fp-toast" aria-hidden="true"><img src="./pictures/mug.webp" width="240" height="240" alt=""><span>New order<small>Studio Mug · $32.00</small></span></div>
       </div>
     </section>
   </div>
@@ -68,10 +61,10 @@
       <p class="cp-fp-sub">Colophon brings the moving parts together, so every sale, product and customer stays in sync.</p>
     </section>
 
-    <nav class="cp-grid3" aria-label="Explore by business" style="margin-bottom:2rem">
-      <a class="card" href="/bookshops/"><strong>Bookshops and presses ↗</strong><p>From a first edition to a book fair.</p></a>
-      <a class="card" href="/retail/"><strong>Independent retail ↗</strong><p>One stock count for your shop and your market table.</p></a>
-      <a class="card" href="/services"><strong>Services and classes ↗</strong><p>Fit appointments and lessons into your week.</p></a>
+    <nav class="cp-grid3 cp-fp-kinds" aria-label="Explore by business">
+      <a class="card" href="/bookshops/"><img src="./pictures/book.webp" width="240" height="240" loading="lazy" alt=""><strong>Bookshops and presses ↗</strong><p>From a first edition to a book fair.</p></a>
+      <a class="card" href="/retail/"><img src="./pictures/bowl.webp" width="240" height="240" loading="lazy" alt=""><strong>Independent retail ↗</strong><p>One stock count for your shop and your market table.</p></a>
+      <a class="card" href="/services"><img src="./pictures/class.webp" width="240" height="240" loading="lazy" alt=""><strong>Services and classes ↗</strong><p>Fit appointments and lessons into your week.</p></a>
     </nav>
     <section class="cp-fp-bento" aria-label="What's in Colophon">
       <article class="cp-fp-tile cp-fp-shop">
@@ -89,22 +82,20 @@
             <a href="/demo/starters/" data-demo-link class="cp-fp-live-all">All starters <span aria-hidden="true">→</span></a>
           </nav>
         </div>
-        <div class="cp-fp-browser" role="img" aria-label="A sample online shop with a linen tote on its product page">
-          <div class="cp-fp-chrome"><i></i><i></i><i></i><span></span></div>
-          <div class="cp-fp-site"><div class="cp-fp-sitebar"><b>ordinary objects</b><span>Shop &nbsp; About &nbsp; Cart (0)</span></div>
-            <div class="cp-fp-product"><div class="cp-fp-photo"><span class="cp-fp-tote"></span></div><div class="cp-fp-info"><small>New arrival</small><h4>Everyday Linen Tote</h4><p>Heavyweight washed linen, made for market mornings and everyday errands.</p><b>$48.00</b><span class="cp-fp-add">Add to cart</span></div></div>
-          </div>
-          <div class="cp-fp-toast cp-fp-toast-shop"><i></i><span>Stock updated<small>Counted across all locations</small></span></div>
+        <div class="cp-fp-browser">
+          <div class="cp-fp-chrome" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
+          <img class="cp-fp-sitepic" src="./pictures/shop-gallery.webp" width="720" height="450" loading="lazy" alt="A sample shop made with the Gallery starter: a full-width photo of stoneware on a workshop shelf">
+          <div class="cp-fp-toast cp-fp-toast-shop" aria-hidden="true"><i></i><span>Stock updated<small>Counted across all locations</small></span></div>
         </div>
       </article>
       <article class="cp-fp-tile cp-fp-person">
         <p class="cp-fp-eyebrow">In-person sales</p>
         <h3>Take the shop to the market.</h3>
         <p>Sell from your phone at markets, pop-ups and studio visits, even if the Wi-Fi gives up.</p>
-        <div class="cp-fp-phone" role="img" aria-label="A sample quick sale on a phone: a linen tote and a studio mug, total $80.00">
+        <div class="cp-fp-phone" role="img" aria-label="A sample quick sale on a phone: a clay planter and a studio mug, total $80.00">
           <small>Quick sale</small>
-          <div class="cp-fp-line"><i></i><span>Linen Tote<small>Natural</small></span><b>$48</b></div>
-          <div class="cp-fp-line"><i class="cp-fp-mugswatch"></i><span>Studio Mug<small>Cobalt</small></span><b>$32</b></div>
+          <div class="cp-fp-line"><img src="./pictures/planter.webp" width="240" height="240" loading="lazy" alt=""><span>Clay Planter<small>Terracotta</small></span><b>$48</b></div>
+          <div class="cp-fp-line"><img src="./pictures/mug.webp" width="240" height="240" loading="lazy" alt=""><span>Studio Mug<small>Speckled</small></span><b>$32</b></div>
           <div class="cp-fp-total"><span>Total</span><b>$80.00</b></div>
           <span class="cp-fp-charge">Charge $80.00</span>
         </div>
@@ -113,11 +104,11 @@
         <p class="cp-fp-eyebrow">Your stockroom</p>
         <h3>Always know what's on the shelf.</h3>
         <p>Online and in-person sales draw from one live count, down to every size and colour.</p>
-        <div class="cp-fp-table" role="img" aria-label="A sample inventory list: linen tote 12 in stock, studio mug 4 low, sunday tray 18 in stock">
+        <div class="cp-fp-table" role="img" aria-label="A sample inventory list: clay planter 12 in stock, studio mug 4 low, serving bowl 18 in stock">
           <small>Inventory</small>
-          <div><i></i><span>Linen Tote<small>Natural · 1 size</small></span><b>12</b><em>In stock</em></div>
-          <div><i class="cp-fp-mugswatch"></i><span>Studio Mug<small>Cobalt · 1 size</small></span><b>4</b><em class="cp-fp-low">Low</em></div>
-          <div><i class="cp-fp-trayswatch"></i><span>Sunday Tray<small>White · 1 size</small></span><b>18</b><em>In stock</em></div>
+          <div><img src="./pictures/planter.webp" width="240" height="240" loading="lazy" alt=""><span>Clay Planter<small>Terracotta · 1 size</small></span><b>12</b><em>In stock</em></div>
+          <div><img src="./pictures/mug.webp" width="240" height="240" loading="lazy" alt=""><span>Studio Mug<small>Speckled · 1 size</small></span><b>4</b><em class="cp-fp-low">Low</em></div>
+          <div><img src="./pictures/bowl.webp" width="240" height="240" loading="lazy" alt=""><span>Serving Bowl<small>Oat · 1 size</small></span><b>18</b><em>In stock</em></div>
         </div>
       </article>
       <article class="cp-fp-tile cp-fp-svtile" id="services">

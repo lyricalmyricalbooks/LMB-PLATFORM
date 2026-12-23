@@ -35,7 +35,7 @@ import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
 import {
   AppShell, Sidebar, Topbar, PageHeader, PageTabs, Breadcrumbs, PrimaryButton, SecondaryButton,
-  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, PageHeadSlot, PageBadgeSlot, BackLink, type PageHeadOverride, type TitleBadge,
+  IconButton, Dialog, EmptyState, ToastProvider, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageActionsSlot, ShopPhotosSlot, PageHeadSlot, PageBadgeSlot, BackLink, type PageHeadOverride, type TitleBadge,
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount, StoreSwitcher } from "./riso/shellParts";
 import { publicAddress } from "./overview/publicAddress";
@@ -70,7 +70,8 @@ import { adminWordsFor, currentSells } from "./sells";
 import { SELLS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT, ShopSellsContext, ShopWordsContext } from "./shopWords";
 import { hasPublisherTools } from "../../shared/shopSells";
 import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "./servicesSetup";
-import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, settingsIcon, sidebarItems, type MenuKind } from "./riso/nav";
+import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
+import { pageLook } from "./riso/areas";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
@@ -124,6 +125,8 @@ const BookkeeperDesk = lazy(() => import("./BookkeeperDesk").then(m => ({ defaul
 const TeamDesk = lazy(() => import("./TeamDesk").then(m => ({ default: m.TeamDesk })));
 const PlanDesk = lazy(() => import("./PlanParts").then(m => ({ default: m.PlanDesk })));
 import { TestShopBar } from "./TestShopBar";
+import { shopPhotos } from "./productPhotos";
+import "./riso/frame.css";
 const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inventory })));
 const OrdersDesk = lazy(() => import("./OrdersDesk.tsx").then(m => ({ default: m.OrdersDesk })));
 const AnalyticsPage = lazy(() => import("./analytics/AnalyticsPage").then(m => ({ default: m.AnalyticsPage })));
@@ -889,6 +892,8 @@ export function Dashboard() {
   };
   openStockroomRef.current = (page, bookId) => { void openStockroomPage(page, bookId); };
   // The tour's stops open menu pages; a stop in fair mode's absence: fair mode ends first, so the rail shows both sides.
+  // The plan strip stays off the pages that already say it: Settings › Plan & billing, and Home on a closing shop.
+  const stripHidden = (activeTab === "settings" && (settingsTab === "billing" || settingsTab === "plan")) || (activeTab === "overview" && !!closingDay(platformPlan));
   // The walkthrough's stops: one per menu item this admin shows on either side (walkthrough/tourSteps.ts).
   const tourMenuItems = new Set((COMBINED ? [...sideMenu("website", menuKind, leadSide), ...sideMenu("stockroom", menuKind, leadSide)] : ADMIN_MENU)
     .map((g) => g.pages.find((p) => !hiddenPages.has(p))).filter((p): p is string => !!p));
@@ -1155,7 +1160,7 @@ export function Dashboard() {
     // Five menu items (plan 1.27): an item shows the sum of its pages' counts, each page its own.
     const pages = n.children ? n.children.map((c) => ({ ...c, badge: badgeFor(c.id) || 0 })) : undefined;
     const badge = pages ? pages.reduce((sum, c) => sum + c.badge, 0) : badgeFor(n.id);
-    return { ...n, label: w(n.label), ...(pages ? { children: pages } : {}), ...(badge === undefined ? {} : { badge: badge || 0 }) };
+    return { ...n, tone: pageLook(n.id).tone, label: w(n.label), ...(pages ? { children: pages } : {}), ...(badge === undefined ? {} : { badge: badge || 0 }) };
   });
   const activePageId = navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive;
   // A page hidden from this shop's menu that still opens from a link (Settings › Google or Apps on a shop not run by
@@ -1171,8 +1176,8 @@ export function Dashboard() {
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
       // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
-      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, icon: settingsIcon(p.id), badge: p.badge || pageCounts[p.id] || 0 } : {
-        ...p, icon: settingsIcon(p.id), badge: 0,
+      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, icon: pageLook(p.id).icon, badge: p.badge || pageCounts[p.id] || 0 } : {
+        ...p, icon: pageLook(p.id).icon, badge: 0,
         // Shipping's sections sit under it in the column on a laptop (calmer admin plan), not as a second tab row.
       })) }))}
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
@@ -1271,7 +1276,9 @@ export function Dashboard() {
                   </PrimaryButton>
                 </span>
               )}
-              {trialPill(platformPlan ?? null) && <a className="rp-trial-pill" href="#settings/plan">{trialPill(platformPlan ?? null)}</a>}
+              <TestShopBar plan={platformPlan} />
+              {/* The strip under the bar says the same with its button; the pill stands in where that strip isn't shown. */}
+              {stripHidden && trialPill(platformPlan ?? null) && <a className="rp-trial-pill" href="#settings/plan">{trialPill(platformPlan ?? null)}</a>}
               <AlertsPill alerts={shownAlerts} onOpen={() => { void goTo("overview"); }} />
               <ShopStatusMenu
                 wallOn={!!settings?.design?.showUnderConstruction}
@@ -1312,7 +1319,7 @@ export function Dashboard() {
         }
       >
         <SupportBanner visit={supportVisit} onSignOut={() => { void adminApi.logout(); }} />
-        {!(activeTab === "settings" && (settingsTab === "billing" || settingsTab === "plan")) && !(activeTab === "overview" && closingDay(platformPlan)) && <PlanBannerBar plan={platformPlan} />}
+        {!stripHidden && <PlanBannerBar plan={platformPlan} />}
         {/* The control room's messages to the press (platform/messages, code plan 19.14): admin only, never the storefront. */}
         <PlatformMessagesBar enabled={!!user} />
         {!!user && !supportVisit && <LocalBackupAuto />}
@@ -1323,7 +1330,8 @@ export function Dashboard() {
         {activeTab === "overview" && !supportVisit && <TwoStepReminder plan={platformPlan} />}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
-          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 2 ? <Breadcrumbs trail={trail} /> : undefined}
+          {...(headOverride || selectedOrder ? {} : pageLook(activePageId))}
+          breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 3 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
           badge={headOverride ? headOverride.badge : pageBadge || undefined}
           description={headOverride ? headOverride.description : selectedOrder ? undefined : navActive === "settings" && childLabel ? (navChild && PAGE_COPY[navChild]?.description) || undefined : copy.description || undefined}
@@ -1343,7 +1351,7 @@ export function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
-                <PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><PageBadgeSlot.Provider value={ownMasthead ? null : setPageBadge}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
+                <ShopPhotosSlot.Provider value={shopPhotos}><PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><PageActionsSlot.Provider value={ownMasthead ? null : pageActionsEl}><PageHeadSlot.Provider value={ownMasthead ? null : setHeadOverride}><PageBadgeSlot.Provider value={ownMasthead ? null : setPageBadge}><AdminPageBoundary resetKey={activeTab + "|" + settingsTab + "|" + (subTab || "") + "|" + (selectedOrder?.id || "") + (showEditor ? "|editor|" + String(editingBook?.id || "new") : "")}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{showEditor ? (
               <BookEditor
                 key={editingBook ? `book-${editingBook.id}` : `new-${newBookRound}`}
                 book={editingBook}
@@ -1362,7 +1370,7 @@ export function Dashboard() {
                   }
                 }}
               />
-              ) : content}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider>
+              ) : content}</Suspense></AdminPageBoundary></PageBadgeSlot.Provider></PageHeadSlot.Provider></PageActionsSlot.Provider></PageAlertsSlot.Provider></ShopPhotosSlot.Provider>
               </m.div>
             </AnimatePresence>
           </div>
@@ -1391,7 +1399,6 @@ export function Dashboard() {
       <TermsAgreeDialog open={termsOpen} plan={platformPlan} appearance={appearance} onClose={() => setTermsOpen(false)}
         onAgreed={() => { setTermsAgreed((n) => n + 1); window.dispatchEvent(new Event(TERMS_AGREED_EVENT)); toast.success("You've agreed to Colophon's terms."); }} />
       <ActivityLogDialog open={showLogs} onClose={() => setShowLogs(false)} appearance={appearance} />
-      <TestShopBar plan={platformPlan} />
 
       {/* Theme Editor Takeover */}
       <AnimatePresence>

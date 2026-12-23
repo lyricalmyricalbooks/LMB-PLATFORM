@@ -3,6 +3,7 @@
 // The greeting is HomeHead (HomePage.tsx). Nothing here reads Firestore: the figures come from HomePage.
 import type { ReactNode } from "react";
 import { StatusBadge, type BadgeTone } from "../riso/components";
+import { Initials, Photo, PhotoStack } from "../riso/board";
 import { bestSellers, isRealPaidOrder, newestSales, orderStatusWords, totals, type Order } from "./overviewInsights";
 import { money, orderHref } from "./OverviewParts";
 import { SHOP_TZ, addDays, orderDay, shopDayKey } from "../../lib/shopDay";
@@ -62,7 +63,11 @@ const PILL: Record<string, { tone: BadgeTone; word: string }> = {
   "Needs attention": { tone: "danger", word: "Needs a look" },
 };
 
-const initials = (title: string) => title.split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w) && !/^(the|a|an|of|and)$/i.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "•";
+/** "Oak stool and 2 more": what an order holds, in one line (pure). */
+export function itemsLine(items: Array<{ title?: string; name?: string }>): string {
+  const first = items[0]?.title || items[0]?.name || "";
+  return !first ? "" : items.length > 1 ? `${first} and ${items.length - 1} more` : first;
+}
 
 export function HomeToday({ orders, ordersFailed, fair, combined, photos, todo, extra, slim, onOpen, onOpenTill, onRetry }: {
   /** The shop's orders (the owner's own test orders left out); null while loading. */
@@ -71,7 +76,7 @@ export function HomeToday({ orders, ordersFailed, fair, combined, photos, todo, 
   fair: StockroomFair | null;
   /** Shop + stockroom: the till's line shows. */
   combined: boolean;
-  /** Product photos by id, for Best sellers. */
+  /** Product photos by id, for Latest orders and Best sellers. */
   photos: Record<string, string>;
   /** The To do list (HomePage's TodoList). */
   todo: ReactNode;
@@ -89,7 +94,7 @@ export function HomeToday({ orders, ordersFailed, fair, combined, photos, todo, 
   const max = figures ? Math.max(...figures.bars, 0) : 0;
   const latest = orders ? newestSales(orders, 4) : [];
   const weekStart = addDays(shopDayKey(now), -6);
-  const best = orders ? bestSellers(orders.filter((o) => isRealPaidOrder(o) && orderDay(o.createdAt) >= weekStart), 4) : [];
+  const best = orders ? bestSellers(orders.filter((o) => isRealPaidOrder(o) && orderDay(o.createdAt) >= weekStart), 3) : [];
   const fairOn = fairWorthShowing(fair);
   const wait = ordersFailed ? "—" : "…";
   const sales = figures ? figures.siteSales + figures.tillSales : 0;
@@ -136,10 +141,14 @@ export function HomeToday({ orders, ordersFailed, fair, combined, photos, todo, 
               <ul className="rp-home-rows">
                 {latest.map((o) => {
                   const pill = PILL[orderStatusWords(o)] || { tone: "neutral" as BadgeTone, word: orderStatusWords(o) };
+                  const who = o.customer?.name || o.customer?.email || "Customer";
                   return (
                     <li key={o.id} className="rp-home-order">
-                      <a href={orderHref(o.id)}>{o.orderId ? `#${String(o.orderId).replace(/^#/, "")}` : "Order"}</a>
-                      <span className="rp-home-name">{o.customer?.name || o.customer?.email || "Customer"}</span>
+                      <span className="rp-home-bought">{o.items?.length ? <PhotoStack size={44} items={o.items.slice(0, 2).map((l: any) => ({ src: photos[l.id], name: l.title || l.name }))} /> : <Initials name={who} size={44} />}</span>
+                      <span className="rp-home-who">
+                        <a href={orderHref(o.id)}><strong>{who}</strong></a>
+                        <span>{[o.orderId ? `#${String(o.orderId).replace(/^#/, "")}` : "Order", o.items?.length ? itemsLine(o.items) : ""].filter(Boolean).join(" · ")}</span>
+                      </span>
                       <span className="rp-home-money">{money(o.total ?? 0)}</span>
                       <StatusBadge tone={pill.tone} glyph={false}>{pill.word}</StatusBadge>
                     </li>
@@ -150,27 +159,25 @@ export function HomeToday({ orders, ordersFailed, fair, combined, photos, todo, 
         </section>
 
         {everSold && (
-          <section className="rp-home-card" aria-labelledby="home-best">
+          <section className="rp-home-tile" data-tone="sky" aria-labelledby="home-best">
             <h2 className="rp-home-h2" id="home-best">Best sellers this week</h2>
             {!orders ? <p className="rp-home-empty">{ordersFailed ? "Couldn't load orders." : "Loading…"}</p>
               : !best.length ? <p className="rp-home-empty">No website sales this week yet. Your best sellers show up here.</p>
               : (
-                <ul className="rp-home-rows">
-                  {best.map((b, i) => (
-                    <li key={b.id} className="rp-home-best">
-                      {photos[b.id] ? <img className="rp-home-photo" src={photos[b.id]} alt="" loading="lazy" decoding="async" />
-                        : <span className="rp-home-photo" data-tone={i % 4} aria-hidden="true">{initials(b.title)}</span>}
-                      <span className="rp-home-name">{b.title}</span>
-                      <span className="rp-home-sold">{b.units} sold</span>
+                <ol className="rp-home-podium" data-count={best.length}>
+                  {best.map((b) => (
+                    <li key={b.id}>
+                      <Photo src={photos[b.id]} name={b.title} />
+                      <span><strong>{b.title}</strong><em>{b.units} sold · {money(b.revenue)}</em></span>
                     </li>
                   ))}
-                </ul>
+                </ol>
               )}
           </section>
         )}
       </div>
-      {extra}
       <div className="rp-home-slims">
+        {extra}
         {combined && (
           <section className="rp-home-card rp-home-slim" aria-labelledby="home-till">
             <div>

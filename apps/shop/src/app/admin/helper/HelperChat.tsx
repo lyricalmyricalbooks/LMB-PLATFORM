@@ -20,24 +20,34 @@ import { SPREADSHEET_ACCEPT } from "../spreadsheetFile";
 import "./helperChat.css";
 
 /** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
-export type Skill = { icon: typeof Tag; label: string; start?: string; asks?: string; does?: "photos" | "slip" | "reply" | "file" | "sale" | "seo" | ReportKind };
+export type Skill = { icon: typeof Tag; label: string; start?: string; asks?: string; /** Its colour, and whether it opens the empty chat as a big card. */ tone?: "apricot" | "sky" | "lilac"; lead?: boolean; does?: "photos" | "slip" | "reply" | "file" | "sale" | "seo" | ReportKind };
 
 const BookImportDialog = lazy(() => import("../BookImportDialog").then((m) => ({ default: m.BookImportDialog })));
 const SKILLS: Skill[] = [
-  { icon: CalendarDays, label: "How was my week?", does: "week" },
-  { icon: PackageCheck, label: "Orders that need me", does: "orders" },
-  { icon: ShoppingBasket, label: "Restock list", does: "restock" },
-  { icon: Tag, label: "Plan a sale", does: "sale" },
-  { icon: Target, label: "Set a goal", start: "Clear out " },
+  { icon: CalendarDays, label: "How was my week?", does: "week", lead: true },
+  { icon: PackageCheck, label: "Orders that need me", does: "orders", tone: "apricot", lead: true },
+  { icon: ShoppingBasket, label: "Restock list", does: "restock", tone: "sky" },
+  { icon: Tag, label: "Plan a sale", does: "sale", tone: "lilac", lead: true },
+  { icon: Target, label: "Set a goal", start: "Clear out ", tone: "lilac" },
   { icon: Search, label: "Get found on Google", does: "seo" },
-  { icon: ImagePlus, label: "Add a product from photos", does: "photos" },
-  { icon: FileSpreadsheet, label: "Add products from a price list", does: "file" },
-  { icon: FileText, label: "Read a packing slip", does: "slip" },
-  { icon: MessageSquareReply, label: "Reply to a customer", does: "reply" },
+  { icon: ImagePlus, label: "Add a product from photos", does: "photos", tone: "sky", lead: true },
+  { icon: FileSpreadsheet, label: "Add products from a price list", does: "file", tone: "sky" },
+  { icon: FileText, label: "Read a packing slip", does: "slip", tone: "sky" },
+  { icon: MessageSquareReply, label: "Reply to a customer", does: "reply", tone: "lilac" },
   { icon: PencilLine, label: "Change a price", start: "Change the price of " },
-  { icon: Ticket, label: "Make a discount code", start: "Make a code for 10% off until Friday" },
+  { icon: Ticket, label: "Make a discount code", start: "Make a code for 10% off until Friday", tone: "lilac" },
 ];
 const BOOKED: Skill = { icon: CalendarClock, label: "What’s booked this week?", asks: "What’s booked this week?" };
+
+/** One line under each big card, so the owner knows what a tap gets. */
+const LEAD_LINES: Record<string, string> = {
+  "How was my week?": "Sales, orders and what sold best",
+  "Orders that need me": "What to pack and who is waiting",
+  "Plan a sale": "Ideas from what isn’t moving",
+  "Add a product from photos": "Take a picture, I’ll write the rest",
+};
+/** True while nothing has been said: the tab shows its big cards. */
+export const useFreshChat = () => { const { messages } = useChat(); return messages.length === 0; };
 
 /** The starting points for this shop: one that takes bookings can also ask what is booked. */
 export function useSkills(): Skill[] {
@@ -292,6 +302,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
   const { messages, thinking, notices, wantsOpen, importing } = useChat();
   const w = useShopWords();
   const skills = useSkills();
+  const fresh = messages.length === 0 && !thinking;
   const [words, setWords] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -329,10 +340,23 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
   return (
     <div className="hp-chat" data-compact={compact || undefined}>
       <div className="hp-scroll" ref={scroller} aria-live="polite">
-        <div className="hp-msg" data-from="helper">
-          <HelperLogo size={28} />
-          <div className="hp-msg-body"><p className="hp-bubble">{studio?.greeting || "Hi. What can I do for you?"}</p>{!studio && <Notices onOpenTab={onOpenTab} />}</div>
-        </div>
+        {fresh && !compact && !studio ? (
+          <div className="hp-welcome">
+            <HelperLogo size={64} />
+            <h2>Hi. What can I do for you?</h2>
+            <div className="hp-welcome-notices"><Notices onOpenTab={onOpenTab} /></div>
+            <ul>{skills.filter((s) => s.lead).map((s) => (
+              <li key={s.label}><button type="button" data-tone={s.tone || "mint"} onClick={() => begin(s)}>
+                <s.icon size={22} aria-hidden /><strong>{w(s.label)}</strong><span>{w(LEAD_LINES[s.label] || "")}</span>
+              </button></li>))}
+            </ul>
+          </div>
+        ) : (
+          <div className="hp-msg" data-from="helper">
+            <HelperLogo size={28} />
+            <div className="hp-msg-body"><p className="hp-bubble">{studio?.greeting || "Hi. What can I do for you?"}</p>{!studio && <Notices onOpenTab={onOpenTab} />}</div>
+          </div>
+        )}
         {messages.map((m) => (
           <div key={m.id} className="hp-msg" data-from={m.from}>
             {m.from === "helper" && <HelperLogo size={28} />}
@@ -372,7 +396,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
       <div className="hp-foot">
         <ul className="hp-pills" data-phone-only={!compact || undefined}>{studio
           ? studio.pills.map((s) => <li key={s.label}><button type="button" disabled={thinking} onClick={() => { if (s.start) { setWords(s.start); input.current?.focus(); } else tell(s.asks || s.label); }}>{s.label}</button></li>)
-          : skills.map((s) => <li key={s.label}><button type="button" onClick={() => begin(s)}>{w(s.label)}</button></li>)}</ul>
+          : skills.filter((s) => compact || !fresh || !s.lead).map((s) => <li key={s.label}><button type="button" onClick={() => begin(s)}>{w(s.label)}</button></li>)}</ul>
         <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos([...(e.target.files || [])]); e.target.value = ""; }} />
         <input ref={slipInput} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readSlip(f); e.target.value = ""; }} />
         <input ref={listInput} type="file" accept={`${SPREADSHEET_ACCEPT},image/*,application/pdf`} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readProductFile(f); e.target.value = ""; }} />
