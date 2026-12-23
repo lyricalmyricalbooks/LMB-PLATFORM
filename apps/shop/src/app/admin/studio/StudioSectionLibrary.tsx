@@ -3,7 +3,7 @@
 // designs (sectionDesigns.ts); callbacks get a design id, and a plain design's id is its section type. Parts the owner
 // saved, blocks shared between pages and AI drafts have their own place in the same list.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronRight, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 import { IconButton, useFocusTrap } from "../riso/components";
 import { placementHint, sharedBlockUsage, type LibraryMeta } from "./sectionLibrary";
@@ -37,6 +37,8 @@ export type LibraryProps = {
   /** Adds the section where it works best (its `bestIn` group or page) instead of here. */
   onPickBestPlace: (design: string) => void;
   onPickPreset: (preset: any) => void;
+  /** On a product or shop page: the small pieces that go inside its own part, not above or below it. */
+  small?: { text: string; onOpen: () => void };
   onRenamePreset: (preset: any) => void;
   onDeletePreset: (preset: any) => void;
   onRenameShared: (shared: SharedBlock) => void;
@@ -146,6 +148,9 @@ export function StudioSectionLibrary(p: LibraryProps) {
               {drafted.sections.map((s, i) => <div key={`${drafted.n}-${i}`} className="studio-library-shot">{picture(`draft:${drafted.n}:${i}`, s.type, s.settings)}</div>)}
             </div>}
           </div>}
+          {p.small && view !== "ai" && <button type="button" className="studio-library-small" data-library-small onClick={p.small.onOpen}>
+            <span>{p.small.text}</span><strong>See the small pieces</strong><ChevronRight size={16} aria-hidden="true" />
+          </button>}
           {foundPresets.length > 0 && (
             <section className="studio-library-group">
               {everywhere && <h3>Saved by you</h3>}

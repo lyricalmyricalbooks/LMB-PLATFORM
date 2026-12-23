@@ -65,7 +65,8 @@ function AnimationContainer({ children, enabled, delay = 0, className }: any) {
       className={className}
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-100px" }}
+      // In Studio anything on the screen can be clicked, so words at its bottom edge can't still be waiting to fade in.
+      viewport={{ once: true, margin: inStudioPreview() ? "0px" : "-100px" }}
       transition={{ duration: 0.8, delay, ease: [0.215, 0.61, 0.355, 1] }}
     >
       {children}

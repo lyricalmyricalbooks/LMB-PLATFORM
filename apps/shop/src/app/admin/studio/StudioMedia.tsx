@@ -449,10 +449,10 @@ export function StudioPhotoPanel({ lib, current, used, onPick, onUse, say }: {
     <div className="studio-photo-body">
       <StatusNote status={lib.status} onRetry={lib.load} />
       {lib.status === "ready" && <>
-        <input ref={input} type="file" accept="image/*" hidden aria-label="Choose a photo from your computer" onChange={e => { const files = [...(e.target.files || [])]; e.target.value = ""; void take(files); }} />
+        <input ref={input} type="file" accept="image/*" hidden aria-label="Choose a photo from this device" onChange={e => { const files = [...(e.target.files || [])]; e.target.value = ""; void take(files); }} />
         <button type="button" className="studio-drop" data-over={over || undefined} disabled={!!uploader.progress} onClick={() => input.current?.click()}
           onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); void take([...e.dataTransfer.files]); }}>
-          <strong>{uploader.progress || "Drop a photo here"}</strong>{!uploader.progress && <span>or choose one from your computer</span>}
+          <strong>{uploader.progress || <><span className="studio-if-wide">Drop a photo here</span><span className="studio-if-phone">Add a photo from your phone</span></>}</strong>{!uploader.progress && <span className="studio-if-wide">or choose one from your computer</span>}
         </button>
         {uploader.error && <p role="alert" className="studio-upload-error">{uploader.error}</p>}
         {mine.length > 0 && <><h3>Your photos</h3>

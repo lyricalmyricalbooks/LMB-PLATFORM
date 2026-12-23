@@ -1,6 +1,6 @@
 // All pages (designer step 3, 23 December 2026): the whole website as pictures; click one to change it. It lies over the
 // page being designed, which stays loaded underneath. A computer opens it from the page's name in the bar (AllPagesButton);
-// a phone keeps the list (TemplatePicker).
+// on a phone two pictures fit side by side.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronDown, LayoutGrid, PanelsTopLeft, Plus, Search } from "lucide-react";
 import { useShopWords } from "../shopWords";

@@ -224,7 +224,7 @@ function SectionReveal({ animation, enableAnimations, timing, siteReveal = "", c
     <m.div
       initial={initial}
       whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      viewport={{ once: true, margin: "-80px" }}
+      viewport={{ once: true, margin: inStudioPreview() ? "0px" : "-80px" }}
       transition={{ duration: timing?.duration ?? 0.9, delay: timing?.delay ?? 0, ease: [0.215, 0.61, 0.355, 1] }}
     >
       {children}

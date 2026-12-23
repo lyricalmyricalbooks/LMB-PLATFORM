@@ -42,7 +42,7 @@ export type FooterPartProps = {
   onOpenShared: () => void; sharedCount: number;
   /** Which card and wallet pictures show (the same ticks as Style › Payment icons). */
   paymentIcons: ReactNode;
-  onBack: () => void; backLabel: string; onClose: () => void;
+  onBack: () => void; backLabel: string;
 };
 
 const ADDABLE: Partial<Record<FooterPieceId, { hint: string; icon: LucideIcon }>> = {
@@ -245,7 +245,7 @@ export function StudioFooterPart(p: FooterPartProps) {
         {word("footerLocation", "Address or town")}
       </>}
       {key === "small" && word("footerCopyright", "Copyright line", "{year} is this year and {name} is your shop’s name.")}
-      {key === "hours" && <>{word("footerHoursHeading", "Heading")}{word("footerHours", "Your hours", "One line each, with a bar before the times: Mon to Fri | 10 to 6")}</>}
+      {key === "hours" && <>{word("footerHoursHeading", "Heading")}{word("footerHours", "Your hours", "One line each, such as Mon to Fri 10 to 6")}</>}
       {key === "social" && <p className="studio-hint studio-piece-intro">{accounts.length ? `${accounts.map(l => l.name).join(", ")}. Change your accounts in Settings, under Your shop.` : "No accounts linked yet, so nothing shows. Add them in Settings, under Your shop."}</p>}
       {key === "payment" && p.paymentIcons}
       {key === "top" && word("backToTop", "Word")}
@@ -263,5 +263,5 @@ export function StudioFooterPart(p: FooterPartProps) {
     deviceLabel={REGION_DEVICE_LABELS[p.device]} scope={p.scope} pageLabel={p.pageLabel} onScope={p.onScope} everyPage
     renderField={p.renderField} onCopy={p.onCopy} onOpenTheme={() => {}} onOpenText={() => {}} onOpenTarget={() => {}}
     onBack={up ? () => p.onView(up) : p.onBack} backLabel={!up ? p.backLabel : up === "main" ? "Footer" : up === "links" ? "Links" : findFooterLink(groups, up.slice(5))?.row.label || "Links"}
-    inside={Boolean(up)} onClose={p.onClose} lead={view === "main" ? main() : piece ? pieceLead(piece) : link ? linkPanel(link) : null} moreGroups={moreGroups} />;
+    inside={Boolean(up)} lead={view === "main" ? main() : piece ? pieceLead(piece) : link ? linkPanel(link) : null} moreGroups={moreGroups} />;
 }

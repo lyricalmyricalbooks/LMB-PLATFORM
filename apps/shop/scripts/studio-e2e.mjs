@@ -53,6 +53,7 @@ function startAt(query) {
   if (query === FIRST_VISIT) return "";
   if (query.includes("tab=")) return query;
   if (query.includes("yours=1")) return query; // opens on the page itself
+  if (query.endsWith("#designer")) return query; // no panel open, as an owner sees it
   if (query.startsWith("#designer")) return query + (query.includes("?") ? "&" : "?") + "tab=sections";
   return query + "#designer?tab=sections";
 }
@@ -112,11 +113,10 @@ const holdAutosave = page => page.addInitScript(() => {
 });
 
 // Where the workspaces open from. On a computer (page fills the screen, 23 December 2026) the top bar has Parts, Add and
-// Look and the rest wait in the ⋯ menu; a phone keeps its row of buttons. Checks name them by their old names.
+// Look and the rest wait in the ⋯ menu; a phone has the same, with the three at the bottom. Checks name them by their old names.
 const isPhone = page => page.viewportSize().width < 768;
 const barButton = (page, name) => page.locator("[data-studio-nav]").getByRole("button", { name, exact: true });
 const rail = (page, name) => {
-  if (isPhone(page)) return page.locator(`nav[aria-label="Studio workspaces"] button[aria-label="${name}"]`);
   const inBar = { Page: "Parts", Style: "Look" }[name];
   // Pressing the open one closes the panel, so a check that wants a place open presses it only when it isn't.
   if (inBar) {
@@ -1471,7 +1471,7 @@ await check("Footer: opening hours are added, typed and taken out, and the sign-
   const footer = page.frameLocator("iframe").first().locator("footer");
   await page.getByRole("button", { name: "Add a piece" }).click();
   await page.locator("[data-add-piece=hours]").click();
-  await page.locator("[data-copy-key=footerHours] textarea").fill("Tue to Fri | 10 to 6\nSaturday | 11 to 4");
+  await page.locator("[data-copy-key=footerHours] textarea").fill("Tue to Fri 10 to 6\nSaturday 11 to 4");
   await footer.getByText("11 to 4").waitFor({ state: "attached", timeout: 10000 });
   await settingsBack(page).click();
   await page.getByRole("button", { name: "Take out Opening hours" }).click();
@@ -1849,6 +1849,8 @@ await check("Products on the shop page: pieces move, hide and get added, cards c
   }, undefined, { timeout: 10000 }).catch(() => { throw new Error("the note did not go below the products"); });
   await settingsBack(page).click();
   await page.locator("[data-piece-row=cards] .studio-tree-label").click();
+  // Bigger photos: the choice is on the cards too, because that is what an owner clicks first.
+  await page.locator("[data-studio-pills=row] [data-pill='2'][aria-pressed=true]").waitFor({ timeout: 5000 });
   await page.locator("[data-studio-pills=price] [data-pill=below]").click();
   await page.locator("[data-studio-pills=shape] [data-pill=square]").click();
   await settingsBack(page).click();
@@ -3040,9 +3042,9 @@ await check("phone-sized editor loads without errors", { width: 390, height: 844
 
 // A phone used to open on the computer preview: a 1200px page drawn 390px wide, too small to read or tap.
 await check("a phone opens on the phone preview", { width: 390, height: 844 }, async page => {
-  // The preview-size buttons are hidden on a phone (the bar is two rows), so read the state, not the visible button.
-  const pressed = await page.locator('[aria-label="Phone preview"]').getAttribute("aria-pressed");
-  if (pressed !== "true") throw new Error("a phone did not open on the phone preview");
+  await previewReady(page);
+  const width = await page.frameLocator("iframe").first().locator("body").evaluate(() => innerWidth);
+  if (width !== 390) throw new Error(`a phone did not open on the page at its own size (${width}px wide)`);
 }, FIRST_VISIT);
 
 // At night Publish and the chosen preview size were dark words on a dark button: nobody could read them.
@@ -3071,20 +3073,22 @@ await check("in night mode Shop categories is a night panel", desktop, async pag
   if (bad.length) throw new Error(bad.join("; "));
 }, "?night=1#designer?tab=menus");
 
-// The phone top bar used to wrap to five rows and push the preview half off the screen.
-await check("on a phone the top bar is two rows of full-size buttons, with View website under Studio actions", { width: 390, height: 844 }, async page => {
+// One bar at the top (page name, undo, Publish) and the tools at the bottom, under the thumb.
+await check("on a phone there is one bar at the top and the tools at the bottom, all full-size, with View website under Studio actions", { width: 390, height: 844 }, async page => {
   const bar = await page.evaluate(() => {
     const top = document.querySelector(".studio-topbar");
     const shown = [...top.querySelectorAll("button")].filter(b => b.getBoundingClientRect().width > 0);
     return { height: Math.round(top.getBoundingClientRect().height), small: shown.filter(b => b.getBoundingClientRect().height < 44 || b.getBoundingClientRect().width < 44).map(b => b.getAttribute("aria-label") || b.textContent.trim()),
       unnamed: shown.filter(b => !(b.getAttribute("aria-label") || b.textContent.trim())).length };
   });
-  if (bar.height > 120) throw new Error(`the phone top bar is ${bar.height}px tall`);
+  if (bar.height > 60) throw new Error(`the phone top bar is ${bar.height}px tall`);
+  const tools = await page.locator("[data-studio-nav] button").evaluateAll(list => list.map(b => ({ name: b.textContent.trim(), top: b.getBoundingClientRect().top })));
+  if (["Parts", "Add", "Look"].some(name => !tools.find(t => t.name === name && t.top > 760))) throw new Error(`the tools aren't along the bottom: ${JSON.stringify(tools)}`);
   if (bar.small.length) throw new Error(`small tap targets in the top bar: ${bar.small.join(", ")}`);
   if (bar.unnamed) throw new Error(`${bar.unnamed} top bar buttons have no name`);
   await page.getByRole("button", { name: "Studio actions" }).click();
   await page.getByRole("menuitem", { name: "View website" }).waitFor({ timeout: 5000 });
-});
+}, "#designer");
 
 // A calmer Studio (round three, phase 4): one slim bar, the path in the left panel, a four-stop tour for a first visit,
 // and on a phone the shop stays in sight while Sections slides up over it.
@@ -3114,20 +3118,24 @@ await check("calmer Studio: slim top bar, one page name in the left panel, a fou
   await page.locator("[data-studio-tour='1']").waitFor({ timeout: 5000 });
 }, "?tour=1#designer?tab=sections");
 
-await check("calmer Studio on a phone: Sections slides up over the shop, which stays in sight", { width: 390, height: 844 }, async page => {
+await check("on a phone Parts and Look slide up under the page, which stays in sight, and closing gives the page back", { width: 390, height: 844, touch: true }, async page => {
   await previewReady(page);
-  await page.getByRole("tab", { name: "Sections" }).click();
-  await page.waitForTimeout(500);
-  const seen = await page.evaluate(() => {
-    const frame = document.querySelector(".studio-preview-frame").getBoundingClientRect();
-    const sheet = document.querySelector(".studio-rail").getBoundingClientRect();
-    return { frameTop: frame.top, sheetTop: sheet.top, frameShown: frame.height > 0 && frame.width > 0 };
-  });
-  if (!seen.frameShown || seen.sheetTop - seen.frameTop < 80) throw new Error(`the shop is hidden under the sheet (${JSON.stringify(seen)})`);
-  await page.getByRole("tab", { name: "Preview" }).click();
-  await page.waitForTimeout(300);
-  if (await page.locator(".studio-rail").isVisible()) throw new Error("the sheet stayed open on Preview");
-});
+  for (const name of ["Parts", "Look"]) {
+    await barButton(page, name).tap();
+    await page.waitForTimeout(500);
+    const seen = await page.evaluate(() => {
+      const frame = document.querySelector(".studio-preview-frame").getBoundingClientRect(), sheet = document.querySelector(".studio-left-col").getBoundingClientRect();
+      return { shown: Math.round(Math.min(frame.bottom, sheet.top) - frame.top), sheet: Math.round(sheet.height), bottom: Math.round(sheet.bottom) };
+    });
+    if (seen.shown < 280 || seen.sheet < 300 || seen.bottom > 844) throw new Error(`${name} hides the page (${JSON.stringify(seen)})`);
+    await page.getByRole("button", { name: "Close", exact: true }).first().tap();
+    await page.waitForTimeout(300);
+    if (await page.locator(".studio-left-col").count()) throw new Error(`${name} stayed open`);
+  }
+  await page.locator(".studio-picker-trigger").tap();
+  await page.locator(".studio-all-pages").getByRole("button", { name: /Shop page/ }).first().tap();
+  await page.waitForFunction(() => /Shop page/.test(document.querySelector(".studio-picker-trigger")?.textContent || ""), null, { timeout: 5000 });
+}, "#designer");
 await check("Look: one click puts colours and fonts on the whole shop, one by one changes just those, and Undo takes it back", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await barButton(page, "Look").click();
@@ -3184,6 +3192,38 @@ await check("All pages: every page as a picture of itself, what isn't published 
   await page.getByText("Start from", { exact: true }).waitFor({ timeout: 5000 });
 });
 
+// The five jobs from the owners' try-out sheet (23 December 2026): the places where the first try went wrong.
+await check("Five jobs: a headline at the bottom of the first screen shows without scrolling", desktop, async page => {
+  await previewReady(page);
+  const frame = await previewFrame(page);
+  await frame.waitForFunction(() => {
+    const h = [...document.querySelectorAll("h1,h2")].find(n => n.textContent.trim() && n.getBoundingClientRect().top < innerHeight && n.getBoundingClientRect().height > 20);
+    for (let n = h; n; n = n.parentElement) if (Number(getComputedStyle(n).opacity) < 1) return false;
+    return !!h;
+  }, undefined, { timeout: 8000 }).catch(() => { throw new Error("the headline is in view but can't be seen"); });
+}, "?starter=starter-gallery&starterPages=1#designer");
+
+await check("Five jobs: a web address typed without https works in the menu", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page, "links");
+  await page.getByRole("button", { name: "Add a link" }).click();
+  await page.getByText("Your own link").first().click();
+  await page.locator("[data-menu-word]").fill("Instagram");
+  await page.locator(".studio-field-picker-input").first().fill("instagram.com/myshop");
+  await page.locator("[data-menu-word]").focus();
+  await page.frameLocator("iframe").first().locator('header a[href="https://instagram.com/myshop"]').first().waitFor({ state: "attached", timeout: 10000 });
+});
+
+await check("Five jobs: Add on a product page leads to a shipping note beside the price", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openAdd(page);
+  await page.locator("[data-library-small]").click();
+  await page.locator("[data-add-piece=text]").click();
+  await page.locator(".studio-inspector h2", { hasText: "Short note" }).waitFor({ timeout: 5000 });
+  await page.locator(".studio-inspector textarea").first().fill("Every order ships within two days.");
+  await page.frameLocator("iframe").first().getByText("Every order ships within two days.").first().waitFor({ timeout: 10000 });
+}, "#designer?t=productPage");
+
 await check("Shoppable photo: dots open a product card with Add to bag", desktop, async page => {
   await openAdd(page);
   await page.locator("[data-library-type=ShoppablePhotoSection] .studio-library-card").first().click();
@@ -3222,30 +3262,25 @@ await check("a computer opens on the computer preview", desktop, async page => {
   if (pressed !== "false") throw new Error("a computer did not open on the computer preview");
 }, FIRST_VISIT);
 
-// On a phone the workspaces are one sideways row; the open one (Media is the last) used to sit off screen.
-await check("editing on a phone: a tap on words types in them and stays on the page, Edit opens the part's settings", { width: 390, height: 844, touch: true }, async page => {
+await check("editing on a phone: a tap on words types in them, a tap on a part slides its settings up with the part in view", { width: 390, height: 844, touch: true }, async page => {
   await previewReady(page);
-  await page.getByRole("tab", { name: "Preview", exact: true }).first().click();
-  if (await page.locator(".studio-zoom").isVisible()) throw new Error("the zoom picker still takes room on a phone");
   const frame = page.frameLocator("iframe").first();
   const title = frame.locator("[data-fm-section] [data-theme-field=title]").first();
   await title.scrollIntoViewIfNeeded();
   await title.tap();
   await frame.locator("[contenteditable=true],[contenteditable=plaintext-only]").first().waitFor({ timeout: 5000 });
-  if (await page.getByRole("tab", { name: "Preview", exact: true }).first().getAttribute("aria-selected") !== "true") throw new Error("the tap left the page");
+  if (await page.locator(".studio-left-col").count()) throw new Error("the tap on words opened the settings");
+  if (await page.locator("[data-studio-nav]").isVisible()) throw new Error("the tools stay under the typing bar");
   const bar = await frame.getByRole("toolbar", { name: "Edit preview text" }).evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top > innerHeight / 2; });
   if (!bar) throw new Error("the bar isn't along the bottom of the page");
   await page.keyboard.press("Escape");
   await frame.getByRole("button", { name: "Edit", exact: true }).first().tap();
-  await page.waitForFunction(() => document.querySelector('[role=tab][aria-selected=true]')?.textContent?.trim() === "Edit", null, { timeout: 5000 });
-}, "?starter=aurel-editorial");
-
-await check("on a phone the open workspace is in sight in the workspace row", { width: 390, height: 844 }, async page => {
-  await page.getByRole("tab", { name: "Sections" }).click();
-  await page.waitForTimeout(400);
-  const box = await page.locator(".studio-rail button[aria-pressed=true]").boundingBox();
-  if (!box || box.x < 0 || box.x + box.width > 390) throw new Error(`the open workspace is off screen (${JSON.stringify(box)})`);
-}, "#designer?tab=media");
+  await page.locator(".studio-left-col .studio-inspector").waitFor({ timeout: 5000 });
+  await page.waitForTimeout(800);
+  const view = await frame.locator("[data-studio-selected], [data-fm-section]").first().evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: innerHeight }; });
+  if (view.bottom < 60 || view.top > view.height - 60) throw new Error(`the part is out of sight above its settings (${JSON.stringify(view)})`);
+  if (await page.getByRole("button", { name: /^Close/ }).count() !== 1) throw new Error("the settings have more than one way to close them");
+}, "?starter=aurel-editorial#designer");
 
 // A shop that sells clothing or candles used to read "Book cards", "Book page" and "author" all through Studio.
 // `?sells=clothing` opens the fixture as such a shop; {tokens} keep their spelling because the shop fills them in.

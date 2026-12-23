@@ -42,7 +42,7 @@ export type HeaderPartProps = {
   onOpenCategories: () => void;
   /** The sections every page shows under the header. */
   onOpenShared: () => void; sharedCount: number;
-  onBack: () => void; backLabel: string; onClose: () => void;
+  onBack: () => void; backLabel: string;
 };
 
 const ADDABLE: Partial<Record<HeaderPieceId, { title?: string; hint: string; icon: LucideIcon }>> = {
@@ -266,7 +266,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
     deviceLabel={REGION_DEVICE_LABELS[p.device]} scope={p.scope} pageLabel={p.pageLabel} onScope={p.onScope} everyPage
     renderField={p.renderField} onCopy={p.onCopy} onOpenTheme={() => {}} onOpenText={() => {}} onOpenTarget={() => {}}
     onBack={up ? () => p.onView(up) : p.onBack} backLabel={!up ? p.backLabel : up === "main" ? "Header and menu" : up === "links" ? "Menu links" : findRow(rows, up.slice(5))?.label || "Menu links"}
-    inside={Boolean(up)} onClose={p.onClose} lead={view === "main" ? main() : piece ? pieceLead(piece) : row ? linkPanel(row) : null} moreGroups={moreGroups} />;
+    inside={Boolean(up)} lead={view === "main" ? main() : piece ? pieceLead(piece) : row ? linkPanel(row) : null} moreGroups={moreGroups} />;
 }
 
 /** The links under one of the owner's links: a plain drop-down, or a wide menu in columns with an optional picture. */
