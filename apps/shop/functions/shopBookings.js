@@ -21,8 +21,9 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 const BOOKING_RULES = `Bookings (this shop takes them; times are the shop's own):
 - "days" is each of the next ${DAYS_AHEAD} days: bookings (how many), hoursBooked, hoursOpen (all the team's hours together), and free, when each service can still start. "9:00 am to 11:30 am" means any start between the two. No free entry for a service means no time is left for it that day. A closed day is marked closed.
 - "booked" is every booking from today, soonest first, with how many people booked it when it is more than one. status "waiting for your yes" still needs the owner's answer, and "being paid" is held while the client pays.
-- "past" is the last 8 weeks: visits by weekday and by service, takings (money kept from them), no-shows and cancellations. Use it for "usually". Use days for which coming days are quiet: the fewest hoursBooked for its hoursOpen, never a closed day.
-- When asked what is booked, give each one's day, time and service. If there are none, say nothing is booked. "This week" is today to Sunday.
+- "past" is the last 8 weeks: visits by weekday and by service, takings (money kept from them), no-shows and cancellations. Use it for "usually".
+- "quietestFirst" is the open days already put in order, quietest first, for this week (today to Sunday) and for the next 14 days. The first is the quietest and the last is the busiest: name that day and its hours. Days with the same share booked are equally quiet, so name them all.
+- When asked what is booked, give each one's day, time and service. If there are none, say nothing is booked. "This week" is today to Sunday. In say, write days in words, like Wednesday 23 December, never 2026-12-23.
 - You are not shown who booked. If asked for a name, say the names are in the Calendar.
 - You cannot book, move, cancel or block a time, or change opening hours: use "answer" and say it is done in the Calendar.`;
 
@@ -99,14 +100,20 @@ async function bookingsForAsk(db, now = new Date()) {
   const busy = busyFrom(daySnaps, nowMs);
   // The owner's own view: no notice asked, and any day ahead.
   const own = { ...settings, minNoticeHours: 0, maxDaysAhead: 366 };
+  const byDay = days.map((day) => {
+    const open = openMinutes(settings, day), got = perDay[day] || { bookings: 0, minutes: 0 };
+    const free = Object.fromEntries(shown.map((service) => [service.name, ranges(freeTimes({ service, settings: own, busy, day, zone, nowMs }), settings.step, clock)]).filter(([, times]) => times));
+    return { day, weekday: weekday(day), ...(open ? {} : { closed: true }), bookings: got.bookings, hoursBooked: num(got.minutes / 60), hoursOpen: num(open / 60), free };
+  });
+  // Ordered here: left to compare the days itself, the AI now and then picked the wrong one.
+  const quietest = (list) => list.filter((d) => !d.closed).map((d) => ({ day: d.day, weekday: d.weekday, hoursBooked: d.hoursBooked, hoursOpen: d.hoursOpen, percentBooked: Math.round((d.hoursBooked / d.hoursOpen) * 100) }))
+    .sort((a, b) => a.percentBooked - b.percentBooked || a.day.localeCompare(b.day));
+  const sunday = byDay.findIndex((d) => d.weekday === "Sunday");
   return {
     services: shown.map((s) => ({ name: s.name, minutes: s.minutes, price: num((s.priceMinor || 0) / 100), ...(isClass(s) ? { places: s.places } : {}) })),
     ...(services.length > shown.length ? { note: `Free times are for the first ${MAX_SERVICES} services only.` } : {}),
-    days: days.map((day) => {
-      const open = openMinutes(settings, day), got = perDay[day] || { bookings: 0, minutes: 0 };
-      const free = Object.fromEntries(shown.map((service) => [service.name, ranges(freeTimes({ service, settings: own, busy, day, zone, nowMs }), settings.step, clock)]).filter(([, times]) => times));
-      return { day, weekday: weekday(day), ...(open ? {} : { closed: true }), bookings: got.bookings, hoursBooked: num(got.minutes / 60), hoursOpen: num(open / 60), free };
-    }),
+    days: byDay,
+    quietestFirst: { thisWeek: quietest(byDay.slice(0, sunday + 1)), next14Days: quietest(byDay) },
     booked: list.slice(0, MAX_LISTED).map(({ start, people, ...row }) => ({ ...row, ...(people > 1 ? { people } : {}) })),
     ...(list.length > MAX_LISTED ? { more: `${list.length - MAX_LISTED} later bookings are not listed.` } : {}),
     past,

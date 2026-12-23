@@ -8,3 +8,6 @@ Julian, 23 December 2026: "Yes, answers only".
 - **Never add who booked.** Names, contact details, notes and answers are typed by clients, so they stay out; the helper
   says the names are in the Calendar. It has no action that books, moves, cancels or blocks a time.
 - The repeat test has a made-up salon (`STUDIO` in `scripts/askTasks.mjs`) with 13 requests.
+
+Real model, 23 December: 413 of 415. "Which open day is quietest this week?" was wrong 2 times in 5 because the AI compared the
+days itself, so `quietestFirst` now hands it the open days in order. Tried on Test Studio: the answers matched the Calendar.

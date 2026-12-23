@@ -38,6 +38,13 @@ describe("bookings as the helper sees them", () => {
     expect(got.past).toMatchObject({ visits: 4, noShows: 1, byWeekday: { Saturday: 3, Friday: 1 } });
   });
 
+  it("puts the open days in order, quietest first", async () => {
+    const { thisWeek, next14Days } = (await read()).quietestFirst;
+    expect(thisWeek.map((d) => [d.weekday, d.percentBooked])).toEqual([["Saturday", 0], ["Tuesday", 9], ["Thursday", 9], ["Wednesday", 34]]);
+    expect(next14Days).toHaveLength(9);
+    expect(next14Days.at(-1)).toMatchObject({ day: "2026-12-23", hoursBooked: 2.75, hoursOpen: 8 });
+  });
+
   it("counts a class of several people once in the day, and drops a hold nobody paid for", async () => {
     const cut = STUDIO["bookings/wed1"];
     const got = await read({ "bookings/wed1b": structuredClone(cut), "bookings/held": { ...cut, status: "held", holdUntil: "2026-12-22T14:00:00.000Z" } });
