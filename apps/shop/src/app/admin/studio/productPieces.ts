@@ -134,6 +134,9 @@ export const PHOTO_LAYOUTS: { id: PhotoLayout; label: string }[] = [
   { id: "left", label: "Photo on the left" }, { id: "right", label: "Photo on the right" },
   { id: "top", label: "Big photo on top" }, { id: "column", label: "Photos in a column" },
 ];
+/** How the photos themselves are laid out, wherever they sit. "column" above is the third way ("stack"). */
+export const PHOTO_WAYS = [{ id: "grid", label: "Photos in a grid" }, { id: "slider", label: "One big photo with small ones to pick from" }] as const;
+export type PhotoWay = (typeof PHOTO_WAYS)[number]["id"];
 /** The layout the page has now, or null for a design with an arrangement of its own (Magazine: words first). */
 export function photoLayout(look: any): PhotoLayout | null {
   const design = productPageLayout(look);
