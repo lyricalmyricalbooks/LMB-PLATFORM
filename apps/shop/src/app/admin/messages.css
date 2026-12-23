@@ -18,7 +18,7 @@
 .ms-words h3 button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ms-words h3 button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ms-words h3 button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 4px; }
-.rp .ms-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 76ch; margin: 3px 0 0; font-size: 14px; line-height: 1.5; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.rp .ms-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 76ch; margin: 3px 0 0; font-size: 14px; line-height: 1.5; color: var(--rp-text-muted); overflow-wrap: anywhere; text-wrap: pretty; }
 .rp .ms-text[data-open] { display: block; margin-top: 10px; font-size: 15px; line-height: 1.6; color: var(--rp-text); white-space: pre-wrap; }
 .rp .ms-from { margin: 10px 0 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .ms-acts { display: flex; flex: none; align-items: center; gap: 4px; }

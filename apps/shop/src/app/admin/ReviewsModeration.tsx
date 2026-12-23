@@ -25,10 +25,14 @@ const STATUS_WORD: Record<Review["status"], string> = { approved: "Published", r
 
 function Stars({ rating, size = 15 }: { rating: number; size?: number }) {
   return (
-    <span role="img" aria-label={`${rating} out of 5 stars`} className="rv-stars">
-      {[1, 2, 3, 4, 5].map((n) => n <= Math.round(rating)
-        ? <Star key={n} size={size} aria-hidden fill="currentColor" strokeWidth={1.5} />
-        : <i key={n}><Star size={size} aria-hidden strokeWidth={1.5} /></i>)}
+    <span role="img" aria-label={`${Number(rating.toFixed(1))} out of 5 stars`} className="rv-stars">
+      {[1, 2, 3, 4, 5].map((n) => {
+        // An average fills its last star only part of the way: 4.7 never looks like a perfect 5.
+        const part = Math.max(0, Math.min(1, rating - (n - 1)));
+        const full = <Star size={size} aria-hidden fill="currentColor" strokeWidth={1.5} />;
+        if (part === 1) return <b key={n}>{full}</b>;
+        return <i key={n}><Star size={size} aria-hidden strokeWidth={1.5} />{part > 0 && <b style={{ width: `${Math.round(part * 100)}%` }}>{full}</b>}</i>;
+      })}
     </span>
   );
 }

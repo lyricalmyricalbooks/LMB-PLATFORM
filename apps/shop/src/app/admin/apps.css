@@ -52,7 +52,7 @@
 .ap-filter[aria-pressed="true"] { background: var(--rp-surface); color: var(--rp-text); }
 .ap-filter:focus-visible, .ap-card:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 .ap-tools .rp-search { flex: 0 1 260px; min-width: 0; }
-.ap-tools .rp-search .rp-input { background: var(--rp-surface); }
+.rp:not(.studio-editor) .ap-tools .rp-search .rp-input { min-height: 40px; border-color: transparent; border-radius: 999px; background-color: var(--rp-surface); }
 
 .ap-group > h2 { margin-bottom: 12px; font-size: 18px; }
 .ap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }

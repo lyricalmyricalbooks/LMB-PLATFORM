@@ -6,7 +6,7 @@ import { fmt, fmtD } from "@stockroom/money.js";
 
 import { usePhotoFinder } from "../productPhotos";
 import { Bars, Board, BoardTile, Initials, ListCard, Photo, RowBar, TileList, TileRow, type Bar } from "../riso/board";
-import { EmptyState, PrimaryButton, SecondaryButton } from "../riso/components";
+import { EmptyState, SecondaryButton } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { MakerPagesCard } from "./MakerPagesCard";
 import { authorMoneyPlan, pastSettlements } from "./authorMoney";
@@ -107,7 +107,7 @@ export function ArtistPayouts({ records, year, profit, onOpenBook }: { records: 
                 <td className="rp-wide rp-num">{fmt(paidOf(r).reduce((s, p) => s + p.amount, 0), r.currency)}</td>
                 <td className="rp-num">{fmt(r.direction === "settled" ? 0 : r.owed, r.currency)}{r.direction === "to-publisher" && <span className="rp-row-sub">They owe you</span>}</td>
                 {onOpenBook && <td className="rp-wide sb-acts" onClick={(e) => e.stopPropagation()}>{r.direction === "to-artist"
-                  ? <PrimaryButton size="sm" onClick={() => onOpenBook(r.bookId)} aria-label={`Pay ${r.artist || r.title}`}>Pay</PrimaryButton>
+                  ? <SecondaryButton size="sm" onClick={() => onOpenBook(r.bookId)} aria-label={`Pay ${r.artist || r.title}`}>Pay</SecondaryButton>
                   : <SecondaryButton size="sm" onClick={() => onOpenBook(r.bookId)} title={r.lastSettled ? `Paid ${fmtD(r.lastSettled)}` : undefined} aria-label={`Open ${r.title}`}>Open</SecondaryButton>}</td>}
               </tr>
             ))}</tbody>

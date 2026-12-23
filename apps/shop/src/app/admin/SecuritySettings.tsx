@@ -12,7 +12,9 @@ import { Board, BoardTile } from "./riso/board";
 import "./settingsBoards.css";
 import { BACKUP_USED_KEY, appsSetUp, backupApiFor, backupCodesText, codeLooksRight, finishSetup, firebaseTwoStep, startSetup, twoStepWords, type BackupApi, type BackupCodes, type BackupStatus, type TwoStepAuth } from "./adminTwoStep";
 import { shopNameFromSettings } from "../features/site/shopIdentity";
-import { planDate } from "./platformPlan";
+
+/** "Nov 3, 2026": short enough to keep Turn off on the same line. */
+const setUpDay = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 type Setup = { secret: TotpSecret; key: string; link: string; picture: string };
 
@@ -208,7 +210,7 @@ export function SecuritySettings({ two: givenTwo, user = securitySource.user(), 
           <div className="rp-btile-foot">
             {on ? apps.map((app) => (
               <span key={app.uid} className="st-app">
-                <span><strong>{app.displayName || "Authenticator app"}</strong> · set up {planDate(app.enrollmentTime)}</span>
+                <span><strong>{app.displayName || "Authenticator app"}</strong> · set up {setUpDay(app.enrollmentTime)}</span>
                 <SecondaryButton size="sm" busy={busy === "off"} onClick={() => void turnOff(app.uid)}>Turn off</SecondaryButton>
               </span>
             )) : !setup && <PrimaryButton icon={<ShieldCheck size={16} aria-hidden />} busy={busy === "start"} onClick={() => void begin()}>Set up two-step sign-in</PrimaryButton>}
@@ -217,7 +219,7 @@ export function SecuritySettings({ two: givenTwo, user = securitySource.user(), 
         </BoardTile>
         {hasCodes && (
           <BoardTile title="Backup codes" tone={codesLeft.left > 2 ? undefined : "apricot"} phone>
-            <p className="rp-btile-big">{codesLeft.left}<small>{codesLeft.left === 1 ? " code left" : " codes left"}</small></p>
+            <p className="rp-btile-big">{codesLeft.left} <small>{codesLeft.left === 1 ? "code left" : "codes left"}</small></p>
             <span className="st-dots" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} data-on={i < codesLeft.left || undefined} />)}</span>
             <p className="rp-btile-note">For a lost phone. Each works once.{codesLeft.left <= 2 ? " Make new ones soon." : ""}</p>
             <div className="rp-btile-foot"><SecondaryButton size="sm" busy={busy === "codes"} onClick={() => void remake()}>Make new codes</SecondaryButton></div>

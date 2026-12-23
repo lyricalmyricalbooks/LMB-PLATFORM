@@ -203,7 +203,7 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
       <Board label="Search at a glance">
         {check.fillable > 0 ? (
           <BoardTile title="We can fill in" tone="apricot" media={fillPhotos.length ? <>{fillPhotos.map((p) => <Photo key={p.name} src={p.src} name={p.name} />)}</> : undefined}>
-            <p className="rp-btile-big">{check.fillable}<small> {check.fillable === 1 ? "page" : "pages"}</small></p>
+            <p className="rp-btile-big">{check.fillable} <small>{check.fillable === 1 ? "page" : "pages"}</small></p>
             <p className="rp-btile-note">From words already in your shop. Your own words are never changed.</p>
             <div className="rp-btile-foot"><InkButton onClick={() => void fillAll()} disabled={!!busy} busy={busy === "fill"}>Fill in the missing text</InkButton></div>
           </BoardTile>

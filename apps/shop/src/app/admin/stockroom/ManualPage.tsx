@@ -9,7 +9,7 @@ import { usePhotoFinder } from "../productPhotos";
 import { Photo } from "../riso/board";
 import { EmptyState, SecondaryButton } from "../riso/components";
 import { FormChoice, FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
-import { useShopWords } from "../shopWords";
+import { copyWord, useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { RecordsGate } from "./RecordsGate";
 import { SaveNoteLine, useSaleForm, useStockroomSave } from "./SaleWriter";
@@ -55,7 +55,7 @@ export function ManualSale({ records: loaded, onOpen }: { records: StockroomReco
     <div className="rp-sr">
       <form onSubmit={(e) => { e.preventDefault(); if (!missing) void submit(); }}>
         <FormPage rail={
-          <SummaryRail tone="mint" title="Total" picture={book ? <span className="sb-railpic"><Photo src={photoOf({ id: book.id, title: book.title })} name={String(book.title || "")} /></span> : undefined} value={fmt(total, code)} sub={`${qty} ${w(qty === 1 ? "copy" : "copies")} · ${channel}`}
+          <SummaryRail tone="mint" title="Total" picture={book ? <span className="sb-railpic"><Photo src={photoOf({ id: book.id, title: book.title })} name={String(book.title || "")} /></span> : undefined} value={fmt(total, code)} sub={`${qty} ${copyWord(w, Number(qty))} · ${channel}`}
             rows={[...(book && onHand != null ? [{ label: `${book.title} in stock`, value: `${onHand} → ${Math.max(0, onHand - qty)}` }] : []), { label: "Channel", value: channel }]}
             note="Stock drops as soon as you save." />
         }>

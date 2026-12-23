@@ -19,11 +19,11 @@ describe("when a newsletter can go", () => {
     expect(whenChoices(Date.parse("2027-03-13T17:00:00Z"))[1].at).toBe("2027-03-14T13:00:00.000Z");
   });
   it("says the day the way a person would", () => {
-    expect(plain(whenWords("2026-12-24T14:00:00Z", NIGHT))).toBe("tomorrow at 9:00 am");
-    expect(plain(whenWords("2026-12-26T15:00:00Z", NIGHT))).toBe("on Saturday 26 December at 10:00 am");
-    expect(plain(shortWhen("2026-12-26T15:00:00Z"))).toBe("Sat 26 Dec, 10:00 am");
-    expect(plain(shortWhen("2026-12-26T15:00:00Z", true))).toBe("26 Dec, 10:00 am");
-    expect(plain(clock("2026-12-26T05:00:00Z"))).toBe("12:00 am");
+    expect(plain(whenWords("2026-12-24T14:00:00Z", NIGHT))).toBe("tomorrow at 9:00 AM");
+    expect(plain(whenWords("2026-12-26T15:00:00Z", NIGHT))).toBe("on Saturday, December 26 at 10:00 AM");
+    expect(plain(shortWhen("2026-12-26T15:00:00Z"))).toBe("Sat, Dec 26, 10:00 AM");
+    expect(plain(shortWhen("2026-12-26T15:00:00Z", true))).toBe("Dec 26, 10:00 AM");
+    expect(plain(clock("2026-12-26T05:00:00Z"))).toBe("12:00 AM");
   });
   it("lists the next seven days and keeps a chosen time", () => {
     expect(weekDays(NIGHT).map((d) => `${d.name} ${d.number}`)).toEqual(["Wed 23", "Thu 24", "Fri 25", "Sat 26", "Sun 27", "Mon 28", "Tue 29"]);

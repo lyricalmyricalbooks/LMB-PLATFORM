@@ -8,7 +8,7 @@ import { fmt, fmtD } from "@stockroom/money.js";
 import type { PhotoFinder } from "../productPhotos";
 import { BoardTile, Initials, ListCard, Photo, PhotoStack } from "../riso/board";
 import { ActionMenu, Dialog, EmptyState, ErrorState, LoadingState, PageHead, PrimaryButton, SecondaryButton, TextArea, TextField, useConfirm, useRisoToast } from "../riso/components";
-import { useShopWords } from "../shopWords";
+import { copyWord, useShopWords } from "../shopWords";
 import { fileCountLine, sendCopies } from "./stockistMoves";
 import { stockistPagesApi, type AskedMore, type SentCount, type StockistPageLink } from "./stockistPagesApi";
 import { stockistReceiptApi } from "./stockistReceipt";
@@ -123,7 +123,7 @@ export function MoreTile({ shop, more, waiting, books, states, photoOf, onSaved,
   };
   return (
     <BoardTile tone="sky" title={`${shop.name} wants more`} aside={waiting ? `${waiting} more waiting` : undefined} phone>
-      <p className="rp-btile-big">{total} <small>{total === 1 ? w("copy") : w("copies")}</small></p>
+      <p className="rp-btile-big">{total} <small>{copyWord(w, total)}</small></p>
       <p className="rp-btile-line">{listed(more.lines.map((l) => `${l.qty} ${l.title}`))}</p>
       <div className="rp-btile-foot"><PrimaryButton onClick={() => setOpen(true)}>Send them</PrimaryButton></div>
       {open && (

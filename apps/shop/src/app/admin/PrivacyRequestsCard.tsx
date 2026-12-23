@@ -2,9 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { friendlyError } from "./settingsLayout";
-import { DestructiveButton, ErrorState, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { ActionMenu, DestructiveButton, ErrorState, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
 import { Board, BoardTile, Initials, InitialsStack } from "./riso/board";
-import { MoreMenu } from "./riso/calm";
 import "./settingsBoards.css";
 
 /**
@@ -91,15 +90,15 @@ export function PrivacyRequestsCard({ beside }: { /** The tile beside the reques
     <li key={r.id} className="st-row">
       <Initials name={r.email} size={40} />
       <div className="st-row-words">
-        <span><strong>{r.email}</strong>{" "}
-          <StatusBadge tone={r.status === "open" ? "warning" : "success"}>{r.status === "open" ? (r.type === "delete" ? "Wants data deleted" : "Wants a copy") : r.status}</StatusBadge>{r.verified === true && <>{" "}<StatusBadge tone="info">Signed in: address confirmed</StatusBadge></>}</span>
+        <strong>{r.email}</strong>
+        <span className="st-row-tags"><StatusBadge tone={r.status === "open" ? "warning" : "success"}>{r.status === "open" ? (r.type === "delete" ? "Wants data deleted" : "Wants a copy") : r.status}</StatusBadge>{r.verified === true && <StatusBadge tone="info">Signed in: address confirmed</StatusBadge>}</span>
         <small>{new Date(r.createdAt).toLocaleDateString("en-CA", { day: "numeric", month: "short", year: "numeric" })}{r.message ? ` · “${r.message}”` : ""}</small>
       </div>
       {r.status === "open" && (
         <div className="st-row-side">
           <SecondaryButton size="sm" disabled={!!busy} onClick={() => exportData(r.email, r.id)}>Download their data</SecondaryButton>
           {r.type === "delete" && <DestructiveButton size="sm" disabled={!!busy} onClick={() => eraseData(r.email, r.id)}>{r.verified === true ? "Approve and delete" : "Delete their data"}</DestructiveButton>}
-          <MoreMenu label={`More for ${r.email}`} actions={[{ label: "Close without action", onSelect: () => void closeRequest(r) }]} />
+          <ActionMenu size="sm" text="More" label={`More for ${r.email}`} actions={[{ label: "Close without action", onSelect: () => void closeRequest(r) }]} />
         </div>
       )}
     </li>

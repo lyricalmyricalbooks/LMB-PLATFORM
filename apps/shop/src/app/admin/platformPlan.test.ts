@@ -18,14 +18,14 @@ describe("the plan banner, per state", () => {
     expect(adding).toMatchObject({ tone: "info", title: "Your stockroom is being set up." });
     expect(adding?.detail).toMatch(/email you a link/);
     const closing = planBanner(plan({ state: "active", hasCard: true, changing: { adding: [], closing: { apps: ["shop"], at: "2026-11-30T15:00:00.000Z" } } }), NOW);
-    expect(closing).toMatchObject({ tone: "warning", title: "Your website closes on 30 November 2026.", action: "See your plan" });
+    expect(closing).toMatchObject({ tone: "warning", title: "Your website closes on November 30, 2026.", action: "See your plan" });
     expect(planBanner(plan({ state: "active", hasCard: true, changing: { adding: ["gold"], closing: { apps: [] } } }), NOW)).toBeNull();
     expect(plan({ changing: "nonsense" }).changing).toBeNull();
     // A paused shop says so first.
     expect(planBanner(plan({ state: "paused", access: "paused", changing: { adding: ["stockroom"], closing: null } }), NOW)?.title).toBe("Your shop is paused.");
   });
   it("trial with no card: days left and Add a card", () => {
-    expect(planBanner(plan(), NOW)).toMatchObject({ tone: "info", title: "Your free trial ends 14 November 2026 (9 days).", action: "Add a card" });
+    expect(planBanner(plan(), NOW)).toMatchObject({ tone: "info", title: "Your free trial ends November 14, 2026 (9 days).", action: "Add a card" });
     expect(planBanner(plan({ trialEnd: new Date(NOW + 5 * DAY).toISOString() }), NOW)?.tone).toBe("warning");
     expect(planBanner(plan({ trialEnd: new Date(NOW + 2.5 * DAY).toISOString() }), NOW)).toMatchObject({ tone: "danger" });
     expect(planBanner(plan({ trialEnd: new Date(NOW + 3 * 3600_000).toISOString() }), NOW)?.title).toMatch(/\(last day\)\.$/);
@@ -34,21 +34,21 @@ describe("the plan banner, per state", () => {
   });
   it("trial with a card: the first payment, and no request for a card", () => {
     const b = planBanner(plan({ hasCard: true, nextPaymentAt: new Date(NOW + 9 * DAY).toISOString() }), NOW);
-    expect(b).toMatchObject({ tone: "info", title: "Your free trial ends 14 November 2026 (9 days).", action: "See your plan" });
-    expect(b?.detail).toMatch(/first payment is on 14 November 2026/);
+    expect(b).toMatchObject({ tone: "info", title: "Your free trial ends November 14, 2026 (9 days).", action: "See your plan" });
+    expect(b?.detail).toMatch(/first payment is on November 14, 2026/);
   });
   it("a declined payment", () => {
     expect(planBanner(plan({ state: "payment-problem", hasCard: true }), NOW)).toMatchObject({ tone: "danger", title: "We couldn't take this month's payment.", action: "Update your card" });
   });
   it("a plan ending", () => {
     expect(planBanner(plan({ state: "active", cancelAtPeriodEnd: true, endsAt: "2026-11-30T15:00:00.000Z", hasCard: true }), NOW))
-      .toMatchObject({ tone: "warning", title: "Your plan ends on 30 November 2026.", action: "Keep my plan" });
+      .toMatchObject({ tone: "warning", title: "Your plan ends on November 30, 2026.", action: "Keep my plan" });
   });
   it("paused and closed", () => {
     expect(planBanner(plan({ state: "paused", access: "paused" }), NOW)).toMatchObject({ tone: "danger", title: "Your shop is paused.", action: "Add a card" });
     const closed = planBanner(plan({ state: "closed", access: "closed", closing: { stage: "closed", closedAt: "2027-01-01T15:00:00.000Z", downloadUntil: "2027-04-01T15:00:00.000Z", deleteAfter: "2027-04-01T15:00:00.000Z" } }), NOW);
     expect(closed).toMatchObject({ tone: "danger", title: "Your shop is closed." });
-    expect(closed?.detail).toMatch(/before 1 April 2027/);
+    expect(closed?.detail).toMatch(/before April 1, 2027/);
   });
   it("nothing for an active plan, or a shop with no plan", () => {
     expect(planBanner(plan({ state: "active", hasCard: true }), NOW)).toBeNull();
@@ -85,12 +85,12 @@ describe("reading the plan document", () => {
     expect(planFacts(plan(), NOW)).toEqual([
       { label: "Plan", value: "Shop" },
       { label: "Where it is", value: "Free trial" },
-      { label: "Trial ends", value: "14 November 2026 (9 days left)" },
+      { label: "Trial ends", value: "November 14, 2026 (9 days left)" },
       { label: "Card on file", value: "No card yet" },
       { label: "How you pay", value: "Monthly" },
     ]);
     const paid = planFacts(plan({ plan: "both", state: "active", hasCard: true, nextPaymentAt: "2026-12-05T15:00:00.000Z" }), NOW);
-    expect(paid).toContainEqual({ label: "Next payment", value: "5 December 2026" });
+    expect(paid).toContainEqual({ label: "Next payment", value: "December 5, 2026" });
     expect(paid).toContainEqual({ label: "Plan", value: "Shop and stockroom" });
     expect(daysLeft(null, NOW)).toBe(0);
     expect(daysLeft(new Date(NOW - DAY).toISOString(), NOW)).toBe(0);

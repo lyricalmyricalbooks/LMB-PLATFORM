@@ -136,7 +136,7 @@ function RemitTile({ period, model, money, pending, now }: { period: TaxPeriod; 
           <p className="rp-tax-tile-foot">{period.open ? `Quarter ${due.through}% through` : "Quarter ended"}</p>
         </div>
       )}
-      {!due && <p className="rp-tax-tile-foot">{period.open ? "Website sales tax since 1 January" : `Website sales tax for ${period.start.slice(0, 4)}`}</p>}
+      {!due && <p className="rp-tax-tile-foot">{period.open ? "Website sales tax since January 1" : `Website sales tax for ${period.start.slice(0, 4)}`}</p>}
     </div>
   );
 }
