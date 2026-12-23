@@ -28,7 +28,8 @@ export const FONT_CHOICES: FontChoice[] = [
   { name: "DM Sans", weights: [400, 500, 600, 700] },
   { name: "Familjen Grotesk", weights: [400, 500, 600, 700] },
   { name: "Fredoka", weights: [400, 500, 600, 700] },
-  { name: "Nunito", weights: [400, 600, 700, 800] },
+  { name: "Nunito", weights: [400, 600, 700, 800, 900] },
+  { name: "Nunito Sans", weights: [400, 600, 700, 800] },
   { name: "Instrument Serif", weights: [400] },
   { name: "Newsreader", weights: [400, 500, 600, 700, 800] },
   { name: "Manrope", weights: [400, 500, 600, 700, 800] },
@@ -42,6 +43,10 @@ export const FONT_CHOICES: FontChoice[] = [
   { name: "Saira", weights: [400, 500, 600, 700, 800], note: "Technical sans (Toolroom)" },
   { name: "Figtree", weights: [400, 500, 600, 700, 800] },
   { name: "IBM Plex Sans", weights: [400, 500, 600, 700] },
+  { name: "Libre Franklin", weights: [400, 500, 600, 700, 800] },
+  { name: "Hanken Grotesk", weights: [400, 500, 600, 700, 800] },
+  { name: "Source Sans 3", weights: [400, 500, 600, 700] },
+  { name: "Bitter", weights: [400, 500, 600, 700, 800], note: "Sturdy serif" },
 ];
 
 export const FONT_SELECT_OPTIONS = FONT_CHOICES.map(f => ({ value: f.name, label: f.note ? `${f.name} — ${f.note}` : f.name }));

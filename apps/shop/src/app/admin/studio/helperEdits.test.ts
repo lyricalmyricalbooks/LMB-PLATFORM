@@ -10,6 +10,7 @@ import { applyStarter, starterForShop } from "./starterDesign";
 import { cardsOf, siteFacts, type Ref, type SiteCtx } from "./siteFacts";
 import { getSections, type Section } from "./studioModel";
 import { shopLayout, shopLook } from "./shopPagePieces";
+import shops from "../../../../scripts/siteTasksShops.json";
 
 const books = [
   ...["Bowl", "Jug", "Plate"].map((t) => ({ id: t.toLowerCase(), slug: t.toLowerCase(), title: t, categories: ["Tableware"], stock: 4, status: "published", price: 20 })),
@@ -49,7 +50,8 @@ describe("the page as the AI reads it", () => {
 describe("the AI's answer as edits", () => {
   const design = start(), ctx = ctxFor(design);
   it("puts the product page's photos in a grid, and back", () => {
-    const on = ctxFor(design, { surface: "productPage", pageName: "Product page" });
+    // Larder's product page shows its photos one at a time, so a grid is a change.
+    const on = ctxFor(start("starter-larder"), { surface: "productPage", pageName: "Product page" });
     const swap = (to: string) => (find: (test: (r: Ref) => boolean) => string) => ({ edits: [edit({ do: "swap", part: find((r) => r.kind === "product-page"), value: to })] });
     const { edits, after, missed } = ask(on, swap("grid"));
     expect([missed, edits.map((e) => e.label)]).toEqual([0, ["Photos in a grid"]]);
@@ -60,7 +62,8 @@ describe("the AI's answer as edits", () => {
     const story = home(design).find((s) => s.type === "ImageWithTextSection")!;
     const side = ask(ctx, (find) => ({ edits: [edit({ do: "option", part: find(isPart(story.id)), value: "text-left" })] }));
     expect([side.missed, home(side.after).find((s) => s.id === story.id)!.settings.layout]).toEqual([0, "text-left"]);
-    const grid = ask(ctxFor(design, { surface: "productPage" }), (find) => ({ edits: [edit({ do: "option", part: find((r) => r.kind === "product-page"), value: "grid" })] }));
+    const plain = { ...design, productImageLayout: "single" };
+    const grid = ask(ctxFor(plain, { surface: "productPage" }), (find) => ({ edits: [edit({ do: "option", part: find((r) => r.kind === "product-page"), value: "grid" })] }));
     expect([grid.missed, grid.edits.map((e) => e.label)]).toEqual([0, ["Photos in a grid"]]);
     const word = ask(ctx, (find) => ({ edits: [edit({ do: "words", part: find((r) => r.kind === "menu"), words: [{ field: "label", value: "Pottery" }] })] }));
     const links = [...word.facts.refs.values()].filter((r) => r.kind === "link").length;
@@ -69,7 +72,8 @@ describe("the AI's answer as edits", () => {
     expect([unclear.edits.length]).toEqual([0]);
   });
   it("moves a part to the bottom, also when the last thing on the page is shared by every page", () => {
-    const own = start("juniper-catalogue"), on = ctxFor(own), id = home(own).find((s) => s.type === "MarqueeSection")!.id, shared = own.globalSections[0].id;
+    // The Catalogue as it was before its redesign: scrolling words, and a newsletter shared by every page.
+    const own = applyStarter({}, starterForShop((shops as any)["juniper-catalogue"], "home"), getSectionMeta as any), on = ctxFor(own), id = home(own).find((s) => s.type === "MarqueeSection")!.id, shared = own.globalSections[0].id;
     for (const to of ["bottom", "shared"]) {
       const { after, missed } = ask(on, (find) => ({ edits: [edit({ do: "move", part: find(isPart(id)), place: to === "shared" ? find(isPart(shared)) : to })] }));
       expect([missed, home(after).at(-1)!.id]).toEqual([0, id]);

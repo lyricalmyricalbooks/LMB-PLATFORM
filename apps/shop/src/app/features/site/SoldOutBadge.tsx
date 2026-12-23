@@ -61,6 +61,12 @@ function tagInk(design: any): string {
   return "var(--on-accent, #100f0d)";
 }
 
+/** The pill's words: the accent, or the page's own words where the accent is too faint on the pill for this small type. */
+function pillInk(design: any): string {
+  const ratio = contrastRatio(String(design?.primaryColor || ""), String(design?.soldOutBadgeBg || design?.surfaceColor || ""));
+  return ratio !== null && ratio !== undefined && ratio < 4.5 ? "var(--fg, #100f0d)" : "var(--accent, #8e2b4e)";
+}
+
 /**
  * Absolutely positioned sold-out mark; place it inside the (relative) photo frame.
  * `scale` lets a big product-page photo carry a bigger mark than a grid card.
@@ -155,7 +161,7 @@ export function SoldOutBadge({ design, label, scale = 1 }: { design: any; label:
           textTransform: "none",
           letterSpacing: 0,
           lineHeight: 1.2,
-          color: fg || "var(--accent, #8e2b4e)",
+          color: fg || pillInk(design),
           backgroundColor: bg || "var(--surface, #ffffff)",
           padding: "0.5em 1em",
           borderRadius: 999,

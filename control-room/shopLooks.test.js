@@ -78,8 +78,8 @@ test("across presses: live websites only, counted per look, their own designs la
 });
 
 test("starter versions: each live shop counted on the version it started from (none recorded is version 1)", () => {
-  const live = (version) => lookOf({ design: { themeBase: { id: "aurel-editorial", name: "Aurel Sand", ...(version ? { version } : {}) } } }, null, null);
-  assert.deepEqual(lookTally([live(2), live(2), live(undefined), live(1)]), [{ id: "aurel-editorial", name: "Aurel Sand", count: 4, versions: { 1: 2, 2: 2 } }]);
+  const live = (version) => lookOf({ design: { themeBase: { id: "aurel-editorial", name: "Aurel Pink", ...(version ? { version } : {}) } } }, null, null);
+  assert.deepEqual(lookTally([live(2), live(2), live(undefined), live(1)]), [{ id: "aurel-editorial", name: "Aurel Pink", count: 4, versions: { 1: 2, 2: 2 } }]);
 });
 
 test("Mix your own: counted apart from the starters, with what those shops chose in it", async () => {

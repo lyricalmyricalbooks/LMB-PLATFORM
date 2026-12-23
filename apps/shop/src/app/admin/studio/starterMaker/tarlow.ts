@@ -1,0 +1,62 @@
+// Slow Season: candles, and what you need to make them (sample brand Tarlow). Rebuilt on 23 December 2026 with two real candle
+// making shoots. White, deep green words and the turquoise of the glazed cups. It opens with two doors: buy one, or make one.
+import type { Recipe } from "./starterMaker";
+import { plainRow } from "./recipeParts";
+const at = (n: string) => `/starters/tarlow/${n}.jpg`;
+const p = (title: string, file: string, category: string, price: number, burns: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
+  title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Good for": burns }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
+});
+const TABLE = "A dinner table", GIFT = "A present", FIRST = "A first candle", REFILL = "Regular makers";
+
+export const TARLOW: Recipe = {
+  id: "juniper-slow-season", name: "Slow Season", brand: "Tarlow",
+  mood: "For makers and craft shops: two big photos that send shoppers two ways, then your products and how to use them",
+  bestFor: ["Candles and scent", "Craft supplies", "Makers who also teach"],
+  colours: { paper: "#f1f9f8", ink: "#14302f", soft: "#e0efed", muted: "#526665", line: "#d0dcdb", accent: "#0d6462", onAccent: "#ffffff", footer: "#8fdad5", onFooter: "#14302f", footerMuted: "#204b49" },
+  fonts: { heading: "Newsreader", headingWeight: 500, body: "Manrope" },
+  frame: { header: ["centered", "market", "quiet", "modern", "open", "split", "shelf"], product: ["quiet", "open", "split", "market"], card: ["caption", "", "quiet"], shop: ["", "ruled"], footer: ["full", "centred", "line", "card", "wordmark"], bag: ["left", "full", "right"] },
+  shape: { corners: 0, photo: "4:5", columns: 4 },
+  notice: "Free delivery in Canada over $80", shopHeading: "Candles and supplies", shopIntro: "",
+  products: [
+    p("Glazed cup candle", "cup-2", "Candles", 34, GIFT, "Fig and black pepper, in a cup made by a potter in Guelph. Wash it out afterwards and drink from it.", "Soy wax, stoneware cup", "Burns for 35 hours", ["Scent", ["Fig", "Cedar", "None"]], { morePhotos: [at("cup")] }),
+    p("Wooden wick bowl", "bowl", "Candles", 42, TABLE, "The wick is a slice of cherry wood, and it crackles. Trim it with your fingers when it's cold.", "Soy wax, stoneware, cherry wood", "Burns for 40 hours"),
+    p("Glass candle", "peach", "Candles", 28, TABLE, "The same scent in both colours: orange peel, with a bit of clove in it.", "Soy wax, recycled glass", "Burns for 45 hours", ["Colour", ["Peach", "Amber"]], { morePhotos: [at("amber")], choicePhotos: { Peach: [at("peach")], Amber: [at("amber")] }, swatches: { Colour: { Peach: "#f3b392", Amber: "#efb765" } } }),
+    p("Dark cups, set of three", "ribbed-2", "Candles", 84, GIFT, "One each of smoke, leather and tea. They're strong, so light one at a time.", "Soy wax, stoneware cups", "Burns for 25 hours each", undefined, { morePhotos: [at("ribbed")] }),
+    p("Glass candles, set of three", "trio", "Candles", 76, GIFT, "One of each colour, in a box with straw. Take the wooden bar off before you light them.", "Soy wax, recycled glass", "Burns for 45 hours each", undefined, { soldOut: true }),
+    p("Soy wax, 1 kg", "wax", "Wax and scent", 19, FIRST, "Makes five or six candles. It melts at 50 degrees, so a pan of hot water is enough.", "Soy, grown in Ontario", "1 kg", ["Weight", ["1 kg", "5 kg"]]),
+    p("Scent oil, 30 ml", "oil", "Wax and scent", 14, FIRST, "Enough for 500 g of wax. Adding more doesn't make it stronger, it just makes it smoke.", "Oils in a glass bottle", "30 ml", ["Scent", ["Fig", "Cedar", "Orange"]]),
+    p("Cotton wicks, pack of 20", "cotton-wick", "Wicks", 8, REFILL, "Ready waxed, with a metal foot. For anything up to 8 cm wide.", "Cotton, tin", "20 cm long"),
+    p("Wick bars, pack of 10", "bars", "Wicks", 6, FIRST, "They hold the wick straight while the wax sets. A pencil does the same job, but it rolls.", "Birch", "11 cm long"),
+    p("Clear tumbler", "tumbler", "Glasses and tools", 7, FIRST, "Recycled glass that can take hot wax. Holds 220 g.", "Recycled glass", "9 cm tall"),
+    p("Rose tumbler", "rose-tumbler", "Glasses and tools", 8, REFILL, "The colour is in the glass, so it won't scratch off.", "Recycled glass", "9 cm tall"),
+    p("Pouring pan", "pot", "Glasses and tools", 26, FIRST, "Small, with a lip that doesn't drip. Don't use it for milk afterwards.", "Steel", "900 ml"),
+    p("Wick pliers", "cutters", "Glasses and tools", 15, REFILL, "For pinching the metal foot shut and cutting the wick short.", "Steel, rubber grips", "14 cm long"),
+    p("Log trivet", "coaster", "Glasses and tools", 18, TABLE, "Slices of cedar, pinned together. Put the hot pan on it, or six candles.", "Cedar", "22 cm wide"),
+    p("First candle box", "kit", "Glasses and tools", 58, FIRST, "Wax, two tumblers, wicks, bars and one scent, with a card that tells you what to do when it goes wrong.", "Soy wax, glass, cotton, birch", "Makes two candles", ["Scent", ["Fig", "Cedar", "Orange"]]),
+  ],
+  pages: {
+    heroPage: [
+      { type: "CollectionListSection", settings: { design: "wide", title: "Candles, and everything to make your own", columns: 2, photoShape: "1:1", align: "left", items: [
+        { title: "Buy a candle", subtitle: "Five kinds, from $28", linkUrl: "/collections/candles", imageUrl: at("buy") }, { title: "Make a candle", subtitle: "Wax, wicks, scent and glasses", linkUrl: "/collections/wax-and-scent", imageUrl: at("make") } ] } },
+      plainRow("Candles", "All candles", "/collections/candles", { headingSize: 36, productSource: "category", productCategory: "Candles", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "4:5" }),
+      { type: "MulticolumnSection", settings: { title: "A first candle takes about an hour", cardStyle: "plain", photoShape: "4:5", columns: 4, align: "left", mobileColumns: 1, headingSize: 36, items: [
+        { imageUrl: at("melt"), imageAlt: "Wax melting in a small steel pan set inside a larger one", title: "Melt the wax", body: "Put the small pan in a big one of hot water. Ten minutes.", linkText: "Shop wax", linkUrl: "/books/soy-wax-1-kg" },
+        { imageUrl: at("oil-2"), imageAlt: "Small corked bottles of scent oil on a white table", title: "Add the scent", body: "Wait until it's stopped steaming, then stir for a full minute.", linkText: "Shop scent", linkUrl: "/books/scent-oil-30-ml" },
+        { imageUrl: at("wick-step"), imageAlt: "A hand setting a wick upright in a turquoise cup", title: "Stand the wick up", body: "A drop of wax under the foot holds it. Use a bar across the top.", linkText: "Shop wicks", linkUrl: "/collections/wicks" },
+        { imageUrl: at("pour"), imageAlt: "Melted wax being poured from a jug into dark cups", title: "Pour, then leave it", body: "Overnight is best. If it cracks, pour a thin layer on top.", linkText: "Shop glasses", linkUrl: "/collections/glasses-and-tools" } ] } },
+      plainRow("Glasses and tools", "All glasses and tools", "/collections/glasses-and-tools", { headingSize: 36, productSource: "category", productCategory: "Glasses and tools", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "4:5" }),
+      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Saturday class, $65", subtitle: "Two hours at our kitchen table in Guelph. Six people, and you go home with three candles.", linkUrl: "/page/contact", imageUrl: at("wide") }] } },
+      { type: "FAQSection", settings: { layout: "ruled", headingSize: 36, title: "Things people ask", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+        { question: "Why is there a dip round the wick?", answer: "The first burn was too short. Next time let it melt right to the edge, which takes about two hours." },
+        { question: "How much scent do I add?", answer: "30 ml to 500 g of wax. Weigh both. Guessing is how you get a candle that won't stay lit." },
+        { question: "Can I burn one all evening?", answer: "Four hours is the limit. Then blow it out, let it cool and trim the wick to half a centimetre." },
+        { question: "Do you refill empty cups?", answer: "Yes, for $16, if you bring it to the shop clean." } ] } },
+    ],
+    "page:about": [
+      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
+      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "See candles and supplies", linkUrl: "/collections/all", imageUrl: at("wide") }] } },
+    ],
+  },
+  starterPages: ["about", "shipping", "contact"],
+  extra: { pageTitleUppercase: false, blockColor: "#8fdad5", linkColorHover: "#14302f", hideNewsletter: false, footerSignup: true, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 15, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpTitleSize: 46, pdpPriceSize: 20, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 66, pageTitleSizePxMobile: 40, catalogHeadingSize: 66, catalogHeadingSizeMobile: 40, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2.4, wordmarkWeight: "500", announcementBg: "#8fdad5", announcementColor: "#14302f", buttonRadius: 0 },
+};

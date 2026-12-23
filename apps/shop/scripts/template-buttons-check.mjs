@@ -18,8 +18,12 @@ const { THEME_LIBRARY } = await server.ssrLoadModule("/src/app/admin/studio/them
 const { TEMPLATE_STYLE_IDS } = await server.ssrLoadModule("/src/app/features/site/templateStyles.ts");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 
-// One library look per template, and the settings a press would change.
-const looks = TEMPLATE_STYLE_IDS.map((id) => [id, THEME_LIBRARY.find((t) => t.global?.themeStyle === id)?.id]);
+// One library look per template, and the settings a press would change. A template that no library look uses any more
+// can still be on a shop's website, so it is tried on the first look.
+const looks = TEMPLATE_STYLE_IDS.map((id) => {
+  const own = THEME_LIBRARY.find((t) => t.global?.themeStyle === id)?.id;
+  return [id, own || THEME_LIBRARY[0].id, own ? {} : { themeStyle: id }];
+});
 const SET = { templateOutlineColor: "#123456", templateOutlineWidth: 3, templateShadowOffset: 5, buttonShadow: true };
 // Where each button is: the newsletter sign-up sits under every page but the home page and book pages.
 const PAGES = [
@@ -42,10 +46,9 @@ const page = await openTab();
 await page.goto(`${base}/a11y-fixture.html`).catch(() => {}); // warm Vite's dependency cache
 await page.waitForTimeout(3000);
 
-async function checkLook(page, [id, theme]) {
-  if (!theme) { failures.push(`${id}: no theme-library look uses it`); return; }
+async function checkLook(page, [id, theme, style]) {
   for (const [path, ready, buttons, extra] of PAGES) {
-    await page.goto(`${base}/a11y-fixture.html?theme=${theme}&path=${encodeURIComponent(path)}&design=${encodeURIComponent(JSON.stringify({ ...SET, ...extra }))}`);
+    await page.goto(`${base}/a11y-fixture.html?theme=${theme}&path=${encodeURIComponent(path)}&design=${encodeURIComponent(JSON.stringify({ ...SET, ...style, ...extra }))}`);
     if (!(await page.waitForSelector(ready, { timeout: 60000 }).catch(() => null))) { failures.push(`${id}: ${path} did not open`); continue; }
     await page.waitForTimeout(600);
     for (const [name, sel] of Object.entries(buttons)) {

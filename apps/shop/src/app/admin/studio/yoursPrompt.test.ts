@@ -33,6 +33,13 @@ describe("Make it yours", () => {
     expect(open(yoursItems({ design, live: null, lookSeen: true }))).toEqual([]);
   });
 
+  it("asks for the headline on a tile when the opening is made of tiles", () => {
+    const design = fresh("starter-ritual"), headline = (d: any) => yoursItems({ design: d, live: null, lookSeen: false }).find(i => i.id === "headline")!;
+    const spot = headline(design).spot as any;
+    const typed = edit(design, spot.sectionId, s => ({ ...s, settings: { ...s.settings, items: s.settings.items.map((t: any) => t.imageUrl ? t : { ...t, title: "Soap by post" }) } }));
+    expect([spot.field, headline(design).done, headline(typed).done]).toEqual(["title", false, true]);
+  });
+
   it("takes a kept opening as the owner's, and everything they have published", () => {
     const design = fresh("starter-gallery"), id = (yoursItems({ design, live: null, lookSeen: false })[1].spot as any).sectionId;
     expect(open(yoursItems({ design: edit(design, id, s => ({ ...s, sample: false })), live: null, lookSeen: false }))).toEqual(["name", "story", "look"]);

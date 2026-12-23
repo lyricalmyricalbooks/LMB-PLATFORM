@@ -114,7 +114,7 @@ export function cardDesignCss(d: any): string {
         + `${S} .fm-card .fm-card-price-wrap{align-items:flex-start;}`;
     case "centred":
       return `${meta}{flex-direction:column;align-items:center;text-align:center;gap:4px;}`
-        + `${S} .fm-card .fm-card-title{font-size:12px;letter-spacing:.16em;text-transform:uppercase;}`
+        + `${S} .fm-card .fm-card-title{font-size:12px;letter-spacing:.16em;text-transform:${d?.catalogTitleTransform === "none" ? "none" : "uppercase"};}`
         + `${S} .fm-card .fm-card-price-wrap{align-items:center;}`;
     case "numbered":
       // Numbered in each section of the page: the counter starts again at every section (home sections, the shop grid).

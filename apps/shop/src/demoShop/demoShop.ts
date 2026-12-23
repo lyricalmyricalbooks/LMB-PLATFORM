@@ -70,7 +70,7 @@ export const demoPages = starterSamplePages;
 /** The sample shipping rule a demo's bag reads. */
 export const demoShipping = sampleShipping;
 
-/** The design and sample products a demo shows, and its name ("Aurel Sand"). */
+/** The design and sample products a demo shows, and its name ("Aurel Pink"). */
 export function demoDesign(choice: DemoChoice, base = "/", asked = DEMO_NAME, french = false): { design: any; books: any[]; pages: any[]; name: string; sells: string; shopName: string; bookingSamples: { starterServices: any[]; starterTeam: any[] }; collections: any[] } {
   const sells = DEMO_SELLS[choice.sells];
   const theme = withStyle(libraryLook(choice.starter), choice.style);

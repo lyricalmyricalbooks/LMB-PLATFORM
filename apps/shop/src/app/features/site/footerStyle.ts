@@ -63,15 +63,20 @@ function footerSignupCss(d: any): string {
   if (!footerSignup(d) || footerDesign(d) === "card") return "";
   // Repeated attributes outrank the footer design and newsletter rules with no forced rules.
   const s = `${FOOTER_SCOPE}[data-footer-signup][data-footer-signup]:not(#fm-x)`;
+  // On a footer in the accent colour itself, the button takes the footer's own two colours the other way round.
+  const same = d?.footerBg && String(d.footerBg).toLowerCase() === String(d?.primaryColor || "").toLowerCase();
+  const button = same ? `background:${d.footerTextColor || "var(--bg-color)"};color:${d.footerBg};` : "background:var(--accent);color:var(--on-accent, var(--bg-color));";
+  // Rounded buttons sit beside the box with a gap; square ones join it.
+  const r = Math.max(0, Math.min(999, Number(d?.buttonRadius ?? 0) || 0));
   return `${s} .fm-footer-brand{width:100%;max-width:640px;border:0;padding-right:0;justify-self:start;margin-inline:0;align-items:flex-start;text-align:left;}`
     + `${s} .fm-footer-signup{width:100%;border-top:0;padding:0;margin:0;}`
     + `${s} .fm-footer-signup h3{margin:0 0 10px;font-family:var(--heading-font, inherit);font-size:clamp(26px, 3vw, 44px);line-height:1.05;letter-spacing:-.01em;color:inherit;}`
     + `${s} .fm-footer-signup p[data-empty]{display:none;}`
     + `${s} .fm-footer-signup p{color:inherit;opacity:.8;letter-spacing:0;font-size:14px;}`
-    + `${s} .fm-footer-signup form{width:100%;max-width:420px;gap:0;}`
+    + `${s} .fm-footer-signup form{width:100%;max-width:420px;gap:${r ? 8 : 0}px;}`
     + `${s} .fm-footer-signup input{min-width:0;border-radius:0;background:transparent;color:inherit;border:1px solid currentColor;font-size:14px;}`
     + `${s} .fm-footer-signup input::placeholder{color:inherit;opacity:.6;}`
-    + `${s} .fm-footer-signup .fm-newsletter-btn{white-space:nowrap;flex:none;border-radius:0;box-shadow:none;background:var(--accent);color:var(--bg-color);}`
+    + `${s} .fm-footer-signup .fm-newsletter-btn{white-space:nowrap;flex:none;border-radius:${r}px;box-shadow:none;${button}}`
     + `${s} .fm-footer-signup .fm-newsletter-btn svg{display:none;}`;
 }
 
@@ -83,7 +88,7 @@ function footerDesignOwnCss(d: any = {}): string {
   const s = `${FOOTER_SCOPE}[data-footer-design="${footerDesign(d)}"]`;
   switch (footerDesign(d)) {
     case "wordmark":
-      return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 4px;font-weight:700;line-height:.82;letter-spacing:-.045em;white-space:nowrap;overflow:hidden;text-overflow:clip;color:inherit;}`;
+      return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 .16em;font-weight:700;line-height:.82;letter-spacing:-.045em;white-space:nowrap;overflow:hidden;text-overflow:clip;color:inherit;}`;
     case "line":
       return `${s} .fm-footer-main{display:flex !important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 40px;}`
         + `${s} .fm-footer-brand{max-width:none;border-right:0 !important;padding-right:0 !important;display:flex;flex-flow:row wrap;align-items:center;justify-content:flex-start;gap:12px 20px;}`
@@ -106,18 +111,20 @@ function footerDesignOwnCss(d: any = {}): string {
         + `${s} .fm-footer-contact-big{margin:0;font-family:var(--heading-font, inherit);font-size:clamp(28px, 4.4vw, 64px);line-height:1.02;letter-spacing:-.02em;overflow-wrap:normal;color:inherit;}`
         + `${s} .fm-footer-contact-big a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em;}`
         + `${s} .fm-footer-contact .fm-footer-heading{display:block;margin-bottom:14px;}`;
-    case "card":
-      return `${s}{margin:0 12px 12px;border-radius:24px !important;border-top:0 !important;overflow:hidden;}`
-        + `@media (min-width:768px){${s}{margin:0 40px 40px;border-radius:32px !important;}}`
+    case "card": {
+      const r = num(d.footerCardRadius, 32, 0, 48);
+      return `${s}{${r ? "margin:0 12px 12px;" : ""}border-radius:${Math.round(r * .75)}px !important;border-top:0 !important;overflow:hidden;}`
+        + `@media (min-width:768px){${s}{${r ? "margin:0 40px 40px;" : ""}border-radius:${r}px !important;}}`
         + `${s} .fm-footer-main{padding-top:56px;}`
         + `${s} .fm-footer-brand{max-width:520px;border:0 !important;padding-right:0 !important;justify-self:start !important;margin-inline:0 !important;align-items:flex-start !important;text-align:left !important;}`
-        + `${s} .fm-footer-signup h3{margin:0;font-family:var(--heading-font, inherit) !important;font-size:clamp(26px, 2.6vw, 38px);font-weight:400 !important;line-height:1.15;letter-spacing:-.01em;color:inherit;}`
+        + `${s} .fm-footer-signup h3{margin:0 0 12px;text-wrap:balance;font-family:var(--heading-font, inherit) !important;font-size:clamp(26px, 2.6vw, 38px);font-weight:400 !important;line-height:1.15;letter-spacing:-.01em;color:inherit;}`
         + `${s} .fm-footer-signup{border-top:0 !important;padding:0 !important;margin:0 !important;}`
         + `${s} .fm-footer-signup p[data-empty]{display:none;}`
         + `${s} .fm-footer-signup p{color:inherit !important;opacity:.82;letter-spacing:0 !important;font-size:14px;}`
         + `${s} .fm-footer-signup input{background:var(--bg-color, #fff) !important;color:rgb(var(--fg-rgb, 34, 34, 34)) !important;border-color:transparent !important;font-size:13px;}`
         + `${s} .fm-footer-signup input::placeholder{color:rgba(var(--fg-rgb, 34, 34, 34), .55);opacity:1;}`
         + `${s} .fm-footer-signup .fm-newsletter-btn{background:var(--accent-2, #fff) !important;color:rgb(var(--fg-rgb, 34, 34, 34)) !important;}`;
+    }
     default:
       return "";
   }

@@ -1623,7 +1623,7 @@ await check("+ Add section between two sections opens Add section at that spot",
 await check("a starter's photo on the page: Move and Describe save to that photo", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
-  const photo = frame.locator("[data-fm-section] img[src='/starters/aurel/arc-bag.jpg']").first();
+  const photo = frame.locator("[data-fm-section] img[src='/starters/tobin/pair.jpg']").first();
   await photo.click({ timeout: 15000 });
   await frame.getByRole("button", { name: "Move the photo" }).click({ timeout: 5000 });
   const layer = await frame.locator("[data-studio-focus]").boundingBox();
@@ -1636,7 +1636,7 @@ await check("a starter's photo on the page: Move and Describe save to that photo
   await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const sections = (await calls(page)).findLast(c => c.method === "saveDesign").args[0].design.heroPage.sections;
-  const split = sections.find(s => s.settings?.imageUrl === "/starters/aurel/arc-bag.jpg");
+  const split = sections.find(s => s.settings?.imageUrl === "/starters/tobin/pair.jpg");
   if (split?.settings?.imageUrl__focalX !== 25 || split?.settings?.imageUrl__focalY !== 75) throw new Error(`focus not saved: ${JSON.stringify(split?.settings)}`);
   if (split.settings.imageAlt !== "A blue leather shoulder bag") throw new Error(`description not saved: ${split.settings.imageAlt}`);
 }, "?starter=aurel-editorial");
@@ -2273,7 +2273,7 @@ await check("Look shows the starter's own colour versions, a hidden one isn't of
   const colours = page.locator("[data-studio-look=looks]");
   await colours.waitFor();
   const ids = await colours.locator("[data-look]").evaluateAll(els => els.map(e => e.getAttribute("data-look")));
-  if (ids.join() !== "cobalt,night,oxblood") throw new Error(`the colours offered are ${ids.join()} (Sand is hidden)`);
+  if (ids.join() !== "cobalt,night,oxblood") throw new Error(`the colours offered are ${ids.join()} (Pink is hidden)`);
   await page.locator("[data-look-row=colours]").click();
   if (await page.locator("[data-site-palette]").count()) throw new Error("the separate palettes still show for a starter website");
   await page.getByRole("region", { name: "Colours one by one" }).getByRole("button", { name: "Look", exact: true }).click();
@@ -2283,7 +2283,7 @@ await check("Look shows the starter's own colour versions, a hidden one isn't of
   const f = page.frames().find(fr => fr !== page.mainFrame() && fr.url().includes("preview=true"));
   await page.waitForTimeout(1500);
   const bg = await f.evaluate(() => getComputedStyle(document.querySelector("[data-fm-store]") || document.body).backgroundColor);
-  if (bg !== "rgb(18, 23, 34)") throw new Error(`the preview isn't in the Night colours (${bg})`);
+  if (bg !== "rgb(20, 19, 17)") throw new Error(`the preview isn't in the Black colours (${bg})`);
 }, "?starter=aurel-editorial&hiddenStyles=aurel-editorial/sand#designer");
 
 await check("a new version of the shop's starter: told once, previewed in the canvas only, and Update keeps the owner's change", desktop, async page => {
@@ -2294,7 +2294,7 @@ await check("a new version of the shop's starter: told once, previewed in the ca
   await page.getByRole("dialog", { name: "Compare with the starter" }).waitFor({ timeout: 5000 });
   const panel = page.locator("[data-look-update]");
   await panel.waitFor({ timeout: 5000 });
-  if (!(await panel.textContent()).includes("A new version of Aurel Sand is ready")) throw new Error("the update doesn't name the starter in its style");
+  if (!(await panel.textContent()).includes("A new version of Aurel Pink is ready")) throw new Error("the update doesn't name the starter in its style");
   if (await page.locator("[data-studio-look-update]").count()) throw new Error("the message stayed up after opening Compare with the starter");
   // Preview it closes the window so the canvas shows the new version; the draft doesn't change.
   await panel.locator("[data-look-update-preview]").click();
@@ -2305,8 +2305,8 @@ await check("a new version of the shop's starter: told once, previewed in the ca
   await page.getByRole("button", { name: "Studio actions" }).click();
   await page.getByRole("menuitem", { name: "Version history" }).click();
   await page.locator("[data-history-starter]").click();
-  await panel.getByRole("button", { name: "Update Aurel Sand" }).click();
-  await expectText(page, "“Aurel Sand” updated in the draft; your 1 change stayed on top");
+  await panel.getByRole("button", { name: "Update Aurel Pink" }).click();
+  await expectText(page, "“Aurel Pink” updated in the draft; your 1 change stayed on top");
   if (await page.locator("[data-look-update]").count()) throw new Error("the update is still offered after taking it");
   // That the corners themselves stay is checked in starterVersions.test.ts.
 }, "?olderStarter=aurel-editorial/sand#designer");
@@ -3359,6 +3359,9 @@ await check("a starter shop's Style controls count only the owner's changes, and
 await check("a control whose switch is off says so once, and Turn it on shows it", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByLabel("Search style settings").fill("announcement");
+  // Every starter opens with the bar on, so turn it off first.
+  await page.getByRole("switch", { name: "Show announcement bar" }).first().click();
+  await page.waitForTimeout(400);
   const notes = page.locator('[data-needs="showAnnouncement"]:visible');
   if (await notes.count() !== 1) throw new Error(`expected one note for the announcement bar, saw ${await notes.count()}`);
   await notes.getByRole("button", { name: "Turn on Show announcement bar" }).click();
@@ -3644,8 +3647,8 @@ await check("Make it yours: the four steps in Essentials change the real preview
   const f = page.frames().find(fr => fr !== page.mainFrame() && fr.url().includes("preview=true"));
   await page.waitForTimeout(1500);
   const bg = await f.evaluate(() => getComputedStyle(document.querySelector("[data-fm-store]") || document.body).backgroundColor);
-  if (bg !== "rgb(18, 23, 34)") throw new Error(`the preview isn't in the Night colours (${bg})`);
-  if ((await panel.locator("[data-make-colour=night]").getAttribute("aria-checked")) !== "true") throw new Error("Night isn't marked as chosen");
+  if (bg !== "rgb(20, 19, 17)") throw new Error(`the preview isn't in the Black colours (${bg})`);
+  if ((await panel.locator("[data-make-colour=night]").getAttribute("aria-checked")) !== "true") throw new Error("Black isn't marked as chosen");
   await panel.getByRole("button", { name: "Next", exact: true }).click();
   await panel.locator("[data-make-fonts=clean]").click();
   await page.waitForTimeout(1200);
@@ -3700,7 +3703,7 @@ await check("The green prompt: each Next goes to the place on the page, and what
   await asks("headline");
   if ((await f.locator("header .fm-logo").first().textContent()).trim() !== "Harbour Press") throw new Error("the header doesn't say the new name");
   await next.click(); await typing();
-  await page.keyboard.type("Pots for every day"); await page.keyboard.press("Enter");
+  await page.keyboard.type("Pots for every day"); await f.getByRole("button", { name: "Done", exact: true }).click(); // Enter starts a second line here
   await asks("photo");
   await next.click();
   await page.locator("[data-photo-panel], .studio-inspector").first().getByText("Choose a photo").waitFor({ timeout: 5000 });
@@ -3726,6 +3729,20 @@ await check("The green prompt: each Next goes to the place on the page, and what
   await page.locator('[data-studio-status="live"]').waitFor({ timeout: 8000 });
   if (await prompt.count()) throw new Error("the prompt stayed after publishing");
 }, "?starter=starter-gallery&starterPages=1&fresh=1#designer?yours=1");
+
+await check("The green prompt types on the tile when the opening is made of tiles", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const next = page.locator("[data-studio-yours]").getByRole("button"), f = page.frameLocator('iframe[title="Live preview"]');
+  await page.locator('[data-studio-yours="name"]').waitFor({ timeout: 6000 });
+  await next.click(); await f.locator("[contenteditable]:focus").waitFor({ timeout: 6000 });
+  await page.keyboard.type("Harbour Soap"); await page.keyboard.press("Enter");
+  await page.locator('[data-studio-yours="headline"]').waitFor({ timeout: 6000 });
+  await next.click(); await f.locator(".fm-tile-words [contenteditable]:focus, .fm-tile-title:focus").first().waitFor({ timeout: 6000 });
+  await page.keyboard.type("Soap by post"); await f.getByRole("button", { name: "Done", exact: true }).click(); // Enter starts a second line here
+  await page.locator('[data-studio-yours="photo"]').waitFor({ timeout: 6000 });
+  await f.locator(".fm-tile-title", { hasText: "Soap by post" }).waitFor({ timeout: 5000 });
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/yours-tile.png` });
+}, "?starter=starter-ritual&starterPages=1&fresh=1#designer?yours=1");
 
 // Ask the Helper (23 December 2026): a change said in words shows on the page at once and is in no draft until Keep it;
 // each has its own Undo, Before shows the page as it was, and one yes in the chat publishes. The answers are the fixture's.

@@ -9,20 +9,20 @@
 const DARK_INK = "#1f1e1b";
 const PALE_INK = "#ffffff";
 export const PICTURES = Object.freeze({
-  "juniper-slow-season": { terracotta: "#faf6f0", sage: "#f7f6ee", night: "#14140f", ochre: "#f7f0e5" },
-  "juniper-catalogue": { acid: "#e7e8e4", blueprint: "#eef1f7", night: "#121310", crimson: "#eaeae2" },
-  "aurel-editorial": { cobalt: "#f2ede5", sand: "#eee6db", night: "#131621", oxblood: "#f4f0ea" },
-  "starter-gallery": { linen: "#f6f4f0", stone: "#eae5df", night: "#141413", slate: "#eceef2" },
-  "starter-warehouse": { signal: "#fefefe", cobalt: "#f1f2f8", night: "#0f0f0f", olive: "#f2f2ea" },
-  "starter-larder": { berry: "#fef8f6", harvest: "#faf3e4", olive: "#f6f2e7", night: "#1b140e" },
-  "starter-salon": { sage: "#edf2ec", blush: "#f7e7e2", night: "#15131a", dusk: "#eeecf2" },
-  "starter-workshop": { sunny: "#fef1c9", mint: "#f0f6f2", night: "#151320", cobalt: "#ecf3f9" },
-  "starter-commission": { walnut: "#f3eee8", espresso: "#17120f", chalk: "#f6f6f4", cedar: "#1d1513" },
-  "starter-expedition": { ridge: "#fbfdfc", harbour: "#ffffff", summit: "#111516", studio: "#f4f4f2" },
-  "starter-ritual": { plum: "#f8f6f9", moss: "#f4f6f0", midnight: "#18131d", apricot: "#fdf5ed" },
-  "starter-residence": { fern: "#f5f6f3", clay: "#f8f2eb", slate: "#f3f5f7", evening: "#171a17" },
-  "starter-wardrobe": { mono: "#ffffff", bone: "#f3efe7", noir: "#101011", rouge: "#fdfbfb" },
-  "starter-toolroom": { amber: "#16181b", daylight: "#f6f7f7", cobalt: "#f1f4fb", ember: "#1a1716" },
+  "juniper-slow-season": { terracotta: "#f1f9f8", sage: "#ffffff", night: "#122322", ochre: "#ffffff" },
+  "juniper-catalogue": { acid: "#ffffff", blueprint: "#ffffff", night: "#12203c", crimson: "#ffffff" },
+  "aurel-editorial": { cobalt: "#f6f6f7", sand: "#ffffff", night: "#141311", oxblood: "#f4f7f8" },
+  "starter-gallery": { linen: "#ffffff", stone: "#e6e7e8", night: "#131313", slate: "#ffffff" },
+  "starter-warehouse": { signal: "#e4e5e4", cobalt: "#ffffff", night: "#121314", olive: "#eceae3" },
+  "starter-larder": { berry: "#ffffff", harvest: "#ffffff", olive: "#ffffff", night: "#1a1413" },
+  "starter-salon": { sage: "#ffffff", blush: "#ffffff", night: "#13181b", dusk: "#f6f7f2" },
+  "starter-workshop": { sunny: "#ffffff", mint: "#ffffff", night: "#1f2a27", cobalt: "#ffffff" },
+  "starter-commission": { walnut: "#eeeef0", espresso: "#1c1b1a", chalk: "#ffffff", cedar: "#eeeef0" },
+  "starter-expedition": { ridge: "#15211c", harbour: "#ffffff", summit: "#121314", studio: "#ffffff" },
+  "starter-ritual": { plum: "#ffffff", moss: "#ffffff", midnight: "#151114", apricot: "#ffffff" },
+  "starter-residence": { fern: "#ffffff", clay: "#ffffff", slate: "#ffffff", evening: "#171b22" },
+  "starter-wardrobe": { mono: "#ffffff", bone: "#ffffff", noir: "#111111", rouge: "#ffffff" },
+  "starter-toolroom": { amber: "#ffffff", daylight: "#ffffff", cobalt: "#ffffff", ember: "#141715" },
 });
 
 const isDark = (hex) => {

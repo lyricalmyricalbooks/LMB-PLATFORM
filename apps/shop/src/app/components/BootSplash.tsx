@@ -7,6 +7,21 @@ import { getCopy } from "../features/site/storeCopy";
 /** Riso boot/loading splash — colors, wordmark and copy all come from the saved design. */
 export function BootSplash() {
   const design = useLiveDesign();
+  // Websites with the calm small pages (Style › Small pages: Soft or Quiet) load calmly too: the shop's name in its own
+  // type over one thin moving line, with no sticker, colour blocks or shadows (23 December 2026).
+  if (design?.utilityPagesDesign) {
+    return (
+      <div data-fm-store data-studio-target="copy:Loading screen" data-studio-label="Loading screen" className="fm-page h-screen w-full flex flex-col items-center justify-center" style={{ background: "var(--bg-color)", color: "rgb(var(--fg-rgb))" }} aria-label={getCopy(design, "loadingAria")}>
+        <StorefrontThemeStyle design={design} />
+        <p {...regionProps("loadingWordmark")} className="px-6 text-center" style={{ fontFamily: "var(--heading-font)", fontWeight: "var(--rp-heading-weight, 600)" as any, fontSize: "clamp(1.9rem, 4vw, 2.6rem)", lineHeight: 1.1 }}>
+          {getCopy(design, "loadingWordmarkA")} {getCopy(design, "loadingWordmarkB")}
+        </p>
+        <div {...regionProps("loadingProgress")} className="mt-6 h-0.5 w-32 overflow-hidden" style={{ background: "rgba(var(--fg-rgb), 0.15)" }} aria-hidden="true">
+          <m.div className="h-full w-1/3" style={{ background: "currentColor" }} animate={{ x: ["-100%", "300%"] }} transition={{ duration: 1.35, repeat: Infinity, ease: "easeInOut" }} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div data-fm-store data-studio-target="copy:Loading screen" data-studio-label="Loading screen" className="fm-page h-screen w-full flex flex-col items-center justify-center relative overflow-hidden" style={{ color: "rgb(var(--fg-rgb))" }} aria-label={getCopy(design, "loadingAria")}>
       <StorefrontThemeStyle design={design} />

@@ -150,6 +150,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   // Make it yours: Studio points at words (the shop's name, a part's heading) and the owner is typing in them. The page
   // may still be on its way, so it is looked for a few times.
   function typeHere(d,tries){var scope=d.sectionId?Array.from(document.querySelectorAll(SEC)).find(function(n){return sid(n)===d.sectionId;}):document.querySelector('header');
+    if(scope&&d.blockId)scope=Array.from(scope.querySelectorAll(BLK)).find(function(n){return bid(n)===d.blockId;});
     var n=scope&&Array.from(scope.querySelectorAll(d.sectionId?'[data-theme-field="'+String(d.key||'').replace(/[^\w-]/g,'')+'"]':['wordmarkName','logoText','catalogMastheadText','wordmarkPrimary'].map(function(k){return '[data-studio-style-text="'+k+'"]';}).join(','))).find(shown),target=n&&resolveTextTarget(n);
     if(!target||!target.editable){if(tries>0)setTimeout(function(){typeHere(d,tries-1);},150);else send({type:'TYPE_HERE_MISSED',sectionId:d.sectionId||null});return;}
     if(editingNode===target.node){send({type:'TYPE_HERE_DONE'});return;}

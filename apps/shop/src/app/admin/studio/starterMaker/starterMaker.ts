@@ -18,6 +18,10 @@ export type Recipe = {
   shape: { corners: number; photo: string; columns: number };
   /** Lines about the business. A real shop never inherits these as promises (withOwnBanner). */
   notice: string; shopHeading: string; shopIntro: string;
+  /** One size guide, shown on every product that comes in sizes. */
+  sizeGuide?: string;
+  /** A business that mostly takes bookings: a short shelf of products is the real thing, so it needs 8, in 3 categories. */
+  shortShelf?: boolean;
   products: Record<string, unknown>[];
   pages: Record<string, { type: string; settings: Record<string, unknown>; own?: boolean }[]>;
   starterPages: string[];
@@ -28,7 +32,7 @@ export type Recipe = {
  * The house rules: every setting at least six of the nine finished starters agree on (measured, not chosen). New
  * starters inherit the calm bag, the full-screen phone menu, the filter drawer and the rest without restating them.
  */
-export const HOUSE = { productDetailsLayout: "accordions", pdpDetailLines: "thin", pdpDetailsPlacement: "column", showBundleWidget: false, catalogCardRuleWidth: 0, soldOutBadgeStyle: "pill", utilityPagesDesign: "quiet", pdpChipCase: "none", pdpChipBorderWidth: 1, cardTagStyle: "pill", showCategoryChips: true, categoryChipShowCounts: false, categoryChipsShowPages: false, catalogFilterLayout: "drawer", showCatalogCount: false, showCardHoverPhoto: true, stickyHeader: true, pdpSwatchStyle: "swatches", pdpShowDetailIcons: true, pdpStickyPhoneOnly: false, cartDrawerEmptyPicks: true, navShopLink: "menu", phoneMenuFullScreen: true, sectionReveal: "fade-zoom", hideNewsletter: true, relatedHeadingStyle: "heading", showSocialInFooter: true, showPaymentBadges: true, showNotFoundSearch: true, showNotFoundProducts: true, pdpStickyBar: true, productDetailsLayoutPhone: "accordions", cartDrawerMetaCase: "none", cartDrawerMetaSize: 13, cartDrawerTitleCase: "none", cartDrawerTitleSize: 26, cartDrawerItemTitleSize: 15, cartDrawerShowItemNumbers: false, cartDrawerEdgeWidth: 1, cartDrawerShadowOffset: 0, cartDrawerCheckoutShadow: false, cartDrawerUpsellShadow: false, cartDrawerThumbOutline: false, cartDrawerShowUnitPrice: false, cartDrawerShippingPreviewLayout: "link", showCartTrustBadges: false, pdpThumbsPhone: "hidden", showSocialShare: false, productCtaWidth: "full", showAmbientGlow: false, pdpShowTag: false, pdpShowCaption: false, pdpShowBackLink: false, showPdpTaxNote: true, mobileNavStyle: "icon", logoPosition: "left", navPlacement: "inline", navLinkTransform: "none", navLinkSpacing: 0, hideCurrencySelector: true, hideThemeToggle: true, hideHeaderWishlist: true, announcementScrolling: false, lineHeight: 1.6, buttonUppercase: false } as const;
+export const HOUSE = { productDetailsLayout: "accordions", pdpDetailLines: "thin", pdpDetailsPlacement: "column", showBundleWidget: false, catalogCardRuleWidth: 0, soldOutBadgeStyle: "pill", utilityPagesDesign: "quiet", pdpChipCase: "none", pdpChipTextSize: 15, pdpChipBorderWidth: 1, cardTagStyle: "pill", showCategoryChips: true, categoryChipShowCounts: false, categoryChipsShowPages: false, catalogFilterLayout: "drawer", showCatalogCount: false, showCardHoverPhoto: true, stickyHeader: true, pdpSwatchStyle: "swatches", pdpShowDetailIcons: true, pdpStickyPhoneOnly: false, cartDrawerEmptyPicks: true, navShopLink: "menu", phoneMenuFullScreen: true, sectionReveal: "fade-zoom", hideNewsletter: true, relatedHeadingStyle: "heading", showSocialInFooter: true, showPaymentBadges: true, showNotFoundSearch: true, showNotFoundProducts: true, pdpStickyBar: true, productDetailsLayoutPhone: "accordions", cartDrawerMetaCase: "none", cartDrawerMetaSize: 13, cartDrawerTitleCase: "none", cartDrawerTitleSize: 26, cartDrawerItemTitleSize: 15, cartDrawerShowItemNumbers: false, cartDrawerEdgeWidth: 1, cartDrawerShadowOffset: 0, cartDrawerCheckoutShadow: false, cartDrawerUpsellShadow: false, cartDrawerThumbOutline: false, cartDrawerShowUnitPrice: false, cartDrawerShippingPreviewLayout: "link", showCartTrustBadges: false, pdpThumbsPhone: "hidden", showSocialShare: false, productCtaWidth: "full", showAmbientGlow: false, pdpShowTag: false, pdpShowCaption: false, pdpShowBackLink: false, showPdpTaxNote: true, mobileNavStyle: "icon", logoPosition: "left", navPlacement: "inline", navLinkTransform: "none", navLinkSpacing: 0, hideCurrencySelector: true, hideThemeToggle: true, hideHeaderWishlist: true, announcementScrolling: false, lineHeight: 1.6, buttonUppercase: false } as const;
 
 const luminance = (hex: string) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -38,6 +42,7 @@ export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a)
 
 /** A range starter's sample shop shows a real range: this many products, in at least this many categories. */
 export const RANGE = { products: 12, categories: 4 } as const;
+export const SHORT_SHELF = { products: 8, categories: 3 } as const;
 
 const settingsOf = (r: Recipe) => Object.values(r.pages).flat().map((x) => x.settings);
 
@@ -51,8 +56,9 @@ export function colourProblems(name: string, c: Recipe["colours"]): string[] {
 export function recipeProblems(r: Recipe): string[] {
   const out = colourProblems(r.name, r.colours);
   const categories = new Set(r.products.map((p) => p.category));
-  if (r.products.length < RANGE.products) out.push(`${r.name}: ${r.products.length} products, needs at least ${RANGE.products}`);
-  if (categories.size < RANGE.categories) out.push(`${r.name}: ${categories.size} categories, needs at least ${RANGE.categories}`);
+  const need = r.shortShelf ? SHORT_SHELF : RANGE;
+  if (r.products.length < need.products) out.push(`${r.name}: ${r.products.length} products, needs at least ${need.products}`);
+  if (categories.size < need.categories) out.push(`${r.name}: ${categories.size} categories, needs at least ${need.categories}`);
   for (const name of categories) if (r.products.filter((p) => p.category === name).length < 2) out.push(`${r.name}: only one product in ${name}`);
   if (!r.products.some((p) => p.soldOut)) out.push(`${r.name}: no sold-out product, so its sold-out page can't be checked`);
   for (const s of settingsOf(r)) if (s.imageUrl && !s.imageAlt) out.push(`${r.name}: the picture ${s.imageUrl} has no description`);
@@ -68,13 +74,14 @@ export const statusColours = (paper: string) => luminance(paper) < 0.2
   : { successColor: "#1f6e4c", successTextColor: "#ffffff", dangerColor: "#b33f34", warningColor: "#80651e" };
 
 /** Every mix of the wishes, keeping those that share at most two of the eight parts with any other starter; best wishes win. */
+/** The ordinary shop page (a plain grid of products) isn't a look of its own, so sharing it doesn't count. */
 export function pickFrame(r: Recipe, others: { id: string; global: any }[]): Parts {
   const f = r.frame;
   const found: { frame: Parts; cost: number }[] = [];
   f.header.forEach((header, a) => f.product.forEach((product, b) => f.card.forEach((card, c) => f.shop.forEach((shop, d) => f.footer.forEach((footer, e) => f.bag.forEach((bag, g) => {
     if ([product, card, shop, footer].filter(Boolean).length + (bag !== "right" ? 1 : 0) < 2) return;
     const mine = [header, product, card, shop, footer, bag, `${r.fonts.heading}/${r.fonts.body}`, r.colours.paper];
-    if (others.some((o) => partsOf(o.global).filter((v, i) => v === mine[i]).length > 2)) return;
+    if (others.some((o) => partsOf(o.global).filter((v, i) => v === mine[i] && (i !== 3 || v)).length > 2)) return;
     found.push({ frame: { header, product, card, shop, footer, bag }, cost: a + b + c + d + e + g });
   }))))));
   if (!found.length) throw new Error(`${r.name}: no mix of parts is different enough from the finished starters`);
@@ -97,9 +104,9 @@ export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string>
     id: r.id, name: r.name, mood: r.mood, palettePreset: "warehouse", font: body, buttonStyle: "solid", productCardStyle: "minimal",
     productHoverEffect: "zoom", imageAspectRatio: r.shape.photo, productColumnsDesktop: r.shape.columns, productColumnsMobile: 2, cardRadius: r.shape.corners,
     productCTA: "Add to bag", catalogLayoutStyle: "modern", showCatalogControls: true, homeLayoutTemplate: "starter-warehouse",
-    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
+    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, ...(r.sizeGuide ? { sizeGuide: r.sizeGuide } : {}), sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
     global: {
-      ...roles, ...HOUSE, smallPrintCase: "none", catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
+      ...roles, ...HOUSE, sectionReveal: "", smallPrintCase: "none", smallPrintTracking: 0, smallPrintMinSize: 13, pdpMetaSize: 14, cartLabel: "Bag", soldOutLabel: "Sold out", buttonIcons: false, announcementCase: "none", announcementTracking: 0, announcementWeight: 500, announcementFontSize: 14, catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
       headerLayout: frame.header, pdpLayout: frame.product, cardDesign: frame.card, shopPageLayout: frame.shop, footerDesign: frame.footer, cartDrawerSide: frame.bag,
       headingFont: r.fonts.heading, headingWeight: r.fonts.headingWeight, bodyFont: body, cartDrawerMetaFont: body, pdpMetaFont: body, checkoutMetaFont: body, cardPriceFont: body,
       backgroundColor: c.paper, textColor: c.ink, primaryColor: c.accent, secondaryColor: c.soft, surfaceColor: c.soft, mutedTextColor: c.muted, borderColor: c.line,
@@ -108,7 +115,7 @@ export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string>
       showAnnouncement: true, announcementText: r.notice, announcementBg: c.footer, announcementColor: c.onFooter,
       cartDrawerBg: c.paper, cartDrawerText: c.ink, checkoutAccentColor: c.ink, checkoutBgColor: c.paper, linkColorHover: c.accent, navLinkActiveColor: c.ink,
       badgeBgPrimary: c.accent, badgeTextPrimary: c.onAccent, badgeBgSecondary: c.soft, badgeTextSecondary: c.ink, pdpPanelBorderColor: c.line,
-      catalogHeading: r.shopHeading, catalogIntro: r.shopIntro, pdpChipRadius: r.shape.corners,
+      catalogHeading: r.shopHeading, catalogIntro: r.shopIntro, pdpChipRadius: r.shape.corners, pdpChipActiveBg: c.ink, pdpChipActiveText: c.paper,
       ...r.extra,
     },
   };

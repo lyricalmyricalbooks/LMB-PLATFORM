@@ -245,26 +245,59 @@ export const hasOpening = (design: any) => openingAt(design) !== null;
 
 const plain = (v: unknown) => (typeof v === "string" ? v.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "");
 
+/** The first card with words and no photo, in the list `key` (or the first list that has one). */
+export function wordsTile(settings: any, key?: string): { key: string; card: any } | null {
+  for (const [k, list] of Object.entries(settings || {})) {
+    if (!Array.isArray(list) || (key && k !== key)) continue;
+    const card = list.find(c => plain(c?.title) && !plain(c?.imageUrl));
+    if (card) return { key: k, card };
+  }
+  return null;
+}
+
+/** Parts that open a homepage with their own heading, besides the openings made for it (sectionRender draws it as the main one). */
+const LEADS = /^(ImageCollage|CollectionList|ShoppablePhoto)Section$/;
+
+/** The part that holds the words the homepage opens with, and its first tile with words when it has no heading of its own. */
+function headlineAt(design: any): { index: number; tile: { key: string; card: any } | null } | null {
+  const at = openingAt(design);
+  if (at) return { index: at.index, tile: null };
+  const first: any = getSections(design, { kind: "template", id: "heroPage" })[0];
+  if (!first || !LEADS.test(first.type)) return null;
+  if (plain(first.settings?.title)) return { index: 0, tile: null };
+  const tile = wordsTile(first.settings);
+  return tile && { index: 0, tile };
+}
+
+/** Whether the homepage opens with words the owner can change in one line. */
+export const hasHeadline = (design: any) => headlineAt(design) !== null;
+
 /**
  * The words the homepage opens with now, as plain text ("" when the design has no opening). Some openings set their last
  * words apart in the accent colour ("Small things," then "well made."): shoppers read one line, so this is one line.
  */
 export function openingHeadline(design: any): string {
-  const at = openingAt(design);
-  const settings = at ? getSections(design, { kind: "template", id: "heroPage" })[at.index]?.settings : null;
-  return settings ? [plain(settings[at!.title]), plain(settings.accentWord)].filter(Boolean).join(" ") : "";
+  const at = headlineAt(design);
+  if (!at) return "";
+  if (at.tile) return plain(at.tile.card.title);
+  const settings = getSections(design, { kind: "template", id: "heroPage" })[at.index]?.settings || {};
+  return [plain(settings.title), plain(settings.accentWord)].filter(Boolean).join(" ");
 }
 
 /** The owner's own opening words, with the line under them left as it is. Accent words still at the end keep their look. */
 export function withHeadline(design: any, headline: string): any {
-  const at = openingAt(design), said = headline.trim();
+  const at = headlineAt(design), said = headline.trim();
   if (!at || !said) return design;
   const target = { kind: "template" as const, id: "heroPage" };
   return setSections(design, target, getSections(design, target).map((s: any, i: number) => {
     if (i !== at.index) return s;
+    if (at.tile) {
+      const { key } = at.tile, list = s.settings[key], first = list.indexOf(wordsTile(s.settings, key)?.card);
+      return { ...s, settings: { ...s.settings, [key]: list.map((c: any, n: number) => n === first ? { ...c, title: said } : c) } };
+    }
     const accent = plain(s.settings?.accentWord);
     const kept = accent && said.endsWith(` ${accent}`) ? said.slice(0, -accent.length).trim() : "";
-    const settings = { ...(s.settings || {}), [at.title]: kept || said };
+    const settings = { ...(s.settings || {}), title: kept || said };
     if ("accentWord" in settings && !kept) settings.accentWord = "";
     return { ...s, settings };
   }));

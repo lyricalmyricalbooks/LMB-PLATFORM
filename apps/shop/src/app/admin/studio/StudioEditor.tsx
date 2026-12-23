@@ -1170,7 +1170,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setPhotoPick({ sectionId: at.sectionId, blockId: at.blockId, key: at.key }); setMobilePanel("settings");
   };
   /** Words Make it yours is about to have typed: asked again when the page has loaded, until it answers. */
-  const typeHere = useRef<{ type: "TYPE_HERE"; sectionId?: string; key?: string } | null>(null);
+  const typeHere = useRef<{ type: "TYPE_HERE"; sectionId?: string; blockId?: string; key?: string } | null>(null);
   const typedForPrompt = useRef(false);
   const goToSpot = (spot: YoursSpot) => {
     closePanel(); setPagesOpen(false);
@@ -1178,7 +1178,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (spot.kind === "photo") { openSectionAnywhere(spot.sectionId); choosePhoto({ sectionId: spot.sectionId, blockId: spot.blockId || null, key: spot.field || "imageUrl" }); return; }
     if (spot.kind === "part") { openSectionAnywhere(spot.sectionId); return; }
     setShowGlobal(false); openSurface("heroPage");
-    typeHere.current = { type: "TYPE_HERE", ...(spot.kind === "words" ? { sectionId: spot.sectionId, key: spot.field } : {}) };
+    typeHere.current = { type: "TYPE_HERE", ...(spot.kind === "words" ? { sectionId: spot.sectionId, blockId: spot.blockId, key: spot.field } : {}) };
     postPreview(typeHere.current);
   };
   const showFinding = (f: HealthFinding) => {

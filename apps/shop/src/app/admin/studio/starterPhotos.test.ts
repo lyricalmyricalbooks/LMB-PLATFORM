@@ -36,7 +36,7 @@ describe("a services shop's version of every starter", () => {
         expect(list.some((s) => PRODUCT_SECTIONS.has(s.type)), `${id} ${page}`).toBe(false);
         const hadProducts = before.some((s) => PRODUCT_SECTIONS.has(s.type));
         const had = (type: string) => before.some((s) => s.type === type);
-        expect(list.some((s) => s.type === "ServiceMenuSection"), `${id} ${page}`).toBe(hadProducts || had("ServiceMenuSection"));
+        expect(list.some((s) => s.type === "ServiceMenuSection"), `${id} ${page}`).toBe(had("ServiceMenuSection") || (hadProducts && !had("BookTimeSection")));
         expect(list.some((s) => s.type === "BookingHoursSection"), `${id} ${page}`).toBe(hadProducts || had("BookingHoursSection"));
         expect(list.filter((s) => !/Service|Book/.test(s.type)).map((s) => s.type)).toEqual(before.filter((s) => !PRODUCT_SECTIONS.has(s.type) && !/Service|Book/.test(s.type)).map((s) => s.type));
       }
@@ -60,7 +60,7 @@ describe("a product shop's version of a starter made for appointments or classes
       const before = presetSections(theme).heroPage;
       expect(goods.some((s) => SERVICE_SECTIONS.has(s.type)), id).toBe(false);
       expect(goods.filter((s) => s.type === "ProductShowcaseGridSection"), id).toHaveLength(1);
-      expect(goods.filter((s) => s.type !== "ProductShowcaseGridSection").map((s) => s.type)).toEqual(before.filter((s) => !SERVICE_SECTIONS.has(s.type)).map((s) => s.type));
+      expect(goods.filter((s) => s.type !== "ProductShowcaseGridSection").map((s) => s.type)).toEqual(before.filter((s) => !SERVICE_SECTIONS.has(s.type) && s.type !== "ProductShowcaseGridSection").map((s) => s.type));
       expect(themeProblems(starterForShop(theme, "books")), id).toEqual([]);
       expect(JSON.stringify(goods), id).not.toContain('"ctaUrl":"/book"');
     }

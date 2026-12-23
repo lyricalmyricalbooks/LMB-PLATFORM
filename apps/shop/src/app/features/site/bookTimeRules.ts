@@ -224,7 +224,7 @@ export const frenchBooking = () => typeof document !== "undefined" && /^fr(-|$)/
 
 export function moneyText(minor: number, currency: string): string {
   try {
-    return new Intl.NumberFormat(frenchBooking() ? "fr-CA" : undefined, { style: "currency", currency }).format(minor / 100);
+    return new Intl.NumberFormat(frenchBooking() ? "fr-CA" : undefined, { style: "currency", currency, currencyDisplay: "narrowSymbol", trailingZeroDisplay: "stripIfInteger" } as Intl.NumberFormatOptions).format(minor / 100);
   } catch {
     return `${(minor / 100).toFixed(2)} ${currency}`;
   }

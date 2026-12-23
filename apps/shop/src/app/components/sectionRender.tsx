@@ -297,8 +297,11 @@ const LAZY_EXCLUDED_TYPES = new Set(["StickyAddToBagSection"]);
  * Renders an ordered list of theme sections. Pure (no router/data hooks) so it
  * can be used on any surface. Returns null when there is nothing to render.
  */
+/** Sections whose title becomes the home page's one main heading when they open it. */
+const LEADING_HEADING_TYPES = new Set(["ImageBannerSection", "ShoppablePhotoSection", "CollectionListSection"]);
 /** Openings that draw the page's main heading (`<h1>`) themselves. */
-const MAIN_HEADING_TYPES = new Set(["HeroSection", "ProductCoverCarouselSection", "SplitOpeningSection", "PhotoOpeningSection", "ImageCollageSection", "BuildBoxSection", "PageContentSection"]);
+const MAIN_HEADING_TYPES = new Set(["HeroSection", "ProductCoverCarouselSection", "SplitOpeningSection", "PhotoOpeningSection", "BuildBoxSection", "PageContentSection"]);
+const drawsMainHeading = (x: any) => MAIN_HEADING_TYPES.has(x.type) || (x.type === "ImageCollageSection" && (x.settings?.layout === "tiles" ? x.settings.pageTop === true : true));
 
 export function SectionList({
   sections,
@@ -330,8 +333,8 @@ export function SectionList({
   // The page's built-in parts (pageParts.ts) don't count: the third section the owner added is the third one.
   let ownIndex = -1;
 
-  // A home page opened by a banner has no other main heading, so the banner's words become it.
-  const bannerIsHeading = dataSection === "homepage" && list[0].type === "ImageBannerSection" && !list.some((x: any) => MAIN_HEADING_TYPES.has(x.type));
+  // A home page opened by a banner, a shoppable photo or a category list has no other main heading, so its title becomes it.
+  const bannerIsHeading = dataSection === "homepage" && LEADING_HEADING_TYPES.has(list[0].type) && !list.some(drawsMainHeading);
 
   return (
     <SectionDesignContext.Provider value={design || null}>
@@ -352,7 +355,7 @@ export function SectionList({
         // leaves the section out where its connected details are missing.
         const dyn = resolveDynamicSettings(resolveSectionSharedBlocks(section.settings || {}, sharedBlocks), pageContext, { preview, htmlKeys: HTML_SETTING_KEYS[section.type] });
         if (dyn.hidden) return null;
-        const s = { ...dyn.settings, __sectionId: section.id, __sharedBlocks: sharedBlocks, ...(bannerIsHeading && index === 0 ? { __mainHeading: true } : {}) };
+        const s = { ...dyn.settings, __sectionId: section.id, __sharedBlocks: sharedBlocks, ...(bannerIsHeading && index === 0 ? { __mainHeading: true } : {}), ...(index === 1 ? { __nearTop: true } : {}) };
         // Style tab › Colour scheme. `data-scheme` picks up the scheme's variables (schemeCss, emitted by
         // StorefrontOverrides); the inline background/text is what every scheme has always painted.
         const soft = s.colorSchemeId === SOFT_SCHEME_ID && !findScheme(schemes, SOFT_SCHEME_ID);

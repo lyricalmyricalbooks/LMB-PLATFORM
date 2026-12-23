@@ -27,16 +27,21 @@ describe("starter styles (next starters plan phase 2)", () => {
 
   it("lays a style's colours over the look and its patches over every section of that type", () => {
     const slow = theme("juniper-slow-season");
-    const sage = withStyle(slow, "sage") as any;
-    expect(sage.id).toBe(slow.id);
-    expect(sage.styleId).toBe("sage");
-    expect(styledName(sage)).toBe(`${slow.name} Sage`);
-    expect(sage.global.primaryColor).toBe("#4f6b4a");
-    const intro = sage.content.sections.heroPage.find((s: any) => s.type === "BigIntroSection");
-    expect(intro.settings.bgColor).toBe("#e9ecdf");
-    expect(intro.settings.title).toBe("The long\nwinter");
-    // The library's own starter is never changed.
-    expect(slow.content.sections.heroPage.find((s: any) => s.type === "BigIntroSection").settings.bgColor).toBe("#f2eddf");
+    const pink = STARTER_STYLES["juniper-slow-season"].find((x) => x.id === "sage")!;
+    // No website patches its sections today, so the test brings its own patch and takes it away again.
+    pink.sections = { FAQSection: { bgColor: "#123456" } };
+    try {
+      const styled = withStyle(slow, "sage") as any;
+      expect(styled.id).toBe(slow.id);
+      expect(styled.styleId).toBe("sage");
+      expect(styledName(styled)).toBe(`${slow.name} ${pink.name}`);
+      expect(styled.global.primaryColor).toBe((pink.global as any).primaryColor);
+      expect(styled.global.primaryColor).not.toBe(slow.global.primaryColor);
+      const faq = (t: any) => t.content.sections.heroPage.find((x: any) => x.type === "FAQSection").settings;
+      expect(faq(styled)).toEqual({ ...faq(slow), bgColor: "#123456" });
+      // The library's own starter is never changed.
+      expect(faq(slow).bgColor).not.toBe("#123456");
+    } finally { delete pink.sections; }
   });
 
   it("is checked by the theme checks in every style but the starter's own", () => {
@@ -48,7 +53,7 @@ describe("starter styles (next starters plan phase 2)", () => {
     const night = withStyle(theme("juniper-catalogue"), "night");
     const design = { ...applyLook({}, night), themeLibraryPreset: "juniper-catalogue" };
     expect(design.themeBase.style).toBe("night");
-    expect(design.themeBase.name).toBe("Catalogue Night");
+    expect(design.themeBase.name).toBe("Catalogue Navy");
     expect(updatedTheme(design)).toBeNull();
     const own = { ...applyLook({}, theme("juniper-catalogue")), themeLibraryPreset: "juniper-catalogue" };
     expect(own.themeBase.style).toBeUndefined();

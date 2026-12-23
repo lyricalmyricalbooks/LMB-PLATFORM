@@ -41,6 +41,9 @@ export function smallPrintCss(design: any): string {
     props.push(`letter-spacing:${Number(d.smallPrintTracking)}em !important;`);
   }
   if (props.length) css += `${S} ${any}{${props.join("")}}`;
+  // The product page's small labels follow the same case and spacing, so one page never mixes "In stock" with "COLOUR".
+  const calm = props.filter(p => !p.startsWith("font-family"));
+  if (calm.length) css += `${S} :is(.fm-pdp-meta,.fm-pdp-tag,.fm-pdp-tab,.fm-pdp-select,.fm-pdp-record dt){${calm.join("")}}`;
 
   // Colour skips buttons and filled chips/badges, whose text colour is chosen for their own background.
   if (d.smallPrintColor) {

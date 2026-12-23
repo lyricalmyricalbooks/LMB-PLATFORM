@@ -30,9 +30,9 @@ describe("each starter's own pages", () => {
     it("gives About a photo beside the story and Contact a form", () => {
       const sections = presetSections(look);
       // The shared About is the page words then a photo beside the story; a starter with its own About page (Larder's
-      // bakery page) keeps both parts, in its own order.
+      // bakery page) keeps the words and at least one part with photos, in its own order.
       const about = sections["page:about"].map((s) => s.type);
-      if (look.content.sections?.["page:about"]) expect(about).toEqual(expect.arrayContaining(["PageContentSection", "ImageWithTextSection"]));
+      if (look.content.sections?.["page:about"]) expect(about.includes("PageContentSection") && about.some((t) => ["ImageWithTextSection", "CollectionListSection", "ImageCollageSection"].includes(t))).toBe(true);
       else expect(about).toEqual(["PageContentSection", "ImageWithTextSection"]);
       expect(sections["page:contact"].map((s) => s.type)).toContain("ContactFormSection");
       expect(existsSync(`public${set.about.photo}`), set.about.photo).toBe(true);

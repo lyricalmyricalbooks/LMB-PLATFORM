@@ -79,7 +79,7 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
   const shortLine = Boolean(look.about) && look.about.length <= 48;
   const title = shortLine ? look.about : look.name;
   const opening = { eyebrow: shortLine ? look.name : "", title, accentWord: "", body: shortLine ? shelfWords(shelves, french) : look.about, ctaText: t("Shop all", "Tout voir"), ctaUrl: "/collections/all",
-    secondaryCtaText: "", secondaryCtaUrl: "", badgeText: "", badgeSubtext: "", captionLeft: "", captionRight: "", captionNumber: "", captionText: "", plusUrl: "", plusLabel: "", imageAlt: look.name, photo2Alt: "", photo3Alt: "", photo4Alt: "" };
+    secondaryCtaText: "", secondaryCtaUrl: "", badgeText: "", badgeSubtext: "", captionLeft: "", captionRight: "", captionNumber: "", captionText: "", plusUrl: "", plusLabel: "", imageAlt: look.name, secondImageAlt: "", photo2Alt: "", photo3Alt: "", photo4Alt: "" };
   // The starters set their big words for a short line of their own: a longer word is drawn smaller, never cut off.
   const longest = Math.max(...title.split(/\s+/).map((w) => w.length));
   const smaller = (size: unknown, letters: number) => (Number(size) && longest > letters ? { size: Math.round((Number(size) * letters) / longest) } : null);
@@ -98,7 +98,7 @@ export function ownSections(sections: Section[], look: OwnLook, books: any[], fr
         return put({ ...opening, ...(wide ? { titleSizePx: wide.size } : {}), ...(phone ? { titleSizePxMobile: phone.size } : {}) });
       }
       case "PhotoOpeningSection": case "ImageBannerSection": return put(opening);
-      case "ImageCollageSection": return set.layout === "opening" ? put({ ...opening, items: (set.items || []).map((i: any) => ({ ...i, alt: "" })) }) : put({ items: (set.items || []).map((i: any) => ({ ...i, alt: "", caption: "" })) });
+      case "ImageCollageSection": return set.layout === "opening" ? put({ ...opening, items: (set.items || []).map((i: any) => ({ ...i, alt: "" })) }) : put({ items: (set.items || []).map((i: any) => ({ ...i, alt: "", caption: "", ...(set.layout === "tiles" ? { title: i.imageUrl ? "" : t("Shop all", "Tout voir"), linkUrl: "/collections/all" } : {}) })) });
       case "CollectionListSection": {
         const items = shelves.map((name) => ({ title: name, linkUrl: `/collections/${slugOf(name, 0).replace(/-1$/, "")}`, imageUrl: withPhoto.find((b) => b.categories[0] === name)?.photos[0].url || "" })).filter((i) => i.imageUrl).slice(0, 4);
         return items.length >= 2 ? put({ title: t("Shop by category", "Par catégorie"), eyebrow: "", items, columns: items.length }) : null;

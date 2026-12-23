@@ -2,7 +2,7 @@
 // own, which are done, and what comes next. Pure; StudioYoursPrompt.tsx shows it and the Publish dialog names what is
 // still the sample. A website that wasn't started from a starter has no list.
 import { DEFAULT_SHOP_NAME, shopName } from "../../../shared/shopIdentity";
-import { starterOf } from "./makeItYours";
+import { starterOf, wordsTile } from "./makeItYours";
 import { presetSections, sampleSectionList } from "./presetContent";
 import { getSections, type Section } from "./studioModel";
 
@@ -48,11 +48,13 @@ export function yoursItems({ design, live, words = t => t, lookSeen }: {
     id: "name", what: "your shop name", spot: { kind: "name" },
     done: !!live || shopName(design) !== DEFAULT_SHOP_NAME || [design?.logoUrl, design?.logoText, design?.wordmarkPrimary].some(own),
   }];
-  const title = specs[0]?.settings?.title;
-  if (opening && own(title)) items.push({
-    id: "headline", what: "your headline", spot: { kind: "words", sectionId: opening.id, field: "title" },
-    done: kept || !(same(opening.settings?.title, title) || same(opening.settings?.title, words(String(title))))
-      || (!!liveOpening && same(liveOpening.settings?.title, opening.settings?.title)),
+  // An opening of tiles has no heading of its own: its headline is the first tile with words and no photo.
+  const words0 = specs[0]?.settings?.title, tiles = own(words0) ? null : wordsTile(specs[0]?.settings), tile = tiles && wordsTile(opening?.settings, tiles.key);
+  const title = tiles ? tiles.card.title : words0, now = tiles ? tile?.card.title : opening?.settings?.title;
+  const liveNow = tiles ? wordsTile(liveOpening?.settings, tiles.key)?.card.title : liveOpening?.settings?.title;
+  if (opening && own(title) && (!tiles || tile)) items.push({
+    id: "headline", what: "your headline", spot: { kind: "words", sectionId: opening.id, field: "title", blockId: tile?.card.id },
+    done: kept || !(same(now, title) || same(now, words(String(title)))) || (!!liveOpening && same(liveNow, now)),
   });
   const photo = firstPhoto(opening);
   if (opening && photo) items.push({

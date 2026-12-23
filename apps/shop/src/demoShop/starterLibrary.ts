@@ -13,21 +13,21 @@ export type StarterKind = "products" | "services" | "books";
 
 /** What each starter suits: the filters it answers, the kinds of shop named on its card, and the sample shop it opens as. */
 export const STARTER_INFO: Record<string, { kinds: StarterKind[]; bestFor: string[]; sells: DemoKind; cover?: string }> = {
-  "juniper-slow-season": { kinds: ["products"], bestFor: ["Home goods", "Clothing", "Seasonal collections"], sells: "home" },
+  "juniper-slow-season": { kinds: ["products"], bestFor: ["Candles and scent", "Craft supplies", "Makers who also teach"], sells: "home" },
   // Catalogue opens on the same still life as Slow Season, so its card shows one of its own products instead.
-  "juniper-catalogue": { kinds: ["products", "books"], bestFor: ["Books and prints", "Collections", "Small ranges"], sells: "books", cover: "/starters/catalogue/opening.jpg" },
-  "aurel-editorial": { kinds: ["products", "books"], bestFor: ["Clothing", "Design objects", "Editorial shops"], sells: "clothing" },
-  "starter-gallery": { kinds: ["products", "books"], bestFor: ["A few products", "Makers", "Art and prints"], sells: "home" },
-  "starter-warehouse": { kinds: ["products"], bestFor: ["A big range", "Clothing", "Shops with many categories"], sells: "clothing" },
+  "juniper-catalogue": { kinds: ["products", "books"], bestFor: ["Stationery and paper", "Books and prints", "Small ranges"], sells: "home" },
+  "aurel-editorial": { kinds: ["products", "books"], bestFor: ["Bags and accessories", "Clothing", "Homeware"], sells: "clothing" },
+  "starter-gallery": { kinds: ["products", "books"], bestFor: ["Photographers and artists", "Art and prints", "A few products"], sells: "home" },
+  "starter-warehouse": { kinds: ["products"], bestFor: ["Sportswear", "Clothing", "A big range"], sells: "clothing" },
   "starter-larder": { kinds: ["products"], bestFor: ["Food and drink", "Bakeries", "Coffee and tea"], sells: "home" },
-  "starter-salon": { kinds: ["services"], bestFor: ["Salons", "Beauty and wellness", "Appointments"], sells: "beauty" },
-  "starter-workshop": { kinds: ["services"], bestFor: ["Classes", "Workshops", "Studios"], sells: "studio" },
-  "starter-expedition": { kinds: ["products"], bestFor: ["A wide range", "Established brands", "Outdoor and sport"], sells: "clothing" },
-  "starter-ritual": { kinds: ["products"], bestFor: ["Beauty and skincare", "Products used together", "Self-care"], sells: "home" },
+  "starter-salon": { kinds: ["services"], bestFor: ["Hair and nail salons", "Beauty and wellness", "Appointments"], sells: "beauty" },
+  "starter-workshop": { kinds: ["services"], bestFor: ["Classes and workshops", "Craft studios", "Teaching with a small shop"], sells: "studio" },
+  "starter-expedition": { kinds: ["products"], bestFor: ["Outdoor and camping", "Sports equipment", "A wide range"], sells: "clothing" },
+  "starter-ritual": { kinds: ["products"], bestFor: ["Make-up", "Beauty and skincare", "Colourful products"], sells: "home" },
   "starter-residence": { kinds: ["products"], bestFor: ["Furniture and home", "Larger pieces", "Shops with a showroom"], sells: "home" },
   "starter-wardrobe": { kinds: ["products"], bestFor: ["Clothing labels", "Small collections", "Seasonal drops"], sells: "clothing" },
-  "starter-toolroom": { kinds: ["products"], bestFor: ["Tools and equipment", "Electronics", "Ranges people compare"], sells: "home" },
-  "starter-commission": { kinds: ["products", "services"], bestFor: ["Made to order", "Furniture and craft", "Enquiries"], sells: "home" },
+  "starter-toolroom": { kinds: ["products"], bestFor: ["Garden and hardware", "Tools and supplies", "Many small things"], sells: "home" },
+  "starter-commission": { kinds: ["products", "services"], bestFor: ["Furniture makers", "Work made to order", "Quotes before you make"], sells: "home" },
 };
 
 export const LIBRARY_FILTERS: { id: "all" | StarterKind; label: string }[] = [

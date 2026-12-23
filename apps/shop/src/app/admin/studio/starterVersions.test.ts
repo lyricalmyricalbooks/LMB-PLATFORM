@@ -38,7 +38,7 @@ describe("starter versions", () => {
     // A shop that started from an older look (before versions were recorded): the newer one is offered, in its style.
     const older = { ...applied, themeBase: { ...applied.themeBase, sig: "older", version: undefined } };
     const update = starterUpdate(older)!;
-    expect(update.name).toBe("Aurel Sand");
+    expect(update.name).toBe("Aurel Pink");
     expect(update.from).toBe(1);
     expect(update.releases.length).toBeGreaterThan(0);
 

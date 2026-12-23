@@ -1193,7 +1193,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           data-studio-label="Quick view button"
                           onClick={() => setQuickViewBook(item)}
                           aria-haspopup="dialog"
-                          className="fm-card-quickview mt-2 w-full min-h-[44px] flex items-center justify-center text-[10px] font-bold tracking-[0.2em] uppercase border border-white/20 hover:opacity-80 transition-opacity"
+                          className={`fm-card-quickview w-fit min-h-[44px] flex items-center text-sm underline underline-offset-4 hover:opacity-70 transition-opacity ${storefrontDesign?.cardDesign === "centred" ? "mx-auto" : ""}`}
                         >
                           {getCopy(activeDesign, "quickViewButton")}
                         </button>

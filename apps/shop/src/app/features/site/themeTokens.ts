@@ -100,6 +100,17 @@ export function faintFloor(fg: string, bg: string): number {
  * Emit the CSS custom-property declarations (without the wrapping selector) for a
  * design object. Drop the result inside any `[data-fm-store] { … }` rule.
  */
+/**
+ * Words on a block painted in the shop's bright or block colour: the button's words when they read there, else whichever of
+ * the page's own two colours reads best (a pale colour under white button words, 23 December 2026).
+ */
+function wordsOn(design: any, paint: string): string {
+  const own = design?.buttonTextColor || "#100f0d";
+  const reads = (c: string) => contrastRatio(c, paint) ?? 0;
+  if (reads(own) >= 4.5) return own;
+  return [design?.textColor, design?.backgroundColor].filter(Boolean).reduce((best, c) => (reads(c) > reads(best) ? c : best), own);
+}
+
 export function buildStorefrontTokenVars(design: StorefrontTokenInput = {}): string {
   const fg = design?.textColor || "#ffffff";
   const bg = design?.backgroundColor || "#050508";
@@ -114,6 +125,7 @@ export function buildStorefrontTokenVars(design: StorefrontTokenInput = {}): str
   const onSuccess = design?.successTextColor || "#ffffff";
   // Secondary accent (cyan), warning (amber), danger/error (rose).
   const accent2 = design?.secondaryColor || "#22d3ee";
+  const block = design?.blockColor || accent;
   const warning = design?.warningColor || "#f59e0b";
   const danger = design?.dangerColor || "#f43f5e";
   // Muted/secondary body text.
@@ -171,6 +183,9 @@ export function buildStorefrontTokenVars(design: StorefrontTokenInput = {}): str
     `--rp-heading-weight: ${["300", "400", "500", "600", "700", "800", "900"].includes(String(design?.headingWeight)) ? design.headingWeight : 400};`,
     `--rp-heading-tracking: ${(0.01 + trackingEm(design?.letterSpacing)).toFixed(2)}em;`,
     `--on-accent: ${design?.buttonTextColor || "#100f0d"};`,
+    // Coloured blocks (a card on a photo, tiles, the category names band): their own colour, or the accent.
+    `--block: ${block};`,
+    `--block-words: ${wordsOn(design, block)};`,
   ].join("\n      ");
 }
 

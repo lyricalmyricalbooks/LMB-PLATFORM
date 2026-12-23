@@ -68,7 +68,7 @@ function cover(book: Edition, lang: 0 | 1) {
 
 export function bookshopName(starter: string, french: boolean) {
   if (starter === "juniper-catalogue") return french ? "Éditions Marge" : "Margin Editions";
-  if (starter === "aurel-editorial") return french ? "Librairie Ondine" : "Ondine Books";
+  if (starter === "aurel-editorial") return french ? "Librairie Tobin" : "Tobin Books";
   if (starter === "starter-gallery") return french ? "Librairie du Rivage" : "Shoreline Books";
   return french ? "Les Pages libres" : "Open Pages";
 }

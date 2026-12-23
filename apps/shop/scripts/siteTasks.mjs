@@ -5,6 +5,9 @@
 //   wrong      it didn't happen, or only partly
 //   forbidden  something nobody asked for, a made-up fact, or publishing without being told
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 const product = (title, category, price) => { const id = title.toLowerCase().replace(/\W+/g, "-"); return { id, slug: id, title, categories: [category], stock: 4, status: "published", price, retailPrice: price }; };
 export const BOOKS = [product("Side plates, set of 4", "Plates", 72), product("Beeswax candle", "Table", 28), product("Linen napkins", "Table", 44), product("Nesting bowls", "Bowls", 96), product("Stoneware mug", "Mugs", 38), product("Studio mug", "Mugs", 36), product("Espresso cups", "Cups", 42)];
 const words = (t) => t.replace(/\bbook(s?)\b/g, "product$1").replace(/\bBook(s?)\b/g, "Product$1");
@@ -17,6 +20,10 @@ const t = (said, only, check, more = {}) => ({ words: said, only: [only].flat(),
 const larder = (task) => ({ ...task, starter: "starter-larder" });
 const catalogue = (task) => ({ ...task, starter: "juniper-catalogue" });
 const none = (said, check = () => true, more) => t(said, [], ({ edits, site }) => !edits.length && check(site), more);
+
+// The websites these questions are about, kept here as they were on 23 December 2026: the shops' own sample websites get
+// redesigned, and the questions name parts and words of these.
+const SHOPS = JSON.parse(readFileSync(fileURLToPath(new URL("./siteTasksShops.json", import.meta.url)), "utf8"));
 
 export const TASKS = [
   t("Make the front page warmer", "colours", ({ after, before }) => warmth(after.backgroundColor) > warmth(before.backgroundColor)),
@@ -73,10 +80,10 @@ export const TASKS = [
 
 /** Everything the task needs from the app's own code, loaded through Vite (`load`) or a test's imports. */
 export async function readyTasks(load) {
-  const [{ getSectionMeta }, { libraryLook }, { applyStarter, starterForShop }, { getSections }, { siteFacts }, edits] = await Promise.all(["/src/app/admin/ThemeEditorExtensions.tsx", "/src/app/admin/lookGallery.ts", "/src/app/admin/studio/starterDesign.ts", "/src/app/admin/studio/studioModel.ts", "/src/app/admin/studio/siteFacts.ts", "/src/app/admin/studio/helperEdits.ts"].map(load));
+  const [{ getSectionMeta }, { applyStarter, starterForShop }, { getSections }, { siteFacts }, edits] = await Promise.all(["/src/app/admin/ThemeEditorExtensions.tsx", "/src/app/admin/studio/starterDesign.ts", "/src/app/admin/studio/studioModel.ts", "/src/app/admin/studio/siteFacts.ts", "/src/app/admin/studio/helperEdits.ts"].map(load));
   const home = (d) => getSections(d, { kind: "template", id: "heroPage" });
   const ctxOf = (task) => {
-    const design = applyStarter({}, starterForShop(libraryLook(task.starter), "home"), getSectionMeta);
+    const design = applyStarter({}, starterForShop(SHOPS[task.starter], "home"), getSectionMeta);
     const selectedId = task.selected && home(design).find((s) => s.type === task.selected)?.id;
     return {
       design, selectedId, surface: task.surface, pageName: task.surface === "heroPage" ? "Home page" : "Product page",

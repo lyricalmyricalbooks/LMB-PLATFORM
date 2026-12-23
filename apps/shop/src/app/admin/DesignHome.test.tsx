@@ -50,7 +50,7 @@ const click = async (el: Element) => { await act(async () => { (el as HTMLElemen
 describe("Online store", () => {
   it("shows the live website by name and colour, with Edit, and no draft when everything is live", async () => {
     const { onOpenStudio } = await mount();
-    expect(part("your-website")!.textContent).toContain("LiveGallery in Stone");
+    expect(part("your-website")!.textContent).toContain("LiveGallery in Grey");
     expect(part("your-draft")).toBeNull();
     await click(button("Edit"));
     expect(onOpenStudio).toHaveBeenCalled();
@@ -71,7 +71,7 @@ describe("Online store", () => {
     expect(applied.calls[0]).toEqual(["starter-larder", expect.any(String), expect.objectContaining({ kind: "products", keepBefore: true })]);
     expect(part("website-page")).toBeNull();
     expect(part("your-draft")!.textContent).toContain("Your products in the new website. Only you can see it.");
-    expect(part("your-website")!.textContent).toContain("Gallery in Stone");
+    expect(part("your-website")!.textContent).toContain("Gallery in Grey");
     expect(onOpenStudio).not.toHaveBeenCalled();
     expect(store.published).toEqual([]);
   });

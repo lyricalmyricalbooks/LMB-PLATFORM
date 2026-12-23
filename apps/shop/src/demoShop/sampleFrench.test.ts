@@ -16,7 +16,8 @@ describe("Canadian French sample shops", () => {
     expect(french.design.productCTA).not.toMatch(/add/i);
     expect(french.design.soldOutLabel.toLowerCase()).toBe("épuisé");
     const hero = (sample: typeof original) => sample.design.heroPage.sections[0].settings;
-    expect(hero(french).title).not.toEqual(hero(original).title);
+    // Ritual opens on tiles, which carry their own words.
+    if (hero(original).title) expect(hero(french).title).not.toEqual(hero(original).title);
     expect(hero(french).ctaUrl).toEqual(hero(original).ctaUrl);
     const stock = (sample: typeof original) => sample.books.map(({ id, retailPrice, stockLevel }) => [id, retailPrice, stockLevel]);
     expect(stock(french)).toEqual(stock(original));
@@ -25,7 +26,7 @@ describe("Canadian French sample shops", () => {
   });
   it("localizes service descriptions and appointment labels", () => {
     const salon = frenchSample(demoDesign(demoChoice({ starter: "starter-salon", kind: "services" })));
-    expect(salon.bookingSamples.starterServices[0]).toMatchObject({ name: "Coupe et mise en plis", group: "Coiffure" });
+    expect(salon.bookingSamples.starterServices[0]).toMatchObject({ name: "Coupe et mise en plis", group: "Coupes" });
     expect(salon.bookingSamples.starterServices[0].description).toContain("Shampoing");
   });
 });

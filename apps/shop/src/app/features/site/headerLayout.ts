@@ -72,7 +72,7 @@ export function headerLayout(design: any): HeaderLayout {
 export const MARKET_HEADER_CSS = `header[data-hdr-layout="market"] .fm-hdr-searchbox{display:none;}`
   + `@media (min-width:768px){`
   + `header[data-hdr-layout="market"] .fm-hdr-searchbox{display:flex;flex:1 1 auto;max-width:520px;min-height:44px;margin:0 auto;align-items:center;gap:10px;padding:0 16px;border:1px solid rgba(var(--border-rgb), 0.9);background:transparent;font-size:13px;text-align:left;cursor:text;}`
-  + `header[data-hdr-layout="market"] .fm-hdr-searchbox>span{opacity:.6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}`
+  + `header[data-hdr-layout="market"] .fm-hdr-searchbox>span{opacity:.78;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}`
   + `header[data-hdr-layout="market"] .fm-hdr-searchbox:hover{border-color:currentColor;}`
   + `}`;
 

@@ -1,13 +1,25 @@
 // Sample-only content. Never applied to a merchant's Studio draft or published catalogue.
 import { FRENCH_COPY } from "../app/features/site/frenchCopy";
-import { EXPEDITION_FRENCH } from "./french/expedition";
-import { RESIDENCE_FRENCH } from "./french/residence";
-import { RITUAL_FRENCH } from "./french/ritual";
-import { TOOLROOM_FRENCH } from "./french/toolroom";
+import { HADDON_FRENCH } from "./french/haddon";
+import { OSLER_FRENCH } from "./french/osler";
+import { PELLERIN_FRENCH } from "./french/pellerin";
+import { LISGAR_FRENCH } from "./french/lisgar";
+import { MARCHMOUNT_FRENCH } from "./french/marchmount";
+import { TARLOW_FRENCH } from "./french/tarlow";
+import { BRUNTON_FRENCH } from "./french/brunton";
+import { CARLAW_FRENCH } from "./french/carlaw";
+import { NORTHLINE_FRENCH } from "./french/northline";
+import { TOBIN_FRENCH } from "./french/tobin";
 import { WARDROBE_FRENCH } from "./french/wardrobe";
+import { PALMERSTON_FRENCH } from "./french/palmerston";
+import { RUSHTON_FRENCH } from "./french/rushton";
+import { WABASH_FRENCH } from "./french/wabash";
 import { LIFTED_FRENCH } from "./french/lifted";
 
 const words: Record<string, string> = {
+  "Added to your bag": "Ajouté au panier",
+  "View": "Voir",
+  "Close": "Fermer",
   "BAG": "PANIER",
   "QUICK ADD": "AJOUT RAPIDE",
   "SHOP NOW": "MAGASINER",
@@ -375,11 +387,12 @@ const words: Record<string, string> = {
   "Buy now": "Acheter",
   "Shop now": "Voir la boutique",
   "Add to bag": "Ajouter au panier",
-  ...EXPEDITION_FRENCH, ...LIFTED_FRENCH, ...RITUAL_FRENCH, ...RESIDENCE_FRENCH, ...WARDROBE_FRENCH, ...TOOLROOM_FRENCH,
+  ...HADDON_FRENCH, ...PELLERIN_FRENCH, ...OSLER_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...LISGAR_FRENCH, ...MARCHMOUNT_FRENCH, ...TARLOW_FRENCH, ...BRUNTON_FRENCH, ...WARDROBE_FRENCH,
+  ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
 };
 
 const translate = (value: string) => Object.prototype.hasOwnProperty.call(words, value) ? words[value] : value;
-const textFields = /^(title|text|name|label|heading|description|body|eyebrow|accentWord|alt|imageAlt|photo\d+Alt|caption\w*|badge\w*|ctaText|secondaryCtaText|plusLabel|group|catalogIntro|subtitle|buttonText|question|answer|announcementText|detail|buttonLabel|allLabel|kicker|linkText|fact\d+Title|fact\d+Text|cartLabel|searchLabel|shopButtonLabel|soldOutLabel|productCTA|addToBagLabel|catalogHeading)$/;
+const textFields = /^(title|contactText|addText|addedText|soldOutText|viewText|closeText|text|name|label|heading|description|body|eyebrow|accentWord|alt|imageAlt|secondImageAlt|leadImageAlt|photo\d+Alt|caption\w*|badge\w*|ctaText|secondaryCtaText|plusLabel|group|catalogIntro|subtitle|buttonText|question|answer|announcementText|detail|buttonLabel|allLabel|kicker|linkText|fact\d+Title|fact\d+Text|cartLabel|searchLabel|shopButtonLabel|soldOutLabel|productCTA|addToBagLabel|catalogHeading|subjectLabel|subjectChoices|messageLabel|visitTitle|visitHours)$/;
 
 function sampleWords(value: any, key = ""): any {
   if (typeof value === "string") return textFields.test(key) ? translate(value) : value;

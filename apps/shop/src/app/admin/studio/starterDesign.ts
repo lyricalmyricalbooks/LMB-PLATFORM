@@ -84,6 +84,18 @@ function retarget(section: any, from: string, to: string, words: string) {
   const next = swap(settings);
   return next === settings && slides === settings.slides ? section : { ...section, settings: { ...next, ...(slides ? { slides } : {}) } };
 }
+/** A collage's own tiles, moved from one destination to another: a tile with words says where it goes now. */
+function tilesTo(section: any, from: string, to: string, words: string) {
+  const items = section?.type === "ImageCollageSection" ? section.settings?.items : undefined;
+  if (!Array.isArray(items) || !items.some((i: any) => String(i?.linkUrl || "").startsWith(from))) return section;
+  return { ...section, settings: { ...section.settings, items: items.map((i: any) => (String(i?.linkUrl || "").startsWith(from) ? { ...i, linkUrl: to, ...(i.caption ? { caption: words } : {}) } : i)) } };
+}
+/** A row people start a booking from: the price list or Book a time. */
+const isBooking = (section: any) => section?.type === "ServiceMenuSection" || section?.type === "BookTimeSection";
+/** The booking rows a starter without its own gets: plain, readable and in the shop's own colours. */
+const PRICE_LIST = { design: "columns", eyebrow: "", align: "left", showDescription: false };
+const CLASS_PHOTOS = { design: "photos", eyebrow: "", align: "left" };
+const HOURS = { design: "plain", eyebrow: "", align: "left" };
 const toShop = (section: any) => retarget(section, "/book", "/collections/all", "See the collection");
 function goodsVersion<T>(theme: T): T {
   const all = presetSections(theme as any);
@@ -92,9 +104,13 @@ function goodsVersion<T>(theme: T): T {
   for (const [id, list] of Object.entries(all)) {
     let swapped = false;
     const next: any[] = [];
+    // A starter that already has its own product row shows that one where its first booking row was.
+    const own = list.some((s) => isBooking(s)) ? list.find((s) => s.type === "ProductShowcaseGridSection") : undefined;
     for (const section of list) {
-      if (!SERVICE_SECTIONS.has(section.type)) { next.push(toShop(section)); continue; }
+      if (own && section === own) continue;
+      if (!SERVICE_SECTIONS.has(section.type)) { next.push(tilesTo(toShop(section), "/book", "/collections/all", "Shop everything")); continue; }
       if (!swapped && (section.type === "ServiceMenuSection" || section.type === "BookTimeSection")) {
+        if (own) { next.push(own); swapped = true; continue; }
         const { eyebrow, title } = (section.settings || {}) as Record<string, unknown>;
         next.push({ type: "ProductShowcaseGridSection", settings: { ...(eyebrow ? { eyebrow } : {}), ...(title ? { title } : {}) } });
         swapped = true;
@@ -120,28 +136,34 @@ export function starterKind(sellsOrKind?: string | null): StarterKind {
   return shopKind(sellsOrKind) === "services" ? "services" : "products";
 }
 
-/** An opening button that sent visitors to the shop sends them to Book a time instead. */
-const toBooking = (section: any) => retarget(section, "/collections/all", "/book", "Book a time");
+/** An opening button that sent visitors to the shop sends them to Book a time instead; a second button to the shop goes. */
+const toBooking = (section: any) => {
+  const next = retarget(section, "/collections/all", "/book", "Book a time");
+  const second = String(next?.settings?.secondaryCtaUrl || "");
+  if (!second.startsWith("/collections/") || next.settings.ctaUrl !== "/book") return next;
+  const { secondaryCtaText: _text, secondaryCtaUrl: _url, ...settings } = next.settings;
+  return { ...next, settings };
+};
 
 /**
  * How each starter's Both design is put together (shop types plan, "Every starter in three versions"): which half leads
  * when the shop hasn't said, and the words of the row the other half brings. A starter not listed leads with products.
  */
 const BOTH: Record<string, { lead: LeadSide; services?: { eyebrow?: string; title: string }; products?: { eyebrow?: string; title: string }; time?: boolean }> = {
-  "aurel-editorial": { lead: "products", services: { eyebrow: "Book", title: "Your services" } },
-  "juniper-slow-season": { lead: "products", services: { eyebrow: "Visit us", title: "Book a class" }, time: true },
-  "juniper-catalogue": { lead: "products", services: { eyebrow: "Index, part two", title: "Services and classes" } },
-  "starter-gallery": { lead: "products", services: { eyebrow: "Sessions", title: "Book a session" } },
-  "starter-warehouse": { lead: "products", services: { eyebrow: "Services", title: "The price list" } },
-  "starter-larder": { lead: "products", services: { eyebrow: "At the table", title: "Book a tasting" }, time: true },
-  "starter-salon": { lead: "services", products: { eyebrow: "At home", title: "Shop the aftercare" } },
-  "starter-workshop": { lead: "services", products: { eyebrow: "Kits and materials", title: "Take it home" } },
-  "starter-expedition": { lead: "products", services: { eyebrow: "In store", title: "Book a fitting" } },
-  "starter-ritual": { lead: "products", services: { eyebrow: "In the treatment room", title: "Book a facial" } },
-  "starter-residence": { lead: "products", services: { eyebrow: "At the showroom", title: "Book a visit" } },
-  "starter-wardrobe": { lead: "products", services: { eyebrow: "By appointment", title: "Try it on" } },
-  "starter-toolroom": { lead: "products", services: { eyebrow: "The workshop", title: "Book a repair" } },
-  "starter-commission": { lead: "products", services: { eyebrow: "How it works", title: "Book a consult" } },
+  "aurel-editorial": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
+  "juniper-slow-season": { lead: "products", services: { eyebrow: "", title: "Book a class" }, time: true },
+  "juniper-catalogue": { lead: "products", services: { eyebrow: "", title: "Services and classes" } },
+  "starter-gallery": { lead: "products", services: { eyebrow: "", title: "Book a sitting" } },
+  "starter-warehouse": { lead: "products", services: { eyebrow: "", title: "Classes and training" } },
+  "starter-larder": { lead: "products", services: { eyebrow: "", title: "Book a class" }, time: true },
+  "starter-salon": { lead: "services", products: { eyebrow: "", title: "To take home" } },
+  "starter-workshop": { lead: "services", products: { eyebrow: "", title: "Made here, for sale" } },
+  "starter-expedition": { lead: "products", services: { eyebrow: "", title: "Lessons and trips" } },
+  "starter-ritual": { lead: "products", services: { eyebrow: "", title: "Book a make-up session" } },
+  "starter-residence": { lead: "products", services: { eyebrow: "", title: "Book a visit" } },
+  "starter-wardrobe": { lead: "products", services: { eyebrow: "", title: "Book a fitting" } },
+  "starter-toolroom": { lead: "products", services: { eyebrow: "", title: "Book some help" } },
+  "starter-commission": { lead: "products", services: { eyebrow: "", title: "Talk to us first" } },
 };
 
 /** The services design: product rows become the price list and the time picker, and hours go before the sign-up band. */
@@ -150,17 +172,20 @@ function servicesVersion<T>(theme: T): T {
   for (const [id, list] of Object.entries(presetSections(theme as any))) {
     let swapped = 0;
     const next: any[] = [];
+    // A starter made for bookings has its own price list or classes: its product rows only step aside.
+    const own = list.some((s) => isBooking(s));
     for (const section of list) {
-      if (!PRODUCT_SECTIONS.has(section.type)) { next.push(swapped || id !== "heroPage" ? section : toBooking(section)); continue; }
-      if (swapped === 0) next.push({ type: "ServiceMenuSection" });
-      else if (swapped === 1) next.push({ type: "BookTimeSection" });
+      if (!PRODUCT_SECTIONS.has(section.type)) { next.push(tilesTo(swapped || id !== "heroPage" ? section : toBooking(section), "/collections/", "/book", "Book a time")); continue; }
+      if (own) continue;
+      if (swapped === 0) next.push({ type: "ServiceMenuSection", settings: { ...PRICE_LIST } });
+      else if (swapped === 1) next.push({ type: "BookTimeSection", settings: { ...CLASS_PHOTOS } });
       swapped++;
     }
     // Every services home page has a time picker: one product row gives the price list, so the picker follows it.
-    if (swapped === 1 && !next.some((s) => s.type === "BookTimeSection")) next.splice(next.findIndex((s) => s.type === "ServiceMenuSection") + 1, 0, { type: "BookTimeSection" });
+    if (swapped === 1 && !next.some((s) => s.type === "BookTimeSection")) next.splice(next.findIndex((s) => s.type === "ServiceMenuSection") + 1, 0, { type: "BookTimeSection", settings: { ...CLASS_PHOTOS } });
     if (swapped && !next.some((s) => s.type === "BookingHoursSection")) {
       const signUp = next.findIndex((s) => s.type === "NewsletterSection");
-      next.splice(signUp < 0 ? next.length : signUp, 0, { type: "BookingHoursSection" });
+      next.splice(signUp < 0 ? next.length : signUp, 0, { type: "BookingHoursSection", settings: { ...HOURS } });
     }
     sections[id] = next;
   }
@@ -176,6 +201,9 @@ function bothVersion<T>(theme: T, lead?: LeadSide | null): T {
   const t = theme as any;
   const recipe = BOTH[t?.id] || { lead: "products" as LeadSide };
   const side = lead === "products" || lead === "services" ? lead : recipe.lead;
+  // Made for both (Salon and Workshop, 23 December 2026): its home page has a booking row and a product row of its own.
+  const home = presetSections(t).heroPage || [];
+  if (side === recipe.lead && home.some((s: any) => isBooking(s)) && home.some((s: any) => PRODUCT_SECTIONS.has(s.type))) return theme;
   const base: any = side === "services" ? servicesVersion(theme) : goodsVersion(theme);
   const sections: Record<string, unknown[]> = {};
   for (const [id, list] of Object.entries(presetSections(base))) {
@@ -190,11 +218,11 @@ function bothVersion<T>(theme: T, lead?: LeadSide | null): T {
       const settings = words ? { ...(words.eyebrow ? { eyebrow: words.eyebrow } : {}), title: words.title } : undefined;
       const extra: any[] = side === "services"
         ? [{ type: "ProductShowcaseGridSection", ...(settings ? { settings } : {}) }]
-        : [{ type: "ServiceMenuSection", ...(settings ? { settings } : {}) }, ...(recipe.time ? [{ type: "BookTimeSection" }] : [])];
+        : [{ type: "ServiceMenuSection", settings: { ...PRICE_LIST, ...settings, eyebrow: "" } }, ...(recipe.time ? [{ type: "BookTimeSection", settings: { ...CLASS_PHOTOS } }] : [])];
       next.splice(at + 1, 0, ...extra);
       if (!next.some((s) => s.type === "BookingHoursSection")) {
         const end = next.findIndex((s) => s.type === "NewsletterSection");
-        next.splice(end < 0 ? next.length : end, 0, { type: "BookingHoursSection" });
+        next.splice(end < 0 ? next.length : end, 0, { type: "BookingHoursSection", settings: { ...HOURS } });
       }
     }
     sections[id] = next;

@@ -1,6 +1,11 @@
 {
   "juniper-slow-season": [
     {
+      "version": 21,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: two big photos to open with, one to buy a candle and one to make one, then steps with pictures and a class. The colour versions are now Turquoise, Pink, Dark and Orange."
+    },
+    {
       "version": 20,
       "date": "2026-12-03",
       "note": "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line."
@@ -103,6 +108,11 @@
   ],
   "juniper-catalogue": [
     {
+      "version": 18,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a headline straight on a bright photo, a wall of products on colour, and plain rows. The colour versions are now Orange, Blue, Navy and Red."
+    },
+    {
       "version": 17,
       "date": "2026-12-03",
       "note": "A new footer like the Figma design: four columns with your name in capitals, how to reach you and when you're open, your links, and one line in the serif."
@@ -189,6 +199,11 @@
     }
   ],
   "aurel-editorial": [
+    {
+      "version": 21,
+      "date": "2026-12-23",
+      "note": "A new design: bright colour photos, shop by colour, clean rows of products on one plain background and plain headings. The colour versions are now Amber, Pink, Black and Blue."
+    },
     {
       "version": 20,
       "date": "2026-12-23",
@@ -291,6 +306,11 @@
     }
   ],
   "starter-gallery": [
+    {
+      "version": 23,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: one photo across the screen, framed prints in threes, and the sizes shown in real rooms. The colour versions are now White, Grey, Black and Moss."
+    },
     {
       "version": 22,
       "date": "2026-12-03",
@@ -403,6 +423,11 @@
     }
   ],
   "starter-warehouse": [
+    {
+      "version": 24,
+      "date": "2026-12-23",
+      "note": "A new design: your name in huge letters over one wide photo, rows of products that run off the edge, a size guide and quick view. The colour versions are now Brick, Blue, Black and Olive."
+    },
     {
       "version": 23,
       "date": "2026-12-22",
@@ -520,6 +545,11 @@
     }
   ],
   "starter-larder": [
+    {
+      "version": 31,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: your categories in very large words, plain rows of food, and what is baked on which day. The colour versions are now Red, Yellow, Green and Black."
+    },
     {
       "version": 30,
       "date": "2026-12-22",
@@ -673,6 +703,11 @@
   ],
   "starter-salon": [
     {
+      "version": 19,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a big opening in blue, your full price list in columns, portraits of the team, and hours with a map. The colour versions are now Blue, Coral, Black and Green."
+    },
+    {
       "version": 18,
       "date": "2026-12-03",
       "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio."
@@ -764,6 +799,11 @@
     }
   ],
   "starter-workshop": [
+    {
+      "version": 19,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: one wide photo, your classes as big pictures with prices, what's included in large words, and a shelf of things for sale. The colour versions are now Yellow, Blue, Blackboard and Red clay."
+    },
     {
       "version": 18,
       "date": "2026-12-03",
@@ -857,6 +897,16 @@
   ],
   "starter-expedition": [
     {
+      "version": 4,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a dark page with one bright colour, categories in very large words, and a photo shoppers can buy from. The colour versions are now Green and yellow, White and yellow, Black and orange, and Navy and sky."
+    },
+    {
+      "version": 3,
+      "date": "2026-12-23",
+      "note": "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left."
+    },
+    {
       "version": 2,
       "date": "2026-12-23",
       "note": "Calmer product pages: the details fold open between thin lines instead of heavy boxes, coming soon and sold out are small rounded tags in the website's own colours, and the row under the product matches the shop page's corners."
@@ -869,12 +919,27 @@
   ],
   "starter-ritual": [
     {
+      "version": 2,
+      "date": "2026-12-23",
+      "note": "A new design: a wall of photos and bright colour blocks, products you pick from a photo, and questions answered on the home page. The colour versions are now Pink, Mint, Black and Yellow."
+    },
+    {
       "version": 1,
       "date": "2026-12-22",
       "note": "The first version, in Plum, Moss, Midnight and Apricot."
     }
   ],
   "starter-residence": [
+    {
+      "version": 3,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a whole room where every piece can be bought, sofas shown large, and rooms to look at. The colour versions are now Blush, Green, Blue and Dark."
+    },
+    {
+      "version": 2,
+      "date": "2026-12-23",
+      "note": "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left."
+    },
     {
       "version": 1,
       "date": "2026-12-22",
@@ -883,6 +948,11 @@
   ],
   "starter-wardrobe": [
     {
+      "version": 2,
+      "date": "2026-12-23",
+      "note": "A new design: two big photos side by side, six pieces across shown on people, and plain headings. The colour versions are now Mint, Taupe, Black and Red."
+    },
+    {
       "version": 1,
       "date": "2026-12-22",
       "note": "The first version, in Mono, Bone, Noir and Rouge."
@@ -890,12 +960,27 @@
   ],
   "starter-toolroom": [
     {
+      "version": 3,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a coloured card on a wide photo, a workbench where every tool can be bought, and jobs for the season. The colour versions are now Lilac, Yellow, Green and Black."
+    },
+    {
+      "version": 2,
+      "date": "2026-12-23",
+      "note": "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left."
+    },
+    {
       "version": 1,
       "date": "2026-12-22",
       "note": "The first version, in Amber, Daylight, Cobalt and Ember."
     }
   ],
   "starter-commission": [
+    {
+      "version": 21,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: furniture standing on one plain grey, the maker at the bench, how an order works in four photos and an enquiry form. The colour versions are now Green, Charcoal, White and Rust."
+    },
     {
       "version": 20,
       "date": "2026-12-03",

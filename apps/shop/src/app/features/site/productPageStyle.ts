@@ -219,7 +219,7 @@ export function choiceCss(d: any, scope: string, tint: (key: string, fallback: s
   // Edition buttons (Style › Product page · buy card & details › Edition choices; defaults = the original look).
   const chipActiveBg = tint("pdpChipActiveBg", "var(--active-bg)");
   const chipRadius = num(d, "pdpChipRadius", 0, 0, 32);
-  css += `${scope} .fm-pdp-chip{min-height:44px;padding:0 16px;background:transparent;border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${tint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:800;letter-spacing:.16em;text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${tint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
+  css += `${scope} .fm-pdp-chip{min-height:44px;padding:0 16px;background:transparent;border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${tint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:${d.pdpChipCase === "none" ? 600 : 800};letter-spacing:${d.pdpChipCase === "none" ? "0" : ".16em"};text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${tint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
   css += `${scope} .fm-pdp-chip:hover{border-color:rgb(var(--fg-rgb));color:rgb(var(--fg-rgb));}`;
   css += `${scope} .fm-pdp-chip[aria-pressed="true"]{background:${chipActiveBg};border-color:${chipActiveBg};color:${tint("pdpChipActiveText", "var(--active-fg)")};}`;
   // Sold out or not made: struck through and a dashed outline, never faded, so the size stays readable (sizes and colours
@@ -321,7 +321,7 @@ export function productPageCss(design: any): string {
   css += `${S} .fm-pdp-sticky-text{display:flex;flex-direction:column;min-width:0;}`;
   css += `${S} .fm-pdp-sticky-title{font-family:${titleFont};font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgb(var(--fg-rgb));}`;
   css += `${S} .fm-pdp-sticky-price{font-family:${priceFont};color:${color(d, "pdpPriceColor", "rgb(var(--fg-rgb))")};}`;
-  css += `${S} .fm-pdp-sticky-btn{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 20px;font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;}`;
+  css += `${S} .fm-pdp-sticky-btn{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 20px;font-size:11px;${d.buttonUppercase === false ? "font-weight:600;letter-spacing:0;text-transform:none;font-size:14px;" : "font-weight:900;letter-spacing:.2em;text-transform:uppercase;"}}`;
   css += `${S} .fm-pdp-sticky-inner{flex-wrap:wrap;gap:8px;}${S} .fm-pdp-sticky-inner>div:first-child{flex:1 1 9rem;}${S} .fm-pdp-sticky-btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;justify-content:center;}${S} .fm-pdp-sticky .fm-pdp-meta{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}`;
   css += `@media (max-width:520px){${S} .fm-pdp-sticky-inner:has(.fm-pdp-qty)>div:first-child{flex-basis:100%;}${S} .fm-pdp-sticky-btn{flex:1 1 7rem;padding:6px 10px;letter-spacing:.08em;}${S} .fm-pdp-sticky .fm-pdp-qty{height:48px;}}`;
   css += `@media (min-width:${PHONE_MAX + 1}px){${S} .fm-pdp-sticky-phone{display:none;}}`;
