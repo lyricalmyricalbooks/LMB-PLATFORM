@@ -143,7 +143,7 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
               <p className="rp-btile-note">{firstLine(rows[0].caption)}</p>
             </BoardTile>
           )}
-          <BoardTile title="Waiting to go out">
+          <BoardTile title="Waiting to go out" chart="lilac">
             {(trouble ? waiting : waiting.slice(1)).length ? <TileList label="Waiting to go out">{(trouble ? waiting : waiting.slice(1)).slice(0, 3).map((p) => <TileRow key={p.id} media={<Photo src={photoFor(p)} name={p.bookTitle} />} name={p.bookTitle} note={whenText(p.sendAt)} />)}</TileList>
               : <p className="rp-btile-empty">{waiting.length ? "Nothing after that. Pick a time when you write a post and it waits here." : "Pick a time when you write a post and it waits here."}</p>}
           </BoardTile>

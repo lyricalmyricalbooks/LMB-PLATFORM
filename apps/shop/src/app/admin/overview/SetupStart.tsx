@@ -315,7 +315,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
       if (kind === "both" && !bookable(facts.bookings).length) return <QuickFirstService onCalendar={() => leaveTo("bookings")} onSaved={added} onBringAll={() => openPage("bring")} />;
       return <ServicesStage onBringAll={() => openPage("bring")} bookings={facts.bookings} onOpen={(tab) => leaveTo(tab)} onDone={async (bring) => { await readCalendar(); if (kind === "both") await added(); else await record({ bring }, "service"); }} />;
     }
-    if (page === "payments" && platform) return <PaymentsStage provider={platform} onDone={(payments: PaymentsMarker) => record({ payments }, "pay")} onOpen={(tab) => leaveTo(tab)} />;
+    if (page === "payments" && platform) return <PaymentsStage provider={platform} onDone={(payments: PaymentsMarker) => record({ payments }, "pay")} />;
     if (page === "shipping") return <ShippingStage settings={settings} onDone={(shipping: ShippingMarker) => record({ shipping }, "delivery")} onOpen={(tab) => leaveTo(tab)} />;
     if (page === "hours") {
       const { street, city } = settings?.location || {};

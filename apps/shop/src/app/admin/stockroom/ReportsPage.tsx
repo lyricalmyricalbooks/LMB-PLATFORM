@@ -1,13 +1,14 @@
 // Bookkeeping › Reports (13 November 2026, Julian): the balance sheet for any date, the cash flow forecast for the next 90
 // days and the year-end tax pack (one zip for the accountant). Figures: moneyStatements.ts (pure). Opening the page also
 // refreshes the bookkeeper's copy of these reports (bookkeeperReports.ts), because the bookkeeper can't read the records.
+import { BookOpenText, ChartColumn, ReceiptText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { fmt } from "@stockroom/money.js";
 import type { ReactNode } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
 import { EmptyState, GhostButton, PageActions, PrimaryButton, SecondaryButton, SectionCard, TextField } from "../riso/components";
-import { Board, BoardTile } from "../riso/board";
+import { Board, BoardTile, RowPic } from "../riso/board";
 import { BalanceBars, shortDay } from "./MoneyBars";
 import { shopProfile } from "../../../lib/shopProfile";
 import { DEFAULT_SHOP_NAME } from "../../../shared/shopIdentity";
@@ -99,9 +100,9 @@ export function ReportsView({ records, orders, now, embedded = false, children }
       <SectionCard title={`Tax pack for ${year}`} description="Everything for tax time in one zip." collapsible={false}
         actions={embedded ? <PrimaryButton size="sm" onClick={() => void downloadPack()} disabled={packNote?.tone === "busy"}>Download tax pack</PrimaryButton> : undefined}>
         <ul className="rp-bk-reports">
-          <li><div><strong>Reports</strong><span>Profit and loss, balance sheet, expenses by category and the year report.</span></div></li>
-          <li><div><strong>Ledger and sales tax</strong><span>Every sale and cost, and sales tax by quarter.</span></div></li>
-          <li><div><strong>Receipts</strong><span>Each file named by date, expense and amount, with a list.</span></div></li>
+          <li><RowPic icon={ChartColumn} tone="mint" /><div><strong>Reports</strong><span>Profit and loss, balance sheet, expenses by category and the year report.</span></div></li>
+          <li><RowPic icon={BookOpenText} tone="sky" /><div><strong>Ledger and sales tax</strong><span>Every sale and cost, and sales tax by quarter.</span></div></li>
+          <li><RowPic icon={ReceiptText} tone="apricot" /><div><strong>Receipts</strong><span>Each file named by date, expense and amount, with a list.</span></div></li>
         </ul>
         {packNote && <p className="rp-sr-save" data-tone={packNote.tone} role={packNote.tone === "error" ? "alert" : "status"}>{packNote.text}</p>}
       </SectionCard>
@@ -121,11 +122,11 @@ export function ReportsView({ records, orders, now, embedded = false, children }
             <SecondaryButton size="sm" aria-label="Spreadsheet of the next 90 days" onClick={() => downloadCsv(forecastCsv(forecast, pressName()), `${stem}_Cash_forecast_${forecast.start}.csv`)}>Spreadsheet</SecondaryButton>
           </div>
         </BoardTile>
-        <BoardTile title="In 90 days" tone={low.balance < 0 ? "apricot" : undefined} phone>
+        <BoardTile title="In 90 days" chart="sky" art="calendar" tone={low.balance < 0 ? "apricot" : undefined} phone>
           <p className="rp-btile-big" data-size="money">{money(forecast.endCash)}</p>
           <p className="rp-btile-note">{low.balance < 0 ? `Below zero the week of ${shortDay(low.week)}` : `Never under ${money(low.balance)}`}</p>
         </BoardTile>
-        <BoardTile title="Your share of the business" phone>
+        <BoardTile title="Your share of the business" chart="lilac" art="bank" phone>
           <p className="rp-btile-big" data-size="money">{money(sheet.equity)}</p>
           <p className="rp-btile-note">What you own, less what you owe</p>
         </BoardTile>

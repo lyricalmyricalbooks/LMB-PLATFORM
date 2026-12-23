@@ -133,7 +133,7 @@ export function ZonePage({ zone, otherZones, home, isNew, profileName, presetEve
       <PageHead title={finalName || (isNew ? "New zone" : "Zone")} description={`Shipping zone · ${profileName}`}
         back={{ label: profileName || "Profile", onClick: onCancel }} />
       <FormPage rail={
-        <SummaryRail tone="mint" title="This zone"
+        <SummaryRail art="truck" tone="mint" title="This zone"
           value={picks.restOfWorld ? "Everywhere else" : legacyOnly ? String(zone.region) : `${placeCount(picks)} ${placeCount(picks) === 1 ? "place" : "places"}`}
           sub={picks.restOfWorld ? "Every place your other zones leave out." : finalName || "Pick where it ships"}
           rows={[

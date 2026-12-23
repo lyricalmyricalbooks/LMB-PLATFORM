@@ -68,7 +68,7 @@ export function Members() {
           <span className="rp-alert-glyph" aria-hidden="true">!</span>
           <div className="rp-alert-text">
             <strong className="rp-alert-title">Your card payments can't take memberships yet.</strong>
-            <span className="rp-alert-detail">Memberships work with card payments through Stripe, or Square on the monthly plan. Nobody can join until then.</span>
+            <span className="rp-alert-detail">Memberships work with card payments through Stripe. Nobody can join until it's connected.</span>
           </div>
         </div>
       )}
@@ -107,12 +107,12 @@ export function Members() {
           {totals.members > 0 && <div className="rp-btile-foot"><InitialsStack names={data.members.filter((m) => m.state !== "ended" && m.state !== "pending").map((m) => m.name || m.email)} /></div>}
         </BoardTile>
         {totals.pastDue ? (
-          <BoardTile title="Payment failed" tone="apricot" phone>
+          <BoardTile title="Payment failed" art="card" tone="apricot" phone>
             <p className="rp-btile-big" data-size={failed.length === 1 ? "name" : undefined}>{failed.length === 1 ? failed[0].name || failed[0].email : totals.pastDue}</p>
             <p className="rp-btile-note">The card is tried again, and they're asked for a new one.</p>
           </BoardTile>
         ) : (
-          <BoardTile title="Payments">
+          <BoardTile title="Payments" chart="lilac" art="card">
             <p className="rp-btile-big" data-size="words">Every payment went through</p>
           </BoardTile>
         )}

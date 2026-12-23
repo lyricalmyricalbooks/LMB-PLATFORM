@@ -23,6 +23,7 @@ import { BatchLabelsDialog } from "./BatchLabelsDialog";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { MoreMenu } from "./riso/calm";
 import { Bars, Board, BoardTile, FilterTabs, ListCard, Photo, PhotoStack, StepTrack, TileList, TileRow, longWord } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import { nextUp, onTheWay, orderContents, orderProgress, ordersByDay } from "./orderBoard";
 import { useShopSells, useShopWords } from "./shopWords";
 import { sellsBooks } from "../../shared/shopSells";
@@ -271,19 +272,19 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           </div>
         </BoardTile>
       ) : (
-        <BoardTile title="Nothing to send" tone="mint">
+        <BoardTile title="Nothing to send" media={<TileArt name="bag" />} tone="mint">
           <p className="rp-btile-big" data-size="words">Every order is packed and on its way</p>
           <p className="rp-btile-foot">New paid orders show up here first.</p>
         </BoardTile>
       )}
-      <BoardTile title="Orders this week">
+      <BoardTile title="Orders this week" chart="mint">
         {week.some((d) => d.count) ? <Bars label="Orders on each of the last seven days" bars={week.map((d, i) => {
           const at = new Date(`${d.day}T12:00:00Z`);
           const say = i === 6 ? "Today" : at.toLocaleDateString(undefined, { weekday: "long", timeZone: "UTC" });
           return { key: d.day, value: d.count, label: d.count ? String(d.count) : undefined, strong: i === 6, axis: at.toLocaleDateString(undefined, { weekday: "narrow", timeZone: "UTC" }), tip: `${say}: ${d.count} order${plural(d.count)}` };
         })} /> : <p className="rp-btile-empty">No orders in the last seven days.</p>}
       </BoardTile>
-      <BoardTile title="On the way">
+      <BoardTile title="On the way" chart="sky">
         {away.length ? <TileList label="Parcels on their way">{away.slice(0, 3).map(({ order: o, note, late }) => (
           <TileRow key={o.id} media={<Photo {...(photosOf(o)[0] || {})} size={44} />} name={o.customer?.name || "No name"} note={note} warn={late} onOpen={() => openOrder(o.id)} />
         ))}</TileList> : <p className="rp-btile-empty">No parcels out right now. They show here until they arrive.</p>}

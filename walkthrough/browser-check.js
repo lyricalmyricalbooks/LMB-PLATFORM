@@ -265,14 +265,9 @@ async function checkFrontDoor(browser, walk, log) {
       await page.locator("text=Your website:").waitFor({ state: "visible", timeout: 10_000 });
       if (!(await record())?.look) throw new Error("the chosen website wasn't saved");
       if (!(await fits())) throw new Error("Design scrolls sideways on a phone");
-      // Settings › Payments picks Stripe or Square for the website's cards, and saves the pick.
+      // Settings › Payments says cards go through the shop's own Stripe account.
       await page.evaluate(() => { location.hash = "settings/payments"; });
-      await page.locator("[role='radiogroup'][aria-label='Card payments'] [role='radio']").nth(1).click();
-      for (let i = 0; i < 50; i += 1) {
-        if ((await record())?.cardProvider === "square") break;
-        if (i === 49) throw new Error("Payments didn't save Square");
-        await page.waitForTimeout(100);
-      }
+      await page.locator("text=Paid straight into your own Stripe account.").waitFor({ state: "visible", timeout: 10_000 });
       if (!(await fits())) throw new Error("Payments scrolls sideways on a phone");
       // Books previews a product file and keeps it for the shop, sent through the upload link (18.7).
       await page.evaluate(() => { location.hash = "catalog"; });

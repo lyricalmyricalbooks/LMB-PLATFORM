@@ -11,7 +11,7 @@ export const GENERAL_PAGE = SETTINGS_ITEM_PREFIX + "general";
 /** Design (the menu's Design item): in setup, the look gallery. The older `#settings/designer` address opens it too. */
 export const DESIGN_PAGE = "design";
 const OLD_DESIGN_PAGE = SETTINGS_ITEM_PREFIX + "designer";
-/** Settings › Payments: in setup, the choice of Stripe or Square for the website's card payments. */
+/** Settings › Payments: in setup, one line saying cards go through the shop's own Stripe account. */
 export const PAYMENTS_PAGE = SETTINGS_ITEM_PREFIX + "payments";
 export const HELP_PAGE = "help";
 export const HOME_PAGE = "overview";
@@ -96,15 +96,13 @@ export function guideSteps(press: SetupPress): GuideStep[] {
   // Written in book words; the guide shows them in the shop's own (sells.ts).
   const books: GuideStep = { id: "books", title: "Bring your books over from your old shop", done: !!press.stagedImport, page: IMPORT_PAGE, action: "Bring a file", optional: true };
   const look: GuideStep[] = website ? [{ id: "look", title: "Choose your website's look", done: !!press.look, page: DESIGN_PAGE, action: "Choose a look" }] : [];
-  // Stripe or Square for the website's cards. Optional: a press that doesn't choose starts on Stripe.
-  const cards: GuideStep[] = website ? [{ id: "cards", title: "Choose Stripe or Square for card payments", done: !!press.cardProvider, page: PAYMENTS_PAGE, action: "Choose", optional: true }] : [];
   // A press that may be moving brings its books before picking a look, so the look previews can show them (23.0);
   // one starting fresh has it last, as an optional step.
   const fresh = movingAnswer(press) === "fresh";
   const steps: GuideStep[] = [
     { id: "plan", title: "Pick what you want to set up", done: !!press.plan, page: PLAN_PAGE, action: "Choose" },
     { id: "details", title: "Tell us about your press", done: !!(press.pressName && press.sells && press.country), page: GENERAL_PAGE, action: "Add details" },
-    ...(fresh ? [...look, ...cards, books] : [books, ...look, ...cards]),
+    ...(fresh ? [...look, books] : [books, ...look]),
     // Your web address: bring a domain, buy one, or keep the free address for now. Answered is done; a press gone to
     // buy one is done once it comes back with the domain. Optional: the free address always works.
     ...(website ? [{ id: "domain", title: "Choose your web address", done: press.domainChoice === "free" || (press.domainChoice === "own" && !!press.domain),
@@ -146,7 +144,7 @@ export const readyToCreate = (steps: GuideStep[]): boolean =>
   steps.every((s) => s.done || s.optional || s.id === "open") && !steps.find((s) => s.id === "open")?.done;
 
 /**
- * "2 of 7 done": every step the guide shows (optional ones too), so the count matches the rows a press sees. Steps
+ * "2 of 6 done": every step the guide shows (optional ones too), so the count matches the rows a press sees. Steps
  * that only come with the shop (locked) aren't counted.
  */
 export function guideProgress(steps: GuideStep[]): { done: number; total: number } {
@@ -181,7 +179,6 @@ export function helpFor(helpUrl: string, sells?: string | null): string {
 export const STEP_HELP: Readonly<Record<string, string>> = Object.freeze({
   books: "bring-books",
   look: "look",
-  cards: "get-paid",
   domain: "own-address",
   open: "open-shop",
 });

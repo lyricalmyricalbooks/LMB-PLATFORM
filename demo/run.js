@@ -234,7 +234,7 @@ function printWelcome(withFunctions) {
   say(`Every email the shop sends lands in the practice inbox: ${url(PORTS.practice, "/inbox")}`);
   say("");
   say("What doesn't work here:");
-  say("  - Shipping labels and live carrier rates can't be bought, and PayPal and Square aren't there.");
+  say("  - Shipping labels and live carrier rates can't be bought, and PayPal isn't there.");
   say("  - Keep the computer online: the practice sign-in window and the stockroom load a few files from the internet.");
   say("    No shop data leaves this computer, and no real Google account is used.");
   if (!withFunctions) say("  - The shop's server code is off, so shipping prices, order tools and the Team list don't work either.");

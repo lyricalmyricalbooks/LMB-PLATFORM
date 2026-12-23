@@ -257,7 +257,7 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
             : `${form.num || Word} · for a stockist or anyone you type in`} />
       <form onSubmit={(e) => { e.preventDefault(); if (!missing) send(); }}>
         <FormPage rail={
-          <SummaryRail tone="mint" title={kind === "repeat" ? `${everyWord(schedule.every)} invoice` : `${Word} ${form.num || ""}`.trim()} value={fmt(totals.total, code)}
+          <SummaryRail art="receipt" tone="mint" title={kind === "repeat" ? `${everyWord(schedule.every)} invoice` : `${Word} ${form.num || ""}`.trim()} value={fmt(totals.total, code)}
             sub={kind === "repeat" ? (form.date ? `Next on ${fmtD(form.date)}` : "Pick the next day")
               : kind === "quote" ? (form.dueDate ? `Good until ${fmtD(form.dueDate)}` : "No end date")
                 : form.dueDate ? (dueIn != null && dueIn >= 0 ? `Due in ${dueIn} ${dueIn === 1 ? "day" : "days"}` : `Due ${fmtD(form.dueDate)}`) : "No due date"}
@@ -586,18 +586,18 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
             </BoardTile>
           )}
           {late.length ? (
-            <BoardTile title="Not due yet">
+            <BoardTile title="Not due yet" chart="sky">
               <p className="rp-btile-big" data-size="money">{moneyText(sumOf(notDue)) || "Nothing"}</p>
               {notDue[0] && <p className="rp-btile-note">Next: {notDue[0].billedTo}, {dueWords(notDue[0]).toLowerCase()}</p>}
               {notDue.length > 0 && <InitialsStack names={notDue.map((r) => r.billedTo)} />}
             </BoardTile>
           ) : (
-            <BoardTile title="Still to send">
+            <BoardTile title="Still to send" chart="lilac" art="letter">
               <p className="rp-btile-big" data-size="money">{moneyText(sumOf(drafts)) || "Nothing"}</p>
               <p className="rp-btile-note">{drafts[0] ? `Newest: ${drafts[0].billedTo}` : "Drafts wait here until you send them."}</p>
             </BoardTile>
           )}
-          <BoardTile title="Paid in the last 30 days" tone={late.length ? "mint" : undefined}>
+          <BoardTile title="Paid in the last 30 days" art={paidLately.length ? undefined : "receipt"} tone={late.length ? "mint" : undefined}>
             <p className="rp-btile-big" data-size="money">{moneyText(summary.paid30) || "Nothing yet"}</p>
             {paidLately[0] && <p className="rp-btile-note">Last from {[...paidLately].sort((x, y) => y.paidAt! - x.paidAt!)[0].billedTo}</p>}
             {paidLately.length > 0 && <InitialsStack names={[...new Set(paidLately.map((r) => r.billedTo))]} />}

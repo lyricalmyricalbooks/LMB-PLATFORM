@@ -253,7 +253,7 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
             {week.some((d) => d.count) ? <Bars tone="ink" label="Messages each day" bars={week.map((d, i) => ({ key: String(+d.day), value: d.count, strong: i === 6, tip: `${d.day.toLocaleDateString("en-US", { month: "short", day: "numeric" })}: ${d.count}`, axis: d.day.toLocaleDateString("en-US", { weekday: "narrow" }), label: d.count ? String(d.count) : undefined }))} />
               : <p className="rp-btile-empty">No messages this week.</p>}
           </BoardTile>
-          <BoardTile title="Answered here"><Donut share={loadedCounts.inbox ? loadedCounts.replied / loadedCounts.inbox : 0} part="Replied" rest="Not yet" /></BoardTile>
+          <BoardTile title="Answered here" chart="sky"><Donut share={loadedCounts.inbox ? loadedCounts.replied / loadedCounts.inbox : 0} part="Replied" rest="Not yet" /></BoardTile>
         </Board>
       )}
       <ListCard label="Messages" head={<>

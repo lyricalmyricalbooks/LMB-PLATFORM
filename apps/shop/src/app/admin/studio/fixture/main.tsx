@@ -39,7 +39,9 @@ const fixture = createStudioFixture({
   // `?media=denied` behaves as if the media library's Firestore rules weren't deployed yet.
   mediaDenied: new URLSearchParams(location.search).get("media") === "denied",
 });
-if (starterBuilt) { fixture.settings.design = starterBuilt; fixture.settings.draftDesign = JSON.parse(JSON.stringify(starterBuilt)); }
+// `&fresh=1`: only in the draft, as right after picking it. Shoppers still have the plain design every shop is made with.
+const fresh = new URLSearchParams(location.search).has("fresh");
+if (starterBuilt) { if (!fresh) fixture.settings.design = starterBuilt; fixture.settings.draftDesign = JSON.parse(JSON.stringify(starterBuilt)); }
 // `?bookings=1` shows Studio as a shop that takes bookings sees it (the Book a time links in the header and footer).
 // ── Starter websites (platform/starters, control-room/starterSites.js): `?starters=aurel-editorial*,juniper-catalogue`
 // offers those starters in that order, a trailing * marks one New; the rest are hidden. None without it (every starter). ──

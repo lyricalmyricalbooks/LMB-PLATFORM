@@ -131,7 +131,7 @@ export function renderWatch({ el, protection, repairs = 0, addresses = null, onO
     ...PROTECTION_ROWS.map((row) => ({ n: protectionCount(protection, row.key), title: row.words, sub: row.why, open: () => onOpen(row.key), level: row.key === "problems" ? "bad" : "warn" })),
     { n: repairs, title: "Things to repair", sub: "A daily check found them and couldn’t fix them alone", open: go("#repairs"), level: "warn" },
     { n: pipes.payoutsPaused ?? 0, title: "Payouts on hold", sub: "The card company has stopped paying these shops out", open: go("#shops"), level: "bad" },
-    { n: pipes.switchingProviders ?? 0, title: "Changing card company", sub: "Shops part-way between Stripe and Square", open: go("#shops"), level: "warn" },
+    { n: pipes.switchingProviders ?? 0, title: "Changing card company", sub: "Shops part-way through moving to Stripe", open: go("#shops"), level: "warn" },
     { n: pipes.expiringDomains ?? 0, title: "Web addresses about to run out", sub: "In the next 30 days", open: go("#domains-watch"), level: "warn" },
   ].filter((row) => row.n > 0);
   return board({ el }, { title: "Worth keeping an eye on" },

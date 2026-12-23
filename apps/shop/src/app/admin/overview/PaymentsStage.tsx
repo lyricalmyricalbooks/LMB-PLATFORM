@@ -14,23 +14,21 @@ import { LATER_LABEL, WizardActions } from "./WizardActions";
 const TITLE = "Where should your money go?";
 const SUB = "Card payments go to your own account, never through Colophon.";
 const PROVIDERS = {
-  stripe: { name: "Stripe", note: "Best for selling online. Takes about 5 minutes." },
-  square: { name: "Square", note: "Best if you already use Square in person." },
+  stripe: { name: "Stripe", note: "Apple Pay and Google Pay included. Takes about 5 minutes." },
+  square: { name: "Square", note: "Your shop takes cards through Square." },
 } as const;
 const cents = (n: number) => Math.round(n * 100) / 100;
 /** The usual online card fee, for the picture only; the company's own page says the exact one. */
 export const usualCardFee = (total: number) => cents(total * 0.029 + 0.3);
 
 /**
- * Get started: Get paid (plan 17.10; setup pages redesign, 22 December 2026). The press's own Stripe or Square account, connected through the platform
+ * Get started: Get paid (plan 17.10; setup pages redesign, 22 December 2026). The press's own Stripe account, connected through the platform
  * (plan 7.9): one button sends the press to that company's own secure page and back. The step ticks itself on through
  * "Continue" once cards and payouts work. "Set up later" is always there; the final check keeps the card blocker until
  * they work. No key or account ID is ever shown.
  */
-export function PaymentsStage({ provider, onDone, onOpen }: {
+export function PaymentsStage({ provider, onDone }: {
   provider: "stripe" | "square";
-  /** Opens Settings, where a shop moves to the other company. */
-  onOpen?: (tab: string) => void;
   onDone: (payments: PaymentsMarker) => Promise<void>;
 }) {
   const name = providerName(provider);
@@ -122,7 +120,6 @@ export function PaymentsStage({ provider, onDone, onOpen }: {
   const needs = needsLine(answer);
   const pastDue = answer.pastDue === true;
   const connectLabel = provider === "square" ? (connected ? "Reconnect Square" : "Connect Square") : CONTINUE_WITH_STRIPE;
-  const other = provider === "stripe" ? "square" : "stripe";
   const state = ready ? (provider === "square" ? "Square is connected and taking cards." : `${name} is connected. Cards and payouts are working.`)
     : connected && !needs ? `${name} hasn't turned on card payments yet. It may still be checking your details.`
     : PROVIDERS[provider].note;
@@ -138,11 +135,6 @@ export function PaymentsStage({ provider, onDone, onOpen }: {
             <span className="rp-stage-tick" data-ink={ready ? undefined : ""}><Check size={16} strokeWidth={3} aria-hidden /></span>
           </div>
         </div>
-        {!connected && onOpen && (
-          <button type="button" className="rp-stage-card" disabled={!!busy} onClick={() => onOpen("payments")}>
-            <span className="rp-stage-row"><span className="rp-stage-row-words"><strong>{PROVIDERS[other].name}</strong><small>{PROVIDERS[other].note}</small></span><u>Use this</u></span>
-          </button>
-        )}
         <p className="rp-stage-note">{ready ? feeLine(answer.platformFee) : <>Have your bank details and an ID nearby. You can look around and finish everything else without this. {feeLine(answer.platformFee)}</>}</p>
         {error && <StageError>{error}</StageError>}
         {!ready && (connected || needs) && <p className="rp-stage-links"><button type="button" className="rp-link-btn" disabled={!!busy} onClick={load}>Check again</button></p>}

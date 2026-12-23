@@ -2028,7 +2028,7 @@ function providerSwitchLine(shop) {
 }
 
 // ── The emergency payments switch (plan 8.5): if the platform's Stripe is paused, move a shop, or every shop. ──
-const PAYMENT_WORDS = { platform: "through the platform (normal)", own: "the press's own Stripe keys", square: "Square" };
+const PAYMENT_WORDS = { platform: "through the platform (normal)", own: "the press's own Stripe keys" };
 
 function paymentsMenu(current, target, name) {
   const choice = el("select", { className: "rp-select" }, ...Object.entries(PAYMENT_WORDS).map(([value, words]) => el("option", { value, textContent: words, selected: value === current })));
@@ -3663,7 +3663,7 @@ function deliveryView(delivery) {
   return [
     el("h3", { className: "cr-section", textContent: "Payments and email, last 7 days" }),
     el("dl", { className: "cr-facts" },
-      el("dt", { textContent: "Payments" }), el("dd", { textContent: `${payments.received} message${payments.received === 1 ? "" : "s"} from Stripe or Square, ${payments.failed} not passed on` }),
+      el("dt", { textContent: "Payments" }), el("dd", { textContent: `${payments.received} message${payments.received === 1 ? "" : "s"} from Stripe, ${payments.failed} not passed on` }),
       el("dt", { textContent: "Email" }), el("dd", { textContent: `${email.sent} sent, ${email.bounced} bounced, ${email.complained} marked as spam` })),
   ];
 }
@@ -4395,8 +4395,6 @@ async function loadSetup() {
         { header: "Plan", render: (p) => (p.plan ? PLAN_WORDS[p.plan] ?? p.plan : el("span", { className: "rp-hint", textContent: "not picked" })) },
         { header: "Looks", render: (p) => el("div", {}, el("span", { textContent: lookWords(p.look) }),
           meta(p.design ? `designed their shop${p.design.look ? `, from ${p.design.lookName || lookWords(p.design.look)}` : ""}` : null)) },
-        { header: "Cards", render: (p) => (p.plan === "stockroom" ? el("span", { className: "rp-hint", textContent: "no website" })
-          : p.cardProvider ? el("span", { textContent: p.cardProvider === "square" ? "Square" : "Stripe" }) : el("span", { className: "rp-hint", textContent: "Stripe (not picked)" })) },
         { header: "Moving in", render: (p) => el("div", {}, el("span", { textContent: MOVING_WORDS[p.moving] ?? "not answered" }),
           meta(p.import ? `product file: ${p.import.rows ?? "?"} rows` : null, LANGUAGE_CHOICE_WORDS[p.language] ?? null)) },
         { header: "Last visit", render: (p) => el("div", {}, el("span", { className: "rp-mono", textContent: p.idleDays == null ? "" : daysWords(p.idleDays) }), meta(p.createdAt ? `signed up ${dateOnly(p.createdAt)}` : null)) },

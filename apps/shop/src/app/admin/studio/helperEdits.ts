@@ -153,6 +153,8 @@ export function readSite(answer: SiteAnswer, facts: SiteFacts, ctx: SiteCtx): { 
           const [head, key] = x.field.split("."), card = key ? ref.cards.get(head) : undefined;
           const f = (card ? cardFields(type) : wordFields(type)).find((q) => q.key === (card ? key : x.field));
           const value = f && cleanWords(f, x.value);
+          // Emptying words this part doesn't have asks for nothing, so it isn't something left undone.
+          if (!f && !x.value.trim()) continue;
           if (!f || value === undefined || (key && !card)) { missed += 1; continue; }
           if (card) cards.set(card, { ...cards.get(card), [key]: value }); else patch[x.field] = value;
         }

@@ -5,8 +5,10 @@
  * people. Everything here is drawn from tokens, so night mode follows.
  */
 import { useState, type CSSProperties, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { sellsBooks } from "../../../shared/shopSells";
 import { useShopSells } from "../shopWords";
+import { TileArt, type TileArtName } from "./tileArt";
 import "./board.css";
 
 export type BoardTone = "mint" | "apricot" | "sky" | "lilac";
@@ -20,18 +22,23 @@ export function Board({ children, label, stack, wide }: { children: ReactNode; l
   return <section className="rp-board" data-stack={stack || undefined} data-wide={wide || undefined} aria-label={label}>{children}</section>;
 }
 
-export function BoardTile({ title, aside, tone, media, className, phone, children }: {
+export function BoardTile({ title, aside, tone, chart, art, media, className, phone, children }: {
   title: ReactNode; aside?: ReactNode; tone?: BoardTone;
+  /** A white tile's chart colour: people lilac, stock sky, money mint (the default). */
+  chart?: BoardTone;
+  /** A drawing in the space the words leave: for a tile that is only a figure and a line. */
+  art?: TileArtName;
   /** Photos that fill the right side of the wide tile. */
   media?: ReactNode; className?: string;
   /** Keeps a small tile on a phone, where only the wide one shows otherwise. */
   phone?: boolean; children?: ReactNode;
 }) {
   return (
-    <div className={`rp-btile${className ? ` ${className}` : ""}`} data-tone={tone} data-media={media ? "" : undefined} data-phone={phone || undefined}>
+    <div className={`rp-btile${className ? ` ${className}` : ""}`} data-tone={tone} data-chart={tone ? undefined : chart} data-media={media ? "" : undefined} data-phone={phone || undefined} data-art={art}>
       <div className="rp-btile-body">
         <div className="rp-btile-top"><h2>{title}</h2>{aside ? <span className="rp-btile-aside">{aside}</span> : null}</div>
         {children}
+        {art ? <TileArt name={art} /> : null}
       </div>
       {media ? <div className="rp-btile-media">{media}</div> : null}
     </div>
@@ -49,6 +56,11 @@ export function Photo({ src, name = "", size, className }: { src?: string; name?
       {shown ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(src)} /> : <span>{name.trim().charAt(0).toUpperCase()}</span>}
     </span>
   );
+}
+
+/** What a row is about: a small icon on its colour. White when the row already sits on a coloured card. */
+export function RowPic({ icon: Icon, tone }: { icon: LucideIcon; tone?: BoardTone }) {
+  return <span className="rp-rowpic" data-tone={tone} aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>;
 }
 
 /** Up to three photos overlapping: what is in an order. */

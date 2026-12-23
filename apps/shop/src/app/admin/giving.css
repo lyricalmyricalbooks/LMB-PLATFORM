@@ -102,8 +102,8 @@
 .rp .gvg-fund-goal { display: flex; flex-direction: column; min-height: 230px; padding: 24px 26px; border-radius: 18px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .gvg-fund-raised { margin: 0; font-size: 15px; }
 .rp .gvg-fund-raised span { display: block; margin: 0 0 6px; font: 600 clamp(38px, 4.2vw, 58px)/1 var(--rp-font-body); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
-.rp .gvg-fund-goal .gvg-bar { height: 22px; margin-top: auto; background: color-mix(in srgb, var(--rp-on-tile) 14%, transparent); }
-.rp .gvg-fund-goal .gvg-bar span { background: var(--rp-on-tile); }
+.rp .gvg-fund-goal .gvg-bar { height: 22px; margin-top: auto; background: color-mix(in srgb, var(--rp-chart) 22%, transparent); }
+.rp .gvg-fund-goal .gvg-bar span { background: var(--rp-chart); }
 .rp .gvg-fund-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 14px; font-weight: 600; }
 .rp .gvg-fund-thanks { min-width: 0; }
 .rp .gvg-fund-thanks h3 { margin: 4px 0 6px; font: 600 15px/1.35 var(--rp-font-body); }
@@ -117,7 +117,7 @@
 .rp .gvg-fund-rewards li:nth-child(3n) .gvg-reward-pic { background: var(--rp-tile-apricot); }
 .rp .gvg-reward-pic svg { width: 20px; height: 20px; }
 .rp .gvg-fund-rewards i { grid-column: 2; height: 6px; margin-top: 7px; border-radius: 99px; background: var(--rp-surface-2); overflow: hidden; }
-.rp .gvg-fund-rewards b { display: block; height: 100%; border-radius: inherit; background: var(--rp-text); }
+.rp .gvg-fund-rewards b { display: block; height: 100%; border-radius: inherit; background: var(--rp-chart-lilac); }
 .rp .gvg-fund-rewards li[data-gone] :is(strong, .gvg-reward-pic) { opacity: 0.55; }
 .rp .gvg-past { padding: 4px 24px; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
 .rp .gvg-past li { padding: 14px 0; border-color: var(--rp-divider); } .rp .gvg-past li:last-child { border-bottom: 0; }

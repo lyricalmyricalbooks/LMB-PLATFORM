@@ -651,7 +651,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
               <p className="rp-btile-note">{lineFor("order_confirmation")}</p>
               <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => openEmail("order_confirmation")}>Change the words</SecondaryButton></div>
             </BoardTile>
-            <BoardTile title="Sent today" phone>
+            <BoardTile title="Sent today" chart="lilac" art="letter" phone>
               <p className="rp-btile-big">{deliveries ? stats.sentToday : "–"}</p>
               <p className="rp-btile-note">{troubles ? `${troubles} ${troubles === 1 ? "needs" : "need"} a look` : deliveries?.length ? "All got through" : ""}</p>
               <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setView("email-deliveries")}>See deliveries</SecondaryButton></div>

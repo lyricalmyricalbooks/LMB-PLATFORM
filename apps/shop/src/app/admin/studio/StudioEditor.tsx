@@ -1,4 +1,6 @@
-import { StudioPublishPreview } from "./StudioPublishPreview";
+import { StudioPublish } from "./StudioPublish";
+import { StudioYoursPrompt } from "./StudioYoursPrompt";
+import { stillTheSample, yoursItems, type YoursItem, type YoursSpot } from "./yoursPrompt";
 import { scheduledPreview } from "./studioWorkflow";
 import { cleanAppBlocks } from "../../features/site/appBlocks";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
@@ -48,7 +50,6 @@ import { categoryNavOrder } from "./categoryManager";
 import { PREVIEW_BRIDGE_SOURCE } from "./previewBridge";
 import { type SavedTheme } from "./savedThemes";
 import { PAYMENT_BADGE_OPTIONS, resolveFooterBadges } from "../../features/site/paymentBadges";
-import { useSampleReview } from "./StudioSampleReview";
 import { ideaFor, starterIdeas } from "./starterIdeas";
 import { styledName } from "./starterStyles";
 import { useCatalogWords, useShopSells, useShopWords } from "../shopWords";
@@ -347,7 +348,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [mode, setMode] = useState<"edit" | "browse">("edit");
   // Which panel shows: the list or a workspace ("outline"), what is picked ("settings"), or only the page ("preview").
   // A phone lays them over the page; on a computer the panel sits beside it, and is there only when it is one of the first two.
-  const [mobilePanel, setMobilePanel] = useState(initialLocation?.yours || initialLocation?.leftTab === "pages" || (!narrow && initialLocation?.leftTab) ? "outline" : "preview");
+  const [mobilePanel, setMobilePanel] = useState(initialLocation?.leftTab === "pages" || (!narrow && initialLocation?.leftTab) ? "outline" : "preview");
   /** A photo clicked on the page (computers): the panel shows Choose a photo for it. */
   const [photoPick, setPhotoPick] = useState<{ sectionId: string; blockId: string | null; key: string } | null>(null);
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
@@ -420,8 +421,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [brandKit, setBrandKit] = useState(false);
   const [brandChoice, setBrandChoice] = useState<BrandKitChoice | null>(null);
   useEffect(() => { if (!brandKit) setBrandChoice(null); }, [brandKit]);
-  // Make it yours (round three phase 3): the four steps Studio opens on after a new shop picks its starter (`#designer?yours=1`).
-  const [makeIt, setMakeIt] = useState(initialLocation?.yours === true);
+  // The four steps (round three phase 3), opened from Essentials. A new shop's Studio (`#designer?yours=1`) opens on the
+  // page itself with the green prompt under it instead (yoursPrompt.ts), and the first-visit tour stays out of its way.
+  const [makeIt, setMakeIt] = useState(false);
+  const guided = useRef(initialLocation?.yours === true).current;
+  const [lookSeen, setLookSeen] = useState(remembered.lookSeen === true);
   // Style › Site styles (round three phase 5): ready-made palettes and font pairings, opened from Essentials.
   /** Look: the ready looks. It gives way to one setting or one group of settings opened from anywhere. */
   const [lookOn, setLookOn] = useState(false);
@@ -898,8 +902,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => {
     saveUiState(uiKey, { leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug,
-      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}) });
-  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen]);
+      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(lookSeen ? { lookSeen } : {}) });
+  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, lookSeen]);
   useEffect(() => { if (device === "mobile") setPhoneSeen(true); }, [device]);
 
   // ── preview wiring ──
@@ -1030,7 +1034,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       scanBlocks(section, resolveSharedBlocks(section.settings[getBlocksKey(section.type)] || section.settings.blocks || [], designRef.current.sharedBlocks || []));
     }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_EDIT_MAP", items: editable }, window.location.origin); } catch { /* ignore */ }
-    try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || key, multiline: key === "announcementText", editable: true })) }, window.location.origin); } catch { /* ignore */ }
+    try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || "Shop name", multiline: key === "announcementText", editable: true })) }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device},window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_PHOTO_MAP", items: photos, panel: !narrow }, window.location.origin); } catch { /* ignore */ }
   }, [templates, device, productSurface, narrow]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1164,6 +1168,22 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setLeftTab("sections"); setSelectedElement(null); setSelectedId(sectionId); setBlockId(null); setMobilePanel("settings");
     postPreview({ type: "HIGHLIGHT_SECTION", instanceId: sectionId, blockId: null, scroll: true });
     return true;
+  };
+  /** Choose a photo, for one photo on the page. */
+  const choosePhoto = (at: { sectionId: string; blockId: string | null; key: string }) => {
+    setLeftTab("sections"); setAdding(null); setSelectedElement(null); setSelectedId(at.sectionId); setBlockId(at.blockId);
+    setPhotoPick({ sectionId: at.sectionId, blockId: at.blockId, key: at.key }); setMobilePanel("settings");
+  };
+  /** Words Make it yours is about to have typed: asked again when the page has loaded, until it answers. */
+  const typeHere = useRef<{ type: "TYPE_HERE"; sectionId?: string; key?: string } | null>(null);
+  const goToSpot = (spot: YoursSpot) => {
+    closePanel(); setPagesOpen(false);
+    if (mode !== "edit") setMode("edit");
+    if (spot.kind === "photo") { openSectionAnywhere(spot.sectionId); choosePhoto({ sectionId: spot.sectionId, blockId: spot.blockId || null, key: spot.field || "imageUrl" }); return; }
+    if (spot.kind === "part") { openSectionAnywhere(spot.sectionId); return; }
+    setShowGlobal(false); openSurface("heroPage");
+    typeHere.current = { type: "TYPE_HERE", ...(spot.kind === "words" ? { sectionId: spot.sectionId, key: spot.field } : {}) };
+    postPreview(typeHere.current);
   };
   const showFinding = (f: HealthFinding) => {
     const el = f.element as HTMLElement | null | undefined;
@@ -1354,7 +1374,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (e.origin !== window.location.origin || e.source !== iframeRef.current?.contentWindow || !e.data) return;
       const d = e.data;
       if (d.type === "PREVIEW_ERROR") say("err", `The preview hit an error: ${String(d.message).slice(0, 200)}`);
-      if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); sendPreviewState(); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }
+      if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); sendPreviewState(); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
+      if (d.type === "TYPE_HERE_DONE") typeHere.current = null;
+      // Not words the page can type in (a logo picture, a part that hides its heading): its settings open instead.
+      if (d.type === "TYPE_HERE_MISSED" && typeHere.current) {
+        typeHere.current = null;
+        if (!(typeof d.sectionId === "string" && openSectionAnywhere(d.sectionId))) openTarget("style:logo", "Your shop’s name");
+      }
       if (d.type === "STUDIO_ROUTE" && typeof d.href === "string") {
         const route = previewRoute(d.href, import.meta.env.BASE_URL, {
           showHero: designRef.current?.showHero !== false,
@@ -1502,8 +1528,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (d.type === "PHOTO_SELECT" || (d.type === "PHOTO_REPLACE" && !narrowRef.current)) {
         const target = photoTarget(designRef.current, d, { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey });
         if (!target) return;
-        setLeftTab("sections"); setAdding(null); setSelectedElement(null); setSelectedId(target.sectionId); setBlockId(target.blockId);
-        setPhotoPick({ sectionId: target.sectionId, blockId: target.blockId, key: target.key }); setMobilePanel("settings");
+        choosePhoto(target);
         return;
       }
       // Photos on the page (Studio plan phase 1): Change photo, Move and Describe, checked in canvasPhoto.ts.
@@ -1577,7 +1602,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     normalize: next => normalizeDesign(next, defaults),
     readPublished,
     // A page being written has its own Save; everything else keeps itself once the owner has changed something.
-    autoSave: !draftPage && (beforeShop || hist.past.length > 0 || hist.future.length > 0),
+    // Publish saves the draft itself, so nothing is saved behind its dialog (a conflict would open a second one over it).
+    autoSave: !draftPage && confirmAction !== "publish" && (beforeShop || hist.past.length > 0 || hist.future.length > 0),
   });
   /** Ctrl+S, or "Save now" in Find anything: everything saves by itself, so this only hurries it along. */
   const saveNow = () => { if (dirtyRef.current) void saveDraft(); else say("ok", "Everything is saved already."); };
@@ -1700,7 +1726,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (helperOpen) showHelper(false);
     closePanel();
     setLeftTab("style"); setStyleCategory(null); setStyleFocus(null); setStyleSearch(""); setShowGlobal(false);
-    setLookOn(true); setMobilePanel("outline");
+    setLookOn(true); setLookSeen(true); setMobilePanel("outline");
   };
   const positionSection = (to: number) => {
     if (!selected || busy === "discard" || !Number.isInteger(to) || to < 0 || to >= sections.length) return;
@@ -2337,15 +2363,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     goToResult({ target: { type: "section", templateId: place.templateId, sectionId: place.sectionId } } as SearchEntry);
   };
 
-  const sampleReview = useSampleReview(design, confirmAction === "publish" ? "draft" : null, id => {
-    setConfirmAction(null);
-    if (!openSectionAnywhere(id)) say("err", "Open Page to find this sample section.");
-  });
+  const everPublished = Boolean(settings?.design || publishedNow);
+  // Every shop has a published design, the plain one it was made with; a website is the owner’s once a starter is live.
+  const starterLive = Boolean(published?.themeBase?.id);
+  const yours = useMemo(() => yoursItems({ design, live: starterLive ? published : null, words: shopWords, lookSeen }), [design, starterLive, published, shopWords, lookSeen]);
+  const yoursLeft = yours.some(i => !i.done);
+  // One the owner looked at and left for later goes to the back, so the prompt never keeps asking for the same thing.
+  const [yoursAsked, setYoursAsked] = useState<YoursItem["id"][]>([]);
+  const goYours = (item: YoursItem) => { setYoursAsked(a => [...a.filter(id => id !== item.id), item.id]); if (item.spot) goToSpot(item.spot); else { setPagesOpen(false); openLook(); } };
   const makeItSample = useMemo(() => stillSample(design, getSectionMeta as any, 6, pages), [design, pages]);
   const makeItNext = useMemo(() => nextFour({
     design, sells: shopSells, hasOwnProducts: books.some((b: any) => b && !b.sample) || settings?.bookingsLive === true,
-    phoneChecked: phoneSeen, published: Boolean(settings?.design || publishedNow),
-  }), [design, shopSells, books, settings, phoneSeen, publishedNow]);
+    phoneChecked: phoneSeen, published: everPublished,
+  }), [design, shopSells, books, settings, phoneSeen, everPublished]);
   // It belongs to Essentials: another workspace shows its own panel, and coming back starts from the list.
   const lookOpen = lookOn && railHome(leftTab) === "style";
   useEffect(() => { if (railHome(leftTab) !== "style" || styleCategory || styleFocus) setLookOn(false); }, [leftTab, styleCategory, styleFocus]);
@@ -2733,6 +2763,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           </div>
         </div>
   );
+  // ── Publish: what changes, and the page it shows most on, as it is and as it will be ──
+  const publishItems = useMemo(() => confirmAction === "publish" ? diffDesigns(normalizeForDiff(published), normalizeForDiff(design), diffContext) : [], [confirmAction, published, design, normalizeForDiff, diffContext]);
+  const sample = useMemo(() => confirmAction === "publish" ? stillTheSample(yours, design) : { text: "", partId: null }, [confirmAction, yours, design]);
+  const publishPicture = (side: "live" | "draft", wanted: () => boolean) => {
+    const changed = (id: string) => !sameDesign(getSections(published, { kind: "template", id }), getSections(design, { kind: "template", id }));
+    const shown = [template, ...templates.filter(t => t.id === "heroPage"), ...templates].find(t => changed(t.id)) || template;
+    return camera().page(previewPath(shown, { productSlug, collectionSlug, sharedPageSlug, pages }), pictureState.current(side === "live" ? published : designRef.current), wanted);
+  };
   // ── Workbench (3.0 phase 1) ──
   const changeRows = useMemo((): ChangeRow[] => {
     const past = hist.pastLabels ?? hist.past.map(() => "Edit");
@@ -2844,7 +2882,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }}
             design={design} look={thumbLook} designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign} listProps={listProps}
-            onKeepSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => rest)(x as any) : x), { label: "Keep the sample section" })}
+            onKeepSample={() => setList(l => l.map(x => x.id === selected.id ? { ...x, sample: false } : x), { label: "Keep the sample section" })}
             onBlankSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => ({ ...rest, settings: { ...(getSectionMeta(x.type)?.defaults || {}) } }))(x as any) : x), { label: "Start the section blank" })} />
   );
 
@@ -3076,11 +3114,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           onKeep={(apply, label) => change(apply, { label })}
           summary={next => publishSummary(published, next)} onPublish={publishFromHelper} onClose={() => showHelper(false)} /></Suspense>}
       </div>
+      {!picked && !panelOpen && !pagesOpen && adding === null && !shopperView && !helperOpen && !inlineEditing && confirmAction !== "publish" && (yoursLeft || (!starterLive && !beforeShop)) &&
+        <StudioYoursPrompt items={yours} asked={yoursAsked} onNext={item => afterTyping(() => goYours(item))} onPublish={beforeShop ? null : () => afterTyping(() => setConfirmAction("publish"))} />}
       </FocusContext.Provider>
       </MediaPickerContext.Provider>
       </CopyTargetContext.Provider>
       <MediaPickerDialog lib={mediaLib} />
-      <StudioTour restart={tipsNonce} hold={makeIt} />
+      <StudioTour restart={tipsNonce} hold={makeIt || guided} />
 
       <Dialog open={!!moveDialog} onClose={() => setMoveDialog(null)}
         title={moveDialog?.kind === "block" ? "Move block to another section" : `Move ${moveDialog?.kind === "sections" && moveDialog.ids.length > 1 ? `${moveDialog.ids.length} sections` : "section"} to another page`}
@@ -3129,35 +3169,24 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         }}
         actions={{ saveCheckpoint: (name, d) => adminApi.saveThemeCheckpoint(name, d) as Promise<ThemeVersion>, update: adminApi.updateThemeVersion, remove: adminApi.deleteThemeVersion }}
         askText={askText} askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />
-      <Dialog open={confirmAction !== null} onClose={() => setConfirmAction(null)} title={confirmAction === "publish" ? "Publish this design?" : "Discard this draft?"}>
+      {confirmAction === "publish" && <StudioPublish items={publishItems} firstTime={!everPublished} picture={publishPicture}
+        sample={sample.text} onFixSample={() => { setConfirmAction(null); const next = yours.find(i => !i.done && i.id !== "look"); if (next) goYours(next); else if (sample.partId) openSectionAnywhere(sample.partId); }}
+        warning={liveCheckFailed ? "Couldn't check the live shop just now. The changes above compare with the last version Studio saw, so they may miss changes made elsewhere." : null}
+        health={publishHealth?.issues ? { text: `${publishHealth.issues === 1 ? "One thing" : `${publishHealth.issues} things`} on this page could work better for shoppers.`, onReview: () => { setConfirmAction(null); openHealth(); } } : null}
+        busy={busy !== null && busy !== "draft"} onSchedule={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}
+        onPublish={() => { setConfirmAction(null); void publish(); }} onClose={() => setConfirmAction(null)} />}
+      <Dialog open={confirmAction === "discard"} onClose={() => setConfirmAction(null)} title="Discard this draft?">
         <div className="space-y-4">
-          {confirmAction !== null && (() => {
-            const summary = publishSummary(confirmAction === "publish" ? published : design, confirmAction === "publish" ? design : published);
-            if (!summary.count) return <p className="text-sm font-bold" data-publish-empty>{confirmAction === "publish" ? "Nothing differs from the live shop — publishing changes nothing." : "Nothing differs from the live shop — discarding changes nothing."}</p>;
+          {confirmAction === "discard" && (() => {
+            const summary = publishSummary(design, published);
+            if (!summary.count) return <p className="text-sm font-bold">Nothing differs from the live shop — discarding changes nothing.</p>;
             return <>
-              <p className="text-sm font-bold" data-publish-count>{summary.count} change{summary.count === 1 ? "" : "s"}</p>
-              <p className="text-sm">{confirmAction === "publish" ? "These changes will become visible to shoppers immediately:" : "These draft changes will be permanently replaced by the current live design:"}</p>
+              <p className="text-sm font-bold">{summary.count} change{summary.count === 1 ? "" : "s"}</p>
+              <p className="text-sm">These draft changes will be permanently replaced by the current live design:</p>
               <ul className="list-disc pl-5 text-sm space-y-1">{summary.lines.map(x => <li key={x}>{x}</li>)}</ul>
             </>;
           })()}
-          {confirmAction === "publish" && <StudioPublishPreview pages={templates} current={template.id} draft={design} live={published}
-            open={(id, nextDevice) => {
-              setConfirmAction(null);
-              setSelectedId(null); setBlockId(null); setSelectedElement(null);
-              setShowGlobal(false); setTemplateId(id); setDevice(nextDevice);
-              setMode("browse"); setMobilePanel("preview");
-            }} />}
-          {sampleReview.review}
-          {liveCheckFailed && <p className="text-sm font-bold studio-dialog-warn" role="status" data-publish-live-check-failed>Couldn't check the live shop just now. The list above compares with the last version Studio saw, so it may miss changes made elsewhere.</p>}
-          {confirmAction === "publish" && !publishHealth && <p className="studio-health-publish" data-publish-health-pending>
-            <ShieldCheck size={14} aria-hidden /> {publishHealthState === "failed" ? "Studio Health couldn't check this page just now. Open Studio actions › Studio Health to try again." : "Checking the page…"}</p>}
-          {confirmAction === "publish" && publishHealth && <p className="studio-health-publish" data-publish-health>
-            <ShieldCheck size={14} aria-hidden /> {site.report && site.complete && site.ranAt?.device === device && !site.running
-              ? <>Studio Health checked {template.label} on {REGION_DEVICE_LABELS[device].toLowerCase()}: {publishHealth.text}. Check every page at {new Date(site.ranAt.at).toLocaleTimeString()} ({site.report.totals.checked} pages, before any later edits): {site.report.totals.issues ? `${site.report.totals.issues} to fix` : "nothing to fix"}{site.report.totals.failed ? `, ${site.report.totals.failed} not checked` : ""}.</>
-              : <>Studio Health checked {template.label} on {REGION_DEVICE_LABELS[device].toLowerCase()} only (other pages and sizes were not checked): {publishHealth.text}</>}
-            {(publishHealth.issues > 0 || publishHealth.tips > 0 || (site.report?.totals.issues ?? 0) > 0) && <button type="button" className="studio-link-button" onClick={() => { setConfirmAction(null); openHealth(); }}>Review</button>}
-          </p>}
-          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} border-red-300 text-red-700`} disabled={(busy !== null && busy !== "draft") || sampleReview.blocked} onClick={() => { if (sampleReview.blocked) return; const action = confirmAction; setConfirmAction(null); action === "publish" ? publish() : discard(); }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
+          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button><button className={`${btn} border-red-300 text-red-700`} disabled={busy !== null && busy !== "draft"} onClick={() => { setConfirmAction(null); discard(); }}>Discard draft</button></div>
         </div>
       </Dialog>
       <Dialog open={!!conflict} onClose={() => resolveConflict("cancel")} title="Saved in another tab or device"
