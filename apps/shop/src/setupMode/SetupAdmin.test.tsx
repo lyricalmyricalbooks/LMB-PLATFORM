@@ -534,7 +534,7 @@ describe("your web address in setup", () => {
     expect(d.saveDomain).toHaveBeenCalledWith("press-moth", "MothPress.example");
     expect(d.saved).toEqual([], "the domain is saved on its own, not as a plain answer");
     expect(el.textContent).toContain("mothpress.example");
-    expect(el.textContent).toContain("Bought at GoDaddy. Once your shop is made, you press Allow there once.");
+    expect(el.textContent).toContain("GoDaddy looks after it. Once your shop is made, you press Allow there once.");
     expect(el.textContent).toContain("www.mothpress.example opens it too");
     expect(el.textContent).not.toMatch(/DNS|CNAME|TXT|record/);
   });

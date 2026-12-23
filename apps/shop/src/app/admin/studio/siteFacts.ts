@@ -191,7 +191,7 @@ export function siteFacts(ctx: SiteCtx, ask: string): SiteFacts {
   if (morePieces.length) line(`Can be shown too: ${morePieces.map((id) => put(`header.${id}`, { kind: "headerPiece", id, name: PIECE_NAMES[id] })).join(", ")}`);
   line(`header.announcement also takes "words" with field "text".`);
   put("menu", { kind: "menu" });
-  line(`Menu links, in order ("words" with field "label" renames one, "move", "remove"): ${menu.map((r, i) => `${put(`menu.${i + 1}`, { kind: "link", key: r.key, label: r.label })} = ${r.label}`).join("; ") || "none"}`);
+  line(`Menu links, in order, each a part of its own (to rename one: "words", part "menu.1" and so on, field "label"; also "move", "remove"): ${menu.map((r, i) => `${put(`menu.${i + 1}`, { kind: "link", key: r.key, label: r.label })} = ${r.label}`).join("; ") || "none"}`);
   const links = addableLinks(design, pages, getCopy(design, "navShopLabel"));
   if (links.length) line(`Links you can add ("add", part "menu"): ${links.slice(0, 40).map((l, i) => `${put(`link${i + 1}`, { kind: "linkToAdd", key: l.key, label: l.label, footer: false })} = ${l.label}`).join("; ")}`);
   line(`To add a link of the owner's own: "add", part "menu" (or "footer"), value "own", words label and address (an address starting with https://, mailto: or /).`);

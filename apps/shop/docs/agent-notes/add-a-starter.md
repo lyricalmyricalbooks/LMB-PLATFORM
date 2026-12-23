@@ -14,7 +14,7 @@ replaces the order of work below; the steps here are the technical how-to for it
 5. Build in order: look, frame, pages, pop-ups and states, then the existing feature it shows off. New looks are always
    Studio choices; words for any shop (no book words in a general shop).
 6. Robot checks: `scripts/starter-check.mjs` walks every screen at desktop and phone, as each kind of shop, with an
-   accessibility check per screen (`scripts/starter-screens-a11y-baseline.json`) and Escape closing every pop-up. Add the
+   accessibility check per screen, and a search check per page (`scripts/starter-screens-a11y-baseline.json`) and Escape closing every pop-up. Add the
    id to `FULLY_CHECKED_STARTERS` once every screen is built; CI job `starter-screens` then guards it.
 7. A 30-minute owner test in Studio, a side-by-side sheet against Figma, a release (`starterVersions.ts`), and Julian's
    yes on the contact sheet.

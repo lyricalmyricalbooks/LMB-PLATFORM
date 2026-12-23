@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookCreators } from "../../lib/bookSeo";
+import { aiWrote, withAiWords } from "../../../shared/aiWords";
 import { PRODUCT_KINDS, productKind } from "../../../shared/productOptions";
 // @ts-ignore - plain ESM shared with the build script
 import { apparelAudience, creatorNames, gtinOf, kindOf, merchantFeedItems, merchantFeedXml, shelfFeedXml, shelfItems, shelfSettings, releaseArrived as feedRelease, stockOf, bundleStock, unitPrice, preorderDate, wasPrice as feedWasPrice } from "./merchantFeed.mjs";
@@ -89,6 +90,20 @@ describe("merchantFeedItems", () => {
     expect(xml).toContain("<g:identifier_exists>no</g:identifier_exists>");
     expect(xml.match(/<item>/g)).toHaveLength(2);
     expect(merchantFeedXml(SITE, [], { shopName: "Shop" })).toContain("<channel>");
+  });
+
+  it("tells Google which words an AI wrote, and stops once the owner rewrites them", () => {
+    const book = { ...catalog.find((b: any) => b.id === "a"), metaDescription: "", description: "Poems about tides." } as any;
+    book.aiWords = withAiWords(null, { description: book.description });
+    const made = (b: any) => merchantFeedXml(SITE, merchantFeedItems(SITE, [b], { now, aiWrote }).items);
+    const xml = made(book);
+    expect(xml).toContain("<g:structured_description><g:digital_source_type>trained_algorithmic_media</g:digital_source_type><g:content>Poems about tides.</g:content></g:structured_description>");
+    // Google reads the plain one when both are there.
+    expect(xml).not.toContain("<description>Poems");
+    expect(xml).toContain("<title>Salt Hours by Zoe Moss</title>");
+    expect(made({ ...book, description: "My own words." })).toContain("<description>My own words.</description>");
+    // The words Google gets are the search description where there is one.
+    expect(made({ ...book, metaDescription: "Mine." })).toContain("<description>Mine.</description>");
   });
 });
 

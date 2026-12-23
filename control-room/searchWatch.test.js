@@ -3,7 +3,7 @@
 // was first seen, leaves out shops with no live website, can check one shop again now, and only admins read the result.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { OWN_SITE, WATCH_RECORD, consoleDays, createSearchWatch, headOf, problemsOf, productPages, robotsBlocksAll, searchWatchRoutes, sitemapLocs, speedOf, totalsOf } from "./searchWatch.js";
+import { OWN_SITE, WATCH_RECORD, consoleDays, createSearchWatch, headOf, losingVisits, onFirstWords, problemsOf, productPages, robotsBlocksAll, searchWatchRoutes, sitemapLocs, speedOf, totalsOf } from "./searchWatch.js";
 import { controlRoomAdmins } from "./controlRoom.js";
 import { fakePlatformState } from "./fakes.js";
 import { createApi } from "../signup/api.js";
@@ -123,7 +123,7 @@ const ROWS = [
 test("the nightly run reads every live website once, read only, and keeps one record with the worst first", async () => {
   const w = world({ "https://good.example": GOOD, "https://hidden.example": { "/": page({ title: "Hidden Press", extra: '<meta name="robots" content="noindex">' }), "/robots.txt": ROBOTS } }, ROWS);
   const result = await w.desk.run();
-  assert.deepEqual({ ...result, failed: result.failed.length }, { shops: 2, fine: 1, errors: 1, warnings: 0, unreachable: 0, onConsole: 0, clicks: 0, failed: 0 });
+  assert.deepEqual({ ...result, failed: result.failed.length }, { shops: 2, fine: 1, errors: 1, warnings: 0, unreachable: 0, onConsole: 0, notConnected: 2, firstWords: 0, losing: 0, clicks: 0, failed: 0 });
   const hosts = new Set(w.asked.map((a) => new URL(a.url).hostname));
   assert.deepEqual([...hosts].sort(), ["colophon.example", "good.example", "hidden.example"], "no stockroom-only, unopened or closing shop; Colophon's own site too");
   assert.ok(w.asked.every((a) => /^ColophonSearchCheck/.test(a.agent)));
@@ -173,7 +173,7 @@ test("only platform admins read the findings or check a shop again", async () =>
   assert.equal((await call("GET", "/api/control/search-watch", PRESS)).status, 403);
   assert.equal((await call("POST", "/api/control/search-watch/check", PRESS, { shopId: "good" })).status, 403);
   const before = await call("GET", "/api/control/search-watch", ADMIN);
-  assert.deepEqual({ ...before.body, ok: undefined }, { ok: undefined, at: null, shops: [], totals: { shops: 0, fine: 0, errors: 0, warnings: 0, unreachable: 0, onConsole: 0, clicks: 0 } });
+  assert.deepEqual({ ...before.body, ok: undefined }, { ok: undefined, at: null, shops: [], totals: { shops: 0, fine: 0, errors: 0, warnings: 0, unreachable: 0, onConsole: 0, notConnected: 0, firstWords: 0, losing: 0, clicks: 0 } });
   assert.equal((await call("POST", "/api/control/search-watch/check", ADMIN, { shopId: "good" })).status, 200);
   assert.equal((await call("GET", "/api/control/search-watch", ADMIN)).body.totals.fine, 1);
 });
@@ -204,7 +204,9 @@ test("a shop Connect Google put on Google search shows its 28 days of clicks; re
       }
       assert.equal(options.headers.authorization, "Bearer tok-good");
       assert.equal(decodeURIComponent(url.pathname.split("/sites/")[1].split("/")[0]), "sc-domain:good.example");
-      assert.deepEqual(JSON.parse(options.body), { startDate: "2026-11-09", endDate: "2026-12-06", dataState: "final" });
+      const asked = JSON.parse(options.body);
+      if (asked.startDate !== "2026-11-09") { assert.deepEqual(asked, { startDate: "2026-10-12", endDate: "2026-11-08", dataState: "final" }); return [200, { rows: [{ clicks: 90, impressions: 2000 }] }]; }
+      assert.deepEqual(asked, { startDate: "2026-11-09", endDate: "2026-12-06", dataState: "final" });
       return [200, { rows: [{ clicks: 41, impressions: 1280.4 }] }];
     },
   });
@@ -212,10 +214,36 @@ test("a shop Connect Google put on Google search shows its 28 days of clicks; re
   assert.equal(result.onConsole, 2);
   assert.equal(result.clicks, 41);
   const by = Object.fromEntries((await w.settingsStore.get(WATCH_RECORD)).shops.map((s) => [s.shopId, s]));
-  assert.deepEqual(by.good.searchConsole, { connected: true, site: "sc-domain:good.example", clicks: 41, shown: 1280 });
+  assert.deepEqual(by.good.searchConsole, { connected: true, site: "sc-domain:good.example", clicksBefore: 90, clicks: 41, shown: 1280 });
+  assert.equal(by.good.problems.find((p) => p.key === "visits").words, "Google brought 41 visits in 28 days, 90 in the 28 before.");
+  assert.equal(result.losing, 1);
   assert.deepEqual(by.hidden.searchConsole, { connected: true, site: "https://hidden.example/", reconnect: true }, "a grant Google ended asks for a reconnect");
   assert.equal(by[OWN_SITE].searchConsole, null, "our own site isn't a shop's Google grant");
   assert.deepEqual(by.good.speed, { rating: "fast", lcp: 1900, inp: null, cls: null });
   assert.deepEqual(by.hidden.speed, { few: true });
   assert.ok(w.asked.filter((a) => a.google && a.url.includes("chromeuxreport")).every((a) => a.url.endsWith("key=key-1")));
+});
+
+test("a home page still on its starting words is named, in either language, and the owner's own title never is", async () => {
+  const { createRequire } = await import("node:module");
+  const { firstHomeWords, STARTING_HOME_WORDS } = createRequire(import.meta.url)("../apps/shop/functions/shared/firstWords.js");
+  const { SELLS } = createRequire(import.meta.url)("../apps/shop/functions/shared/shopSells.js");
+  // The shop's own list and this one say the same, so a new kind of shop can't be missed.
+  for (const sells of SELLS) for (const city of ["", "Halifax"]) for (const language of ["en", "fr"]) for (const country of ["CA", "US"]) {
+    const words = firstHomeWords({ sells, city, country, language });
+    if (words) assert.equal(onFirstWords(words.title.replace("{name}", "Moth"), "Moth"), true, words.title);
+  }
+  for (const words of STARTING_HOME_WORDS.filter((w) => w.startsWith("{name} — "))) assert.equal(onFirstWords(words.replace("{name}", "Moth"), "Moth"), true, words);
+  for (const title of ["Moth — Hand-thrown mugs from Halifax", "Moth", "Hand-cut coats — Clothing", ""]) assert.equal(onFirstWords(title, "Moth"), false, title);
+  const read = { status: 200, text: page({ title: "Moth — Clothing in Halifax", description: "Coats." }) };
+  assert.deepEqual(problemsOf({ pressName: "Moth", home: read, robots: { status: 200, text: ROBOTS }, sitemap: { status: 200, locs: ["https://a.example/"] }, products: [] }).problems.map((p) => p.key), ["first-words"]);
+});
+
+test("visits count as falling only by a third or more, from enough of them", () => {
+  assert.equal(losingVisits({ clicks: 60, clicksBefore: 90 }), true);
+  assert.equal(losingVisits({ clicks: 70, clicksBefore: 90 }), false);
+  assert.equal(losingVisits({ clicks: 1, clicksBefore: 12 }), false);
+  assert.equal(losingVisits({ clicks: 5 }), false);
+  assert.equal(losingVisits(null), false);
+  assert.deepEqual(consoleDays(Date.parse("2026-12-23T00:00:00Z"), 28), { startDate: "2026-10-26", endDate: "2026-11-22" });
 });

@@ -5,14 +5,13 @@ describe('sitemapExtensions (Pillar 2)', () => {
   it('emits journal posts, events, classes, hreflang alternates, and video tags when enabled', () => {
     const res = sitemapArtifacts(
       'https://press.example',
-      [{ id: 'b1', slug: 'winter', status: 'published', photos: [{ url: 'https://press.example/a.jpg' }], videoUrl: 'https://press.example/v.mp4' }],
+      [{ id: 'b1', slug: 'winter', status: 'published', description: '<p>Forty photographs &amp; a poem.</p>', photos: [{ url: 'https://press.example/a.jpg' }, { url: 'https://press.example/still.jpg', videoUrl: 'https://press.example/v.mp4' }] }],
       [],
       [],
-      { eventsLive: true, eventsLiveUntil: '2999-01-01T00:00:00Z', classesLive: true, bookingsLive: false },
+      { eventsLive: true, eventsLiveUntil: '2999-01-01T00:00:00Z', eventPages: [{ id: 'evt_launch', until: '2999-01-01T00:00:00Z' }, { id: 'evt_over_', until: '2020-01-01T00:00:00Z' }], classesLive: true, bookingsLive: false },
       {
         journalPosts: [{ slug: 'launch-notes', status: 'published', updatedAt: '2026-12-01' }],
         bilingual: true,
-        includeVideos: true,
       },
     );
     expect(res.xml).toContain('<loc>https://press.example/journal</loc>');
@@ -22,7 +21,16 @@ describe('sitemapExtensions (Pillar 2)', () => {
     expect(res.xml).toContain('https://press.example/classes');
     expect(res.xml).toContain('hreflang="fr-CA"');
     expect(res.xml).toContain('hreflang="x-default"');
-    expect(res.xml).toContain('<video:content_loc>https://press.example/v.mp4</video:content_loc>');
+    expect(res.xml).toContain('<loc>https://press.example/events?event=evt_launch</loc>');
+    expect(res.xml).not.toContain('evt_over_');
+    expect(res.xml).toMatch(/<video:thumbnail_loc>https:\/\/press\.example\/still\.jpg<\/video:thumbnail_loc>\s*<video:title>[^<]+<\/video:title>\s*<video:description>Forty photographs &amp; a poem\.<\/video:description>\s*<video:content_loc>https:\/\/press\.example\/v\.mp4<\/video:content_loc>/);
+  });
+
+  it('keeps videos the shop hides, and events when the pages are drawn, out of the list', () => {
+    const book = { id: 'b1', slug: 'winter', status: 'published', photos: [{ url: 'https://press.example/still.jpg', videoUrl: 'https://press.example/v.mp4' }] };
+    const { xml } = sitemapArtifacts('https://press.example', [book], [], [], { design: { storefront: { showProductVideos: false } }, eventsLive: true, eventPages: [{ id: 'evt_launch', until: '2999-01-01T00:00:00Z' }] }, { eachEvent: false });
+    expect(xml).not.toContain('video:');
+    expect(xml).not.toContain('evt_launch');
   });
 
   it('leaves out pages that are off, events that are over and a journal with nothing published', () => {

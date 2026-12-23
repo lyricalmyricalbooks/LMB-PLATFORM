@@ -5,7 +5,7 @@ import { blockersBeforeOpening } from "../launchCheck";
 import type { FirstWeekDoc } from "../firstWeek";
 import type { ReadinessItem } from "../launchReadiness";
 import { openerTodoWords } from "../finalCheckStage";
-import { policiesToFill, pressDetailsFrom, pressDetailsPatch, pressDetailsProblems, type PressDetails, type PressDetailsField, type SignupFacts } from "../pressDetails";
+import { givenShopName, policiesToFill, pressDetailsFrom, pressDetailsPatch, pressDetailsProblems, type PressDetails, type PressDetailsField, type SignupFacts } from "../pressDetails";
 import { Dialog, GhostButton, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
 import { currentSells } from "../sells";
 import { servicesOnly } from "../servicesSetup";
@@ -51,12 +51,12 @@ export function OpenShopDialog({ doc, settings, shippingProfiles, others, known,
 }) {
   const w = useShopWords();
   const services = servicesOnly(doc), sells = currentSells(doc);
-  const name = settings?.info?.name || known.name || "your shop";
+  const name = givenShopName(settings?.info?.name) || givenShopName(known.name) || "your shop";
   const [form, setForm] = useState<PressDetails>(() => pressDetailsFrom(settings, known));
   // What is missing is fixed when the window opens, so a field doesn't vanish while it is typed in.
   const [ask] = useState(() => {
     const p = pressDetailsProblems(pressDetailsFrom(settings, { name: known.name, country: known.country }));
-    return { email: !!p.email, address: !!(p.street || p.city || p.zip), country: !settings?.location?.country && !known.country };
+    return { name: !!p.name, email: !!p.email, address: !!(p.street || p.city || p.zip), country: !settings?.location?.country && !known.country };
   });
   const [errors, setErrors] = useState<Partial<Record<PressDetailsField, string>>>({});
   const [reading, setReading] = useState(false);
@@ -85,7 +85,7 @@ export function OpenShopDialog({ doc, settings, shippingProfiles, others, known,
     if (Object.keys(problems).length) return;
     setBusy(true);
     try {
-      if (ask.email || ask.address || ask.country || empty.length) {
+      if (ask.name || ask.email || ask.address || ask.country || empty.length) {
         await adminApi.updateSettings(pressDetailsPatch(withDays, form, { keys: policiesToFill(services), sells, cards: providerName() }));
         if (setDays) await adminApi.setReturnDays(setDays);
       }
@@ -125,6 +125,7 @@ export function OpenShopDialog({ doc, settings, shippingProfiles, others, known,
             })}
           </ul>
         )}
+        {ask.name && <TextField label="Your shop's name" value={form.name} error={errors.name} disabled={busy} maxLength={100} autoComplete="organization" onChange={(e) => set("name", e.target.value)} />}
         {(ask.email || ask.address) && (
           <div className="rp-open-fields">
             <p className="rp-open-why">{ask.address ? "Your address goes on receipts and emails." : "Customers write to this address."}</p>

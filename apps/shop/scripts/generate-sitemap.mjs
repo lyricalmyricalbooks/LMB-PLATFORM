@@ -30,7 +30,7 @@ const productBase = createRequire(import.meta.url)('../functions/shared/shopSell
 const { aiCrawlersAllowed, robotsFor } = createRequire(import.meta.url)('../functions/shared/aiCrawlers.js');
 const indexed = sitemapArtifacts(siteUrl, books, pages, [], settings, { productBase, journalPosts });
 // Keep noindex public listings crawlable so Google can read their robots tags.
-const rendered = sitemapArtifacts(siteUrl, listed.map(book => ({ ...book, seoNoindex: false })), pages, [], settings, { includeEmptyCollections: true, productBase, journalPosts });
+const rendered = sitemapArtifacts(siteUrl, listed.map(book => ({ ...book, seoNoindex: false })), pages, [], settings, { includeEmptyCollections: true, eachEvent: false, productBase, journalPosts });
 const dist = SHOP_BUILD_DIR;
 // A publish run (SHOP_BUILD_DIR set) writes only into its own copy, never into the app's public folder.
 for (const directory of process.env.SHOP_BUILD_DIR ? [dist] : [dist, resolve(root, 'public')]) {
@@ -49,7 +49,9 @@ const { typeById } = createRequire(import.meta.url)('../functions/shared/product
 function googleKinds() {
   try { return JSON.parse(readFileSync(resolve(root, 'public', 'product-kinds', 'google.json'), 'utf8')); } catch { return null; }
 }
-const feed = merchantFeedItems(siteUrl, listed, { shopName, productBase, currency: readShopProfileSync().currency, typeCategory: (id) => typeById(id)?.google || '', kindCategory: kindCategoryFrom(googleKinds()) });
+// Words an AI wrote are marked for Google (the server's copy of src/shared/aiWords.ts).
+const { aiWrote } = createRequire(import.meta.url)('../functions/shared/aiWords.js');
+const feed = merchantFeedItems(siteUrl, listed, { shopName, productBase, currency: readShopProfileSync().currency, typeCategory: (id) => typeById(id)?.google || '', kindCategory: kindCategoryFrom(googleKinds()), aiWrote });
 writeFileSync(resolve(dist, FEED_FILE), merchantFeedXml(siteUrl, feed.items, { shopName }));
 // Settings › Google › In stock near you: what is on the shelf, for people nearby. Gone while the owner has it off.
 const shelf = shelfFeedXml(siteUrl, feed.items, settings?.shelf, { shopName });

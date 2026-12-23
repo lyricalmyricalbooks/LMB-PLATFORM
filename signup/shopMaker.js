@@ -43,6 +43,7 @@
 import { SignupError, personOf } from "./signup.js";
 import { PLANS, PLAN_STEPS } from "../setup/steps.js";
 import { latestByStep } from "../setup/runner.js";
+import { offerOf } from "./kinds.js";
 
 export const AUTO_TRIES = 3;
 export const BACKOFF_MINUTES = Object.freeze([1, 5, 15]);
@@ -115,6 +116,8 @@ export function shopFromSignup(row, { testMode }) {
     ...(Array.isArray(row.productGroups) && row.productGroups.length ? { productGroups: row.productGroups } : {}),
     // Both (form.js SHOP_TYPES): a services shop that sells products too.
     ...(row.sellsProducts === true ? { sellsProducts: true } : {}),
+    // The front door's tiles, the owner's own words and which side leads (kinds.js).
+    ...offerOf(row),
     // French from a French sign-up browser (form.js): the welcome email goes in French before any plan email does.
     ...(row.language ? { language: row.language } : {}),
     testMode: testMode === true,

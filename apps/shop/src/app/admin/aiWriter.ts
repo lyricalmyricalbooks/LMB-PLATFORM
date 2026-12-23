@@ -1,9 +1,8 @@
 import { auth } from "../../lib/firebase";
 import { functionFetch } from "../lib/functionsBase";
-import { bookCreators, searchText } from "../lib/bookSeo";
 import { shownDetailRows, BUILTIN_DETAILS } from "../features/site/detailRows";
-import { isBookKind, productKind, productOptions } from "../../shared/productOptions";
-import { typeOfProduct } from "../../shared/productTypes";
+import { isBookKind, productKind } from "../../shared/productOptions";
+import { productAiFacts } from "../../shared/productAiFacts";
 import type { Book } from "../features/site/types";
 
 // AI writing assistant: Google Gemini (free AI Studio key) or OpenRouter. The keys live in admin-only
@@ -12,7 +11,7 @@ import type { Book } from "../features/site/types";
 
 // Whether the buttons show is useAiWriter (shopHelper.ts).
 
-export type AiTask = "bookSeo" | "bookDescription" | "photoAlt" | "pageSeo" | "rewrite" | "sectionDraft" | "pageDraft" | "starterWords" | "receiptRead" | "newsletterDraft" | "postDraft" | "productFromPhotos" | "slipRead" | "priceListRead" | "messageReply";
+export type AiTask = "bookSeo" | "bookDescription" | "photoAlt" | "pageSeo" | "rewrite" | "sectionDraft" | "pageDraft" | "starterWords" | "receiptRead" | "newsletterDraft" | "postDraft" | "collectionIntro" | "productFromPhotos" | "slipRead" | "priceListRead" | "messageReply";
 /** Studio's section drafts carry lists (`items`) as well as words. Every answer also says which AI wrote it
  * (`provider`, `model`) and `fellBack: true` when the chosen one had run out and the other saved key answered. */
 export type AiResult = Record<string, any>;
@@ -90,36 +89,8 @@ const builtinName = (key: string) => BUILTIN_DETAILS.find((row) => row.key === k
 
 /** Pure: the public catalog facts sent for a product — never price, cost, stock, shelf or file fields. A book sends its
  *  book fields; anything else sends what it is, its choices and the rows its page's Details tab shows. */
-export function bookAiInput(book: Partial<Book> & Record<string, any>) {
-  const list = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x ?? "").trim()).filter(Boolean) : []);
-  if (!isBookKind(productKind(book))) return {
-    kind: "product" as const,
-    title: searchText(book.title || ""),
-    type: typeOfProduct(book)?.name || "",
-    choices: productOptions(book).map((option) => ({ label: option.name, values: option.values })),
-    details: shownDetailRows(book, builtinName).map(({ label, value }) => ({ label, value })),
-    categories: list(book.categories),
-    tags: list(book.tags),
-    description: String(book.description || ""),
-    preorder: book.preorder === true,
-    comingSoon: book.comingSoon === true,
-  };
-  return {
-    title: searchText(book.title || ""),
-    author: searchText(book.authorName || "") || bookCreators(book).join(", "),
-    format: searchText(book.edition || "") || searchText(book.format || ""),
-    editions: list((book.variants || []).map((v: any) => v?.name)),
-    categories: list(book.categories),
-    tags: list(book.tags),
-    publisher: searchText(book.publisher || ""),
-    publishDate: String(book.publishDate || ""),
-    pageCount: Number(book.pageCount) || 0,
-    language: searchText(book.language || ""),
-    description: String(book.description || ""),
-    preorder: book.preorder === true,
-    comingSoon: book.comingSoon === true,
-  };
-}
+export const bookAiInput = (book: Partial<Book> & Record<string, any>) =>
+  productAiFacts(book, isBookKind(productKind(book)) ? [] : shownDetailRows(book, builtinName).map(({ label, value }) => ({ label, value })));
 
 /** Pure: the copy of a book photo Describe with AI sends (about 960px is plenty to see it; less to download). */
 export function photoAiUrl(photo: { url?: string; srcset?: { url?: string; w?: number }[] } | null | undefined): string {

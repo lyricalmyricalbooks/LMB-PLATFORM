@@ -1,77 +1,79 @@
 import { describe, expect, test } from "vitest";
-import { allowLabel, BUY_DOMAIN_URL, cleanDomainDraft, describeDomain, describeEntry, describeRecordStatus, domainActions, EMAIL_SAFETY_NOTE, guideLineKind, guideLineTitle, guideMailto, moveWarning, summarizeDomainHealth, wwwPartnerOf } from "./customDomains";
+import { BUY_DOMAIN_URL, buyAt, cleanDomainDraft, describeDomain, describeEntry, domainActions, guideMailto, handTitle, lineTitle, viewOf, wwwPartnerOf, type DomainCheck, type GuideLine } from "./customDomains";
 
-describe("Your web address", () => {
-  test("each state has a badge and a plain sentence", () => {
+const line = (action: "add" | "remove", status?: GuideLine["status"], more: Partial<GuideLine> = {}): GuideLine => ({ action, kind: "Address", pick: "A", name: "@", value: "192.0.2.1", status, ...more });
+const checkOf = (lines: GuideLine[], more: Partial<DomainCheck> = {}): DomainCheck => ({
+  name: "mothpress.example", state: "waiting_dns", records: [], seller: "Namecheap",
+  guide: { seller: "Namecheap", zone: "mothpress.example", steps: [], lines, message: { subject: "s", body: "b" } }, ...more,
+});
+
+describe("the words for where an address stands", () => {
+  const states = ["live", "securing", "conflict", "missing", "waiting_dns", "connecting", undefined] as const;
+  test("each state has a badge and a plain sentence, with no technical word", () => {
     expect(describeDomain("live")).toMatchObject({ tone: "success", label: "Live" });
-    expect(describeDomain("waiting_dns").text).toMatch(/Do the steps below/);
-    expect(describeDomain("securing").tone).toBe("info");
+    expect(describeDomain("waiting_dns").label).toBe("Not finished");
     expect(describeDomain("conflict").tone).toBe("danger");
-    expect(describeDomain(undefined).label).toBe("Connecting");
+    for (const state of states) expect(describeDomain(state).text).not.toMatch(/add it again|DNS|CNAME|TXT|record/i);
+    expect(describeEntry({ free: true }, "waiting_dns").label).toBe("Setting up");
+    expect(describeEntry({}, "waiting_dns").label).toBe("Not finished");
   });
 
-  test("one step: the button names the domain seller, guide lines are plain, the web person gets a mail (plan 6.15)", () => {
-    expect(allowLabel("GoDaddy")).toBe("Connect with GoDaddy");
-    expect(allowLabel(null)).toBe("Connect my address");
-    expect(guideLineTitle({ action: "add", kind: "Address", name: "@", value: "1.2.3.4" })).toBe("Add");
-    expect(guideLineTitle({ action: "remove", kind: "Address", name: "@", value: "1.2.3.4" })).toMatch(/Take out/);
+  test("someone who helps gets a mail with the lines", () => {
     const mail = guideMailto({ seller: null, zone: "a.example", steps: [], lines: [], message: { subject: "Please connect a.example", body: "Kind: Address\nName: @" } });
     expect(mail).toBe("mailto:?subject=Please%20connect%20a.example&body=Kind%3A%20Address%0AName%3A%20%40");
-    for (const state of ["live", "securing", "conflict", "missing", "waiting_dns", undefined] as const) expect(describeDomain(state).text).not.toMatch(/DNS|CNAME|TXT|record type/);
-  });
-
-  test("only a live address can be made main, and the main one can't be removed (plan 5.9)", () => {
-    expect(domainActions({ name: "a.example", state: "live" }, "shop.web.app")).toMatchObject({ canMakeMain: true, canRemove: true, note: "" });
-    expect(domainActions({ name: "a.example", state: "waiting_dns" }, "shop.web.app")).toMatchObject({ canMakeMain: false, canRemove: true });
-    const main = domainActions({ name: "a.example", state: "live" }, "a.example");
-    expect(main).toMatchObject({ canMakeMain: false, canRemove: false });
-    expect(main.note).toMatch(/make another address main first/);
-  });
-
-  test("a free address is never removed, and a www address sends visitors on and is never made main", () => {
-    expect(domainActions({ name: "moth-press.shops.example", state: "live", free: true }, "mothpress.example")).toMatchObject({ canMakeMain: true, canRemove: false });
-    expect(domainActions({ name: "moth-press.shops.example", state: "live", free: true }, "moth-press.shops.example")).toMatchObject({ canMakeMain: false, canRemove: false });
-    const www = domainActions({ name: "www.mothpress.example", state: "live", sendsTo: "mothpress.example" }, "mothpress.example");
-    expect(www).toMatchObject({ canMakeMain: false, canRemove: true });
-    expect(www.note).toContain("sent on to mothpress.example");
-    expect(describeEntry({ free: true }, "waiting_dns").label).toBe("Setting up");
-    expect(describeEntry({}, "waiting_dns").label).toBe("Waiting for you");
-    expect(moveWarning("mothpress.example").message).toMatch(/take your last orders and close its checkout first/);
-    expect(moveWarning("mothpress.example").message).not.toMatch(/DNS|CNAME|TXT|record/);
   });
 });
 
-describe("the tracker and the words for a domain brought over", () => {
-  test("shows Connect, Secure, Live with the stage it is on", async () => {
-    const { domainStages } = await import("./customDomains");
-    expect(domainStages("waiting_dns").map((s) => [s.label, s.done, s.current])).toEqual([["Connect", false, true], ["Secure", false, false], ["Live", false, false]]);
-    expect(domainStages("securing").map((s) => s.current)).toEqual([false, true, false]);
-    expect(domainStages("live").every((s) => s.done)).toBe(true);
+describe("what can be done with an address (plan 5.9)", () => {
+  test("only a live address can be made main, and the main one can't be removed", () => {
+    expect(domainActions({ name: "a.example", state: "live" }, "shop.web.app")).toMatchObject({ canMakeMain: true, canRemove: true, note: "" });
+    expect(domainActions({ name: "a.example", state: "waiting_dns" }, "shop.web.app")).toMatchObject({ canMakeMain: false, canRemove: true });
+    expect(domainActions({ name: "a.example", state: "live" }, "a.example")).toMatchObject({ canMakeMain: false, canRemove: false });
   });
-  test("never tells a press to add an address again, and names no technical term", () => {
-    for (const state of ["connecting", "waiting_dns", "securing", "live", "conflict", "missing"] as const) {
-      expect(describeDomain(state).text).not.toMatch(/add it again|DNS|CNAME|record/i);
-    }
+  test("a free address is never removed, and a www address sends visitors on and is never made main", () => {
+    expect(domainActions({ name: "moth-press.shops.example", state: "live", free: true }, "mothpress.example")).toMatchObject({ canMakeMain: true, canRemove: false });
+    const www = domainActions({ name: "www.mothpress.example", state: "live", sendsTo: "mothpress.example" }, "mothpress.example");
+    expect(www).toMatchObject({ canMakeMain: false, canRemove: true });
+    expect(www.note).toContain("sent on to mothpress.example");
   });
+});
 
-  test("a line to add says which type to pick at the seller; a line to take out doesn't need it", () => {
-    expect(guideLineKind({ action: "add", kind: "Alias", pick: "CNAME", name: "www", value: "x.example" })).toBe("Alias line · in the Type box choose CNAME");
-    expect(guideLineKind({ action: "remove", kind: "Address", pick: "A", name: "@", value: "1.2.3.4" })).toBe("Address line");
-    expect(guideLineKind({ action: "add", kind: "Mail", name: "@", value: "mx.example", priority: 10 })).toBe("Mail line · Priority 10");
-    expect(BUY_DOMAIN_URL).toMatch(/^https:\/\/www\.godaddy\.com\//);
-  });
+describe("which page an address is on", () => {
+  const proxy = [{ kind: "proxy" as const, name: "mothpress.example" }];
+  test.each<[string, DomainCheck | undefined, string]>([
+    ["nothing known yet", undefined, "ready"],
+    ["it works", checkOf([], { state: "live" }), "live"],
+    ["another website has it", checkOf([], { state: "conflict" }), "taken"],
+    ["one press is offered", checkOf([line("add", "needed")], { allowUrl: "https://seller.example" }), "allow"],
+    ["lines are missing", checkOf([line("remove", "in_the_way"), line("add", "needed")]), "hand"],
+    ["we couldn't look", checkOf([line("add")]), "hand"],
+    ["only the old line is left", checkOf([line("remove", "in_the_way"), line("add", "in")]), "fix"],
+    ["the orange cloud hides its address", checkOf([line("add", "needed"), line("add", "in", { kind: "Text" })], { trouble: proxy }), "fix"],
+    ["the cloud, and the proof is missing too", checkOf([line("add", "needed"), line("add", "needed", { kind: "Text" })], { trouble: proxy }), "hand"],
+    ["everything is in", checkOf([line("add", "in")]), "wait"],
+    ["the padlock is on its way", checkOf([], { state: "securing" }), "wait"],
+    ["the padlock is blocked", checkOf([], { state: "securing", trouble: [{ kind: "locked", name: "mothpress.example" }] }), "fix"],
+  ])("%s", (_, check, page) => { expect(viewOf(check)).toBe(page); });
 
-  test("cleans pasted URLs, catches typos, detects www partners, and summarizes domain health in plain words", () => {
-    expect(cleanDomainDraft("https://Shop.MothPress.ca/books")).toEqual({ cleaned: "shop.mothpress.ca", suggestion: null });
-    expect(cleanDomainDraft("mothpress,ca").suggestion).toBe("mothpress.ca");
-    expect(cleanDomainDraft("mothpress.con").suggestion).toBe("mothpress.com");
-    expect(wwwPartnerOf("mothpress.ca")).toBe("www.mothpress.ca");
-    expect(wwwPartnerOf("www.mothpress.ca")).toBe("mothpress.ca");
-    expect(wwwPartnerOf("shop.mothpress.ca")).toBeNull();
-    expect(describeRecordStatus("matched")).toEqual({ tone: "success", label: "Done" });
-    expect(EMAIL_SAFETY_NOTE).not.toMatch(/DNS|CNAME|TXT/i);
-    const health = summarizeDomainHealth({ name: "mothpress.ca", state: "live" }, undefined, ["mothpress.ca"]);
-    expect(health.ready).toBe(true);
-    expect(health.partnerMissing).toBe("www.mothpress.ca");
+  test("the title says how many lines, and at whom", () => {
+    expect(handTitle(checkOf([line("add"), line("add")]))).toBe("Add two lines at Namecheap");
+    expect(handTitle(checkOf([line("remove"), line("add")]))).toBe("Swap one old line for one new one at Namecheap");
+    expect(handTitle(checkOf([line("add")], { seller: null }))).toBe("Add one line at your domain seller");
+    expect(lineTitle(line("add", "in", { kind: "Alias", name: "www" }))).toBe("Your shop's address, for www");
+    expect(lineTitle(line("add", "in", { kind: "Text" }))).toBe("Proof it's yours");
   });
+});
+
+test("where to buy a name opens on that name", () => {
+  expect(buyAt("fern & kiln").map((s) => s.url)).toEqual(["https://domains.cloudflare.com/?domain=fern%20%26%20kiln", "https://www.godaddy.com/domainsearch/find?domainToCheck=fern%20%26%20kiln"]);
+  expect(BUY_DOMAIN_URL).toMatch(/^https:\/\/www\.godaddy\.com\//);
+});
+
+test("cleans pasted addresses, catches typos and knows the www partner", () => {
+  expect(cleanDomainDraft("https://Shop.MothPress.ca/books")).toEqual({ cleaned: "shop.mothpress.ca", suggestion: null });
+  expect(cleanDomainDraft("mothpress,ca").suggestion).toBe("mothpress.ca");
+  expect(cleanDomainDraft("mothpress.con").suggestion).toBe("mothpress.com");
+  expect(wwwPartnerOf("mothpress.ca")).toBe("www.mothpress.ca");
+  expect(wwwPartnerOf("www.mothpress.ca")).toBe("mothpress.ca");
+  expect(wwwPartnerOf("shop.mothpress.ca")).toBeNull();
 });

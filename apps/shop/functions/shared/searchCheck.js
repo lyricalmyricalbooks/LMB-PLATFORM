@@ -3,6 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.STARTING_HOME_WORDS = exports.PROBLEM_WORDS = exports.DESCRIPTION_SHORT = exports.DESCRIPTION_MAX = exports.TITLE_MAX = void 0;
 exports.homeWords = homeWords;
+exports.livePlaces = livePlaces;
 exports.searchCheck = searchCheck;
 exports.fillWrites = fillWrites;
 exports.fillSummary = fillSummary;
@@ -15,6 +16,7 @@ exports.descriptionStart = descriptionStart;
 // missingSeo, startingAlt). No AI, so it costs the shop nothing. Pure and shared: Marketing › Search and the shop's helper
 // on the server (functions/shared/searchCheck.js) read the same rules.
 const descriptionText_1 = require("./descriptionText");
+const firstWords_1 = require("./firstWords");
 const liveBook_1 = require("./liveBook");
 const productOptions_1 = require("./productOptions");
 const promotions_1 = require("./promotions");
@@ -34,7 +36,7 @@ exports.PROBLEM_WORDS = {
     startingTitle: { one: "Google shows the title your shop started with", many: () => "your home page still has its starting title" },
     startingDescription: { one: "Google shows the description your shop started with", many: () => "your home page still has its starting description" },
     noDescription: { one: "No Google description", many: (n) => `${n} ${n === 1 ? "page has" : "pages have"} no Google description` },
-    noPhoto: { one: "No photo", many: (n) => `${n} ${n === 1 ? "product has" : "products have"} no photo` },
+    noPhoto: { one: "No photo", many: (n) => `${n} ${n === 1 ? "page has" : "pages have"} no photo` },
     photoAlt: { one: "Photos with no description", many: (n) => `${n} ${n === 1 ? "photo has" : "photos have"} no description` },
     sameTitle: { one: "Same title as another page", many: (n) => `${n} pages share a title with another` },
     longTitle: { one: "Title may be cut off in Google", many: (n) => `${n} ${n === 1 ? "title is" : "titles are"} longer than Google shows` },
@@ -44,40 +46,22 @@ exports.PROBLEM_WORDS = {
     stale: { one: "Not updated in 90 days", many: (n) => `${n} ${n === 1 ? "page hasn't" : "pages haven't"} been updated in 90 days` },
 };
 const titleKey = (title) => (0, searchWords_1.searchText)(title).toLocaleLowerCase();
-/**
- * The words a new shop's home page starts with (Text & labels › Site & sharing, Settings › General › About your shop), for
- * every kind of shop and in both languages. `searchCheck.test.ts` checks this list
- * against the real starting words, so a new starting sentence can't be missed.
- */
-exports.STARTING_HOME_WORDS = [
-    "{name} — Independent Publishing House", "{name} — Independent shop", "{name} — Book online", "{name} — Maison d'édition indépendante",
-    "{name} is an independent press publishing well-made books.", "{name} is an independent shop of carefully made things.",
-    "{name}: see our services and book a time online.", "{name} est une maison d'édition indépendante qui publie des livres faits avec soin.",
-    "An independent press publishing well-made books.", "An independent publishing house of photography and art books, photobooks and artists' books.",
-];
-const STARTING_TAILS = exports.STARTING_HOME_WORDS.map((words) => titleKey(words.replace("{name}", "")));
+var firstWords_2 = require("./firstWords");
+Object.defineProperty(exports, "STARTING_HOME_WORDS", { enumerable: true, get: function () { return firstWords_2.STARTING_HOME_WORDS; } });
 function homeWords(settings) {
     const design = settings?.design || {};
     const saved = (key) => String(design.copy?.[key] ?? design[key] ?? "");
     return { name: (0, shopIdentity_1.shopNameFromSettings)(settings), title: saved("siteDefaultTitle"), description: String(settings?.info?.description || "") || saved("siteDefaultDescription") };
 }
-/** Still the starting words: blank, or a starting sentence with or without the shop's name filled in. */
-function isStarting(text, name) {
-    const key = titleKey(text);
-    if (!key)
-        return true;
-    const own = titleKey(name);
-    return STARTING_TAILS.some((tail) => key === tail || key === titleKey(`{name}${tail}`) || key === titleKey(`{name} ${tail}`) || (own !== "" && (key === `${own} ${tail}` || key === `${own}${tail}`)));
-}
 function checkHome(home) {
     const problems = [];
     const add = (id, level) => problems.push({ id, level, text: exports.PROBLEM_WORDS[id].one });
     const shown = (text) => (0, searchWords_1.searchText)(text.replace(/\{name\}/g, home.name));
-    if (isStarting(home.title, home.name))
+    if ((0, firstWords_1.isStartingWords)(home.title, home.name))
         add("startingTitle", "fix");
     else if (shown(home.title).length > exports.TITLE_MAX)
         add("longTitle", "fix");
-    if (isStarting(home.description, home.name))
+    if ((0, firstWords_1.isStartingWords)(home.description, home.name))
         add("startingDescription", "fix");
     else if (shown(home.description).length > exports.DESCRIPTION_MAX)
         add("longDescription", "fix");
@@ -170,6 +154,34 @@ function checkPage(page, now) {
         problems.push({ id: "longTitle", level: "fix", text: exports.PROBLEM_WORDS.longTitle.one });
     return { kind: page.kind === "post" ? "post" : "page", id: String(page.id), title: (0, searchWords_1.searchText)(page.title) || "Untitled", slug: String(page.slug || ""), problems, fill: words.length ? { patch, words } : null };
 }
+/** A collection, service or event: Google shows its own search words, else its name and what the page says about it. */
+function checkOther(o) {
+    const problems = [];
+    const add = (id, level) => problems.push({ id, level, text: exports.PROBLEM_WORDS[id].one });
+    const own = (0, searchWords_1.searchText)(String(o.ownDescription ?? "")), about = (0, searchWords_1.searchText)((0, descriptionText_1.descriptionPlainText)(String(o.about ?? "")));
+    if (!own && !about)
+        add("noDescription", "fix");
+    // The page's own words are cut to fit; only words written for Google can run over.
+    else if (own.length > exports.DESCRIPTION_MAX)
+        add("longDescription", "fix");
+    // A service's own page adds its length, place and price, so a short one still fills Google's lines.
+    else if ((own || about).length < exports.DESCRIPTION_SHORT && (own || o.kind !== "service"))
+        add("shortDescription", "note");
+    if (o.needsPhoto)
+        add("noPhoto", "fix");
+    const title = (0, searchWords_1.searchText)(String(o.title ?? ""));
+    if (((0, searchWords_1.searchText)(String(o.ownTitle ?? "")) || title).length > exports.TITLE_MAX)
+        add("longTitle", "fix");
+    return { kind: o.kind, id: String(o.id), title: title || "Untitled", slug: String(o.slug || ""), problems, fill: null };
+}
+/** The collections, services and events anyone can open now. */
+function livePlaces(places, now) {
+    return {
+        collections: (places.collections || []).filter((c) => c?.id && (0, searchWords_1.searchText)(c.name) && c.hidden !== true),
+        services: (places.services || []).filter((s) => s?.id && (0, searchWords_1.searchText)(s.name) && s.active !== false),
+        events: (places.events || []).filter((e) => e?.id && (0, searchWords_1.searchText)(e.title) && e.status === "live" && String(e.end || e.start) > now),
+    };
+}
 /**
  * The Search check for a shop. `servicesOnly`: a Services shop lists no products on Google (the sitemap leaves them
  * out), so only its pages are checked. `home`: the home page's own words (`homeWords(settings)`), checked first.
@@ -178,7 +190,13 @@ function searchCheck(books, pages, options = {}) {
     const now = options.now || new Date().toISOString();
     const products = options.servicesOnly ? [] : (books || []).filter((b) => b && !(0, promotions_1.isGiftCardProduct)(b) && (0, liveBook_1.isLiveBook)(b, now));
     const livePages = (pages || []).filter((p) => p && p.status === "published" && p.slug && (!p.publishedOn || String(p.publishedOn) <= now.slice(0, 10)));
-    const items = [...(options.home ? [checkHome(options.home)] : []), ...products.map((b) => checkProduct(b, options.siteName || "")), ...livePages.map((page) => checkPage(page, now))];
+    const live = livePlaces(options.places || {}, now);
+    const ownTitles = new Map([...live.collections.map((c) => [`collection-${c.id}`, c.seoTitle]), ...live.services.map((s) => [`service-${s.id}`, s.searchTitle]), ...livePages.map((p) => [`${p.kind === "post" ? "post" : "page"}-${p.id}`, p.seoTitle])]);
+    const items = [...(options.home ? [checkHome(options.home)] : []), ...products.map((b) => checkProduct(b, options.siteName || "")), ...livePages.map((page) => checkPage(page, now)),
+        ...live.collections.map((c) => checkOther({ kind: "collection", id: c.id, title: c.name, slug: c.slug, ownTitle: c.seoTitle, ownDescription: c.seoDescription, about: c.description })),
+        ...live.services.map((s) => checkOther({ kind: "service", id: s.id, title: s.name, ownTitle: s.searchTitle, ownDescription: s.searchDescription, about: s.description })),
+        ...live.events.map((e) => checkOther({ kind: "event", id: e.id, title: e.title, about: e.description, needsPhoto: !e.photo })),
+    ];
     // Two pages Google can list with the same title: each gets a note (a hidden product doesn't compete).
     const byTitle = new Map();
     for (const item of items) {
@@ -187,8 +205,10 @@ function searchCheck(books, pages, options = {}) {
         if (item.kind === "home")
             continue;
         const book = item.kind === "product" ? products.find((b) => String(b.id) === item.id) : null;
-        const page = item.kind !== "product" ? livePages.find((p) => String(p.id) === item.id) : null;
-        const key = titleKey(book ? (0, searchWords_1.bookMetadata)(book).title : (0, searchWords_1.searchText)(page?.seoTitle) || item.title);
+        // The same event on two dates keeps its name on purpose.
+        if (item.kind === "event")
+            continue;
+        const key = titleKey(book ? (0, searchWords_1.bookMetadata)(book).title : (0, searchWords_1.searchText)(String(ownTitles.get(`${item.kind}-${item.id}`) ?? "")) || item.title);
         if (!key)
             continue;
         byTitle.set(key, [...(byTitle.get(key) || []), item]);

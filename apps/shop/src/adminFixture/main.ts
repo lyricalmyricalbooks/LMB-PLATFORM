@@ -1548,36 +1548,62 @@ inventoryLinkApi.catalog = async () => ({ books: [
 ] });
 (window as any).__adminFixture = { orders: ORDERS };
 
-// Settings › General › Web address: ?domain=waiting (a domain brought over, with its steps), ?domain=securing,
-// ?domain=live, else only the free address. Nothing leaves the page.
+// Settings › General › Web address: ?domain=waiting (lines to add, one found), old (one old line left), cloud, locked,
+// allow (one press), securing, taken, wanted (a name being bought), live, wwwleft; else only the free address, where any
+// name typed starts at "waiting" and gets there by itself. Nothing leaves the page.
 {
   const mode = new URLSearchParams(window.location.search).get("domain") || "";
   const FREE = "moth-press.shops.example";
   const OWN = "mothpress.example";
-  let main = mode === "live" ? OWN : FREE;
-  let own: { name: string; state: string; sendsTo?: string }[] = mode
-    ? [{ name: OWN, state: mode === "live" ? "live" : mode === "securing" ? "securing" : "waiting_dns" }, { name: `www.${OWN}`, state: mode === "live" ? "live" : "waiting_dns", sendsTo: OWN }]
-    : [];
-  const list = () => ({ domains: [{ name: FREE, state: "live", free: true, main: main === FREE }, ...own.map((d) => ({ ...d, main: d.name === main }))], own: FREE, main, max: 3 });
-  const guide = (name: string) => ({
-    seller: "GoDaddy", zone: OWN,
-    steps: [`Open GoDaddy and choose ${OWN}.`, "Delete each line marked Take out. GoDaddy may show its value as Parked.", "For each line marked Add, press Add New Record, choose the type, then paste the name and value.", "If a name is @ and the box won't take it, leave it empty."],
-    lines: [{ action: "remove", kind: "Address", pick: "A", name: name === OWN ? "@" : "www", value: "192.0.2.10" }, { action: "add", kind: "Address", pick: "A", name: name === OWN ? "@" : "www", value: "199.36.158.100" }, { action: "add", kind: "Text", pick: "TXT", name: name === OWN ? "@" : "www", value: "hosting-site=shops" }],
-    openUrl: "https://dcc.godaddy.com/manage/dns",
-    message: { subject: `Please connect ${name} to our shop`, body: "Hello, could you add these lines?" },
-  });
+  let main = mode === "live" || mode === "wwwleft" ? OWN : FREE;
+  let wanted: { name: string; bought: boolean } | undefined = mode === "wanted" ? { name: OWN, bought: false } : undefined;
+  let watched = 0;
+  type Own = { name: string; state: string; sendsTo?: string; found?: number };
+  const pair = (name: string, state: string): Own[] => [{ name, state }, { name: `www.${name}`, state: mode === "wwwleft" ? "waiting_dns" : state, sendsTo: name }];
+  let own: Own[] = mode && mode !== "wanted" ? pair(OWN, mode === "live" || mode === "wwwleft" ? "live" : mode === "securing" ? "securing" : mode === "taken" ? "conflict" : "waiting_dns") : [];
+  const list = () => ({ domains: [{ name: FREE, state: "live", free: true, main: main === FREE }, ...own.map((d) => ({ name: d.name, state: d.state, sendsTo: d.sendsTo, main: d.name === main }))], own: FREE, main, max: 3, finds: true, ...(wanted ? { wanted } : {}) });
+  const line = (action: string, kind: string, pick: string, name: string, value: string, status: string) => ({ action, kind, pick, name, value, status });
   const checkOf = (name: string) => {
-    const state = own.find((d) => d.name === name)?.state ?? "live";
-    return { name, state, records: [], paymentDomain: "registered", ...(state === "waiting_dns" ? { way: "guide", seller: "GoDaddy", guide: guide(name) } : {}) };
+    const d = own.find((x) => x.name === name);
+    const state = d?.state ?? "live";
+    const partner = own.find((x) => x.sendsTo === name);
+    const about = { name, state, records: [], paymentDomain: "registered", ...(partner ? { partner: { name: partner.name, state: partner.state } } : {}) };
+    if (state !== "waiting_dns") return about;
+    const zone = name.replace(/^www\./, "");
+    const seller = mode === "cloud" || mode === "waiting" ? "Cloudflare" : "GoDaddy";
+    const lines = mode === "cloud" ? [line("add", "Address", "A", "@", "199.36.158.100", "needed"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+      : mode === "old" ? [line("remove", "Address", "A", "@", "192.0.2.10", "in_the_way"), line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+      : mode === "locked" ? [line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+      : name.startsWith("www.") ? [line("add", "Alias", "CNAME", "www", "shops.example", "needed")]
+      : [line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "needed"), line("add", "Alias", "CNAME", "www", "shops.example", "needed")];
+    return {
+      ...about, way: mode === "allow" ? "allow" : "guide", seller, ...(mode === "waiting" ? { soldBy: "GoDaddy" } : {}),
+      ...(mode === "allow" ? { allowUrl: "https://example.com/allow" } : {}),
+      ...(mode === "cloud" ? { trouble: [{ kind: "proxy", name }] } : mode === "locked" ? { trouble: [{ kind: "locked", name }] } : {}),
+      ...(mode === "old" ? { wait: "1 hour" } : {}),
+      guide: {
+        seller, zone, lines, openUrl: "https://example.com/lines",
+        steps: [`Open ${seller} and choose ${zone}.`, "Press Add for a new line, choose the type, then paste the name and value.", "If a name is @ and the box won't take it, leave it empty.", "Save, then come back here."],
+        message: { subject: `Please connect ${zone} to our shop`, body: "Hello, could you add these lines?" },
+      },
+    };
   };
+  const NAMES: [string, string, number, string][] = [["com", "free", 11, "The one people try first"], ["ca", "free", 9, "For shops in Canada"], ["shop", "taken", 30, ""], ["store", "free", 42, "Says what you do"], ["studio", "unknown", 40, ""]];
   (adminApi as any).customDomains = async (step: string, domain?: string) => {
     if (step === "list") return list();
     if (step === "check") return checkOf(domain!);
     if (step === "connect" || step === "add") {
       const name = String(domain).trim().toLowerCase();
-      if (!own.some((d) => d.name === name)) own = [...own, { name, state: "waiting_dns" }];
+      wanted = undefined;
+      if (!own.some((d) => d.name === name)) own = [...own, ...pair(name, "waiting_dns")];
       return checkOf(name);
     }
+    if (step === "find") {
+      const word = String(domain).toLowerCase().replace(/[^a-z0-9]+/g, "");
+      return { names: word ? NAMES.map(([end, state, yearly, note]) => ({ name: `${word}.${end}`, state, yearly, currency: "USD", note })) : [] };
+    }
+    if (step === "watchFor") { wanted = { name: domain!, bought: ++watched > 2 }; return { ...wanted, name: domain }; }
+    if (step === "stopWatching") { wanted = undefined; return list(); }
     if (step === "makeMain") { main = domain || FREE; return list(); }
     if (step === "remove") { own = own.filter((d) => d.name !== domain && d.sendsTo !== domain); return { removed: domain, ...list() }; }
     throw Object.assign(new Error("Not in the fixture."), { code: "not_available" });
@@ -2176,8 +2202,8 @@ if (new URLSearchParams(location.search).get("page") === "bring-people-back") {
   api.getBringBackFigures = async () => (back === "off" ? { hello: { sent: 0, back: 0 }, missed: { sent: 0, back: 0, people: 31 } } : { hello: { sent: 18, back: 4 }, missed: { sent: 0, back: 0, people: 31 } });
 }
 if (new URLSearchParams(location.search).get("page") === "search-check") {
-  // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a one-line description, photos
-  // still named by the camera, a page with no description, a hidden product). `&search=ready` shows a shop with none,
+  // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a short description, a photo
+  // still named by the camera, a page with no words, a hidden product). `&search=ready` shows a shop with none,
   // `&ai=off` one that asked AI tools to stay away. Writes stay in memory.
   const q = new URLSearchParams(location.search);
   const api = adminApi as any;
@@ -2185,22 +2211,12 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
   const calls: any[] = [];
   (window as any).__adminFixture.calls = calls;
   const record = (name: string, answer: (...a: any[]) => any) => async (...a: any[]) => { calls.push([name, ...a]); return answer(...a); };
-  const art = (fill: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="${fill}"/></svg>`)}`;
-  const LONG = "<p>Songs for the late shift, set in two colours on recycled paper. Thirty-two pages, stapled by hand in our studio.</p>";
-  const books: any[] = [
-    { id: "s1", slug: "salt-hours", title: "Salt Hours", status: "published", description: LONG, photos: [{ url: art("#7a8b99"), altText: "Salt Hours cover, blue risograph print" }] },
-    { id: "s2", slug: "night-songs", title: "Night Songs", status: "published", description: ready ? LONG : "<p>Poems for the late shift, the night bus and the last train home, printed in two colours.</p>",
-      photos: [{ url: art("#4b3b5c"), altText: ready ? "Night Songs cover" : "IMG_2041.jpg" }, { url: art("#2f2a3a"), altText: ready ? "Night Songs inside pages" : "" }] },
-    { id: "s3", slug: "paper-weather", title: "Paper Weather", status: "published", description: ready ? LONG : "", photos: ready ? [{ url: art("#c9b28a"), altText: "Paper Weather cover" }] : [] },
-    { id: "s4", slug: "linen-tote", title: "Linen Tote", status: "published", description: LONG, seoNoindex: !ready, photos: [{ url: art("#b8a98f"), altText: "Linen tote bag" }] },
-    { id: "s5", slug: "draft-zine", title: "Draft zine", status: "draft", description: "" },
-  ];
-  const pages: any[] = [
-    { id: "pg1", title: "About the press", slug: "about", status: "published", order: 1, ...(ready ? { seoTitle: "About the press", metaDescription: "A small press in Toronto printing poetry and zines on a risograph since 2019, by hand in our own studio." } : {}),
-      body: "<p>We are a small press in Toronto printing poetry and zines on a risograph since 2019. Everything is printed and bound by hand in our studio.</p>" },
-    { id: "pg2", title: "Stockists", slug: "stockists", status: "published", order: 2, body: ready ? "<p>Find our books at independent shops across Canada, from Montreal to Vancouver, and at every fair we go to.</p>" : "", ...(ready ? { metaDescription: "Independent bookshops across Canada that carry our poetry and zines, from Montreal to Vancouver." } : {}) },
-    { id: "pg3", title: "Studio notes: printing in two colours", slug: "two-colours", kind: "post", status: "published", order: 3, publishedOn: "2026-11-20", metaDescription: "How we print our covers in two colours on the risograph, and why the second colour always goes down first." },
-  ];
+  const { searchSample } = await import("./searchSample");
+  const shop = searchSample(ready), { books, pages } = shop;
+  bookingsData.readSetup = async () => ({ services: shop.services as never, settings: {} as never, saved: true });
+  eventsData.admin = async () => ({ events: shop.events });
+  // The Helper's sample (&helper=on) writes for this same shop.
+  (window as any).__searchSample = shop;
   api.getAllBooks = async () => books.map((b) => ({ ...b }));
   api.getBook = async (id: string) => books.find((b) => b.id === id) || null;
   api.getPages = async () => pages.map((p) => ({ ...p }));
@@ -2216,13 +2232,12 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
     : q.get("searched") === "new" ? { connected: true, report: { totals: { current: none, previous: none }, queries: [], pages: [] } }
     : { connected: true, report: {
       totals: { current: { clicks: 148, impressions: 4120, ctr: 3.6, position: 8.2 }, previous: { clicks: 117, impressions: 3300, ctr: 3.5, position: 9 } },
-      queries: [row("risograph poetry zine", 540, 38), row("small press toronto", 410, 31), row("night bus poems", 290, 22), row("linen tote bag canada", 210, 14), row("hand bound chapbook", 180, 6), row("poetry printed in canada", 150, 11),
-        row("riso print book", 140, 5), row("zine shop near me", 120, 4), row("salt hours poems", 96, 9), row("recycled paper book", 80, 2), row("gift for a poet", 71, 1), row("two colour printing", 66, 0)],
-      pages: [row("https://shop.example/", 900, 60, 4), row("https://shop.example/books/night-songs", 620, 4), row("https://shop.example/books/linen-tote", 410, 3), row("https://shop.example/page/stockists", 180, 1), row("https://shop.example/books/salt-hours", 400, 30)],
+      queries: [row("handmade stoneware mug", 540, 38), row("pottery halifax", 410, 31), row("pottery class halifax", 290, 22), row("linen napkins canada", 210, 14), row("nesting bowls", 180, 6), row("beeswax pillar candle", 150, 11),
+        row("speckled dinner plates", 140, 5), row("pottery shop near me", 120, 4), row("moss green mug", 96, 9), row("gift for a tea drinker", 80, 2), row("stoneware bowls canada", 71, 1), row("how is a mug made", 66, 0)],
+      inAnswers: { totals: { clicks: 9, impressions: 210 }, pages: [] },
+      pages: [row("https://shop.example/", 900, 60, 4), row("https://shop.example/books/nesting-bowls", 620, 4), row("https://shop.example/books/linen-napkins", 410, 3), row("https://shop.example/page/stockists", 180, 1), row("https://shop.example/books/moss-mug", 400, 30)],
     } };
-  // The home page's own words for Google: the starting ones, or written by the owner.
-  const homePage = ready ? { info: { name: "Moth Press", description: "Poetry and zines printed by hand on a risograph in our Toronto studio, in small numbered editions since 2019." }, design: { copy: { siteName: "Moth Press", siteDefaultTitle: "{name}: poetry and zines from Toronto" } } } : { info: { name: "Moth Press" } };
-  api.getSettings = async () => ({ ...homePage, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
+  api.getSettings = async () => ({ ...shop.settings, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
 }
 
 if (new URLSearchParams(location.search).get("page") === "design") {
@@ -2432,6 +2447,8 @@ let helperShown = false;
       line("Fig leaf candle", "isOnSale", "On sale", false, true), line("Fig leaf candle", "salePrice", "Sale price", null, 17.6), line("Fig leaf candle", "description", "Description", "A soft green candle.", "A soft green candle with fig leaf and a little milk. Poured by hand, forty hours of burning."),
     ] });
     let current = sale();
+    // "Get found on Google" works on one made-up shop: the one on Marketing › Search when that page is open.
+    const searchShop = (window as any).__searchSample || (await import("./searchSample")).searchSample(false);
     const past = [
       plan("Changed the price of the Press shirt", { id: "p1", status: "done", appliedAt: "2026-12-21T12:00:00Z" }),
       plan("Made the code WINTER10", { id: "p2", status: "undone", appliedAt: "2026-12-18T12:00:00Z" }),
@@ -2461,6 +2478,7 @@ let helperShown = false;
       if (body.op === "ruleAdd") return { rules: [rule("r1", "Never put Gift set on sale")] };
       if (body.op === "ruleRemove") return { rules: [] };
       if (body.op === "routines" || body.op === "routineSet") return { routines: { email: false, jobs: [
+        { id: "search-look", title: "Write better words for Google, once a week", level: "ask" as const, yeses: 4, needed: 10, mayDo: false },
         { id: "search-words", title: "Fill in missing search words", level: "do" as const, yeses: 12, needed: 10, mayDo: true },
         { id: "slow-stock", title: "Put products that aren't selling on sale", level: "ask" as const, yeses: 3, needed: 10, mayDo: false },
       ] } };
@@ -2475,11 +2493,27 @@ let helperShown = false;
         { id: "goal-1-w2", title: "Clear out the tea towels", why: "31 left of 42, behind where it should be. 23 days to go.", prepare: { action: "sale.start" }, prepareLabel: "See a 30% sale" },
         { id: "result-1", title: "The sale on Fig leaf candle: 14 sold, against 5 before", why: "Two weeks each side. $246.40 came in, against $110.", done: true },
       ] };
+      if (body.op === "notices" && sample === "search") return { items: [
+        { id: "search-result-1", title: "New Google words on 4 pages: opened 61 times, against 38 before", why: "Four weeks each side, from Google. The new words are staying.", done: true },
+        { id: "search-result-2", title: "New Google words for Linen napkins: opened 9 times, against 22 before", why: "Four weeks each side, from Google. It did better with the old words, though the season can play a part.", prepare: { action: "search.back" }, prepareLabel: "Put the old words back" },
+        { id: "search-2026-12-21", title: "5 things to do for Google", why: "Your home page still has its starting words on Google.", report: "search" as const, prepareLabel: "See them" },
+      ] };
       if (body.op === "notices") return { items: [
         { id: "orders", title: "2 orders to ship", why: "The oldest is from yesterday.", tab: "orders" },
         { id: "stock", title: "Round bud vase: 1 left", why: "You sold 4 this month.", prepare: { kind: "sample" }, prepareLabel: "Set the new count" },
         { id: "week", title: "Your week", why: "What sold, what stalled and what to do next.", report: "week" as const, prepareLabel: "Read it" },
       ] };
+      // "Which links lead nowhere?": three with a page close enough, one without. `&missed=none` when there are none.
+      if (body.op === "missed") return { missed: new URLSearchParams(location.search).get("missed") === "none" ? [] : [
+        { path: "/books/nesting-bowl-set", times: 14, last: "2026-12-22T15:00:00Z", from: "pinterest.com" },
+        { path: "/books/speckled-plate", times: 6, last: "2026-12-21T15:00:00Z", from: "own" },
+        { path: "/pages/wedding-list", times: 3, last: "2026-12-20T15:00:00Z" },
+      ] };
+      if (body.op === "forward") return { open: { tab: "settings/general", title: body.items.length === 1 ? "Send this address to the right page" : `Send ${body.items.length} addresses to the right pages`, button: "Open Your shop",
+        rows: body.items.map((i) => [i.from, i.to]), finish: { run: "addRedirects", args: { items: body.items }, id: "f-addRedirects", request: {} } } as any };
+      if (body.op === "propose" && (body.request as any)?.action === "search.intros") return { change: (current = plan("Write introductions for your collections", { changes: (body.request as any).items.map((i: any) => ({ ...line(searchShop.settings.collections.find((c: any) => c.id === i.id)?.name || i.id, "introduction", "Introduction", "", i.description), pick: `collection:${i.id}:introduction` })) })) };
+      if (body.op === "propose" && (body.request as any)?.action === "search.words") return { change: (current = (await import("./searchSample")).searchWordsChange(searchShop, (body.request as any).items) as any) };
+      if (body.op === "propose" && (body.request as any)?.action === "photo.describe") return { change: (current = (await import("./searchSample")).photoWordsChange(searchShop, (body.request as any).items) as any) };
       if (body.op === "propose" && (body.request as any)?.action === "sale.start") return { change: (current = plan("Put 2 products on sale at 30% off", { changes: [line("Linen tea towel", "salePrice", "Sale price", null, 9.8), line("Winter print, A3", "salePrice", "Sale price", null, 31.5)] })) };
       if (body.op === "propose" && (body.request as any)?.action === "product.update") return { change: (current = plan("Change the Google words of 2 products", { changes: [
         line("Round bud vase", "metaTitle", "Search title", "", "Round bud vase in hand-thrown terracotta"), line("Round bud vase", "metaDescription", "Search description", "", "A small terracotta vase with a narrow neck, thrown by hand for a stem or two of dried grass or a single flower."),
@@ -2571,6 +2605,7 @@ let helperShown = false;
         current = /code/i.test(body.words) ? plan("Make the code TEN, 10% off", { make: { type: "discount", data: { code: "TEN", type: "percentage", value: 10, expiryDate: "2026-12-26" } } }) : sale();
         return { change: current };
       }
+      if (body.op === "apply" && current.action === "search.words") { const own = new Map(((body as any).picks || []).map((k: any) => [k.key, k])); const n = new Set([...own.keys()].map((k: any) => k.slice(0, k.lastIndexOf(":")))).size; return { change: (current = { ...current, status: "done", appliedAt: new Date().toISOString(), summary: `Change what Google shows for ${n} pages`, changes: current.changes.filter((l: any) => own.has(l.key)).map((l: any) => ({ ...l, to: (own.get(l.key) as any).to ?? l.to })) }) }; }
       if (body.op === "apply") return { change: (current = { ...current, status: "done" }) };
       if (body.op === "undo") return { change: { ...(past.find((c) => c.id === body.id) || current), status: "undone" } };
       return { change: { ...current, status: "dismissed" } };
@@ -2600,6 +2635,25 @@ let helperShown = false;
     helperData.searched = async () => [{ key: "https://shop.example/products/round-bud-vase", clicks: 1, impressions: 640, ctr: 0.0016, position: 7 }];
     const plain = async () => [kept("v", "Round bud vase", 1, 38), kept("m", "Studio mug", 15, 32), kept("c", "Cedar and smoke candle", 0, 24), kept("t", "Linen tea towel", 42, 14), kept("p", "Winter print, A3", 26, 45)];
     helperData.books = async () => (await plain()).map((b) => ({ ...b, slug: b.title.toLowerCase().replace(/ /g, "-"), description: said[b.id] || "", photos: b.id === "t" ? [] : [{ url: "/sample.png", altText: b.title }] }));
+    helperData.places = async () => ({ collections: [], services: [], events: [] });
+    if ((window as any).__searchSample || sample === "search") {
+      helperData.books = async () => searchShop.books;
+      helperData.pages = async () => searchShop.pages;
+      helperData.settings = async () => searchShop.settings;
+      helperData.photoSchema = async () => ({ sectionFields: () => [], blockFields: () => [], blocksKey: () => "items" });
+      helperData.places = async () => ({ collections: searchShop.settings.collections, services: searchShop.services, events: searchShop.events });
+      const seen = (path: string, clicks: number, impressions: number, position = 7) => ({ key: `https://shop.example/${path}`, clicks, impressions, ctr: (clicks / impressions) * 100, position });
+      helperData.searched = async () => [seen("books/nesting-bowls", 4, 620)];
+      // "What should I do for Google this week?" and "Why am I not on Google?"; `&searched=off` before Google is connected.
+      const off = new URLSearchParams(location.search).get("searched") === "off";
+      helperData.siteUrl = () => "https://shop.example";
+      helperData.google = async () => (off ? { connected: false, code: "use_connect_google" } : { connected: true, report: {
+        totals: { current: { clicks: 148, impressions: 4120, ctr: 3.6, position: 8.2 }, previous: { clicks: 117, impressions: 3300, ctr: 3.5, position: 9 } },
+        queries: [{ key: "handmade tea mug", clicks: 6, impressions: 540, ctr: 1.1, position: 8 }, { key: "how to care for stoneware", clicks: 1, impressions: 210, ctr: 0.5, position: 14 }, { key: "what is speckled clay", clicks: 0, impressions: 96, ctr: 0, position: 19 }, { key: "housewarming gift ideas halifax", clicks: 2, impressions: 64, ctr: 3.1, position: 11 }], pages: [seen("books/nesting-bowls", 4, 620), seen("books/speckled-plates", 6, 160)], pagesBefore: [seen("books/speckled-plates", 31, 240)],
+        inAnswers: { totals: { clicks: 9, impressions: 210 }, pages: [] },
+      } });
+      helperData.inspect = async (urls) => (off ? { connected: false, code: "use_connect_google" } : { connected: true, results: urls.map((url, i) => ({ url, verdict: i % 3 === 2 ? "NEUTRAL" as const : "PASS" as const, coverageState: i % 2 ? "URL is unknown to Google" : "Crawled - currently not indexed" })) });
+    }
     helperData.reorder = async () => { const { buildReorder } = await import("../app/admin/reorderList"); return buildReorder({ stockroom: null, shopBooks: await helperData.books(), paidOrders: await helperData.orders(), shopThreshold: 5 }); };
     helperData.reorderTab = () => "reorder";
     helperData.adjust = async () => ({ ok: true, from: 0, to: 1, patch: {} }) as never;
@@ -2609,12 +2663,14 @@ let helperShown = false;
     helperData.messages = async () => [{ id: "msg1", name: "Priya", email: "priya@example.com", status: "new", message: "Hi! If I order a mug today, will it reach Ottawa before the 30th?" }, { id: "msg2", name: "Sam", email: "sam@example.com", status: "read", subject: "Gift wrapping", message: "Can you wrap the candle as a gift?" }] as never;
     helperData.reply = async (_id, body) => ({ at: "2026-12-22T15:00:00Z", body });
     // The writing help answers with samples after a moment; &helper=full refuses as a used-up month does.
+    const { searchWordsFor } = await import("./searchSample");
     const { setAiTransport } = await import("../app/admin/aiWriter");
     const words: Record<string, object> = {
       newsletterDraft: { subject: "Winter hours, and new mugs from Ana", body: "Our winter hours start on Monday: we're open 10 to 4.\n\nAna's new mugs are in, and they're on the shelf now.\n\nWe're also open late on the 18th, until 8, if you'd like to come by after work." },
       bookDescription: { description: "A sample description written for you to check." },
       bookSeo: { metaTitle: "A sample search title", metaDescription: "A sample search summary, written for you to check before you save it to your product." },
       photoAlt: { alt: "A sample photo description" },
+      collectionIntro: { text: "Plates, bowls and mugs for everyday meals, thrown by hand in small batches. Mix the speckled and plain pieces: they are made to sit together." },
       messageReply: { reply: "Hi Priya,\n\nYes, I can send it this week. It usually takes 2 to 3 working days to reach Ottawa.\n\nThanks" },
       slipRead: { supplier: "Harbour Clay Co.", number: "PS-118", date: "2026-12-21", total: "312.00", currency: "CAD", lines: [{ name: "Round bud vase", qty: 12 }, { name: "Studio mug moss", qty: 24 }, { name: "Kiln wash 1kg", qty: 1 }] },
       priceListRead: { prices: "cost", lines: [{ name: "Beeswax taper, pair", sku: "BT-2", price: "", description: "Hand dipped, 25 cm." }, { name: "Brass candle snuffer", sku: "BS-1", price: "", description: "" }] },
@@ -2627,7 +2683,7 @@ let helperShown = false;
     setAiTransport(async (body) => {
       await new Promise((done) => setTimeout(done, 600));
       return sample === "full" ? { status: 429, data: { error: "This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings." } }
-        : { status: 200, data: { result: words[String(body.task)] || {} } };
+        : { status: 200, data: { result: /^(bookSeo|pageSeo)$/.test(String(body.task)) && ((window as any).__searchSample || sample === "search") ? searchWordsFor(searchShop, body) : words[String(body.task)] || {} } };
     });
   }
 }

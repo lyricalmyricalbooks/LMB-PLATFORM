@@ -64,6 +64,9 @@ function shapeTotals(body) {
   return { clicks: num(r?.clicks), impressions: num(r?.impressions), ctr: num(r?.ctr) * 100, position: num(r?.position) };
 }
 
+/** Google gives no place in the results for its AI answers. */
+const seenOpened = ({ clicks, impressions }) => ({ clicks, impressions });
+
 /** Does this page belong to the property? ("sc-domain:shop.com" covers shop.com and its sub-domains.) */
 function inSite(url, site) {
   let u;
@@ -164,15 +167,20 @@ async function handleSearchConsole(body, deps) {
     // Google lists the most opened first, so pages that are seen but hardly opened are far down: ask for plenty.
     query({ ...cur, dimensions: ["query"], rowLimit: 100 }),
     query({ ...cur, dimensions: ["page"], rowLimit: 500 }),
+    query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all", dimensions: ["page"], rowLimit: 500 }),
   ]);
+  // Google's AI answers on their own (counted since May 2026; the totals above already hold them). A shop Google has no
+  // such figures for is told nothing about them, and everything else still stands.
+  const ai = await Promise.all([query({ ...cur, type: "web", scope: "generativeAi" }), query({ ...cur, type: "web", scope: "generativeAi", dimensions: ["page"], rowLimit: 25 })]).catch(() => null);
+  const inAnswers = ai && ai.every(r => r.ok) && ai[0].body?.rows?.length ? { totals: seenOpened(shapeTotals(ai[0].body)), pages: shapeRows(ai[1].body).map(({ key, ...row }) => ({ key, ...seenOpened(row) })) } : null;
   const failed = results.find(r => !r.ok);
   if (failed) return fail(failed);
-  const [now, before, queries, pages] = results;
+  const [now, before, queries, pages, pagesBefore] = results;
   return {
     status: 200,
     body: {
       ...base, connected: true, sites, site, range,
-      report: { totals: { current: shapeTotals(now.body), previous: shapeTotals(before.body) }, queries: shapeRows(queries.body), pages: shapeRows(pages.body) },
+      report: { totals: { current: shapeTotals(now.body), previous: shapeTotals(before.body) }, queries: shapeRows(queries.body), pages: shapeRows(pages.body), pagesBefore: shapeRows(pagesBefore.body), inAnswers },
     },
   };
 }
@@ -193,19 +201,4 @@ async function submitSitemapToGoogle({ siteUrl, sitemapUrl, headers = {}, fetchI
   }
 }
 
-/** Filters Search Console query rows for "striking distance" Page 1 opportunities (#5-#20, high impressions, low CTR). */
-function findStrikingDistanceQueries(rows = [], { minImpressions = 20, minPos = 4.5, maxPos = 20.5, maxCtr = 0.05 } = {}) {
-  return (Array.isArray(rows) ? rows : [])
-    .filter(r => r && Number(r.impressions) >= minImpressions && Number(r.position) >= minPos && Number(r.position) <= maxPos && Number(r.ctr) <= maxCtr)
-    .map(r => ({
-      query: String(r.key || r.query || ""),
-      clicks: Number(r.clicks) || 0,
-      impressions: Number(r.impressions) || 0,
-      ctr: Number(r.ctr) || 0,
-      position: Math.round((Number(r.position) || 0) * 10) / 10,
-      potentialClicks: Math.round((Number(r.impressions) || 0) * 0.08 - (Number(r.clicks) || 0)),
-    }))
-    .sort((a, b) => b.impressions - a.impressions);
-}
-
-module.exports = { SCOPE, cleanSite, pickSite, scErrorMessage, shapeRows, handleSearchConsole, inSite, shapeInspection, submitSitemapToGoogle, findStrikingDistanceQueries };
+module.exports = { SCOPE, cleanSite, pickSite, scErrorMessage, shapeRows, handleSearchConsole, inSite, shapeInspection, submitSitemapToGoogle };

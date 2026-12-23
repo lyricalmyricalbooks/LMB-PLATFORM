@@ -1,6 +1,6 @@
 // Sandboxed custom-domain flow for the platform's own test shops (Pillar T3).
 // Only active when `row.testShop === true` and the domain ends in `.example`.
-// Simulates registrar guide, waiting_dns -> securing -> live progression, makeMain, and remove
+// Simulates registrar guide, waiting_dns (a line at a time) -> securing -> live (and main), makeMain, and remove
 // in `row.sampleDomains` without ever calling Firebase Hosting, DNS, or redeploying.
 import { guideFor } from "./sellers.js";
 import { MAX_DOMAINS, mainAddress, normalDomain, ownAddress } from "./names.js";
@@ -10,8 +10,14 @@ export const isSampleDomain = (row, domain) => row?.testShop === true && normalD
 function sampleRecords(name) {
   return [
     { action: "add", host: name, type: "A", value: "199.36.158.100" },
-    { action: "add", host: `_acme.${name}`, type: "TXT", value: `colophon-verify=${name.replace(/[^a-z0-9]/g, "")}` },
+    { action: "add", host: name, type: "TXT", value: `hosting-site=${name.replace(/[^a-z0-9]/g, "")}` },
   ];
+}
+
+function answerOf(entry) {
+  const { name, state, seller, records = [], checks = 0 } = entry;
+  const lines = records.map((r, i) => ({ ...r, status: i < checks ? "in" : "needed" }));
+  return { name, state, records, paymentDomain: null, way: "guide", seller, ...(lines.length ? { guide: guideFor({ seller, zone: name, domain: name, records: lines }) } : {}) };
 }
 
 function listAnswer(row, sampleDomains, sampleMain) {
@@ -67,15 +73,7 @@ export async function handleSampleDomainAction({ action, shopId, domain = "", ro
       list.push(entry);
       await registry.updateShop(shopId, { sampleDomains: list });
     }
-    return {
-      name: entry.name,
-      state: entry.state,
-      records: entry.records ?? [],
-      paymentDomain: null,
-      way: "guide",
-      seller: entry.seller,
-      guide: guideFor({ seller: entry.seller, zone: name, domain: name, records: entry.records ?? [] }),
-    };
+    return answerOf(entry);
   }
 
   if (action === "check") {
@@ -83,20 +81,12 @@ export async function handleSampleDomainAction({ action, shopId, domain = "", ro
     if (idx < 0) return null;
     const prev = list[idx];
     const checks = (prev.checks ?? 0) + 1;
-    const state = checks >= 2 ? "live" : "securing";
-    const records = state === "live" ? [] : (prev.records ?? sampleRecords(name));
-    const nextEntry = { ...prev, checks, state, records };
+    // One line shows at a time, as it does for real, then the padlock, then live and main.
+    const state = checks >= 4 ? "live" : checks >= 3 ? "securing" : "waiting_dns";
+    const nextEntry = { ...prev, checks, state, records: state === "waiting_dns" ? sampleRecords(name) : [] };
     list[idx] = nextEntry;
-    await registry.updateShop(shopId, { sampleDomains: list });
-    return {
-      name: nextEntry.name,
-      state: nextEntry.state,
-      records: nextEntry.records,
-      paymentDomain: null,
-      way: "guide",
-      seller: nextEntry.seller,
-      ...(records.length ? { guide: guideFor({ seller: nextEntry.seller, zone: name, domain: name, records }) } : {}),
-    };
+    await registry.updateShop(shopId, { sampleDomains: list, ...(state === "live" && prev.state !== "live" && !sampleMain ? { sampleMainDomain: name } : {}) });
+    return answerOf(nextEntry);
   }
 
   if (action === "makeMain") {

@@ -59,6 +59,14 @@ describe("the admin's web address card", () => {
     expect(calls.map((c) => [c.op, c.args])).toEqual([["domains.renameFree", { name: "moth-books" }]]);
   });
 
+  test("Find a name: what was typed goes as `query`, the name to look out for as `domain`", async () => {
+    const { run, calls } = make();
+    await run({ step: "find", domain: "fern and kiln" });
+    await run({ step: "watchFor", domain: "fernandkiln.example" });
+    await run({ step: "stopWatching" });
+    expect(calls.map((c) => [c.op, c.args])).toEqual([["domains.find", { query: "fern and kiln" }], ["domains.watchFor", { domain: "fernandkiln.example" }], ["domains.stopWatching", {}]]);
+  });
+
   test("the service refusing to remove the main address keeps its plain words", async () => {
     const refused = make({ answer: () => ({ ok: false, status: 409, json: async () => ({ error: { code: "is_main", message: "This is your shop's main address. Make another address main first, then remove this one." } }) }) });
     const res = await refused.run({ step: "remove", domain: "shop.mothpress.example" });

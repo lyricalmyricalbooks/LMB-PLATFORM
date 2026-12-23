@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", pages: vi.fn(), settings: vi.fn(), searched: vi.fn(), who: () => "owner-1" } }));
+const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { photoSchema: vi.fn(), places: vi.fn(), products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", pages: vi.fn(), settings: vi.fn(), searched: vi.fn(), who: () => "owner-1" } }));
 vi.mock("../shopHelper", () => ({ shopActionsApi: { call: (...a: unknown[]) => ask(...a) } }));
 vi.mock("../aiWriter", async (real) => ({ ...(await real<typeof import("../aiWriter")>()), askAi: (...a: unknown[]) => ai(...a) }));
 vi.mock("./data", () => ({ helperData: data }));
@@ -103,17 +103,28 @@ describe("the helper's conversation", () => {
   it("writes Google words as one change to say yes to, and moves on to other products next time", async () => {
     const book = (id: string) => ({ id, title: `Mug ${id}`, slug: id, status: "published", retailPrice: 20, description: "A stoneware mug glazed in moss green and thrown by hand", photos: [{ url: "u", altText: "A green mug" }] });
     data.books.mockResolvedValue([book("a")]); data.pages.mockResolvedValue([]); data.orders.mockResolvedValue([]); data.searched.mockResolvedValue(null);
-    data.settings.mockResolvedValue({ shopName: "Kiln" });
+    data.places.mockResolvedValue({ collections: [], services: [], events: [] });
+    data.settings.mockResolvedValue({ info: { name: "Kiln", description: "Mugs, bowls and plates thrown by hand in our studio in Halifax since 2019." }, design: { copy: { siteDefaultTitle: "Kiln: mugs made by hand" } } });
     const metaDescription = "A hand-thrown stoneware mug in a moss green glaze, made in small batches for tea, coffee and slow mornings.";
     ai.mockResolvedValue({ metaTitle: "Ignored: the title is fine", metaDescription });
     ask.mockResolvedValueOnce({ change });
     await improveSeo();
     expect(ask).toHaveBeenCalledTimes(1);
-    expect(ask).toHaveBeenCalledWith({ op: "propose", request: { action: "product.update", items: [{ productId: "a", set: { metaDescription } }] } });
-    expect(last()).toMatchObject({ change, report: { title: "0 of 2 pages ready for Google" } });
+    expect(ask).toHaveBeenCalledWith({ op: "propose", request: { action: "search.words", items: [{ kind: "product", id: "a", description: metaDescription }] }, routine: "search-look" });
+    expect(last()).toMatchObject({ change, report: { title: "1 of 2 pages ready for Google" } });
     await improveSeo();
     expect(ai).toHaveBeenCalledTimes(1);
     expect(last().change).toBeUndefined();
+  });
+
+  it("sends only what was ticked, and tells the Search page beside it to look again", async () => {
+    ask.mockResolvedValueOnce({ change: { ...change, action: "search.words" } });
+    await say("get found on google");
+    const heard = vi.fn(); window.addEventListener("colophon:search-words", heard, { once: true });
+    ask.mockResolvedValueOnce({ change: { ...change, action: "search.words", status: "done" } });
+    await settle(last().id, "apply", [{ key: "home:home:title", to: "Kiln, Halifax" }]);
+    expect(ask).toHaveBeenLastCalledWith({ op: "apply", id: "c1", picks: [{ key: "home:home:title", to: "Kiln, Halifax" }] });
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 
   it("opens a spreadsheet to check, and reads a price list into one first", async () => {
@@ -233,5 +244,26 @@ describe("changing the website by chatting", () => {
     expect(last().publish).toBe("asked");
     askInStudio();
     expect(takePending()).toBe("publish it");
+  });
+});
+
+describe("photos with no description", () => {
+  beforeEach(() => { resetChat(); vi.clearAllMocks(); });
+  it("describes photos on products, the website and in posts, main photos first, as one change", async () => {
+    const up = (name: string) => `https://firebasestorage.googleapis.com/v0/b/x/o/${name}`;
+    data.books.mockResolvedValue([{ id: "a", title: "Mug", status: "published", photos: [{ id: "p1", url: up("a") }, { id: "p2", url: up("b") }] }, { id: "d", title: "Draft", status: "draft", photos: [{ id: "p", url: up("c") }] }]);
+    data.pages.mockResolvedValue([]);
+    data.settings.mockResolvedValue({ info: { name: "Kiln" }, design: { heroPage: { sections: [{ id: "s", type: "Banner", settings: { title: "Our studio", imageUrl: up("k") } }] } } });
+    data.photoSchema.mockResolvedValue({ sectionFields: () => [{ key: "imageUrl", kind: "image", label: "Photo" }, { key: "imageAlt", kind: "text" }], blockFields: () => [], blocksKey: () => "items" });
+    for (let i = 0; i < 3; i++) ai.mockImplementationOnce(async (_task: string, input: any) => ({ alt: `Words for ${input.imageUrl.slice(-1)}` }));
+    ask.mockResolvedValueOnce({ change: { ...change, action: "photo.describe" } });
+    await say("Describe my photos");
+    expect(ai).toHaveBeenCalledWith("photoAlt", { title: "Our studio", place: "Photo in the part “Our studio”", words: "Our studio", imageUrl: up("k") }, { siteName: "Kiln" });
+    expect(ask).toHaveBeenLastCalledWith({ op: "propose", request: { action: "photo.describe", items: [
+      { productId: "a", photoId: "p1", alt: "Words for a" },
+      { at: ["heroPage", "sections", "#s", "settings"], photo: "imageUrl", box: "imageAlt", url: up("k"), on: "Our studio", label: "Photo", alt: "Words for k" },
+      { productId: "a", photoId: "p2", alt: "Words for b" },
+    ] } });
+    expect(last()).toMatchObject({ text: "I looked at 3 photos.", change: { action: "photo.describe" } });
   });
 });

@@ -56,7 +56,7 @@ describe("did it work", () => {
   it("answers the chat while a sale still runs, over as many days each side", async () => {
     const db = fakeDb(seed({ "helperChanges/s": sale("2026-12-16") }));
     const { label, result } = await createShopLookups({ db, now: () => NOW }).run({ what: "results" });
-    expect(label).toBe("what your sales, prices and codes did");
+    expect(label).toBe("what your sales, prices, codes and Google words did");
     expect(result.changes).toEqual([{ what: "the sale on Fig candle", from: "2026-12-16", daysCounted: 6, sold: 50, money: 500, soldBefore: 5, moneyBefore: 50 }]);
   });
 });
