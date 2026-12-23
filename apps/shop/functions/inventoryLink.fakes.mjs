@@ -61,6 +61,7 @@ export function fakeDb(seed = {}) {
           if (op === "==") return x === v;
           if (op === ">=") return x != null && x >= v;
           if (op === ">") return x != null && x > v;
+          if (op === "<=") return x != null && x <= v;
           if (op === "<") return x != null && x < v;
           return false;
         });
@@ -83,6 +84,7 @@ export function fakeDb(seed = {}) {
         get: async r => (r.path ? snapOf(r.path) : r.get()),
         set: (r, data, opts) => queued.push(() => ops.set(r.path, data, opts)),
         update: (r, data) => queued.push(() => ops.update(r.path, data)),
+        delete: (r) => queued.push(() => { delete docs[r.path]; }),
       });
       queued.forEach(q => q());
       return result;

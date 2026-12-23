@@ -1,6 +1,7 @@
 // The shop helper's safe actions (shop helper plan, step 2): the only changes a helper may ask for, each shown old
 // beside new before anything happens, checked again when it happens, kept in `helperChanges/{id}` and undoable.
-// Nothing here refunds, charges, pays, deletes, emails, publishes or touches a setting: those are simply not on the list.
+// Nothing here refunds, charges, pays, deletes, emails, publishes or touches payments, tax, team or sign-in: those are
+// simply not on the list. For those the helper opens the right page filled in, and a person presses the button.
 //
 //   propose({ action, ... })  reads the shop and writes down exactly what would change. Changes nothing.
 //   apply(id)                 makes those changes, leaving out any line whose value moved since it was shown.
@@ -14,109 +15,23 @@
 //   sale.start      { productIds, percentOff, startsAt?, endsAt? }
 //   sale.end        { productIds }
 //   discount.create { code, type: "percentage"|"fixed", value, startDate?, expiryDate?, usageLimit? }
+//   and everything in shopDo/ (collections, tags, sizes, copies, drafts…), one file per part of the shop.
 //
 // `helperChanges` has no rule in firestore.rules: only the server reads or writes it.
 "use strict";
-const { shopDate } = require("./shared/preorder");
-const { discountRecord } = require("./shared/discountRecord");
-const { check } = require("./shared/edge");
 const { readRules } = require("./shopRules");
 const { kindsOf } = require("./shopApprovals");
+const shopDo = require("./shopDo");
+const { discountDocument } = require("./shopDo/marketing");
+const { Refused, refuse, MAX_PRODUCTS, text, isId, cents, same, variantsOf, money, count, period, valueAt, patchFor, lineFor, patchAt, opened, getAt, bothNames, reader } = require("./shopDo/common");
 
 const COLLECTION = "helperChanges";
 const DAYS_TO_ANSWER = 7;
-const MAX_PRODUCTS = 100;
 const LIST_LIMIT = 30;
 
 const WORDS = { title: ["Name", 200], description: ["Description", 10000], metaTitle: ["Search title", 120], metaDescription: ["Search description", 320] };
-const LABELS = { retailPrice: "Price", price: "Price", stockLevel: "Stock", isOnSale: "On sale", salePrice: "Sale price", saleStartsAt: "Sale starts", saleEndsAt: "Sale ends" };
-
-/** Something the owner can read; anything else thrown is a fault and stays a fault. */
-class Refused extends Error {}
-const refuse = (message) => { throw new Refused(message); };
-
-const text = (value, max) => String(value ?? "").trim().slice(0, max);
-const isId = (value) => /^[A-Za-z0-9_-]{1,128}$/.test(value);
-const cents = (value) => Math.round(value * 100) / 100;
-const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const variantsOf = (book) => (Array.isArray(book.variants) ? book.variants.filter(Boolean) : []);
-
-function money(value) {
-  const n = Number(value);
-  if (value === "" || value === null || !Number.isFinite(n) || n < 0 || n > 1000000) refuse("Give a price of 0 or more.");
-  return cents(n);
-}
-function count(value) {
-  const n = Number(value);
-  if (value === "" || value === null || !Number.isInteger(n) || n < 0 || n > 1000000) refuse("Give the stock as a whole number, 0 or more.");
-  return n;
-}
-function day(value) {
-  const raw = text(value, 10);
-  if (!raw) return "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(Date.parse(raw)) || new Date(raw).toISOString().slice(0, 10) !== raw) refuse("Give dates as year-month-day.");
-  return raw;
-}
-function period(from, to, now) {
-  const start = day(from), end = day(to);
-  if (end && end < shopDate(now)) refuse("That end date has passed.");
-  if (start && end && end < start) refuse("The end date must be on or after the start date.");
-  return { start, end };
-}
-
-/** A field of the product itself, or of one of its sizes, colours or editions. Absent reads as null. */
-function valueAt(book, variantId, field) {
-  if (!variantId) return book[field] ?? null;
-  const variant = variantsOf(book).find((v) => v.id === variantId);
-  if (!variant) return undefined;
-  if (field === "stockLevel") return variant.stockLevel ?? variant.stock ?? null;
-  return variant[field] ?? null;
-}
-
-/** The product patch for these lines. `clear` is what takes a field away again (it had no value before). */
-function patchFor(book, lines, side, clear) {
-  const patch = {};
-  let variants = null;
-  for (const line of lines) {
-    const value = line[side];
-    if (!line.variantId) {
-      patch[line.field] = value === null ? clear() : value;
-      continue;
-    }
-    variants = variants || variantsOf(book).map((v) => ({ ...v }));
-    const variant = variants.find((v) => v.id === line.variantId);
-    if (value === null) { delete variant[line.field]; if (line.field === "stockLevel") delete variant.stock; }
-    else { variant[line.field] = value; if (line.field === "stockLevel") variant.stock = value; }
-  }
-  if (variants) patch.variants = variants;
-  return patch;
-}
-
-function lineFor(book, productId, variantId, field, to, extra = {}) {
-  const from = valueAt(book, variantId, field);
-  if (from === undefined) refuse("That size, colour or edition isn't on the product any more.");
-  const variant = variantId ? variantsOf(book).find((v) => v.id === variantId) : null;
-  const name = text(book.title, 200);
-  return {
-    productId, variantId: variantId || "", field, from, to,
-    label: LABELS[field] || (WORDS[field] || [field])[0],
-    product: variant ? `${name}, ${text(variant.name ?? variant.title, 80)}` : name,
-    ...extra,
-  };
-}
-
 /** The stock the stockroom link looks after is changed there: the link would undo a change made here. */
 const linked = (links, productId, variantId) => typeof links?.[productId]?.[variantId || "_"] === "string";
-
-/** The product as it is, or as it will be once `assume`d lines (a job's earlier steps) are made. */
-async function readProduct({ get, db, assume }, productId) {
-  if (!isId(productId)) refuse("Give the product.");
-  const snap = await get(db.collection("books").doc(productId));
-  if (!snap.exists) refuse("There's no such product.");
-  const book = snap.data();
-  const lines = assume.filter((line) => line.productId === productId);
-  return lines.length ? { ...book, ...patchFor(book, lines, "to", () => null) } : book;
-}
 
 async function planUpdate(ctx, request) {
   const { links } = ctx;
@@ -128,7 +43,7 @@ async function planUpdate(ctx, request) {
     const productId = text(item?.productId, 128);
     const variantId = text(item?.variantId, 128);
     const set = item?.set || {};
-    const book = await readProduct(ctx, productId);
+    const book = await ctx.product(productId);
     const push = (field, to) => {
       const key = `${productId}|${variantId}|${field}`;
       if (seen.has(key)) refuse("The same change is listed twice.");
@@ -174,7 +89,7 @@ async function planSale(ctx, request, starting) {
   const never = starting ? new Set((await readRules(ctx.get, ctx.db)).filter((r) => r.kind === "never_sale").map((r) => r.productId)) : new Set();
   const leftOut = [];
   for (const productId of ids) {
-    const book = await readProduct(ctx, productId);
+    const book = await ctx.product(productId);
     if (never.has(productId)) { leftOut.push(text(book.title, 200)); continue; }
     if (!starting) {
       if (book.isOnSale) lines.push(lineFor(book, productId, "", "isOnSale", false));
@@ -228,29 +143,36 @@ async function planDiscount(ctx, request) {
   return { lines: [], make: { type: "discount", data: { code, type, value, startDate: start || null, expiryDate: end || null, usageLimit: limit } } };
 }
 
-/** A whole discounts/{id} record, the same fields the Discounts screen writes (shared/discountRecord.ts). */
-function discountDocument(data, at) {
-  const record = {
-    ...data, isActive: true, usageCount: 0, minOrderAmount: null, minQuantity: null, maxDiscountAmount: null, onePerCustomer: false,
-    forBookings: false, forTickets: false, appliesTo: "all", selectedCategories: [], selectedProducts: [], selectedTags: [],
-    allowedEmailDomains: "", allowedCustomerEmails: "", description: "", buyQuantity: null, getQuantity: null, getDiscountValue: null,
-    tiers: null, method: "code", title: "", giftBookId: null, giftVariantId: null, createdAt: at, updatedAt: at,
-  };
-  const checked = check(discountRecord, record);
-  if (!checked.ok) throw new Error(`discount ${checked.error.path} has the wrong kind of value`);
-  return record;
-}
-
 const ACTIONS = {
   "product.update": { plan: planUpdate, summary: (p) => `Change ${count_(p, "product")}` },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft product “${p.make.data.title}”` },
   "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${count_(p, "product")} on sale, ${Number(r.percentOff)}% off${p.leftOut.length ? `, leaving out ${p.leftOut.join(" and ")}` : ""}` },
   "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${count_(p, "product")}` },
   "discount.create": { plan: planDiscount, summary: (p) => `Make the code ${p.make.data.code}` },
+  ...shopDo.actions,
 };
+const MAKES = {
+  discount: { collection: "discounts", log: "campaigns", document: (make, { at }) => ({ data: discountDocument(make.data, at) }), undo: () => ({ patch: { isActive: false } }) },
+  product: {
+    collection: "books", log: "catalog",
+    document: (make, { at, slug }) => ({ data: { ...make.data, slug: slug(make.data.title), categories: [], createdAt: at, updatedAt: at } }),
+    undo: (data) => (data.status === "draft" ? { patch: { status: "archived" } } : { left: "It has been published or archived since." }),
+  },
+  ...shopDo.makes,
+};
+const makeOf = (record) => MAKES[record.make.type];
+const nameOfMade = (make) => text(make.data.title || make.data.name || make.data.code, 200);
+/** What the page needs of something made: its name and what to show, not the whole record. */
+const shownMake = (make) => (make ? (make.rows ? { type: make.type, data: { title: nameOfMade(make) }, rows: make.rows } : make) : null);
 function count_(plan, noun) {
   const n = new Set(plan.lines.map((l) => l.productId)).size;
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
+/** A product with sizes keeps the sum of their stock as its own, as the product page does. */
+function withTotal(book, patch) {
+  if (!Array.isArray(patch.variants) || typeof book.stockLevel !== "number") return patch;
+  return { ...patch, stockLevel: patch.variants.reduce((n, v) => n + (Number(v?.stockLevel ?? v?.stock) || 0), 0) };
 }
 
 /** `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). */
@@ -259,20 +181,21 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
   const view = (id, record) => ({
     id, action: record.action, summary: record.summary, status: record.status, createdAt: record.createdAt, expiresAt: record.expiresAt,
     appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
-    changes: record.lines.map(({ guards, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
-    make: record.make || null, skipped: record.skipped || [], kinds: kindsOf(record),
+    changes: record.lines.map(({ guards, ...line }) => line),
+    make: shownMake(record.make), skipped: record.skipped || [], kinds: kindsOf(record),
   });
   const stockLinks = async (get) => {
     const snap = await get(db.collection("systemStatus").doc("inventoryLink"));
     return (snap.exists ? snap.data()?.links : null) || {};
   };
   const note = (tx, record, message, at, by) =>
-    tx.set(db.collection("audit-log").doc(), { type: record.make?.type === "discount" ? "campaigns" : "catalog", message, by, createdAt: at });
+    tx.set(db.collection("audit-log").doc(), { type: record.make ? makeOf(record).log : ACTIONS[record.action].log || "catalog", message, by, createdAt: at });
 
   async function planFor(request, at, assume = []) {
-    const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The helper can't make that change.");
+    const action = Object.hasOwn(ACTIONS, request.action || "") ? ACTIONS[request.action]
+      : refuse(Object.hasOwn(shopDo.opens, request.action || "") ? "You finish that one yourself, so ask the shop's helper for it on its own." : "The helper can't make that change.");
     const get = (ref) => ref.get();
-    const plan = await action.plan({ db, get, assume, now: at, links: await stockLinks(get) }, request);
+    const plan = await action.plan({ db, get, assume, now: at, links: await stockLinks(get), ...reader({ db, get, assume }) }, bothNames(request));
     if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
     return { plan, summary: action.summary(plan, request) };
   }
@@ -280,7 +203,22 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
   /** What a request would do, written nowhere (a job's preview, shopJobs.js). `assume`: lines made before it. */
   async function preview(request = {}, assume = []) {
     const { plan, summary } = await planFor(request, now(), assume);
-    return { summary, changes: plan.lines.map(({ guards, ...line }) => line), make: plan.make || null };
+    return { summary, changes: plan.lines.map(({ guards, ...line }) => line), make: shownMake(plan.make) };
+  }
+
+  /** Something a person finishes: which page to open and what to fill in there (shopDo `opens`). Writes nothing. */
+  async function open(request = {}) {
+    const get = (ref) => ref.get();
+    if (!Object.hasOwn(shopDo.opens, request.action)) refuse("The helper can't do that.");
+    return shopDo.opens[request.action].plan({ db, get, now: now(), ...reader({ db, get }) }, bothNames(request));
+  }
+
+  /** For the owner's own AI: what else `propose` takes, and the lists it refers to. */
+  async function canDo() {
+    const get = (ref) => ref.get();
+    const features = await get(db.collection("platform").doc("features"));
+    const has = { bookings: features.exists && features.data().bookings === true };
+    return { actions: shopDo.canDo(has), lists: await shopDo.factsFor({ db, get, now: now(), ...reader({ db, get }) }, has) };
   }
 
   /** `origin`: what the owner typed and which model read it ({ asked, model, secondOpinion }), kept for the activity list. */
@@ -305,15 +243,26 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     return { ref, record: snap.data() };
   }
 
+  const at_ = (path) => { const [collection, ...rest] = path.split("/"); return db.collection(collection).doc(rest.join("/")); };
+  /** The website's settings carry no "changed at"; everything else does. */
+  const save = (tx, { writes }, at) => {
+    for (const [ref, patch, path, exists = true] of writes) {
+      const whole = path?.startsWith("settings/") ? patch : { ...patch, updatedAt: at };
+      if (exists) tx.update(ref, whole); else tx.set(ref, whole);
+    }
+  };
+
   /**
    * Writes one side of the record's lines where the product still holds the other. A sale's lines for one product go
    * together or not at all; other lines are judged one by one. Reads everything before it writes anything.
    */
   async function writeLines(tx, record, { side, expect, only }) {
     const links = await stockLinks((ref) => tx.get(ref));
-    const byProduct = new Map();
+    const byProduct = new Map(), byPath = new Map();
+    const { together } = ACTIONS[record.action];
     record.lines.forEach((line, index) => {
       if (only && !only.includes(index)) return;
+      if (line.path) { byPath.set(line.path, [...(byPath.get(line.path) || []), { line, index }]); return; }
       if (!byProduct.has(line.productId)) byProduct.set(line.productId, []);
       byProduct.get(line.productId).push({ line, index });
     });
@@ -332,14 +281,35 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
         return same(current, line[expect]) ? "" : "It has changed since.";
       };
       const problems = entries.map((e) => (movedPrice ? "Its price has changed since." : problem(e)));
-      const whole = ACTIONS[record.action].together && problems.find(Boolean);
+      const whole = together && problems.find(Boolean);
       const good = entries.filter((e, i) => {
         const reason = whole || problems[i];
         if (reason) skip(e, reason);
         return !reason;
       });
       if (!good.length) continue;
-      writes.push([ref, patchFor(book, good.map((e) => e.line), side, deleted)]);
+      writes.push([ref, withTotal(book, patchFor(book, good.map((e) => e.line), side, deleted))]);
+      done.push(...good.map((e) => e.index));
+    }
+    for (const [path, entries] of byPath) {
+      const ref = at_(path);
+      const snap = await tx.get(ref);
+      const data = snap.exists ? snap.data() : {};
+      const now_ = opened(path, data);
+      // Something the change was about has to still be there: the entry itself, unless it is what's being added.
+      const gone = (at) => at.some((key, i) => key.startsWith("#") && i < at.length - 1 && getAt(now_, at.slice(0, i + 1)) === null);
+      const problems = entries.map(({ line }) => (gone(line.at) ? "It isn't there any more." : same(getAt(now_, line.at), line[expect]) ? "" : "It has changed since."));
+      const whole = together && problems.find(Boolean);
+      const good = entries.filter((e, i) => {
+        const reason = whole || problems[i];
+        if (reason) skipped.push({ product: e.line.product, label: e.line.label, reason });
+        return !reason;
+      });
+      if (!good.length) continue;
+      const patch = patchAt(path, data, good.map((e) => e.line), side, deleted);
+      // An open Studio takes in a newer revision from "another tab" (admin/themeStore.ts) instead of saving over it.
+      const moved = path === "themes/workspace" ? { rev: (Number(data.rev) || 0) + 1, tabId: "helper", action: "field" } : {};
+      writes.push([ref, path.startsWith("books/") ? withTotal(data, patch) : { ...patch, ...moved }, path, snap.exists]);
       done.push(...good.map((e) => e.index));
     }
     return { writes, done, skipped };
@@ -354,22 +324,24 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       check(kindsOf(record));
       const at = now().toISOString();
       if (at > record.expiresAt) refuse("That plan is more than a week old. Ask again.");
-      let madeId = "";
+      let madeId = "", made = null;
       let result = { writes: [], done: [], skipped: [] };
-      if (record.make?.type === "discount") {
-        if (await codeTaken({ db, get: (q) => tx.get(q) }, record.make.data.code)) refuse(`The code ${record.make.data.code} is now in use.`);
+      if (record.make) {
+        if (record.make.type === "discount" && await codeTaken({ db, get: (q) => tx.get(q) }, record.make.data.code)) refuse(`The code ${record.make.data.code} is now in use.`);
         madeId = `helper-${id}`;
-        tx.set(db.collection("discounts").doc(madeId), discountDocument(record.make.data, at));
-      } else if (record.make?.type === "product") {
-        madeId = `helper-${id}`;
-        tx.set(db.collection("books").doc(madeId), { ...record.make.data, slug: `${slugOf(record.make.data.title)}-${id.slice(0, 5).toLowerCase()}`, categories: [], createdAt: at, updatedAt: at });
+        const read = async (path) => { const snap = await tx.get(at_(path)); return snap.exists ? snap.data() : null; };
+        const slug = (title) => `${slugOf(title)}-${id.slice(0, 5).toLowerCase()}`;
+        const { data, also = [] } = await makeOf(record).document(record.make, { at, id: madeId, slug, read, by });
+        tx.set(db.collection(makeOf(record).collection).doc(madeId), data);
+        for (const [path, extra] of also) tx.set(at_(`${makeOf(record).collection}/${madeId}/${path}`), extra);
+        if (makeOf(record).undo === "remove") made = data;
       } else {
         result = await writeLines(tx, record, { side: "to", expect: "from" });
-        for (const [productRef, patch] of result.writes) tx.update(productRef, { ...patch, updatedAt: at });
+        save(tx, result, at);
       }
       const status = !record.make && !result.done.length ? "proposed" : result.skipped.length ? "partly" : "done";
       if (status === "proposed") refuse("Everything on this plan has changed since it was made. Ask again.");
-      const update = { status, appliedAt: at, applied: result.done, madeId, skipped: result.skipped, appliedBy: by };
+      const update = { status, appliedAt: at, applied: result.done, madeId, skipped: result.skipped, appliedBy: by, ...(made ? { made } : {}) };
       tx.update(ref, update);
       note(tx, record, `Shop helper: ${record.summary}`, at, by);
       return view(id, { ...record, ...update });
@@ -384,14 +356,19 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       const at = now().toISOString();
       let skipped = [];
       if (record.make) {
-        const made = db.collection(record.make.type === "discount" ? "discounts" : "books").doc(record.madeId);
-        const snap = await tx.get(made);
-        if (snap.exists && record.make.type === "discount") tx.update(made, { isActive: false, updatedAt: at });
-        else if (snap.exists && snap.data().status === "draft") tx.update(made, { status: "archived", updatedAt: at });
-        else if (snap.exists) skipped = [{ product: record.make.data.title, label: "Draft", reason: "It has been published or archived since." }];
+        const { collection, undo: back } = makeOf(record);
+        const ref_ = db.collection(collection).doc(record.madeId);
+        const snap = await tx.get(ref_);
+        const left = (reason) => { skipped = [{ product: nameOfMade(record.make), label: "Draft", reason }]; };
+        if (snap.exists && back === "remove") {
+          if (same(snap.data(), record.made)) tx.delete(ref_); else left("You have worked on it since, so it was left.");
+        } else if (snap.exists) {
+          const { patch, left: why } = back(snap.data());
+          if (patch) tx.update(ref_, { ...patch, updatedAt: at }); else left(why);
+        }
       } else {
         const result = await writeLines(tx, record, { side: "from", expect: "to", only: record.applied });
-        for (const [productRef, patch] of result.writes) tx.update(productRef, { ...patch, updatedAt: at });
+        save(tx, result, at);
         skipped = result.skipped;
       }
       const update = { status: "undone", undoneAt: at, skipped, undoneBy: by };
@@ -412,7 +389,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
 
   /** Which of these waiting changes the new one takes over from: the same kind of change to at least the same things. */
   async function replace(ids, newId) {
-    const things = (r) => (r.make ? [r.make.data.code || r.make.data.title] : r.lines.map((l) => (r.action.startsWith("sale.") ? l.productId : `${l.productId}|${l.variantId}|${l.field}`)));
+    const things = (r) => (r.make ? [nameOfMade(r.make)] : r.lines.map((l) => (r.action.startsWith("sale.") ? l.productId : `${l.path || l.productId}|${l.variantId}|${l.field}`)));
     const wanted = [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => typeof id === "string" && isId(id) && id !== newId).slice(-8);
     if (!wanted.length) return [];
     return db.runTransaction(async (tx) => {
@@ -437,9 +414,9 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       .filter((c) => c.status !== "dismissed" && c.status !== "replaced" && !(c.status === "proposed" && at > c.expiresAt));
   }
 
-  return { propose, preview, apply, undo, dismiss, replace, list };
+  return { propose, open, canDo, preview, apply, undo, dismiss, replace, list };
 }
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "product";
 
-module.exports = { createShopActions, Refused, ACTION_NAMES: Object.keys(ACTIONS) };
+module.exports = { createShopActions, shownMake, Refused, ACTION_NAMES: Object.keys(ACTIONS) };

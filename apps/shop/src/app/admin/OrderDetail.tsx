@@ -1,4 +1,5 @@
 import { paymentEvidence } from "./paymentEvidence";
+import { useHandOver } from "./helper/handOver";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { HOME_CARRIER } from "./moneySign";
 import "./fulfillment.css";
@@ -276,7 +277,25 @@ export function OrderDetail({
   const emailUnknownText = "Couldn't load your email settings, so it isn't known whether the customer will be emailed. Reload the page to check.";
   const carrierName = trackingCarrier === "Other" ? otherCarrier.trim() : trackingCarrier;
 
-  function fillTracking(data: any) {
+  // What the helper filled in for this order: a refund to check, or how it was sent. Nothing happens until the owner presses the button.
+  const [filled, setFilled] = useState<{ refund?: { amount: string; reason: string; other: string }; send?: { tracking: string; carrier: string } } | null>(null);
+  useHandOver<NonNullable<typeof filled>>(`order-${orderId}`, setFilled);
+  useEffect(() => {
+    if (!filled || order?.id !== orderId) return;
+    if (filled.refund && order.paymentStatus === "paid" && order.source !== "import") {
+      setTakeOff(false);
+      setRestockOnRefund(defaultRestockOnRefund(order));
+      setRefundAmount(filled.refund.amount); setRefundReason(filled.refund.reason); setRefundOther(filled.refund.other);
+      setRefundRestockLines({});
+      setShowRefund(true);
+      setFilled(null);
+    }
+    // The packing steps come first when they aren't done; the carrier and number wait for Mark as sent.
+    if (filled.send && !dispatchProblem(order)) { fillTracking(order); setShowShipForm("dispatch"); }
+  }, [filled, order?.id, orderId]);
+
+  function fillTracking(given: any) {
+    const data = filled?.send && !given?.trackingNumber ? { trackingCarrier: filled.send.carrier, trackingNumber: filled.send.tracking } : given;
     const carrier = String(data?.trackingCarrier || "").trim();
     const known = !carrier || CARRIERS.includes(carrier);
     setTrackingCarrier(known ? carrier || HOME_CARRIER : "Other");
@@ -1617,9 +1636,6 @@ export function OrderDetail({
             error={refundAmountPlan().error || undefined}
             hint={`Leave blank to refund everything left: ${formatMinor(refundableMinor(order), chargedOf(order).currency)}${refundedMinor(order) ? ` (${formatMinor(refundedMinor(order), chargedOf(order).currency)} already refunded)` : ""}. A smaller amount is a partial refund: the order stays paid.`}
           />
-          {refundReason === "Other" && (
-            <TextField label="Reason" value={refundOther} maxLength={300} onChange={(e) => setRefundOther(e.target.value)} placeholder="e.g. Price adjustment" />
-          )}
           <SelectField
             label="Refund reason"
             value={refundReason}
@@ -1636,9 +1652,12 @@ export function OrderDetail({
               <option key={r}>{r}</option>
             ))}
           </SelectField>
+          {refundReason === "Other" && (
+            <TextField label="Your reason" value={refundOther} maxLength={300} onChange={(e) => setRefundOther(e.target.value)} placeholder="e.g. Price adjustment" />
+          )}
           {takeOff ? (
-            <fieldset style={{ margin: 0, padding: 0, border: 0 }} className="rp-stack">
-              <legend className="rp-label">Items to take off</legend>
+            <fieldset style={{ margin: 0 }} className="rp-stack">
+              <legend className="rp-label" style={{ float: "left", width: "100%" }}>Items to take off</legend>
               {(order.items || []).map((item: any, index: number) => {
                 const max = isDigitalItem(item) ? 0 : copiesToSend(order, index);
                 if (!max) return null;
@@ -1659,8 +1678,8 @@ export function OrderDetail({
               })}
             </fieldset>
           ) : refundAmountPlan().partial ? (
-            <fieldset style={{ margin: 0, padding: 0, border: 0 }} className="rp-stack">
-              <legend className="rp-label">Put copies back in stock (optional)</legend>
+            <fieldset style={{ margin: 0 }} className="rp-stack">
+              <legend className="rp-label" style={{ float: "left", width: "100%" }}>Put copies back in stock (optional)</legend>
               <p className="rp-hint" style={{ margin: 0 }}>Nothing goes back to stock unless you tick it.</p>
               {(order.items || []).map((item: any, index: number) => isDigitalItem(item) ? null : (
                 <div key={index} style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>

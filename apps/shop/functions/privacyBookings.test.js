@@ -127,6 +127,15 @@ function setup() {
       v1: { client: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', email: 'ada@example.com', day: '2026-11-10', note: 'Formula 6N + 20 vol', photos: [{ path: 'client-photos/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/before-1-x.jpg', kind: 'before' }, { path: '../elsewhere.jpg', kind: 'after' }] },
       v2: { client: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', email: 'bo@example.com', day: '2026-11-11', note: 'Trim', photos: [{ path: 'client-photos/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/after-1-y.jpg', kind: 'after' }] },
     },
+    // The owner's private notes, and what the helper recorded when it wrote one.
+    customerNotes: {
+      [emailHash('ada@example.com')]: { email: 'ada@example.com', note: 'Prefers a call' },
+      [emailHash('bo@example.com')]: { email: 'bo@example.com', note: 'Pays cash' },
+    },
+    helperChanges: {
+      h1: { action: 'customer.note', asked: 'Note that Ada prefers a call', lines: [{ path: `customerNotes/${emailHash('ada@example.com')}`, to: 'Prefers a call' }] },
+      h2: { action: 'customer.note', asked: 'Note that Bo pays cash', lines: [{ path: `customerNotes/${emailHash('bo@example.com')}`, to: 'Pays cash' }] },
+    },
     // Files the team kept on the client card (clientFiles, Bookings plan 4, 3.2).
     clientFiles: {
       cf1: { client: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', email: 'ada@example.com', name: 'Signed waiver.pdf', path: 'client-files/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/file-1-x.pdf', size: 2048, type: 'application/pdf', addedAt: '2026-11-10T10:00:00.000Z' },
@@ -245,6 +254,20 @@ describe("the owner's privacy export and erase", () => {
     // Only a path inside the client-photos folder is ever deleted.
     expect(deletedFiles.filter(p => !p.startsWith('client-files/'))).toEqual(['client-photos/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/before-1-x.jpg']);
     expect(out.body.deleted).toMatchObject({ clientVisits: 1, clientPhotos: 1 });
+  });
+});
+
+describe("private customer notes in the privacy export and erase", () => {
+  it("are in the owner's export, and go with what the helper recorded about them, nobody else's", async () => {
+    const { db, res, handlePrivacyAdmin } = setup();
+    const exp = res();
+    await handlePrivacyAdmin({ body: { action: 'privacyExport', email: 'ada@example.com' } }, exp);
+    expect(exp.body.customerNotes.map(n => n.note)).toEqual(['Prefers a call']);
+    const out = res();
+    await handlePrivacyAdmin({ body: { action: 'privacyErase', email: 'ada@example.com' } }, out);
+    expect([...db.store.get('customerNotes').keys()]).toEqual([emailHash('bo@example.com')]);
+    expect([...db.store.get('helperChanges').keys()]).toEqual(['h2']);
+    expect(out.body.deleted).toMatchObject({ customerNotes: 1 });
   });
 });
 

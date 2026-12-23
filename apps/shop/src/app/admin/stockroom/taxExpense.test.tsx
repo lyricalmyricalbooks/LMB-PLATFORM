@@ -56,7 +56,7 @@ describe("the form", () => {
       return { status: "saved", value, merged: false, conflicts: [] } as any;
     });
     const { container, root } = await draw(<LogExpenseCard taxCenter={tc} onSaved={saved} />);
-    await type(container.querySelector('input[placeholder="e.g. Squarespace or Shopify"]')!, "Squarespace");
+    await type(container.querySelector('input[placeholder="e.g. Packing tape"]')!, "Squarespace");
     await type(container.querySelector('input[type="number"]')!, "20");
     await act(async () => { (container.querySelector('button[type="submit"]') as HTMLButtonElement).click(); });
     await act(async () => {});
@@ -70,11 +70,11 @@ describe("the form", () => {
     const withRule = { ...tc, expenseRules: [{ id: "a", match: "Canva", cat: "Marketing & Advertising" }] };
     const { container, root } = await draw(<LogExpenseCard taxCenter={withRule} onSaved={() => {}} />);
     const select = () => container.querySelector("select") as HTMLSelectElement;
-    await type(container.querySelector('input[placeholder="e.g. Squarespace or Shopify"]')!, "Canva Pro");
+    await type(container.querySelector('input[placeholder="e.g. Packing tape"]')!, "Canva Pro");
     expect(select().value).toBe("Marketing & Advertising");
     expect(container.textContent).toContain("Filed here by one of your sorting rules.");
     await act(async () => { const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!; set.call(select(), "Travel"); select().dispatchEvent(new Event("change", { bubbles: true })); });
-    await type(container.querySelector('input[placeholder="e.g. Squarespace or Shopify"]')!, "Canva Pro yearly");
+    await type(container.querySelector('input[placeholder="e.g. Packing tape"]')!, "Canva Pro yearly");
     expect(select().value).toBe("Travel");
     await act(async () => root.unmount());
   });
@@ -82,13 +82,13 @@ describe("the form", () => {
     const spy = vi.spyOn(stockroomWriteApi, "updateSetting").mockResolvedValue({ status: "refused", reason: "no-permission", message: "Only the owner can change this." } as any);
     const saved = vi.fn();
     const { container, root } = await draw(<LogExpenseCard taxCenter={tc} onSaved={saved} />);
-    await type(container.querySelector('input[placeholder="e.g. Squarespace or Shopify"]')!, "Squarespace");
+    await type(container.querySelector('input[placeholder="e.g. Packing tape"]')!, "Squarespace");
     await type(container.querySelector('input[type="number"]')!, "20");
     await act(async () => { (container.querySelector('button[type="submit"]') as HTMLButtonElement).click(); });
     await act(async () => {});
     expect(container.querySelector('[role="alert"]')?.textContent).toContain("Only the owner");
     expect(saved).not.toHaveBeenCalled();
-    expect((container.querySelector('input[placeholder="e.g. Squarespace or Shopify"]') as HTMLInputElement).value).toBe("Squarespace");
+    expect((container.querySelector('input[placeholder="e.g. Packing tape"]') as HTMLInputElement).value).toBe("Squarespace");
     await act(async () => root.unmount());
     spy.mockRestore();
   });
@@ -104,7 +104,7 @@ describe("the form", () => {
     await act(async () => { add().click(); });
     expect(container.textContent).toContain("Fill in the highlighted fields.");
     expect(spy).not.toHaveBeenCalled();
-    await type(container.querySelector('input[placeholder="e.g. Squarespace or Shopify"]')!, "Squarespace");
+    await type(container.querySelector('input[placeholder="e.g. Packing tape"]')!, "Squarespace");
     await type(container.querySelector('input[type="number"]')!, "20");
     expect(container.textContent).toContain("Ready to add");
     await act(async () => { add().click(); });

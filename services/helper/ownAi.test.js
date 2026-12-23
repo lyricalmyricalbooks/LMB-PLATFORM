@@ -142,6 +142,15 @@ test("a change is handed to the shop to prepare, never made here", async () => {
   assert.equal((await w.call(await w.key(), "tools/call", { name: "constructor" })).body.error.code, -32602);
 });
 
+test("a look-up is answered by the shop's own server, with figures only", async () => {
+  const w = world({ answer: { status: "done", result: { orders: 3, money: 120 } } });
+  const said = await w.use(await w.key(), "look_up", { what: "sales", from: "2026-11-01", to: "2026-11-30" });
+  assert.deepEqual(JSON.parse(said.text), { orders: 3, money: 120 });
+  assert.equal(w.written[0].doc.op, "helper.look");
+  const slow = world();
+  assert.equal((await slow.use(await slow.key(), "look_up", { what: "sales" })).error, true);
+});
+
 test("the key stops when the owner removes it, leaves, switches the helper off, or forgets it", async () => {
   const w = world();
   let key = await w.key();

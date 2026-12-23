@@ -4,6 +4,8 @@
 // (payouts matched to sales, the ledger), Expenses (costs that may be missing, logging, pending, recurring, rules, trips),
 // Receipts and Artist payouts (book shops). Both share one year (YearSwitch.tsx). Figures come from the stockroom's own
 // rules (moneyReports.ts); the cards that save write the Tax centre record as before.
+import { useHandOver } from "../helper/handOver";
+import type { ExpenseForm } from "./taxExpense";
 import { useEffect, useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 import { downloadCsv } from "@stockroom/download.js";
@@ -133,6 +135,9 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   // v4 Costs to log: "Log an expense" in the header opens the New expense page (so does Confirm on a waiting cost).
   const [adding, setAdding] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  // An expense the helper filled in: the owner checks it and logs it.
+  const [filled, setFilled] = useState<Partial<ExpenseForm> | null>(null);
+  useHandOver<Partial<ExpenseForm>>("expense", (form) => { setFilled(form); setConfirming(null); setPhotoFile(null); setEmailReceipt(null); setAdding(true); });
   // Receipts by email (beta): the emailed receipt being checked on the Log expense page.
   const [emailReceipt, setEmailReceipt] = useState<WaitingReceipt | null>(null);
   const ownPage = (part === "costs" || BOOK_PARTS.includes(part)) && !!onTaxCenter;
@@ -170,11 +175,11 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   }, [onTaxCenter]);
 
   if (ownPage && (adding || confirming)) {
-    const done = () => { setAdding(false); setConfirming(null); setPhotoFile(null); setEmailReceipt(null); };
+    const done = () => { setAdding(false); setConfirming(null); setPhotoFile(null); setEmailReceipt(null); setFilled(null); };
     return (
       <div className="rp-money">
         <PageHead title={emailReceipt ? "Check this receipt" : "Log an expense"} description={emailReceipt ? "Read from your email. Nothing is added until you say so." : "Money that went out of the business"} back={{ label: part === "costs" ? "Costs to log" : part === "receipts" ? "Receipts" : "Bookkeeping", onClick: done }} />
-        <LogExpenseCard page taxCenter={records.taxCenter} prefill={confirming} onCancel={done} photoFile={photoFile} emailReceipt={emailReceipt}
+        <LogExpenseCard page taxCenter={records.taxCenter} prefill={confirming} filled={filled} onCancel={done} photoFile={photoFile} emailReceipt={emailReceipt}
           onSaved={(taxCenter) => { onTaxCenter!(taxCenter); done(); }} />
       </div>
     );

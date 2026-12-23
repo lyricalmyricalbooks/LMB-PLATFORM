@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { studioHash } from "../../lib/studioLocation";
 import { ArrowUp, CalendarClock, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
 import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
-import { dayText, PlanLines, Skipped } from "./changes";
+import { dayText, PlanLines, Rows, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
-import type { HelperStep } from "../shopHelper";
+import type { HelperOpen, HelperStep } from "../shopHelper";
+import { handOver } from "./handOver";
 import { HelpAnswer, type HelperHelp } from "./HelpAnswer";
 import { articlesFor } from "@help/articles.js";
 import { howTo } from "./howTo";
@@ -47,6 +49,7 @@ function ChangeCard({ message }: { message: HelperMessage }) {
   const change = message.change!;
   const made = change.status === "done" || change.status === "partly";
   const busy = message.busy;
+  const inStudio = change.action.startsWith("site.");
   return (
     <div className="hp-card" data-status={change.status}>
       <p className="hp-title">{made ? "Done: " : change.status === "undone" ? "Put back: " : ""}{change.summary}</p>
@@ -58,7 +61,9 @@ function ChangeCard({ message }: { message: HelperMessage }) {
           {change.needsOwner ? <span className="rp-hint">Only the owner can say yes to this. It’s waiting for them under Activity.</span> : <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "apply")}>{busy === "apply" ? "Making the change…" : "Yes, do it"}</button>}
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "dismiss")}>Not now</button>
         </>}
+        {made && inStudio && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in Studio</button>}
         {made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "undo")}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
+        {made && inStudio && <span className="rp-hint">It’s in your draft. Shoppers see it when you publish.</span>}
         {change.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
         {change.status === "replaced" && <span className="rp-hint">Replaced by the one below.</span>}
       </div>
@@ -107,6 +112,20 @@ function JobCard({ message }: { message: HelperMessage }) {
         {!proposed && made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobUndo")}>{busy === "jobUndo" ? "Undoing…" : running ? "Stop and undo" : "Undo"}</button>}
         {job.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
         {job.status === "stopped" && <span className="rp-hint">Nothing more will happen.</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Filled in by the helper, finished by the owner on its own page. */
+function OpenCard({ open, onOpenTab }: { open: HelperOpen; onOpenTab: (tab: string) => void }) {
+  return (
+    <div className="hp-card">
+      <p className="hp-title">{open.title}</p>
+      {!!open.rows?.length && <dl className="rp-ask-made"><Rows rows={open.rows} /></dl>}
+      <div className="hp-acts">
+        <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => { for (const [page, filled] of Object.entries(open.prefill || {})) handOver(page, filled); onOpenTab(open.tab!); }}>{open.button || "Open it"}</button>
+        {open.hint && <span className="rp-hint">{open.hint}</span>}
       </div>
     </div>
   );
@@ -320,8 +339,10 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
               {m.photos && <div className="hp-photos">{m.photos.map((url) => <img key={url} src={url} alt="Your photo" />)}</div>}
               {m.text && <p className="hp-bubble">{m.text}</p>}
               {m.looked?.length ? <p className="hp-looked">Looked at {m.looked.join("; ")}</p> : null}
+              {m.open && <OpenCard open={m.open} onOpenTab={onOpenTab} />}
               {m.change && <ChangeCard message={m} />}
               {m.job && <JobCard message={m} />}
+              {!!m.finish?.length && <><p className="hp-then">{m.finish.length === 1 ? "Then you finish this one:" : "Then you finish these:"}</p>{m.finish.map((open, i) => <OpenCard key={i} open={open} onOpenTab={onOpenTab} />)}</>}
               {m.remember && <Remember message={m} />}
               {m.product && <ProductDraft card={m.product} onOpen={onOpenDraft} />}
               {m.stock && <StockDelivery message={m} />}
