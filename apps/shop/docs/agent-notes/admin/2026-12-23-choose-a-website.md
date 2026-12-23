@@ -14,5 +14,6 @@ like Shopify". Design he approved: https://claude.ai/artifact/JXVaDURHry8NF57wbQ
   no shop, so its frame is the public sample shop (`/demo/?starter=…&style=…&frame=1`).
 - Styles are in `websites.css`; the dark stage's colours are the `--rp-show*` tokens.
 - **Pictures**: `scripts/starter-thumbs.mjs`, 720×900 and 450×800 for each colour. CI's `starter-pictures` takes them again
-  and fails when more than 1% of one changed. It prints the command to retake them. Never widen the limit to get past it.
+  and fails when more than 0.3% of one changed (one missing heading is 0.5%; letters drawn up to two points apart don't
+  count). The run keeps what it drew under Artifacts, and prints the command to retake them. Never widen the limit to get past it.
 - Fixture: `admin-fixture.html?page=design&mix=1&site=starter-gallery&style=stone`, `&draft=0` for nothing waiting.

@@ -391,6 +391,15 @@ jobs:
       - run: node scripts/starter-thumbs.mjs --check
         env:
           PICTURES_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          PICTURES_OUT: ${{ runner.temp }}/pictures
+      # What GitHub's machine drew, to look at next to the stored picture.
+      - if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aee656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: starter-pictures-${{ matrix.shard }}
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+          retention-days: 5
 
   # Plan 13.11: every stockroom screen at phone width in a real browser (no sideways scroll, bottom bar big enough to
   # tap), then the fair-day tap-through. Same fake cloud as the unit tests; nothing real is touched.

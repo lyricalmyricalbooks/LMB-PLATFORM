@@ -22,9 +22,9 @@ const check = process.argv.includes("--check");
 const out = fileURLToPath(new URL("../public/starters/thumbs/", import.meta.url));
 const [part, parts] = (process.env.PICTURES_SHARD || "1/1").split("/").map(Number);
 const only = (process.env.STARTERS || "").split(",").filter(Boolean);
-// A picture is out of date when more than this share of it changed. Two runs of the same page differ by about 0; letters
-// drawn a hair differently on another machine stay under it.
-const CHANGED = Number(process.env.CHANGED || 0.01);
+// A picture is out of date when more than this share of it changed. Two runs of the same page differ by about 0; one
+// missing heading is about 0.005.
+const CHANGED = Number(process.env.CHANGED || 0.003);
 const SIZES = [
   { tag: "", view: { width: 1440, height: 900 }, scale: 0.5, tall: 1800 },
   { tag: "-phone", view: { width: 390, height: 693 }, scale: 450 / 390, tall: 693 },
@@ -87,7 +87,8 @@ async function take(starter, style, size) {
   } finally { await page.close(); }
 }
 
-/** The share of the picture that changed, square by square (18 × 18 points), so one new word counts and grain doesn't. */
+/** The share of the picture that changed, square by square (18 × 18 points), so one new word counts and grain doesn't.
+ * Machines draw the same letters up to two points apart, so a square also matches when it has only moved that far. */
 const difference = (a, b) => table.evaluate(async ([one, two]) => {
   const read = async (data) => {
     const img = new Image(); img.src = `data:image/jpeg;base64,${data}`; await img.decode();
@@ -98,11 +99,19 @@ const difference = (a, b) => table.evaluate(async ([one, two]) => {
   const [p, q] = [await read(one), await read(two)];
   if (p.width !== q.width || p.height !== q.height) return 1;
   const S = 18; let changed = 0, squares = 0;
-  for (let y = 0; y + S <= p.height; y += S) for (let x = 0; x + S <= p.width; x += S) {
+  const same = (x, y, dx, dy) => {
+    if (x + dx < 0 || y + dy < 0 || x + dx + S > p.width || y + dy + S > p.height) return false;
     const sum = [0, 0, 0];
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const at = ((y + j) * p.width + x + i) * 4; for (let k = 0; k < 3; k++) sum[k] += p.data[at + k] - q.data[at + k]; }
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const at = ((y + j) * p.width + x + i) * 4, to = ((y + dy + j) * p.width + x + dx + i) * 4;
+      for (let k = 0; k < 3; k++) sum[k] += p.data[at + k] - q.data[to + k];
+    }
+    return Math.max(...sum.map(Math.abs)) / (S * S) <= 12;
+  };
+  const steps = [0, -1, 1, -2, 2];
+  for (let y = 0; y + S <= p.height; y += S) for (let x = 0; x + S <= p.width; x += S) {
     squares++;
-    if (Math.max(...sum.map(Math.abs)) / (S * S) > 12) changed++;
+    if (!steps.some((dy) => steps.some((dx) => same(x, y, dx, dy)))) changed++;
   }
   return changed / squares;
 }, [a.toString("base64"), b.toString("base64")]);
@@ -120,8 +129,8 @@ await Promise.all(Array.from({ length: Number(process.env.WORKERS || 3) }, async
     let shot = await again().catch(again);
     const stored = existsSync(out + name) ? readFileSync(out + name) : null;
     let changed = stored ? await difference(stored, shot) : 1;
-    // Changed: look a second time, so a part that came in late is never mistaken for a new design.
-    if (stored && changed > CHANGED) { shot = await again(); changed = await difference(stored, shot); }
+    // Changed: look twice more, so a part that came in late is never mistaken for a new design.
+    for (let i = 0; stored && changed > CHANGED && i < 2; i++) { shot = await again(); changed = await difference(stored, shot); }
     if (process.env.PICTURES_VERBOSE) console.log(name, changed.toFixed(4));
     if (changed <= CHANGED) continue;
     old.push(name);
