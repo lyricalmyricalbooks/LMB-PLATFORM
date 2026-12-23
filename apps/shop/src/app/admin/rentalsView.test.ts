@@ -1,6 +1,6 @@
 // Rentals admin rules (rentalsView.ts): the form round-trips, bad numbers are caught, and the timeline places bars.
 import { describe, expect, test } from "vitest";
-import { blankItem, formFromItem, itemToSave, rentalTotals, timelineRows, whenText } from "./rentalsView";
+import { blankItem, formFromItem, itemToSave, momentText, rentalTotals, timelineRows, whenText } from "./rentalsView";
 import { cleanRentalItem, type RentalItem } from "../../shared/rentalRules";
 import type { AdminRental } from "./rentalsApi";
 
@@ -15,6 +15,9 @@ describe("rentals admin", () => {
     expect(cleanRentalItem(itemToSave(formFromItem(item)), "kayak001")).toEqual(item);
     expect(itemToSave({ ...blankItem(), day: "ten" })).toEqual({ problem: "Type prices as amounts, like 25 or 12.50." });
     expect(itemToSave({ ...blankItem(), units: "1.5" })).toEqual({ problem: "Use whole numbers for units, lengths and days." });
+  });
+  test("one moment reads in the shop's own time", () => {
+    expect(momentText(Date.parse("2026-12-24T02:30:00Z"), "America/Toronto")).toBe("Wed, Dec 23, 9:30 PM");
   });
   test("figures and times read plainly", () => {
     const now = Date.parse("2026-11-18T17:00:00Z");

@@ -391,7 +391,7 @@
 .rp .tp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; align-items: start; }
 .rp .tp-quiet { margin: 0; color: var(--rp-text-muted); }
 .rp .tp-due { list-style: none; margin: 0; padding: 0; display: grid; }
-.rp .tp-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rp-border); }
+.rp .tp-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rp-border); }
 .rp .tp-row:last-child { border-bottom: 0; }
 .rp .tp-time { font: 500 13px/1.2 var(--rp-font-body); font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
 .rp .tp-who { display: grid; min-width: 0; }
@@ -404,7 +404,10 @@
 .rp .tp-paid .tp-paid-sum { color: var(--rp-text); font: 600 34px/1.05 var(--rp-font-body); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .rp .tp-paid-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 /* Card readers (phase 3 part 2) */
-.rp .tp-readers { grid-column: 1 / -1; }
+.rp:not(.studio-editor) .tp-title { margin: 0; font: 600 15px/1.35 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; color: inherit; }
+.rp .tp-grid > .bkg-tile-mint { grid-row: span 2; align-self: stretch; }
+.rp .tp-grid > .bkg-tile-mint .bkg-form { margin-top: 14px; }
+.rp .tp-total { margin: 10px 0 8px; font: 600 clamp(32px, 3.4vw, 46px)/1.02 var(--rp-font-body); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .rp .tp-readers-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rp .tp-readers-head .bkg-kicker { margin: 0; }
 .rp .tp-quiet-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -426,7 +429,7 @@
 @media (prefers-reduced-motion: reduce) { .rp .tp-on-reader-mark { animation: none; } }
 @media (max-width: 767px) {
   .rp .tp-grid { grid-template-columns: minmax(0, 1fr); }
-  .rp .tp-row { grid-template-columns: 52px minmax(0, 1fr) auto; }
+  .rp .tp-row { grid-template-columns: 42px minmax(0, 1fr) auto; }
   .rp .tp-row > :last-child { grid-column: 2 / -1; justify-self: start; }
   .rp .tp-reader { grid-template-columns: 36px minmax(0, 1fr) auto; }
   .rp .tp-reader > :last-child { grid-column: 2 / -1; justify-self: start; }

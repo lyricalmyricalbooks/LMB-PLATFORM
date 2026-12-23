@@ -2,12 +2,16 @@ import { useEffect, useState } from "react";
 import { adminApi } from "./api";
 import { unitPrice } from "../features/site/merchantFeed.mjs";
 import {
-  ActionMenu, Checkbox, Dialog, EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, SectionCard, SelectField,
+  ActionMenu, Checkbox, Dialog, EmptyState, ErrorState, InkButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SectionCard, SelectField,
   StatusBadge, TextArea, Toggle, useConfirm,
 } from "./riso/components";
+import { Board, BoardTile, ListCard, Photo, TileList, TileRow } from "./riso/board";
+import { BrandLogo, type BrandId } from "../components/brand/BrandLogo";
+import { usePhotoFinder } from "./productPhotos";
+import "./lists.css";
 import {
   CHANNELS, PLACE_WORDS, fromLocalInput, inFilter, localInputValue, maybeNotJpeg, postPhotos, postState, postablePlaces, socialError,
-  starterCaption, whenText, type SocialPost, type SocialStatus,
+  starterCaption, whenText, type PlaceKind, type SocialPost, type SocialStatus,
 } from "./socialChannels";
 
 type Props = {
@@ -19,6 +23,9 @@ type Props = {
 };
 
 const CAPTION_MAX = 2200;
+const PLACE_LOGO: Record<PlaceKind, BrandId> = { facebookPage: "facebook", instagram: "instagram", pinterestBoard: "pinterest", tiktok: "tiktok" };
+/** The places that turned a post down, with their reasons. */
+const refusedOf = (post: SocialPost) => post.places.filter((p) => post.results?.[p.id]?.state === "failed").map((p) => ({ id: p.id, message: post.results?.[p.id]?.message }));
 
 /** A post's first line of words, cut short for the table. */
 const firstLine = (caption: string) => { const line = String(caption || "").split("\n").find((l) => l.trim()) || ""; return line.length > 80 ? `${line.slice(0, 79)}…` : line; };
@@ -36,6 +43,7 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "warning" | "danger"; text: string } | null>(null);
   const [confirm, confirmNode] = useConfirm();
+  const photoOf = usePhotoFinder();
 
   const load = async () => {
     setLoadError(null);
@@ -55,6 +63,11 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
   const rank = (p: SocialPost) => (inFilter(p, "attention") ? 0 : inFilter(p, "upcoming") ? 1 : 2);
   const rows = [...(posts || [])].sort((a, b) => rank(a) - rank(b)
     || (rank(a) === 1 ? Date.parse(a.sendAt) - Date.parse(b.sendAt) : Date.parse(b.sendAt) - Date.parse(a.sendAt)));
+
+  // Two weeks: an older one nobody retried stays in the list but no longer leads the page.
+  const trouble = rows.find((p) => inFilter(p, "attention") && Date.parse(p.sendAt) > Date.now() - 14 * 86_400_000);
+  const waiting = rows.filter((p) => inFilter(p, "upcoming"));
+  const photoFor = (p: SocialPost) => p.imageUrl || photoOf({ id: p.bookId, title: p.bookTitle });
 
   const cancel = async (post: SocialPost) => {
     if (!await confirm({ title: "Cancel this post?", message: `It won't go out ${whenText(post.sendAt)}.`, confirmLabel: "Cancel post" })) return;
@@ -91,7 +104,7 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
   // you first, then what is scheduled, then what went out. A place that refused says why under its name.
   return (
     <div className="rp-stack" data-testid="social-posts">
-      <PageActions><PrimaryButton onClick={() => setComposing(null)}>New post</PrimaryButton></PageActions>
+      <PageActions>{trouble ? <SecondaryButton onClick={() => setComposing(null)}>New post</SecondaryButton> : <PrimaryButton onClick={() => setComposing(null)}>New post</PrimaryButton>}</PageActions>
       {notice && (
         <div role={notice.tone === "danger" ? "alert" : "status"} className="rp-alert" data-tone={notice.tone === "success" ? undefined : notice.tone}>
           <span className="rp-alert-glyph" aria-hidden="true">{notice.tone === "success" ? "✓" : "!"}</span>
@@ -104,42 +117,69 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
             action={<PrimaryButton onClick={() => setComposing(null)}>New post</PrimaryButton>} />
         </SectionCard>
       ) : (
-        <div className="rp-tablecard">
-          <table aria-label="Posts">
+        <>
+        <Board label="Posts at a glance">
+          {trouble ? (
+            <BoardTile title="Needs another try" tone="apricot" media={<Photo src={photoFor(trouble)} name={trouble.bookTitle} />}>
+              <p className="rp-btile-big" data-size="name">{trouble.bookTitle}</p>
+              <p className="rp-btile-line">{refusedOf(trouble)[0]?.message || "Some places didn't take it."}</p>
+              <div className="rp-btile-foot"><InkButton onClick={() => void retry(trouble)} busy={busy === trouble.id} disabled={!!busy}>Try again</InkButton></div>
+            </BoardTile>
+          ) : waiting[0] ? (
+            <BoardTile title="Next to go out" tone="sky" media={<Photo src={photoFor(waiting[0])} name={waiting[0].bookTitle} />}>
+              <p className="rp-btile-big" data-size="name">{waiting[0].bookTitle}</p>
+              <p className="rp-btile-line">{whenText(waiting[0].sendAt)}</p>
+              <p className="rp-btile-note">{firstLine(waiting[0].caption)}</p>
+            </BoardTile>
+          ) : (
+            <BoardTile title="Last post" tone="mint" media={<Photo src={photoFor(rows[0])} name={rows[0].bookTitle} />}>
+              <p className="rp-btile-big" data-size="name">{rows[0].bookTitle}</p>
+              <p className="rp-btile-line">{whenText(rows[0].sendAt)}</p>
+              <p className="rp-btile-note">{firstLine(rows[0].caption)}</p>
+            </BoardTile>
+          )}
+          <BoardTile title="Waiting to go out">
+            {(trouble ? waiting : waiting.slice(1)).length ? <TileList label="Waiting to go out">{(trouble ? waiting : waiting.slice(1)).slice(0, 3).map((p) => <TileRow key={p.id} media={<Photo src={photoFor(p)} name={p.bookTitle} />} name={p.bookTitle} note={whenText(p.sendAt)} />)}</TileList>
+              : <p className="rp-btile-empty">{waiting.length ? "Nothing after that. Pick a time when you write a post and it waits here." : "Pick a time when you write a post and it waits here."}</p>}
+          </BoardTile>
+          <BoardTile title="Where you post">
+            <TileList label="Where you post">{places.slice(0, 4).map((p) => <TileRow key={p.id} media={<BrandLogo id={PLACE_LOGO[p.kind]} />} name={p.name} note={PLACE_WORDS[p.kind]} />)}</TileList>
+          </BoardTile>
+        </Board>
+        <ListCard label="Posts">
+          <table className="rp-listtable sp-table" aria-label="Posts">
             <thead><tr>
-              <th scope="col">Post</th>
-              <th scope="col" className="rp-tc-wide">Accounts</th>
+              <th scope="col" colSpan={2}>Post</th>
+              <th scope="col" className="rp-wide">Where</th>
+              <th scope="col" className="rp-wide">When</th>
               <th scope="col">Status</th>
-              <th scope="col" className="rp-tc-end rp-tc-wide">When</th>
               <th scope="col"><span className="rp-sr-only">Actions</span></th>
             </tr></thead>
             <tbody>
               {rows.map((post) => {
                 const badge = postState(post);
-                const refused = post.places.filter((p) => post.results?.[p.id]?.state === "failed");
                 const actions = [
                   ...(post.status === "scheduled" ? [{ label: "Cancel", onSelect: () => { if (!busy) void cancel(post); } }] : []),
                   ...(post.status === "failed" || post.status === "partly" ? [{ label: "Try again", onSelect: () => { if (!busy) void retry(post); } }] : []),
                 ];
                 return (
                   <tr key={post.id}>
-                    <td>
-                      {post.bookTitle}
-                      <span className="rp-tc-sub">{firstLine(post.caption)}</span>
+                    <td className="ls-pic"><Photo src={photoFor(post)} name={post.bookTitle} /></td>
+                    <td><span className="rp-row-name">{post.bookTitle}</span><span className="rp-row-sub">{firstLine(post.caption)}</span></td>
+                    <td className="rp-wide">
+                      <span className="sp-logos">{[...new Set(post.places.map((p) => p.kind))].map((k) => <BrandLogo key={k} id={PLACE_LOGO[k]} size="sm" label={PLACE_WORDS[k]} />)}</span>
+                      {post !== trouble && refusedOf(post).map((r) => <span key={r.id} className="rp-row-sub" data-warn>{r.message}</span>)}
                     </td>
-                    <td className="rp-tc-wide">
-                      {[...new Set(post.places.map((p) => PLACE_WORDS[p.kind]))].join(", ")}
-                      {refused.map((p) => <span key={p.id} className="rp-tc-sub" data-tone="danger">{post.results?.[p.id]?.message}</span>)}
-                    </td>
+                    <td className="rp-wide">{post.status === "scheduled" ? `Goes out ${whenText(post.sendAt)}` : whenText(post.sendAt)}</td>
                     <td><StatusBadge tone={badge.tone} glyph={false}>{busy === post.id ? "Working…" : badge.label}</StatusBadge></td>
-                    <td className="rp-tc-end rp-tc-wide">{post.status === "scheduled" ? `Goes out ${whenText(post.sendAt)}` : whenText(post.sendAt)}</td>
-                    <td className="rp-tc-end">{actions.length > 0 && <ActionMenu label={`Actions for the ${post.bookTitle} post`} actions={actions} />}</td>
+                    <td className="ls-acts">{actions.length > 0 && <ActionMenu size="sm" label={`Actions for the ${post.bookTitle} post`} actions={actions} />}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </div>
+        </ListCard>
+        </>
       )}
       {composing !== false && (
         <Composer places={places} bookId={composing} onClose={() => setComposing(false)}

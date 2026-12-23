@@ -32,7 +32,8 @@ const product = (id: string) => PRODUCTS.find((p) => p[0] === id)!;
 
 export const BUSY_PRODUCTS = PRODUCTS.map(([id, title, price, stock, photo, category], i) => ({
   id, slug: title.toLowerCase().replace(/ /g, "-"), title, authorName: "", retailPrice: price, stockLevel: stock, costPrice: Math.round(price * 0.42), trackInventory: true, kind: "other",
-  status: id === "tee" ? "draft" : "published", categories: [category], isFeatured: i < 3, photos: [{ id: `ph-${id}`, url: photo, alt: title }], description: `<p>${title}.</p>`, weight: 300,
+  status: id === "tee" ? "draft" : "published", categories: [category], isFeatured: i < 3, photos: [{ id: `ph-${id}`, url: photo, alt: title, altText: i % 3 ? `${title}, photographed on a table in daylight` : "" }], description: `<p>${title}.</p>`, weight: 300,
+  metaDescription: i % 4 ? `${title}, made in small batches in our Toronto workshop. Free local pickup, and shipping across Canada and the United States.` : "",
   createdAt: at(120 - i * 5), updatedAt: at(i),
 }));
 
@@ -146,5 +147,17 @@ export const BUSY_GIFT_CARDS = [
 ];
 
 /** Products inside the two hand-picked collections, and reviews of real products of this shop. */
+/** Social posts with product photos: one turned down, three waiting, the rest out (the Social posts page). */
+const FB = { id: "fb:111", kind: "facebookPage", name: "Example Press" }, IG = { id: "ig:222", kind: "instagram", name: "@examplepress" }, PIN = { id: "pin:900", kind: "pinterestBoard", name: "New books" };
+export const BUSY_POSTS = ([
+  ["mug", "Back on the shelf: our stoneware mug, thrown and glazed by hand.", 0.1, "partly", [FB, PIN]], ["cardigan", "New this week. One of each size.", -1, "scheduled", [FB, IG]],
+  ["print", "Botanical print, now in A3.", -3, "scheduled", [IG]], ["tea", "A warm cup for a cold week.", -6, "scheduled", [FB, IG, PIN]],
+  ["napkins", "Linen napkins, set of four.", 3, "posted", [FB, IG]], ["candle", "Tin candles, three new scents.", 7, "posted", [IG]], ["stool", "The oak stool is made to order.", 12, "posted", [FB, IG, PIN]],
+] as [string, string, number, string, (typeof FB)[]][]).map(([id, caption, ago, status, places], i) => {
+  const p = BUSY_PRODUCTS.find((b) => b.id === id) || BUSY_PRODUCTS[i];
+  const when = new Date(Date.now() - ago * 86_400_000).toISOString();
+  return { id: `bp${i}`, bookId: p.id, bookTitle: p.title, imageUrl: p.photos[0].url, caption, status, sendAt: when, createdAt: when, places,
+    results: status === "scheduled" ? {} : Object.fromEntries(places.map((x) => [x.id, status === "partly" && x === PIN ? { state: "failed", message: "Pinterest turned that down. Check the photo and the words, then try again." } : { state: "posted" }])) };
+});
 export const BUSY_COLLECTIONS: Record<string, string[]> = { "Staff picks": ["mug", "cardigan", "print", "tea", "stool"], "Gifts under $40": ["candle", "notebook", "jam"] };
 export const BUSY_REVIEWED = ["mug", "scarf", "mug", "print", "candle", "tins"];

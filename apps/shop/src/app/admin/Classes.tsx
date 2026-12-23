@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, UserPlus, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { Dialog, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, PageBadge } from "./riso/components";
+import { Bars, Board, BoardTile, Donut, InitialsStack } from "./riso/board";
 import { checkInBooking, followBookings, followCourseRows, readBookingSetup, type Booking } from "./bookingsApi";
 import { classCount, dayText, moneyText, paymentText, timeText, weekDays, WEEKDAYS, weekStartOf, weekText } from "./bookingsView";
 import { classFigures, classTimesText, classWeek, personTag, sessionPlace, type ClassSession } from "./classesView";
@@ -77,33 +78,29 @@ export function Classes() {
           action={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew}>New class</PrimaryButton>} />
       ) : (
         <>
-          <section className="bkg-bento cls-bento" aria-label="This week at a glance">
-            <div className="bkg-tile bkg-tile-mint">
-              <p className="bkg-kicker">Next class</p>
-              {figures.next ? (
-                <button type="button" className="bkg-next-body" onClick={() => setOpenKey(figures.next!.key)}>
-                  <span className="bkg-next-when">{dayText(dayOf(Date.parse(figures.next.start), ZONE))}<span>{timeText(figures.next.start, ZONE)}</span></span>
-                  <span className="bkg-next-who">{figures.next.name}</span>
-                  <span className="bkg-next-what">{classCount(figures.next.people.length, figures.next.places)}{sessionPlace(figures.next) ? ` · ${sessionPlace(figures.next)}` : ""}</span>
-                </button>
-              ) : (
-                <div className="bkg-next-body">
-                  <span className="bkg-next-who">Nothing left this week</span>
-                  <span className="bkg-next-what">Look at next week with the arrows below.</span>
+          <Board label="This week at a glance">
+            <BoardTile title="Next class" tone="mint">
+              {figures.next ? (<>
+                <p className="rp-btile-big" data-size="name">{figures.next.name}</p>
+                <p className="rp-btile-line">{dayText(dayOf(Date.parse(figures.next.start), ZONE))}, {timeText(figures.next.start, ZONE)}{sessionPlace(figures.next) ? `, ${sessionPlace(figures.next)}` : ""}</p>
+                <p className="rp-btile-note">{classCount(figures.next.people.length, figures.next.places)}</p>
+                <div className="rp-btile-foot">
+                  {figures.next.people.length > 0 && <InitialsStack names={figures.next.people.map((b) => b.customer.name)} />}
+                  <SecondaryButton size="sm" onClick={() => setOpenKey(figures.next!.key)}>See who's coming</SecondaryButton>
                 </div>
-              )}
-            </div>
-            <div className="bkg-tile">
-              <p className="bkg-kicker">Classes</p>
-              <p className="bkg-big">{figures.sessions}</p>
-              <p className="bkg-sub">in the week on show</p>
-            </div>
-            <div className="bkg-tile">
-              <p className="bkg-kicker">Places booked</p>
-              <p className="bkg-big">{figures.booked}</p>
-              <p className="bkg-sub">{figures.places ? `of ${figures.places}` : "none on offer"}</p>
-            </div>
-          </section>
+              </>) : (<>
+                <p className="rp-btile-big" data-size="words">Nothing left this week</p>
+                <p className="rp-btile-note">Look at next week with the arrows below.</p>
+              </>)}
+            </BoardTile>
+            <BoardTile title="Places booked">
+              {figures.places ? <Donut share={figures.booked / figures.places} part={`${figures.booked} booked`} rest={`${Math.max(0, figures.places - figures.booked)} free`} /> : <p className="rp-btile-empty">No classes this week.</p>}
+            </BoardTile>
+            <BoardTile title="People each day">
+              {figures.booked ? <Bars label="People booked, day by day" bars={week.map(({ day: d, sessions }) => { const n = sessions.reduce((sum, s) => sum + s.people.length, 0); const name = WEEKDAYS[new Date(`${d}T12:00:00Z`).getUTCDay()]; return { key: d, value: n, axis: name.slice(0, 1), tip: `${name}: ${n} ${n === 1 ? "person" : "people"}`, strong: d === now }; })} />
+                : <p className="rp-btile-empty">Shows once someone reserves a place.</p>}
+            </BoardTile>
+          </Board>
 
           <div className="bkg-week">
             <div className="bkg-week-head">

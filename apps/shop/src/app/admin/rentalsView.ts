@@ -129,3 +129,10 @@ export function unitsLine(item: RentalItem): string {
   if (gone) parts.push(`${gone} written off or sold`);
   return parts.join(", ");
 }
+
+/** One moment in the shop's own time, short enough for a tile: "Wed 24, 4:00 p.m.". */
+export const momentText = (ms: number, zone: string) => {
+  const at = new Date(ms);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: zone, weekday: "short", month: "short", day: "numeric" }).format(at);
+  return `${day}, ${new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(at)}`;
+};

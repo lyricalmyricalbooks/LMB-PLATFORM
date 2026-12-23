@@ -1,6 +1,7 @@
 // Donations & tips (beta): the admin page's amount box, suggested amounts and the blocked-tries line.
 import { describe, expect, test } from "vitest";
-import { amountFromText, blankReward, blockedLine, honourText, rewardLine, rewardRowsOf, rewardsFromRows, shipToText, updateBusy, updateState, withAmount } from "./givingView";
+import type { AdminGift } from "./givingApi";
+import { amountFromText, blankReward, blockedLine, giftMonths, honourText, rewardLine, rewardRowsOf, rewardsFromRows, shipToText, updateBusy, updateState, withAmount } from "./givingView";
 
 const money = (minor: number) => `$${(minor / 100).toFixed(2)}`;
 
@@ -90,5 +91,19 @@ describe("updates to supporters (G2c)", () => {
     expect(updateBusy({ status: "sent" })).toBe(false);
     expect(updateBusy({ status: "cancelled" })).toBe(false);
     expect(["queued", "sending", "paused"].every((status) => updateBusy({ status: status as "queued" }))).toBe(true);
+  });
+});
+
+describe("what was given month by month", () => {
+  const now = new Date("2027-01-20T12:00:00Z");
+  const gift = (paidAt: string, amountMinor: number) => ({ paidAt, createdAt: paidAt, amountMinor }) as AdminGift;
+  test("six months across New Year, this one marked", () => {
+    const bars = giftMonths([gift("2027-01-02T00:00:00Z", 1000), gift("2026-12-31T00:00:00Z", 2500), gift("2026-12-01T00:00:00Z", 500), gift("2026-05-01T00:00:00Z", 900)], 4, money, now);
+    expect(bars.map((b) => [b.axis, b.value])).toEqual([["Aug", 0], ["Sep", 0], ["Oct", 0], ["Nov", 0], ["Dec", 3000], ["Jan", 1000]]);
+    expect(bars.at(-1)).toMatchObject({ strong: true, tip: "January: $10.00" });
+  });
+  test("no bars from one month alone, or when only part of the gifts is on the page", () => {
+    expect(giftMonths([gift("2027-01-02T00:00:00Z", 1000)], 1, money, now)).toEqual([]);
+    expect(giftMonths([gift("2027-01-02T00:00:00Z", 1000), gift("2026-12-31T00:00:00Z", 2500)], 600, money, now)).toEqual([]);
   });
 });
