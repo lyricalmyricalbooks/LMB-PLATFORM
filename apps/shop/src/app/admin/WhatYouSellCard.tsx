@@ -218,7 +218,7 @@ export function WhatYouSellCard({ bare }: { bare?: boolean } = {}) {
     ? SERVICE_CHOICES.find((c) => c.id === saved)?.label ?? "Services"
     : [type === "both" ? SERVICE_CHOICES.find((c) => c.id === saved)?.label : "", groupNames.length ? `${type === "both" ? "sells " : "Sells "}${groupNames.join(", ")}` : ""].filter(Boolean).join(" · ");
   const typeCard = (
-    <div data-shop-type={type} style={{ display: "grid", gap: 4, padding: "16px 18px", borderRadius: "var(--rp-radius-lg)", background: "var(--rp-primary-tint)" }}>
+    <div data-shop-type={type} style={{ display: "grid", gap: 4, padding: "16px 18px", borderRadius: "var(--rp-radius-lg)", background: "var(--rp-tile-mint)", color: "var(--rp-on-tile)" }}>
       <span className="rp-hint" style={{ margin: 0 }}>Your shop is</span>
       <strong style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em" }}>{TYPE_NAME[type]}</strong>
       {summary && <span className="rp-hint" style={{ margin: 0, textTransform: "none" }}>{summary.charAt(0).toUpperCase() + summary.slice(1)}</span>}

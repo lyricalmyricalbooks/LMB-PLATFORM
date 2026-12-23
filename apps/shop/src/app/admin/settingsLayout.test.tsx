@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { SettingsAnchor, SettingsGroup, SettingsTabs, friendlyError } from "./settingsLayout";
+import { SettingsAnchor, SettingsGroup, SettingsTabs, friendlyError, jumpWhenShown } from "./settingsLayout";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks(); });
@@ -38,6 +38,29 @@ it("shows one topic per sub tab, keeps the others mounted and marks unsaved ones
   expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("Your Press");
   expect(window.location.hash).toBe("#settings/general");
   await act(async () => root.unmount());
+});
+
+it("a link to a card on another tab opens that tab first, once the page is there", async () => {
+  vi.useFakeTimers();
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  function Page() {
+    const [view, setView] = React.useState("g1");
+    return <>
+      <SettingsTabs label="Your shop" value={view} onChange={setView} tabs={[{ id: "g1", title: "Details" }, { id: "g2", title: "Policies" }]} />
+      <SettingsGroup id="g1" active={view === "g1"}><p>Name</p></SettingsGroup>
+      <SettingsGroup id="g2" active={view === "g2"}><SettingsAnchor id="card"><p>Returns</p></SettingsAnchor></SettingsGroup>
+    </>;
+  }
+  jumpWhenShown("card", 3);
+  await act(async () => root.render(<Page />));
+  expect(container.querySelector<HTMLElement>("#rp-panel-g2")!.hidden).toBe(true);
+  await act(async () => { vi.advanceTimersByTime(150); });
+  expect(container.querySelector<HTMLElement>("#rp-panel-g2")!.hidden).toBe(false);
+  await act(async () => { vi.advanceTimersByTime(1000); });
+  await act(async () => root.unmount());
+  vi.useRealTimers();
 });
 
 it("turns provider errors into plain sentences and keeps the shop's own words", () => {

@@ -320,7 +320,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
         </>}
         {part === "transactions" && <>
           {/* Mockup (5 December 2026): the bank's lines to review beside the payouts matched to sales, then the ledger. */}
-          <div className="rp-bk-pair">
+          <div className="rp-bk-pair" data-wide-first="bank">
             <BankFeed variant="review" orders={Array.isArray(loaded) ? loaded : []} taxCenter={records.taxCenter as Record<string, any> | null} onTaxCenter={onTaxCenter} />
             <ReconcileView variant="list" orders={loaded} />
           </div>

@@ -4,7 +4,7 @@ The platform's live web site, https://lmb-platform-prod.web.app, put live by Git
 (`.github/workflows/deploy.yml`, also "Run workflow" on the Actions tab).
 
 - `build.js` builds it from the pages' own folders into `site/out`: the front page (`waitlist/`, at `/` and `/waitlist/`),
-  the front door (`/join/`), sign-up, account and Plan & billing, help, terms, trust, status, the control room
+  the front door (`/join/`), See your own shop (`/see-your-shop/`), sign-up, account and Plan & billing, help, terms, trust, status, the control room
   (`/control/`) and setup mode (`/app/`) and the designer before a store (`/design/`), both from `pnpm run build:setup` in `apps/shop`. Only files a page loads are copied;
   a page that reaches a server file stops the build. `--api` sends `/api/**` to the server and turns on the pages'
   plans and sign-up links; the deploy adds it only once the server (`server/`) is live.

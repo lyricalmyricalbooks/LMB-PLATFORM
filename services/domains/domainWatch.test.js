@@ -66,7 +66,7 @@ test("an address that stops opening the shop: the owner hears once, after an hou
   const [mail] = w.sent("domain-not-pointing");
   assert.equal(w.sent("domain-not-pointing").length, 1);
   assert.equal(mail.to, "owner@example.com");
-  assert.equal(mail.data.link, "https://moth-press.web.app/admin#settings/general", "through the address that still works");
+  assert.equal(mail.data.link, "https://moth-press.web.app/admin#settings/general/address", "through the address that still works");
   w.hosting.set(SHOP, NAME, "live");
   await w.service.checkAll();
   assert.equal((await w.entry()).brokeAt, null);
@@ -119,7 +119,7 @@ test("both emails exist in English and French", () => {
   const expiring = { domain: "yourpress.example", daysLeft: 7, date: "December 3, 2026", seller: "GoDaddy", own: "lmb-test-shop.web.app" };
   assert.match(TEMPLATES["domain-expiring"](expiring, { settings }).text, /paid up until December 3, 2026[\s\S]*\(GoDaddy\)/);
   assert.match(TEMPLATES_FR["domain-expiring"](expiring, { settings }).text, /payée jusqu'au 3 décembre 2026/);
-  const broken = { domain: "yourpress.example", own: "lmb-test-shop.web.app", link: "https://lmb-test-shop.web.app/admin#settings/general" };
+  const broken = { domain: "yourpress.example", own: "lmb-test-shop.web.app", link: "https://lmb-test-shop.web.app/admin#settings/general/address" };
   assert.match(TEMPLATES["domain-not-pointing"](broken, { settings }).subject, /isn't opening your shop/);
   assert.match(TEMPLATES_FR["domain-not-pointing"](broken, { settings }).subject, /n'ouvre plus/);
 });

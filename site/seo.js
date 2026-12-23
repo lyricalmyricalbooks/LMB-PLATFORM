@@ -10,7 +10,7 @@ export const SITE_URL = "https://lmb-platform-prod.web.app";
 export const SHARE_IMAGE = "/share.png";
 
 /** Addresses never listed in the map: signed-in pages, sign-up, the control room, setup mode and the designer. */
-export const PRIVATE_PATHS = Object.freeze(["/account/", "/accounts/", "/control/", "/app/", "/design/", "/join/", "/signup/"]);
+export const PRIVATE_PATHS = Object.freeze(["/account/", "/accounts/", "/control/", "/app/", "/design/", "/join/", "/signup/", "/see-your-shop/"]);
 /**
  * Addresses Google shouldn't crawl at all: the app shells, which have nothing to read. Pages that say noindex
  * (sign-up, account) stay crawlable, or Google couldn't read that they say noindex and might list the bare address.
