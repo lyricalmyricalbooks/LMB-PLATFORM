@@ -14,6 +14,7 @@ const MAX_SERVICES = 30, MAX_DAYS = 60;
 const lower = (value) => String(value ?? "").trim().toLowerCase();
 const dollars = (minor) => (minor ? `$${(minor / 100).toFixed(2)}` : "Free");
 
+const dollarsOr = (none) => (minor) => (minor ? dollars(minor) : none);
 const WEEK = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 /** "Tuesday 18:00, Thursday 18:00" as a class's weekly times. */
 const classTimes = (value) => String(value ?? "").split(",").filter((t) => t.trim()).map((t) => {
@@ -23,6 +24,32 @@ const classTimes = (value) => String(value ?? "").split(",").filter((t) => t.tri
 });
 const classWords = (value) => (value?.length ? listed(value.map((t) => `${DAYS[t.weekday]} ${t.time}`)) : "Any free time");
 const PAID = { free: "Free", full: "When they book", atShop: "At the visit", deposit: "A deposit when they book" };
+
+const cost = (value, words) => Math.round(money(value, words) * 100);
+/** What a service takes before, instead of or for missing the visit, as the owner said it: a deposit, a missed-visit fee, a pack, a first-visit price. */
+function moneyRules(request, next) {
+  if (given(request.deposit)) {
+    const said = text(request.deposit, 20), share = /%|percent/.test(said), n = money(said.replace(/[%$]|percent/g, "").trim(), "Say how much the deposit is, like 20 or 25%.");
+    if (n) Object.assign(next, { payment: "deposit", depositMinor: share ? 0 : Math.round(n * 100), depositPercent: share ? n : 0 });
+    else if (next.payment === "deposit") Object.assign(next, { payment: "atShop", depositMinor: 0, depositPercent: 0 });
+  }
+  if (given(request.no_show_fee)) {
+    const fee = cost(request.no_show_fee, "Say what missing a visit costs.");
+    if (fee && next.payment === "full") refuse("It's paid in full when they book, so there's nothing left to charge someone who misses it.");
+    Object.assign(next, { holdCard: fee > 0, lateFeeMinor: fee });
+  }
+  if (given(request.pack_visits)) {
+    const visits = count(request.pack_visits, "Say how many visits are in the pack.");
+    if (visits && !given(request.pack_price) && !next.packPriceMinor) refuse("Say what the pack costs.");
+    Object.assign(next, { packVisits: visits, ...(visits ? {} : { packPriceMinor: 0, packDays: 0 }) });
+  }
+  if (given(request.pack_price)) { if (!next.packVisits) refuse("Say how many visits are in the pack."); next.packPriceMinor = cost(request.pack_price, "Say what the pack costs."); }
+  if (given(request.pack_days)) { if (!next.packVisits) refuse("Say how many visits are in the pack."); next.packDays = count(request.pack_days, "Say how many days the pack lasts."); }
+  if (given(request.first_price)) next.introPriceMinor = cost(request.first_price, "Say what a first visit costs.");
+  return next;
+}
+const depositWords = (s) => (s.payment !== "deposit" ? "" : s.depositMinor ? dollars(s.depositMinor) : `${s.depositPercent}% of the price`);
+const packWords = (s) => (s.packVisits ? `${s.packVisits} visits for ${dollars(s.packPriceMinor)}${s.packDays ? `, good for ${s.packDays} days` : ""}` : "None");
 
 /** The Bookings page writes its settings whole; until it has once, there is nothing to change one part of. */
 async function settings(ctx) {
@@ -46,12 +73,12 @@ async function serviceAdd(ctx, request) {
   const pay = lower(request.pay);
   if (price === null && pay !== "free") refuse("Say what it costs, or that it's free.");
   const payment = !price ? "free" : pay === "now" ? "full" : "atShop";
-  const made = cleanService({ name, description: text(request.description, 600), minutes: count(request.minutes, "Say how many minutes it lasts."), payment, priceMinor: Math.round((price || 0) * 100), ...(given(request.places) ? { places: count(request.places, "Say how many people fit.") } : {}), ...(given(request.class_times) ? { classTimes: classTimes(request.class_times) } : {}), order: Math.min(999, Math.max(...all.map((s) => Number(s.order) || 0)) + 1) });
+  const made = cleanService(moneyRules(request, { name, description: text(request.description, 600), minutes: count(request.minutes, "Say how many minutes it lasts."), payment, priceMinor: Math.round((price || 0) * 100), ...(given(request.places) ? { places: count(request.places, "Say how many people fit.") } : {}), ...(given(request.class_times) ? { classTimes: classTimes(request.class_times) } : {}), order: Math.min(999, Math.max(...all.map((s) => Number(s.order) || 0)) + 1) }));
   if (made.problem) refuse(made.problem);
   const { id: _none, ...data } = made;
   return {
     lines: [], name,
-    make: { type: "service", data, rows: [["Service", name], ["Lasts", `${data.minutes} minutes`], ["Price", dollars(data.priceMinor)], ...(price ? [["Paid", payment === "full" ? "When they book" : "At the visit"]] : []), ...(data.places > 1 ? [["Places", String(data.places)], ["Times", classWords(data.classTimes)]] : []), ...(data.description ? [["Words", data.description]] : []), ["On your booking page", "As soon as you say yes"]] },
+    make: { type: "service", data, rows: [["Service", name], ["Lasts", `${data.minutes} minutes`], ["Price", dollars(data.priceMinor)], ...(price ? [["Paid", PAID[data.payment]], ...(data.payment === "deposit" ? [["Deposit", depositWords(data)]] : [])] : []), ...(data.lateFeeMinor ? [["For a missed visit", dollars(data.lateFeeMinor)]] : []), ...(data.packVisits ? [["Pack", packWords(data)]] : []), ...(data.introPriceMinor ? [["First visit", dollars(data.introPriceMinor)]] : []), ...(data.places > 1 ? [["Places", String(data.places)], ["Times", classWords(data.classTimes)]] : []), ...(data.description ? [["Words", data.description]] : []), ["On your booking page", "As soon as you say yes"]] },
   };
 }
 
@@ -86,12 +113,16 @@ async function serviceChange(ctx, request) {
     if (!next.active && !all.some((s) => s.id !== service.id && s.active !== false)) refuse("It's the only service people can book. Close bookings on the Bookings page instead.");
     if (next.active && !all.some((s) => s.active !== false)) refuse("Nothing can be booked right now. Switch the first service on yourself on the Bookings page.");
   }
+  moneyRules(request, next);
   // Checked as a whole, the way the page checks it: a deposit can't be more than a new, lower price.
   const checked = cleanService(next, service.id);
   if (checked.problem) refuse(checked.problem);
   const shown = { name: (v) => v, description: (v) => v || "Nothing", minutes: (v) => `${v} minutes`, priceMinor: dollars, active: (v) => (v === false ? "Hidden" : "Shown"),
-    payment: (v) => PAID[v] || PAID.free, places: (v) => String(v || 1), classTimes: classWords, gapAfter: (v) => `${v || 0} minutes`, group: (v) => v || "None", location: (v) => v || "Nothing", approval: (v) => (v === true ? "Wait for your yes" : "Are booked at once") };
-  const LABELS = { name: "Name", description: "Description", minutes: "Lasts", priceMinor: "Price", active: "On your booking page", payment: "Paid", places: "Places", classTimes: "Class times", gapAfter: "Kept free after it", group: "Listed under", location: "Where", approval: "New bookings" };
+    payment: (v) => PAID[v] || PAID.free, places: (v) => String(v || 1), classTimes: classWords, gapAfter: (v) => `${v || 0} minutes`, group: (v) => v || "None", location: (v) => v || "Nothing", approval: (v) => (v === true ? "Wait for your yes" : "Are booked at once"),
+    depositMinor: dollarsOr("None"), depositPercent: (v) => (v ? `${v}% of the price` : "None"), holdCard: (v) => (v === true ? "Yes, nothing is taken for it" : "No"), lateFeeMinor: dollarsOr("Nothing"),
+    packVisits: (v) => (v ? `${v} visits` : "None"), packPriceMinor: dollarsOr("None"), packDays: (v) => (v ? `${v} days` : "It never runs out"), introPriceMinor: dollarsOr("The usual price") };
+  const LABELS = { name: "Name", description: "Description", minutes: "Lasts", priceMinor: "Price", active: "On your booking page", payment: "Paid", places: "Places", classTimes: "Class times", gapAfter: "Kept free after it", group: "Listed under", location: "Where", approval: "New bookings",
+    depositMinor: "Deposit", depositPercent: "Deposit, as a share", holdCard: "Keeps a card when they book", lateFeeMinor: "For a missed visit", packVisits: "Pack of visits", packPriceMinor: "The pack costs", packDays: "The pack lasts", introPriceMinor: "First visit" };
   const lines = Object.keys(LABELS).filter((f) => next[f] !== undefined && !same(checked[f] ?? next[f], data[f]))
     .map((f) => lineAt(path, data, [f], checked[f] ?? next[f], { on, label: LABELS[f], show: { from: shown[f](data[f]), to: shown[f](checked[f] ?? next[f]) } }));
   return { name: on, lines };
@@ -184,7 +215,8 @@ async function facts(ctx) {
   return {
     "booking services": all.slice(0, MAX_SERVICES).map((s) => ({ id: s.id, name: text(s.name, 80), minutes: s.minutes, price: (Number(s.priceMinor) || 0) / 100, ...(s.active === false ? { hidden: true } : {}) })),
     ...(Array.isArray(data.hours) ? { "opening hours": Object.fromEntries(DAYS.map((name, n) => [name, hourWords(data.hours[n])])) } : {}),
-    ...(entries(data.staff).length ? { "booking team": data.staff.filter((p) => p?.name).slice(0, 30).map((p) => ({ name: text(p.name, 60), ...(p.active === false ? { off: true } : {}) })) } : {}),
+    ...(entries(data.staff).length ? { "booking team": data.staff.filter((p) => p?.name).slice(0, 30).map((p) => ({ name: text(p.name, 60), ...(p.active === false ? { off: true } : {}), does: p.serviceIds?.length ? p.serviceIds.slice(0, 30) : "every service",
+      works: p.ownHours && Array.isArray(p.hours) ? Object.fromEntries(DAYS.flatMap((name, n) => (p.hours[n]?.length ? [[name, hourWords(p.hours[n])]] : []))) : "the opening hours", ...(p.daysOff?.some((d) => d >= today) ? { daysOff: p.daysOff.filter((d) => d >= today).slice(0, 20) } : {}) })) } : {}),
     ...(entries(data.blocks).length ? { "time kept free": data.blocks.filter((b) => b.weekly || b.day >= today).slice(0, 30).map((b) => ({ day: b.day, hours: `${b.start} to ${b.end}`, ...(b.weekly ? { weekly: true } : {}), what: text(b.title, 60) })) } : {}),
     "days off": (Array.isArray(data.daysOff) ? data.daysOff : []).filter((d) => isDay(d) && d >= today).slice(0, 40),
   };
@@ -193,8 +225,8 @@ async function facts(ctx) {
 const booking = (action) => ({ kind: "booking", needs: "bookings", log: "settings", ...action });
 module.exports = {
   actions: {
-    "booking.service_add": booking({ ai: "name, minutes, price (0 when free), pay? (\"now\" to pay when booking, \"visit\" to pay at the visit), description?, places? (more than 1 makes it a class), class_times? (like \"Tuesday 18:00, Thursday 18:00\"): add a service or a class people can book", plan: serviceAdd, summary: (p) => `Add the service “${p.name}”` }),
-    "booking.service_change": booking({ ai: "service (its id), and any of name?, minutes?, price?, description?, shown? (\"yes\" or \"no\"), pay? (now or visit), places?, class_times?, gap_after? (minutes kept free), group?, location?, approval? (yes: each booking waits for the owner's yes): change one service; bookings already made keep their price and length", plan: serviceChange, summary: (p) => `Change the service “${p.name}”` }),
+    "booking.service_add": booking({ ai: "name, minutes, price (0 when free), pay? (\"now\" to pay when booking, \"visit\" to pay at the visit), deposit? (20 or 25%: what they pay when booking; 0 for none), no_show_fee? (0 for none), pack_visits? and pack_price? (a pack of visits is part of its service, never a service of its own), pack_days?, first_price? (what a first visit costs), description?, places? (more than 1 makes it a class), class_times? (like \"Tuesday 18:00, Thursday 18:00\"): add a service or a class people can book", plan: serviceAdd, summary: (p) => `Add the service “${p.name}”` }),
+    "booking.service_change": booking({ ai: "service (its id), and any of name?, minutes?, price?, description?, shown? (\"yes\" or \"no\"), pay? (now: all of it when booking, or visit), deposit? (20 or 25%: what they pay when booking; 0 for none), no_show_fee? (0 for none), pack_visits? and pack_price? (a pack of visits is part of its service, never a service of its own; 0 visits stops it), pack_days?, first_price? (what a first visit costs), places?, class_times?, gap_after? (minutes kept free), group?, location?, approval? (yes: each booking waits for the owner's yes): change one service; bookings already made keep their price and length", plan: serviceChange, summary: (p) => `Change the service “${p.name}”` }),
     "booking.hours": booking({ ai: "days (Monday, Tuesday and so on with commas, or \"weekdays\", \"weekend\", \"every day\"), hours (like \"10:00 to 17:00\", two stretches with a comma between, or \"closed\"): change the usual weekly opening hours", plan: hours, summary: () => "Change your opening hours" }),
     "booking.days_off": booking({ ai: "from, to? (dates), closed? (\"no\" to open again): close bookings on certain days, or open them again", plan: daysOff, summary: (p) => `${p.open ? "Open" : "Close"} bookings on ${p.when}` }),
     "booking.away_reply": booking({ ai: "on (\"yes\" or \"no\"), words? (what it says): the automatic answer to messages while bookings are closed", plan: away, summary: (p) => `${p.on ? "Set" : "Switch off"} the away reply` }),

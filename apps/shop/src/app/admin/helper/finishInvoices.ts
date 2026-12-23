@@ -51,7 +51,10 @@ function toInvoice(busy: string, open: (r: InvoiceRow) => boolean, see: (r: Invo
 // ── Making one ──
 type Paper = { stockist: string; person: Rec | null; lines: { qty: number; what: string; price: number | null }[]; unpaid: boolean; due: string; discount: number | null; tax: number | null; note: string };
 /** The filled-in invoice or quote: one, or one for each product when a stockist's unpaid sales are billed. */
-async function filled(records: StockroomRecords, p: Paper, quote = false): Promise<InvoiceForm[]> {
+async function filled(records: StockroomRecords, asked: Paper, quote = false): Promise<InvoiceForm[]> {
+  // "Bill Corner Books": the AI can't see who is a stockist, so a person with a stockist's exact name is that stockist.
+  const known = !asked.stockist && asked.person && !asked.person.email ? stockistNames(records).find((s) => s.toLowerCase() === String(asked.person!.name || "").trim().toLowerCase()) : "";
+  const p = known ? { ...asked, stockist: known, person: null } : asked;
   const settings = settingsOf(records), blank = quote ? blankQuote : blankForm;
   const stockist = p.stockist ? one(stockistNames(records), p.stockist, (s) => s, `I can't find a stockist called ${p.stockist}. Ask me to add them, or say it's for a person.`) : "";
   if (!records.books.length) stop("Add something to your stockroom first.");

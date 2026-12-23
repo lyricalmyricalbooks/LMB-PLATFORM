@@ -89,6 +89,13 @@ async function removeChoices(ctx, request) {
   };
 }
 
+// What shoppers, search and parcels need of a product. The page looks: it knows every kind of product's own rules.
+const GAPS = { anything: "What your products still need", photos: "Products with no photo", description: "Products with no description", weight: "Products with no weight", isbn: "Books with no ISBN", price: "Products with no price", cost: "Products with no cost written down", barcode: "Products with no barcode", category: "Products in no category", author: "Books with no author" };
+function missing(_ctx, request) {
+  const what = lower(request.what) || "anything", title = Object.hasOwn(GAPS, what) ? GAPS[what] : refuse(`I can look for ${listed(Object.keys(GAPS), 20)}.`);
+  return { tab: "catalog", button: "Open Products", prefill: {}, title, rows: [], finish: { run: "showGaps", args: { what } } };
+}
+
 const titled = (picked) => (picked.length === 1 ? text(picked[0].book.title, 200) : plural(picked.length, "product"));
 
 async function takeOut(ctx, request) {
@@ -116,13 +123,29 @@ async function tellBuyers(ctx, request) {
   return { tab: `catalog/${id}`, button: "Open the product", prefill: {}, title: "Tell buyers about a new version", finish: { run: "tellBuyers", args: { id, note: text(request.note, 500) } }, rows: [["Product", text(book.title, 200)], ...(given(request.note) ? [["What you tell them", text(request.note, 500)]] : [])] };
 }
 
+/** What a new product can start with: the same details, read the same way. The private ones wait for its own page. */
+function newDetails(args) {
+  const data = {}, rows = [];
+  for (const [said, value] of Object.entries(args || {})) {
+    const name = lower(said).replace(/[\s-]+/g, "_").replace(/^(author|maker|brand|by)$/, "subtitle");
+    if (!Object.hasOwn(DETAILS, name) || !given(value)) continue;
+    const [field, label, read, priv] = DETAILS[name];
+    if (priv || read === onOff) continue;
+    data[field] = read(value);
+    rows.push([field === "subtitle" ? "By" : label, String(data[field])]);
+  }
+  return { data, rows };
+}
+
 module.exports = {
+  newDetails, NEW_DETAILS: ["author", ...Object.keys(DETAILS).filter((name) => name !== "subtitle" && !DETAILS[name][3] && DETAILS[name][2] !== onOff)],
   actions: {
     "product.detail": { kind: "words", ai: `products (ids), detail (one of: category, ${Object.keys(DETAILS).join(", ")}), value ("none" empties it; yes or no for featured, count_stock, sell_when_out and tax; date as year-month-day): change one detail of a product. Use this action once for each detail. \"Feature the mug\" is featured: yes; what it costs the owner to make is cost`, plan: detail, summary: (p) => `Change ${p.label.toLowerCase() || "a detail"} on ${plural(new Set(p.lines.map((l) => l.productId || l.path)).size, "product")}` },
     "product.photo": { kind: "words", ai: "product (id), photo (its number, 1 is the main one), do (main or remove): make a photo the main one, or take it off", plan: photo, summary: (p) => `${p.words} on ${p.title}` },
     "product.remove_choices": { kind: "draft", together: true, ai: "product (id), values (sizes, colours or editions it has): stop selling a size, colour or edition", plan: removeChoices, summary: (p) => `Stop selling ${listed(p.names)} of ${p.title}` },
   },
   opens: {
+    "product.missing": { ai: `what? (${Object.keys(GAPS).join(", ")}): show which products lack something, or what is still unfinished on them. The products you are shown don't say, so never answer it yourself`, plan: missing },
     "product.take_out": { kind: "publish", ai: "products (ids), how? (draft to keep working on it, else archived): take products out of the shop, hide or archive them. It keeps them; deleting is something else", plan: takeOut },
     "product.tell_savers": { kind: "send", ai: "product (id), was? (the price before): email the people who saved a product that it costs less now", plan: tellSavers },
     "product.tell_buyers": { kind: "send", ai: "product (id), note?: email everyone who bought a download that there's a new version", plan: tellBuyers },

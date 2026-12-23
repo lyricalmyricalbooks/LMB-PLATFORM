@@ -94,7 +94,10 @@ function supplierOrder(ctx, request) {
   const args = { supplier: text(request.supplier, 100), email, lines: linesOf(request.lines, "Say what to order, like: 20 x Mug at 6."), dueBy: ahead(ctx, request.needed_by), note: text(request.note, 1000), send: !self };
   return card("reorder", args.supplier ? `Order from ${args.supplier}` : "Order from your supplier", self ? "keepSupplierOrder" : "sendSupplierOrder", args, dayRow("Needed by", args.dueBy), self ? [] : ["send"]);
 }
-function supplierArrived(_ctx, request) {
+function supplierArrived(_ctx, asked) {
+  // "Everything from order 4" is the whole order, not a line of it.
+  const whole = /^(everything|all|the lot)\b(?:.*\border\s*#?(\d+))?/i.exec(text(asked.lines, 200));
+  const request = whole ? { ...asked, lines: "", number: given(asked.number) ? asked.number : whole[2] } : asked;
   const args = { number: given(request.number) ? some(request.number, "Give the order's number.") : null, supplier: text(request.supplier, 100), lines: given(request.lines) ? linesOf(request.lines, "Say what came, like: 20 x Mug.") : [] };
   return card("reorder", args.number ? `Order ${args.number} arrived` : "A supplier's order arrived", "supplierArrived", args);
 }

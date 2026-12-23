@@ -3,7 +3,7 @@
 // Whose card it is comes from the owner's words or an order; it is shown beside the button and never told to the AI.
 "use strict";
 const { shopDate } = require("../shared/preorder");
-const { refuse, text, given, money, day, yes, dayWords } = require("./common");
+const { refuse, text, given, money, day, yes, dayWords, several } = require("./common");
 const { whoIs } = require("./customers");
 
 const lower = (value) => String(value ?? "").trim().toLowerCase();
@@ -83,9 +83,30 @@ async function again(ctx, request) {
   return card({ title: "Send a gift card again", finish: { run: "sendGiftCard", args: { id: c.id, to } }, rows: [named(c), left(c)] });
 }
 
+/** The gift card shoppers buy: a product with an amount for each choice, made the way Add a product makes one. A draft. */
+async function sell(ctx, request) {
+  const amounts = [...new Set(several(request.amounts, 20).map((a) => money(a.replace(/^[^\d.-]+/, ""), "Say the amounts, like 25, 50 and 100.")))].sort((a, b) => a - b);
+  if (amounts.length > 12) refuse("Give up to 12 amounts.");
+  if (amounts.some((a) => a < 1 || a > 10000)) refuse("A gift card is for $1 to $10,000.");
+  const own = (await ctx.get(ctx.db.collection("books").where("productType", "==", "giftCard").limit(10))).docs.map((d) => d.data()).find((b) => b.status !== "archived");
+  if (own) refuse(`You have one already: ${text(own.title, 200)}${own.status === "published" ? "" : ", a draft"}. Ask me to add an amount to it${own.status === "published" ? "" : ", or to publish it"}.`);
+  const title = text(request.name, 200) || "Gift card", choices = amounts.length ? amounts : [25, 50, 100];
+  const variants = choices.map((n) => ({ id: `gift-${String(n).replace(".", "-")}`, name: `$${n}`, price: n, stock: 0, stockLevel: 0, photoUrl: "", sku: "", weight: "", digital: true }));
+  return {
+    lines: [], title,
+    make: {
+      type: "product", data: { title, description: text(request.description, 10000), productType: "giftCard", trackInventory: false, retailPrice: choices[0], stockLevel: 0, status: "draft", format: "", variants },
+      rows: [["Name", title], ["Amounts", choices.map((n) => `$${n}`).join(", ")], ["How it works", "The buyer picks an amount, and the code is emailed to them or to the person it's for"], ["Shown in your shop", "Not until you publish it"]],
+    },
+  };
+}
+
 const WHICH = "card (the last four of its code), or customer (exactly the name or email the owner typed), or order";
 module.exports = {
-  actions: {},
+  sell,
+  actions: {
+    "giftcard.sell": { kind: "draft", ai: "amounts? (like 25,50,100), name?, description?: add a gift card that shoppers can buy in the shop. Never draft one as an ordinary product", plan: sell, summary: (p) => `Add “${p.title}” for shoppers to buy` },
+  },
   opens: {
     "giftcard.make": { kind: "gift", ai: "amount, and email or customer (exactly as the owner typed it) or order (its number) to send it to, message?, expires?: make a gift card. Also how to give a customer or the person on an order store credit", plan: make },
     "giftcard.balance": { kind: "gift", ai: `${WHICH}, add or take (amount), reason?: put money on a gift card that already exists, or take it off. Only when the owner names the card: store credit for a customer is giftcard.make`, plan: balance },

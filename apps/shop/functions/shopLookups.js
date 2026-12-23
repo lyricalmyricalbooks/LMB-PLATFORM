@@ -20,13 +20,13 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 const LOOK_RULES = `Looking things up: when a question needs figures that aren't already given, use kind "look" and put up to 3 look-ups in looks. The shop answers with the figures, then you answer the owner. Give dates as YYYY-MM-DD. from and to are both included. A field a look-up doesn't use is "".
 - "sales": paid orders between from and to: orders, money (after refunds), itemsSold, averageOrder, discountsGiven, and refunds given on orders from those days. productId for one product only. groupBy splits it by ${GROUPS.slice(1).map((g) => `"${g}"`).join(", ")}, or "none". To compare two periods, give the earlier one in compareFrom and compareTo: the difference comes back worked out.
 - "codes": what each discount code brought in between from and to, best first, and whether it still works.
-- "customers": how many people ordered between from and to, and how many were new or had bought before. Never who.
+- "customers": how many people ordered between from and to, and how many were new or had bought before. Never who: to show who, use customer.show under What else you can do.
 - "margins": what each product costs, sells for and earns, least earned first. productId for one.
 - "stock_history": how a product's stock was changed by hand between from and to, and why. productId is needed.
 - "reviews": how many reviews each product has, their average, and how many wait for approval.
 - "results": what each sale, new price and discount code made here did: what sold since, against the same number of days before; and what new words on Google brought. For "did it work?". No dates needed.
 - "past_bookings": visits between from and to, money kept, no-shows and cancellations, by service and by team member.
-- "orders": one order or the ones still to send, never who ordered. find is an order's number ("LM-1042", or its last digits), "waiting" (paid and not sent yet, longest first, with everything to pack added up), "refunded" or "latest". from and to are only needed with "refunded" and "latest".
+- "orders": one order or the ones still to send, never who ordered (to show one whole order, use order.show). find is an order's number ("LM-1042", or its last digits), "waiting" (paid and not sent yet, longest first, with everything to pack added up), "refunded" or "latest". from and to are only needed with "refunded" and "latest".
 Don't look up what is already given (products, prices, stock, the last 7, 30 and 90 days, coming bookings). Never add, subtract or compare figures yourself: ask for the look-up that does it. A month still under way is only counted up to today, so say so when you compare it.`;
 
 const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;

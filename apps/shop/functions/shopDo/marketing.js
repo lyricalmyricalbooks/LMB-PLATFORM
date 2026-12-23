@@ -190,7 +190,7 @@ module.exports = {
   },
   opens: { 
     "social.draft": { kind: "send", ai: "product (one id), words (the whole post, written by you), where? (instagram, facebook, pinterest, tiktok; left out: everywhere connected), day? and time? (24-hour) to post it later: write a social post, to post now or on a day", plan: postOpen },
-    "social.stop": { kind: "send", ai: "product? (id): stop a planned social post before it goes out", plan: socialStop("stopPost", "Stop a planned post") },
+    "social.stop": { kind: "send", ai: "product? (id): stop a planned social post before it goes out (\"stop the mug post\")", plan: socialStop("stopPost", "Stop a planned post") },
     "social.retry": { kind: "send", ai: "product? (id): try a social post again that didn't go out", plan: socialStop("retryPost", "Try a post again") },
     "newsletter.stop": { kind: "send", ai: "subject? (words in it): stop a newsletter that is planned or being sent", plan: newsletterChange("stop") },
     "newsletter.resume": { kind: "send", ai: "subject?: carry on with a newsletter that paused", plan: newsletterChange("resume") },

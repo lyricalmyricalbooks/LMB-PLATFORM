@@ -42,7 +42,7 @@ export function one<T>(list: T[], said: string, nameOf: (item: T) => string, mis
 }
 
 export const load = async (): Promise<StockroomRecords> => stockroomApi.load();
-export const bookIn = (records: StockroomRecords, said: string): StockBook => one(records.books, said, (b) => String(b.title || b.id), `I can't find ${said} in your stockroom.`);
+export const bookIn = (records: StockroomRecords, said: string): StockBook => one(records.books, said, (b) => String(b.title || b.id), `${said} isn't in your stockroom yet, so there's no count to change. To put it there, say "Add ${said} to my stockroom", then ask me again.`);
 export const stateOf = (records: StockroomRecords, id: string): Rec => (records.states[id] || {}) as Rec;
 
 function kept(result: BookSaveResult | SettingSaveResult) {

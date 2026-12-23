@@ -6,7 +6,7 @@
 const { addDays, cardTaken, feeChargeable, isDay } = require("../shared/bookingTimes");
 const { shopDate } = require("../shared/preorder");
 const { refuse, text, given, money, count, day, yes, plural, dayWords, whenAt } = require("./common");
-const { lower, emailOf, theirs, onDay, clockOf, whenOf, onlyOne, minor, dollars } = require("./people");
+const { kept, lower, emailOf, theirs, onDay, clockOf, whenOf, onlyOne, minor, dollars } = require("./people");
 
 const card = ({ on = "", ...plan }) => ({ tab: "bookings", button: "Open the calendar", prefill: on ? { calendar: { day: on } } : {}, rows: [], ...plan });
 const person = (b) => ({ name: b.customer?.name, email: b.customer?.email });
@@ -62,6 +62,8 @@ async function clientOf(ctx, request) {
   if (said.includes("@")) return { email: emailOf(said), name: "" };
   const rows = await all(ctx, ctx.db.collection("bookings").where("start", ">=", addDays(shopDate(ctx.now), -730)).limit(3000));
   const people = new Map(theirs(rows.filter((b) => b.customer?.email), said, person).map((b) => [lower(b.customer.email), b.customer]));
+  if (people.size > 1) refuse("More than one client has that name. Give me their email address.");
+  if (!people.size) for (const n of theirs(await kept(ctx), said, (k) => k)) people.set(n.email, n);
   if (people.size > 1) refuse("More than one client has that name. Give me their email address.");
   const [found] = people.values();
   return found ? { email: lower(found.email), name: text(found.name, 120), phone: text(found.phone, 40) } : refuse("I don't know that client yet. Give me their name and their email address.");
@@ -273,7 +275,7 @@ module.exports = {
   actions: {},
   opens: {
     "booking.new": open("service, day, time (24 hour), client (the name typed), email? (when typed), with? (a team member), note?, visits? and every_weeks? (a standing appointment), tell? (no sends no email): book someone in", book),
-    "booking.move": open(`${WHICH}, to_day?, to_time?, with?, tell?: move a booking. day and time are where it is now`, move),
+    "booking.move": open(`${WHICH}, to_day?, to_time?, with?, tell?: move a booking. day and time are where it is now. You can do this yourself: never send the owner to the calendar for it`, move),
     "booking.cancel": open(`${WHICH}, refund? (all, none or an amount; all when not said), later? (yes cancels the rest of a standing appointment too), tell?: cancel a booking`, cancel),
     "booking.answer": open(`${WHICH}, accept (yes or no), reason?: answer a booking request that waits for a yes`, answer),
     "booking.mark": open(`${WHICH}, as (arrived, no_show or paid), on? (no takes it off again): check someone in, mark them as missed, or as paid at the shop`, mark),
@@ -282,6 +284,7 @@ module.exports = {
     "booking.pay_link": open(`${WHICH}: email a client a link to pay what's left`, payLink),
     "booking.visit_note": open(`${WHICH}, note: write down how a visit went`, visitNote),
     "booking.walk_in": open("service, client (their name), email?, price?: take a payment for someone here now without a booking", walkIn),
+    "booking.texts": open("switch text-message reminders on or off", () => card({ title: "Reminders by text", button: "Open Hours & rules", prefill: { calendar: { tab: "hours" } }, rows: [["What it does", "Clients who ask for it get their reminder by text as well as by email"], ["What it costs", "Shown beside the switch. It goes on your bill at cost, so the switch is yours to press"]] })),
     "booking.open": open("on (yes or no): open or close all online bookings", live),
     "booking.service_delete": open("service: delete a service for good (hiding it is booking.service_change)", serviceDelete),
     "booking.wait_add": open("service, day, time?, client, email?, note?: put someone on the waiting list", waitAdd),

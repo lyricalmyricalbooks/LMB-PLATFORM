@@ -2557,6 +2557,17 @@ let helperShown = false;
         if (/refund/i.test(body.words)) return { open: { finish: { run: "refund", args: { orderId: "o3", amount: 12.5, reason: "Other: Arrived chipped" }, id: "f-refund", request: {} }, tab: "orders/o3", title: "Refund on order FIXTURE-3", button: "Open the refund", hint: "Nothing is given back until you press Refund there.", prefill: { "order-o3": { refund: { amount: "12.50", reason: "Other", other: "Arrived chipped" } } }, rows: [["Order", "FIXTURE-3"], ["Paid", "$50"], ["Give back", "$12.50"], ["Reason", "Arrived chipped"]] } as never };
         if (/approve/i.test(body.words)) { const wait = (await reviewQueueData.load(null as any)).pending; return { open: { finish: { run: "decideReviews", args: { to: "approved", reviews: wait.map((r) => ({ id: r.id, was: "pending" })) }, id: "f-decideReviews", request: {} }, tab: "reviews", title: `Show ${wait.length} reviews`, button: "Open Reviews", rows: [["On", "Salt Hours"]], prefill: {} } } as any; }
         if (/gift/i.test(body.words)) return { open: { finish: { run: "makeGiftCard", args: { amountMinor: 5000, email: "sam@example.com", name: "Sam", message: "Happy birthday", expiresOn: "" }, id: "f-makeGiftCard", request: {} }, tab: "giftCards", title: "Make a gift card for $50", button: "Open Gift cards", rows: [["Message", "Happy birthday"], ["Good until", "It's used up"]], prefill: {} } } as any;
+        // Step 12: who the customers are, one order, visitors, reviews, what is missing or left to do, a way to sell, a share.
+        if (/^show me /i.test(body.words)) {
+          const card = (run: string, tab: string, title: string, button: string, args: object, rows: string[][] = []) => ({ open: { finish: { run, args, id: `f-${run}`, request: {} }, tab, title, button, prefill: {}, rows } }) as any;
+          if (/customers/i.test(body.words)) return card("showCustomers", "customers", "Your best customers", "Open Customers", { about: "best" });
+          if (/order/i.test(body.words)) return card("showOrder", "orders/o1", "Order FIXTURE-1", "Open the order", { orderId: "o1" });
+          if (/visitors/i.test(body.words)) return card("showVisitors", "analytics", "Your visitors, the last 30 days", "Open Analytics", { period: "30d" });
+          if (/reviews/i.test(body.words)) { const wait = (await reviewQueueData.load(null as any)).pending; return card("showReviews", "reviews", "What your customers say", "Open Reviews", { reviews: wait.map((r) => r.id) }, [["Reviews", String(wait.length)], ["Stars", "4.5 out of 5"]]); }
+          if (/missing/i.test(body.words)) return card("showGaps", "catalog", "What your products still need", "Open Products", { what: "anything" });
+          if (/left/i.test(body.words)) return card("showLeft", "overview", "Before your shop can open", "Open Home", {});
+          if (/events/i.test(body.words)) return card("switchWay", "settings/general", "Switch on events & tickets", "Open Your shop", { way: "events", on: true }, [["What it does", "Sell tickets to readings, launches and workshops"]]);
+        }
         if (/^(move|call off) /i.test(body.words)) {
           const from = new Date().toISOString(), b = (await bookingsData.range(from, "9999")).filter((x) => x.status === "confirmed").sort((x, y) => x.start.localeCompare(y.start))[0], to = new Date(Date.parse(b.start) + 86_400_000).toISOString();
           const say = (iso: string) => new Date(iso).toLocaleString("en-CA", { weekday: "long", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
