@@ -1549,7 +1549,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
 (window as any).__adminFixture = { orders: ORDERS };
 
 // Settings › General › Web address: ?domain=waiting (lines to add, one found), old (one old line left), cloud, locked,
-// allow (one press), securing, taken, wanted (a name being bought), live, wwwleft; else only the free address, where any
+// allow (one press), ask (another website is open there), prepare, making, padlock (its padlock first), switch, securing, taken, wanted (a name being bought), live, wwwleft; else only the free address, where any
 // name typed starts at "waiting" and gets there by itself. Nothing leaves the page.
 {
   const mode = new URLSearchParams(window.location.search).get("domain") || "";
@@ -1558,6 +1558,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
   let main = mode === "live" || mode === "wwwleft" ? OWN : FREE;
   let wanted: { name: string; bought: boolean } | undefined = mode === "wanted" ? { name: OWN, bought: false } : undefined;
   let watched = 0;
+  let moved: string | undefined;
   type Own = { name: string; state: string; sendsTo?: string; found?: number };
   const pair = (name: string, state: string): Own[] => [{ name, state }, { name: `www.${name}`, state: mode === "wwwleft" ? "waiting_dns" : state, sendsTo: name }];
   let own: Own[] = mode && mode !== "wanted" ? pair(OWN, mode === "live" || mode === "wwwleft" ? "live" : mode === "securing" ? "securing" : mode === "taken" ? "conflict" : "waiting_dns") : [];
@@ -1571,13 +1572,18 @@ inventoryLinkApi.catalog = async () => ({ books: [
     if (state !== "waiting_dns") return about;
     const zone = name.replace(/^www\./, "");
     const seller = mode === "cloud" || mode === "waiting" ? "Cloudflare" : "GoDaddy";
-    const lines = mode === "cloud" ? [line("add", "Address", "A", "@", "199.36.158.100", "needed"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+    const text = (status: string) => [line("add", "Text", "TXT", "@", "hosting-site=shops", status), line("add", "Text", "TXT", "_acme-challenge", "k3Jx8vQeTn2LwYb7", status)];
+    const move = moved ?? (["ask", "prepare", "making", "switch"].includes(mode) ? mode : mode === "padlock" ? "prepare" : undefined);
+    const lines = move === "prepare" ? text(mode === "padlock" ? "in" : "needed")
+      : move ? [line("remove", "Address", "A", "@", "192.0.2.10", "in_the_way"), line("add", "Address", "A", "@", "199.36.158.100", "needed"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+      : mode === "cloud" ? [line("add", "Address", "A", "@", "199.36.158.100", "needed"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
       : mode === "old" ? [line("remove", "Address", "A", "@", "192.0.2.10", "in_the_way"), line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
       : mode === "locked" ? [line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
       : name.startsWith("www.") ? [line("add", "Alias", "CNAME", "www", "shops.example", "needed")]
       : [line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "needed"), line("add", "Alias", "CNAME", "www", "shops.example", "needed")];
     return {
       ...about, way: mode === "allow" ? "allow" : "guide", seller, ...(mode === "waiting" ? { soldBy: "GoDaddy" } : {}),
+      ...(move && move !== "now" ? { move } : {}),
       ...(mode === "allow" ? { allowUrl: "https://example.com/allow" } : {}),
       ...(mode === "cloud" ? { trouble: [{ kind: "proxy", name }] } : mode === "locked" ? { trouble: [{ kind: "locked", name }] } : {}),
       ...(mode === "old" ? { wait: "1 hour" } : {}),
@@ -1592,6 +1598,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
   (adminApi as any).customDomains = async (step: string, domain?: string) => {
     if (step === "list") return list();
     if (step === "check") return checkOf(domain!);
+    if (step === "keepOld" || step === "switchNow") { moved = step === "keepOld" ? "prepare" : "now"; return checkOf(domain!); }
     if (step === "connect" || step === "add") {
       const name = String(domain).trim().toLowerCase();
       wanted = undefined;

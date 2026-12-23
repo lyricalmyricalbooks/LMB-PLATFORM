@@ -323,7 +323,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
         onDone={async () => { await readCalendar(); await reread(); setJust("hours"); closePage(); }} />;
     }
     if (page === "address") {
-      return <AddressStage free={bare} onSettings={() => toDetails("gs-domain")} onConnected={() => toDetails("gs-domain")}
+      return <AddressStage free={bare} settings={settings} onSettings={() => toDetails("gs-domain")} onConnected={() => { void reread(); closePage(); }}
         onKeep={() => record({ done: { address: new Date().toISOString() } }, "address")} />;
     }
     return null;
