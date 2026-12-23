@@ -32,7 +32,7 @@ cd apps/stockroom && npm ci && npm test && npm run lint && npm run typecheck    
 ```
 
 Only the root `.github/workflows/ci.yml` runs (the copies' own workflows never do). Its jobs: `changes` (decides what runs), `workflow-security`, `test` (platform),
-`shop`, `shop-studio`, `shop-accessibility` (also the template buttons), `shop-admin-phone`, `shop-speed`, `starter-screens`, `stockroom`, `stockroom-phone`, `windows`,
+`shop`, `shop-studio`, `shop-accessibility` (also the template buttons), `shop-admin-phone`, `shop-speed`, `starter-screens`, `starter-pictures` (the website cards still show the real website), `stockroom`, `stockroom-phone`, `windows`,
 the rules jobs (`shop-rules`, `stockroom-rules`, `waitlist-rules`: the real rules engine via
 `apps/shop/scripts/firestore-rules-emulator.mjs` and `apps/stockroom/scripts/rules-emulator.mjs`), the browser checks
 (`release-check-browser`, `walkthrough-browser`, `demo-keeps-stockroom`), and `ready to merge`, which is green only when everything

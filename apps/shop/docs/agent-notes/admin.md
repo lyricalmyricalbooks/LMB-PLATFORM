@@ -1735,10 +1735,8 @@ in `websiteChoice.ts` (tests in `websiteChoice.test.ts`).
   `applyColours` (chooseLook.ts: `applyLook` into the draft, layouts and words stay).
 - **Change your website**: `startersForKind(kind, choice)` (made-for kinds first, `MADE_FOR`), kind from
   `shopKindOf(firstWeek)` and the Both lead from `leadSideOf`. Use this = `applyChosenLook(..., { kind, lead, keepBefore: true })`.
-- **Pictures** are real screenshots, `public/starters/thumbs/<id>-<style>.jpg` (720×450). After a starter's look or a
-  colour version changes, run `node scripts/starter-thumbs.mjs` with `pnpm dev` running; the test fails on a missing one.
-- **Preview** (`StarterPreview.tsx`, lazy): the shop's own storefront in an iframe (`/?preview=true`), handed the starter
-  through `buildPreviewState`/`deliverPreviewState` like Studio's draft; nothing is saved. Show as products/services/both.
+- The page was redrawn on 23 December 2026 (Live and Draft cards, a page for each website, no Preview, computer and phone
+  pictures checked by CI): `admin/2026-12-23-choose-a-website.md` is right where it differs from this part.
 - **Switch back**: `applyChosenLook` with `keepBefore` stores the design it replaces as saved design id `switch-back`
   (one only, 30 days, `switchBackOffer`); `switchBackWebsite` swaps it back and keeps the replaced one the same way.
   `ownSavedDesigns` leaves it out of "You have N saved designs".

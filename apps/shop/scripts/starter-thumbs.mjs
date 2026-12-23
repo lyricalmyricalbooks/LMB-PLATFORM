@@ -5,6 +5,7 @@
 //   STARTERS=aurel-editorial,starter-salon …          only these
 //   node scripts/starter-thumbs.mjs --check           retake them all, write nothing, and fail on one that no longer
 //                                                     matches (CI job `starter-pictures`; PICTURES_OUT=dir keeps the new ones)
+//   PICTURES_SHARD=2/4 …                            only that part of them (CI splits them over machines)
 //   CHROMIUM_PATH=/path/to/chrome …                   use an installed Chromium
 //
 // Writes public/starters/thumbs/<starter>-<style>.jpg (720×900: the home page's first two screens on a computer) and
@@ -15,9 +16,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 // The control room keeps every starter with its colours (its list is checked against the shop's in starterSites.test.js).
 import { STARTERS } from "../../../control-room/starterSites.js";
+import { listCovers } from "./ciCoverage.mjs";
 
 const check = process.argv.includes("--check");
 const out = fileURLToPath(new URL("../public/starters/thumbs/", import.meta.url));
+const [part, parts] = (process.env.PICTURES_SHARD || "1/1").split("/").map(Number);
 const only = (process.env.STARTERS || "").split(",").filter(Boolean);
 // A picture is out of date when more than this share of it changed. Two runs of the same page differ by about 0; letters
 // drawn a hair differently on another machine stay under it.
@@ -50,20 +53,27 @@ async function take(starter, style, size) {
     await page.waitForSelector("[data-fm-store] section", { timeout: 60000 });
     await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
     // Photos load and parts appear as a shopper scrolls to them: walk down slowly, then back to the top.
-    await page.evaluate(async (tall) => {
+    // Walk again while a part hasn't arrived: a busy machine can skip past one.
+    const walk = () => page.evaluate(async (tall) => {
       const wait = (ms) => new Promise((done) => setTimeout(done, ms));
       for (let y = 0; y <= tall; y += 200) { scrollTo(0, y); await wait(150); }
       scrollTo(0, 0);
       await document.fonts?.ready;
       const near = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top + scrollY < tall; };
+      let ready = false;
       for (const end = Date.now0() + 4000; Date.now0() < end; await wait(200)) {
         const photos = [...document.images].filter(near).every((i) => i.complete);
-        // The parts that slide in carry their own opacity until they have arrived.
-        const arrived = ![...document.querySelectorAll('[style*="opacity"]')].some((el) => near(el) && el.style.opacity !== "" && Number(el.style.opacity) < 1 && el.style.pointerEvents !== "none");
-        if (photos && arrived) break;
+        // Parts that slide in are at 0 until they start. Some stay half see-through on purpose, so only hidden ones count;
+        // the two-in-a-row pictures below wait for the slide itself.
+        const arrived = ![...document.querySelectorAll('[style*="opacity"]')].some((el) => near(el) && el.style.opacity !== "" && Number(el.style.opacity) < 0.1 && el.style.pointerEvents !== "none");
+        if ((ready = photos && arrived)) break;
       }
       await Promise.all([...document.images].filter(near).map((i) => i.decode().catch(() => {})));
+      return ready;
     }, size.tall);
+    for (let i = 0; i < 3 && !(await walk()); i++);
+    // A line of words that never stops moving is held at its start, or no two pictures would match.
+    await page.evaluate(() => { for (const a of document.getAnimations()) if (a.effect?.getTiming().iterations === Infinity) { a.pause(); a.currentTime = 0; } });
     // The picture is taken when two in a row are the same.
     const click = () => page.screenshot({ type: "jpeg", quality: 74, fullPage: true, clip: { x: 0, y: 0, width: size.view.width, height: size.tall } });
     let shot = await click();
@@ -99,14 +109,19 @@ const difference = (a, b) => table.evaluate(async ([one, two]) => {
 
 mkdirSync(out, { recursive: true });
 if (process.env.PICTURES_OUT) mkdirSync(process.env.PICTURES_OUT, { recursive: true });
-const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.flatMap((style) => SIZES.map((size) => [s.id, style.id, size])));
+const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.flatMap((style) => SIZES.map((size) => [s.id, style.id, size])))
+  .filter((_, i) => i % parts === part - 1);
 const old = [];
 await Promise.all(Array.from({ length: Number(process.env.WORKERS || 3) }, async () => {
   for (let job; (job = jobs.shift());) {
     const [starter, style, size] = job, name = `${starter}-${style}${size.tag}.jpg`;
     // A slow machine gets a second go before it counts as a failure.
-    const shot = await take(starter, style, size).catch(() => take(starter, style, size));
-    const changed = existsSync(out + name) ? await difference(readFileSync(out + name), shot) : 1;
+    const again = () => take(starter, style, size);
+    let shot = await again().catch(again);
+    const stored = existsSync(out + name) ? readFileSync(out + name) : null;
+    let changed = stored ? await difference(stored, shot) : 1;
+    // Changed: look a second time, so a part that came in late is never mistaken for a new design.
+    if (stored && changed > CHANGED) { shot = await again(); changed = await difference(stored, shot); }
     if (process.env.PICTURES_VERBOSE) console.log(name, changed.toFixed(4));
     if (changed <= CHANGED) continue;
     old.push(name);
@@ -115,6 +130,7 @@ await Promise.all(Array.from({ length: Number(process.env.WORKERS || 3) }, async
     console.log(check ? "no longer matches" : "new picture", name, `${Math.round(changed * 100)}%`);
   }
 }));
+const covered = !check || listCovers("starters", server);
 await browser.close();
 await server.close();
 if (check && old.length) {
@@ -123,4 +139,4 @@ if (check && old.length) {
   process.exit(1);
 }
 console.log(old.length ? `${old.length} new pictures.` : "Every picture matches its website.");
-process.exit(0);
+process.exit(covered ? 0 : 1);

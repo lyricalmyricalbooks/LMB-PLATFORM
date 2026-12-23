@@ -562,8 +562,8 @@ export const ARTICLES = Object.freeze([
     topic: "Selling",
     question: "How do I change how my shop looks?",
     answer: [
-      "Open Online store. Your website is at the top with its colours: tap one to try it. To start from another website, pick one under Change your website, or press Preview to see it with sample products first.",
-      "Use this puts it in your draft. Change words, photos and sections in Studio, then press Publish. Shoppers see nothing until you publish, and you can switch back to your old website for 30 days.",
+      "Open Online store. The website shoppers see is at the top, and the dots change its colours. To start from another website, click one under Choose a website: you can walk around its sample shop there, on a computer or a phone, before you decide.",
+      "Use this website puts it in your draft, with your own products. Press Edit to change words, photos and sections, then Publish. Shoppers see nothing until you publish, and you can switch back to your old website for 30 days.",
     ],
     where: ["Online store"],
     plans: ["shop"],
