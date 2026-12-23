@@ -21,6 +21,7 @@ const SHORT: Record<string, string> = {
   showCardHoverPhoto: "Second photo on hover", showQuickAdd: "Quick add button", showCardWishlist: "Heart to save it", showCardRating: "Star rating",
   catalogPageSize: "Products before the button", catalogAutoLoad: "Load more while scrolling",
   announcementText: "Words", logoUrl: "Picture", logoHeight: "Picture height", cartLabel: "Word", headerButtonLink: "Where it goes",
+  footerLogo: "Picture", footerSocialPlace: "Where they sit", paymentIconsFullColour: "In their own colours", showFooterLegalHeading: "Show a heading", backToTopPosition: "Which corner",
 };
 /** Shop-page words that read the same as the product page's own button. */
 const ELSEWHERE = /^quickAdd/;

@@ -157,14 +157,15 @@ export function arrangedNav(design: any, pages: any[]): any {
 }
 
 export type MenuRow = { key: string; label: string; kind: string; /** Its own small row under the header. */ small?: boolean; children: MenuRow[] };
-const ownKind = (item: MenuItem): string => {
+/** Where a link goes, in a word or two. */
+export const linkKind = (item: MenuItem): string => {
   const to = resolveHref(item);
   if (to === "#" || (item.type !== "home" && !String(item.value || "").trim())) return "Nowhere yet";
   if (/^https?:/i.test(to)) return "Another website";
   if (/^(mailto:|tel:)/i.test(to)) return "Contact";
   return to === "/" ? "Home page" : to.startsWith("/page/") ? "Page" : to === "/collections/all" || to.startsWith("/?") ? "Shop page" : to.startsWith("/collections/") ? "Category" : to.startsWith("/books/") || to.startsWith("/products/") ? "Product" : "Page";
 };
-const ownRow = (item: MenuItem): MenuRow => ({ key: menuKey(item), label: item.label, kind: ownKind(item), children: (item.children || []).map(ownRow) });
+const ownRow = (item: MenuItem): MenuRow => ({ key: menuKey(item), label: item.label, kind: linkKind(item), children: (item.children || []).map(ownRow) });
 
 /** The links the menu shows, as rows: what the panel lists before and after the first change. */
 export function menuRows(design: any, pages: any[], shopLabel: string): MenuRow[] {
