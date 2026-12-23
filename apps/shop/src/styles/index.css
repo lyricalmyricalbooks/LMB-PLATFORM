@@ -37,19 +37,19 @@
   animation-play-state: paused;
 }
 
-/* Custom scrollbar for dark mode */
+/* A quiet scrollbar that sits on any design, light or dark. */
 ::-webkit-scrollbar {
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #010f1f;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1c2b3c;
+  background: rgb(128 128 128 / 0.45);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #273647;
+  background: rgb(128 128 128 / 0.7);
 }
 @import './theme.css';
 

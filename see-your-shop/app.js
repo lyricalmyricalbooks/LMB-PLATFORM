@@ -191,6 +191,8 @@ async function read(address) {
   if (gone()) return;
   if (!keep({ ...found, name: named?.name || host, about: named?.about ?? "", address, host: found.host || host, catalogue: guessCatalogue(found.products), photos: [] })) return askAddress(address, NO_STORAGE);
   history.replaceState(null, "", location.pathname + location.search);
+  // Products but not one photo: a shop full of empty frames would sell nothing. Ask for a photo or two first.
+  if (!found.products.some((p) => p.photos.length)) return byHand({ found: look });
   showShop();
 }
 
@@ -208,8 +210,9 @@ async function smallPhoto(file) {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 
-function byHand({ name = "", fresh = false, busy = false } = {}) {
-  const before = look && !look.address && fresh ? look : null;
+/** `found`: what was read when it had no photos; its name and products are kept, and only the photos are asked for. */
+function byHand({ name = "", fresh = false, busy = false, found = null } = {}) {
+  const before = found ?? (look && !look.address && fresh ? look : null);
   const photos = [...(before?.photos ?? [])];
   const nameBox = el("input", { name: "shop", maxlength: "60", autocomplete: "organization", value: before?.name ?? name, "aria-describedby": "name-error" });
   const nameError = el("p.error", { id: "name-error", role: "alert", hidden: true });
@@ -221,8 +224,11 @@ function byHand({ name = "", fresh = false, busy = false } = {}) {
   const wordsField = el("label.sy-field", { hidden: true }, el("span", {}, t("What is it?", "De quoi s’agit-il?")), words);
   const view = shopView();
   const bar = el("div.sy-bar");
+  const count = found?.products.length ?? 0;
+  const foundWords = count === 1 ? t("We found your name and one product, but no photos.", "Nous avons trouvé votre nom et un produit, mais aucune photo.")
+    : t(`We found your name and ${count} products, but no photos.`, `Nous avons trouvé votre nom et ${count} produits, mais aucune photo.`);
   const picked = () => PRODUCT_GROUPS.options.find((o) => o.id === group.value);
-  const made = () => ({ name: nameBox.value.trim(), address: "", host: "", about: "", products: [], photos, catalogue: group.value === "else" ? "other" : picked()?.sells ?? "", sellsWords: group.value === "else" ? words.value.trim() : "", starter: "" });
+  const made = () => (found ? { ...found, name: nameBox.value.trim(), photos, starter: "" } : { name: nameBox.value.trim(), address: "", host: "", about: "", products: [], photos, catalogue: group.value === "else" ? "other" : picked()?.sells ?? "", sellsWords: group.value === "else" ? words.value.trim() : "", starter: "" });
 
   let timer = 0;
   const redraw = (wait = 700) => {
@@ -273,17 +279,17 @@ function byHand({ name = "", fresh = false, busy = false } = {}) {
   } },
   el("label.sy-field", {}, el("span", {}, t("Shop name", "Nom de la boutique")), nameBox), nameError,
   el("fieldset.sy-field", {}, el("legend", {}, t("Up to three photos", "Jusqu’à trois photos")), adds), photoError,
-  el("label.sy-field", {}, el("span", {}, t("What do you sell?", "Que vendez-vous?")), group), wordsField);
+  !found && el("label.sy-field", {}, el("span", {}, t("What do you sell?", "Que vendez-vous?")), group), !found && wordsField);
   nameBox.addEventListener("input", () => { nameError.hidden = true; redraw(); });
   group.addEventListener("change", () => { wordsField.hidden = group.value !== "else"; if (!wordsField.hidden) words.focus(); redraw(0); });
 
   const mine = screen(el("div.sy-two", {},
     el("div.sy-left", {},
-      el("div.sy-body", {}, title(fresh ? t("See your shop in a minute", "Voyez votre boutique en une minute") : busy ? t("We’re reading a lot of shops right now", "Nous lisons beaucoup de boutiques en ce moment") : t("That site didn’t let us look", "Ce site ne nous a pas laissés regarder")),
-        el("p.sy-sub", {}, fresh ? t("A name and a photo or two are enough to start.", "Un nom et une ou deux photos suffisent pour commencer.") : busy ? t("Try the address again later, or see your shop this way now.", "Réessayez l’adresse plus tard, ou voyez votre boutique ainsi maintenant.") : t("Some websites block visitors like us. You can still see your shop in a minute.", "Certains sites bloquent les visiteurs comme nous. Vous pouvez quand même voir votre boutique en une minute.")), form),
+      el("div.sy-body", {}, title(found ? t("Add a photo or two", "Ajoutez une ou deux photos") : fresh ? t("See your shop in a minute", "Voyez votre boutique en une minute") : busy ? t("We’re reading a lot of shops right now", "Nous lisons beaucoup de boutiques en ce moment") : t("That site didn’t let us look", "Ce site ne nous a pas laissés regarder")),
+        el("p.sy-sub", {}, found ? foundWords : fresh ? t("A name and a photo or two are enough to start.", "Un nom et une ou deux photos suffisent pour commencer.") : busy ? t("Try the address again later, or see your shop this way now.", "Réessayez l’adresse plus tard, ou voyez votre boutique ainsi maintenant.") : t("Some websites block visitors like us. You can still see your shop in a minute.", "Certains sites bloquent les visiteurs comme nous. Vous pouvez quand même voir votre boutique en une minute.")), form),
       el("div.sy-foot", {}, link(fresh ? t("I have a website", "J’ai un site") : t("Try another address", "Essayer une autre adresse"), () => askAddress()), el("button.sy-go", { type: "submit", form: "hand" }, t("Show me", "Voir")))),
     el("div.sy-panel.apricot", {}, el("p.sy-cap", {}, t("Builds as you type", "Se construit au fil de vos réponses")), el("div.sy-win", {}, bar, view.box))));
-  if (!fresh) nameBox.focus({ preventScroll: true });
+  if (!fresh && !found) nameBox.focus({ preventScroll: true });
   redraw(0);
 }
 

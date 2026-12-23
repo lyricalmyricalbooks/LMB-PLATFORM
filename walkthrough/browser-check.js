@@ -336,6 +336,15 @@ async function checkOwnShop(browser, walk, log) {
     await page.click("a[href*='keep=1'], button:has-text('Keep this shop')");
     await page.waitForURL("**/join/**");
     await page.waitForSelector(".fd-kept", { state: "attached" });
+    // A shop with products but no photos is asked for a photo first, and keeps its products.
+    await page.goto(walk.url + "/waitlist/");
+    await page.fill("#see-address", "plainshelf.example");
+    await page.press("#see-address", "Enter");
+    await page.waitForSelector("h1:has-text('Add a photo or two')");
+    await page.click("button:has-text('Show me')");
+    await page.waitForSelector(".sy-show");
+    const plain = await page.evaluate(() => JSON.parse(localStorage.getItem("colophon-shop-look")));
+    if (plain.name !== "Plain Shelf" || plain.products.length !== 3) throw new Error("the shop without photos lost its name or products");
   } catch (error) { errors.push(error.message.split("\n")[0]); } finally { await page.close(); }
   log(`${errors.length ? "✗" : "✓"} See your own shop, from the front page to sign-up${errors.length ? `\n    ${errors.join("\n    ")}` : ""}`);
   return errors.map((error) => `/see-your-shop/ flow: ${error}`);
