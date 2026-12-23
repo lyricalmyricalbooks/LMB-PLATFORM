@@ -219,6 +219,9 @@ export async function seedRoom(world) {
   const findings = [
     [{ key: "noindex", level: "error", words: "The home page tells Google to leave it out.", since: daysAgo(3) }, { key: "description", level: "warning", words: "The home page has no description of its own, so Google writes its own.", since: daysAgo(3) }],
     [{ key: "products-thin", level: "warning", words: "3 of 3 product pages show Google only the shop's name until they load.", since: daysAgo(9) }],
+    [{ key: "first-words", level: "warning", words: "The home page still has its starting words on Google.", since: daysAgo(20) }],
+    [],
+    [{ key: "visits", level: "warning", words: "Google brought 64 visits in 28 days, 118 in the 28 before.", since: daysAgo(2) }],
   ];
   await world.platformState.set("searchWatch", { at: daysAgo(0.3), shops: live.map((row, i) => {
     const problems = findings[i] ?? [];

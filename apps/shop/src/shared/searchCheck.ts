@@ -5,6 +5,7 @@
 // missingSeo, startingAlt). No AI, so it costs the shop nothing. Pure and shared: Marketing › Search and the shop's helper
 // on the server (functions/shared/searchCheck.js) read the same rules.
 import { descriptionPlainText } from "./descriptionText";
+import { isStartingWords } from "./firstWords";
 import { isLiveBook } from "./liveBook";
 import { photoChoice } from "./productOptions";
 import { isGiftCardProduct } from "./promotions";
@@ -65,18 +66,7 @@ export const PROBLEM_WORDS: Record<ProblemId, { one: string; many: (n: number) =
 
 const titleKey = (title: string) => searchText(title).toLocaleLowerCase();
 
-/**
- * The words a new shop's home page starts with (Text & labels › Site & sharing, Settings › General › About your shop), for
- * every kind of shop and in both languages. `searchCheck.test.ts` checks this list
- * against the real starting words, so a new starting sentence can't be missed.
- */
-export const STARTING_HOME_WORDS = [
-  "{name} — Independent Publishing House", "{name} — Independent shop", "{name} — Book online", "{name} — Maison d'édition indépendante",
-  "{name} is an independent press publishing well-made books.", "{name} is an independent shop of carefully made things.",
-  "{name}: see our services and book a time online.", "{name} est une maison d'édition indépendante qui publie des livres faits avec soin.",
-  "An independent press publishing well-made books.", "An independent publishing house of photography and art books, photobooks and artists' books.",
-];
-const STARTING_TAILS = STARTING_HOME_WORDS.map((words) => titleKey(words.replace("{name}", "")));
+export { STARTING_HOME_WORDS } from "./firstWords";
 
 /** The home page's own Google title and description, as saved ("" = never written, so shoppers get the starting words). */
 export type HomeWords = { name: string; title: string; description: string };
@@ -86,21 +76,13 @@ export function homeWords(settings: any): HomeWords {
   return { name: shopNameFromSettings(settings), title: saved("siteDefaultTitle"), description: String(settings?.info?.description || "") || saved("siteDefaultDescription") };
 }
 
-/** Still the starting words: blank, or a starting sentence with or without the shop's name filled in. */
-function isStarting(text: string, name: string): boolean {
-  const key = titleKey(text);
-  if (!key) return true;
-  const own = titleKey(name);
-  return STARTING_TAILS.some((tail) => key === tail || key === titleKey(`{name}${tail}`) || key === titleKey(`{name} ${tail}`) || (own !== "" && (key === `${own} ${tail}` || key === `${own}${tail}`)));
-}
-
 function checkHome(home: HomeWords): CheckItem {
   const problems: Problem[] = [];
   const add = (id: ProblemId, level: Problem["level"]) => problems.push({ id, level, text: PROBLEM_WORDS[id].one });
   const shown = (text: string) => searchText(text.replace(/\{name\}/g, home.name));
-  if (isStarting(home.title, home.name)) add("startingTitle", "fix");
+  if (isStartingWords(home.title, home.name)) add("startingTitle", "fix");
   else if (shown(home.title).length > TITLE_MAX) add("longTitle", "fix");
-  if (isStarting(home.description, home.name)) add("startingDescription", "fix");
+  if (isStartingWords(home.description, home.name)) add("startingDescription", "fix");
   else if (shown(home.description).length > DESCRIPTION_MAX) add("longDescription", "fix");
   else if (shown(home.description).length < DESCRIPTION_SHORT) add("shortDescription", "note");
   return { kind: "home", id: "home", title: "Home page", slug: "", problems, fill: null };

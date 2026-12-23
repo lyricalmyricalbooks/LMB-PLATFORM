@@ -6,7 +6,10 @@
 //   - words left for the owner to replace ("Your headline", "Example …", "Say what …"), template braces, "undefined";
 //   - a heading not drawn in the starter's own heading font, or body text not in its body font;
 //   - a picture that didn't load;
-//   - no main heading, or more than one (search engines and screen readers read it as the page's name).
+//   - no main heading, or more than one (search engines and screen readers read it as the page's name);
+//   - what a search needs (platform search plan, stage 4; `searchFaults` below): a title and a description, links that lead
+//     somewhere and say where, a description on every photo, the first big photo loading at once, a picture and a card for
+//     shared links, and the facts Google reads on a product page.
 //
 // Then the home and About pages in every colour version: words drawn over a photo are measured against the photo itself,
 // where they really sit (4.5 to 1, or 3 to 1 for big words). WORDS_ON_PHOTOS=only runs just this part, off leaves it out.
@@ -101,6 +104,34 @@ const FONT_HOSTS = process.env.STARTER_FONTS === "1" ? ["https://fonts.googleapi
 const allowed = (url) => url.startsWith("data:") || new URL(url).origin === origin || FONT_HOSTS.includes(new URL(url).origin);
 const family = (css) => (css || "").split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
+/** What stops or slows a search engine on the page as it opens, before any scroll. Runs inside the page. */
+function searchFaults(name) {
+  const faults = [];
+  const meta = (key) => document.querySelector(`meta[name="${key}"],meta[property="${key}"]`)?.getAttribute("content")?.trim() || "";
+  const shown = (el) => { const s = getComputedStyle(el); return s.display !== "none" && s.visibility !== "hidden" && el.getClientRects().length > 0; };
+  const label = (el) => `"${(el.innerText || el.getAttribute("aria-label") || el.outerHTML).trim().replace(/\s+/g, " ").slice(0, 60)}"`;
+  if (!document.title.trim()) faults.push("no title");
+  if (name === "missing") return /noindex/.test(meta("robots")) ? faults : [...faults, "a missing page asks to be listed"];
+  if (meta("description").length < 20) faults.push("no description");
+  if (!meta("og:title") || !meta("og:description")) faults.push("a shared link has no words");
+  if ((name === "home" || name === "product") && !meta("og:image")) faults.push("a shared link has no picture");
+  for (const link of [...document.querySelectorAll("a")].filter(shown)) {
+    const to = (link.getAttribute("href") || "").trim();
+    if (!to || to === "#" || /^javascript:/i.test(to)) faults.push(`a link leads nowhere: ${label(link)}`);
+    const named = link.innerText.trim() || link.getAttribute("aria-label") || link.getAttribute("title") || [...link.querySelectorAll("img[alt],svg[aria-label],[role=img][aria-label]")].some((i) => (i.getAttribute("alt") || i.getAttribute("aria-label") || "").trim());
+    if (!named && !link.closest("[aria-hidden=true]")) faults.push(`a link doesn't say where it leads: ${label(link)}`);
+  }
+  for (const img of document.images) if (!img.hasAttribute("alt")) faults.push(`a photo has no description: ${(img.currentSrc || img.src).split("/").pop()}`);
+  const seen = [...document.querySelectorAll("main img")].map((el) => { const r = el.getBoundingClientRect(); return { el, area: Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) }; }).sort((a, b) => b.area - a.area)[0];
+  if (seen && seen.area > innerWidth * innerHeight * 0.2 && seen.el.loading === "lazy") faults.push(`the first big photo waits to load: ${(seen.el.currentSrc || seen.el.src).split("/").pop()}`);
+  if (name === "product") {
+    const types = [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((s) => { try { const d = JSON.parse(s.textContent); return (d["@graph"] || [d]).flatMap((n) => n["@type"] || []); } catch { return ["broken"]; } });
+    if (types.includes("broken")) faults.push("the facts for Google can't be read");
+    if (!types.some((t) => /^Product/.test(t))) faults.push("no product facts for Google");
+  }
+  return [...new Set(faults)];
+}
+
 async function checkStarter(starter) {
   const heading = family(starter.global?.headingFont);
   // The Website font (`font`) wins over Body font on the shop, as in resolveTypography.
@@ -128,6 +159,7 @@ async function checkStarter(starter) {
       errors.length = 0;
       await page.evaluate((to) => { history.pushState(null, "", to); dispatchEvent(new PopStateEvent("popstate")); scrollTo(0, 0); }, path);
       await page.waitForTimeout(1500);
+      for (const fault of await page.evaluate(searchFaults, p.name)) problems.push(`${where}: search: ${fault}`);
       // Scroll to the end so pictures that wait for the screen load, then come back.
       await page.evaluate(async () => {
         for (let y = 0; y < document.body.scrollHeight; y += innerHeight * 0.8) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); }
