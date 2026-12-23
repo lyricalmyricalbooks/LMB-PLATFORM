@@ -217,6 +217,13 @@ export const reviewsApi = {
     return out;
   },
 
+  /** Admin: these reviews as they are now, whatever their state. One that is gone is left out. */
+  byIds: async (ids: string[]): Promise<Review[]> => {
+    const { doc, getDoc, liteDb } = await lite();
+    const snaps = await Promise.all(ids.map(id => getDoc(doc(liteDb, "reviews", id))));
+    return snaps.filter(s => s.exists()).map(s => ({ id: s.id, ...(s.data() as any) }));
+  },
+
   /** `extra.verified` (approval only): stamped publicly so the book page can show "Verified purchase". */
   setStatus: async (id: string, status: Review["status"], extra: ApprovalStamp = {}) => {
     const { doc, updateDoc, liteDb } = await lite();

@@ -88,5 +88,5 @@ module.exports = {
     "order.refund": { kind: "refund", ai: "order (its number, or \"latest\"), amount? (leave out for all of it), reason?: open an order's refund filled in; the owner presses Refund", plan: refundOpen },
     "order.send": { kind: "send", ai: "order (its number, or \"latest\"), carrier?, tracking?: open an order ready to pack and mark as sent; the owner finishes it", plan: sendOpen },
   },
-  findOrder, SENT,
+  findOrder, numberOf, itemsOf, CARRIERS, SENT,
 };
