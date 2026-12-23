@@ -227,6 +227,7 @@ async function publishOpen(ctx, request) {
   const missing = [...(Number(book.retailPrice) > 0 || variantsOf(book).some((v) => Number(v.price) > 0) ? [] : ["a price"]), ...(text(book.description, 10) ? [] : ["a description"])];
   return {
     tab: `products/${id}`, title: `Publish ${title}`, button: "Open the product", hint: "It's in your shop once you press Publish there.",
+    ...(missing.length ? {} : { finish: { run: "publishProduct", args: { id, was: text(book.status, 20) || "draft" } } }),
     rows: [["Product", title], ...(missing.length ? [["Still missing", listed(missing)]] : [])],
   };
 }
@@ -238,7 +239,7 @@ module.exports = {
     "collection.create": { kind: "group", ai: "name, products (ids), description?: make a new collection", plan: collectionCreate, summary: (p) => `Make the collection “${p.name}”` },
     "collection.change": { kind: "group", ai: "collection (id), then any of add (product ids), remove (product ids), name, description, hidden (yes or no): change a collection", plan: collectionChange, summary: (p) => `Change the collection “${p.name}”` },
     "product.tags": { kind: "group", ai: "products (ids), add (tags) or remove (tags): private words the owner sorts products by", plan: tags, summary: (p) => `${p.words} on ${products(p)}` },
-    "product.limits": { kind: "stock", ai: "products (ids), lowAt (warn when stock falls to this) and/or perOrder (the most one customer may buy at once); none takes it off", plan: limits, summary: (p) => `Change the limits on ${products(p)}` },
+    "product.limits": { kind: "stock", ai: "products (ids), lowAt (warn when stock falls to this) and/or perOrder (the most one customer may buy at once); none takes it off. Only when the owner asks for a limit, never as a step you added", plan: limits, summary: (p) => `Change the limits on ${products(p)}` },
     "product.goes_with": { kind: "group", ai: "product (id), with (up to 4 product ids, or none): what its page suggests beside it", plan: goesWith, summary: (p) => `Change what goes well with ${p.lines[0]?.product}` },
     "product.launch": { kind: "sale", together: true, ai: "products (ids), date (or none), time? (24-hour, like 09:00): show as coming soon, on sale from that moment", plan: launch, summary: (p) => p.words },
     "product.copy": { kind: "draft", ai: "product (id), name?, price?: a hidden copy of a product to finish", plan: copy, summary: (p) => `Copy ${p.title}` },
@@ -246,7 +247,7 @@ module.exports = {
     "photo.describe": { kind: "words", plan: photoWords, summary: (p) => `Describe ${plural(p.lines.length, "photo")}` },
   },
   opens: {
-    "product.publish": { ai: "product (id): open a product that isn't in the shop yet, ready to publish; the owner presses Publish", plan: publishOpen },
+    "product.publish": { kind: "publish", ai: "product (id): open a product that isn't in the shop yet, ready to publish; the owner presses Publish", plan: publishOpen },
     "photos.describe": { ai: "products? (ids; leave out for the whole shop): look at product photos and write the descriptions they are missing", plan: photosOpen },
   },
   facts, productFacts,

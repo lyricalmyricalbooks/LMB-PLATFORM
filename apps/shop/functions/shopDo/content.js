@@ -41,8 +41,9 @@ async function newsletterOpen(ctx, request) {
   const picked = given(request.products) ? await ctx.products(request.products, { max: 3 }) : [];
   if (picked.some(({ book }) => book.status !== "published")) refuse("A newsletter can only show products that are in your shop now.");
   return {
-    tab: "newsletter", title: "Newsletter draft", button: "Open it in Newsletter", hint: "Nothing is sent until you press Send there.",
+    tab: "newsletter", title: "Send this newsletter", button: "Open it in Newsletter", hint: "Nothing is sent until you press Send there.",
     prefill: { newsletter: { subject, body, productIds: picked.map((p) => p.id) } },
+    finish: { run: "sendNewsletter", args: { subject, body, itemIds: picked.map((p) => p.id) } },
     rows: [["Subject", subject], ["Words", body], ...(picked.length ? [["Shows", listed(picked.map((p) => text(p.book.title, 200)))]] : [])],
   };
 }
@@ -63,7 +64,7 @@ const inJournal = (post, find = "") => ({ tab: "studio/pages", button: post ? "O
 async function postPublishOpen(ctx, request) {
   const post = await postCalled(ctx, request.post);
   if (post?.status === "published") refuse(`${text(post.title, 200)} is already on your website.`);
-  return { ...inJournal(post), title: post ? `Publish ${text(post.title, 200)}` : "Publish a blog post", hint: post ? "It's on your website once you set it to Published there and save." : "Choose the post, set it to Published and save.", rows: post ? [["Post", text(post.title, 200)]] : [["Look for", text(request.post, 200) || "Your draft"]] };
+  return { ...inJournal(post), ...(post ? { finish: { run: "publishPost", args: { id: post.id, from: post.from, was: text(post.status, 20) || "draft" } } } : {}), title: post ? `Publish ${text(post.title, 200)}` : "Publish a blog post", hint: post ? "It's on your website once you set it to Published there and save." : "Choose the post, set it to Published and save.", rows: post ? [["Post", text(post.title, 200)]] : [["Look for", text(request.post, 200) || "Your draft"]] };
 }
 
 /** Deleting can't be taken back, so it is always the owner's own press, on the thing's own page. */
@@ -71,27 +72,27 @@ async function deleteOpen(ctx, request) {
   const what = lower(request.what), which = text(request.which, 200);
   const card = (name, rest) => ({ title: `Delete ${name}`, rows: [["To delete", name]], ...rest });
   if (what === "product") {
-    const [{ book }] = await ctx.products(request.which, { max: 1 }), name = text(book.title, 200);
-    return card(name, { tab: "catalog", button: "Find it in Products", hint: "Choose Delete in its menu there.", prefill: { products: { find: name } } });
+    const [{ id, book }] = await ctx.products(request.which, { max: 1 }), name = text(book.title, 200);
+    return card(name, { tab: "catalog", button: "Find it in Products", hint: "Choose Delete in its menu there.", prefill: { products: { find: name } }, finish: { run: "deleteProduct", args: { id } } });
   }
   if (what === "collection") {
     const { data } = await ctx.read("settings/website");
     const found = findOne(Array.isArray(data.collections) ? data.collections : [], which, "collection");
-    return card(text(found.name, 80), { tab: "collections", button: "Open the collection", hint: "Delete is at the bottom of its page. The products in it stay.", prefill: { collection: { id: found.id } } });
+    return card(text(found.name, 80), { tab: "collections", button: "Open the collection", hint: "Delete is at the bottom of its page. The products in it stay.", prefill: { collection: { id: found.id } }, finish: { run: "deleteCollection", args: { id: found.id } } });
   }
   if (what === "post") {
     const post = await postCalled(ctx, which);
     // The list, not the post: that is where a post is deleted.
-    return card(post ? text(post.title, 200) : which || "a post", { ...inJournal(null, post ? text(post.title, 200) : ""), hint: "Choose the bin beside it there." });
+    return card(post ? text(post.title, 200) : which || "a post", { ...inJournal(null, post ? text(post.title, 200) : ""), ...(post ? { finish: { run: "deletePost", args: { id: post.id, from: post.from } } } : {}), hint: "Choose the bin beside it there." });
   }
   return refuse("Delete that one on its own page.");
 }
 
 module.exports = {
   opens: {
-    "post.publish": { ai: "post (its title, or the words the owner used for it): open a blog post that is already written, ready to publish; the owner publishes it. Never write a new post for this", plan: postPublishOpen },
-    "delete.open": { ai: "what (product, collection or post), which (a product or collection id, or the post's title): open the thing the owner wants deleted; the owner deletes it. Never take it out of something else instead", plan: deleteOpen },
- "newsletter.draft": { ai: "subject, body (plain words, a blank line between paragraphs, no greeting by name), products? (up to 3 ids to show): write a newsletter and open it ready to check; the owner sends it", plan: newsletterOpen },
+    "post.publish": { kind: "publish", ai: "post (its title, or the words the owner used for it): open a blog post that is already written, ready to publish; the owner publishes it. Never write a new post for this", plan: postPublishOpen },
+    "delete.open": { kind: "remove", ai: "what (product, collection or post), which (a product or collection id, or the post's title): open the thing the owner wants deleted; the owner deletes it. Never take it out of something else instead", plan: deleteOpen },
+ "newsletter.draft": { kind: "send", ai: "subject, body (plain words, a blank line between paragraphs, no greeting by name), products? (up to 3 ids to show): write a newsletter and open it ready to check; the owner sends it", plan: newsletterOpen },
   },
   actions: {
     "post.draft": { kind: "draft", ai: "title, body (the whole post, written by you: paragraphs with a blank line between them, \"## \" before a heading), excerpt?, products? (ids it is about): a blog post draft", plan: postDraft, summary: (p) => `Draft the blog post “${p.title}”` },

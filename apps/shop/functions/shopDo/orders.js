@@ -14,6 +14,11 @@ const itemsOf = (order) => (Array.isArray(order.items) ? order.items : []).map((
 async function findOrder(ctx, wanted) {
   const said = text(wanted, 80).replace(/^#/, "");
   if (!said) refuse("Say which order: its number is at the top of its page.");
+  // "my last order": the newest one. The card shows its number, so the owner sees which before saying yes.
+  if (/^(the |my )?(latest|last|newest|most recent)( order| one)?$/i.test(said)) {
+    const [newest] = (await ctx.get(ctx.db.collection("orders").orderBy("createdAt", "desc").limit(20))).docs.filter((d) => d.data().isTest !== true);
+    return newest ? { id: newest.id, order: newest.data() } : refuse("There are no orders yet.");
+  }
   for (const number of [...new Set([said, said.toUpperCase()])]) {
     const found = (await ctx.get(ctx.db.collection("orders").where("orderId", "==", number).limit(2))).docs;
     if (found.length === 1) return { id: found[0].id, order: found[0].data() };
@@ -54,6 +59,7 @@ async function refundOpen(ctx, request) {
   return {
     tab: `orders/${id}`, title: `Refund on order ${number}`, button: "Open the refund", hint: "Nothing is given back until you press Refund there.",
     prefill: { [`order-${id}`]: { refund: { amount: amount === null ? "" : String(amount), reason, other: reason === "Other" ? said : "" } } },
+    finish: { run: "refund", args: { orderId: id, amount, reason: reason === "Other" ? `Other: ${said}` : reason } },
     rows: [["Order", number], ["Items", listed(itemsOf(order))], ["Give back", amount === null ? "Everything" : `$${amount}`], ["Reason", said || reason]],
   };
 }
@@ -69,17 +75,18 @@ async function sendOpen(ctx, request) {
   return {
     tab: `orders/${id}`, title: `Send order ${number}`, button: "Open the order", hint: "The customer is told when you mark it sent there.",
     prefill: { [`order-${id}`]: { send: { tracking, carrier } } },
+    finish: { run: "send", args: { orderId: id, tracking, carrier } },
     rows: [["Order", number], ["Pack", listed(itemsOf(order), 12)], ...(carrier ? [["Carrier", carrier]] : []), ...(tracking ? [["Tracking number", tracking]] : [])],
   };
 }
 
 module.exports = {
   actions: {
-    "order.note": { kind: "order", ai: "order (its number), note: keep a private note on an order; the customer never sees it", plan: note, summary: (p) => `Add a private note to order ${p.number}` },
+    "order.note": { kind: "order", ai: "order (its number, or \"latest\"), note: keep a private note on an order; the customer never sees it", plan: note, summary: (p) => `Add a private note to order ${p.number}` },
   },
   opens: {
-    "order.refund": { ai: "order (its number), amount? (leave out for all of it), reason?: open an order's refund filled in; the owner presses Refund", plan: refundOpen },
-    "order.send": { ai: "order (its number), carrier?, tracking?: open an order ready to pack and mark as sent; the owner finishes it", plan: sendOpen },
+    "order.refund": { kind: "refund", ai: "order (its number, or \"latest\"), amount? (leave out for all of it), reason?: open an order's refund filled in; the owner presses Refund", plan: refundOpen },
+    "order.send": { kind: "send", ai: "order (its number, or \"latest\"), carrier?, tracking?: open an order ready to pack and mark as sent; the owner finishes it", plan: sendOpen },
   },
   findOrder, SENT,
 };

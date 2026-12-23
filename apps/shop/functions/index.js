@@ -2106,6 +2106,7 @@ async function handleShopActions(req, res) {
     if (op === "list") return void res.status(200).json({ changes: (await shopActions.list()).map(marked) });
     if (op === "undo") return void res.status(200).json({ change: await shopActions.undo(id, by) });
     if (op === "dismiss") return void res.status(200).json({ change: await shopActions.dismiss(id) });
+    if (op === "finishEnd") return void res.status(200).json(await shopActions.finishEnd(req.body, by));
     if (op === "routines") return void res.status(200).json({ routines: await shopRoutines.list() });
     // Letting the helper act on its own is a standing yes, so it is the owner's.
     if (op === "routineSet" && ownerOnly()) return;
@@ -2136,14 +2137,18 @@ async function handleShopActions(req, res) {
         words, before, shop: await shopForAsk(db, [words, ...before.map((turn) => turn.asked)].join(" ")), ask: shopHelper.ask,
         look: require("./shopLookups").createShopLookups({ db }).run,
         plan: async (read, origin) => {
-          const openAll = (list) => Promise.all(list.map((request) => shopActions.open(request)));
+          const openOne = async (request) => {
+            const open = await shopActions.open(request);
+            return open.finish ? { ...open, finish: marked(open.finish) } : open;
+          };
+          const openAll = (list) => Promise.all(list.map(openOne));
           if (read.rules) return { remember: await shopRules.check(read.rules) };
           if (read.job) {
             const goal = read.job.goal && await require("./shopGoals").createShopGoals({ db }).check(read.job.goal);
             const job = marked(await shopJobs.propose({ ...read.job, goal }, by, origin));
             return { job, ...(read.finish ? { finish: await openAll(read.finish) } : {}) };
           }
-          if (read.open) return { open: await shopActions.open(read.open), ...(read.finish?.length ? { finish: await openAll(read.finish) } : {}) };
+          if (read.open) return { open: await openOne(read.open), ...(read.finish?.length ? { finish: await openAll(read.finish) } : {}) };
           const change = marked(await shopActions.propose(read.request, by, { origin }));
           // "Make it 10% instead": the one it corrects no longer waits for a yes.
           return { change, replaced: await shopActions.replace(req.body.waiting, change.id), say: "" };
@@ -2154,6 +2159,8 @@ async function handleShopActions(req, res) {
     }
     if (op === "propose") return void res.status(200).json({ change: marked(await shopActions.propose(req.body.request, by, { routine: String(req.body.routine || "").slice(0, 40) })) });
     if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by, guard.check) });
+    // A yes on a card the owner's own page carries out (admin/helper/finish.ts): written down before, and how it went after.
+    if (op === "finishStart") return void res.status(200).json(await shopActions.finishStart(req.body, by, guard.check));
     if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id, by, guard.check) });
     res.status(400).json({ error: "Unknown request." });
   } catch (error) {
