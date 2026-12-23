@@ -49,7 +49,8 @@ describe("the page as the AI reads it", () => {
 describe("the AI's answer as edits", () => {
   const design = start(), ctx = ctxFor(design);
   it("puts the product page's photos in a grid, and back", () => {
-    const on = ctxFor(design, { surface: "productPage", pageName: "Product page" });
+    // Larder's product page shows its photos one at a time, so a grid is a change.
+    const on = ctxFor(start("starter-larder"), { surface: "productPage", pageName: "Product page" });
     const swap = (to: string) => (find: (test: (r: Ref) => boolean) => string) => ({ edits: [edit({ do: "swap", part: find((r) => r.kind === "product-page"), value: to })] });
     const { edits, after, missed } = ask(on, swap("grid"));
     expect([missed, edits.map((e) => e.label)]).toEqual([0, ["Photos in a grid"]]);
