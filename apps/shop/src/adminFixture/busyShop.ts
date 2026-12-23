@@ -160,7 +160,7 @@ export const BUSY_POSTS = ([
 ] as [string, string, number, string, (typeof FB)[]][]).map(([id, caption, ago, status, places], i) => {
   const p = BUSY_PRODUCTS.find((b) => b.id === id) || BUSY_PRODUCTS[i];
   const when = new Date(Date.now() - ago * 86_400_000).toISOString();
-  return { id: `bp${i}`, bookId: p.id, bookTitle: p.title, imageUrl: p.photos[0].url, caption, status, sendAt: when, createdAt: when, places,
+  return { id: `bp${i}`, bookId: p.id, bookTitle: p.title, imageUrl: p.photos[0]?.url || "", caption, status, sendAt: when, createdAt: when, places,
     results: status === "scheduled" ? {} : Object.fromEntries(places.map((x) => [x.id, status === "partly" && x === PIN ? { state: "failed", message: "Pinterest turned that down. Check the photo and the words, then try again." } : { state: "posted" }])) };
 });
 export const BUSY_COLLECTIONS: Record<string, string[]> = { "Staff picks": ["mug", "cardigan", "print", "tea", "stool"], "Gifts under $40": ["candle", "notebook", "jam"] };
