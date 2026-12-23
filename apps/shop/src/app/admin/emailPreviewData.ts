@@ -1,4 +1,4 @@
-import { SHOP_CURRENCY } from "./moneySign";
+import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 // Settings › Notifications › Live preview › "Preview with a real order" (pure, tested).
 // Turns a recent order into the placeholder values the server would send, and draws the
 // order table in the chosen email theme (light newsprint / dark Riso Noir).
@@ -67,7 +67,7 @@ export function previewItemsTable(order: any, theme?: string, language: "en" | "
     + `</table></div>`;
 }
 
-export type PreviewProduct = { title: string; price: string; photo: string };
+export type PreviewProduct = { title: string; price: string; photo: string; /** An older price, struck out. */ was?: string; note?: string };
 
 /** Up to three products from the shop for a preview, those with a photo first, keeping the order given. Empty in an empty shop. */
 export function previewProducts(books: any[], priceText: (book: any) => string): PreviewProduct[] {
@@ -77,14 +77,23 @@ export function previewProducts(books: any[], priceText: (book: any) => string):
 }
 
 /** The product as the email shows it; the same markup as functions/stillThinking.js productCard (parity test). */
-export function previewProductCard({ title, price, photo }: PreviewProduct, theme?: string, url = "#"): string {
+export function previewProductCard({ title, price, photo, was, note }: PreviewProduct, theme?: string, url = "#"): string {
   const p = risoPalette(theme);
   const picture = photo
     ? `<tr><td align="center" style="padding:24px 24px 0;"><a href="${esc(url)}"><img src="${esc(photo)}" alt="${esc(title)}" width="200" style="display:block;width:200px;max-width:100%;height:auto;border:0;border-radius:10px;" /></a></td></tr>`
     : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${p.sunken}" style="margin:8px 0 0;background:${p.sunken};border-radius:20px;border-collapse:separate;">${picture}`
     + `<tr><td align="center" style="padding:18px 24px 24px;"><a href="${esc(url)}" style="color:${p.text};text-decoration:none;font-size:18px;font-weight:600;line-height:1.35;">${esc(title)}</a>`
-    + `${price ? `<br/><span style="color:${p.muted};font-size:15px;">${esc(price)}</span>` : ""}</td></tr></table>`;
+    + `${was ? `<br/><span style="font-size:20px;line-height:1.7;"><s style="color:${p.muted};font-size:15px;">${esc(was)}</s>&nbsp; <strong style="color:${p.text};">${esc(price)}</strong></span>` : price ? `<br/><span style="color:${p.muted};font-size:15px;">${esc(price)}</span>` : ""}`
+    + `${note ? `<br/><span style="color:${p.muted};font-size:13px;">${esc(note)}</span>` : ""}</td></tr></table>`;
+}
+
+/** A product as if its price had just come down by about a quarter: the sample "It's cheaper now" (functions/priceDrop.js sampleValues). */
+export function sampleDrop(product: PreviewProduct): { was: string; off: string } {
+  const sign = product.price.match(/^[^\d]*/)?.[0].replace(/^From /, "") || MONEY_SIGN;
+  const price = Number(product.price.replace(/[^\d.]/g, "")) || 0;
+  const off = Math.max(1, Math.round(price * 0.25));
+  return { was: `${sign}${(price + off).toFixed(2)}`, off: `${sign}${off}` };
 }
 
 /** Up to three products side by side; the same markup as functions/bringBack.js productRow (parity test). */

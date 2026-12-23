@@ -30,19 +30,27 @@ function savedReader(): { email: string; token: string } | null {
   } catch { return null; }
 }
 
-/** Never throws and never slows the page: the answer only decides whether this visit keeps telling the server. */
-export async function noteLook(bookId: string): Promise<void> {
+/**
+ * Tells the server something about a named subscriber. Never throws and never slows the page. True when it was taken;
+ * an answer of "off" stops asking (`quietKey`) for the rest of the visit.
+ */
+export async function tellAsReader(body: { action: string } & Record<string, unknown>, quietKey: string): Promise<boolean> {
   try {
-    if (!consentAllows("marketing") || inEditorPreview() || inThemePreview() || isOwnerDevice() || looksAutomated()) return;
-    if (sessionStorage.getItem(QUIET_KEY)) return;
+    if (!consentAllows("marketing") || inEditorPreview() || inThemePreview() || isOwnerDevice() || looksAutomated()) return false;
+    if (sessionStorage.getItem(quietKey)) return false;
     const user = await restoredUser().catch(() => null);
     const reader = user ? null : savedReader();
-    if (!user && !reader) return;
+    if (!user && !reader) return false;
     const response = await functionFetch("createStripeCheckoutSession", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(user ? { Authorization: `Bearer ${await user.getIdToken()}` } : {}) },
-      body: JSON.stringify({ action: "noteLook", bookId, ...(reader || {}) }),
+      body: JSON.stringify({ ...body, ...(reader || {}) }),
     });
-    if (response.ok && (await response.json())?.on === false) sessionStorage.setItem(QUIET_KEY, "1");
-  } catch { /* the page works the same without it */ }
+    if (!response.ok) return false;
+    const on = (await response.json())?.on !== false;
+    if (!on) sessionStorage.setItem(quietKey, "1");
+    return on;
+  } catch { return false; /* the page works the same without it */ }
 }
+
+export const noteLook = async (bookId: string): Promise<void> => { await tellAsReader({ action: "noteLook", bookId }, QUIET_KEY); };

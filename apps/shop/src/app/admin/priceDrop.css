@@ -1,0 +1,24 @@
+/* The product page's "Tell them it's $6 less?" card. Tokens only. */
+.pd-host { container: pd / inline-size; }
+.rp .pd-offer { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; padding: 28px; border-radius: 26px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp .pd-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; }
+.rp .pd-who { display: flex; align-items: center; gap: 12px; margin: 0; font: 600 15px/1.35 var(--rp-font-body); }
+.rp .pd-who .rp-initials { box-shadow: 0 0 0 2px var(--rp-tile-mint); }
+.rp .pd-ask h3 { margin: 4px 0 0; font: 600 34px/1.1 var(--rp-font-body); letter-spacing: -0.03em; text-transform: none; color: inherit; text-wrap: balance; }
+.rp .pd-line { margin: 0; max-width: 44ch; font-size: 15px; line-height: 1.5; color: inherit; }
+.rp .pd-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.rp .pd-acts .rp-btn { min-height: 44px; padding-inline: 20px; }
+.rp .pd-acts .rp-btn-secondary { background: var(--rp-surface); color: var(--rp-text); }
+.rp .pd-rules { margin: auto 0 0; padding-top: 12px; font-size: 13px; line-height: 1.5; color: inherit; }
+.rp .pd-rules button, .rp .pd-off button { padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rp .pd-rules button:focus-visible, .rp .pd-off button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 4px; }
+.rp .pd-mail { align-self: start; min-width: 0; overflow: hidden; border-radius: 18px; background: var(--rp-surface-2); }
+/* A small copy of the real email, drawn at its usual width. */
+.rp .pd-mail iframe { display: block; width: 100%; border: 0; zoom: 0.56; pointer-events: none; }
+.rp .pd-off { margin: 0; padding: 0 4px; font-size: 14px; line-height: 1.5; color: var(--rp-text-muted); }
+.rp .pd-off button { color: var(--rp-text); }
+@container pd (max-width: 720px) {
+  .rp .pd-offer { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; }
+  .rp .pd-ask h3 { font-size: 28px; }
+  .rp .pd-acts > * { flex: 1 1 auto; }
+}

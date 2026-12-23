@@ -2117,6 +2117,18 @@ if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
   api.setReferrals = async (p: any) => (referrals = { on: p.on, friendReward: p.friendReward, referrerCreditCents: p.rewardCents });
   api.getFriendOrders = async () => (friends ? [] : [38, 24.5, 31, 45, 22, 27, 26.5].map((total, i) => ({ id: `f${i}`, total, paymentStatus: "paid", referralReward: { minor: 500 } })));
 }
+// The product page after a price comes down (`?page=catalog/book/<id>&told=1`): 17 people saved it. `told=off`: the email is
+// off, `told=address`: no postal address yet. Writes stay in memory.
+{
+  const told = new URLSearchParams(location.search).get("told");
+  if (told) {
+    const api = adminApi as any;
+    const calls: any[] = ((window as any).__adminFixture.calls ||= []);
+    api.getPriceDropPeople = async () => ({ on: told !== "off", people: 17, initials: ["A", "P", "S"], address: told !== "address", dropPercent: 10, everyDays: 30 });
+    api.tellPriceDrop = async (...a: any[]) => { calls.push(["tellPriceDrop", ...a]); return 17; };
+    api.getNotificationSettings = async () => ({ price_drop: { enabled: true } });
+  }
+}
 // Marketing › Bring people back: both on with some results (`?back=off`: nothing switched on, `?back=address`: on, but no
 // postal address, `?back=error`: the settings can't be read).
 if (new URLSearchParams(location.search).get("page") === "bring-people-back") {

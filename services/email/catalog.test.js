@@ -51,7 +51,7 @@ test("every editable shop email is in the shop catalog, with the shop's own defa
   const start = source.indexOf("const DEFAULT_NOTIFICATIONS = {");
   assert.ok(start > 0, "the shop's DEFAULT_NOTIFICATIONS moved: update this check");
   const end = source.indexOf("\n};", start);
-  const defaults = Function("REVIEW_REQUEST_TEMPLATE", "STILL_THINKING_TEMPLATE", "FIRST_HELLO_TEMPLATE", "MISSED_YOU_TEMPLATE", `return ${source.slice(start + "const DEFAULT_NOTIFICATIONS = ".length, end + 2)}`)(readTemplate("reviewRequests.js", "REVIEW_REQUEST_TEMPLATE"), readTemplate("stillThinking.js", "STILL_THINKING_TEMPLATE"), readTemplate("bringBack.js", "FIRST_HELLO_TEMPLATE"), readTemplate("bringBack.js", "MISSED_YOU_TEMPLATE"));
+  const defaults = Function("REVIEW_REQUEST_TEMPLATE", "STILL_THINKING_TEMPLATE", "PRICE_DROP_TEMPLATE", "FIRST_HELLO_TEMPLATE", "MISSED_YOU_TEMPLATE", `return ${source.slice(start + "const DEFAULT_NOTIFICATIONS = ".length, end + 2)}`)(readTemplate("reviewRequests.js", "REVIEW_REQUEST_TEMPLATE"), readTemplate("stillThinking.js", "STILL_THINKING_TEMPLATE"), readTemplate("priceDrop.js", "PRICE_DROP_TEMPLATE"), readTemplate("bringBack.js", "FIRST_HELLO_TEMPLATE"), readTemplate("bringBack.js", "MISSED_YOU_TEMPLATE"));
   delete defaults.brand;
   assert.deepEqual(Object.keys(DEFAULT_WORDS).sort(), Object.keys(defaults).sort());
   for (const [key, words] of Object.entries(defaults)) {
@@ -122,7 +122,7 @@ test("the shop catalog's lines are well formed and its previews fill every blank
 });
 
 test("a shop's choices read as ids only: off, and written in its own words", () => {
-  assert.deepEqual(shopEmailChoices(null), { off: ["carrier-delivery-update", "review-request", "still-thinking", "first-hello", "missed-you"], own: [] });
+  assert.deepEqual(shopEmailChoices(null), { off: ["carrier-delivery-update", "review-request", "still-thinking", "price-drop", "first-hello", "missed-you"], own: [] });
   const choices = shopEmailChoices({
     order_confirmation: { subject: "Thanks! {{order_id}}", enabled: false },
     shipping_confirmation: { subject: DEFAULT_WORDS.shipping_confirmation.subject },
@@ -130,7 +130,7 @@ test("a shop's choices read as ids only: off, and written in its own words", () 
     shopAlerts: { lowStock: false },
     new_order_admin: { enabled: false },
   });
-  assert.deepEqual(choices.off, ["order-confirmed", "carrier-delivery-update", "still-thinking", "first-hello", "missed-you", "new-order", "low-stock"]);
+  assert.deepEqual(choices.off, ["order-confirmed", "carrier-delivery-update", "still-thinking", "price-drop", "first-hello", "missed-you", "new-order", "low-stock"]);
   assert.deepEqual(choices.own, ["order-confirmed"]);
   assert.ok(!shopEmailChoices({ shopAlerts: { newOrder: true }, new_order_admin: { enabled: false } }).off.includes("new-order"));
 });
