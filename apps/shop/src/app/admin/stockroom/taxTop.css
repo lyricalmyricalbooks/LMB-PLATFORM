@@ -4,7 +4,7 @@
 .rp-tax-period { min-width: 0; }
 .rp-tax-period .rp-tabs { margin: 0; flex: 1 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
 .rp-tax-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--rp-space-4); }
-.rp-tax-tile { container-type: inline-size; display: flex; flex-direction: column; gap: var(--rp-space-2); min-width: 0; padding: var(--rp-space-5); background: var(--rp-surface); color: var(--rp-text); border-radius: var(--rp-radius-lg, 22px); }
+.rp-tax-tile { position: relative; container-type: inline-size; display: flex; flex-direction: column; gap: var(--rp-space-2); min-width: 0; padding: var(--rp-space-5); background: var(--rp-surface); color: var(--rp-text); border-radius: var(--rp-radius-lg, 22px); }
 .rp-tax-tile[data-tone="mint"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp-tax-tile[data-tone="sky"] { background: var(--rp-tile-sky, var(--rp-info-tint)); color: var(--rp-on-tile, var(--rp-text)); }
 .rp-tax-tile[data-tone="apricot"] { background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
@@ -16,11 +16,18 @@
 .rp-tax-tile-foot { font-size: var(--rp-text-sm); opacity: .8; }
 .rp-tax-progress { display: grid; gap: var(--rp-space-2); margin-top: auto; }
 .rp-tax-bar { height: 8px; border-radius: 999px; background: var(--rp-border, currentColor); overflow: hidden; }
-.rp-tax-tile .rp-tax-bar { background: color-mix(in srgb, currentColor 18%, transparent); }
-.rp-tax-bar > span { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.rp-tax-tile .rp-tax-bar { background: color-mix(in srgb, var(--rp-chart) 22%, transparent); }
+.rp-tax-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--rp-chart); }
 .rp-tax-checks { list-style: none; margin: 0; padding: 0; display: grid; }
-.rp-tax-checks li { display: flex; justify-content: space-between; gap: var(--rp-space-3); padding: var(--rp-space-2) 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: var(--rp-text-sm); }
-.rp-tax-checks strong { white-space: nowrap; }
+.rp-tax-checks li { display: flex; justify-content: space-between; gap: var(--rp-space-3); padding: var(--rp-space-2) 0; border-top: 1px solid color-mix(in srgb, var(--rp-chart) 22%, transparent); font-size: var(--rp-text-sm); }
+.rp-tax-checks li { align-items: center; padding: 9px 0; font-size: 14px; }
+.rp-tax-checks li:first-child { border-top: 0; }
+.rp-tax-checks strong { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font-size: 12.5px; line-height: 1.2; white-space: nowrap; }
+.rp-tax-checks strong[data-done] { background: color-mix(in srgb, var(--rp-surface) 40%, transparent); color: inherit; }
+.rp-tax-tile[data-tone="mint"] { --rp-corner-on: var(--rp-tile-mint); }
+.rp-tax-tiles[data-page] .rp-tileart[data-corner] { width: 84px; height: 60px; right: 18px; bottom: 16px; }
+.rp-tax-tiles[data-page] .rp-tax-tile { min-height: 166px; }
+@container (max-width: 250px) { .rp-tax-tile .rp-tileart { display: none; } }
 .rp-tax-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--rp-space-4); align-items: start; }
 .rp-tax-side { display: grid; gap: var(--rp-space-4); min-width: 0; }
 .rp-tax-sub { display: block; font-size: var(--rp-text-xs); color: var(--rp-text-muted); font-weight: 400; }
@@ -28,7 +35,7 @@
 /* One grid for every row (subgrid), so the bars start and end at the same place whatever the name or amount. */
 .rp-tax-bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr) auto; gap: var(--rp-space-3); }
 .rp-tax-bars li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: var(--rp-space-2); align-items: center; font-size: var(--rp-text-sm); }
-.rp-tax-bars .rp-tax-bar > span { background: var(--rp-text); }
+.rp-tax-bars .rp-tax-bar > span { background: var(--rp-chart); }
 .rp-tax-bars strong { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-tax-filings { list-style: none; margin: 0; padding: 0; display: grid; }
 .rp-tax-filings li { display: flex; justify-content: space-between; align-items: center; gap: var(--rp-space-3); padding: var(--rp-space-3) 0; border-top: 1px solid var(--rp-border, currentColor); }
@@ -90,4 +97,4 @@
 
 .rp-tax-note { margin: 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 .rp-tax-watch-bar { margin-bottom: var(--rp-space-3); }
-.rp-tax-watch-bar > span { background: var(--rp-text); }
+.rp-tax-watch-bar > span { background: var(--rp-chart-apricot); }

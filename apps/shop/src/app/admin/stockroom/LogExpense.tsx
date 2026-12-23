@@ -159,7 +159,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
     return (
       <form ref={cardRef as any} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <FormPage rail={
-          <SummaryRail tone="apricot" title="This entry" value={fmt(amount, form.currency)} sub="goes out"
+          <SummaryRail art="receipt" tone="apricot" title="This entry" value={fmt(amount, form.currency)} sub="goes out"
             rows={[{ label: "Category", value: form.cat }, { label: "Date", value: shopDayLabel(form.date) || "—" }, ...(form.trip ? [{ label: "Trip", value: form.trip }] : []), ...(Number(form.taxPaid) > 0 ? [{ label: "Tax back", value: fmt(Number(form.taxPaid), form.currency) }] : []), { label: "Lands in", value: landsIn(form.date) }]}
             note={form.currency !== base ? `Counted in ${base} at the rate for its date.` : undefined} />
         }>

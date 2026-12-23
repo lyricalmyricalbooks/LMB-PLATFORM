@@ -29,7 +29,7 @@
 .rp .bkg-next-face { position: absolute; top: 50%; right: 26px; transform: translateY(-50%); }
 .rp .bkg-bento .rp-bars { flex: none; height: 64px; min-height: 0; margin-top: auto; padding-top: 14px; gap: 4px; }
 .rp .bkg-bento .rp-bars-axis { padding-top: 4px; font-size: 11px; }
-.rp .bkg-tile-mark { position: absolute; right: 22px; bottom: 22px; color: var(--rp-text-muted); }
+.rp .bkg-bento .rp-tileart[data-corner] { right: 16px; bottom: 16px; width: 84px; height: 60px; }
 .rp .bkg-requests-tile .rp-initialstack { display: flex; margin-top: auto; padding-top: 12px; }
 .rp .bkg-requests-tile .rp-initialstack .rp-initials { display: grid; box-shadow: 0 0 0 2px var(--rp-tile-apricot); }
 /* The one notes line: Beta, whether bookings are on, Copy link, Turn off. */
@@ -172,7 +172,7 @@
   .rp .bkg-bento::-webkit-scrollbar { display: none; }
   .rp .bkg-bento > .bkg-tile { flex: 0 0 auto; min-width: 140px; padding: 14px 16px; scroll-snap-align: start; }
   .rp .bkg-bento > .bkg-next { min-width: 220px; }
-  .rp .bkg-bento :is(.bkg-next-face, .rp-bars, .rp-initialstack, .bkg-tile-mark, .evt-tile-mark) { display: none; }
+  .rp .bkg-bento :is(.bkg-next-face, .rp-bars, .rp-initialstack, .rp-tileart) { display: none; }
   .rp .bkg-bento > .bkg-next:has(.bkg-next-face) { padding-right: 16px; }
   .rp .bkg-bento .bkg-kicker { margin-bottom: 6px; }
   .rp .bkg-bento .bkg-next-when, .rp .bkg-bento .bkg-big { font-size: 22px; }
@@ -244,7 +244,7 @@
 .rp .bkg-class { display: grid; gap: 4px; padding: 10px 12px 8px; border-radius: 14px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp .bkg-class-count { display: inline-flex; align-items: center; white-space: nowrap; gap: 4px; font: 500 11px/1.4 var(--rp-font-mono); letter-spacing: 0.02em; }
 .rp .bkg-class-bar { display: block; height: 4px; border-radius: 999px; background: var(--rp-surface); overflow: hidden; }
-.rp .bkg-class-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rp-inverse); }
+.rp .bkg-class-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rp-chart-sky); }
 .rp .bkg-class-people { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 .rp .bkg-class-people button { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: 500 13px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; flex-wrap: wrap; overflow-wrap: break-word; }
 .rp .bkg-class-people button:hover { background: var(--rp-surface); color: var(--rp-text); }
@@ -320,7 +320,7 @@
 .rp .bkg-bars strong { text-align: right; font: 600 13px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
 .rp .bkg-bars-track { display: block; height: 10px; border-radius: 999px; background: var(--rp-surface-sunken, var(--rp-bg)); overflow: hidden; }
 .rp .bkg-tile-mint .bkg-bars-track { background: var(--rp-surface); }
-.rp .bkg-bars-track i { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--rp-inverse); }
+.rp .bkg-bars-track i { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--rp-chart); }
 @media (max-width: 900px) {
   .rp .bkg-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp .bkg-figs-months, .rp .bkg-figs-days, .rp .bkg-figs-services, .rp .bkg-figs-channels { grid-column: span 2; }
@@ -329,7 +329,7 @@
   .rp .bkg-months-money { font-size: 10px; }
   .rp .bkg-figs .bkg-big.bkg-big-money { font-size: clamp(17px, 5.6vw, 28px); }
 }
-.rp .bkg-tile-mint .bkg-bars-track i { background: currentColor; }
+.rp .bkg-tile-mint .bkg-bars-track i { background: var(--rp-chart-mint); }
 
 /* Card on file: the missed-booking fee, offered once a booking has started or the shop cancelled it late. */
 .rp .bkg-fee { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--rp-surface-2); }
@@ -1116,6 +1116,7 @@
 .rp .bkg-service { gap: 10px; padding: 12px 12px 16px; }
 .rp .bkg-service > :not(.bkg-service-art) { margin-inline: 10px; }
 .rp .bkg-service-art { display: grid; place-items: center; width: 100%; height: 132px; border-radius: 14px; object-fit: cover; color: var(--rp-on-tile); }
+.rp .bkg-service-art .rp-tileart { align-self: center; width: 100%; height: 92px; margin: 0; }
 .rp .bkg-service-art[data-tone="mint"] { background: var(--rp-tile-mint); }
 .rp .bkg-service-art[data-tone="sky"] { background: var(--rp-tile-sky); }
 .rp .bkg-service-art[data-tone="lilac"] { background: var(--rp-tile-lilac); }
@@ -1136,7 +1137,7 @@
 .rp .bkg-pack-row { grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 104px 72px; }
 .rp .bkg-pack-row > :nth-child(4) { justify-self: stretch; }
 .rp .bkg-pack-left strong { font: 600 16px/1.2 var(--rp-font-body); letter-spacing: -0.015em; }
-.rp .bkg-pack-meter i { width: 22px; height: 10px; background: var(--rp-tile-mint); }
+.rp .bkg-pack-meter i { width: 22px; height: 10px; background: var(--rp-chart-mint); }
 .rp .bkg-pack-meter i[data-used] { box-shadow: none; background: var(--rp-surface-inset); }
 .rp .bkg-team-shown { margin: 14px 0 0; padding: 0; border: 0; max-width: none; }
 .rp .bkg-people { grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 12px; }
@@ -1165,7 +1166,7 @@
 .rp .bkg-hours-bars { margin-top: auto; padding-top: 16px; }
 .rp .bkg-hours-bars .rp-bars { height: 104px; }
 .rp .bkg-pay-ranks { margin-top: auto; padding-top: 16px; }
-.rp .rp-btile[data-tone] .bkg-pay-ranks .rp-rankbars i { background: var(--rp-on-tile); }
+.rp .rp-btile[data-tone] .bkg-pay-ranks .rp-rankbars i { background: var(--rp-chart); }
 .rp .bkg-pay-parts { display: grid; gap: 14px; margin: auto 0 0; }
 .rp .bkg-pay-parts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .rp .bkg-pay-parts dt { font-size: 14px; }
@@ -1188,7 +1189,7 @@
 .rp .bkg-ahead-num:nth-child(3) { background: color-mix(in srgb, var(--rp-tile-lilac) 45%, var(--rp-surface)); }
 .rp .bkg-ahead-num span { font: 600 14px/1.3 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
 .rp .bkg-ahead-num strong { font-size: clamp(22px, 2.6vw, 34px); letter-spacing: -0.035em; }
-.rp .bkg-months-bar i { background: var(--rp-tile-mint); }
+.rp .bkg-months-bar i { background: var(--rp-chart-mint); }
 .rp .bkg-months-name { font: 500 12px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; }
 @media (max-width: 1100px) {
   .rp .bkg-part-wide { grid-template-columns: minmax(0, 1fr); }

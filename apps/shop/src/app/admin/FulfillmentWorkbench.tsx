@@ -1,4 +1,5 @@
 import { PackingScanner } from "./PackingScanner";
+import { Photo } from "./riso/board";
 import React from "react";
 import { Check, MapPin, Package, Truck, ExternalLink } from "lucide-react";
 import { useShopWords } from "./shopWords";
@@ -155,7 +156,7 @@ export function FulfillmentWorkbench({
         </StatusBadge>
       </div>
       {shipping && method === "shipping" && order.paymentStatus === "paid" && !terminal(order) && (
-        <ol className="fw-strip" aria-label="Steps">
+        <ol className="fw-strip" data-tone={["In transit", "Completed"].includes(queue) ? "mint" : "apricot"} aria-label="Steps">
           {/* v4 (mockup 1b): Paid → Packed → Shipped → Delivered. A tap goes to the step below that does it. */}
           {([
             { key: "pack", done: true, now: false, title: "Paid", sub: "" },
@@ -401,11 +402,7 @@ export function FulfillmentWorkbench({
                 const info = packingInfo(item, books?.[item.id]);
                 return (
                   <>
-                    {info.photo ? (
-                      <img className="fw-item-cover" src={info.photo} alt="" width="48" height="64" loading="lazy" />
-                    ) : (
-                      <span className="fw-item-cover fw-item-cover-empty" aria-hidden="true" />
-                    )}
+                    <Photo src={info.photo} name={item.title} size={60} className="fw-item-cover" />
                     <div className="fw-item-name">
                       <strong>{item.title}</strong>
                       <span className="rp-hint">

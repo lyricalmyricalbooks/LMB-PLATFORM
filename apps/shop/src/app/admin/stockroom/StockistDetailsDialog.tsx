@@ -80,7 +80,7 @@ export function StockistDetailsDialog({ shop, store, bookIds, books, onClose, on
       <PageHead title={adding ? "Add a stockist" : shop!} description="Stockist and terms" back={{ label: "Stockists", onClick: onClose }} />
       <form onSubmit={(e) => { e.preventDefault(); if (!missing) void save(); }}>
         <FormPage rail={
-          <SummaryRail tone="mint" title={`On a ${fmt(price, code)} sale`} value={fmt(keep, code)}
+          <SummaryRail art="store" tone="mint" title={`On a ${fmt(price, code)} sale`} value={fmt(keep, code)}
             sub={`you keep · ${fmt(theirs, code)} to the stockist`}
             rows={[{ label: "Your share", value: rateOk ? `${keepPct}%` : "—" }, { label: "Settle", value: form.terms.trim() || "—" }]} />
         }>

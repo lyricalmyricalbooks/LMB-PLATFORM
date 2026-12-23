@@ -1210,6 +1210,7 @@ export function Dashboard() {
       </Suspense>}
       <AppShell
         appearance={appearance}
+        screen={{ page: activePageId, inner: showEditor ? `editor|${editingBook?.id || "new"}` : selectedOrder ? `order|${selectedOrder.id}` : headOverride?.back ? "sub" : undefined }}
         // A stockroom page (the Fair till above all) says it's offline in its own words and keeps selling; the admin's
         // card would cover the till's buttons on a phone and repeat it.
         overlay={<SyncChip state={online || onStockroomPage ? null : "offline"} />}

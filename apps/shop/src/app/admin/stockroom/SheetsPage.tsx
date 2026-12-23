@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { googleConnectApi, useGoogleConnect, type GoogleStatus } from "../googleConnect";
 import { DataTable, EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, Toggle, type Column } from "../riso/components";
 import { Board, BoardTile, ListCard } from "../riso/board";
+import { TileArt } from "../riso/tileArt";
 import { friendlyError } from "../settingsLayout";
 import { RecordsGate } from "./RecordsGate";
 import { SaveNoteLine, type SaveNote } from "./SaleWriter";
@@ -95,7 +96,7 @@ export function SheetsCard({ records, status, send = googleConnectApi.sendStockS
       </PageActions>
       <SaveNoteLine note={note} />
       <Board label="Your sheet at a glance" wide>
-        <BoardTile title="Your Google Sheet" tone="mint">
+        <BoardTile title="Your Google Sheet" tone="mint" media={<TileArt name="sheet" />}>
           <p className="rp-btile-big" data-size="words">{sheet?.url ? sent || "In your Drive" : "Not made yet"}</p>
           {sheet?.url ? (
             <div className="st-figures rp-sheet-figures">
@@ -103,7 +104,7 @@ export function SheetsCard({ records, status, send = googleConnectApi.sendStockS
             </div>
           ) : <p className="rp-btile-line">Made in your own Drive the first time you send.</p>}
         </BoardTile>
-        <BoardTile title="Copy sales to sheet" phone>
+        <BoardTile title="Copy sales to sheet" chart="sky" art="returns" phone>
           <p className="rp-btile-line">Sent again by itself when you open this page, at most every six hours.</p>
           <p className="rp-btile-note">One way only: typing in the sheet never changes your stock.</p>
           <div className="rp-btile-foot">

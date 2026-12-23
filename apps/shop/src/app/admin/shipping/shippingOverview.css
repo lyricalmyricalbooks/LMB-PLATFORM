@@ -10,13 +10,15 @@
 .shp-issues li .spw-pill { padding: 7px 14px; font-size: 13px; }
 .shp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
 .shp-head h2 { margin: 0; font: 600 20px/1.2 var(--rp-font-body); letter-spacing: -.02em; }
-.shp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-.shp-card { display: grid; gap: 4px; align-content: start; text-align: left; border: 0; border-radius: var(--rp-radius-lg); padding: 18px 20px; background: var(--rp-surface); color: var(--rp-text); font: inherit; cursor: pointer; }
-.shp-card .rp-photostack { margin-bottom: 10px; }
-.shp-card b { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
-.shp-card small { font: 400 12px var(--rp-font-mono, ui-monospace, monospace); color: var(--rp-text-subtle); }
+.shp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.shp-card { display: grid; gap: 4px; align-content: start; text-align: left; border: 0; border-radius: var(--rp-radius-lg); padding: 8px 8px 20px; background: var(--rp-surface); color: var(--rp-text); font: inherit; cursor: pointer; }
+.shp-card > * { padding-inline: 14px; }
+.shp-card .rp-photostack { gap: 6px; margin-bottom: 12px; padding: 0; }
+.shp-card .rp-photostack .rp-photo { flex: 1 1 0; width: auto; height: 128px; margin: 0; border-radius: 16px; box-shadow: none; }
+.shp-card b { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
+.shp-card small { font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-subtle); }
 .shp-card span { font-size: 13px; color: var(--rp-text-muted); overflow-wrap: anywhere; }
-.shp-card strong { font-size: 13px; font-weight: 600; margin-top: 2px; }
+.shp-card strong { font-size: 15px; font-weight: 600; margin-top: 2px; }
 .shp-card:hover { box-shadow: inset 0 0 0 1.5px var(--rp-border-strong); }
 .shp-card:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 @media (max-width: 900px) {

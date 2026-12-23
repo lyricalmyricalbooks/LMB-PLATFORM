@@ -1,7 +1,8 @@
 // The page tops and small pictures for Bookings' setup pages (services, packs, team, hours, shifts, pay), in the same
 // board look as every other admin page (riso/board.tsx, 23 December 2026). Reads only; every change stays in Bookings.tsx.
+import { TileArt, type TileArtName } from "./riso/tileArt";
 import type { ReactNode } from "react";
-import { Clock, FileSpreadsheet, MapPin, Plus, Users, Video } from "lucide-react";
+import { FileSpreadsheet, Plus } from "lucide-react";
 import { Bars, Board, BoardTile, InitialsStack, longWord, PartBar, Photo, RankBars, type BoardTone } from "./riso/board";
 import { CardMark } from "./riso/cardMark";
 import { SecondaryButton, StatusBadge } from "./riso/components";
@@ -36,7 +37,7 @@ export function ServicesTop({ services, onAdd, onImport }: { services: BookingSe
   const groups = groupServices(shown).filter((g) => g.group).length;
   return (
     <Board label="Your services">
-      <BoardTile title="On your booking page" tone="mint" media={photos.length ? photos.map((s) => <Photo key={s.id} src={s.photo} name={s.name} />) : undefined}>
+      <BoardTile title="On your booking page" chart="sky" tone="mint" media={photos.length ? photos.map((s) => <Photo key={s.id} src={s.photo} name={s.name} />) : undefined}>
         <p className="rp-btile-big">{shown.length}</p>
         <p className="rp-btile-note">{shown.length === 1 ? "service" : "services"} people can book{groups ? `, in ${count(groups, "group")}` : ""}{services.length > shown.length ? `. ${services.length - shown.length} hidden` : ""}</p>
         <div className="rp-btile-foot">
@@ -44,11 +45,11 @@ export function ServicesTop({ services, onAdd, onImport }: { services: BookingSe
           <SecondaryButton size="sm" icon={<FileSpreadsheet size={16} aria-hidden />} onClick={onImport}>From a spreadsheet</SecondaryButton>
         </div>
       </BoardTile>
-      <BoardTile title="Prices">
+      <BoardTile title="Prices" chart="apricot">
         {prices.length ? <><p className="rp-btile-big" data-size="money">{moneyText(low, SHOP_CURRENCY)}</p><p className="rp-btile-note">{high > low ? `up to ${moneyText(high, SHOP_CURRENCY)}` : "for every service"}</p><div className="bkg-hours-bars"><Bars label="What each service costs" bars={shown.filter((x) => x.priceMinor > 0).sort((a, b) => a.priceMinor - b.priceMinor).slice(-8).map((x) => ({ key: x.id, value: x.priceMinor, tip: `${x.name}: ${moneyText(x.priceMinor, SHOP_CURRENCY)}` }))} /></div></>
           : <p className="rp-btile-big" data-size="words">Everything is free to book</p>}
       </BoardTile>
-      <BoardTile title="Classes" tone="sky">
+      <BoardTile title="Classes" art="people" tone="sky">
         <p className="rp-btile-big">{classes.length}</p>
         <p className="rp-btile-note">{classes.length ? `with room for ${count(classes.reduce((n, s) => n + s.places, 0), "person", "people")}` : "Give a service more than one place to make it a class."}</p>
       </BoardTile>
@@ -56,13 +57,13 @@ export function ServicesTop({ services, onAdd, onImport }: { services: BookingSe
   );
 }
 
-const kindOf = (s: BookingService): [BoardTone, typeof Clock] =>
-  s.places > 1 ? ["sky", Users] : s.meet ? ["lilac", Video] : s.atClient ? ["apricot", MapPin] : ["mint", Clock];
+const kindOf = (s: BookingService): [BoardTone, TileArtName] =>
+  s.places > 1 ? ["sky", "people"] : s.meet ? ["lilac", "chat"] : s.atClient ? ["apricot", "store"] : ["mint", "clock"];
 /** The top of a service's card: its photo, or its kind as a coloured picture. */
-export function ServiceArt({ service: s }: { service: BookingService }) {
-  const [tone, Icon] = kindOf(s);
+export function ServiceArt({ service: s, tone: own }: { service: BookingService; /** Its place in a list of the same kind, so neighbours differ. */ tone?: BoardTone }) {
+  const [tone, art] = kindOf(s);
   return s.photo ? <img className="bkg-service-art" src={s.photo} alt="" loading="lazy" />
-    : <span className="bkg-service-art" data-tone={tone} aria-hidden="true"><Icon size={34} strokeWidth={1.6} /></span>;
+    : <span className="bkg-service-art" data-tone={own || tone} aria-hidden="true"><TileArt name={art} /></span>;
 }
 /** The time a booking takes out of the day: getting ready, the visit, the rest after. */
 export function ServiceTime({ service: s }: { service: BookingService }) {
@@ -91,7 +92,7 @@ export function PacksTop({ rows, today }: { rows: PackRow[]; today: string }) {
         <p className="rp-btile-big">{new Set(open.map((p) => p.email)).size}</p>
         {open.length > 0 && <div className="rp-btile-foot"><InitialsStack names={open.map((p) => p.name || p.email)} /></div>}
       </BoardTile>
-      <BoardTile title="Ends soon" tone={soon.length ? "apricot" : undefined} phone>
+      <BoardTile title="Ends soon" art="clock" tone={soon.length ? "apricot" : undefined} phone>
         {soon.length === 1 ? <p className="rp-btile-big" data-size="name" data-long={longWord(soon[0].name || soon[0].email)}>{soon[0].name || soon[0].email}</p> : <p className="rp-btile-big">{soon.length}</p>}
         <p className="rp-btile-note">{soon.length === 1 ? `${count(soon[0].left, "visit")} to book by ${dayText(soon[0].expiresOn || today, "long")}` : soon.length ? "packs end in the next 14 days" : "No pack ends in the next 14 days."}</p>
       </BoardTile>
@@ -112,11 +113,11 @@ export function TeamTop({ settings, onAdd, shown }: { settings: BookingSettings;
           {onAdd && <SecondaryButton size="sm" icon={<Plus size={16} aria-hidden />} onClick={onAdd}>Add a person</SecondaryButton>}
         </div>
       </BoardTile>
-      <BoardTile title="Rooms and equipment" tone="sky">
+      <BoardTile title="Rooms and equipment" art="chair" tone="sky">
         <p className="rp-btile-big">{settings.rooms.length}</p>
         <p className="rp-btile-note">{settings.rooms.length ? `${count(places, "booking")} at once` : "None listed yet"}</p>
       </BoardTile>
-      <BoardTile title="On your booking page" phone>{shown || <p className="rp-btile-big" data-size="words">Clients pick a time, not a person</p>}</BoardTile>
+      <BoardTile title="On your booking page" chart="sky" art="calendar" phone>{shown || <p className="rp-btile-big" data-size="words">Clients pick a time, not a person</p>}</BoardTile>
     </Board>
   );
 }
@@ -149,11 +150,11 @@ export function HoursTop({ form, today }: { form: BookingSettings; today: string
         <p className="rp-btile-big">{hoursText(total)}</p>
         <div className="bkg-hours-bars"><Bars tone="ink" label="Hours open each day" bars={week.map((x) => ({ key: String(x.d), value: x.minutes, axis: WEEKDAYS[x.d].slice(0, 3), tip: `${WEEKDAYS[x.d]}: ${x.minutes ? hoursText(x.minutes) : "closed"}` }))} /></div>
       </BoardTile>
-      <BoardTile title="How far ahead people book">
+      <BoardTile title="How far ahead people book" chart="sky" art="calendar">
         <p className="rp-btile-big" data-size="words">{ahead(form.minNoticeHours)}</p>
         <p className="rp-btile-note">at the least, and up to {upTo(form.maxDaysAhead)} ahead</p>
       </BoardTile>
-      <BoardTile title="Next change to your week" tone={nextOff || special ? "sky" : undefined}>
+      <BoardTile title="Next change to your week" art="calendar" tone={nextOff || special ? "sky" : undefined}>
         <p className="rp-btile-big" data-size="words">{nextOff ? dayText(nextOff, "long") : special ? "Holiday hours" : "Nothing planned"}</p>
         <p className="rp-btile-note">{nextOff ? "Day off" : special ? specialHoursLine(special) : "Days off and holiday hours show here."}</p>
       </BoardTile>
@@ -173,7 +174,7 @@ export function PayTop({ pay, month, actions }: { pay: { people: PayLine[]; take
         <div className="bkg-pay-ranks"><RankBars label="What each person is due" rows={[...people].sort((a, b) => due(b) - due(a)).slice(0, 4).map((l) => ({ key: l.id, name: l.name, value: due(l), text: money(due(l)), tone: "sky" as const }))} /></div>
         {actions && <div className="rp-btile-foot">{actions}</div>}
       </BoardTile>
-      <BoardTile title="Taken before tax">
+      <BoardTile title="Taken before tax" chart="mint" art="coins">
         <p className="rp-btile-big" data-size="money">{money(pay.takenMinor)}</p>
         <p className="rp-btile-note">after refunds{pay.costMinor > 0 ? `, with ${money(pay.costMinor)} of product used` : ""}</p>
       </BoardTile>
@@ -199,7 +200,7 @@ export function RotaTop({ days, minutes, waiting, off }: { days: Array<{ day: st
         <p className="rp-btile-big">{waiting.length}</p>
         {waiting.length ? <div className="rp-btile-foot"><InitialsStack names={waiting} /></div> : <p className="rp-btile-note">New asks come by email too.</p>}
       </BoardTile>
-      <BoardTile title="Off this week" tone={off.length ? "lilac" : undefined}>
+      <BoardTile title="Off this week" art="calendar" tone={off.length ? "lilac" : undefined}>
         <p className="rp-btile-big" data-size={off.length === 1 ? "name" : undefined}>{off.length === 1 ? off[0] : off.length}</p>
         <p className="rp-btile-note">{off.length === 1 ? "has approved time off" : off.length ? "people have approved time off" : "Everyone is around."}</p>
       </BoardTile>

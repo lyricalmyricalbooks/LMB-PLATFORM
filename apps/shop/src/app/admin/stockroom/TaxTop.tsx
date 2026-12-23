@@ -1,5 +1,7 @@
 // The Tax centre's sales tax parts (11 November 2026; v4 split them over three pages, `part`): period pills, four tiles
 // (tax to remit, sales, fees, before you file), tax by rate and place, tax by channel and past filings. Figures from taxPeriods.ts.
+import { Check } from "lucide-react";
+import { TileArt } from "../riso/tileArt";
 import { fmt } from "@stockroom/money.js";
 import { useState, type ReactNode } from "react";
 import { downloadCsv } from "@stockroom/download.js";
@@ -86,17 +88,19 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
           <p className="rp-tax-tile-label">Sales in period</p>
           <p className="rp-tax-tile-value">{pending ?? money(model.salesCents)}</p>
           <p className="rp-tax-tile-foot">{model.salesCount} {model.salesCount === 1 ? "sale" : "sales"}{model.refunds > 0 && ` · refunds ${money(model.refundsCents)}`}</p>
+          <TileArt name="coins" corner />
         </div>
         <div className="rp-tax-tile">
           <p className="rp-tax-tile-label">Card and platform fees</p>
           <p className="rp-tax-tile-value">{pending ?? (model.feesKnown ? money(model.feesCents) : "None yet")}</p>
           <p className="rp-tax-tile-foot">{!model.feesKnown ? "Fees show once a card payment comes in" : model.unpaidOut ? `Deductible · ${model.unpaidOut} waiting for a payout` : "Deductible · matched to payouts"}</p>
+          <TileArt name="card" corner />
         </div>
         <div className="rp-tax-tile" data-tone="apricot">
           <p className="rp-tax-tile-title">Before you file</p>
           {ready
             ? <ul className="rp-tax-checks">
-                {model.checks.map((c) => <li key={c.id}><span>{c.text}</span><strong>{c.done ? "Done" : "Check"}</strong></li>)}
+                {model.checks.map((c) => <li key={c.id}><span>{c.text}</span><strong data-done={c.done || undefined}>{c.done ? <Check size={14} strokeWidth={2.6} aria-hidden /> : null}{c.done ? "Done" : "Check"}</strong></li>)}
                 {page && onTaxCenter && !returnsCard && period.quarter && !period.open && (
                   <li key="filed"><span>Filed with the tax office</span>
                     {filedAlready ? <strong>Done</strong>
@@ -137,6 +141,7 @@ function RemitTile({ period, model, money, pending, now }: { period: TaxPeriod; 
         </div>
       )}
       {!due && <p className="rp-tax-tile-foot">{period.open ? "Website sales tax since January 1" : `Website sales tax for ${period.start.slice(0, 4)}`}</p>}
+      <TileArt name="bank" corner />
     </div>
   );
 }

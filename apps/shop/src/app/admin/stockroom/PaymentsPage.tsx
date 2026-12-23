@@ -36,11 +36,11 @@ export function PaymentsView({ orders, records, onOpen, now = Date.now() }: { or
           <p className="rp-btile-note">{plural(m.paidOut30Count, "payout", "payouts")}</p>
           {sent.length > 1 && <Bars tone="ink" ends label="Your latest payouts" bars={sent.map((p, i) => ({ key: p.payoutId, value: Math.max(0, p.netCents), strong: i === top, tip: `${day(p.date)}: ${money(p.netCents)}`, axis: i === 0 || i === sent.length - 1 ? day(p.date) : undefined }))} />}
         </BoardTile>
-        <BoardTile title="On its way" tone={m.onWayCents ? "sky" : undefined}>
+        <BoardTile title="On its way" art="bank" tone={m.onWayCents ? "sky" : undefined}>
           <p className="rp-btile-big" data-size="money">{money(m.onWayCents)}</p>
           <p className="rp-btile-note">{m.waiting ? `${plural(m.waiting, "sale", "sales")} not in a payout yet` : m.onWayCount ? "On its way to your bank" : "Nothing on its way"}</p>
         </BoardTile>
-        <BoardTile title="Payment links" tone={m.unpaidLinks ? "apricot" : undefined}>
+        <BoardTile title="Payment links" art="link" tone={m.unpaidLinks ? "apricot" : undefined}>
           <p className="rp-btile-big" data-size={m.unpaidLinks ? "money" : "words"}>{m.unpaidLinks ? moneyText(m.unpaidOwed) : "All paid"}</p>
           <p className="rp-btile-note">{m.unpaidLinks ? `${plural(m.unpaidLinks, "link", "links")} still to be paid` : "Nothing waiting"}</p>
         </BoardTile>

@@ -12,7 +12,7 @@
 .rp-planstrip-mark { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--rp-on-tile); color: var(--rp-tile-apricot); font: 700 15px/1 var(--rp-font-body); }
 .rp-planstrip-ring { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; }
 .rp-planstrip-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rp-planstrip-ring circle { fill: none; stroke: currentColor; stroke-width: 3.4; opacity: 0.18; }
+.rp-planstrip-ring circle { fill: none; stroke: var(--rp-chart-mint); stroke-width: 3.8; opacity: 0.2; }
 .rp-planstrip-ring circle + circle { opacity: 1; }
 .rp-planstrip-ring b { position: relative; font: 700 13px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
 

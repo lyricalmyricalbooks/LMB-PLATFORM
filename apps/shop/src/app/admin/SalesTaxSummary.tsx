@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PrimaryButton, SecondaryButton } from "./riso/components";
 import { Board, BoardTile } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import { TaxBars, topRates } from "./settingsBoards";
 import {
   FREQUENCY_WORDS, RATES_CHECKED, applySalesTaxSetup, salesTaxSetupOf, setupRatesOutOfDate, taxOffices, type SalesTaxSetup,
@@ -46,12 +47,12 @@ export function SalesTaxSummary({ settings, onOpen, onUpdate }: { settings: any;
   if (!setup) {
     return (
       <Board label="Sales tax at a glance" wide>
-        <BoardTile title="Sales tax" tone={collecting ? "mint" : "apricot"}>
+        <BoardTile title="Sales tax" media={<TileArt name="receipt" />} tone={collecting ? "mint" : "apricot"}>
           <p className="rp-btile-big" data-size="words">{collecting ? "Collecting tax" : "Not collecting tax"}</p>
           <p className="rp-btile-line">Answer a few questions and we fill in the right rates.</p>
           <div className="rp-btile-foot"><PrimaryButton onClick={onOpen}>Set up sales tax</PrimaryButton></div>
         </BoardTile>
-        {topRates(rates).length > 0 && <BoardTile title="Highest rates"><TaxBars rates={rates} /></BoardTile>}
+        {topRates(rates).length > 0 && <BoardTile title="Highest rates" chart="apricot"><TaxBars rates={rates} /></BoardTile>}
       </Board>
     );
   }
@@ -59,7 +60,7 @@ export function SalesTaxSummary({ settings, onOpen, onUpdate }: { settings: any;
   const old = setupRatesOutOfDate(setup);
   return (
     <Board label="Sales tax at a glance" wide>
-      <BoardTile title="Sales tax" tone={old ? "apricot" : setup.registered ? "mint" : undefined}>
+      <BoardTile title="Sales tax" media={<TileArt name="receipt" />} tone={old ? "apricot" : setup.registered ? "mint" : undefined}>
         <p className="rp-btile-big" data-size="words">{setup.registered ? "Collecting tax" : "Not collecting tax"}</p>
         {rows.length > 0 && <dl className="st-dl tx-review-tile">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
         {!setup.registered && <p className="rp-btile-line">Your Tax centre tells you when your sales get close to the point where you need to register.</p>}
@@ -70,7 +71,7 @@ export function SalesTaxSummary({ settings, onOpen, onUpdate }: { settings: any;
           {!old && setup.registered && <span className="rp-btile-note">Rates checked {day(RATES_CHECKED)}.</span>}
         </div>
       </BoardTile>
-      {setup.registered && topRates(rates).length > 0 && <BoardTile title="Highest rates"><TaxBars rates={rates} /></BoardTile>}
+      {setup.registered && topRates(rates).length > 0 && <BoardTile title="Highest rates" chart="apricot"><TaxBars rates={rates} /></BoardTile>}
     </Board>
   );
 }

@@ -118,18 +118,18 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
             <p className="rp-btile-big">{moneyText(monthlyValue(rows)) || "Nothing"}</p>
             {ahead.length > 0 && <Bars tone="ink" label="Billed for you, month by month" bars={ahead} />}
           </BoardTile>
-          <BoardTile title="Next to go out">
+          <BoardTile title="Next to go out" chart="sky">
             {soon.length ? <TileList label="Next to go out">{soon.map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} />} name={r.billedTo} note={`${repeatAmount(r)}, ${fmtD(r.nextDate)}`} onOpen={() => edit(r)} />)}</TileList>
               : <p className="rp-btile-empty">Nothing is scheduled. Start one again to bill it.</p>}
           </BoardTile>
           {trouble ? (
-            <BoardTile title="Needs a look" tone="apricot" phone>
+            <BoardTile title="Needs a look" art="receipt" tone="apricot" phone>
               <p className="rp-btile-big" data-size="name">{trouble.billedTo}</p>
               <p className="rp-btile-note">{trouble.problem}</p>
               <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => edit(trouble)}>Open it</SecondaryButton></div>
             </BoardTile>
           ) : (
-            <BoardTile title="Made for you so far">
+            <BoardTile title="Made for you so far" chart="lilac">
               <p className="rp-btile-big">{rows.reduce((n, r) => n + r.madeCount, 0)}</p>
               <p className="rp-btile-note">Each one is under Invoices.</p>
               <div className="rp-btile-foot"><InitialsStack names={[...new Set(rows.filter((r) => r.madeCount).map((r) => r.billedTo))]} /></div>

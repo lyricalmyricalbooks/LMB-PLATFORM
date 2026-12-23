@@ -112,21 +112,6 @@ ul.fw-problems {
 .fw-items li:last-child {
   border-bottom: 0;
 }
-.fw-items img {
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid var(--rp-border);
-}
-.fw-item-cover {
-  width: 48px;
-  height: 64px;
-  flex-shrink: 0;
-}
-.fw-item-cover-empty {
-  display: block;
-  background: var(--rp-surface-inset);
-  border: 1px solid var(--rp-border);
-}
 .fw-item-name > .fw-item-shelf {
   display: inline-block;
   margin-top: 6px;
@@ -536,7 +521,7 @@ ul.fw-problems {
   .fw-detail .fw-items > li[data-tick]:active { background: var(--rp-surface-inset); }
   .fw-detail .fw-items .rp-check { min-width: 32px; justify-content: center; }
   .fw-detail .fw-items .rp-check input { width: 24px; height: 24px; }
-  .fw-detail .fw-items .fw-item-cover { width: 40px; height: 52px; }
+  .fw-detail .fw-items .fw-item-cover { --rp-photo: 48px; }
   .fw-detail .fw-items > li > .fw-quantity { margin-left: 0; flex: none; font: 600 18px/1 var(--rp-font-body); white-space: nowrap; }
   .fw-detail .fw-items > li > .fw-quantity > .rp-hint { display: none !important; }
   .fw-detail .fw-item-name > strong { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
@@ -598,7 +583,8 @@ ul.fw-problems {
 
 /* v4 step bar (mockup 1b, 12 Nov 2026): Paid → Packed → Shipped → Delivered, 28px dots joined by a line; done dots are
    the good green, the current one ink. One row on every width. */
-:root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 20px 16px 8px; border: 0; }
+:root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 4px 14px 10px; padding: 22px 12px 14px; border: 0; border-radius: 18px; background: var(--rp-tile-apricot); }
+:root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip[data-tone="mint"] { background: var(--rp-tile-mint); }
 :root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip-step,
 :root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip-step[data-state] { position: relative; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 :root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip-step + .fw-strip-step::before {
@@ -676,3 +662,14 @@ ul.fw-problems {
 @media (max-width: 767px) {
   .fw-detail:has(> .fw-nextbar) .fw-step[data-active="true"] .fw-actions:has(> .rp-btn-primary) { position: static; margin-inline: 0; padding: 0; background: none; border-top: 0; }
 }
+
+/* Order page, second polish pass (23 December 2026): the steps on a coloured band, photos beside every item, a face for
+   the customer and the total in large. Text on the band is the tile's own ink. */
+:root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip :is(strong, .rp-hint) { color: var(--rp-on-tile); }
+:root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip-step + .fw-strip-step::before { background: color-mix(in srgb, var(--rp-on-tile) 22%, transparent); }
+:root[data-admin-look] .rp:not(.studio-editor) .fw-detail .fw-strip-step[data-state="todo"] .fw-strip-mark { border-color: transparent; color: var(--rp-text); }
+.fw-who { display: flex; align-items: center; gap: 12px; }
+.fw-who > strong { font-size: 17px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.fw-paid dl { font-variant-numeric: tabular-nums; }
+.fw-paid-total { margin-top: 4px; padding: 14px 16px; border-radius: 14px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.fw-paid-total dd { font-size: 24px; letter-spacing: -0.03em; }

@@ -4,6 +4,7 @@
 // (payouts matched to sales, the ledger), Expenses (costs that may be missing, logging, pending, recurring, rules, trips),
 // Receipts and Artist payouts (book shops). Both share one year (YearSwitch.tsx). Figures come from the stockroom's own
 // rules (moneyReports.ts); the cards that save write the Tax centre record as before.
+import { BookOpenText, Car, Percent, Tags, TrendingUp } from "lucide-react";
 import { useHandOver } from "../helper/handOver";
 import type { ExpenseForm } from "./taxExpense";
 import { useEffect, useMemo, useState } from "react";
@@ -28,7 +29,7 @@ import { MoneyPeriodMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./Ye
 import { narrowModel, periodKey } from "./moneyPeriod";
 import { categorySummary } from "@stockroom/tax-ledger.js";
 import { MoreMenu } from "../riso/calm";
-import { Board, BoardTile, PartBar } from "../riso/board";
+import { Board, BoardTile, PartBar, RowPic } from "../riso/board";
 import { InOutBars, MoneyKey } from "./MoneyBars";
 import { BillsBoard } from "./BillsPage";
 import { ReceiptsGrid, receiptsModel } from "./ReceiptsGrid";
@@ -338,15 +339,15 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           <ReportsView records={records} orders={loaded} embedded>
           <SectionCard title="Your records" description={`Spreadsheets for ${year}.`} collapsible={false}>
             <ul className="rp-bk-reports">
-              <li><div><strong>Profit and loss</strong><span>Sales, cost of goods, expenses and profit for {year}.</span></div>
+              <li><RowPic icon={TrendingUp} tone="mint" /><div><strong>Profit and loss</strong><span>Sales, cost of goods, expenses and profit for {year}.</span></div>
                 <SecondaryButton size="sm" onClick={() => { const f = yearReportCsv(taxInput, year); downloadCsv(f.text, f.name); }}>Spreadsheet</SecondaryButton></li>
-              <li><div><strong>General ledger</strong><span>Every sale and cost in {year}.</span></div>
+              <li><RowPic icon={BookOpenText} tone="sky" /><div><strong>General ledger</strong><span>Every sale and cost in {year}.</span></div>
                 <SecondaryButton size="sm" onClick={exportAll} disabled={!model.rows.length}>Spreadsheet</SecondaryButton></li>
-              {exportReturns && <li><div><strong>Sales tax returns</strong><span>Every return with its lines, due dates, filings and payments.</span></div>
+              {exportReturns && <li><RowPic icon={Percent} tone="apricot" /><div><strong>Sales tax returns</strong><span>Every return with its lines, due dates, filings and payments.</span></div>
                 <SecondaryButton size="sm" onClick={exportReturns}>Spreadsheet</SecondaryButton></li>}
-              <li><div><strong>Expense by category</strong><span>Spent and deductible, by category.</span></div>
+              <li><RowPic icon={Tags} tone="lilac" /><div><strong>Expense by category</strong><span>Spent and deductible, by category.</span></div>
                 <SecondaryButton size="sm" disabled={!model.categories.list.length} onClick={() => downloadCsv(categoriesCsv(model.categories.list), `Expenses_by_category_${year}.csv`)}>Spreadsheet</SecondaryButton></li>
-              <li><div><strong>Drive log</strong><span>Every business drive in {year}, with the mileage deduction ({money(drivesYear.deduction)}).</span></div>
+              <li><RowPic icon={Car} tone="apricot" /><div><strong>Drive log</strong><span>Every business drive in {year}, with the mileage deduction ({money(drivesYear.deduction)}).</span></div>
                 <SecondaryButton size="sm" disabled={!drivesYear.drives.length} onClick={() => { const f = drivesCsv(drivesYear.drives, year, cur); downloadCsv(f.text, f.name); }}>Spreadsheet</SecondaryButton></li>
             </ul>
           </SectionCard>
@@ -513,12 +514,12 @@ function BookOverview({ model, year, money, figures: f, publisher, owed, onCateg
             {onFigure && <SecondaryButton size="sm" onClick={() => onFigure("artists")}>{w("See artists")}</SecondaryButton>}
           </div>}
         </BoardTile>
-        <BoardTile title="Revenue" phone>
+        <BoardTile title="Revenue" art="coins" phone>
           <p className="rp-btile-big" data-size="money">{money(f.revenue)}</p>
           {deltaText(s.deltas?.sales ?? null, s.prevYear) && <p className="rp-btile-note">{deltaText(s.deltas?.sales ?? null, s.prevYear)}</p>}
           {onFigure && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => onFigure("revenue")}>See the sales</SecondaryButton></div>}
         </BoardTile>
-        <BoardTile title="Expenses" tone={f.missingReceiptsCount ? "apricot" : undefined} phone>
+        <BoardTile title="Expenses" chart="apricot" art="receipt" tone={f.missingReceiptsCount ? "apricot" : undefined} phone>
           <p className="rp-btile-big" data-size="money">{money(f.opex)}</p>
           {f.missingReceiptsCount > 0 && <p className="rp-btile-note">{f.missingReceiptsCount} without a receipt</p>}
           {onFigure && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => onFigure("expenses")}>{f.missingReceiptsCount ? "Add receipts" : "See the costs"}</SecondaryButton></div>}
@@ -546,7 +547,7 @@ function BookOverview({ model, year, money, figures: f, publisher, owed, onCateg
               {list.map((c) => (
                 <li key={c.name}>
                   <button type="button" onClick={() => onCategory(c.name)}><span>{c.name}</span><strong>{money(c.spent)}</strong></button>
-                  <div className="rp-tax-bar" aria-hidden="true"><span style={{ width: `${Math.round((c.spent / most) * 100)}%` }} /></div>
+                  <div className="rp-tax-bar" data-chart="apricot" aria-hidden="true"><span style={{ width: `${Math.round((c.spent / most) * 100)}%` }} /></div>
                 </li>
               ))}
             </ul>

@@ -99,7 +99,7 @@ export function ReorderList() {
             <p className="rp-btile-line">{[first.onHand <= 0 ? "Sold out" : `${first.onHand} left`, first.sold30 ? `${first.sold30} sold in the last 30 days` : ""].filter(Boolean).join(", ")}</p>
             <div className="rp-btile-foot"><strong>{first.suggested} to {books ? "reprint" : "order"}</strong></div>
           </BoardTile>
-          <BoardTile title="The whole order" tone="sky">
+          <BoardTile title="The whole order" art="parcel" tone="sky">
             <p className="rp-btile-big">{total}</p>
             <p className="rp-btile-note">{rows.length === 1 ? w("copies of 1 book") : w(`copies of ${rows.length} books`)}, enough for about {COVER_WEEKS} weeks</p>
             <PhotoStack items={rows.slice(0, 3).map((r) => ({ src: photoOf(r), name: r.title }))} />
