@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { KEPT_SCANS, handleOldCollectionsRead, handleOldDetailsRead, handleOldLinksRead, handleOldPagesRead, handleOldPostsRead, handleOldShopRead, readOldCollections, readOldDetails, readOldLinks, readOldPages, readOldPosts, readOldShop, recordScan, scanEntry } = require("./oldShopRead.js");
+const { KEPT_SCANS, handlePictureCopies, handleOldCollectionsRead, handleOldDetailsRead, handleOldLinksRead, handleOldPagesRead, handleOldPostsRead, handleOldShopRead, readOldCollections, readOldDetails, readOldLinks, readOldPages, readOldPosts, readOldShop, recordScan, scanEntry } = require("./oldShopRead.js");
 
 describe("reading an old shop's address from Books › Import (plan 23.11)", () => {
   const read = async (address) => (address === "moth.example"
@@ -97,5 +97,15 @@ describe("the bring-over page's reads (23 December 2026)", () => {
 
   it("the copied readers load and refuse what isn't an address without going online", async () => {
     for (const read of [readOldDetails, readOldCollections, readOldPosts]) expect(await read("not an address", {})).toEqual({ ok: false, message: "Type your old shop's web address, like yourshop.com." });
+  });
+
+  it("copies the logo and collection photos into this shop, leaving out one that can't be read", async () => {
+    const copy = async (u) => { if (u.includes("gone")) throw new Error("404"); return `https://files.example/${u.length}`; };
+    const out = await handlePictureCopies({ urls: ["https://moth.example/logo.png", "https://moth.example/gone.png"] }, { allow, copy });
+    expect(out).toEqual({ status: 200, body: { copies: { "https://moth.example/logo.png": "https://files.example/29" } } });
+    for (const urls of [undefined, [], ["http://moth.example/a.png"], ["https://127.0.0.1/a.png"], Array.from({ length: 21 }, (_, i) => `https://moth.example/${i}.png`)]) {
+      expect((await handlePictureCopies({ urls }, { allow, copy })).status).toBe(400);
+    }
+    expect((await handlePictureCopies({ urls: ["https://moth.example/a.png"] }, { allow: async () => false, copy })).status).toBe(429);
   });
 });

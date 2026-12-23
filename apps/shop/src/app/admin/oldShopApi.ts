@@ -99,3 +99,51 @@ export async function checkSocialLinks(links: Record<string, string>): Promise<R
   const data = await ask("checkSocialLinks", { links });
   return data?.results && typeof data.results === "object" ? data.results : {};
 }
+
+// ── The bring-over page (move/): everything an address can tell us, a big catalog in parts ──
+
+/** A category as the old shop groups its products; `products` are the products' old addresses. */
+export interface OldGroup { name: string; products: string[] }
+export interface OldShopPart { host: string; csv: string; notes: string[]; groups: OldGroup[]; stockShown: boolean; next: string }
+
+/** One part of the old shop's products, about 1,000; ask again with `next` until it is "". */
+export async function readOldShopPart(address: string, cursor = ""): Promise<OldShopPart> {
+  const data = await ask("readOldShop", { address, parts: true, ...(cursor ? { cursor } : {}) });
+  if (typeof data?.csv !== "string") throw new Error("The shop's server answered without a product list. Try again in a moment.");
+  return {
+    host: String(data.host || "old shop"), csv: data.csv, notes: notesOf(data), stockShown: data.stockShown === true, next: typeof data.next === "string" ? data.next : "",
+    groups: (Array.isArray(data.groups) ? data.groups : []).filter((g: any) => g?.name && Array.isArray(g.products)).map((g: any) => ({ name: String(g.name), products: g.products.map(String) })),
+  };
+}
+
+export interface OldService { name: string; minutes: number; price: string; description: string; group: string }
+export interface OldDetails { host: string; name: string; about: string; logo: string; email: string; phone: string; social: Record<string, string>; feeds: string[]; services: OldService[] }
+
+export async function readOldDetails(address: string): Promise<OldDetails> {
+  const d = await ask("readOldDetails", { address });
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return {
+    host: text(d?.host), name: text(d?.name), about: text(d?.about), logo: text(d?.logo), email: text(d?.email), phone: text(d?.phone),
+    social: d?.social && typeof d.social === "object" ? d.social : {}, feeds: Array.isArray(d?.feeds) ? d.feeds.map(String) : [], services: Array.isArray(d?.services) ? d.services : [],
+  };
+}
+
+export interface OldCollection { name: string; slug: string; description: string; photo: string; oldPath: string; products: string[] }
+
+export async function readOldCollections(address: string): Promise<OldCollection[]> {
+  const data = await ask("readOldCollections", { address });
+  return Array.isArray(data?.collections) ? data.collections : [];
+}
+
+export interface OldPost { title: string; slug: string; html: string; excerpt: string; cover: string; tags: string[]; date: string; oldPath: string }
+
+export async function readOldPosts(address: string, blogs: string[], feeds: string[]): Promise<OldPost[]> {
+  const data = await ask("readOldPosts", { address, blogs, feeds });
+  return Array.isArray(data?.posts) ? data.posts : [];
+}
+
+/** The old shop's logo and collection photos copied into this shop's own files: old address → new; one that couldn't be read is missing. */
+export async function copyOldPictures(urls: string[]): Promise<Record<string, string>> {
+  const data = await ask("copyOldPictures", { urls });
+  return data?.copies && typeof data.copies === "object" ? data.copies : {};
+}

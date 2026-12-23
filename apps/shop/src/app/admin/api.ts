@@ -320,13 +320,16 @@ export const adminApi = {
   },
 
   /** `quiet` (an import saving many at once): no log line per book; the caller clears the examples and logs once. */
-  createBook: async (book: any, options: { quiet?: boolean } = {}) => {
+  // `id` (the bring-over page, move/): the caller's own id for a new product, so a move that carries on after the page
+  // closed can never bring one over twice.
+  createBook: async (book: any, options: { quiet?: boolean; id?: string } = {}) => {
     const dataToSave = { ...book };
     delete dataToSave.id;
     delete dataToSave._lastDoc;
     
     const { pub, priv } = splitBookPrivate(dataToSave);
-    const docRef = await addDoc(collection(db, "books"), {
+    const docRef = options.id ? doc(db, "books", options.id) : doc(collection(db, "books"));
+    await setDoc(docRef, {
       ...pub,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -2140,7 +2143,7 @@ export const adminApi = {
       console.error("Couldn't update the shop's Pick a set link", error);
     }
   },
-  saveDiscount: async (discount: any) => {
+  saveDiscount: async (discount: any, options: { id?: string } = {}) => {
     const now = new Date().toISOString();
     const payload: DiscountRecord = {
       code: discount.method === "automatic" ? "" : (discount.code || "").toUpperCase(),
@@ -2177,7 +2180,8 @@ export const adminApi = {
       updatedAt: now,
     };
     assertDiscountShape(check(discountRecord, payload));
-    const docRef = await addDoc(collection(db, "discounts"), payload);
+    const docRef = options.id ? doc(db, "discounts", options.id) : doc(collection(db, "discounts"));
+    await setDoc(docRef, payload);
     await adminApi.recordAuditLog("campaigns", `Created campaign: ${payload.code || payload.title || "automatic offer"}`);
     if (payload.type === "set") await adminApi.tellShopAboutSets();
     return { id: docRef.id, ...payload };
@@ -2232,7 +2236,7 @@ export const adminApi = {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "The gift card couldn't be updated.");
-    return result as { ok?: boolean; id?: string; code?: string; last4?: string; balanceMinor?: number; emailError?: string; appliedMinor?: number; clamped?: boolean; added?: number; newCodes?: number; emailed?: number; emailFailed?: number; skipped?: { oldRef: string; reason: string }[] };
+    return result as { ok?: boolean; id?: string; code?: string; last4?: string; balanceMinor?: number; emailError?: string; appliedMinor?: number; clamped?: boolean; added?: number; newCodes?: number; ids?: string[]; emailed?: number; emailFailed?: number; skipped?: { oldRef: string; reason: string }[] };
   },
 
   // Orders › New order to pay (plan 21.2): the server makes the order and keeps its agreed prices (functions/paymentLinks.js).
@@ -2466,6 +2470,27 @@ export const adminApi = {
   saveCustomerNote: async (id: string, data: { email: string; note: string; tags: string[]; name?: string; place?: string; phone?: string }) => {
     await setDoc(doc(db, "customerNotes", id), { ...data, updatedAt: new Date().toISOString() }, { merge: true });
   },
+  /** Takes back someone a move brought onto the list (move/takeBack.ts): only while they are still as the move left them. */
+  removeImportedSubscriber: async (email: string) => {
+    const ref = doc(db, "newsletter", String(email || "").trim().toLowerCase());
+    return runTransaction(firestore, async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists() || snap.data().status !== "imported" || snap.data().source !== "import") return false;
+      tx.delete(ref);
+      return true;
+    });
+  },
+  /** Takes back a customer's note a move wrote: gone when the move made it, as it was before when the move added to it. Left alone once the owner has changed it. */
+  takeBackCustomerNote: async (id: string, wrote: string, before: { email: string; note: string; tags: string[]; name?: string; place?: string; phone?: string } | null) => {
+    const ref = doc(db, "customerNotes", id);
+    return runTransaction(firestore, async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists() || String(snap.data().note || "") !== wrote) return false;
+      if (before) tx.set(ref, { ...before, updatedAt: new Date().toISOString() });
+      else tx.delete(ref);
+      return true;
+    });
+  },
   /**
    * Customers › Bring customers over (plan 3.1): adds one address the owner confirmed agreed to marketing email at their
    * old shop. Never touches an address already on the list (pending, confirmed or imported), so a re-run changes nothing.
@@ -2533,10 +2558,11 @@ export const adminApi = {
 
   getPublishedPages: publicApi.getPublishedPages,
 
-  createPage: async (input: any) => {
+  createPage: async (input: any, options: { id?: string } = {}) => {
     const now = new Date().toISOString();
     const { password, ...data } = input || {};
-    const docRef = await addDoc(collection(db, "pages"), {
+    const docRef = options.id ? doc(db, "pages", options.id) : doc(collection(db, "pages"));
+    await setDoc(docRef, {
       ...data,
       createdAt: now,
       updatedAt: now,
@@ -2577,10 +2603,11 @@ export const adminApi = {
       .sort((a, b) => Date.parse(String(b.publishedAt || b.createdAt || 0)) - Date.parse(String(a.publishedAt || a.createdAt || 0)));
   },
 
-  createPost: async (data: Partial<JournalPost>): Promise<JournalPost> => {
+  createPost: async (data: Partial<JournalPost>, options: { id?: string } = {}): Promise<JournalPost> => {
     const now = new Date().toISOString();
     const cleaned = cleanPost(data, now);
-    const docRef = await addDoc(collection(db, "posts"), { ...cleaned, createdAt: now, updatedAt: now });
+    const docRef = options.id ? doc(db, "posts", options.id) : doc(collection(db, "posts"));
+    await setDoc(docRef, { ...cleaned, createdAt: now, updatedAt: now });
     await adminApi.recordAuditLog("settings", `Created journal post: ${cleaned.title}`);
     return { id: docRef.id, ...cleaned, createdAt: now, updatedAt: now };
   },
