@@ -4,7 +4,7 @@
 import { orderDay, shopDayKey, addDays } from "../lib/shopDay";
 import { refundedAmount, type Order } from "./overview/overviewInsights";
 import type { StockroomSale } from "./stockroomBridge";
-import { channelWords } from "./StockroomBookPanel";
+import { channelWords } from "./channelWords";
 import { SHOP_CURRENCY } from "./moneySign";
 import type { TrendSale } from "./salesTrend";
 

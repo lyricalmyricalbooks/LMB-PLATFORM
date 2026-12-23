@@ -98,3 +98,10 @@ button.bk-main:focus-visible { outline: 2px solid var(--rp-focus); outline-offse
   .bk-nights b { font-size: 10.5px; }
   .bk-two { flex-direction: column-reverse; align-items: flex-end; gap: 0; }
 }
+
+/* Record a sale: the products to tap are the size of a till button. */
+.rp .sb-picks { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.rp .sb-picks button { padding: 6px 6px 12px; border-radius: 18px; background: var(--rp-surface-2); font-size: 13px; }
+.rp .sb-picks button:hover { background: var(--rp-surface-inset); }
+.rp .sb-picks button[aria-pressed="true"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp .sb-picks button > span:last-child { padding: 0 5px; }

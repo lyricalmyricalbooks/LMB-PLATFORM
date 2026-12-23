@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { LogOut, Wallet } from "lucide-react";
 import { adminApi } from "./api";
 import { BackupsExportCard } from "./BackupsExportCard";
 import { CloseShopCard } from "./CloseShopCard";
@@ -53,9 +53,7 @@ export function PlanSettings() {
   if (!plan && failed) return <ErrorState title="Plan not loaded" description="Your plan couldn't be read just now. Check your connection, then open this page again." />;
   if (!plan) {
     return (
-      <SectionCard title="Your plan">
-        <EmptyState inline title="No plan details yet" description="They show here once your plan has started. Your shop works as normal meanwhile." />
-      </SectionCard>
+      <EmptyState sketch="cards" tone="mint" icon={<Wallet size={22} aria-hidden />} title="Your plan hasn't started" description="Your plan, card and bills show here once it does. Your shop works as normal meanwhile." />
     );
   }
   return hubReady(plan) ? <PlanPage plan={plan} /> : <PlanCard plan={plan} />;
@@ -66,13 +64,7 @@ export function BillingSettings() {
   const { plan, failed } = usePlatformPlan(true);
   if (plan === undefined) return <LoadingState label="Reading your billing…" />;
   if (!plan && failed) return <ErrorState title="Billing not loaded" description="Your billing couldn't be read just now. Check your connection, then open this page again." />;
-  if (!plan) {
-    return (
-      <SectionCard title="Billing">
-        <EmptyState inline title="No bills yet" description="Your running costs, bills and cards show here once your plan has started." />
-      </SectionCard>
-    );
-  }
+  if (!plan) return null; // PlanSettings above says so for both.
   return hubReady(plan) ? <BillingPage plan={plan} /> : <HubNotReady plan={plan} />;
 }
 

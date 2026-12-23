@@ -26,3 +26,16 @@
 .rp-bell-alerts li span { font-size: var(--rp-text-sm); }
 .rp-bell-alerts li[data-tone="danger"] strong::before { content: "● "; color: var(--rp-danger); }
 .rp-bell-alerts .rp-btn { justify-self: start; }
+
+/* The Alerts page: the most urgent one across the top, the rest two by two, each with its own picture. */
+.rp .al-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rp .al-tiles[hidden] { display: none; }
+.rp .al-tiles > li { min-height: 210px; padding: 24px 26px; border-radius: 26px; }
+.rp .al-tiles > li:first-child { grid-column: 1 / -1; min-height: 250px; }
+.rp .al-tiles .al-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 14px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); }
+.rp .al-tiles [data-tone="plain"] .al-icon { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp .al-tiles .rp-todo-title { font-size: 21px; line-height: 1.2; letter-spacing: -0.025em; }
+.rp .al-tiles > li:first-child .rp-todo-title { max-width: 22ch; font-size: clamp(28px, 3vw, 40px); line-height: 1.05; letter-spacing: -0.045em; }
+.rp .al-tiles .rp-todo-body { max-width: 60ch; }
+.rp .al-tiles .rp-todo-acts { margin-top: auto; padding-top: 16px; }
+@media (max-width: 560px) { .rp .al-tiles { grid-template-columns: minmax(0, 1fr); } .rp .al-tiles > li, .rp .al-tiles > li:first-child { min-height: 0; padding: 20px; } }

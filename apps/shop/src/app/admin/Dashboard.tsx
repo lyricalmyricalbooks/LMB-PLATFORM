@@ -71,7 +71,7 @@ import { SELLS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT, ShopSellsContext, Sh
 import { hasPublisherTools } from "../../shared/shopSells";
 import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "./servicesSetup";
 import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
-import { pageLook } from "./riso/areas";
+import { pageLook, productsIcon } from "./riso/areas";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
@@ -1160,7 +1160,7 @@ export function Dashboard() {
     // Five menu items (plan 1.27): an item shows the sum of its pages' counts, each page its own.
     const pages = n.children ? n.children.map((c) => ({ ...c, badge: badgeFor(c.id) || 0 })) : undefined;
     const badge = pages ? pages.reduce((sum, c) => sum + c.badge, 0) : badgeFor(n.id);
-    return { ...n, tone: pageLook(n.id).tone, label: w(n.label), ...(pages ? { children: pages } : {}), ...(badge === undefined ? {} : { badge: badge || 0 }) };
+    return { ...n, icon: productsIcon(n.icon, w(n.label)), tone: pageLook(n.id).tone, label: w(n.label), ...(pages ? { children: pages } : {}), ...(badge === undefined ? {} : { badge: badge || 0 }) };
   });
   const activePageId = navActive === "settings" ? SETTINGS_ITEM_PREFIX + navChild : navActive;
   // A page hidden from this shop's menu that still opens from a link (Settings › Google or Apps on a shop not run by
@@ -1176,8 +1176,8 @@ export function Dashboard() {
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
       // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
-      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, icon: pageLook(p.id).icon, badge: p.badge || pageCounts[p.id] || 0 } : {
-        ...p, icon: pageLook(p.id).icon, badge: 0,
+      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, ...pageLook(p.id, p.label), badge: p.badge || pageCounts[p.id] || 0 } : {
+        ...p, ...pageLook(p.id, p.label), badge: 0,
         // Shipping's sections sit under it in the column on a laptop (calmer admin plan), not as a second tab row.
       })) }))}
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
@@ -1330,7 +1330,7 @@ export function Dashboard() {
         {activeTab === "overview" && !supportVisit && <TwoStepReminder plan={platformPlan} />}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
-          {...(headOverride || selectedOrder ? {} : pageLook(activePageId))}
+          {...(headOverride || selectedOrder ? {} : pageLook(activePageId, w("Books")))}
           breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 3 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
           badge={headOverride ? headOverride.badge : pageBadge || undefined}

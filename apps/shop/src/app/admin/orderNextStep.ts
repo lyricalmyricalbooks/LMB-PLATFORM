@@ -1,5 +1,5 @@
 // Order detail's status bar (v4 mockup 1b): what the order needs next, in one line, and the button that does it. The
-// button does exactly what the step's own main button below does (Confirm address, Confirm packed, mark shipped, Mark
+// button does exactly what the step's own main button below does (Confirm address, mark shipped, Mark
 // delivered); where that step needs choices first (a label's parcel and rate, a wrong address) it takes you there.
 import { addressIssues, addressKey, blockingProblem, copiesToSend, isDigitalItem, packingKey, physicalItems, queueOf } from "./fulfillment";
 

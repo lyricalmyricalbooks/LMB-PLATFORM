@@ -3,13 +3,14 @@
 // Shown only when Memberships is on for the shop (both switches, Dashboard.tsx). Plans and memberships are server-only
 // records, so every read and change goes through the server (membersApi.ts).
 import { useEffect, useState } from "react";
-import { BadgeCheck, ExternalLink, Package, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { BadgeCheck, Check, Coins, ExternalLink, Gift, Package, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { FormGroup } from "./riso/FormKit";
 import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { membersAdmin, type AdminMember, type AdminPlan, type MembersList } from "./membersApi";
-import { addressText, blankBoxRow, blankPlanForm, boxText, everyText, ordinal, nextText, planFormOf, planFromForm, stateBadge, type BoxRow, type PlanForm } from "./membersView";
+import { addressText, blankBoxRow, blankPlanForm, everyText, ordinal, nextText, planFormOf, planGets, planFromForm, stateBadge, type BoxRow, type PlanForm } from "./membersView";
 import { adminApi } from "./api";
 import { MemberPosts } from "./MemberPosts";
 import { moneyText } from "./eventsView";
@@ -18,6 +19,9 @@ import { MAX_BOX_ITEMS, MAX_BOX_QUANTITY, MAX_CUTOFF_DAY, MAX_PERKS, MAX_PLAN_DE
 import { SHOP_CURRENCY } from "./moneySign";
 import "./bookings.css";
 import "./members.css";
+
+/** Each plan is a card of its own colour, in the order they were made. */
+const PLAN_TONES = ["lilac", "sky", "mint", "apricot"] as const;
 
 const monthText = (month: string) => {
   const [y, mo] = month.split("-").map(Number);
@@ -126,23 +130,21 @@ export function Members() {
         </div>
       ) : (
         <ul className="mbr-plans" aria-label="Plans">
-          {data.plans.map((p) => (
-            <li key={p.id} className="bkg-tile mbr-plan" data-hidden={p.hidden || undefined}>
-              <div className="mbr-plan-top">
-                <h3>{p.name}</h3>
-                {p.hidden && <StatusBadge tone="neutral" glyph={false}>Hidden</StatusBadge>}
+          {data.plans.map((p, i) => (
+            <li key={p.id} className="mbr-plan" data-hidden={p.hidden || undefined} data-tone={PLAN_TONES[i % PLAN_TONES.length]}>
+              <div className="mbr-face">
+                <div className="mbr-plan-top">
+                  <h3>{p.name}</h3>
+                  {p.hidden && <StatusBadge tone="neutral" glyph={false}>Hidden</StatusBadge>}
+                </div>
+                <p className="mbr-price"><span>{money(p.priceMinor)}</span> {everyText(p.interval)}</p>
+                <p className="mbr-count">{p.members === 1 ? "1 member" : `${p.members} members`}</p>
               </div>
-              <p className="mbr-price"><span>{money(p.priceMinor)}</span> {everyText(p.interval)}</p>
-              {p.trialDays > 0 && <p className="mbr-meta">{p.trialDays === 1 ? "1 day free" : `${p.trialDays} days free`} before the first payment</p>}
-              {p.memberPercent > 0 && <p className="mbr-meta">Members pay {p.memberPercent}% less for your products</p>}
-              {(p.bookingPercent || 0) > 0 && <p className="mbr-meta">Members pay {p.bookingPercent}% less for appointments</p>}
-              {(p.includedVisits || 0) > 0 && <p className="mbr-meta">Includes {p.includedVisits} {p.includedVisits === 1 ? "visit" : "visits"} per month</p>}
-              {p.box && <p className="mbr-meta">{boxText(p.box)}</p>}
-              {p.gifts && p.gifts.length > 0 && <p className="mbr-meta">Can be given as a gift: {p.gifts.map((g) => `${g.months} months ${money(g.priceMinor)}`).join(", ")}</p>}
-              {p.perks.length > 0 && <ul className="mbr-perks">{p.perks.map((perk, i) => <li key={i}>{perk}</li>)}</ul>}
+              <ul className="mbr-perks" aria-label={`What ${p.name} members get`}>
+                {planGets(p, money).map((line) => <li key={line}><Check size={15} strokeWidth={2.6} aria-hidden />{line}</li>)}
+              </ul>
               <div className="mbr-plan-foot">
-                <span className="mbr-meta">{p.members === 1 ? "1 member" : `${p.members} members`}</span>
-                <GhostButton icon={<Pencil size={16} aria-hidden />} onClick={() => setEditing(p)}>Edit</GhostButton>
+                <SecondaryButton size="sm" icon={<Pencil size={15} aria-hidden />} onClick={() => setEditing(p)}>Edit</SecondaryButton>
               </div>
             </li>
           ))}
@@ -259,8 +261,11 @@ function PlanDrawer({ start, money, onClose, onSaved }: { start: AdminPlan | nul
     <Drawer open onClose={onClose} title={start ? "Edit plan" : "New plan"}
       footer={<><GhostButton onClick={onClose} disabled={busy}>Cancel</GhostButton><PrimaryButton onClick={() => { void save(); }} busy={busy}>Save</PrimaryButton></>}>
       <div className="mbr-form">
+        <FormGroup title="The plan" icon={<BadgeCheck size={18} />} tone="mint">
         <TextField label="Name" placeholder="Friends of the shop" maxLength={MAX_PLAN_NAME} value={form.name} error={err("name")} onChange={(e) => set({ name: e.target.value })} />
         <TextArea label="Description (optional)" rows={3} maxLength={MAX_PLAN_DESCRIPTION} value={form.description} onChange={(e) => set({ description: e.target.value })} />
+        </FormGroup>
+        <FormGroup title="What it costs" icon={<Coins size={18} />} tone="apricot">
         <div className="mbr-two">
           <TextField label="Price" inputMode="decimal" placeholder="15" value={form.price} error={err("price")} disabled={fixed} onChange={(e) => set({ price: e.target.value })} />
           <SelectField label="Paid" value={form.interval} disabled={fixed} onChange={(e) => set({ interval: e.target.value === "year" ? "year" : "month" })}>
@@ -270,12 +275,15 @@ function PlanDrawer({ start, money, onClose, onSaved }: { start: AdminPlan | nul
         </div>
         {fixed && <p className="mbr-hint">The price and how often it's paid stay as they are, because members joined at that price. To change them, make a new plan and hide this one.</p>}
         <TextField label="Free days before the first payment (optional)" inputMode="numeric" placeholder="0" hint={`Up to ${MAX_TRIAL_DAYS} days.`} value={form.trial} error={err("trial")} onChange={(e) => set({ trial: e.target.value })} />
+        </FormGroup>
+        <FormGroup title="What members get" icon={<Gift size={18} />} tone="lilac">
         <TextField label="Member price: % off your products (optional)" inputMode="numeric" placeholder="0" hint={`Members pay this much less for every product at checkout, worked out by the shop when they're signed in. Gift cards stay at full price. Up to ${MAX_MEMBER_PERCENT}%.`} value={form.percent} error={err("percent")} onChange={(e) => set({ percent: e.target.value })} />
         <div className="mbr-two">
           <TextField label="Service discount % (optional)" inputMode="numeric" placeholder="0" hint={`Up to ${MAX_MEMBER_PERCENT}% off appointments.`} value={form.bookingPercent} onChange={(e) => set({ bookingPercent: e.target.value })} />
           <TextField label="Included visits per month" inputMode="numeric" placeholder="0" hint="0 to 31 included visits." value={form.includedVisits} onChange={(e) => set({ includedVisits: e.target.value })} />
         </div>
         <TextArea label="What members get (optional)" rows={4} hint={`One line each, up to ${MAX_PERKS}. Shown as a list on your Membership page.`} value={form.perks} error={err("perks")} onChange={(e) => set({ perks: e.target.value })} />
+        </FormGroup>
         <fieldset className="mbr-box">
           <legend className="sr-only">Box</legend>
           <Toggle label="Send members a box every month" checked={form.boxOn} onChange={(boxOn) => set({ boxOn })} />

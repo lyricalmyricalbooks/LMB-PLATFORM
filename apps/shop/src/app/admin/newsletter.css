@@ -44,16 +44,8 @@
 .rp .nl-sum span { font: 400 14px/1.5 var(--rp-font-body); }
 .rp .nl-when > .rp-btn { width: 100%; min-height: 52px; margin-top: auto; }
 
-.rp .nl-next { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); overflow: hidden; border-radius: 22px; background: var(--rp-surface); color: var(--rp-text); }
-.rp .nl-next[data-plain] { grid-template-columns: minmax(0, 1fr); }
-.rp .nl-next-art { display: grid; place-items: center; padding: 28px; background: var(--rp-tile-sky); }
-.rp .nl-next-art img { flex-basis: 100px; max-height: 150px; }
-.rp .nl-next-text { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 30px; }
-.rp .nl-next h2 { margin: 0; font: 700 26px/1.2 var(--rp-font-body); letter-spacing: -.02em; }
-.rp .nl-next p { margin: 0; font: 400 15px/1.5 var(--rp-font-body); color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .rp .nl-next-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.rp .nl-next-text .nl-next-buttons { margin-top: 14px; }
-.rp :is(.nl-next, .nl-card) .rp-btn-secondary { background: var(--rp-surface-sunken); }
+.rp .nl-card .rp-btn-secondary { background: var(--rp-surface-sunken); }
 .rp .nl-stop { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--rp-danger); font: 600 14px/1.2 var(--rp-font-body); cursor: pointer; }
 .rp .nl-run-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .rp .nl-run-head p, .rp .nl-run-head > span { font: 400 14px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
@@ -104,9 +96,7 @@
   .rp .nl-two:not([data-write]) .nl-stage { order: 2; }
   .rp .nl-mail-title { font-size: 28px; }
   .rp .nl-week { gap: 5px; }
-  .rp .nl-next { grid-template-columns: minmax(0, 1fr); }
-  .rp .nl-next-text { padding: 22px; }
-  .rp .nl-next-buttons > .rp-btn { flex: 1; }
+      .rp .nl-next-buttons > .rp-btn { flex: 1; }
   .rp .nl-next-text .nl-stop { flex: 1 0 100%; }
   .rp .nl-sent button { grid-template-columns: minmax(0, 1fr) auto 18px; }
   .rp .nl-sent-rate { display: none; }
@@ -117,3 +107,24 @@
   .rp .nl-choices > label { gap: 12px; padding: 0 14px; }
   .rp .nl-choices em { font-size: 12px; }
 }
+
+/* The board on top and the sent issues with a picture and two bars (admin redesign, 23 December 2026). */
+.rp .nl-page { gap: 16px; }
+.rp .nl-later { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.rp .rp-btile .nl-stop { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.rp .nl-sent[data-pics] button { grid-template-columns: 54px minmax(0, 2fr) minmax(110px, 150px) minmax(110px, 150px) 110px 18px; gap: 20px; min-height: 82px; padding: 13px 0; }
+.rp .nl-sent[data-pics] button > svg { grid-column: 6; }
+.rp .nl-sent[data-pics] .nl-sent-name strong { font-size: 16px; }
+.rp .nl-sent-pic { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 14px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp .nl-sent li:nth-child(3n + 2) .nl-sent-pic { background: var(--rp-tile-lilac); }
+.rp .nl-sent li:nth-child(3n) .nl-sent-pic { background: var(--rp-tile-mint); }
+.rp .nl-sent-pic svg { width: 23px; height: 23px; }
+.rp .nl-sent-rate { display: grid; gap: 7px; }
+.rp .nl-sent[data-pics] .nl-sent-sold { grid-column: 5; }
+@media (max-width: 767px) {
+  .rp .nl-sent[data-pics] button { grid-template-columns: 54px minmax(0, 1fr) auto 18px; gap: 14px; }
+  .rp .nl-sent[data-pics] .nl-sent-rate { display: none; }
+  .rp .nl-sent[data-pics] .nl-sent-sold { grid-column: 3; }
+  .rp .nl-sent[data-pics] button > svg { grid-column: 4; }
+}
+@media (min-width: 768px) { .rp .nl-next .rp-btile-media { flex: 0 1 34%; } }

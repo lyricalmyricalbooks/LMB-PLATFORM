@@ -38,8 +38,6 @@
 .rp .gvg-fund { display: grid; gap: 12px; }
 .rp .gvg-fund[data-state="draft"] { background: transparent; border: 1px dashed var(--rp-border); box-shadow: none; }
 .rp .gvg-fund-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
-.rp .gvg-fund-raised { margin: 0; font-size: 15px; color: var(--rp-text-muted); }
-.rp .gvg-fund-raised span { margin-right: 4px; font: 600 32px/1.05 var(--rp-font-body); letter-spacing: -0.02em; color: var(--rp-text); font-variant-numeric: tabular-nums; }
 .rp .gvg-bar { height: 12px; border-radius: 999px; background: var(--rp-surface-2); overflow: hidden; }
 .rp .gvg-bar span { display: block; height: 100%; min-width: 0; border-radius: inherit; background: var(--rp-tile-mint); transition: width 300ms ease; }
 .rp .gvg-past { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rp-border); }
@@ -55,12 +53,6 @@
 .rp .gvg-reward[data-problem] { border-color: var(--rp-danger, var(--rp-text)); }
 .rp .gvg-reward-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .rp .gvg-rewards > .rp-btn { justify-self: start; }
-.rp .gvg-fund-rewards { display: grid; gap: 0; margin: 4px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rp-border); }
-.rp .gvg-fund-rewards li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 9px 0; border-bottom: 1px solid var(--rp-border); font-size: 14px; }
-.rp .gvg-fund-rewards li:last-child { border-bottom: 0; padding-bottom: 0; }
-.rp .gvg-fund-rewards strong { font-weight: 600; overflow-wrap: anywhere; }
-.rp .gvg-fund-rewards span { margin-left: auto; color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
-.rp .gvg-fund-rewards li[data-gone] span::after { content: " · all gone"; }
 .rp .gvg-gift-reward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; margin-top: 4px; padding: 10px 12px; border-radius: 12px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .gvg-gift-reward[data-sent] { background: var(--rp-surface-2); color: var(--rp-text); }
 .rp .gvg-gift-reward p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
@@ -102,3 +94,30 @@
 .rp .gvg-bento { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }
 .rp .gvg-guard-count { margin: 0 0 8px; font-size: 15px; line-height: 1.5; }
 .rp .gvg-guard-count strong { font-size: 22px; margin-right: 4px; }
+
+/* The fundraiser drawn as a goal: how far it is in mint, what givers get beside it (admin redesign, 23 December 2026). */
+.rp .gvg-fund { gap: 18px; padding: 24px; }
+.rp .gvg-fund-top strong { font: 600 22px/1.25 var(--rp-font-body); letter-spacing: -0.025em; }
+.rp .gvg-fund-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 16px; }
+.rp .gvg-fund-goal { display: flex; flex-direction: column; min-height: 230px; padding: 24px 26px; border-radius: 18px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp .gvg-fund-raised { margin: 0; font-size: 15px; }
+.rp .gvg-fund-raised span { display: block; margin: 0 0 6px; font: 600 clamp(38px, 4.2vw, 58px)/1 var(--rp-font-body); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.rp .gvg-fund-goal .gvg-bar { height: 22px; margin-top: auto; background: color-mix(in srgb, var(--rp-on-tile) 14%, transparent); }
+.rp .gvg-fund-goal .gvg-bar span { background: var(--rp-on-tile); }
+.rp .gvg-fund-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 14px; font-weight: 600; }
+.rp .gvg-fund-thanks { min-width: 0; }
+.rp .gvg-fund-thanks h3 { margin: 4px 0 6px; font: 600 15px/1.35 var(--rp-font-body); }
+.rp .gvg-fund-rewards { margin: 0; padding: 0; list-style: none; }
+.rp .gvg-fund-rewards li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 1px 14px; padding: 12px 0; font-size: 13.5px; }
+.rp .gvg-fund-rewards li + li { border-top: 1px solid var(--rp-divider); }
+.rp .gvg-fund-rewards strong { align-self: end; font: 600 15px/1.35 var(--rp-font-body); overflow-wrap: anywhere; }
+.rp .gvg-fund-rewards li > span:not(.gvg-reward-pic) { grid-column: 2; color: var(--rp-text-muted); }
+.rp .gvg-reward-pic { grid-row: 1 / span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp .gvg-fund-rewards li:nth-child(3n + 2) .gvg-reward-pic { background: var(--rp-tile-sky); }
+.rp .gvg-fund-rewards li:nth-child(3n) .gvg-reward-pic { background: var(--rp-tile-apricot); }
+.rp .gvg-reward-pic svg { width: 20px; height: 20px; }
+.rp .gvg-fund-rewards i { grid-column: 2; height: 6px; margin-top: 7px; border-radius: 99px; background: var(--rp-surface-2); overflow: hidden; }
+.rp .gvg-fund-rewards b { display: block; height: 100%; border-radius: inherit; background: var(--rp-text); }
+.rp .gvg-fund-rewards li[data-gone] :is(strong, .gvg-reward-pic) { opacity: 0.55; }
+.rp .gvg-past { padding: 4px 24px; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
+.rp .gvg-past li { padding: 14px 0; border-color: var(--rp-divider); } .rp .gvg-past li:last-child { border-bottom: 0; }

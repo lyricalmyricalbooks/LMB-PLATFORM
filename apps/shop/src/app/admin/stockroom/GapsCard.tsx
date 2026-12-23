@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { sellsBooks } from "../../../shared/shopSells";
 import { useShopSells } from "../shopWords";
+import { gapTitle } from "./needsYouList";
 
 import { ActionMenu, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
@@ -23,9 +24,8 @@ export function GapsCard({ gaps, hidden, books, states, taxCenter, today, money,
 }) {
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
-  // The records call it a printing cost; only a shop that sells books prints what it sells.
   const printed = sellsBooks(useShopSells());
-  const titleOf = (g: Gap) => (printed ? g.title : g.title.replace("No printing cost recorded for", "No cost to make recorded for"));
+  const titleOf = (g: Gap) => gapTitle(g.title, printed);
   const [note, setNote] = useState<SaveNote | null>(null);
   const checks = openMismatches({ books, states, taxCenter }, today);
   const hiddenCount = hidden + checks.hidden;

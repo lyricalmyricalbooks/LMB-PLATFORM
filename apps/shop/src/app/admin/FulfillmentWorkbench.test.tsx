@@ -60,10 +60,36 @@ describe("focused publisher workflow", () => {
     const o = base();
     o.operations.addressReviewed = addressKey(o);
     const html = render(o);
-    expect(html).toContain("Confirm packed");
+    expect(html).toContain("Mark as packed");
     expect(html).not.toContain("Confirm address</button>");
     expect(html).not.toContain("Buy Shippo label");
     expect(html.match(/rp-btn-primary/g)).toHaveLength(1);
+  });
+  it("leaves the button to the page's bottom bar when that bar has it", () => {
+    const o = base();
+    o.operations.addressReviewed = addressKey(o);
+    const html = renderToStaticMarkup(
+      <FulfillmentWorkbench order={o} checked={new Set()} busy={false} barAct="pack" onCheck={() => {}} onReview={() => {}} onCorrect={() => {}}
+        onPack={() => {}} onLabel={() => {}} onDispatch={() => {}} onLocalAdvance={() => {}} onRelease={() => {}} />,
+    );
+    expect(html).not.toContain("Mark as packed</button>");
+    expect(html).toContain("in the box");
+  });
+  it("leaves confirming or correcting the address to the order's bar when that bar shows it", () => {
+    const draw = (o: any, barAct?: "review" | "correct") => renderToStaticMarkup(
+      <FulfillmentWorkbench order={o} checked={new Set()} busy={false} barAct={barAct} onCheck={() => {}} onReview={() => {}} onCorrect={() => {}}
+        onPack={() => {}} onLabel={() => {}} onDispatch={() => {}} onLocalAdvance={() => {}} onRelease={() => {}} />,
+    );
+    const good = base();
+    expect(draw(good)).toContain("Confirm address</button>");
+    expect(draw(good, "review")).not.toContain("Confirm address</button>");
+    expect(draw(good, "review")).toContain("Edit address</button>");
+    const wrong: any = base();
+    wrong.shippingAddress = { ...wrong.shippingAddress, zip: "" };
+    wrong.customer = { ...wrong.customer, address: { ...wrong.customer?.address, zip: "" } };
+    expect(draw(wrong)).toContain("Correct address</button>");
+    expect(draw(wrong, "correct")).not.toContain("Correct address</button>");
+    expect(draw(wrong, "correct")).toContain("fw-problems");
   });
   it("shows one label action and a secondary manual-carrier path", () => {
     const o = base();

@@ -274,7 +274,7 @@ describe("the owner's yes on a card their own page carries out", () => {
     for (const [name, open] of Object.entries(opens)) {
       expect(canDo({ bookings: true }).some((a) => a.action === name)).toBe(false);
       await expect(actions.propose({ action: name })).rejects.toThrow("finish that one yourself");
-      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review", "gift", "customer", "setting", "booking", "ways"].includes(open.kind)).toBe(true);
+      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review", "gift", "customer", "setting", "booking", "ways", "stock", "stockroom"].includes(open.kind)).toBe(true);
     }
   });
 });
@@ -483,5 +483,23 @@ describe("bookings and the ways to sell (step 5)", () => {
     expect(canDo({ events: false }).some((a) => a.action === "booking.rules")).toBe(false);
     db.docs["firstWeek/start"].data.ways = { rentals: true };
     await shut({ action: "event.cancel", event: "e1" }, "isn't switched on");
+  });
+  it("checks what was said about the stockroom, and leaves who and how much to the owner's browser", async () => {
+    expect((await finishOf({ action: "sale.record", product: "mug", how_many: 3, price: "$18", where: "at the fair" })).args).toEqual({ product: "mug", qty: 3, price: 18, chan: "Book Fair", day: "", num: "", note: "" });
+    await shut({ action: "sale.record", product: "mug", day: "2027-05-01" }, "hasn't come yet");
+    expect((await finishOf({ action: "sale.void", where: "the fair" })).args).toEqual({ product: "", qty: null, day: "", num: "", chan: "Book Fair" });
+    expect(await finishOf({ action: "stock.order", supplier: "Kiln Co", lines: "20 x Mug at $6; 10 Bowl", email: "kiln@example.com" })).toMatchObject({ run: "sendSupplierOrder", also: ["send"], args: { lines: [{ qty: 20, what: "Mug", price: 6 }, { qty: 10, what: "Bowl", price: null }] } });
+    expect((await finishOf({ action: "stock.order", lines: "5 x Mug", email_it: "no" })).run).toBe("keepSupplierOrder");
+    await shut({ action: "stock.move_place", product: "mug", how_many: 2 }, "where they go");
+    expect((await finishOf({ action: "stockist.returned", stockist: "Corner", product: "mug", how_many: 2, damaged: "yes" })).args.good).toBe(false);
+    await shut({ action: "stockist.add", stockist: "Corner", commission: 140 }, "0 to 100");
+    await shut({ action: "invoice.make", person: "Ada", unpaid_sales: "yes" }, "Only a stockist");
+    await shut({ action: "invoice.paid" }, "which invoice");
+    expect((await finishOf({ action: "invoice.change", number: "12", add_lines: "2 x Mug" })).args).toEqual({ number: "12", who: "", set: {}, lines: [{ qty: 2, what: "Mug", price: null }] });
+    const made = await actions.open({ action: "invoice.make", person: "Ada Lovelace", email: "ada@example.com", lines: "1 x Mug", send: "yes" });
+    expect(made.finish.also).toEqual(["send"]);
+    expect(JSON.stringify([made.title, made.rows, made.hint])).not.toMatch(/Ada|example\.com/);
+    expect((await finishOf({ action: "invoice.repeat", stockist: "Corner", lines: "1 x Shelf at 40", every: "every month" })).args).toMatchObject({ every: "month", email: true, from: null });
+    await shut({ action: "invoice.repeat_change", who: "Corner", do: "maybe" }, "pause it");
   });
 });
