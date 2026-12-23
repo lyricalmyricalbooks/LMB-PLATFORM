@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router";
+import { SmartLink as Link } from "./SmartLink";
 import { getCopy } from "./storeCopy";
 import { navActiveColor } from "./headerNav";
 import { elementScheme } from "./colorSchemes";
@@ -59,7 +59,7 @@ export function headerInheritance(el: Element, schemeColours = false): CSSProper
  * A header category (or Shop drop-down) that opens a list or visual mega-menu on computers.
  * Rendered in a portal on <body> so sticky header backdrop-filter never traps fixed positioning.
  */
-export function NavDropdown({ design, copyDesign, label, linkStyle, className, all, entries, more = [], studioTarget = true }: {
+export function NavDropdown({ design, copyDesign, label, linkStyle, className, all, entries, more = [], studioTarget = true, hideAll = design?.navDropdownHideAll }: {
   design: any;
   /** Design holding Text & labels (defaults to `design`). */
   copyDesign?: any;
@@ -72,6 +72,8 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
   /** The header's other links, shown as a second column when navDropdownLayout === "columns". */
   more?: NavDropdownEntry[];
   studioTarget?: boolean;
+  /** Leave the first "All" row out (an own link's sub-links have no such page). */
+  hideAll?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -84,7 +86,7 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
   const hoverOpenedAt = useRef(0);
 
   const headerScheme = elementScheme(design, "header");
-  const items = design?.navDropdownHideAll ? entries : [{ ...all, label: getCopy(copyDesign ?? design, "navDropdownAll") }, ...entries];
+  const items = hideAll ? entries : [{ ...all, label: getCopy(copyDesign ?? design, "navDropdownAll") }, ...entries];
   const featured = entries.filter((entry) => !!entry.imageUrl).slice(0, 3);
   const wide = typeof window === "undefined" || window.innerWidth >= 768;
   // Style › Navigation links › "Two link columns and one large photo": a heading over the categories, the header's
@@ -196,7 +198,7 @@ export function NavDropdown({ design, copyDesign, label, linkStyle, className, a
   });
 
   const renderLinkItem = (entry: NavDropdownEntry) => entry.to ? (
-    <Link key={entry.key} role="menuitem" to={entry.to} onClick={(e) => follow(e, entry)} style={itemStyle(entry.active)}
+    <Link newTab key={entry.key} role="menuitem" to={entry.to} onClick={(e) => follow(e, entry)} style={itemStyle(entry.active)}
       aria-current={entry.active ? (entry.onSelect ? "true" : "page") : undefined} className="transition-all hover:!opacity-100 hover-text-accent">
       {entry.label}
     </Link>

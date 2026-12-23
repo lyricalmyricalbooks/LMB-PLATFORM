@@ -23,7 +23,7 @@ const looks = TEMPLATE_STYLE_IDS.map((id) => [id, THEME_LIBRARY.find((t) => t.gl
 const SET = { templateOutlineColor: "#123456", templateOutlineWidth: 3, templateShadowOffset: 5, buttonShadow: true };
 // Where each button is: the newsletter sign-up sits under every page but the home page and book pages.
 const PAGES = [
-  ["/books/night-songs", ".fm-pdp-title", { "bag button": ".fm-hdr-cart", "Add to bag": "button.custom-btn" }],
+  ["/books/night-songs", ".fm-pdp-title", { "bag button": 'header [data-studio-label="Header bag"]', "Add to bag": "button.custom-btn" }],
   // Starters hide this sign-up when the home page has its own (hideNewsletter); turn it back on to test its button.
   ["/collections/zines", ".fm-newsletter-btn", { "newsletter button": ".fm-newsletter-btn" }, { hideNewsletter: false }],
   // The home page with a newsletter section and a pop-up sign-up section, as a press adds them in Studio.
@@ -52,8 +52,8 @@ async function checkLook(page, [id, theme]) {
       const [selector, nth] = Array.isArray(sel) ? sel : [sel, 0];
       const got = await page.$$eval(selector, (els, i) => { const e = els[i]; if (!e) return null; const c = getComputedStyle(e); return { width: c.borderTopWidth, colour: c.borderTopColor, shadow: c.boxShadow, word: e.classList.contains("fm-hdr-word") }; }, nth).catch(() => null);
       if (!got) { failures.push(`${id}: no ${name} on ${path}`); continue; }
-      // Header › "Bag and search as words" (Gallery): the bag is a plain word, not a button, so it has no outline to follow.
-      if (got.word) { console.log(`${id} ${name}: a plain word (Bag and search as words), no button to outline`); continue; }
+      // Header › "Bag and search as words" (Gallery): the bag is a plain word, not a button, and so is the bag with its total in the Big name header, so it has no outline to follow.
+      if (got.word) { console.log(`${id} ${name}: a plain word, no button to outline`); continue; }
       const line = `${id} ${name}: border ${got.width} ${got.colour}, shadow ${got.shadow}`;
       console.log(line);
       if (got.width !== "3px" || got.colour !== "rgb(18, 52, 86)") failures.push(`${line} (wanted the 3px outline the press set)`);

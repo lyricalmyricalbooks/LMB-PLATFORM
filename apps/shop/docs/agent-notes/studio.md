@@ -390,7 +390,7 @@ with `writeSections` (`studio/studioWorkflow.ts`); a group is a plain array. The
 Style › **Pop-up** (delay, how often, position, width, shading, colours, hide on phones); in the preview it opens only on
 request. Announcement bar messages (`announcements`, link + show-from/until Toronto days) are edited in Theme settings ›
 Header & announcement bar › **Announcement messages**; without a list the single `announcementText` is unchanged. Header
-links with sub-links have **Show sub-links as a mega menu (columns)** + featured card in Navigation › Header menu.
+links with sub-links have They open as › **Wide columns** + a picture in Page › Header and menu › Menu links.
 
 **Section library (2.6):** Add section is a panel in Page layout (`studio/StudioSectionLibrary.tsx`); pointing at a card
 shows it on the page through a preview-only `__studio-candidate` section (`studio/sectionLibrary.ts` `withCandidate` —

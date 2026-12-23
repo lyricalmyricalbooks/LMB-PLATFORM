@@ -5,29 +5,34 @@ import { useCart } from "../../CartContext";
 import { CurrencySelector, useCurrency } from "../../CurrencyContext";
 import { activeLanguageFromPath, isBilingual, localizedPath, shopLanguageOf } from "./shopLanguage";
 import { LogoMark } from "../../components/LogoMark";
-import { StoreMenu } from "../../components/StoreMenu";
+import { MegaMenuItem, StoreMenu } from "../../components/StoreMenu";
 import { ThemeToggle } from "../../components/theme/ThemeToggle";
 import { liveWishlistCount, useWishlist } from "../../lib/wishlist";
 import { accountsEnabled } from "./customerAccounts";
 import { layerDesign } from "./designModel";
-import { catalogHeaderMaxWidth, contentMaxWidth, navLineProps, navLinkStyle, ownNavLinkStyle, pillRadius, useNavBelow, useNavFit } from "./headerNav";
+import { catalogHeaderMaxWidth, contentMaxWidth, navLineProps, navLinkStyle as barLinkStyle, ownNavLinkStyle, pillRadius, useNavBelow, useNavFit } from "./headerNav";
 import { PHONE_MAX } from "./breakpoints";
 import { isLiveBook } from "./liveBook";
-import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader } from "./MobileStorefrontNav";
+import { SmartLink } from "./SmartLink";
+import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader, SocialIconRow } from "./MobileStorefrontNav";
 import { NavDropdown, selectInPlace, type NavDropdownEntry } from "./NavDropdown";
+import { headerButtonTo, headerSearchLook, SEARCH_BOX_CSS, storefrontCategories, type HeaderSearchLook } from "./headerPieces";
 import { headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS, SHELF_HEADER_CSS } from "./headerLayout";
 import { bookingsLinkShown, useBookingsLead, useBookingsLive } from "./bookingsLive";
 import { eventsLinkShown, useEventsLive } from "./eventsLive";
 import { classesLinkShown, useClassesLive } from "./classesLive";
 import { supportLinkShown, useGivingLive } from "./supportLive";
-import { buildNavItems, childCategories, referenceNavCategories, splitNavigation, usesReferenceHeader, withShopLink, type NavItem } from "./navItems";
+import { buildNavItems, catName as nameOf, childCategories, headerNav, navWord, referenceNavCategories, splitNavigation, usesReferenceHeader, type NavItem } from "./navItems";
+import { useWideScreen } from "./useWideScreen";
+import { isExternal, resolveHref, type MenuItem } from "./storeMenu";
 // Search loads the first time it opens (button, Ctrl/⌘+K or Studio's Search pop-over), not with every page.
 const SearchOverlay = lazy(() => import("./SearchOverlay").then(m => ({ default: m.SearchOverlay })));
 import { SecondaryStorefrontNav } from "./SecondaryStorefrontNav";
-import { getPublishedBooks } from "./selectors";
+import { getPublishedBooks, resolveLogoDesign, resolveLogoPosition } from "./selectors";
+import { useShopSocial } from "./shopSocial";
 import { getCopy } from "./storeCopy";
 import { HOME_LINK_STATE } from "./homeLink";
-import { useHeaderOffset } from "./headerOffset";
+import { useHeaderOffset, useHeight } from "./headerOffset";
 import { HEADER_REVEAL_CSS, useHeaderReveal } from "./headerReveal";
 import { useStudioOverlay } from "./studioOverlay";
 import { activeAnnouncements } from "./sectionGroups";
@@ -39,18 +44,12 @@ import { PopupSections } from "./PopupSections";
 import type { Book, Page } from "./types";
 
 /*
- * The one storefront header (Studio 2.0 · 2.1). Every public page renders it — checkout keeps its own
- * minimal header. Two modes share one implementation (announcement bar, category bar, drop-downs,
- * icons, phone menu, publisher row, search pop-over):
- *   - "shop" (MainSite: home, catalog, collections): category links pick a category in place (they are still
- *     real /collections/<slug> links, so crawlers and Ctrl/⌘-click open the collection page), the logo
- *     returns Home, and the catalog's header options apply (masthead layout, logo alignment, sticker pills,
- *     transparent header, scrolling announcement, wishlist count, light/dark toggle).
- *   - "page" (product, custom pages, wishlist, account, tracking, 404): category links go to
- *     /collections/<slug> and the logo links home.
- * Every element id, class and Studio hook (data-studio-target / -label / -copy / -style-text,
- * data-section, data-hdr-fixed) is the one each surface rendered before the merge;
- * storeChrome.parity.test.tsx guards that.
+ * The one storefront header (Studio 2.0 · 2.1; one header on every page since 22 December 2026). Every public page
+ * renders it, checkout keeps its own minimal header. The home, shop and category pages (MainSite) pass `shop`: their
+ * category links pick a category in place (they are still real /collections/<slug> links, so crawlers and Ctrl/⌘-click
+ * open the collection page) and a see-through header can sit over the first picture. Every other page (product, custom
+ * pages, journal, wishlist, account, tracking, 404) draws the same header from the shop's own design (`pageContext`),
+ * with links that open the category's page. storeChrome.parity.test.tsx guards every id, class and Studio hook.
  */
 
 const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -97,6 +96,9 @@ function stickerPillStyle(design: any, index: number, active = false): CSSProper
   };
 }
 
+/** A colour with see-through hex digits after it; a theme's own colour name mixes to the same amount. */
+const see = (color: string, alpha: string) => (color.startsWith("var(") ? `color-mix(in srgb, ${color} ${Math.round(parseInt(alpha, 16) / 2.55)}%, transparent)` : `${color}${alpha}`);
+
 /** What the shop (MainSite) passes: its active canvas and the in-page category selection. */
 export type ShopHeaderContext = {
   /** Tokens of the active canvas (`resolveMainDesign`). */
@@ -107,8 +109,9 @@ export type ShopHeaderContext = {
   logoPosition: string;
   /** The shop's category list (objects), the selected one and how to select another. */
   categories: any[];
-  activeCategory: any;
-  onPickCategory: (category: any) => void;
+  activeCategory?: any;
+  /** Home, shop and category pages pick a category in place; without it the links open the category's page. */
+  onPickCategory?: (category: any) => void;
   showCatalog: boolean;
   /** Fallback announcement (Settings › announcements) and site name (masthead fallback). */
   announcement?: string;
@@ -120,14 +123,34 @@ type Target = NavDropdownEntry & { active: boolean };
 /** One category-bar link: a route (page mode, custom pages) or an in-page category pick (shop mode). */
 function NavEntry({ target, style, className }: { target: Target; style: CSSProperties; className: string }) {
   return target.to != null ? (
-    <Link to={target.to} onClick={(e) => selectInPlace(e, target)} aria-current={target.active ? (target.onSelect ? "true" : "page") : undefined} style={style} className={className}>{target.label}</Link>
+    <SmartLink newTab to={target.to} onClick={(e) => selectInPlace(e, target)} aria-current={target.active ? (target.onSelect ? "true" : "page") : undefined} style={style} className={className}>{target.label}</SmartLink>
   ) : (
     <button onClick={target.onSelect} aria-current={target.active ? "true" : undefined} style={style} className={className}>{target.label}</button>
   );
 }
 
+/** An own link's sub-links for a drop-down; a sub-link's own links follow it. */
+const ownEntries = (items: MenuItem[], here: string): Target[] => items.flatMap((item) => {
+  const to = resolveHref(item);
+  return [{ key: `menu:${item.id}`, label: item.label, to, active: !isExternal(item) && to !== "/" && here.endsWith(to) }, ...ownEntries(item.children || [], here)];
+});
+
+/** One of the owner's own links in the bar (one list of links): a link, a drop-down of its sub-links, or a mega menu. */
+function OwnNavItem({ item, here, design, copyDesign, styleOf, className }: {
+  item: NavItem & { kind: "own" }; here: string; design: any; copyDesign: any; styleOf: (active: boolean) => CSSProperties; className: string;
+}) {
+  const [own] = ownEntries([{ ...item.item, children: [] }], here);
+  const entries = ownEntries(item.item.children || [], here);
+  if (!entries.length) return <NavEntry target={own} className={className} style={styleOf(own.active)} />;
+  const on = entries.some((entry) => entry.active);
+  if (item.item.mega === true) return <MegaMenuItem item={item.item} design={design} linkStyle={styleOf(on)} className={className} />;
+  return <NavDropdown design={design} copyDesign={copyDesign} label={item.label} linkStyle={styleOf(on)} className={className} studioTarget={false} hideAll all={own} entries={entries} />;
+}
+
 /** The desktop category bar: categories, drop-downs for sub-categories, and in-menu pages. */
-function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers, pageTarget, categoryTarget, childTarget, activeLink }: {
+function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers, pageTarget, categoryTarget, childTarget, activeLink, plain = false }: {
+  /** The big-name header: only the links, in that header's own type; it draws the row (and its Studio hook) itself. */
+  plain?: boolean;
   navRef: RefObject<HTMLElement | null>;
   items: NavItem[];
   design: any;
@@ -141,22 +164,14 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
   /** The address on screen, so the Shop link shows as the current page on every-product listing. */
   activeLink?: string;
 }) {
-  const linkClass = `transition-all hover:!opacity-100 hover-text-accent ${stickers ? "fm-sticker-pill" : ""}`;
+  const linkClass = `${plain ? "transition-opacity hover:!opacity-100" : "transition-all hover:!opacity-100 hover-text-accent"} ${stickers ? "fm-sticker-pill" : ""}`;
+  const navLinkStyle = (d: any, active: boolean, tint: string): CSSProperties => (plain
+    ? { color: tint, fontSize: "inherit", fontWeight: "inherit", opacity: active ? 1 : 0.7, textTransform: "inherit", ...ownNavLinkStyle(d, active) } : barLinkStyle(d, active, tint));
   // The header's page links, the second column of a "Two link columns and one large photo" drop-down.
   const more = design?.navDropdownLayout === "columns"
     ? items.filter((item): item is NavItem & { kind: "page" } => item.kind === "page").map(pageTarget).slice(0, 8)
     : [];
-  return (
-    <nav
-      ref={navRef}
-      aria-label={getCopy(copyDesign, "ariaMainNavigation")}
-      data-studio-target="menus:header-order|menus:categories|style:navlinks"
-      data-studio-label="Category bar"
-      data-ga-menu="categories"
-      className={`hidden shrink-0 items-center md:flex ${line.className} ${stickers ? "gap-2" : ""}`}
-      style={stickers ? { ["--nav-fit" as any]: (line.style as any)["--nav-fit"] } : line.style}
-    >
-      {items.map((item, index) => {
+  const links = items.map((item, index) => {
         // Style › Header layout › "Shop link": a link to every product, or a drop-down of All and each category.
         if (item.kind === "link") {
           const own: Target = { key: item.key, label: item.label, to: item.to, active: !!activeLink && activeLink.endsWith(item.to) };
@@ -170,6 +185,8 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
             linkStyle={{ ...navLinkStyle(design, on, color), ...(stickers ? stickerPillStyle(design, index, on) : {}) }}
             className={linkClass} all={{ ...own, key: `${item.key}:all` }} entries={entries} more={more} />;
         }
+        if (item.kind === "own") return <OwnNavItem key={item.key} item={item} here={activeLink || ""} design={design} copyDesign={copyDesign} className={linkClass}
+          styleOf={(on) => ({ ...navLinkStyle(design, on, color), ...(stickers ? stickerPillStyle(design, index, on) : {}) })} />;
         if (item.kind === "page") {
           const target = pageTarget(item);
           return <NavEntry key={item.key} target={target} className={linkClass}
@@ -203,7 +220,19 @@ function CategoryBar({ navRef, items, design, copyDesign, color, line, stickers,
         }
         return <NavEntry key={item.key} target={own} className={linkClass}
           style={{ ...navLinkStyle(design, own.active, color), ...(stickers ? stickerPillStyle(design, index, own.active) : {}) }} />;
-      })}
+  });
+  if (plain) return <>{links}</>;
+  return (
+    <nav
+      ref={navRef}
+      aria-label={getCopy(copyDesign, "ariaMainNavigation")}
+      data-studio-target="menus:header-order|menus:categories|style:navlinks"
+      data-studio-label="Category bar"
+      data-ga-menu="categories"
+      className={`hidden shrink-0 items-center md:flex ${line.className} ${stickers ? "gap-2" : ""}`}
+      style={stickers ? { ["--nav-fit" as any]: (line.style as any)["--nav-fit"] } : line.style}
+    >
+      {links}
     </nav>
   );
 }
@@ -281,7 +310,7 @@ function AnnouncementClose({ copyDesign, onClose, background }: { copyDesign: an
 const barMessages = (design: any, show: boolean, fallback?: string) =>
   show ? activeAnnouncements({ ...design, announcementText: design?.announcementText ?? fallback }) : [];
 
-function AnnouncementBar({ design, copyDesign, show, fallback, shop }: { design: any; copyDesign: any; show: boolean; fallback?: string; shop: boolean }) {
+function AnnouncementBar({ barRef, design, copyDesign, show, fallback }: { barRef: RefObject<HTMLDivElement | null>; design: any; copyDesign: any; show: boolean; fallback?: string }) {
   const messages = barMessages(design, show, fallback);
   const single = !Array.isArray(design?.announcements) || !design.announcements.length;
   const { index, pause } = useRotation(messages.length, Number(design?.announcementRotateSeconds ?? 5));
@@ -293,26 +322,10 @@ function AnnouncementBar({ design, copyDesign, show, fallback, shop }: { design:
   const onClose = useCloseAnnouncement(signature);
   if (!messages.length || closed) return null;
   const current = messages[index];
-  // Room for the × so a centred message never runs under it.
-  const sidePad = dismissible ? "relative px-10" : "px-6";
-  if (!shop) {
-    return (
-      <div
-        data-studio-target="style:header"
-        data-studio-label="Announcement bar"
-        className={`fm-announce ${sidePad} py-2.5 text-center uppercase`}
-        style={{ backgroundColor: design.announcementBg || "var(--accent)", color: design.announcementColor || "var(--on-accent)", ...announceText(design) }}
-        {...pause}
-      >
-        <AnnouncementMessage key={index} text={current.text} link={current.link} editable={single} countdown={countdownOf(current)} />
-        {dismissible && <AnnouncementClose copyDesign={copyDesign} onClose={onClose} />}
-      </div>
-    );
-  }
   const colors = { backgroundColor: design?.announcementBg || "#e8402a", color: design?.announcementColor || "#100f0d" };
   if (design?.announcementScrolling) {
     return (
-      <div data-section="announcements" data-studio-target="style:header" data-studio-label="Announcement bar" className="fm-announce overflow-hidden py-2.5 sticky top-0 z-[60]" style={colors}>
+      <div ref={barRef} data-section="announcements" data-studio-target="style:header" data-studio-label="Announcement bar" className="fm-announce overflow-hidden py-2.5 sticky top-0 z-[60]" style={colors}>
         <div
           className="flex w-max animate-marquee font-bold uppercase"
           style={{
@@ -338,7 +351,7 @@ function AnnouncementBar({ design, copyDesign, show, fallback, shop }: { design:
     );
   }
   return (
-    <div data-section="announcements" data-studio-target="style:header" data-studio-label="Announcement bar" className={`fm-announce text-center py-2.5 ${dismissible ? "px-10" : "px-6"} uppercase sticky top-0 z-[60]`} style={{ ...colors, ...announceText(design) }} {...pause}>
+    <div ref={barRef} data-section="announcements" data-studio-target="style:header" data-studio-label="Announcement bar" className={`fm-announce text-center py-2.5 ${dismissible ? "px-10" : "px-6"} uppercase sticky top-0 z-[60]`} style={{ ...colors, ...announceText(design) }} {...pause}>
       <AnnouncementMessage key={index} text={current.text} link={current.link} editable={single} countdown={countdownOf(current)} />
       {dismissible && <AnnouncementClose copyDesign={copyDesign} onClose={onClose} />}
     </div>
@@ -354,18 +367,19 @@ function AnnouncementBar({ design, copyDesign, show, fallback, shop }: { design:
 function WordsCartButton({ copyDesign, label, color }: { copyDesign: any; label?: string; color: string }) {
   const { cartCount, setIsCartOpen } = useCart();
   return (
-    <button onClick={() => setIsCartOpen(true)} style={{ color }} className="fm-hdr-cart fm-hdr-word flex min-h-11 shrink-0 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70">
+    <button onClick={() => setIsCartOpen(true)} data-studio-target="style:header|copy:Header" data-studio-label="Header bag" style={{ color }} className="fm-hdr-cart fm-hdr-word flex min-h-11 shrink-0 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70">
       <span>{label || getCopy(copyDesign, "cartLabel")} <span translate="no">({cartCount})</span></span>
       <span className="sr-only">{getCopy(copyDesign, "ariaCart")}</span>
     </button>
   );
 }
 
-function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount, showAdmin, cartButton, bookButton }: {
+function HeaderActions({ flags, copyDesign, color, search, onSearch, wishlistCount, showAdmin, cartButton, bookButton }: {
   flags: any;
   copyDesign: any;
   color: string;
-  shop: boolean;
+  /** How search shows; null where the header draws it itself (the big-name header's word). */
+  search: HeaderSearchLook | null;
   onSearch: () => void;
   wishlistCount: number;
   showAdmin: boolean;
@@ -373,6 +387,8 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
   /** The "Book a time" button a website that leads with booking shows beside (or instead of) the bag. */
   bookButton: ReactNode;
 }) {
+  // Currency, light and dark, and language: small phones have them in the menu instead.
+  const roomForChoices = useWideScreen("(max-width:639.98px)");
   const bookingsLive = useBookingsLive();
   // A website that leads with booking shows a Book a time button in the bag's style; others keep the small icon.
   const bookingsLead = useBookingsLead();
@@ -382,26 +398,28 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
   const eventsLive = useEventsLive();
   const classesLive = useClassesLive();
   const givingLive = useGivingLive();
-  const tint = shop ? { color } : undefined;
-  const hoverBg = shop ? " hover:bg-white/5" : "";
+  const social = useShopSocial();
+  const buttonTo = headerButtonTo(flags);
+  const tint = { color };
+  const hoverBg = " hover:bg-white/5";
   // Style › Header › "On phones, only the menu, your name and the bag" (Warehouse, 2 December 2026): search and account
   // leave the phone header row; both stay in the phone menu.
   const phoneBagOnly = flags?.phoneHeaderBagOnly === true ? " max-md:hidden" : "";
   return (
     <>
-      {!flags?.hideHeaderSearch && (flags?.headerActionsAsWords === true ? (
+      {search && !flags?.hideHeaderSearch && (search === "word" ? (
         // Style › Header › "Search and bag as plain words" (Gallery's Limestone Plinth): the word on computers; phones,
         // short of room beside the bag word, keep the small search icon so search is one tap away there too.
         <>
-          <button onClick={onSearch} style={tint} className="fm-hdr-search-icon fm-hdr-word hidden min-h-11 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70 md:flex">
+          <button onClick={onSearch} data-studio-target="style:header|copy:Header" data-studio-label="Header search" style={tint} className="fm-hdr-search-icon fm-hdr-word hidden min-h-11 items-center whitespace-nowrap text-[13px] normal-case tracking-normal transition-opacity hover:opacity-70 md:flex">
             <span data-studio-copy="navSearch">{getCopy(copyDesign, "navSearch")}</span>
           </button>
-          {flags?.phoneHeaderBagOnly !== true && <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className="fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center opacity-80 transition-opacity hover:opacity-100 md:hidden">
+          {flags?.phoneHeaderBagOnly !== true && <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} data-studio-target="style:header|copy:Header" data-studio-label="Header search" style={tint} className="fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center opacity-80 transition-opacity hover:opacity-100 md:hidden">
             <Search size={16} />
           </button>}
         </>
       ) : (
-        <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} style={tint} className={`fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center rounded-full opacity-80 transition-all hover:opacity-100${hoverBg}${phoneBagOnly}`}>
+        <button onClick={onSearch} aria-label={getCopy(copyDesign, "ariaSearch")} data-studio-target="style:header|copy:Header" data-studio-label="Header search" style={tint} className={`fm-hdr-search-icon flex min-h-11 min-w-11 items-center justify-center rounded-full opacity-80 transition-all hover:opacity-100${hoverBg}${phoneBagOnly}`}>
           <Search size={14} />
         </button>
       ))}
@@ -426,9 +444,9 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
         </Link>
       )}
       {!flags?.hideHeaderWishlist && (
-        <Link to="/wishlist" aria-label={getCopy(copyDesign, "ariaWishlist")} style={tint} className={`${shop ? "relative " : ""}hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
+        <Link to="/wishlist" aria-label={getCopy(copyDesign, "ariaWishlist")} data-studio-target="style:header|copy:Header" data-studio-label="Header saved items" style={tint} className={`relative hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <Heart size={14} />
-          {shop && wishlistCount > 0 && (
+          {wishlistCount > 0 && (
             <span className="absolute -top-1 -right-1 text-[8px] font-bold text-white rounded-full px-1.5 py-0.5" style={{ backgroundColor: "var(--accent)" }}>
               {wishlistCount}
             </span>
@@ -436,13 +454,11 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
         </Link>
       )}
       {!flags?.hideHeaderAccount && accountsEnabled(copyDesign) && (
-        <Link to="/account" aria-label={getCopy(copyDesign, "ariaAccount")} style={tint} className={(shop
-          ? "flex items-center justify-center min-w-11 min-h-11 rounded-full hover:bg-white/5 transition-all opacity-80 hover:opacity-100"
-          : "hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex") + phoneBagOnly}>
+        <Link to="/account" aria-label={getCopy(copyDesign, "ariaAccount")} data-studio-target="style:header|copy:Header" data-studio-label="Header account" style={tint} className={`flex items-center justify-center min-w-11 min-h-11 rounded-full hover:bg-white/5 transition-all opacity-80 hover:opacity-100${phoneBagOnly}`}>
           <UserIcon size={14} />
         </Link>
       )}
-      {(!flags?.hideCurrencySelector || (shop && !flags?.hideThemeToggle) || isBilingual(copyDesign)) && (
+      {roomForChoices && (!flags?.hideCurrencySelector || !flags?.hideThemeToggle || isBilingual(copyDesign)) && (
         <div className="hidden items-center justify-center gap-2 sm:flex">
           {isBilingual(copyDesign) && (() => {
             const currentLang = activeLanguageFromPath(location.pathname, copyDesign);
@@ -460,7 +476,7 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
             );
           })()}
           {!flags?.hideCurrencySelector && <CurrencySelector label={getCopy(copyDesign, "currencyLabel")} ariaLabel={getCopy(copyDesign, "ariaCurrency")} />}
-          {shop && !flags?.hideThemeToggle && <ThemeToggle label={getCopy(copyDesign, "ariaThemeToggle")} />}
+          {!flags?.hideThemeToggle && <ThemeToggle label={getCopy(copyDesign, "ariaThemeToggle")} />}
         </div>
       )}
       {showAdmin && (
@@ -468,6 +484,12 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
           <span data-studio-copy="navAdmin">{getCopy(copyDesign, "navAdmin")}</span>
         </Link>
       )}
+      {flags?.showSocialInHeader === true && social.length > 0 && <SocialIconRow design={copyDesign} links={social} color={color} header className="fm-hdr-social hidden items-center md:flex" />}
+      {/* Style › Header › "Button in the header": the owner's own words and link. Phones carry it in the menu. */}
+      {buttonTo && <SmartLink to={buttonTo} data-header-button="" data-studio-target="style:header|copy:Header" data-studio-label="Header button" style={{ ...tint, borderColor: "currentColor", borderRadius: Math.max(0, Math.min(999, flags?.buttonRadius ?? 999)) }}
+        className="fm-hdr-button hidden min-h-9 shrink-0 items-center whitespace-nowrap border px-4 py-2 text-[12px] font-semibold transition-opacity hover:opacity-70 md:flex">
+        <span data-studio-copy="headerButtonLabel">{getCopy(copyDesign, "headerButtonLabel")}</span>
+      </SmartLink>}
       {/* Beside the bag there is no room on a phone: the phone menu's Book a time tab carries it there. */}
       {showBookings && bookingsLead && !onBookPage && (cartButton ? <span className="hidden sm:contents">{bookButton}</span> : bookButton)}
       {cartButton && flags?.headerActionsAsWords === true ? <WordsCartButton copyDesign={copyDesign} label={flags?.cartLabel} color={color} /> : cartButton}
@@ -475,17 +497,36 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
   );
 }
 
-/** The header everywhere except checkout. Without `shop` it is the standalone-page header. */
-export function StoreHeader({ design, pages, books, shop }: { design: any; pages: Page[]; books: Book[]; shop?: ShopHeaderContext }) {
+/**
+ * The header of a page that isn't the home, shop or a category page: the shop pages' own look and choices, so the header
+ * is the same everywhere. Only the see-through header stays with the pages that have a picture under it.
+ */
+function pageContext(design: any, settings: any): ShopHeaderContext {
+  const storefront = layerDesign(design, design?.storefront);
+  const surface = {
+    ...storefront, transparentHeader: false,
+    backgroundColor: storefront.backgroundColor || "var(--background)", textColor: storefront.textColor || "var(--text)",
+    primaryColor: storefront.primaryColor || "var(--accent)", buttonTextColor: storefront.buttonTextColor || "var(--on-accent)",
+  };
+  return {
+    surface, hero: surface, showCatalog: true,
+    logoDesign: resolveLogoDesign(design?.storefront, [design?.heroPage, design]),
+    logoPosition: resolveLogoPosition(design?.storefront, [design?.heroPage, design]),
+    categories: storefrontCategories(design?.categories || storefront.categories).map((cat: any, i: number) => (typeof cat === "string" ? { id: `cat-${i}`, name: cat, description: "", showInNav: true } : cat)),
+    announcement: settings?.announcements?.[0]?.message,
+    siteName: settings?.info?.name,
+  };
+}
+
+/** The header everywhere except checkout. Pages without `shop` pass `settings` (the shop's name and first announcement). */
+export function StoreHeader({ design, pages, books, shop: own, settings }: { design: any; pages: Page[]; books: Book[]; shop?: ShopHeaderContext; settings?: any }) {
   const [searchOpen, setSearchOpen] = useState(false);
   useStudioOverlay("search", setSearchOpen);
   // Stays mounted once opened, so closing still plays its exit animation.
   const searchUsed = useRef(false);
   if (searchOpen) searchUsed.current = true;
-  const shopMode = !!shop;
-  // Ctrl/⌘+K opens search on the shop pages.
+  // Ctrl/⌘+K opens search.
   useEffect(() => {
-    if (!shopMode) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -494,20 +535,16 @@ export function StoreHeader({ design, pages, books, shop }: { design: any; pages
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [shopMode]);
+  }, []);
   const openSearch = () => setSearchOpen(true);
-  // Browse and the Categories column list the shop categories the header shows (Studio › Menus › Shop categories).
-  const searchCategories = useMemo(
-    () => (shop ? shop.categories : layerDesign(design, design?.storefront).categories || design?.categories || []),
-    [shop, design],
-  );
-  const searchBooks = useMemo(() => (shopMode ? getPublishedBooks(books) : books), [shopMode, books]);
+  const page = useMemo(() => (own ? null : pageContext(design, settings)), [own, design, settings]);
+  const shop = own || page!;
+  const searchBooks = useMemo(() => getPublishedBooks(books), [books]);
   return (
     <>
-      {shop
-        ? <ShopHeader design={design} pages={pages} books={books} shop={shop} onSearch={openSearch} />
-        : <PageHeader design={design} pages={pages} books={books} onSearch={openSearch} />}
-      {searchUsed.current && <Suspense fallback={null}><SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} books={searchBooks} design={shop ? shop.surface : design} categories={searchCategories} /></Suspense>}
+      <ShopHeader design={design} pages={pages} books={books} shop={shop} onSearch={openSearch} />
+      {/* Browse and the Categories column list the shop categories the header shows (Studio › Menus › Shop categories). */}
+      {searchUsed.current && <Suspense fallback={null}><SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} books={searchBooks} design={own ? own.surface : design} categories={shop.categories} /></Suspense>}
       {/* Section groups shown on every page: under the header, and the pop-up (Studio › Page). */}
       <GroupSections design={design} group="headerSections" books={searchBooks} />
       <PopupSections design={design} books={searchBooks} />
@@ -515,7 +552,6 @@ export function StoreHeader({ design, pages, books, shop }: { design: any; pages
   );
 }
 
-/** Product, custom-page, wishlist, account, tracking and 404 header: routed category links. */
 /** Header layout › Search bar: a box that looks like a search field and opens the search drawer (computers only). */
 function HeaderSearchBox({ design, copyDesign, onSearch }: { design: any; copyDesign: any; onSearch: () => void }) {
   if (design?.hideHeaderSearch) return null;
@@ -529,150 +565,7 @@ function HeaderSearchBox({ design, copyDesign, onSearch }: { design: any; copyDe
   );
 }
 
-function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Page[]; books: Book[]; onSearch: () => void }) {
-  const location = useLocation();
-  const { cartCount, setIsCartOpen } = useCart();
-  const storefront = layerDesign(design, design?.storefront);
-  const categories = storefront.categories || design?.categories || [];
-  const catImages = useMemo(() => categoryImageMap(books), [books]);
-  const navItems = useMemo(
-    () => buildNavItems(categories, pages, storefront.navOrder),
-    [categories, pages, storefront.navOrder],
-  );
-  // Style › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own.
-  const scheme = elementScheme(storefront, "header");
-  const headerColor = scheme ? "var(--text-color)" : storefront.headerColor || storefront.textColor || "var(--text)";
-  const headerBg = scheme ? "var(--bg-color)" : storefront.headerBg || storefront.backgroundColor || "var(--background)";
-  const maxWidth = contentMaxWidth(storefront);
-  // The "Admin" link is off until the owner turns it on (Studio › Style › Header icons & buttons): shoppers shouldn't see it.
-  const showAdmin = storefront.hideAdminLink === false && (storefront.headerLinks?.showSys ?? true);
-
-  const rowRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const layout = headerLayout(storefront);
-  // Style › Header layout › "Float the header as a rounded bar" (off by default): the bar sits as a rounded card over
-  // the page on computers (Salon's Sage Ritual, 2 December 2026). CSS `[data-hdr-floating]` in index.css.
-  const floating = storefront.headerFloating === true;
-  const centered = layout === "centered";
-  const minimal = layout === "minimal";
-  // The side menu keeps its links beside the logo (they run down the rail on computers).
-  const market = layout === "market";
-  // Style › Header layout › "Phone navigation style" › menu button: one row on phones (menu, name, search, bag).
-  const phoneMenu = !minimal && phoneMenuInHeader({ ...design, ...design?.storefront });
-  // Split: the links stay on the left of a centred logo, so they never move to a row of their own.
-  const split = layout === "split";
-  const navBelow = useNavBelow(centered || market ? { ...storefront, navPlacement: "below" } : layout === "rail" || split ? { ...storefront, navPlacement: "inline" } : storefront, rowRef, navRef);
-  const navFit = useNavFit(storefront, navRef, navBelow);
-  const line = navLineProps(storefront, navBelow, navFit);
-  const headerRef = useRef<HTMLElement>(null);
-  useHeaderOffset(headerRef, String(storefront.stickyHeader ?? true));
-  // Style › Header layout › "Hide the header while scrolling down" (off by default): only for a sticky header.
-  const revealOnScrollUp = (storefront.stickyHeader ?? true) && storefront.stickyHeaderHideOnScroll === true;
-  useHeaderReveal(headerRef, revealOnScrollUp);
-  const routed = (to: string, label: string, key: string): Target => ({ key, label, to, active: location.pathname.endsWith(to) });
-  const pageLogo = (
-    <Link to="/" state={HOME_LINK_STATE} data-hdr-fixed className="flex min-w-0 items-center md:shrink-0">
-      <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={scheme ? { ...storefront, logoColor: undefined } : storefront} /></span>
-    </Link>
-  );
-  const navBar = (
-    <CategoryBar
-      navRef={navRef}
-      items={withShopLink(splitNavigation(navItems, storefront).primary, storefront, getCopy(design, "navShopLabel"))}
-      design={storefront}
-      activeLink={location.pathname}
-      copyDesign={design}
-      color={headerColor}
-      line={line}
-      stickers={false}
-      pageTarget={(item) => routed(`/page/${item.page.slug}`, item.label, item.key)}
-      categoryTarget={(item) => routed(`/collections/${slugify(item.label)}`, item.label, item.key)}
-      childTarget={(k) => ({ ...routed(`/collections/${slugify(k.name)}`, k.name, `cat:${k.id}`), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) })}
-    />
-  );
-
-  return (
-    <>
-      <AnnouncementBar design={storefront} copyDesign={design} show={storefront.showAnnouncement ?? false} shop={false} />
-      {revealOnScrollUp && <style>{HEADER_REVEAL_CSS}</style>}
-      {layout === "rail" && <style>{RAIL_HEADER_CSS}</style>}
-      {market && <style>{MARKET_HEADER_CSS}</style>}
-      {layout === "shelf" && <style>{SHELF_HEADER_CSS}</style>}
-      <header
-        data-section="navigation"
-        data-hdr-layout={layout}
-        data-studio-target="style:header|menus:header-order|copy:Header"
-        data-studio-label="Header"
-        ref={headerRef}
-        data-fm-header=""
-        data-hdr-floating={floating ? "" : undefined}
-        className={`${storefront.stickyHeader ?? true ? "sticky top-0" : "relative"} z-50`}
-        style={{ backgroundColor: floating ? "transparent" : headerBg, color: headerColor }}
-      >
-        <div ref={rowRef} className={`fm-hdr-row mx-auto items-center gap-4 px-6 py-4 ${split ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, color: headerColor, ...(floating ? { backgroundColor: headerBg } : {}) }}>
-          <div className={`flex min-w-0 flex-1 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12${centered ? " justify-center order-2" : ""}`}>
-            {/* The link's name comes from the logo itself (its alt text, or the words of a text logo), so what a screen
-                reader says matches what shoppers see (accessibility check, plan 8.8). */}
-            {minimal && <MobileStorefrontNav design={design} pages={pages} onSearch={onSearch} everywhere />}
-            {phoneMenu && !centered && <PhoneHeaderMenu design={design} pages={pages} onSearch={onSearch} />}
-            {!split && pageLogo}
-            {!navBelow && !minimal && navBar}
-          </div>
-          {split && <div className="flex min-w-0 justify-center text-center">{pageLogo}</div>}
-          {/* A centred logo keeps the phone menu button at the left edge, like the other headers (plan step 6 check). */}
-          {centered && (phoneMenu
-            ? <div className="flex flex-1 order-1"><PhoneHeaderMenu design={design} pages={pages} onSearch={onSearch} /></div>
-            : <div className="flex-1 order-1" aria-hidden="true" />)}
-          {(market || layout === "shelf") && <HeaderSearchBox design={storefront} copyDesign={design} onSearch={onSearch} />}
-          <div data-hdr-fixed className={`${centered ? "order-3 flex-1 " : ""}flex shrink-0 flex-nowrap items-center justify-end gap-2 sm:gap-6 md:gap-8`} data-studio-target="style:header|copy:Header" data-studio-label="Header icons & cart">
-            {storefront.menus?.header?.length > 0 && <div className="mr-2"><StoreMenu items={storefront.menus.header} design={storefront} /></div>}
-            <HeaderActions
-              flags={storefront}
-              copyDesign={design}
-              color={headerColor}
-              shop={false}
-              onSearch={onSearch}
-              wishlistCount={0}
-              showAdmin={showAdmin}
-              bookButton={
-                <Link
-                  to="/book"
-                  data-header-book
-                  className="fm-hdr-book store-btn-primary flex shrink-0 items-center whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02]"
-                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)" }}
-                >
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{getCopy(design, "bookTimeNavLink")}</span>
-                </Link>
-              }
-              cartButton={!storefront.hideCartButton && (
-                <button
-                  onClick={() => setIsCartOpen(true)}
-                  className="fm-hdr-cart store-btn-primary group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02]"
-                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)" }}
-                >
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{storefront.cartLabel || getCopy(design, "cartLabel")}</span>
-                  {cartCount > 0 && (
-                    <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ backgroundColor: storefront.buttonTextColor || "var(--on-accent)", color: storefront.buttonColor || "var(--accent)" }}>{cartCount}</span>
-                  )}
-                  <span className="sr-only">{getCopy(design, "ariaCart")}</span>
-                </button>
-              )}
-            />
-          </div>
-        </div>
-        {navBelow && !minimal && (
-          <div className={phoneMenu ? "max-md:hidden" : undefined} style={{ color: headerColor }}>
-            <div className={`mx-auto px-6${centered ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
-          </div>
-        )}
-        {!minimal && <MobileStorefrontNav design={design} pages={pages} onSearch={onSearch} />}
-        <SecondaryStorefrontNav design={design} pages={pages} />
-      </header>
-    </>
-  );
-}
-
-/** Home / catalog / collection header (MainSite): in-page category selection and the catalog's options. */
+/** The header itself (see the note at the top of the file). */
 function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pages: Page[]; books: Book[]; shop: ShopHeaderContext; onSearch: () => void }) {
   const { cartCount, cartTotal, setIsCartOpen } = useCart();
   const { formatPrice } = useCurrency();
@@ -680,6 +573,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const wishlistCount = liveWishlistCount(wishedIds, books, isLiveBook);
   const location = useLocation();
   const sf = shop.surface;
+  // The switches read the whole shop's choice; a page without its own canvas reads them with the shop page's on top.
+  const flags = shop.onPickCategory ? design : sf;
   const { categories, activeCategory, onPickCategory: pick, showCatalog } = shop;
 
   const [scrolled, setScrolled] = useState(false);
@@ -693,6 +588,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const navOrder = design?.navOrder || sf?.navOrder;
   const navItems = useMemo(() => buildNavItems(categories, pages || [], navOrder), [categories, pages, navOrder]);
   const catImages = useMemo(() => categoryImageMap(books), [books]);
+  const wide = useWideScreen();
   const headerRowRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const navRightRef = useRef<HTMLElement>(null);
@@ -703,6 +599,9 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // Links split around a centred logo sit inline beside it (each half is short), unless the owner picked "below".
   const splitInline = !centered && sf?.navAroundLogo === true && shop.logoPosition === "center" && (sf?.navPlacement || "auto") === "auto";
   const market = layout === "market";
+  // The two search-box layouts give the box its own place in the row; the others put it with the icons.
+  const search = headerSearchLook(sf);
+  const boxInRow = search === "box" && (market || layout === "shelf");
   // Style › Header layout › "Phone navigation style" › menu button: one row on phones (menu, name, search, bag).
   const phoneMenu = !minimal && phoneMenuInHeader({ ...design, ...design?.storefront });
   const navBelow = useNavBelow(centered || market ? { ...sf, navPlacement: "below" } : splitInline || layout === "rail" || layout === "split" ? { ...sf, navPlacement: "inline" } : sf, headerRowRef, navRef);
@@ -713,8 +612,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
 
   const isHeaderTransparent = sf?.transparentHeader && !scrolled;
   const headerLinks = (showCatalog ? sf?.headerLinks : shop.hero?.headerLinks) || {};
-  const showBag = !design?.hideCartButton && (headerLinks.showBag ?? true);
-  const showSys = design?.hideAdminLink === false && (headerLinks.showSys ?? true);
+  const showBag = !flags?.hideCartButton && (headerLinks.showBag ?? true);
+  const showSys = flags?.hideAdminLink === false && (headerLinks.showSys ?? true);
   const storefrontBg = sf?.backgroundColor || "#000000";
   const storefrontText = sf?.textColor || "#ffffff";
   const storefrontAccent = sf?.primaryColor || "#e8402a";
@@ -744,24 +643,35 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const announcementClosed = useAnnouncementClosed(announcementDismissOn(sf), announcementDismissOn(sf) ? announcementSignature(shownMessages) : "");
   const announcementShown = shownMessages.length > 0 && !announcementClosed;
   const headerRef = useRef<HTMLElement>(null);
-  useHeaderOffset(headerRef, `${sf?.stickyHeader ?? true}|${announcementShown}`);
-  const revealOnScrollUp = (sf?.stickyHeader ?? true) && sf?.stickyHeaderHideOnScroll === true;
+  // The header sticks right under the announcement bar, however tall its words make it.
+  const sticky = sf?.stickyHeader ?? true;
+  const barRef = useRef<HTMLDivElement>(null);
+  const barHeight = useHeight(barRef, announcementShown);
+  useHeaderOffset(headerRef, `${sticky}|${announcementShown}|${barHeight}`);
+  const revealOnScrollUp = sticky && sf?.stickyHeaderHideOnScroll === true;
   useHeaderReveal(headerRef, revealOnScrollUp);
 
   // Style › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own
   // (a transparent header stays see-through until the page scrolls).
   const headerScheme = elementScheme(sf, "header");
   const headerTextColor = headerScheme ? "var(--text-color)" : isHeaderTransparent ? storefrontText : (sf?.headerColor || storefrontText);
-  const headerBgColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || `${storefrontBg}${(sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"}`);
-  const headerBorderColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--border-color)" : (sf?.headerColor ? `${sf.headerColor}1a` : `${storefrontText}1a`);
+  const headerBgColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || see(storefrontBg, (sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"));
+  const headerBorderColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--border-color)" : see(sf?.headerColor || storefrontText, "1a");
+  // A category is current when it is picked in place, or when its page is on screen.
   const activeName = typeof activeCategory === "string" ? activeCategory : activeCategory?.name;
+  const isHere = (name: string) => (pick ? activeName === name : location.pathname.endsWith(collectionPath(name)));
+  const picks = (category: any) => (pick ? () => pick(category) : undefined);
   // Style › Header layout › "Float the header as a rounded bar" (see the page header above); never over a see-through
   // or masthead header.
   const floatingHeader = sf?.headerFloating === true && !isHeaderTransparent && !isReferenceCatalog;
 
-  const primaryNav = withShopLink(splitNavigation(navItems, sf).primary, sf, getCopy(design, "navShopLabel"));
-  const barOf = (items: typeof primaryNav, ref: typeof navRef) => (
+  // Studio › Header and menu › Menu links: one list in the owner's order, own links and all (`navOneList`).
+  const oneList = design?.navOneList === true;
+  const linksHidden = sf?.hideMenuLinks === true;
+  const primaryNav = headerNav({ ...sf, navOrder }, categories, pages || [], getCopy(design, "navShopLabel")).primary;
+  const barOf = (items: typeof primaryNav, ref: typeof navRef, plain = false) => (
     <CategoryBar
+      plain={plain}
       navRef={ref}
       items={items}
       design={sf}
@@ -771,8 +681,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       stickers={stickers}
       activeLink={location.pathname}
       pageTarget={(item) => ({ key: item.key, label: item.label, to: `/page/${item.page.slug}`, active: location.pathname.endsWith(`/page/${item.page.slug}`) })}
-      categoryTarget={(item) => ({ key: item.key, label: item.label, to: collectionPath(item.label), active: activeName === item.label, onSelect: () => pick(item.category), imageUrl: catImages.get(String(item.label || "").trim().toLowerCase()) })}
-      childTarget={(k) => ({ key: `cat:${k.id}`, label: k.name, to: collectionPath(k.name), active: activeName === k.name, onSelect: () => pick(categories.find((c: any) => c.id === k.id) || k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) })}
+      categoryTarget={(item) => ({ key: item.key, label: item.label, to: collectionPath(nameOf(item.category)), active: isHere(nameOf(item.category)), onSelect: picks(item.category), imageUrl: catImages.get(nameOf(item.category).trim().toLowerCase()) })}
+      childTarget={(k) => ({ key: `cat:${k.id}`, label: navWord(k), to: collectionPath(k.name), active: isHere(k.name), onSelect: picks(categories.find((c: any) => c.id === k.id) || k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) })}
     />
   );
   const navBar = barOf(primaryNav, navRef);
@@ -783,6 +693,22 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const logo = (
     <Link to="/" state={HOME_LINK_STATE} style={{ color: headerTextColor }} data-hdr-fixed className="min-w-0 md:shrink-0 text-xs tracking-[0.3em] font-semibold hover:opacity-80 transition-opacity flex items-center">
       <span className="min-w-0" data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={headerScheme ? { ...shop.logoDesign, logoColor: undefined } : shop.logoDesign} /></span>
+    </Link>
+  );
+  const bookButton = (
+    <Link
+      to="/book"
+      data-header-book
+      className={`fm-hdr-book flex shrink-0 items-center whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
+      style={{
+        backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
+        color: buttonStyle === "solid" ? buttonText : buttonBg,
+        border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
+        borderRadius: buttonRadius,
+        ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(-2deg)" } : {}),
+      }}
+    >
+      <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{getCopy(design, "bookTimeNavLink")}</span>
     </Link>
   );
   // An empty bag shows Style › Header › "Empty-bag amount": a number is shown as a price, anything else as typed.
@@ -797,16 +723,18 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
       {layout === "rail" && <style>{RAIL_HEADER_CSS}</style>}
       {market && <style>{MARKET_HEADER_CSS}</style>}
       {layout === "shelf" && <style>{SHELF_HEADER_CSS}</style>}
-      <AnnouncementBar design={sf} copyDesign={design} show={showAnnouncement} fallback={shop.announcement} shop />
+      {search === "box" && <style>{SEARCH_BOX_CSS}</style>}
+      <AnnouncementBar barRef={barRef} design={sf} copyDesign={design} show={showAnnouncement} fallback={shop.announcement} />
       <header
         data-section="navigation"
         data-hdr-layout={layout}
+        data-hdr-search={search}
         data-studio-target="style:header|menus:header-order|copy:Header" data-studio-label="Header"
         ref={headerRef}
         data-fm-header=""
-        className={`${sf?.stickyHeader ?? true ? "sticky" : "relative"} ${announcementShown ? "top-10" : "top-0"} z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : "backdrop-blur-xl border-b"}`}
+        className={`${sticky ? "sticky" : "relative"} top-0 z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : "backdrop-blur-xl border-b"}`}
         data-hdr-floating={floatingHeader ? "" : undefined}
-        style={{ backgroundColor: floatingHeader ? "transparent" : headerBgColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
+        style={{ ...(sticky && barHeight ? { top: barHeight } : {}), transitionProperty: "color, background-color, border-color, transform, opacity", backgroundColor: floatingHeader ? "transparent" : headerBgColor, color: headerTextColor, borderColor: floatingHeader ? "transparent" : headerBorderColor }}
       >
         {isReferenceCatalog ? (
           <div className="mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
@@ -825,7 +753,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
               {showBag && cartPlacement === "top-right" && (
                 <button
                   onClick={() => setIsCartOpen(true)}
-                  className={`flex shrink-0 items-center gap-2 pt-1 text-lg md:text-2xl font-black leading-none whitespace-nowrap hover:opacity-70 transition-opacity ${shop.logoPosition === "center" ? "absolute right-0 top-0" : shop.logoPosition === "right" ? "" : "ml-auto"}`}
+                  data-studio-target="style:header|copy:Header" data-studio-label="Header bag"
+                  className={`fm-hdr-word flex shrink-0 items-center gap-2 pt-1 text-lg md:text-2xl font-black leading-none whitespace-nowrap hover:opacity-70 transition-opacity ${shop.logoPosition === "center" ? "absolute right-0 top-0" : shop.logoPosition === "right" ? "" : "ml-auto"}`}
                   style={{ color: headerTextColor }}
                 >
                   <ShoppingCart size={28} strokeWidth={2.4} />
@@ -838,12 +767,13 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             </div>
             <div className="mt-6" style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
             <div data-studio-target="menus:header-order|menus:categories|style:navlinks" data-studio-label="Category bar" data-ga-menu="categories" className="fm-ref-catbar py-5 flex flex-wrap items-center text-base font-black" style={{ rowGap: 12 }}>
-              {referenceNavCategories(categories, sf).map((cat: any, index: number) => {
+              {oneList && barOf(primaryNav, navRef, true)}
+              {!oneList && !linksHidden && referenceNavCategories(categories, sf).map((cat: any, index: number) => {
                 const catName = typeof cat === "string" ? cat : cat.name;
-                const isActive = activeName === catName;
+                const isActive = isHere(catName);
                 const subs = childCategories(cat, categories).filter((k: any) => k.showInNav !== false);
                 if (subs.length > 0) {
-                  const branchActive = isActive || subs.some((k: any) => k.name === activeName);
+                  const branchActive = isActive || subs.some((k: any) => isHere(k.name));
                   return (
                     <NavDropdown
                       key={catName}
@@ -853,39 +783,45 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                       label={catName}
                       linkStyle={{ color: headerTextColor, fontSize: "inherit", fontWeight: "inherit", opacity: branchActive ? 1 : 0.7, ...ownNavLinkStyle(sf, branchActive), ...(stickers ? stickerPillStyle(sf, index, branchActive) : {}) }}
                       className={`hover:!opacity-100${stickers ? " fm-sticker-pill" : ""}`}
-                      all={{ key: `${catName}:all`, label: catName, to: collectionPath(catName), active: isActive, onSelect: () => pick(cat) }}
-                      entries={subs.map((k: any) => ({ key: `cat:${k.id}`, label: k.name, to: collectionPath(k.name), active: activeName === k.name, onSelect: () => pick(categories.find((c: any) => c.id === k.id) || k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) }))}
+                      all={{ key: `${catName}:all`, label: catName, to: collectionPath(catName), active: isActive, onSelect: picks(cat) }}
+                      entries={subs.map((k: any) => ({ key: `cat:${k.id}`, label: k.name, to: collectionPath(k.name), active: isHere(k.name), onSelect: picks(categories.find((c: any) => c.id === k.id) || k), imageUrl: catImages.get(String(k.name || "").trim().toLowerCase()) }))}
                     />
                   );
                 }
                 return (
-                  <NavEntry key={catName} target={{ key: catName, label: catName, to: collectionPath(catName), active: isActive, onSelect: () => pick(cat) }}
+                  <NavEntry key={catName} target={{ key: catName, label: catName, to: collectionPath(catName), active: isActive, onSelect: picks(cat) }}
                     className={`${isActive ? "opacity-100" : "opacity-70 hover:opacity-100"}${stickers ? " fm-sticker-pill" : ""}`}
                     style={{ ...ownNavLinkStyle(sf, isActive), ...(stickers ? stickerPillStyle(sf, index, isActive) : {}) }} />
                 );
               })}
-              {splitNavigation(navItems, sf).primary.filter(item => item.kind === "page").map((item: any) => item.page).map((page: any) => (
+              {!oneList && !linksHidden && splitNavigation(navItems, sf).primary.filter(item => item.kind === "page").map((item: any) => item.page).map((page: any) => (
                 <Link key={page.id} to={`/page/${page.slug}`} className="hover:opacity-70 transition-opacity" style={ownNavLinkStyle(sf, location.pathname.endsWith(`/page/${page.slug}`))}>{page.title}</Link>
               ))}
               {/* Menus › Header menu: the same links the Modern and page headers show. */}
-              {sf?.menus?.header?.length > 0 && <StoreMenu items={sf.menus.header} design={sf} />}
-              {!design?.hideHeaderSearch && <button onClick={onSearch} className="hover:opacity-70 transition-opacity"><span data-studio-copy="navSearch">{getCopy(design, "navSearch")}</span></button>}
+              {!oneList && !linksHidden && sf?.menus?.header?.length > 0 && <StoreMenu items={sf.menus.header} design={sf} />}
+              {!flags?.hideHeaderSearch && search === "word" && <button onClick={onSearch} data-studio-target="style:header|copy:Header" data-studio-label="Header search" className="hover:opacity-70 transition-opacity" style={oneList ? { textTransform: "inherit", ...ownNavLinkStyle(sf, false) } : undefined}><span data-studio-copy="navSearch">{getCopy(design, "navSearch")}</span></button>}
               {showSys && (
                 <Link to="/admin" className="hover:opacity-100 transition-opacity opacity-70"><span data-studio-copy="navAdmin">{getCopy(design, "navAdmin")}</span></Link>
               )}
               {showBag && cartPlacement === "nav-end" && (
-                <button onClick={() => setIsCartOpen(true)} aria-label={getCopy(design, "ariaCart")} className="hover:opacity-70 transition-opacity">
+                <button onClick={() => setIsCartOpen(true)} aria-label={getCopy(design, "ariaCart")} data-studio-target="style:header|copy:Header" data-studio-label="Header bag" className="fm-hdr-word hover:opacity-70 transition-opacity">
                   {cartCount} | {cartAmount}
                 </button>
               )}
+              {/* The rest of what the owner put in the header, at the end of the bar (computers; phones have it in their menu). */}
+              {wide && <div data-hdr-fixed data-studio-target="style:header|copy:Header" data-studio-label="Header icons & cart" className="ml-auto hidden items-center gap-4 text-xs font-semibold md:flex">
+                {search === "box" && <HeaderSearchBox design={flags} copyDesign={design} onSearch={onSearch} />}
+                <HeaderActions flags={flags} copyDesign={design} color={headerTextColor} search={search === "word" ? null : search} onSearch={onSearch}
+                  wishlistCount={wishlistCount} showAdmin={false} cartButton={null} bookButton={bookButton} />
+              </div>}
             </div>
             <div style={{ borderTop: `${headerRuleWidth}px solid ${(!headerScheme && sf?.borderColor) || headerBorderColor || "#B1B1AA"}` }} />
           </div>
         ) : (
           <div ref={headerRowRef} className={`fm-hdr-row mx-auto px-6 py-4 items-center gap-4 ${around ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : logoPosition === "center" ? "grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr]" : linksMiddle ? "grid grid-cols-[1fr_auto_1fr]" : "flex flex-nowrap justify-between"}`} style={{ maxWidth, ...(floatingHeader ? { backgroundColor: headerBgColor } : {}) }}>
             <div className={`flex min-w-0 items-center ${phoneMenu ? "gap-3" : "gap-8"} md:gap-12 flex-1 ${logoPosition === "center" ? "" : "flex-initial"}`}>
-              {minimal && <MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!design?.hideThemeToggle} everywhere />}
-              {phoneMenu && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!design?.hideThemeToggle} />}
+              {minimal && <MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} everywhere />}
+              {phoneMenu && <PhoneHeaderMenu design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
               {logoPosition === "left" && logo}
               {around ? barOf(around.left, navRef) : !navBelow && !minimal && !linksMiddle && navBar}
             </div>
@@ -893,40 +829,27 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             {/* On phones the middle column takes the room left between the menu and the icons, so a long name wraps there
                 instead of running under them; computers keep the logo exactly centred. */}
             {logoPosition === "center" && <div className={`${around ? "" : "flex-1 "}flex min-w-0 justify-center text-center`}>{logo}</div>}
-            {(market || layout === "shelf") && <HeaderSearchBox design={design} copyDesign={design} onSearch={onSearch} />}
+            {boxInRow && <HeaderSearchBox design={flags} copyDesign={design} onSearch={onSearch} />}
             <div data-hdr-fixed data-studio-target="style:header|copy:Header" data-studio-label="Header icons & cart" className={`flex shrink-0 flex-nowrap gap-2 sm:gap-6 md:gap-8 items-center flex-1 justify-end ${logoPosition === "right" ? "flex-initial" : ""}`}>
               {logoPosition === "right" && logo}
               {around && <div className="mr-auto hidden md:block md:pl-10">{barOf(around.right, navRightRef)}</div>}
-              {sf?.menus?.header?.length > 0 && (
+              {!oneList && !linksHidden && sf?.menus?.header?.length > 0 && (
                 <div className="mr-2" style={{ color: headerTextColor }}><StoreMenu items={sf.menus.header} design={sf} /></div>
               )}
+              {search === "box" && !boxInRow && <HeaderSearchBox design={flags} copyDesign={design} onSearch={onSearch} />}
               <HeaderActions
-                flags={design}
+                flags={flags}
                 copyDesign={design}
                 color={headerTextColor}
-                shop
+                search={search}
                 onSearch={onSearch}
                 wishlistCount={wishlistCount}
                 showAdmin={showSys}
-                bookButton={
-                  <Link
-                    to="/book"
-                    data-header-book
-                    className={`fm-hdr-book flex shrink-0 items-center whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
-                    style={{
-                      backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
-                      color: buttonStyle === "solid" ? buttonText : buttonBg,
-                      border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
-                      borderRadius: buttonRadius,
-                      ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(-2deg)" } : {}),
-                    }}
-                  >
-                    <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{getCopy(design, "bookTimeNavLink")}</span>
-                  </Link>
-                }
+                bookButton={bookButton}
                 cartButton={showBag && (
                   <button
                     onClick={() => setIsCartOpen(true)}
+                    data-studio-target="style:header|copy:Header" data-studio-label="Header bag"
                     className={`fm-hdr-cart group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
                     style={{
                       backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
@@ -962,7 +885,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             <div className={`mx-auto px-6${centered ? " flex justify-center" : ""}`} style={{ maxWidth }}>{navBar}</div>
           </div>
         )}
-        {!minimal && <MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!design?.hideThemeToggle} />}
+        {!minimal && <MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} />}
         <SecondaryStorefrontNav design={design} pages={pages || []} />
       </header>
     </>

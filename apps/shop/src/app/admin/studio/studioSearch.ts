@@ -228,8 +228,9 @@ const TABS: { tab: StudioTab; title: string; keywords: string }[] = [
 
 const MENU_PANELS: { panel: string; title: string; keywords: string }[] = [
   { panel: "menus:categories", title: "Shop categories", keywords: "category bar sits under sub drop-down publications books zines add category new category" },
-  { panel: "menus:header-order", title: "Header order (pages & categories)", keywords: "reorder navigation top bar menu order which links first" },
-  { panel: "menus:links", title: "Header & footer links", keywords: "menu items mega menu social add a link new link menu item header menu footer menu navigation edit links remove link rename link" },
+  { panel: "menus:header-main", title: "Header and menu", keywords: "header layout top bar logo in the middle side menu menu button what is in the header pieces" },
+  { panel: "menus:header-links", title: "Menu links", keywords: "navigation top bar menu order which links first reorder menu items mega menu add a link new link menu item header menu edit links remove link rename link drop-down" },
+  { panel: "menus:links", title: "Footer links", keywords: "footer menu navigation add a link new link remove link rename link bottom" },
 ];
 
 // Plain-English "where do I…?" answers that are not a single setting. They open the right workspace and say what to click.
@@ -291,7 +292,8 @@ export function buildStudioIndex(input: IndexInput): SearchEntry[] {
 
   for (const a of ACTIONS) if (a.id !== "ai-draft" || input.ai !== false) out.push(staticEntry(`action:${a.id}`, "action", a.title, "Studio", a.keywords, { type: "action", id: a.id }, keysFor(ACTION_KEYS[a.id])));
   for (const t of TABS) out.push(staticEntry(`tab:${t.tab}`, "area", t.title, "Studio", t.keywords, { type: "tab", tab: t.tab }, keysFor(`go:${t.tab}` as ShortcutAction), { bias: 1 }));
-  for (const m of MENU_PANELS) out.push(staticEntry(m.panel, "menu", m.title, "Menus", m.keywords, { type: "menus", panel: m.panel }, undefined, { trail: `Menus › ${m.title}`, bias: 3 }));
+  for (const m of MENU_PANELS) out.push(staticEntry(m.panel, "menu", m.title, m.panel.startsWith("menus:header") ? "Page" : "Menus", m.keywords, { type: "menus", panel: m.panel }, undefined,
+    { trail: m.panel === "menus:header-main" ? "Page › Header and menu" : m.panel === "menus:header-links" ? "Page › Header and menu › Menu links" : `Menus › ${m.title}`, bias: 3 }));
   for (const h of HOW_TO) out.push(staticEntry(h.id, "area", h.title, h.where.split(" › ")[0], h.keywords, h.target, undefined, { trail: h.where, bias: 2 }));
 
   for (const t of input.templates) {

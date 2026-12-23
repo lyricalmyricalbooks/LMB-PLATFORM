@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FOOTER_DESIGN_OPTIONS, FOOTER_DESIGNS, footerDesign, footerDesignCss, giantNameSize } from "./footerStyle";
 import { HEADER_LAYOUT_OPTIONS, HEADER_LAYOUTS, headerLayout, MARKET_HEADER_CSS, RAIL_HEADER_CSS } from "./headerLayout";
+import { SEARCH_BOX_CSS } from "./headerPieces";
 import { PDP_LAYOUT_OPTIONS, PDP_LAYOUTS, productPageLayout, productPageLayoutCss } from "./productPageStyle";
 import { CARD_DESIGN_OPTIONS, CARD_DESIGNS, cardDesign, cardDesignCss, SHOP_PAGE_LAYOUT_OPTIONS, SHOP_PAGE_LAYOUTS, shopPageLayout, shopPageLayoutCss } from "./cardTypography";
 
@@ -31,7 +32,7 @@ describe("frame designs: header and footer", () => {
     expect(headerLayout({ headerLayout: "market" })).toBe("market");
     expect(MARKET_HEADER_CSS.startsWith(`header[data-hdr-layout="market"] .fm-hdr-searchbox{display:none;}`)).toBe(true);
     expect(MARKET_HEADER_CSS).toContain("@media (min-width:768px)");
-    expect(MARKET_HEADER_CSS).toContain(".fm-hdr-search-icon{display:none !important;}");
+    expect(SEARCH_BOX_CSS).toContain(".fm-hdr-search-icon{display:none;}");
     expect(MARKET_HEADER_CSS).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(\d/i);
   });
   it("keeps the side menu to computers", () => {

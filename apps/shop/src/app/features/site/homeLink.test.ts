@@ -15,7 +15,7 @@ describe("header logo → Home", () => {
     const src = readFileSync(new URL("./StoreHeader.tsx", import.meta.url), "utf8");
     // A button with onClick only worked inside the shop page and never changed the address.
     expect(src).not.toMatch(/onClick=\{onHome\}/);
-    expect(src.match(/<Link\s+to="\/"\s+state=\{HOME_LINK_STATE\}/g)?.length).toBe(3);
+    expect(src.match(/<Link\s+to="\/"\s+state=\{HOME_LINK_STATE\}/g)?.length).toBe(2);
     const main = readFileSync(new URL("../../components/MainSite.tsx", import.meta.url), "utf8");
     expect(main).toMatch(/wantsHome\(location\.state\)/);
   });

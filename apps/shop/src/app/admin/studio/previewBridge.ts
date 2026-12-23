@@ -28,7 +28,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     var r=rectOf(n);b.style.display='block';b.style.top=r.top+'px';b.style.left=r.left+'px';b.style.width=r.width+'px';b.style.height=r.height+'px';b.firstChild.textContent=label||'Section';b.firstChild.style.top=r.top<28?'4px':'-24px';b.firstChild.style.left=r.top<28?'4px':'-2px';b.firstChild.style.display=b===selection&&!/not added/.test(label||'')?'none':'';}
   function selectedNode(){if(!selected&&selectedKey)return pickedEl&&pickedEl.isConnected&&nodeKey(pickedEl)===selectedKey?pickedEl:findNode(selectedKey);var s=find(SEC,selected,sid);return block&&s?find(BLK,block,bid,s)||s:s;}
   // A picked piece also shows the edge of the part it sits in.
-  function drawAround(){var s=block&&mode==='edit'?find(SEC,selected,sid):null;place(around,s&&s.hasAttribute('data-page-part')?s:null);around.firstChild.style.display='none';}
+  function drawAround(){var s=block&&mode==='edit'?find(SEC,selected,sid):null;if(s&&!s.hasAttribute('data-page-part'))s=null;if(!s&&!selected&&selectedKey){var h=selectedNode(),top=h&&closest(h,'[data-fm-header]');if(top&&top!==h)s=top;}place(around,s);around.firstChild.style.display='none';}
   function nameOf(b,s){var m=canvasMap.find(function(x){return x.sectionId===sid(s)&&x.blockId===(b?bid(b):null);});return m&&m.name;}
   function draw(){drawAround();if(hoverNode)place(hover,hoverNode.isConnected?hoverNode:null,hover.firstChild.textContent);var n=selectedNode();place(selection,n,selected==='__studio-candidate'||block==='__studio-block-candidate'?'Preview · not added yet':!selected&&selectedKey&&n?nodeLabel(n):block?'Selected block':'Selected section');drawCanvasTools();}
   var scheduled=false;

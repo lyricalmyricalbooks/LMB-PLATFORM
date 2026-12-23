@@ -1637,7 +1637,7 @@ export default function BookDetail() {
       )}
 
       {/* ── the same header + footer as the rest of the shop ── */}
-      <StoreHeader design={settings?.design} pages={pages} books={books} />
+      <StoreHeader design={settings?.design} pages={pages} books={books} settings={settings} />
 
       {/* ── hero layout ── */}
       {/* The page's parts and its sections, in the order the owner chose (pageParts.ts): each part is drawn here and

@@ -85,7 +85,7 @@ export function JournalPage() {
     <StoreChrome surface="eventsPage">
       <StorefrontThemeStyle design={design} />
       <div data-seo-journal={!loading && !failed && !decodedTag ? "index" : undefined} className="min-h-screen flex flex-col bg-[var(--bg,#ffffff)] text-[var(--ink,#111111)]">
-        <StoreHeader design={design} pages={pages} books={books} />
+        <StoreHeader design={design} pages={pages} books={books} settings={settings} />
         <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-10 sm:py-14" style={{ maxWidth: maxW }}>
           <header className="mb-8 border-b border-[var(--hair,rgba(0,0,0,0.12))] pb-6">
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">{journalTitle}</h1>

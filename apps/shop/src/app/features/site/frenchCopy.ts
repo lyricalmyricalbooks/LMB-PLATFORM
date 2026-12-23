@@ -477,6 +477,7 @@ export const FRENCH_COPY: Record<string, string> = {
   navMenu: "Menu",
   navMenuClose: "Fermer le menu",
   navShopLabel: "Boutique",
+  headerButtonLabel: "Tout voir",
   navSearch: "Recherche",
   bookTimeNavLink: "Prendre rendez-vous",
   eventsNavLink: "Événements",

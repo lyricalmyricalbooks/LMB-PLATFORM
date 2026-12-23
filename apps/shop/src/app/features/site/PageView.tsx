@@ -163,7 +163,7 @@ export function PageView() {
     return (
       <div data-fm-store data-studio-target="pages|copy:Custom pages & 404" data-studio-label="Page" className="min-h-screen fm-page flex flex-col">
         <StorefrontThemeStyle design={settings?.design} />
-        <StoreHeader design={settings?.design} pages={pages} books={books} />
+        <StoreHeader design={settings?.design} pages={pages} books={books} settings={settings} />
         <div className="flex-1 flex flex-col items-center justify-center gap-5 px-6 text-center">
           <p role="alert">{getCopy(settings?.design, "catalogLoadError")}</p>
           <button type="button" onClick={retry} className="fm-btn px-6 py-3 uppercase tracking-[0.3em] text-[10px]" style={{ border: "1px solid currentColor" }}>{getCopy(settings?.design, "catalogRetry")}</button>
@@ -175,7 +175,7 @@ export function PageView() {
     return (
       <div data-fm-store data-studio-target="pages|copy:Custom pages & 404" data-studio-label="Page" className="min-h-screen fm-page flex flex-col">
         <StorefrontThemeStyle design={settings?.design} />
-        <StoreHeader design={settings?.design} pages={pages} books={books} />
+        <StoreHeader design={settings?.design} pages={pages} books={books} settings={settings} />
         <p className="flex-1 flex items-center justify-center text-white/40 text-[10px] tracking-[0.4em] uppercase animate-pulse">
           {getCopy(settings?.design, "pageLoading")}
         </p>
@@ -206,7 +206,7 @@ export function PageView() {
       style={themed ? { backgroundColor: themedBg, color: themedText } : undefined}
     >
       <StorefrontThemeStyle design={settings?.design} />
-      <StoreHeader design={settings?.design} pages={pages} books={books} />
+      <StoreHeader design={settings?.design} pages={pages} books={books} settings={settings} />
       {pageStyle.titleFont && <link rel="stylesheet" href={googleFontHref(String(pageStyle.titleFont))} />}
 
       <CurrentPageContext.Provider value={{ title: shown.title, body: shown.body, pageStyle, ...post }}>

@@ -16,7 +16,7 @@ const CEILING: Record<string, number> = {
   "colorSchemes.ts": 4,
   "designTokens.ts": 6,
   "footerStyle.ts": 59,
-  "headerLayout.ts": 18,
+  "headerLayout.ts": 16,
   "headerReveal.ts": 1,
   "phoneHeader.ts": 1,
   "photoShapes.ts": 4,

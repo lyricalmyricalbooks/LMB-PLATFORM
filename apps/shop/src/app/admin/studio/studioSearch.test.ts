@@ -180,8 +180,8 @@ const PLAIN_WORDS: [string, string[]][] = [
   ["rounded corners", ["style:buttons:buttonRadius", "style-group:buttons"]],
   ["background", ["style-group:colors"]],
   ["dark mode", ["style-group:colors", "style-group:themeLook"]],
-  ["menu", ["menus:links", "style-group:navlinks"]],
-  ["add a link to the menu", ["menus:links"]],
+  ["menu", ["menus:header-links", "menus:header-main", "style-group:navlinks"]],
+  ["add a link to the menu", ["menus:header-links"]],
   ["categories", ["menus:categories"]],
   ["footer links", ["style-group:footer", "menus:links"]],
   ["announcement", ["style-group:header"]],
@@ -287,7 +287,7 @@ describe("spelling help", () => {
 describe("when not every word matches", () => {
   it("drops soft verbs before giving up", () => {
     const top = searchStudio(index, "add a link to the menu", { limit: 3 }).map((e) => e.id);
-    expect(top).toContain("menus:links");
+    expect(top).toContain("menus:header-links");
   });
 
   it("offers the closest matches, labelled, instead of a blank list", () => {

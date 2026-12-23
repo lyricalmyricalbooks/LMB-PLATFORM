@@ -129,7 +129,7 @@ export function StudioCategories({ design, published, onChange, onReorder, onBoo
     const next = [...cats]; [next[i], next[j]] = [next[j], next[i]]; (onReorder || onChange)(next);
   };
   // The default (Reference) shop header shows only the first N visible top-level categories: say so per row.
-  const refLimit = usesReferenceHeader(design) ? referenceCategoryLimit(design) : 0;
+  const refLimit = usesReferenceHeader(design) && design?.navOneList !== true ? referenceCategoryLimit(design) : 0;
   const refShown = new Set(refLimit ? referenceNavCategories(cats, design).map(c => c.id) : []);
   const menuState = (c: any) => c.showInNav === false ? "Hidden from menu"
     : refLimit && !parentOf(c, cats) && !refShown.has(c.id) ? "Not in the shop header" : "Shown in menu";

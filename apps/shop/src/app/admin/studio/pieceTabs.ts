@@ -20,6 +20,7 @@ const SHORT: Record<string, string> = {
   showCategoryChips: "A row of buttons", showShopFilterBar: "Buttons beside the title", catalogFilterLayout: "Filters", soldOutLast: "Sold-out products go last",
   showCardHoverPhoto: "Second photo on hover", showQuickAdd: "Quick add button", showCardWishlist: "Heart to save it", showCardRating: "Star rating",
   catalogPageSize: "Products before the button", catalogAutoLoad: "Load more while scrolling",
+  announcementText: "Words", logoUrl: "Picture", logoHeight: "Picture height", cartLabel: "Word", headerButtonLink: "Where it goes",
 };
 /** Shop-page words that read the same as the product page's own button. */
 const ELSEWHERE = /^quickAdd/;

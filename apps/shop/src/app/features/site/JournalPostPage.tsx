@@ -96,7 +96,7 @@ export function JournalPostPage() {
     <StoreChrome surface="eventsPage">
       <StorefrontThemeStyle design={design} />
       <div data-seo-journal={post ? slug : undefined} className="min-h-screen flex flex-col bg-[var(--bg,#ffffff)] text-[var(--ink,#111111)]">
-        <StoreHeader design={design} pages={pages} books={books} />
+        <StoreHeader design={design} pages={pages} books={books} settings={settings} />
         <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-10 sm:py-14" style={{ maxWidth: maxW }}>
           {failed ? <JournalFailure design={design} retry={() => setRetry(n => n + 1)} /> : post === undefined ? (
             <p className="text-sm opacity-70">{getCopy(design, "journalLoading")}</p>
