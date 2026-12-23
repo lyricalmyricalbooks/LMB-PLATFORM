@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "../api";
-import { PrimaryButton, SecondaryButton, SectionCard, StatusBadge, useConfirm } from "../riso/components";
+import { PrimaryButton, SecondaryButton, SectionCard, useConfirm } from "../riso/components";
+import { CarrierBoard } from "../shippingBoards";
 import "./carrierSettings.css";
 import { shippoReturn, shippoReturnWords } from "./shippoReturn";
 
@@ -81,25 +82,14 @@ export function ShippoConnectCard({ connected, onChanged, children, openSignIn =
 
   const soon = available === false && !connected;
   return (
-      <SectionCard title="Live rates and labels" description="Carriers' live prices at checkout, and labels."
-        actions={connected ? <StatusBadge tone="success">✓ Connected to Shippo</StatusBadge> : <StatusBadge tone="warning">{soon ? "Opens soon" : "Not connected"}</StatusBadge>}>
-        {confirmNode}
-        {busy === "finish" && <p role="status" className="car-note">Finishing the connection…</p>}
-        {problem && <p role="alert" className="car-note warn">{problem}</p>}
-        {connected ? (
-          <div className="car-live">
-            {children}
-            <div className="car-extra-row car-foot">
-              <p className="car-hint">Postage is paid to Shippo, at its carrier discounts.</p>
-              <SecondaryButton size="sm" onClick={disconnect} disabled={busy !== null}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</SecondaryButton>
-            </div>
-          </div>
-        ) : (
-          <div className="car-extra-row">
-            <p className="car-hint">{soon ? "Opens soon. Until then, shoppers pay the prices in your profiles." : "Connect your own free Shippo account. Until then, shoppers pay the prices in your profiles."}</p>
-            {!soon && <PrimaryButton size="sm" onClick={connect} disabled={busy !== null || available === null}>{busy === "connect" ? "Opening Shippo…" : "Connect Shippo"}</PrimaryButton>}
-          </div>
-        )}
-    </SectionCard>
+    <>
+      {confirmNode}
+      {busy === "finish" && <p role="status" className="car-note">Finishing the connection…</p>}
+      {problem && <p role="alert" className="car-note warn">{problem}</p>}
+      <CarrierBoard connected={connected} soon={soon} foot={connected
+        ? <SecondaryButton size="sm" onClick={disconnect} disabled={busy !== null}>{busy === "disconnect" ? "Disconnecting…" : "Disconnect"}</SecondaryButton>
+        : soon ? null : <PrimaryButton size="sm" onClick={connect} disabled={busy !== null || available === null}>{busy === "connect" ? "Opening Shippo…" : "Connect Shippo"}</PrimaryButton>} />
+      {connected && <SectionCard title="Prices at checkout" collapsible={false}>{children}</SectionCard>}
+    </>
   );
 }
