@@ -4,18 +4,21 @@ import { X } from "lucide-react";
 import { IconButton } from "../riso/components";
 import { thumbUrl } from "../websiteChoice";
 import { useOpenerShop } from "./openerShop";
+import { startersForKind } from "../websiteChoice";
 import type { LiveShopView } from "./LiveShop";
-import "./onboardingWizard.css";
+import "./stages.css";
 
 // The live shop carries the starters and their sample products, so it loads beside the page, never with Home.
 const LiveShop = lazy(() => import("./LiveShop").then((m) => ({ default: m.LiveShop })));
 
-/** The right half of the opener: a page puts its preview here (`StageFrame`). Null outside the opener. */
+/** The right half of a setup page: its preview goes here (`StageFrame`). Null outside a setup page. */
 export const WizardSideSlot = createContext<HTMLElement | null>(null);
+/** The top of a setup page, over both halves: its heading goes here. */
+export const SetupTitleSlot = createContext<HTMLElement | null>(null);
 
-export type StageTone = "mint" | "apricot" | "sky";
 export type StagePreview = {
-  tone: StageTone;
+  /** The colour behind the picture before previews were all one grey; nothing reads it any more. */
+  tone?: string;
   /** The line above the picture, on a computer. */
   caption?: string;
   body: ReactNode;
@@ -26,22 +29,22 @@ export type StagePreview = {
 };
 
 /**
- * One page of the opener (setup pages redesign, 22 December 2026): one question, the fields, and the owner's own shop
- * beside them. A phone shows the preview as a coloured strip that opens full screen.
+ * One setup page (new path to creating a shop, 23 December 2026): a heading, the fields in a white card, and the owner's
+ * own shop beside them. A phone shows the preview as a strip that opens full screen. `SetupPage` is the page around it.
  */
 export function StageFrame({ title, sub, preview, children }: { title: string; sub?: ReactNode; preview?: StagePreview | null; children?: ReactNode }) {
-  const slot = useContext(WizardSideSlot);
+  const slot = useContext(WizardSideSlot), titleSlot = useContext(SetupTitleSlot);
   const [open, setOpen] = useState(false);
   const back = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  // A new page starts at its top, and a screen reader hears its question. Done here, not in the wizard: a page's code can
-  // arrive after the step has changed. When the opener itself opens, its own name is read instead.
+  // A new page starts at its top, and a screen reader hears its heading. Done here, not in SetupPage: a page's code can
+  // arrive after the page has opened.
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    const wizard = heading.current?.closest(".rp-wizard"), stage = heading.current?.closest(".rp-wizard-stage");
-    if (!wizard || !stage) return;
-    stage.scrollTop = 0;
-    if (document.activeElement === document.body || wizard.contains(document.activeElement)) heading.current?.focus({ preventScroll: true });
+    const page = heading.current?.closest<HTMLElement>(".rp-setup-page");
+    if (!page) return;
+    page.scrollIntoView?.({ block: "start" });
+    heading.current?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -52,12 +55,16 @@ export function StageFrame({ title, sub, preview, children }: { title: string; s
     window.addEventListener("keydown", onKey, true);
     return () => { window.removeEventListener("keydown", onKey, true); opener?.focus(); };
   }, [open]);
+  const Heading = titleSlot ? "h1" : "h3";
+  const head = <>
+    <Heading ref={heading} className="rp-stage-title" tabIndex={-1} data-stage-title="">{title}</Heading>
+    {sub && <p className="rp-stage-sub">{sub}</p>}
+  </>;
   return (
     <div className="rp-stage-page">
-      <h3 ref={heading} className="rp-stage-title" tabIndex={-1} data-stage-title="">{title}</h3>
-      {sub && <p className="rp-stage-sub">{sub}</p>}
+      {titleSlot ? createPortal(head, titleSlot) : head}
       {slot && preview && (
-        <div className="rp-stage-strip" data-tone={preview.tone}>
+        <div className="rp-stage-strip">
           {preview.strip.image && <img src={preview.strip.image} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
           <span>{preview.strip.title}<small>{preview.strip.note}</small></span>
           {!preview.empty && <button ref={back} type="button" onClick={() => setOpen(true)}>View</button>}
@@ -65,7 +72,7 @@ export function StageFrame({ title, sub, preview, children }: { title: string; s
       )}
       {children}
       {slot && preview && createPortal(
-        <div ref={panel} className="rp-stage-panel" data-tone={preview.tone} data-open={open || undefined}>
+        <div ref={panel} className="rp-stage-panel" data-open={open || undefined}>
           <div className="rp-stage-panel-close"><IconButton label="Close the preview" onClick={() => setOpen(false)}><X size={20} aria-hidden /></IconButton></div>
           {preview.caption && <p className="rp-stage-caption">{preview.caption}</p>}
           {preview.body}
@@ -75,13 +82,14 @@ export function StageFrame({ title, sub, preview, children }: { title: string; s
 }
 
 /** The owner's shop in a browser window, drawn by the shop itself. */
-export function ShopWindow({ starter, style, path = "/", ...view }: { starter?: string | null; style?: string | null; path?: string } & Omit<LiveShopView, "starter" | "style" | "path" | "shop">) {
+export function ShopWindow({ starter, style, path = "/", address, ...view }: { starter?: string | null; style?: string | null; path?: string; /** Shown over the shop in place of its own address. */ address?: string } & Omit<LiveShopView, "starter" | "style" | "path" | "shop">) {
   const shop = useOpenerShop();
   if (!shop) return null;
-  const id = starter ?? shop.look?.theme ?? null;
+  // No website chosen yet: the first one offered stands in, never the plain starting design.
+  const id = starter ?? shop.look?.theme ?? (shop.settings?.design?.themeBase?.id ? null : startersForKind(shop.kind, shop.starters)[0] ?? null);
   return (
     <div className="rp-stage-window">
-      <p className="rp-stage-address">{shop.address || shop.name}</p>
+      <p className="rp-stage-address">{address || shop.address || shop.name}</p>
       <div className="rp-stage-screen">
         <Suspense fallback={null}>
           <LiveShop shop={shop} starter={id} style={starter ? style ?? null : shop.look?.style ?? null} path={path} {...view} />

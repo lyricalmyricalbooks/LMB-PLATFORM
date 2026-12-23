@@ -307,38 +307,31 @@ export const ARTICLES = Object.freeze([
     topic: "Getting started",
     question: "What should I do first?",
     answer: [
-      "The first time you open your shop's admin, you choose your website. Then your Overview shows Set up your shop: eight steps from your logo to opening your shop, in an order chosen from how you said you sell today.",
-      "Three steps show at a time and the rest wait under Later. Most tick themselves once they are done. Your shop stays private until the last step, Open your shop. When you no longer need the guide, press Hide this guide.",
+      "Home shows a few cards: your website, your first book, getting paid, delivery and your web address. Start anywhere. Each card opens one short page and gets a tick once it's done.",
+      "Your shop stays private while you work. When it has what it needs, press Open my shop at the bottom of Home.",
     ],
     where: ["Overview"],
   },
   {
     id: "your-press",
     topic: "Getting started",
-    question: "What goes in Your press, the first step?",
+    question: "Where do I put my shop's name, email and address?",
     answer: [
-      "Your press is the name, contact email and address that go on your receipts, labels and contact page. Fill in the press name, the contact email, the street address, the city, the postal or ZIP code and the country.",
-      "Your changes are saved when you finish the step. You can change any of them later in Settings.",
+      "They go on your receipts, labels and contact page. If something is missing when you press Open my shop, the window asks for it there.",
+      "Change any of them at any time in Settings › Your shop.",
     ],
-    // The step keeps its name, Your press, for every shop, so the swap must not rename it.
-    goods: {
-      answer: [
-        "Your press is the step for your shop's name, contact email and address, which go on your receipts, labels and contact page. Fill in the shop name, the contact email, the street address, the city, the postal or ZIP code and the country.",
-        "Your changes are saved when you finish the step. You can change any of them later in Settings.",
-      ],
-    },
-    where: ["Overview › Get started"],
+    where: ["Settings › Your shop"],
   },
   {
     id: "google-sign-in",
     topic: "Getting started",
     question: "Do I have to connect Google?",
     answer: [
-      "Connecting Google is optional for now. It links your shop to the Google tools it uses, such as search and shopping, and the step tells you what it linked.",
-      "Find step 4 of 8, Google in one sign-in, and press Connect Google. Google asks you to say yes, and you come straight back to your shop.",
-      "While Google is still approving the sign-in for shops on Colophon, the step says it is coming soon. Carry on with the other steps, and we'll remind you once it's ready.",
+      "Connecting Google is optional for now. It links your shop to the Google tools it uses, such as search and shopping, and the page tells you what it linked.",
+      "Open Settings › Google and press Connect Google. Google asks you to say yes, and you come straight back to your shop.",
+      "While Google is still approving the sign-in for shops on Colophon, the page says it is coming soon.",
     ],
-    where: ["Overview › Get started"],
+    where: ["Settings › Google"],
   },
   {
     id: "import-spreadsheet", side: "products",
@@ -448,7 +441,7 @@ export const ARTICLES = Object.freeze([
       "Open Online store and use Check your old links under URL redirects, so none of your old addresses show page not found.",
       "Connect your web address in Settings › Your shop › Web address › I have my own. We show you each line to add and tick it off as it arrives.",
       "Tell your mailing list where to find you.",
-      "Tick Move over from your old shop in Set up your shop on the Overview.",
+      "Tick Move over from your old shop under Grow your shop on Home.",
     ],
     where: ["Settings › Your shop"],
   },
@@ -640,8 +633,8 @@ export const ARTICLES = Object.freeze([
     topic: "Getting started",
     question: "How do I open my shop to shoppers?",
     answer: [
-      "A new shop starts private: shoppers see an under-construction page while you set it up. When you are ready, press Open your shop, the last step of Set up your shop on the Overview.",
-      "It first checks that your shop can sell: a published book, shipping, payments, your store policies and your address for emails. If something is missing, it says what and takes you there. You can close the shop again from Settings › Your shop › Store status.",
+      "A new shop starts private: shoppers see an under-construction page while you set it up. When you are ready, press Open my shop at the bottom of Home.",
+      "It first checks that your shop can sell. What we can fill in for you, such as your policies, is filled in and shown. If something else is missing, it says what and takes you there. You can close the shop again from Settings › Your shop › Store status.",
     ],
     where: ["Overview", "Settings › Your shop"],
     plans: ["shop"],
@@ -782,21 +775,6 @@ export const CHECKLIST_ANSWERS = Object.freeze({
   tell: "share",
   "first-order": "send-order",
   more: "add-a-book",
-});
-
-/**
- * The Get started run's stages (apps/shop startRun.ts `RunStep`, plan 17.15): the help answer for each. Kept apart from
- * CHECKLIST_ANSWERS, which is the setup guide's own list. help.test.js checks this list against the run's stages.
- */
-export const RUN_ANSWERS = Object.freeze({
-  offer: "what-you-sell",
-  details: "your-press",
-  bring: "bring-books",
-  services: "take-bookings",
-  look: "look",
-  payments: "get-paid",
-  shipping: "shipping",
-  final: "open-shop",
 });
 
 /** True for a shop with no books at all: not a books shop, and not one that sells books and other things. */

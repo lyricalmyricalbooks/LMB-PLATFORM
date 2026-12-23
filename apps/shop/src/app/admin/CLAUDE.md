@@ -68,8 +68,11 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 
 ### Setup guide
 - Every Ready to sell `block` row has a step before Open your shop (`firstWeek.test.ts`). `SELLING_TODAY` must list the sign-up answers and `StepId` must match `help/articles.js` (root tests). `firstWeek` rule: sign-up fields never change from the admin.
-- One list after Get started: `firstWeek.ts` (`firstWeekSteps`, `growSteps`); the card's count and the top bar's "Open · N to go" are both `neededLeft`. Never add a second setup list to Home.
-- The run's order lives only in `startRun.ts`. Server mirrors (`moveDone.js` ↔ `moveProgress.ts`) stay in step.
+- Until a shop opens, Home is its setup cards (`overview/setupCards.ts`, `docs/agent-notes/admin/2026-12-23-setup-cards-home.md`): a card is
+  done when the shop really has the thing, never because a page was passed. A new thing a sale needs is a card or a line in
+  `OpenShopDialog`, never a second list. The top bar's "Open · N to go" is `setupNeeds`. The emails' steps
+  (`services/trial-tips/startNudges.js`) follow the cards. Only a fresh `blockersBeforeOpening()` may open the shop.
+- Server mirrors (`moveDone.js` ↔ `moveProgress.ts`) stay in step.
 
 ### Analytics and data
 - Sales figures come only from real paid, non-test, non-owner orders (`overviewInsights.ts`). Never draw a zero for a signal never recorded.

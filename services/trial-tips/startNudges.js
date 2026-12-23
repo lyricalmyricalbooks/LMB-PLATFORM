@@ -1,6 +1,6 @@
 // Get started nudges (code plan 17.14; one a day since the sign-up to open shop plan, move 5, 25 November 2026): while a
 // press's shop isn't open, at most one email a day naming the one next step on Home's list ("One step from open: add
-// your first book"). Pure: which stage is next (the order and "done" rules of apps/shop/src/app/admin/startRun.ts), and
+// your first book"). Pure: which stage is next (the cards on Home the shop can't open without, apps/shop/src/app/admin/overview/setupCards.ts), and
 // whether a nudge is due today. Day 0 is the welcome email (setup step 14), so nudges start on day 1 and stop on day
 // 10, before the trial's last days, which belong to the billing emails.
 // The daily sweep (index.js) sends these when the platform setting START_NUDGES is `instead` (the default since move 5:
@@ -18,32 +18,35 @@ export const START_NUDGE_LAST_DAY = 10;
 /** A services shop that sells no products has no shipping stage (servicesSetup.ts servicesOnly). */
 const servicesOnly = (d) => sellsServices(d?.sells || d?.publishes || null) && d?.sellsProducts !== true;
 
+/** A card is done when the shop really has the thing (`progress.done`, saved by the admin) or its page recorded it. */
+const has = (d, ...steps) => steps.some((id) => d.progress?.done?.includes(id));
+const did = (marker) => !!marker && marker.skipped !== true;
+
 /**
- * The run's stages in order, with the marker on firstWeek/start that says each one is done or skipped. `platform` stages
- * only exist for a press whose cards go through the platform (plan 17.10). Keep in step with startRun.ts.
+ * What a shop can't open without, in the order Home suggests it, and what says each one is done. `platform` stages only
+ * exist for a shop whose cards go through the platform (plan 17.10). Delivery, contact details and policies are not here:
+ * they start filled in, and the "Open your shop?" window asks for what is missing. Keep in step with setupCards.ts.
  */
 export const START_STAGES = Object.freeze([
   { id: "look", done: (d) => !!d.welcome },
-  { id: "bring", done: (d) => !!d.bring, products: true },
-  { id: "services", done: (d) => !!d.bring, services: true },
-  { id: "payments", done: (d) => !!d.payments, platform: true },
-  { id: "details", done: (d) => !!d.details },
-  { id: "shipping", done: (d) => !!d.shipping, products: true },
-  { id: "final", done: (d) => !!d.finalCheck },
+  { id: "bring", done: (d) => did(d.bring) || has(d, "add-books", "bring-books", "import-spreadsheet"), products: true },
+  { id: "services", done: (d) => did(d.bring) || has(d, "add-services"), services: true },
+  { id: "payments", done: (d) => did(d.payments) || has(d, "payments"), platform: true },
+  { id: "hours", done: (d) => has(d, "hours"), services: true },
+  { id: "final", done: (d) => d.finalCheck?.opened === true },
 ]);
 
 /**
  * The words of each stage's nudge, in the same shape as the setup tips (index.js TIPS): the step (the subject reads
- * "One step from open: <step>"), paragraphs, a button. Every button opens Home, where the list holds the step.
+ * "One step from open: <step>"), paragraphs, a button. Every button opens Home, where the card is.
  */
 export const START_NUDGE_WORDS = Object.freeze({
-  look: { subject: "Keep your starting look, or pick another", paragraphs: ["Your shop already wears the look you saw when you signed up. Keep it with one press, or try another.", "You can make it yours in Design at any time, before or after you open."], action: "Open Home", hash: "overview" },
-  bring: { subject: "Add your first book", paragraphs: ["A photo, a title and a price are enough to start. If you sell somewhere else now, bring your books over from a file instead.", "The sample books in your shop step aside when yours arrive."], action: "Open Home", hash: "overview" },
-  services: { subject: "Add your first service", paragraphs: ["Name it, say how long it takes and what it costs. Clients book it straight from your website.", "You can add more services and change your hours at any time."], action: "Open Home", hash: "overview" },
+  look: { subject: "Choose your website", paragraphs: ["Pick the one that feels closest, then add your logo and colours. You see your own shop change as you go.", "You can change it at any time, before or after you open."], action: "Open Home", hash: "overview" },
+  bring: { subject: "Add your first book", paragraphs: ["A photo, a name and a price are enough to start. If you sell somewhere else now, bring your books over in one go instead.", "Your shop stays private while you work."], action: "Open Home", hash: "overview" },
+  services: { subject: "Add your first service", paragraphs: ["Name it, say how long it takes and what it costs. Clients book it straight from your website.", "You can add more services at any time."], action: "Open Home", hash: "overview" },
   payments: { subject: "Set up getting paid", paragraphs: ["Tell the card company where to send your money. Their own secure page asks for your bank details, and you come straight back.", "Sales go straight to your bank, and Colophon never holds your money."], action: "Open Home", hash: "overview" },
-  details: { subject: "Check your contact details and policies", paragraphs: ["Your email and address go on your receipts, labels and contact page.", "Your shop's policy pages come filled in with them, so you only read them over."], action: "Open Home", hash: "overview" },
-  shipping: { subject: "Check your shipping prices", paragraphs: ["Shoppers see the price of delivery before they pay. We started you with prices for your country.", "Change anything you like, then press Continue."], action: "Open Home", hash: "overview" },
-  final: { subject: "Open your shop", paragraphs: ["Your shop stays private until you open it. The last check names anything still missing, in plain words.", "When everything is set, press Open my shop."], action: "Open Home", hash: "overview" },
+  hours: { subject: "Set when people can book", paragraphs: ["Clients are only offered times inside your hours, so set the days and times you work.", "You can block a day off at any time."], action: "Open Home", hash: "overview" },
+  final: { subject: "Open your shop", paragraphs: ["Your shop stays private until you open it. Everything it needs is in place.", "Press Open my shop on Home when you're ready. You can close it again at any time."], action: "Open Home", hash: "overview" },
 });
 
 /** The stages still to do for this press, in order: empty when the run is finished, not in use, or a stockroom-only plan. */

@@ -35,12 +35,12 @@ it("recovers an interrupted service save without creating a duplicate", async ()
     await fill("Paiement", "deposit");
     await fill("Prix", "55,75");
     await fill("Acompte", "60");
-    await click("Enregistrer et continuer");
+    await click("Enregistrer");
     expect(save).not.toHaveBeenCalled();
     await fill("Acompte", "15,25");
-    await click("Enregistrer et continuer");
+    await click("Enregistrer");
     expect(host.textContent).toContain("non confirmé");
-    await click("Enregistrer et continuer");
+    await click("Enregistrer");
     expect(save).toHaveBeenCalledTimes(1);
     expect(saved).toHaveBeenCalledWith(expect.objectContaining({ name: "Coupe", payment: "deposit", priceMinor: 5575, depositMinor: 1525, active: true }));
   } finally {

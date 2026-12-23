@@ -1,26 +1,14 @@
-// Get started, step 8: the final check and open (plan 17.13). Pure: when the step shows and what it records. The checks
-// are the same ones the setup guide's open step runs (openBlockers in firstWeek.ts, launchReadiness.ts); this step adds
-// the order the press sees them in, and the practice order, which is recommended and never required (decision 1).
+// Opening the shop (plan 17.13, now the "Open your shop?" window, overview/OpenShopDialog.tsx): what is recorded once it is
+// open, and the plain words for anything that still stops a sale (openBlockers in firstWeek.ts, launchReadiness.ts).
 
-import { shopIsOpen } from "./firstWeek";
-
-/** What the step records once the shop is open (firstWeek/start › finalCheck). `opened` is false when the press finishes later. */
+/** Recorded once the shop is open (firstWeek/start › finalCheck): the setup emails stop. Older runs also wrote `opened: false`. */
 export interface FinalCheckMarker {
   at: string;
   opened: boolean;
 }
 
 /**
- * Whether the step is still to show: after shipping (step 6), for a press that went through Get started, until it is
- * done or the shop is already open (opened from the setup guide, so there is nothing left to check here).
- */
-export function finalCheckShows(doc: { details?: unknown; plan?: string; welcome?: unknown; shipping?: unknown; finalCheck?: unknown } | null, settings: any): boolean {
-  if (!doc || !doc.details || doc.plan === "stockroom" || !doc.welcome || !doc.shipping || doc.finalCheck) return false;
-  return !(settings && shopIsOpen(settings));
-}
-
-/**
- * The opener's last step names each thing left in plain words (calmer opener, 8 December 2026): what to do, and one short
+ * The window names each thing left in plain words (calmer opener, 8 December 2026): what to do, and one short
  * line on why, never the readiness check's own wording ("No payment method is enabled"). A check with no plain words
  * here keeps its own. `go` is the button: what happens next, never "Go to step 5". `w` turns book words into the shop's own nouns.
  */
