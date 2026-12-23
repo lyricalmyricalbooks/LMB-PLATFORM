@@ -517,7 +517,7 @@ export function Toggle({ label, checked, onChange, disabled }: {
   );
 }
 
-export function Checkbox({ label, ...rest }: { label: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+export function Checkbox({ label, ...rest }: { label: ReactNode } & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
   return (
     <label className="rp-check"><input type="checkbox" {...rest} />{label}</label>
   );

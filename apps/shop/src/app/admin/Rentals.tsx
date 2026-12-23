@@ -8,7 +8,8 @@ import { CalendarClock, CalendarDays, Check, Coins, CreditCard, ExternalLink, Li
 import { FormGroup } from "./riso/FormKit";
 import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
-import { Board, BoardTile, Initials, ListCard, TileList, TileRow } from "./riso/board";
+import { Bars, Board, BoardTile, Initials, ListCard, TileList, TileRow } from "./riso/board";
+import { monthBars } from "./riso/monthBars";
 import { MoreMenu } from "./riso/calm";
 import { rentalsAdmin, type AdminRental, type RentalsList } from "./rentalsApi";
 import { blankItem, clockText, FEE_REASONS, formFromItem, isLate, itemToSave, lengthWords, momentText, moneyLines, priceLine, recentlyBack, rentalTotals, statusOf, timelineRows, UNIT_STATES, unitStateOf, unitsLine, whenText, type ItemForm, type UnitState } from "./rentalsView";
@@ -43,6 +44,7 @@ export function Rentals() {
   const currency = data.currency || SHOP_CURRENCY;
   const money = (minor: number) => moneyText(minor, currency);
   const totals = rentalTotals(data.rentals, nowMs);
+  const months = monthBars(data.rentals.filter((r) => r.paidAt).map((r) => ({ at: r.paidAt, minor: r.chargedMinor - r.refundedMinor })), money);
   const fromMs = new Date(new Date(nowMs).toDateString()).getTime();
   const toMs = fromMs + WINDOW_DAYS * DAY_MS;
   const coming = data.rentals.filter((r) => r.status !== "cancelled" && r.status !== "returned");
@@ -95,9 +97,9 @@ export function Rentals() {
           {next.length ? <TileList label="To hand out in the next 7 days">{next.map((r) => <TileRow key={r.id} media={<Initials name={r.name} plain />} name={r.name} note={`${r.itemName}, ${momentText(r.startMs, data.zone)}`} />)}</TileList>
             : <p className="rp-btile-empty">Nothing to hand out this week.</p>}
         </BoardTile>
-        <BoardTile title="This month" art="coins">
+        <BoardTile title="Taken this month" art={months.length ? undefined : "coins"}>
           <p className="rp-btile-big" data-size="money">{money(totals.monthMinor)}</p>
-          <p className="rp-btile-note">taken for rentals</p>
+          {months.length ? <Bars label="Taken for rentals, month by month" bars={months} /> : <p className="rp-btile-note">for rentals</p>}
         </BoardTile>
       </Board>
 

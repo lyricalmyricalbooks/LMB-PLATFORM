@@ -136,7 +136,7 @@
 }
 .bk-table-card { background: var(--rp-surface); border-radius: var(--rp-radius-lg); padding: 8px 22px; overflow-x: auto; }
 .bk-list { width: 100%; border-collapse: collapse; font-size: var(--rp-text-sm); }
-.bk-list th { padding: 16px 12px 14px 0; text-align: left; font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--rp-text-muted); border-bottom: 1px solid var(--rp-border); white-space: nowrap; }
+.bk-list th { padding: 16px 12px 14px 0; text-align: left; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); border-bottom: 1px solid var(--rp-border); white-space: nowrap; }
 .bk-list td { padding: 12px 12px 12px 0; border-bottom: var(--rp-row-line, 1px solid var(--rp-border)); vertical-align: middle; color: var(--rp-text); }
 /* v4 bulk bar: tick rows, then Set as draft or Clear. */
 .bk-list .bk-check { width: 36px; padding-right: 6px; }

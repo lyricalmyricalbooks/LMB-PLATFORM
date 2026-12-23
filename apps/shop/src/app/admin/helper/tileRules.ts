@@ -1,5 +1,18 @@
 // How the helper's answers are laid out as tiles (tiles.tsx). Pure, tested.
+import type { TileArtName } from "../riso/tileArt";
+
 type Row = [string, string];
+
+/** The picture for what a card is about, by the words in its title. The first that fits, so the narrower ones come first. */
+const ART: [RegExp, TileArtName][] = [
+  [/refund|return|put .* back|undo/i, "returns"], [/gift card|gift/i, "gift"], [/on sale|discount|\bcode\b|% off|price/i, "tag"],
+  [/profit|is doing/i, "coins"], [/\breview|rating/i, "star"], [/booking|booked|appointment|calendar|day off|holiday|lunch|hours/i, "calendar"], [/ticket|event|class/i, "tickets"],
+  [/truck|deliver(?!ed)|shipping/i, "truck"], [/order|parcel|pack|ship/i, "parcel"], [/customer|client|team|member|author|artist/i, "people"],
+  [/newsletter|email|message|reply|letter|send/i, "letter"], [/expense|bill|receipt|invoice|cost/i, "receipt"], [/\btax/i, "sheet"],
+  [/payout|bank/i, "bank"], [/sold|seller|sales|profit|earned|revenue|made|month|week|takings/i, "coins"], [/remember/i, "list"],
+  [/website|page|google|search|visit|banner|announcement|shop is/i, "globe"], [/stock|product|restock|count|collection/i, "shelf"], [/goal|plan|steps/i, "list"],
+];
+export const artFor = (title: string): TileArtName | null => ART.find(([words]) => words.test(title))?.[1] ?? null;
 
 /** How much room a value takes: a figure stands large, a phrase in ordinary size, a text across the whole row. */
 export const sizeOf = (value: string): "figure" | "text" | "wide" | "long" => {

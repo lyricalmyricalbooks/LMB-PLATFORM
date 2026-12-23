@@ -1,49 +1,65 @@
 /* The helper's answers as a small bento (tiles.tsx). Tokens only. Tiles share out each row, so there is never a hole. */
-.hb-lead { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text); }
-.hb-lead > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.hb-lead { display: flex; gap: 14px; align-items: flex-start; min-height: 104px; padding: 20px 22px; box-sizing: border-box; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text); }
+.hb-lead > div { flex: 1; min-width: 0; display: grid; gap: 6px; align-self: center; }
+.hb-lead[data-tone="plain"] { min-height: 0; padding-block: 16px; }
+.hb-lead > .rp-tileart { flex: none; align-self: flex-end; width: 98px; height: 70px; margin: auto 0 0; }
 .hb-lead[data-tone="mint"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .hb-lead[data-tone="apricot"] { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
 .hb-lead[data-tone="sky"] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .hb-lead[data-tone="lilac"] { background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .hb-lead[data-tone="alert"] { background: var(--rp-tile-alert); color: var(--rp-on-tile); }
-.rp .hb-lead .hp-title { font-size: 18px; line-height: 1.25; letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: pretty; }
-.rp .hb-lead[data-figure] .hp-title { font-size: 14px; letter-spacing: 0; }
-.rp .hb-figure { margin: 6px 0 0; font-size: clamp(30px, 9cqi, 46px); font-weight: 600; line-height: 1.02; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rp .hb-lead .hp-title { font-size: 21px; line-height: 1.18; letter-spacing: -0.03em; overflow-wrap: anywhere; text-wrap: pretty; }
+.rp .hb-lead[data-figure] .hp-title { font-size: 15px; letter-spacing: -0.01em; }
+.rp .hb-figure { margin: 6px 0 0; font-size: clamp(36px, 9.5cqi, 60px); font-weight: 600; line-height: 1.02; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rp .hb-note { margin: 2px 0 0; font-size: 14px; line-height: 1.4; }
 .hb-lead :is(.rp-hint, .hp-said) { color: inherit; margin: 0; }
-.hb-tick { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--rp-on-tile); color: var(--rp-tile-mint); }
+.hb-tick { align-self: center; display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--rp-on-tile); color: var(--rp-tile-mint); }
 
 .hb-tiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.hb-tile, .hb-tiles > * { min-width: 0; box-sizing: border-box; padding: 14px 16px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text); }
+.hb-tile, .hb-tiles > * { min-width: 0; box-sizing: border-box; padding: 16px 20px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text); }
 .hb-tiles > * { display: flex; flex-direction: column; gap: 4px; flex: 1 1 calc(33.4% - 8px); min-width: 112px; }
 .hb-tiles > [data-size="wide"] { flex-basis: calc(50% - 8px); min-width: min(100%, 210px); }
 .hb-tiles > [data-size="long"] { flex-basis: 100%; }
 .hb-tiles dt, .hb-lines dt, .hb-label { font-size: 13px; line-height: 1.35; color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .hb-tiles > * > dd, .hb-value { margin: auto 0 0; font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.hb-tiles > [data-size="figure"] > :is(dd, .hb-value) { font-size: 20px; line-height: 1.15; letter-spacing: -0.03em; }
+.hb-tiles > [data-size="figure"] > :is(dd, .hb-value) { font-size: 24px; line-height: 1.12; letter-spacing: -0.035em; }
 .hb-tiles > [data-size="long"] > :is(dd, .hb-value) { font-weight: 400; line-height: 1.55; letter-spacing: 0; white-space: pre-line; }
-.hb-tiles > * > strong { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
-.hb-tiles s, .hb-lines s { display: block; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--rp-text-muted); text-decoration-thickness: 1px; }
+.hb-tiles > * > strong { font-size: 15px; letter-spacing: -0.01em; line-height: 1.35; overflow-wrap: anywhere; }
+/* What it was, quietly, then an arrow to what it becomes. */
+.hb-tiles s, .hb-lines s { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--rp-text-muted); text-decoration: none; }
+:is(.hb-tiles, .hb-lines) s:not(:last-child)::after { content: "→" / ""; margin: 0 7px; }
+/* A text has no room for an arrow: the old one stands above, struck out. */
+:is(.hb-tiles > [data-size="long"] > :is(dd, .hb-value), .hb-lines [data-long]) s { display: block; margin-bottom: 6px; text-decoration: line-through; } :is(.hb-tiles > [data-size="long"] > :is(dd, .hb-value), .hb-lines [data-long]) s::after { display: none; }
+.hb-tiles > [data-size="figure"] s { display: block; margin-bottom: 2px; } .hb-tiles > [data-size="figure"] s::after { margin-right: 0; }
 .hb-tiles > [data-careful] { flex-basis: 100%; background: var(--rp-tile-alert); color: var(--rp-on-tile); }
 .hb-tiles > [data-careful] dt { color: inherit; font-weight: 600; }
 .hb-tiles > [data-careful] > dd { font-size: 14px; font-weight: 400; letter-spacing: 0; line-height: 1.45; }
 .hb-lines { margin: 6px 0 0; display: grid; gap: 10px; }
 .hb-lines > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 14px; }
 .hb-lines dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.hb-lines s { display: inline; }
+.hb-lines.hb-people { margin: 0; gap: 0; } .hb-people > div { padding: 11px 0; border-top: 1px solid var(--rp-divider); flex-wrap: nowrap; } .hb-people > div:first-child { border-top: 0; }
+.rp .hb-people dt { font-size: 15px; color: var(--rp-text); } .hb-people dd { flex: none; }
 .hb-flat { display: grid; gap: 0; padding-top: 4px; }
 .hb-flat strong { font-size: 14px; font-weight: 500; }
-.hb-lines [data-long] { display: grid; } .hb-lines [data-long] dd { font-weight: 400; font-size: 14px; line-height: 1.55; white-space: pre-line; } .hb-lines [data-long] s { display: block; }
+.hb-lines [data-long] { display: grid; } .hb-lines [data-long] dd { font-weight: 400; font-size: 14px; line-height: 1.55; white-space: pre-line; } 
 .rp .hb-small { display: flex; align-items: center; gap: 7px; margin: 2px 10px 0; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); }
 .hb-small svg { flex: none; }
 
 .rp .hb-tile h4 { margin: 0 0 10px; font: 600 14px/1.35 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text); }
-.hb-bars dl { margin: 0; display: grid; gap: 12px; }
-.hb-bars dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; font-size: 14px; line-height: 1.35; }
-.hb-bars dt { font-weight: 600; overflow-wrap: anywhere; }
-.hb-bars dd { margin: 0; font-variant-numeric: tabular-nums; }
-.hb-bars i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--rp-tile-sky); }
+/* Each row is its own bar, with its name written on it. */
+.hb-tile.hb-bars { padding: 10px; } .rp .hb-bars h4 { margin: 8px 10px 10px; }
+.hb-bars dl { margin: 0; display: grid; gap: 4px; }
+.hb-bars dl > div { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; padding: 6px 12px; box-sizing: border-box; font-size: 15px; line-height: 1.3; }
+.hb-bars dt { min-width: 0; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.hb-bars dd { flex: none; margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hb-bars i { position: absolute; z-index: -1; inset: 0 auto 0 0; border-radius: 14px; background: var(--rp-tile-sky); }
 .hb-bars[data-tone="mint"] i { background: var(--rp-tile-mint); }
 .hb-bars[data-tone="apricot"] i { background: var(--rp-tile-apricot); }
 .hb-bars[data-tone="lilac"] i { background: var(--rp-tile-lilac); }
+/* On a phone and in the pop-up: the picture gets smaller, and the buttons fill the row. */
+@container (max-width: 440px) {
+  .hb-lead { padding: 18px; gap: 10px; } .hb-lead > .rp-tileart { width: 70px; height: 50px; } .rp .hb-lead .hp-title { font-size: 19px; }
+  .hb-tile, .hb-tiles > * { padding: 14px 16px; } .hb-tiles > [data-size="figure"] > :is(dd, .hb-value) { font-size: 21px; }
+  .rp .hp-card .hp-acts .rp-btn { flex: 1 1 auto; padding-inline: 14px; } .hp-card .hp-acts:has(> .rp-btn:nth-of-type(3)) .rp-btn-primary { flex-basis: 100%; }
+}
 @container (max-width: 330px) { .hb-tile, .hb-tiles > * { padding: 12px 14px; } .hb-tiles > [data-size="figure"] > :is(dd, .hb-value) { font-size: 18px; } }

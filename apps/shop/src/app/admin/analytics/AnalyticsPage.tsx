@@ -10,7 +10,8 @@ import { forgetReports, googleAnalyticsApi, type Ga4Answer } from "../googleAnal
 import { resolveRange, trafficShift, trafficWindow, type Preset } from "../overview/overviewRange";
 import { ActionMenu, EmptyState, ErrorState, LoadingState, PageActions, PageTabs, SecondaryButton } from "../riso/components";
 import { MoreMenu, NotesLine } from "../riso/calm";
-import { Bars, Board, BoardTile, Donut, ListCard, PartBar, Photo, RowBar, TileList, TileRow, type BoardTone } from "../riso/board";
+import { Bars, Board, BoardTile, Donut, ListCard, PartBar, Photo, RankBars, RowBar, TileList, TileRow, type BoardTone } from "../riso/board";
+import { TileArt } from "../riso/tileArt";
 import { usePhotoFinder } from "../productPhotos";
 import { analyticsModel, change, type AnalyticsModel, type Bar, type Pair, type Row } from "./analyticsModel";
 import { buildRetentionCohorts, cohortsToCsv, computeLtvMetrics, computeMarginAnalytics, marginsToCsv } from "./analyticsCohorts";
@@ -160,9 +161,13 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
                     <p className="rp-btile-big" data-size="words">{backWords(ever.ltv.repeatRatePct)}</p>
                     <p className="rp-btile-note">A thank-you note or a small code after a first order brings more people back.</p>
                   </BoardTile>
-                  <BoardTile title="Each customer spends" art="coins">
+                  <BoardTile title="Each customer spends" art={ever.ltv.avgRepeat && ever.ltv.avgOnce ? undefined : "coins"}>
                     <p className="rp-btile-big" data-size="money">{shopMoney(ever.ltv.avgLtv, SHOP_CURRENCY)}</p>
                     <p className="rp-btile-note">on average, over all their orders</p>
+                    {ever.ltv.avgRepeat > 0 && ever.ltv.avgOnce > 0 && <RankBars label="What each kind of customer spends" rows={[
+                      { key: "back", name: "Came back", value: ever.ltv.avgRepeat, text: shopMoney(ever.ltv.avgRepeat, SHOP_CURRENCY), tone: "lilac" },
+                      { key: "once", name: "Bought once", value: ever.ltv.avgOnce, text: shopMoney(ever.ltv.avgOnce, SHOP_CURRENCY), tone: "mint" },
+                    ]} />}
                   </BoardTile>
                   {/* No product has a cost: "100% profit" would be untrue, so what was sold shows instead. */}
                   {ever.margins.totalCogs > 0 ? (
@@ -184,18 +189,24 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
             )}
           </>}
 
+          {on("an-traffic") && <Traffic model={model} visits={google ? "visits" : "visitors"} />}
           {on("an-traffic") && <div className="rp-an-grid">
             <TableCard title="Where visitors came from" head={google ? ["Channel", "Visits", "Share"] : ["Source", "Visitors", "Bought"]} rows={model.sources}
               empty={google ? "No visits yet" : "Not recorded yet"}
               note={model.ai ? `From AI tools: ${fmt(model.ai.visits)} ${model.ai.visits === 1 ? "visit" : "visits"} · ${fmt(model.ai.orders)} ${model.ai.orders === 1 ? "order" : "orders"}` : undefined} />
-            <TableCard tone="mint" title="Sales from ads and campaigns" head={["Where", "Orders", "Sales"]} rows={model.campaigns} empty="" />
+            {!!model.campaigns?.length && <TableCard tone="mint" title="Sales from ads and campaigns" head={["Where", "Orders", "Sales"]} rows={model.campaigns} empty="" />}
             {google && <TableCard title="Top pages" head={["Page", "Views"]} rows={model.pages} mono empty="No page views yet" />}
             {model.missing.length > 0 && <TableCard title="Pages people couldn't find" head={["Address", "Times"]} rows={model.missing} mono empty="" />}
-            <TableCard title="Devices" head={["Device", "Visitors", "Share"]} rows={model.devices} empty="Not recorded yet" />
             {google && <TableCard title="Countries" head={["Country", "Visitors"]} rows={model.countries} empty="No visits yet" />}
-            <TableCard title="What people searched for" head={["Search", "Times"]} rows={model.searches} empty="Not recorded yet" />
-            <TableCard title="Searches that found nothing" head={["Search", "Times"]} rows={model.noResults} empty="Not recorded yet" />
-            {!google && <TableCard title="Top pages and countries" head={[]} rows={null} empty="These come with Google Analytics." action={{ label: "Connect Google", run: openGoogle }} />}
+            {(model.searches?.length || 0) > 4 && <TableCard title="What people searched for" head={["Search", "Times"]} rows={model.searches} empty="Not recorded yet" />}
+            {!!model.noResults?.length && <TableCard tone="apricot" title="Searches that found nothing" head={["Search", "Times"]} rows={model.noResults} empty="Not recorded yet" />}
+            {!google && (
+              <BoardTile title="Top pages and countries" tone="sky" className="rp-an-more" media={<TileArt name="globe" />}>
+                <p className="rp-btile-big" data-size="words">See every page and country</p>
+                <p className="rp-btile-note">They come with Google Analytics.</p>
+                <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={openGoogle}>Connect Google</SecondaryButton></div>
+              </BoardTile>
+            )}
           </div>}
 
           {on("an-products") && <Products rows={model.products} />}
@@ -252,6 +263,35 @@ function Overview({ model, before, productPages }: { model: AnalyticsModel; befo
         <p className="rp-btile-big">{pct(model.conversion.cur)}</p>
         <p className="rp-btile-note">{model.conversion.cur === null ? "No visitors yet" : model.conversion.cur > 0 ? `About 1 visitor in ${fmt(Math.max(1, Math.round(100 / model.conversion.cur)))}` : "Nobody has bought in this period yet"}</p>
         {model.conversion.prev !== null && <p className="rp-btile-foot rp-btile-note">It was {pct(model.conversion.prev)} {before}</p>}
+      </BoardTile>
+    </Board>
+  );
+}
+
+/** Where people come from, what they hold in their hand and what they type into the search box. */
+function Traffic({ model, visits }: { model: AnalyticsModel; visits: string }) {
+  const sources = model.sources || [];
+  const devices = model.devices || [];
+  const searches = model.searches || [];
+  const all = sources.reduce((n, r) => n + r.value, 0);
+  const [top] = sources;
+  return (
+    <Board label="Your visitors, in short">
+      <BoardTile title="Most came from" tone="lilac" className="rp-an-back"
+        media={top ? <Donut share={top.value / Math.max(1, all)} part={top.label} rest="Everywhere else" /> : <TileArt name="globe" />}>
+        {top ? <>
+          <p className="rp-btile-big" data-size="name">{top.label}</p>
+          <p className="rp-btile-line">{fmt(top.value)} {visits}</p>
+          {top.sub && <p className="rp-btile-note">{top.sub}</p>}
+        </> : <p className="rp-btile-big" data-size="words">{model.sources ? "Nobody has come by in this period" : "Fills in with your first visitors"}</p>}
+      </BoardTile>
+      <BoardTile title="On what" chart="sky" art={devices.length ? undefined : "card"} phone>
+        {devices.length ? <RankBars label="Devices" rows={devices.map((d) => ({ key: d.key, name: d.label, value: d.value, text: d.extra ? `${fmt(d.value)}, ${d.extra}` : fmt(d.value), tone: "sky" as const }))} />
+          : <p className="rp-btile-empty">Phones and computers show here.</p>}
+      </BoardTile>
+      <BoardTile title="They searched for" chart="mint" art={searches.length ? undefined : "chat"} phone>
+        {searches.length ? <RankBars label="What people searched for" rows={searches.slice(0, 4).map((r) => ({ key: r.key, name: r.label, value: r.value, text: fmt(r.value) }))} />
+          : <p className="rp-btile-empty">Words typed into your shop's search show here.</p>}
       </BoardTile>
     </Board>
   );

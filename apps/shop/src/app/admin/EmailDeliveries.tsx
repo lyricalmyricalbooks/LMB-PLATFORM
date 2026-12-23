@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { GhostButton, SecondaryButton } from "./riso/components";
+import { Board, BoardTile, Donut, Initials, InitialsStack } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import { deliveryDetail, deliveryKind, deliveryStats, deliveryTime, KIND_LABEL, shownDeliveries, toDate, type DeliveryFilter, type DeliveryRow } from "./emailSenderView";
 
 /** One email in the server's retry queue. Never its HTML. */
@@ -35,14 +37,27 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
   ];
   const loading = deliveries === null;
   const unknown = loading || Boolean(error);
+  const sent = rows.filter((r) => deliveryKind(r) === "sent").length;
+  const through = unknown || !(sent + stats.problems) ? null : sent / (sent + stats.problems);
+  const stuck = [...new Set(rows.filter((r) => deliveryKind(r) === "problem").map((r) => String(r.to || "")))].filter(Boolean);
 
   return (
     <div className="es-stack">
-      <div className="es-tiles">
-        <div className="es-tile" data-tone="good"><p className="es-kicker">Sent today</p><p className="es-big">{unknown ? "–" : stats.sentToday}</p></div>
-        <div className="es-tile" data-tone={stats.problems ? "problem" : undefined}><p className="es-kicker">Delivery problems</p><p className="es-big">{unknown ? "–" : stats.problems}</p></div>
-        <div className="es-tile"><p className="es-kicker">Customers paused</p><p className="es-big">{unknown ? "–" : stats.paused}</p></div>
-      </div>
+      <Board label="How your emails are getting through">
+        <BoardTile title="Sent today" tone="mint" media={through === null ? <TileArt name="letter" /> : <Donut share={through} part="Got through" rest="Didn't" />}>
+          <p className="rp-btile-big">{unknown ? "–" : stats.sentToday}</p>
+          <p className="rp-btile-note">{unknown ? "" : rows.length ? `${rows.length} recent ${rows.length === 1 ? "email" : "emails"} in the list below` : "Your first email shows here"}</p>
+        </BoardTile>
+        <BoardTile title="Didn't get through" chart="mint" tone={stats.problems ? "apricot" : undefined} art={stats.problems ? undefined : "shield"} phone>
+          <p className="rp-btile-big">{unknown ? "–" : stats.problems}</p>
+          {!unknown && <p className="rp-btile-note">{stats.problems ? "Fix the address, then send again." : "Every recent email arrived."}</p>}
+          {!!stats.problems && !unknown && <div className="rp-btile-foot"><InitialsStack names={stuck} /></div>}
+        </BoardTile>
+        <BoardTile title="Paused" chart="lilac" art="chat" phone>
+          <p className="rp-btile-big">{unknown ? "–" : stats.paused}</p>
+          <p className="rp-btile-note">{stats.paused === 1 ? "person marked an email as spam" : "people marked an email as spam"}</p>
+        </BoardTile>
+      </Board>
 
       {queueError && queue.length === 0 && (
         <p className="es-note" data-tone="warn" role="status">
@@ -116,7 +131,7 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
         ) : (
           <table className="es-table">
             <caption className="rp-sr-only">Recent emails, newest first</caption>
-            <colgroup><col style={{ width: 76 }} /><col /><col /><col style={{ width: 108 }} /><col /><col style={{ width: 92 }} /></colgroup>
+            <colgroup><col style={{ width: 84 }} /><col style={{ width: "26%" }} /><col /><col style={{ width: 108 }} /><col /><col style={{ width: 92 }} /></colgroup>
             <thead><tr><th scope="col">Time</th><th scope="col">To</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Detail</th><th scope="col"><span className="rp-sr-only">Fix</span></th></tr></thead>
             <tbody>
               {shown.map((row) => {
@@ -127,7 +142,7 @@ export function EmailDeliveries({ deliveries, error, more, onMore, queue, queueE
                 return (
                   <tr key={row.id}>
                     <td className="es-time" title={when ? when.toLocaleString() : undefined}>{deliveryTime(row.at)}</td>
-                    <td className="es-to" title={email || undefined}>{email || "—"}</td>
+                    <td className="es-to" title={email || undefined}><span className="es-mailto">{email ? <Initials name={email.split("@")[0]} size={34} /> : null}<span>{email || "—"}</span></span></td>
                     <td className="es-what" title={row.subject || undefined}>{row.subject || "—"}</td>
                     <td className="es-st"><span className="es-status" data-kind={kind}>{KIND_LABEL[kind]}</span></td>
                     <td className="es-detail">{deliveryDetail(row)}</td>

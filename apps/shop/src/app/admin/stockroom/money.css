@@ -103,8 +103,7 @@
 .rp-rc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: var(--rp-space-4); }
 @media (max-width: 700px) { .rp-rc-grid { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 10px; } .rp-rc-card:not(.rp-rc-card-drop) .rp-rc-head { flex-direction: column; gap: 2px; } }
 .rp-rc-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: var(--rp-space-3); background: var(--rp-surface); border-radius: var(--rp-radius-lg, 22px); }
-.rp-rc-thumb { display: grid; place-items: center; height: 110px; margin-bottom: 6px; border-radius: var(--rp-radius, 16px); color: var(--rp-text-muted); font: 500 var(--rp-text-xs)/1 var(--rp-font-mono, monospace); letter-spacing: .1em; text-transform: uppercase;
-  background: repeating-linear-gradient(45deg, var(--rp-surface-2), var(--rp-surface-2) 8px, var(--rp-surface) 8px, var(--rp-surface) 16px); }
+.rp-rc-thumb { display: grid; place-items: center; height: 110px; margin-bottom: 6px; border-radius: var(--rp-radius, 16px); color: var(--rp-text-muted); font: 600 12.5px/1.35 var(--rp-font-body);   background: repeating-linear-gradient(45deg, var(--rp-surface-2), var(--rp-surface-2) 8px, var(--rp-surface) 8px, var(--rp-surface) 16px); }
 .rp-rc-head { display: flex; justify-content: space-between; gap: var(--rp-space-2); align-items: baseline; }
 .rp-rc-head strong { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .rp-rc-amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -359,16 +358,15 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
 .rp .rp-rc-card > :not(.rp-rc-thumb, .rp-rc-drop) { margin-inline: 8px; }
 .rp .rp-rc-thumb { position: relative; display: grid; place-items: end center; height: 148px; margin-bottom: 8px; overflow: hidden; border-radius: 16px; background: var(--rp-surface-2); }
 .rp .rp-rc-thumb[data-is="attached"] { background: var(--rp-tile-mint); }
-.rp .rp-rc-thumb[data-is="missing"] { background: var(--rp-tile-apricot); }
 .rp .rp-rc-slip { display: grid; align-content: start; gap: 7px; box-sizing: border-box; width: 108px; height: 126px; padding: 16px 13px; border-radius: 8px 8px 0 0; background: var(--rp-surface); color: var(--rp-text); box-shadow: 0 6px 20px color-mix(in srgb, var(--rp-on-tile) 14%, transparent); transition: transform .2s ease; }
 .rp .rp-rc-card:hover .rp-rc-slip { transform: translateY(-6px); }
 .rp .rp-rc-slip i { height: 5px; border-radius: 3px; background: var(--rp-surface-inset); }
 .rp .rp-rc-slip i:nth-child(2) { width: 72%; }
 .rp .rp-rc-slip i:nth-child(3) { width: 86%; }
 .rp .rp-rc-slip b { margin-top: 10px; padding-top: 11px; border-top: 1px dashed var(--rp-border-strong); font: 600 14px/1.2 var(--rp-font-body); letter-spacing: -0.02em; text-align: right; text-transform: none; font-variant-numeric: tabular-nums; }
-.rp .rp-rc-thumb[data-is="missing"] .rp-rc-slip { border: 2px dashed color-mix(in srgb, var(--rp-on-tile) 55%, transparent); border-bottom: 0; background: none; color: var(--rp-on-tile); box-shadow: none; }
-.rp .rp-rc-thumb[data-is="missing"] .rp-rc-slip i { background: color-mix(in srgb, var(--rp-on-tile) 20%, transparent); }
-.rp .rp-rc-thumb[data-is="missing"] .rp-rc-slip b { border-color: color-mix(in srgb, var(--rp-on-tile) 45%, transparent); }
+.rp .rp-rc-thumb[data-is="missing"] .rp-rc-slip { border: 2px dashed var(--rp-border-strong); border-bottom: 0; background: none; color: var(--rp-text-muted); box-shadow: none; }
+.rp .rp-rc-thumb[data-is="missing"] .rp-rc-slip i { background: var(--rp-surface-inset); }
+.rp .rp-rc-thumb[data-is="missing"] .rp-rc-slip b { border-color: var(--rp-border-strong); }
 .rp .rp-rc-thumb em { position: absolute; top: 12px; right: 12px; padding: 5px 9px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 12px/1 var(--rp-font-body); }
 .rp .rp-rc-thumb::before, .rp .rp-rc-thumb::after { content: none; }
 .rp .rp-rc-head { flex-direction: column; gap: 1px; }
@@ -389,3 +387,17 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
 /* A bill opened from Expenses: its form is the whole page, so the receipts and lists around it step aside. */
 .rp-money[data-one-job] > :not(.rp-bk-tabcard), .rp-money[data-one-job] > .rp-bk-tabcard > :first-child { display: none; }
 .rp-money[data-one-job] > .rp-bk-tabcard { background: transparent; box-shadow: none; border-color: transparent; padding: 0; }
+
+/* Which way a ledger line's money went, and what the year's sales were split into. */
+.rp-ltype { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.rp-ltype i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp-ltype[data-way="out"] i { background: var(--rp-tile-apricot); }
+.rp-ltype[data-way="move"] i { background: var(--rp-tile-sky); }
+.rp-bk-parts { display: grid; margin: 4px 0 0; }
+.rp-bk-parts > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; }
+.rp-bk-parts > div + div { border-top: 1px solid color-mix(in srgb, var(--rp-on-tile) 14%, transparent); }
+.rp-bk-parts dt { display: inline-flex; align-items: center; gap: 9px; }
+.rp-bk-parts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-bk-parts i { width: 11px; height: 11px; border-radius: 3px; background: var(--rp-chart); }
+.rp-bk-parts i[data-look="soft"] { background: color-mix(in srgb, var(--rp-chart) 34%, transparent); }
+.rp-bk-parts i[data-look="accent"] { background: var(--rp-surface); }

@@ -112,5 +112,6 @@ Several threads change this repository at once. These rules come from replaying 
   know. Look for an open fix first, and never carry the same fix inside your own pull request.
 - **Merge main into your branch once, right before the final push,** not after every merge. Merge again only for a clash or
   a fix you need.
+- **An hourly check (`stuck-pulls.yml`) comments on a pull request that clashes with main, whose checks never started or that stayed red.** If one lands on yours, fix it then; one waiting for the owner's yes is kept ready, not merged.
 - When a notes file does clash, GitHub's page shows a conflict, but merging main on your machine keeps both sides by
   itself (`.gitattributes`). Read the result once for doubled lines.

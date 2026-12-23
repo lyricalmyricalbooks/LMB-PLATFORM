@@ -16,6 +16,9 @@ const profiles = [
 ];
 
 let root: Root | null = null;
+/** A profile's card along the top, by its name (its photos show a first letter when a book has none). */
+const profileCard = (el: HTMLElement, name: string) => [...el.querySelectorAll<HTMLElement>(".spw-prof")].find((b) => b.querySelector("b")?.textContent === name)!;
+
 async function mount() {
   const el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
   await act(async () => { root!.render(h(ShippingSettings, { profiles, refreshProfiles: vi.fn(), initialView: "profiles" })); });
@@ -51,7 +54,7 @@ describe("Settings › Shipping › Profiles workspace (Shipping Profiles v2 moc
 
   it("shows a gap banner, then a Save bar after an edit, and Discard puts it back", async () => {
     const el = await mount();
-    await click(byText(el, "button", "Heavy books1 bookShips nowhere yet"));
+    await click(profileCard(el, "Heavy books"));
     expect(el.textContent).toContain("Some customers can't buy these books");
     expect(el.textContent).toContain("Heavy Atlas");
     await click(byText(el, "button", "Add “Everywhere else”"));
@@ -62,7 +65,7 @@ describe("Settings › Shipping › Profiles workspace (Shipping Profiles v2 moc
 
   it("refuses to save a zone with no price, and saves a fixed one", async () => {
     const el = await mount();
-    await click(byText(el, "button", "Heavy books1 bookShips nowhere yet"));
+    await click(profileCard(el, "Heavy books"));
     await click(byText(el, "button", "Add “Everywhere else”"));
     await click(byText(el, "button", "Save"));
     expect(el.textContent).toContain("Enter the first-book price (0 for free).");
