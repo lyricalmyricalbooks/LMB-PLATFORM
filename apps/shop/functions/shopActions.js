@@ -204,7 +204,7 @@ function withTotal(book, patch) {
 }
 
 /** `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). */
-const NOTHING = "Nothing would change.";
+const NOTHING = "Nothing would change. That's how it is already.";
 function createShopActions({ db, deleted, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
   const view = (id, record) => ({

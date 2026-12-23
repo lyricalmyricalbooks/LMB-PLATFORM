@@ -26,7 +26,8 @@ const code = (value) => { const said = text(value, 10).toUpperCase(); return !sa
 const paid = (value, message = "Say how much it was.") => { const n = money(value, message); return n > 0 ? n : refuse(message); };
 const maybe = (value) => (given(value) ? paid(value) : null);
 /** A tax of 0 takes the tax off again. */
-const taxOf = (value) => (given(value) ? money(value, "Give the tax as an amount.") : null);
+/** "Tax included" says there is some, not how much: the card leaves it for the owner. */
+const taxOf = (value) => (given(value) && !/^(yes|true|incl|included|inc)\b/i.test(String(value).trim()) ? money(value, "Give the tax as an amount.") : null);
 const at = (amount, currency) => `${amount.toFixed(2)}${currency ? ` ${currency}` : ""}`;
 const upper = (words) => words.replace(/^./, (c) => c.toUpperCase());
 

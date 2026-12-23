@@ -18,7 +18,19 @@ const stretch = (value) => { const [w, more] = windows(value); if (!w || more) r
 
 /** "1 to 2" as people say it is after lunch. "01:00", "1 am" and "9 to 10" are left alone. */
 const afternoon = (value) => String(value ?? "").replace(/(^|[^\d:])([1-7])(:\d{2})?(?=\s*(?:-|–|to|until|$))/gi, (_all, before, hour, minutes = "") => `${before}${Number(hour) + 12}${minutes}`);
+/** Lunch every day: one weekly time for each day of the week the shop, or the person, works. */
+async function blockWeek(ctx, request, said) {
+  const data = await settings(ctx), who = given(request.with) ? memberIn(data, request.with) : null, { start, end } = stretch(afternoon(request.hours)), today = shopDate(ctx.now);
+  const works = who?.ownHours ? who.hours : data.hours, days = weekdays(said).filter((n) => works?.[n]?.length), until = day(request.until), title = text(request.what, 60);
+  if (!days.length) refuse("Nobody can be booked on those days anyway.");
+  if (entries(data, "blocks").length + days.length > MAX_BLOCKS) refuse(`You can keep up to ${MAX_BLOCKS} times free. Take some away first.`);
+  const made = days.map((n) => { let on = today; while (new Date(`${on}T12:00:00Z`).getUTCDay() !== n) on = addDays(on, 1); return { id: idFrom("block", on, start, end, who?.id || "", true), title, staffId: who?.id || "", day: on, start, end, weekly: true, until }; });
+  if (cleanBlocks(made).length !== made.length) refuse("Give the time like 13:00 to 14:00.");
+  return { when: listed(days.map((n) => `${DAYS[n]}s`)), lines: made.map((b, i) => lineAt(SETTINGS, data, ["blocks", `#${b.id}`], b, { on: who ? text(who.name, 60) : "Everyone", label: `Every ${DAYS[days[i]]}`, show: { from: "Can be booked", to: [title, `${start} to ${end}${until ? ` until ${dayWords(until)}` : ""}`].filter(Boolean).join(": ") } })) };
+}
 async function block(ctx, request) {
+  const each = given(request.every) ? request.every : given(request.day) && !/\d/.test(String(request.day)) ? request.day : "";
+  if (each) return blockWeek(ctx, request, each);
   const data = await settings(ctx), on = day(request.day) || refuse("Say which day.");
   if (on < shopDate(ctx.now)) refuse("That day has passed.");
   const who = given(request.with) ? memberIn(data, request.with) : null, { start, end } = stretch(afternoon(request.hours));
@@ -58,9 +70,11 @@ async function team(ctx, request) {
   if (adding) {
     const name = text(request.person, 60) || refuse("Say their name.");
     if (entries(data, "staff").some((p) => lower(p.name) === lower(name))) refuse(`${name} is on your team already.`);
-    const made = { id: idFrom("person", lower(name)).slice(0, 12), name, active: true, serviceIds: given(request.services) ? pick() : [], ownHours: false, hours: data.hours, daysOff: [], email: emailOf(request.email), rates: [] };
+    if (given(request.days) !== given(request.hours)) refuse("Say the days and the hours.");
+    const own = given(request.days) ? weekdays(request.days) : [], week = own.length ? DAYS.map((_, n) => (own.includes(n) ? windows(request.hours) : [])) : null;
+    const made = { id: idFrom("person", lower(name)).slice(0, 12), name, active: true, serviceIds: given(request.services) ? pick() : [], ownHours: !!week, hours: week || data.hours, daysOff: [], email: emailOf(request.email), rates: [] };
     const cleaned = cleanBookingSettings({ ...data, staff: [...entries(data, "staff"), made] }).staff.find((p) => p.id === made.id) || refuse("Your team is full. Switch someone off first.");
-    return { name, adding, lines: [lineAt(SETTINGS, data, ["staff", `#${made.id}`], cleaned, { on: name, label: "On your booking team", show: { from: "Not there", to: `${names(cleaned.serviceIds)}, in your opening hours` } })] };
+    return { name, adding, lines: [lineAt(SETTINGS, data, ["staff", `#${made.id}`], cleaned, { on: name, label: "On your booking team", show: { from: "Not there", to: `${names(cleaned.serviceIds)}, ${week ? own.map((n) => `${DAYS[n]} ${hourWords(cleaned.hours[n])}`).join("; ") : "in your opening hours"}` } })] };
   }
   const p = memberIn(data, request.person), at = (key) => ["staff", `#${p.id}`, key], on = text(p.name, 60), lines = [];
   const put = (key, to, label, words) => { if (!same(p[key] ?? null, to)) lines.push(lineAt(SETTINGS, data, at(key), to, { on, label, show: { from: words(p[key]), to: words(to) } })); };
@@ -114,7 +128,7 @@ async function rules(ctx, request) {
 const booking = (action) => ({ kind: "booking", needs: "bookings", log: "settings", ...action });
 module.exports = {
   actions: {
-    "booking.block": booking({ ai: "day, hours (copied exactly as the owner said them, like \"1 to 2\" or \"3 pm to 4 pm\"), with? (a team member; everyone when not said), what? (why, like lunch), weekly? (yes), until?: keep part of a day free of bookings", plan: block, summary: (p) => `Keep time free on ${p.when}` }),
+    "booking.block": booking({ together: true, ai: "day, hours (copied exactly as the owner said them, like \"1 to 2\" or \"3 pm to 4 pm\"), with? (a team member; everyone when not said), what? (why, like lunch), every? (instead of day: \"every day\", \"weekdays\" or days with commas), weekly? (yes: that day every week), until?: keep part of a day free of bookings", plan: block, summary: (p) => `Keep time free on ${p.when}` }),
     "booking.unblock": booking({ ai: "day, start?, with?: let people book a time that was kept free", plan: unblock, summary: (p) => `Open the time kept free on ${p.when}` }),
     "booking.holiday_hours": booking({ ai: "from, to?, hours (like \"10:00 to 14:00\", \"closed\", or \"usual\" to go back), name?: different hours on certain dates", plan: holiday, summary: (p) => `Change your hours for ${p.when}` }),
     "booking.team": booking({ inside: true, together: true, ai: "person, add? (yes for someone new), email?, services? (ids with commas, or all), shown? (no: takes no bookings), days? and hours? (their own week), off_from?, off_to?, back? (yes: working again): who takes bookings, what they do and when", plan: team, summary: (p) => (p.adding ? `Add ${p.name} to your booking team` : `Change ${p.name}'s bookings`) }),

@@ -542,6 +542,34 @@ describe("bookings and the ways to sell (step 5)", () => {
     for (const [hours, start, end] of [["1 to 2", "13:00", "14:00"], ["9 to 1", "09:00", "13:00"], ["1:30-3", "13:30", "15:00"], ["3 pm to 4 pm", "15:00", "16:00"], ["06:00 to 07:00", "06:00", "07:00"]])
       expect((await actions.preview({ action: "booking.block", day: "2026-12-29", hours })).changes[0].to).toMatchObject({ start, end });
   });
+  it("sets a deposit, a missed-visit fee and a pack on the service itself, and never makes a deposit the whole price", async () => {
+    const was = structuredClone(at("bookingServices/cut"));
+    const a = await yes({ action: "booking.service_change", service: "cut", deposit: "$20", no_show_fee: 30, pack_visits: 5, pack_price: 240 });
+    expect(at("bookingServices/cut")).toMatchObject({ payment: "deposit", depositMinor: 2000, holdCard: true, lateFeeMinor: 3000, packVisits: 5, packPriceMinor: 24000 });
+    await a.undo(); expect(at("bookingServices/cut")).toMatchObject(was);
+    const b = await yes({ action: "booking.service_change", service: "cut", deposit: "25%" });
+    expect(at("bookingServices/cut")).toMatchObject({ payment: "deposit", depositPercent: 25 }); await b.undo();
+    await no({ action: "booking.service_change", service: "cut", deposit: 9999 }, "less than the price");
+    await no({ action: "booking.service_change", service: "cut", pack_visits: 5 }, "what the pack costs");
+    await no({ action: "booking.service_change", service: "cut", pay: "now", no_show_fee: 10 }, "paid in full");
+    expect((await actions.preview({ action: "booking.service_add", name: "Gloss", minutes: 30, price: 80, deposit: 20 })).make.rows).toContainEqual(["Deposit", "$20.00"]);
+    expect((await actions.open({ action: "booking.texts" })).prefill).toEqual({ calendar: { tab: "hours" } });
+  });
+  it("keeps lunch free every working day, and starts someone new on their own hours", async () => {
+    const lunch = await yes({ action: "booking.block", every: "every day", hours: "1 to 2", with: "Sam", what: "Lunch" });
+    const blocks = at("bookingSettings/main").blocks, open = at("bookingSettings/main").hours.filter((d) => d.length).length;
+    expect(blocks).toHaveLength(open); expect(blocks[0]).toMatchObject({ weekly: true, start: "13:00", end: "14:00", staffId: "sam" });
+    await lunch.undo(); expect(at("bookingSettings/main").blocks || []).toEqual([]);
+    await yes({ action: "booking.team", person: "Maya", add: "yes", services: "cut", days: "Thursday, Friday", hours: "10:00 to 16:00" });
+    const maya = at("bookingSettings/main").staff.find((p) => p.name === "Maya");
+    expect(maya).toMatchObject({ ownHours: true, serviceIds: ["cut"] }); expect(maya.hours.map((d) => d.length)).toEqual([0, 0, 0, 0, 1, 1, 0]);
+    await no({ action: "booking.team", person: "Bea", add: "yes", days: "Thursday" }, "days and the hours");
+  });
+  it("finds a client brought over from an old shop by name, who hasn't booked here yet", async () => {
+    db.docs["customerNotes/k"] = { ...db.docs["books/a"], data: { email: "cleo@example.com", name: "Cleo Example", note: "Brought over" } };
+    expect((await finishOf({ action: "booking.new", service: "Haircut", day: "2026-12-29", time: "10:00", client: "Cleo Example" })).args).toMatchObject({ email: "cleo@example.com" });
+    expect((await actions.preview({ action: "customer.note", customer: "Cleo", note: "Patch test" })).changes.length).toBeGreaterThan(0);
+  });
   it("adds, changes and calls off events", async () => {
     const { args, also } = await finishOf({ action: "event.add", name: "Poetry", day: "2027-01-15", time: "19:00", price: 10, places: 20 });
     expect(args.event).toMatchObject({ title: "Poetry", start: "2027-01-16T00:00:00.000Z", status: "live", tickets: [{ priceMinor: 1000, places: 20 }] }); expect(also).toEqual(["publish"]);

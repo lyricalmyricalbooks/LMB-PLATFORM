@@ -5,6 +5,7 @@
 const { createHash } = require("node:crypto");
 const { refuse, text, same, given, several, idFrom, lineAt } = require("./common");
 const { findOrder } = require("./orders");
+const { kept, theirs } = require("./people");
 
 const GROUPS = "adminPrefs/customerGroups";
 // What the AI says, the page's own filter, and what the owner reads. Mirrors SEGMENTS in admin/customerGroups.ts.
@@ -58,6 +59,11 @@ async function whoIs(ctx, request) {
   const rows = [...people].map(([email, name]) => ({ email, name }));
   const exact = rows.filter((p) => p.email === said || lower(p.name).replace(/\s+/g, " ") === said);
   const found = exact.length ? exact : rows.filter((p) => lower(p.name).split(/\s+/).includes(said));
+  if (!found.length) {
+    const known = [...new Map(theirs(await kept(ctx), said, (n) => n).map((n) => [n.email, n])).values()];
+    if (known.length === 1) return known[0];
+    if (known.length > 1) refuse("More than one customer has that name. Give their email or an order's number.");
+  }
   if (!found.length) refuse("I can't find that customer. Give their email or an order's number.");
   if (found.length > 1) refuse("More than one customer has that name. Give their email or an order's number.");
   return found[0];
