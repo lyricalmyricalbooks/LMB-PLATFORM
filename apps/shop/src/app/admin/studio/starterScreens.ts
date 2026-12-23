@@ -80,7 +80,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "product-sold-out", group: "Shop pages", name: "Product, sold out", kinds: ["products", "both"], steps: [{ go: "product-sold-out" }], shows: { css: "main" } },
   // Products round two (step 17): what each starter's sample shop shows of the new product features.
   { id: "collection", group: "Shop pages", name: "A collection (New in)", kinds: ["products", "both"], steps: [{ go: "/collections/new-in" }], shows: { css: '[data-collection-page="sample-new-in"]' } },
-  { id: "detail-filter", group: "Shop pages", name: "Filtering by a detail (Room, Fit…)", kinds: ["products", "both"], whenSample: "details", steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { css: '[data-option-filter^="d-"]' } },
+  { id: "detail-filter", group: "Shop pages", name: "Filtering by a detail (Room, Fit…)", kinds: ["products", "both"], whenSample: "details", steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { css: '[data-option-filter^="d-"],[data-option-filter="finish"]' } },
   { id: "goes-well-with", group: "Shop pages", name: "Goes well with (the row under a product)", kinds: ["products", "both"], steps: [{ go: "product" }], shows: { region: "relatedBooks" } },
   { id: "launch", group: "Shop pages", name: "Launching soon (the countdown)", kinds: ["products", "both"], whenOn: "showPdpLaunchCountdown", steps: [{ go: "product-launch" }], shows: { css: "main .fm-pdp-launch-countdown" } },
   { id: "order-limit", group: "Shop pages", name: "Limit per order (the note)", kinds: ["products", "both"], whenOn: "showPdpOrderLimit", steps: [{ go: "product-limit" }], shows: { css: "main .fm-pdp-order-limit" } },
@@ -106,7 +106,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "filter", group: "Frame", name: "Filter panel", kinds: ["products", "both"], steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { opened: true } },
   { id: "photo", group: "Frame", name: "Photo enlarged", kinds: ["products", "both"], steps: [{ go: "product" }, { click: { label: "ariaEnlargePhoto" } }], shows: { dialog: true } },
   { id: "footer", group: "Frame", name: "Footer", steps: [{ go: "/" }], shows: { region: "footerPanel" } },
-  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], unless: { headerLayout: "minimal" }, steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
+  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], unless: { headerLayout: "minimal", navShopLink: "link" }, steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
   { id: "announcement", group: "Frame", name: "Announcement bar", whenSet: "showAnnouncement", steps: [{ go: "/" }], shows: { css: ".fm-announce" } },
 
   // Pages and sign-ups
