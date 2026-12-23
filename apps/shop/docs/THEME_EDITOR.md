@@ -66,6 +66,8 @@ The editor is **not** a blank slate. It already supports:
 | `src/app/admin/studio/StudioTopBar.tsx` / `StudioPartChoices.tsx` / `partNames.ts` | The computer's one bar (page name, Parts, Add, Look, undo, redo, shopper view, phone, Helper, more, Publish); a picked part's layouts, colours and space as pictures; the plain names of parts and layouts. |
 | `src/app/admin/studio/pageCamera.ts` / `PagePicture.tsx` / `readyPart.ts` | Real pictures of the shop's own pages and parts, taken from one hidden storefront; a part exactly as Add pictures it. |
 | `src/app/admin/studio/StudioAllPages.tsx` / `allPages.ts` / `previewPaths.ts` | All pages as pictures, grouped, with what isn't published yet; where each page is on the storefront. |
+| `src/app/admin/studio/StudioYoursPrompt.tsx` / `yoursPrompt.ts` | The green Make it yours prompt: the five things that make a starter the owner's, and where each one is. |
+| `src/app/admin/studio/StudioPublish.tsx` / `publishWords.ts` | Publish: the page now beside the page to come, and the changes in a few words. |
 | `src/app/admin/studio/StudioLook.tsx` / `looks.ts` | Look: ready looks in one click, colours and fonts one by one. |
 | `src/app/admin/studio/StudioOutline.tsx` / `StudioInspector.tsx` | Section/block outline and the section/block inspector (Content, Layout & style). |
 | `src/app/admin/studio/styleSchema.ts` / `settingsMap.ts` | Every Theme settings control (`STYLE_GROUPS`, region groups) and where each one lives. |
@@ -544,7 +546,7 @@ the image; existing images are not migrated into the library.
   `ThemePreviewBanner` (Text & labels › Site & sharing `themePreview*`, cannot be hidden) with Exit preview; expired or
   removed links fall back to the live shop and say so. Until `firestore.rules` is deployed, Studio says links need the
   rules. Style › Theme look links to Themes.
-- [x] 3.5 Scheduling & campaigns. Theme actions › **Schedule publishing…** (also **Schedule instead…** in the Publish
+- [x] 3.5 Scheduling & campaigns. Theme actions › **Schedule publishing…** (also **Choose a time** in the Publish
   confirmation, Themes › ··· › **Schedule…**, Find "schedule") — `studio/StudioSchedule.tsx`, pure rules in
   `studio/themeSchedule.ts` (Toronto wall-clock ↔ UTC, checks: future start, end after start, ≤120 days, one campaign at a
   time; scheduler health). Entries are admin-only `themeSchedule/{id}` (`kind` publish | campaign, `design` copied at

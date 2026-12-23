@@ -952,7 +952,7 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-time-event > div { display:flex; gap:6px; flex-wrap:wrap; }
 
 @keyframes studio-page-wait { from { background-position: 100% 0; } to { background-position: -50% 0; } }
-@media (prefers-reduced-motion: reduce) { .studio-page-shot[data-waiting] { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .studio-page-shot[data-waiting], .studio-publish-shot[data-waiting] { animation: none !important; } }
 @keyframes studio-flash-around { 0%, 30% { box-shadow: 0 0 0 6px var(--rp-surface), 0 0 0 8px var(--rp-focus); } 100% { box-shadow: 0 0 0 6px transparent, 0 0 0 8px transparent; } }
 /* One panel on the left (22 December 2026, option A). The list of parts turns into the settings of what is picked, with
    one way back; the few common choices come first and the rest waits behind More choices. */
@@ -991,6 +991,31 @@ ul.studio-update-notes { padding-left: 18px; }
   @media (max-width: 1100px) { .studio-topbar-nav .studio-bar-button { padding: 0 10px; } .studio-topbar-wide > .studio-topbar-side:first-child .studio-bar-button > span { display: none; } .studio-topbar-wide .studio-picker-trigger { max-width: 170px; } }
   @media (max-width: 920px) { .studio-topbar-nav .studio-bar-button > span { display: none; } .studio-topbar-wide .studio-status { display: none; } .studio-topbar-wide { gap: 4px; padding: 0 8px; } }
   .studio-shopper-pill { position: fixed; z-index: 330; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 20px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); box-shadow: var(--rp-shadow-float); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .rp-dialog-title { text-transform: none; }
+  /* Make it yours: the green prompt under the page. */
+  .studio-yours { position: fixed; z-index: 320; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 20px; border-radius: 999px; background: var(--rp-success-tint); color: var(--rp-on-tile, var(--rp-text)); box-shadow: var(--rp-shadow-float); font-size: 15px; white-space: nowrap; }
+  .studio-yours > strong { font-weight: 700; }
+  .studio-yours-next { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 18px; border: 0; border-radius: 999px; background: var(--rp-primary); color: var(--rp-on-primary); font: inherit; font-weight: 600; cursor: pointer; }
+  /* Publish: the page as shoppers have it beside the page they will get. */
+  .studio-publish { display: grid; gap: 20px; }
+  .studio-publish-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .studio-publish-sides > figure { min-width: 0; margin: 0; }
+  .studio-publish-sides figcaption { margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+  .studio-publish-shot { position: relative; display: grid; place-items: center; height: min(330px, 40vh); overflow: hidden; border-radius: 14px; background: var(--rp-surface-sunken); box-shadow: 0 0 0 1px var(--rp-border); }
+  .studio-publish-shot > p { max-width: 24ch; font-size: 14px; text-align: center; text-wrap: balance; color: var(--rp-text-muted); }
+  .studio-publish-shot[data-waiting] { background: linear-gradient(100deg, var(--rp-surface) 40%, var(--rp-surface-sunken) 50%, var(--rp-surface) 60%) 0 0 / 300% 100%; animation: studio-page-wait 1.6s linear infinite; }
+  .studio-publish-changes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .studio-publish-changes > li { padding: 8px 14px; border-radius: 12px; background: var(--rp-surface-sunken); font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+  .studio-publish-sample { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 12px 12px 18px; border-radius: 16px; background: var(--rp-warning-tint); color: var(--rp-on-tile, var(--rp-text)); font-size: 15px; font-weight: 500; }
+  .studio-publish-sample > button { flex: none; }
+  .studio-publish-health { font-size: 14px; color: var(--rp-text-muted); }
+  .studio-publish-health > button { width: auto; min-height: 0; padding: 2px 4px; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--rp-text); }
+  @media (max-width: 760px) {
+    .studio-yours > .studio-yours-count { display: none; }
+    .studio-publish-sides { gap: 10px; }
+    .studio-publish-shot { height: 230px; }
+    .studio-publish-sample { flex-direction: column; align-items: stretch; padding: 16px; }
+  }
   /* Add a part: a sheet over the page. What the part does on the left, the shop's own pictures of it on the right. */
   .studio-sheet-root { position: fixed; inset: 0; z-index: 430; display: grid; place-items: center; padding: 24px; }
   .studio-sheet-scrim { position: absolute; inset: 0; background: var(--rp-overlay); }

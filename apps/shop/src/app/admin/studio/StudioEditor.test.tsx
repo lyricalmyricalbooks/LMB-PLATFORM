@@ -168,7 +168,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     expect(pill()).toBe("Draft saved");
     expect(document.body.querySelector("[data-studio-status]")?.getAttribute("title")).toMatch(/Draft saved at /);
     await click(buttons("Publish")[0]);
-    expect(document.body.querySelector("[data-publish-count]")?.textContent).toMatch(/^\d+ changes?$/);
+    expect(Number(document.body.querySelector("[data-publish-count]")?.getAttribute("data-publish-count"))).toBeGreaterThan(0);
     await click(buttons("Publish now")[0]);
     expect(pill()).toBe("Published");
   });
@@ -499,33 +499,29 @@ describe("Studio editor (mounted with an in-memory API)", () => {
   });
 });
 
-it("reviews marked starter sections before publishing and forgets consent on cancel", async () => {
+it("Publish says what is still the sample, without standing in the way, and opens it", async () => {
   fixture.settings.draftDesign = { ...fixture.settings.draftDesign, heroPage: { sections: [
     { id: "demo", type: "NewsletterSection", sample: true, settings: { title: "Example newsletter" } },
   ] } };
   await mount();
   await click(buttons("Publish")[0]);
-  const keep = () => document.querySelector<HTMLInputElement>("[data-publish-samples] input")!;
-  expect(buttons("Publish now")[0].disabled).toBe(true);
-  expect(document.querySelector("[data-publish-samples]")?.textContent).toContain("Example newsletter");
-  await click(keep());
+  expect(document.querySelector("[data-publish-samples]")?.textContent).toContain("Still the sample: 1 part.");
   expect(buttons("Publish now")[0].disabled).toBe(false);
-  await click(buttons("Cancel")[0]);
-  await click(buttons("Publish")[0]);
-  expect(keep().checked).toBe(false);
-  await click(document.querySelector("[data-publish-samples] button")!);
-  expect(document.querySelector("[data-publish-samples]")).toBeNull();
+  await click(buttons("Fix these first")[0]);
+  expect(document.querySelector("[data-publish-review]")).toBeNull();
+  expect(document.querySelector(".studio-inspector-head")).not.toBeNull();
+  expect(fixture.calls.some(c => c.method === "saveDesign" && (c.args[1] as any)?.publish)).toBe(false);
 });
 
-it("opens a changed page at phone width from publication review without publishing", async () => {
+it("Publish shows the page as it is beside the page to come, and what changes in a few words", async () => {
   await mount();
   await openAdd();
   await click(part("NewsletterSection"));
   await click(buttons("Publish")[0]);
-  const review = document.querySelector("[data-publish-preview]")!;
-  expect(review.textContent).toContain("sections changed");
-  expect(review.textContent).toContain("Draft · 1");
-  await click(review.querySelector("button")!);
-  expect(document.querySelector("[data-publish-preview]")).toBeNull();
-  expect(document.querySelector("[data-studio-status]")?.getAttribute("data-studio-status")).not.toBe("live");
+  const review = document.querySelector("[data-publish-review]")!;
+  expect([...review.querySelectorAll("figcaption")].map(n => n.textContent)).toEqual(["Shoppers see now", "After you publish"]);
+  expect(review.querySelector("[data-publish-count]")?.textContent).toContain("Newsletter");
+  expect(review.querySelector("[data-publish-samples]")).toBeNull();
+  await click(buttons("Choose a time")[0]);
+  expect(document.querySelector("[data-publish-review]")).toBeNull();
 });

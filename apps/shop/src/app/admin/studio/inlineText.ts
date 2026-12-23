@@ -3,7 +3,7 @@ import { mapBlock, patchSectionSettings, MAX_BLOCK_DEPTH, type Section } from ".
 import { findSectionOwner, writeSections } from "./studioWorkflow";
 import { mergeWordStyle } from "../../features/site/wordStyles";
 
-export const INLINE_STYLE_KEYS = ["announcementText", "catalogMastheadText", "logoText", "wordmarkPrimary", "wordmarkSecondary"];
+export const INLINE_STYLE_KEYS = ["announcementText", "catalogMastheadText", "logoText", "wordmarkName", "wordmarkPrimary", "wordmarkSecondary"];
 
 export type InlineTextAction = { kind: "section" | "copy" | "style"; key: string; value: string; format?: "html"; sectionId?: string; blockId?: string };
 type Field = { key: string; kind: string };
@@ -18,8 +18,13 @@ export function applyInlineText(design: any, action: InlineTextAction, schema: I
   if (!action || typeof action.value !== "string" || typeof action.key !== "string") return design;
   if (action.kind === "copy") return schema.copyKeys.includes(action.key)
     ? schema.applyStyle(design, "copy." + action.key, action.value) : design;
-  if (action.kind === "style") return schema.styleKeys.includes(action.key)
-    ? schema.applyStyle(design, action.key, action.value) : design;
+  if (action.kind === "style") {
+    if (!schema.styleKeys.includes(action.key)) return design;
+    // The header shows the shop's name until it is given words of its own, so typing there names the shop everywhere:
+    // header, footer, checkout and emails.
+    const name = action.value.trim() ? nameTyped(design, action.key, action.value) : null;
+    return name ? schema.applyStyle(design, "copy.siteName", name) : schema.applyStyle(design, action.key, action.value);
+  }
   if (action.kind !== "section" || !action.sectionId) return design;
   const owner = findSectionOwner(design, action.sectionId);
   if (!owner) return design;
@@ -27,6 +32,15 @@ export function applyInlineText(design: any, action: InlineTextAction, schema: I
   if (!fields.some(f => f.key === action.key && (action.format === "html" ? f.kind === "html" || f.kind === "richtext" : f.kind === "text" || f.kind === "textarea"))) return design;
   const value = action.format === "html" ? sanitizeRichText(action.value) : action.value;
   return patchPart(design, action.sectionId, action.blockId, { [action.key]: value }, schema.blocksKey);
+}
+
+function nameTyped(design: any, key: string, value: string): string | null {
+  const own = (k: string) => { const v = design?.[k] ?? design?.storefront?.[k] ?? design?.heroPage?.[k]; return v !== undefined && v !== null; };
+  if (own(key)) return null;
+  if (key === "logoText") return value.trim();
+  if (key === "catalogMastheadText") return design?.logoText || design?.storefront?.logoText ? null : value.trim();
+  // A two-part wordmark with no words of its own is typed as one name (LogoMark.tsx).
+  return key === "wordmarkName" ? value.trim() : null;
 }
 
 /**
