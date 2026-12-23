@@ -4980,6 +4980,8 @@ const SEARCH_MEANS = {
   sitemap: "Google finds pages only by following links, so new products show up late.",
   title: "Search results show the web address instead of the shop's name.",
   description: "Search results show a line Google picks from the page.",
+  "first-words": "It says what the shop sells, not what is special about it. The shop's Helper can write better words.",
+  visits: "The shop's Helper names the pages that lost them.",
   "products-down": "Google reports these as broken links until they open again or leave the sitemap.",
   "products-thin": "Google has to run each page before it sees the product, so new products show up later.",
 };

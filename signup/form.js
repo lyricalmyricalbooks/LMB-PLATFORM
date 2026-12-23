@@ -62,6 +62,9 @@ export const PUBLISHES = Object.freeze({
   ]),
 });
 
+/** What a shop is called when its owner chose "Decide later": the shop's admin reads these as no name yet (pressDetails.ts). */
+export const UNNAMED_SHOP = Object.freeze({ en: "My shop", fr: "Ma boutique" });
+
 /** Where a shop lives until the press connects its own domain: <web address>.web.app. */
 export const ADDRESS_SUFFIX = ".web.app";
 

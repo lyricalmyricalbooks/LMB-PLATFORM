@@ -795,7 +795,8 @@ export function FAQSection({ settings, enableAnimations }: any) {
   const indexOf = new Map(items.map((item, idx) => [item, idx]));
   const groups = groupFaq(filterFaq(items, query));
   const ld = inStudioPreview() ? null : faqJsonLd(items);
-  const contactUrl = settings.contactUrl || (inStudioPreview() ? "#" : "");
+  // Studio shows the link with nowhere to go yet, so it can be set; a sample shop (demo.html) never does.
+  const contactUrl = settings.contactUrl || (inStudioPreview() && !(window as any).__studioPreviewOnly ? "#" : "");
   useEffect(() => {
     const id = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
     if (!id.startsWith("faq-")) return;

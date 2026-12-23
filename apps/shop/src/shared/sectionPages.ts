@@ -24,6 +24,13 @@ export function liveSectionPages(settings: Record<string, unknown> | null | unde
   });
 }
 
+/** Each event still to come has an address of its own, `/events?event=<id>`; the server keeps the list (functions/events.js). */
+export type EventPage = { id: string; until: string };
+export function liveEventPages(settings: Record<string, unknown> | null | undefined, nowMs: number): EventPage[] {
+  if (settings?.eventsLive !== true || !Array.isArray(settings.eventPages)) return [];
+  return settings.eventPages.filter((e: any) => typeof e?.id === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e.id) && Date.parse(e.until) > nowMs);
+}
+
 /** Query words an ad or a share link adds; they never change what a page shows. */
 const TRACKING = /^(utm_\w+|gclid|gbraid|wbraid|fbclid|msclkid|ttclid|ref|srsltid)$/;
 

@@ -14,6 +14,7 @@ import { GROUPS_CHANGED_EVENT } from "../productGroups";
 import { Dialog, LoadingState, SecondaryButton, SectionCard } from "../riso/components";
 import { currentSells } from "../sells";
 import { bookable, LEAD_SIDE_CHANGED_EVENT, leadSideOf, servicesOnly, shopKindOf, type BookingsFacts } from "../servicesSetup";
+import { givenShopName } from "../pressDetails";
 import { jumpWhenShown } from "../settingsLayout";
 import { chosenDesign, chosenLook, keptFile, type SetupHandover } from "../setupHandover";
 import type { ShippingMarker } from "../shippingStage";
@@ -225,11 +226,11 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   }
   if (!doc) return null;
 
-  const shopName = settings?.info?.name || shopProfile.name;
+  const shopName = givenShopName(settings?.info?.name) || givenShopName(shopProfile.name);
   const shopAddress = publicAddress(settings), bare = shopAddress.replace(/^https?:\/\//, "").replace(/\/$/, "");
   // What every page's live preview draws (openerShop.ts).
   const openerShop: OpenerShop = {
-    name: shopName, address: bare, look, sells: currentSells(doc) || null, groups: doc.productGroups?.length ? shopGroups(doc.productGroups) : sellsGroups(currentSells(doc)),
+    name: shopName || "Your shop", address: bare, look, sells: currentSells(doc) || null, groups: doc.productGroups?.length ? shopGroups(doc.productGroups) : sellsGroups(currentSells(doc)),
     kind, lead: leadSideOf(doc as any), settings, books: books ?? [], starters,
   };
 

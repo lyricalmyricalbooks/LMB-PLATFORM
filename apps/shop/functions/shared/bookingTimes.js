@@ -671,6 +671,7 @@ function cleanService(raw, id = "") {
         id: text(id || s.id, 40).replace(/[^A-Za-z0-9_-]/g, ""),
         name,
         description: typeof s.description === "string" ? s.description.trim().slice(0, 600) : "",
+        ...(text(s.searchTitle, 120) ? { searchTitle: text(s.searchTitle, 120) } : {}), ...(text(s.searchDescription, 320) ? { searchDescription: text(s.searchDescription, 320) } : {}),
         minutes,
         gapAfter: whole(s.gapAfter, 0, 120, 0),
         ...(gapBefore ? { gapBefore } : {}),

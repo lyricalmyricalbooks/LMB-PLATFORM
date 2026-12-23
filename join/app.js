@@ -1,84 +1,109 @@
-// The front door (code plan 18.4; design handoff "Colophon platform", 10 November 2026): email, the six-digit code, then
-// three questions about the brand and the terms, and the store is made at once with a free trial of everything (shop
-// and stockroom). word("Setting up your store…") follows the shop maker until the way into the store's admin is ready. New and returning presses come in the same way. Plain browser JavaScript with no
-// framework (docs/decisions.md); Firebase's own browser library is loaded from Google for sign-in only. Every check the
-// page makes, the server makes again (signup/frontDoor.js).
+// Sign-up (the new path to creating a shop, approved 23 December 2026): sign in, what you sell, its name, and the shop is
+// made with a free trial of everything. One question on a screen; the shop's own Home beside it (home.js). New and returning
+// owners come in the same way. Plain browser JavaScript with no framework (docs/decisions.md); Firebase's own browser
+// library is loaded from Google for sign-in only. Every check here, the server makes again (signup/frontDoor.js).
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SETUP_ADMIN_URL } from "../signup/config.js";
-import { COUNTRIES, PUBLISHES, isServiceSells, SERVICE_SELLS, SERVICE_TYPES, SHOP_TYPES, countryFromTimeZone, shopZoneChoices, isEmail, shopTypeOf } from "../signup/form.js";
+import { COUNTRIES, UNNAMED_SHOP, countryFromTimeZone, isEmail, isServiceSells, shopZoneChoices } from "../signup/form.js";
+import { KINDS, SECOND, anyBooked, answersFor, kindText, kindsOf } from "../signup/kinds.js";
 import { ROW_WORDS, makingView, nextCheckMs } from "../signup/making.js";
-import { draftDifferences, clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, syncSetupDraft, shouldFallbackFromPopup } from "../signup/signInAssist.js";
+import { clearOnboardingDraft, loadOnboardingDraft, normalizeCodeInput, resolveStoreEntry, shouldFallbackFromPopup, syncSetupDraft } from "../signup/signInAssist.js";
 import { takeHandOff } from "../waitlist/frontPage.js";
-
-import { starterGallery, previewPath } from "./gallery.js";
+import { MAX_FILE_BYTES, MAX_ROWS, keepFile, parseCsv, productsIn, withoutProducts } from "./bring.js";
+import { drawHome } from "./home.js";
 import { bringProducts, doneKeeping, drawKept, keptShop } from "./keep.js";
 import { frenchWords, localizeJoin } from "./language.js";
-import { ask } from "../signup/look/ask.js";
 
+const query = new URLSearchParams(location.search);
 const french = localizeJoin(document, new URL(location.href), navigator.language);
-const word = key => french && Object.hasOwn(frenchWords, key) ? frenchWords[key] : key;
+/** The page's words in French, or as they are. */
+const word = (key) => (french && Object.hasOwn(frenchWords, key) ? frenchWords[key] : key);
+/** A sentence with something in it, in both languages. */
+const say = (en, fr) => (french ? fr : en);
 const countryNames = french ? new Intl.DisplayNames(["fr-CA"], { type: "region" }) : null;
-const countryName = code => french && /^[A-Z]{2}$/.test(code) ? countryNames.of(code) : COUNTRIES[code]?.name;
+const countryName = (code) => (french && /^[A-Z]{2}$/.test(code) ? countryNames.of(code) : COUNTRIES[code]?.name);
+/** "the United Kingdom", "the Netherlands": a country's name as it reads inside a sentence. */
+const inSentence = (code) => { const name = countryName(code); return !french && name && /^(United |Netherlands)/.test(name) ? `the ${name}` : name; };
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithEmailLink, signOut } = await import(`${FIREBASE_SDK}/firebase-auth.js`);
-
 const auth = getAuth(initializeApp(PLATFORM_FIREBASE));
 const $ = (selector) => document.querySelector(selector);
-const status = $("#status");
-const browserAdvice = shouldFallbackFromPopup("", navigator.userAgent);
-if (browserAdvice.fallback) {
-  $("#browser-note").textContent = french ? "Si la fenêtre de connexion ne s’ouvre pas, utilisez votre courriel ou votre navigateur habituel." : browserAdvice.message + " You can also open this page in your usual browser.";
-  $("#browser-note").hidden = false;
-}
-const STEP_OF = { email: "signin", code: "signin", pick: "brand", start: "brand", later: "brand", invite: "brand", soon: "brand" };
-// A press whose shop is opening or open is run from its admin, reached from the account page.
-const ACCOUNT_PAGE = "../account/";
-const STATUS_WORDS = { setup: word("Not started"), opening: word("Being set up"), open: word("Open"), expired: word("Setup ran out") };
-const STEPS = ["signin", "brand"];
+const main = $("#main"), status = $("#status");
 
-// "Keep this shop" (keep.js): the shop they saw on see-your-shop/ before signing up, or null.
-const KEPT = (() => { try { return keptShop(location.search, localStorage, sessionStorage); } catch { return null; } })();
-const kept = KEPT && drawKept(document, KEPT, french);
-/** Their products being read and kept while they answer the questions; the store waits for it a little before it is made. */
-let bringing = null;
+const ACCOUNT_PAGE = "../account/";
+// Every new shop starts with the whole trial; the plan is picked later, in the shop's Billing.
+const TRIAL_PLAN = "both";
+const STATUS_WORDS = { setup: word("Not started"), opening: word("Being set up"), open: word("Open"), expired: word("Setup ran out") };
+/** The progress line: which of the three steps each screen is on. */
+const STEP_OF = { in: 1, code: 1, pick: 1, closed: 1, saved: 1, ask: 2, bring: 2, found: 2, name: 3, making: 3, later: 3, soon: 3 };
 
 let email = "";
 let press = null;
 // Whether the person signed in on this visit. Coming back already signed in, the page doesn't move focus on its own.
 let signedInHere = false;
+let plans = null;
+// The answers so far. Consent stays on this page and is never saved with them.
+const answers = { kinds: [], other: "", name: "", country: "" };
+let bookedOpen = false;
+/** What comes along from an old shop, in words for the name step. */
+let coming = "";
 
-// Pillar T4: Test-shop sign-up preview mode (?preview=<testShopId>).
-// Walks through brand questions and word("Setting up your store…") safely without calling /api/signup or creating a real shop.
-const PREVIEW_SHOP = (() => {
-  const raw = new URLSearchParams(window.location.search).get("preview");
-  return raw && /^[a-z0-9-]+$/.test(raw) ? raw : null;
+// "Keep this shop" (keep.js): the shop they saw on see-your-shop/ before signing up, or null.
+const KEPT = (() => { try { return keptShop(location.search, localStorage, sessionStorage); } catch { return null; } })();
+const kept = KEPT && drawKept(document, KEPT, french);
+/** Their products being read and kept while they answer; the shop waits for it a little before it is made. */
+let bringing = null;
+
+// A website picked on a sample shop ("Use this starter", ?starter=&style=&name=): kept for the tab, saved with the answers
+// as `look` and `lookStyle`, so the new shop's Choose your website opens on it. Only id-shaped values are kept.
+const WEBSITE = (() => {
+  const id = (v) => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v ?? "") && v.length <= 40 ? v : "");
+  if (KEPT?.starter) return { look: KEPT.starter, lookStyle: KEPT.style, name: KEPT.starterName };
+  let was = null;
+  try { was = JSON.parse(sessionStorage.getItem("colophon-starter") || "null"); } catch { was = null; }
+  const from = id(query.get("starter")) ? { look: query.get("starter"), lookStyle: query.get("style"), name: query.get("name") } : was;
+  if (!id(from?.look)) return null;
+  const picked = { look: from.look, lookStyle: id(from.lookStyle), name: String(from.name ?? "").slice(0, 60) };
+  try { sessionStorage.setItem("colophon-starter", JSON.stringify(picked)); } catch { /* still used on this page */ }
+  return picked;
 })();
-if (PREVIEW_SHOP) {
-  const banner = document.createElement("div");
-  banner.setAttribute("role", "status");
-  banner.style.cssText = "background: var(--rp-accent-soft, #eef2ff); color: var(--rp-ink, #111); padding: 10px 16px; text-align: center; font-size: 0.9rem; border-bottom: 1px solid var(--rp-divider, #ddd);";
-  banner.textContent = `Test shop preview (${PREVIEW_SHOP}) — no new shop or charge will be created.`;
-  document.body.prepend(banner);
-}
+const websiteChange = () => (WEBSITE && !press?.design ? { look: WEBSITE.look, lookStyle: WEBSITE.lookStyle || "" } : {});
 
-/** Shows one screen. Focus moves to its heading when the person moved there, not when the page first opens. */
+// Test-shop preview (?preview=<testShopId>): walks the screens without calling sign-up or making a shop.
+const PREVIEW_SHOP = /^[a-z0-9-]+$/.test(query.get("preview") ?? "") ? query.get("preview") : null;
+if (PREVIEW_SHOP) status.textContent = `Test shop preview (${PREVIEW_SHOP}): no new shop or charge will be created.`;
+// "Email me a sign-in code" on a shop's admin sign-in page comes here as ?open=<shop>: once signed in, they go straight in.
+const OPEN_SHOP = /^[a-z][a-z0-9-]{2,62}$/.test(query.get("open") ?? "") ? query.get("open") : "";
+
+// ── The page ──
+
 function show(view, { focus = true } = {}) {
   for (const section of document.querySelectorAll("main section[id^='view-']")) section.hidden = section.id !== `view-${view}`;
-  const at = STEPS.indexOf(STEP_OF[view]);
-  for (const step of document.querySelectorAll("[data-step]")) {
-    const index = STEPS.indexOf(step.dataset.step);
-    if (index === at) step.setAttribute("aria-current", "step"); else step.removeAttribute("aria-current");
-    step.toggleAttribute("data-done", index < at);
-  }
-  status.textContent = "";
-  $("#main").dataset.at = STEP_OF[view];
-  // Signed in, Sign out sits in the header.
-  $("#sign-out").hidden = STEP_OF[view] !== "brand";
-  if (focus) $(`#view-${view} [tabindex="-1"]`)?.focus?.();
+  main.dataset.at = view;
+  const at = STEP_OF[view];
+  $("#steps").setAttribute("aria-label", say(`Step ${at} of 3`, `Étape ${at} sur 3`));
+  $("#steps").querySelectorAll("i").forEach((bar, i) => bar.toggleAttribute("data-on", i < at));
+  $("#to-sign-in").hidden = !["in", "closed", "saved"].includes(view) || Boolean(auth.currentUser);
+  $("#sign-out").hidden = !auth.currentUser;
+  if (!PREVIEW_SHOP) status.textContent = "";
+  for (const spot of document.querySelectorAll(".my-email")) spot.textContent = signedInEmail();
+  drawBeside();
+  if (!focus) return;
+  window.scrollTo(0, 0);
+  // A question with one box is typed into at once; everywhere else the heading is read first.
+  ($(`#view-${view} [data-focus]`) ?? $(`#view-${view} h1`)).focus({ preventScroll: true });
 }
+function drawBeside() {
+  const picks = answers.kinds, booked = anyBooked(picks);
+  const change = answersFor(picks);
+  drawHome($("#home"), { name: answers.name.trim(), booked, things: !booked || change.sellsProducts, productsFirst: change.leadSide === "products" },
+    { making: main.dataset.at === "making", website: press?.design ? null : WEBSITE });
+}
+for (const back of document.querySelectorAll("[data-to]")) back.addEventListener("click", () => show(back.dataset.to));
 
 async function api(method, path, body) {
   const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+  const unreachable = word("We couldn't reach Colophon. Check your connection and try again.");
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -86,822 +111,598 @@ async function api(method, path, body) {
       headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-  } catch {
-    throw new Error(word("We couldn't reach Colophon. Check your connection and try again."));
-  }
-  const answer = await response.json().catch(() => ({ ok: false, message: word("We couldn't reach Colophon. Check your connection and try again.") }));
-  if (!response.ok || answer.ok === false) {
-    throw Object.assign(new Error(word(answer.message) || word("Something went wrong. Try again.")), { status: response.status, closed: answer.closed === true });
-  }
+  } catch { throw new Error(unreachable); }
+  const answer = await response.json().catch(() => ({ ok: false, message: unreachable }));
+  if (!response.ok || answer.ok === false) throw Object.assign(new Error(word(answer.message) || word("Something went wrong. Try again.")), { status: response.status, closed: answer.closed === true });
   return answer;
 }
 
-/** Runs `work` with the form's buttons off, showing any failure in the form's own error line. */
-async function busy(form, errorLine, work) {
-  const buttons = form.closest("section").querySelectorAll("button");
-  buttons.forEach((b) => { b.disabled = true; });
-  errorLine.hidden = true;
-  try {
-    await work();
-  } catch (failure) {
-    errorLine.textContent = failure.message;
-    errorLine.hidden = false;
-  } finally {
-    buttons.forEach((b) => { b.disabled = false; });
+function fail(line, message, field) {
+  line.textContent = message;
+  line.hidden = false;
+  field?.setAttribute("aria-invalid", "true");
+  field?.focus();
+}
+/** Runs `work` with the screen's buttons off and `button` saying what is happening; a failure shows in `line`. */
+async function busy(view, line, work, { button, words } = {}) {
+  const section = $(`#view-${view}`);
+  const was = [...section.querySelectorAll("button, .btn input")].map((b) => [b, b.disabled]);
+  const label = button?.textContent;
+  for (const [b] of was) b.disabled = true;
+  if (button && words) { button.textContent = words; button.setAttribute("aria-busy", "true"); }
+  line.hidden = true;
+  section.querySelectorAll("[aria-invalid]").forEach((f) => f.removeAttribute("aria-invalid"));
+  try { await work(); } catch (failure) { fail(line, failure.message); } finally {
+    for (const [b, off] of was) b.disabled = off;
+    if (button && words) { button.textContent = label; button.removeAttribute("aria-busy"); }
   }
 }
+const signedInEmail = () => auth.currentUser?.email || email || press?.ownerEmail || word("your email");
 
-// ── 1. Email, or Google ──
+// ── The small print: the terms and the country. On the first screen, or by the name for someone already signed in. ──
+
+const agree = $("#agree"), country = $("#country");
+/** Signing in to a shop they already have: nothing to agree to yet. */
+let signInOnly = Boolean(OPEN_SHOP);
+const inAgreed = () => signInOnly || agree.checked;
+country.replaceChildren(new Option(word("Choose a country"), ""), ...Object.keys(COUNTRIES).map((code) => new Option(countryName(code), code)));
+function setCountry(code) {
+  answers.country = Object.hasOwn(COUNTRIES, code ?? "") ? code : "";
+  country.value = answers.country;
+  if (!answers.country) openCountry();
+  drawCountry();
+}
+function openCountry() { $("#country-line").hidden = true; $("#country-field").hidden = false; }
+function drawCountry() {
+  const code = answers.country, open = plans?.openCountries, note = $("#country-note");
+  const money = { CAD: say("Canadian dollars", "dollars canadiens"), USD: say("US dollars", "dollars américains"), GBP: say("British pounds", "livres sterling"), EUR: "euros", AUD: say("Australian dollars", "dollars australiens"), NZD: say("New Zealand dollars", "dollars néo-zélandais") }[COUNTRIES[code]?.currency] ?? COUNTRIES[code]?.currency;
+  if (code) $("#country-words").textContent = say(`In ${inSentence(code)}, selling in ${money}`, `${countryName(code)}, ventes en ${money}`);
+  const waiting = code && Array.isArray(open) && !open.includes(code);
+  note.hidden = !waiting;
+  if (waiting) note.textContent = say(`Colophon isn't open in ${inSentence(code)} yet. We'll save your place and email you when it is.`, "Colophon n’est pas encore offert dans ce pays. Nous garderons votre place et vous écrirons dès l’ouverture.");
+}
+$("#country-change").addEventListener("click", () => { openCountry(); country.focus(); });
+country.addEventListener("change", () => { $("#country-error").hidden = true; answers.country = country.value; drawCountry(); remember(); });
+agree.addEventListener("change", () => { if (agree.checked) $("#agree-error").hidden = true; });
+/** True when the small print is settled; else says what is missing. */
+function printSettled() {
+  $("#agree-error").hidden = inAgreed();
+  $("#country-error").hidden = signInOnly || Boolean(answers.country);
+  if (!inAgreed()) { agree.focus(); return false; }
+  if (!signInOnly && !answers.country) { openCountry(); country.focus(); return false; }
+  return true;
+}
+/** Shown on the name step for anyone who hasn't agreed on this page. */
+function placeFinePrint() {
+  const settled = agree.checked && answers.country;
+  $(settled || !auth.currentUser ? "#fine-in" : "#fine-name").append($("#fine"));
+}
+setCountry(countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone));
+
+// ── 1. Google, or an email and its code ──
+
+const browserAdvice = shouldFallbackFromPopup("", navigator.userAgent);
+if (browserAdvice.fallback) {
+  $("#browser-note").textContent = say(`${browserAdvice.message} You can also open this page in your usual browser.`, "Si la fenêtre de connexion ne s’ouvre pas, utilisez votre courriel ou votre navigateur habituel.");
+  $("#browser-note").hidden = false;
+}
+const emailForm = $("#email-form"), codeForm = $("#code-form");
+function drawSignIn() {
+  $("#fine").hidden = signInOnly;
+  $("#to-sign-in").textContent = signInOnly ? word("Start a shop") : word("Sign in");
+  if (kept && !signInOnly) return;
+  $("#in-title").textContent = signInOnly ? word("Sign in to your shop") : word("Start your shop");
+  const days = Number.isInteger(plans?.trialDays) ? plans.trialDays : 14;
+  $("#in-sub").textContent = signInOnly ? word("Use the email you signed up with.")
+    : plans?.openingAvailable === false ? word("Save your answers now. Your free trial starts when your shop is made.")
+      : say(`Free for ${days} days. No card needed.`, `Gratuit pendant ${days} jours. Aucune carte requise.`);
+}
+$("#to-sign-in").addEventListener("click", () => {
+  signInOnly = main.dataset.at !== "in" || !signInOnly;
+  $("#agree-error").hidden = true;
+  drawSignIn();
+  show(!signInOnly && plans?.signupOpen === false ? "closed" : "in");
+});
+
 $("#google").addEventListener("click", async () => {
+  if (!printSettled()) return;
   try {
     signedInHere = true;
     await signInWithPopup(auth, new GoogleAuthProvider());
   } catch (error) {
-    if (error?.code === "auth/popup-blocked" || error?.code === "auth/operation-not-supported-in-this-environment") {
-      status.textContent = word("Your browser blocked the Google window. Enter your email above to get a 6-digit code instead.");
-      $("#email-form").email.focus();
-    } else if (error?.code !== "auth/popup-closed-by-user") {
-      status.textContent = word("Google sign-in didn't finish. Try again, or use your email.");
-    }
+    if (error?.code === "auth/popup-closed-by-user") return;
+    const blocked = error?.code === "auth/popup-blocked" || error?.code === "auth/operation-not-supported-in-this-environment";
+    fail($("#email-error"), word(blocked ? "Your browser blocked the Google window. Type your email to get a code instead." : "Google sign-in didn't finish. Try again, or use your email."));
+    if (blocked) emailForm.email.focus();
   }
 });
 
-// After a code is sent, word("Send a new code") waits half a minute: the first email is usually on its way, and each send counts
+// The email typed on the front page (waitlist/frontPage.js) is filled in.
+{
+  let storage = null;
+  try { storage = sessionStorage; } catch { /* blocked: the box starts empty */ }
+  const handed = takeHandOff(storage);
+  if (handed) emailForm.email.value = $("#closed-form").email.value = handed;
+}
+
+// After a code is sent, "Send a new code" waits half a minute: the first email is usually on its way, and each send counts
 // toward the five an hour.
 const RESEND_WAIT_SECONDS = 30;
 let resendTimer = 0;
 function holdResend() {
-  const again = $("#code-again");
-  const wait = $("#code-wait");
+  const again = $("#code-again"), wait = $("#code-wait");
   let left = RESEND_WAIT_SECONDS;
   clearInterval(resendTimer);
   const tick = () => {
     again.hidden = left > 0;
     wait.hidden = left <= 0;
-    wait.textContent = (french ? `Vous pourrez demander un nouveau code dans ${left} s` : `You can ask for a new code in ${left}s`);
+    wait.textContent = say(`You can ask for a new code in ${left}s`, `Vous pourrez demander un nouveau code dans ${left} s`);
     if (left-- <= 0) clearInterval(resendTimer);
   };
   tick();
   resendTimer = setInterval(tick, 1000);
 }
-
 async function sendCode() {
   await api("POST", "/code/send", { email, ...(french ? { language: "fr" } : {}) });
   $("#code-email").textContent = email;
-  $("#code-form").code.value = "";
+  codeForm.code.value = "";
   holdResend();
 }
-
-// The email typed on the front page (waitlist/frontPage.js) is filled in, so the person only presses Continue.
-{
-  let storage = null;
-  try { storage = sessionStorage; } catch { /* blocked: the box starts empty */ }
-  const handed = takeHandOff(storage);
-  if (handed) $("#email-form").email.value = handed;
-}
-
-$("#email-form").addEventListener("submit", (event) => {
+emailForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const form = event.target;
-  const error = $("#email-error");
-  const typed = form.email.value.trim();
-  if (!isEmail(typed)) {
-    error.textContent = word("Enter your email address.");
-    error.hidden = false;
-    form.email.focus();
-    return;
-  }
-  busy(form, error, async () => {
+  const typed = emailForm.email.value.trim();
+  if (!isEmail(typed)) return fail($("#email-error"), word("Enter your email address."), emailForm.email);
+  if (!printSettled()) return undefined;
+  return busy("in", $("#email-error"), async () => {
     email = typed.toLowerCase();
     await sendCode();
     show("code");
-  });
+  }, { button: emailForm.querySelector("[type=submit]"), words: word("Sending…") });
 });
-
-// ── 2. The code ──
-const codeForm = $("#code-form");
 codeForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const error = $("#code-error");
   const { digits: code, valid } = normalizeCodeInput(codeForm.code.value);
-  if (!valid) {
-    error.textContent = word("Enter the six numbers from the email.");
-    error.hidden = false;
-    codeForm.code.focus();
-    return;
-  }
-  busy(codeForm, error, async () => {
-    const { link } = await api("POST", "/code/check", { email, code });
-    signedInHere = true;
-    // The link is a one-time Firebase sign-in for this address; signing in with it here is the same as opening it.
-    await signInWithEmailLink(auth, email, link);
-  });
+  if (!valid) return fail($("#code-error"), word("Enter the six numbers from the email."), codeForm.code);
+  return busy("code", $("#code-error"), async () => {
+    try {
+      const { link } = await api("POST", "/code/check", { email, code });
+      signedInHere = true;
+      // The link is a one-time Firebase sign-in for this address; signing in with it here is the same as opening it.
+      await signInWithEmailLink(auth, email, link);
+    } catch (failure) { codeForm.code.setAttribute("aria-invalid", "true"); throw failure; }
+  }, { button: codeForm.querySelector("[type=submit]"), words: word("Checking…") });
 });
 // Six numbers typed or pasted: carry on without a click.
-codeForm.code.addEventListener("input", () => {
-  if (normalizeCodeInput(codeForm.code.value).valid) codeForm.requestSubmit();
-});
-$("#code-again").addEventListener("click", () => busy(codeForm, $("#code-error"), async () => {
+codeForm.code.addEventListener("input", () => { if (normalizeCodeInput(codeForm.code.value).valid) codeForm.requestSubmit(); });
+$("#code-again").addEventListener("click", () => busy("code", $("#code-error"), async () => {
   await sendCode();
-  status.textContent = (french ? `Nouveau code envoyé à ${email}.` : `We sent a new code to ${email}.`);
+  status.textContent = say(`We sent a new code to ${email}.`, `Nouveau code envoyé à ${email}.`);
 }));
-$("#code-other").addEventListener("click", () => show("email"));
+$("#code-other").addEventListener("click", () => { show("in"); emailForm.email.select(); });
 
-// ── 3. About your brand: three questions, an optional fourth, the terms, then the store is made ──
-function choice(name, value, title, line = "") {
-  const label = document.createElement("label");
-  label.className = "choice";
-  label.append(Object.assign(document.createElement("input"), { type: "radio", name, value }), Object.assign(document.createElement("strong"), { textContent: title }));
-  if (line) label.append(Object.assign(document.createElement("span"), { textContent: line }));
-  return label;
-}
+// New shops open in small groups: the email joins the list, with the website they picked.
+const joinList = async (address) => (await import("./waitlist.js")).joinWaitlist({ email: address, starter: WEBSITE?.look ?? "" });
+$("#closed-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const field = event.target.email, typed = field.value.trim();
+  if (!isEmail(typed)) return fail($("#closed-error"), word("Enter your email address."), field);
+  return busy("closed", $("#closed-error"), async () => { await joinList(typed); show("saved"); }, { button: event.target.querySelector("[type=submit]"), words: word("Saving…") });
+});
+$("#closed-invite").addEventListener("click", () => { emailForm.email.value ||= $("#closed-form").email.value; show("in"); });
 
-// Every new store starts with the whole trial, shop and stockroom; the plan is picked later in the store's Billing.
-const TRIAL_PLAN = "both";
-let termsVersion = "";
-// What /api/plans says: the fee in each billing currency, the founding offer and the countries open today. Until it
-// answers (or if it can't), the preview keeps its plain words and the country note says nothing about opening.
-let plans = null;
-let pendingType = "";
-api("GET", "/plans").then((answer) => {
+const plansRead = api("GET", "/plans").then((answer) => {
   plans = answer;
-  $("#closed-note").hidden = answer.signupOpen !== false;
-  if (answer.openingAvailable === false) {
-    document.title = word("Save your setup · Colophon");
-    $(".cp-word small").textContent = word("setup");
-    $(".fd-left > h1").textContent = word("Plan your shop");
-    $("#story-lede").textContent = word("Shop creation is paused. You can save your answers now. Your free trial won’t start until your shop is created.");
-    $(".fd-strip").hidden = true;
-    $(".fd-new-top .pill").textContent = word("Setup only");
-    $(".fd-next li b").textContent = word("Save your setup");
-    $(".fd-next li small").textContent = word("Return to create your shop when opening resumes.");
+  kept?.words({ trialDays: Number.isInteger(plans.trialDays) ? plans.trialDays : 14, opening: plans.openingAvailable !== false });
+  if (Array.isArray(plans.openCountries)) for (const option of country.options) {
+    if (option.value && !plans.openCountries.includes(option.value)) option.textContent = say(`${countryName(option.value)} (opening later)`, `${countryName(option.value)} (à venir)`);
   }
-  showTypes(answer?.servicesOpen === true || servicesShown);
-  pickWantedType();
-  kept?.ticks({ trialDays: Number.isInteger(plans?.trialDays) ? plans.trialDays : 14, opening: answer.openingAvailable !== false });
-  termsVersion = plans?.termsVersion ?? "";
-  if (Number.isInteger(plans?.trialDays)) {
-    $("#new-days").textContent = (french ? `${plans.trialDays} jours` : `${plans.trialDays} days`);
-    $("#strip-days").textContent = (french ? `${plans.trialDays} jours gratuits` : `${plans.trialDays} days free`);
-  }
-  // Countries Colophon isn't open in yet say so in the list.
-  if (Array.isArray(plans?.openCountries)) {
-    for (const option of $("#country").options) if (option.value && !plans.openCountries.includes(option.value)) option.textContent = (french ? `${countryName(option.value)} (à venir)` : `${COUNTRIES[option.value].name} (opening later)`);
-  }
-  showCountry();
+  $("#name-go").textContent = canOpen() ? word("Go to my shop") : word("Save my answers");
+  drawSignIn();
+  drawCountry();
+  drawKinds();
 }, () => {});
+const canOpen = () => plans?.openingAvailable !== false && press?.openingAvailable !== false;
 
-// Use this starter (round three, 25 November 2026): a sample shop at /demo/ links here with ?starter=&style=&name=. The pick
-// is kept for the tab (the email step can come back on a new page), shown on the new-store card, and saved with the
-// answers as `look` and `lookStyle`, so the new shop's Choose your look opens on it. Only id-shaped values are kept; the
-// name is shown as text only.
-const STARTER_PICK = (() => {
-  const q = new URLSearchParams(location.search);
-  const id = (v) => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(v ?? "") && v.length <= 40 ? v : "");
-  if (KEPT?.starter) return { look: KEPT.starter, lookStyle: KEPT.style, name: KEPT.starterName };
-  let kept = null;
-  try { kept = JSON.parse(sessionStorage.getItem("colophon-starter") || "null"); } catch { kept = null; }
-  const pick = id(q.get("starter")) ? { look: id(q.get("starter")), lookStyle: id(q.get("style")), name: (q.get("name") ?? "").slice(0, 60) } : kept && id(kept.look) ? { look: id(kept.look), lookStyle: id(kept.lookStyle), name: String(kept.name ?? "").slice(0, 60) } : null;
-  if (pick) try { sessionStorage.setItem("colophon-starter", JSON.stringify(pick)); } catch { /* still used on this page */ }
-  return pick;
-})();
-let chosenStarter = STARTER_PICK;
-let starters = [];
-const galleryRoot = $("#starter-gallery");
-function showStarter(type, catalogue, activity) {
-  const item = starters.find(entry => entry.id === chosenStarter?.look);
-  const visible = !!chosenStarter?.look && !press?.design && (!starters.length || !!item);
-  for (const id of ["new-starter", "starter-pick"]) {
-    $("#" + id).hidden = !visible;
-    if (!visible) continue;
-    $("#" + id + "-name").textContent = item?.name || chosenStarter.name || word("your starter");
-    const link = $("#" + id + "-link");
-    link.hidden = galleryRoot.dataset.demo !== "true";
-    link.href = previewPath(chosenStarter, type, catalogue, activity, $("#country").value) + (french ? "&lang=fr" : "");
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-  }
-}
-showStarter();
-const gallery = starterGallery(galleryRoot, french, pick => {
-  if (startForm.pressName.disabled) return;
-  chosenStarter = pick;
-  gallery.select(pick);
-  showStarter(pickedValue("shopType"), startForm.catalogue.value, pickedValue("does"));
-  rememberStart();
-});
-function refreshGallery() {
-  const type = pickedValue("shopType"), activity = pickedValue("does"), catalogue = startForm.catalogue.value;
-  gallery.render({ starters, type, activity, catalogue, country: startForm.country.value, pick: chosenStarter, designed: !!press?.design, pressId: press?.pressId });
-  showStarter(type, catalogue, activity);
-}
-api("GET", "/starters/gallery").then(answer => {
-  starters = (answer.starters ?? []).filter(s => s.styles?.length);
-  refreshGallery();
-}).catch(() => { galleryRoot.hidden = true; });
-const starterChange = () => chosenStarter && !press?.design
-  ? { look: chosenStarter.look, lookStyle: chosenStarter.lookStyle || "" } : {};
+// ── 2. What do you sell? ──
 
-// Product shop, Services or Both (shop types plan, 26 November 2026, Julian; signup/form.js SHOP_TYPES). What a product
-// shop sells (and whether it sells books, which turns the book tools on) is asked after the shop exists, in its setup
-// guide. Services and Both show only while the control room has them on (`plans.servicesOpen`), or for a press that
-// already picked one; they then ask what the business does.
-let servicesShown = false;
-// The services page (/services) links here with ?type=services: that card starts picked, when it is shown and nothing
-// else is picked yet. Runs once the plans answered, so the card is there.
-const WANTED_TYPE = /^[a-z]{1,20}$/.test(new URLSearchParams(location.search).get("type") ?? "") ? new URLSearchParams(location.search).get("type") : "";
-function pickWantedType() {
-  if (pickedValue("shopType")) return;
-  const choices = [...startForm.querySelectorAll("input[name=shopType]")];
-  const input = choices.find((item) => item.value === pendingType) ?? choices.find((item) => item.value === WANTED_TYPE);
-  if (!input) return;
-  input.checked = true;
-  showKind();
-}
-function showTypes(withServices) {
-  if (withServices === servicesShown && $("#type-choices").childElementCount) return;
-  servicesShown = withServices;
-  const picked = startForm?.querySelector("input[name=shopType]:checked")?.value ?? "";
-  const types = SHOP_TYPES.filter((t) => !SERVICE_TYPES.includes(t.id) || withServices);
-  const box = $("#type-choices");
-  box.dataset.count = String(types.length);
-  box.replaceChildren(...types.map((t) => {
-    const tile = choice("shopType", t.id, word(t.label), word(t.line));
-    if (withServices) tile.append(Object.assign(document.createElement("span"), { className: "fd-tools", textContent: word(t.tools) }));
-    if (t.id === picked) tile.querySelector("input").checked = true;
-    return tile;
-  }));
-}
-// What a product shop sells is asked after the shop exists (the look step's "What do you sell?"; Settings › What you sell).
-$("#does-choices").replaceChildren(...SERVICE_SELLS.map((o) => choice("does", o.id, word(o.label))));
-$("#country").replaceChildren(new Option(word("Choose a country"), ""), ...Object.keys(COUNTRIES).map((code) => new Option(countryName(code), code)));
-
-$("#catalogue").replaceChildren(new Option(word("Choose later"), ""), ...PUBLISHES.options
-  .filter(item => !isServiceSells(item.id)).map(item => new Option(item.id === "books" ? word("Books and small presses") : word(item.label), item.id)));
-const startForm = $("#start-form");
-showTypes(plans?.servicesOpen === true);
-/** The web address a brand name would get, as the preview shows it (the server picks the real one). */
-const addressFor = (name) => `${(name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "yourbrand")}.web.app`;
-const showName = () => {
-  const name = startForm.pressName.value.trim();
-  $("#new-name").textContent = name || word("Your brand");
-  $("#new-address").textContent = $("#form-address").textContent = addressFor(name);
+const PATHS = {
+  clothing: "M8 4l4 2 4-2 5 4-3 3v9H6v-9L3 8z", home: "M5 8h11v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2.500 2.500 0 0 1 0 5h-2",
+  food: "M5 11a3.500 3.500 0 0 1 3-6h8a3.500 3.500 0 0 1 3 6v9H5zM10 9v3M14 9v3", furniture: "M7 3v10h10V3M7 13v8M17 13v8M7 8h10",
+  books: "M3 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-2H3zM21 5h-6a3 3 0 0 0-3 3v12a3 3 0 0 1 3-2h6z",
+  beauty: "M8.500 7a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM8.500 17a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM8 8.500L20 17M8 15.500L20 7",
+  classes: "M12 5l10 4-10 4L2 9zM6 11v5c3.500 2.700 8.500 2.700 12 0v-5", other: "M12 5v14M5 12h14",
 };
-const pickedValue = (name) => startForm.querySelector(`input[name=${name}]:checked`)?.value ?? "";
-/** The preview's shop line, and word("What do you do?") only for a shop that takes bookings. */
-const showKind = () => {
-  refreshGallery();
-  const type = pickedValue("shopType");
-  const takesBookings = SERVICE_TYPES.includes(type);
-  const does = SERVICE_SELLS.find((o) => o.id === pickedValue("does"));
-  $("#catalogue-group").hidden = type !== "products";
-  $("#does-group").hidden = !takesBookings;
-  if (!takesBookings) $("#does-error").hidden = true;
-  const doesLabel = does && does.id !== "services" ? word(does.label) : "";
-  $("#new-kind").textContent = type === "products" ? ($("#catalogue").value === "books" ? word("Bookshop") : word("Product shop"))
-    : type === "services" ? (doesLabel || "Services")
-    : type === "both" ? (doesLabel ? (french ? `${doesLabel} + produits` : `${doesLabel} + products`) : word("Products and services")) : word("Your store");
-  // A services shop's second side is its money, not a stockroom.
-  $("#new-includes").textContent = type === "services" ? word("Bookings, website and bookkeeping") : type === "both" ? word("Bookings, shop and stockroom") : word("Shop and stockroom");
-};
-/** The note under the country, and the fee in the money that country's shops pay in. */
-function showZones(saved) {
-  const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const { options, value } = shopZoneChoices(startForm.country.value, saved, browserZone);
-  $("#shop-zone").replaceChildren(...options.map(zone => new Option(zone.split("/").slice(1).join(" / ").replaceAll("_", " "), zone)));
-  $("#shop-zone").value = value;
-  $("#zone-label").hidden = !options.length;
-  showMore();
-}
-/** The folded row says the time zone it picked, so a wrong guess is seen without opening it. */
-function showMore() {
-  const zone = $("#shop-zone").selectedOptions[0]?.textContent;
-  $("#more-now").textContent = !zone || $("#zone-label").hidden ? word("Time zone, email language and starting design")
-    : french ? `Heure de ${zone}, langue des courriels et modèle` : `${zone} time, email language and starting design`;
-}
-// Update before the form's bubbling input event saves the draft.
-startForm.country.addEventListener("input", () => showZones());
-function showCountry() {
-  const code = startForm.country.value;
-  const country = COUNTRIES[code];
-  const open = plans?.openCountries;
-  const note = $("#country-note");
-  if (country && Array.isArray(open) && !open.includes(code)) {
-    const place = /^(United|Netherlands)/.test(country.name) ? `the ${country.name}` : country.name;
-    note.textContent = (french ? `Colophon n’est pas encore offert dans ce pays. Nous réserverons votre place et vous écrirons dès l’ouverture.` : `Colophon isn't open in ${place} yet. We'll save your place and email you when it is.`);
-  } else {
-    note.textContent = country ? (french ? `Votre boutique utilisera la devise ${country.currency} et les taxes locales.` : `Sets your shop to ${country.currency} and local taxes.`) : word("Sets your shop's currency and taxes.");
-  }
-  // The fee is billed in US dollars for a US shop and Canadian dollars otherwise (services/billing/currencies.js).
-  const fee = plans?.fees?.[code === "US" ? "USD" : "CAD"];
-  if (!fee?.feeText) return;
-  const monthly = french && Number.isSafeInteger(fee.feeCents)
-    ? (fee.feeCents / 100).toLocaleString("fr-CA") + " $ " + (code === "US" ? "USD" : "CAD") : fee.feeText;
-  const tax = plans.plusTax ? word(" + tax") : "";
-  $("#new-after").textContent = (french ? `${monthly} par mois + utilisation${tax}` : `${fee.feeText} a month + running cost${tax}`);
-  $("#strip-after").textContent = (french ? `Puis ${monthly} par mois + utilisation` : `Then ${fee.feeText} a month + running cost`);
-  const founding = fee.foundingFeeText && plans.foundingOffer;
-  $("#new-founding-row").hidden = !founding;
-  if (founding) {
-    const first = plans.foundingOffer.presses;
-    $("#new-founding-label").textContent = first ? (french ? `${first} premières boutiques` : `First ${first} shops`) : word("Founding shops");
-    $("#new-founding").textContent = (french ? `${fee.foundingFeeText} par mois` : `${fee.foundingFeeText} a month`);
-  }
-}
-startForm.pressName.addEventListener("input", showName);
-startForm.addEventListener("change", (event) => {
-  if (["does", "shopType", "catalogue"].includes(event.target.name)) showKind();
-  if (event.target.name === "timeZone") showMore();
-  if (event.target.name === "country") { showZones($("#shop-zone").value); showCountry(); refreshGallery(); }
-});
-// An answer given clears its own error line.
-startForm.addEventListener("change", (event) => {
-  const field = event.target.name === "termsAccepted" ? "terms" : event.target.name;
-  const line = $(`#${field}-error`);
-  if (line && (event.target.type === "checkbox" ? event.target.checked : event.target.value)) line.hidden = true;
-});
-
-// Only editable setup answers travel between devices. Consent stays on this page.
-let draftStore, draftSync;
-try { draftStore = window.sessionStorage; } catch { /* private browsing */ }
-const draftWords = {
-  saving: word("Saving…"),
-  saved: word("Saved. Come back within 24 hours, on any device, to carry on."),
-  offline: word("Couldn’t save to your account. Keep this tab open and try again."),
-  conflict: word("Setup changed on another device. Reload to compare your answers."),
-};
-function draftStatus(state) {
-  $("#draft-status").textContent = draftWords[state] ?? "";
-  $("#draft-retry").hidden = state !== "offline";
-  $("#draft-reload").hidden = state !== "conflict";
-}
-function beginDraft(record) {
-  draftSync?.stop();
-  draftSync = record.status === "setup" && !PREVIEW_SHOP ? syncSetupDraft({
-    pressId: record.pressId, version: record.draftVersion, storage: draftStore,
-    send: body => api("POST", "/press/draft", body), notify: draftStatus,
-  }) : null;
-}
-$("#draft-retry").onclick = () => draftSync?.flush();
-$("#draft-reload").onclick = async () => {
-  if (!loadOnboardingDraft(draftStore, press.pressId) && !await ask({
-    title: french ? "Recharger et perdre vos modifications ?" : "Reload and lose your edits?",
-    text: french ? "Cet onglet n’a pas pu les conserver." : "This tab couldn’t keep them.",
-    ok: french ? "Recharger" : "Reload", mark: "reload",
-  })) return;
-  draftSync?.stop();
-  location.reload();
-};
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) draftSync?.flush();
-});
-function rememberStart(event) {
-  if (event?.target.name === "termsAccepted") return;
-  draftSync?.edit({
-    pressName: startForm.pressName.value, country: startForm.country.value,
-    language: startForm.language.value, timeZone: $("#shop-zone").value, catalogue: startForm.catalogue.value,
-    ...starterChange(),
-    shopType: pickedValue("shopType") || (!plans ? pendingType : ""), does: pickedValue("does"),
+/** The tile a pick sits on, and what a pressed tile saves. */
+const tileOf = (id) => SECOND[id]?.tile ?? id;
+const onTile = (tile) => answers.kinds.find((id) => tileOf(id) === tile);
+const tiles = $("#kinds");
+tiles.replaceChildren(...KINDS.map((k) => {
+  const tile = Object.assign(document.createElement("button"), { type: "button", className: "tile" });
+  tile.dataset.kind = k.id;
+  tile.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATHS[k.id]}"/></svg>`;
+  tile.append(Object.assign(document.createElement("span"), { textContent: word(k.label) }));
+  tile.addEventListener("click", () => {
+    const was = onTile(k.id);
+    setKinds(was ? answers.kinds.filter((id) => id !== was) : [...answers.kinds, k.id]);
+    if (k.id === "other" && !was) $("#other").focus();
   });
+  return tile;
+}));
+function setKinds(ids) {
+  answers.kinds = ids;
+  drawKinds();
+  remember();
 }
-startForm.addEventListener("input", rememberStart);
-function compareAnswers(record) {
-  const panel = $("#draft-review");
-  panel.hidden = true;
-  startForm.hidden = false;
-  if (PREVIEW_SHOP || record.status !== "setup") return false;
-  const local = loadOnboardingDraft(draftStore, record.pressId);
-  const differences = draftDifferences(local, record);
-  if (!differences.length) return false;
-  draftSync?.stop();
-  draftSync = null;
-  const labels = {
-    pressName: ["Business name", "Nom de l’entreprise"], country: ["Country", "Pays"],
-    language: ["Language", "Langue"], timeZone: ["Time zone", "Fuseau horaire"],
-    shopType: ["Business type", "Type d’entreprise"], catalogue: ["Catalogue", "Catalogue"],
-    does: ["Activity", "Activité"], look: ["Design", "Modèle"], lookStyle: ["Style", "Style"],
-  };
-  $("#draft-fields").replaceChildren(...differences.map(({ key, device, saved }) => {
-    const row = document.createElement("p");
-    const title = document.createElement("strong");
-    title.textContent = labels[key][french ? 1 : 0];
-    row.append(title, document.createElement("br"), (french ? "Enregistré : " : "Saved: ") + (saved || "—"),
-      document.createElement("br"), (french ? "Cet onglet : " : "This tab: ") + (device || "—"));
+function drawKinds() {
+  // What people book shows only while the control room has "Services shops can sign up" on, or for an answer already given.
+  bookedOpen = plans?.servicesOpen === true || isServiceSells(press?.sells);
+  if (plans && !bookedOpen) answers.kinds = answers.kinds.filter((id) => !anyBooked([id]));
+  for (const tile of tiles.children) {
+    tile.hidden = Boolean(KINDS.find((k) => k.id === tile.dataset.kind).service) && !bookedOpen;
+    tile.setAttribute("aria-pressed", String(Boolean(onTile(tile.dataset.kind))));
+  }
+  $("#books-line").hidden = !onTile("books");
+  $("#books-tick").checked = answers.kinds.includes("books");
+  $("#other-line").hidden = !onTile("other");
+  $("#booked-line").hidden = !bookedOpen;
+  $("#booked-tick").checked = answers.kinds.includes("booked");
+  if ($("#other").value.trim() !== answers.other.trim()) $("#other").value = answers.other;
+  $("#ask-go").disabled = !answers.kinds.length;
+  drawBeside();
+}
+const swap = (from, to) => setKinds(answers.kinds.map((id) => (id === from ? to : id)));
+$("#books-tick").addEventListener("change", (e) => (e.target.checked ? swap("prints", "books") : swap("books", "prints")));
+$("#booked-tick").addEventListener("change", (e) => (e.target.checked ? swap("other", "booked") : swap("booked", "other")));
+$("#other").addEventListener("input", (e) => { answers.other = e.target.value; remember(); });
+$("#ask-form").addEventListener("submit", (event) => { event.preventDefault(); if (answers.kinds.length) toName(); });
+$("#ask-skip").addEventListener("click", () => { setKinds([]); toName(); });
+$("#to-bring").addEventListener("click", () => show("bring"));
+
+// ── Bringing an old shop's products ──
+
+const WAYS = {
+  file: [word("A CSV file with your products in it, up to 5 MB."), true],
+  market: [word("Marketplaces don't let other sites read your shop. Download your listings file there and choose it here."), true],
+  other: [word("Carry on for now. Inside your shop you can add products one at a time, paste a list or bring a file."), false],
+};
+let way = "", found = null;
+function pickWay(id) {
+  way = way === id ? "" : id;
+  for (const pill of document.querySelectorAll("[data-way]")) pill.setAttribute("aria-pressed", String(pill.dataset.way === way));
+  $("#way").hidden = !way;
+  $("#bring-error").hidden = true;
+  if (way) { $("#way-words").textContent = WAYS[way][0]; $("#way-file").hidden = !WAYS[way][1]; }
+  $("#bring-go").textContent = way ? word("Continue") : word("Find my products");
+  $("#bring-go").hidden = way === "file" || way === "market";
+}
+for (const pill of document.querySelectorAll("[data-way]")) pill.addEventListener("click", () => pickWay(pill.dataset.way));
+$("#old").addEventListener("input", () => { if (way) pickWay(way); });
+$("#bring-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (way) return toName();
+  const address = $("#old").value.trim();
+  if (!address) return fail($("#bring-error"), word("Type your shop's web address, like yourshop.com."), $("#old"));
+  return busy("bring", $("#bring-error"), async () => {
+    const read = await api("POST", "/press/old-shop", { pressId: press.pressId, address });
+    await showFound({ name: `${read.host} products.csv`, csv: read.csv, rows: read.products });
+  }, { button: $("#bring-go"), words: word("Looking…") });
+});
+$("#file").addEventListener("change", (event) => {
+  const [file] = event.target.files;
+  event.target.value = "";
+  if (!file) return undefined;
+  if (!/\.csv$/i.test(file.name)) return fail($("#bring-error"), word("Choose a CSV file. In a spreadsheet, use Save as or Download, then CSV."));
+  if (file.size > MAX_FILE_BYTES) return fail($("#bring-error"), word("That file is over 5 MB. Bring it in from inside your shop, in smaller files."));
+  return busy("bring", $("#bring-error"), async () => {
+    const csv = await file.text(), rows = parseCsv(csv).length - 1;
+    if (rows < 1) throw new Error(word("There are no products in that file. Choose another one."));
+    if (rows > MAX_ROWS) throw new Error(word("That file has over 2,000 lines. Bring it in from inside your shop, in smaller files."));
+    await showFound({ name: file.name, csv, rows });
+  }, { button: $("#way-file span"), words: word("Reading…") });
+});
+/** The products to choose from; a file laid out another way comes along whole. */
+async function showFound(read) {
+  const products = productsIn(read.csv);
+  if (!products) return bringAll({ ...read, left: new Set() });
+  found = { ...read, products };
+  const n = products.length;
+  $("#found-title").textContent = say(n === 1 ? "1 product found" : `${n.toLocaleString("en")} products found`, n === 1 ? "1 produit trouvé" : `${n.toLocaleString("fr-CA")} produits trouvés`);
+  const price = new Intl.NumberFormat(french ? "fr-CA" : "en", { style: "currency", currency: COUNTRIES[answers.country]?.currency ?? "CAD", currencyDisplay: "narrowSymbol" });
+  $("#found-list").replaceChildren(...products.map((p) => {
+    const row = document.createElement("label");
+    const picture = p.photo ? Object.assign(document.createElement("img"), { alt: "", loading: "lazy", decoding: "async", referrerPolicy: "no-referrer", src: p.photo }) : document.createElement("i");
+    picture.addEventListener("error", () => picture.replaceWith(document.createElement("i")), { once: true });
+    row.append(Object.assign(document.createElement("input"), { type: "checkbox", checked: true, value: p.handle }), picture,
+      Object.assign(document.createElement("b"), { textContent: p.title }), Object.assign(document.createElement("span"), { textContent: p.price === null ? "" : price.format(p.price) }));
     return row;
   }));
-  const choose = restore => {
-    if (press !== record || panel.hidden) return;
-    panel.hidden = true;
-    $("#draft-fields").replaceChildren();
-    startForm.hidden = false;
-    clearOnboardingDraft(draftStore);
-    fillAnswers(restore ? local : null);
-    startForm.pressName.focus();
-  };
-  $("#draft-saved").onclick = () => choose(false);
-  $("#draft-device").onclick = () => choose(true);
-  panel.hidden = false;
-  startForm.hidden = true;
-  return true;
+  $("#found-go").disabled = false;
+  show("found");
 }
-
-function fillAnswers(restored = null) {
-  beginDraft(press);
-  const canOpen = press.openingAvailable !== false;
-  startForm.querySelector("button[type=submit]").textContent = canOpen ? word("Start my free trial") : word("Save my setup");
-  $("#start-note").textContent = canOpen ? word("No card needed. We'll remind you before the trial ends.")
-    : word("New shops can’t open yet. You can save your answers now. Your trial won’t start today.");
-  const local = draftSync && loadOnboardingDraft(draftStore, press.pressId);
-  const matching = local && (local.draftVersion ?? 0) === (press.draftVersion ?? 0);
-  const draft = restored ?? (matching ? local : press.setupDraft);
-  chosenStarter = press.design ? null : draft?.look !== undefined ? { look: draft.look, lookStyle: draft.lookStyle }
-    : press.look ? { look: press.look, lookStyle: press.lookStyle } : STARTER_PICK;
-  draftStatus("");
-  startForm.pressName.value = (draft?.pressName ?? press.pressName ?? "") || (KEPT?.name ?? "");
-  // A saved answer picks its shop type, and for Services or Both what the business does.
-  const savedType = shopTypeOf(press.sells, press.sellsProducts);
-  const type = draft?.shopType ?? savedType;
-  pendingType = type;
-  startForm.language.value = draft?.language ?? press.language ?? "";
-  const requestedBooks = new URLSearchParams(location.search).get("catalogue") === "books";
-  startForm.catalogue.value = draft?.catalogue ?? (savedType === "products" ? press.sells : requestedBooks ? "books" : KEPT?.catalogue ?? "");
-  if (!startForm.catalogue.value) startForm.catalogue.value = "";
-  startForm.termsAccepted.checked = false;
-  // A press that already picked Services or Both keeps its card, even when new sign-ups no longer see it.
-  showTypes(plans?.servicesOpen === true || SERVICE_TYPES.includes(savedType));
-  for (const input of startForm.querySelectorAll("input[name=shopType]")) input.checked = input.value === type;
-  for (const input of startForm.querySelectorAll("input[name=does]")) input.checked = SERVICE_TYPES.includes(type) && input.value === (draft?.does ?? press.sells);
-  if (plans) pickWantedType();
-  showKind();
-  // Not answered yet: start from the country the computer's clock is set to, when we can tell and serve it.
-  startForm.country.value = Object.hasOwn(COUNTRIES, draft?.country) ? draft.country : press.country in COUNTRIES ? press.country : countryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  showZones(draft?.timeZone ?? press.timeZone);
-  showName();
-  showCountry();
-  if (restored || matching || (!draft && chosenStarter?.look && !press.look)) rememberStart();
-  else if (press.setupDraft) $("#draft-status").textContent = word("Restored your saved answers.");
-  // A press that set up before stores were made at sign-up can carry on in its setup guide instead.
-  const keep = $("#keep-setup");
-  keep.hidden = !(SETUP_ADMIN_URL && press.pressName);
-  if (!keep.hidden) keep.querySelector("a").href = setupGuideUrl();
-  // A shop designed before the store was made: the tile says so and leads back to the designer.
-  const designed = $("#new-design");
-  designed.hidden = !press.design;
-  // A design made in the designer wins over a starter picked on a sample shop, so only one of the two shows.
-  refreshGallery();
-  designed.querySelector("a").href = designerUrl();
-}
-
-/** The designer that runs before the store exists (built from apps/shop, served at /design/). */
-const designerUrl = () => `/design/studio?press=${encodeURIComponent(press.pressId)}`;
-
-const setupGuideUrl = () => `${SETUP_ADMIN_URL}?press=${encodeURIComponent(press.pressId)}`;
-
-/** The questions' own checks (the server checks again); returns true when every required answer is there. */
-function checkAnswers(answers, { terms = true } = {}) {
-  const problems = {
-    pressName: answers.pressName ? "" : "Enter your brand's name.",
-    shopType: answers.shopType ? "" : "Pick the kind of shop.",
-    does: !SERVICE_TYPES.includes(answers.shopType) || answers.sells ? "" : "Pick what you do.",
-    country: answers.country ? "" : "Choose where your brand is based.",
-    terms: !terms || answers.termsAccepted ? "" : "Tick the box to agree to the terms.",
-  };
-  for (const [field, words] of Object.entries(problems)) {
-    const line = $(`#${field}-error`);
-    line.textContent = words;
-    line.hidden = !words;
-  }
-  const first = Object.entries(problems).find(([, words]) => words)?.[0];
-  if (first) startForm.querySelector(first === "terms" ? "[name=termsAccepted]" : `[name=${first}]`)?.focus();
-  return !first;
-}
-
-// Send one catalogue choice for product shops, and the booking category for services and mixed shops.
-const readAnswers = () => {
-  const shopType = pickedValue("shopType");
-  const sells = shopType === "products" ? (startForm.catalogue.value || "other") : SERVICE_TYPES.includes(shopType) ? pickedValue("does") : "";
-  return { pressName: startForm.pressName.value.trim(), language: startForm.language.value, timeZone: $("#shop-zone").value, shopType, sells, sellsProducts: shopType === "both", country: startForm.country.value, termsAccepted: startForm.termsAccepted.checked };
-};
-
-startForm.addEventListener("submit", (event) => {
+$("#found-list").addEventListener("change", () => { $("#found-go").disabled = !$("#found-list input:checked"); });
+$("#found-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const answers = readAnswers();
-  if (!checkAnswers(answers)) return;
-  if (PREVIEW_SHOP) {
-    press = { pressId: "preview", shopId: PREVIEW_SHOP, pressName: answers.pressName, status: "opening" };
-    overlay.hidden = false;
-    drawMaking({
-      phase: "working",
-      percent: 45,
-      message: "Previewing store setup…",
-      slow: false,
-      canRetry: false,
-      openUrl: null,
-      rows: [
-        { label: "Saving your shop's name", state: "done" },
-        { label: "Giving your shop its web address", state: "working" },
-        { label: "Adding your starter pages", state: "waiting" },
-      ],
-    });
-    $("#making-title").focus();
-    setTimeout(() => {
-      drawMaking({
-        phase: "ready",
-        percent: 100,
-        message: "Preview ready.",
-        slow: false,
-        canRetry: false,
-        openUrl: `${ACCOUNT_PAGE}?shop=${encodeURIComponent(PREVIEW_SHOP)}`,
-        rows: [
-          { label: "Saving your shop's name", state: "done" },
-          { label: "Giving your shop its web address", state: "done" },
-          { label: "Adding your starter pages", state: "done" },
-        ],
-      });
-    }, 900);
-    return;
-  }
-  busy(startForm, $("#start-error"), async () => {
-    const { termsAccepted, shopType: _type, ...change } = answers;
-    const sync = draftSync;
-    const inputs = [...startForm.querySelectorAll("input,select")].filter(input => !input.disabled);
-    for (const input of inputs) input.disabled = true;
-    try {
-      const draftVersion = await sync?.prepare();
-      const { press: saved } = await api("POST", "/press/setup", { pressId: press.pressId, draftVersion, plan: TRIAL_PLAN, ...starterChange(), ...change });
-      if (sync !== draftSync) return;
-      press = saved;
-      beginDraft(saved);
-      draftStatus("");
-    } catch (error) {
-      if (error.status === 409) draftStatus("conflict");
-      throw error;
-    } finally {
-      for (const input of inputs) input.disabled = false;
+  const left = new Set([...document.querySelectorAll("#found-list input:not(:checked)")].map((i) => i.value));
+  return busy("found", $("#found-error"), () => bringAll({ ...found, left }), { button: $("#found-go"), words: word("Bringing them…") });
+});
+async function bringAll({ name, csv, rows, products = null, left }) {
+  const count = products ? products.length - left.size : rows;
+  // Kept now, so nothing is lost if they stop here.
+  if (!PREVIEW_SHOP) await keepFile({ name, csv: withoutProducts(csv, left), rows: count, press, api, failed: word("Your products couldn't be sent. Try again.") });
+  bringing = null;
+  coming = products ? say(count === 1 ? "1 product is coming with you." : `${count.toLocaleString("en")} products are coming with you.`, count === 1 ? "1 produit vous suit." : `${count.toLocaleString("fr-CA")} produits vous suivent.`)
+    : say(`${name} is coming with you.`, `${name} vous suit.`);
+  toName();
+}
+
+// ── 3. Its name ──
+
+const nameForm = $("#name-form");
+function toName() {
+  placeFinePrint();
+  $("#coming").textContent = coming;
+  $("#coming").hidden = !coming;
+  show("name");
+}
+nameForm.pressName.addEventListener("input", () => {
+  answers.name = nameForm.pressName.value;
+  $("#name-go").disabled = !answers.name.trim();
+  drawBeside();
+  remember();
+});
+nameForm.addEventListener("submit", (event) => { event.preventDefault(); if (answers.name.trim()) finish(answers.name.trim()); });
+$("#name-later").addEventListener("click", () => finish(french ? UNNAMED_SHOP.fr : UNNAMED_SHOP.en));
+
+/** Saves the answers, then has the shop made. */
+function finish(name) {
+  if (!printSettled()) return undefined;
+  if (PREVIEW_SHOP) return previewMaking();
+  return busy("name", $("#name-error"), async () => {
+    const zone = shopZoneChoices(answers.country, press.timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone).value;
+    const change = {
+      plan: TRIAL_PLAN, ...websiteChange(), pressName: name, country: answers.country, language: press.language || (french ? "fr" : ""),
+      timeZone: zone, ...answersFor(answers.kinds, answers.other, { withServices: bookedOpen }),
+    };
+    const save = async () => api("POST", "/press/setup", { pressId: press.pressId, draftVersion: await draftSync?.prepare(), ...change });
+    let saved;
+    try { saved = await save(); } catch (failure) {
+      if (failure.status !== 409) throw failure;
+      // Another device saved in between: the answers on this screen are the newest, so they are saved over it.
+      await readAgain();
+      if (press.status !== "setup") return carryOn(press);
+      saved = await save();
     }
+    press = saved.press;
+    beginDraft();
     clearOnboardingDraft(draftStore);
-    // A slow old shop doesn't hold up the new one for long: its products can be brought in from the setup guide.
-    if (bringing) {
-      status.textContent = french ? "Nous apportons vos produits…" : "Bringing your products with you…";
-      await Promise.race([bringing, new Promise((done) => setTimeout(done, 25_000))]);
-      status.textContent = "";
-    }
+    // A slow old shop doesn't hold up the new one for long: its products can be brought in from inside.
+    if (bringing) await Promise.race([bringing, new Promise((done) => setTimeout(done, 25_000))]);
     let opened;
     try {
-      opened = await api("POST", "/press/open", { pressId: press.pressId, draftVersion: press.draftVersion, plan: TRIAL_PLAN, termsAccepted, termsVersion });
+      opened = await api("POST", "/press/open", { pressId: press.pressId, draftVersion: press.draftVersion, plan: TRIAL_PLAN, termsAccepted: agree.checked, termsVersion: plans?.termsVersion ?? "" });
     } catch (failure) {
-      // Sign-up is by invite and this email has none: the answers are already saved, so the person joins the waitlist
-      // and starts from here when the invite comes (25 November 2026: this used to be a red error under the button).
-      if (failure.status === 409) draftStatus("conflict");
-      if (failure.status === 403 && failure.closed) return showInvite();
+      // Sign-up is by invite and this email has none: the answers are kept, and it joins the list.
+      if (failure.status === 403 && failure.closed) return waitTheirTurn();
       throw failure;
     }
     press = opened.press;
     if (KEPT) doneKeeping(localStorage, sessionStorage);
-    // Its country hasn't opened yet: nothing is made and the place is kept. A calm page says so, not an error.
     if (opened.shop?.status === "later") return showLater();
-    // Nothing makes stores yet: no trial started, the answers are kept, and a calm page says so (3 December 2026).
-    if (opened.shop?.status === "soon") return showSoon(opened.shop.message);
-    making();
-  });
-});
-
-/** The country isn't open yet: the place and the answers are kept, and the person can pick another country. */
+    if (opened.shop?.status === "soon") return showSoon();
+    return making();
+  }, { button: $("#name-go"), words: word("One moment…") });
+}
+async function waitTheirTurn() {
+  $("#saved-words").textContent = word("Your answers are saved too. We'll email you when it's your turn.");
+  show("saved");
+  // The answers are on the platform either way; the invite list reads those too.
+  try { await joinList(signedInEmail()); } catch { /* still saved */ }
+}
 function showLater() {
-  // "the United Kingdom", "the Netherlands": a country's name as it reads inside a sentence.
-  const inSentence = (code) => { if (french) return countryName(code); const name = COUNTRIES[code]?.name; return name && /^(United |Netherlands)/.test(name) ? `the ${name}` : name; };
   $("#later-country").textContent = inSentence(press.country) ?? word("your country");
   const open = (plans?.openCountries ?? []).map(inSentence).filter(Boolean);
-  if (open.length) $("#later-open").textContent = open.length > 1 ? (french ? `${open.slice(0, -1).join(", ")} et ${open.at(-1)}` : `${open.slice(0, -1).join(", ")} and ${open.at(-1)}`) : open[0];
-  for (const spot of document.querySelectorAll(".fd-email-again")) spot.textContent = signedInEmail();
+  if (open.length) $("#later-open").textContent = open.length > 1 ? `${open.slice(0, -1).join(", ")} ${say("and", "et")} ${open.at(-1)}` : open[0];
   show("later");
 }
-$("#later-change").addEventListener("click", () => {
-  show("start");
-  startForm.country.focus();
-});
-
-/** Stores aren't being made yet: the answers are kept and the trial hasn't started. */
-function showSoon(message) {
-  if (message) $("#soon-words").textContent = message;
-  for (const spot of document.querySelectorAll(".fd-email-again")) spot.textContent = signedInEmail();
+$("#later-change").addEventListener("click", () => { $("#fine-name").append($("#fine")); show("name"); openCountry(); country.focus(); });
+function showSoon() {
+  const setup = $("#soon-setup");
+  setup.hidden = !SETUP_ADMIN_URL;
+  if (SETUP_ADMIN_URL) setup.href = `${SETUP_ADMIN_URL}?press=${encodeURIComponent(press.pressId)}`;
   show("soon");
 }
 
-/** Sign-up is by invite and this email has none yet: it joins the waitlist with the starter it picked. */
-async function showInvite() {
-  for (const spot of document.querySelectorAll(".fd-email-again")) spot.textContent = signedInEmail();
-  show("invite");
-  try {
-    const { joinWaitlist } = await import("./waitlist.js");
-    await joinWaitlist({ email: signedInEmail(), starter: chosenStarter?.look ?? "" });
-  } catch {
-    // The press and its answers are saved on the platform either way; the invite list reads those too.
-    $("#invite-note").textContent = word("Your answers are saved. We'll be in touch.");
-  }
+// ── The answers follow the person between devices ──
+
+let draftStore, draftSync;
+try { draftStore = window.sessionStorage; } catch { /* private browsing */ }
+const draft = () => ({
+  pressName: answers.name.slice(0, 120), country: answers.country, kinds: kindText(answers.kinds), otherSells: answers.other.slice(0, 80), ...websiteChange(),
+});
+function beginDraft() {
+  draftSync?.stop();
+  draftSync = press?.status === "setup" && !PREVIEW_SHOP ? syncSetupDraft({
+    pressId: press.pressId, version: press.draftVersion, storage: draftStore, send: (body) => api("POST", "/press/draft", body),
+    // Another device saved in between: the last one typed on wins, so this one is saved again on top.
+    notify: (state) => { if (state === "conflict") readAgain().then(remember, () => {}); },
+  }) : null;
 }
-const signedInEmail = () => auth.currentUser?.email || email || press?.ownerEmail || word("your email");
+function remember() { if (press?.status === "setup") draftSync?.edit(draft()); }
+async function readAgain() {
+  const { presses } = await api("GET", "/press");
+  press = presses.find((p) => p.pressId === press.pressId) ?? press;
+  beginDraft();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) draftSync?.flush(); });
 
-// ── 4. Setting up your store: the shop maker's progress, until the way in is ready ──
-const overlay = $("#making");
-let following = 0;
-let followRun = 0;
+/** Fills the screens with what was saved: this tab's unsent answers, another device's, or the finished ones. */
+function fillAnswers() {
+  beginDraft();
+  const local = loadOnboardingDraft(draftStore, press.pressId);
+  const mine = local && (local.draftVersion ?? 0) === (press.draftVersion ?? 0) ? local : null;
+  const saved = mine ?? press.setupDraft ?? null;
+  const picks = kindsOf(saved?.kinds !== undefined ? saved : press);
+  answers.kinds = picks.length ? picks : kindsOf({ sells: KEPT?.catalogue || (query.get("catalogue") === "books" ? "books" : "") });
+  answers.other = saved?.otherSells ?? press.otherSells ?? "";
+  const name = saved?.pressName ?? press.pressName ?? "";
+  answers.name = (Object.values(UNNAMED_SHOP).includes(name) ? "" : name) || (KEPT?.name ?? "");
+  nameForm.pressName.value = answers.name;
+  $("#name-go").disabled = !answers.name.trim();
+  $("#name-go").textContent = canOpen() ? word("Go to my shop") : word("Save my answers");
+  // The country picked a moment ago on the first screen stands; else the saved one, else the guess.
+  if (!signedInHere || signInOnly || !agree.checked) setCountry(saved?.country || press.country || answers.country);
+  if (press.stagedImport && !coming) coming = say(`${press.stagedImport.rows.toLocaleString("en")} ${press.stagedImport.rows === 1 ? "product is" : "products are"} coming with you.`, `${press.stagedImport.rows.toLocaleString("fr-CA")} ${press.stagedImport.rows === 1 ? "produit vous suit" : "produits vous suivent"}.`);
+  drawKinds();
+  if (mine) remember();
+  return Boolean(picks.length || saved?.kinds || press.kinds);
+}
 
+// ── 4. The shop is made ──
+
+let following = 0, followRun = 0, watched = false;
 function drawMaking(view) {
+  const { phase } = view, ready = phase === "ready", stuck = phase === "stuck";
   $("#making-rows").replaceChildren(...view.rows.map((row) => {
     const item = document.createElement("li");
-    const tone = { done: "success", working: "info", waiting: "" }[row.state];
-    const pill = Object.assign(document.createElement("span"), { className: "pill", textContent: ROW_WORDS[row.state] });
-    if (tone) pill.dataset.tone = tone;
-    item.append(Object.assign(document.createElement("span"), { textContent: row.label }), pill);
+    item.dataset.state = row.state;
+    item.append(Object.assign(document.createElement("b"), { textContent: word(row.label) }), Object.assign(document.createElement("span"), { textContent: word(ROW_WORDS[row.state]) }));
     return item;
   }));
   $("#making-bar").style.width = `${view.percent}%`;
-  // "soon": nothing is being made yet, so no rows or bar that look like work, just what happens next and a way out.
-  const soon = view.phase === "soon";
-  $("#making-rows").hidden = soon;
-  $("#making-bar").parentElement.hidden = soon;
-  const go = $("#making-go");
-  // Stalled in line: Try again is the one thing to do, so the disabled way in steps aside.
-  go.hidden = soon || view.slow;
-  $("#making-close").hidden = !soon;
-  if (view.openUrl) { go.href = view.openUrl; go.removeAttribute("aria-disabled"); } else { go.removeAttribute("href"); go.setAttribute("aria-disabled", "true"); }
-  const securing = view.phase === "securing";
-  $("#making-title").textContent = view.phase === "ready"
-    ? word("Your store is ready.")
-    : soon
-      ? word("Your store is saved.")
-      : securing
-        ? word("Securing your web address…")
-        : view.phase === "stuck"
-          ? word("Your store is taking a while")
-          : word("Setting up your store…");
-  $("#making-hint").textContent = view.phase === "ready" ? word("Your setup guide is waiting inside.")
-    : french && view.phase !== "stuck" ? (soon || view.slow ? "Nous vous écrirons dès que votre boutique sera prête."
-      : securing ? "Votre boutique est créée. Nous sécurisons son adresse Web."
-        : view.phase === "queued" ? "Votre boutique est en attente. Vous recevrez un courriel pour y accéder."
-          : "La création prend environ une minute. Vous recevrez aussi un courriel pour accéder au guide.")
-    : soon || view.slow ? view.message
-      : securing ? (view.message || word("Your store is built. We're securing its padlock now, and we'll email you the moment it opens."))
-        : view.phase === "stuck" ? ""
-          : view.phase === "queued" ? (view.message || "Your store is next in line. You can close this page: we'll email you the way in.")
-            : "About a minute. You'll land in your store's setup guide. We'll email you the way in too.";
+  // "soon": nothing is being made yet, so no rows or bar that look like work.
+  $("#making-rows").hidden = $("#making-track").hidden = phase === "soon";
+  $("#making-title").textContent = word(ready ? "Your shop is ready" : phase === "soon" ? "Your shop is saved" : phase === "securing" ? "Securing your web address" : stuck ? "Your shop is taking a while" : "Making your shop");
+  $("#making-hint").textContent = ready ? word("Taking you in.")
+    : phase === "soon" || view.slow ? (french ? "Nous vous écrirons dès que votre boutique sera prête." : view.message)
+      : phase === "securing" ? word("It's built. We'll email you the moment it opens.")
+        : stuck ? "" : phase === "queued" ? word("It's next in line. You can close this page: we'll email you the way in.")
+          : word("About a minute. You can close this page: we'll email you the way in.");
   const error = $("#making-error");
-  // A real stop is an error; a store that is only slow in line or securing is told calmly in the hint above.
-  error.textContent = view.phase === "stuck" && !view.slow ? view.message : "";
+  error.textContent = stuck && !view.slow ? view.message : "";
   error.hidden = !error.textContent;
   $("#making-retry").hidden = !view.canRetry;
-  $("#making-retry").className = view.slow ? "primary" : "ghost";
+  $("#making-close").hidden = phase !== "soon";
+  const go = $("#making-go");
+  go.hidden = !view.openUrl;
+  if (view.openUrl) go.href = view.openUrl;
 }
-
-/** Shows the overlay and follows the press's store until it is ready (or the person leaves). */
 function making() {
-  overlay.hidden = false;
   drawMaking(makingView(press));
-  $("#making-title").focus();
+  show("making");
   follow();
 }
-
-/** Looks at the store again and again (less often as time goes on, never while the tab is hidden) until it is ready. */
+/** Looks at the shop again and again (less often as time goes on, never while the tab is hidden) until it is ready. */
 function follow() {
   clearTimeout(following);
   const run = ++followRun;
   let checks = 0;
+  watched = false;
   const check = async () => {
-    // A newer follow (after Try again) replaces this one.
     if (run !== followRun) return;
-    if (document.hidden) {
-      document.addEventListener("visibilitychange", check, { once: true });
-      return;
-    }
+    if (document.hidden) { document.addEventListener("visibilitychange", check, { once: true }); return; }
     try {
       const { presses } = await api("GET", "/press");
       press = presses.find((p) => p.pressId === press.pressId) ?? press;
-    } catch {
-      // A missed check is tried again on the next tick.
-    }
+    } catch { /* a missed look is tried again on the next tick */ }
     const view = makingView(press);
     drawMaking(view);
+    if (view.phase === "ready") {
+      // They watched it being made: straight in, no extra press. The button stays for a way in that fails.
+      if (!watched) { watched = true; setTimeout(() => goInside(press.shopId, view.openUrl), 1200); }
+      return;
+    }
     const wait = nextCheckMs(view, ++checks);
     if (wait !== null) following = setTimeout(check, wait);
   };
   following = setTimeout(check, 1000);
 }
-$("#making-retry").addEventListener("click", async () => {
-  const retry = $("#making-retry");
-  retry.disabled = true;
-  retry.textContent = word("Trying again…");
-  try {
-    await api("POST", "/signup/retry", { shopId: press.shopId });
-    // A fresh start: the slow-queue clock counts from this press, not the first one.
-    press = { ...press, openedAt: new Date().toISOString() };
-    drawMaking(makingView(press));
-    follow();
-  } catch (failure) {
-    const error = $("#making-error");
-    error.textContent = failure.message;
-    error.hidden = false;
-  } finally {
-    retry.disabled = false;
-    retry.textContent = word("Try again");
-  }
+$("#making-retry").addEventListener("click", () => busy("making", $("#making-error"), async () => {
+  await api("POST", "/signup/retry", { shopId: press.shopId });
+  // A fresh start: the slow-queue clock counts from this press, not the first one.
+  press = { ...press, openedAt: new Date().toISOString() };
+  drawMaking(makingView(press));
+  follow();
+}, { button: $("#making-retry"), words: word("Trying again…") }));
+$("#making-go").addEventListener("click", (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+  event.preventDefault();
+  goInside(press?.shopId, event.currentTarget.getAttribute("href"));
 });
+function previewMaking() {
+  const rows = (states) => ["Your web address", "Your store", "Your stockroom"].map((label, i) => ({ label, state: states[i] }));
+  drawMaking({ phase: "making", percent: 45, rows: rows(["done", "working", "waiting"]) });
+  show("making");
+  setTimeout(() => drawMaking({ phase: "ready", percent: 100, openUrl: `${ACCOUNT_PAGE}?shop=${encodeURIComponent(PREVIEW_SHOP)}`, rows: rows(["done", "done", "done"]) }), 900);
+}
 
-$("#sign-out")?.addEventListener("click", async () => {
-  await draftSync?.flush();
-  draftSync?.stop();
-  draftSync = null;
-  await signOut(auth);
-  press = null;
-  show("email");
-});
+// ── Signed in: back to where they left off ──
 
-// Signed in (just now, or from an earlier visit): back to where the press left off. One press carries on; several get a
-// short picker; a first visit makes the press's setup record.
-// "Email me a sign-in code" on a shop's admin sign-in page comes here as ?open=<shop>: once signed in, the person goes
-// straight into that shop's admin as themselves (sign-up plan move 3). The account page's switcher checks they are on
-// its team; if they aren't, they land on their account page.
-const OPEN_SHOP = /^[a-z][a-z0-9-]{2,62}$/.test(new URLSearchParams(location.search).get("open") ?? "") ? new URLSearchParams(location.search).get("open") : "";
-if (OPEN_SHOP) $("#email-title").textContent = "Sign in to your shop";
-
+// Into the shop's admin already signed in, as the person who just signed in here (one sign-in). The account page's
+// switcher makes the way in (accounts/shopSignIn.js); when it can't, the plain admin address.
+async function goInside(shopId, fallback) {
+  const { url } = await resolveStoreEntry({ shopId, openUrl: fallback || ACCOUNT_PAGE, switchFn: (id) => api("POST", "/accounts/switch", { shopId: id }) });
+  location.assign(url);
+}
 async function arrive() {
-  if (PREVIEW_SHOP) return carryOn({ pressId: "preview", shopId: PREVIEW_SHOP, status: "setup", pressName: PREVIEW_SHOP, country: "CA" });
+  if (PREVIEW_SHOP) return carryOn({ pressId: "preview", shopId: PREVIEW_SHOP, status: "setup", pressName: "", country: "CA" });
   if (OPEN_SHOP) return goInside(OPEN_SHOP, ACCOUNT_PAGE);
-  // "Start another shop" on the account page: a fresh press, once, then the address forgets the ask.
-  if (new URLSearchParams(location.search).get("another") === "1") {
-    const url = new URL(location.href);
-    url.searchParams.delete("another");
-    history.replaceState(null, "", url);
+  // "Start another shop" on the account page: a fresh one, once, then the address forgets the ask.
+  if (query.get("another") === "1") {
+    query.delete("another");
+    history.replaceState(null, "", `${location.pathname}${query.size ? `?${query}` : ""}`);
     return carryOn((await api("POST", "/press", { another: true })).press);
   }
   const { presses } = await api("GET", "/press");
   if (presses.length > 1) return pick(presses);
-  if (presses.length === 1) return carryOn(presses[0]);
-  return carryOn((await api("POST", "/press", {})).press);
+  return carryOn(presses[0] ?? (await api("POST", "/press", {})).press);
 }
-
-// Into the store's admin already signed in, as the person who just signed in here (sign-up plan move 3: one sign-in).
-// The account page's switcher makes the way in (accounts/shopSignIn.js); when it can't, the plain admin address.
-async function goInside(shopId, fallback) {
-  const { url } = await resolveStoreEntry({
-    shopId, openUrl: fallback || ACCOUNT_PAGE,
-    switchFn: (id) => api("POST", "/accounts/switch", { shopId: id }),
-  });
-  location.assign(url);
-}
-
-// "Go to my store" goes in signed in too; the link's own address stays for a new tab or a press that fails.
-$("#making-go").addEventListener("click", (event) => {
-  const href = event.currentTarget.getAttribute("href");
-  if (!href || event.metaKey || event.ctrlKey || event.shiftKey) return;
-  event.preventDefault();
-  goInside(press?.shopId, href);
-});
-
-function carryOn(chosen) {
+async function carryOn(chosen) {
   press = chosen;
-  // An open store is run from its admin; one being made shows how far it has got.
-  if (press.status === "open") {
-    goInside(press.shopId, press.openUrl);
-    return;
-  }
-  if (press.status === "opening") {
-    fillAnswers();
-    show("start", { focus: false });
-    making();
-    return;
-  }
-  if (press.status !== "setup") {
-    location.assign(ACCOUNT_PAGE);
-    return;
-  }
+  if (press.status === "open") return goInside(press.shopId, press.openUrl);
+  if (press.status === "opening") { fillAnswers(); return making(); }
+  if (press.status !== "setup") return location.assign(ACCOUNT_PAGE);
+  await Promise.race([plansRead, new Promise((done) => setTimeout(done, 1500))]);
   bringing ??= KEPT && !PREVIEW_SHOP ? bringProducts({ look: KEPT, press, api }) : null;
-  const reviewing = compareAnswers(press);
-  if (!reviewing) fillAnswers();
-  show("start", { focus: signedInHere });
-  if (reviewing) $("#draft-heading").focus();
+  const answered = fillAnswers();
+  signInOnly = false;
+  if (answered) toName(); else show("ask", { focus: signedInHere });
+  return undefined;
 }
-
 function pick(presses) {
   $("#pick-list").replaceChildren(...presses.map((p) => {
-    const button = Object.assign(document.createElement("button"), { type: "button", className: "choice" });
-    button.append(Object.assign(document.createElement("strong"), { textContent: p.pressName || "Brand not named yet" }),
-      Object.assign(document.createElement("span"), { textContent: STATUS_WORDS[p.status] ?? "" }));
-    button.addEventListener("click", () => { signedInHere = true; carryOn(p); });
+    const button = Object.assign(document.createElement("button"), { type: "button", className: "pickone" });
+    button.append(Object.assign(document.createElement("strong"), { textContent: p.pressName || word("Not named yet") }), Object.assign(document.createElement("span"), { textContent: STATUS_WORDS[p.status] ?? "" }));
+    button.addEventListener("click", () => { signedInHere = true; carryOn(p).catch((failure) => { status.textContent = failure.message; }); });
     return button;
   }));
   show("pick", { focus: signedInHere });
 }
 
+$("#sign-out").addEventListener("click", async () => {
+  await draftSync?.flush();
+  draftSync?.stop();
+  draftSync = null;
+  clearTimeout(following);
+  followRun += 1;
+  await signOut(auth);
+  // A fresh page: nothing one person typed is left for the next.
+  location.reload();
+});
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    if (!press) show("email", { focus: false });
+    if (press) return;
+    // Which first screen it is depends on whether anyone can sign up today; a slow answer doesn't hold the page.
+    await Promise.race([plansRead, new Promise((done) => setTimeout(done, 1500))]);
+    if (auth.currentUser) return;
+    drawSignIn();
+    show(plans?.signupOpen === false && !signInOnly && query.get("invite") !== "1" ? "closed" : "in", { focus: false });
     return;
   }
-  try {
-    await arrive();
-  } catch (failure) {
-    show("email");
-    status.textContent = failure.message;
+  try { await arrive(); } catch (failure) {
+    signedInHere = true;
+    drawSignIn();
+    show("in");
+    fail($("#email-error"), failure.message);
   }
 });

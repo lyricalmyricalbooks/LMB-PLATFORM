@@ -89,8 +89,8 @@ export function fakeSellers(table = {}) {
     async lookup(domain) {
       calls.push(domain);
       const zone = Object.keys(table).find((z) => domain === z || domain.endsWith(`.${z}`));
-      if (!zone) return { zone: domain.split(".").slice(-2).join("."), registrar: null, domainConnect: null };
-      return { zone, registrar: table[zone].registrar ?? null, domainConnect: table[zone].domainConnect ?? null };
+      if (!zone) return { zone: domain.split(".").slice(-2).join("."), registrar: null, nameservers: [], domainConnect: null };
+      return { zone, registrar: table[zone].registrar ?? null, nameservers: table[zone].nameservers ?? [], domainConnect: table[zone].domainConnect ?? null };
     },
     /** `table[zone].expiresAt`, which a test moves (a renewal), or null. */
     async expiry(domain) {
@@ -106,11 +106,15 @@ export function fakeDomainConnectSeller({ name = "GoDaddy", hasTemplate = true }
   return { providerName: name, urlSyncUX: "https://dcc.seller.example/manage", width: 750, height: 750, hasTemplate };
 }
 
-/** Lines seen from outside: `show(record)` makes one visible (sellers.js publicLinesClient's shape). */
+/** Lines seen from outside: `show(record)` makes one visible, `hide` takes it away (sellers.js publicLinesClient's shape). */
 export function fakePublicLines() {
-  const seen = new Set();
+  const seen = new Map();
   const key = (r) => [r.type, String(r.host).toLowerCase(), String(r.value).toLowerCase()].join(" ");
-  return { show(record) { seen.add(key(record)); }, has: async (record) => seen.has(key(record)) };
+  return {
+    show(record) { seen.set(key(record), record); }, hide(record) { seen.delete(key(record)); },
+    has: async (record) => seen.has(key(record)),
+    look: async (host) => ({ records: [...seen.values()].filter((r) => r.host === host).map(({ host: h, type, value }) => ({ host: h, type, value })), unknown: [], ttl: 3600 }),
+  };
 }
 
 /** The platform emails sent, once per idempotency key (services/email sendPlatform's shape). */

@@ -302,7 +302,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
           <SettingsAnchor id="gs-domain">
             <FormSection title="Web address" description="Where people find you.">
               <OwnerOnlyNote what="the web address" />
-              <CustomDomainCard bare fallback={
+              <CustomDomainCard bare settings={settings} fallback={
                 <FormField label="Custom domain" hint="For your records. It doesn't move the shop.">
                   {(a) => <input {...a} value={settings.domain?.custom || ""} placeholder="yourpress.example" onChange={(e) => set("domain", { custom: e.target.value })} />}
                 </FormField>

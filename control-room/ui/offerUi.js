@@ -352,6 +352,11 @@ export function renderSearch({ el, view, when, websiteOf, onOpen }) {
       const first = s.problems.find((p) => p.level === "error");
       return { shop: { name: s.pressName, website: websiteOf(s.shopId) }, title: s.pressName, sub: `${first.words}${first.since ? ` Since ${when(first.since)}.` : ""}`, action: see };
     }))) : null,
+    view.totals.shops ? board({ el }, { title: "What would bring more visits" }, facts({ el }, [
+      ["Google not connected", String(view.totals.notConnected ?? 0)],
+      ["Home page still on its starting words", String(view.totals.firstWords ?? 0)],
+      ["Losing visits from Google", String(view.totals.losing ?? 0)],
+    ])) : null,
     rest.length ? board({ el }, { title: hidden.length ? "Every other website" : "Every live website", aside: view.at ? `Checked ${when(view.at)}` : null, lead: view.totals.clicks ? `${plural(view.totals.clicks, "visit")} from Google in the last 28 days, from the ${plural(view.totals.onConsole, "shop")} that connected it.` : null }, rows({ el }, rest.map(row), { shown: 8, label: "Live websites" })) : null,
   ];
 }

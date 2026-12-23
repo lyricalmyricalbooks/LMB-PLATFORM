@@ -1,0 +1,29 @@
+/* New Google words, page by page (searchReview.tsx): a white tile for each page on the Helper's tray (tiles.css). Now and
+   new side by side where the card is wide enough, under each other in the side panel and on a phone. Tokens only. */
+.hp-card.sr { container-type: inline-size; max-width: 760px; }
+.sr-pages { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sr-pages > li { display: grid; gap: 10px; }
+.sr-page { display: flex; align-items: flex-start; gap: 12px; min-height: 24px; cursor: pointer; }
+.sr-page input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--rp-text); cursor: pointer; }
+.sr-page img { flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; background: var(--rp-surface-2); }
+.sr-page span { display: grid; gap: 1px; min-width: 0; }
+.sr-page strong { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.sr-page small, .sr-new small { color: var(--rp-text-muted); font-size: 12px; line-height: 1.4; }
+.sr-line { display: grid; gap: 4px; }
+.rp .sr-was { margin: 0; color: var(--rp-text-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.sr-was::before { content: "Now: "; }
+.sr-new { display: grid; gap: 3px; min-width: 0; }
+.rp .sr-new textarea { display: block; width: 100%; min-height: 0; margin: 0; padding: 9px 12px; border: 1px solid transparent; border-radius: 12px; background: var(--rp-surface-2); color: var(--rp-text); font: inherit; font-size: 14px; line-height: 1.45; resize: none; overflow: hidden; }
+.rp .sr-line[data-part="title"] textarea { font-weight: 600; }
+.rp .sr-new textarea:hover:not(:disabled) { border-color: var(--rp-border-strong); }
+.rp .sr-new textarea:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 1px; }
+.sr-new small { justify-self: end; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.sr-new small[data-over] { color: var(--rp-danger); }
+.sr-pages > li[data-off] .sr-line { opacity: .5; }
+@container (min-width: 560px) {
+  .sr-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; padding-left: 32px; align-items: start; }
+  .rp .sr-was { padding-top: 10px; }
+  /* A photo has nothing useful to compare with: its words sit under its name. */
+  .sr-line[data-part="photo"] { grid-template-columns: minmax(0, 1fr); padding-left: 100px; margin-top: -24px; }
+}
+@media (max-width: 767px) { .rp .sr-new textarea { font-size: 16px; } .sr-acts .rp-btn { flex: 1; } .sr-acts .rp-hint { flex-basis: 100%; } }

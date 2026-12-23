@@ -129,7 +129,27 @@ function lineFor(book, productId, variantId, field, to, extra = {}) {
 // Kept as one string of JSON by the page that owns it, so it is opened on the way in and closed on the way out.
 const JSON_FIELDS = { "adminPrefs/customerGroups": ["data"] };
 
+// A step "img:<address>" goes into a page's words (HTML): the description of the photo at that address.
+const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i").exec(tag); return m ? m[1] ?? m[2] ?? "" : null; };
+const plainAttr = (value) => value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const IMG = /<img\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
+const shows = (tag, key) => plainAttr(attr(tag, "src") ?? "") === key.slice(4);
+/** The photo's description, null when it has none, false when the photo isn't there any more. */
+function imageWords(html, key) {
+  const tag = (html.match(IMG) || []).find((t) => shows(t, key));
+  return tag ? (attr(tag, "alt") === null ? null : plainAttr(attr(tag, "alt"))) : false;
+}
+function withImageWords(html, key, words) {
+  return html.replace(IMG, (tag) => {
+    if (!shows(tag, key)) return tag;
+    const bare = tag.replace(/\salt\s*=\s*(?:"[^"]*"|'[^']*')/i, "");
+    const safe = String(words ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return words === null ? bare : `<img alt="${safe}"${bare.slice(4)}`;
+  });
+}
+
 const step = (holder, key) => {
+  if (typeof holder === "string" && key.startsWith("img:")) return imageWords(holder, key);
   if (holder === null || typeof holder !== "object") return undefined;
   if (key.startsWith("@")) return Array.isArray(holder) ? holder[Number(key.slice(1))] : undefined;
   return key.startsWith("#") ? (Array.isArray(holder) ? holder.find((item) => item?.id === key.slice(1)) : undefined) : holder[key];
@@ -143,6 +163,7 @@ const getAt = (data, at) => at.reduce(step, data) ?? null;
 
 /** `data` with the value at `at` changed; the rest is shared, nothing is written over in place. */
 function setAt(holder, [key, ...rest], value) {
+  if (typeof holder === "string" && key.startsWith("img:")) return withImageWords(holder, key, value);
   if (key.startsWith("@")) {
     const index = Number(key.slice(1));
     return (Array.isArray(holder) ? holder : []).map((item, i) => (i !== index ? item : rest.length ? setAt(item, rest, value) : value));

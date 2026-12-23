@@ -98,6 +98,32 @@ describe("copies, sizes and photo words", () => {
     // Stock already counted without sizes can't be shared out by guessing.
     await expect(actions.propose({ action: "product.add_choices", product: "a", option: "Size", values: "Large" })).rejects.toThrow("8 in stock");
   });
+  it("describes photos on the website and in a page, in Studio's draft too, and only the photo it was shown", async () => {
+    const part = (alt) => ({ heroPage: { sections: [{ id: "s1", type: "X", settings: { title: "Studio", imageUrl: "https://p/1", ...(alt ? { imageAlt: alt } : {}), items: [{ id: "b1", photo: "https://p/2" }] } }] } });
+    const body = '<p>Hi</p><img src="https://p/3?a=1&amp;b=2"><img alt="Kept" src="https://p/4">';
+    await db.collection("settings").doc("website").set({ design: part() });
+    await db.collection("themes").doc("workspace").set({ rev: 4, draft: part() });
+    await db.collection("pages").doc("about").set({ title: "About", body });
+    const at1 = ["heroPage", "sections", "#s1", "settings"];
+    const items = [
+      { at: at1, photo: "imageUrl", box: "imageAlt", url: "https://p/1", alt: "A kiln", on: "Studio" },
+      { at: [...at1, "items", "#b1"], photo: "photo", box: "photoAlt", url: "https://p/2", alt: "Two mugs" },
+      { pageId: "about", url: "https://p/3?a=1&b=2", alt: 'A "big" jug' },
+    ];
+    const plan = await actions.propose({ action: "photo.describe", items });
+    expect(plan.summary).toBe("Describe 3 photos");
+    expect(plan.changes.filter((c) => !c.twin).map((c) => [c.key, c.product, c.photo])).toEqual([["photo:0", "Studio", "https://p/1"], ["photo:1", "Website", "https://p/2"], ["photo:2", "About", "https://p/3?a=1&b=2"]]);
+    await actions.apply(plan.id, "", undefined, [{ key: "photo:0", to: "Our kiln" }, { key: "photo:2" }]);
+    expect(at("settings/website").design).toEqual(part("Our kiln"));
+    expect(at("themes/workspace")).toMatchObject({ rev: 5, draft: part("Our kiln") });
+    expect(at("pages/about").body).toBe('<p>Hi</p><img alt="A &quot;big&quot; jug" src="https://p/3?a=1&amp;b=2"><img alt="Kept" src="https://p/4">');
+    await actions.undo(plan.id);
+    expect(at("settings/website").design).toEqual(part());
+    expect(at("pages/about").body).toBe(body);
+    await expect(actions.propose({ action: "photo.describe", items: [{ ...items[0], url: "https://p/other" }] })).rejects.toThrow("isn't on your website");
+    await expect(actions.propose({ action: "photo.describe", items: [{ ...items[0], box: "title" }] })).rejects.toThrow("isn't on your website");
+  });
+
   it("writes a photo's description onto that photo only", async () => {
     const { undo } = await yes({ action: "photo.describe", items: [{ productId: "a", photoId: "p1", alt: "A lit candle" }] });
     expect(at("books/a").photos).toEqual([{ id: "p1", url: "x", altText: "A lit candle" }]);

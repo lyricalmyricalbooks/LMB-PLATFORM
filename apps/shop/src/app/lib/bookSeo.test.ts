@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { followAutoSeo, autoBookSeo, bookCreators, creatorLinks, creatorPeople, namesCreator, bookMetadata, bookStructuredData, defaultBookTitle, breadcrumbData, canonicalUrl, collectionStructuredData, isbn13, ratingData, seoChecks, fittingTitle, leadSentences, seoTopicList, siteStructuredData, snippet, profileLinks } from './bookSeo';
+import { followAutoSeo, autoBookSeo, bookCreators, creatorLinks, creatorPeople, namesCreator, bookMetadata, bookStructuredData, bookVideoData, defaultBookTitle, breadcrumbData, canonicalUrl, collectionStructuredData, isbn13, ratingData, seoChecks, fittingTitle, leadSentences, seoTopicList, siteStructuredData, snippet, profileLinks } from './bookSeo';
 const book = { id: 'one', title: 'Photo book', description: '<p>Art &amp; photography.</p>', retailPrice: 24, stockLevel: 0, status: 'published', slug: 'photo-book', metaTitle: 'An artist’s photo book', metaDescription: 'A unique collection of photographs.', seoImage: 'https://example.com/share.jpg' };
 describe('book search metadata', () => {
   it('uses saved search fields and sharing image', () => {
@@ -243,3 +243,16 @@ describe('search and sharing for every kind of product (plan step 12)', () => {
   });
 });
 
+
+describe('product videos for Google', () => {
+  const still = { url: 'https://a.example/still.jpg', videoUrl: 'https://a.example/v.mp4', videoDuration: 21.4 };
+  const one = { title: 'Mug', createdAt: '2026-01-02T00:00:00Z', photos: [{ url: 'https://a.example/a.jpg' }, still] } as any;
+  it('gives each video its still, file, length and first day', () => {
+    expect(bookVideoData(one, true, 'A mug.')).toEqual([expect.objectContaining({ '@type': 'VideoObject', name: 'Mug', thumbnailUrl: expect.anything(), contentUrl: still.videoUrl, uploadDate: '2026-01-02T00:00:00Z', duration: 'PT21S' })]);
+    expect((bookVideoData({ ...one, photos: [{ ...still, videoAddedAt: '2026-05-01T00:00:00Z' }] }, true)[0] as any).uploadDate).toBe('2026-05-01T00:00:00Z');
+  });
+  it('says nothing when the shop hides videos or no day is known', () => {
+    expect(bookVideoData(one, false)).toEqual([]);
+    expect(bookVideoData({ ...one, createdAt: undefined }, true)).toEqual([]);
+  });
+});

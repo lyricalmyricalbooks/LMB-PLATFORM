@@ -21,6 +21,8 @@ export type Book = {
   launchAt?: string;
   metaTitle?: string;
   metaDescription?: string;
+  /** Marks of the words an AI wrote (src/shared/aiWords.ts), so Google's listing can say so. */
+  aiWords?: Record<string, string>;
   seoImage?: string;
   seoNoindex?: boolean;
   /** Books › edit › Search (SEO) › Artist links: each credited person's official website. */
