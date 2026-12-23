@@ -13,3 +13,5 @@ Fourth polish pass of the admin (Julian: "make designs look even better").
 - **Colour is for what needs the owner.** A state that needs nothing ("Plenty", "Paid out", "Matched") is `.rp-allgood`
   words, not a badge. A sale's place is a small colour block and plain words.
 - **Google's services are lines in one card**, not cards in threes: cards left holes and wrapped long names.
+- **Tabs under Expenses and receipts** (`.rp-bk-tabcard` in `money.css`): each part has its words left and its buttons right,
+  and its rows run edge to edge with the tab. The bills list needs `minmax(0, 1fr)`, or its filters push it off a phone.

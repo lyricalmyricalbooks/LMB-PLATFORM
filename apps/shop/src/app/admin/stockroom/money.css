@@ -274,8 +274,28 @@
 .rp-bk-reports li:has(> .rp-rowpic) { gap: 14px; }
 .rp-bk-reports li > :is(div:first-child, .rp-rowpic + div) { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rp-bk-tabcard { padding: var(--rp-space-5, 20px); }
-.rp-bk-tabpanel[data-one] .rp-fk-section { display: block; padding: 0; border: 0; }
-.rp-bk-tabpanel[data-one] .rp-fk-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rp-space-3); margin-bottom: var(--rp-space-3); max-width: none; }
+/* Each part of a tab: its words left and its buttons right on one line, then its rows edge to edge with the tab. */
+.rp-bk-tabcard .rp-sk { grid-template-columns: minmax(0, 1fr); }
+.rp-bk-tabpanel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rp-space-6, 24px); }
+.rp-bk-tabcard .rp-fk-section { display: block; padding: 0; border: 0; }
+.rp-bk-tabcard .rp-fk-section-head, .rp-bk-tabcard .rp-fk-section-head:has(> .rp-card-mark) { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: none; margin-bottom: var(--rp-space-3); }
+.rp-bk-tabcard .rp-fk-section-head > .rp-card-mark { display: none; }
+.rp-bk-tabcard .rp-fk-section-head > :is(.rp-fk-section-title, .rp-fk-section-desc) { margin: 0; max-width: 72ch; }
+.rp-bk-tabcard .rp-fk-section-head > .rp-fk-section-actions { margin: var(--rp-space-2) 0 0; }
+@media (min-width: 721px) {
+  .rp-bk-tabcard .rp-fk-section-head:has(> .rp-fk-section-actions) { position: relative; justify-content: center; min-height: 40px; padding-right: 220px; }
+  .rp-bk-tabcard .rp-fk-section-head > .rp-fk-section-actions { position: absolute; right: 0; top: 50%; margin: 0; transform: translateY(-50%); }
+}
+.rp .rp-bk-tabcard .rp-fk-card { padding: 0; border-radius: 0; background: none; }
+.rp-bk-tabcard .rp-money-pad { padding: 0; }
+.rp-bk-tabcard .rp-money-pending li { padding-inline: 0; }
+.rp-money-pending li[data-pic] { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.rp-money-pending li[data-pic] .rp-money-pending-acts { grid-column: auto; }
+.rp-money-pending-amt strong { color: var(--rp-text); }
+@media (max-width: 720px) {
+  .rp-money-pending li[data-pic] { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rp-money-pending li[data-pic] .rp-money-pending-acts { grid-column: 2 / -1; }
+}
 .rp-wait-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-space-2); padding-top: var(--rp-space-3); border-top: 1px solid var(--rp-divider); font-size: var(--rp-text-xs); color: var(--rp-text-muted); }
 .rp-wait-foot .rp-er-tools { display: inline-flex; align-items: center; gap: var(--rp-space-1); }
 /* Bookkeeping › Transactions: "Bank lines to review" (review variant of the bank card). */
@@ -377,7 +397,7 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
 .rp .rp-rc-drop { justify-items: center; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp .rp-rc-drop:is(:hover, [data-over]) { background: color-mix(in srgb, var(--rp-tile-sky) 88%, var(--rp-on-tile)); }
 .rp .rp-rc-drop span { color: inherit; }
-.rp .rp-rc-drop-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text) !important; }
+.rp .rp-rc-drop-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); }
 @media (max-width: 700px) { .rp .rp-rc-grid { grid-template-columns: repeat(auto-fill, minmax(min(156px, 100%), 1fr)); } .rp .rp-rc-card-drop { grid-column: 1 / -1; } }
 .rp .rp-lh-logo { position: relative; font-weight: 600; cursor: pointer; }
 .rp .rp-lh-logo b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--rp-touch); padding: 0 16px; border-radius: 999px; background: var(--rp-surface-2); font-weight: 600; }

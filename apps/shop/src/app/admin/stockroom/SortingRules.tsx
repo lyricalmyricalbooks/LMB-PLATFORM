@@ -2,6 +2,8 @@
 import { useState } from "react";
 
 import { EmptyState, GhostButton, PrimaryButton, SectionCard, SelectField, TextField } from "../riso/components";
+import { RowPic } from "../riso/board";
+import { costIcon } from "./costIcon";
 import { EXPENSE_CATEGORIES } from "./taxExpense";
 import { addRule, removeRule, rulesOf } from "./taxRules";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
@@ -48,8 +50,9 @@ export function SortingRulesCard({ taxCenter, onSaved }: { taxCenter: Row | null
         ? <EmptyState inline icon="🗂️" title="No rules yet" description={`Try one for a shop you buy from often, like "Canva" under Software & Subscriptions.`} />
         : <ul className="rp-money-pending">
             {rules.map((r) => (
-              <li key={r.id}>
-                <div className="rp-money-pending-main"><strong>{r.match}</strong> <span className="rp-money-sub">files under {r.cat}</span></div>
+              <li key={r.id} data-pic="">
+                <RowPic icon={costIcon(r.cat)} tone="sky" />
+                <div className="rp-money-pending-main"><strong>{r.match}</strong><p className="rp-money-sub">Files under {r.cat}</p></div>
                 <GhostButton size="sm" onClick={() => run((tc) => removeRule(tc, String(r.id)), "Rule removed.")} disabled={busy}>Remove</GhostButton>
               </li>
             ))}

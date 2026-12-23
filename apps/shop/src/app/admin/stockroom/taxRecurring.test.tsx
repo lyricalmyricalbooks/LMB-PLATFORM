@@ -100,7 +100,7 @@ describe("the cards", () => {
   it("lists a rule and shows a refused save", async () => {
     const spy = vi.spyOn(stockroomWriteApi, "updateSetting").mockResolvedValue({ status: "refused", reason: "no-permission", message: "Only the owner can change this." } as any);
     const { container, root } = await draw(<SortingRulesCard taxCenter={{ expenseRules: [{ id: "a", match: "Canva", cat: "Software & Subscriptions" }] }} onSaved={() => {}} />);
-    expect(container.textContent).toContain("files under Software & Subscriptions");
+    expect(container.textContent).toContain("Files under Software & Subscriptions");
     await act(async () => { button(container, "Remove")!.click(); });
     await act(async () => {});
     expect(container.querySelector('[role="alert"]')?.textContent).toContain("Only the owner");
