@@ -24,7 +24,7 @@ function MoreCard({ icon: Icon, tone, label, sub, onClick, ...rest }: {
 }
 
 /** A menu item's picture is its own page's, or its first page's when it only gathers others. */
-const lookOf = (n: PhoneNavItem) => { const own = pageLook(n.id); return own.icon || !n.children?.length ? own : pageLook(n.children[0].id); };
+const lookOf = (n: PhoneNavItem) => { const own = pageLook(n.id, n.label); return own.icon || !n.children?.length ? own : pageLook(n.children[0].id, n.label); };
 
 export function PhoneNav({ items, activeId, onPick, fairMode, onFair, onHelp, night, onNight, onNews }: {
   items: PhoneNavItem[]; activeId: string | null; onPick: (id: string) => void;

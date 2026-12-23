@@ -127,3 +127,56 @@
   .so-figures { grid-template-columns: minmax(0, 1fr); }
   .so-covers { gap: 12px; } .so-covers li { width: 64px; }
 }
+
+/* Sales channels: each place shows one of the shop's own products the way it looks there. */
+.sc { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 188px; column-gap: 24px; min-height: 216px; padding: 22px 22px 22px 24px; }
+.sc-place { grid-area: 1 / 2 / 3; position: relative; display: grid; place-items: center; overflow: hidden; margin: -10px -10px -10px 0; border-radius: 16px; background: var(--rp-surface-2); }
+.sc-place[data-tone="sky"] { background: var(--rp-tile-sky); }
+.sc-place[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.sc-place[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.sc-place[data-tone="mint"] { background: var(--rp-tile-mint); }
+.sc-post { display: grid; gap: 9px; width: 116px; padding: 8px 8px 11px; border-radius: 12px; background: var(--rp-surface); color: var(--rp-text); box-shadow: 0 10px 26px color-mix(in srgb, var(--rp-on-tile) 16%, transparent); transform: rotate(-4deg); transition: transform .25s ease; }
+.sc:hover .sc-post { transform: rotate(0); }
+.sc-post img, .sc-post-blank { display: block; width: 100%; aspect-ratio: 1; border-radius: 7px; object-fit: cover; background: var(--rp-surface-2); }
+.sc-post-blank { display: grid; place-items: center; }
+.sc-place[data-of="pinterest"] :is(img, .sc-post-blank) { aspect-ratio: 4 / 5; }
+.sc-place[data-of="tiktok"] .sc-post { width: 104px; padding: 5px; border-radius: 14px; }
+.sc-place[data-of="tiktok"] :is(img, .sc-post-blank) { aspect-ratio: 9 / 14; border-radius: 10px; }
+.sc-place[data-of="tiktok"] .sc-post-lines { position: absolute; left: 14px; bottom: 16px; width: 56%; }
+.sc-place[data-of="tiktok"] .sc-post-lines i { background: var(--rp-surface); }
+.sc-post-lines { display: grid; gap: 5px; }
+.sc-post-lines i { height: 5px; border-radius: 3px; background: var(--rp-surface-inset); }
+.sc-post-lines i:last-child { width: 60%; }
+.sc-post-words { display: grid; font-size: 12px; line-height: 1.3; }
+.sc-post-words b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sc-low { display: grid; gap: 14px; align-content: end; justify-items: start; }
+.sc-name { font-size: 21px; line-height: 1.2; letter-spacing: -0.025em; }
+.sc-line { margin-top: 6px; }
+.sc-top > .rp-badge { margin-left: 4px; }
+.sc-top > :last-child:not(.rp-badge, .sc-logos) { margin-left: auto; }
+@media (max-width: 767px) { .sc { min-height: 196px; } }
+@media (max-width: 480px) {
+  .sc { grid-template-columns: minmax(0, 1fr) 116px; column-gap: 14px; padding: 16px; }
+  .sc-place { margin: -6px -6px -6px 0; }
+  .sc-post { width: 84px; }
+  .sc-top { flex-wrap: wrap; padding-right: 40px; position: relative; }
+  .sc-top > .rp-badge { order: 1; margin-left: 0; }
+  .sc-top > :last-child:not(.rp-badge, .sc-logos) { position: absolute; top: 0; right: 0; }
+  .sc-place[data-of="tiktok"] .sc-post { width: 80px; }
+}
+
+
+/* Issue a gift card: the card on the left, who gets it on the right. */
+.gc-issue { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: stretch; }
+.gc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rp:not(.studio-editor) .gc-issue .rp-fg:first-child .rp-field:first-child input { height: 76px; font-size: 38px !important; font-weight: 600; letter-spacing: -0.04em; }
+@media (max-width: 700px) { .gc-issue, .gc-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* A gift card opened: what is left on it, large, then its facts. */
+.gc-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.rp .gc-facts > div { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--rp-surface-2); }
+.gc-facts dt { font-size: 13px; color: var(--rp-text-muted); }
+.gc-facts dd { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.rp .gc-facts > div[data-lead] { grid-column: 1 / -1; padding: 20px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.gc-facts > div[data-lead] dt { color: inherit; font-size: 15px; font-weight: 600; }
+.gc-facts > div[data-lead] dd { font-size: 40px; line-height: 1.05; letter-spacing: -0.045em; }

@@ -125,7 +125,7 @@ export function StockList({ records, onPick, initialQuery = "", onCountStock, on
   const shown = useMemo(() => found.filter((i) => inView(i, view, pace.get(i.id))), [found, view, pace]);
   const first = useMemo(() => restockFirst(items, pace), [items, pace]);
   const fastest = useMemo(() => items.filter((i) => pace.get(i.id)).sort((a, b) => (pace.get(b.id) || 0) - (pace.get(a.id) || 0) || a.title.localeCompare(b.title)).slice(0, 3), [items, pace]);
-  if (!items.length) return <EmptyState inline icon="📦" title={w("No books yet")} description={w("Books you add to the stockroom show up here with their copies and sales.")} action={onCountStock ? <GhostButton onClick={onCountStock}>{w("Count stock")}</GhostButton> : undefined} />;
+  if (!items.length) return <EmptyState sketch="rows" icon="📦" title={w("No books yet")} description={w("Books you add to the stockroom show up here with their copies and sales.")} action={onCountStock ? <GhostButton onClick={onCountStock}>{w("Count stock")}</GhostButton> : undefined} />;
   const tab = (id: StockView, label: string) => ({ id, label, count: count(found.filter((i) => inView(i, id, pace.get(i.id))).length) });
   const clear = () => { setQuery(""); setView("all"); };
   const firstPace = first ? pace.get(first.id) || 0 : 0;

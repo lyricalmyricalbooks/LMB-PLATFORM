@@ -96,3 +96,88 @@
   .st-dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .st-card[data-big] { max-width: 200px; }
 }
+
+/* The web address as people see it: a browser's bar on sky. */
+.st-address { display: grid; gap: 4px; padding: 20px 24px 24px; border-radius: 22px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.st-address-dots { display: flex; gap: 6px; margin-bottom: 16px; }
+.st-address-dots i { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--rp-on-tile) 28%, transparent); }
+.st-address p { margin: 0 0 6px; font-size: 14px; }
+.st-address strong { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 20px; border-radius: 20px; background: var(--rp-surface); color: var(--rp-text); font-size: clamp(18px, 2.4vw, 28px); font-weight: 600; line-height: 1.2; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.st-address strong svg { flex: none; }
+.st-address .rp-card-actions { margin-top: 10px; }
+
+/* What you sell: every kind has its picture. */
+.rp .rp-group-chips[data-kinds] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 178px), 1fr)); gap: 10px; }
+.rp .rp-group-chips[data-kinds] .rp-group-chip { justify-content: flex-start; gap: 12px; min-height: 60px; padding: 8px 14px 8px 10px; border: 0; border-radius: 18px; background: var(--rp-surface-2); color: var(--rp-text); font-weight: 600; text-align: left; white-space: normal; line-height: 1.25; }
+.rp .rp-group-chips[data-kinds] .rp-group-chip:hover { background: var(--rp-surface-inset, var(--rp-border)); }
+.rp .rp-group-chips[data-kinds] .rp-group-chip[aria-pressed="true"] { background: var(--rp-primary); color: var(--rp-on-primary); }
+.rp-group-pic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: var(--rp-on-tile); }
+.rp-group-pic[data-tone="mint"] { background: var(--rp-tile-mint); }
+.rp-group-pic[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.rp-group-pic[data-tone="sky"] { background: var(--rp-tile-sky); }
+.rp-group-pic[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+
+/* Policies: how many shoppers can read, then a card each that opens to write in. */
+.st-policy-tile { display: grid; gap: 18px; padding: 22px 24px; border-radius: 22px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.st-policy-tile > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 15px; }
+.st-policy-tile strong { font-size: 38px; font-weight: 600; line-height: 1; letter-spacing: -0.045em; }
+.st-policies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.st-policy { min-width: 0; border-radius: 20px; background: var(--rp-surface-2); }
+.st-policy[data-open] { grid-column: 1 / -1; }
+.st-policy-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px 14px; width: 100%; padding: 18px; border: 0; border-radius: 20px; background: none; color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
+.st-policy:not([data-open]) .st-policy-head { min-height: 132px; }
+.st-policy-words { display: grid; gap: 4px; min-width: 0; align-self: center; }
+.st-policy-words strong { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.st-policy-words small { display: -webkit-box; overflow: hidden; font-size: 14px; line-height: 1.4; color: var(--rp-text-muted); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.st-policy-chevron { grid-column: 3; grid-row: 1; margin-top: 9px; transition: transform .16s; }
+.st-policy[data-open] .st-policy-chevron { transform: rotate(180deg); }
+.st-policy-state { grid-column: 2; grid-row: 2; justify-self: start; padding: 4px 11px; border-radius: 999px; background: var(--rp-surface); font-size: 13px; font-weight: 600; }
+.st-policy-state[data-on] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.st-policy-body { display: grid; gap: 12px; padding: 0 18px 18px; }
+.st-policy-body[hidden] { display: none; }
+.rp:not(.studio-editor) .st-policy-body textarea { background: var(--rp-surface); min-height: 190px; }
+
+/* Open, paused or behind the wall: the shop as a visitor finds it. */
+.st-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.st-door { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 14px; padding: 12px 12px 18px; border-radius: 22px; background: var(--rp-surface-2); cursor: pointer; }
+.st-door:hover { background: var(--rp-surface-inset, var(--rp-border)); }
+.st-door:has(input:checked) { color: var(--rp-on-tile); }
+.st-door[data-door="open"]:has(input:checked) { background: var(--rp-tile-mint); }
+.st-door[data-door="maintenance"]:has(input:checked) { background: var(--rp-tile-apricot); }
+.st-door[data-door="construction"]:has(input:checked) { background: var(--rp-tile-lilac); }
+.st-door input { appearance: none; position: absolute; right: 16px; bottom: 18px; width: 22px; height: 22px; margin: 0; border: 2px solid var(--rp-text-muted); border-radius: 50%; }
+.st-door input:checked { border: 7px solid var(--rp-on-tile); }
+.st-door:has(input:focus-visible) { outline: 2px solid var(--rp-focus, currentColor); outline-offset: 2px; }
+.st-door-words { display: grid; align-content: start; gap: 3px; padding: 0 36px 0 6px; }
+.st-door-words strong { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.st-door-words small { font-size: 14px; line-height: 1.4; }
+.st-window { display: grid; align-content: start; gap: 10px; min-height: 148px; padding: 12px; border-radius: 15px; background: var(--rp-surface); color: var(--rp-text); overflow: hidden; }
+.st-window-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.st-window-bar b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.st-window-bar i { flex: none; font-style: normal; }
+.st-window-goods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.st-window-goods i { height: 54px; border-radius: 9px; background: var(--rp-tile-apricot); }
+.st-window-goods i:nth-child(2) { background: var(--rp-tile-sky); }
+.st-window-goods i:nth-child(3) { background: var(--rp-tile-lilac); }
+.st-window-buy { justify-self: start; padding: 5px 12px; border-radius: 999px; background: var(--rp-inverse); color: var(--rp-on-inverse); font-size: 12px; font-weight: 600; }
+.st-window[data-state="maintenance"] .st-window-goods { opacity: .45; }
+.st-window[data-state="maintenance"] .st-window-buy { background: var(--rp-surface-2); color: var(--rp-text); }
+.st-window-wall { display: grid; place-items: center; height: 96px; border-radius: 10px; background: repeating-linear-gradient(135deg, var(--rp-tile-apricot) 0 14px, var(--rp-surface-2) 14px 28px); }
+.st-window-wall em { padding: 6px 14px; border-radius: 999px; background: var(--rp-surface); font-size: 12px; font-style: normal; font-weight: 600; }
+
+.st-kept { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: var(--rp-surface-2); font-size: 14px; line-height: 1.45; }
+.st-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 178px), 1fr)); gap: 10px; }
+.rp .st-badges .rp-check { min-height: 56px; padding: 8px 16px; border-radius: 16px; background: var(--rp-surface-2); font-weight: 600; }
+.rp .st-badges .rp-check:has(input:checked) { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+@media (max-width: 860px) { .st-policies { grid-template-columns: minmax(0, 1fr); } .st-policy:not([data-open]) .st-policy-head { min-height: 0; } }
+@media (max-width: 760px) {
+  .st-doors { grid-template-columns: minmax(0, 1fr); }
+  .st-door { grid-template: none; grid-template-columns: 128px minmax(0, 1fr); align-items: center; padding: 10px; }
+  .st-door-words { align-content: center; padding: 0 30px 0 0; }
+  .st-door input { bottom: auto; top: 16px; right: 14px; }
+  .st-window { min-height: 104px; padding: 9px; gap: 7px; }
+  .st-window-goods i { height: 32px; }
+  .st-window-bar { font-size: 10px; } .st-window-buy { font-size: 10px; }
+  .st-window-wall { height: 64px; } .st-window-wall em { padding: 4px 8px; font-size: 10px; }
+}
+@media (max-width: 480px) { .rp .rp-group-chips[data-kinds], .st-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .rp .rp-group-chips[data-kinds] .rp-group-chip { gap: 9px; padding: 8px; font-size: 14px; } .rp-group-pic { width: 34px; height: 34px; } .st-address { padding: 16px; } }

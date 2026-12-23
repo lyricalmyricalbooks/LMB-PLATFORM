@@ -38,6 +38,14 @@ export function reachedText(issue: Pick<NewsletterIssue, "status" | "sent" | "au
   return audience ? `${sent.toLocaleString("en-CA")} of ${peopleText(audience)}` : peopleText(sent);
 }
 
+/** How the counted issues did together: the share who opened and what they sold. Null when none is counted yet. */
+export function newsletterSoFar(issues: readonly NewsletterIssue[]): { share: number; sold: number; count: number } | null {
+  const counted = issues.filter((i) => i.results && (i.sent || 0) > 0);
+  if (!counted.length) return null;
+  const sent = counted.reduce((n, i) => n + (i.sent || 0), 0);
+  return { share: counted.reduce((n, i) => n + i.results!.opened, 0) / sent, sold: counted.reduce((n, i) => n + i.results!.sold, 0), count: counted.length };
+}
+
 /** "56 in 100", or "" when it went to nobody. */
 export const inHundred = (part: number, whole: number) => (whole > 0 ? `${Math.min(100, Math.round((part / whole) * 100))} in 100` : "");
 

@@ -3,6 +3,7 @@
 // and No receipt needed; a book's own costs keep theirs on the book. Figures from expensesModel (moneyReports.ts).
 import { useAiWriter } from "../shopHelper";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Camera } from "lucide-react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { EmptyState, GhostButton } from "../riso/components";
@@ -69,6 +70,7 @@ function DropZone({ onPhoto, address }: { onPhoto: (file: File) => void; address
     <button type="button" className="rp-rc-drop" data-over={over || undefined} onClick={() => picker.current?.click()}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files?.[0]); }}>
+      <span className="rp-rc-drop-icon" aria-hidden="true"><Camera size={24} /></span>
       <strong>Drop a receipt photo</strong>
       {address ? <span>or forward it to <span className="rp-rc-address">{breakableAddress(address)}</span></span> : <span>We read the shop, date and amount for you.</span>}
       <input ref={picker} type="file" accept="image/*" hidden aria-label="Receipt photo" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
@@ -117,7 +119,10 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
             const [word, tone] = TAG[l.receipt];
             return (
               <li key={l.key} className="rp-rc-card">
-                <div className="rp-rc-thumb" aria-hidden="true">{l.receipt === "attached" ? `Receipt${l.receiptCount > 1 ? ` ×${l.receiptCount}` : ""}` : "—"}</div>
+                <div className="rp-rc-thumb" data-is={l.receipt} aria-hidden="true">
+                  <span className="rp-rc-slip"><i /><i /><i /><b>{fmt(l.amount, l.currency)}</b></span>
+                  {l.receiptCount > 1 && <em>×{l.receiptCount}</em>}
+                </div>
                 <div className="rp-rc-head">
                   <strong>{l.desc || "(no description)"}</strong>
                   <span className="rp-rc-amount">{fmt(l.amount, l.currency)}</span>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BookOpen, KeyRound, Mail } from "lucide-react";
+import { KeyRound, Mail, Store } from "lucide-react";
 import { GoogleSignInButton } from "../components/brand/BrandLogo";
 import { adminApi } from "./api";
 import { PrimaryButton, SecondaryButton, TextField } from "./riso/components";
@@ -106,7 +106,7 @@ export function Login({ onLogin }: LoginProps) {
       <main className="rp-login">
         <div className="rp-card rp-login-card">
           <div className="rp-login-brand">
-            <span className="rp-brand-mark rp-login-mark"><BookOpen size={24} aria-hidden /></span>
+            <span className="rp-brand-mark rp-login-mark"><Store size={24} aria-hidden /></span>
             <h1 className="rp-page-title rp-login-title">{words.first}{words.rest ? <span> {words.rest}</span> : null}</h1>
             <p className="rp-wordmark-sub">{say.sub}</p>
           </div>

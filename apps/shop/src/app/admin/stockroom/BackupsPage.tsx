@@ -45,7 +45,7 @@ export function BackupsPage() {
   const strip = backupMarks(nightly.days, weekly);
   const docs = nightly.days?.find((d) => d.documents)?.documents || nightly.record?.copy?.documents || 0;
   const stockCounts = (run: ExportRun, busy: string) => (
-    <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("stock-counts", () => stockCountsFile())}>{busy === "stock-counts" ? "Preparing…" : "Stock counts for another shop system (CSV)"}</SecondaryButton>
+    <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("stock-counts", () => stockCountsFile())}>{busy === "stock-counts" ? "Preparing…" : "Stock counts for another shop system (CSV)"}</SecondaryButton>
   );
 
   return (

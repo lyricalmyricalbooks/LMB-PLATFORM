@@ -39,7 +39,7 @@ export function ManualSale({ records: loaded, onOpen }: { records: StockroomReco
   const submit = async () => { if (await sale.submit()) sale.reset(); };
 
   if (!records.books.length) {
-    return <EmptyState icon="🧾" title={w("No books in the stockroom yet")} description={w("Add a book first, then record its sales here.")}
+    return <EmptyState sketch="rows" tone="mint" icon="🧾" title={w("No books in the stockroom yet")} description={w("Add a book first, then record its sales here.")}
       action={onOpen ? <SecondaryButton onClick={() => onOpen("dashboard")}>{w("Open Stock and sales")}</SecondaryButton> : undefined} />;
   }
   const book = records.books.find((b) => b.id === form.bookId);

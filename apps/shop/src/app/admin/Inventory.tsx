@@ -383,7 +383,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
     ]),
   ];
 
-  const emptyList = <EmptyState title="No titles match" description={q.trim() ? `Nothing in this tab matches “${q.trim()}”.` : "Nothing is in this tab right now."}
+  const emptyList = !all.length ? <EmptyState sketch="rows" title="Nothing to count yet" description={w("Add a book and its stock shows here, with what is running low.")} /> : <EmptyState title="No titles match" description={q.trim() ? `Nothing in this tab matches “${q.trim()}”.` : "Nothing is in this tab right now."}
     action={tab !== "all" || q.trim() ? <SecondaryButton onClick={() => { setTab("all"); setQ(""); }}>Show every title</SecondaryButton> : undefined} />;
   const phoneSheet = pageRows.length === 0 ? emptyList : (
     <ul className="inv-sheet" aria-label="Inventory">
@@ -488,7 +488,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
           {ADJUST_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </SelectField>
         {reason === "Other" && (
-          <TextField label="What happened?" placeholder="e.g. Given away at a launch" maxLength={200} value={reasonNote}
+          <TextField label="What happened?" placeholder="e.g. Given away at an event" maxLength={200} value={reasonNote}
             data-reason-note="" onChange={(e) => setReasonNote(e.target.value)} />
         )}
         <label htmlFor="inv-low-stock-line">Low stock at</label>

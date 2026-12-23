@@ -202,3 +202,104 @@
   .rp-more-pic[data-tone="apricot"] { background: var(--rp-tile-apricot); }
 }
 @media (min-width: 560px) and (max-width: 767px) { ul.dt-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Settings' side menu: each page carries its own colour, and the open one is the black pill used everywhere else. */
+.rp-page-tab-icon { display: inline-grid; place-items: center; }
+@media (min-width: 1024px) {
+  .rp .rp-page-tabs[data-layout="column"] { padding: 14px 12px; gap: 10px; border-radius: 26px; max-height: calc(100vh - 32px); overflow-y: auto; scrollbar-width: none; }
+  .rp .rp-page-tabs[data-layout="column"] .rp-page-tab { min-height: 40px; padding: 4px 12px 4px 5px; border-radius: 999px; font-size: 14.5px; font-weight: 500; }
+  .rp .rp-page-tabs[data-layout="column"] .rp-page-tab-name { display: inline-flex; align-items: center; gap: 11px; min-width: 0; }
+  .rp .rp-page-tabs[data-layout="column"] .rp-page-tab-icon { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+  .rp .rp-page-tabs[data-layout="column"] [data-tone="apricot"] .rp-page-tab-icon { background: var(--rp-tile-apricot); }
+  .rp .rp-page-tabs[data-layout="column"] [data-tone="sky"] .rp-page-tab-icon { background: var(--rp-tile-sky); }
+  .rp .rp-page-tabs[data-layout="column"] [data-tone="lilac"] .rp-page-tab-icon { background: var(--rp-tile-lilac); }
+  .rp .rp-page-tabs[data-layout="column"] .rp-page-tab[aria-current="page"] { background: var(--rp-text); color: var(--rp-canvas); }
+}
+
+/* Every pop-up and side panel opens on a coloured header: its picture, a large title and what it is for. */
+:root[data-admin-look="colophon"] .rp-dialog { border-radius: 30px; }
+:root[data-admin-look="colophon"] .rp-dialog-root[data-variant="drawer"] .rp-dialog { border-radius: 30px 0 0 30px; }
+:root[data-admin-look="colophon"] .rp-dialog-head { flex: none; margin: 10px 10px 0; padding: 20px 18px 20px 20px; border-radius: 22px; background: var(--rp-surface-2); color: var(--rp-text); }
+:root[data-admin-look="colophon"] .rp-dialog-head[data-tone] { color: var(--rp-on-tile); }
+.rp-dialog-head[data-tone="mint"] { background: var(--rp-tile-mint) !important; }
+.rp-dialog-head[data-tone="apricot"] { background: var(--rp-tile-apricot) !important; }
+.rp-dialog-head[data-tone="sky"] { background: var(--rp-tile-sky) !important; }
+.rp-dialog-head[data-tone="lilac"] { background: var(--rp-tile-lilac) !important; }
+.rp-dialog-head[data-tone="alert"] { background: var(--rp-tile-alert) !important; }
+.rp-dialog-head[data-tone] :is(.rp-dialog-title, .rp-card-desc) { color: inherit; }
+:root[data-admin-look="colophon"] .rp-dialog-head .rp-dialog-title { font-size: clamp(22px, 2vw, 28px); line-height: 1.1; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.rp-dialog-head .rp-dialog-mark { width: 54px; height: 54px; border-radius: 18px; background: var(--rp-surface) !important; color: var(--rp-text) !important; }
+.rp-dialog-head .rp-dialog-mark svg { width: 24px; height: 24px; }
+.rp-dialog-head .rp-icon-btn { flex: none; background: var(--rp-surface); color: var(--rp-text); }
+:root[data-admin-look="colophon"] .rp-dialog-body { padding-top: 20px; }
+@media (max-width: 640px) { :root[data-admin-look="colophon"] .rp-dialog-head { margin: 8px 8px 0; padding: 16px; border-radius: 20px; } .rp-dialog-head .rp-dialog-mark { width: 44px; height: 44px; border-radius: 14px; } }
+
+/* The picture before a card's title in the long forms. */
+.rp-card-mark { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: var(--rp-surface-2); color: var(--rp-text); }
+.rp-card-mark[data-tone] { color: var(--rp-on-tile); }
+.rp-card-mark[data-tone="mint"] { background: var(--rp-tile-mint); }
+.rp-card-mark[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.rp-card-mark[data-tone="sky"] { background: var(--rp-tile-sky); }
+.rp-card-mark[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.rp-card-heading:has(> .rp-card-mark) { display: flex; align-items: center; gap: 14px; }
+.rp-card-heading-words { min-width: 0; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card-heading:has(> .rp-card-mark) .rp-card-title { font-size: 20px; letter-spacing: -0.025em; line-height: 1.2; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card-head:has(.rp-card-mark) { align-items: center; padding-top: 20px; padding-bottom: 16px; }
+.rp .rp-fk-section-head:has(> .rp-card-mark) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-content: center; align-items: center; }
+.rp .rp-fk-section-head > .rp-card-mark { grid-row: span 2; }
+.rp .rp-fk-section-head:has(> .rp-card-mark) > :not(.rp-card-mark) { grid-column: 2; }
+.rp .rp-fk-section-head:has(> .rp-card-mark) .rp-fk-section-title { font-size: 20px; letter-spacing: -0.025em; }
+
+/* A pop-up's long form in named parts. */
+.rp-fg, .rp .rp-dialog .evt-tickets, .rp .rp-dialog .gvg-amounts, .rp .rp-dialog .bkg-questions, .rp .rp-dialog .bkg-form > .bkg-meet, .rp .rp-dialog .mbr-box, .rp .rp-dialog .mbr-gift-on, .rp .rp-dialog .rp-composer-where, .rp .rp-dialog .rp-composer-when { min-width: 0; margin: 0; padding: 18px; border: 0; border-radius: 22px; background: var(--rp-surface-2); }
+.rp-fg-title { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.rp-fg-title .rp-card-mark { width: 36px; height: 36px; border-radius: 12px; }
+.rp-fg-fields { display: grid; gap: 16px; }
+.rp-fg-fields > * { min-width: 0; }
+.rp .rp-dialog :is(.evt-tickets, .bkg-questions, .gvg-amounts, .rp-composer-where, .rp-composer-when) > legend { float: left; width: 100%; margin: 0 0 14px; padding: 0; font: 600 18px/1.2 var(--rp-font-body); letter-spacing: -0.02em; text-transform: none; color: var(--rp-text); }
+.rp .rp-dialog :is(.evt-tickets, .bkg-questions, .gvg-amounts, .rp-composer-where, .rp-composer-when) > legend + * { clear: both; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-dialog :is(.rp-fg, .evt-tickets, .bkg-questions, .bkg-meet, .mbr-box, .mbr-gift-on) :is(.rp-input, .rp-select, .rp-textarea, textarea, select, input:not([type="checkbox"], [type="radio"])) { background-color: var(--rp-surface); }
+@media (max-width: 480px) { .rp-fg, .rp .rp-dialog .evt-tickets, .rp .rp-dialog .gvg-amounts, .rp .rp-dialog .bkg-questions, .rp .rp-dialog .bkg-form > .bkg-meet, .rp .rp-dialog .mbr-box, .rp .rp-dialog .mbr-gift-on { padding: 14px; border-radius: 18px; } }
+
+/* New order to pay: one box per line, and what it comes to in big figures. */
+.rp .plk-line { padding: 14px; border: 1px solid var(--rp-border); border-radius: 16px; background: var(--rp-surface); }
+.rp .plk-sum { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; padding: 14px 18px; border-radius: 16px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp .plk-sum span { font-weight: 600; }
+.rp .plk-sum strong { font: 600 28px/1.1 var(--rp-font-display, inherit); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.rp .plk-sum small { grid-column: 1 / -1; font-size: 13px; }
+
+/* Bringing things in: two coloured ways side by side, the fine print folded under them. */
+.rp .imp-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.rp .imp-way { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; border-radius: 22px; background: var(--rp-surface-2); }
+.rp .imp-way h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.rp .imp-way > p { margin: 0; font-size: 14px; color: var(--rp-text-muted); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .imp-way .rp-input { background-color: var(--rp-surface); }
+.rp .imp-how { border: 1px solid var(--rp-border); border-radius: 18px; }
+.rp .imp-how summary { display: flex; align-items: center; min-height: var(--rp-touch); padding: 4px 18px; font-weight: 600; cursor: pointer; }
+.rp .imp-how summary:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); border-radius: 18px; }
+.rp .imp-how ul { display: grid; gap: 8px; margin: 0; padding: 2px 20px 18px 36px; list-style: disc; font-size: 14px; color: var(--rp-text-muted); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .as-wrap { padding: 14px 10px 8px; border-radius: 22px; background: var(--rp-surface-2); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .as-wrap :is(.as-table, .as-table :is(thead, tr, th, td)) { background: none; border: 0; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .as-wrap :is(.rp-input, .rp-select) { background-color: var(--rp-surface); }
+/* Fields dropped straight into a pop-up keep their distance. */
+:where(.rp-dialog-body) > :where(.rp-field, .rp-check, .sr-two, .sr-pick, .rp-money-form-row) + * { margin-top: 16px; }
+
+/* A product list to tick, with photos (Hang tags, Tally sheet), and what goes in a download. */
+.rp .sr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+.rp .sr-pick { overflow: hidden; border-radius: 20px; background: var(--rp-surface-2); }
+.rp .sr-pick-all { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; }
+.rp .sr-pick-all span { font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
+.rp .sr-pick ul { display: grid; gap: 6px; max-height: 340px; margin: 0; padding: 0 8px 8px; overflow-y: auto; list-style: none; }
+.rp .sr-pick li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 6px 10px 6px 6px; border-radius: 14px; background: var(--rp-surface); }
+.rp .sr-pick li:not([data-on]) .rp-photo { opacity: 0.45; }
+.rp .rp-dialog .dl-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; background: none; }
+.rp .dl-parts > legend { float: left; width: 100%; grid-column: 1 / -1; margin: 0; padding: 0; }
+.rp .dl-parts > div { padding: 8px 14px 14px; border-radius: 18px; background: var(--rp-surface-2); }
+.rp .dl-parts > div[data-on] { background: color-mix(in srgb, var(--rp-tile-sky) 34%, var(--rp-surface)); }
+.rp .dl-parts .rp-hint { margin: 0; }
+
+/* Files to download: one row each. */
+.rp .xp-files { display: grid; gap: 8px; }
+.rp .xp-files > .rp-btn { justify-content: flex-start; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--rp-surface-2); text-align: left; }
+.rp .xp-files > .rp-btn:hover { background: color-mix(in srgb, var(--rp-tile-sky) 45%, var(--rp-surface)); }
+.rp .xp-head { margin: 26px 0 6px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }

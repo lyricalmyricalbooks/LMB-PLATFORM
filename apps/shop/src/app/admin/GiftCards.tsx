@@ -3,7 +3,8 @@
 // resend) goes through the server's giftCardAdmin action, which keeps balances and history right.
 import { recordMoveStep } from "./moveProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Plus, Upload } from "lucide-react";
+import { Copy, Gift, Plus, Send, Upload } from "lucide-react";
+import { FormGroup } from "./riso/FormKit";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
@@ -110,16 +111,22 @@ export function IssueDialog({ onClose, onIssued, initial, credit = false }: {
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>
           </div>
         )}
-        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+        <div className="gc-issue">
+        <FormGroup title="The card" icon={<Gift size={18} />} tone="lilac">
           <TextField label={`Amount (${MONEY_SIGN})`} type="number" min={1} max={10000} step="0.01" value={form.amount} onChange={(e) => set("amount", e.target.value)} data-autofocus hint={`Between ${MONEY_SIGN}1 and ${MONEY_SIGN}10,000.`} />
           <TextField label="Expiry date (optional)" type="date" value={form.expiresOn} onChange={(e) => set("expiresOn", e.target.value)} hint="Most provinces and US states don't let gift cards expire. Leave this blank unless you're sure." />
+        <TextField label="Internal note (optional)" maxLength={500} value={form.note} onChange={(e) => set("note", e.target.value)} hint="Only you see this, e.g. “Raffle prize, spring market”." />
+        </FormGroup>
+        <FormGroup title="Who it's for" icon={<Send size={18} />} tone="sky">
+          <div className="gc-two">
           <TextField label="Recipient's name (optional)" value={form.recipientName} maxLength={100} onChange={(e) => set("recipientName", e.target.value)} />
           <TextField label="Recipient's email (optional)" type="email" value={form.recipientEmail} maxLength={320} onChange={(e) => set("recipientEmail", e.target.value)} />
-        </div>
+          </div>
         <TextArea label="Message to the recipient (optional)" rows={3} maxLength={300} value={form.message} onChange={(e) => set("message", e.target.value)} hint="Shown in the gift card email. Up to 300 characters." />
-        <TextField label="Internal note (optional)" maxLength={500} value={form.note} onChange={(e) => set("note", e.target.value)} hint="Only you see this, e.g. “Poetry night raffle prize”." />
         <Toggle label="Email the code to the recipient" checked={form.sendEmail} onChange={(v) => set("sendEmail", v)} />
         <p className="rp-hint" style={{ margin: 0 }}>Uses the “Gift card” email in Settings › Email sender.</p>
+        </FormGroup>
+        </div>
       </div>
     </Dialog>
   );
@@ -396,10 +403,10 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
               {card.code && <SecondaryButton size="sm" icon={<Copy size={14} aria-hidden />} onClick={() => copy(card.code)}>Copy</SecondaryButton>}
             </div>
           </div>
-          <dl style={{ margin: 0, display: "grid", gap: 10 }}>
+          <dl className="gc-facts">
             {facts.map(([k, v]) => (
-              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                <dt className="rp-hint">{k}</dt><dd style={{ margin: 0, textAlign: "right" }}>{v}</dd>
+              <div key={k} data-lead={k === "Balance" || undefined}>
+                <dt>{k}</dt><dd>{v}</dd>
               </div>
             ))}
           </dl>

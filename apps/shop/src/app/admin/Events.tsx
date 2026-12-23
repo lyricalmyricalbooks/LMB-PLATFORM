@@ -6,7 +6,8 @@
 // Each order can be refunded from the list (E3): the server sends the money back and puts the places on sale again.
 // Or moved to another event: same ticket codes, no money moves, the guest gets an email with the new date.
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, CalendarPlus, Check, Download, Mail, Pencil, Plus, ScanLine, Ticket, Trash2, Undo2, Users } from "lucide-react";
+import { ArrowRightLeft, CalendarPlus, Check, Download, Mail, MapPin, Pencil, Plus, ScanLine, Ticket, Trash2, Undo2, Users } from "lucide-react";
+import { FormGroup } from "./riso/FormKit";
 import toast from "react-hot-toast";
 import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { Donut, Meter } from "./riso/board";
@@ -200,8 +201,11 @@ function EventEditor({ start, zone, sold, onClose, onSaved }: { start: EventForm
       footerStart={form.id && !soldAny ? <DestructiveButton icon={<Trash2 size={16} aria-hidden />} onClick={() => { void remove(); }} disabled={busy}>Delete</DestructiveButton> : undefined}
       footer={<><GhostButton onClick={onClose} disabled={busy}>Cancel</GhostButton><PrimaryButton onClick={() => { void save(); }} busy={busy}>Save event</PrimaryButton></>}>
       <div className="evt-form">
-        <TextField label="Name" value={form.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} placeholder="Autumn launch party" />
+        <FormGroup title="The event" icon={<Ticket size={18} />} tone="lilac">
+        <TextField label="Name" value={form.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} placeholder="Autumn open evening" />
         <TextArea label="About it" rows={4} value={form.description} maxLength={4000} onChange={(e) => set({ description: e.target.value })} />
+        </FormGroup>
+        <FormGroup title="When and where" icon={<MapPin size={18} />} tone="sky">
         <div className="evt-grid-3">
           <TextField label="Date" type="date" value={form.day} onChange={(e) => set({ day: e.target.value })} />
           <TextField label="Starts" type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
@@ -214,6 +218,7 @@ function EventEditor({ start, zone, sold, onClose, onSaved }: { start: EventForm
         <TextField label="Online link (optional)" type="url" value={form.onlineUrl} onChange={(e) => set({ onlineUrl: e.target.value })}
           placeholder="https://" hint="Only people with a ticket get this link, in their ticket email." />
 
+        </FormGroup>
         <PhotoField photo={form.photo} onChange={(photo) => set({ photo })} folder="events" hint="Shown on the event's page on your website. A wide picture works best." />
 
         <fieldset className="evt-tickets">

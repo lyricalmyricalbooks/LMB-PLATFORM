@@ -13,6 +13,7 @@ import "./adminThemes.css";
 import "./riso.css";
 import "./calm.css";
 import { useFocusTrap } from "../../lib/useFocusTrap";
+import { CardMark } from "./cardMark";
 import { confirmMark, dialogMark, type DialogMark } from "./dialogMark";
 import { BrandLogo, type BrandId } from "../../components/brand/BrandLogo";
 export { useFocusTrap };
@@ -138,7 +139,7 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
   label: string; current: string; onPick: (id: string) => void;
   /** A column of links under their headings, beside the page (Settings), instead of a row of pills. */ column?: boolean;
   groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number; sub?: PageSubLinks;
-    /** Drawn before the name (riso/areas.ts). */ icon?: React.ComponentType<any> }> }>;
+    /** Drawn before the name (riso/areas.ts). */ icon?: React.ComponentType<any>; tone?: string }> }>;
   searchable?: { placeholder: string; match: (page: { id: string; label: string }, query: string) => boolean };
 }) {
   const [query, setQuery] = useState("");
@@ -179,9 +180,9 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
           <div className="rp-page-tabs-group" key={g.label ?? i} role={g.label ? "group" : undefined} aria-label={g.label}>
             {g.label && <span className="rp-page-tabs-heading" aria-hidden="true">{g.label}</span>}
             {g.pages.map((p) => (
-              <a key={p.id} href={`#${p.id}`} className="rp-page-tab" aria-current={current === p.id ? "page" : undefined}
+              <a key={p.id} href={`#${p.id}`} className="rp-page-tab" data-tone={column ? p.tone : undefined} aria-current={current === p.id ? "page" : undefined}
                 onClick={(e) => { e.preventDefault(); onPick(p.id); }}>
-                {p.icon ? <span className="rp-page-tab-name"><p.icon size={17} strokeWidth={1.75} aria-hidden="true" />{p.label}</span> : p.label}
+                {p.icon ? <span className="rp-page-tab-name"><span className="rp-page-tab-icon" aria-hidden="true"><p.icon size={17} strokeWidth={1.75} /></span>{p.label}</span> : p.label}
                 {!!p.badge && <span className="rp-nav-badge" aria-label={`${p.badge} need attention`}>{p.badge > 99 ? "99+" : p.badge}</span>}
               </a>
             )).flatMap((link, k) => {
@@ -360,7 +361,7 @@ export function SectionCard({ title, description, actions, children, bodyClassNa
     return (
       <section className="rp-fk-section" {...rest}>
         <div className="rp-fk-section-head">
-          {logo && <BrandLogo id={logo} size="md" />}
+          {logo ? <BrandLogo id={logo} size="md" /> : <CardMark title={title} />}
           {title && <h2 className="rp-fk-section-title">{title}</h2>}
           {description && <p className="rp-fk-section-desc">{description}</p>}
           {actions && <div className="rp-fk-section-actions">{actions}</div>}
@@ -384,7 +385,7 @@ export function SectionCard({ title, description, actions, children, bodyClassNa
               <BrandLogo id={logo} size="md" />
               <div className="brand-card-heading-text">{heading}</div>
             </div>
-          ) : <div className="rp-card-heading">{heading}</div>}
+          ) : <div className="rp-card-heading">{!inWidget && <CardMark title={title} />}<div className="rp-card-heading-words">{heading}</div></div>}
           {!isFolded && actions}
           {canFold && (
             <button type="button" className="rp-card-fold" aria-expanded={!isFolded} aria-controls={bodyId}
@@ -646,7 +647,7 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
       <div className="rp-dialog-scrim" onClick={onClose} aria-hidden="true" />
       <div ref={ref} className="rp-dialog" data-size={size} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         style={size === "full" ? { width: "min(100%, 1400px)", height: "calc(100dvh - 32px)", maxHeight: "none" } : undefined}>
-        <div className="rp-dialog-head">
+        <div className="rp-dialog-head" data-tone={shown && "tone" in shown ? shown.tone : shown ? "lilac" : logo ? undefined : "sky"}>
           <div className="rp-dialog-headline" data-mark={!shown ? undefined : size === "sm" && variant === "dialog" ? "above" : "beside"}>
             {shown && ("node" in shown ? <span className="rp-dialog-face" aria-hidden="true">{shown.node}</span>
               : <span className="rp-dialog-mark" data-tone={shown.tone} aria-hidden="true">{shown.icon}</span>)}
