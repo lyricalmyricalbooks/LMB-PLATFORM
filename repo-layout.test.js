@@ -1,4 +1,5 @@
 // Keeps the folder map in README.md honest: every listed folder exists and explains itself.
+import { publicPages } from "./site/pages/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -17,9 +18,9 @@ for (const folder of folders) {
   });
 }
 
-test("waitlist page never names a rival platform", () => {
-  const page = readFileSync("waitlist/index.html", "utf8").toLowerCase();
+test("the public website never names a rival platform", () => {
+  const page = Object.values(publicPages({ helper: true, demo: true })).join(" ").toLowerCase();
   for (const rival of ["big cartel", "bigcartel", "shopify", "squarespace", "etsy", "wix", "woocommerce"]) {
-    assert.ok(!page.includes(rival), `waitlist names ${rival}`);
+    assert.ok(!page.includes(rival), `the public website names ${rival}`);
   }
 });

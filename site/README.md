@@ -3,7 +3,10 @@
 The platform's live web site, https://lmb-platform-prod.web.app, put live by GitHub on every merge to main
 (`.github/workflows/deploy.yml`, also "Run workflow" on the Actions tab).
 
-- `build.js` builds it from the pages' own folders into `site/out`: the front page (`waitlist/`, at `/` and `/waitlist/`),
+- `pages/` draws the public website (front page, pricing, websites, services, books, shops and markets, not found) in English
+  and French. Each page is one file; `layout.js` holds the bar, the last tile and the footer, `switches.js` the one switch
+  that shows the Helper. Prices come from the platform's settings, never typed. Its look and script are in `waitlist/`.
+- `build.js` builds everything into `site/out`: those pages, and from the other pages' own folders
   the front door (`/join/`), See your own shop (`/see-your-shop/`), sign-up, account and Plan & billing, help, terms, trust, status, the control room
   (`/control/`) and setup mode (`/app/`) and the designer before a store (`/design/`), both from `pnpm run build:setup` in `apps/shop`. Only files a page loads are copied;
   a page that reaches a server file stops the build. `--api` sends `/api/**` to the server and turns on the pages'

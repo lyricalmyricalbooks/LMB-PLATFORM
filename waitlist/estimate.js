@@ -26,18 +26,18 @@ const copy = {
     title: "Estimate your monthly bill", market: "Where is your business?",
     canada: "Canada · CAD", us: "United States · USD", cost: "Estimated monthly usage cost",
     invalid: "Enter an amount with up to two decimal places.", base: "Monthly fee", total: "Estimated total",
-    note: "Use the example shops below as a guide. Enter your expected storage, traffic and email costs in the selected currency. The estimate excludes taxes, payment processing fees and discounts.",
+    note: "Use the three months above as a guide. Enter your expected storage, traffic and email costs in the selected currency. The estimate excludes taxes, payment processing fees and discounts.",
   },
   "fr-CA": {
     title: "Estimez votre facture mensuelle", market: "Où est située votre entreprise?",
     canada: "Canada · CAD", us: "États-Unis · USD", cost: "Coût mensuel d’utilisation prévu",
     invalid: "Entrez un montant avec au plus deux décimales.", base: "Frais mensuels", total: "Total estimé",
-    note: "Les exemples ci-dessous servent de repères. Entrez les frais prévus de stockage, de trafic et de courriels dans la devise choisie. Les taxes, les frais de traitement des paiements et les rabais sont exclus.",
+    note: "Les trois mois ci-dessus servent de repères. Entrez les frais prévus de stockage, de trafic et de courriels dans la devise choisie. Les taxes, les frais de traitement des paiements et les rabais sont exclus.",
   },
 };
 
 export function mountEstimate(root, fees, locale = "en-CA", view = {}) {
-  if (!root || ["CAD", "USD"].some(code => estimateCents(fees, code, "0") === null)) return;
+  if (!root || ["CAD", "USD"].some(code => estimateCents(fees, code, "0") === null)) return false;
   const market = root.querySelector("select");
   const cost = root.querySelector("input");
   const result = root.querySelector("output");
@@ -109,5 +109,5 @@ export function mountEstimate(root, fees, locale = "en-CA", view = {}) {
   for (const input of inputs) input.oninput = update;
   examples();
   update();
-  root.hidden = false;
+  return true;
 }
