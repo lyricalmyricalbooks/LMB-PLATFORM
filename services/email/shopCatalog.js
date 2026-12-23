@@ -32,6 +32,12 @@ export const DEFAULT_WORDS = Object.freeze({
     "buttonText": "Look again",
     "off": true
   },
+  "price_drop": {
+    "subject": "The one you saved is {{price_off}} less",
+    "body": "You saved {{item_title}}. It's now {{item_price}}.\n\n{{items_table}}",
+    "buttonText": "Get it now",
+    "off": true
+  },
   "first_hello": {
     "subject": "Thank you for your first order, {{customer_name}}",
     "body": "It means a lot to have you with us. Here's what you chose, if you'd like another look at it.\n\n{{items_table}}",
@@ -184,6 +190,7 @@ const ROWS = [
   ["newsletter", "Newsletter", "customers", "The shop sends its newsletter", "shopper", { kinds: ["newsletter"] }],
   ["abandoned-cart", "Left something in your bag", "customers", "A shopper leaves without paying", "shopper", { template: "abandoned_cart", kinds: ["abandoned-cart"] }],
   ["still-thinking", "Still on your mind?", "customers", "A subscriber looks at a product and doesn't buy, once the shop turns it on", "shopper", { template: "still_thinking", kinds: ["still-thinking"] }],
+  ["price-drop", "It's cheaper now", "customers", "The shop lowers a price and presses Save and tell, once it turns this on", "shopper", { template: "price_drop", kinds: ["price-drop"] }],
   ["first-hello", "Thank you for your first order", "customers", "A few days after a subscriber's first order, once the shop turns it on", "shopper", { template: "first_hello", kinds: ["first-hello"] }],
   ["missed-you", "We've missed you", "customers", "Once, after a subscriber hasn't ordered for a while, once the shop turns it on", "shopper", { template: "missed_you", kinds: ["missed-you"] }],
   ["back-in-stock", "Back in stock", "customers", "A product a shopper waited for comes back", "shopper", { kinds: ["back-in-stock"] }],

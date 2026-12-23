@@ -3,9 +3,10 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
-import { orderPreviewVars, previewProducts, type PreviewProduct } from "./emailPreviewData";
+import { orderPreviewVars, previewProducts, sampleDrop, type PreviewProduct } from "./emailPreviewData";
 import { compilePreviewHtml, DEFAULT_SETTINGS, FRENCH_SAMPLES, NEEDS_ADDRESS, NO_ORDER_EMAILS, OFF_UNTIL_ON, PreviewFrame, PRODUCT_EMAILS, sampleName, TEMPLATE_IDS, WORD_FIELDS, wordsFor, type NotificationSettings, type TemplateKey, type WordField } from "./customerEmail";
 import { BringBackWait } from "./BringBackWait";
+import { PriceDropSettings } from "./PriceDropSettings";
 import { StillThinkingSettings } from "./StillThinkingSettings";
 import { displayPrice } from "../features/site/displayPrice";
 import { GmailSendingCard } from "./GmailSendingCard";
@@ -408,7 +409,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const enabled = OFF_UNTIL_ON.has(activeTab) ? currentTemplate.enabled === true : currentTemplate.enabled !== false;
   // The shop name in the preview: the saved sender name, which the server reads first (loadNotificationSettings).
   const previewShopName = (senderSaved.fromName || "").trim() || shopNameDefault;
-  const subjectPreview = fillSample(activeTab, shownWords.subject || (editLanguage === "fr" ? FRENCH_DEFAULTS[activeTab].subject : shopDefaults[activeTab].subject), { shop_name: previewShopName, ...(products?.[0] ? { item_title: products[0].title, item_price: products[0].price } : {}), ...sampleName(activeTab), ...orderPreviewVars((recentOrders || []).find((o) => o.id === previewOrderId)), ...(editLanguage === "fr" ? FRENCH_SAMPLES : {}) });
+  const subjectPreview = fillSample(activeTab, shownWords.subject || (editLanguage === "fr" ? FRENCH_DEFAULTS[activeTab].subject : shopDefaults[activeTab].subject), { shop_name: previewShopName, ...(products?.[0] ? { item_title: products[0].title, item_price: products[0].price, price_off: sampleDrop(products[0]).off } : {}), ...sampleName(activeTab), ...orderPreviewVars((recentOrders || []).find((o) => o.id === previewOrderId)), ...(editLanguage === "fr" ? FRENCH_SAMPLES : {}) });
   const badColor = !!data.brand?.brandColor && !/^#[0-9a-f]{3,8}$/i.test(data.brand.brandColor.trim());
   // The English words were changed but the French ones never were: French shoppers would miss what was added.
   const englishWords = wordsFor(activeTab, data, "en", shopDefaults);
@@ -525,13 +526,15 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
           <div className="es-write-words">
             {testResult && <p className="es-note" data-tone={testResult.ok ? "good" : "problem"} role="status">{testResult.message}</p>}
             {NEEDS_ADDRESS.includes(activeTab) && !hasAddress && (
-              <p className="es-note es-need" data-tone="warn" role="status"><strong>Waiting for your postal address.</strong> <a href="#settings/general/address">Add it</a> and this starts going out.</p>
+              <p className="es-note es-need" data-tone="warn" role="status"><strong>Waiting for your postal address.</strong> <a href="#settings/general/address">Add it</a> {activeTab === "price_drop" ? "and you can send this." : "and this starts going out."}</p>
             )}
             {(PRODUCT_EMAILS.has(activeTab) || activeTab === "review_request") && (
               <section className="es-card es-when" aria-labelledby="es-when">
                 <h2 className="es-h" id="es-when">When it goes</h2>
                 {activeTab === "still_thinking" ? (
                   <StillThinkingSettings value={data.still_thinking || {}} onChange={(patch) => setData((prev) => ({ ...prev, still_thinking: { ...prev.still_thinking, ...patch } }))} />
+                ) : activeTab === "price_drop" ? (
+                  <PriceDropSettings value={data.price_drop || {}} onChange={(patch) => setData((prev) => ({ ...prev, price_drop: { ...prev.price_drop, ...patch } }))} />
                 ) : activeTab === "first_hello" || activeTab === "missed_you" ? (
                   <BringBackWait id={activeTab} value={currentTemplate as any} onChange={(patch) => setData((prev) => ({ ...prev, [activeTab]: { ...prev[activeTab], ...patch } }))} />
                 ) : (

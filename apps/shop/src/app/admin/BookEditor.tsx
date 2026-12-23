@@ -2,7 +2,7 @@ import { withKind } from "./bulkKind";
 import { sizeGuideStarter } from "./sizeGuideStarters";
 import { kindHint } from "./kindFieldHints";
 import { CatalogReviewDialog } from "./CatalogReviewDialog";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { Camera, 
   X, 
   Upload, 
@@ -135,6 +135,7 @@ import { PHOTO_VIEWS, followPhotoAlts, startingAlt, startingView, type PhotoView
 import { getCopy } from "../features/site/storeCopy";
 import { MONEY_SIGN, SHOP_CURRENCY, US_SHOP } from "./moneySign";
 import { useWaysOn } from "./waysApi";
+import { plainError } from "./plainError";
 
 const MAX_BOOK_PHOTOS = 50;
 
@@ -243,6 +244,8 @@ const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] =
 
 // The combined admin (shop + stockroom plan): the book page has a Stock and sales tab from the stockroom.
 const COMBINED_ADMIN = combinedAdmin();
+
+const PriceDropOffer = lazy(() => import("./PriceDropOffer").then((m) => ({ default: m.PriceDropOffer })));
 
 export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, photoReview = null, onCreated, onAddAnother, onOpenCopy, renameOnOpen, openAt }: BookEditorProps) {
   const { rates } = useCurrency();
@@ -709,6 +712,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   // Types that need a check (alcohol, supplements, CBD): where this product's check stands, null for every other type.
   const approval = useTypeApproval(formData);
   const pendingStatus = useRef<"draft" | "published" | undefined>(undefined);
+  // "Save and tell 17 people" (PriceDropOffer): the price it was, until that save is through.
+  const tellFrom = useRef<number | null>(null);
   const handleSave = async (e?: React.FormEvent, reviewed = false, close = closeAfterSave.current, status?: "draft" | "published") => {
     closeAfterSave.current = close;
     // Round 3, change 7: Save draft and Publish save the form with that status.
@@ -754,6 +759,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     if (found.length) setAllParts(true);
     const problems = found.map((p) => p.text);
     if (problems.length) {
+      tellFrom.current = null;
       toast.error(problems.length === 1 ? problems[0] : `${problems.length} problems need fixing before this can be saved.`);
       return;
     }
@@ -769,6 +775,14 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
       if (book) {
         // Pass what the editor loaded so untouched stock keeps its live value.
         const saved: any = await adminApi.updateBook(book.id, toSave, initialData, { removeMissing: true });
+        if (tellFrom.current !== null) {
+          const was = tellFrom.current;
+          tellFrom.current = null;
+          // The price is saved either way; the emails follow on their own.
+          void adminApi.tellPriceDrop(book.id, was).then(
+            (people) => toast.success(people ? `Telling ${people} ${people === 1 ? "person" : "people"}` : "Saved. Nobody was left to tell."),
+            (err) => toast.error(plainError(err, "Saved, but the emails didn't go")));
+        }
         // A new product the draft autosave already created still gets its "Saved. Add another" moment.
         if (!bookProp && onAddAnother) setJustCreated({ ...toSave, id: book.id });
         else toast.success(w("Book updated successfully"));
@@ -805,6 +819,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
       // Plain words (never the raw error): the edits stay in the editor, so a retry loses nothing.
       toast.error(w("Couldn't save the book. Check your internet connection and press Save again — your edits are still here."));
     } finally {
+      tellFrom.current = null;
       setLoading(false);
     }
   };
@@ -1809,6 +1824,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   </>
                 )}
               </SectionCard></Part>
+              {book?.id && <div className="pd-host"><Suspense fallback={null}><PriceDropOffer bookId={book.id} live={initialData} form={formData} busy={loading}
+                onSave={(was) => { tellFrom.current = was; void handleSave(undefined, false, false); }} /></Suspense></div>}
             </>
           </div>
           )}
@@ -2375,7 +2392,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
           </CardsAsSections.Provider>
         </form>
 
-        {publishReview && <CatalogReviewDialog books={[{ ...formData, ...(pendingStatus.current ? { status: pendingStatus.current } : {}), id: book?.id || "new" }]} action="publish" onClose={() => setPublishReview(false)} onConfirm={async () => { setPublishReview(false); await handleSave(undefined, true, undefined, pendingStatus.current); }} />}
+        {publishReview && <CatalogReviewDialog books={[{ ...formData, ...(pendingStatus.current ? { status: pendingStatus.current } : {}), id: book?.id || "new" }]} action="publish" onClose={() => { tellFrom.current = null; setPublishReview(false); }} onConfirm={async () => { setPublishReview(false); await handleSave(undefined, true, undefined, pendingStatus.current); }} />}
         <aside className="be-rail" aria-label={w("Book summary")}>
           {onDetails && <EditorJumpList items={editorJumpList(formData, { giftCard, parcel: parts.parcel, words: w })} onJump={(item) => {
             if (item.field) { goTo("details", item.field); return; }

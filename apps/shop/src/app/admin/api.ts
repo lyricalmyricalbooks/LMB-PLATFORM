@@ -156,6 +156,17 @@ async function keepPagePassword(pageId: string, status: unknown, password: unkno
   }
 }
 
+async function askPriceDrop(body: Record<string, unknown>): Promise<any> {
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) throw new Error("Sign in again first.");
+  const response = await functionFetch("createStripeCheckoutSession", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` }, body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "The emails couldn't be started.");
+  return data;
+}
+
 export const adminApi = {
   /** The signed-in person's admin role; a restored session learns the owner's address first (one server call). */
   myRole: () => currentAdminRole(auth.currentUser, refreshMyRole),
@@ -868,6 +879,17 @@ export const adminApi = {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "The figures couldn't be loaded.");
     return data as { hello: { sent: number; back: number }; missed: { sent: number; back: number; people: number | null } };
+  },
+
+  /** The product page's "Tell them it's $6 less?" (functions/priceDrop.js): who saved it and may hear, then the send. */
+  getPriceDropPeople: async (bookId: string) => {
+    const data = await askPriceDrop({ action: "priceDropPeople", bookId });
+    return data as { on: boolean; people: number; initials: string[]; address: boolean; dropPercent: number; everyDays: number };
+  },
+  tellPriceDrop: async (bookId: string, was: number) => {
+    const { people } = await askPriceDrop({ action: "tellPriceDrop", bookId, was });
+    if (people) await adminApi.recordAuditLog("catalog", `Told ${people} ${people === 1 ? "person" : "people"} about a lower price`).catch(() => {});
+    return Number(people) || 0;
   },
 
   /** Settings › Google › In stock near you: only this writes `shelf` (merchantFeed.mjs shelfSettings reads it). */

@@ -97,7 +97,8 @@ const { pendingRecord, confirmedRecord, confirmationEmail } = require("./newslet
 const { findByEmail: findByEmailData, neverPaid, redactedOrderFields, redactedOperationsFields, giftCardsFor, reviewErasure, GIFT_CARD_PERSONAL } = require("./privacyData");
 const { optOutId, unsubscribeToken, tokenMatches, purposeToken, purposeTokenMatches, footerAddress, normEmail: normMarketingEmail } = require("./marketingOptOut");
 const { runReviewRequests, REVIEW_REQUEST_TEMPLATE } = require("./reviewRequests");
-const { runStillThinking, stillThinkingActions, STILL_THINKING_TEMPLATE } = require("./stillThinking");
+const { runPriceDrops, priceDropActions, PRICE_DROP_TEMPLATE } = require("./priceDrop");
+const { runStillThinking, stillThinkingActions, readerProof, STILL_THINKING_TEMPLATE } = require("./stillThinking");
 const { runBringBack, noteCameBack, bringBackActions, FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE } = require("./bringBack");
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
@@ -2499,6 +2500,13 @@ async function newsletterAudience(to = "list") {
   }
   return audienceCount((await newsletterRecipients(to)).map(r => r.data), optedOut, optOutId);
 }
+/** What the "It's cheaper now" emails are sent with, from the product page and from the sweep. */
+async function priceDropSendDeps() {
+  return {
+    compileEmailTemplate, siteLink, escapeHtml, sign: shopSign, language: emailFrench.shopLanguage,
+    unsubscribeUrl: await newsletterUnsubscribeLink(), sendEmail: message => sendEmail({ ...message, secret: resendSecretValue() }),
+  };
+}
 async function newsletterUnsubscribeLink() {
   const key = await marketingUnsubscribeKey();
   return email => siteLink(`/track?unsubscribe=1&e=${encodeURIComponent(normMarketingEmail(email))}&t=${unsubscribeToken(email, key)}`);
@@ -2567,6 +2575,12 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   create_guest_order: handleCreateGuestOrder,
   myReferralCode: handleMyReferralCode,
   ...stillThinkingActions({ db, hitLimit, LIMITS, loadNotificationSettings, normEmail: normMarketingEmail, optOutId, purposeTokenMatches, readAdminSecret, whoIs: orderRequestIdentity }),
+  // "It's cheaper now" (priceDrop.js): the saved list a subscriber's browser sends, and the product page's two questions.
+  ...priceDropActions({
+    db, requireAdmin, hitLimit, LIMITS, loadNotificationSettings, optOutId, footerAddress: (location) => footerAddress(location),
+    provenReader: readerProof({ normEmail: normMarketingEmail, purposeTokenMatches, readAdminSecret, whoIs: orderRequestIdentity }),
+    sendDeps: () => priceDropSendDeps(),
+  }),
   newsletterClick,
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,
@@ -3658,6 +3672,8 @@ const DEFAULT_NOTIFICATIONS = {
   review_request: REVIEW_REQUEST_TEMPLATE,
   // Off by default too: one email about the last product a subscriber looked at (functions/stillThinking.js).
   still_thinking: STILL_THINKING_TEMPLATE,
+  // Off by default: the owner lowers a price and tells the people who saved it (functions/priceDrop.js).
+  price_drop: PRICE_DROP_TEMPLATE,
   // Marketing › Bring people back, both off by default (functions/bringBack.js).
   first_hello: FIRST_HELLO_TEMPLATE,
   missed_you: MISSED_YOU_TEMPLATE,
@@ -5963,6 +5979,15 @@ exports.unpaidPaymentSweep = onSchedule(
         if (result.sent || result.skipped) console.log("unpaidPaymentSweep: still thinking", result);
       }
     } catch (err) { console.error("unpaidPaymentSweep: still thinking emails failed:", err.message); }
+
+    // "It's cheaper now": the rest of the emails an owner started from a product page (own try/catch).
+    try {
+      const notificationSettings = await loadNotificationSettings();
+      if (notificationSettings.price_drop?.enabled === true) {
+        const result = await runPriceDrops({ ...(await priceDropSendDeps()), db, notificationSettings, optOutId });
+        if (result.sent) console.log("unpaidPaymentSweep: price drops", result);
+      }
+    } catch (err) { console.error("unpaidPaymentSweep: price drop emails failed:", err.message); }
 
     // "Thank you for your first order" and "It's been a while", each when switched on (own try/catch).
     try {

@@ -256,6 +256,9 @@ await check("customer can't give themselves a referral reward", assertFails(setD
 await check("share codes closed", assertFails(getDoc(doc(anon, "referralCodes/REF-ABC234"))));
 await check("share codes can't be written", assertFails(setDoc(doc(user, "referralCodes/REF-ABC234"), { email: "reader@example.com" })));
 // Bring people back (functions/bringBack.js): who had which email is the server's alone.
+await check("saved lists closed", assertFails(getDoc(doc(user, "savedProducts/abc"))));
+await check("saved lists can't be written", assertFails(setDoc(doc(user, "savedProducts/abc"), { email: "reader@example.com", items: ["b1"] })));
+await check("price drop sends closed", assertFails(getDoc(doc(user, "priceDrops/b1"))));
 await check("bring back records closed", assertFails(getDoc(doc(user, "returnEmails/abc"))));
 await check("bring back records can't be written", assertFails(setDoc(doc(user, "returnEmails/abc"), { email: "reader@example.com" })));
 // Still on your mind? (functions/stillThinking.js): what a subscriber looked at is the server's alone.

@@ -26,7 +26,7 @@
 .rp .bb-figure { margin: 0 0 0 auto; font: 600 14px/1.4 var(--rp-font-body); color: var(--rp-text); }
 
 @container es (max-width: 860px) {
-  .rp .bb-two { margin: 0; padding: 0; list-style: none; grid-template-columns: minmax(0, 1fr); }
+  .rp .bb-two { grid-template-columns: minmax(0, 1fr); }
 }
 @container es (max-width: 620px) {
   .rp .bb-line { grid-template-columns: minmax(0, 1fr); }
