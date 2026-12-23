@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { DataTable, EmptyState, PageBadge, SecondaryButton, StatusBadge, TabPanel, Tabs, useConfirm, type Column } from "./riso/components";
-import { addAddress, appsApi, type ActivityRow, type AppsApi } from "./appActivity";
+import { addAddress, appsApi, type ActivityRow, type AppConnection, type AppsApi } from "./appActivity";
 import { adPixelsApi } from "./AdPixelsCard";
 import { clarityApi, clarityUrls, cleanClarityId } from "./clarityAdmin";
 import { tawkApi } from "./tawkAdmin";
@@ -20,6 +20,7 @@ import { isConnected, readIds, useAppStates, type PublicIds, type QuickBooksStat
 import { StoreTab } from "./apps/StoreTab";
 import { ConnectedTab } from "./apps/ConnectedTab";
 import { AppPage, OtherAppPage, type AppActions } from "./apps/AppPage";
+import { returnAddress, takeSignInReturn } from "./apps/signInReturn";
 import "./apps.css";
 
 /** The QuickBooks link, built into the store: its status (platform's bookkeeping link) and its steps. */
@@ -55,14 +56,8 @@ function Activity({ load }: { load: () => Promise<ActivityRow[]> }) {
   );
 }
 
-/** The IDs that live in the shop's own settings: how each is checked, and what to say when it isn't one. */
-const PUBLIC_ID: Record<keyof PublicIds, { clean: (v: string) => string; wrong: string }> = {
-  tawk: { clean: cleanTawkChat, wrong: "That isn't a direct chat link. It starts with https://tawk.to/chat/." },
-  clarity: { clean: cleanClarityId, wrong: "That isn't a Clarity project ID. It's about 10 letters and digits." },
-  facebook: { clean: cleanMetaPixelId, wrong: "That isn't a pixel ID. It's a long number, as Meta shows it." },
-  pinterest: { clean: cleanPinterestTagId, wrong: "That isn't a tag ID. It's a long number, as Pinterest shows it." },
-  tiktok: { clean: cleanTiktokPixelId, wrong: "That isn't a pixel ID. It's capital letters and numbers, as TikTok shows it." },
-};
+/** The IDs that live in the shop's own settings, as apps/pasted.ts found them. */
+const PUBLIC_ID: Record<keyof PublicIds, (v: string) => string> = { tawk: cleanTawkChat, clarity: cleanClarityId, facebook: cleanMetaPixelId, pinterest: cleanPinterestTagId, tiktok: cleanTiktokPixelId };
 const isPublicId = (id: string): id is keyof PublicIds => id in PUBLIC_ID;
 
 /** A photo of one of the shop's newest products, for the suggestion; none is fine. */
@@ -79,12 +74,13 @@ function useProductPhoto(): string {
   return photo;
 }
 
-export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quickbooks, open, onOpen, servicesOnly = false, onOpenSettingsTab }: {
-  api?: Pick<AppsApi, "installed" | "store" | "connections" | "remove" | "activity" | "connect" | "choose" | "test" | "disconnect" | "phrase">; shopId?: string; quickbooks?: BuiltInQuickBooks;
+export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quickbooks, open, onOpen, servicesOnly = false, onOpenSettingsTab, openSignIn = (url) => window.location.assign(url) }: {
+  api?: Pick<AppsApi, "installed" | "store" | "connections" | "remove" | "activity" | "connect" | "signIn" | "finish" | "choose" | "test" | "disconnect" | "phrase">; shopId?: string; quickbooks?: BuiltInQuickBooks;
   /** The tab or app the address names (#settings/apps/<this>), and the page telling the address when it changes. */
   open?: string; onOpen?: (id: string) => void;
   servicesOnly?: boolean;
   onOpenSettingsTab?: (tab: string, anchor?: string) => void;
+  openSignIn?: (url: string) => void;
 }) {
   const [here, setHere] = useState(open || "apps");
   useEffect(() => setHere(open || "apps"), [open]);
@@ -97,6 +93,19 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
   const { states, platform, ids, setIds, reloadPlatform, others, checking } = useAppStates({ api, quickbooks: quickbooks?.status, servicesOnly });
   const photo = useProductPhoto();
   const [confirm, confirmDialog] = useConfirm();
+
+  // Back from a company's own sign-in: finish it with the one-use ticket. Read once, and taken off the address at once.
+  const [arrived, setArrived] = useState<{ app: string; busy: boolean; problem: string }>({ app: "", busy: false, problem: "" });
+  useEffect(() => {
+    const back = takeSignInReturn();
+    const app = appEntry(open);
+    if (!back || !app) return;
+    if (!back.ticket) { setArrived({ app: app.id, busy: false, problem: back.denied ? `Nothing was connected, because ${app.name} was told no. Try again when you're ready.` : `${app.name} didn't finish the sign-in. Try again.` }); return; }
+    setArrived({ app: app.id, busy: true, problem: "" });
+    api.finish(app.id, back.ticket)
+      .then(async (now) => { toast.success(now?.state === "choose" ? `${app.name} is connected. One more step.` : `${app.name} is connected`); await reloadPlatform(); setArrived({ app: "", busy: false, problem: "" }); })
+      .catch((e) => setArrived({ app: app.id, busy: false, problem: e?.message || `${app.name} didn't finish the sign-in. Try again.` }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const off = async (name: string, job: () => Promise<unknown>) => {
     if (!await confirm({ title: `Disconnect ${name}?`, message: "It stops at once. You can connect it again any time.", confirmLabel: "Disconnect" })) return;
@@ -119,8 +128,8 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
       const id = entry.id;
       return {
         connect: async (values) => {
-          const value = PUBLIC_ID[id].clean(Object.values(values)[0] ?? "");
-          if (!value) throw new Error(PUBLIC_ID[id].wrong);
+          const value = PUBLIC_ID[id](Object.values(values)[0] ?? "");
+          if (!value) throw new Error("That isn't what this app needs. Copy it again.");
           await saveId(id, value);
           toast.success(`${entry.name} is connected`);
         },
@@ -147,12 +156,13 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
     }
     if (entry.connect === "paste") {
       const id = entry.id;
+      const connected = async (now: AppConnection) => {
+        toast.success(now?.state === "choose" ? `${entry.name} is connected. One more step.` : `${entry.name} is connected`);
+        await reloadPlatform();
+      };
       return {
-        connect: async (values) => {
-          const now = await api.connect(id, values);
-          toast.success(now?.state === "choose" ? `${entry.name} is connected. One more step.` : `${entry.name} is connected`);
-          await reloadPlatform();
-        },
+        connect: async (values) => { await connected(await api.connect(id, values)); },
+        ...(state?.connection?.signIn ? { signIn: async () => { openSignIn(await api.signIn(id, returnAddress(id))); } } : {}),
         ...(entry.choose ? { choose: async (choice) => { await api.choose(id, choice); toast.success("Saved"); await reloadPlatform(); } } : {}),
         ...(entry.test ? { test: () => api.test(id) } : {}),
         ...(id === "anyapp" ? { phrase: () => api.phrase(id) } : {}),
@@ -170,7 +180,7 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
       return (
         <div className="ap">
           <PageBadge beta />
-          <AppPage key={entry.id} entry={entry} state={states[entry.id]} actions={actionsOf(entry)} below={panel} onBack={() => go("apps")} />
+          <AppPage key={entry.id} entry={entry} state={states[entry.id]} actions={actionsOf(entry)} arrived={arrived.app === entry.id ? arrived : undefined} onArrivedSeen={() => setArrived({ app: "", busy: false, problem: "" })} below={panel} onBack={() => go("apps")} />
           {confirmDialog}
         </div>
       );

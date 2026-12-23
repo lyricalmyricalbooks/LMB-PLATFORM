@@ -1,16 +1,19 @@
 // One app's own page: what it does in three steps, how to connect it (or how it's doing), what it gets and what it never
 // gets. The same page for every app; only where Connect leads differs (catalog.ts `connect`).
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import { BackLink, GhostButton, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextField } from "../riso/components";
 import type { AppPermission, InstalledApp, StoreApp } from "../appActivity";
 import type { AppEntry } from "./catalog";
 import { ago, isConnected, type AppState } from "./states";
+import { findPasted } from "./pasted";
 import { AppLogo, StateBadge, StepPicture, lookOf } from "./AppBits";
 
 /** What the page can do with this app; a missing one hides its button. */
 export type AppActions = {
   connect?: (values: Record<string, string>) => Promise<void>;
+  /** The company's own sign-in instead of a paste, where it can be used. */
+  signIn?: () => Promise<void>;
   /** Opens where it connects: its settings page, or the platform's permission page. */
   open?: { label: string; onClick: () => void; outside?: boolean };
   choose?: (id: string) => Promise<void>;
@@ -19,6 +22,9 @@ export type AppActions = {
   phrase?: () => Promise<string>;
   disconnect?: () => Promise<void>;
 };
+
+/** Just back from the company's sign-in: finishing, or why it didn't. */
+export type Arrived = { busy: boolean; problem: string };
 
 function useBusy() {
   const [busy, setBusy] = useState("");
@@ -58,35 +64,89 @@ function Hero({ entry, state }: { entry: AppEntry; state?: AppState }) {
   );
 }
 
-function ConnectSteps({ entry, actions, again, onCancel }: { entry: AppEntry; actions: AppActions; again?: boolean; onCancel?: () => void }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+/** Reading what's copied needs the browser's yes; without that the box takes a normal paste. */
+const canRead = () => typeof navigator !== "undefined" && typeof navigator.clipboard?.readText === "function";
+
+/**
+ * Paste apps: open the right page, do one thing there, come back and paste. The black button is always the next thing to
+ * press. A paste is checked at once, and only what looks like this app's code ever leaves the page.
+ */
+function PasteSteps({ entry, connect, onCancel }: { entry: AppEntry; connect: NonNullable<AppActions["connect"]>; onCancel?: () => void }) {
+  const field = entry.fields![0];
+  const opens = entry.steps.some((s) => s.open);
+  const [away, setAway] = useState(!opens);
+  const [text, setText] = useState("");
   const { busy, error, setError, run } = useBusy();
-  const fields = actions.connect ? entry.fields ?? [] : [];
-  const full = fields.every((f) => (values[f.key] ?? "").trim());
-  const submit = async () => { if (await run("connect", () => actions.connect!(values))) setValues({}); };
+  const box = useRef<HTMLDivElement>(null);
+  const focus = () => box.current?.querySelector("input")?.focus();
+  // Back from the other page: the box is ready for a paste.
+  useEffect(() => {
+    if (!opens || !away) return;
+    window.addEventListener("focus", focus);
+    return () => window.removeEventListener("focus", focus);
+  }, [opens, away]);
+
+  const send = async (raw: string) => {
+    const found = findPasted(entry.id, raw);
+    if ("wrong" in found) { setError(found.wrong); return; }
+    setText(found.value);
+    if (await run("connect", () => connect({ [field.key]: found.value }))) setText("");
+  };
+  const readCopied = async () => {
+    let copied = "";
+    try { copied = await navigator.clipboard.readText(); } catch { setError("Your browser didn't let us read it. Paste it in the box instead."); focus(); return; }
+    // What was copied may be something private: it stays out of the box unless it's what this app needs.
+    await send(copied);
+  };
+  const read = !text.trim() && canRead();
+  const Next = away || text ? PrimaryButton : SecondaryButton;
+  return (
+    <form className="ap-form" onSubmit={(e) => { e.preventDefault(); if (!busy) void (read ? readCopied() : send(text)); }}>
+      <ol className="ap-steps">
+        {entry.steps.map((s) => (
+          <li key={s.text} data-done={s.open && away ? "" : undefined}>
+            <span>{s.text}</span>
+            {s.open && (
+              <a className={`rp-btn ${away || text ? "rp-btn-secondary" : "rp-btn-primary"}`} href={s.open.url} target="_blank" rel="noopener noreferrer" onClick={() => setAway(true)}>{s.open.label}<ExternalLink size={15} aria-hidden /></a>
+            )}
+          </li>
+        ))}
+        <li className="ap-paste">
+          <div ref={box}>
+            <TextField label={field.label} placeholder={field.placeholder} value={text} autoComplete="off" spellCheck={false} hint={field.hint} error={error || undefined} disabled={!!busy}
+              onChange={(e) => { setText(e.target.value); setError(""); }}
+              onPaste={(e) => { const copied = e.clipboardData.getData("text"); if (text.trim() || !copied || busy) return; e.preventDefault(); setText(copied.trim()); void send(copied); }} />
+          </div>
+          <div className="ap-actions">
+            <Next type="submit" busy={!!busy} disabled={!!busy || (!read && !text.trim())}>{busy ? "Checking…" : read ? "Paste and connect" : "Connect"}</Next>
+            {onCancel && <GhostButton onClick={onCancel}>Cancel</GhostButton>}
+          </div>
+        </li>
+      </ol>
+    </form>
+  );
+}
+
+function ConnectSteps({ entry, actions, arrived, again, onCancel }: { entry: AppEntry; actions: AppActions; arrived?: Arrived; again?: boolean; onCancel?: () => void }) {
+  const { busy, error, run } = useBusy();
+  const [byHand, setByHand] = useState(false);
+  const paste = actions.connect && entry.fields?.length ? <PasteSteps entry={entry} connect={actions.connect} onCancel={onCancel} /> : null;
+  const problem = error || arrived?.problem;
+  if (arrived?.busy) return <section className="ap-tile-card" aria-label="Connect"><h2>Finishing with {entry.name}</h2><p className="ap-line" role="status">This takes a few seconds.</p></section>;
   return (
     <section className="ap-tile-card" aria-label="Connect">
-      <h2>{again ? "Connect again" : entry.connect === "settings" || entry.connect === "page" ? "How to connect" : "Connect your account"}</h2>
-      {entry.steps.length > 0 && (
-        <ol className="ap-steps">
-          {entry.steps.map((s) => (
-            <li key={s.text}><span>{s.text}</span>{s.open && <a className="rp-btn rp-btn-secondary rp-btn-sm" href={s.open.url} target="_blank" rel="noopener noreferrer">{s.open.label}</a>}</li>
-          ))}
-        </ol>
-      )}
-      {fields.length > 0 && (
-        <form className="ap-form" onSubmit={(e) => { e.preventDefault(); if (full && !busy) void submit(); }}>
-          {fields.map((f, i) => (
-            <TextField key={f.key} label={f.label} placeholder={f.placeholder} value={values[f.key] ?? ""} autoComplete="off" spellCheck={false} hint={f.hint}
-              error={i === fields.length - 1 && error ? error : undefined} onChange={(e) => { setValues((v) => ({ ...v, [f.key]: e.target.value })); setError(""); }} />
-          ))}
+      <h2>{again ? "Connect again" : paste ? "Connect your account" : "How to connect"}</h2>
+      {paste && actions.signIn && !byHand ? (
+        <>
+          <p>Sign in to {entry.name} and say yes. You come straight back here, with nothing to copy.</p>
+          {problem && <p role="alert" className="ap-problem">{problem}</p>}
           <div className="ap-actions">
-            <PrimaryButton type="submit" busy={busy === "connect"} disabled={!full || !!busy}>{busy ? "Checking…" : "Connect"}</PrimaryButton>
+            <PrimaryButton busy={busy === "signIn"} disabled={!!busy} onClick={() => void run("signIn", actions.signIn!)}>Continue with {entry.name}</PrimaryButton>
+            <GhostButton onClick={() => setByHand(true)}>Paste a code instead</GhostButton>
             {onCancel && <GhostButton onClick={onCancel}>Cancel</GhostButton>}
-            <p className="ap-line">We check it before saving</p>
           </div>
-        </form>
-      )}
+        </>
+      ) : paste ?? (entry.steps.length > 0 && <ol className="ap-steps">{entry.steps.map((s) => <li key={s.text}><span>{s.text}</span></li>)}</ol>)}
       {actions.open && (
         <div className="ap-actions">
           <PrimaryButton icon={actions.open.outside ? <ExternalLink size={15} aria-hidden /> : undefined} onClick={actions.open.onClick}>{actions.open.label}</PrimaryButton>
@@ -96,11 +156,14 @@ function ConnectSteps({ entry, actions, again, onCancel }: { entry: AppEntry; ac
   );
 }
 
+/** The list people mean, when one is plainly it. */
+const likelyList = (choices: Array<{ id: string; name: string }> = []) => choices.find((x) => /newsletter/i.test(x.name))?.id ?? "";
+
 /** A connected app: how it's doing, the list it uses, a test, and Disconnect. */
 function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; state: AppState; actions: AppActions; extra?: ReactNode; onAgain?: () => void }) {
   const c = state.connection;
   const { busy, error, run } = useBusy();
-  const [pick, setPick] = useState(c?.choice?.id ?? "");
+  const [pick, setPick] = useState(c?.choice?.id ?? likelyList(c?.choices));
   const [picking, setPicking] = useState(state.status === "choose");
   const [tested, setTested] = useState(false);
   const [phrase, setPhrase] = useState("");
@@ -143,8 +206,8 @@ function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; s
   );
 }
 
-export function AppPage({ entry, state, actions, extra, below, onBack }: {
-  entry: AppEntry; state: AppState | undefined; actions: AppActions;
+export function AppPage({ entry, state, actions, arrived, onArrivedSeen, extra, below, onBack }: {
+  entry: AppEntry; state: AppState | undefined; actions: AppActions; arrived?: Arrived; onArrivedSeen?: () => void;
   /** More about a connected app, inside its tile. */
   extra?: ReactNode;
   /** An app whose steps are drawn right here (QuickBooks). */
@@ -154,7 +217,7 @@ export function AppPage({ entry, state, actions, extra, below, onBack }: {
   const connected = isConnected(state);
   const canPaste = Boolean(actions.connect && entry.fields?.length);
   return (
-    <div className="ap-page" data-app-page={entry.id}>
+    <div className="ap-page" data-app-page={entry.id} data-off={connected ? undefined : ""}>
       <BackLink label="App store" onClick={onBack} />
       <Hero entry={entry} state={state} />
       {below ?? (
@@ -162,8 +225,8 @@ export function AppPage({ entry, state, actions, extra, below, onBack }: {
           <div className="ap-column">
             {!state || state.status === "checking" ? <section className="ap-tile-card"><p className="ap-line" role="status">Checking…</p></section>
               : state.status === "soon" ? <section className="ap-tile-card"><h2>Opening soon</h2><p className="ap-line">{entry.name} isn't ready to connect yet.</p></section>
-                : connected && !again ? <Running entry={entry} state={state} actions={actions} extra={extra} onAgain={canPaste ? () => setAgain(true) : undefined} />
-                  : <ConnectSteps entry={entry} actions={actions.connect && connected ? { ...actions, connect: async (v) => { await actions.connect!(v); setAgain(false); } } : actions} again={connected} onCancel={connected ? () => setAgain(false) : undefined} />}
+                : connected && !again && !arrived ? <Running entry={entry} state={state} actions={actions} extra={extra} onAgain={canPaste ? () => setAgain(true) : undefined} />
+                  : <ConnectSteps entry={entry} actions={actions.connect && connected ? { ...actions, connect: async (v) => { await actions.connect!(v); setAgain(false); } } : actions} arrived={arrived} again={connected} onCancel={connected ? () => { setAgain(false); onArrivedSeen?.(); } : undefined} />}
           </div>
           <div className="ap-column">
             <section className="ap-tile-card ap-gets"><List title={entry.id === "anyapp" ? "What it gets" : `What ${entry.name.replace(/ and Instagram ads| ads$/, "")} gets`} items={entry.gets} /><List title="What it never gets" items={entry.never} no /></section>

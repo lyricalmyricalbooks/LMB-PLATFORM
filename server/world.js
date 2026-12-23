@@ -77,6 +77,7 @@ import { createAppAlerts } from "../services/apps/alerts.js";
 import { appInstallPublicRoutes, appInstallRoutes, appMakerRoutes, appShopDoorRoutes, appStorePublicRoutes } from "../services/apps/routes.js";
 import { createAppShopDoor } from "../services/apps/shopDoor.js";
 import { createConnectionStates } from "../services/connectors/states.js";
+import { createSignIns, firestoreSignIns, signInClients } from "../services/connectors/signIn.js";
 import { createShippoLink, firestoreShippoStates, shippoLinkConfig } from "../services/shippo/link.js";
 import { createReceiptMail, receiptShopDoorRoutes } from "../services/receipts/index.js";
 import { bankFeedShopDoorRoutes, createBankFeed } from "../services/bankfeed/index.js";
@@ -490,7 +491,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     roleIn: (who, shopId) => accounts.roleIn(who, shopId), fetch, now, returnAddress: `${settings.platformUrl}/account/mailchimp.html`,
   });
   // Klaviyo, MailerLite, Discord, Make, Another app and Stallion: connected in the shop's own admin (services/connectors).
-  const connectors = createConnectors({ ownApps, installs: appInstalls, ...firestoreConnectors(platform), appCall: (request) => appConnection(request), fetch, now });
+  // Klaviyo and Discord also by the company's own sign-in, once Colophon is registered there (services/connectors/signIn.js).
+  const connectorSignIns = createSignIns({ clients: signInClients(env), platformUrl: settings.platformUrl, states: firestoreSignIns(platform), fetch, now });
+  const connectors = createConnectors({ ownApps, installs: appInstalls, ...firestoreConnectors(platform), signIns: connectorSignIns, appCall: (request) => appConnection(request), fetch, now });
   // Connect Shippo (services/shippo/link.js): each shop signs in to its own Shippo account for live carrier prices and
   // labels. "Opens soon" in every shop until SHIPPO_CLIENT_ID and SHIPPO_CLIENT_SECRET are in the server's settings.
   const shippoLink = createShippoLink({ ...shippoLinkConfig(env, settings.platformUrl), states: firestoreShippoStates(platform), registry, auditLog, fetch, now: nowMs });
@@ -817,6 +820,11 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       if (limited) return limited;
       if (!accounting) return { status: 503, body: { error: { code: "not_connected", message: NOT_CONNECTED.bookkeeping.words } } };
       return accounting.handle({ ...request, path: path.slice("/api/accounting".length) || "/" });
+    }
+    const signedIn = /^\/api\/connect\/([a-z]{2,20})\/signed-in$/.exec(path);
+    if (signedIn) {
+      if (request.method !== "GET") return { status: 405, body: { ok: false, message: "Start from your shop's admin." } };
+      return (await limitRoute("apiProxy", "/api/connect/signed-in")) ?? connectorSignIns.callback(signedIn[1], request.query ?? {});
     }
     if (path === "/api/shippo/oauth") {
       if (request.method !== "GET") return { status: 405, body: { ok: false, message: "Open the link from Shippo." } };

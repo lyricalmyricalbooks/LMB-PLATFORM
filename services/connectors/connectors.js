@@ -4,9 +4,10 @@
 // own app on the shop (installs.installOwn), signed alerts bring the orders, and the shop is read and changed only
 // through the app connection with that install's key.
 //
-//   createConnectors({ ownApps, installs, links, items, appCall, fetch, lookup, sleep, now })
+//   createConnectors({ ownApps, installs, links, items, signIns?, appCall, fetch, lookup, sleep, now })
 //     statesFor(shopId)                       every app's state for the Apps page (states.js shape)
 //     connect(shopId, name, values, by)       checks the details with the company first, then saves them sealed
+//     signIn(row, name, returnUrl) · finish(shopId, name, ticket, by)    the same with the company's own sign-in (signIn.js)
 //     choose(shopId, name, id) · test(shopId, name) · disconnect(shopId, name, by) · phrase(shopId, name)
 //     alert(name, request)                    POST /api/connect/<name>/alerts, signed like every app alert
 //     sweep()                                 the `connectors` job, every 10 minutes: readers, tries again, tracking
@@ -64,13 +65,13 @@ export function connectorState(name, row, nowMs) {
 }
 
 export function createConnectors({
-  ownApps, installs, links, items, appCall, fetch = globalThis.fetch, lookup, now = () => new Date(), sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
+  ownApps, installs, links, items, signIns = null, appCall, fetch = globalThis.fetch, lookup, now = () => new Date(), sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
 }) {
   const at = () => now().toISOString();
   const later = (ms) => new Date(now().getTime() + ms).toISOString();
   const phraseOf = (name, shopId) => `sign_${createHmac("sha256", ownApps.sealKeyOf(name)).update(`signing phrase ${shopId}`).digest("hex")}`;
   const open = (row) => unseal(ownApps.sealKeyOf(row.name), linkId(row.name, row.shopId), row.sealed);
-  const clientOf = (name, shopId, details) => CONNECTORS[name].make({ details, fetch, now, shop: shopId, ...(lookup ? { lookup } : {}), ...(name === "anyapp" ? { phrase: phraseOf(name, shopId) } : {}) });
+  const clientOf = (name, shopId, details) => CONNECTORS[name].make({ details, fetch, now, signIns, shop: shopId, ...(lookup ? { lookup } : {}), ...(name === "anyapp" ? { phrase: phraseOf(name, shopId) } : {}) });
   /** The app connection with this shop's key, like any app. */
   const callOf = (appKey) => (method, path, body, idempotencyKey) => appCall({ method, path, body, headers: { authorization: `Bearer ${appKey}`, "content-type": "application/json", ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}) } });
   const itemsOf = (row) => {
@@ -104,6 +105,11 @@ export function createConnectors({
     }
   }
   async function forget(name, shopId) {
+    // Tell the company first. It's a courtesy: no answer, or a row that can't be read, never keeps a connection alive.
+    try {
+      const row = await links.get(linkId(name, shopId));
+      if (row) await clientOf(name, shopId, open(row).details).goodbye?.();
+    } catch { /* forgotten here all the same */ }
     await links.remove(linkId(name, shopId));
     await items.removeLink(linkId(name, shopId));
   }
@@ -286,13 +292,44 @@ export function createConnectors({
     }
   }
 
+  /** Checks the details with the company, then keeps them sealed. */
+  async function save(shopId, name, details, by) {
+    const app = CONNECTORS[name];
+    const client = clientOf(name, shopId, details);
+    const { account, choices } = await asked(async () => {
+      const name_ = await client.account();
+      if (app.kind !== "readers") return { account: name_, choices: null };
+      const lists = await client.lists();
+      return { account: name_, choices: lists.length ? lists.slice(0, 500) : [await client.makeList(LIST_NAME)] };
+    });
+
+    const id = linkId(name, shopId);
+    const before = await links.get(id);
+    let appKey = before ? open(before).appKey : null;
+    if (!appKey || !(await installs.authenticate(appKey))) {
+      await ownApps.ensure();
+      appKey = (await installs.installOwn({ shopId, appId: ownApps.appOf(name).appId, by })).accessToken;
+    }
+    const choice = choices ? choices.find((c) => c.id === before?.choice?.id) ?? (choices.length === 1 ? choices[0] : null) : null;
+    // Another list, or another account, starts from the beginning.
+    const same = Boolean(before) && (!choices || (choice && choice.id === before.choice?.id));
+    if (before && !same) await items.removeLink(id);
+    const row = {
+      name, shopId, connectedAt: before?.connectedAt ?? at(), ...(same ? before : { count: 0, lastAt: null, cursors: {} }),
+      sealed: seal(ownApps.sealKeyOf(name), id, { details, appKey }), account, connectedBy: String(by ?? "").slice(0, 200), updatedAt: at(), lastProblem: null, misses: 0,
+      stage: choices && !choice ? "choose" : "connected", ...(choices ? { choice, choices, choicesAt: at() } : {}),
+    };
+    await links.put(id, row);
+    return connectorState(name, row, now().getTime());
+  }
+
   return {
     names: Object.keys(CONNECTORS),
 
     async statesFor(shopId) {
       if (!ownApps.ready) return {};
       const rows = new Map((await links.listByShop(shopId)).map((row) => [row.name, row]));
-      return Object.fromEntries(Object.keys(CONNECTORS).map((name) => [name, connectorState(name, rows.get(name) ?? null, now().getTime())]));
+      return Object.fromEntries(Object.keys(CONNECTORS).map((name) => [name, { ...connectorState(name, rows.get(name) ?? null, now().getTime()), ...(signIns?.available(name) ? { signIn: true } : {}) }]));
     },
 
     async connect(shopId, name, values, by) {
@@ -300,33 +337,19 @@ export function createConnectors({
       const value = typeof values?.[app.field] === "string" ? values[app.field].trim() : "";
       const wrong = value ? app.wrong(value) : "Paste it in first.";
       if (wrong) throw new SignupError(400, wrong);
-      const details = { [app.field]: value };
-      const client = clientOf(name, shopId, details);
-      const { account, choices } = await asked(async () => {
-        const name_ = await client.account();
-        if (app.kind !== "readers") return { account: name_, choices: null };
-        const lists = await client.lists();
-        return { account: name_, choices: lists.length ? lists.slice(0, 500) : [await client.makeList(LIST_NAME)] };
-      });
+      return save(shopId, name, { [app.field]: value }, by);
+    },
 
-      const id = linkId(name, shopId);
-      const before = await links.get(id);
-      let appKey = before ? open(before).appKey : null;
-      if (!appKey || !(await installs.authenticate(appKey))) {
-        await ownApps.ensure();
-        appKey = (await installs.installOwn({ shopId, appId: ownApps.appOf(name).appId, by })).accessToken;
-      }
-      const choice = choices ? choices.find((c) => c.id === before?.choice?.id) ?? (choices.length === 1 ? choices[0] : null) : null;
-      // Another list, or another account, starts from the beginning.
-      const same = Boolean(before) && (!choices || (choice && choice.id === before.choice?.id));
-      if (before && !same) await items.removeLink(id);
-      const row = {
-        name, shopId, connectedAt: before?.connectedAt ?? at(), ...(same ? before : { count: 0, lastAt: null, cursors: {} }),
-        sealed: seal(ownApps.sealKeyOf(name), id, { details, appKey }), account, connectedBy: String(by ?? "").slice(0, 200), updatedAt: at(), lastProblem: null, misses: 0,
-        stage: choices && !choice ? "choose" : "connected", ...(choices ? { choice, choices, choicesAt: at() } : {}),
-      };
-      await links.put(id, row);
-      return connectorState(name, row, now().getTime());
+    async signIn(row, name, returnUrl) {
+      known(name);
+      if (!signIns) throw new SignupError(409, "This app can't be connected that way yet.");
+      return signIns.start(row, name, returnUrl);
+    },
+
+    async finish(shopId, name, ticket, by) {
+      known(name);
+      if (!signIns) throw new SignupError(409, "This app can't be connected that way yet.");
+      return save(shopId, name, await signIns.claim(shopId, name, ticket), by);
     },
 
     async choose(shopId, name, wanted) {

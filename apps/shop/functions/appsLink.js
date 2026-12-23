@@ -4,16 +4,18 @@
 // "not_available" and the page shows only its app activity (appRequests, read straight from this shop).
 //
 //   body { action: "apps", step: "installed" | "store" | "connections" | "remove", appId?, category? }
-//   body { action: "apps", step: "connect" | "choose" | "test" | "disconnect" | "phrase", app, values?, choice? }
+//   body { action: "apps", step: "connect" | "signIn" | "finish" | "choose" | "test" | "disconnect" | "phrase", app, values?, choice?, returnUrl?, ticket? }
 //        an app connected by pasting one thing (services/connectors). What was pasted goes straight to the platform, which
 //        checks and seals it: it is never saved or logged in the shop.
+//        signIn answers the company's own sign-in page; it comes back with a one-use ticket that finish hands over.
 
 const STEPS = Object.freeze({ installed: "apps.installed", store: "apps.store", connections: "apps.connections", remove: "apps.remove",
-  connect: "apps.connect", choose: "apps.choose", test: "apps.test", disconnect: "apps.disconnect", phrase: "apps.phrase" });
+  connect: "apps.connect", signIn: "apps.signIn", finish: "apps.finish", choose: "apps.choose", test: "apps.test", disconnect: "apps.disconnect", phrase: "apps.phrase" });
 /** Everything that changes a connection, or shows something private, is the owner's; staff may look. */
-const OWNER_STEPS = new Set(["remove", "connect", "choose", "test", "disconnect", "phrase"]);
+const OWNER_STEPS = new Set(["remove", "connect", "signIn", "finish", "choose", "test", "disconnect", "phrase"]);
 const APP = /^[a-z]{2,20}$/;
 const ID = /^app_[a-f0-9]{12,32}$/;
+const TICKET = /^[0-9a-f]{48}$/;
 const CATEGORY = /^[a-z-]{2,40}$/;
 
 function argsFor(step, body, who) {
@@ -25,6 +27,8 @@ function argsFor(step, body, who) {
       const kept = Object.fromEntries(Object.entries(values).filter(([name, value]) => APP.test(name) && typeof value === "string" && value.length <= 5000).slice(0, 5));
       return { app: body.app, values: kept, by: who };
     }
+    if (step === "signIn") return typeof body.returnUrl === "string" && body.returnUrl.length <= 500 ? { app: body.app, returnUrl: body.returnUrl } : null;
+    if (step === "finish") return typeof body.ticket === "string" && TICKET.test(body.ticket) ? { app: body.app, ticket: body.ticket, by: who } : null;
     if (step === "choose") return typeof body.choice === "string" && body.choice && body.choice.length <= 200 ? { app: body.app, choice: body.choice, by: who } : null;
     return { app: body.app, by: who };
   }

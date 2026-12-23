@@ -53,6 +53,8 @@ export type StoreAnswer = { apps: StoreApp[]; categories: Array<{ id: string; na
 
 /** One app the platform connects for this shop, and how it's doing (services/connectors/states.js). */
 export type AppConnection = {
+  /** The company's own sign-in can be used, so nothing has to be copied. */
+  signIn?: boolean;
   state: "off" | "choose" | "working" | "fix"; problem?: string; lastAt?: string | null; count?: number; counts?: "readers" | "orders";
   account?: string; choice?: { id: string; name: string } | null; choices?: Array<{ id: string; name: string }>;
   /** One order that didn't go, while everything else works. */
@@ -93,6 +95,9 @@ export const appsApi = {
   remove: async (appId: string): Promise<void> => { await door({ step: "remove", appId }); },
   /** The apps connected by pasting one thing. What's pasted goes to the platform, which checks it with the company first. */
   connect: async (app: string, values: Record<string, string>): Promise<AppConnection> => (await door({ step: "connect", app, values })).connection,
+  /** The company's own sign-in page; it comes back here with a one-use ticket for finish (apps/signInReturn.ts). */
+  signIn: async (app: string, returnUrl: string): Promise<string> => (await door({ step: "signIn", app, returnUrl })).url ?? "",
+  finish: async (app: string, ticket: string): Promise<AppConnection> => (await door({ step: "finish", app, ticket })).connection,
   choose: async (app: string, choice: string): Promise<AppConnection> => (await door({ step: "choose", app, choice })).connection,
   test: async (app: string): Promise<void> => { await door({ step: "test", app }); },
   disconnect: async (app: string): Promise<void> => { await door({ step: "disconnect", app }); },
