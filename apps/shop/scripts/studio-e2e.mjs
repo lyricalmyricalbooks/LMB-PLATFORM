@@ -332,7 +332,7 @@ await check("one click types where it landed, the panel follows, the bar sets ho
   // The left panel follows while the caret is still in the words.
   await page.waitForFunction(() => /today/.test(document.querySelector('[data-section-field="title"]')?.querySelector("input,textarea")?.value ?? ""), null, { timeout: 5000 });
   const bar = frame.getByRole("toolbar", { name: "Edit preview text" });
-  const over = await bar.evaluate((el, id) => { const b = el.getBoundingClientRect(), t = document.querySelector("[contenteditable]").getBoundingClientRect(); return b.bottom > t.top && b.top < t.bottom; });
+  const over = await bar.evaluate(el => { const b = el.getBoundingClientRect(), t = document.querySelector("[contenteditable]").getBoundingClientRect(); return b.bottom > t.top && b.top < t.bottom; });
   if (over) throw new Error("the bar covers the words being typed");
   await bar.getByRole("button", { name: "Bigger" }).click();
   await bar.getByRole("button", { name: "Accent colour" }).click();
