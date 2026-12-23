@@ -18,7 +18,7 @@
 .hb-tiles > * { display: flex; flex-direction: column; gap: 4px; flex: 1 1 calc(33.4% - 8px); min-width: 112px; }
 .hb-tiles > [data-size="wide"] { flex-basis: calc(50% - 8px); min-width: min(100%, 210px); }
 .hb-tiles > [data-size="long"] { flex-basis: 100%; }
-.hb-tiles dt, .hb-lines dt, .hb-label { font-size: 13px; line-height: 1.35; color: var(--rp-text-muted); }
+.hb-tiles dt, .hb-lines dt, .hb-label { font-size: 13px; line-height: 1.35; color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .hb-tiles > * > dd, .hb-value { margin: auto 0 0; font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .hb-tiles > [data-size="figure"] > :is(dd, .hb-value) { font-size: 20px; line-height: 1.15; letter-spacing: -0.03em; }
 .hb-tiles > [data-size="long"] > :is(dd, .hb-value) { font-weight: 400; line-height: 1.55; letter-spacing: 0; white-space: pre-line; }

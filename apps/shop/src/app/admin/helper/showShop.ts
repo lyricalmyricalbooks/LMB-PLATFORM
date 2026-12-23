@@ -77,7 +77,7 @@ export const showLeft = showing(async () => {
   const nice = checks.filter((c) => c.status === "warn"), says = (c: { label: string; detail: string }): Row => [c.label, c.detail];
   return [
     ["Your shop", must.length ? `${open ? "Open, but shoppers can't buy yet" : "Not open yet"}. ${n(must.length, "thing")} to do first` : open ? "Open, and nothing is in the way" : "Ready to open. Press Open at the top when you like"],
-    ...must.map(says), ...nice.slice(0, 5).map((c): Row => [`${c.label} (can wait)`, c.detail]),
+    ...must.map(says), ...(nice.length ? [["Can wait", nice.map((c) => c.label).join("\n")] as Row] : []),
   ];
 });
 

@@ -40,7 +40,7 @@ describe("the shop as a whole, in the owner's browser", () => {
   });
   it("says what must be done before opening, then what can wait", async () => {
     shop.checks = [{ label: "Payments are live", detail: "", status: "ok" }, { label: "Try a practice order", detail: "Buy one item.", status: "warn" }, { label: "Add shipping", detail: "No prices yet.", status: "block" }];
-    expect(await rows(showLeft, {})).toEqual([["Your shop", "Not open yet. 1 thing to do first"], ["Add shipping", "No prices yet."], ["Try a practice order (can wait)", "Buy one item."]]);
+    expect(await rows(showLeft, {})).toEqual([["Your shop", "Not open yet. 1 thing to do first"], ["Add shipping", "No prices yet."], ["Can wait", "Try a practice order"]]);
     shop.checks = []; expect((await rows(showLeft, {}))[0][1]).toContain("Ready to open");
   });
   it("shows reviews as they were written, with what they are about", async () => {
