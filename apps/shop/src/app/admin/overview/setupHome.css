@@ -87,6 +87,11 @@
 .rp-setup-form .rp-stage-card { background: var(--rp-canvas); }
 .rp:not(.studio-editor) .rp-setup-form .rp-stage-page .rp-stage-card :is(.rp-input, .rp-select) { background-color: var(--rp-surface); }
 .rp-setup-side .rp-stage-panel { padding: 30px; }
+/* Beside a long list (the websites) the preview follows the owner down the page instead of being left behind. */
+@media (min-width: 769px) {
+  .rp-setup-side .rp-stage-panel { position: sticky; top: 90px; height: auto; min-height: min(100%, calc(100dvh - 120px)); }
+  .rp-setup-side .rp-stage-panel:has(> .rp-stage-window) { align-content: start; }
+}
 .rp-setup-side .rp-stage-window { width: 100%; box-shadow: none; }
 .rp-setup-side .rp-stage-paper { width: min(100%, 390px); box-shadow: none; }
 
