@@ -56,7 +56,7 @@
 .rp :is(.nl-next, .nl-card) .rp-btn-secondary { background: var(--rp-surface-sunken); }
 .rp .nl-stop { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--rp-danger); font: 600 14px/1.2 var(--rp-font-body); cursor: pointer; }
 .rp .nl-run-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-.rp .nl-run-head p { font: 400 14px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .nl-run-head p, .rp .nl-run-head > span { font: 400 14px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .nl-track, .rp .nl-bar { height: 10px; border-radius: 99px; background: var(--rp-surface-sunken); overflow: hidden; }
 .rp .nl-track span, .rp .nl-bar span { display: block; height: 100%; border-radius: inherit; background: var(--rp-text); }
 

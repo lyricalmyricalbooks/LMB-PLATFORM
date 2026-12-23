@@ -105,7 +105,7 @@ export function Newsletter({ shopName }: { shopName: string }) {
             ))}
             {sent.length > 0 ? (
               <section className="nl-card" aria-labelledby="nl-sent">
-                <div className="nl-run-head"><h2 id="nl-sent">Already sent</h2>{audience !== null && <p>{peopleText(audience)} on your list</p>}</div>
+                <div className="nl-run-head"><h2 id="nl-sent">Already sent</h2>{audience !== null && <span>{peopleText(audience)} on your list</span>}</div>
                 <ul className="nl-sent">
                   {sent.map((i) => (
                     <li key={i.id}>
