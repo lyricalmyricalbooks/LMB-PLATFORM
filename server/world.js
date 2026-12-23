@@ -69,6 +69,7 @@ import { createWebsiteBlocks } from "../services/apps/websiteBlocks.js";
 import { createChitChatsApp } from "../services/chitchats/app.js";
 import { chitChatsPublicRoutes, chitChatsRoutes } from "../services/chitchats/routes.js";
 import { createMailchimpApp } from "../services/mailchimp/app.js";
+import { connectorPublicRoutes, createConnectors } from "../services/connectors/connectors.js";
 import { mailchimpPublicRoutes, mailchimpRoutes } from "../services/mailchimp/routes.js";
 import { sealingKey } from "../services/payments/tokenSeal.js";
 import { createAppConnection } from "../services/apps/connection.js";
@@ -182,7 +183,7 @@ import { registryFiles, shopDataClient, stockroomDataClient } from "../clients/s
 import {
   firestoreAccounts, firestoreActivity, firestoreBreaches, firestoreDeliveryStats, firestoreDevices, firestoreIncomeHistory, firestoreInvites,
   firestoreJobRuns, firestorePlatformState, firestoreRecoveries, firestoreRepairs, firestoreSentLog, firestoreShopNotes, firestoreTextLog, firestoreTextReplies, firestoreSupport, firestoreWaitlist,
-  firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreMailchimp,
+  firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors, firestoreMailchimp,
 } from "../clients/stores.js";
 import {
   firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreFoundingSeats, firestoreDataExports, firestoreFeeLedger, firestorePressMessages,
@@ -484,6 +485,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     exchange: (args) => appInstalls.exchange(args), appCall: (request) => appConnection(request),
     roleIn: (who, shopId) => accounts.roleIn(who, shopId), fetch, now, returnAddress: `${settings.platformUrl}/account/mailchimp.html`,
   });
+  // Klaviyo, MailerLite, Discord, Make, Another app and Stallion: connected in the shop's own admin (services/connectors).
+  const connectors = createConnectors({ ownApps, installs: appInstalls, ...firestoreConnectors(platform), appCall: (request) => appConnection(request), fetch, now });
   // Connect Shippo (services/shippo/link.js): each shop signs in to its own Shippo account for live carrier prices and
   // labels. "Opens soon" in every shop until SHIPPO_CLIENT_ID and SHIPPO_CLIENT_SECRET are in the server's settings.
   const shippoLink = createShippoLink({ ...shippoLinkConfig(env, settings.platformUrl), states: firestoreShippoStates(platform), registry, auditLog, fetch, now: nowMs });
@@ -588,6 +591,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     connections: {
       chitchats: (shopId) => firestoreChitChats(platform).connections.remove(shopId),
       mailchimp: async (shopId) => { const m = firestoreMailchimp(platform); await m.members.removeShop(shopId); await m.connections.remove(shopId); },
+      connectors: (shopId) => connectors.forgetShop(shopId),
       alerts: (shopId) => platform.remove(`appAlertState/${shopId}`),
       notes: (shopId) => platform.remove(`shopNotes/${shopId}`),
     },
@@ -602,7 +606,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const drawing = hostedDrawing({ env, fetch, token, project: projectId, region: REGION, registry, storesOf, siteFiles: googleClients({ fetch, token }).siteFiles, now: nowMs });
 
   // What the jobs can run (server/jobs.js reads these); the jobs page's "Run now" runs the ones that need nothing more.
-  const parts = { drawing, selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
+  const parts = { drawing, selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, connectors, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
   const runNow = {
     "shop-pages": () => drawing.run(),
     "dropped-apps": () => billing.closeDroppedApps(),
@@ -615,6 +619,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "drift-watch": () => driftWatch.sweep(),
     "chitchats-tracking": () => chitchats.sweep(),
     "mailchimp-sync": () => mailchimp.sweep(),
+    connectors: () => connectors.sweep(),
     "switch-note": () => switchNote({ registry, email, to: people.adminEmail ?? (String(env.HEALTH_ALERT_TO ?? "").trim() || null), now }),
     "chitchats-note": () => chitChatsNote({ stores: chitchatsStores, registry, email, to: people.adminEmail ?? (String(env.HEALTH_ALERT_TO ?? "").trim() || null), now }),
     ...(trialTips ? { "trial-tips": () => trialTips.run() } : {}),
@@ -687,7 +692,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...shopAppsRoutes(shopApps),
     ...chitChatsDeskRoutes(chitChatsDesk),
     ...mailchimpDeskRoutes(createMailchimpDesk({ admins, mailchimp, connections: mailchimpStores.connections, registry, now })),
-    ...ownAppsDeskRoutes(createOwnAppsDesk({ admins, ownApps, apps: appStore, now })),
+    ...ownAppsDeskRoutes(createOwnAppsDesk({ admins, ownApps, apps: appStore, connectors, registry, now })),
     ...quickbooksDeskRoutes(createQuickBooksDesk({ admins, switchedOn: quickbooksSwitch(env, accounting), connections: accountingStores(platform).connections, registry, now })),
     ...sellReadyRoutes(sellReady),
     ...notSellingRoutes(notSelling),
@@ -702,7 +707,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   const door = createApi({
     openingAvailable: Boolean(sharedRun),
-    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections }), shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp) },
+    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,
     log,

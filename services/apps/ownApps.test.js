@@ -11,7 +11,7 @@ import { createAppMakers } from "./makers.js";
 import { createAppInstalls } from "./installs.js";
 import { createAppAlerts } from "./alerts.js";
 import { createAppConnection, optOutId as optOut } from "./connection.js";
-import { createOwnApps, ownAppId, ownAppSecret } from "./ownApps.js";
+import { BUILT_IN_NAMES, createOwnApps, ownAppId, ownAppSecret } from "./ownApps.js";
 import { createChitChatsApp } from "../chitchats/app.js";
 import { createMailchimpApp } from "../mailchimp/app.js";
 import { memberHash } from "../mailchimp/client.js";
@@ -38,7 +38,8 @@ test("own apps list themselves once, keep their secret, and stay off the store w
 
   // A second process (another server, the next deploy) changes nothing.
   const again = createOwnApps({ store, root: ROOT, platformUrl: URL_, supportEmail: "support@platform.example", available: { mailchimp: false } });
-  assert.deepEqual((await again.ensure()).listed, [{ appId, changed: false }, { appId: ownAppId("mailchimp"), changed: false, waiting: true }, { appId: ownAppId("zapier"), changed: false, waiting: true }]);
+  assert.deepEqual((await again.ensure()).listed, [{ appId, changed: false }, { appId: ownAppId("mailchimp"), changed: false, waiting: true }, { appId: ownAppId("zapier"), changed: false, waiting: true },
+    ...BUILT_IN_NAMES.map((name) => ({ appId: ownAppId(name), changed: false }))], "the ones shops connect themselves are kept too, off the store");
 
   // Once Mailchimp's sign-up is there it lists itself with its logo, and comes off again if it goes away.
   const withMailchimp = createOwnApps({ store, root: ROOT, platformUrl: URL_, supportEmail: "support@platform.example" });

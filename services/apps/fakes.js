@@ -96,3 +96,30 @@ export function fakeMailchimpStores() {
     },
   };
 }
+
+/** The pasted-in apps' stores in memory (services/connectors/connectors.js). */
+export function fakeConnectorStores() {
+  const links = new Map();
+  const items = new Map();
+  const copy = (value) => structuredClone(value ?? null);
+  const base = (map) => ({
+    get: async (id) => copy(map.get(id)),
+    put: async (id, row) => { map.set(id, copy(row)); },
+    remove: async (id) => { map.delete(id); },
+  });
+  return {
+    rows: { links, items },
+    links: {
+      ...base(links),
+      update: async (id, change) => { const next = links.has(id) ? change(copy(links.get(id))) : null; if (next) links.set(id, copy(next)); return copy(next); },
+      listByShop: async (shopId) => [...links.values()].filter((row) => row.shopId === shopId).map(copy),
+      list: async () => [...links.values()].map(copy),
+    },
+    items: {
+      ...base(items),
+      update: async (id, change) => { const next = change(copy(items.get(id))); if (next) items.set(id, copy(next)); return copy(next); },
+      listByStatus: async (link, status) => [...items.values()].filter((row) => row.link === link && row.status === status).map(copy),
+      removeLink: async (link) => { for (const [id, row] of items) if (row.link === link) items.delete(id); },
+    },
+  };
+}

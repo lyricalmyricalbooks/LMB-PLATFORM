@@ -5,9 +5,10 @@ import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const settings = vi.hoisted(() => ({ clarity: "", ads: { meta: "", pinterest: "", tiktok: "" }, saved: [] as any[] }));
+const settings = vi.hoisted(() => ({ tawk: "", clarity: "", ads: { meta: "", pinterest: "", tiktok: "" }, saved: [] as any[] }));
 vi.mock("../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} }));
 vi.mock("./clarityAdmin", async (real) => ({ ...(await real<any>()), clarityApi: { load: async () => settings.clarity, save: async (id: string) => { settings.saved.push(["clarity", id]); settings.clarity = id; } } }));
+vi.mock("./tawkAdmin", () => ({ tawkApi: { load: async () => settings.tawk, save: async (chat: string) => { settings.saved.push(["tawk", chat]); settings.tawk = chat; } } }));
 vi.mock("./AdPixelsCard", () => ({ adPixelsApi: { load: async () => settings.ads, save: async (ids: any) => { settings.saved.push(["ads", ids]); settings.ads = ids; } } }));
 vi.mock("./googleConnect", async (real) => ({ ...(await real<any>()), useGoogleConnect: () => ({ mode: "ready", status: { enabled: true, connected: false } }) }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -18,7 +19,7 @@ const PAL = { appId: "app_0000000000a1", name: "Parcel Pal", tagline: "Cheaper l
 const MAIL = { ...PAL, appId: "app_0000000000b2", own: "mailchimp", name: "Mailchimp", category: "marketing", categoryName: "Marketing and email" };
 
 let root: Root | null = null;
-beforeEach(() => { settings.clarity = ""; settings.ads = { meta: "", pinterest: "", tiktok: "" }; settings.saved = []; });
+beforeEach(() => { settings.tawk = ""; settings.clarity = ""; settings.ads = { meta: "", pinterest: "", tiktok: "" }; settings.saved = []; });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; });
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const click = async (el: Element | null | undefined) => { expect(el).toBeTruthy(); await act(async () => { (el as HTMLElement).click(); }); await flush(); };
@@ -81,6 +82,59 @@ describe("Settings › Apps", () => {
     expect(settings.saved).toHaveLength(1);
     await click(byText(".rp-dialog button", "Disconnect"));
     expect(settings.saved.at(-1)).toEqual(["clarity", ""]);
+  });
+
+  it("connects a chat from its direct link", async () => {
+    await show(apiWith().api, { open: "tawk" });
+    await type("https://dashboard.tawk.to/");
+    await click(byText(".ap-form button", "Connect"));
+    expect(document.querySelector(".ap-form")!.textContent).toContain("isn't a direct chat link");
+    await type("https://tawk.to/chat/5f1a2b3c4d5e6f7a8b9c0d1e/1hq2abcde");
+    await click(byText(".ap-form button", "Connect"));
+    expect(settings.saved).toEqual([["tawk", "5f1a2b3c4d5e6f7a8b9c0d1e/1hq2abcde"]]);
+  });
+
+  it("connects a pasted app, asks which list, and disconnects only after asking", async () => {
+    let klaviyo: any = { state: "off" };
+    const calls: any[] = [];
+    const { api } = apiWith({
+      connections: async () => ({ klaviyo }),
+      connect: async (app: string, values: any) => { calls.push(["connect", app, values]); if (values.key === "bad") throw new Error("Klaviyo didn't accept that code."); return (klaviyo = { state: "choose", counts: "readers", choices: [{ id: "l1", name: "Newsletter" }] }); },
+      choose: async (app: string, id: string) => { calls.push(["choose", app, id]); klaviyo = { state: "working", counts: "readers", count: 0, choice: { id: "l1", name: "Newsletter" } }; return klaviyo; },
+      disconnect: async (app: string) => { calls.push(["disconnect", app]); klaviyo = { state: "off" }; },
+    });
+    await show(api, { open: "klaviyo" });
+    await type("bad");
+    await click(byText(".ap-form button", "Connect"));
+    expect(document.querySelector(".ap-form")!.textContent).toContain("didn't accept that code");
+    await type("pk_1");
+    await click(byText(".ap-form button", "Connect"));
+    expect(page()).toContain("One more step");
+    const select = document.querySelector<HTMLSelectElement>(".ap-form select")!;
+    await act(async () => { select.value = "l1"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    await click(byText(".ap-form button", "Use this one"));
+    expect(page()).toContain("It's working");
+    await click(byText("button", "Disconnect"));
+    expect(calls).toHaveLength(3);
+    await click(byText(".rp-dialog button", "Disconnect"));
+    expect(calls).toEqual([["connect", "klaviyo", { key: "bad" }], ["connect", "klaviyo", { key: "pk_1" }], ["choose", "klaviyo", "l1"], ["disconnect", "klaviyo"]]);
+    expect(document.querySelector(".ap-form input")).toBeTruthy();
+  });
+
+  it("says what's wrong on the page of an app that has already sent something", async () => {
+    await show(apiWith({ connections: async () => ({ discord: { state: "fix", counts: "orders", count: 9, problem: "The address isn't there any more." } }) }).api, { open: "discord" });
+    expect(document.querySelector("[aria-label=\"How it's doing\"]")!.textContent).toContain("The address isn't there any more.");
+  });
+
+  it("names an order that didn't go, and shows the signing phrase only when asked", async () => {
+    const { api } = apiWith({ connections: async () => ({ anyapp: { state: "working", counts: "orders", count: 4, note: "Order 1042 didn't go." } }), phrase: async () => "phrase-1", test: async () => {} });
+    await show(api, { open: "anyapp" });
+    expect(page()).toContain("Order 1042 didn't go.");
+    expect(document.querySelector("input")).toBeNull();
+    await click(byText("button", "Show signing phrase"));
+    expect(document.querySelector("input")!.value).toBe("phrase-1");
+    await click(byText("button", "Send a test"));
+    expect(page()).toContain("Sent. Look for it");
   });
 
   it("keeps the other ad IDs when one changes", async () => {

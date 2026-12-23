@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { adPixelsApi } from "../AdPixelsCard";
 import { clarityApi } from "../clarityAdmin";
+import { tawkApi } from "../tawkAdmin";
 import { useGoogleConnect, type GoogleStatus } from "../googleConnect";
 import { combinedAdmin } from "../combined";
 import { CATALOG, type AppEntry } from "./catalog";
@@ -18,7 +19,7 @@ export type QuickBooksStatus = { enabled: boolean; connected?: boolean; companyN
 
 type Load<T> = { state: "loading" } | { state: "ready"; value: T } | { state: "failed"; off: boolean };
 export type PlatformAnswer = { store: StoreApp[]; installed: InstalledApp[]; connections: Record<string, AppConnection> };
-export type PublicIds = { clarity: string; facebook: string; pinterest: string; tiktok: string };
+export type PublicIds = { tawk: string; clarity: string; facebook: string; pinterest: string; tiktok: string };
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
@@ -75,7 +76,7 @@ export function appStates({ platform, google, ids, quickbooks, parcels, stockroo
   const put = (id: AppId, state: AppState | null) => { if (state) out[id] = state; };
   put("google", google.google);
   if (stockroom) put("googlesheets", google.sheets);
-  for (const id of ["clarity", "facebook", "pinterest", "tiktok"] as const) {
+  for (const id of ["tawk", "clarity", "facebook", "pinterest", "tiktok"] as const) {
     put(id, ids.state === "loading" ? { status: "checking" } : ids.state === "failed" ? { status: "off" } : { status: ids.value[id] ? "working" : "off" });
   }
   if (quickbooks) {
@@ -115,18 +116,18 @@ export const needsOwner = (s: AppState | undefined) => s?.status === "fix" || s?
 /** Another maker's apps: on the store or installed, and not one of ours. */
 export const otherApps = <T extends { own?: string }>(apps: T[]) => apps.filter((a) => !CATALOG.some((e: AppEntry) => e.id === a.own));
 
-function useRead<T>(read: () => Promise<T>): [Load<T>, () => void, (value: T) => void] {
+function useRead<T>(read: () => Promise<T>): [Load<T>, () => Promise<void>, (value: T) => void] {
   const [load, setLoad] = useState<Load<T>>({ state: "loading" });
   const run = useCallback(() => {
-    read().then((value) => setLoad({ state: "ready", value }), (e: any) => setLoad({ state: "failed", off: e?.code === "not_available" }));
+    return read().then((value) => setLoad({ state: "ready", value }), (e: any) => setLoad({ state: "failed", off: e?.code === "not_available" }));
   }, [read]);
-  useEffect(run, [run]);
+  useEffect(() => { void run(); }, [run]);
   return [load, run, (value) => setLoad({ state: "ready", value })];
 }
 
-const readIds = async (): Promise<PublicIds> => {
-  const [clarity, ads] = await Promise.all([clarityApi.load(), adPixelsApi.load()]);
-  return { clarity, facebook: ads.meta, pinterest: ads.pinterest, tiktok: ads.tiktok };
+export const readIds = async (): Promise<PublicIds> => {
+  const [tawk, clarity, ads] = await Promise.all([tawkApi.load(), clarityApi.load(), adPixelsApi.load()]);
+  return { tawk, clarity, facebook: ads.meta, pinterest: ads.pinterest, tiktok: ads.tiktok };
 };
 
 export function useAppStates({ api, quickbooks, servicesOnly }: {

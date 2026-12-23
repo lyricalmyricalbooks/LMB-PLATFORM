@@ -4,21 +4,37 @@
 // "not_available" and the page shows only its app activity (appRequests, read straight from this shop).
 //
 //   body { action: "apps", step: "installed" | "store" | "connections" | "remove", appId?, category? }
+//   body { action: "apps", step: "connect" | "choose" | "test" | "disconnect" | "phrase", app, values?, choice? }
+//        an app connected by pasting one thing (services/connectors). What was pasted goes straight to the platform, which
+//        checks and seals it: it is never saved or logged in the shop.
 
-const STEPS = Object.freeze({ installed: "apps.installed", store: "apps.store", connections: "apps.connections", remove: "apps.remove" });
+const STEPS = Object.freeze({ installed: "apps.installed", store: "apps.store", connections: "apps.connections", remove: "apps.remove",
+  connect: "apps.connect", choose: "apps.choose", test: "apps.test", disconnect: "apps.disconnect", phrase: "apps.phrase" });
+/** Everything that changes a connection, or shows something private, is the owner's; staff may look. */
+const OWNER_STEPS = new Set(["remove", "connect", "choose", "test", "disconnect", "phrase"]);
+const APP = /^[a-z]{2,20}$/;
 const ID = /^app_[a-f0-9]{12,32}$/;
 const CATEGORY = /^[a-z-]{2,40}$/;
 
 function argsFor(step, body, who) {
   if (step === "remove") return typeof body.appId === "string" && ID.test(body.appId) ? { appId: body.appId, by: who } : null;
+  if (OWNER_STEPS.has(step)) {
+    if (typeof body.app !== "string" || !APP.test(body.app)) return null;
+    if (step === "connect") {
+      const values = body.values && typeof body.values === "object" && !Array.isArray(body.values) ? body.values : {};
+      const kept = Object.fromEntries(Object.entries(values).filter(([name, value]) => APP.test(name) && typeof value === "string" && value.length <= 5000).slice(0, 5));
+      return { app: body.app, values: kept, by: who };
+    }
+    if (step === "choose") return typeof body.choice === "string" && body.choice && body.choice.length <= 200 ? { app: body.app, choice: body.choice, by: who } : null;
+    return { app: body.app, by: who };
+  }
   if (step === "store") return typeof body.category === "string" && CATEGORY.test(body.category) ? { category: body.category } : {};
   return {};
 }
 
 function appsLinkActions({ url, shopId, serviceKey, requireAdmin, requireOwner = requireAdmin, fetch = globalThis.fetch, timeoutMs = 20000 }) {
   async function handleApps(req, res) {
-    // Removing an app is the owner's (it cuts a connection); staff may look.
-    const admin = await (req.body?.step === "remove" ? requireOwner : requireAdmin)(req, res);
+    const admin = await (OWNER_STEPS.has(req.body?.step) ? requireOwner : requireAdmin)(req, res);
     if (!admin) return;
     if (!url) {
       res.status(409).json({ error: "The app store isn't available for this shop.", code: "not_available" });

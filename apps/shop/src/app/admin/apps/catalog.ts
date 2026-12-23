@@ -62,7 +62,7 @@ const NOTHING_EXTRA = "Nothing extra from Colophon.";
 
 export const CATALOG: AppEntry[] = [
   {
-    id: "klaviyo", name: "Klaviyo", look: { letter: "K", ink: "lilac" }, group: "email", kind: "Email and newsletters", beta: true,
+    id: "klaviyo", name: "Klaviyo", look: { letter: "K", ink: "sky" }, group: "email", kind: "Email and newsletters", beta: true,
     line: "Readers and what they buy, for emails that send themselves",
     lead: "Welcome new readers, thank buyers and win people back, without writing each email.",
     pitch: "Write to your readers with Klaviyo",
@@ -85,7 +85,7 @@ export const CATALOG: AppEntry[] = [
     cost: `${NOTHING_EXTRA} MailerLite has its own plans.`,
     connect: "paste", choose: "Which MailerLite group should your readers join?",
     steps: [{ text: "Open this page in MailerLite and sign in", open: { label: "Open MailerLite", url: "https://dashboard.mailerlite.com/integrations/api" } }, { text: "Generate a new token and copy it" }, { text: "Paste it here" }],
-    fields: [{ key: "key", label: "MailerLite token", placeholder: "eyJ…", secret: true }],
+    fields: [{ key: "key", label: "MailerLite token", placeholder: "eyJ…", secret: true, hint: "Everyone on your list joins now. If your group has a welcome email, pause it first." }],
   },
   {
     id: "mailchimp", name: "Mailchimp", look: { brand: "mailchimp" }, group: "email", kind: "Email and newsletters", soon: true,
@@ -129,7 +129,7 @@ export const CATALOG: AppEntry[] = [
     never: ["Card details", "Pickup and digital orders"],
     cost: `${NOTHING_EXTRA} You pay Stallion for postage.`,
     connect: "paste",
-    steps: [{ text: "In Stallion, open your account settings and find your access token", open: { label: "Open Stallion", url: "https://ship.stallionexpress.ca/" } }, { text: "Copy the token" }, { text: "Paste it here" }],
+    steps: [{ text: "In Stallion, open Settings, then Integrations", open: { label: "Open Stallion", url: "https://ship.stallion.ca/" } }, { text: "Make a token that can change orders and see shipments, and copy it" }, { text: "Paste it here" }],
     fields: [{ key: "key", label: "Stallion token", placeholder: "Your token", secret: true }],
   },
   {
@@ -154,7 +154,7 @@ export const CATALOG: AppEntry[] = [
     cost: `${NOTHING_EXTRA} tawk.to is free.`,
     connect: "paste",
     steps: [{ text: "In tawk.to, open Administration, then Chat widget", open: { label: "Open tawk.to", url: "https://dashboard.tawk.to/" } }, { text: "Copy the direct chat link" }, { text: "Paste it here" }],
-    fields: [{ key: "link", label: "Direct chat link", placeholder: "https://tawk.to/chat/…" }],
+    fields: [{ key: "link", label: "Direct chat link", placeholder: "https://tawk.to/chat/…", hint: "The chat shows once a shopper says yes to cookies, so keep your cookie banner on." }],
   },
   {
     id: "google", name: "Google", look: { brand: "google" }, group: "website", kind: "Search, Shopping and visitors",

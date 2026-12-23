@@ -1884,10 +1884,29 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   // How the platform's connections are doing: ?appfix=1 has one that needs the owner.
   const fix = new URLSearchParams(location.search).get("appfix") === "1";
   const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+  const running = new URLSearchParams(location.search).get("pasted") === "on";
+  const pasted: Record<string, any> = Object.fromEntries(["klaviyo", "mailerlite", "discord", "stallion", "make", "anyapp"].map((id) => [id, { state: "off" }]));
+  if (running) Object.assign(pasted, {
+    klaviyo: { state: "working", counts: "readers", count: 214, lastAt: minutesAgo(12), account: "Moth Press", choice: { id: "a", name: "Newsletter" }, choices: [{ id: "a", name: "Newsletter" }, { id: "b", name: "Shop readers" }] },
+    discord: { state: "working", counts: "orders", count: 41, lastAt: minutesAgo(35) },
+    stallion: { state: "fix", counts: "orders", count: 9, lastAt: minutesAgo(2900), problem: "Stallion didn't accept your token. Connect it again." },
+    anyapp: { state: "working", counts: "orders", count: 18, lastAt: minutesAgo(50), note: "Order 1042 didn't go through after several tries." },
+  });
   appsApi.connections = async () => (none ? { mailchimp: { state: "off" } } : {
     mailchimp: { state: "working", counts: "readers", count: 214, lastAt: minutesAgo(12), choice: { id: "l1", name: "Shop readers" } },
     chitchats: fix ? { state: "fix", counts: "orders", problem: "Chit Chats didn't accept your access token. Connect it again." } : { state: "working", counts: "orders", count: 3, lastAt: minutesAgo(190) },
+    ...pasted,
   }) as any;
+  // The apps connected by pasting one thing: ?pasted=on has them running, else none is connected yet.
+  appsApi.connect = async (app) => {
+    if (app === "klaviyo" || app === "mailerlite") pasted[app] = { state: "choose", counts: "readers", account: "Moth Press", choices: [{ id: "a", name: "Newsletter" }, { id: "b", name: "Shop readers" }] };
+    else pasted[app] = { state: "working", counts: "orders", count: 0, lastAt: null };
+    return pasted[app];
+  };
+  appsApi.choose = async (app, id) => { const c = pasted[app]; return (pasted[app] = { ...c, state: "working", count: 0, choice: c.choices.find((x: any) => x.id === id) }); };
+  appsApi.test = async () => {};
+  appsApi.disconnect = async (app) => { pasted[app] = { state: "off" }; };
+  appsApi.phrase = async () => "made-up-phrase-3f9a1c7e";
   let installed = none ? [] : [{ ...store[0], installedAt: "2026-11-02T10:00:00Z", installedBy: "owner@example.com" }, { ...store[1], installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com", testing: true }, { ...store.at(-1)!, installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com" }];
   const categories = [["orders-shipping", "Orders and shipping"], ["marketing", "Marketing and email"], ["accounting", "Accounting and taxes"], ["other", "Something else"]].map(([id, name]) => ({ id, name }));
   appsApi.installed = async () => installed as any;

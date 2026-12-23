@@ -7,11 +7,14 @@
 //   apps.store  { category? }    { apps: [...store copy], categories: [{ id, name }] }
 //   apps.remove { appId, by }    { removed: true }   the app's key stops working at once; `by` is the admin's email
 //   apps.connections             { apps: { [our app]: { state, counts, count?, lastAt?, problem?, ... } } }  (services/connectors/states.js)
+//   apps.connect { app, values, by }, apps.choose { app, choice, by }, apps.test { app }, apps.disconnect { app, by }
+//                                the app's new state (services/connectors/connectors.js); the shop let only its owner ask
+//   apps.phrase { app }          { phrase }   what Another app checks our messages with
 //   shippo.*                     Connect Shippo (services/shippo/link.js), when `shippo` is passed in
 //
 // Our own apps carry `own` (their short name) in both lists, so the shop can match them to its own pages.
 //
-//   createAppShopDoor({ registry, installs, makers, connections?, shippo? })  ->  shopCall(request)
+//   createAppShopDoor({ registry, installs, makers, connections?, connectors?, shippo? })  ->  shopCall(request)
 import { serviceKeyMatches } from "../email/http.js";
 import { SignupError } from "../../signup/signup.js";
 import { ownAppNameOf } from "./ownApps.js";
@@ -21,7 +24,7 @@ const header = (headers, name) => {
   return typeof found?.[1] === "string" ? found[1] : "";
 };
 
-export function createAppShopDoor({ registry, installs, makers, connections = null, shippo = null }) {
+export function createAppShopDoor({ registry, installs, makers, connections = null, connectors = null, shippo = null }) {
   const named = (app) => { const own = ownAppNameOf(app.appId); return own ? { ...app, own } : app; };
   const OPS = {
     "apps.installed": async (shopId) => ({ apps: (await installs.installedOn(shopId)).map(named) }),
@@ -36,6 +39,13 @@ export function createAppShopDoor({ registry, installs, makers, connections = nu
       if (typeof args.appId !== "string" || !args.appId) throw new SignupError(400, "Pick an app.");
       return installs.removeForShop(shopId, args.appId, typeof args.by === "string" ? args.by : "");
     },
+    ...(connectors ? {
+      "apps.connect": async (shopId, args) => ({ connection: await connectors.connect(shopId, args.app, args.values, args.by) }),
+      "apps.choose": async (shopId, args) => ({ connection: await connectors.choose(shopId, args.app, args.choice) }),
+      "apps.test": async (shopId, args) => ({ connection: await connectors.test(shopId, args.app) }),
+      "apps.disconnect": async (shopId, args) => ({ connection: await connectors.disconnect(shopId, args.app, args.by) }),
+      "apps.phrase": async (shopId, args) => connectors.phrase(shopId, args.app),
+    } : {}),
   };
 
   return {

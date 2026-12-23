@@ -15,6 +15,8 @@ export type AppActions = {
   open?: { label: string; onClick: () => void; outside?: boolean };
   choose?: (id: string) => Promise<void>;
   test?: () => Promise<void>;
+  /** The private phrase the other app can check our orders with. */
+  phrase?: () => Promise<string>;
   disconnect?: () => Promise<void>;
 };
 
@@ -101,6 +103,7 @@ function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; s
   const [pick, setPick] = useState(c?.choice?.id ?? "");
   const [picking, setPicking] = useState(state.status === "choose");
   const [tested, setTested] = useState(false);
+  const [phrase, setPhrase] = useState("");
   const facts = ([
     ["Account", c?.account], ["Sends to", c?.choice?.name],
     [c?.counts === "readers" ? "Readers sent" : "Orders sent", typeof c?.count === "number" ? c.count.toLocaleString() : undefined],
@@ -109,7 +112,7 @@ function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; s
   return (
     <section className="ap-tile-card" aria-label="How it's doing">
       <h2>{state.status === "fix" ? "It needs you" : state.status === "choose" ? "One more step" : "It's working"}</h2>
-      {state.words && state.status !== "choose" && !c?.count && <p className="ap-page-words">{state.words}</p>}
+      {state.words && state.status !== "choose" && (state.status === "fix" || !c?.count) && <p className="ap-page-words">{state.words}</p>}
       {facts.length > 0 && <dl className="ap-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {picking && actions.choose && (
         <form className="ap-form" onSubmit={(e) => { e.preventDefault(); if (pick) void run("choose", async () => { await actions.choose!(pick); setPicking(false); }); }}>
@@ -121,6 +124,8 @@ function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; s
         </form>
       )}
       {extra}
+      {c?.note && <p className="ap-page-words">{c.note}</p>}
+      {phrase && <TextField label="Signing phrase" value={phrase} readOnly hint="Give it only to that app. It proves an order really came from your shop." onFocus={(e) => e.currentTarget.select()} />}
       {error && <p role="alert" className="ap-problem">{error}</p>}
       {tested && !error && <p role="status" className="ap-line">Sent. Look for it in {entry.name}.</p>}
       <div className="ap-actions">
@@ -129,6 +134,7 @@ function Running({ entry, state, actions, extra, onAgain }: { entry: AppEntry; s
           ? <PrimaryButton icon={actions.open.outside ? <ExternalLink size={15} aria-hidden /> : undefined} onClick={actions.open.onClick}>{actions.open.label}</PrimaryButton>
           : <SecondaryButton icon={actions.open.outside ? <ExternalLink size={15} aria-hidden /> : undefined} onClick={actions.open.onClick}>{actions.open.label}</SecondaryButton>)}
         {actions.test && state.status !== "choose" && <SecondaryButton busy={busy === "test"} disabled={!!busy} onClick={() => { setTested(false); void run("test", actions.test!).then((ok) => setTested(ok)); }}>Send a test</SecondaryButton>}
+        {actions.phrase && !phrase && <SecondaryButton busy={busy === "phrase"} disabled={!!busy} onClick={() => void run("phrase", async () => setPhrase(await actions.phrase!()))}>Show signing phrase</SecondaryButton>}
         {!picking && actions.choose && c?.choice && <SecondaryButton onClick={() => setPicking(true)}>Change list</SecondaryButton>}
         {state.status !== "fix" && onAgain && <GhostButton onClick={onAgain}>Change details</GhostButton>}
         {actions.disconnect && <GhostButton busy={busy === "off"} disabled={!!busy} onClick={() => void run("off", actions.disconnect!)}>Disconnect</GhostButton>}

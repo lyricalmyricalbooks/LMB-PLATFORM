@@ -10,11 +10,13 @@ import { DataTable, EmptyState, PageBadge, SecondaryButton, StatusBadge, TabPane
 import { addAddress, appsApi, type ActivityRow, type AppsApi } from "./appActivity";
 import { adPixelsApi } from "./AdPixelsCard";
 import { clarityApi, clarityUrls, cleanClarityId } from "./clarityAdmin";
+import { tawkApi } from "./tawkAdmin";
+import { cleanTawkChat } from "../lib/tawkChat";
 import { cleanMetaPixelId, cleanPinterestTagId, cleanTiktokPixelId } from "../lib/adPixels";
 import { shopProfile } from "../../lib/shopProfile";
 import { adminApi } from "./api";
 import { appEntry, type AppEntry } from "./apps/catalog";
-import { isConnected, useAppStates, type PublicIds, type QuickBooksStatus } from "./apps/states";
+import { isConnected, readIds, useAppStates, type PublicIds, type QuickBooksStatus } from "./apps/states";
 import { StoreTab } from "./apps/StoreTab";
 import { ConnectedTab } from "./apps/ConnectedTab";
 import { AppPage, OtherAppPage, type AppActions } from "./apps/AppPage";
@@ -55,6 +57,7 @@ function Activity({ load }: { load: () => Promise<ActivityRow[]> }) {
 
 /** The IDs that live in the shop's own settings: how each is checked, and what to say when it isn't one. */
 const PUBLIC_ID: Record<keyof PublicIds, { clean: (v: string) => string; wrong: string }> = {
+  tawk: { clean: cleanTawkChat, wrong: "That isn't a direct chat link. It starts with https://tawk.to/chat/." },
   clarity: { clean: cleanClarityId, wrong: "That isn't a Clarity project ID. It's about 10 letters and digits." },
   facebook: { clean: cleanMetaPixelId, wrong: "That isn't a pixel ID. It's a long number, as Meta shows it." },
   pinterest: { clean: cleanPinterestTagId, wrong: "That isn't a tag ID. It's a long number, as Pinterest shows it." },
@@ -77,7 +80,7 @@ function useProductPhoto(): string {
 }
 
 export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quickbooks, open, onOpen, servicesOnly = false, onOpenSettingsTab }: {
-  api?: Pick<AppsApi, "installed" | "store" | "connections" | "remove" | "activity">; shopId?: string; quickbooks?: BuiltInQuickBooks;
+  api?: Pick<AppsApi, "installed" | "store" | "connections" | "remove" | "activity" | "connect" | "choose" | "test" | "disconnect" | "phrase">; shopId?: string; quickbooks?: BuiltInQuickBooks;
   /** The tab or app the address names (#settings/apps/<this>), and the page telling the address when it changes. */
   open?: string; onOpen?: (id: string) => void;
   servicesOnly?: boolean;
@@ -102,9 +105,10 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
   };
 
   const saveId = async (id: keyof PublicIds, value: string) => {
-    const now: PublicIds = ids ?? { clarity: "", ...(await adPixelsApi.load().then((a: { meta: string; pinterest: string; tiktok: string }) => ({ facebook: a.meta, pinterest: a.pinterest, tiktok: a.tiktok }))) };
+    const now: PublicIds = ids ?? await readIds();
     const next = { ...now, [id]: value };
     if (id === "clarity") await clarityApi.save(value);
+    else if (id === "tawk") await tawkApi.save(value);
     else await adPixelsApi.save({ meta: next.facebook, pinterest: next.pinterest, tiktok: next.tiktok });
     setIds(next);
   };
@@ -115,12 +119,13 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
       const id = entry.id;
       return {
         connect: async (values) => {
-          const value = PUBLIC_ID[id].clean(values.id ?? "");
+          const value = PUBLIC_ID[id].clean(Object.values(values)[0] ?? "");
           if (!value) throw new Error(PUBLIC_ID[id].wrong);
           await saveId(id, value);
           toast.success(`${entry.name} is connected`);
         },
         disconnect: () => off(entry.name, () => saveId(id, "")),
+        ...(id === "tawk" && ids?.tawk ? { open: { label: "Open tawk.to", outside: true, onClick: () => window.open("https://dashboard.tawk.to/", "_blank", "noopener") } } : {}),
         ...(id === "clarity" && ids?.clarity ? { open: { label: "Open Clarity", outside: true, onClick: () => window.open(clarityUrls(ids.clarity).dashboard, "_blank", "noopener") } } : {}),
       };
     }
@@ -138,6 +143,20 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
       return {
         ...(app ? { open: { label: installed ? `Open ${entry.name} settings` : `Connect ${entry.name}`, outside: true, onClick: () => window.open(addAddress(app, shopId), "_blank", "noopener") } } : {}),
         ...(installed ? { disconnect: () => off(entry.name, async () => { await api.remove(installed.appId); reloadPlatform(); }) } : {}),
+      };
+    }
+    if (entry.connect === "paste") {
+      const id = entry.id;
+      return {
+        connect: async (values) => {
+          const now = await api.connect(id, values);
+          toast.success(now?.state === "choose" ? `${entry.name} is connected. One more step.` : `${entry.name} is connected`);
+          await reloadPlatform();
+        },
+        ...(entry.choose ? { choose: async (choice) => { await api.choose(id, choice); toast.success("Saved"); await reloadPlatform(); } } : {}),
+        ...(entry.test ? { test: () => api.test(id) } : {}),
+        ...(id === "anyapp" ? { phrase: () => api.phrase(id) } : {}),
+        disconnect: () => off(entry.name, async () => { await api.disconnect(id); await reloadPlatform(); }),
       };
     }
     return {};

@@ -25,6 +25,7 @@ import { applyFavicon } from "./favicon";
 import { applyCustomCode } from "./customCode";
 import { configureGa4 } from "../../lib/ga4";
 import { configureClarity } from "../../lib/clarity";
+import { configureTawk } from "../../lib/tawkChat";
 import { adIdsOf, configureAdPixels } from "../../lib/adPixels";
 import { applyBackorderPolicy } from "./backorder";
 import { withBundleStock } from "./bundleStock";
@@ -275,6 +276,9 @@ export function useSiteData() {
   // Microsoft Clarity (Settings › General › Microsoft Clarity): same rule as Google, never on checkout/account/tracking.
   const clarityId = (settings as any)?.analytics?.clarityProjectId;
   useEffect(() => { configureClarity(clarityId); }, [clarityId]);
+  // tawk.to live chat (Settings › Apps): only after a clear yes to cookies, never at checkout (lib/tawkChat.ts).
+  const tawkChat = (settings as any)?.analytics?.tawkChat;
+  useEffect(() => { configureTawk(tawkChat); }, [tawkChat]);
   // Ad tracking codes (Settings › General › Ad tracking): only after the shopper says yes to marketing (lib/adPixels.ts).
   const adKey = JSON.stringify(adIdsOf(settings));
   useEffect(() => { configureAdPixels(settings); }, [adKey]);

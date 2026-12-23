@@ -2229,11 +2229,21 @@ async function loadOwnApps() {
   const since = (at) => (at ? `since ${dateOnly(at)}` : null);
   const line = (...parts) => { const said = parts.filter(Boolean).join(", "); return said ? said[0].toUpperCase() + said.slice(1) : null; };
   try {
-    const [{ apps }, chit, mail, books] = await Promise.all([
+    const [{ apps, connected = {} }, chit, mail, books] = await Promise.all([
       api("POST", "/control/own-apps"), readChitChats().catch(() => null),
       api("POST", "/control/mailchimp").catch(() => null), api("POST", "/control/quickbooks").catch(() => null),
     ]);
     const linked = {};
+    for (const [name, shops] of Object.entries(connected)) {
+      const title = apps.find((a) => a.name === name)?.title ?? name;
+      linked[title] = { ready: true, lead: null, shops: shops.map((s) => ({
+        shopId: s.shopId, name: s.pressName,
+        sub: line(since(s.connectedAt), `${s.count ? plural(s.count, s.counts === "readers" ? "reader" : "order") : "nothing"} sent${s.lastAt ? `, last ${when(s.lastAt)}` : " yet"}`),
+        ...(s.state === "fix" ? { level: "bad", words: "Stopped", notes: [`${s.problem ?? "No reason given."}${s.stoppedAt ? ` Since ${dateOnly(s.stoppedAt)}.` : ""}`] }
+          : s.note ? { level: "warn", words: "One order not sent", notes: [s.note] }
+            : s.state === "choose" ? { level: "none", words: "Picking a list" } : { level: "good", words: "Working" }),
+      })) };
+    }
     if (chit) linked["Chit Chats"] = { ready: chit.ready, lead: chit.ready ? null : "Chit Chats isn’t switched on yet, so nothing is sent until it is.", shops: chit.shops.map((s) => ({
       shopId: s.shopId, name: s.pressName,
       sub: line(since(s.connectedAt), s.waiting ? `${plural(s.waiting, "order")} waiting for tracking${s.late ? `, the oldest over ${chit.waitingDays} days` : ""}` : "no orders waiting", s.emailsOff ? "emails off" : null),

@@ -1,8 +1,8 @@
 // How each of a shop's connections is doing, for its Settings › Apps (op `apps.connections` on the store's shop door).
 // One plain answer per app, whoever keeps the record: Chit Chats and Mailchimp have their own (services/chitchats,
-// services/mailchimp). Never a key, a token or a customer's details.
+// services/mailchimp), the ones connected by pasting one thing share connectors.js. Never a key, a token or a customer's details.
 //
-//   createConnectionStates({ chitchats, mailchimp })  ->  statesFor(shopId)  ->  { [app]: { state, counts, ... } }
+//   createConnectionStates({ chitchats, mailchimp, connectors? })  ->  statesFor(shopId)  ->  { [app]: { state, counts, ... } }
 //
 //   state  "off" (not connected) | "choose" (pick a list first) | "working" | "fix" (the owner has to do something)
 //
@@ -24,11 +24,11 @@ export function mailchimpState(row) {
   };
 }
 
-export function createConnectionStates({ chitchats, mailchimp }) {
+export function createConnectionStates({ chitchats, mailchimp, connectors = null }) {
   return {
     async statesFor(shopId) {
-      const [cc, mc] = await Promise.all([chitchats.get(shopId), mailchimp.get(shopId)]);
-      return { chitchats: chitChatsState(cc), mailchimp: mailchimpState(mc) };
+      const [cc, mc, others] = await Promise.all([chitchats.get(shopId), mailchimp.get(shopId), connectors ? connectors.statesFor(shopId) : {}]);
+      return { ...others, chitchats: chitChatsState(cc), mailchimp: mailchimpState(mc) };
     },
   };
 }
