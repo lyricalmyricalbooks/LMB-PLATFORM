@@ -21,7 +21,7 @@
 .rp:not(.studio-editor) .rp-btile-big[data-size="name"][data-long] { font-size: clamp(20px, 1.7vw, 24px); line-height: 1.12; }
 /* An amount of money, always clear of the tile's edge however long it is. */
 .rp-btile-body:has(> .rp-btile-big[data-size="money"]) { container-type: inline-size; }
-.rp:not(.studio-editor) .rp-btile-big[data-size="money"] { font-size: clamp(20px, 13.5cqi, 38px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: normal; }
+.rp:not(.studio-editor) .rp-btile-big[data-size="money"] { font-size: clamp(20px, 12.4cqi, 38px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: normal; }
 .rp:not(.studio-editor) .rp-btile-big[data-size="words"] { max-width: 20ch; font-size: clamp(22px, 2.1vw, 30px); line-height: 1.14; letter-spacing: -0.03em; }
 .rp-btile-big small { font-size: 0.4em; font-weight: 500; letter-spacing: -0.02em; }
 .rp-btile-line { margin-top: 8px !important; font-size: 15px; line-height: 1.4; }
@@ -133,7 +133,7 @@ button.rp-row-name:hover { text-decoration: underline; text-underline-offset: 3p
 button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 4px; }
 .rp-row-sub { display: block; margin-top: 1px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 /* A very long word breaks instead of pushing the other columns off the card; the name still keeps room for a usual one. */
-.rp-row-name { overflow-wrap: anywhere; }
+.rp-row-name, .rp-row-sub { overflow-wrap: anywhere; }
 .rp-listtable td:has(.rp-row-name) { min-width: 150px; }
 
 .rp-narrow, .rp-ftab[data-narrow] { display: none; }
