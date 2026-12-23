@@ -22,7 +22,7 @@ const dollars = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en", { minimumF
 const newBatch = () => `run-${globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`}`.toLowerCase().slice(0, 40);
 const dayWords = (d: string) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "");
 
-export function PastOrdersDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+export function PastOrdersDialog({ onClose, onDone, initialFile }: { onClose: () => void; onDone: () => void; initialFile?: File }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [chosen, setChosen] = useState<{ name: string; file: PastOrderFile }[]>([]);
   const file = useMemo(() => (chosen.length ? mergePastOrderFiles(chosen) : null), [chosen]);
@@ -78,6 +78,9 @@ export function PastOrdersDialog({ onClose, onDone }: { onClose: () => void; onD
     // A file chosen twice counts once.
     setChosen((was) => [...(add ? was : []), ...read].filter((c, i, all) => all.findIndex((o) => o.name === c.name) === i));
   };
+
+  // A file dropped somewhere else (the Helper’s chat) is read as soon as the window opens.
+  useEffect(() => { if (initialFile) void choose([initialFile], false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bring = async () => {
     if (!ready?.orders.length || busy) return;

@@ -193,6 +193,7 @@ function withTotal(book, patch) {
 }
 
 /** `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). */
+const NOTHING = "Nothing would change.";
 function createShopActions({ db, deleted, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
   const view = (id, record) => ({
@@ -213,7 +214,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       : refuse(Object.hasOwn(shopDo.opens, request.action || "") ? "You finish that one yourself, so ask the shop's helper for it on its own." : "The helper can't make that change.");
     const get = (ref) => ref.get();
     const plan = await action.plan({ db, get, assume, now: at, links: await stockLinks(get), ...reader({ db, get, assume }) }, bothNames(request));
-    if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
+    if (!plan.lines.length && !plan.make) refuse(NOTHING);
     return { plan, summary: action.summary(plan, request) };
   }
 
@@ -493,4 +494,4 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "product";
 
-module.exports = { createShopActions, shownMake, Refused, ACTION_NAMES: Object.keys(ACTIONS) };
+module.exports = { createShopActions, shownMake, Refused, NOTHING, ACTION_NAMES: Object.keys(ACTIONS) };

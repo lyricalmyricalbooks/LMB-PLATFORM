@@ -11,7 +11,7 @@ import type { Book } from "../features/site/types";
 
 // Whether the buttons show is useAiWriter (shopHelper.ts).
 
-export type AiTask = "bookSeo" | "bookDescription" | "photoAlt" | "pageSeo" | "rewrite" | "sectionDraft" | "pageDraft" | "starterWords" | "receiptRead" | "newsletterDraft" | "postDraft" | "collectionIntro" | "productFromPhotos" | "slipRead" | "priceListRead" | "messageReply";
+export type AiTask = "bookSeo" | "bookDescription" | "photoAlt" | "pageSeo" | "rewrite" | "sectionDraft" | "pageDraft" | "starterWords" | "receiptRead" | "newsletterDraft" | "postDraft" | "collectionIntro" | "productFromPhotos" | "slipRead" | "paperRead" | "priceListRead" | "messageReply" | "pageFill";
 /** Studio's section drafts carry lists (`items`) as well as words. Every answer also says which AI wrote it
  * (`provider`, `model`) and `fellBack: true` when the chosen one had run out and the other saved key answered. */
 export type AiResult = Record<string, any>;

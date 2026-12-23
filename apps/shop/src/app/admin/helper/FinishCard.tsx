@@ -3,6 +3,7 @@ import type { HelperOpen } from "../shopHelper";
 import { afterFinish, canUndo, FINISHERS, type FinishCheck } from "./finish";
 import { finishIt, finishLater, finishUndo } from "./chat";
 import { handOver } from "./handOver";
+import { workPage } from "./pageWork";
 import { Lead, Shown, Tiles, type Tone } from "./tiles";
 
 // Something only the owner may do, on one card: what will happen, and the button that does it. Without a `finish`, or
@@ -40,7 +41,7 @@ export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; 
     if (below > 0) box.scrollTop += below;
   }, [check]);
 
-  const openIt = () => { for (const [page, filled] of Object.entries(open.prefill || {})) handOver(page, filled); onOpenTab(open.tab!); };
+  const openIt = () => { for (const [page, filled] of Object.entries(open.prefill || {})) handOver(page, filled); onOpenTab(open.tab!); if (open.work) void workPage(open.work); };
   const ready = check && !check.stop ? (check as Extract<FinishCheck, { yes: string }>) : null;
   const busy = finish?.busy;
   const final = finish?.run.startsWith("delete");

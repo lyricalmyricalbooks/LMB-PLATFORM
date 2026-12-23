@@ -1,0 +1,179 @@
+// Pictures of the shop's own pages and parts (designer step 3, 23 December 2026). One hidden copy of the real storefront
+// is shown a design, and what it drew is kept as plain HTML: no scripts, nothing to click, nothing that can write. A
+// picture is then a still frame scaled to its card (PagePicture.tsx), so twenty cards cost one storefront, not twenty.
+import { deliverPreviewState, type buildPreviewState } from "./studioWorkflow";
+
+/** `paper` is the page's own background, for a card taller than the part on it. */
+export type Snap = { html: string; width: number; height: number; paper?: string };
+type State = ReturnType<typeof buildPreviewState>;
+
+export const PICTURE_WIDTH = 1280;
+/** Parts are taken on a narrower page, so their words can be read on a card. */
+const PART_WIDTH = 1060;
+const TALL = 900, TALLER = 1340;
+const QUIET = 220, LONGEST = 5000, FIRST_LOAD = 20000, IDLE = 60000;
+
+const STILL = `*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}
+html{overflow:hidden!important;scroll-behavior:auto!important}[data-draw-later]{content-visibility:visible!important}`;
+
+const escapeAttr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+const openTag = (el: Element, name = el.tagName.toLowerCase()) =>
+  `<${name}${[...el.attributes].map(a => ` ${a.name}="${escapeAttr(a.value)}"`).join("")}>`;
+
+function sheetText(el: HTMLStyleElement): string {
+  if (el.textContent?.trim()) return el.textContent;
+  try { return [...(el.sheet?.cssRules || [])].map(r => r.cssText).join("\n"); } catch { return ""; }
+}
+
+/** Everything on the page that decides how it looks, except what sits inside `inside` (that comes along with it). */
+function headOf(doc: Document, inside: Element): string {
+  const parts = [...doc.querySelectorAll<HTMLElement>("style,link[rel~=stylesheet]")].filter(el => !inside.contains(el)).map(el =>
+    el instanceof doc.defaultView!.HTMLStyleElement ? `<style>${sheetText(el).replace(/<\/style/gi, "<\\/style")}</style>`
+      : `<link rel="stylesheet" href="${escapeAttr((el as HTMLLinkElement).href)}">`);
+  return `<meta charset="utf-8"><base href="${escapeAttr(doc.location.href)}">${parts.join("")}<style>${STILL}</style>`;
+}
+
+/** Parts sized by the screen (a full-screen opening) keep the size they had on a normal screen, however tall the card is. */
+function screenSized(frame: HTMLIFrameElement, all: Element[]): Map<number, number> {
+  const before = all.map(el => el.getBoundingClientRect().height);
+  frame.style.height = `${TALLER}px`;
+  const out = new Map<number, number>();
+  all.forEach((el, i) => { if (Math.abs(el.getBoundingClientRect().height - before[i]) > 1) out.set(i, before[i]); });
+  frame.style.height = `${TALL}px`;
+  return out;
+}
+
+/** A still copy of `root` as it looks now. */
+function stillCopy(frame: HTMLIFrameElement, root: Element): string {
+  const win = frame.contentWindow! as Window & typeof globalThis;
+  const all = [...root.querySelectorAll("*")], copy = root.cloneNode(true) as Element, copies = [...copy.querySelectorAll("*")];
+  const sized = screenSized(frame, all), gone: Element[] = [];
+  all.forEach((el, i) => {
+    const to = copies[i] as HTMLElement, tag = el.tagName;
+    if (/^(SCRIPT|NOSCRIPT|TEMPLATE)$/.test(tag)) { gone.push(to); return; }
+    if (tag === "IFRAME") { to.removeAttribute("src"); to.removeAttribute("srcdoc"); return; }
+    if (tag === "VIDEO") to.removeAttribute("autoplay");
+    if (/^(INPUT|TEXTAREA)$/.test(tag) && (el as HTMLInputElement).value) to.setAttribute("value", (el as HTMLInputElement).value);
+    const cs = win.getComputedStyle(el);
+    // Bars and pop-ups that float over the page say nothing about the page itself.
+    if (cs.position === "fixed" && !el.closest("header")) { gone.push(to); return; }
+    if (!to.style) return;
+    // Caught before it had faded in, or before its photo arrived.
+    const own = (el as HTMLElement).style;
+    if (own?.opacity && Number(own.opacity) < 1 && (Number(own.opacity) < 0.02 || /translate|scale/.test(own.transform))) { to.style.opacity = "1"; to.style.transform = "none"; }
+    if (tag === "IMG" && !(el as HTMLImageElement).complete && Number(cs.opacity) < 0.1 && !el.closest(".fm-card-hover-photo") && !el.classList.contains("fm-card-hover-photo")) to.style.opacity = "1";
+    const was = sized.get(i);
+    if (was !== undefined) { to.style.height = `${was}px`; to.style.minHeight = "0"; to.style.maxHeight = "none"; }
+  });
+  gone.forEach(el => el.remove());
+  return copy.outerHTML;
+}
+
+/** The page's colour behind a part. */
+function paperOf(frame: HTMLIFrameElement, part: Element): string {
+  const win = frame.contentWindow!, clear = /^(transparent|rgba\(0, 0, 0, 0\))$/;
+  for (let el = part.parentElement; el; el = el.parentElement) {
+    const color = win.getComputedStyle(el).backgroundColor;
+    if (color && !clear.test(color)) return color;
+  }
+  return "";
+}
+
+function snapPage(frame: HTMLIFrameElement): Snap | null {
+  // A short page leaves room below it on a tall card: that room is the page's own colour.
+  const doc = frame.contentDocument!, main = doc.querySelector("main"), paper = main ? paperOf(frame, main) : "";
+  return { html: `<!doctype html>${openTag(doc.documentElement)}<head>${headOf(doc, doc.body)}${paper ? `<style>html,body{background:${paper}!important}</style>` : ""}</head>${stillCopy(frame, doc.body)}</html>`, width: PICTURE_WIDTH, height: TALL, paper };
+}
+
+function snapPart(frame: HTMLIFrameElement, id: string): Snap | null {
+  const doc = frame.contentDocument!, part = doc.querySelector(`[data-fm-section="${CSS.escape(id)}"]`);
+  const height = part?.getBoundingClientRect().height || 0;
+  // A bar that follows the shopper or a pop-up has no place of its own on the page.
+  if (!part || height < 24) return null;
+  let html = stillCopy(frame, part);
+  for (let el = part.parentElement; el && el !== doc.documentElement; el = el.parentElement) {
+    const shell = el.cloneNode(false) as HTMLElement;
+    Object.assign(shell.style, { minHeight: "0", height: "auto", margin: "0", padding: "0", transform: "none", opacity: "1" });
+    html = `${openTag(shell)}${html}</${el.tagName.toLowerCase()}>`;
+  }
+  const paper = paperOf(frame, part);
+  return { html: `<!doctype html>${openTag(doc.documentElement)}<head>${headOf(doc, part)}<style>html,body{background:${paper}!important}</style></head>${html}</html>`, width: PART_WIDTH, height: Math.floor(height), paper };
+}
+
+/** Resolves once the page has stopped changing and has something on it. */
+function settled(frame: HTMLIFrameElement): Promise<void> {
+  return new Promise(resolve => {
+    const win = frame.contentWindow as Window & typeof globalThis, doc = frame.contentDocument!, start = Date.now();
+    let timer = 0;
+    const has = () => (doc.querySelector("main")?.textContent || "").trim().length > 20;
+    const check = () => { if (has() || Date.now() - start > LONGEST) end(); else arm(); };
+    const arm = () => { window.clearTimeout(timer); timer = window.setTimeout(check, QUIET); };
+    const watch = new win.MutationObserver(() => { if (Date.now() - start > LONGEST) end(); else arm(); });
+    const end = () => { window.clearTimeout(timer); watch.disconnect(); resolve(); };
+    watch.observe(doc.documentElement, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class", "src"] });
+    arm();
+  });
+}
+
+/** `wanted` is asked just before a picture is taken: a list that was closed takes no more. */
+export type PageCamera = {
+  /** The top of the page at `path`, as the shop would draw `state`. */
+  page: (path: string, state: State, wanted?: () => boolean) => Promise<Snap | null>;
+  /** The parts with these ids on the page at `path`. One that has no place of its own on the page is null. */
+  parts: (path: string, state: State, ids: string[], wanted?: () => boolean) => Promise<Record<string, Snap | null>>;
+  dispose: () => void;
+};
+
+/** `path` is the storefront's own ("/", "/books/x?template=default"). Work is done one page at a time, in order. */
+export function createPageCamera(): PageCamera {
+  let frame: HTMLIFrameElement | null = null, queue: Promise<unknown> = Promise.resolve(), idle = 0, over = false;
+  const url = (path: string) => `${window.location.origin}${(import.meta.env.BASE_URL || "/").replace(/\/$/, "")}${path}${path.includes("?") ? "&" : "?"}preview=true`;
+  const drop = () => { frame?.remove(); frame = null; };
+
+  const open = (path: string) => new Promise<boolean>(resolve => {
+    const el = document.createElement("iframe");
+    frame = el;
+    const end = (ok: boolean) => { window.clearTimeout(timer); window.removeEventListener("message", onMessage); resolve(ok); };
+    const onMessage = (e: MessageEvent) => { if (e.source === el.contentWindow && e.data?.type === "PREVIEW_READY") end(true); };
+    const timer = window.setTimeout(() => end(false), FIRST_LOAD);
+    window.addEventListener("message", onMessage);
+    el.src = url(path); el.tabIndex = -1; el.title = ""; el.setAttribute("aria-hidden", "true"); el.setAttribute("data-studio-camera", "");
+    // On screen but see-through: a browser holds back drawing and timers in a frame that is off it.
+    Object.assign(el.style, { position: "fixed", left: "0", top: "0", width: `${PICTURE_WIDTH}px`, height: `${TALL}px`, border: "0", opacity: "0", pointerEvents: "none", zIndex: "-1" });
+    (el as any).inert = true;
+    document.body.append(el);
+  });
+
+  const shoot = <T,>(path: string, state: State, width: number, take: (frame: HTMLIFrameElement) => T, wanted: () => boolean = () => true): Promise<T | null> => {
+    const run = async () => {
+      if (over || !wanted()) return null;
+      window.clearTimeout(idle);
+      try {
+        if (!frame && !await open(path)) { drop(); return null; }
+        frame!.style.width = `${width}px`;
+        const win = frame!.contentWindow as Window & typeof globalThis, to = new URL(url(path));
+        if (win.location.pathname + win.location.search !== to.pathname + to.search) {
+          win.history.pushState(null, "", to.pathname + to.search);
+          win.dispatchEvent(new win.PopStateEvent("popstate"));
+          win.scrollTo(0, 0);
+        }
+        deliverPreviewState(win, state, window.location.origin);
+        await settled(frame!);
+        return over ? null : take(frame!);
+      } catch (err) {
+        console.warn("[Studio] a page picture could not be made", err);
+        drop();
+        return null;
+      } finally { idle = window.setTimeout(drop, IDLE); }
+    };
+    const next = queue.then(run, run);
+    queue = next;
+    return next;
+  };
+
+  return {
+    page: (path, state, wanted) => shoot(path, state, PICTURE_WIDTH, snapPage, wanted),
+    parts: async (path, state, ids, wanted) => (await shoot(path, state, PART_WIDTH, f => Object.fromEntries(ids.map(id => [id, snapPart(f, id)])), wanted)) || {},
+    dispose: () => { over = true; window.clearTimeout(idle); drop(); },
+  };
+}

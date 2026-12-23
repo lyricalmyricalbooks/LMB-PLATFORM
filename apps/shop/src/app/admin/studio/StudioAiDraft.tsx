@@ -1,10 +1,10 @@
-// Studio 3.0 phase 8 · Add section › "✦ Draft with AI": the owner says what a section (or a whole page) should say, the
-// AI writes the words, and the draft shows on the page (preview only) until Add to page makes it one undoable change.
+// Studio 3.0 phase 8 · Add › "Draft with AI": the owner says what a section (or a whole page) should say, the
+// AI writes the words, and the draft is shown as a picture until Add to page makes it one undoable change.
 // Plan "Studio to Shopify/Squarespace level", phase 6 (2 December 2026): "Show 3 versions" asks for three takes on one
 // section to choose from, and "A whole page" plans 2 to 5 sections at once. Colophon shops write through their own
 // project on the server (functions/adminReports.js `platformAi`), so no key is asked for there.
 import { useContext, useEffect, useRef, useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { AiWriteError, askAi } from "../aiWriter";
 import { PrimaryButton, SecondaryButton } from "../riso/components";
 import { getBlocksKey, getSectionMeta } from "../ThemeEditorExtensions";
@@ -17,7 +17,7 @@ import type { Section } from "./studioModel";
 const VERSIONS = 3;
 const PAGE_EXAMPLE = "An About page: who we are, how we make things, and the questions people ask us.";
 
-export function StudioAiDraft({ onPreview, onAdd, startOpen = false }: { onPreview: (sections: Section[] | null) => void; onAdd: (sections: Section[]) => void; startOpen?: boolean }) {
+export function StudioAiDraft({ onPreview, onAdd }: { onPreview: (sections: Section[] | null) => void; onAdd: (sections: Section[]) => void }) {
   const ai = useContext(StudioAiContext);
   const types = Object.entries(DRAFT_TYPES);
   const [mode, setMode] = useState<"section" | "page">("section");
@@ -72,9 +72,8 @@ export function StudioAiDraft({ onPreview, onAdd, startOpen = false }: { onPrevi
   const titleOf = (s: Section) => String(s.settings?.title || "").trim() || "Untitled";
 
   return (
-    <details className="studio-library-group studio-ai-draft" data-studio-ai-draft open={startOpen || undefined}>
-      <summary><Sparkles size={14} aria-hidden /> Draft with AI</summary>
-      <p className="studio-hint">Say what you want; the AI writes the words and the draft shows on the page to try. Nothing is added until you choose Add to page. It never adds prices, dates, reviews or quotes you didn't give it.</p>
+    <section className="studio-library-group studio-ai-draft" data-studio-ai-draft aria-label="Draft with AI">
+      <p className="studio-hint">Say what you want; the AI writes the words and shows you the draft here. Nothing is added until you choose Add to page. It never adds prices, dates, reviews or quotes you didn't give it.</p>
       <div className="studio-segmented" role="radiogroup" aria-label="What to draft">
         {([["section", "One section"], ["page", "A whole page"]] as const).map(([m, label]) => (
           <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={Boolean(busy)} data-ai-draft-mode={m}
@@ -122,13 +121,13 @@ export function StudioAiDraft({ onPreview, onAdd, startOpen = false }: { onPrevi
             {showing.map((s, i) => <li key={i}><span>{DRAFT_TYPES[s.type]?.label || s.type}</span> {titleOf(s)}</li>)}
           </ol>
         )}
-        <p className="studio-hint" role="status">{options.length > 1 ? "Showing the version you picked on the page. Try the others, then Add to page." : showing.length > 1 ? `Showing the ${showing.length} drafted sections on the page. Read them through, then Add to page.` : "Showing the draft on the page. Read it through, then Add to page."}</p>
+        <p className="studio-hint" role="status">{options.length > 1 ? "Showing the version you picked. Try the others, then Add to page." : showing.length > 1 ? `Showing the ${showing.length} drafted parts. Read them through, then Add to page.` : "Read it through, then Add to page."}</p>
         <div className="studio-inline-actions">
           <PrimaryButton size="sm" onClick={() => { const chosen = showing; clear(); setBrief(""); onAdd(chosen); }}>Add to page</PrimaryButton>
           <button type="button" className="studio-link-button" onClick={clear}>Cancel</button>
         </div>
       </>}
       {error && <p className="studio-hint" role="alert">{error.text}{error.needsKey && !colophon && <> <a href={settingsHref} target="_blank" rel="noopener">Open AI settings</a></>}</p>}
-    </details>
+    </section>
   );
 }

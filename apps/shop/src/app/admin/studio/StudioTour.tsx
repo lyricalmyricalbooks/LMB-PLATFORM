@@ -15,7 +15,7 @@ export const TOUR_STOPS: TourStop[] = [
   { target: "[data-studio-nav]", title: "Parts, Add and Look", body: "Parts lists what is on this page. Add puts something new on it. Look changes the colours and fonts of the whole website." },
   { target: ".studio-rail", title: "Everything you can change", body: "Page lists what is on this page. Style changes colours, fonts and buttons on every page. Pages holds the rest." },
   { target: ".studio-preview-frame", title: "Click your shop to edit it", body: "Click words to type over them. Click a photo to change it. Click anything else to change how that part looks." },
-  { target: ".studio-picker", title: "Choose the page", body: "Switch between your home page, product pages and the rest. The phone button shows it on a phone." },
+  { target: ".studio-picker-trigger", title: "Choose the page", body: "Switch between your home page, product pages and the rest. The phone button shows it on a phone." },
   { target: "[data-studio-publish]", title: "Publish when you like it", body: "Every change saves itself as a private draft. Publish puts it on your shop. Everything else is under ⋯." },
 ];
 

@@ -1188,7 +1188,11 @@ export function createDomainService({
       } catch (err) {
         if (err instanceof DomainError) return { status: err.status, body: { error: { code: err.code, message: err.message } } };
         console.error("Domain service error:", err);
-        return { status: 502, body: { error: { code: "google_error", message: "Google didn't answer about this address. Try again in a minute." } } };
+        // Google is only named when it really didn't answer. A refusal (401, 403) or a fault here is ours to fix.
+        const googles = err?.fromProvider === "google" && ![400, 401, 403].includes(err.status);
+        return { status: 502, body: { error: googles
+          ? { code: "google_error", message: "Google didn't answer about this address. Try again in a minute." }
+          : { code: "our_fault", message: "This didn't work, and it's a problem on our side. Try again later today." } } };
       }
     },
   };
