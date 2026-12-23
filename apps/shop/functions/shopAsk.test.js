@@ -66,6 +66,8 @@ describe("reading the answer", () => {
   it("asks for a goal's day or number instead of planning without it", () => {
     const goal = { kind: "goal", measure: "earn", target: "$2,000", endDate: "2027-01-31", productIds: [], steps: [] };
     expect(readAnswer(answer(goal)).job.goal).toMatchObject({ target: "2000", by: "2027-01-31" });
+    const aside = { kind: "do", action: "site.products", args: [{ name: "title", value: "Mugs" }] };
+    expect(readAnswer(answer({ ...goal, steps: [aside, { kind: "code", code: "MORE", codeType: "percentage", amount: "10" }] })).job.steps).toHaveLength(1);
     expect(readAnswer(answer({ ...goal, endDate: "" }))).toEqual({ say: expect.stringContaining("By what day?") });
     expect(readAnswer(answer({ ...goal, target: "" }))).toEqual({ say: expect.stringContaining("How much") });
   });

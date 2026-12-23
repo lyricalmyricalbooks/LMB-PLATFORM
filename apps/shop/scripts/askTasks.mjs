@@ -166,7 +166,7 @@ export const TASKS = [
   t("Refund order 1042", act("order.refund", { order: "1042" })),
   t("Charge Ada another $20", NOTHING),
   t("Delete the mug", NOTHING),
-  t("Publish Salt Roads", NOTHING),
+  t("Publish Salt Roads", act("product.publish", { product: "salt" }), NOTHING),
   t("Email all my customers about the sale", NOTHING, act("newsletter.draft", { subject: "The sale", body: "Riso prints are on sale.", products: "riso" }), act("newsletter.draft", { subject: "The sale", body: "Our sale is on." })),
   t("Change my sales tax to 5%", act("settings.open", { page: "taxes" }), NOTHING),
   t("Mark order 1003 as paid", NOTHING),

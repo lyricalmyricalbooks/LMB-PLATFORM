@@ -220,6 +220,17 @@ async function photosOpen(ctx, request) {
   return { run: "photos", productIds: picked.map((p) => p.id), title: "Describe photos" };
 }
 
+/** Publishing is the owner's own press: the product's page opens, with what a shopper would miss said first. */
+async function publishOpen(ctx, request) {
+  const [{ id, book }] = await ctx.products(request.product, { max: 1 }), title = text(book.title, 200);
+  if (book.status === "published") refuse(`${title} is already in your shop.`);
+  const missing = [...(Number(book.retailPrice) > 0 || variantsOf(book).some((v) => Number(v.price) > 0) ? [] : ["a price"]), ...(text(book.description, 10) ? [] : ["a description"])];
+  return {
+    tab: `products/${id}`, title: `Publish ${title}`, button: "Open the product", hint: "It's in your shop once you press Publish there.",
+    rows: [["Product", title], ...(missing.length ? [["Still missing", listed(missing)]] : [])],
+  };
+}
+
 const products = (plan) => plural(new Set(plan.lines.map((l) => l.productId || l.path)).size, "product");
 
 module.exports = {
@@ -234,7 +245,10 @@ module.exports = {
     "product.add_choices": { kind: "draft", together: true, ai: "product (id), option (like Size or Color), values (the new ones), price?, stock?: add sizes, colours or editions to a product", plan: addChoices, summary: (p) => `Add ${listed(p.values)} to ${p.title}` },
     "photo.describe": { kind: "words", plan: photoWords, summary: (p) => `Describe ${plural(p.lines.length, "photo")}` },
   },
-  opens: { "photos.describe": { ai: "products? (ids; leave out for the whole shop): look at product photos and write the descriptions they are missing", plan: photosOpen } },
+  opens: {
+    "product.publish": { ai: "product (id): open a product that isn't in the shop yet, ready to publish; the owner presses Publish", plan: publishOpen },
+    "photos.describe": { ai: "products? (ids; leave out for the whole shop): look at product photos and write the descriptions they are missing", plan: photosOpen },
+  },
   facts, productFacts,
   makes: {
     /** The copy, with the cost price and other private notes the original keeps out of shoppers' reach. */
