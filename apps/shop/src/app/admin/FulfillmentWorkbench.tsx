@@ -34,6 +34,7 @@ import {
 } from "./riso/components";
 import "./fulfillment.css";
 import { MONEY_SIGN } from "./moneySign";
+import type { OrderNextAct } from "./orderNextStep";
 
 type Props = {
   order: any;
@@ -46,8 +47,8 @@ type Props = {
   onReview: () => void;
   onCorrect: () => void;
   onPack: () => void;
-  /** The order page's bottom bar shows "Mark as packed", so the packing step doesn't repeat it. */
-  packInBar?: boolean;
+  /** What the order page's bottom bar offers now. A step leaves out its own main button when the bar already shows it. */
+  barAct?: OrderNextAct | null;
   /** Opens a label purchase elsewhere. Unused when `labelStep` is given. */
   onLabel?: () => void;
   /** Ship station: the parcel, rates and Buy label, drawn inside step 3 instead of the Buy label button. */
@@ -82,7 +83,7 @@ export function FulfillmentWorkbench({
   onReview,
   onCorrect,
   onPack,
-  packInBar,
+  barAct,
   onLabel,
   onDispatch,
   onShipPart,
@@ -308,22 +309,26 @@ export function FulfillmentWorkbench({
                   ))}
                 </ul>
               )}
-              <div className="fw-actions">
-                {issues.length ? (
-                  <PrimaryButton disabled={busy} onClick={onCorrect}>
-                    Correct address
-                  </PrimaryButton>
-                ) : (
-                  <PrimaryButton disabled={busy} onClick={onReview}>
-                    Confirm address
-                  </PrimaryButton>
-                )}
-                {!issues.length && (
-                  <SecondaryButton disabled={busy} onClick={onCorrect}>
-                    Edit address
-                  </SecondaryButton>
-                )}
-              </div>
+              {!(issues.length && barAct === "correct") && (
+                <div className="fw-actions">
+                  {issues.length ? (
+                    <PrimaryButton disabled={busy} onClick={onCorrect}>
+                      Correct address
+                    </PrimaryButton>
+                  ) : (
+                    <>
+                      {barAct !== "review" && (
+                        <PrimaryButton disabled={busy} onClick={onReview}>
+                          Confirm address
+                        </PrimaryButton>
+                      )}
+                      <SecondaryButton disabled={busy} onClick={onCorrect}>
+                        Edit address
+                      </SecondaryButton>
+                    </>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>
@@ -457,7 +462,7 @@ export function FulfillmentWorkbench({
         {packingActive && (
           <div className="fw-actions">
             {/* The page's bar at the bottom has "Mark as packed" already; orders without that bar (pickup, a test) keep it here. */}
-            {!packInBar && (
+            {barAct !== "pack" && (
               <PrimaryButton
                 disabled={busy || (packLines.length > 1 && ticked !== packLines.length)}
                 onClick={onPack}
