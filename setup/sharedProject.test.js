@@ -96,3 +96,19 @@ test("readying a named project refuses the platform's own, a missing one and one
   const result = await readySharedProject({ projectId: "moth-press", google, print: () => {} });
   assert.deepEqual([result.ok, result.ready, google.calls.length], [true, false, 0]);
 });
+
+test("one step can run by itself on a project that already holds shops, and nothing else is touched", async () => {
+  const { readySharedProject } = await import("./ready-shared-project.js");
+  const { google } = setup();
+  google.world.billing.set(P, { billingEnabled: true, billingAccountName: "billingAccounts/x" });
+  const lines = [];
+  const go = (options) => readySharedProject({ projectId: P, google, print: (line) => lines.push(line), ...options });
+  const dry = await go({ only: "12" });
+  assert.deepEqual(dry.ran.map((r) => [r.step, r.status]), [[12, "would-run"]]);
+  const real = await go({ only: "12", apply: true });
+  assert.deepEqual(real.ran.map((r) => [r.step, r.status]), [[12, "done"]]);
+  assert.equal(google.calls.length, 1);
+  assert.ok(!lines.some((line) => /is ready for shops/.test(line)), "one step never claims the whole project is ready");
+  await assert.rejects(go({ only: "99" }), /no step 99/);
+  await assert.rejects(go({ only: "", apply: true }), /no step/);
+});
