@@ -10,6 +10,8 @@
 "use strict";
 const { createHash } = require("node:crypto");
 const { shopDate } = require("../shared/preorder");
+const { zonedTime } = require("../shared/bookingTimes");
+const { shopTimeZone } = require("../shared/shopTimeZone");
 
 /** Something the owner can read; anything else thrown is a fault and stays a fault. */
 class Refused extends Error {}
@@ -67,6 +69,17 @@ const several = (value, max = 80) => [...new Set((Array.isArray(value) ? value :
 /** The same thing asked for twice gets the same id, so a job's step still matches what was shown. */
 const idFrom = (...parts) => `h${createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 16)}`;
 const dayWords = (value) => new Date(`${String(value).slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** When something goes out: `day` and `time?` in the shop's own time, as an instant. "" for now. */
+function whenAt(ctx, request) {
+  if (!given(request.day)) return "";
+  const on = day(request.day), time = text(request.time, 5) || "09:00";
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) refuse("Give the time like 09:00.");
+  const at = new Date(zonedTime(on, time, shopTimeZone())).toISOString();
+  if (at <= ctx.now.toISOString()) refuse("Pick a time still ahead.");
+  return at;
+}
+const whenWords = (request) => `${dayWords(day(request.day))}, ${text(request.time, 5) || "09:00"}`;
 
 // ── Products ──
 const LABELS = { retailPrice: "Price", price: "Price", stockLevel: "Stock", isOnSale: "On sale", salePrice: "Sale price", saleStartsAt: "Sale starts", saleEndsAt: "Sale ends", title: "Name", description: "Description", metaTitle: "Search title", metaDescription: "Search description" };
@@ -199,6 +212,6 @@ function reader({ db, get, assume = [] }) {
 }
 
 module.exports = {
-  Refused, refuse, MAX_PRODUCTS, text, isId, cents, steady, same, variantsOf, given, listed, plural, money, count, day, period, yes, several, idFrom, dayWords,
+  Refused, refuse, MAX_PRODUCTS, text, isId, cents, steady, same, variantsOf, given, listed, plural, money, count, day, period, yes, several, idFrom, dayWords, whenAt, whenWords,
   valueAt, patchFor, lineFor, opened, getAt, setAt, patchAt, lineAt, bothNames, reader,
 };
