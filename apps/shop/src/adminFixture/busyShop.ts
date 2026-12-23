@@ -7,8 +7,11 @@ const DAY = 86_400_000;
 const at = (daysAgo: number, hour = 14) => { const d = new Date(Date.now() - daysAgo * DAY); d.setUTCHours(hour, (daysAgo * 17) % 60, 0, 0); return new Date(Math.min(d.getTime(), Date.now() - 900_000)).toISOString(); };
 const day = (daysAgo: number) => (daysAgo < 0 ? new Date(Date.now() - daysAgo * DAY).toISOString() : at(daysAgo)).slice(0, 10);
 
+/** `?long=1`: long names, big prices and a few products with no photo, the way a real shop fills them in. */
+const LONG = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("long") === "1";
+const longer = (text: string, i: number) => (!LONG ? text : i % 3 === 0 ? `${text}, hand finished in small batches with a natural undyed trim` : i % 3 === 1 ? `Extraordinarily${text.replace(/ /g, "")}SpecialEdition` : text);
 type P = [id: string, title: string, price: number, stock: number, photo: string, category: string, made: number];
-const PRODUCTS: P[] = [
+const PRODUCTS: P[] = ([
   ["mug", "Stoneware mug", 28, 42, "/samples/home/mug.webp", "Home", 200],
   ["napkins", "Linen napkins", 36, 4, "/samples/home/napkins.webp", "Home", 120],
   ["tins", "Candle tin set", 32, 0, "/samples/home/candle-tins.webp", "Home", 60],
@@ -27,12 +30,13 @@ const PRODUCTS: P[] = [
   ["towels", "Bath towels", 48, 16, "/samples/home/towels.webp", "Home", 50],
   ["tee", "Striped tee", 44, 0, "/samples/clothing/striped-tee.webp", "Clothing", 40],
   ["stool", "Oak stool", 220, 2, "/samples/made/stool.webp", "Furniture", 12],
-];
+] as P[]).map(([id, title, price, stock, photo, category, made], i) =>
+  [id, longer(title, i), LONG && i % 4 === 0 ? price * 100 + 0.75 : price, stock, LONG && i % 5 === 4 ? "" : photo, category, made] as P);
 const product = (id: string) => PRODUCTS.find((p) => p[0] === id)!;
 
 export const BUSY_PRODUCTS = PRODUCTS.map(([id, title, price, stock, photo, category], i) => ({
   id, slug: title.toLowerCase().replace(/ /g, "-"), title, authorName: "", retailPrice: price, stockLevel: stock, costPrice: Math.round(price * 0.42), trackInventory: true, kind: "other", ...(["mug", "plates", "bowls"].includes(id) ? { shippingProfileId: "fragile" } : {}),
-  status: id === "tee" ? "draft" : "published", categories: [category], isFeatured: i < 3, photos: [{ id: `ph-${id}`, url: photo, alt: title, altText: i % 3 ? `${title}, photographed on a table in daylight` : "" }], description: `<p>${title}.</p>`, weight: 300,
+  status: id === "tee" ? "draft" : "published", categories: [category], isFeatured: i < 3, photos: photo ? [{ id: `ph-${id}`, url: photo, alt: title, altText: i % 3 ? `${title}, photographed on a table in daylight` : "" }] : [], description: `<p>${title}.</p>`, weight: 300,
   metaDescription: i % 4 ? `${title}, made in small batches in our Toronto workshop. Free local pickup, and shipping across Canada and the United States.` : "",
   createdAt: at(120 - i * 5), updatedAt: at(i),
 }));
@@ -53,7 +57,7 @@ const OLDER: Row[] = Array.from({ length: 46 }, (_, i) => [(i * i + 3) % 16, [[p
 const QUIET: Row[] = [[16, [["bowls", 1], ["print", 2]], 205, "done"], [17, [["scarf", 1]], 221, "done"], [18, [["tins", 1]], 248, "done"]];
 
 export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] - b[2]).map(([who, lines, ago, state], i, all) => {
-  const name = PEOPLE[who];
+  const name = LONG && who % 2 === 0 ? `${PEOPLE[who]}-Featherstonehaugh Montgomery` : PEOPLE[who];
   const [city, st, country, zip] = PLACES[who % PLACES.length];
   const items = lines.map(([id, quantity]) => ({ id, title: product(id)[1], quantity, price: product(id)[2] }));
   const subtotal = items.reduce((n, l) => n + l.price * l.quantity, 0);
@@ -156,7 +160,7 @@ export const BUSY_POSTS = ([
 ] as [string, string, number, string, (typeof FB)[]][]).map(([id, caption, ago, status, places], i) => {
   const p = BUSY_PRODUCTS.find((b) => b.id === id) || BUSY_PRODUCTS[i];
   const when = new Date(Date.now() - ago * 86_400_000).toISOString();
-  return { id: `bp${i}`, bookId: p.id, bookTitle: p.title, imageUrl: p.photos[0].url, caption, status, sendAt: when, createdAt: when, places,
+  return { id: `bp${i}`, bookId: p.id, bookTitle: p.title, imageUrl: p.photos[0]?.url || "", caption, status, sendAt: when, createdAt: when, places,
     results: status === "scheduled" ? {} : Object.fromEntries(places.map((x) => [x.id, status === "partly" && x === PIN ? { state: "failed", message: "Pinterest turned that down. Check the photo and the words, then try again." } : { state: "posted" }])) };
 });
 export const BUSY_COLLECTIONS: Record<string, string[]> = { "Staff picks": ["mug", "cardigan", "print", "tea", "stool"], "Gifts under $40": ["candle", "notebook", "jam"] };

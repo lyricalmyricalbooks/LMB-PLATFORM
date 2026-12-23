@@ -10,8 +10,10 @@
 // With a `goal` (checked by shopGoals.js) the job is the plan to reach it: `goal.active` from the yes until it is
 // stopped, undone or long over. A goal may have no steps yet.
 "use strict";
+const { actions: doing } = require("./shopDo");
 const { shopDate } = require("./shared/preorder");
 const { Refused } = require("./shopActions");
+const { steady } = require("./shopDo/common");
 const { kindsOf } = require("./shopApprovals");
 const { aim } = require("./shopGoals");
 
@@ -28,8 +30,10 @@ const isId = (value) => /^[A-Za-z0-9_-]{1,128}$/.test(value);
 // By name: the test runner can load shopActions.js twice, and then `instanceof` says no.
 const isRefused = (error) => error?.constructor?.name === "Refused";
 
+/** A note carries the moment it was planned: the same note a minute later is still the same note. */
+const timeless = (to) => (to?.createdAt ? { ...to, createdAt: "" } : to);
 /** What a plan does, whatever the values are now: compared on the day with what was shown. */
-const effect = ({ changes, make }) => JSON.stringify(make || changes.map((c) => [c.productId, c.variantId, c.field, c.to]).sort());
+const effect = ({ changes, make }) => JSON.stringify(make ? steady(make) : steady(changes.map((c) => [c.path || c.productId, c.variantId, c.field, timeless(c.to)]).sort()));
 
 function createShopJobs({ db, actions, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
@@ -55,6 +59,8 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
     // Each step is shown as it will be after the steps before it.
     const assume = [];
     for (const [i, { on, request }] of dated.entries()) {
+      // A note on a customer is kept in one record only, where an erased customer's details are found and removed (privacyRequests.js).
+      if (doing[request?.action]?.inside) refuse(`Step ${i + 1}: ask for a note on a customer on its own.`);
       let shown;
       try { shown = await actions.preview(request || {}, assume); }
       catch (error) {

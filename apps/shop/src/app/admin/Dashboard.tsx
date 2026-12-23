@@ -850,10 +850,11 @@ export function Dashboard() {
     setSidebarOpen(false);
     return true;
   };
-  /** A page the helper names, one order (`orders/<id>`), or a product's page (`products/<id>`). */
+  /** A page the helper names, one order (`orders/<id>`), a product's page (`products/<id>`), or a settings or stockroom page. */
   const openFromHelper = (place: string) => {
     const product = /^products\/(.+)$/.exec(place)?.[1];
     if (product) { openBookById.current(product); return; }
+    if (place.startsWith(SETTINGS_ITEM_PREFIX) || place.startsWith(STOCKROOM_ITEM_PREFIX)) { openMenuPage(place); return; }
     const order = /^orders\/(.+)$/.exec(place)?.[1];
     void goTo(order ? "orders" : place).then((went) => { if (went && order) setSelectedOrder({ id: order }); });
   };

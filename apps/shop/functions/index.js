@@ -2135,11 +2135,14 @@ async function handleShopActions(req, res) {
         words, before, shop: await shopForAsk(db, [words, ...before.map((turn) => turn.asked)].join(" ")), ask: shopHelper.ask,
         look: require("./shopLookups").createShopLookups({ db }).run,
         plan: async (read, origin) => {
+          const openAll = (list) => Promise.all(list.map((request) => shopActions.open(request)));
           if (read.rules) return { remember: await shopRules.check(read.rules) };
           if (read.job) {
             const goal = read.job.goal && await require("./shopGoals").createShopGoals({ db }).check(read.job.goal);
-            return { job: marked(await shopJobs.propose({ ...read.job, goal }, by, origin)) };
+            const job = marked(await shopJobs.propose({ ...read.job, goal }, by, origin));
+            return { job, ...(read.finish ? { finish: await openAll(read.finish) } : {}) };
           }
+          if (read.open) return { open: await shopActions.open(read.open), ...(read.finish?.length ? { finish: await openAll(read.finish) } : {}) };
           const change = marked(await shopActions.propose(read.request, by, { origin }));
           // "Make it 10% instead": the one it corrects no longer waits for a yes.
           return { change, replaced: await shopActions.replace(req.body.waiting, change.id), say: "" };

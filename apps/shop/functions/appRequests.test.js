@@ -33,6 +33,7 @@ describe("order.dispatch", () => {
       "discount.create",
       "customer.tag",
       "helper.propose",
+      "helper.look",
     ]);
   });
 
@@ -152,9 +153,20 @@ describe("helper.propose: the owner's own Claude or ChatGPT", () => {
   test("refuses what the helper itself can't do, and more than 20 waiting", async () => {
     const waiting = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`helperChanges/w${i}`, { status: "proposed", outside: true, expiresAt: "2026-11-09T00:00:00Z" }]));
     const db = fakeDb({ ...vase, "appRequests/r1": ask({ action: "order.refund" }), "appRequests/r2": ask(restock) });
-    expect(await applyAppRequest(db, "r1", now)).toMatchObject({ status: "refused", reason: "The helper can't make that change." });
+    expect(await applyAppRequest(db, "r1", now)).toMatchObject({ status: "refused", reason: "You finish that one yourself, so ask the shop's helper for it on its own." });
     const full = fakeDb({ ...vase, ...waiting, "appRequests/r2": ask(restock) });
     expect((await applyAppRequest(full, "r2", now)).reason).toMatch(/20 changes already wait/);
     expect((await applyAppRequest(full, "r2", new Date("2026-11-20T00:00:00Z"))).status).toBe("refused");
+  });
+
+  test("takes the details of any other kind of change, and looks things up without changing anything", async () => {
+    const db = fakeDb({ ...vase,
+      "appRequests/r1": ask({ action: "product.limits", details: { product: "vase", perOrder: "2" } }),
+      "appRequests/r2": request({ what: "can_do" }, { op: "helper.look", appId: "ai-1", appName: "Claude" }) });
+    const change = await applyAppRequest(db, "r1", now);
+    expect(change.status, change.reason).toBe("done");
+    const look = await applyAppRequest(db, "r2", now);
+    expect(look.status, look.reason).toBe("done");
+    expect(JSON.stringify(look.result)).toContain("product.limits");
   });
 });

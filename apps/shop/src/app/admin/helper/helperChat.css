@@ -36,6 +36,7 @@
 .hp-miss:hover { color: var(--rp-text); text-decoration: underline; text-underline-offset: 3px; }
 .hp-miss-done { margin: -2px 0 0 16px; font-size: 12px; color: var(--rp-text-muted); }
 .hp-title { margin: 0; font-weight: 600; font-size: 15px; line-height: 1.35; }
+.hp-then { margin: 6px 0 0; font-size: var(--rp-text-sm); font-weight: 600; }
 .hp-error { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--rp-warning-tint); color: var(--rp-text); }
 .hp-photos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .hp-photos img { width: 92px; height: 92px; object-fit: cover; border-radius: 16px; background: var(--rp-surface-2); }

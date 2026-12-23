@@ -1,0 +1,94 @@
+// The helper and customers (overnight round, step 11, 23 December 2026). It saves groups (the Customers page's own
+// filters under a name, admin/customerGroups.ts) and keeps private notes. It is never shown who anyone is: the owner
+// names the person or gives an order's number, the shop finds them, and only the owner sees who that was (`inside`).
+"use strict";
+const { createHash } = require("node:crypto");
+const { refuse, text, given, idFrom, lineAt } = require("./common");
+const { findOrder } = require("./orders");
+
+const GROUPS = "adminPrefs/customerGroups";
+// What the AI says, the page's own filter, and what the owner reads. Mirrors SEGMENTS in admin/customerGroups.ts.
+const WHO = {
+  everyone: ["all", "Everyone"], bought_twice: ["returning", "Bought at least twice"], best: ["vip", "Your best customers"], best_drifting: ["vip-lapsed", "Your best customers, drifting away"],
+  new: ["new", "Bought once, lately"], drifting: ["at-risk", "Haven't bought in a while"], booked: ["booked", "Booked, no order yet"], in_person: ["in-person", "Bought in person"], brought_over: ["moved", "Brought over, not ordered here yet"],
+};
+const MAIL = { subscribed: "On your newsletter", none: "Not on your newsletter", opted_out: "Asked for no marketing" };
+const lower = (value) => String(value ?? "").trim().toLowerCase();
+
+const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
+/** A country the way this shop's orders have it ("CA" or "Canada"): the Customers page matches it exactly. */
+async function countryIn(ctx, said) {
+  const full = (value) => { const code = String(value || "").trim().toUpperCase(); return lower(/^[A-Z]{2}$/.test(code) ? NAMES.of(code) : value); };
+  const held = (await ctx.get(ctx.db.collection("orders").orderBy("createdAt", "desc").limit(2000))).docs.map((d) => d.data().customer?.address?.country).filter(Boolean);
+  return held.find((country) => full(country) === full(said)) || refuse("None of your customers is in that country yet.");
+}
+
+async function group(ctx, request) {
+  const name = text(request.name, 60);
+  if (!name) refuse("Give the group a name.");
+  const who = lower(request.who).replace(/[\s-]+/g, "_") || "everyone", mail = lower(request.newsletter).replace(/[\s-]+/g, "_");
+  if (!Object.hasOwn(WHO, who)) refuse("I can group people by how often they buy, whether they get your newsletter, a tag or a country.");
+  if (mail && !Object.hasOwn(MAIL, mail)) refuse("Say if they are on your newsletter or not.");
+  const tag = text(request.tag, 60), country = given(request.country) ? text(await countryIn(ctx, text(request.country, 60)), 60) : "";
+  const { data } = await ctx.read(GROUPS);
+  const all = Array.isArray(data.data) ? data.data : [];
+  const same = all.find((g) => lower(g?.name) === lower(name));
+  if (!same && all.length >= 30) refuse("You can keep up to 30 groups. Take one away on the Customers page first.");
+  const id = same?.id || idFrom("group", lower(name)).slice(0, 12);
+  const made = { id, name, seg: WHO[who][0], q: "", consent: mail ? mail.replace("_", "-") : "all", tag, country, sort: "spent" };
+  if (made.seg === "all" && made.consent === "all" && !tag && !country) refuse("Say who belongs in the group.");
+  const words = [WHO[who][1], mail && MAIL[mail], tag && `Tagged ${tag}`, country && `In ${/^[A-Z]{2}$/.test(country) ? NAMES.of(country) : country}`].filter(Boolean).filter((w, i, l) => l.length === 1 || w !== "Everyone").join(", ");
+  return { name, lines: [lineAt(GROUPS, data, ["data", `#${id}`], made, { on: `Group: ${name}`, label: "Who is in it", show: { from: same ? "As it was" : "Not there", to: words } })] };
+}
+
+/** The one person the owner means: by an order's number, an email they typed, or a name only one customer has. */
+async function whoIs(ctx, request) {
+  if (given(request.order)) {
+    const { order } = await findOrder(ctx, request.order);
+    const email = lower(order.customer?.email);
+    return email ? { email, name: text(order.customer?.name, 120) } : refuse("That order has no email address, so there's nobody to keep a note on.");
+  }
+  const said = lower(request.customer).replace(/\s+/g, " ");
+  if (!said) refuse("Say who: their name, their email or an order's number.");
+  const people = new Map();
+  for (const doc of (await ctx.get(ctx.db.collection("orders").orderBy("createdAt", "desc").limit(2000))).docs) {
+    const { email, name } = doc.data().customer || {};
+    if (lower(email) && !people.has(lower(email))) people.set(lower(email), text(name, 120));
+  }
+  const rows = [...people].map(([email, name]) => ({ email, name }));
+  const exact = rows.filter((p) => p.email === said || lower(p.name).replace(/\s+/g, " ") === said);
+  const found = exact.length ? exact : rows.filter((p) => lower(p.name).split(/\s+/).includes(said));
+  if (!found.length) refuse("I can't find that customer. Give their email or an order's number.");
+  if (found.length > 1) refuse("More than one customer has that name. Give their email or an order's number.");
+  return found[0];
+}
+
+async function note(ctx, request) {
+  const { email, name } = await whoIs(ctx, request);
+  const words = text(request.note, 1000);
+  if (!words) refuse("Say what the note should be.");
+  const path = `customerNotes/${createHash("sha256").update(email).digest("hex")}`;
+  const { exists, data } = await ctx.read(path);
+  const before = text(data.note, 10000);
+  const common = { on: name || email, private: true };
+  return {
+    lines: [
+      ...(exists && data.email ? [] : [lineAt(path, data, ["email"], email, { ...common, label: "Email" })]),
+      lineAt(path, data, ["note"], before ? `${before}\n${words}` : words, { ...common, label: "Private note", show: { from: before ? "What's there now" : "Not there", to: before ? `The same, and: ${words}` : words } }),
+    ],
+  };
+}
+
+async function facts({ read }) {
+  const { data } = await read(GROUPS);
+  const names = (Array.isArray(data.data) ? data.data : []).map((g) => text(g?.name, 60)).filter(Boolean).slice(0, 30);
+  return names.length ? { "customer groups": names } : {};
+}
+
+module.exports = {
+  actions: {
+    "customer.group": { kind: "customer", ai: `name, who (${Object.keys(WHO).join(", ")}), newsletter? (${Object.keys(MAIL).join(", ")}), tag?, country?: save a group of customers to pick on the Customers page`, plan: group, summary: (p) => `Save the customer group “${p.name}”` },
+    "customer.note": { kind: "customer", inside: true, together: true, ai: "note, and customer (exactly the name or email the owner typed) or order (its number): keep a private note on a customer", plan: note, summary: () => "Add a private note on a customer" },
+  },
+  facts,
+};

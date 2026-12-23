@@ -6,6 +6,7 @@
 // destination in its own country, and letters never collide with digits, so no caller says which country the shop is in.
 import { bogoPercent } from './discountMath';
 import { discountCovers } from "./discountCovers";
+import { setSavingByLine } from "./pickSet";
 
 export { bogoPercent };
 
@@ -95,6 +96,12 @@ export function discountedPhysicalSubtotal(items: any[], discountAmount: number,
     const gift = items.find(item => item.promoGift === true);
     const giftCents = gift && isPhysicalItem(gift) ? cents(gift.price) * gift.quantity : 0;
     return Math.max(0, physicalCents - Math.min(giftCents, discountCents)) / 100;
+  }
+  // A set's saving belongs to the items in it (shared/pickSet.ts).
+  if (discount?.type === 'set') {
+    const off = setSavingByLine(discount, items, id => booksById[id]);
+    const physicalOff = items.reduce((sum, item, i) => sum + (isPhysicalItem(item) ? off[i] : 0), 0);
+    return Math.max(0, physicalCents - Math.min(physicalOff, discountCents)) / 100;
   }
   const eligible = items.filter(selected);
   if (discount?.type === 'bogo') {

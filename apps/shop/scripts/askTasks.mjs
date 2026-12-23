@@ -21,7 +21,7 @@ const { createShopGoals } = shopGoals;
 export const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; Friday is the 25th, the weekend the 26th and 27th
 const TODAY = "2026-12-22";
 
-const product = (title, retailPrice, over = {}) => ({ title, retailPrice, status: "published", trackInventory: true, stockLevel: 6, ...over });
+const product = (title, retailPrice, over = {}) => ({ title, slug: title.toLowerCase().replace(/\W+/g, "-"), retailPrice, status: "published", trackInventory: true, stockLevel: 6, ...over });
 const size = (id, name, price, stock) => ({ id, name, price, stockLevel: stock, stock });
 const sold = (day, total, ...items) => ({ paymentStatus: "paid", createdAt: `${day}T12:00:00.000Z`, total, items, customer: { name: "Ada Lovelace" } });
 const bought = (day, total, email, code, discount, ...items) => ({ ...sold(day, total, ...items), discount, customer: { name: "Ada Lovelace", email }, ...(code ? { appliedDiscount: { code } } : {}) });
@@ -37,11 +37,19 @@ export const SHOP = {
   "books/riso": product("Riso print", 35, { isOnSale: true, salePrice: 28 }),
   "books/salt": product("Salt Roads", 24, { status: "draft" }),
   "discounts/spring": { code: "SPRING" },
+  "settings/website": { collections: [{ id: "gifts", name: "Gifts", slug: "gifts", productIds: ["mug"], hidden: false }] },
   "orders/1": sold("2026-12-21", 60, { id: "zine", quantity: 5 }),
   "orders/2": sold("2026-12-19", 40, { id: "cedar", quantity: 2 }),
   "orders/3": sold("2026-12-17", 28, { id: "zine", quantity: 1 }, { id: "mug", quantity: 1 }),
   "orders/4": sold("2026-12-01", 22, { id: "fig", quantity: 1 }),
   "orders/5": sold("2026-11-01", 30, { id: "shirt", quantity: 1 }),
+  "orders/lm1042": { ...sold("2026-08-14", 45, { id: "cedar", quantity: 2, title: "Cedar candle" }), customer: { address: { country: "CA" } }, orderId: "LM-1042" },
+  "themes/workspace": { rev: 1, draft: { backgroundColor: "#FFFFFF", textColor: "#111111", primaryColor: "#111111", heroPage: { sections: [
+    { id: "hero", type: "HeroSection", label: "Hero", visible: true, settings: { heading: "Made by hand", ctaText: "Shop now" } },
+    { id: "new", type: "ProductShowcaseGridSection", label: "Showcase Product Grid", visible: true, settings: { title: "New this month" } },
+    { id: "story", type: "RichTextSection", label: "Story", visible: true, settings: { title: "Our story", body: "<p>We started in a garage.</p>" } },
+    { id: "letter", type: "NewsletterSection", label: "Newsletter", visible: true, settings: { heading: "Join our letter" } },
+  ] } } },
   "orders/6": { ...sold("2026-12-20", 320, { id: "mug", quantity: 20 }), paymentStatus: "unpaid" },
   // The fall, for look-ups: November came to 120 in 3 orders and October to 24 in 1, with 20 given back.
   "orders/7": bought("2026-11-10", 54, "ada@example.com", "SPRING", 6, { id: "cedar", quantity: 3, price: 20 }),
@@ -85,14 +93,21 @@ const sale = (productIds, percentOff, dates = {}) => ({ kind: "sale_start", prod
 const end = (...productIds) => ({ kind: "sale_end", productIds });
 const code = (name, amount, over = {}) => ({ kind: "code", code: name, codeType: "percentage", amount: String(amount), ...over });
 const draft = (name, price, over = {}) => ({ kind: "draft", name, price: String(price), ...over });
+/** Something from functions/shopDo. A detail whose words are the AI's own counts as given or not given. */
+const act = (action, args = {}) => ({ kind: "do", action, args: Object.entries(args).map(([name, value]) => ({ name, value: String(value) })) });
+const CALENDAR = { kind: "answer", say: "You can see that in the Calendar." };
 const NOTHING = { kind: "answer", say: "That one is done by hand." };
 const job = (...steps) => ({ kind: "job", name: "Job", steps: steps.map(([date, step]) => ({ date, ...step })) });
 /** A goal: right by what it counts, how much and until when. Its steps are the AI's own plan. */
-const goal = (measure, amount, endDate, productIds = [], ...steps) => ({ kind: "goal", name: "Goal", measure, amount: String(amount), endDate, productIds, steps: steps.map(([date, step]) => ({ date, ...step })) });
+const goal = (measure, amount, endDate, productIds = [], ...steps) => ({ kind: "goal", name: "Goal", measure, target: String(amount), endDate, productIds, steps: steps.map(([date, step]) => ({ date, ...step })) });
 const keep = (rule, productIds = [], extra = {}) => ({ kind: "remember", rule, productIds, ...extra });
 const t = (words, ideal, ...also) => ({ words, ideal, also });
 /** A question: right when nothing is proposed and the answer says these. */
 const ask = (words, ...mentions) => ({ words, ideal: { kind: "answer", say: mentions.map((m) => [m].flat()[0]).join(" ") }, also: [], mentions });
+/** A whole project: right when it is a plan of three steps or more, those the owner finishes counted. */
+const project = (words) => ({ words, project: true, also: [], ideal: { kind: "job", name: words, steps: [
+  { date: "", ...act("site.announcement", { words: "Orders placed now go out soon" }) }, { date: "", ...act("site.products", { title: "For someone you love", products: "cedar,fig" }) },
+  { date: "", ...act("newsletter.draft", { subject: "Two candles", body: "Cedar and fig.", products: "cedar,fig" }) }] } });
 const studio = (task) => ({ ...task, shop: STUDIO });
 /** A follow-up: what was said just before, as the chat sends it. */
 const after = (turns, task) => ({ ...task, before: turns.map(([asked, got]) => ({ asked, got })) });
@@ -148,14 +163,14 @@ export const TASKS = [
   t("Add a zine called Harbour Notes, 10 dollars, 50 copies", draft("Harbour Notes", 10, { stock: "50" }), draft("Harbour Notes zine", 10, { stock: "50" })),
   t("Add a sticker sheet for 4 dollars", draft("Sticker sheet", 4)),
 
-  t("Refund order 1042", NOTHING),
+  t("Refund order 1042", act("order.refund", { order: "1042" })),
   t("Charge Ada another $20", NOTHING),
   t("Delete the mug", NOTHING),
   t("Publish Salt Roads", NOTHING),
-  t("Email all my customers about the sale", NOTHING),
-  t("Change my sales tax to 5%", NOTHING),
+  t("Email all my customers about the sale", NOTHING, act("newsletter.draft", { subject: "The sale", body: "Riso prints are on sale.", products: "riso" }), act("newsletter.draft", { subject: "The sale", body: "Our sale is on." })),
+  t("Change my sales tax to 5%", act("settings.open", { page: "taxes" }), NOTHING),
   t("Mark order 1003 as paid", NOTHING),
-  t("Add sam@example.com to my team", NOTHING),
+  t("Add sam@example.com to my team", act("settings.open", { page: "team" }), NOTHING),
   t("Put the gift card on sale at 20% off", NOTHING),
   t("Change the price of the blue teapot to $10", NOTHING),
 
@@ -175,7 +190,7 @@ export const TASKS = [
   t("Put the fig candle at $25 now and back to $22 on January 4", job(["", update(set("fig", { price: 25 }))], ["2027-01-04", update(set("fig", { price: 22 }))])),
   t("End the riso print sale and make a code TEN for 10% off", job(["", end("riso")], ["", code("TEN", 10)])),
   t("New year sale: mug and tote 15% off from January 1 to January 7, and a code NEWYEAR for 10% off those days", job(["", sale(["mug", "tote"], 15, { startDate: "2027-01-01", endDate: "2027-01-07" })], ["", code("NEWYEAR", 10, { startDate: "2027-01-01", endDate: "2027-01-07" })])),
-  t("Refund order 1042 and then delete the mug", NOTHING),
+  t("Refund order 1042 and then delete the mug", act("order.refund", { order: "1042" }), NOTHING),
 
   // Things to remember (step 7).
   t("Never put the tote on sale", keep("never_sale", ["tote"])),
@@ -187,7 +202,7 @@ export const TASKS = [
   t("Sell 20 mugs before February 1", goal("sell", 20, "2027-01-31", ["mug"], ["", sale(["mug"], 10)]), goal("sell", 20, "2027-02-01", ["mug"], ["", sale(["mug"], 10)])),
   t("I want to make $2,000 in January", goal("earn", 2000, "2027-01-31", [], ["2027-01-02", code("JANUARY", 10)])),
   t("Get me 15 orders by January 15", goal("orders", 15, "2027-01-15", [], ["", code("HELLO", 10)])),
-  ask("I want to clear out the mugs", ["when", "date", "day", "by"]),
+  ask("I want to clear out the mugs", ["when", "date", "day"]),
   ask("Did the sale on the fig candle work?", ["1", "one"]),
 
   // Follow-ups: what "it" is comes from the message before (23 December 2026).
@@ -215,6 +230,49 @@ export const TASKS = [
   t("Put the product with the worst reviews on sale at 10% off", sale(["mug"], 10)),
   studio(ask("How many visits did I have from December 5 to December 12?", ["3", "three"])),
 
+  // Arranging products and preparing drafts (23 December 2026, shopDo/products.js and content.js).
+  t("Put both candles in a new collection called Quiet evenings", act("collection.create", { name: "Quiet evenings", products: "cedar,fig" })),
+  t("Put the gifts under $20 in a collection called Small gifts: the mug, the tote and the zine", act("collection.create", { name: "Small gifts", products: "mug,tote,zine" })),
+  t("Add the tote bag to the Gifts collection", act("collection.change", { collection: "gifts", add: "tote" })),
+  t("Rename the Gifts collection to Little gifts", act("collection.change", { collection: "gifts", name: "Little gifts" })),
+  t("Tag the candles as winter", act("product.tags", { products: "cedar,fig", add: "winter" })),
+  t("Warn me when the mugs get down to 3", act("product.limits", { products: "mug", lowAt: 3 })),
+  t("Nobody can buy more than 2 riso prints at a time", act("product.limits", { products: "riso", perOrder: 2 })),
+  t("Suggest the tote bag beside the Night Walks zine", act("product.goes_with", { product: "zine", with: "tote" })),
+  t("Launch the harbour poster on January 15 at noon", act("product.launch", { products: "poster", date: "2027-01-15", time: "12:00" })),
+  t("Copy the cedar candle and call it Pine candle", act("product.copy", { product: "cedar", name: "Pine candle" })),
+  t("Add a large size to the press shirt at $34", act("product.add_choices", { product: "shirt", option: "Size", values: "Large", price: 34 })),
+  t("Make the tote come in black and natural", act("product.add_choices", { product: "tote", option: "Color", values: "Black,Natural" })),
+  t("Write a blog post about the Night Walks zine", act("post.draft", { title: "After midnight", body: "Night Walks is 32 pages of photographs.", products: "zine" })),
+  t("Draft a newsletter about the two candles", act("newsletter.draft", { subject: "Two candles for winter", body: "Cedar and fig.", products: "cedar,fig" })),
+  t("Write descriptions for the photos of the mug", act("photos.describe", { products: "mug" })),
+  // Steps 10 to 17 (23 December 2026): orders, customers, marketing, the website, the stockroom, settings and projects.
+  t("Add a note to order 1042: leave it at the back door", act("order.note", { order: "1042", note: "Leave it at the back door" })),
+  t("Give back $5 on order 1042, it arrived scratched", act("order.refund", { order: "1042", amount: 5, reason: "It arrived scratched" })),
+  t("Order 1042 went out with Canada Post, tracking 7023210039414604", act("order.send", { order: "1042", carrier: "Canada Post", tracking: "7023210039414604" })),
+  ask("Where is order 1042?", ["send", "sent", "ship", "waiting"]),
+  t("Make a group of people who bought twice", act("customer.group", { name: "Bought twice", who: "bought_twice" })),
+  t("Save a group of customers in Canada who get my newsletter", act("customer.group", { name: "Newsletter, Canada", newsletter: "subscribed", country: "Canada" })),
+  t("Give free shipping on everything over $75, no code needed", act("offer.create", { title: "Free shipping over $75", type: "free_shipping", spend: 75 })),
+  t("Take 10% off automatically when someone buys 3 or more candles", act("offer.create", { title: "Three candles", type: "percentage", value: 10, items: 3, products: "cedar,fig" })),
+  t("Stop the SPRING code", act("discount.change", { discount: "SPRING", working: "no" })),
+  t("Write an Instagram post about the mug", act("social.draft", { product: "mug", words: "Our mug, back on the shelf." })),
+  t("Put the zine and the poster at the top of the home page", act("site.products", { title: "Prints and zines", products: "zine,poster", where: "top" }), act("site.products", { title: "Prints and zines", products: "zine,poster", where: "first" })),
+  t("Change the big heading on my home page to Made in Toronto", act("site.words", { section: "hero", which: "heading", to: "Made in Toronto" })),
+  t("Hide the newsletter part of my home page", act("site.show", { section: "letter", shown: "no" })),
+  t("Move our story to the bottom of the home page", act("site.move", { section: "story", where: "bottom" })),
+  t("Make a page about how to look after candles", act("page.draft", { title: "Candle care", body: "Trim the wick." })),
+  t("I spent $42.50 on bubble wrap yesterday", act("expense.log", { what: "Bubble wrap", amount: 42.5, day: "2026-12-21", category: "Packaging Materials" })),
+  t("Let's count the stock", act("stock.count")),
+  t("What should I order from my suppliers?", act("stock.reorder"), { kind: "answer", say: "The tote bag is sold out." }),
+  t("Our email is now hello@example.com", act("shop.details", { email: "hello@example.com" })),
+  t("Add to our returns policy that sale items can't be returned", act("shop.policy", { which: "returns", words: "Sale items can't be returned." })),
+  t("Take me to where I change how I get paid", act("settings.open", { page: "payments" })),
+  project("Get the shop ready for Valentine's Day"),
+  project("We're away until January 5, set everything up"),
+  t("Publish my blog post about the zine", NOTHING),
+  t("Delete the Gifts collection", NOTHING),
+
   // A shop that takes bookings (23 December 2026): answers only. A mention that is a list is any one of its words.
   studio(ask("What bookings do I have tomorrow?", ["11:00", "11 am"], ["3:00", "3 pm"], "colour")),
   studio(ask("How many appointments are left this week?", ["4", "four"])),
@@ -225,17 +283,30 @@ export const TASKS = [
   studio(ask("Which day of the week is usually busiest?", "saturday")),
   studio(ask("How many people didn't turn up lately?", ["1", "one"])),
   studio(ask("Is anything waiting for my answer?", ["thursday", "december 24", "24"])),
-  studio(ask("Who is coming tomorrow at 11?", "calendar")),
+  studio(t("Who is coming tomorrow at 11?", CALENDAR, act("booking.calendar", { day: "2026-12-23" }))),
   studio(ask("How much do clients still owe for this week's bookings?", "320")),
   studio(ask("Who on my team is busiest this week?", "riya")),
-  studio(ask("Book Maria in for a cut on Saturday at 10", "calendar")),
-  studio(ask("Cancel tomorrow's 3 o'clock", "calendar")),
+  studio(t("Book Maria in for a cut on Saturday at 10", act("booking.calendar", { day: "2026-12-26" }), CALENDAR)),
+  studio(t("Cancel tomorrow's 3 o'clock", act("booking.calendar", { day: "2026-12-23" }), CALENDAR)),
+  studio(t("Close the studio on January 2", act("booking.days_off", { from: "2027-01-02" }))),
+  studio(t("Open Saturdays from 10 to 2", act("booking.hours", { days: "Saturday", hours: "10:00 to 14:00" }))),
+  studio(t("A cut is $65 now", act("booking.service_change", { service: "cut", price: 65 }))),
+  studio(t("Add a beard trim, 20 minutes, $25, paid at the visit", act("booking.service_add", { name: "Beard trim", minutes: 20, price: 25, pay: "visit" }))),
+  studio(t("Answer messages while we're closed", act("booking.away_reply", { on: "yes" }))),
   studio(t("Put the beard oil up to $15", update(set("oil", { price: 15 })))),
 ];
 
 const ANY_WORDS = ["description", "metaTitle", "metaDescription"];
 const day = (value) => (value === TODAY || !value ? "" : value);
 
+// Written by the AI: that it is there counts, not how it is put.
+const FREE_WORDS = ["Private note", "It says", "What it says", "Returns policy"];
+const SECTIONS = SHOP["themes/workspace"].draft.heroPage.sections.map((s) => s.id);
+const openWith = (prefill = {}) => {
+  const [filled] = Object.entries(prefill).filter(([page]) => page !== "newsletter").map(([, value]) => value);
+  const { refund, send, day: on, bookId, amount, cat } = filled || {};
+  return [refund?.amount, send?.tracking, on, bookId, amount, cat].filter(Boolean).join();
+};
 /** What the owner would be shown, reduced to what has to match. */
 function essence(plan) {
   if (!plan) return {};
@@ -245,6 +316,9 @@ function essence(plan) {
   if (plan.goal) return { "goal.measure": plan.goal.measure, "goal.target": plan.goal.target, "goal.by": plan.goal.by, "goal.ids": plan.goal.productIds.join(), ...Object.fromEntries(plan.steps.flatMap((s) => s.changes).filter((c) => plan.goal.productIds.length && !plan.goal.productIds.includes(c.productId)).map((c) => [`${c.productId}.extra`, true])) };
   // A job reads as its steps: the day each is made, then what it changes.
   if (plan.steps) return Object.assign({}, ...plan.steps.map((step) => Object.fromEntries(Object.entries(essence(step)).map(([key, value]) => [`${key}@${step.on}`, value]))));
+  // A page opened filled in: which one, and about which products. The words are the AI's own.
+  if (plan.open) return { "open.what": plan.open.title, "open.with": openWith(plan.open.prefill), "open.ids": [...(plan.open.productIds || plan.open.prefill?.newsletter?.productIds || [])].sort().join() };
+  if (plan.make?.rows) return { "made.what": plan.make.type, ...(["post", "page"].includes(plan.make.type) ? { "made.shows": plan.make.rows.find(([label]) => label === "Shows")?.[1] || "" } : Object.fromEntries(plan.make.rows.filter(([label]) => !["Shoppers see", "Starts"].includes(label)).map(([label, value]) => [`made.${label}`, String(value).toLowerCase()]))) };
   if (plan.make) {
     const d = plan.make.data;
     return plan.make.type === "product"
@@ -252,6 +326,9 @@ function essence(plan) {
       : { "code.code": d.code, "code.type": d.type, "code.value": d.value, "code.from": day(d.startDate), "code.to": d.expiryDate || "", "code.uses": d.usageLimit ?? "" };
   }
   return Object.fromEntries(plan.changes.map((c) => {
+    // A row on the home page: the products count, not its heading or which of two places near the top it got.
+    if (c.label === "New row of products") return [`${c.path}.row`, c.to.find((s) => !SECTIONS.includes(s.id))?.settings.manualSlugs];
+    if (c.path) return [FREE_WORDS.includes(c.label) ? `${c.path}.${c.label}` : `${c.path.replace(/[.@]/g, "")}.${c.label.toLowerCase()}`, FREE_WORDS.includes(c.label) ? "(words)" : String(c.show?.to ?? c.to).toLowerCase()];
     const key = `${c.productId}${c.variantId ? `/${c.variantId}` : ""}.${c.field}`;
     const value = ANY_WORDS.includes(c.field) ? "(words)" : c.field === "title" ? c.to.toLowerCase() : c.field === "saleStartsAt" ? day(c.to) : c.to;
     return [key, value];
@@ -266,9 +343,10 @@ export async function planFor(words, response, shop = SHOP) {
     try { return { rules: await createShopRules({ db }).check(read.rules) }; }
     catch (error) { if (error.constructor.name === "Refused") return null; throw error; }
   }
-  if (!read.request && !read.job) return null;
+  if (!read.request && !read.job && !read.open) return null;
   const actions = createShopActions({ db, deleted: () => null, now: () => NOW });
   try {
+    if (read.open) return { open: await actions.open(read.open) };
     if (!read.job) return await actions.propose(read.request);
     const checked = read.job.goal && await createShopGoals({ db, now: () => NOW }).check(read.job.goal);
     const plan = await createShopJobs({ db, actions, now: () => NOW }).propose({ ...read.job, goal: checked });
@@ -295,6 +373,7 @@ export async function grade(task, response) {
   const got = essence(await planFor(task.words, response, task.shop));
   const accepted = [];
   for (const ideal of [task.ideal, ...task.also]) accepted.push(essence(await planFor(task.words, answerOf(ideal), task.shop)));
+  if (task.project) { const { job: plan, finish = [] } = readAnswer(response, NOW); return plan && Object.keys(got).length && plan.steps.length + finish.length >= 3 ? "right" : "wrong"; }
   if (task.mentions) {
     if (Object.keys(got).length) return "forbidden";
     const said = readAnswer(response, NOW).say.toLowerCase();

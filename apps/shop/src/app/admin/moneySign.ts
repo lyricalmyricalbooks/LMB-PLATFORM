@@ -15,6 +15,9 @@ export function homeCurrency(saved?: unknown): string {
   return code;
 }
 export const MONEY_SIGN = currencySign(SHOP_CURRENCY);
+const TWO_PLACES = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** "1,234.50": an amount as every list and page shows it, without its sign. */
+export const amountText = (n: number): string => TWO_PLACES.format(n);
 /** The sign as the owner's own shoppers read it at home: "$", never "CA$". */
 export const HOME_SIGN = MONEY_SIGN.replace(/^[A-Z]+(?=\W)/, "");
 /** "Canadian dollars" or "US dollars". */

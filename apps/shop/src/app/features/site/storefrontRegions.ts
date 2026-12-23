@@ -174,6 +174,13 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "rentalsNotice", label: "Closed and not-found messages", required: true },
     { id: "rentalsGlow", label: "Rentals page top strip" },
   ] },
+  { id: "setsLayout", title: "Pick a set · layout & elements", copy: "Pick a set page", files: ["features/site/SetsPage.tsx"], regions: [
+    { id: "setsTabs", label: "Offers to choose from", required: true },
+    { id: "setsIntro", label: "Offer name & description" },
+    { id: "setsShelf", label: "The shelf", required: true },
+    { id: "setsBar", label: "Your set and its button", required: true },
+    { id: "setsNotice", label: "No offer right now message", required: true },
+  ] },
   { id: "membersOnlyLayout", title: "Custom pages · members-only box", copy: "Custom pages & 404", files: ["features/site/membersPage.tsx"], regions: [
     { id: "membersOnlyBox", label: "Box on a members-only page", required: true },
   ] },

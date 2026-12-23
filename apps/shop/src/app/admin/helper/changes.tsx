@@ -21,6 +21,7 @@ const LONG = ["description", "metaDescription"];
 
 /** What a new draft or code will hold, as label and value. */
 function madeRows(make: NonNullable<HelperChange["make"]>): [string, string][] {
+  if (make.rows) return make.rows;
   const d = make.data;
   if (make.type === "product") {
     return [["Name", d.title], ["Price", money(d.retailPrice)], ["Stock", String(d.stockLevel)], ...(d.description ? [["Description", d.description] as [string, string]] : []), ["Shown in your shop", "Not until you publish it"]];
@@ -34,11 +35,18 @@ const byProduct = (lines: HelperLine[]) => {
   return [...groups];
 };
 
+/** Label and value, a long text in ordinary weight so it reads as text. */
+export const Rows = ({ rows }: { rows: [string, string][] }) => <>{rows.map(([label, value]) => <div key={label} data-text={value.length > 90 || undefined}><dt>{label}</dt><dd>{value}</dd></div>)}</>;
+/** Old and new under each other: side by side, two long texts squeeze each other into a column of single words. */
+const isLong = (line: HelperLine) => LONG.includes(line.field) || `${line.show?.from ?? line.from ?? ""}${line.show?.to ?? line.to ?? ""}`.length > 60;
+/** Something that isn't in the shop yet has no old value to strike out. */
+const isNew = (line: HelperLine) => line.show?.from === "Not there";
+
 export function PlanLines({ change }: { change: Pick<HelperChange, "changes" | "make"> }) {
   if (change.make) {
     return (
       <dl className="rp-ask-made">
-        {madeRows(change.make).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        <Rows rows={madeRows(change.make)} />
       </dl>
     );
   }
@@ -49,11 +57,11 @@ export function PlanLines({ change }: { change: Pick<HelperChange, "changes" | "
           <strong>{product}</strong>
           <ul>
             {lines.map((line) => (
-              <li key={`${line.variantId}-${line.field}`} data-long={LONG.includes(line.field) || undefined}>
+              <li key={`${line.variantId}-${line.field}`} data-new={isNew(line) || undefined} data-long={isLong(line) || undefined}>
                 <span className="rp-ask-label">{line.label}</span>
-                <span className="rp-ask-from"><span className="rp-sr-only">was </span>{valueText(line.field, line.from)}</span>
-                <span className="rp-ask-arrow" aria-hidden>→</span>
-                <span className="rp-ask-to"><span className="rp-sr-only">becomes </span>{valueText(line.field, line.to)}</span>
+                {!isNew(line) && <span className="rp-ask-from"><span className="rp-sr-only">was </span>{line.show?.from ?? valueText(line.field, line.from)}</span>}
+                {!isNew(line) && <span className="rp-ask-arrow" aria-hidden>→</span>}
+                <span className="rp-ask-to">{!isNew(line) && <span className="rp-sr-only">becomes </span>}{line.show?.to ?? valueText(line.field, line.to)}</span>
               </li>
             ))}
           </ul>

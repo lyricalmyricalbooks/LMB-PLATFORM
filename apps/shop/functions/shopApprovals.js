@@ -5,9 +5,12 @@
 //   createShopApprovals({ db }) -> { list(), set(who), guard(role) }
 //   guard(role) -> { check(kinds) refuses, needsOwner(kinds) }
 "use strict";
+const shopDo = require("./shopDo");
 
 const KINDS = {
-  price: "Prices", sale: "Sales", code: "Discount codes", stock: "Stock counts", words: "Names, descriptions and search words", draft: "New product drafts",
+  price: "Prices", sale: "Sales", code: "Discount codes", stock: "Stock counts", words: "Names, descriptions and search words", draft: "New drafts, copies and sizes",
+  group: "Collections, tags and what goes together", order: "Notes on orders", customer: "Customer groups and notes", booking: "Services, opening hours and days off",
+  site: "Your website's draft", setting: "Shop details and policies",
 };
 const WHO = ["team", "owner"];
 const FIELD_KIND = { price: "price", retailPrice: "price", stockLevel: "stock" };
@@ -17,6 +20,7 @@ function kindsOf({ action, lines, changes }) {
   if (action === "sale.start" || action === "sale.end") return ["sale"];
   if (action === "discount.create") return ["code"];
   if (action === "product.draft") return ["draft"];
+  if (Object.hasOwn(shopDo.actions, action || "")) return [shopDo.actions[action].kind];
   return [...new Set((lines || changes || []).map((line) => FIELD_KIND[line.field] || "words"))];
 }
 

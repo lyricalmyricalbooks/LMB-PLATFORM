@@ -3274,6 +3274,15 @@ await check("the Rentals page opens in the designer with sample items and its fo
   if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/rentals-page.png` });
 }, "?rentals=1#designer?t=rentalsPage&tab=sections");
 
+await check("the Pick a set page opens in the designer with a sample shelf and its footer link", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  // The shop's own products stand in for an offer, so the page can be designed before there is one.
+  await frame.locator("[data-store-region=setsShelf] .fm-sets-item").first().waitFor({ timeout: 15000 });
+  await frame.locator("footer a[href$='/sets'], footer a[href*='/sets?']").first().waitFor({ state: "attached", timeout: 5000 });
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/sets-page.png` });
+}, "?sets=1#designer?t=setsPage&tab=sections");
+
 await check("the Book a time form offers Text me reminders, which needs a phone number first", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();

@@ -108,9 +108,11 @@ describe("product words, prices and stock", () => {
   });
 
   it("has nothing that refunds, charges, deletes, emails or changes settings", async () => {
-    for (const action of ["product.delete", "order.refund", "email.send", "settings.update", "__proto__", "constructor"]) {
+    for (const action of ["product.delete", "order.delete", "payment.charge", "email.send", "settings.update", "__proto__", "constructor"]) {
       await expect(actions.propose({ action })).rejects.toThrow("can't make that change");
     }
+    // A refund only opens the order, filled in: it is never a change the helper makes.
+    await expect(actions.propose({ action: "order.refund" })).rejects.toThrow("You finish that one yourself");
   });
 });
 

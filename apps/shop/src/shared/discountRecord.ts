@@ -6,7 +6,7 @@
 // `active` instead of `isActive`, so readers keep their own fallbacks.
 import { array, boolean, nullable, number, object, oneOf, optional, string, type Check, type Infer } from "./edge";
 
-const DISCOUNT_TYPES = ["percentage", "fixed", "freeship", "bogo", "tiered", "gift"] as const;
+const DISCOUNT_TYPES = ["percentage", "fixed", "freeship", "bogo", "tiered", "gift", "set"] as const;
 
 /** A number, or the text the form typed for it (tiers keep what was typed). */
 const numberOrText: Check<number | string> = {

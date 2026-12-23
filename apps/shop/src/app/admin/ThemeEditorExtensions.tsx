@@ -2970,7 +2970,8 @@ export type PreviewModeId =
   | "classes"
   | "support"
   | "membership"
-  | "rentals";
+  | "rentals"
+  | "sets";
 
 export type PageTemplateMeta = {
   id: string;
@@ -2998,6 +2999,7 @@ export const PAGE_TEMPLATES: PageTemplateMeta[] = [
   { id: "supportPage", label: "Support", description: "The page where people give your shop a gift, and their thank-you.", previewMode: "support" },
   { id: "membershipPage", label: "Membership", description: "The page listing your membership plans, where people join.", previewMode: "membership" },
   { id: "rentalsPage", label: "Rentals", description: "The page where people rent your things by the hour or the day.", previewMode: "rentals" },
+  { id: "setsPage", label: "Pick a set", description: "The shelf of an offer like Any three for $60.", previewMode: "sets" },
 ];
 
 /**

@@ -1,15 +1,15 @@
-import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
+import { amountText, MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 // Small display and safety rules shared by the Orders desk and the Orders table view. Pure, tested.
 
 const SYMBOL: Record<string, string> = { CAD: "CA$", USD: "US$", EUR: "€" };
 
 /** The order total as the order page shows it (CA$), plus what the customer paid when that was another currency. */
 export function orderMoney(o: any): { text: string; paid: string } {
-  const text = `${MONEY_SIGN}${(Number(o?.total) || 0).toFixed(2)}`;
+  const text = `${MONEY_SIGN}${amountText(Number(o?.total) || 0)}`;
   const currency = String(o?.expectedCurrency || "").toUpperCase();
   const minor = Number(o?.expectedAmountMinor);
   if (!currency || currency === SHOP_CURRENCY || o?.expectedAmountMinor == null || !Number.isFinite(minor)) return { text, paid: "" };
-  return { text, paid: `${SYMBOL[currency] || `${currency} `}${(minor / 100).toFixed(2)}` };
+  return { text, paid: `${SYMBOL[currency] || `${currency} `}${amountText(minor / 100)}` };
 }
 
 /** The date a list sorts and filters by: when it was paid, else when it was placed. */

@@ -11,7 +11,7 @@
 //   POST /api/ai/token       the one-time code (10 minutes, PKCE) becomes a key for that one shop
 //   POST /api/ai/mcp         the connection itself
 //
-// What it can see: products, stock and sales as numbers. Never a customer, an order's details, a payment or a message,
+// What it can see: products, stock, collections, and sales and other figures as numbers. Never a customer, an order's details, a payment or a message,
 // so words written by a customer can't reach an AI that prepares changes. Keys and codes are kept as fingerprints. A
 // key ends when the owner removes it, when the person who made it stops being an owner, or after 60 days unused.
 //
@@ -73,14 +73,32 @@ const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: "look_up", title: "Look something up",
+    description: "Figures from the shop's own records, already worked out: read them, don't add them up. what is one of: "
+      + "\"sales\" (orders and money between from and to; groupBy product, day, week, month, weekday, code or country; compareFrom and compareTo for an earlier period; productId for one product), "
+      + "\"codes\" (what each discount code brought in), \"customers\" (how many, new and returning; never who), \"margins\" (cost, price and what each product earns), "
+      + "\"orders\" (find: an order's number, \"waiting\" for what still has to be sent with everything to pack, or \"refunded\" or \"latest\" with dates; never who ordered), \"stock_history\" (needs productId), \"reviews\" (scores), \"results\" (what each sale, price and code did), \"past_bookings\" (visits and money kept), "
+      + "\"can_do\" (every kind of change prepare_change accepts beyond the five it names, with the details each needs, and the shop's collections and other lists with their ids). All but orders, margins, reviews, results and can_do need from and to.",
+    inputSchema: {
+      type: "object", additionalProperties: false, required: ["what"],
+      properties: {
+        what: { type: "string", enum: ["sales", "codes", "customers", "margins", "stock_history", "reviews", "results", "past_bookings", "orders", "can_do"] },
+        from: DATE, to: DATE, compareFrom: DATE, compareTo: DATE, productId: { type: "string" }, find: { type: "string" },
+        groupBy: { type: "string", enum: ["none", "product", "day", "week", "month", "weekday", "code", "country"] },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: "prepare_change", title: "Prepare a change",
     description: "Prepares ONE change for the owner. It does not happen: it waits in the shop's Helper until the owner says yes there. Always tell the owner that. "
       + "product.update needs items. product.draft needs title and price, and stays hidden until published. sale.start needs productIds and percentOff, with startsAt and endsAt if given. sale.end needs productIds. "
-      + "discount.create needs code, type and value, with startDate, expiryDate and usageLimit if given. Never invent a price, number or date: ask the owner.",
+      + "discount.create needs code, type and value, with startDate, expiryDate and usageLimit if given. For anything else (collections, tags, sizes, launch days, offers, opening hours, the website's draft, blog drafts and more) call look_up with can_do first, then give its action and put its details in details. Never invent a price, number or date: ask the owner.",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["action"],
       properties: {
-        action: { type: "string", enum: ["product.update", "product.draft", "sale.start", "sale.end", "discount.create"] },
+        action: { type: "string", description: "product.update, product.draft, sale.start, sale.end, discount.create, or one from look_up can_do." },
+        details: { type: "object", description: "For an action from can_do: its details by name. Several ids go in one value with commas between them.", additionalProperties: { type: "string" } },
         items: {
           type: "array", description: "For product.update: one entry for each product or size.",
           items: {
@@ -105,8 +123,8 @@ const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
 ];
-const INSTRUCTIONS = "This is the owner's own online shop. Look things up with shop_overview and find_products, and prepare changes with prepare_change. A prepared change waits in the shop's Helper for the owner's yes: say so, and never say it is done. "
-  + "You can't see customers, orders' details or messages, and you can't refund, charge, delete, publish or change settings: those are done by hand in the shop.";
+const INSTRUCTIONS = "This is the owner's own online shop. Look things up with shop_overview, find_products and look_up, and prepare changes with prepare_change. A prepared change waits in the shop's Helper for the owner's yes: say so, and never say it is done. "
+  + "You can't see who customers are or read messages, and you can't refund, charge, delete, publish, email anyone or change payment, tax, team or sign-in settings: those are done by hand in the shop.";
 
 const DISPATCHED = ["shipped", "out_for_delivery", "delivered", "collected"];
 function givenBack(order) {
@@ -282,18 +300,31 @@ export function createOwnAi({
     },
     /** Handed to the shop's own server, which checks it and writes down exactly what would change (functions/appRequests.js). */
     async prepare_change(link, args) {
-      const id = `ai_${newId(12)}`;
-      const path = `appRequests/${id}`;
-      await shopData.create(link.shopId, path, { op: "helper.propose", appId: link.id, appName: link.name, input: args, createdAt: at() });
-      for (let waited = 0; ; waited += 500) {
-        const answer = await shopData.get(link.shopId, path);
-        if (answer?.status === "done") return { prepared: answer.result, next: "Nothing has changed yet. It waits in the shop's Helper, under Activity, until the owner says yes there." };
-        if (answer?.status) throw new SignupError(400, answer.reason || "The shop couldn't prepare that.");
-        if (waited >= waitMs) return { next: "The shop is still preparing it. Nothing has changed. The owner can look in the shop's Helper, under Activity, in a minute." };
-        await sleep(500);
-      }
+      const prepared = await askShop(link, "helper.propose", args);
+      return prepared === undefined
+        ? { next: "The shop is still preparing it. Nothing has changed. The owner can look in the shop's Helper, under Activity, in a minute." }
+        : { prepared, next: "Nothing has changed yet. It waits in the shop's Helper, under Activity, until the owner says yes there." };
+    },
+    /** Read by the shop's own server too: the same look-ups its Helper uses (functions/shopLookups.js). */
+    async look_up(link, args) {
+      const found = await askShop(link, "helper.look", args);
+      if (found === undefined) throw new SignupError(400, "The shop is taking long to answer. Try again in a minute.");
+      return found;
     },
   };
+
+  /** Asks the shop's own server through a request it answers on the same record. Undefined: not answered in time. */
+  async function askShop(link, op, input) {
+    const path = `appRequests/ai_${newId(12)}`;
+    await shopData.create(link.shopId, path, { op, appId: link.id, appName: link.name, input, createdAt: at() });
+    for (let waited = 0; ; waited += 500) {
+      const answer = await shopData.get(link.shopId, path);
+      if (answer?.status === "done") return answer.result;
+      if (answer?.status) throw new SignupError(400, answer.reason || "The shop couldn't do that.");
+      if (waited >= waitMs) return undefined;
+      await sleep(500);
+    }
+  }
 
   async function answer(link, message) {
     const { id, method, params = {} } = message;

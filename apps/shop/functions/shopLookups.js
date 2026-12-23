@@ -9,7 +9,7 @@
 const { shopDate } = require("./shared/preorder");
 const { moneyKept, visitName } = require("./shared/bookingTimes");
 
-const KINDS = ["sales", "codes", "customers", "margins", "stock_history", "reviews", "past_bookings", "results"];
+const KINDS = ["sales", "codes", "customers", "margins", "stock_history", "reviews", "past_bookings", "results", "orders"];
 const GROUPS = ["none", "product", "day", "week", "month", "weekday", "code", "country"];
 const MAX_READ = 3000;
 const MAX_ROWS = 25;
@@ -26,6 +26,7 @@ const LOOK_RULES = `Looking things up: when a question needs figures that aren't
 - "reviews": how many reviews each product has, their average, and how many wait for approval.
 - "results": what each sale, new price and discount code made here did: what sold since, against the same number of days before. For "did it work?". No dates needed.
 - "past_bookings": visits between from and to, money kept, no-shows and cancellations, by service and by team member.
+- "orders": one order or the ones still to send, never who ordered. find is an order's number ("LM-1042", or its last digits), "waiting" (paid and not sent yet, longest first, with everything to pack added up), "refunded" or "latest". from and to are only needed with "refunded" and "latest".
 Don't look up what is already given (products, prices, stock, the last 7, 30 and 90 days, coming bookings). Never add, subtract or compare figures yourself: ask for the look-up that does it. A month still under way is only counted up to today, so say so when you compare it.`;
 
 const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -221,6 +222,37 @@ function createShopLookups({ db, now = () => new Date() }) {
       return { label: "review scores", result: { products: list.slice(0, MAX_ROWS), ...(list.length > MAX_ROWS ? { notShown: list.length - MAX_ROWS } : {}), waitingForApproval: waiting } };
     },
 
+    async orders({ find, from, to }) {
+      const where = { shipped: "sent", out_for_delivery: "out for delivery", delivered: "delivered", collected: "collected" };
+      const row = (o, id) => {
+        const gave = refundOf(o), days = Math.max(0, Math.floor((now().getTime() - Date.parse(o.createdAt || "")) / DAY_MS));
+        const standing = o.status === "cancelled" ? "cancelled" : o.paymentStatus === "refunded" ? "refunded" : o.paymentStatus === "refund_pending" ? "being refunded" : o.paymentStatus !== "paid" ? "not paid" : where[o.fulfillmentStatus] || (o.status === "completed" ? "done" : "paid, still to send");
+        return {
+          order: String(o.orderId || id).slice(0, 60), placed: shopDate(new Date(o.createdAt)), standing, ...(standing === "paid, still to send" ? { daysWaiting: days } : {}),
+          total: cents(o.total), ...(gave ? { givenBack: cents(gave) } : {}), ...(o.checkoutCurrency ? { paidIn: String(o.checkoutCurrency).slice(0, 3) } : {}),
+          items: (o.items || []).slice(0, 20).map((i) => ({ product: String(i.title || "").slice(0, 120), ...(i.variantName ? { size: String(i.variantName).slice(0, 60) } : {}), quantity: Number(i.quantity) || 1 })),
+          ...((o.fulfillment?.method || o.fulfillmentSelection?.method) === "pickup" ? { pickUp: true } : {}),
+        };
+      };
+      const said = String(find || "waiting").toLowerCase();
+      if (said === "waiting") {
+        const snap = await once("latest", () => db.collection("orders").orderBy("createdAt", "desc").limit(MAX_READ).get());
+        const list = snap.docs.map((d) => ({ id: d.id, o: d.data() })).filter(({ o }) => isSale(o) && !where[o.fulfillmentStatus] && !["completed", "cancelled"].includes(o.status)).reverse().map(({ id, o }) => row(o, id));
+        const pack = new Map();
+        for (const i of list.flatMap((o) => o.items)) { const key = `${i.product}|${i.size || ""}`; pack.set(key, { ...i, quantity: (pack.get(key)?.quantity || 0) + i.quantity }); }
+        return { label: "orders still to send", result: { waiting: list.length, waitingOver3Days: list.filter((o) => o.daysWaiting > 3).length, waitingOver7Days: list.filter((o) => o.daysWaiting > 7).length, orders: list.slice(0, MAX_ROWS), ...(list.length > MAX_ROWS ? { notShown: list.length - MAX_ROWS } : {}), toPack: [...pack.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 40) } };
+      }
+      if (said === "refunded" || said === "latest") {
+        const span = dates(from, to), { rows, cut } = await between("orders", "createdAt", span.from, span.to);
+        const list = rows.filter((o) => isReal(o) && (said === "latest" ? o.paymentStatus === "paid" || o.paymentStatus === "refunded" : refundOf(o) > 0)).map((o) => row(o, o.id));
+        return { label: `${said === "latest" ? "orders" : "refunded orders"}, ${period(span.from, span.to)}`, result: { ...span, found: list.length, orders: list.slice(0, MAX_ROWS), ...(list.length > MAX_ROWS ? { notShown: list.length - MAX_ROWS } : {}), ...cutNote(cut) } };
+      }
+      try {
+        const { id, order } = await require("./shopDo/orders").findOrder({ db, get: (ref) => ref.get() }, find);
+        return { label: `order ${String(order.orderId || id).slice(0, 60)}`, result: row(order, id) };
+      } catch (error) { if (error?.constructor?.name !== "Refused") throw error; return cant(error.message); }
+    },
+
     async results() {
       const changes = await require("./shopResults").createShopResults({ db, now }).all();
       return { label: "what your sales, prices and codes did", result: { changes, ...(changes.length ? {} : { note: "No sale, price or code was changed here in the last few months, or it is too soon to say." }) } };
@@ -251,7 +283,7 @@ function createShopLookups({ db, now = () => new Date() }) {
     const kind = KINDS.includes(look?.what) ? look.what : "";
     if (!kind) return { label: "", result: { problem: "There's no such look-up." } };
     const field = (name) => String(look[name] ?? "").trim().slice(0, 128);
-    const args = Object.fromEntries(["from", "to", "compareFrom", "compareTo", "productId", "groupBy"].map((name) => [name, field(name)]));
+    const args = Object.fromEntries(["from", "to", "compareFrom", "compareTo", "productId", "groupBy", "find"].map((name) => [name, field(name)]));
     try { return await LOOKS[kind](args); }
     catch (error) {
       if (error instanceof CantLook) return { label: "", result: { problem: error.message } };

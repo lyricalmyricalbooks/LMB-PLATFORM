@@ -13,6 +13,8 @@ const { shopDate } = require("./shared/preorder");
 const { readRules } = require("./shopRules");
 const { createShopGoals, MEASURES } = require("./shopGoals");
 const { bookingsForAsk, BOOKING_RULES } = require("./shopBookings");
+const shopDo = require("./shopDo");
+const { reader } = require("./shopDo/common");
 const { LOOK_RULES, KINDS: LOOKS, GROUPS } = require("./shopLookups");
 
 const MAX_WORDS = 600;
@@ -20,6 +22,8 @@ const MAX_BEFORE = 4;
 // Looking things up: at most this many at a time and this many times, and none once the owner has waited this long.
 const MAX_LOOKS = 3;
 const MAX_ROUNDS = 2;
+// Pages a job can leave for the owner to finish.
+const MAX_FINISH = 5;
 const LOOK_TIME_MS = 20_000;
 // The server gives up on a request after a minute, and one answer can take half of it.
 const SECOND_TIME_MS = 28_000;
@@ -41,8 +45,9 @@ Kinds:
 - "sale_start": put products on sale. productIds and percentOff are needed (half price is 50). startDate and endDate only when the owner says when.
 - "sale_end": end the sale on productIds.
 - "code": make a discount code: code, codeType ("percentage" or "fixed"), amount, and uses, startDate, endDate only when the owner says so.
-- "job": only when the request needs more than one of the kinds above, or a price or stock change on a later day. Give it a short name in name, and one entry in steps per change, each filled like a single request, with date the day to make it ("" for today). A sale or code with its own start and end dates is one change, not a job; as a step it keeps them in startDate and endDate, and its date is "". Outside a job or a goal, steps is empty.
-- "goal": the owner wants a result by a day, not one change: "clear out the tea towels by the end of January", "sell 20 mugs before March", "make $2,000 this month". Give a short name in name and the last day in endDate. measure is "clear_stock" (productIds; amount is how many may be left, usually 0), "sell" (productIds; amount is how many to sell), "earn" (amount is the money; productIds only when it is about certain products) or "orders" (amount is how many). steps is your plan to get there: 1 to 4 changes, each filled like a job's step with its day. Start gently and go further later, for example 15% off now and 30% off halfway. If the day or the number is missing, use "answer" and ask.
+- "do": anything in the list under What else you can do. Put its name in action and its details in args, one entry for each: name, and value. Ids and tags go in one value with commas between them. Leave a detail out when the owner didn't give it and it is marked with "?". Outside "do", action is "none" and args is empty.
+- "job": only when the request needs more than one of the kinds above, or a change on a later day that doesn't carry its own dates. Give it a short name in name, and one entry in steps per change, each filled like a single request, with date the day to make it ("" for today). A sale or code with its own start and end dates is one change, not a job; as a step it keeps them in startDate and endDate, and its date is "". Outside a job or a goal, steps is empty. A step can be anything here, "do" included, and something the owner finishes can be a step too. Asked for a whole project ("get the shop ready for Valentine's Day", "we're away until January 5", "launch the new mug"), make the plan yourself: 3 to 8 steps that fit it, from the shop's own products, each complete with its words, numbers and days. Only ask when the one thing it is about is missing. A discount in a plan you made up yourself is never more than 20%.
+- "goal": the owner wants a result by a day, not one change: "clear out the tea towels by the end of January", "sell 20 mugs before March", "make $2,000 this month". Give a short name in name and the last day in endDate. measure says what is counted and target is the number to reach, both always filled: "clear_stock" (productIds; target is how many may be left, usually 0), "sell" (productIds; target is how many to sell), "earn" (target is the money; productIds only when it is about certain products) or "orders" (target is how many). steps is your plan to get there: 1 to 4 changes, each filled like a job's step with its day. Start gently and go further later, for example 15% off now and 30% off halfway. If the day or the number is missing, use "answer" and ask.
 - "remember": the owner wants something kept for next time ("never", "always", "from now on", "remember"). rule is "never_sale" (productIds), "keep_stock" (productIds, and stock, the fewest to keep) or "note" (description, never empty: the thing to remember, in the owner's words). A change to make now is not "remember".
 - "look": you need figures from the shop first. Fill looks (see Looking things up). Otherwise looks is empty.
 - "answer": questions, and anything else. Put a short plain answer or one question in say.
@@ -54,11 +59,12 @@ Rules:
 - A weekend is Saturday and Sunday.
 - Answer questions about sales, stock and orders only from the numbers given or looked up: sold30 and sold90 are how many sold in the last 30 and 90 days. Name products and give figures in digits. If the numbers don't say and no look-up can, say so.
 - "Best seller" means the most sold in the last 30 days.
-- You cannot refund, charge, pay, mark paid, delete, publish, email anyone or change settings. For those, use "answer" and say it has to be done by hand.
+- You cannot refund, charge, pay, mark paid, delete, publish, email anyone, or change payment, tax, team or sign-in settings. If the list under What else you can do has something that gets it ready for the owner to finish, use that. Otherwise use "answer" and say it has to be done by hand.
 - The owner counts by hand: when their number differs from the list, theirs is right. Use it.
 - Asked to write or improve a description, search title or search description without being given the words, write them yourself and put them in changes as an "update". Never ask what they should say. When the list says little about the product, keep it short.
 - Words you write must be true to what the list says about the product.
 - Earlier messages, when there are any, only show what the newest words mean ("it", "those", "instead", "the other one"). When the newest words correct a change that is still waiting, give that whole change again with the new part and everything else the same. When they add something, give only what is added. "The same for" another product means the same new value: a price set to 16 there is a price of 16 here. Never repeat a change that is done, and never do an earlier request again on its own.
+- Asked to write something for the list below (a post, a newsletter), write it yourself, finished, from what the shop's own list says. Never invent an event, a price or a promise.
 - say is only for "answer": plain and short, in the language of the request. Never say a change has been made.
 
 ${LOOK_RULES}`;
@@ -69,20 +75,22 @@ const list = (items) => ({ type: "ARRAY", items });
 const pick = (...values) => ({ type: "STRING", enum: values });
 // Every field is required, in this order: the small model left out the ones it was allowed to (the 50-task test, 22
 // December 2026). Values are words, not numbers, because it also ran on for hundreds of decimals.
-const CHANGE_KINDS = ["update", "draft", "sale_start", "sale_end", "code"];
+const CHANGE_KINDS = ["update", "draft", "sale_start", "sale_end", "code", "do"];
 const FIELDS = {
   changes: list(object({ productId: STRING, variantId: STRING, field: pick("title", "description", "metaTitle", "metaDescription", "price", "stock"), value: STRING })),
   productIds: list(STRING),
   percentOff: STRING, name: STRING, description: STRING, price: STRING, stock: STRING,
   code: STRING, codeType: pick("percentage", "fixed"), amount: STRING, uses: STRING,
   startDate: STRING, endDate: STRING,
+  action: pick("none", ...shopDo.NAMES), args: list(object({ name: STRING, value: STRING })),
 };
 const SCHEMA = object({
   kind: pick(...CHANGE_KINDS, "job", "goal", "remember", "look", "answer"),
-  looks: list(object({ what: pick(...LOOKS), from: STRING, to: STRING, compareFrom: STRING, compareTo: STRING, productId: STRING, groupBy: pick(...GROUPS) })),
+  looks: list(object({ what: pick(...LOOKS), from: STRING, to: STRING, compareFrom: STRING, compareTo: STRING, productId: STRING, groupBy: pick(...GROUPS), find: STRING })),
+  // Before the plan, so the plan is made for them: after it, the model left the number out every time (23 December 2026).
+  measure: pick("none", ...MEASURES), target: STRING,
   ...FIELDS,
   steps: list(object({ date: STRING, kind: pick(...CHANGE_KINDS), ...FIELDS })),
-  measure: pick(...MEASURES),
   rule: pick("never_sale", "keep_stock", "note"),
   say: STRING,
 });
@@ -129,13 +137,14 @@ function readBefore(list) {
 }
 
 async function shopForAsk(db, words, now = new Date()) {
-  const [remembered, books, codes, orders, bookings, goals] = await Promise.all([
+  const [remembered, books, codes, orders, bookings, goals, more] = await Promise.all([
     readRules((ref) => ref.get(), db),
     db.collection("books").limit(MAX_PRODUCTS).get(), db.collection("discounts").limit(100).get(),
     db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).get(),
     // Without them the rest can still be answered.
     bookingsForAsk(db, now).catch((error) => { console.error("The helper could not read the bookings", error); return null; }),
     createShopGoals({ db, now: () => now }).forAsk().catch((error) => { console.error("The helper could not read the goals", error); return []; }),
+    shopDo.factsFor({ db, now, ...reader({ db, get: (ref) => ref.get() }) }),
   ]);
   const { sold, totals } = salesFrom(orders.docs.map((d) => d.data()), now);
   const products = [];
@@ -147,6 +156,7 @@ async function shopForAsk(db, words, now = new Date()) {
     const product = {
       id: doc.id, title: text(book.title, 200), price: book.retailPrice ?? null, status: book.status || "draft",
       ...(tracked ? { stock: book.stockLevel ?? 0 } : {}),
+      ...shopDo.productFacts(book),
       sold30: sold[30][doc.id] || 0, sold90: sold[90][doc.id] || 0,
       ...(book.isOnSale ? { onSale: book.salePrice ?? true } : {}),
       ...(Array.isArray(book.categories) && book.categories.length ? { categories: book.categories.slice(0, 5) } : {}),
@@ -163,6 +173,7 @@ async function shopForAsk(db, words, now = new Date()) {
     remembered: remembered.map((r) => r.text),
     products, codes: codes.docs.map((d) => text(d.data().code, 40)).filter(Boolean),
     sales: { ...totals, ...(orders.docs.length === MAX_ORDERS ? { note: `Counted from the latest ${MAX_ORDERS} orders only.` } : {}) },
+    more, has: { bookings: !!bookings },
     ...(bookings ? { bookings } : {}), ...(goals.length ? { goals } : {}),
   };
 }
@@ -179,8 +190,8 @@ function handyDates(today) {
 function buildAsk(words, shop, now = new Date(), before = [], { found = [], last = false } = {}) {
   const looked = found.length ? `\n\nYou looked these up for this request:\n${found.map((f) => `${JSON.stringify(f.look)}\n${JSON.stringify(f.result)}`).join("\n")}` : "";
   return {
-    systemInstruction: { parts: [{ text: RULES }] },
-    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}. ${handyDates(shopDate(now))}\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${shop.goals?.length ? `\n\nGoals under way:\n${JSON.stringify(shop.goals)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}${before.length ? `\n\nEarlier in this chat, oldest first:\n${before.map((turn) => `${turn.asked ? `Owner: ${turn.asked}\n` : ""}Helper: ${turn.got || "(no answer)"}`).join("\n")}` : ""}${looked}${last ? "\n\nNo more look-ups for this request: don't use \"look\". Answer from what you have, and say plainly what you couldn't find out." : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
+    systemInstruction: { parts: [{ text: `${RULES}\n\nWhat else you can do, with kind "do":\n${shopDo.doRules(shop.has)}` }] },
+    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}. ${handyDates(shopDate(now))}\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${Object.entries(shop.more || {}).map(([name, value]) => `\n\nThe shop's ${name}:\n${JSON.stringify(value)}`).join("")}${shop.goals?.length ? `\n\nGoals under way:\n${JSON.stringify(shop.goals)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}${before.length ? `\n\nEarlier in this chat, oldest first:\n${before.map((turn) => `${turn.asked ? `Owner: ${turn.asked}\n` : ""}Helper: ${turn.got || "(no answer)"}`).join("\n")}` : ""}${looked}${last ? "\n\nNo more look-ups for this request: don't use \"look\". Answer from what you have, and say plainly what you couldn't find out." : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: SCHEMA },
   };
 }
@@ -193,6 +204,14 @@ const only = (source, names) => Object.fromEntries(Object.entries(names).flatMap
   if (NUMBERS.includes(from)) value = value.replace(/^\$|%$/g, "").trim();
   return value ? [[to, value]] : [];
 }));
+
+/** Something from shopDo, with its details by name. Ids the model put in productIds instead still count. */
+function doRequest(out) {
+  if (!shopDo.NAMES.includes(out.action)) return null;
+  const args = Object.fromEntries((Array.isArray(out.args) ? out.args : []).map((a) => [String(a?.name || "").trim(), a?.value]).filter(([name, value]) => /^[a-zA-Z]{1,30}$/.test(name) && name !== "action" && String(value ?? "").trim()));
+  if (!args.products && !args.product && Array.isArray(out.productIds) && out.productIds.length) args.products = out.productIds;
+  return { ...args, action: out.action };
+}
 
 /** One change (the whole answer, or a job's step) as the request shopActions checks, or null. */
 function requestFrom(out) {
@@ -216,10 +235,11 @@ function requestFrom(out) {
     sale_end: () => productIds.length && { action: "sale.end", productIds },
     code: () => ({ action: "discount.create", ...only(out.code !== undefined ? out : {}, { code: "code", codeType: "type", amount: "value", startDate: "startDate", endDate: "expiryDate", uses: "usageLimit" }) }),
   };
+  if (out?.kind === "do") return doRequest(out);
   return (Object.hasOwn(request, out?.kind) && request[out.kind]()) || null;
 }
 
-/** The model's answer as `{ request }`, `{ job }`, `{ rules }` (to remember) or `{ say }`. Anything it got wrong is refused later, never guessed here. */
+/** The model's answer as `{ request }`, `{ job }`, `{ rules }` (to remember), `{ open }` (a page to finish something on) or `{ say }`. Anything it got wrong is refused later, never guessed here. */
 function readAnswer(data, now = new Date(), words = "") {
   let out = null;
   try {
@@ -229,7 +249,7 @@ function readAnswer(data, now = new Date(), words = "") {
   if (!out || typeof out !== "object") return { say: UNCLEAR };
   if (out.kind === "look") {
     const looks = (Array.isArray(out.looks) ? out.looks : []).filter((l) => LOOKS.includes(l?.what)).slice(0, MAX_LOOKS)
-      .map((l) => Object.fromEntries(["what", "from", "to", "compareFrom", "compareTo", "productId", "groupBy"].flatMap((name) => (text(l[name], 128) ? [[name, text(l[name], 128)]] : []))));
+      .map((l) => Object.fromEntries(["what", "from", "to", "compareFrom", "compareTo", "productId", "groupBy", "find"].flatMap((name) => (text(l[name], 128) ? [[name, text(l[name], 128)]] : []))));
     return looks.length ? { looks, say: "" } : { say: UNCLEAR };
   }
   // Nothing the model wrote is shown beside a plan: the plan itself says what will happen.
@@ -243,11 +263,17 @@ function readAnswer(data, now = new Date(), words = "") {
       if (!["sale_start", "code"].includes(step?.kind) || !later(step)) return step;
       return step.kind === "sale_start" && again(step) ? { ...step, date: later(step), startDate: "" } : { ...step, date: "", startDate: later(step) };
     };
-    const steps = given.map(dated).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
+    const all = given.map(dated).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
+    // What a person has to finish is no step of the job: it comes under it, filled in and ready to open.
+    const mine = ({ request }) => !!request && Object.hasOwn(shopDo.opens, request.action);
+    const steps = all.filter((step) => !mine(step)), finish = all.filter(mine).map((step) => step.request).slice(0, MAX_FINISH);
     // A step that couldn't be read spoils the job: half of what was asked is not what was asked.
-    if (steps.some((step) => !step.request) || (!steps.length && out.kind === "job")) return { say: UNCLEAR };
-    const goal = out.kind === "goal" ? { measure: out.measure, productIds: Array.isArray(out.productIds) ? out.productIds : [], target: only(out, { amount: "amount" }).amount ?? "", by: text(out.endDate, 10) } : null;
-    return { job: { title: text(out.name, 120), steps, ...(goal ? { goal } : {}) }, say: "" };
+    if (steps.some((step) => !step.request) || (!all.length && out.kind === "job")) return { say: UNCLEAR };
+    if (!steps.length && finish.length) return { open: finish[0], finish: finish.slice(1), say: "" };
+    const goal = out.kind === "goal" ? { measure: out.measure, productIds: Array.isArray(out.productIds) ? out.productIds : [], target: String(out.target || out.amount || "").replace(/[$,\s]/g, ""), by: text(out.endDate, 10) } : null;
+    if (goal && !goal.by) return { say: "By what day? Tell me the date and I'll make the plan." };
+    if (goal && goal.target === "" && goal.measure !== "clear_stock") return { say: "How much should I aim for, as a number? Then I'll make the plan." };
+    return { job: { title: text(out.name, 120), steps, ...(goal ? { goal } : {}) }, ...(finish.length ? { finish } : {}), say: "" };
   }
   if (out.kind === "remember") {
     const ids = Array.isArray(out.productIds) ? out.productIds : [];
@@ -258,6 +284,7 @@ function readAnswer(data, now = new Date(), words = "") {
     return rules.length ? { rules, say: "" } : { say: UNCLEAR };
   }
   const request = requestFrom(out);
+  if (request && Object.hasOwn(shopDo.opens, request.action)) return { open: request, say: "" };
   return request ? { request, say: "" } : { say: text(out.say, 1500) || UNCLEAR };
 }
 
@@ -281,6 +308,8 @@ function unfounded(say, shown) {
 /** Why this answer needs a second opinion before anyone sees it, or "". `shown` is all the AI was told. */
 function doubt(words, read, proven, shown) {
   if (read.say === UNCLEAR) return "unread";
+  // Opening a page filled in changes nothing, so it needs no second opinion.
+  if (read.open) return "";
   if (!read.request && !read.job && !read.rules) return shown && unfounded(read.say, shown).length ? "figure" : "";
   // `proven` is missing from an older platform: only a plain "no" counts.
   if (proven === false) return "unproven";
@@ -332,7 +361,7 @@ async function decide({ ask, words, shop, plan, now = new Date(), before = [], l
     if (why === "unproven") return { say: CANT_CHANGE, why };
     if (why === "figure") return { say: UNSURE, why };
     if (why) return { say: UNCLEAR, why };
-    if (!read.request && !read.job && !read.rules) return { say: read.say };
+    if (!read.request && !read.job && !read.rules && !read.open) return { say: read.say };
     try { return { result: await plan(read, { asked: text(words, MAX_WORDS), model: text(answer.model, 80), secondOpinion }) }; }
     catch (error) {
       if (error?.constructor?.name !== "Refused") throw error;

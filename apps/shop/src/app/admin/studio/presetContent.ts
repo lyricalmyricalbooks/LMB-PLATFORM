@@ -175,6 +175,7 @@ export const PRESET_SECTION_TEMPLATES: Record<string, string> = {
   supportPage: "Support",
   membershipPage: "Membership",
   rentalsPage: "Rentals",
+  setsPage: "Pick a set",
   // Every-page section groups (starter websites step 3): what sits under the header and above the footer on every page.
   headerSections: "Under the header (every page)",
   globalSections: "Above the footer (every page)",

@@ -26,7 +26,7 @@ const BOOKING_RULES = `Bookings (this shop takes them; times are the shop's own)
 - When asked what is booked, give each one's day, time and service. If there are none, say nothing is booked. "This week" is today to Sunday. In say, write days in words, like Wednesday 23 December, never 2026-12-23, and money with its sign, like $60.
 - "week" is today to Sunday added up: bookings, hoursBooked, stillToPay (what clients still owe for them) and byTeamMember. Take a week's totals from it, never add up yourself.
 - You are not shown who booked. Asked who is coming, say what is booked then and that the client's name is in the Calendar. Never give a teamMember as the client.
-- You cannot book, move, cancel or block a time, or change opening hours: use "answer" and say it is done in the Calendar.`;
+- You cannot book, move, cancel or block a time yourself: open the calendar for the owner with "do" and "booking.calendar". Services, opening hours and days off you can change with "do".`;
 
 const num = (value) => Math.round(value * 100) / 100;
 const weekday = (day) => WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()];
