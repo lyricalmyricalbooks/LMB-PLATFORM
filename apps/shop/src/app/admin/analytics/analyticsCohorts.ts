@@ -9,6 +9,9 @@ export type LtvMetrics = {
   repeatCustomers: number;
   repeatRatePct: number;
   avgLtv: number;
+  /** What someone who came back has spent, and someone who bought once. */
+  avgRepeat: number;
+  avgOnce: number;
   avgOrdersPerCustomer: number;
   avgDaysToSecondOrder: number | null;
   topDecileRevenueSharePct: number;
@@ -145,6 +148,8 @@ export function computeLtvMetrics(orders: any[]): LtvMetrics {
       repeatCustomers: 0,
       repeatRatePct: 0,
       avgLtv: 0,
+      avgRepeat: 0,
+      avgOnce: 0,
       avgOrdersPerCustomer: 0,
       avgDaysToSecondOrder: null,
       topDecileRevenueSharePct: 0,
@@ -154,6 +159,7 @@ export function computeLtvMetrics(orders: any[]): LtvMetrics {
   let repeatCustomers = 0;
   let totalRevenue = 0;
   let totalOrders = 0;
+  let repeatRevenue = 0;
   const daysToSecond: number[] = [];
   const revenues: number[] = [];
 
@@ -164,6 +170,7 @@ export function computeLtvMetrics(orders: any[]): LtvMetrics {
     revenues.push(c.revenue);
     if (c.dates.length >= 2) {
       repeatCustomers += 1;
+      repeatRevenue += c.revenue;
       daysToSecond.push((c.dates[1] - c.dates[0]) / 86_400_000);
     }
   }
@@ -177,6 +184,8 @@ export function computeLtvMetrics(orders: any[]): LtvMetrics {
     repeatCustomers,
     repeatRatePct: round2((repeatCustomers / uniqueCustomers) * 100),
     avgLtv: round2(totalRevenue / uniqueCustomers),
+    avgRepeat: repeatCustomers ? round2(repeatRevenue / repeatCustomers) : 0,
+    avgOnce: uniqueCustomers > repeatCustomers ? round2((totalRevenue - repeatRevenue) / (uniqueCustomers - repeatCustomers)) : 0,
     avgOrdersPerCustomer: round2(totalOrders / uniqueCustomers),
     avgDaysToSecondOrder: daysToSecond.length
       ? round2(daysToSecond.reduce((s, n) => s + n, 0) / daysToSecond.length)

@@ -181,3 +181,7 @@
   .st-window-wall { height: 64px; } .st-window-wall em { padding: 4px 8px; font-size: 10px; }
 }
 @media (max-width: 480px) { .rp .rp-group-chips[data-kinds], .st-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .rp .rp-group-chips[data-kinds] .rp-group-chip { gap: 9px; padding: 8px; font-size: 14px; } .rp-group-pic { width: 34px; height: 34px; } .st-address { padding: 16px; } }
+
+.st-badge { display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 10px; }
+.st-badge i { order: 1; display: inline-flex; font-style: normal; }
+.rp .st-badges .rp-check > span { flex: 1; min-width: 0; }

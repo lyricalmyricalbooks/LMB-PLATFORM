@@ -6,7 +6,7 @@
 
 .rp:not(.studio-editor) .rp-sb { display: grid; gap: 16px; margin-bottom: 16px; padding-top: 24px; min-width: 0; }
 .rp:not(.studio-editor) .rp-sb-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; }
-.rp:not(.studio-editor) .rp-sb-eyebrow { margin: 0 0 6px; font: 500 12px/1.2 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp:not(.studio-editor) .rp-sb-eyebrow { margin: 0 0 6px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp:not(.studio-editor) .rp-sb-title { margin: 0; font-family: var(--rp-font-display); font-weight: var(--rp-title-weight, 600); font-size: clamp(30px, 4vw, 44px); line-height: 1.02; letter-spacing: -0.03em; text-transform: none; color: var(--rp-text); }
 .rp:not(.studio-editor) .rp-sb-lede { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--rp-text-muted); max-width: 64ch; }
 .rp:not(.studio-editor) .rp-sb-count { display: flex; align-items: center; gap: 12px; font: 500 13px/1 var(--rp-font-mono); color: var(--rp-text); }
@@ -51,7 +51,7 @@
 /* The guide's parts: one tile each, a row per step. */
 .rp:not(.studio-editor) .rp-sb-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; align-items: start; }
 .rp:not(.studio-editor) .rp-sb-group { padding: 20px 18px 14px; gap: 6px; }
-.rp:not(.studio-editor) .rp-sb-group h3.rp-sb-group-head { display: flex; justify-content: space-between; gap: 8px; margin: 0 4px 4px; font: 500 12px/1.2 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp:not(.studio-editor) .rp-sb-group h3.rp-sb-group-head { display: flex; justify-content: space-between; gap: 8px; margin: 0 4px 4px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp:not(.studio-editor) .rp-sb-steps { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .rp:not(.studio-editor) .rp-sb-step { border-radius: 14px; }
 .rp:not(.studio-editor) .rp-sb-step[data-open="true"] { background: var(--rp-surface-2); }
@@ -63,7 +63,7 @@
 .rp:not(.studio-editor) .rp-sb-step[data-done="true"] .rp-sb-dot { background: var(--rp-text); }
 .rp:not(.studio-editor) .rp-sb-step[data-next="true"] .rp-sb-dot { box-shadow: inset 0 0 0 2px var(--rp-text); background: transparent; }
 .rp:not(.studio-editor) .rp-sb-step[data-done="true"] .rp-sb-step-title { color: var(--rp-text-muted); }
-.rp:not(.studio-editor) .rp-sb-tag { font: 500 10px/1 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp:not(.studio-editor) .rp-sb-tag { font: 600 11px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp:not(.studio-editor) .rp-sb-panel { display: grid; gap: 10px; padding: 0 12px 14px 40px; }
 .rp:not(.studio-editor) .rp-sb-panel p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--rp-text-muted); }
 
@@ -97,7 +97,7 @@
 .rp:not(.studio-editor) .rp-sb-empty { background: var(--rp-surface-2); border-color: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-sb-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
 .rp:not(.studio-editor) .rp-sb-counts > div { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--rp-surface); color: var(--rp-text); }
-.rp:not(.studio-editor) .rp-sb-counts dt { order: 2; font: 500 11px/1.2 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp:not(.studio-editor) .rp-sb-counts dt { order: 2; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp:not(.studio-editor) .rp-sb-counts dd { order: 1; margin: 0; font: 600 28px/1 var(--rp-font-display); letter-spacing: -0.02em; }
 .rp:not(.studio-editor) .rp-sb-empty .rp-sb-counts dd { color: var(--rp-text-muted); }
 

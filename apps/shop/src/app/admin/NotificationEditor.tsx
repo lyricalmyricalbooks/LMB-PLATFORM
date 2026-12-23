@@ -11,7 +11,7 @@ import { StillThinkingSettings } from "./StillThinkingSettings";
 import { displayPrice } from "../features/site/displayPrice";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { PhoneAlertsCard } from "./PhoneAlertsCard";
-import { ChevronRight, Eye, HeartHandshake, Mail, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
+import { CircleAlert, PackageOpen, ReceiptText, ChartColumn, Store, MessageCircleWarning, ChevronRight, Eye, HeartHandshake, Mail, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
 import { Board, BoardTile, type BoardTone } from "./riso/board";
 import { EMAIL_MOMENTS, emailLine, plainTokens, takeNextEmail, tokenLabel, whenLine } from "./emailMoments";
 import { EmailWords, type EmailWordsHandle } from "./EmailWords";
@@ -687,31 +687,31 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         <div className="es-alerts">
           <section className="es-card es-alert-list" aria-label="Emails to you">
             <AlertGroup title="Orders">
-              <AlertRow name="New order email" about="Each paid order, or one waiting for a manual payment." checked={shopAlerts.newOrder !== false}
+              <AlertRow icon={ShoppingBag} tone="mint" name="New order email" about="Each paid order, or one waiting for a manual payment." checked={shopAlerts.newOrder !== false}
                 onChange={(on) => setShopAlert({ newOrder: on })} />
-              <AlertRow name="Shipped copy" about="A copy of each order you mark as shipped." checked={shopAlerts.shipped !== false}
+              <AlertRow icon={Truck} tone="mint" name="Shipped copy" about="A copy of each order you mark as shipped." checked={shopAlerts.shipped !== false}
                 onChange={(on) => setShopAlert({ shipped: on })} />
-              <AlertRow name="Orders needing you" about="8am: late orders, stuck parcels, odd labels. Quiet days send nothing." checked={shopAlerts.dailyOrderDigest !== false}
+              <AlertRow icon={CircleAlert} tone="mint" name="Orders needing you" about="8am: late orders, stuck parcels, odd labels. Quiet days send nothing." checked={shopAlerts.dailyOrderDigest !== false}
                 onChange={(on) => setShopAlert({ dailyOrderDigest: on })} />
             </AlertGroup>
             <AlertGroup title={US_SHOP ? "Stock and tax" : "Stock"}>
-              <AlertRow name="Running low" about="In the 8am email, once per item and again if it sells out." checked={shopAlerts.lowStock !== false}
+              <AlertRow icon={PackageOpen} tone="sky" name="Running low" about="In the 8am email, once per item and again if it sells out." checked={shopAlerts.lowStock !== false}
                 onChange={(on) => setShopAlert({ lowStock: on })} />
-              {US_SHOP && <AlertRow name="Sales tax permit" about="Mondays: a state where your sales pass its line." checked={shopAlerts.salesTaxPermit !== false}
+              {US_SHOP && <AlertRow icon={ReceiptText} tone="sky" name="Sales tax permit" about="Mondays: a state where your sales pass its line." checked={shopAlerts.salesTaxPermit !== false}
                 onChange={(on) => setShopAlert({ salesTaxPermit: on })} />}
             </AlertGroup>
             <AlertGroup title="Summaries">
-              <AlertRow name="Monday summary" about="Last week's sales, visits and best sellers, with a PDF." checked={shopAlerts.weeklySummary !== false}
+              <AlertRow icon={ChartColumn} tone="lilac" name="Monday summary" about="Last week's sales, visits and best sellers, with a PDF." checked={shopAlerts.weeklySummary !== false}
                 onChange={(on) => setShopAlert({ weeklySummary: on })}>
                 <WeeklySummaryNow />
               </AlertRow>
-              {combinedAdmin() && <AlertRow name="Fair day summary" about="9pm, on a day the Till sold something: takings and what sold." checked={shopAlerts.fairDaySummary !== false}
+              {combinedAdmin() && <AlertRow icon={Store} tone="lilac" name="Fair day summary" about="9pm, on a day the Till sold something: takings and what sold." checked={shopAlerts.fairDaySummary !== false}
                 onChange={(on) => setShopAlert({ fairDaySummary: on })}>
                 <FairDaySummaryNow />
               </AlertRow>}
             </AlertGroup>
             <AlertGroup title="Social">
-              <AlertRow name="Post didn't go out" about="Facebook, Instagram, Pinterest or TikTok refused a scheduled post." checked={shopAlerts.socialPostFailed !== false}
+              <AlertRow icon={MessageCircleWarning} tone="apricot" name="Post didn't go out" about="Facebook, Instagram, Pinterest or TikTok refused a scheduled post." checked={shopAlerts.socialPostFailed !== false}
                 onChange={(on) => setShopAlert({ socialPostFailed: on })} />
             </AlertGroup>
           </section>

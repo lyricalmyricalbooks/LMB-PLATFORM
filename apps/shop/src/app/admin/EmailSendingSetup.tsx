@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import { Globe, Mail } from "lucide-react";
+import { BrandLogo } from "../components/brand/BrandLogo";
+import { RowPic } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import { PrimaryButton, SecondaryButton, SelectField, TextField } from "./riso/components";
 import { safeLogoUrl } from "./emailTheme";
 import { initialOf, senderHealth, type DeliveryRow, type SendMethod } from "./emailSenderView";
@@ -57,6 +61,7 @@ export function EmailSendingSetup(p: {
           <div style={{ fontWeight: 600 }}>{p.deliveries === null ? "Checking…" : health.title}</div>
           <div>{p.deliveries === null ? "" : health.line}</div>
         </div>
+        <span className="es-banner-art" data-tone={health.tone === "good" ? "mint" : health.tone === "problem" ? "apricot" : undefined}><TileArt name="letter" /></span>
       </section>
 
       <div className="es-setup">
@@ -67,6 +72,8 @@ export function EmailSendingSetup(p: {
               {rows.map((r) => (
                 <li key={r.id} className="es-method" data-on={r.on || undefined}>
                   <span className="es-radio" aria-hidden="true" />
+                  {r.id === "gmail" ? <span className="rp-rowpic es-method-logo" aria-hidden="true"><BrandLogo id="google" size="sm" /></span>
+                    : <RowPic icon={r.id === "domain" ? Globe : Mail} tone={r.id === "domain" ? "sky" : "mint"} />}
                   <div style={{ minWidth: 0 }}>
                     <p className="es-method-name">{r.name}{r.on && <span className="rp-sr-only"> (in use)</span>}</p>
                     <p className="es-method-sub">{r.sub}</p>
