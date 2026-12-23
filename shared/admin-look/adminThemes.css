@@ -1,4 +1,5 @@
 /* GENERATED from shared/admin-look/adminThemes.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
+/* GENERATED from shared/admin-look/adminThemes.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
 /*
  * Admin themes — every colour the admin uses, in one file (plan 1.26).
  * ---------------------------------------------------------------------
@@ -202,6 +203,9 @@
   --rp-rail: #1a1918;
   --rp-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
+
+/* The helper's face (helper/HelperLogo.tsx) is a mark: the same colours day and night. */
+:root { --rp-face: #f0c7f9; --rp-face-tile: #a9e8c6; --rp-face-blush: #ffcca2; --rp-face-ink: #1f1e1b; --rp-face-glint: #ffffff; }
 
 /* ── Colophon · the admin's one look (Julian, 10 November 2026): warm paper, white tiles, ink pill buttons, a light rail ── */
 :root[data-admin-look="colophon"] .rp:not([data-rp-appearance="dark"]),
