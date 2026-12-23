@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createShopActions } from "../shopActions.js";
 import { createShopJobs } from "../shopJobs.js";
 import { canDo, doRules, opens } from "./index.js";
-import { EXPENSES } from "./settings.js";
+import { EXPENSES, PAGES, PLACES } from "./settings.js";
 import { EXPENSE_CATEGORIES } from "../../src/app/admin/stockroom/taxExpense";
-import { NAV } from "../../src/app/admin/riso/nav";
+import { COMBINED_MENU, NAV } from "../../src/app/admin/riso/nav";
+import { REORDER_TAB, SALES_TAB, STOCKROOM_PAGES, stockroomPage } from "../../src/app/admin/combined";
+import { ADMIN_TABS } from "../../src/app/admin/adminRoute";
 import { fakeDb, resetClock } from "../inventoryLink.fakes.mjs";
 
 class DeleteTransform {}
@@ -195,6 +197,35 @@ describe("settings and the stockroom", () => {
   });
 });
 
+describe("the latest order", () => {
+  it("is found without its number, and practice orders don't count", async () => {
+    await db.collection("orders").doc("new").set({ ...at("orders/o1"), orderId: "LM-1015", createdAt: "2026-12-22T09:00:00.000Z" });
+    await db.collection("orders").doc("try").set({ ...at("orders/o1"), orderId: "LM-1016", createdAt: "2026-12-22T10:00:00.000Z", isTest: true });
+    expect((await actions.propose({ action: "order.note", order: "latest", note: "Wrap it" })).summary).toContain("LM-1015");
+    expect(await actions.open({ action: "order.refund", order: "my last order" })).toMatchObject({ tab: "orders/new" });
+  });
+});
+
+describe("every page of the admin", () => {
+  // Opened another way, or not a place to go: the helper itself, Settings' own list, and Studio (studio/…, or Online store).
+  const NOT_PLACES = ["helper", "settings", "settings/designer"];
+  // Join Customers when they are opened (adminRoute.ts), or live inside another page (combined.ts MOVED).
+  const inside = (id) => id === "customers" || stockroomPage(id).id !== id;
+  const known = [...Object.keys(PLACES), ...Object.keys(PAGES).map((id) => `settings/${id}`)];
+  it("is known to the helper: a new page needs a line in shopDo/settings.js PLACES", () => {
+    const admin = [
+      ...NAV.flatMap((n) => [n.id, ...(n.children || []).map((c) => `settings/${c.id}`)]), ...ADMIN_TABS, REORDER_TAB, SALES_TAB,
+      ...STOCKROOM_PAGES.filter((p) => !inside(p.id)).map((p) => `stockroom/${p.id}`), ...COMBINED_MENU.flatMap((m) => m.pages),
+    ];
+    expect([...new Set(admin)].filter((id) => !known.includes(id) && !NOT_PLACES.includes(id))).toEqual([]);
+    expect(known.filter((id) => !admin.includes(id))).toEqual([]);
+  });
+  it("opens by its address, and nothing else does", async () => {
+    expect(await actions.open({ action: "page.open", place: "stockroom/consignment" })).toMatchObject({ tab: "stockroom/consignment", button: "Open Stockists" });
+    await expect(actions.open({ action: "page.open", place: "constructor" })).rejects.toThrow("can't open");
+  });
+});
+
 describe("a whole project", () => {
   it("plans later steps on top of earlier ones in the same document, and undoes them all", async () => {
     let clock = NOW;
@@ -211,5 +242,37 @@ describe("a whole project", () => {
     expect((await jobs.list())[0].steps.map((s) => [s.status, s.note])).toEqual(Array(4).fill(["done", ""]));
     expect((await jobs.undo(plan.id)).status).toBe("undone");
     expect(at("themes/workspace").draft).toEqual(before["themes/workspace"].draft);
+  });
+});
+
+describe("the owner's yes on a card their own page carries out", () => {
+  const refund = { action: "order.refund", order: "1010", amount: 5 };
+  it("writes it down before it is done, once, and how it went after", async () => {
+    const { finish } = await actions.open(refund);
+    expect(finish).toMatchObject({ run: "refund", args: { orderId: "o1", amount: 5 }, kinds: ["refund"], request: refund });
+    const yes = { id: finish.id, request: finish.request, args: finish.args, asked: "Give back $5" };
+    await actions.finishStart(yes, "owner@example.com");
+    expect(at(`helperChanges/${finish.id}`)).toMatchObject({ status: "started", finish: true, asked: "Give back $5", appliedBy: "owner@example.com" });
+    await expect(actions.finishStart(yes, "owner@example.com")).rejects.toThrow("already said yes");
+    await actions.finishEnd({ id: finish.id, status: "done" }, "owner@example.com");
+    await expect(actions.finishEnd({ id: finish.id, status: "failed" })).rejects.toThrow("already answered");
+    await expect(actions.undo(finish.id)).rejects.toThrow("can't be undone from here");
+    // The order itself is never touched from here.
+    expect(at("orders/o1").paymentStatus).toBe("paid");
+    expect((await actions.list())[0]).toMatchObject({ summary: "Refund on order LM-1010", make: { rows: expect.any(Array) } });
+  });
+  it("refuses when what was shown isn't what would happen, and when this person may not say yes", async () => {
+    const { finish } = await actions.open(refund);
+    await expect(actions.finishStart({ ...finish, args: { ...finish.args, amount: 40 } })).rejects.toThrow("has changed");
+    await expect(actions.finishStart({ id: "x1", request: { action: "page.open", place: "orders" }, args: {} })).rejects.toThrow("its own page");
+    await expect(actions.finishStart(finish, "sam@example.com", (kinds) => { throw new Error(`no ${kinds}`); })).rejects.toThrow("no refund");
+    expect(Object.keys(db.docs).some((p) => p.startsWith("helperChanges/"))).toBe(false);
+  });
+  it("is never a step of a job, a routine or the owner's own AI: each is asked for on its own", async () => {
+    for (const [name, open] of Object.entries(opens)) {
+      expect(canDo({ bookings: true }).some((a) => a.action === name)).toBe(false);
+      await expect(actions.propose({ action: name })).rejects.toThrow("finish that one yourself");
+      expect(open.kind === undefined || ["refund", "send", "publish", "remove"].includes(open.kind)).toBe(true);
+    }
   });
 });

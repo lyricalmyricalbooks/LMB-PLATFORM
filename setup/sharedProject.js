@@ -14,7 +14,6 @@
 //   9    A one-day cleanup rule on the server code's old builds (setup/upkeep.js), once the first deploy made them
 //   10–11  Thirty days of nightly backups, and the bot check
 //   12   The storage rules' permission to read a shop's record: without it every photo and file upload is refused
-//        (`photoRules`, the test project only for now)
 //
 // `google` is clients/google.js (fakes.js has the shape). The project is passed to the steps as `{ shopId, plan }`, the
 // shape projectSteps reads: a shared project holds both apps for every shop.
@@ -32,11 +31,7 @@ export async function signInReady(google, projectId) {
   return Boolean(googleSignIn?.enabled && googleSignIn.clientId && googleSignIn.clientSecret);
 }
 
-/**
- * `photoRules`: also give the storage rules their permission (step 12). On for the test project only: the owner said yes
- * to the test shops on 23 December 2026 and wants to be asked again before the real shops' project.
- */
-export function sharedProjectSteps({ google, region = REGION, photoRules = false }) {
+export function sharedProjectSteps({ google, region = REGION }) {
   const [firebase, services, stores] = projectSteps({ google, region });
   return [
     { ...firebase, number: 1 },
@@ -99,12 +94,12 @@ export function sharedProjectSteps({ google, region = REGION, photoRules = false
       act: ({ shop }) => google.backupLifecycle.set(shop.shopId),
     },
     botCheckStep({ number: 11, google, config: { appCheckTokenMinutes: MAX_TOKEN_MINUTES } }),
-    ...(photoRules ? [{
+    {
       number: 12,
       name: "Let the photo rules check who owns a shop",
       check: ({ shop }) => google.storageRules.hasPermission(shop.shopId),
       act: ({ shop }) => google.storageRules.grantPermission(shop.shopId),
-    }] : []),
+    },
   ];
 }
 

@@ -1,0 +1,11 @@
+# The shop helper does everything (23 December 2026)
+
+Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully everything". Plan, 12 steps: https://claude.ai/artifact/QaAtfcUNetPYLEy3JqCMbE. Test shops only. He chose that his yes in the chat finishes refunds, sending, publishing and deleting, one at a time.
+
+- **Every page (step 1).** `functions/shopDo/settings.js` `PLACES` lists every page of the admin by its menu address, and `page.open` opens it. `areas.test.js` "every page of the admin" fails when a page is added to the menus and not to `PLACES`: add its line, with what only that page does in the brackets. Pages only the owner may change stay in `PAGES` (`settings.open`).
+- **"My latest order"** works wherever an order number does (`findOrder`). Practice orders don't count, and the card shows the number. Found in the live try-out on Test Goods.
+- **Finished in the chat (step 2).** An `opens` plan may carry `finish: { run, args }`. The card (`admin/helper/FinishCard.tsx`) then does it on the owner's press: refund, mark sent, publish a product or post, delete a product, collection or post, send a newsletter.
+  - **The helper never holds the power.** `admin/helper/finish.ts` maps `run` to the admin's own function, run in the browser as the person signed in, so a role or a rule that stops them on the page stops them here. Its `check` reads the thing as it is now, writes the button ("Refund $24.00") and adds rows that stay in the browser (the address), so the AI never sees them.
+  - **One card is one yes.** `finishStart` (shopActions.js) works the request out again, refuses if it differs from the card, asks "Who can say yes" (`refund`, `send`, `publish`, `remove`), and writes a `helperChanges` record (`finish: true`, `started`) that can only be made once. `finishEnd` says how it went. After a failure the card never offers the same press again: money may have moved.
+  - Never a step of a job, a routine, or offered to the owner's own AI. An action that can't be finished from here gives `stop` and the page opens instead.
+  - To add one: give the plan a `finish`, the entry a `kind`, and `FINISHERS` its `check`, `run`, `busy` and, where it can be put back, `undo`.

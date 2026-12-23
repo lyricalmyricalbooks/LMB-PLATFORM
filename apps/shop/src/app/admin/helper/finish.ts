@@ -1,0 +1,195 @@
+// What the helper's cards can finish in the chat, on the owner's own yes: a refund, a parcel, publishing, a newsletter,
+// a delete. The helper only says which one and with what (functions/shopDo, `finish`). The work is the admin's own
+// function, run here as the person signed in, so nobody can do more in the chat than on their own pages.
+//
+//   check(args)  reads the thing as it is now: what the button says and what will happen, or why it can't be done here.
+//                What it adds to the card stays in this browser, so a customer's address may be in it.
+//   run(args)    does it, and says how it went. Only after the same check still gives the same answer.
+//   undo(args)   puts it back, where that is possible.
+import { adminApi } from "../api";
+import { bookReferences } from "../catalogList";
+import { catalogPublishIssues } from "../catalogPublishReview";
+import { addressKey, dispatchProblem, packingKey } from "../fulfillment";
+import { invalidateOrders } from "../ordersCache";
+import { chargedOf, formatMinor, parseMoneyToMinor, refundableMinor } from "../orderLines";
+import { providerName } from "../providerWords";
+import { getTrackingUrl } from "../../lib/tracking";
+import { missingLawFacts } from "../typeFacts";
+import { typeOfProduct } from "../../../shared/productTypes";
+
+export type FinishCheck = { yes: string; rows: [string, string][]; stop?: undefined } | { stop: string };
+export type Finisher = {
+  check: (args: any) => Promise<FinishCheck>;
+  run: (args: any) => Promise<string>;
+  undo?: (args: any) => Promise<string>;
+  /** On the button while it is being done. */ busy: string;
+};
+
+const people = (n: number) => `${n.toLocaleString()} ${n === 1 ? "person" : "people"}`;
+const byHand = (o: any) => !!o.paymentMethod && o.paymentMethod !== "Stripe" && o.paymentMethod !== "PayPal";
+
+async function orderNow(id: string) {
+  const order: any = await adminApi.getOrderById(id);
+  if (!order) throw new Error("That order isn't there any more.");
+  return order;
+}
+
+/** How much goes back, by the same rules as the order's own Refund window: everything left is a full refund. */
+function refundPlan(order: any, amount: number | null) {
+  const { currency } = chargedOf(order), left = refundableMinor(order);
+  const minor = amount === null ? left : parseMoneyToMinor(String(amount)) ?? 0;
+  return { currency, left, minor, partial: minor < left };
+}
+
+const refund: Finisher = {
+  busy: "Refunding…",
+  async check({ orderId, amount }) {
+    const order = await orderNow(orderId);
+    if (order.paymentStatus !== "paid") return { stop: "This order isn't paid any more, so there's nothing to give back." };
+    if (order.partShipments?.length || Number(order.giftCardAmount) > 0) return { stop: "Part of this order was already sent, or a gift card paid for it. Finish this one on the order's page." };
+    const { currency, left, minor, partial } = refundPlan(order, amount);
+    if (!left) return { stop: "Everything on this order was already given back." };
+    if (!(minor > 0) || minor > left) return { stop: `At most ${formatMinor(left, currency)} can be given back on this order.` };
+    return {
+      yes: `Refund ${formatMinor(minor, currency)}`,
+      rows: [
+        ["Goes back", byHand(order) ? "By you, the way the customer paid. This only writes it down." : `Through ${order.paypalCaptureId ? "PayPal" : providerName()}, to the way they paid`],
+        ["The order", partial ? "Stays paid" : "Is cancelled"],
+        ["Stock", "Stays as it is"],
+      ],
+    };
+  },
+  async run({ orderId, amount, reason }) {
+    const order = await orderNow(orderId), { currency, minor, partial } = refundPlan(order, amount);
+    const result = await adminApi.refundOrder(orderId, partial ? { reason, restock: false, amountMinor: minor, restockLines: [] } : { reason, restock: false });
+    const sum = formatMinor(minor, currency);
+    if (result?.provider === "manual") return `${sum} is written down as refunded. Send the money back the way the customer paid.`;
+    return result?.status === "pending" ? `The refund of ${sum} has started. The order updates when it's through.` : `${sum} is on its way back to the customer.`;
+  },
+};
+
+const checkedAndPacked = (o: any) => ({ ...o, operations: { ...o.operations, addressReviewed: addressKey(o), packed: packingKey(o) } });
+const label = (o: any, { carrier, tracking }: { carrier: string; tracking: string }) => (o.labelUrl || (o.trackingSource === "inventory-app" && o.trackingNumber)
+  ? { trackingCarrier: o.trackingCarrier, trackingNumber: o.trackingNumber } : { trackingCarrier: carrier, trackingNumber: tracking });
+
+const send: Finisher = {
+  busy: "Marking it sent…",
+  async check(args) {
+    const order = await orderNow(args.orderId), problem = dispatchProblem(checkedAndPacked(order));
+    if (problem) return { stop: problem };
+    const { trackingCarrier, trackingNumber } = label(order, args);
+    if (!trackingCarrier || !trackingNumber) return { stop: "Tell me the carrier and the tracking number, or buy the label on the order's page." };
+    const a = order.customer?.address || {};
+    return {
+      yes: "It’s packed, mark it sent",
+      rows: [["Going to", [order.customer?.name, [a.street, a.unit].filter(Boolean).join(", "), a.city, a.state, a.zip, a.country].filter(Boolean).join(", ")], ...(trackingNumber === args.tracking ? [] : [["Label", `${trackingCarrier}, ${trackingNumber}`] as [string, string]]), ["The customer", "Is told it's on its way, with the tracking"]],
+    };
+  },
+  async run(args) {
+    const order = await orderNow(args.orderId), id = args.orderId;
+    if (order.operations?.addressReviewed !== addressKey(order)) await adminApi.fulfillmentAction(id, "review", { addressKey: addressKey(order) });
+    if (order.operations?.packed !== packingKey(order)) await adminApi.fulfillmentAction(id, "pack", { packingKey: packingKey(order) });
+    const with_ = label(order, args), url = getTrackingUrl(with_.trackingCarrier, with_.trackingNumber);
+    // A search page is not the parcel's own page, so it isn't given to the customer (as on the order's page).
+    await adminApi.fulfillmentAction(id, "dispatch", { ...with_, trackingUrl: url.startsWith("https://www.google.com/") ? "" : url });
+    return "Marked as sent. The customer is being told.";
+  },
+};
+
+async function productNow(id: string) {
+  const book: any = await adminApi.getBook(id);
+  if (!book) throw new Error("That product isn't there any more.");
+  return book;
+}
+const first = (text: string) => text.replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase());
+
+const publishProduct: Finisher = {
+  busy: "Publishing…",
+  async check({ id }) {
+    const book = await productNow(id);
+    if (book.status === "published") return { stop: "It's already in your shop." };
+    const issues = catalogPublishIssues(book), facts = missingLawFacts(book, typeOfProduct(book));
+    const missing = [...issues.filter((i) => i.blocking || i.key === "photos").map((i) => first(i.message)), ...facts.map((f: any) => `fill in ${first(f.label)}`)];
+    if (missing.length) return { stop: `Before it can go in your shop: ${missing.join("; ")}.` };
+    const nice = issues.filter((i) => !i.blocking && i.key !== "photos").map((i) => i.message.replace(/\.$/, ""));
+    return { yes: "Publish it", rows: [["Now", book.status === "archived" ? "Archived" : "Draft"], ["After", "In your shop, for everyone"], ...(nice.length ? [["You could still", nice.slice(0, 3).map(first).join("; ")] as [string, string]] : [])] };
+  },
+  async run({ id }) { const book = await productNow(id); await adminApi.updateBook(id, { ...book, status: "published" }, book); return "It's in your shop now."; },
+  async undo({ id, was }) { const book = await productNow(id); await adminApi.updateBook(id, { ...book, status: was }, book); return "Taken out of your shop again."; },
+};
+
+type Post = { id: string; from: "pages" | "posts"; was?: string };
+async function postNow({ id, from }: Post) {
+  const all: any[] = from === "pages" ? await adminApi.getPages() : await adminApi.getPosts();
+  const post = all.find((p) => p.id === id);
+  if (!post) throw new Error("That post isn't there any more.");
+  return post;
+}
+const setPost = async (args: Post, status: string) => {
+  const post = await postNow(args);
+  if (args.from === "pages") await adminApi.updatePage(args.id, { title: post.title, slug: post.slug, status }); else await adminApi.updatePost(args.id, { ...post, status });
+};
+
+const publishPost: Finisher = {
+  busy: "Publishing…",
+  async check(args) {
+    const post = await postNow(args);
+    if (post.status === "published") return { stop: "It's already on your website." };
+    if (!String(post.body || post.sections?.length || "").trim()) return { stop: "There's nothing in it yet. Write it first, then publish it." };
+    return { yes: "Publish it", rows: [["Now", "Draft"], ["After", "On your website, for everyone"]] };
+  },
+  async run(args) { await setPost(args, "published"); return "It's on your website now."; },
+  async undo(args) { await setPost(args, args.was || "draft"); return "Taken off your website again."; },
+};
+
+const GONE: [string, string] = ["After", "It can't be brought back"];
+
+const deleteProduct: Finisher = {
+  busy: "Deleting…",
+  async check({ id }) {
+    const book = await productNow(id), all: any[] = await adminApi.getAllBooks({ includePrivate: false });
+    const [used] = bookReferences([id], all);
+    return { yes: `Delete ${book.title}`, rows: [["Its photos", "Are deleted with it"], ["Past orders", "Keep its name and price"], ...(used ? [["Still used by", used.usedBy.join(", ")] as [string, string]] : []), GONE] };
+  },
+  async run({ id }) { await adminApi.deleteBook(id); return "Deleted."; },
+};
+
+const deleteCollection: Finisher = {
+  busy: "Deleting…",
+  async check({ id }) {
+    const settings: any = await adminApi.getSettings(), found = (settings?.collections || []).find((c: any) => c.id === id);
+    if (!found) return { stop: "That collection isn't there any more." };
+    return { yes: `Delete ${found.name}`, rows: [["Its products", "Stay in your shop"], ["Links to it", "Stop working"], GONE] };
+  },
+  async run({ id }) {
+    await adminApi.changeCollections((live) => live.filter((c) => c.id !== id), "Deleted a collection");
+    return "Deleted. Its products are still in your shop.";
+  },
+};
+
+const deletePost: Finisher = {
+  busy: "Deleting…",
+  async check(args) {
+    const post = await postNow(args);
+    return { yes: `Delete ${post.title}`, rows: [["Now", post.status === "published" ? "On your website" : "Draft"], GONE] };
+  },
+  async run({ id, from }) { if (from === "pages") await adminApi.deletePage(id); else await adminApi.deletePost(id); return "Deleted."; },
+};
+
+const sendNewsletter: Finisher = {
+  busy: "Sending…",
+  async check() {
+    const { audience = 0 } = await adminApi.newsletterAdmin("audience", { to: "list" });
+    if (!audience) return { stop: "Nobody on your mailing list has confirmed yet, so there's no one to send it to." };
+    return { yes: `Send to ${people(audience)}`, rows: [["Goes to", `${people(audience)} on your mailing list`], ["When", "Now. It starts within 15 minutes and can't be taken back."]] };
+  },
+  async run({ subject, body, itemIds }) {
+    const r = await adminApi.newsletterAdmin("send", { subject, body, buttonText: "", buttonUrl: "", to: "list", itemIds });
+    return `Sending to ${people(r.audience ?? 0)}. You can stop the rest under Newsletter.`;
+  },
+};
+
+export const FINISHERS: Record<string, Finisher> = { refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter };
+
+/** Orders are kept for a minute by the screens that list them: one changed here is read again. */
+export const afterFinish = (run: string) => { if (run === "refund" || run === "send") invalidateOrders(); };

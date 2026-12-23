@@ -210,7 +210,42 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
   async function open(request = {}) {
     const get = (ref) => ref.get();
     if (!Object.hasOwn(shopDo.opens, request.action)) refuse("The helper can't do that.");
-    return shopDo.opens[request.action].plan({ db, get, now: now(), ...reader({ db, get }) }, bothNames(request));
+    const plan = await shopDo.opens[request.action].plan({ db, get, now: now(), ...reader({ db, get }) }, bothNames(request));
+    return plan.finish ? { ...plan, finish: { ...plan.finish, id: records().doc().id, request, kinds: kindsOf(request) } } : plan;
+  }
+
+  /**
+   * The owner's yes to something their own page does (`finish`, shopDo/index.js), written down before it is done. It is
+   * worked out again first: what they said yes to has to be what would happen now. One card is one yes, however often it
+   * is pressed, in however many tabs.
+   */
+  async function finishStart({ id, request, args, asked } = {}, by = "", check = () => {}) {
+    if (!isId(id)) refuse("That isn't there.");
+    const plan = await open(request);
+    if (!plan.finish) refuse("Finish that one on its own page.");
+    if (JSON.stringify(plan.finish.args) !== JSON.stringify(args)) refuse("This has changed since I showed it to you. Ask me again.");
+    check(plan.finish.kinds);
+    const at = now().toISOString();
+    return db.runTransaction(async (tx) => {
+      const ref = records().doc(id);
+      if ((await tx.get(ref)).exists) refuse("You already said yes to this one. Look under Activity to see how it went.");
+      tx.set(ref, {
+        action: request.action, finish: true, summary: plan.title, status: "started", by, asked: text(asked, 600), lines: [],
+        make: { type: "finish", data: { title: plan.title }, rows: plan.rows || [] }, createdAt: at, expiresAt: at, appliedAt: at, appliedBy: by,
+      });
+      return { id };
+    });
+  }
+
+  /** How it went, as the owner's page saw it. */
+  async function finishEnd({ id, status } = {}, by = "") {
+    return db.runTransaction(async (tx) => {
+      const { ref, record } = await readRecord(tx, id);
+      const next = { started: ["done", "failed"], done: ["undone"] }[record.status] || [];
+      if (!record.finish || !next.includes(status)) refuse("That was already answered.");
+      tx.update(ref, { status, ...(status === "undone" ? { undoneAt: now().toISOString(), undoneBy: by } : {}) });
+      return { id };
+    });
   }
 
   /** For the owner's own AI: what else `propose` takes, and the lists it refers to. */
@@ -353,6 +388,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       const { ref, record } = await readRecord(tx, id);
       if (record.status === "undone") return view(id, record);
       if (record.status !== "done" && record.status !== "partly") refuse("There's nothing to undo.");
+      if (record.finish) refuse("This one can't be undone from here.");
       const at = now().toISOString();
       let skipped = [];
       if (record.make) {
@@ -414,7 +450,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       .filter((c) => c.status !== "dismissed" && c.status !== "replaced" && !(c.status === "proposed" && at > c.expiresAt));
   }
 
-  return { propose, open, canDo, preview, apply, undo, dismiss, replace, list };
+  return { propose, open, finishStart, finishEnd, canDo, preview, apply, undo, dismiss, replace, list };
 }
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "product";

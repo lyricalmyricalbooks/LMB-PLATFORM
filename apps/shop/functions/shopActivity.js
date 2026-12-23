@@ -31,7 +31,7 @@ function createShopActivity({ db, now = () => new Date() }) {
     const all = [
       ...changes.map(({ id, record: r }) => ({
         type: "change", hidden: r.by === JOB, ...shared(id, r), summary: r.summary,
-        changes: r.lines.map(({ guards, ...line }) => line), make: shownMake(r.make), skipped: r.skipped || [], kinds: kindsOf(r),
+        changes: r.lines.map(({ guards, ...line }) => line), make: shownMake(r.make), skipped: r.skipped || [], kinds: kindsOf(r), ...(r.finish ? { final: true } : {}),
       })),
       ...jobs.map(({ id, record: r }) => ({
         type: "job", hidden: false, ...shared(id, r), summary: r.title,
