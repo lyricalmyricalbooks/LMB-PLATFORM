@@ -222,3 +222,12 @@ describe("a day said without a year", () => {
     expect(due("2026-12-10", "A bill for $300, it was due December 10")).toBe("2026-12-10");
   });
 });
+
+describe("telling shoppers the checkout is paused", () => {
+  const steps = [{ kind: "do", action: "shop.doors", args: [{ name: "to", value: "paused" }, { name: "message", value: "Moving" }] }, { kind: "do", action: "site.announcement", args: [{ name: "words", value: "Moving" }] }];
+  const read = (words) => readAnswer(answer({ kind: "job", name: "Moving", steps }), new Date("2026-12-22T17:00:00Z"), words);
+  it("is the paused message alone, unless the owner asks for the announcement bar", () => {
+    expect(read("Pause the checkout and tell people we're moving")).toMatchObject({ open: { action: "shop.doors", to: "paused" }, finish: [] });
+    expect(read("Pause the checkout and put it in the announcement bar").job.steps[0].request.action).toBe("site.announcement");
+  });
+});

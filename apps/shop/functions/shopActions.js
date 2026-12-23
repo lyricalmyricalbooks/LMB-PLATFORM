@@ -102,6 +102,7 @@ async function planSale(ctx, request, starting) {
   const lines = [];
   const never = starting ? new Set((await readRules(ctx.get, ctx.db)).filter((r) => r.kind === "never_sale").map((r) => r.productId)) : new Set();
   const leftOut = [];
+  let gifts = 0;
   for (const productId of ids) {
     const book = await ctx.product(productId);
     if (never.has(productId)) { leftOut.push(text(book.title, 200)); continue; }
@@ -109,7 +110,8 @@ async function planSale(ctx, request, starting) {
       if (book.isOnSale) lines.push(lineFor(book, productId, "", "isOnSale", false));
       continue;
     }
-    if (book.productType === "giftCard") refuse("Gift cards can't go on sale.");
+    // A gift card is money already: among other products it is left out, and the card lists what does go on sale.
+    if (book.productType === "giftCard") { if (ids.length > 1) { gifts += 1; continue; } refuse("Gift cards can't go on sale."); }
     const priced = variantsOf(book).filter((v) => Number(v.price) > 0);
     if (!(Number(book.retailPrice) > 0) && !priced.length) refuse(`${text(book.title, 200)} has no price yet.`);
     // The prices the sale was worked out from: if one moves before the yes, the whole product is left out.
@@ -124,6 +126,7 @@ async function planSale(ctx, request, starting) {
     if (own.length) lines.push(...own.map((line, i) => (i === 0 ? { ...line, guards } : line)));
   }
   if (!lines.length && leftOut.length) refuse(`You asked me never to put ${leftOut.join(" or ")} on sale.`);
+  if (!lines.length && gifts) refuse("Gift cards can't go on sale.");
   return { lines, leftOut };
 }
 

@@ -16,10 +16,12 @@ function memberIn(data, said) {
 }
 const stretch = (value) => { const [w, more] = windows(value); if (!w || more) refuse("Give the time like 13:00 to 14:00."); return w; };
 
+/** "1 to 2" as people say it is after lunch. "01:00", "1 am" and "9 to 10" are left alone. */
+const afternoon = (value) => String(value ?? "").replace(/(^|[^\d:])([1-7])(:\d{2})?(?=\s*(?:-|–|to|until|$))/gi, (_all, before, hour, minutes = "") => `${before}${Number(hour) + 12}${minutes}`);
 async function block(ctx, request) {
   const data = await settings(ctx), on = day(request.day) || refuse("Say which day.");
   if (on < shopDate(ctx.now)) refuse("That day has passed.");
-  const who = given(request.with) ? memberIn(data, request.with) : null, { start, end } = stretch(request.hours);
+  const who = given(request.with) ? memberIn(data, request.with) : null, { start, end } = stretch(afternoon(request.hours));
   const weekly = given(request.weekly) && yes(request.weekly), until = weekly ? day(request.until) : "";
   if (entries(data, "blocks").length >= MAX_BLOCKS) refuse(`You can keep up to ${MAX_BLOCKS} times free. Take one away first.`);
   const made = { id: idFrom("block", on, start, end, who?.id || "", weekly), title: text(request.what, 60), staffId: who?.id || "", day: on, start, end, weekly, until };
@@ -112,7 +114,7 @@ async function rules(ctx, request) {
 const booking = (action) => ({ kind: "booking", needs: "bookings", log: "settings", ...action });
 module.exports = {
   actions: {
-    "booking.block": booking({ ai: "day, hours (24 hour: 1 to 2 in the afternoon is \"13:00 to 14:00\"), with? (a team member; everyone when not said), what? (why, like lunch), weekly? (yes), until?: keep part of a day free of bookings", plan: block, summary: (p) => `Keep time free on ${p.when}` }),
+    "booking.block": booking({ ai: "day, hours (copied exactly as the owner said them, like \"1 to 2\" or \"3 pm to 4 pm\"), with? (a team member; everyone when not said), what? (why, like lunch), weekly? (yes), until?: keep part of a day free of bookings", plan: block, summary: (p) => `Keep time free on ${p.when}` }),
     "booking.unblock": booking({ ai: "day, start?, with?: let people book a time that was kept free", plan: unblock, summary: (p) => `Open the time kept free on ${p.when}` }),
     "booking.holiday_hours": booking({ ai: "from, to?, hours (like \"10:00 to 14:00\", \"closed\", or \"usual\" to go back), name?: different hours on certain dates", plan: holiday, summary: (p) => `Change your hours for ${p.when}` }),
     "booking.team": booking({ inside: true, together: true, ai: "person, add? (yes for someone new), email?, services? (ids with commas, or all), shown? (no: takes no bookings), days? and hours? (their own week), off_from?, off_to?, back? (yes: working again): who takes bookings, what they do and when", plan: team, summary: (p) => (p.adding ? `Add ${p.name} to your booking team` : `Change ${p.name}'s bookings`) }),

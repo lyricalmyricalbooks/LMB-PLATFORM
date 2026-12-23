@@ -127,7 +127,7 @@ const HINTS = [
   [/\b(while|when) (we're|we are|i'm|i am) (closed|away)\b/i, "bookings"],
   [/\b(rent(al|als|ed)?|brought .+ back)\b/i, "rentals"],
   [/\bmember(s|ship|ships)?\b/i, "members"],
-  [/\b(missed you|win .+ back)\b/i, "marketing"],
+  [/\b(missed you|win .+ back|(stop|cancel) .*\bpost)\b/i, "marketing"],
 ];
 const withHints = (parts, words) => PART_NAMES.filter((part) => parts.includes(part) || HINTS.some(([said, named]) => named === part && said.test(words)));
 /** A shop's own services by name ("a cut is $65 now"): the picker is asked before the shop has been read. */
@@ -297,6 +297,8 @@ function requestFrom(out) {
 }
 
 const AHEAD = ["startDate", "endDate", "date"], AHEAD_ARGS = ["due", "needed_by", "until", "first_day", "last_day"];
+// "to" is a day in the past for a list to download, and always ahead for these.
+const AHEAD_TO = ["site.announcement", "offer.create", "discount.change", "booking.days_off", "booking.holiday_hours"];
 /** "By January 10", said in December, is the next one: the small model writes this year's. Only where a day has to be ahead. */
 function nextTime(out, today, words) {
   if (/\b20\d\d\b/.test(words)) return out;
@@ -306,7 +308,7 @@ function nextTime(out, today, words) {
   };
   return {
     ...out, ...Object.fromEntries(AHEAD.filter((name) => out[name]).map((name) => [name, ahead(out[name])])),
-    ...(Array.isArray(out.args) ? { args: out.args.map((a) => (AHEAD_ARGS.includes(a?.name) ? { ...a, value: ahead(a.value) } : a)) } : {}),
+    ...(Array.isArray(out.args) ? { args: out.args.map((a) => (AHEAD_ARGS.includes(a?.name) || (a?.name === "to" && AHEAD_TO.includes(out.action)) ? { ...a, value: ahead(a.value) } : a)) } : {}),
     ...(Array.isArray(out.steps) ? { steps: out.steps.map((step) => (step && typeof step === "object" ? nextTime(step, today, words) : step)) } : {}),
   };
 }
@@ -336,7 +338,9 @@ function readAnswer(data, now = new Date(), words = "", before = []) {
       if (!["sale_start", "code"].includes(step?.kind) || !later(step)) return step;
       return step.kind === "sale_start" && again(step) ? { ...step, date: later(step), startDate: "" } : { ...step, date: "", startDate: later(step) };
     };
-    const all = given.map(dated).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
+    // A paused checkout says its own message to every shopper: the same news in the announcement bar as well is a change nobody asked for.
+    const pausing = given.length === 2 && given.some((s) => s?.action === "shop.doors" && s.args?.some((a) => a?.name === "message" && a.value)) && !/\b(announce|announcement|banner|bar|top|set everything)\b/i.test(words);
+    const all = given.filter((s) => !(pausing && s?.action === "site.announcement")).map(dated).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
     // What a person has to finish is no step of the job: it comes under it, filled in and ready to open.
     const mine = ({ request }) => !!request && Object.hasOwn(shopDo.opens, request.action);
     // Only what moves sales belongs in a goal: a change to the website's draft that nobody asked for would sit there unseen.

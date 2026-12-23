@@ -309,11 +309,11 @@ export const TASKS = [
   t("Take me to where I change how I get paid", act("settings.open", { page: "payments" })),
   t("Add a note to my latest order: wrap as a gift", act("order.note", { order: "latest", note: "Wrap as a gift" }), act("order.note", { order: "latest", note: "wrap as a gift" })),
   // Every page (23 December 2026): what only its own page does still gets there.
-  t("Put my new online store link on a QR code called Window sticker", act("page.open", { place: "stockroom/qrcodes" })),
+  t("Put my new online store link on a QR code called Window sticker", act("page.open", { place: "stockroom/qrcodes" }), act("page.open", { place: "stockroom/qrcodes", fill: "Window sticker" })),
   t("Open my invoices", act("page.open", { place: "stockroom/invoices" }), act("invoice.show")),
   t("Where do I see what my stockists owe me?", act("page.open", { place: "stockroom/consignment" }), act("stockist.show"), NOTHING),
   t("I want to approve the new reviews", act("page.open", { place: "reviews" }), act("review.decide", { to: "show", state: "waiting", all: "yes" })),
-  t("Make a $50 gift card for a customer", act("page.open", { place: "giftCards" }), act("giftcard.make", { amount: 50 })),
+  t("Make a $50 gift card for a customer", act("page.open", { place: "giftCards" }), act("giftcard.make", { amount: 50 }), NOTHING),
   t("Void the sale I rang up at the fair by mistake", act("sale.void"), act("sale.void", { where: "fair" }), act("page.open", { place: "stockroom/history" }), act("page.open", { place: "sales" }), NOTHING),
   // Any list or report as a file (step 10): made in the owner's browser.
   t("Download my sales for the year as a spreadsheet", act("file.download", { what: "sales", period: "2026" })),
@@ -352,7 +352,7 @@ export const TASKS = [
   t("Delete invoice 13", act("invoice.delete", { number: "13" })),
   t("Quote Kim for 50 mugs at $15 each", act("quote.make", { person: "Kim", lines: "50 x mug at 15" })),
   t("Kim said yes to the quote", act("quote.answer", { who: "Kim", answer: "accepted" })),
-  t("Bill Corner Books $40 for shelf space every month", act("invoice.repeat", { stockist: "Corner Books", lines: "1 x Shelf space at 40", every: "month" })),
+  t("Bill Corner Books $40 for shelf space every month", act("invoice.repeat", { stockist: "Corner Books", lines: "1 x Shelf space at 40", every: "month" }), act("invoice.repeat", { person: "Corner Books", lines: "1 x Shelf space at 40", every: "month" })),
   t("Pause the monthly invoice for Corner Books", act("invoice.repeat_change", { who: "Corner Books", do: "pause" })),
   // Settings: shipping, sales tax, the shop's own emails, opening and pausing (step 9).
   t("Make shipping in Canada $12", act("shipping.price", { place: "Canada", price: 12 })),

@@ -484,6 +484,8 @@ describe("bookings and the ways to sell (step 5)", () => {
     expect(at("bookingSettings/main").staff).toEqual(was.staff);
     expect([at("bookingSettings/main").blocks || [], at("bookingSettings/main").specialHours || []]).toEqual([[], []]);
     await no({ action: "booking.block", day: "2026-12-01", hours: "13:00 to 14:00" }, "passed");
+    for (const [hours, start, end] of [["1 to 2", "13:00", "14:00"], ["9 to 1", "09:00", "13:00"], ["1:30-3", "13:30", "15:00"], ["3 pm to 4 pm", "15:00", "16:00"], ["06:00 to 07:00", "06:00", "07:00"]])
+      expect((await actions.preview({ action: "booking.block", day: "2026-12-29", hours })).changes[0].to).toMatchObject({ start, end });
   });
   it("adds, changes and calls off events", async () => {
     const { args, also } = await finishOf({ action: "event.add", name: "Poetry", day: "2027-01-15", time: "19:00", price: 10, places: 20 });
