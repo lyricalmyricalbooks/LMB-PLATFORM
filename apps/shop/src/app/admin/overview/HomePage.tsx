@@ -259,7 +259,7 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
           <SetupStart books={stock.books} orders={allOrders.orders} readiness={readiness} bookings={launch.parts?.bookings}
             shippingProfiles={launch.parts?.shippingProfiles} failed={launch.error || allOrders.error || stock.error} onView={setSetupView}
             settings={launch.parts ? launch.parts.settings : launch.error ? null : undefined} growSlot={growSlot}
-            onOpen={go} onSetWall={onSetWall} onRetrySettings={refresh} onSettingsChanged={setupSaved}
+            onOpen={go} onSetWall={onSetWall} onRetrySettings={refresh} onSettingsChanged={setupSaved} onStockChanged={() => void setupSaved()}
             onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />
         </div>
         {deciding ? <div className="rp-home-card"><LoadingState label="Opening Home…" /></div>

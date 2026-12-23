@@ -19,7 +19,7 @@ export const LOOKS = Object.freeze({
   "subscription-ended": ["apricot", "shop"], "payments-past-due": ["apricot", "alert"], "plan-changed": ["mint", "check"],
 
   "domain-live": ["mint", "globe"], "free-address-live": ["mint", "globe"], "domain-expiring": ["apricot", "globe"],
-  "domain-not-pointing": ["apricot", "globe"], "own-email-paused": ["apricot", "mail"],
+  "domain-not-pointing": ["apricot", "globe"], "domain-unfinished": ["apricot", "globe"], "domain-bought": ["lilac", "globe"], "domain-ready-to-switch": ["mint", "globe"], "own-email-paused": ["apricot", "mail"],
 
   "app-closing-soon": ["apricot", "clock"], "app-closed": ["sky", "download"], "app-download-ending": ["apricot", "download"],
   "app-records-deleted": ["sky", "bin"], "shop-closed": ["apricot", "download"], "shop-deletion-warning": ["apricot", "alert"],

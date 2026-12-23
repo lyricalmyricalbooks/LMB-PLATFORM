@@ -12,6 +12,7 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 import { listCovers } from "./ciCoverage.mjs";
 import { SAMPLE_FILES } from "../../../demo/sampleFiles.js";
+import { isOldPhoto, OLD_FILES, oldShopAnswer, OWN_SHEET, PRODUCTS, photoFile } from "./oldShopSample.mjs";
 
 const files = join(tmpdir(), `move-check-${process.pid}`);
 mkdirSync(files, { recursive: true });
@@ -153,12 +154,16 @@ try {
   check(JSON.stringify(server_.rated) === JSON.stringify([["PAST-1004", 1.4]]), "the new rate reached the server for that one order", JSON.stringify(server_.rated));
 
   // Old links.
-  // From the Overview's own button, which must land on the tab that holds the old-links check.
+  // While parts are left the Overview has one button for them all, to the bring-over page.
   await go("overview");
-  await card.getByRole("button", { name: "Check your old links" }).click();
-  await page.waitForTimeout(2000);
+  await card.getByRole("button", { name: "Bring the rest over" }).click();
+  await page.getByRole("heading", { name: "Where is your shop now?" }).waitFor({ timeout: 10000 });
+  check(true, "Bring the rest over opens the bring-over page");
+  await go("design");
+  await page.locator("#gs-redirects").waitFor({ timeout: 10000 });
+  await page.locator("#gs-redirects").scrollIntoViewIfNeeded();
   check(await page.locator("#gs-redirects").evaluate((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }),
-    "Check your old links opens Settings with the old-links card in view");
+    "the old-links card is on the Online store page");
   await page.getByLabel("Your old shop's address").fill("oldshop.example");
   await page.getByRole("button", { name: "Check old links" }).click();
   await page.getByText(/old addresses on oldshop\.example/).waitFor({ timeout: 10000 });
@@ -219,6 +224,68 @@ try {
     await shot(`9-books-taken-back-${name}`);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
+
+  // The whole shop in one go, from setup's products card (move/MovePath.tsx): its address, then its files, then take it back.
+  const bring = async (width, name, whole) => {
+    // A browser of its own: a move is kept in the browser it runs in.
+    const own = await browser.newContext({ viewport: { width, height: 900 } });
+    const p = await own.newPage();
+    p.on("pageerror", (e) => crashes.push(e.message));
+    await p.route("**/*", async (route) => {
+      const url = route.request().url();
+      if (/createStripeCheckoutSession/.test(url)) {
+        const body = JSON.parse(route.request().postData() || "{}");
+        const data = oldShopAnswer(body) ?? (body.action === "importPastOrders" ? { added: body.orders.length, skipped: [] } : body.action === "removePastOrders" ? { removed: 1, more: false } : { error: `not in this check: ${body.action}` });
+        return route.fulfill({ status: data.error ? 400 : 200, contentType: "application/json", body: JSON.stringify(data) });
+      }
+      if (isOldPhoto(url)) return route.fulfill({ path: fileURLToPath(new URL(`../public/samples/${photoFile(url)}`, import.meta.url)) });
+      return new URL(url).origin === origin || /^(data|blob):/.test(url) ? route.continue() : route.abort();
+    });
+    const press = (label) => p.getByRole("button", { name: label, exact: true }).first().click();
+    const heading = (words) => p.getByRole("heading", { name: words }).first().waitFor({ timeout: 40000 });
+    const fits = async (what) => check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name}: ${what} fits the screen`);
+    const take = async (n) => { if (shots) await p.screenshot({ path: join(shots, `10-${name}-${n}.png`), fullPage: true }); };
+    await p.goto(`${base}/admin-fixture.html?page=overview&setup=new`);
+    await p.locator("[data-tile=product]").click({ timeout: 40000 });
+    await press("Bring your whole shop");
+    await heading("Where is your shop now?");
+    await whole({ p, press, heading, fits, take });
+    await own.close();
+  };
+  const inShop = (p) => p.evaluate(() => { const s = window.__setupShop; return { products: s.books().length, ...Object.fromEntries(Object.entries(s.moved).map(([k, v]) => [k, v.length])), collections: (s.settings.collections || []).length }; });
+  const write = (name, body) => { const path = join(files, name); writeFileSync(path, body); return path; };
+  const everything = async ({ p, press, heading, fits, take }) => {
+    await p.locator("input[inputmode=url]").fill("fernandpine.example");
+    await press("Look at my shop");
+    await heading("Fern & Pine can come over");
+    check((await inShop(p)).products === 0, "nothing is saved before the owner says so");
+    await fits("what can come over"); await take("found");
+    await press("Add files");
+    await p.setInputFiles('input[aria-label="Files from your old shop"]', Object.entries(OLD_FILES).map(([n, body]) => write(n, body)));
+    await p.getByText("said yes to my emails").click();
+    await fits("the files page"); await take("files");
+    await press("Use these files"); await press("Bring it all over");
+    await heading("Fern & Pine is here");
+    const came = await inShop(p);
+    check(came.products === PRODUCTS.length, "every product came over", JSON.stringify(came));
+    check(came.pages === 3 && came.posts === 2 && came.collections === 5 && came.joiners === 188, "pages, posts, collections and the mailing list came over", JSON.stringify(came));
+    await fits("the finish page"); await take("done");
+    await press("Take it all back"); await press("Yes, take it all back");
+    await heading("It's all been taken back");
+    const left = await inShop(p);
+    check(Object.values(left).every((n) => n === 0), "taking it back leaves nothing behind", JSON.stringify(left));
+  };
+  const ownList = async ({ p, press, heading, fits, take }) => {
+    await p.setInputFiles('input[aria-label="Your spreadsheet"]', write("my-list.csv", OWN_SHEET));
+    await heading("Is this right?");
+    await fits("Is this right?"); await take("sheet");
+    await press("Yes, that's right"); await press("Bring it all over");
+    await heading("It's all here");
+    check((await inShop(p)).products === 3, "a hand-made list of 3 comes over as 3 products");
+  };
+  console.log("\n▸ Bring your whole shop");
+  await Promise.all([bring(1440, "desktop", everything), bring(390, "phone", everything)]);
+  await bring(390, "phone-list", ownList);
 
   check(crashes.length === 0, "no page crash", crashes.join(" | "));
 } catch (err) {

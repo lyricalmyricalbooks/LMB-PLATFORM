@@ -51,7 +51,7 @@ export const IMPORT_COLUMNS: { field: ImportField; label: string; aliases: strin
   { field: "metaDescription", label: "SEO description", aliases: ["seo description", "meta description", "search description"] },
 ];
 
-export const MAX_IMPORT_ROWS = 2000;
+export const MAX_IMPORT_ROWS = 10_000;
 
 /** Values every new book starts with (the same as Books › Add book). */
 export const NEW_BOOK_DEFAULTS = {

@@ -46,6 +46,11 @@ export interface MovedBook {
   /** The product's addresses on the old shop, for the redirects that keep old links working (plan 3.2). */
   oldPaths: string[];
   notes: string[];
+  /**
+   * For products put together from several places (move/moveProducts.ts): whether this one's blank stock means its old
+   * shop didn't count it. Left out, the whole list's `blankIsUncounted` answers.
+   */
+  blankIsUncounted?: boolean;
 }
 
 export interface ProductMove {
@@ -148,7 +153,7 @@ const grams = (value: string) => { const n = Number(value); return Number.isFini
 
 const yes = (v: string) => /^(y|yes|true|1)$/i.test(v.trim());
 const no = (v: string) => /^(n|no|false|0)$/i.test(v.trim());
-const hiddenNote = "This product was hidden in your old shop.";
+export const HIDDEN_NOTE = "This product was hidden in your old shop.";
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 /** Gift cards are left out: a gift card here is made by the shop itself, with its own codes and balances. */
 const giftCardNotice = (names: string[]) => `${names.length} gift card product${plural(names.length, " was", "s were")} left out (${names.slice(0, 3).join(", ")}${names.length > 3 ? "…" : ""}). This shop sells its own gift cards: turn them on under Gift cards.`;
@@ -288,7 +293,7 @@ function fromHandleRows(table: string[][], notices: string[]): MovedBook[] {
     // Status says draft or archived; files without it say Published false.
     const status = c.get(head, "Status").toLowerCase();
     const hidden = status ? status !== "active" : no(c.get(head, "Published"));
-    return book(line, cells, editions, photos.sort((a, b) => a.at - b.at).map(p => p.url), [oldPage.startsWith("/") ? oldPage : `/products/${handle}`], hidden ? [hiddenNote] : []);
+    return book(line, cells, editions, photos.sort((a, b) => a.at - b.at).map(p => p.url), [oldPage.startsWith("/") ? oldPage : `/products/${handle}`], hidden ? [HIDDEN_NOTE] : []);
   }).filter((b): b is MovedBook => !!b);
   if (giftCards.length) notices.push(giftCardNotice(giftCards));
   return out;
@@ -325,7 +330,7 @@ function fromProductIdRows(table: string[][], notices: string[]): MovedBook[] {
     if (categories.length) cells.Categories = [...new Set(categories)].join(";");
     const page = c.get(head, "Product Page").replace(/^\/+|\/+$/g, ""), slug = c.get(head, "Product URL").replace(/^\/+|\/+$/g, "");
     const oldPaths = page && slug ? [`/${page}/p/${slug}`, `/${page}/${slug}`] : [];
-    return book(line, cells, editions, list(c.get(head, "Hosted Image URLs"), /\s+/), oldPaths, no(c.get(head, "Visible")) ? [hiddenNote] : []);
+    return book(line, cells, editions, list(c.get(head, "Hosted Image URLs"), /\s+/), oldPaths, no(c.get(head, "Visible")) ? [HIDDEN_NOTE] : []);
   }).filter((b): b is MovedBook => !!b);
   if (giftCards.length) notices.push(giftCardNotice(giftCards));
   return books;
@@ -383,7 +388,7 @@ function fromParentRows(table: string[][], notices: string[]): MovedBook[] {
     if (isbn) cells[validIsbn(isbn) ? "ISBN" : "Barcode / UPC"] = isbn;
     const notes = /\b(variable)\b/i.test(c.get(row, "Type")) && !vs.length ? ["This product had choices in your old shop, but none of them were in the file."] : [];
     // Published is 1; 0 is private and -1 a draft.
-    if (/^(0|-1)$/.test(c.get(row, "Published"))) notes.push(hiddenNote);
+    if (/^(0|-1)$/.test(c.get(row, "Published"))) notes.push(HIDDEN_NOTE);
     return book(line, cells, editions, list(c.get(row, "Images")), [], notes);
   });
 }
@@ -515,7 +520,7 @@ function fromVariationNameRows(table: string[][], notices: string[]): MovedBook[
     const gtin = rows.length === 1 ? c.get(head, "GTIN") : "";
     if (gtin) cells[validIsbn(gtin) ? "ISBN" : "Barcode / UPC"] = gtin;
     const visibility = c.get(head, "Square Online Item Visibility", "Item Visibility", "Visibility").toLowerCase();
-    return book(line, cells, editions, [], [], /^(hidden|unavailable)$/.test(visibility) ? [hiddenNote] : []);
+    return book(line, cells, editions, [], [], /^(hidden|unavailable)$/.test(visibility) ? [HIDDEN_NOTE] : []);
   });
 }
 
@@ -581,7 +586,7 @@ function fromItemRows(table: string[][]): MovedBook[] {
     const images = under.filter(r => item(r) === "image");
     const photos = [...images.filter(r => yes(c.get(r, "Image is Thumbnail"))), ...images.filter(r => !yes(c.get(r, "Image is Thumbnail")))].map(r => c.get(r, "Internal Image URL (Export)", "Image URL (Import)"));
     const path = c.get(head, "Product URL");
-    return book(line, cells, editions, photos, path.startsWith("/") ? [path] : [], no(c.get(head, "Is Visible")) ? [hiddenNote] : []);
+    return book(line, cells, editions, photos, path.startsWith("/") ? [path] : [], no(c.get(head, "Is Visible")) ? [HIDDEN_NOTE] : []);
   });
 }
 
@@ -630,7 +635,7 @@ function fromSkuRows(table: string[][]): MovedBook[] {
     if (seoDescription) cells["SEO description"] = seoDescription;
     const path = c.get(head, "Product URL");
     const photos = photoAt.map(i => unguard(head[i] ?? ""));
-    return book(line, cells, editions, photos, path.startsWith("/") ? [path] : [], no(c.get(head, "Product Visible")) ? [hiddenNote] : []);
+    return book(line, cells, editions, photos, path.startsWith("/") ? [path] : [], no(c.get(head, "Product Visible")) ? [HIDDEN_NOTE] : []);
   });
 }
 
@@ -681,7 +686,7 @@ function fromTypedRows(table: string[][], notices: string[]): MovedBook[] {
     let path = "";
     // A product address after "#" (shop.php#!/Mug/p/123) is the same page for every product, so it can't be kept.
     try { const url = c.get(head, "url"); path = url && !url.includes("#") ? new URL(url, "https://old.example").pathname : ""; } catch { path = ""; }
-    return book(line, cells, editions, photos, path && path !== "/" ? [path] : [], no(c.get(head, "product_is_available")) ? [hiddenNote] : []);
+    return book(line, cells, editions, photos, path && path !== "/" ? [path] : [], no(c.get(head, "product_is_available")) ? [HIDDEN_NOTE] : []);
   });
 }
 
@@ -740,6 +745,11 @@ export function planShopMove(text: string, books: any[], shopCategories: string[
   const moved = readProductExport(text);
   if (!moved) return { plan: planImport(text, books, shopCategories, opts), moved: null, oldPaths: new Map() };
   if (moved.problems.length) return { plan: { rows: [], ignoredColumns: [], problems: moved.problems, counts: { create: 0, update: 0, unchanged: 0, error: 0 } }, moved, oldPaths: new Map() };
+  return planMoved(moved, books, shopCategories, opts, { keepOptions });
+}
+
+/** The same preview for products already read from another shop: a file's, an address's, or both put together. */
+export function planMoved(moved: ProductMove, books: any[], shopCategories: string[] = [], opts: ImportOptions = {}, { keepOptions = false }: { keepOptions?: boolean } = {}): MovePlan & { moved: ProductMove } {
   const plan = planImport(movedBooksCsv(moved.books), books, shopCategories, opts);
   const lineOf = (csvLine: number) => moved.books[csvLine - 2]?.line ?? csvLine;
   const relabel = (s: string) => s.replace(/\bLine (\d+)\b/g, (_m, n) => `Line ${lineOf(Number(n))}`);
@@ -752,7 +762,7 @@ export function planShopMove(text: string, books: any[], shopCategories: string[
     // with 0 copies and counting on, it would show as sold out here, so it comes over without stock counting. Not for
     // one-line-per-edition files: a file read from an old shop's address has that layout and leaves a stock count blank
     // because it isn't shown publicly, not because the old shop didn't count it (services/moving/oldShop.js).
-    const blankMeansUncounted = moved.blankIsUncounted;
+    const blankMeansUncounted = m.blankIsUncounted ?? moved.blankIsUncounted;
     if (blankMeansUncounted && row.action === "create" && !m.cells.Stock) {
       next.patch = { ...next.patch, trackInventory: false };
       next.warnings.push("Your old shop didn't count this product's stock, so it comes over without stock counting and never shows as sold out. To count copies, turn on stock counting in the book editor and type how many you have.");
@@ -814,6 +824,11 @@ export const REDIRECTS_FULL_WHY = `Your shop is full: it keeps up to ${MAX_REDIR
  * A redirect the owner already has is never replaced, so bringing the same file over twice adds nothing.
  */
 export function importRedirects(existing: Redirect[], links: { oldPaths: string[]; bookId: string }[]): RedirectPlan {
+  return addRedirects(existing, links.flatMap(({ oldPaths, bookId }) => (bookId ? oldPaths.map(from => ({ from, to: productHref(encodeURIComponent(bookId)) })) : [])));
+}
+
+/** The same for any old address and the place it now leads to: a product, a page, a post or a collection. */
+export function addRedirects(existing: Redirect[], links: Redirect[]): RedirectPlan {
   const items = [...existing];
   const added: Redirect[] = [];
   const skipped: RedirectPlan["skipped"] = [];
@@ -821,21 +836,17 @@ export function importRedirects(existing: Redirect[], links: { oldPaths: string[
   const index = redirectIndex(items);
   const saved = new Map<string, string>(); // normalised old address → its destination exactly as saved
   for (const r of items) { const f = normalizePath(r.from); if (!saved.has(f)) saved.set(f, r.to); }
-  for (const { oldPaths, bookId } of links) {
-    if (!bookId) continue;
-    const to = productHref(encodeURIComponent(bookId));
-    for (const path of oldPaths) {
-      const from = normalizePath(path);
-      const had = saved.get(from);
-      if (had !== undefined) { if (had !== to) skipped.push({ from, why: `It already leads to ${had}.` }); continue; }
-      // New links fill the list in order (saved as pages of 500, plan 5.6) until it is full.
-      if (items.length >= MAX_REDIRECTS) { skipped.push({ from, why: REDIRECTS_FULL_WHY }); full += 1; continue; }
-      const why = redirectProblemIn({ from, to }, index);
-      if (why) { skipped.push({ from, why }); continue; }
-      const item = { from, to };
-      items.push(item); added.push(item);
-      addToIndex(index, item); saved.set(from, to);
-    }
+  for (const { from: path, to } of links) {
+    const from = normalizePath(path);
+    const had = saved.get(from);
+    if (had !== undefined) { if (had !== to) skipped.push({ from, why: `It already leads to ${had}.` }); continue; }
+    // New links fill the list in order (saved as pages of 500, plan 5.6) until it is full.
+    if (items.length >= MAX_REDIRECTS) { skipped.push({ from, why: REDIRECTS_FULL_WHY }); full += 1; continue; }
+    const why = redirectProblemIn({ from, to }, index);
+    if (why) { skipped.push({ from, why }); continue; }
+    const item = { from, to };
+    items.push(item); added.push(item);
+    addToIndex(index, item); saved.set(from, to);
   }
   return { items, added, skipped, full };
 }

@@ -26,6 +26,9 @@ on:
       model:
         description: Another model to try (blank for the helper's own)
         required: false
+      only:
+        description: Only the asks with one of these words, split by | (blank for all)
+        required: false
 
 permissions:
   contents: read
@@ -61,3 +64,4 @@ jobs:
         run: node apps/shop/scripts/ask-test.mjs
         env:
           ASK_MODEL: ${{ inputs.model }}
+          ASK_ONLY: ${{ inputs.only }}

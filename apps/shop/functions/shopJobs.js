@@ -12,7 +12,7 @@
 "use strict";
 const { actions: doing } = require("./shopDo");
 const { shopDate } = require("./shared/preorder");
-const { Refused } = require("./shopActions");
+const { Refused, NOTHING } = require("./shopActions");
 const { steady } = require("./shopDo/common");
 const { kindsOf } = require("./shopApprovals");
 const { aim } = require("./shopGoals");
@@ -65,6 +65,8 @@ function createShopJobs({ db, actions, now = () => new Date() }) {
       try { shown = await actions.preview(request || {}, assume); }
       catch (error) {
         if (!isRefused(error)) throw error;
+        // The same sale again halfway to a goal is one step too many, not a reason to have no plan.
+        if (goal && error.message === NOTHING) continue;
         refuse(`Step ${i + 1}: ${error.message}`);
       }
       planned.push({ on, request, summary: shown.summary, shown, status: "waiting" });

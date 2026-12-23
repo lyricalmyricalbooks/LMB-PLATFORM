@@ -1,4 +1,4 @@
-// Copies the old-shop reader (oldShop.js, the site-map reader oldLinks.js, the page reader oldPages.js, the product-page reader productPages.js and the careful fetch they use) into the shop's server, where an open shop's
+// Copies the old-shop reader (oldShop.js, the site-map reader oldLinks.js, the page reader oldPages.js, the product-page reader productPages.js, the shop's own details oldDetails.js, its collections oldCollections.js, its posts oldPosts.js and the careful fetch they use) into the shop's server, where an open shop's
 // Books › Import reads an old shop's address too (plan 23.11), or checks the copies still match.
 //   node services/moving/sync.mjs          write the copies
 //   node services/moving/sync.mjs --check  fail if a copy differs (sync.test.js runs this)
@@ -16,11 +16,14 @@ export const COPIES = [
   { from: "oldLinks.js", to: "apps/shop/functions/moving/oldLinks.mjs" },
   { from: "oldPages.js", to: "apps/shop/functions/moving/oldPages.mjs" },
   { from: "productPages.js", to: "apps/shop/functions/moving/productPages.mjs" },
+  { from: "oldDetails.js", to: "apps/shop/functions/moving/oldDetails.mjs" },
+  { from: "oldCollections.js", to: "apps/shop/functions/moving/oldCollections.mjs" },
+  { from: "oldPosts.js", to: "apps/shop/functions/moving/oldPosts.mjs" },
 ];
 
 export function expected(from) {
   const banner = `// GENERATED from services/moving/${from} by services/moving/sync.mjs. Edit the source, never this copy.\n`;
-  return banner + readFileSync(resolve(here, from), "utf8").replace(/\r\n/g, "\n").replace(/from "\.\/(safeFetch|oldShop|oldLinks|productPages)\.js"/g, 'from "./$1.mjs"');
+  return banner + readFileSync(resolve(here, from), "utf8").replace(/\r\n/g, "\n").replace(/from "\.\/(safeFetch|oldShop|oldLinks|oldPages|productPages)\.js"/g, 'from "./$1.mjs"');
 }
 
 /** The copies that are missing or differ from their source. */

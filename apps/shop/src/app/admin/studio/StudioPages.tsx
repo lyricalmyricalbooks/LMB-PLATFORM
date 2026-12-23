@@ -45,7 +45,7 @@ const asIs = (title: string) => title;
 const dateWords = (d: string) => { const t = new Date(`${d}T12:00:00`); return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); };
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest }: {
+export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest, newPageRequest }: {
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
   /** A saved page moved from /page/<from> to /page/<to>: Studio repoints menu links and forwards the old address. */
   onAddressChange?: (from: string, to: string, wasPublished: boolean) => Promise<string | void> | string | void;
@@ -57,6 +57,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   onReorder?: (ordered: Page[]) => void;
   /** Opens this page's editor (set by Studio's Find anything); `nonce` re-triggers the same slug. */
   openSlug?: { slug: string; nonce: number } | null;
+  /** All pages › Add a page: opens the list of pages to start from. */
+  newPageRequest?: number;
   active?: boolean;
   onBusy?: (busy: boolean) => void;
   loadError?: boolean;
@@ -114,6 +116,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
     open(pageFromStarter(starter, pages), true);
     if (starter.id !== "blank") say("ok", `${starter.label} page started as a draft. Replace the words in [brackets], then tick Published and Save.`);
   };
+  useEffect(() => { if (newPageRequest) setStarters(true); }, [newPageRequest]);
   // Requests already handled, so a page list refresh doesn't reopen the page; an unmatched request waits for the pages to load.
   const handledOpen = useRef<number | null>(null);
   useEffect(() => {

@@ -69,7 +69,7 @@ import { openBills } from "./moneyDue";
 import { confirmPrefill } from "./taxPending";
 import { YearReportCard } from "./YearReportCard";
 import { CardFeesCard } from "./CardFeesCard";
-import { expensesModel, filterLedger, ledgerCsvFile, ledgerTotals, LEDGER_PAGE_SIZE, sourcesOf, taxCenterModel, type LedgerFilter } from "./moneyReports";
+import { categoriesCsv, expensesModel, filterLedger, ledgerCsvFile, ledgerTotals, LEDGER_PAGE_SIZE, sourcesOf, taxCenterModel, type LedgerFilter } from "./moneyReports";
 import { stockroomApi, type StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./money.css";
@@ -473,13 +473,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   );
 }
 
-type Category = { name: string; total: number; spent: number; rate: number; count: number };
 /** Expense by category as a spreadsheet (Reports and exports). */
-function categoriesCsv(list: Category[]): string {
-  const cell = (c: string) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c);
-  return [["Category", "Entries", "Spent", "Deductible", "Share allowed"], ...list.map((c) => [c.name, String(c.count), c.spent.toFixed(2), c.total.toFixed(2), `${Math.round(c.rate * 100)}%`])]
-    .map((r) => r.map(cell).join(",")).join("\n");
-}
 
 /** Bookkeeping › Overview's top: what the year left you, what came in and went out, the profit and loss for the year and where the money goes. */
 function BookOverview({ model, year, money, figures: f, publisher, owed, onCategory, w, onFigure }: {

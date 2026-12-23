@@ -25,7 +25,7 @@ const ALLOWED_FILES: Record<string, string> = {
   // Spreadsheet readers and writers: column headings must match the files other shop systems make and read.
   "src/app/admin/shopMove.ts": "file headings", "src/app/admin/shopExport.ts": "file headings", "src/app/admin/shopTakeout.ts": "file headings",
   "src/app/admin/catalogImport.ts": "file headings", "src/app/admin/bulkPricing.ts": "file headings", "src/app/admin/pastOrders.ts": "file headings",
-  "src/app/admin/BookImportDialog.tsx": "file headings", "src/app/admin/discountMove.ts": "file headings",
+  "src/app/admin/BookImportDialog.tsx": "file headings", "src/app/admin/discountMove.ts": "file headings", "src/app/admin/move/sortFiles.ts": "file headings",
   // Search words that find an answer: an owner may type the old word.
   "src/app/admin/helpAnswers.ts": "search words", "src/app/admin/studio/studioSearch.ts": "search words",
   // A shop's privacy policy, written to shoppers in ordinary English.

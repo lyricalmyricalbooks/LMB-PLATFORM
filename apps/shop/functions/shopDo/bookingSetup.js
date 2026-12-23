@@ -112,7 +112,7 @@ async function rules(ctx, request) {
 const booking = (action) => ({ kind: "booking", needs: "bookings", log: "settings", ...action });
 module.exports = {
   actions: {
-    "booking.block": booking({ ai: "day, hours (like \"13:00 to 14:00\"), with? (a team member; everyone when not said), what? (why, like lunch), weekly? (yes), until?: keep part of a day free of bookings", plan: block, summary: (p) => `Keep time free on ${p.when}` }),
+    "booking.block": booking({ ai: "day, hours (24 hour: 1 to 2 in the afternoon is \"13:00 to 14:00\"), with? (a team member; everyone when not said), what? (why, like lunch), weekly? (yes), until?: keep part of a day free of bookings", plan: block, summary: (p) => `Keep time free on ${p.when}` }),
     "booking.unblock": booking({ ai: "day, start?, with?: let people book a time that was kept free", plan: unblock, summary: (p) => `Open the time kept free on ${p.when}` }),
     "booking.holiday_hours": booking({ ai: "from, to?, hours (like \"10:00 to 14:00\", \"closed\", or \"usual\" to go back), name?: different hours on certain dates", plan: holiday, summary: (p) => `Change your hours for ${p.when}` }),
     "booking.team": booking({ inside: true, together: true, ai: "person, add? (yes for someone new), email?, services? (ids with commas, or all), shown? (no: takes no bookings), days? and hours? (their own week), off_from?, off_to?, back? (yes: working again): who takes bookings, what they do and when", plan: team, summary: (p) => (p.adding ? `Add ${p.name} to your booking team` : `Change ${p.name}'s bookings`) }),

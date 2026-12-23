@@ -148,6 +148,18 @@ const needFr = (words) => NEEDS_FR[words] ?? words;
 /** Where the press finds payments in its shop's admin (the admin's own labels, with the French beside them). */
 const PAYMENTS_PLACE = "Ouvrez l'administration de votre boutique, puis Réglages (Settings) et Paiements (Payments)";
 
+/** French: what is left before a web address opens the shop. */
+const UNFINISHED = {
+  lines: ({ domain, at, left }) => `Il reste ${left === 1 ? "une ligne" : `${left} lignes`} à ajouter${at} avant que ${domain} ouvre votre boutique.`,
+  allow: ({ domain, at }) => `Il reste un clic avant que ${domain} ouvre votre boutique : connectez-vous${at} et acceptez.`,
+  choose: ({ domain }) => `${domain} ouvre encore un autre site. Dites-nous s'il doit rester ouvert pendant que votre boutique se prépare, et nous vous montrerons quoi faire.`,
+  switch: ({ domain, at }) => `Votre boutique est prête pour ${domain}. La dernière étape est de changer l'adresse${at}.`,
+  old: ({ domain, at, left }) => `${left === 1 ? "Une ancienne ligne est" : `${left} anciennes lignes sont`} encore là${at} : certains visiteurs de ${domain} arrivent sur l'ancien site. ${left === 1 ? "Retirez-la" : "Retirez-les"} et c'est fini.`,
+  cloud: ({ domain }) => `Rendez gris le nuage orange chez Cloudflare, et ${domain} pourra ouvrir votre boutique.`,
+  locked: ({ domain, at }) => `${domain} n'accepte que les cadenas d'une autre entreprise. Deux lignes${at} laissent entrer le nôtre.`,
+  taken: ({ domain }) => `${domain} est encore reliée à un autre site. Retirez-la de ce site, et elle pourra ouvrir votre boutique.`,
+};
+
 export const PRESS_TEMPLATES_FR = {
   /** French twin of "owner-welcome". */
   "owner-welcome": ({ links = {} }, { settings, pressName }) => {
@@ -423,6 +435,40 @@ export const PRESS_TEMPLATES_FR = {
       `Les réglages de votre adresse Web montrent les lignes à remettre là où vous avez acheté ${domain}. Une fois qu'elles y sont, votre boutique s'ouvre de nouveau à ${domain} d'elle-même.`,
     ],
     buttons: [["Ouvrir les réglages de votre adresse Web", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** French twins of "domain-unfinished", "domain-bought" and "domain-ready-to-switch". */
+  "domain-unfinished": ({ domain, seller, needs, left, own, link, last }, { settings }) => layout({
+    subject: `${domain} est presque l'adresse de votre boutique`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      UNFINISHED[needs]?.({ domain, at: seller ? ` chez ${seller}` : " là où vous l'avez achetée", left }) ?? `Il reste une chose à faire avant que ${domain} ouvre votre boutique.`,
+      "Vos réglages montrent exactement quoi faire et cochent chaque étape une fois faite. Vous pouvez aussi l'envoyer à la personne qui s'en occupe pour vous.",
+      last ? `En attendant, votre boutique est ouverte à ${own}. Nous n'enverrons pas d'autre rappel.` : `En attendant, votre boutique est ouverte à ${own}.`,
+    ],
+    buttons: [["Terminer mon adresse", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+  "domain-bought": ({ domain, link }, { settings }) => layout({
+    subject: `${domain} vient d'être achetée. C'est vous ?`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `Vous alliez acheter ${domain}, et cette adresse a maintenant un propriétaire. Si c'est vous, quelques minutes suffisent pour la relier à votre boutique.`,
+      "Si quelqu'un d'autre l'a achetée avant vous, vos réglages peuvent vous aider à trouver un autre nom.",
+    ],
+    buttons: [["Relier mon adresse", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+  "domain-ready-to-switch": ({ domain, seller, link }, { settings }) => layout({
+    subject: `Votre boutique est prête pour ${domain}`,
+    greeting: "Bonjour,",
+    paragraphs: [
+      `Tout est prêt de notre côté, cadenas compris. ${domain} ouvre encore votre ancien site.`,
+      `Quand vous voudrez passer à votre boutique, changez l'adresse${seller ? ` chez ${seller}` : " là où vous l'avez achetée"}. Vos réglages montrent les lignes. Les visiteurs passent de l'ancien site à votre boutique sans coupure.`,
+      "Rien ne presse. Terminez d'abord les dernières commandes sur l'ancien site.",
+    ],
+    buttons: [["Changer mon adresse", safeLink(link)]],
     footer: signOff(settings),
   }),
 

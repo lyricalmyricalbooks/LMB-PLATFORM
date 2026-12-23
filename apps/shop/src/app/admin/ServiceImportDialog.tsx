@@ -2,7 +2,7 @@
 // own list, or another booking tool's export), sees what will come in and what is left out, and adds them in one go.
 // The server checks every service again and skips names the shop already has, so bringing the same sheet twice adds
 // nothing. New services start hidden unless the owner says to show them now.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { bookingsAdmin } from "./bookingsApi";
 import { Checkbox, DataTable, Dialog, GhostButton, PrimaryButton, SecondaryButton, StatusBadge, type Column } from "./riso/components";
@@ -26,7 +26,7 @@ const COLUMNS: Column<ImportedService>[] = [
 
 type Result = { added: { id: string; name: string }[]; skipped: { name: string; why: string }[] };
 
-export function ServiceImportDialog({ existing, onClose, onDone }: { existing: string[]; onClose: () => void; onDone: () => void }) {
+export function ServiceImportDialog({ existing, onClose, onDone, initialFile }: { existing: string[]; onClose: () => void; onDone: () => void; initialFile?: File }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [book, setBook] = useState<({ file: File } & SpreadsheetRead) | null>(null);
@@ -43,6 +43,9 @@ export function ServiceImportDialog({ existing, onClose, onDone }: { existing: s
     try { const read = await readSpreadsheet(picked, sheet); setBook({ file: picked, ...read }); setPlan(planImport(read.text, existing)); }
     catch (err) { setPlan(null); setError(readProblem(err)); }
   };
+
+  // A file dropped somewhere else (the Helper’s chat) is read as soon as the window opens.
+  useEffect(() => { if (initialFile) void choose(initialFile); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bring = async () => {
     if (!plan?.services.length || busy) return;

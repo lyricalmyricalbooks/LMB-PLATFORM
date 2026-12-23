@@ -17,7 +17,9 @@ import { adjustmentPreview, buildAdjustment, stockValue, withAdjustment, withDis
 import type { StockroomRecords } from "../stockroom/stockroomData";
 import { addBusinessExpense, baseCurrencyOf, blankExpense, checkExpense, EXPENSE_CATEGORIES, isDuplicate, type ExpenseForm } from "../stockroom/taxExpense";
 import { addExpenseLines, loggable, readExpenseLines } from "../stockroom/taxExpenseLines";
-import { editExpense, expenseToForm, removeExpense, setNoReceiptNeeded } from "../stockroom/taxLedger";
+import { attachReceipt, editExpense, expenseToForm, receiptsOf, removeExpense, setNoReceiptNeeded } from "../stockroom/taxLedger";
+import { receiptProblem, uploadReceipt } from "../stockroom/receiptUpload";
+import { heldFile, plainName } from "./heldFiles";
 import { blankPending, checkPending, confirmPrefill, deletePending, pendingList, pendingToForm, savePending } from "../stockroom/taxPending";
 import { taxRatesApi } from "../stockroom/taxRates";
 import { blankSub, checkSub, isDuplicateSub, postDueCharges, recurringList, removeSub, saveSub, subToForm, togglePause, type SubForm } from "../stockroom/taxRecurring";
@@ -29,7 +31,7 @@ import { bookIn, card, dayText, GONE, load, matches, moveId, n, one, publishersO
 // ── One card, one change to the Tax centre ──
 /** An entry it touches: a list or a map in the Tax centre, and the entry's id or key there. */
 type Touch = [where: string, id: string | number];
-type Plan = { yes: string; rows: Row[]; change: (tc: Rec) => Rec; touch: Touch[]; said: string };
+type Plan = { yes: string; rows: Row[]; change: (tc: Rec) => Rec; touch: Touch[]; said: string; /** What has to be stored first, on the press only. */ first?: () => Promise<void> };
 const entry = (tc: Rec, [where, id]: Touch) => (Array.isArray(tc[where]) ? tc[where].find((r: Rec) => String(r?.id) === String(id)) : tc[where]?.[id]) ?? null;
 function put(tc: Rec, [where, id]: Touch, value: unknown): Rec {
   const now = tc[where];
@@ -51,7 +53,8 @@ function books(busy: string, plan: (args: Rec, now: { tc: Rec; records: Stockroo
     async check(args) { const { yes, rows } = await work(args, "card"); return { yes, rows: [...rows, ...last] }; },
     async run(args, id) {
       if (wrote.has(id)) return "It's written down already.";
-      const { change, touch, said } = await work(args, id);
+      const { change, touch, said, first } = await work(args, id);
+      await first?.();
       let kept: { touch: Touch; was: unknown; is: unknown }[] = [];
       await saveSetting("taxCenter", (current) => {
         const tc = (current || {}) as Rec, next = change(tc);
@@ -88,30 +91,55 @@ const inHome = (tc: Rec, amount: number, f: { currency: string; date: string }, 
   return [["In your books", rate ? `${fmt(cents(amount * rate), baseCurrencyOf(tc))}, at that day's rate` : "Filled in once the rate for that day is known"]];
 };
 
+/** The picture or PDF a card came from: shown on it, stored on the press, then put where `url()` is asked for. */
+function paper(name = "") {
+  let at = "";
+  const file = name ? heldFile(name) : null;
+  if (file) { const wrong = receiptProblem(file); if (wrong) stop(wrong); }
+  const rows: Row[] = file ? [["Attached", plainName(name)]] : name ? [["Careful", "This page was reloaded, so the picture is gone. Add it again under Expenses and receipts"]] : [];
+  const first = async () => { if (file) try { at = await uploadReceipt(file); } catch { throw new Error("The picture didn't upload, so nothing was written down. Check your connection."); } };
+  return { file, rows, first, url: () => at };
+}
+
 // ── Costs ──
 const costRows = (f: ExpenseForm, amount: number): Row[] => [["For", f.desc], ["Amount", fmt(amount, f.currency)], ["Day", dayText(f.date)], ["Kind", f.cat], ...(Number(f.taxPaid) ? [["Sales tax in it", fmt(Number(f.taxPaid), f.currency)] as Row] : []), ...(f.trip ? [["Trip", f.trip] as Row] : [])];
 const tripCalled = (tc: Rec, said: string) => (said ? matches((tc.trips || []) as Rec[], said, (t) => String(t.name))[0]?.name || said : "");
 const addExpense = books("Saving…", async (args, { tc, id }) => {
   const f: ExpenseForm = { ...blankExpense(args.currency || baseCurrencyOf(tc), args.day || today()), desc: args.what, cat: sorted(tc, args.what, args.cat), amount: String(args.amount), trip: tripCalled(tc, args.trip), taxPaid: args.tax ? String(args.tax) : "", capital: args.big };
   good(checkExpense(f));
-  const rates = await ratesFor(tc, [f]), rowId = moveId(id);
+  const rates = await ratesFor(tc, [f]), rowId = moveId(id), pic = paper(args.file);
   return {
-    yes: `Write down ${fmt(args.amount, f.currency)}`,
-    rows: [...costRows(f, args.amount), ...inHome(tc, args.amount, f, rates), ...(f.capital ? [["Kept for years", "Yes"] as Row] : []), ...(isDuplicate(tc, f, args.amount) ? [["Careful", "The same cost is already written down for that day"] as Row] : [])],
-    change: (now) => addBusinessExpense(now, f, args.amount, rowId, new Date(), undefined, rates), touch: [["businessExpenses", rowId]], said: "Written down. Add the receipt under Expenses and receipts.",
+    yes: `Write down ${fmt(args.amount, f.currency)}`, first: pic.first,
+    rows: [...costRows(f, args.amount), ...inHome(tc, args.amount, f, rates), ...(f.capital ? [["Kept for years", "Yes"] as Row] : []), ...(isDuplicate(tc, f, args.amount) ? [["Careful", "The same cost is already written down for that day"] as Row] : pic.rows)],
+    change: (now) => { const next = addBusinessExpense(now, f, args.amount, rowId, new Date(), undefined, rates); return pic.url() ? attachReceipt(next, rowId, pic.url()) : next; }, touch: [["businessExpenses", rowId]],
+    said: pic.file ? "Written down, with its receipt." : "Written down. Add the receipt here when you have it.",
   };
 });
 const addExpenses = books("Saving…", (args, { tc, id }) => {
   const lines = readExpenseLines(args.lines.join("\n"), { taxCenter: tc, base: baseCurrencyOf(tc), today: today(), cat: "Other" }), wrong = lines.find((l) => l.problem), take = loggable(lines);
   if (wrong) stop(`"${wrong.text}": ${wrong.problem}`);
   if (!take.length) stop("Those are all written down already.");
+  // A bank writes "SQ *TAPE CO" where the owner wrote "Tape": the same day and amount is worth a look.
+  const twins = take.filter((l) => costsOf(tc).some((e) => e.date === l.form.date && Math.abs(Number(e.origAmount ?? e.amount) - l.amount) < 0.005)).length;
   const total = cents(take.reduce((sum, l) => sum + l.amount, 0)), first = moveId(id), base = baseCurrencyOf(tc);
   return {
     yes: `Write down ${n(take.length, "cost")}`,
     rows: [...take.slice(0, 12).map((l, i): Row => [`${i + 1}. ${l.form.desc}`, `${fmt(l.amount, base)}, ${dayText(l.form.date)}, ${l.form.cat}`]), ...(take.length > 12 ? [["And", `${take.length - 12} more`] as Row] : []), ["In all", fmt(total, base)],
-      ...(take.length < lines.length ? [["Left out", `${n(lines.length - take.length, "cost")} already written down`] as Row] : [])],
+      ...(take.length < lines.length ? [["Left out", `${n(lines.length - take.length, "cost")} already written down`] as Row] : []), ...(twins ? [["Careful", `${n(twins, "cost")} here ${twins === 1 ? "has" : "have"} the same day and amount as one you already have`] as Row] : [])],
     change: (now) => addExpenseLines(now, lines, first), touch: take.map((_, i): Touch => ["businessExpenses", first + i]), said: `${n(take.length, "cost")} written down.`,
   };
+});
+
+/** The cost a receipt belongs to: they said which, or the one with that amount within four days that has none. */
+export async function costWaiting(amount: number, day: string): Promise<{ what: string; amount: number; day: string } | null> {
+  const near = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) <= 4 * 86400000;
+  const found = costsOf(((await load()).taxCenter || {}) as Rec).filter((e) => !receiptsOf(e).length && !e.receiptExempt && !e.inventoryAdjustment && Math.abs(Number(e.origAmount ?? e.amount) - amount) < 0.005 && (!day || near(String(e.date), day)));
+  return found.length === 1 ? { what: String(found[0].desc), amount: Number(found[0].origAmount ?? found[0].amount), day: String(found[0].date) } : null;
+}
+const addReceipt = books("Saving…", ({ find, file }, { tc }) => {
+  const e = cost(tc, find), pic = paper(file), had = receiptsOf(e).length;
+  if (!pic.file) stop("Add the picture or PDF here with the paperclip, and I'll put it on that cost.");
+  return { yes: "Put it on", rows: [["The cost", costLine(e)], ...pic.rows, ...(had ? [["It has", `${n(had, "receipt")} already, which stay`] as Row] : [])], first: pic.first, touch: [["businessExpenses", e.id]], said: "The receipt is on it.", change: (now) => attachReceipt(now, e.id, pic.url()) };
 });
 
 type Find = { what: string; amount: number | null; day: string };
@@ -220,11 +248,11 @@ function theBill(tc: Rec, { who, number }: Rec): Bill {
 }
 const billRows = (b: Bill): Row[] => [["From", b.supplier], ...(b.desc ? [["For", b.desc] as Row] : []), ["Amount", fmt(b.amount, b.currency)], ["Pay by", b.dueDate ? dayText(b.dueDate) : "No day given"]];
 const addBill = books("Saving…", (args, { tc, id }) => {
-  const f = { ...blankBill(args.currency || baseCurrencyOf(tc), args.day || today()), supplier: args.supplier, desc: args.what, cat: args.cat || categoryFromRules(tc, `${args.supplier} ${args.what}`, EXPENSE_CATEGORIES) || "Other", amount: String(args.amount), dueDate: args.due, ref: args.number, note: args.note }, rowId = `bill-helper-${id}`;
+  const pic = paper(args.file), f = { ...blankBill(args.currency || baseCurrencyOf(tc), args.day || today()), supplier: args.supplier, desc: args.what, cat: args.cat || categoryFromRules(tc, `${args.supplier} ${args.what}`, EXPENSE_CATEGORIES) || "Other", amount: String(args.amount), dueDate: args.due, ref: args.number, note: args.note }, rowId = `bill-helper-${id}`;
   good(checkBill(f));
   const twin = args.number && billList(tc).find((b) => normalizeRuleText(b.ref) === normalizeRuleText(args.number) && normalizeRuleText(b.supplier) === normalizeRuleText(args.supplier));
   if (twin) stop(`Bill ${args.number} from ${args.supplier} is already there.`);
-  return { yes: "Add the bill", rows: [["From", f.supplier], ...(f.desc ? [["For", f.desc] as Row] : []), ["Amount", fmt(args.amount, f.currency)], ["Pay by", dayText(f.dueDate)], ["Kind", f.cat], ["Counts as a cost", "The day you pay it"]], touch: [["bills", rowId]], said: "Added. Tell me when you've paid it.", change: (now) => saveBill(now, f, args.amount, rowId, { now: Date.now() }) };
+  return { yes: "Add the bill", rows: [["From", f.supplier], ...(f.desc ? [["For", f.desc] as Row] : []), ["Amount", fmt(args.amount, f.currency)], ["Pay by", dayText(f.dueDate)], ["Kind", f.cat], ["Counts as a cost", "The day you pay it"], ...pic.rows], first: pic.first, touch: [["bills", rowId]], said: "Added. Tell me when you've paid it.", change: (now) => saveBill(now, f, args.amount, rowId, { now: Date.now(), ...(pic.url() ? { file: pic.url() } : {}) }) };
 });
 const billPaid = books("Saving…", async (args, { tc, id }) => {
   const b = theBill(tc, args), paidDate = args.day || today(), rates = await ratesFor(tc, [{ currency: b.currency, date: paidDate }]), expenseId = moveId(id);
@@ -375,6 +403,6 @@ const sharePaid: Finisher = card({
 });
 
 export const MONEY: Record<string, Finisher> = {
-  addExpense, addExpenses, changeExpense, deleteExpense, expectCost, expectedRemind, deleteExpected, expectedCame, addRepeatCost: { ...addRepeatCost, undo: repeatUndo }, changeRepeatCost, pauseRepeatCost, deleteRepeatCost,
+  addExpense, addExpenses, addReceipt, changeExpense, deleteExpense, expectCost, expectedRemind, deleteExpected, expectedCame, addRepeatCost: { ...addRepeatCost, undo: repeatUndo }, changeRepeatCost, pauseRepeatCost, deleteRepeatCost,
   addBill, billPaid, changeBill, deleteBill: deleteBillCard, addTrip, changeTrip, deleteTrip: deleteTripCard, addDrive, deleteDrive, sortRule, deleteSortRule, taxFiled, taxUnfiled, taxPaid, writeDown, writeOff, sharePaid,
 };

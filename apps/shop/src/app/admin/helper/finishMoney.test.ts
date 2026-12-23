@@ -14,6 +14,9 @@ vi.mock("../givingApi", () => ({ givingAdmin: async () => ({}) }));
 vi.mock("../membersApi", () => ({ membersAdmin: async () => ({}) }));
 vi.mock("../bookingsApi", () => ({ bookingsAdmin: async () => ({}), readBookingsBetween: async () => [] }));
 
+vi.mock("../stockroom/receiptUpload", () => ({ receiptProblem: (f: File) => (f.type.startsWith("image/") ? "" : "Add a picture or a PDF."), uploadReceipt: vi.fn(async (f: File) => { if (f.name === "lost.png") throw new Error("offline"); return `https://files.example/${f.name}`; }) }));
+import { holdFile } from "./heldFiles";
+import { costWaiting } from "./finishMoney";
 import { stockroomApi } from "../stockroom/stockroomData";
 import { createStockroomWriter, stockroomWriteApi } from "../stockroom/stockroomWrite";
 import { taxRatesApi } from "../stockroom/taxRates";
@@ -185,5 +188,37 @@ describe("the cards for the books", () => {
     expect((await ask("money.show", { about: "costs", period: "2026-Q1" })).row("Costs")).toBe("None written down");
     expect((await ask("money.show", { about: "due" })).row("Printer Co")).toContain("was due");
     expect((await ask("money.show", { about: "shares" })).row("You owe in all")).toMatch(/20\.00/);
+  });
+});
+
+describe("a receipt dropped in the chat", () => {
+  const png = (name: string) => holdFile(new File(["x"], name, { type: "image/png" }));
+  it("is kept with the cost it is for, and both go back together", async () => {
+    const { after, c } = await there("expense.log", { what: "Labels", amount: 46.2, day: "2026-12-19", file: png("labels.png") });
+    expect(c.row("Attached")).toBe("labels.png");
+    expect(JSON.stringify(after.businessExpenses.find((e: any) => e.desc === "Labels"))).toContain("https://files.example/labels.png");
+  });
+  it("writes nothing when the picture can't be stored", async () => {
+    const c = await ask("expense.log", { what: "Labels", amount: 46.2, file: png("lost.png") }), before = tc();
+    await expect(c.yes()).rejects.toThrow("nothing was written down");
+    expect(tc()).toEqual(before);
+  });
+  it("says so when the page was reloaded and the picture is gone", async () => {
+    expect((await ask("expense.log", { what: "Labels", amount: 5, file: "99/gone.png" })).row("Careful")).toContain("picture is gone");
+    expect((await ask("expense.receipt", { what: "Train" })).saw.stop).toContain("paperclip");
+  });
+  it("goes on the one cost that waits for it", async () => {
+    expect(await costWaiting(90, "2026-10-06")).toEqual({ what: "Train to Montreal", amount: 90, day: "2026-10-04" });
+    expect(await costWaiting(90, "2026-12-06")).toBeNull();
+    const { after } = await there("expense.receipt", { what: "Train to Montreal", amount: 90, day: "2026-10-04", file: png("train.png") });
+    expect(JSON.stringify(after.businessExpenses.find((e: any) => e.id === 3))).toContain("train.png");
+    expect(after.businessExpenses).toHaveLength(3);
+  });
+  it("stays with a supplier's bill", async () => {
+    const { after } = await there("bill.add", { supplier: "Paper & Co", amount: 46.2, due: "2027-01-15", file: png("bill.png") });
+    expect(JSON.stringify(after.bills)).toContain("https://files.example/bill.png");
+  });
+  it("warns when a bank file repeats a cost under another name", async () => {
+    expect((await ask("expense.log_several", { lines: ["2026-12-10, ULINE, 12.00", "2026-12-11, CANVA, 9.00"] })).row("Careful")).toContain("same day and amount");
   });
 });

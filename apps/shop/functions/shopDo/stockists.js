@@ -135,7 +135,7 @@ const PAPER = `stockist (a shop that sells for them) or person (anyone else), em
 const open = (ai, plan, kind = "stockroom") => ({ kind, ai, plan });
 module.exports = {
   opens: {
-    "stockist.show": { ai: "stockist?: show what stockists hold and owe. For any question about them: you don't see these figures yourself", plan: show },
+    "stockist.show": { ai: "stockist? (always when one is named): show what stockists hold and owe. For any question about them: you don't see these figures yourself", plan: show },
     "stockist.send": open("stockist, product, how_many, commission? (percent), day?, note?: copies sent to a stockist to sell", send),
     "stockist.sold": open("stockist, product, how_many, price? (what buyers paid, each), paid? (yes when the stockist already paid the owner), day?, note?: a stockist says they sold some", sold),
     "stockist.returned": open("stockist, product, how_many, damaged? (yes or no), day?, note?: copies that came back from a stockist", back),
@@ -158,7 +158,7 @@ module.exports = {
     "quote.answer": open(`${WHICH}, answer (sent, accepted, declined or reopen): what became of a quote; accepted makes the invoice`, answerQuote),
     "quote.send": open(`${WHICH}: email a quote`, emailQuote, "send"),
     "quote.delete": open(`${WHICH}: delete a quote`, deleteQuote),
-    "invoice.repeat": open(`like_number? (an invoice to repeat) or ${PAPER}; every (week, month, quarter or year), first_day?, last_day?, email_it? (no keeps each as a draft), note?: an invoice that makes itself again`, repeat),
+    "invoice.repeat": open(`like_number? (an invoice to repeat) or ${PAPER}; every (week, month, quarter or year), first_day?, last_day?, email_it? (no keeps each as a draft), note?: bill someone the same again and again; the owner is paid, it isn't a cost`, repeat),
     "invoice.repeat_change": open("who, do (pause, resume or delete): a repeating invoice already set up", changeRepeat),
   },
   actions: {},

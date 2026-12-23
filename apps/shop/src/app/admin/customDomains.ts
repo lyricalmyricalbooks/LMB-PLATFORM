@@ -20,8 +20,12 @@ export type DomainGuide = { seller: string | null; zone: string; steps: string[]
 export type DomainCheck = {
   name: string; state: DomainState; records: DnsRecord[]; paymentDomain?: "registered" | "not_yet" | "failed";
   way?: "allow" | "guide"; seller?: string | null; allowUrl?: string; guide?: DomainGuide;
+  /** When the owner said yes in the seller's window. */ allowedAt?: string | null;
   /** Where it was bought, when another company looks after it now. */ soldBy?: string;
   trouble?: DomainTrouble[];
+  /** The website at the address now. `ask`: does it stay open meanwhile? `making`, `prepare`: it does, and the padlock comes
+   * first. `switch`: the padlock is ready, so the address itself can change. */
+  move?: "ask" | "making" | "prepare" | "switch";
   /** How long an old line can linger for some visitors. */ wait?: string;
   /** The www address (or the one without), which sends visitors here: its lines are in the same guide. */ partner?: { name: string; state: DomainState };
 };
@@ -31,7 +35,7 @@ export type DomainList = { domains: DomainEntry[]; max: number; own?: string; ma
   /** The name the owner is off to buy, and whether it exists yet. */ wanted?: { name: string; bought: boolean } };
 /** One name from Find a name. `yearly` is what it costs every year in US dollars, not the first-year offer. */
 export type FoundName = { name: string; state: "free" | "taken" | "unknown"; yearly: number | null; note: string };
-export type DomainStep = "list" | "add" | "connect" | "check" | "makeMain" | "remove" | "renameFree" | "find" | "watchFor" | "stopWatching";
+export type DomainStep = "list" | "add" | "connect" | "check" | "makeMain" | "remove" | "renameFree" | "find" | "watchFor" | "stopWatching" | "keepOld" | "switchNow";
 
 /** What the press can do with one address (plan 5.9): only a live one becomes main; the main one is never removed. */
 export function domainActions(entry: DomainEntry, main: string | undefined): { canMakeMain: boolean; canRemove: boolean; note: string } {
@@ -118,7 +122,7 @@ export function wwwPartnerOf(domain: string): string | null {
 }
 
 /** What one address needs from the owner next, which is also the page the full-screen flow shows for it. */
-export type DomainView = "live" | "wait" | "fix" | "allow" | "hand" | "taken" | "ready";
+export type DomainView = "live" | "ask" | "wait" | "fix" | "allow" | "hand" | "taken" | "ready";
 
 const isAddress = (line: GuideLine) => line.kind === "Address" || line.kind === "Alias";
 
@@ -127,10 +131,12 @@ const isAddress = (line: GuideLine) => line.kind === "Address" || line.kind === 
  * started isn't told something is wrong; one old line left behind, Cloudflare's cloud or a padlock lock gets a page of
  * its own with the one thing to do.
  */
-export function viewOf(check: DomainCheck | undefined): DomainView {
+export function viewOf(check: DomainCheck | undefined, now = Date.now()): DomainView {
   if (!check) return "ready";
   if (check.state === "live") return "live";
   if (check.state === "conflict") return "taken";
+  if (check.move === "ask") return "ask";
+  if (check.move === "making") return "ready";
   const lines = check.guide?.lines ?? [];
   const old = lines.filter((l) => l.action === "remove");
   const missing = lines.filter((l) => l.action === "add" && l.status !== "in");
@@ -138,11 +144,26 @@ export function viewOf(check: DomainCheck | undefined): DomainView {
   const troubled = !!check.trouble?.length;
   if (check.state === "securing") return old.length || troubled ? "fix" : "wait";
   if (check.state !== "waiting_dns" && !lines.length) return "ready";
-  if (check.allowUrl) return "allow";
+  // After a yes the lines take a few minutes to show. An hour on without them, it is worth asking again.
+  if (check.allowUrl) return check.allowedAt && now - Date.parse(check.allowedAt) < 3_600_000 ? "ready" : "allow";
   // Behind the cloud its address line can't be seen, so only the other lines count as missing.
   if (missing.some((l) => !cloud || !isAddress(l))) return "hand";
   if (old.length || troubled) return "fix";
   return lines.length ? "wait" : "ready";
+}
+
+const ALLOWING = "colophon-web-address-allowing";
+/** Remembers which address the owner has gone to the seller for, so Settings opens on it when they come back. */
+export function leaveForSeller(name: string): void {
+  try { sessionStorage.setItem(ALLOWING, name); } catch { /* they open it from the list instead */ }
+}
+/** The address the owner has just come back from the seller for, once. */
+export function backFromSeller(): string | null {
+  try {
+    const name = sessionStorage.getItem(ALLOWING);
+    sessionStorage.removeItem(ALLOWING);
+    return name;
+  } catch { return null; }
 }
 
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -151,7 +172,7 @@ const count = (n: number, one: string) => `${NUMBERS[n] ?? n} ${one}${n === 1 ? 
 /** "Add three lines at Namecheap", from what is still to do. */
 export function handTitle(check: DomainCheck): string {
   const lines = check.guide?.lines ?? [];
-  const add = lines.filter((l) => l.action === "add").length, take = lines.length - add;
+  const add = lines.filter((l) => l.action === "add" && l.status !== "in").length, take = lines.filter((l) => l.action === "remove").length;
   const at = ` at ${check.seller || "your domain seller"}`;
   if (!add) return `Take out ${count(take, "old line")}${at}`;
   return take ? `Swap ${count(take, "old line")} for ${count(add, "new one")}${at}` : `Add ${count(add, "line")}${at}`;
@@ -159,6 +180,7 @@ export function handTitle(check: DomainCheck): string {
 
 /** What one line is for, in words: "Address, for www". */
 export function lineTitle(line: GuideLine): string {
+  if (line.name.startsWith("_acme-challenge")) return line.name.endsWith(".www") ? "For the padlock, for www" : "For the padlock";
   const what = line.action === "remove" ? "Take out the old address" : ({ Address: "Your shop's address", Alias: "Your shop's address", Text: "Proof it's yours", Mail: "Mail" } as Record<string, string>)[line.kind] ?? line.kind;
   return line.name === "www" ? `${what}, for www` : what;
 }

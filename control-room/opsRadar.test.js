@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { summarizeDomainsFleet } from "./domainsFleet.js";
+import { waitsFor } from "./ui/addressWords.js";
 import { summarizeBackupRadar } from "./backupRadar.js";
 import { summarizeDeliverability } from "./deliverabilityDesk.js";
 import { summarizePricingAudit } from "./pricingAudit.js";
@@ -34,7 +35,7 @@ test("P1+P6: summarizeDomainsFleet counts live, pending, down, expiring domains 
       },
     ],
   });
-  assert.deepEqual(out.counts, { total: 3, live: 1, pending: 1, down: 1, expiringSoon: 1 });
+  assert.deepEqual(out.counts, { total: 3, live: 1, pending: 1, stuck: 0, down: 1, expiringSoon: 1 });
   assert.equal(out.domains[0].domain, "b.example");
   assert.equal(out.domains[1].domain, "a.example");
   assert.equal(out.externalPipes.payoutsPaused, 1);
@@ -142,4 +143,19 @@ test("the oldest required copy controls freshness even when the probe just ran",
   assert.equal(result.shops.at(-1).shopId, "boundary");
   assert.equal(result.shops.at(-1).backupAgeHours, 26);
   assert.equal(result.shops.find(s => s.shopId === "missing").backupAt, null);
+});
+
+test("addresses nobody finished: why, for how long, whether we wrote, and names bought but not connected", () => {
+  const at = (days) => new Date(Date.parse("2026-12-24T12:00:00Z") - days * 86_400_000).toISOString();
+  const { counts, domains } = summarizeDomainsFleet({ now: new Date("2026-12-24T12:00:00Z"), rows: [
+    { shopId: "fern", pressName: "Fern", domains: [{ name: "fern.example", state: "waiting_dns", addedAt: at(4), connect: { seller: "GoDaddy", askedAt: at(3) }, needs: { kind: "lines", left: 2 }, reminded: { for: at(3), sent: { 1: at(2) } } }] },
+    { shopId: "kiln", pressName: "Kiln", domains: [{ name: "kiln.example", state: "waiting_dns", addedAt: at(0.2), needs: { kind: "lines", left: 1 } }] },
+    { shopId: "moth", pressName: "Moth", wantedDomain: { name: "moth.example", at: at(5), boughtAt: at(2) } },
+  ] });
+  assert.equal(counts.stuck, 2);
+  assert.deepEqual(domains.map((d) => [d.domain, d.stuckDays]), [["fern.example", 3], ["moth.example", 2], ["kiln.example", 0]]);
+  assert.equal(domains[0].remindedAt, at(2));
+  assert.equal(waitsFor(domains[0].needs, domains[0].seller), "The owner still has 2 lines to add at GoDaddy.");
+  assert.match(waitsFor(domains[1].needs), /isn’t connected/);
+  assert.equal(waitsFor(null), "");
 });

@@ -45,7 +45,7 @@ export function dataBlocks(html) {
 }
 
 /** Every node in the blocks (arrays, @graph and nested values walked), so a product inside a page or list is found. */
-function nodes(value, out = [], depth = 0) {
+export function nodes(value, out = [], depth = 0) {
   if (depth > 8 || value == null || typeof value !== "object") return out;
   if (Array.isArray(value)) { for (const v of value) nodes(v, out, depth + 1); return out; }
   out.push(value);
@@ -134,12 +134,13 @@ export function productFromPage(html, path, pageUrl) {
 
 /**
  * Reads the product pages at `paths` on `origin`, a few at a time, until MAX_PAGE_PRODUCTS products or the time budget.
- * Answers { products, more } (more: some pages weren't read). A page that can't be read is skipped. A sample of pages
+ * Answers { products, more, at } (more: some pages weren't read; at: where to carry on, as the next read's `from`). A page that can't be read is skipped. A sample of pages
  * that turns up no product at all ends the read early.
  */
-export async function readProductPages(origin, paths, getPage, { now = () => Date.now(), budgetMs = PAGE_BUDGET_MS } = {}) {
+export async function readProductPages(origin, paths, getPage, { now = () => Date.now(), budgetMs = PAGE_BUDGET_MS, from = 0 } = {}) {
   const start = now();
-  const queue = productPaths(paths);
+  const all = productPaths(paths);
+  const queue = all.slice(from);
   const products = [];
   const handles = new Set();
   let tried = 0;
@@ -157,7 +158,7 @@ export async function readProductPages(origin, paths, getPage, { now = () => Dat
       products.push(p);
     }
   }
-  return { products, more: queue.length > 0 && products.length > 0 };
+  return { products, more: queue.length > 0 && products.length > 0, at: all.length - queue.length };
 }
 
 function safeDecode(part) { try { return decodeURIComponent(part); } catch { return part; } }
