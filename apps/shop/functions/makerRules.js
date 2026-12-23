@@ -534,6 +534,113 @@ function planArtistSettlement(book, state) {
 	};
 }
 
+// ../stockroom/src/lib/consignment-fx.js
+const positive = (v) => {
+	const n = Number(v);
+	return Number.isFinite(n) && n > 0 ? n : 0;
+};
+function consignmentSaleAmounts({ qty, unitPrice, commission, saleCur, bookCur, fxRate }) {
+	const book = normalizeCurrencyCode(bookCur, "CAD");
+	const cur = normalizeCurrencyCode(saleCur || book, book);
+	const units = Number(qty) || 0;
+	const price = Number(unitPrice) || 0;
+	const keep = 1 - (Number(commission) || 0) / 100;
+	const foreignGross = roundCents(units * price);
+	const foreignDue = roundCents(foreignGross * keep);
+	if (cur === book) return {
+		gross: foreignGross,
+		due: foreignDue,
+		sale: null
+	};
+	const rate = positive(fxRate);
+	if (!rate) return null;
+	return {
+		gross: roundCents(foreignGross * rate),
+		due: roundCents(foreignDue * rate),
+		sale: {
+			currency: cur,
+			unitPrice: price,
+			gross: foreignGross,
+			due: foreignDue,
+			rate
+		}
+	};
+}
+
+// src/app/admin/stockroom/stockistShelf.ts
+const stockistKey = (name) => String(name ?? "").trim().toLowerCase();
+const httpsOnly$1 = (v) => typeof v === "string" && /^https:\/\/[^\s"'<>]+$/.test(v) ? v : "";
+function shelfOf(books, states, key, currency) {
+	const out = [];
+	for (const book of books) {
+		const store = (Array.isArray(states[book.id]?.stores) ? states[book.id].stores : []).find((s) => stockistKey(s?.name) === key);
+		const had = Math.floor(Number(store?.outstanding) || 0);
+		if (!store || had <= 0) continue;
+		out.push({
+			bookId: String(book.id),
+			title: String(book.title || "Untitled"),
+			cover: httpsOnly$1(book.coverUrl),
+			had,
+			price: Math.max(0, roundCents(Number(book.listPrice) || 0)),
+			rate: Math.min(100, Math.max(0, Number(store.rate) || 0)),
+			currency: getBookCurrencyCode(book.currency ? book : {
+				...book,
+				currency
+			})
+		});
+	}
+	return out.sort((a, b) => a.title.localeCompare(b.title));
+}
+function countShelf(shelf, left) {
+	const lines = [];
+	const totals = /* @__PURE__ */ new Map();
+	let copies = 0;
+	let unpriced = false;
+	for (const t of shelf) {
+		const n = Object.hasOwn(left, t.bookId) ? left[t.bookId] : null;
+		if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > t.had) return null;
+		const sold = t.had - n;
+		if (!sold) continue;
+		copies += sold;
+		if (!t.price) unpriced = true;
+		const amounts = consignmentSaleAmounts({
+			qty: sold,
+			unitPrice: t.price,
+			commission: t.rate,
+			saleCur: t.currency,
+			bookCur: t.currency,
+			fxRate: 1
+		});
+		lines.push({
+			bookId: t.bookId,
+			title: t.title,
+			had: t.had,
+			sold,
+			price: t.price,
+			rate: t.rate,
+			currency: t.currency,
+			sales: amounts.gross,
+			due: amounts.due
+		});
+		const sum = totals.get(t.currency) || {
+			currency: t.currency,
+			sales: 0,
+			keep: 0,
+			due: 0
+		};
+		sum.sales = roundCents(sum.sales + amounts.gross);
+		sum.due = roundCents(sum.due + amounts.due);
+		sum.keep = roundCents(sum.sales - sum.due);
+		totals.set(t.currency, sum);
+	}
+	return {
+		copies,
+		lines,
+		totals: [...totals.values()],
+		unpriced
+	};
+}
+
 // src/app/admin/stockroom/makerView.ts
 const makerKey = (name) => String(name ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const list = (v) => Array.isArray(v) ? v : [];
@@ -636,7 +743,10 @@ function stateFromParts(raw) {
 }
 
 exports.booksOf = booksOf;
+exports.countShelf = countShelf;
 exports.makerKey = makerKey;
 exports.makerView = makerView;
 exports.makersOf = makersOf;
+exports.shelfOf = shelfOf;
 exports.stateFromParts = stateFromParts;
+exports.stockistKey = stockistKey;

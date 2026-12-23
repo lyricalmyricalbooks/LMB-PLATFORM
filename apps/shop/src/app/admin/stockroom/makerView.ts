@@ -104,3 +104,6 @@ export function stateFromParts(raw: Record<string, unknown>): Row | null {
   const { parts, present } = assembleParts(raw);
   return present.length ? (stitchState(parts) as Row) : null;
 }
+
+// The stockist's page uses the same bundle on the server (functions/stockistPages.js).
+export { countShelf, shelfOf, stockistKey } from "./stockistShelf";

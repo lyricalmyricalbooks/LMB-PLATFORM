@@ -3,7 +3,7 @@
 // payment account (Stripe or Square, payments.standaloneCheckout, as the fair helper's QR payments do).
 //
 //   invoicePayLinks/{token}  { ref, kind, label, amountMinor, currency, email, status: "open" | "closed", sessions: [id],
-//                              paidAt?, paidSession?, createdAt, createdBy }. Admin-read, Functions-write (rules).
+//                              paidAt?, paidSession?, returnPath?, createdAt, createdBy }. Admin-read, Functions-write (rules).
 //
 // The link the customer gets is the shop's own page (/track?invoicePay=<token>). Its Pay now asks the server for a
 // fresh card page from the saved amount (a Stripe page lives a day at most, a pay link for weeks), so the browser never
@@ -95,6 +95,38 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
     return link;
   }
 
+  /** A new link for one amount, on the shop's own account: { token } or { problem, code? }. `returnPath` is a page of ours. */
+  async function makeLink(asked, by, { returnPath = "" } = {}) {
+    const input = cleanPayLink(asked);
+    if (input.problem) return { problem: input.problem };
+    const { checkout } = await standalone();
+    if (!checkout) return { problem: "Card payments aren't set up for this shop yet. Connect them in Settings › Payments.", code: "not_available" };
+    // One open link per invoice: an older one (a changed amount) closes, unless it was already paid.
+    const older = await links().where("ref", "==", input.ref).get();
+    for (const doc of older.docs) {
+      if (doc.data().status === "open" && !doc.data().paidAt) await doc.ref.set({ status: "closed", closedAt: now().toISOString() }, { merge: true });
+    }
+    const token = randomToken();
+    await links().doc(token).create({ ...input, ...(returnPath ? { returnPath } : {}), status: "open", sessions: [], createdAt: now().toISOString(), createdBy: by });
+    return { token };
+  }
+
+  /** The link as it stands, paid or not, asking the card account first; null when there is none. */
+  async function readLink(token) {
+    const ref = links().doc(token);
+    const snap = await ref.get();
+    if (!snap.exists) return null;
+    const { checkout } = await standalone();
+    return refreshPaid(ref, snap.data(), checkout);
+  }
+
+  /** Stops a link taking money. A link paid a moment ago is reported as paid, never closed in silence. */
+  async function closeLink(token) {
+    const link = await readLink(token);
+    if (link && !link.paidAt && link.status === "open") await links().doc(token).set({ status: "closed", closedAt: now().toISOString() }, { merge: true });
+    return link;
+  }
+
   /** Admin: make (or replace) the link for an invoice or settle-up, close one, or ask which are paid. */
   async function handleInvoicePay(req, res) {
     const adminUser = await requireAdmin(req, res);
@@ -102,29 +134,15 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
     const op = req.body?.op;
     try {
       if (op === "make") {
-        const input = cleanPayLink(req.body?.link);
-        if (input.problem) return res.status(400).json({ error: input.problem });
-        const { checkout } = await standalone();
-        if (!checkout) return res.status(409).json({ error: "Card payments aren't set up for this shop yet. Connect them in Settings › Payments.", code: "not_available" });
-        // One open link per invoice: an older one (a changed amount) closes, unless it was already paid.
-        const older = await links().where("ref", "==", input.ref).get();
-        for (const doc of older.docs) {
-          if (doc.data().status === "open" && !doc.data().paidAt) await doc.ref.set({ status: "closed", closedAt: now().toISOString() }, { merge: true });
-        }
-        const token = randomToken();
-        await links().doc(token).create({ ...input, status: "open", sessions: [], createdAt: now().toISOString(), createdBy: adminUser.email || "admin" });
-        return res.status(200).json({ token, url: siteLink(`/track?invoicePay=${token}`) });
+        const made = await makeLink(req.body?.link, adminUser.email || "admin");
+        if (made.problem) return res.status(made.code ? 409 : 400).json({ error: made.problem, ...(made.code ? { code: made.code } : {}) });
+        return res.status(200).json({ token: made.token, url: siteLink(`/track?invoicePay=${made.token}`) });
       }
       const token = String(req.body?.token || "");
       if (op === "close") {
         if (!TOKEN.test(token)) return res.status(400).json({ error: "Unknown link." });
-        const ref = links().doc(token);
-        const snap = await ref.get();
-        if (!snap.exists) return res.status(200).json({ ok: true, paid: false });
-        // Ask the card account first: a link paid a moment ago must be reported as paid, never closed in silence.
-        const { checkout } = await standalone();
-        const link = await refreshPaid(ref, snap.data(), checkout);
-        if (!link.paidAt && link.status === "open") await ref.set({ status: "closed", closedAt: now().toISOString() }, { merge: true });
+        const link = await closeLink(token);
+        if (!link) return res.status(200).json({ ok: true, paid: false });
         return res.status(200).json({ ok: true, paid: !!link.paidAt, paidAt: link.paidAt || null, amountMinor: link.amountMinor, currency: link.currency });
       }
       if (op === "status") {
@@ -148,6 +166,33 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
     }
   }
 
+  async function openCardPage(ref, link, checkout) {
+    const token = ref.id;
+    const nowSeconds = Math.floor(now().getTime() / 1000);
+    const params = payCheckoutParams(link, { token, shopName: shopName(), returnUrl: siteLink(link.returnPath || `/track?invoicePay=${token}`), nowSeconds });
+    // The same link within the same ten minutes opens the same page, so a double tap never makes two.
+    const session = await checkout.open(params, `invpay-${token}-${link.amountMinor}-${Math.floor(nowSeconds / PAGE_WINDOW_SECONDS)}`);
+    if (!(link.sessions || []).includes(session.id)) {
+      await db.runTransaction(async tx => {
+        const fresh = await tx.get(ref);
+        const sessions = (fresh.data()?.sessions || []).filter(id => id !== session.id);
+        tx.set(ref, { sessions: [...sessions, session.id].slice(-MAX_SESSIONS) }, { merge: true });
+      });
+    }
+    return session;
+  }
+
+  /** For another page of the shop's own (a stockist's, stockistPages.js): the card page's address, or null when it can't open. */
+  async function openLink(token) {
+    const ref = links().doc(token);
+    const snap = await ref.get();
+    const { checkout } = await standalone();
+    if (!snap.exists || !checkout) return null;
+    const link = await refreshPaid(ref, snap.data(), checkout);
+    if (link.paidAt || link.status !== "open" || (link.sessions || []).length >= MAX_SESSIONS) return null;
+    return (await openCardPage(ref, link, checkout)).url;
+  }
+
   /** The customer's page: what the link is for ("view"), or a fresh card page to pay it ("open"). */
   async function handleInvoicePayOpen(req, res) {
     if (!(await hitLimit(db, "status", req, LIMITS.status))) return res.status(429).json({ error: "Too many requests. Please wait a few minutes and try again." });
@@ -162,17 +207,7 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
       if (req.body?.op !== "open" || link.paidAt || link.status !== "open") return res.status(200).json(publicView(link));
       if (!checkout) return res.status(409).json({ error: "Card payments aren't available right now. Please contact the shop.", code: "not_available" });
       if ((link.sessions || []).length >= MAX_SESSIONS) return res.status(429).json({ error: "This link was opened too many times. Please contact the shop.", code: "too_many" });
-      const nowSeconds = Math.floor(now().getTime() / 1000);
-      const params = payCheckoutParams(link, { token, shopName: shopName(), returnUrl: siteLink(`/track?invoicePay=${token}`), nowSeconds });
-      // The same link within the same ten minutes opens the same page, so a double tap never makes two.
-      const session = await checkout.open(params, `invpay-${token}-${link.amountMinor}-${Math.floor(nowSeconds / PAGE_WINDOW_SECONDS)}`);
-      if (!(link.sessions || []).includes(session.id)) {
-        await db.runTransaction(async tx => {
-          const fresh = await tx.get(ref);
-          const sessions = (fresh.data()?.sessions || []).filter(id => id !== session.id);
-          tx.set(ref, { sessions: [...sessions, session.id].slice(-MAX_SESSIONS) }, { merge: true });
-        });
-      }
+      const session = await openCardPage(ref, link, checkout);
       return res.status(200).json({ ...publicView(link), url: session.url });
     } catch (err) {
       if (err?.code === "currency_mismatch") return res.status(409).json({ error: err.message, code: "currency_mismatch" });
@@ -181,7 +216,8 @@ function invoicePayActions({ db, requireAdmin, payments, shopTestMode, hitLimit,
     }
   }
 
-  return { handleInvoicePay, handleInvoicePayOpen };
+  const cardLinks = { ready: async () => !!(await standalone()).checkout, make: makeLink, read: readLink, close: closeLink, open: openLink };
+  return { handleInvoicePay, handleInvoicePayOpen, cardLinks };
 }
 
 module.exports = { cleanPayLink, payCheckoutParams, sessionPaid, publicView, invoicePayActions, TOKEN };

@@ -91,6 +91,7 @@ export async function closeStaleCardLinks(records: StockroomRecords, deps: {
 /** The words for a payment that came in on an old link (one line each, for the owner's alert). */
 export function strayPaymentLine(p: StrayCardPayment): string {
   const amount = `${(p.amountMinor / 100).toFixed(2)} ${p.currency}`.trim();
+  if (p.why === "counted") return `${amount} was paid by card for ${p.num}, after you added it as not paid yet. Mark those sales paid.`;
   const why = p.why === "changed" ? "after its amount was changed" : p.why === "deleted" ? "after it was deleted" : p.why === "replaced" ? "on a link that a newer one replaced" : "after it was marked paid another way";
   return `${amount} was paid by card on invoice ${p.num || "(no number)"} ${why}. Check it and refund what isn't owed.`;
 }

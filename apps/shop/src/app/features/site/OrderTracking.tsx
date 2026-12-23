@@ -30,6 +30,7 @@ import { AddToOrderBox } from "./AddToOrderBox";
 import { PaymentLinkPay } from "./PaymentLinkPay";
 import { InvoicePay } from "./InvoicePay";
 import { MakerPage } from "./MakerPage";
+import { StockistPage } from "./StockistPage";
 import { payLinkState } from "./payLinkState";
 import { waitingPreorderLines, shipDateOf, formatReleaseDate, linePreorderNote } from "./preorder";
 
@@ -97,6 +98,8 @@ function OrderTrackingContent() {
   // A stockroom invoice's card pay link lands here: ?invoicePay=<link> (functions/invoicePay.js).
   // A maker's private page lives here too: ?maker=<link> (functions/makerPages.js).
   const [maker] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("maker") || "").trim()));
+  // And a stockist's own page: ?stockist=<link> (functions/stockistPages.js).
+  const [stockist] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("stockist") || "").trim()));
   const [invoicePay] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("invoicePay") || "").trim()));
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -300,13 +303,13 @@ function OrderTrackingContent() {
           <Link to="/" className="fm-track-link fm-track-mono">
             <ArrowLeft size={14} aria-hidden="true" /> {getCopy(settings?.design, "trackBack")}
           </Link>
-          {!maker && <span className="fm-track-mono">{getCopy(settings?.design, "trackEyebrow")}</span>}
+          {!maker && !stockist && <span className="fm-track-mono">{getCopy(settings?.design, "trackEyebrow")}</span>}
         </div>
       </nav>
 
       <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16 relative z-10">
         <AnimatePresence mode="wait">
-          {maker ? <MakerPage key="maker" token={maker} design={settings?.design} /> : !order ? (
+          {maker ? <MakerPage key="maker" token={maker} design={settings?.design} /> : stockist ? <StockistPage key="stockist" token={stockist} design={settings?.design} /> : !order ? (
             /* Look-up form */
             <m.div {...regionProps("trackingForm")} key="search-form"
               initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}

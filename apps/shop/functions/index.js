@@ -2241,7 +2241,7 @@ const paymentLinkEmailDeps = async () => ({
 });
 const { handlePaymentLink, handleCustomerAddOn } = paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, publicErrorMessage, hitLimit, LIMITS, canViewOrder, orderRequestKey, orderRequestIdentity, linkEmailDeps: paymentLinkEmailDeps });
 // Card pay links for stockroom invoices and settle-ups (invoicePay.js): no shop order, the admin reads whether they're paid.
-const { handleInvoicePay, handleInvoicePayOpen } = require("./invoicePay").invoicePayActions({
+const { handleInvoicePay, handleInvoicePayOpen, cardLinks } = require("./invoicePay").invoicePayActions({
   db, requireAdmin, payments, shopTestMode: () => shopTestMode(), hitLimit, LIMITS, siteLink, shopName: () => shopConfig.senderName,
 });
 // A maker's private page (makerPages.js): their sales, what the shop owes them and what it paid, behind a secret link.
@@ -2249,6 +2249,20 @@ const { handleMakerPages, handleMakerPageView } = require("./makerPages").makerP
   db, requireOwner, hitLimit, LIMITS, siteLink, currency: () => shopCurrency(),
   shopName: async () => pressName((await db.collection("settings").doc("website").get()).data(), shopConfig.senderName),
   readCatalogue: () => require("./inventoryLinkStore").readMakerCatalogue(), readRecords: ids => require("./inventoryLinkStore").readMakerRecords(ids),
+});
+// A stockist's own page (stockistPages.js): it counts its shelf, pays by card and asks for more, behind a secret link.
+const { stockistPageActions, stockistNews } = require("./stockistPages");
+const { handleStockistPages, handleStockistPage } = stockistPageActions({
+  db, requireAdmin, hitLimit, LIMITS, siteLink, currency: () => shopCurrency(), cardLinks,
+  shopName: async () => pressName((await db.collection("settings").doc("website").get()).data(), shopConfig.senderName),
+  readCatalogue: () => require("./inventoryLinkStore").readMakerCatalogue(), readRecords: ids => require("./inventoryLinkStore").readMakerRecords(ids),
+  // The count is saved whether or not this email goes; the shop-wide email limit applies.
+  tellOwner: async news => {
+    try {
+      if (!(await claimEmailSend(db, "ownerNotify", `stockist-${news.key}`, { failOpen: true }))) return;
+      await sendEmail({ to: ADMIN_TO(), ...stockistNews(news, { link: siteLink("/admin#stockroom/consignment"), money: (amount, code) => chargedTotalFmt({ expectedAmountMinor: Math.round(amount * 100), expectedCurrency: code }) }), secret: resendSecretValue() });
+    } catch (err) { console.error("stockist news not emailed:", err?.message || err); }
+  },
 });
 // Sales tax on something done or held at the shop (a service, an event's tickets): the shop's own rate for where it
 // is, from Settings › Sales tax. Null when the shop collects none.
@@ -2645,6 +2659,8 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   ...bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId }),
   makerPages: handleMakerPages,
   makerPageView: handleMakerPageView,
+  stockistPages: handleStockistPages,
+  stockistPage: handleStockistPage,
   addToOrder: handleCustomerAddOn,
   privacyRequest: handlePrivacyRequest,
   myDataExport: handleMyData,

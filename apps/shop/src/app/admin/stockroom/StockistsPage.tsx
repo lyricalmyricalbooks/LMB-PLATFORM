@@ -2,7 +2,7 @@
 // owes, which invoices are overdue, and a drawer with one stockist's titles, invoices and ledger. Writes (through
 // stockroomWrite.ts, WRITING.md): Mark paid on an invoice, with an optional emailed receipt, and the Invoices card
 // (InvoiceDialogs.tsx): make, edit, send, delete and print invoices, and the invoice details they print with.
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LEDGER_TYPE_FILTERS } from "@stockroom/consignment-ledger-filter.js";
 import { fmt, fmtD } from "@stockroom/money.js";
 
@@ -19,6 +19,8 @@ import { downloadCsv } from "@stockroom/download.js";
 import { RecordsGate } from "./RecordsGate";
 import type { StockroomRecords } from "./stockroomData";
 import { stockistReceiptApi } from "./stockistReceipt";
+import { CountTile, MoreTile, StockistPagesView, type PagesState } from "./StockistPages";
+import { stockistPagesApi, type StockistPageLink } from "./stockistPagesApi";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 import { buildStockists, markInvoicePaid, moneyText, stockistsSummary, type Stockist, type StockistInvoice, type StockistLedgerRow, type StockistsView } from "./stockists";
 import "./money.css";
@@ -210,7 +212,7 @@ function PayDialog({ s, inv, onClose, onSaved }: {
   );
 }
 
-export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { view: StockistsView; onSaved?: (bookId: string, state: Record<string, any>) => void; onNewInvoice?: (stockist: string) => void; books?: Record<string, any>[]; states?: Record<string, any> }) {
+export function StockistsList({ view, onSaved, onNewInvoice, books, states, pages = "loading", onPages, onRetryPages }: { view: StockistsView; pages?: PagesState; onPages?: (change: (list: StockistPageLink[]) => StockistPageLink[]) => void; onRetryPages?: () => void; onSaved?: (bookId: string, state: Record<string, any>) => void; onNewInvoice?: (stockist: string) => void; books?: Record<string, any>[]; states?: Record<string, any> }) {
   const w = useShopWords();
   const [open, setOpen] = useState<string | null>(null);
   const [paying, setPaying] = useState<StockistInvoice | null>(null);
@@ -234,6 +236,12 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
     return null;
   };
   const photoOf = usePhotoFinder();
+  const [theirPages, setTheirPages] = useState(false);
+  const known = Array.isArray(pages) ? pages : [];
+  const shopOf = (key: string) => view.stockists.find((s) => s.key === key);
+  // One count and one ask at a time, the oldest first: the next one takes its place.
+  const counted = onSaved && onPages && books ? known.filter((p) => p.count && shopOf(p.key)).sort((a, b) => a.count!.id - b.count!.id) : [];
+  const asking = onSaved && onPages && books ? known.filter((p) => p.more && shopOf(p.key)).sort((a, b) => a.more!.at.localeCompare(b.more!.at)) : [];
   const [show, setShow] = useState<"all" | "owes" | "overdue">("all");
   const [query, setQuery] = useState("");
   const owing = useMemo(() => view.stockists.filter((s) => s.owed.length).sort((a, b) => b.overdue.length - a.overdue.length || (b.owed[0]?.amount || 0) - (a.owed[0]?.amount || 0)), [view]);
@@ -255,31 +263,39 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
       onClose={() => setDetails(null)} onBookSaved={onSaved}
       onDone={(text) => { if (details === "edit") setOpen(null); setDetails(null); setNotice({ tone: "ok", lines: [text] }); }} />
   );
+  if (theirPages && onPages) return <StockistPagesView stockists={view.stockists} pages={pages} onPages={onPages} onRetry={onRetryPages} onBack={() => setTheirPages(false)} />;
+  const owedTile = owing.length ? (
+    <BoardTile title="They owe you" tone="apricot">
+      <p className="rp-btile-big">{moneyText(summary.owed)}</p>
+      <TileList label="Who owes you">{owing.slice(0, 3).map((s) => <TileRow key={s.key} media={<Initials name={s.name} plain />} name={s.name} note={[moneyText(s.owed), lateNote(s)].filter(Boolean).join(", ")} warn={s.overdue.length > 0} onOpen={() => openShop(s)} />)}</TileList>
+    </BoardTile>
+  ) : (
+    <BoardTile title="They owe you" tone="mint">
+      <p className="rp-btile-big" data-size="words">Every stockist is paid up</p>
+      <p className="rp-btile-note">When a shop sells something of yours, what it owes shows here.</p>
+    </BoardTile>
+  );
+  const said = (text: string) => setNotice({ tone: "ok", lines: [text] });
   return (
     <div className="rp-sk">
       {canWrite && view.stockists.length > 0 && <PageActions><InkButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</InkButton></PageActions>}
       {view.stockists.length ? (<>
         <Board label="Stockists at a glance">
-          {owing.length ? (
-            <BoardTile title="They owe you" tone="apricot">
-              <p className="rp-btile-big">{moneyText(summary.owed)}</p>
-              <TileList label="Who owes you">{owing.slice(0, 3).map((s) => <TileRow key={s.key} media={<Initials name={s.name} plain />} name={s.name} note={[moneyText(s.owed), lateNote(s)].filter(Boolean).join(", ")} warn={s.overdue.length > 0} onOpen={() => openShop(s)} />)}</TileList>
-            </BoardTile>
-          ) : (
-            <BoardTile title="They owe you" tone="mint">
-              <p className="rp-btile-big" data-size="words">Every stockist is paid up</p>
-              <p className="rp-btile-note">When a shop sells something of yours, what it owes shows here.</p>
-            </BoardTile>
-          )}
-          <BoardTile title="On their shelves" tone="sky">
+          {counted[0] ? <CountTile key={`${counted[0].key}:${counted[0].count!.id}`} shop={shopOf(counted[0].key)!} count={counted[0].count!} waiting={counted.length - 1} books={books!} photoOf={photoOf} onSaved={onSaved!}
+            onDone={(text) => { onPages!((list) => list.map((p) => (p.key === counted[0].key ? { ...p, count: null } : p))); said(text); }} /> : owedTile}
+          {asking[0] ? <MoreTile key={`${asking[0].key}:${asking[0].more!.at}`} shop={shopOf(asking[0].key)!} more={asking[0].more!} waiting={asking.length - 1} books={books!} states={states || {}} photoOf={photoOf} onSaved={onSaved!}
+            onDone={(text) => { onPages!((list) => list.map((p) => (p.key === asking[0].key ? { ...p, more: null } : p))); said(text); }} /> : counted[0] ? owedTile : null}
+          <BoardTile title="On their shelves" tone="sky" phone={canWrite && !!onPages}>
             <p className="rp-btile-big">{summary.unitsOut} <small>{summary.unitsOut === 1 ? w("copy") : w("copies")}</small></p>
             <p className="rp-btile-note">{view.stockists.length === 1 ? "at 1 shop" : `at ${view.stockists.length} shops`}</p>
-            <PhotoStack items={onShelves.map((t) => ({ src: photoOf(t), name: t.title }))} />
+            {canWrite && onPages
+              ? <div className="rp-btile-foot"><SecondaryButton onClick={() => { setNotice(null); setTheirPages(true); }}>Their pages</SecondaryButton></div>
+              : <PhotoStack items={onShelves.map((t) => ({ src: photoOf(t), name: t.title }))} />}
           </BoardTile>
-          <BoardTile title="Settled this year">
+          {!counted.length && !asking.length && <BoardTile title="Settled this year">
             <p className="rp-btile-big" data-size="money">{moneyText(summary.settledThisYear) || "Nothing yet"}</p>
             {summary.settledCount > 0 && <p className="rp-btile-note">{summary.settledCount === 1 ? "1 invoice paid" : `${summary.settledCount} invoices paid`}</p>}
-          </BoardTile>
+          </BoardTile>}
         </Board>
         {view.otherOverdue > 0 && (
           <p className="rp-notes-line" role="status">{view.otherOverdue === 1 ? "1 more late invoice is" : `${view.otherOverdue} more late invoices are`} for people, not stockists: see Invoices.</p>
@@ -354,10 +370,20 @@ export function StockistsPage({ load, onOpen }: Partial<NativePageProps> & { loa
 function StockistsBoard({ initial, onOpen }: { initial: StockroomRecords; onOpen?: NativePageProps["onOpen"] }) {
   const [records, setRecords] = useState(initial);
   const view = useMemo(() => buildStockists(records), [records]);
+  const [pages, setPages] = useState<PagesState>("loading");
+  // Each page keeps to the titles its shop carries, so asking again after a title moves in or out keeps them right.
+  const carried = JSON.stringify(view.stockists.map((s) => ({ name: s.name, bookIds: s.titles.map((t) => t.bookId) })));
+  const loadPages = useCallback(() => {
+    let live = true;
+    stockistPagesApi.list(JSON.parse(carried)).then((list) => { if (live) setPages(list); }, () => { if (live) setPages((was) => (Array.isArray(was) ? was : "error")); });
+    return () => { live = false; };
+  }, [carried]);
+  useEffect(loadPages, [loadPages]);
   const saved = (bookId: string, state: Record<string, any>) => setRecords((r) => ({ ...r, states: { ...r.states, [bookId]: state } }));
   return (
     <div className="rp-sk">
-      <StockistsList view={view} onSaved={saved} onNewInvoice={(id) => onOpen?.("invoices", { bookId: id })} books={records.books as Record<string, any>[]} states={records.states as Record<string, any>} />
+      <StockistsList view={view} onSaved={saved} onNewInvoice={(id) => onOpen?.("invoices", { bookId: id })} books={records.books as Record<string, any>[]} states={records.states as Record<string, any>}
+        pages={pages} onPages={(change) => setPages((was) => change(Array.isArray(was) ? was : []))} onRetryPages={() => { setPages("loading"); loadPages(); }} />
     </div>
   );
 }
