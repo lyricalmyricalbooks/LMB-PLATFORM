@@ -277,7 +277,7 @@ module.exports = {
     "booking.cancel": open(`${WHICH}, refund? (all, none or an amount; all when not said), later? (yes cancels the rest of a standing appointment too), tell?: cancel a booking`, cancel),
     "booking.answer": open(`${WHICH}, accept (yes or no), reason?: answer a booking request that waits for a yes`, answer),
     "booking.mark": open(`${WHICH}, as (arrived, no_show or paid), on? (no takes it off again): check someone in, mark them as missed, or as paid at the shop`, mark),
-    "booking.change": open(`${WHICH}, and any of to_service?, price?, minutes?, to_with?, note?, name?, phone?: change a booking that's already made`, change),
+    "booking.change": open(`${WHICH}, and any of to_service?, price?, minutes?, to_with?, note?, name?, phone?: change a booking that's already made, like what one visit costs (\"the cut tomorrow is only $50\")`, change),
     "booking.fee": open(`${WHICH}, amount?: charge the missed-booking fee to the card they saved`, fee),
     "booking.pay_link": open(`${WHICH}: email a client a link to pay what's left`, payLink),
     "booking.visit_note": open(`${WHICH}, note: write down how a visit went`, visitNote),

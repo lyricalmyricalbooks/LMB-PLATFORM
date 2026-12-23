@@ -63,4 +63,6 @@ const doRules = (has, parts) => offered(has).filter(([name]) => !parts || parts.
 /** The same as data, for the owner's own AI: only what waits for a yes, not the pages a person finishes. */
 const canDo = (has) => offered(has).filter(([name, a]) => Object.hasOwn(actions, name) && !a.inside).map(([action, a]) => ({ action, details: a.ai }));
 
-module.exports = { actions, makes, opens, NAMES, PARTS: PARTS.map(({ part, about }) => ({ part, about })), namesIn: (parts) => NAMES.filter((name) => parts.includes(partOf[name])), doRules, canDo, factsFor, productFacts };
+module.exports = { actions, makes, opens, NAMES, PARTS: PARTS.map(({ part, about }) => ({ part, about })), partsFor: (has) => PARTS.filter(({ part }) => offered(has).some(([name]) => partOf[name] === part)).map(({ part, about }) => ({ part, about })),
+  // Only what this shop has: a name it could pick but not use spoiled a whole plan (23 December 2026).
+  namesIn: (parts, has = EVERYTHING) => offered(has).map(([name]) => name).filter((name) => !parts || parts.includes(partOf[name])), doRules, canDo, factsFor, productFacts };

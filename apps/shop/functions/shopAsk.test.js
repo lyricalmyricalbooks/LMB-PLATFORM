@@ -70,6 +70,10 @@ describe("reading the answer", () => {
     expect(readAnswer(answer({ ...goal, steps: [aside, { kind: "code", code: "MORE", codeType: "percentage", amount: "10" }] })).job.steps).toHaveLength(1);
     expect(readAnswer(answer({ ...goal, endDate: "" }))).toEqual({ say: expect.stringContaining("By what day?") });
     expect(readAnswer(answer({ ...goal, target: "" }))).toEqual({ say: expect.stringContaining("How much") });
+    // A day the AI made up is no day.
+    expect(readAnswer(answer(goal), new Date(), "Clear out the mugs")).toEqual({ say: expect.stringContaining("By what day?") });
+    expect(readAnswer(answer(goal), new Date(), "Clear out the mugs by the end of January").job.goal.by).toBe("2027-01-31");
+    expect(readAnswer(answer(goal), new Date(), "No codes, please", [{ asked: "Clear out the mugs by Friday" }]).job.goal.by).toBe("2027-01-31");
   });
 
   it("leaves what the owner has to finish under the job, never as one of its steps", () => {
@@ -161,9 +165,26 @@ describe("only the parts of the shop a request needs", () => {
     const seen = [];
     const ask = async (request) => { seen.push(request); return said({ parts: ["orders", "nonsense"] }); };
     expect(await pickParts({ ask, words: "Refund 1042", before: [{ asked: "Hi", got: "Hello" }] })).toEqual(["orders"]);
-    expect(JSON.stringify(seen[0]).length).toBeLessThan(4300);
+    expect(JSON.stringify(seen[0]).length).toBeLessThan(4450);
     expect(await pickParts({ ask: async () => ({ ok: false }), words: "Refund 1042" })).toBe(null);
     expect(await pickParts({ ask: async () => { throw new Error("down"); }, words: "Refund 1042" })).toBe(null);
+  });
+  it("adds a part the owner's own words settle, or a service of theirs they name", async () => {
+    const none = async () => ({ ok: true, data: answer({ parts: [] }) });
+    expect(await pickParts({ ask: none, words: "The return for 2008 just arrived" })).toEqual(["orders"]);
+    expect(await pickParts({ ask: none, words: "Make the mug $14" })).toEqual([]);
+    const asked = [];
+    const run = (words) => decide({ words, shop: { ...shop, has: { bookings: true }, bookings: { services: [{ name: "Cut" }] } }, parts: Promise.resolve([]), plan: async () => ({}), ask: async (request) => { asked.push(rules(request)); return { ok: true, data: answer({ kind: "answer", say: "Yes." }) }; } });
+    await run("A cut is $65 now");
+    await run("The cutlery is $65 now");
+    expect(asked[0]).toContain('"booking.service_change"');
+    expect(asked[1]).not.toContain('"booking.service_change"');
+  });
+  it("can only pick what the shop has", () => {
+    const names = (has) => buildAsk("We're away", { ...shop, has }).generationConfig.responseSchema.properties.action.enum;
+    expect(names({ bookings: true })).toContain("booking.days_off");
+    expect(names({})).not.toContain("booking.days_off");
+    expect(names({})).toContain("site.announcement");
   });
   it("spells out those parts and names the rest", () => {
     const some = buildAsk("Refund 1042", shop, new Date(), [], { parts: ["orders"] }), all = buildAsk("Refund 1042", shop);
