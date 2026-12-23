@@ -854,6 +854,12 @@ export function Dashboard() {
   const openFromHelper = (place: string) => {
     const product = /^products\/(.+)$/.exec(place)?.[1];
     if (product) { openBookById.current(product); return; }
+    // Studio's own parts (`studio/pages`: the pages and blog posts).
+    const part = /^studio\/(pages)$/.exec(place)?.[1];
+    if (part) {
+      void goTo("settings").then((went) => { if (went) { setStudioLocation({ leftTab: part as "pages", key: Date.now() }); setSettingsTab("designer"); } });
+      return;
+    }
     if (place.startsWith(SETTINGS_ITEM_PREFIX) || place.startsWith(STOCKROOM_ITEM_PREFIX)) { openMenuPage(place); return; }
     const order = /^orders\/(.+)$/.exec(place)?.[1];
     void goTo(order ? "orders" : place).then((went) => { if (went && order) setSelectedOrder({ id: order }); });

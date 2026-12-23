@@ -3,6 +3,7 @@ import { isoToTorontoLocal, SHOP_TZ } from "../../features/site/shopTime";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, Plus, Sparkles, Trash2 } from "lucide-react";
 import { adminApi } from "../api";
+import { useHandOver } from "../helper/handOver";
 import { cleanPost, postSlug, type JournalPost, type PostStatus } from "../../../shared/journalPosts";
 import { PageBodyEditor } from "./PageBodyEditor";
 import { ImageUploadButton } from "./ImageUploadButton";
@@ -189,6 +190,20 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
     }
   };
 
+  // A post the helper opened for the owner to publish: it waits until the list is here, and never replaces unsaved words.
+  // With no post it is the list that is wanted, narrowed to `find`.
+  const [handed, setHanded] = useState<{ id?: string; find?: string } | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  useHandOver<{ id?: string; find?: string }>("post", setHanded);
+  useEffect(() => {
+    if (!handed || loading) return;
+    const post = posts.find((p) => p.id === handed.id);
+    setHanded(null);
+    if (dirty) return;
+    if (post) openExisting(post);
+    else { setEditing(null); setQuery(handed.find || ""); setFilter("all"); }
+    requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start" }));
+  });
   const matches = posts.filter(p => journalMatches(p, query, filter, now));
   if (editing) {
     const isSecondary = bilingual && editLang === "fr";
@@ -215,7 +230,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
     };
 
     return (
-      <div className="p-4 space-y-4">
+      <div ref={top} className="p-4 space-y-4">
         {confirmNode}
         <div className="flex items-center justify-between gap-2">
           <button type="button" className={btn} disabled={saving || aiBusy} onClick={() => void leave()}>
@@ -370,7 +385,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
   }
 
   return (
-    <div className="p-4 space-y-4">
+    <div ref={top} className="p-4 space-y-4">
       {confirmNode}
       <div className="flex items-center justify-between">
         <div>

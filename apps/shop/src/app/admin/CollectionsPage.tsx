@@ -9,6 +9,7 @@ import "./collections.css";
 import "./lists.css";
 import { Photo } from "./riso/board";
 import { adminApi } from "./api";
+import { useHandOver } from "./helper/handOver";
 import { CATEGORIES } from "../features/site/constants";
 import { slugOfName } from "../features/site/categoryMembership.mjs";
 import {
@@ -38,6 +39,7 @@ export default function Collections() {
   const [categories, setCategories] = useState<unknown[]>([]);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  useHandOver<{ id: string }>("collection", (c) => setOpenId(c.id));
 
   const load = async () => {
     setFailed(false);

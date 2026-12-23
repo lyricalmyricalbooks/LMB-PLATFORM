@@ -343,7 +343,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { if (adding === null) { setCandidate(null); setDraftCandidate(null); } }, [adding]);
   const [blockId, setBlockId] = useState<string | null>(null);
   const [mode, setMode] = useState<"edit" | "browse">("edit");
-  const [mobilePanel, setMobilePanel] = useState(initialLocation?.yours ? "outline" : "preview");
+  const [mobilePanel, setMobilePanel] = useState(initialLocation?.yours || initialLocation?.leftTab === "pages" ? "outline" : "preview");
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
   const [linkHint, setLinkHint] = useState(false);
   // The section list's search and filters, and the preview's screen width and zoom: both wait in a ⋯ menu until asked for.
