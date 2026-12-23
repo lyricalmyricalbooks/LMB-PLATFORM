@@ -20,7 +20,7 @@ const open = () => new Promise<IDBDatabase>((yes, no) => {
   ask.onerror = () => no(ask.error);
 });
 
-async function use<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+async function withStore<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
   const db = await open();
   try {
     return await new Promise<T | undefined>((yes, no) => {
@@ -34,7 +34,7 @@ async function use<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 
 export async function loadMove(): Promise<MoveRecord | null> {
   try {
-    const [inputs, state] = [await use<Inputs>("readonly", (s) => s.get("inputs")), await use<any>("readonly", (s) => s.get("state"))];
+    const [inputs, state] = [await withStore<Inputs>("readonly", (s) => s.get("inputs")), await withStore<any>("readonly", (s) => s.get("state"))];
     if (!state || state.v !== 1) return null;
     written = inputs ? { found: inputs.found, files: inputs.files } : null;
     return { ...state, found: inputs?.found ?? null, files: inputs?.files ?? [] };
@@ -49,7 +49,7 @@ export async function saveMove(record: MoveRecord): Promise<void> {
   flag(record.stage === "running" || record.stage === "undoing");
   try {
     const same = written && written.found === found && written.files === files;
-    await use("readwrite", (s) => { if (!same) s.put({ found, files }, "inputs"); s.put(state, "state"); });
+    await withStore("readwrite", (s) => { if (!same) s.put({ found, files }, "inputs"); s.put(state, "state"); });
     written = { found, files };
   } catch { /* kept in memory: the move goes on, it only can't carry on after closing */ }
 }
@@ -57,7 +57,7 @@ export async function saveMove(record: MoveRecord): Promise<void> {
 export async function forgetMove(): Promise<void> {
   memory = null; written = null;
   flag(false);
-  try { await use("readwrite", (s) => { s.clear(); }); } catch { /* nothing was kept */ }
+  try { await withStore("readwrite", (s) => { s.clear(); }); } catch { /* nothing was kept */ }
 }
 
 function flag(on: boolean) {

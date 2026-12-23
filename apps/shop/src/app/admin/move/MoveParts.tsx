@@ -68,7 +68,7 @@ export function DropArea({ has, busy, onFiles }: { has: boolean; busy: boolean; 
   return (
     <div className="mv-drop" data-over={over || undefined} onDragOver={drag(true)} onDragEnter={drag(true)} onDragLeave={drag(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); const list = [...(e.dataTransfer?.files || [])]; if (list.length && !busy) onFiles(list); }}>
-      <strong>{busy ? "Reading your files…" : <><span className="mv-wide">{has ? "Drop more here" : "Drop your files here"}</span><span className="mv-narrow">{has ? "Add more files" : "Choose your files"}</span></>}</strong>
+      <strong>{busy ? "Reading your files…" : <><span className="mv-wide">{has ? "Drop more here" : "Drop your files here"}</span><span className="mv-narrow">{has ? "Add more" : "Add your files"}</span></>}</strong>
       <small>All together is fine. We work out which is which.</small>
       <FileButton className="rp-btn rp-btn-secondary mv-choose" accept={MOVE_ACCEPT} multiple disabled={busy} label="Files from your old shop" onFiles={onFiles}>Choose files</FileButton>
     </div>
@@ -82,7 +82,7 @@ export function ExactSteps({ who, services, onWho }: { who: OldShopId; services:
   ] : oldShop(who).steps;
   return (
     <div className="mv-steps">
-      <div className="rp-stage-pills" role="group" aria-label="Your old shop">
+      <div className="rp-stage-pills mv-shops" role="group" aria-label="Your old shop">
         {OLD_SHOPS.map((s) => <button key={s.id} type="button" className="rp-stage-pill" aria-pressed={who === s.id} onClick={() => onWho(s.id)}>{s.name}</button>)}
       </div>
       <ol className="rp-stage-card mv-clicks" aria-label={`Where to find your files: ${oldShop(who).name}`}>

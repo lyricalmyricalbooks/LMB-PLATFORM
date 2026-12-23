@@ -64,7 +64,7 @@ export const SHEET_FIELDS: { field: SheetField; label: string }[] = [
   { field: "title", label: "Name" }, { field: "retailPrice", label: "Price" }, { field: "stockLevel", label: "In stock" },
   { field: "colour", label: "Colour" }, { field: "size", label: "Size" }, { field: "description", label: "Description" },
   { field: "categories", label: "Category" }, { field: "imageUrl", label: "Photo address" }, { field: "barcode", label: "Barcode" },
-  { field: "sku", label: "Product code (SKU)" }, { field: "salePrice", label: "Sale price" }, { field: "tags", label: "Tags" }, { field: "weight", label: "Weight" },
+  { field: "sku", label: "Item code" }, { field: "salePrice", label: "Sale price" }, { field: "tags", label: "Tags" }, { field: "weight", label: "Weight" },
 ];
 const LABEL = new Map<string, string>(MATCHABLE_COLUMNS.map((c) => [c.field, c.label]));
 
@@ -95,6 +95,16 @@ export function guessColumns(text: string, remembered: Record<string, ImportFiel
     const guess = COLOUR.test(k) ? "colour" : SIZE.test(k) ? "size" : GUESSES.find(([re]) => re.test(k))?.[1];
     if (guess && !out.includes(guess)) out[i] = guess;
   });
+  // A list with no heading we know for the name: the first column of words that hardly repeat is it.
+  if (!out.includes("title")) {
+    const rows = parseCsv(text).slice(1, 60);
+    const named = heads.findIndex((_, i) => {
+      if (out[i]) return false;
+      const words = rows.map((r) => String(r[i] ?? "").trim()).filter((v) => /\p{L}{2}/u.test(v) && !/^https?:/i.test(v));
+      return words.length > 0 && words.length >= rows.length * 0.8 && new Set(words).size >= words.length * 0.6;
+    });
+    if (named >= 0) out[named] = "title";
+  }
   return out;
 }
 

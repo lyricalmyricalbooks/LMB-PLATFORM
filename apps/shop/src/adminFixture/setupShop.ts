@@ -69,9 +69,9 @@ Object.assign(api, {
   setReturnDays: async () => {}, getRecentEmailLog: async () => [],
   getBooks: async () => copy(books), getAllBooks: async () => copy(books),
   getBook: async (id: string) => copy(books.find((b) => b.id === id) ?? null),
-  // Slow enough to watch when `?slow=1`: the bring-over page fills up as it goes (scripts/move-check.mjs).
+  // Slow enough to watch when `?slow=<ms>`: the bring-over page fills up as it goes (scripts/move-check.mjs).
   createBook: async (b: any, options: any = {}) => {
-    if (params.get("slow")) await new Promise((r) => setTimeout(r, 120));
+    if (params.get("slow")) await new Promise((r) => setTimeout(r, Number(params.get("slow"))));
     if (failing.has(b.title)) { failing.delete(b.title); throw new Error("offline"); }
     const made = { ...b, id: options.id || `own-${books.length + 1}` }; books = [...books.filter((x) => x.id !== made.id), made]; return copy(made);
   },
@@ -112,7 +112,8 @@ bookingsData.admin = (async (op: string, body: any) => {
 if (past) {
   week.welcome = { at, theme: site, style: firstStyle(site), firstRun: true };
   await applyChosenLook(libraryLook(site)!, copy(settings), week.publishes, { kind: kind as any });
-  settings.design = { ...copy(draft), showUnderConstruction: true };
+  // `&open=1`: the shop is open to shoppers already.
+  settings.design = { ...copy(draft), showUnderConstruction: !params.get("open") };
 }
 if (step === "ready") {
   week.bring = { at, skipped: true }; week.payments = { at, ready: true }; week.done = { address: at };

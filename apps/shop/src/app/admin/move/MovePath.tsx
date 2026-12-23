@@ -3,7 +3,6 @@
 // gaps. Setup opens it from "I already have a shop" and Settings from Move your shop; both show the same move
 // (runMove.ts), which carries on when the page is left and can be taken back in one go.
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { adminApi } from "../api";
 import { rememberColumns } from "../columnMemory";
 import type { ImportField } from "../catalogImport";
 import { shopIsOpen } from "../firstWeek";
@@ -21,10 +20,10 @@ import { Done, DropArea, ExactSteps, FileRows, Group, LookThrough, PartIcon, Pic
 import type { MadeProduct, MoveRecord, PartId } from "./moveTypes";
 import { oldShopOf } from "./oldShops";
 import { asMoveFile, fileWords, matchPhotos, needsLook, readDropped } from "./readFiles";
-import { readOld } from "./readOld";
+import { readOld, NO_PRODUCTS } from "./readOld";
 import { changeMove, openMove, startAgain, startMove, startTakeBack, takeBackFailed, useMove } from "./runMove";
 import { blankDetails, categoryNamesOf, collectionsOf, partsOf, postsOf, productsOf, servicesOf } from "./runParts";
-import { setColumn, sheetChoices, sheetColumns, type MoveFile, type SheetField } from "./sortFiles";
+import { isOwnSheet, setColumn, sheetChoices, sheetColumns, type MoveFile, type SheetField } from "./sortFiles";
 import "./move.css";
 
 export interface MovePathProps {
@@ -126,15 +125,18 @@ function Path({ books, settings, sells, services, servicesOnly = false, onFinish
   const wrong = fileError ? [fileError, ...problems] : problems;
   const trouble = wrong.length > 0 && <div role="alert" className="mv-problems">{wrong.map((p) => <p key={p} className="rp-stage-error">{p}</p>)}</div>;
 
+  const treats = useMemo(() => (services ? servicesOf(found, files).map((s, i) => ({ ...s, id: `s${i}`, location: "" })) : []), [services, found, files]);
   const bookLike = (i: { title: string; photo: string; price?: number; key?: string; id?: string }) => ({ id: i.key ?? i.id, title: i.title, retailPrice: i.price || 0, coverImage: i.photo, photos: i.photo ? [{ url: i.photo }] : [], status: "published", stockLevel: 5, trackInventory: false });
-  const preview = (caption: string, list: Parameters<typeof bookLike>[0][] = [], strip: [string, string] = ["Your new shop", "Your own things in it"]): StagePreview => {
-    const shown = list.filter((i) => i.photo).slice(0, 24);
-    return { caption, body: <ShopWindow books={shown.length ? shown.map(bookLike) : undefined} path={servicesOnly ? "/book" : shown.length ? "/collections/all" : "/"} />, strip: { title: strip[0], note: strip[1], image: shown[0]?.photo } };
+  const preview = (caption: string, list: Parameters<typeof bookLike>[0][] = [], strip: [string, string] = ["Your new shop", "With your own things"]): StagePreview => {
+    const pictured = list.filter((i) => i.photo), shown = (pictured.length ? pictured : list).slice(0, 24);
+    return { caption, body: <ShopWindow books={shown.length ? shown.map(bookLike) : undefined} services={servicesOnly && treats.length ? treats : undefined} path={servicesOnly ? "/book" : shown.length ? "/collections/all" : "/"} lookAt={shown.length ? "a[href*='/books/']" : undefined} />, strip: { title: strip[0], note: strip[1], image: shown[0]?.photo } };
   };
 
   const sheet = stage === "files" || stage === "found" ? files.find((f) => needsLook(f) || (sheetFirst && f.columns && !f.checked)) : undefined;
   if (sheet) return <SheetPage key={sheet.id} file={sheet} previewOf={(f) => preview(w("Your first books, read this way"), productsOf(null, [f], { books: [], categories, sells }).items, ["Your new shop", "Read this way"])}
-    onBack={() => changeMove({ files: files.filter((f) => f.id !== sheet.id) }, true)} onSave={(columns) => { setFile(sheet.id, { columns, checked: true }); setSheetFirst(false); }} />;
+    onBack={() => changeMove({ files: files.filter((f) => f.id !== sheet.id) }, true)} onSave={(columns) => { const next = files.map((f) => (f.id === sheet.id ? { ...f, columns, checked: true } : f));
+      // Someone who brought only their own list has no old shop to fetch more files from: on to what it brings.
+      changeMove({ files: next, ...(sheetFirst && !next.some(needsLook) ? { stage: "found" as const } : {}) }, true); setSheetFirst(false); }} />;
 
   if (stage === "where") {
     return <WherePage move={move} reading={reading} soFar={soFar} error={error} trouble={trouble} preview={preview("Your new shop")} onLook={look} onFiles={add}
@@ -164,12 +166,12 @@ function Path({ books, settings, sells, services, servicesOnly = false, onFinish
     const off = new Set(move.off);
     const blank = blankDetails(settings, found), open = shopIsOpen(settings);
     const details = [blank.name && "name", blank.logo && !open && "logo", blank.email && "email", Object.keys(blank.social).length > 0 && "social links"].filter((x): x is string => !!x);
-    const groups = collectionsOf(found).length, treats = services ? servicesOf(found, files).length : 0, posts = postsOf(found, []).length, pages = found?.pages.length ?? 0;
+    const groups = collectionsOf(found).length,  posts = postsOf(found, []).length, pages = found?.pages.length ?? 0;
     const total = plan!.items.length, here = plan!.here.length;
     const needing = plan!.items.filter((i) => i.noPhoto || i.noPrice).length;
     const rows: { part: PartId; title: string; note: string; also?: PartId; more?: boolean }[] = [];
     if (details.length) rows.push({ part: "details", title: servicesOnly ? "Business details" : "Shop details", note: `${upper(joined(details))}, where yours are still blank` });
-    if (treats) rows.push({ part: "services", title: plural(treats, "service"), note: "Lengths, prices and descriptions" });
+    if (treats.length) rows.push({ part: "services", title: plural(treats.length, "service"), note: "Lengths, prices and descriptions" });
     if (total) rows.push({ part: "products", title: w(plural(total, "book")), note: needing ? `${needing.toLocaleString("en")} ${needing === 1 ? "waits" : "wait"} as ${needing === 1 ? "a draft" : "drafts"} for a photo or price` : "Photos, prices, sizes and search words", more: true });
     if (groups) rows.push({ part: "collections", title: plural(groups, "collection"), note: w("With their books inside") });
     if (pages || posts) rows.push({ part: pages ? "pages" : "posts", also: "posts", title: [pages && plural(pages, "page"), posts && plural(posts, "post")].filter(Boolean).join(" and "), note: joined([...(found?.pages ?? []).slice(0, 3).map((p) => p.title), ...(posts ? ["your journal"] : [])]) });
@@ -185,10 +187,10 @@ function Path({ books, settings, sells, services, servicesOnly = false, onFinish
       changeMove({ each: Number(each) || 0, sells, services, open });
       void startMove().then(() => onChanged?.());
     };
-    const notes = [...(files.some((f) => f.kind === "stock") && !total && !here ? [w("Stock counts need books to go with. Add your old shop's product file too.")] : []), ...(found?.notes ?? []), ...plan!.problems, ...(plan!.unread.length ? [w(`${plural(plan!.unread.length, "book")} couldn't be read and ${plan!.unread.length === 1 ? "stays" : "stay"} behind: ${plan!.unread.slice(0, 3).map((u) => u.title).join(", ")}${plan!.unread.length > 3 ? "…" : ""}.`)] : [])];
+    const notes = [...(files.some((f) => f.kind === "stock") && !total && !here ? [w("Stock counts need books to go with. Add your old shop's product file too.")] : []), ...(found?.notes ?? []).filter((n) => !servicesOnly || n !== NO_PRODUCTS), ...(servicesOnly && !treats.length ? ["We couldn't find your prices there. Your service menu as a spreadsheet brings them."] : []), ...plan!.problems, ...(plan!.unread.length ? [w(`${plural(plan!.unread.length, "book")} couldn't be read and ${plan!.unread.length === 1 ? "stays" : "stay"} behind: ${plan!.unread.slice(0, 3).map((u) => u.title).join(", ")}${plan!.unread.length > 3 ? "…" : ""}.`)] : [])];
     const name = found?.name || "";
     return (
-      <StageFrame key="found" title={!rows.length && !others.length ? "There's nothing new to bring" : name ? `${name} can come over` : "Your shop can come over"}
+      <StageFrame key="found" title={!rows.length && !others.length ? "There's nothing new to bring" : name ? `${name} can come over` : found ? "Your shop can come over" : "Here's what you brought"}
         sub={rows.length ? "Untick anything you want to leave behind. Nothing is saved yet." : here ? w(`${plural(here, "book")} there ${here === 1 ? "is" : "are"} in your shop already. Files can still bring customers and past orders.`) : "Your files bring the rest. Nothing is saved yet."}
         preview={preview(servicesOnly ? "Your booking page" : "Your new shop, with your own things in it", off.has("products") ? [] : picked)}>
         <div className="rp-stage-fields mv-found">
@@ -289,7 +291,7 @@ function WherePage({ move, reading, soFar, error, trouble, preview, onLook, onFi
 }) {
   const w = useShopWords();
   const id = useId();
-  const sheet = <FileButton className="rp-stage-pill" accept=".csv,.tsv,.xlsx,.xlsm,.xls,.ods" disabled={reading} label="Your spreadsheet" onFiles={(f) => { onSheet(); onFiles(f); }}>I have a spreadsheet</FileButton>;
+  const sheet = <FileButton className="rp-stage-pill" accept=".csv,.tsv,.xlsx,.xlsm,.xls,.ods" disabled={reading} label="Your spreadsheet" onFiles={(f) => { onSheet(); onFiles(f); }}>A spreadsheet</FileButton>;
   return (
     <StageFrame key="where" title="Where is your shop now?" sub="We read it and show you what can come over. Your old shop stays exactly as it is." preview={{ ...preview, empty: true, strip: { title: "Your things will land here", note: "Nothing changes in your old shop" } }}>
       <form className="rp-stage-fields" onSubmit={onLook}>
@@ -376,13 +378,14 @@ function DonePage({ move, settings, preview, onChanged, finish, leaving }: {
     for (const pair of pairs) await addPhotos(pair.product, pair.photos);
     setSaid(`${pairs.length ? w(`${plural(pairs.length, "book")} got ${pairs.length === 1 ? "its" : "their"} photo.`) : ""}${left.length ? ` ${plural(left.length, "photo")} didn't match a name. Rename ${left.length === 1 ? "it" : "them"} to match, or use Add photo.` : ""}`.trim());
   });
-  const people = move.parts.customers?.done ?? 0;
+  const people = move.parts.customers?.done ?? 0, linked = move.parts.links?.done ?? 0;
   const tiles: [number, string][] = ([
-    [came.length, w(came.length === 1 ? "book" : "books")], [made.services.length, "services"], [people, "customers"], [made.orders, "past orders"], [made.collections.length, "collections"],
-    [made.pages.length + made.posts.length, "pages and posts"], [made.redirects.length, "old links kept"], [made.discounts.length, "discount codes"], [made.giftCards.length, "gift cards"],
+    [came.length, w(came.length === 1 ? "book" : "books")], [made.services.length, made.services.length === 1 ? "service" : "services"], [people, people === 1 ? "customer" : "customers"], [made.orders, made.orders === 1 ? "past order" : "past orders"], [made.collections.length, made.collections.length === 1 ? "collection" : "collections"],
+    [made.pages.length + made.posts.length, !made.posts.length ? (made.pages.length === 1 ? "page" : "pages") : !made.pages.length ? (made.posts.length === 1 ? "post" : "posts") : "pages and posts"], [linked, linked === 1 ? "old link kept" : "old links kept"], [made.discounts.length, "discount codes"], [made.giftCards.length, "gift cards"],
   ] as [number, string][]).filter(([n]) => n > 0).slice(0, 4);
   const sub = !came.length ? "Everything you picked has come over."
     : move.open ? w(`Your shop is open, so ${came.length === 1 ? "the new book waits as a draft" : `the ${came.length.toLocaleString("en")} new books wait as drafts`} until you say so.`)
+    : gaps.length && !ready && !hidden ? w(came.length === 1 ? "It needs something from you before it can sell." : `All ${came.length.toLocaleString("en")} books need something from you before they can sell.`)
     : gaps.length ? w(`${plural(ready, "book")} ${ready === 1 ? "is" : "are"} ready to sell. ${gaps.length === 1 ? "One needs" : `${gaps.length.toLocaleString("en")} need`} something from you first.`)
     : hidden ? w(`${plural(ready, "book")} ${ready === 1 ? "is" : "are"} ready to sell. ${plural(hidden, "more was", "more were")} hidden in your old shop, so ${hidden === 1 ? "it waits as a draft" : "they wait as drafts"}.`)
     : w(came.length === 1 ? "It's ready to sell." : `All ${came.length.toLocaleString("en")} books are ready to sell.`);
@@ -391,7 +394,7 @@ function DonePage({ move, settings, preview, onChanged, finish, leaving }: {
   const back = { label: "Take it all back", disabled: !!busy, onClick: () => setAsking(true) };
   const open = shopIsOpen(settings);
   return (
-    <StageFrame key="done" title={move.found?.name ? `${move.found.name} is here` : "Your shop is here"} sub={sub} preview={preview(open ? "Your shop" : "Shoppers can't see it until you open", came, open ? ["Your shop", "As shoppers see it"] : ["Your new shop", "Only you can see it"])}>
+    <StageFrame key="done" title={move.found?.name ? `${move.found.name} is here` : move.found ? "Your shop is here" : "It's all here"} sub={sub} preview={preview(open ? "Your shop" : "Shoppers can't see it until you open", came, open ? ["Your shop", "As shoppers see it"] : ["Your new shop", "Only you can see it"])}>
       <div className="rp-stage-fields">
         {tiles.length > 0 && <dl className="mv-nums">{tiles.map(([n, label]) => <div key={label}><dd>{n.toLocaleString("en")}</dd><dt>{label}</dt></div>)}</dl>}
         {failed.length > 0 && <div className="rp-stage-card" data-tone="todo" role="alert">
@@ -410,7 +413,7 @@ function DonePage({ move, settings, preview, onChanged, finish, leaving }: {
         </>}
         {said && <p role="status" className="rp-stage-note">{said}</p>}
         {move.kept.map((k) => <p key={k} role={takeBackFailed() ? "alert" : undefined} className={takeBackFailed() ? "rp-stage-error" : "rp-stage-note"}>{k}</p>)}
-        <p className="rp-stage-note mv-last">Keep your old shop open until your web address points here. <a className="rp-link-btn" href="#settings/general/gs-address">Move my address</a></p>
+        {(move.found || move.files.some((f) => !isOwnSheet(f))) && <p className="rp-stage-note mv-last">Keep your old shop open until your web address points here. <a className="rp-link-btn" href="#settings/general/address">Move my address</a></p>}
         {error && <StageError>{error}</StageError>}
       </div>
       <WizardActions later={back} primary={move.open && sellable ? { label: selling ? `Putting ${selling.done.toLocaleString("en")} of ${selling.of.toLocaleString("en")} on sale…` : "Put them on sale", busy: busy === "sell", onClick: () => void sellAll() }

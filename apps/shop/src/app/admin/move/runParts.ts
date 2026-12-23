@@ -119,7 +119,7 @@ async function products({ move, progress, save, note }: PartRun) {
   const idOf = (key: string) => madeId(move.id, "product", key);
   const known = new Map(move.made.products.map((p) => [p.id, p]));
   move.made.here = plan.here;
-  move.made.products = items.map((i) => known.get(idOf(i.key)) ?? { id: idOf(i.key), title: i.title, photo: i.photo, noPhoto: i.noPhoto, noPrice: i.noPrice, hidden: i.hidden, old: i.oldPaths });
+  move.made.products = items.map((i) => known.get(idOf(i.key)) ?? { id: idOf(i.key), title: i.title, photo: i.photo, price: i.price, noPhoto: i.noPhoto, noPrice: i.noPrice, hidden: i.hidden, old: i.oldPaths });
   let done = items.filter((i) => live.has(idOf(i.key))).length;
   progress(done, items.length);
   await save();
@@ -395,7 +395,8 @@ async function links({ move, progress, save }: PartRun) {
     await save();
     await adminApi.saveRedirects(plan.items);
   }
-  progress(paths.length, paths.length);
+  // How many lead somewhere here now, for the finish page.
+  progress(paths.length - (missing.length - wanted.length), paths.length);
 }
 
 export const RUN_PART: Record<PartId, (run: PartRun) => Promise<void>> = { details, products, collections, services, pages, posts, customers, orders, giftCards, discounts, links };

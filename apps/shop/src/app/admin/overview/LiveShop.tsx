@@ -30,6 +30,8 @@ export type LiveShopView = {
   design?: any;
   /** Draws the phone's or the computer's layout whatever the room; the room decides when left out. */
   device?: "phone" | "desktop";
+  /** Something on the page to open the picture at, such as its first product; its top when left out. */
+  lookAt?: string;
 };
 
 /**
@@ -63,7 +65,7 @@ export function liveShopState({ shop, starter, style, kind = shop.kind, lead = s
 const DESK = 1280, PHONE = 390;
 
 /** The shop itself, in a frame scaled to fit. A picture only: nothing in it can be pressed, saved or published. */
-export function LiveShop({ path, device, ...view }: LiveShopView) {
+export function LiveShop({ path, device, lookAt, ...view }: LiveShopView) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -111,6 +113,21 @@ export function LiveShop({ path, device, ...view }: LiveShopView) {
     }, drawn ? 0 : 350);
     return () => clearTimeout(t);
   }, [ready, state, path]);
+
+  useEffect(() => {
+    if (!drawn || !lookAt) return;
+    let tries = 0;
+    // The page's own code can arrive after it is asked for.
+    const t = setInterval(() => {
+      try {
+        const win = frame.current?.contentWindow;
+        const at = win?.document.querySelector("main")?.querySelector(lookAt) ?? win?.document.querySelector(lookAt);
+        if (win && at) { win.scrollTo(0, Math.max(0, win.scrollY + at.getBoundingClientRect().top - 150)); tries += 5; }
+      } catch { /* the frame is being replaced */ }
+      if (++tries > 20) clearInterval(t);
+    }, 250);
+    return () => clearInterval(t);
+  }, [drawn, lookAt, state, path]);
 
   const width = device ? (device === "phone" ? PHONE : DESK) : size.w && size.w < 500 ? PHONE : DESK;
   const scale = size.w ? size.w / width : 0;

@@ -328,12 +328,9 @@ export const adminApi = {
     delete dataToSave._lastDoc;
     
     const { pub, priv } = splitBookPrivate(dataToSave);
-    const docRef = options.id ? doc(db, "books", options.id) : doc(collection(db, "books"));
-    await setDoc(docRef, {
-      ...pub,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+    const made = { ...pub, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    const docRef = options.id ? doc(db, "books", options.id) : await addDoc(collection(db, "books"), made);
+    if (options.id) await setDoc(docRef, made);
     if (Object.keys(priv).length) await setDoc(privateBookRef(docRef.id), { ...priv, updatedAt: new Date().toISOString() });
     if (options.quiet) return { id: docRef.id, ...dataToSave };
     await adminApi.recordAuditLog("catalog", `Created book: ${dataToSave.title}`);
@@ -2180,8 +2177,8 @@ export const adminApi = {
       updatedAt: now,
     };
     assertDiscountShape(check(discountRecord, payload));
-    const docRef = options.id ? doc(db, "discounts", options.id) : doc(collection(db, "discounts"));
-    await setDoc(docRef, payload);
+    const docRef = options.id ? doc(db, "discounts", options.id) : await addDoc(collection(db, "discounts"), payload);
+    if (options.id) await setDoc(docRef, payload);
     await adminApi.recordAuditLog("campaigns", `Created campaign: ${payload.code || payload.title || "automatic offer"}`);
     if (payload.type === "set") await adminApi.tellShopAboutSets();
     return { id: docRef.id, ...payload };

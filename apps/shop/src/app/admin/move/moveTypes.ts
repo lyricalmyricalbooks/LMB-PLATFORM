@@ -40,6 +40,7 @@ export interface MadeProduct {
   id: string;
   title: string;
   photo: string;
+  price?: number;
   noPhoto: boolean;
   noPrice: boolean;
   hidden: boolean;

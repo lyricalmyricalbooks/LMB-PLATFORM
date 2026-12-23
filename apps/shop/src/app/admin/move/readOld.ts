@@ -25,6 +25,7 @@ export function blogsIn(paths: string[]): string[] {
   return [...out].slice(0, 5);
 }
 
+export const NO_PRODUCTS = "We couldn't read the products there. Your old shop's product file brings them.";
 const worded = (host: string) => host.replace(/^www\./, "");
 
 /** `onProducts` hears how many products have been read so far; `stop()` true leaves it where it is. */
@@ -56,7 +57,7 @@ export async function readOld(address: string, { onProducts, stop = () => false 
       catch { found.notes.push("Your old shop stopped answering part way, so some products are missing. Its product file has them all."); break; }
       if (part.next === cursor) break;
     }
-  } else if (!marketplace) found.notes.push("We couldn't read the products there. Your old shop's product file brings them.");
+  } else if (!marketplace) found.notes.push(NO_PRODUCTS);
   found.groups = [...groups.values()];
   if (!stop()) {
     const wanted = found.links.filter(isPage).slice(0, MAX_PAGES);

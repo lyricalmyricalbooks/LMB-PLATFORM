@@ -37,7 +37,7 @@ export async function setPrice(product: MadeProduct, price: number): Promise<voi
   await change(product, (live) => ({
     retailPrice: price,
     ...(Array.isArray(live.variants) && live.variants.length ? { variants: live.variants.map((v: any) => (Number(v.price) > 0 ? v : { ...v, price })) } : {}),
-  }), { noPrice: false });
+  }), { price, noPrice: false });
 }
 
 /** For a shop that was open already: everything with nothing missing goes on sale, and its pages and posts go up. */

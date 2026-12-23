@@ -33,7 +33,7 @@ export function oldShopAnswer(body, { salon = false } = {}) {
     case "readOldCollections": return { collections: salon ? [] : COLLECTIONS };
     case "readOldPages": return { host: HOST, pages: salon ? [{ ...PAGES[0], path: "/about" }] : PAGES.filter((p) => body.paths.includes(p.path)), skipped: [] };
     case "readOldPosts": return { posts: salon ? [] : POSTS };
-    case "copyOldPictures": return { pictures: {} };
+    case "copyOldPictures": return { copies: {} };
     default: return null;
   }
 }

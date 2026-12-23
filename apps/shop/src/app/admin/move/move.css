@@ -24,7 +24,20 @@
 /* A row whose whole left side is its tick, with a link of its own at the end. */
 .rp-stage-row > label { display: flex; flex: 1; align-items: center; gap: 16px; min-width: 0; cursor: pointer; }
 
-.mv-files { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
+/* The files page has no preview: its card takes the whole width, so the buttons under it line up with its edge. */
+.rp-setup-cols.rp-setup-cols:has(> .rp-setup-form .mv-files) { grid-template-columns: minmax(0, 1fr); }
+.mv-files { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+/* The old shops always stand in tidy rows, never a ragged last one. */
+.mv-shops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mv-shops > .rp-stage-pill { padding-inline: 6px; }
+.mv-shops > :last-child { grid-column: span 2; }
+@media (min-width: 1360px) {
+  .mv-shops { display: flex; gap: 10px; }
+  .mv-settings .mv-shops { display: grid; gap: 8px; }
+  .mv-shops > .rp-stage-pill { white-space: nowrap; }
+  .mv-shops > .rp-stage-pill { flex: none; }
+  .rp-stage-page:not(.mv-settings *) .mv-shops > .rp-stage-pill { padding-inline: 16px; }
+}
 .mv-files-got, .mv-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .mv-clicks { margin: 0; list-style: none; }
 .mv-clicks i { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font-style: normal; font-weight: 600; }
@@ -71,6 +84,13 @@
 .mv-gap .rp-btn { flex: none; min-height: 44px; border-radius: 999px; }
 .mv-last .rp-link-btn { white-space: nowrap; }
 
+/* These lists run long: the shop beside them starts at the top, stays in view, and is tall enough to show products. */
+@media (min-width: 769px) {
+  .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-panel { align-content: start; overflow: clip; }
+  .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-window { position: sticky; top: 24px; }
+  .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-screen { aspect-ratio: 0.82; }
+}
+
 .mv-look { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .mv-look-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .mv-look-top .rp-input { flex: 1 1 180px; max-width: 280px; }
@@ -84,6 +104,8 @@
 }
 
 @media (max-width: 768px) {
+  .rp-stage-strip:has(~ :is(.mv-found, .mv-run, .rp-stage-fields)) img { width: 66px; }
+  .mv-look-top .rp-input { max-width: none; }
   .mv-files { gap: 18px; }
   .mv-files-got { order: -1; }
   .mv-drop { min-height: 0; padding: 20px 16px; }
@@ -107,4 +129,5 @@
 .mv-settings { align-content: start; }
 .rp .mv-settings .rp-stage-title { font-size: 28px; line-height: 1.12; }
 .mv-settings .rp-setup-cols { margin-top: 0; }
+.mv-settings .mv-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mv-settings > .mv-onepart { align-self: flex-start; min-height: 44px; }
