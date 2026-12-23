@@ -42,7 +42,7 @@ same light as its first), listed as `morePhotos`; `sampleShops.test.ts` checks e
 
 ## Real photographs (from 23 December 2026)
 
-Starters are being moved from made-up pictures to real photographs, one shoot for each shop. These come from Pexels under
+All fourteen starters moved from made-up pictures to real photographs, one shoot for each shop. These come from Pexels under
 the Pexels License (free for commercial use, no credit needed). They are cropped and made smaller, never altered.
 
 - `dovercourt/`, all by Sasha Kim: 8483325, 8483330, 8483331, 8483337, 8483353, 8483355, 8483360, 8483367, 8483368, 8483668 to
@@ -59,6 +59,12 @@ the Pexels License (free for commercial use, no credit needed). They are cropped
 - `pellerin/`: 5993945, 5993946, 5993947, 5993948, 5993949, 5993950, 5993951, 5993952, 5993954, 5993964, 5993967, 5993968, 5993969, 5993970, 5994742, 5994743, 5994744, 5994745, 5994746, 5994747, 5994748, 5994749, 5994750.
 - `osler/`: photographs 39103174, 39103179, 39103182, 39103183, 39103184, 39103185, 39103190, 39103191, 39103192, 39103193, 39103195, 39103196, 39103198, 39103199, 39103201, 39103202, 39103203, 39103204, laid into the empty frames of 6373506, 6373508, 6373509, 6373510, 6373514, 6373516, 6373518. The
   prints are samples to show the website, never something a shop may sell.
+- `lisgar/`: 4846084, 4846086, 4846087, 4846089, 4846094, 4846097, 4846427, 4846434, 4846435, 4846437, 4846442, 4846444, 4846445, 4846446, 4846450, 4846451, 4846455, 4846456, 4846459, 4846461, 4857757, 4857759, 4857760, 4857763, 4857765, 4857771, 4857772, 4857774, 4857775, 4857776, 4857779, 4857780, 4857781, 4857784, 4857785.
+- `marchmount/`: 6605177, 6605192, 6605196, 6605197, 6605199, 6605201, 6605202, 6605203, 6605205, 6605208, 6605209, 6605210, 6605301, 6605303, 6605304, 6605306, 6605310, 6605315, 6605337, 6605343, 6605344, 6605345, 6605346, 6605348, 6605349.
+- `tarlow/`: 7234509, 7234510, 7234512, 7234513, 7234517, 7234519, 7234521 to 7234528, 5933677, 5933678, 5933680 to 5933685, 5933687, 5933688, 5933690, 5933691, 5933693, 5933696.
+- `brunton/`: 7718648 to 7718653, 7718655 to 7718658, 7718660 to 7718662, 7718664 to 7718667.
+
+The older folders (`slow-season/`, `catalogue/`, `larder/`, `halden-row/` and the like) stay: shops that started earlier may still show them.
 
 To find a set: photo numbers that follow each other are usually one shoot by one photographer, so once one picture fits,
 look at the numbers around it.

@@ -1,0 +1,67 @@
+// Catalogue: notebooks, pens and desk things (sample brand Brunton). Rebuilt on 23 December 2026 with one real shoot on orange
+// and navy paper. The headline sits straight on the photo, then a wall of products on their own colours, and a shop page in rows.
+import type { Recipe } from "./starterMaker";
+import { plainRow } from "./recipeParts";
+const at = (n: string) => `/starters/brunton/${n}.jpg`;
+const p = (title: string, file: string, category: string, price: number, use: string, description: string, material: string, dimensions: string, choice?: [string, string[]], more: Record<string, unknown> = {}) => ({
+  title, category, price, photo: at(file), morePhotos: [at(`${file}-2`)], description, material, dimensions, details: { "Good for": use }, ...(choice ? { options: [{ name: choice[0], values: choice[1] }] } : {}), ...more,
+});
+const DESK = "Your desk", BAG = "A bag or pocket", DRAWING = "Drawing and lettering";
+
+export const BRUNTON: Recipe = {
+  id: "juniper-catalogue", name: "Catalogue", brand: "Brunton",
+  mood: "For stationery, books and small things: a headline straight on a bright photo, then a wall of products on colour",
+  bestFor: ["Stationery and paper", "Books and prints", "Small ranges"],
+  colours: { paper: "#ffffff", ink: "#12203c", soft: "#f1f3f7", muted: "#525d74", line: "#d3d9e4", accent: "#1d4c96", onAccent: "#ffffff", footer: "#12203c", onFooter: "#ffffff", footerMuted: "#b4c0d8" },
+  fonts: { heading: "IBM Plex Sans", headingWeight: 700, body: "IBM Plex Sans" },
+  frame: { header: ["quiet", "open", "split", "modern", "shelf", "market", "centered"], product: ["quiet", "split", "open", "market"], card: ["quiet", "", "caption", "centred"], shop: ["list"], footer: ["wordmark", "full", "line", "centred", "card"], bag: ["left", "right", "full"] },
+  shape: { corners: 0, photo: "1:1", columns: 4 },
+  notice: "Order before 2 and it's posted today", shopHeading: "Everything, in one list", shopIntro: "",
+  products: [
+    p("Large notebook, blue", "blue", "Notebooks", 24, DESK, "192 pages, sewn so it lies flat. The loop on the side takes a normal pen, not a fat one.", "Cloth cover, 90 g paper", "19 x 25 cm", ["Pages", ["Lined", "Dots", "Plain"]]),
+    p("Pocket notebook", "pocket-black", "Notebooks", 9, BAG, "Thin enough to forget it's there. The corners are round so they don't fold over.", "Card cover, 80 g paper", "9 x 14 cm", ["Colour", ["Black", "Kraft"]], { morePhotos: [at("pocket-kraft")], choicePhotos: { Black: [at("pocket-black")], Kraft: [at("pocket-kraft")] }, swatches: { Colour: { Black: "#1a1a1a", Kraft: "#dcc094" } } }),
+    p("Sketchbook, green", "green", "Notebooks", 19, DRAWING, "Thick paper that takes ink on both sides. It will take a light wash if you're quick.", "Suede paper cover, 140 g paper", "15 x 21 cm"),
+    p("Address book, orange", "red", "Notebooks", 22, DESK, "For people whose phone has died before. Letters down the side and room to cross things out.", "Leather cover, 100 g paper", "12 x 18 cm"),
+    p("Felt pen, 0.5 mm", "pen", "Pens and pencils", 4, BAG, "Dries before your hand gets there. Black only. We tried blue and nobody bought it.", "Recycled plastic", "14 cm long"),
+    p("Pencils, pack of 6", "pencils", "Pens and pencils", 8, DESK, "HB, dark grey, with a white rubber on the end that actually rubs out.", "Cedar", "19 cm long"),
+    p("Dip pen", "nibs-2", "Pens and pencils", 16, DRAWING, "One holder and one nib. Slow, scratchy and very satisfying.", "Lacquered beech, steel", "17 cm long", undefined, { morePhotos: [at("ink-2")] }),
+    p("Pen nibs, pack of 5", "nibs", "Pens and pencils", 12, DRAWING, "Five shapes, from a hair to a wide edge. Lick a new one first. Really.", "Steel", "3.5 cm long", undefined, { morePhotos: [at("nibs-2")] }),
+    p("Black ink, 30 ml", "ink", "Pens and pencils", 11, DRAWING, "Waterproof once it's dry, on paper and on shirts.", "Water, carbon, gum", "30 ml"),
+    p("Clipboard", "clipboard", "Paper", 17, DESK, "Stiff enough to write on standing up. Comes with one pad.", "Birch board, steel clip", "15 x 22 cm"),
+    p("Lined pads, pack of 3", "pad", "Paper", 9, DESK, "Fits our clipboard. Fifty sheets each, and they tear off cleanly.", "Recycled paper", "13 x 20 cm"),
+    p("Paper clips, box of 50", "clips", "Desk things", 6, DESK, "White, 5 cm long, and they don't leave a mark.", "Coated steel", "5 cm long"),
+    p("Wooden ruler", "ruler", "Desk things", 7, DESK, "Centimetres on one side and millimetres where you need them. The zero is at the very edge.", "Bamboo", "20 cm long"),
+    p("Stapler, white", "stapler", "Desk things", 26, DESK, "Goes through 20 sheets. One box of staples is in the drawer underneath.", "Steel, plastic", "15 cm long"),
+    p("Magnifying glass", "magnifier", "Desk things", 18, DESK, "Three times bigger, for maps, stamps and the back of medicine boxes.", "Glass, plastic handle", "9 cm wide"),
+    p("Plain rubber", "eraser", "Desk things", 3, BAG, "Soft and white. Leaves crumbs, not smudges.", "PVC-free rubber", "6 cm long"),
+    p("Desk tray, six parts", "tray", "Desk things", 34, DESK, "For the small things that end up in a mug. Fits most drawers.", "Bamboo", "30 x 22 x 5 cm", undefined, { soldOut: true }),
+  ],
+  pages: {
+    heroPage: [
+      { type: "PhotoOpeningSection", settings: { layout: "clear", bgColor: "#ffaf45", textColor: "#12203c", eyebrow: "", title: "Notebooks, pens and paper clips", body: "Seventeen things for a desk, all of them in stock except one.", linkStyle: "buttons", ctaText: "See the whole list", ctaUrl: "/collections/all", secondaryCtaText: "Just notebooks", secondaryCtaUrl: "/collections/notebooks", captionLeft: "", captionRight: "", showScrollCue: false, imageUrl: at("opening"), imageAlt: "A blue cloth notebook with a dark band on orange paper" } },
+      { type: "ImageCollageSection", settings: { layout: "tiles", gap: 0, joinAbove: true, showCaptions: false, title: "", items: [
+        { imageUrl: at("clips"), alt: "Rows of white paper clips on navy paper", title: "Paper clips, $6", linkUrl: "/books/paper-clips-box-of-50" },
+        { imageUrl: at("ruler"), alt: "A bamboo ruler on orange paper", title: "Wooden ruler, $7", linkUrl: "/books/wooden-ruler" },
+        { imageUrl: at("pocket-kraft"), alt: "A kraft paper notebook on navy paper", title: "Pocket notebook, $9", linkUrl: "/books/pocket-notebook" },
+        { imageUrl: at("pen"), alt: "A white felt pen beside a black notebook on orange paper", title: "Felt pen, $4", linkUrl: "/books/felt-pen-0-5-mm" },
+        { imageUrl: at("magnifier"), alt: "A black magnifying glass on orange paper", title: "Magnifying glass, $18", linkUrl: "/books/magnifying-glass" },
+        { title: "Seven things under $10", caption: "See the list", linkUrl: "/collections/all" , tileColor: "#1d4c96", tileTextColor: "#ffffff" },
+        { imageUrl: at("clipboard"), alt: "A clipboard with a lined pad on orange paper", title: "Clipboard, $17", linkUrl: "/books/clipboard" },
+        { imageUrl: at("eraser"), alt: "A white rubber on navy paper", title: "Plain rubber, $3", linkUrl: "/books/plain-rubber" } ] } },
+      plainRow("Notebooks", "All notebooks", "/collections/notebooks", { headingSize: 34, productSource: "category", productCategory: "Notebooks", productLimit: 4, columnsDesktop: 4, imageAspectRatio: "1:1" }),
+      plainRow("Pens and pencils", "All pens and pencils", "/collections/pens-and-pencils", { headingSize: 34, productSource: "category", productCategory: "Pens and pencils", productLimit: 5, productLimitMobile: 4, columnsDesktop: 5, imageAspectRatio: "1:1" }),
+      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "Buying for an office?", subtitle: "10% off from twenty of anything, and we'll put it all on one invoice.", linkUrl: "/page/contact", imageUrl: at("navy") }] } },
+      { type: "FAQSection", settings: { layout: "ruled", headingSize: 34, title: "Good to know", subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", items: [
+        { question: "Does ink show through the pages?", answer: "Felt pen, no. A dip pen will, except in the green sketchbook." },
+        { question: "What does postage cost?", answer: "$4 for anything that fits through a letterbox, $11 for everything else. Free over $60." },
+        { question: "Can you print our name on the notebooks?", answer: "On the blue and the kraft ones, from fifty upwards. It takes three weeks." },
+        { question: "Do you have a shop?", answer: "A small one, on Barton Street in Hamilton. Open Thursday to Saturday." } ] } },
+    ],
+    "page:about": [
+      { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
+      { type: "CollectionListSection", settings: { design: "wide", title: "", columns: 1, photoShape: "16:9", align: "left", items: [{ title: "See the whole list", linkUrl: "/collections/all", imageUrl: at("navy") }] } },
+    ],
+  },
+  starterPages: ["about", "shipping", "contact"],
+  extra: { pageTitleUppercase: false, blockColor: "#ffaf45", linkColorHover: "#12203c", hideNewsletter: true, footerGiantSize: 100, footerCardRadius: 0, showFooterAccentLine: false, footerTextSize: 15, footerGroupHeadingsAccent: false, showCollectionMeta: false, showCardHoverPhoto: true, showCardSwatches: true, showQuickView: false, cardTitleTracking: 0, cardTitleSize: 16, cardTitleWeight: "600", cardPriceSize: 16, cardPriceWeight: "400", navLinkSize: 16, navLinkWeight: "500", navLinkOpacity: 1, contentWidthMode: "margins", contentSideMargin: 1, pdpTitleSize: 40, pdpPriceSize: 22, pdpDescSize: 17, pdpSwatchSize: 32, productImageLayout: "grid", pageTitleSizePx: 60, pageTitleSizePxMobile: 38, catalogHeadingSize: 60, catalogHeadingSizeMobile: 38, navShopLink: "menu", wordmarkStyle: "two-part", wordmarkSize: 2, wordmarkWeight: "700", announcementBg: "#1d4c96", announcementColor: "#ffffff", buttonRadius: 0 },
+};

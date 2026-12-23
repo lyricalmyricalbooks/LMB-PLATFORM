@@ -1,6 +1,11 @@
 {
   "juniper-slow-season": [
     {
+      "version": 21,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: two big photos to open with, one to buy a candle and one to make one, then steps with pictures and a class. The colour versions are now Turquoise, Pink, Dark and Orange."
+    },
+    {
       "version": 20,
       "date": "2026-12-03",
       "note": "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line."
@@ -102,6 +107,11 @@
     }
   ],
   "juniper-catalogue": [
+    {
+      "version": 18,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a headline straight on a bright photo, a wall of products on colour, and plain rows. The colour versions are now Orange, Blue, Navy and Red."
+    },
     {
       "version": 17,
       "date": "2026-12-03",
@@ -536,6 +546,11 @@
   ],
   "starter-larder": [
     {
+      "version": 31,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: your categories in very large words, plain rows of food, and what is baked on which day. The colour versions are now Red, Yellow, Green and Black."
+    },
+    {
       "version": 30,
       "date": "2026-12-22",
       "note": "The sample shop grows to twelve things in four categories, with rounded photos of each aisle and a row for the pantry shelf."
@@ -915,6 +930,11 @@
     }
   ],
   "starter-residence": [
+    {
+      "version": 3,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a whole room where every piece can be bought, sofas shown large, and rooms to look at. The colour versions are now Blush, Green, Blue and Dark."
+    },
     {
       "version": 2,
       "date": "2026-12-23",

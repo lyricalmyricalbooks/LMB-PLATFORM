@@ -136,7 +136,7 @@ describe("StarterPreview walkthrough & page switcher", () => {
     Object.defineProperty(iframe, "contentWindow", { value: fakeWin, configurable: true });
     await act(async () => { window.dispatchEvent(new MessageEvent("message", { data: { type: "PREVIEW_READY" }, source: fakeWin })); });
     const sample = posted.find((m) => m?.type === "STUDIO_PREVIEW_STATE");
-    expect(sample.design.catalogHeading).toBe("The larder");
+    expect(sample.design.catalogHeading).toBe("Everything we bake");
 
     posted.length = 0;
     const select = container.querySelector("[data-testid=starter-preview-with]") as HTMLSelectElement;

@@ -17,7 +17,7 @@ export const TOBIN: Recipe = {
   bestFor: ["Bags and accessories", "Small, mixed ranges", "Shops with a strong eye for colour"],
   colours: { paper: "#f6f6f7", ink: "#17140f", soft: "#e9e9ec", muted: "#5d5a57", line: "#d3d2d4", accent: "#b84a0c", onAccent: "#ffffff", footer: "#f0a328", onFooter: "#17140f", footerMuted: "#4f3506" },
   fonts: { heading: "Schibsted Grotesk", headingWeight: 700, body: "Schibsted Grotesk" },
-  frame: { header: ["split", "centered"], product: ["quiet", "open"], card: ["caption", "", "centred"], shop: [""], footer: ["line", "card", "wordmark"], bag: ["full", "right", "left"] },
+  frame: { header: ["centered"], product: ["quiet"], card: ["caption"], shop: [""], footer: ["line"], bag: ["right"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Free delivery in Canada over $120", shopHeading: "Everything", shopIntro: "",
   products: [

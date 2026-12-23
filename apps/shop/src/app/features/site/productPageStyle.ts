@@ -219,7 +219,7 @@ export function choiceCss(d: any, scope: string, tint: (key: string, fallback: s
   // Edition buttons (Style › Product page · buy card & details › Edition choices; defaults = the original look).
   const chipActiveBg = tint("pdpChipActiveBg", "var(--active-bg)");
   const chipRadius = num(d, "pdpChipRadius", 0, 0, 32);
-  css += `${scope} .fm-pdp-chip{min-height:44px;padding:0 16px;background:transparent;border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${tint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:800;letter-spacing:.16em;text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${tint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
+  css += `${scope} .fm-pdp-chip{min-height:44px;padding:0 16px;background:transparent;border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${tint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:${d.pdpChipCase === "none" ? 600 : 800};letter-spacing:${d.pdpChipCase === "none" ? "0" : ".16em"};text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${tint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
   css += `${scope} .fm-pdp-chip:hover{border-color:rgb(var(--fg-rgb));color:rgb(var(--fg-rgb));}`;
   css += `${scope} .fm-pdp-chip[aria-pressed="true"]{background:${chipActiveBg};border-color:${chipActiveBg};color:${tint("pdpChipActiveText", "var(--active-fg)")};}`;
   // Sold out or not made: struck through and a dashed outline, never faded, so the size stays readable (sizes and colours

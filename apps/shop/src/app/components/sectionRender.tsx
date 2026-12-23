@@ -297,8 +297,11 @@ const LAZY_EXCLUDED_TYPES = new Set(["StickyAddToBagSection"]);
  * Renders an ordered list of theme sections. Pure (no router/data hooks) so it
  * can be used on any surface. Returns null when there is nothing to render.
  */
+/** Sections whose title becomes the home page's one main heading when they open it. */
+const LEADING_HEADING_TYPES = new Set(["ImageBannerSection", "ShoppablePhotoSection", "CollectionListSection"]);
 /** Openings that draw the page's main heading (`<h1>`) themselves. */
-const MAIN_HEADING_TYPES = new Set(["HeroSection", "ProductCoverCarouselSection", "SplitOpeningSection", "PhotoOpeningSection", "ImageCollageSection", "BuildBoxSection", "PageContentSection"]);
+const MAIN_HEADING_TYPES = new Set(["HeroSection", "ProductCoverCarouselSection", "SplitOpeningSection", "PhotoOpeningSection", "BuildBoxSection", "PageContentSection"]);
+const drawsMainHeading = (x: any) => MAIN_HEADING_TYPES.has(x.type) || (x.type === "ImageCollageSection" && (x.settings?.layout === "tiles" ? x.settings.pageTop === true : true));
 
 export function SectionList({
   sections,
@@ -330,8 +333,8 @@ export function SectionList({
   // The page's built-in parts (pageParts.ts) don't count: the third section the owner added is the third one.
   let ownIndex = -1;
 
-  // A home page opened by a banner has no other main heading, so the banner's words become it.
-  const bannerIsHeading = dataSection === "homepage" && list[0].type === "ImageBannerSection" && !list.some((x: any) => MAIN_HEADING_TYPES.has(x.type));
+  // A home page opened by a banner, a shoppable photo or a category list has no other main heading, so its title becomes it.
+  const bannerIsHeading = dataSection === "homepage" && LEADING_HEADING_TYPES.has(list[0].type) && !list.some(drawsMainHeading);
 
   return (
     <SectionDesignContext.Provider value={design || null}>

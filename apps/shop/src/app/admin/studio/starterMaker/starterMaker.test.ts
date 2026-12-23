@@ -34,12 +34,13 @@ describe("the starter maker", () => {
   });
 
   it("never repeats another starter's frame: with only a taken mix to choose from, it says so", () => {
-    const g = (finished[0] as any).global;
+    const taken = (THEME_LIBRARY as any[]).find((t) => t.id === "aurel-editorial");
+    const g = taken.global;
     const copy: Recipe = {
       ...good, fonts: { ...good.fonts, heading: g.headingFont, body: g.bodyFont }, colours: { ...good.colours, paper: g.backgroundColor },
       frame: { header: [g.headerLayout || ""], product: [g.pdpLayout || ""], card: [g.cardDesign || ""], shop: [g.shopPageLayout || ""], footer: [g.footerDesign || ""], bag: [g.cartDrawerSide || "right"] },
     };
-    expect(() => pickFrame(copy, finished)).toThrow(/no mix of parts is different enough/);
+    expect(() => pickFrame(copy, [taken])).toThrow(/no mix of parts is different enough/);
   });
 
   it("has every picture its recipes name", () => {

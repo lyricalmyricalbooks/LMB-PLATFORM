@@ -5,16 +5,17 @@ import { goodsSellsFor } from "../offerStage";
 import type { StarterChoice } from "../lookGallery";
 import { startersForKind } from "../websiteChoice";
 
-const MADE_FOR: Record<string, { id: string; words: string }> = {
-  books: { id: "juniper-catalogue", words: "books and prints" },
-  art: { id: "starter-gallery", words: "art and prints" },
-  clothing: { id: "aurel-editorial", words: "clothing and design" },
-  bags: { id: "aurel-editorial", words: "clothing and design" },
-  shoes: { id: "aurel-editorial", words: "clothing and design" },
-  jewelry: { id: "aurel-editorial", words: "clothing and design" },
-  food: { id: "starter-larder", words: "food and drink" },
-  home: { id: "juniper-slow-season", words: "homeware" },
-  beauty: { id: "juniper-slow-season", words: "calm, seasonal ranges" },
+type Made = { id: string; words: string };
+/** The websites that fit each kind of goods, best first: the first one the control room offers is shown. */
+const CLOTHES: Made[] = [{ id: "starter-wardrobe", words: "clothing" }, { id: "aurel-editorial", words: "bags and clothing" }];
+const BAGS: Made[] = [{ id: "aurel-editorial", words: "bags and accessories" }];
+const MADE_FOR: Record<string, Made[]> = {
+  books: [{ id: "juniper-catalogue", words: "paper goods" }],
+  art: [{ id: "starter-gallery", words: "art and prints" }],
+  clothing: CLOTHES, shoes: CLOTHES, bags: BAGS, jewelry: BAGS,
+  food: [{ id: "starter-larder", words: "food and drink" }],
+  home: [{ id: "starter-residence", words: "furniture and homeware" }, { id: "juniper-slow-season", words: "candles and homeware" }],
+  beauty: [{ id: "starter-ritual", words: "beauty" }, { id: "juniper-slow-season", words: "candles and gifts" }],
 };
 const SALON = { id: "starter-salon", words: "appointments" };
 const WORKSHOP = { id: "starter-workshop", words: "classes and workshops" };
@@ -24,8 +25,9 @@ export function starterForOffer(a: OfferAnswers, choice?: StarterChoice): { id: 
   const offered = startersForKind(a.kind, choice);
   const services = a.kind === "services" || (a.kind === "both" && a.lead === "services");
   const first = a.books || a.groups.includes("books") ? "books" : a.groups.find((g) => MADE_FOR[g]);
-  const want = services ? (["lessons", "fitness", "studio"].includes(a.does) ? WORKSHOP : SALON) : first ? MADE_FOR[first] : null;
+  const wants = services ? [["lessons", "fitness", "studio"].includes(a.does) ? WORKSHOP : SALON] : first ? MADE_FOR[first] : [];
+  const want = wants.find((w) => offered.includes(w.id));
   const sells = services || a.kind === "both" ? a.does || "services" : a.books ? "books" : goodsSellsFor(a.groups);
-  if (want && offered.includes(want.id)) return { ...want, sells };
+  if (want) return { ...want, sells };
   return { id: offered[0] ?? null, words: "", sells };
 }

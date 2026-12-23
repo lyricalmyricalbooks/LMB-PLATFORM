@@ -39,8 +39,8 @@ describe("starter library", () => {
   it("links to the live sample shop and to sign-up with the starter and style picked", () => {
     const larder = libraryEntries(everyone).find((e) => e.id === "starter-larder")!;
     expect(liveHref(larder, "olive")).toBe("/demo/?starter=starter-larder&style=olive&sells=home");
-    expect(joinHref(larder, "olive")).toBe("/join/?starter=starter-larder&style=olive&name=Larder+Olive");
-    expect(joinHref(larder, "harvest")).toBe("/join/?starter=starter-larder&style=harvest&name=Larder+Harvest");
+    expect(joinHref(larder, "olive")).toBe("/join/?starter=starter-larder&style=olive&name=Larder+Green");
+    expect(joinHref(larder, "harvest")).toBe("/join/?starter=starter-larder&style=harvest&name=Larder+Yellow");
     expect(joinHref(larder, "berry")).toBe("/join/?starter=starter-larder&style=berry&name=Larder");
   });
 

@@ -3,7 +3,10 @@ import { FRENCH_COPY } from "../app/features/site/frenchCopy";
 import { HADDON_FRENCH } from "./french/haddon";
 import { OSLER_FRENCH } from "./french/osler";
 import { PELLERIN_FRENCH } from "./french/pellerin";
-import { RESIDENCE_FRENCH } from "./french/residence";
+import { LISGAR_FRENCH } from "./french/lisgar";
+import { MARCHMOUNT_FRENCH } from "./french/marchmount";
+import { TARLOW_FRENCH } from "./french/tarlow";
+import { BRUNTON_FRENCH } from "./french/brunton";
 import { CARLAW_FRENCH } from "./french/carlaw";
 import { NORTHLINE_FRENCH } from "./french/northline";
 import { TOBIN_FRENCH } from "./french/tobin";
@@ -384,7 +387,7 @@ const words: Record<string, string> = {
   "Buy now": "Acheter",
   "Shop now": "Voir la boutique",
   "Add to bag": "Ajouter au panier",
-  ...HADDON_FRENCH, ...PELLERIN_FRENCH, ...OSLER_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...RESIDENCE_FRENCH, ...WARDROBE_FRENCH,
+  ...HADDON_FRENCH, ...PELLERIN_FRENCH, ...OSLER_FRENCH, ...LIFTED_FRENCH, ...CARLAW_FRENCH, ...TOBIN_FRENCH, ...NORTHLINE_FRENCH, ...LISGAR_FRENCH, ...MARCHMOUNT_FRENCH, ...TARLOW_FRENCH, ...BRUNTON_FRENCH, ...WARDROBE_FRENCH,
   ...PALMERSTON_FRENCH, ...WABASH_FRENCH, ...RUSHTON_FRENCH,
 };
 

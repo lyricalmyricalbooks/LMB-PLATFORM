@@ -80,8 +80,10 @@ describe("a look's colour schemes", () => {
 
 // Starter playbook part 7 (1 December 2026): a starter's own Text & labels words, under the shop's own.
 describe("a starter's own shop words", () => {
-  const larder: any = (THEME_LIBRARY as any[]).find((t) => t.id === "starter-larder");
-  const other: any = (THEME_LIBRARY as any[]).find((t) => t.id !== "starter-larder" && !t.content?.shopWords);
+  // The candle shop: its sample has a newsletter line of its own, and the bakery has none.
+  const candles: any = (THEME_LIBRARY as any[]).find((t) => t.id === "juniper-slow-season");
+  const other: any = (THEME_LIBRARY as any[]).find((t) => t.id === "starter-larder");
+  const line = candles.content.shopWords.newsletterHeading;
   const copyKeys = new Set<string>((COPY_SCHEMA as any[]).flatMap((g: any) => g.fields.map((f: any) => f.key)));
 
   it("are words Text & labels edits", () => {
@@ -89,40 +91,43 @@ describe("a starter's own shop words", () => {
   });
 
   it("fill in only the starter's sample shop, never over the owner's own", () => {
-    expect(applyStarter({}, larder, getSectionMeta, undefined, undefined, { sample: true }).copy.newsletterHeading).toBe("Fresh from the oven, every Thursday");
-    const mine = applyStarter({ copy: { newsletterHeading: "Our list" } }, larder, getSectionMeta, undefined, undefined, { sample: true });
+    expect(applyStarter({}, candles, getSectionMeta, undefined, undefined, { sample: true }).copy.newsletterHeading).toBe(line);
+    const mine = applyStarter({ copy: { newsletterHeading: "Our list" } }, candles, getSectionMeta, undefined, undefined, { sample: true });
     expect(mine.copy.newsletterHeading).toBe("Our list");
-    expect(mine.copy.coContinue).toBe("Keep shopping");
+    expect(mine.copy.catalogAllCategories).toBe("All");
   });
 
   it("stay out of a real shop: general words, and the shop page heading reads Shop all", () => {
-    const real = applyStarter({}, larder, getSectionMeta);
+    const real = applyStarter({}, candles, getSectionMeta);
     expect(real.copy?.newsletterHeading).toBeUndefined();
     expect(real.catalogHeading).toBe("Shop all");
     expect(real.catalogIntro).toBeUndefined();
     expect(real.announcementText).toBeUndefined();
-    const sample = applyStarter({}, larder, getSectionMeta, undefined, undefined, { sample: true });
-    expect(sample.catalogHeading).toBe("The larder");
-    expect(sample.catalogIntro).toMatch(/Bread baked/);
+    const sample = applyStarter({}, candles, getSectionMeta, undefined, undefined, { sample: true });
+    expect(sample.catalogHeading).toBe("Candles and supplies");
+    expect(sample.announcementText).toMatch(/Free delivery/);
   });
 
   it("left on a shop from an earlier pick are tidied, and the owner's own words stay", () => {
-    const before = { ...applyStarter({}, larder, getSectionMeta, undefined, undefined, { sample: true }) };
+    const before = { ...applyStarter({}, candles, getSectionMeta, undefined, undefined, { sample: true }) };
     before.copy = { ...before.copy, coThanks: "Thanks, friend" };
-    const tidied = applyStarter(before, larder, getSectionMeta);
+    const tidied = applyStarter(before, candles, getSectionMeta);
     expect(tidied.copy.newsletterHeading).toBeUndefined();
     expect(tidied.copy.coThanks).toBe("Thanks, friend");
     expect(tidied.catalogHeading).toBe("Shop all");
     const moved = applyStarter(before, other, getSectionMeta);
     expect(moved.copy.newsletterHeading).toBeUndefined();
     expect(moved.copy.coThanks).toBe("Thanks, friend");
-    const own = applyStarter({ catalogIntro: "Plants and pots from our greenhouse." }, larder, getSectionMeta);
+    const own = applyStarter({ catalogIntro: "Plants and pots from our greenhouse." }, candles, getSectionMeta);
     expect(own.catalogIntro).toBe("Plants and pots from our greenhouse.");
-    expect(applyStarter({ catalogHeading: "Our plants" }, larder, getSectionMeta).catalogHeading).toBe("Our plants");
+    expect(applyStarter({ catalogHeading: "Our plants" }, candles, getSectionMeta).catalogHeading).toBe("Our plants");
   });
 
   it("a real shop's banner makes no promise the shop hasn't set; the sample shop keeps the brand's (part 2)", () => {
-    const larder: any = THEME_LIBRARY.find((t: any) => t.id === "starter-larder");
+    // No website has a moving banner today, so the candle shop is given one with a promise and a time in it.
+    const candles: any = THEME_LIBRARY.find((t: any) => t.id === "juniper-slow-season");
+    const sections = { ...candles.content.sections, heroPage: [{ type: "MarqueeSection", settings: { text: "Order by 8 pm · Tomorrow in Toronto · Free delivery over $60" } }] };
+    const larder: any = { ...candles, content: { ...candles.content, sections } };
     const banners = (d: any) => JSON.stringify(d).match(/"type":"MarqueeSection"[^}]*"text":"([^"]*)"/g) || [];
     const real = applyStarter({}, larder, getSectionMeta);
     const sample = applyStarter({}, larder, getSectionMeta, undefined, undefined, { sample: true });

@@ -32,39 +32,29 @@ const h2 = (t: string) => `<h2>${t}</h2>`;
 const p = (t: string) => `<p>${t}</p>`;
 const page = (...parts: string[]) => parts.join("");
 
-/** Delivery words most product starters share, with their own free-delivery line. */
-const shipping = (free: string, extra: string) => page(
-  h2("Delivery"), p(`${free} Orders placed before 2 pm on a weekday leave the same day; anything later goes out the next morning.`),
-  h2("How long it takes"), p("Two to four working days within Canada and four to eight to the United States. You get a tracking link as soon as the parcel leaves."),
-  h2("Returns"), p(`You have 30 days to send back anything unused, in its original packaging. ${extra}`),
-  h2("Damaged or missing parcels"), p("Write to us through the Contact page with your order number and a photo, and we'll send a replacement or a refund straight away."),
-);
-
 /** The few shop words that ship in capitals, typed calmly for the starter maker's websites. */
 const CALM_WORDS = { addToBagLabel: "Add to bag", newsletterButton: "Sign up" };
 
 export const STARTER_PAGES: Record<string, StarterPageSet> = {
   "juniper-slow-season": {
     words: {
-      about: page(h2("A shop for the slow months"), p("We started with a market stall and a box of mugs from a friend's studio. Ten years on we still sell only what we would keep at home: wool, wax and stoneware made in small runs."), h2("Who makes it"), p("Six makers within a day's drive of the shop. We visit each studio, pay on time and order again when a run sells out, never a cheaper copy."), h2("Made to last"), p("Anything we sell, we will mend. Send it back with a note and we'll fix it or find someone who can.")),
-      contact: page(h2("Write to us"), p("We answer every message within a day, Monday to Friday."), h2("For shops and studios"), p("We sell to a small number of shops each season. Tell us about yours and we'll send the wholesale list.")),
-      shipping: shipping("Delivery is free on orders over $100, and $9 below that.", "We refund the price as soon as it reaches us; return postage is yours unless the piece arrived damaged."),
+      about: page(p("Tarlow is a small candle shop in Guelph, Ontario. We started by making twelve candles for a friend's wedding, and nine of them worked."), h2("What we sell"), p("The candles we make, and exactly the same wax, wicks and glasses we make them with. If a supplier changes something, we test it before it goes on the shelf."), h2("Classes"), p("Most Saturdays, six people round a kitchen table. You don't need to bring anything except an old shirt.")),
+      contact: page(p("Tell us what happened to your candle and send a photo if you can. We've probably done the same thing ourselves."), h2("The shop"), p("Quebec Street, Guelph. Wednesday to Saturday, 11 to 5. Classes run from 10 to 12, before we open.")),
+      shipping: page(h2("Delivery"), p("Candles and wax leave within two working days, packed in shredded paper. It's $9 in Canada, and free over $80."), h2("In hot weather"), p("From June to August we post on Mondays only, so nothing sits in a warm van all weekend."), h2("Broken glass"), p("Send us a photo and we'll post another one the same day. You don't have to send the pieces back.")),
     },
-    about: { eyebrow: "How we work", title: "Small runs, made near the shop", body: "Every candle, throw and mug comes from a maker we know by name. When a run is gone, it's gone until the next one.", photo: "/starters/slow-season/still-life.jpg", alt: "A mug, a candle and a folded throw on a wooden table", ctaText: "See the collection", ctaUrl: "/collections/all" },
-    contact: { title: "Send us a message", subtitle: "Questions about an order, a piece or a gift: we reply within a day.", buttonLabel: "Send message" },
-    // Figma's footer (2 December 2026): a "Visit" column and the shop's line in the bottom bar.
-    shopWords: { footerExploreHeading: "Visit", footerConnectHeading: "Help", footerAbout: "Made for taking it slow.", footerCopyright: "\u00a9 {year} {name}" },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/tarlow/wide.jpg", alt: "Candle making tools and wax on a wooden table", ctaText: "See the candles", ctaUrl: "/collections/candles" },
+    contact: { title: "Ask us, or join a class", subtitle: "", buttonLabel: "Send", map: { title: "Visit the shop", address: "Quebec Street, Guelph, Ontario" } },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "New class dates", newsletterText: "One email when they go up, about every six weeks.", footerAbout: "" },
   },
   "juniper-catalogue": {
     words: {
-      about: page(h2("A numbered catalogue"), p("We put out four catalogues a year, each a short list of paper, clay and cloth from small studios. Every piece is in stock when it's listed."), h2("How we choose"), p("We buy what we would use every day and nothing that needs explaining. Each catalogue keeps a few favourites and adds about a dozen new things."), h2("Where we are"), p("A small packing room and an office upstairs. Orders go out within two days, wrapped in paper we can recycle.")),
-      contact: page(h2("Write to us"), p("Questions about an order or a piece in the catalogue: send a message and we reply within a day."), h2("For makers"), p("We look at new work twice a year, before each spring and autumn catalogue. Send a few photos and your prices.")),
-      shipping: shipping("Delivery is free on orders over $90, and $8 below that.", "We refund the price as soon as it reaches us."),
+      about: page(p("Brunton is a stationery shop on Barton Street in Hamilton, and this website. We sell seventeen things. When we add one, we usually take one away."), h2("How we choose"), p("We use each thing at our own desks for a month. The pens that leak and the notebooks that won't lie flat don't come back."), h2("Offices and schools"), p("We send boxes of the same few things to about forty offices and two schools. Ask for a price if you need twenty or more.")),
+      contact: page(p("We answer on weekdays, usually before lunch. For an office order, tell us what you need, how many and by when."), h2("The shop"), p("Barton Street East, Hamilton. Thursday to Saturday, 10 to 5. You can try every pen.")),
+      shipping: page(h2("Postage"), p("$4 for anything that fits through a letterbox and $11 for everything else. It's free in Canada over $60."), h2("When it leaves"), p("The same day if you order before 2 on a weekday. Most of Ontario gets it the next day or the day after."), h2("Returns"), p("30 days for anything you haven't written in. We'll send you a label.")),
     },
-    about: { eyebrow: "Catalogue No. 14", title: "Chosen slowly, sent quickly", body: "Every piece in this catalogue is in stock and ships within two days, wrapped by hand.", photo: "/starters/catalogue/clay-vase.jpg", alt: "A clay vase on a pale table", ctaText: "Browse the catalogue", ctaUrl: "/collections/all" },
-    contact: { title: "Send us a message", subtitle: "We reply within a day, Monday to Friday.", buttonLabel: "Send message" },
-    // Figma's footer (2 December 2026): when the shop is open, then the links, then one line in the serif.
-    shopWords: { footerLocation: "Toronto \u00b7 Open Saturdays, 11 to 5", footerAbout: "Things worth keeping, chosen one at a time." },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/brunton/navy.jpg", alt: "Notebooks, a pencil and a sharpener on dark paper", ctaText: "See the whole list", ctaUrl: "/collections/all" },
+    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send", map: { title: "Visit the shop", address: "Barton Street East, Hamilton, Ontario" } },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
   },
   "aurel-editorial": {
     words: {
@@ -98,37 +88,13 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-larder": {
     words: {
-      about: page(h2("Delivery across the city"), p("Order by 8 pm and it arrives the next morning, still wrapped in paper. Prefer to collect it? Choose pick-up at checkout.")),
-      contact: page(h2("Cafés and restaurants"), p("We bake for a few cafés nearby. Tell us what you need and how often, and we'll send a weekly list.")),
-      box: page(h2("When it arrives"), p("Order by 8 pm and your box arrives the next morning between 7 and 10. Prefer to collect it? Choose pick-up at checkout and it's ready at the bakery from 7 am.")),
-      shipping: page(h2("Delivery"), p("Order by 8 pm for delivery the next morning anywhere in the city. Delivery is $5, and free on orders over $40."), h2("Pick up"), p("Choose pick-up at checkout and collect from the bakery from 7 am the next day."), h2("Something not right?"), p("Write to us the same day with your order number and we'll replace it or refund it.")),
+      about: page(p("Marchmount is a small bakery in Toronto with one oven and four people. We bake what's been ordered, plus a few more for whoever walks in."), h2("The flour"), p("Most of it comes from one mill in Flesherton, an hour and a half north. It changes a little every harvest, so the bread does too."), h2("What happens to the leftovers"), p("There isn't much. What's left at three goes to the community fridge on Shaw Street.")),
+      contact: page(p("For a big order or a birthday, write at least three days before. We can't do wedding cakes, but we know someone who can."), h2("The bakery"), p("Marchmount Road, Toronto. Tuesday to Saturday, 8 to 3. The green door, not the garage.")),
+      shipping: page(h2("Collecting"), p("Order by noon and it's ready from 8 the next morning. We're closed on Sunday and Monday, so Saturday's orders are ready on Tuesday."), h2("Delivery"), p("Fridays and Saturdays by bicycle, between Dufferin and Spadina, for $6."), h2("Something wrong?"), p("Tell us the same day and we'll bake it again or give you your money back.")),
     },
-    about: { eyebrow: "Baked at 4 am", title: "Everything by hand, every morning", body: "Sourdough, rye and a short list of pastries, baked before the city wakes up.", photo: "/starters/larder/baker.jpg", alt: "A baker shaping loaves on a floured table", ctaText: "See the larder", ctaUrl: "/collections/all" },
-    contact: { title: "Send us a message", subtitle: "We reply the same day.", buttonLabel: "Send message", map: { title: "Visit the bakery", address: "Roncesvalles Avenue, Toronto" } },
-    // Figma's footer card, thank-you page and sold-out box (starter playbook part 7, 1 December 2026).
-    shopWords: {
-      newsletterHeading: "Fresh from the oven, every Thursday",
-      newsletterText: "One short email on Thursday morning: this week\u2019s bakes and what\u2019s back on the shelf.",
-      newsletterPlaceholder: "Your email address",
-      newsletterButton: "Join",
-      footerExploreHeading: "Shop",
-      coThanks: "Thank you",
-      coOrderConfirmed: "Order confirmed",
-      coContinue: "Keep shopping",
-      navDropdownMoreHeading: "From the bakery",
-      navDropdownFeatureCaption: "Fresh this week: {category}",
-      navDropdownFeatureLink: "Shop {category}",
-      alertHeading: "Back soon, fresh from the oven",
-      alertButton: "Tell me",
-      alertPlaceholder: "Your email address",
-      alertSuccess: "Thanks. We\u2019ll write once, the morning it\u2019s back on the shelf.",
-    },
-    // The bakery's classes (Figma 76:825), shown when a Larder shop also takes bookings.
-    services: [
-      { name: "Sourdough morning", minutes: 180, price: 85, description: "Mix, shape and bake your own loaf, then take it home with a jar of our starter.", group: "Classes", photo: "/starters/larder/baker.jpg", places: 8 },
-      { name: "Bread for beginners", minutes: 120, price: 60, description: "Three simple breads you can make on a weeknight, with coffee and something sweet.", group: "Classes", photo: "/starters/larder/sourdough-2.jpg", places: 10 },
-      { name: "Cake tasting", minutes: 30, price: 0, description: "Try four cakes and plan a birthday or a wedding with one of our bakers.", group: "Tastings", photo: "/starters/larder/baking-chocolate.jpg" },
-    ],
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/marchmount/baker.jpg", alt: "A baker holding a tray of fresh loaves", ctaText: "See everything we bake", ctaUrl: "/collections/all" },
+    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send", map: { title: "Find the bakery", address: "Marchmount Road, Toronto, Ontario" } },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
   },
   "starter-salon": {
     words: {
@@ -203,13 +169,13 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-residence": {
     words: {
-      about: page(h2("Rooms people live in"), p("Halden Row makes sofas, tables and lights for houses with children, dogs and long dinners. If it can't take daily life, we don't sell it."), h2("How it's made"), p("Frames are solid wood, joined and glued. Covers come off for cleaning, and we keep every fabric so you can order a new one years later."), h2("Two showrooms"), p("Everything on this website is on show in Toronto and Montréal. Come and sit on it.")),
-      contact: page(h2("Talk to the showroom"), p("Ask for samples, send us your measurements, or tell us about the room. We answer within one working day."), h2("Visit"), p("Open every day from 10 to 6. You don't need an appointment.")),
-      shipping: page(h2("Delivery"), p("Small pieces cost $15 and leave within a week. Furniture is carried into the room you want for $120, with the packaging taken away."), h2("Made for you"), p("Sofas, tables and benches take about six weeks. We call to agree a day before we set off."), h2("Returns"), p("Keep it for 60 nights. If it isn't right, we'll collect it and refund the price of the piece.")),
+      about: page(p("Lisgar makes sofas and chairs in a workshop in Hamilton, and buys tables, shelves and lamps from people we know. There are eleven of us."), h2("How a sofa is made"), p("The frame is beech, glued and screwed. One person covers it from start to finish and signs the underside, so you can see who to thank."), h2("Repairs"), p("We fix our own sofas for as long as you own them. New cushions cost $90 each, and new covers are about a third of the price of the sofa.")),
+      contact: page(p("Send a photo of the room and the width of your front door. We'll tell you what fits, even when the answer is nothing."), h2("Fabric samples"), p("Tell us the name of the sofa and we'll post you every colour it comes in. They're free and you can keep them."), h2("The showroom"), p("James Street North, Hamilton. Tuesday to Saturday, 10 to 6. Please sit on everything.")),
+      shipping: page(h2("Delivery"), p("Two people carry it into the room you want, for $90 anywhere in Ontario. Lamps, cushions and small tables come by post for $15."), h2("How long it takes"), p("Six to eight weeks for a sofa. About a week for anything else."), h2("Returns"), p("30 days for everything, even a sofa we made for you. We collect it for $90 and refund the rest.")),
     },
-    about: { eyebrow: "The showrooms", title: "Come and sit on it", body: "Two showrooms, open every day.", photo: "/starters/halden-row/showroom.jpg", alt: "A bright showroom with furniture in small groups", ctaText: "Find a showroom", ctaUrl: "/page/contact" },
-    contact: { title: "Tell us about the room", subtitle: "Rough sizes and a photo help. We answer within one working day.", buttonLabel: "Send", map: { title: "The Toronto showroom", address: "Toronto, Ontario" } },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "Furniture, lights and textiles for rooms that get used." },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/lisgar/strip.jpg", alt: "A large grey corner sofa in a bright living room", ctaText: "See all the furniture", ctaUrl: "/collections/all" },
+    contact: { title: "Tell us about the room", subtitle: "", buttonLabel: "Send", map: { title: "Visit the showroom", address: "James Street North, Hamilton, Ontario" } },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
   },
   "starter-wardrobe": {
     words: {

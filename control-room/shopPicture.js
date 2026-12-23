@@ -9,18 +9,18 @@
 const DARK_INK = "#1f1e1b";
 const PALE_INK = "#ffffff";
 export const PICTURES = Object.freeze({
-  "juniper-slow-season": { terracotta: "#faf6f0", sage: "#f7f6ee", night: "#14140f", ochre: "#f7f0e5" },
-  "juniper-catalogue": { acid: "#e7e8e4", blueprint: "#eef1f7", night: "#121310", crimson: "#eaeae2" },
+  "juniper-slow-season": { terracotta: "#f1f9f8", sage: "#ffffff", night: "#122322", ochre: "#ffffff" },
+  "juniper-catalogue": { acid: "#ffffff", blueprint: "#ffffff", night: "#12203c", crimson: "#ffffff" },
   "aurel-editorial": { cobalt: "#f6f6f7", sand: "#ffffff", night: "#141311", oxblood: "#f4f7f8" },
   "starter-gallery": { linen: "#ffffff", stone: "#e6e7e8", night: "#131313", slate: "#ffffff" },
   "starter-warehouse": { signal: "#e4e5e4", cobalt: "#ffffff", night: "#121314", olive: "#eceae3" },
-  "starter-larder": { berry: "#fef8f6", harvest: "#faf3e4", olive: "#f6f2e7", night: "#1b140e" },
+  "starter-larder": { berry: "#ffffff", harvest: "#ffffff", olive: "#ffffff", night: "#1a1413" },
   "starter-salon": { sage: "#ffffff", blush: "#ffffff", night: "#13181b", dusk: "#f6f7f2" },
   "starter-workshop": { sunny: "#ffffff", mint: "#ffffff", night: "#1f2a27", cobalt: "#ffffff" },
   "starter-commission": { walnut: "#eeeef0", espresso: "#1c1b1a", chalk: "#ffffff", cedar: "#eeeef0" },
   "starter-expedition": { ridge: "#15211c", harbour: "#ffffff", summit: "#121314", studio: "#ffffff" },
   "starter-ritual": { plum: "#ffffff", moss: "#ffffff", midnight: "#151114", apricot: "#ffffff" },
-  "starter-residence": { fern: "#f5f6f3", clay: "#f8f2eb", slate: "#f3f5f7", evening: "#171a17" },
+  "starter-residence": { fern: "#ffffff", clay: "#ffffff", slate: "#ffffff", evening: "#171b22" },
   "starter-wardrobe": { mono: "#ffffff", bone: "#ffffff", noir: "#111111", rouge: "#ffffff" },
   "starter-toolroom": { amber: "#ffffff", daylight: "#ffffff", cobalt: "#ffffff", ember: "#141715" },
 });

@@ -40,8 +40,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 18, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: calm square checkout, order, sign-in and pop-up pages in the shop's own colours, a sign-in card in the middle of the page, a slightly deeper terracotta so buttons read clearly, and a sold-out candle in the sample shop." },
       { version: 19, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample mug changes photos between sage and oat, and the notebook shows its real colour dots." },
       { version: 20, date: "2026-12-03", note: "A new footer like the Figma design: your name huge on one line, a thin rule, how to reach you and your line on the left, Visit and Help links on the right, and a plain copyright line." },
+      { version: 21, date: "2026-12-23", note: "A new design with real photographs: two big photos to open with, one to buy a candle and one to make one, then steps with pictures and a class. The colour versions are now Turquoise, Pink, Dark and Orange." },
     ],
-    looks: { terracotta: "1hq5med", sage: "hgdpl5", night: "1cfbd7s", ochre: "138k2y" },
+    looks: { terracotta: "1p7q0tk", sage: "1jmvf2r", night: "1gqnfgg", ochre: "1pzhdr0" },
   },
   "juniper-catalogue": {
     releases: [
@@ -62,8 +63,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 15, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: product pages with the photo beside plain words and ruled details like the Figma design, calm square checkout and order pages, each card's number shown once and moved clear of a sold-out label, and sample products with choices and one sold out." },
       { version: 16, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample reading throw changes photos between ink and oat." },
       { version: 17, date: "2026-12-03", note: "A new footer like the Figma design: four columns with your name in capitals, how to reach you and when you're open, your links, and one line in the serif." },
+      { version: 18, date: "2026-12-23", note: "A new design with real photographs: a headline straight on a bright photo, a wall of products on colour, and plain rows. The colour versions are now Orange, Blue, Navy and Red." },
     ],
-    looks: { acid: "mfp9l0", blueprint: "3hf11j", night: "f4ssy2", crimson: "1mpvdff" },
+    looks: { acid: "t7zsl9", blueprint: "1073ts2", night: "9p9dev", crimson: "1y9ayvb" },
   },
   "aurel-editorial": {
     releases: [
@@ -89,7 +91,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 20, date: "2026-12-23", note: "The sample shop grew from six products to twelve, with a satchel, small leather goods, silver jewellery and gloves, and the home page gained a jewellery row." },
       { version: 21, date: "2026-12-23", note: "A new design: bright colour photos, shop by colour, clean rows of products on one plain background and plain headings. The colour versions are now Amber, Pink, Black and Blue." },
     ],
-    looks: { cobalt: "kcljeh", sand: "170w0ku", night: "kxxnfd", oxblood: "11jhh1k" },
+    looks: { cobalt: "1sbjxz3", sand: "1i79uw2", night: "1oay7cg", oxblood: "nkwe6t" },
   },
   "starter-gallery": {
     releases: [
@@ -117,7 +119,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 22, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample mug changes photos between oat and sage glazes." },
       { version: 23, date: "2026-12-23", note: "A new design with real photographs: one photo across the screen, framed prints in threes, and the sizes shown in real rooms. The colour versions are now White, Grey, Black and Moss." },
     ],
-    looks: { linen: "ucmd9g", stone: "1c811bv", night: "1j47hcf", slate: "fqj11i" },
+    looks: { linen: "oxbv0o", stone: "hi4sg2", night: "18fxr7n", slate: "1fldzjt" },
   },
   "starter-warehouse": {
     releases: [
@@ -146,7 +148,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 23, date: "2026-12-22", note: "The sample shop grows to twelve pieces in five categories, with a row of everyday sweaters and a section of questions about fit, care and returns." },
       { version: 24, date: "2026-12-23", note: "A new design: your name in huge letters over one wide photo, rows of products that run off the edge, a size guide and quick view. The colour versions are now Brick, Blue, Black and Olive." },
     ],
-    looks: { signal: "y0bo9h", cobalt: "12dpvuk", night: "1bdgm4n", olive: "o1a0o2" },
+    looks: { signal: "1l3ke3i", cobalt: "1q0z6ay", night: "9ka7z9", olive: "1144qs3" },
   },
   "starter-larder": {
     releases: [
@@ -180,8 +182,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 28, date: "2026-12-02", note: "Small tags on product cards (sale, new, pre-order, only a few left) are rounded labels in the website's own colours, and a product with no photo shows a calm tile in those colours instead of a stock photo." },
       { version: 29, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
       { version: 30, date: "2026-12-22", note: "The sample shop grows to twelve things in four categories, with rounded photos of each aisle and a row for the pantry shelf." },
+      { version: 31, date: "2026-12-23", note: "A new design with real photographs: your categories in very large words, plain rows of food, and what is baked on which day. The colour versions are now Red, Yellow, Green and Black." },
     ],
-    looks: { berry: "bverv5", harvest: "upfmw8", olive: "17wz364", night: "1ljhhu8" },
+    looks: { berry: "11pm66s", harvest: "tmw9q2", olive: "gprlfe", night: "554ld9" },
   },
   "starter-salon": {
     releases: [
@@ -205,7 +208,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
       { version: 19, date: "2026-12-23", note: "A new design with real photographs: a big opening in blue, your full price list in columns, portraits of the team, and hours with a map. The colour versions are now Blue, Coral, Black and Green." },
     ],
-    looks: { sage: "psmgbf", blush: "eev1dm", night: "190yjj6", dusk: "bvhytn" },
+    looks: { sage: "t4h2ee", blush: "14ru1m1", night: "b20h6z", dusk: "tuy3n0" },
   },
   "starter-workshop": {
     releases: [
@@ -229,7 +232,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
       { version: 19, date: "2026-12-23", note: "A new design with real photographs: one wide photo, your classes as big pictures with prices, what's included in large words, and a shelf of things for sale. The colour versions are now Yellow, Blue, Blackboard and Red clay." },
     ],
-    looks: { sunny: "d2ekua", mint: "xheojs", night: "150zoco", cobalt: "1qd6f3s" },
+    looks: { sunny: "4vxzf8", mint: "1igsv7a", night: "ueytl6", cobalt: "16gy8wk" },
   },
   "starter-expedition": {
     releases: [
@@ -238,28 +241,29 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 3, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
       { version: 4, date: "2026-12-23", note: "A new design with real photographs: a dark page with one bright colour, categories in very large words, and a photo shoppers can buy from. The colour versions are now Green and yellow, White and yellow, Black and orange, and Navy and sky." },
     ],
-    looks: { ridge: "qrxu08", harbour: "82llow", summit: "nazyyf", studio: "61mbjn" },
+    looks: { ridge: "5nd5sh", harbour: "1d0og3j", summit: "9eiovx", studio: "11czgcm" },
   },
   "starter-ritual": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Plum, Moss, Midnight and Apricot." },
       { version: 2, date: "2026-12-23", note: "A new design: a wall of photos and bright colour blocks, products you pick from a photo, and questions answered on the home page. The colour versions are now Pink, Mint, Black and Yellow." },
     ],
-    looks: { plum: "1fum5v0", moss: "180f3j3", midnight: "1ub9qiz", apricot: "t2onjz" },
+    looks: { plum: "61hiko", moss: "1j5ymw7", midnight: "17ae49g", apricot: "ymatzo" },
   },
   "starter-residence": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Fern, Clay, Slate and Evening." },
       { version: 2, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
+      { version: 3, date: "2026-12-23", note: "A new design with real photographs: a whole room where every piece can be bought, sofas shown large, and rooms to look at. The colour versions are now Blush, Green, Blue and Dark." },
     ],
-    looks: { fern: "syto0o", clay: "1lcmj7i", slate: "1tpmk7b", evening: "13q0z5j" },
+    looks: { fern: "k23llw", clay: "13uudsh", slate: "bvgqog", evening: "kptcsi" },
   },
   "starter-wardrobe": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Mono, Bone, Noir and Rouge." },
       { version: 2, date: "2026-12-23", note: "A new design: two big photos side by side, six pieces across shown on people, and plain headings. The colour versions are now Mint, Taupe, Black and Red." },
     ],
-    looks: { mono: "1f8ukhx", bone: "brckd0", noir: "1ictluh", rouge: "158cx3x" },
+    looks: { mono: "9af719", bone: "1t1mjnw", noir: "ad5jj2", rouge: "1bfrzn9" },
   },
   "starter-toolroom": {
     releases: [
@@ -267,7 +271,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 2, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
       { version: 3, date: "2026-12-23", note: "A new design with real photographs: a coloured card on a wide photo, a workbench where every tool can be bought, and jobs for the season. The colour versions are now Lilac, Yellow, Green and Black." },
     ],
-    looks: { amber: "nvedb0", daylight: "cx1kbr", cobalt: "13o7wqa", ember: "1cbok84" },
+    looks: { amber: "10fdt2p", daylight: "ob0vw8", cobalt: "2mxalj", ember: "acccfk" },
   },
   "starter-commission": {
     releases: [
@@ -293,7 +297,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 20, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
       { version: 21, date: "2026-12-23", note: "A new design with real photographs: furniture standing on one plain grey, the maker at the bench, how an order works in four photos and an enquiry form. The colour versions are now Green, Charcoal, White and Rust." },
     ],
-    looks: { walnut: "82orm8", espresso: "wafo8b", chalk: "p8db7u", cedar: "1jlhpu5" },
+    looks: { walnut: "cp8bve", espresso: "x7c3jd", chalk: "1urqakv", cedar: "1okpxpp" },
   },
 };
 

@@ -14,7 +14,7 @@ export const OSLER: Recipe = {
   bestFor: ["Photographers and artists", "Prints and framed work", "Galleries"],
   colours: { paper: "#ffffff", ink: "#151515", soft: "#f0eeeb", muted: "#5c5a57", line: "#dad7d2", accent: "#151515", onAccent: "#ffffff", footer: "#f0eeeb", onFooter: "#151515", footerMuted: "#5c5a57" },
   fonts: { heading: "EB Garamond", headingWeight: 400, body: "Work Sans" },
-  frame: { header: ["centered", "quiet", "split"], product: ["quiet", "split", "open"], card: ["caption", "centred", ""], shop: [""], footer: ["line", "full"], bag: ["right", "full", "left"] },
+  frame: { header: ["quiet"], product: ["quiet"], card: ["centred"], shop: [""], footer: ["line"], bag: ["full"] },
   shape: { corners: 0, photo: "1:1", columns: 3 },
   notice: "Printed in Toronto, usually within five days", shopHeading: "All prints", shopIntro: "",
   products: [

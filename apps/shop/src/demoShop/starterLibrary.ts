@@ -13,9 +13,9 @@ export type StarterKind = "products" | "services" | "books";
 
 /** What each starter suits: the filters it answers, the kinds of shop named on its card, and the sample shop it opens as. */
 export const STARTER_INFO: Record<string, { kinds: StarterKind[]; bestFor: string[]; sells: DemoKind; cover?: string }> = {
-  "juniper-slow-season": { kinds: ["products"], bestFor: ["Home goods", "Clothing", "Seasonal collections"], sells: "home" },
+  "juniper-slow-season": { kinds: ["products"], bestFor: ["Candles and scent", "Craft supplies", "Makers who also teach"], sells: "home" },
   // Catalogue opens on the same still life as Slow Season, so its card shows one of its own products instead.
-  "juniper-catalogue": { kinds: ["products", "books"], bestFor: ["Books and prints", "Collections", "Small ranges"], sells: "books", cover: "/starters/catalogue/opening.jpg" },
+  "juniper-catalogue": { kinds: ["products", "books"], bestFor: ["Stationery and paper", "Books and prints", "Small ranges"], sells: "home" },
   "aurel-editorial": { kinds: ["products", "books"], bestFor: ["Bags and accessories", "Clothing", "Homeware"], sells: "clothing" },
   "starter-gallery": { kinds: ["products", "books"], bestFor: ["Photographers and artists", "Art and prints", "A few products"], sells: "home" },
   "starter-warehouse": { kinds: ["products"], bestFor: ["Sportswear", "Clothing", "A big range"], sells: "clothing" },

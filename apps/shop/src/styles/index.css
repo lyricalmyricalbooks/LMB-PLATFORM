@@ -709,6 +709,22 @@ fieldset.fm-contact-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .fm-po-card .fm-po-btn-ghost { background: transparent; color: inherit; }
 .fm-po-card .fm-po-title { margin: 0 0 14px; font-size: clamp(34px, 3.9vw, 62px); line-height: 1.02; letter-spacing: -.025em; }
 .fm-po-card .fm-po-body { margin: 0 0 24px; max-width: 42ch; font-size: 17px; line-height: 1.5; }
+/* Words straight on the plain right half of a photo. */
+.fm-po-clear { display: flex; align-items: center; min-height: clamp(520px, 50vw, 820px); background: var(--block); color: var(--block-words); }
+.fm-po-clear .fm-po-copy { width: 50%; max-width: none; margin-left: 50%; padding: 40px clamp(24px, 4vw, 72px); }
+.fm-po-clear .fm-po-title { margin: 0 0 18px; font-size: clamp(42px, 5.3vw, 92px); line-height: .98; letter-spacing: -.035em; text-transform: none; }
+.fm-po-clear .fm-po-body { max-width: 36ch; margin: 0 0 28px; font-size: clamp(17px, 1.35vw, 21px); }
+.fm-po-clear .fm-po-btn { background: var(--block-words); color: var(--block); }
+.fm-po-clear .fm-po-btn-ghost { background: transparent; color: inherit; }
+/* A shoppable photo that opens the home page: its title at reading size, then the photo from edge to edge. */
+.fm-shop-lead { padding: 0 0 8px; }
+.fm-shop-lead-words { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 40px; padding: clamp(20px, 2.4vw, 36px) 16px clamp(16px, 1.6vw, 24px); }
+.fm-shop-lead-words h1 { margin: 0; max-width: 32ch; font-size: clamp(32px, 4vw, 64px); line-height: 1.04; letter-spacing: -.03em; }
+.fm-shop-lead-words p { margin: 0; font-size: 17px; }
+/* A category list that opens the home page. */
+.fm-cl-wide-top { padding-top: clamp(20px, 2.4vw, 36px); }
+.fm-cl-wide-top > .fm-plain-head { font-size: clamp(32px, 4vw, 64px); line-height: 1.04; letter-spacing: -.03em; }
+.fm-cl-names-top > :first-child > .fm-plain-head { font-size: clamp(20px, 1.7vw, 26px); max-width: 30ch; }
 .fm-pair-photos-one { grid-template-columns: minmax(0, 1fr); }
 .fm-pair-words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: baseline; padding: 18px 16px 0; }
 .fm-pair-small { margin: 0 0 4px; font-size: 15px; color: var(--text-muted, rgba(var(--fg-rgb), .7)); }
@@ -822,6 +838,9 @@ fieldset.fm-contact-field { border: 0; padding: 0; margin: 0; min-width: 0; }
   .fm-po-card { display: block; min-height: 0; padding: 0; }
   .fm-po-card .fm-po-img { position: static; height: auto; aspect-ratio: 1 / 1; }
   .fm-po-card .fm-po-copy { max-width: none; padding: 24px 16px 28px; }
+  .fm-po-clear { flex-direction: column-reverse; align-items: stretch; min-height: 0; }
+  .fm-po-clear .fm-po-img { position: static; aspect-ratio: 5 / 4; }
+  .fm-po-clear .fm-po-copy { width: auto; margin: 0; padding: 32px 16px 28px; }
   .fm-cl-names { grid-template-columns: minmax(0, 1fr); padding: 28px 16px; }
   .fm-cl-names-photo { display: none; }
   .fm-cl-names-link { flex-wrap: nowrap; align-items: center; min-height: 72px; padding: 6px 0; }

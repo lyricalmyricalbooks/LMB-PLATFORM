@@ -8,12 +8,12 @@ describe("guided start (next starters plan phase 3)", () => {
   it("gives every offered starter, in the control room's order, in the style that answers the feel", () => {
     const calm = shortlist({ feel: "calm" });
     expect(calm.map((e) => e.theme.id)).toEqual(offeredStarters(null).slice(0, 3));
-    expect(calm.map((e) => e.name)).toEqual(["Slow Season Sage", "Catalogue Blueprint", "Aurel Blue"]);
-    expect(shortlist({ feel: "bold" }).map((e) => e.name)).toEqual(["Slow Season Night", "Catalogue", "Aurel"]);
+    expect(calm.map((e) => e.name)).toEqual(["Slow Season", "Catalogue Blue", "Aurel Blue"]);
+    expect(shortlist({ feel: "bold" }).map((e) => e.name)).toEqual(["Slow Season Pink", "Catalogue", "Aurel"]);
     const order = ["aurel-editorial", "juniper-catalogue", "juniper-slow-season"];
     const choice = { order, known: order, hidden: ["juniper-catalogue"], hiddenStyles: ["aurel-editorial/night"] };
     // A hidden starter is left out; a hidden style falls back to the starter's own.
-    expect(shortlist({ feel: "bold", choice }).map((e) => e.name)).toEqual(["Aurel", "Slow Season Night"]);
+    expect(shortlist({ feel: "bold", choice }).map((e) => e.name)).toEqual(["Aurel", "Slow Season Pink"]);
     expect(styleForFeel("aurel-editorial", "classic")?.id).toBe("cobalt");
   });
 
@@ -37,7 +37,7 @@ describe("guided start (next starters plan phase 3)", () => {
   it("measures later starter updates against the starter, never the logo's colour", () => {
     const [entry] = shortlist({ feel: "calm", colours: ["#d62828"] });
     const design = { ...applyLook({}, entry.theme), themeLibraryPreset: entry.theme.id };
-    expect(design.themeBase.style).toBe("sage");
+    expect(design.themeBase.style).toBeUndefined();
     expect(design.primaryColor).toBe((entry.theme as any).global.primaryColor);
     expect(updatedTheme(design)).toBeNull();
   });
