@@ -101,7 +101,8 @@ async function take(starter, style, size) {
   } finally { await page.close(); }
 }
 
-/** The share of the picture that changed, square by square (18 × 18 points), so one new word counts and grain doesn't. */
+/** The share of the picture that changed, square by square (18 × 18 points), so one new word counts and grain doesn't.
+ * Browser versions round a line of letters one point up or down, so a square also matches when it has moved by one. */
 const difference = (a, b) => table.evaluate(async ([one, two]) => {
   const read = async (data) => {
     const img = new Image(); img.src = `data:image/jpeg;base64,${data}`; await img.decode();
@@ -112,17 +113,18 @@ const difference = (a, b) => table.evaluate(async ([one, two]) => {
   const [p, q] = [await read(one), await read(two)];
   if (p.width !== q.width || p.height !== q.height) return 1;
   const S = 18; let changed = 0, squares = 0;
-  const same = (x, y) => {
+  const same = (x, y, dx, dy) => {
+    if (x + dx < 0 || y + dy < 0 || x + dx + S > p.width || y + dy + S > p.height) return false;
     const sum = [0, 0, 0];
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-      const at = ((y + j) * p.width + x + i) * 4;
-      for (let k = 0; k < 3; k++) sum[k] += p.data[at + k] - q.data[at + k];
+      const at = ((y + j) * p.width + x + i) * 4, to = ((y + dy + j) * p.width + x + dx + i) * 4;
+      for (let k = 0; k < 3; k++) sum[k] += p.data[at + k] - q.data[to + k];
     }
     return Math.max(...sum.map(Math.abs)) / (S * S) <= 12;
   };
   for (let y = 0; y + S <= p.height; y += S) for (let x = 0; x + S <= p.width; x += S) {
     squares++;
-    if (!same(x, y)) changed++;
+    if (![0, -1, 1].some((dy) => [0, -1, 1].some((dx) => same(x, y, dx, dy)))) changed++;
   }
   return changed / squares;
 }, [a.toString("base64"), b.toString("base64")]);
