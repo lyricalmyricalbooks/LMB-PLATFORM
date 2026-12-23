@@ -46,16 +46,15 @@ export function guideOf(record) {
   const website = record.plan !== "stockroom";
   const books = { id: "books", title: "Bring products over", done: Boolean(record.stagedImport), optional: true };
   const look = website ? [{ id: "look", title: "Choose the website's look", done: Boolean(record.look) }] : [];
-  const cards = website ? [{ id: "cards", title: "Stripe or Square", done: Boolean(record.cardProvider), optional: true }] : [];
   const steps = [
     { id: "plan", title: "Pick what to set up", done: Boolean(record.plan) },
     { id: "details", title: "Press details", done: Boolean(record.pressName && record.sells && record.country) },
-    ...(record.moving === "fresh" ? [...look, ...cards, books] : [books, ...look, ...cards]),
+    ...(record.moving === "fresh" ? [...look, books] : [books, ...look]),
     // Optional, as in the shop's guide: the free address always works.
     ...(website ? [{ id: "domain", title: "Choose the web address", done: record.domainChoice === "free" || (record.domainChoice === "own" && Boolean(record.domain)), optional: true }] : []),
     { id: "open", title: "Create the shop", done: record.status === "opening" || record.status === "open" },
   ];
-  // Every row the press sees is counted, optional ones too ("2 of 7", code plan 28.6/28.10), as the shop's guideProgress.
+  // Every row the press sees is counted, optional ones too ("2 of 6", code plan 28.6/28.10), as the shop's guideProgress.
   // The next step is the shop's too: the first not done that isn't optional; a press moving over is pointed at its books.
   const open = steps.filter((step) => !step.done);
   const next = (record.moving === "yes" ? open[0] : open.find((step) => !step.optional) ?? open[0]) ?? null;
@@ -103,8 +102,6 @@ export function setupPress(record, { shop, now, wallUp = null }) {
     design: designOf(record),
     moving: record.moving || "",
     language: record.language || "",
-    // Stripe or Square for the website's cards ("" = not picked: the shop starts on Stripe).
-    cardProvider: record.cardProvider || "",
     // What the press sees of its kept product file: never the path.
     import: record.stagedImport ? { name: record.stagedImport.name ?? "", rows: record.stagedImport.rows ?? null, at: record.stagedImport.at ?? null } : null,
     stillToDo: record.status === "setup" ? stillToDo(record) : [],
@@ -171,7 +168,7 @@ export function setupSummary({ records, rows = [], walls = new Map(), now = Date
     withProductFile: inSetup.filter((p) => p.import).length,
     designed: presses.filter((p) => p.design).length,
   };
-  return { counts, looks: { website: tally(records, "look"), admin: tally(records, "adminLook") }, cards: tally(records, "cardProvider"), presses };
+  return { counts, looks: { website: tally(records, "look"), admin: tally(records, "adminLook") }, presses };
 }
 
 /** The page's door. Platform admins only; nothing here changes anything, so nothing asks for a reason. */

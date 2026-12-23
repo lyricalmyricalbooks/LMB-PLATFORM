@@ -18,7 +18,6 @@ import { THEME_LIBRARY } from "../app/admin/studio/themeLibrary";
 import { ShopWordsContext, useShopWords } from "../app/admin/shopWords";
 import { adminWordsFor } from "../app/admin/sells";
 import { ImportPage } from "./ImportPage";
-import { CARD_CHOICE_NOTE, CARD_PROVIDER_CHOICES, chosenCardProvider, squareAvailable, type CardProviderId } from "./cardChoice";
 import { WEB_ADDRESS_ANCHOR, WebAddressCard } from "./WebAddress";
 import { BrandLogo } from "../app/components/brand/BrandLogo";
 import { AskForm, HelpAnswer, HelpQuestions, type HelpAnswers } from "./SetupHelp";
@@ -138,7 +137,7 @@ function SetupAdminInner({ press: first, door, lists, email, onSignOut, helpUrl,
   );
   else if (page === IMPORT_PAGE) content = <ImportPage press={press} door={door} onSaved={setPress} />;
   else if (page === DESIGN_PAGE) content = <DesignPage press={press} save={save} />;
-  else if (page === PAYMENTS_PAGE) content = <SetupForm><CardPaymentsPage press={press} save={save} /></SetupForm>;
+  else if (page === PAYMENTS_PAGE) content = <SetupForm><CardPaymentsPage press={press} /></SetupForm>;
   else if (page === PLAN_PAGE) content = planPage();
   else content = <HelpPage helpUrl={helpFor(helpUrl, press.sells)} accountUrl={accountUrl} answers={answers} ask={door.askForHelp} pressName={press.pressName} />;
 
@@ -481,46 +480,19 @@ function DesignPage({ press, save }: { press: SetupPress; save: (c: SetupChange)
   );
 }
 
-/**
- * Settings › Payments in setup: Stripe or Square for the website's card payments (cardProvider on the setup record).
- * The press connects the account itself once the shop is made; nothing is connected here. The words come from
- * cardChoice.ts.
- */
-function CardPaymentsPage({ press, save }: { press: SetupPress; save: (c: SetupChange) => Promise<SetupPress> }) {
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const inSetup = press.status === "setup";
-  const chosen = chosenCardProvider(press);
-  const choose = async (provider: CardProviderId) => {
-    if (busy || (press.cardProvider === provider)) return;
-    setBusy(provider); setError("");
-    try { await save({ cardProvider: provider }); } catch (err) { setError(err instanceof Error ? err.message : "That didn't save. Try again."); } finally { setBusy(""); }
-  };
+/** Settings › Payments in setup: cards go through the shop's own Stripe account, connected once the shop is made. */
+function CardPaymentsPage({ press }: { press: SetupPress }) {
   return (
-    <>
-      <SectionCard title="Card payments" description="Who takes card payments on your website." collapsible={false}>
-        <div role="radiogroup" aria-label="Card payments" style={{ display: "grid", gap: 8 }}>
-          {CARD_PROVIDER_CHOICES.map((option) => {
-            const on = chosen === option.id;
-            const unavailable = option.id === "square" && !squareAvailable(press.country);
-            return (
-              <button key={option.id} type="button" role="radio" aria-checked={on} disabled={!!busy || !inSetup || unavailable} onClick={() => void choose(option.id)}
-                style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "0 12px", alignItems: "center", textAlign: "left", minHeight: 56, padding: "12px 14px",
-                  background: on ? "var(--rp-primary-tint)" : "var(--rp-surface)", color: "var(--rp-text)", cursor: unavailable ? "not-allowed" : "pointer",
-                  opacity: unavailable ? 0.6 : 1, border: on ? "2px solid var(--rp-text)" : "1px solid var(--rp-border)" }}>
-                <BrandLogo id={option.id} size="md" />
-                <span style={{ display: "grid", gap: 2 }}>
-                  <strong>{option.name}</strong>
-                  <span className="rp-hint">{unavailable ? "Not available in your country yet." : option.line}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        {error && <p role="alert" className="rp-hint" style={{ color: "var(--rp-danger)" }}>{error}</p>}
-        <p className="rp-hint" style={{ margin: "12px 0 0" }}>{inSetup ? CARD_CHOICE_NOTE : "Connect it in Settings › Payments once your shop is ready."}</p>
-      </SectionCard>
-    </>
+    <SectionCard title="Card payments" description="Paid straight into your own Stripe account." collapsible={false}>
+      <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "0 12px", alignItems: "center" }}>
+        <BrandLogo id="stripe" size="md" />
+        <span style={{ display: "grid", gap: 2 }}>
+          <strong>Stripe</strong>
+          <span className="rp-hint">Shoppers pay on your website. Apple Pay and Google Pay included.</span>
+        </span>
+      </div>
+      <p className="rp-hint" style={{ margin: "12px 0 0" }}>{press.status === "setup" ? "You connect it after your shop is made." : "Connect it in Settings › Payments once your shop is ready."}</p>
+    </SectionCard>
   );
 }
 

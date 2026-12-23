@@ -27,9 +27,9 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   },
   {
     id: "topic-payments",
-    label: "Settings · Payments (Stripe, Square, PayPal)",
+    label: "Settings · Payments (Stripe, PayPal)",
     group: "Settings",
-    keywords: ["stripe", "square", "paypal", "cards", "checkout", "bank", "pay", "test mode"],
+    keywords: ["stripe", "paypal", "cards", "checkout", "bank", "pay", "test mode"],
     target: { kind: "settings", tab: "payments" },
   },
   {
