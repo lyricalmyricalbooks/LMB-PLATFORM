@@ -68,6 +68,13 @@ describe("the AI's answer as edits", () => {
     const unclear = ask(ctx, (find) => ({ edits: [edit({ do: "option", part: find(isPart(story.id)), value: "sideways" })] }));
     expect([unclear.edits.length]).toEqual([0]);
   });
+  it("moves a part to the bottom, also when the last thing on the page is shared by every page", () => {
+    const own = start("juniper-catalogue"), on = ctxFor(own), id = home(own).find((s) => s.type === "MarqueeSection")!.id, shared = own.globalSections[0].id;
+    for (const to of ["bottom", "shared"]) {
+      const { after, missed } = ask(on, (find) => ({ edits: [edit({ do: "move", part: find(isPart(id)), place: to === "shared" ? find(isPart(shared)) : to })] }));
+      expect([missed, home(after).at(-1)!.id]).toEqual([0, id]);
+    }
+  });
   it("doesn't call the letters missed when they are said twice", () => {
     const { edits, missed } = ask(ctx, () => ({ letters: "bookish", edits: [edit({ do: "option", part: "look", words: [{ field: "value", value: "bookish" }] })] }));
     expect([missed, edits.map((e) => e.key)]).toEqual([0, ["letters"]]);

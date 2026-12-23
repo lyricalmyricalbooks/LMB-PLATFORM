@@ -34,7 +34,8 @@ type Props = {
 };
 
 const NOTHING = "I couldn’t do that on this page. Try saying which part you mean, or what it should say.";
-const PARTLY = "I couldn’t do all of it, so have a look at the page.";
+// Said in place of the AI's own words, which would claim all of it.
+const PARTLY = "I could only do part of that. Here’s what changed.";
 const listed = (edits: SiteEdit[]) => { const names = edits.map((e) => e.label); return names.length < 4 ? names.join(", ") : `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`; };
 const sectionOf = (e?: SiteEdit): string | undefined => (e?.act.a === "add" ? e.act.section.id : e && "id" in e.act && !e.act.a.startsWith("foot") ? e.act.id : undefined);
 
@@ -45,6 +46,9 @@ export function StudioHelper(p: Props) {
   const shown = useMemo(() => (edits ? applySite(p.ctx.design, edits, p.ctx) : null), [edits, p.ctx]);
   useEffect(() => { p.onPreview(shown); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => now.current.onPreview(null), []);
+  // Ready to type straight away. Not on a phone, where the keyboard would cover the page.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { if (window.matchMedia?.("(min-width: 900px) and (pointer: fine)").matches) panel.current?.querySelector<HTMLInputElement>(".hp-input")?.focus({ preventScroll: true }); }, []);
 
   const ask = async (words: string, surface?: string): Promise<Omit<HelperMessage, "id" | "from">[] | null> => {
     const was = siteWaiting(), { ctx } = now.current;
@@ -60,7 +64,7 @@ export function StudioHelper(p: Props) {
       // The owner may have worked on while this was thought about: what waits is measured on the page as it is now.
       const latest = now.current.ctx, all = working(latest.design, mergeEdits(was?.site?.edits || [], read.edits), latest);
       if (was) patchSite(was.id, { ...was.site!, status: "replaced" });
-      out.push({ asked: words, text: [site.say, read.missed ? PARTLY : ""].filter(Boolean).join("\n"), ...(all.length ? { site: { edits: all, status: "waiting" } } : {}) });
+      out.push({ asked: words, text: read.missed ? PARTLY : site.say, ...(all.length ? { site: { edits: all, status: "waiting" } } : {}) });
       const show = read.edits.map(sectionOf).find(Boolean);
       if (show) setTimeout(() => now.current.onShow(show), 450);
     } else if (!site.publish) out.push({ asked: words, text: read.missed ? NOTHING : site.say || NOTHING });
@@ -123,7 +127,7 @@ export function StudioHelper(p: Props) {
     say, card,
   };
   return (
-    <section className="sh-panel" aria-label="Helper" data-studio-helper>
+    <section ref={panel} className="sh-panel" aria-label="Helper" data-studio-helper>
       <header>
         <HelperLogo size={34} />
         <div><strong>Helper</strong><span>Changing: {p.ctx.pageName}</span></div>
