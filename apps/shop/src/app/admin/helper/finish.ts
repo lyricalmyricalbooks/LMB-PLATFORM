@@ -15,9 +15,11 @@ import { chargedOf, formatMinor, parseMoneyToMinor, refundableMinor } from "../o
 import { providerName } from "../providerWords";
 import { missingLawFacts } from "../typeFacts";
 import { typeOfProduct } from "../../../shared/productTypes";
+import { BOOKING_FINISHERS } from "./finishBookings";
 import { CATALOG_FINISHERS } from "./finishCatalog";
 import { byHand, ORDER_FINISHERS, orderNow, trackingLink } from "./finishOrders";
 import { REVIEW_FINISHERS } from "./finishReviews";
+import { WAYS_FINISHERS } from "./finishWays";
 
 export type FinishCheck = { yes: string; rows: [string, string][]; stop?: undefined } | { stop: string };
 export type Finisher = {
@@ -183,7 +185,7 @@ const sendNewsletter: Finisher = {
   },
 };
 
-export const FINISHERS: Record<string, Finisher> = { refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS, ...CATALOG_FINISHERS };
+export const FINISHERS: Record<string, Finisher> = { refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS, ...CATALOG_FINISHERS, ...BOOKING_FINISHERS, ...WAYS_FINISHERS };
 
 /** Orders are kept for a minute by the screens that list them: one changed here is read again. */
 export const afterFinish = (run: string) => { if (run === "refund" || run === "send" || Object.hasOwn(ORDER_FINISHERS, run)) invalidateOrders(); };

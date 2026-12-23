@@ -21,3 +21,11 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
 - A gift card's money moves only if its balance is still what the card showed. Adding someone to the newsletter needs the owner's "They agreed", and refuses anyone who opted out.
 - `offer.create` also makes codes with rules and buy-some-get-some. The plain "code" kind still makes simple codes.
 - `whenAt` and `whenWords` in `shopDo/common.js` turn a day and a time in the shop's own time into an instant, for posts and newsletters.
+
+## Step 5: bookings and the ways to sell
+
+- New areas: `shopDo/bookingMoves.js` (visits: move, cancel, book, came or didn't, take money, notes, gift visits, waiting list), `bookingSetup.js` (undoable: services, hours, people), `events.js`, `rentals.js`, `giving.js` and `memberships.js`. The press runs `admin/helper/finishBookings.ts` and `finishWays.ts`.
+- `shopDo/has.js` says what this shop has switched on (bookings, and each way to sell by the platform's and the owner's switch). A part that is off isn't offered to the AI, and `open` refuses it by itself, so an old card can't get past the switch.
+- `shopDo/people.js` finds a visit, ticket or rental by its day and time, or by a name the owner typed. If more than one fits it asks which day, never which person. The client's name is only in the finisher's rows.
+- A visit's finisher carries what the card saw (`start`, `was`) and stops if either changed. Refund amounts come from `cardTaken` and the shop's own cancelling rules, as on the page.
+- `doRequest` (shopAsk.js) takes names with an underscore (`to_day`). It used to drop them.
