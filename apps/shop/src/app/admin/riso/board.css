@@ -18,10 +18,15 @@
 /* The tile's one big line: a figure, a name, or a short sentence (data-size="words"). */
 .rp:not(.studio-editor) .rp-btile-big { margin: 12px 0 0; font: 600 clamp(36px, 4vw, 52px)/1.02 var(--rp-font-body); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rp:not(.studio-editor) .rp-btile-big[data-size="name"] { font-size: clamp(26px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: normal; }
+/* An amount of money, always clear of the tile's edge however long it is. */
+.rp-btile-body:has(> .rp-btile-big[data-size="money"]) { container-type: inline-size; }
+.rp:not(.studio-editor) .rp-btile-big[data-size="money"] { font-size: clamp(20px, 13.5cqi, 38px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: normal; }
 .rp:not(.studio-editor) .rp-btile-big[data-size="words"] { max-width: 20ch; font-size: clamp(22px, 2.1vw, 30px); line-height: 1.14; letter-spacing: -0.03em; }
 .rp-btile-big small { font-size: 0.4em; font-weight: 500; letter-spacing: -0.02em; }
 .rp-btile-line { margin-top: 8px !important; font-size: 15px; line-height: 1.4; }
 .rp-btile-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 18px; }
+.rp:not(.studio-editor) .rp-btile:not([data-tone]) .rp-btile-foot .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+.rp:not(.studio-editor) .rp-btile:not([data-tone]) .rp-btile-foot .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); }
 .rp:not(.studio-editor) .rp-btile[data-tone] .rp-btile-foot .rp-btn-secondary { border-color: transparent; background: var(--rp-surface); color: var(--rp-text); }
 .rp-btile-media { display: flex; gap: 8px; flex: 0 1 50%; min-width: 0; align-self: stretch; }
 .rp-btile-media .rp-photo { flex: 1 1 0; width: auto; height: 100%; min-height: 200px; max-width: 170px; margin-left: auto; aspect-ratio: auto; border-radius: 14px; font-size: 40px; }
@@ -44,6 +49,8 @@
 
 /* Upright bars. The pointer's words sit above the bar, inside the tile. */
 .rp-bars { display: flex; flex: 1; gap: 6px; min-height: 120px; margin: 0; padding: 26px 0 0; list-style: none; }
+.rp-bars[data-many] { gap: 2px; }
+.rp-bars[data-many] .rp-bars-plot i { border-radius: 2px 2px 0 0; }
 .rp-bars li { position: relative; display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
 .rp-bars-plot { display: flex; flex: 1; align-items: flex-end; justify-content: center; }
 .rp-bars-plot i { position: relative; display: block; width: 100%; max-width: 48px; border-radius: 4px 4px 0 0; background: var(--rp-surface-inset); transition: background-color 0.15s ease; }
@@ -93,6 +100,9 @@
 .rp:not(.studio-editor) .rp-listcard-head .rp-search .rp-input { min-height: 38px; border-color: transparent; border-radius: 999px; background-color: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-listcard-head .rp-btn.rp-menu-pill:not([data-pressed]) { background: var(--rp-surface-2); }
 .rp:not(.studio-editor) .rp-listcard-head .rp-btn.rp-menu-pill:not([data-pressed]):hover:not(:disabled) { background: var(--rp-surface-inset); }
+/* On the white card a plain button would lose its edge. */
+.rp:not(.studio-editor) .rp-listcard :is(td, li) > * > .rp-btn-secondary, .rp:not(.studio-editor) .rp-listcard :is(td, li, .rv-pick, .rv-more) > .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+.rp:not(.studio-editor) .rp-listcard :is(td, li) > * > .rp-btn-secondary:hover:not(:disabled), .rp:not(.studio-editor) .rp-listcard :is(td, li, .rv-pick, .rv-more) > .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); }
 .rp-listcard-head > .rp-menu-wrap:not(.rp-search ~ *) { margin-left: auto; }
 .rp-ftabs { display: flex; gap: 2px; min-width: 0; }
 .rp-ftab { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: var(--rp-text-muted); font: 600 13.5px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer; }
@@ -157,6 +167,9 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
 .rp-donut p span[data-part]::before { background: var(--rp-text); }
 .rp-initialstack { display: flex; }
 .rp-btile[data-tone="apricot"] .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-tile-apricot); }
+.rp-btile[data-tone="mint"] .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-tile-mint); }
+.rp-btile:not([data-tone]) .rp-initials[data-tone="plain"] { background: var(--rp-surface-inset); }
+.rp-btile:not([data-tone]) .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-surface); }
 .rp-initialstack .rp-initials + .rp-initials { margin-left: -10px; }
 .rp-rowbar { display: block; width: 100%; height: 10px; }
 .rp-rowbar i { display: block; height: 100%; border-radius: 4px; background: var(--rp-tile-lilac); }
@@ -166,6 +179,13 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
 /* On the dark surface a tile colour is close to the card itself, so the bars are lifted. */
 .rp[data-rp-appearance="dark"] :is(.rp-rowbar, .rp-rankbars) i { filter: brightness(1.7); }
 
+/* The two small tiles one above the other, for a wide tile that is tall and small ones with only a figure in them. */
+@media (min-width: 1101px) {
+  .rp-board[data-stack] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .rp-board[data-stack] > :first-child { grid-row: span 2; }
+  .rp-board[data-stack] > :nth-child(n) { grid-column: auto; }
+  .rp-board[data-stack] > .rp-btile { min-height: 0; }
+}
 @media (max-width: 1100px) {
   .rp-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-board > :first-child { grid-column: 1 / -1; }

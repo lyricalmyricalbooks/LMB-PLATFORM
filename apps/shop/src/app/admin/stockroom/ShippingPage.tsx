@@ -1,19 +1,22 @@
 // Stockroom › Shipping, drawn by the admin itself (no frame): paid website orders still waiting to go out (oldest first,
-// late ones flagged) and parcels that cost more to post than the customer paid. A row that is a website order here gets
+// late ones flagged, the first one on top) and parcels that cost more to post than the customer paid. A row that is a website order here gets
 // Buy label (ShipLabelDialog: the order page's own label path, confirmed first); the stockroom's records are only read.
 import { useEffect, useState } from "react";
 import { fmt } from "@stockroom/money.js";
 
 import { adminApi } from "../api";
-import { DataTable, EmptyState, PrimaryButton, StatusBadge } from "../riso/components";
+import { InkButton, SecondaryButton, StatusBadge } from "../riso/components";
+import { Board, BoardTile, ListCard, PartBar, Photo } from "../riso/board";
+import { usePhotoFinder } from "../productPhotos";
 import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { RecordsGate } from "./RecordsGate";
 import { ShipLabelDialog } from "./ShipLabelDialog";
-import { buildShipping, joinShopOrders, LOSS_WITHIN_DAYS, shopOrderId, type ShippingView, type WaitingWithOrder } from "./shipping";
+import { buildShipping, joinShopOrders, LATE_AFTER_DAYS, LOSS_WITHIN_DAYS, shopOrderId, type ShippingView, type WaitingWithOrder } from "./shipping";
 import type { StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./stockists.css";
+import "../lists.css";
 import { SHOP_CURRENCY } from "../moneySign";
 
 const ago = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
@@ -44,28 +47,67 @@ export function ShippingBoard({ view: base }: { view: ShippingView }) {
   const [labelFor, setLabelFor] = useState<WaitingWithOrder | null>(null);
   const waiting = joinShopOrders(base.waiting, found);
   const view = { ...base, waiting };
+  const photoOf = usePhotoFinder();
+  const next = waiting[0];
+  const lateCount = waiting.filter((o) => o.late).length;
+  const contents = (o: WaitingWithOrder) => `${o.qty} × ${o.titles.join(", ") || w("book")}`;
   return (
     <div className="rp-sk">
-      {view.waiting.length ? (
-        <DataTable<WaitingWithOrder> stackOnPhone caption="Parcels waiting to be sent, oldest first" rows={view.waiting} rowKey={(o) => o.key}
-          columns={[
-            { key: "to", header: "To", lead: true, render: (o) => <>{o.customer}<div className="rp-hint">{[o.num ? hash(o.num) : "", o.destination].filter(Boolean).join(" · ")}</div></> },
-            { key: "items", header: "Contents", render: (o) => `${o.qty} × ${o.titles.join(", ") || w("book")}` },
-            { key: "status", header: "Status", render: (o) => <StatusBadge glyph={false} tone={o.late ? "danger" : "warning"}>To post · {ago(o.days)}</StatusBadge> },
-            { key: "label", header: "", render: (o) => (o.shopOrderId
-              ? <PrimaryButton size="sm" onClick={() => setLabelFor(o)}>Buy label</PrimaryButton>
-              : null) },
-          ]} />
-      ) : <EmptyState inline icon="✅" title="Nothing to post" description="Every paid order with an address has gone out, or has a label." />}
+      <Board label="Parcels at a glance">
+        {next ? (
+          <BoardTile title={next.late ? "Post this one first" : "Next to post"} tone={next.late ? "apricot" : "sky"} aside={`Waiting ${ago(next.days)}`}
+            media={photoOf({ title: next.titles[0] }) ? <Photo src={photoOf({ title: next.titles[0] })} name={next.titles[0]} /> : undefined}>
+            <p className="rp-btile-big" data-size="name">{next.customer}</p>
+            <p className="rp-btile-line">{contents(next)}</p>
+            <p className="rp-btile-note">{[next.num ? hash(next.num) : "", next.destination].filter(Boolean).join(", ")}</p>
+            {next.shopOrderId && <div className="rp-btile-foot"><InkButton onClick={() => setLabelFor(next)}>Buy this label</InkButton></div>}
+          </BoardTile>
+        ) : (
+          <BoardTile title="To post" tone="mint">
+            <p className="rp-btile-big" data-size="words">Nothing to post</p>
+            <p className="rp-btile-note">Every paid order with an address has gone out, or has a label.</p>
+          </BoardTile>
+        )}
+        {next && (
+          <BoardTile title="Waiting to go">
+            <p className="rp-btile-big">{waiting.length} <small>{waiting.length === 1 ? "parcel" : "parcels"}</small></p>
+            <p className="rp-btile-note">{lateCount ? `${lateCount} waiting ${LATE_AFTER_DAYS} days or more` : `None has waited ${LATE_AFTER_DAYS} days`}</p>
+            <div className="rp-btile-foot"><PartBar tall parts={[{ key: "late", value: lateCount, name: "Late", look: "accent" }, { key: "rest", value: waiting.length - lateCount, name: "On time", look: "ink" }]} /></div>
+          </BoardTile>
+        )}
+        <BoardTile title="Lost on postage" phone={view.losses.length > 0}>
+          {view.losses.length ? <>
+            <p className="rp-btile-big" data-size="name">{fmt(view.lossTotal, SHOP_CURRENCY)}</p>
+            <p className="rp-btile-note">more than customers paid, in the last {LOSS_WITHIN_DAYS} days</p>
+            <ul className="ls-losses" aria-label="Parcels that cost more to post than was paid">{[...view.losses].sort((a, b) => b.gap - a.gap).slice(0, 3).map((l) => (
+              <li key={l.num}><span>{hash(l.num)}{l.destination ? <small>{l.destination}</small> : null}</span><b>{fmt(l.gap, SHOP_CURRENCY)}</b></li>
+            ))}</ul>
+          </> : <p className="rp-btile-empty">Customers covered the postage on every parcel in the last {LOSS_WITHIN_DAYS} days.</p>}
+        </BoardTile>
+      </Board>
+      {next && (
+        <ListCard label="Parcels waiting to be sent">
+          <table className="rp-listtable">
+            <caption className="rp-sr-only">Parcels waiting to be sent, oldest first</caption>
+            <thead><tr>
+              <th scope="col" colSpan={2}>To</th><th scope="col" className="rp-wide">Contents</th><th scope="col">Waiting</th>
+              <th scope="col"><span className="rp-sr-only">Label</span></th>
+            </tr></thead>
+            <tbody>{waiting.map((o) => (
+              <tr key={o.key}>
+                <td className="ls-pic"><Photo src={photoOf({ title: o.titles[0] })} name={o.titles[0] || o.customer} /></td>
+                <td><span className="rp-row-name">{o.customer}</span><span className="rp-row-sub">{[o.num ? hash(o.num) : "", o.destination].filter(Boolean).join(", ")}</span></td>
+                <td className="rp-wide">{contents(o)}</td>
+                <td>{o.late ? <StatusBadge glyph={false} tone="danger">{ago(o.days)}</StatusBadge> : ago(o.days)}</td>
+                <td className="ls-acts">{o.shopOrderId ? <SecondaryButton size="sm" onClick={() => setLabelFor(o)}>Buy label</SecondaryButton> : null}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </ListCard>
+      )}
       {labelFor?.shopOrderId && (
         <ShipLabelDialog orderId={labelFor.shopOrderId} title={labelFor.num ? hash(labelFor.num) : "this order"} onClose={() => setLabelFor(null)}
           onBought={() => { const key = labelFor.key; setFound((f) => ({ ...f, [key]: { ...(f[key] || {}), labelUrl: "bought" } })); }} />
-      )}
-      {view.losses.length > 0 && (
-        <p className="rp-sr-status" role="status">
-          {view.losses.length === 1 ? "1 parcel" : `${view.losses.length} parcels`} cost {fmt(view.lossTotal, SHOP_CURRENCY)} more to post than customers paid in the last {LOSS_WITHIN_DAYS} days
-          ({view.losses.map((l) => hash(l.num)).join(", ")}).
-        </p>
       )}
     </div>
   );

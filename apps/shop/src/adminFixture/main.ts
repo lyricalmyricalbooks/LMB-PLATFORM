@@ -1272,7 +1272,11 @@ if (/page=stockroom(\/|%2F)pos/.test(window.location.search) && !EMPTY_STOCKROOM
   const writer = async () => createStockroomWriter((await ready()).device({ offline }));
   stockroomWriteApi.saveBookState = async (bookId, mutate) => (await writer()).saveBookState(bookId, mutate);
   stockroomWriteApi.commitBookState = async (pending) => createStockroomWriter((await ready()).device()).commitBookState(pending);
-  stockroomWriteApi.updateSetting = async (key, mutate) => (await writer()).updateSetting(key, mutate);
+  // The Tax centre's own record isn't in this memory until its first save, which then starts from what the page shows.
+  stockroomWriteApi.updateSetting = async (key, mutate) => {
+    const seed = key === "taxCenter" ? (await stockroomApi.load()).taxCenter : null;
+    return (await writer()).updateSetting(key, (current) => mutate(current ?? seed));
+  };
   stockroomWriteApi.saveSetting = async (key, value, opts) => (await writer()).saveSetting(key, value, opts);
 
   // Exchange rates: no rate services are asked from the fixture. A logged expense in another currency takes 1.4, and
@@ -2505,11 +2509,18 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getFirstWeek = async () => ({ ...(await week?.()), publishes: "mixed" });
   (shopProfile as any).sells = "mixed";
   for (const name of ["getOrders", "getAllOrders", "getFulfillmentOrders", "getRecentFulfillmentOrders"]) api[name] = async () => busy.BUSY_ORDERS;
-  api.getOrderById = async (id: string) => busy.BUSY_ORDERS.find((o) => o.id === id) || null;
+  api.getOrderById = async (id: string) => busy.BUSY_ORDERS.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
   api.getBooks = async () => busy.BUSY_PRODUCTS;
   api.getAllBooks = async () => busy.BUSY_PRODUCTS;
+  const visits = api.getDailyAnalyticsBetween;
+  api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: {} }));
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
   api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
+  const cols = api.getCollections;
+  api.getCollections = async () => (await cols()).map((c: any) => ({ ...c, productIds: busy.BUSY_COLLECTIONS[c.name] || c.productIds }));
+  const queue = reviewQueueData.load;
+  const about = (d: any) => ({ id: d.id, data: () => ({ ...d.data(), bookId: busy.BUSY_REVIEWED[Number(d.id.slice(1)) - 1] }) });
+  reviewQueueData.load = async (...a: Parameters<typeof queue>) => { const p = await queue(...a); return { ...p, recent: p.recent.map(about), pending: p.pending.map(about) } as any; };
   const base = stockroomApi.load;
   stockroomApi.load = async () => busy.busyRecords(await base());
 }

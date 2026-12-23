@@ -16,6 +16,17 @@ export function reviewStats(reviews: any[]): ReviewStats {
   };
 }
 
+/** The products people rate highest, from published reviews: best average first, then the most reviews. */
+export function bestLoved(live: Array<{ bookId?: string; rating?: unknown; source?: string }>, count = 3): Array<{ id: string; average: number; count: number }> {
+  const by = new Map<string, { sum: number; count: number }>();
+  for (const r of live) {
+    if (!r.bookId || r.source === "booking" || !(Number(r.rating) >= 1)) continue;
+    const at = by.get(r.bookId) || { sum: 0, count: 0 };
+    by.set(r.bookId, { sum: at.sum + Number(r.rating), count: at.count + 1 });
+  }
+  return [...by].map(([id, v]) => ({ id, average: v.sum / v.count, count: v.count })).sort((a, b) => b.average - a.average || b.count - a.count).slice(0, count);
+}
+
 export function filterReviews(reviews: any[], opts: { status: string; rating: string; q: string; titles: Record<string, string> }) {
   const q = opts.q.trim().toLowerCase();
   return reviews.filter((r) => {

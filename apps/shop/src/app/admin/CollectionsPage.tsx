@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ExternalLink, GripVertical, Plus, X } from "lucide-react";
 import toast from "react-hot-toast";
 import "./collections.css";
+import "./lists.css";
+import { Photo } from "./riso/board";
 import { adminApi } from "./api";
 import { CATEGORIES } from "../features/site/constants";
 import { slugOfName } from "../features/site/categoryMembership.mjs";
@@ -96,31 +98,30 @@ function CollectionList({ list, books, categories, onOpen, onCreate, w }: {
             </div>} />
         </SectionCard>
       ) : (
-        <SectionCard flush collapsible={false} title="Your collections" description={`${list.length} collection${list.length === 1 ? "" : "s"}`}>
-          <ul className="col-list">
-            {list.map((c) => {
-              const auto = cleanRules(c.rules);
-              const count = auto ? books.filter((b) => b.status === "published" && matchesRules(b, auto, categories)).length : withoutMissing(c, books).length;
-              return (
-                <li key={c.id}>
-                  <button type="button" className="col-row" onClick={() => onOpen(c.id)}>
-                    <span className="col-art" aria-hidden>
-                      {c.photoUrl ? <img src={c.photoUrl} alt="" loading="lazy" decoding="async" />
-                        : thumbs(c).length ? thumbs(c).map((b: any) => photoOf(b) ? <img key={b.id} src={photoOf(b)} alt="" loading="lazy" decoding="async" /> : <span key={b.id} className="col-art-blank" />)
-                          : <span className="col-art-blank" />}
-                    </span>
-                    <span className="col-who">
-                      <span className="col-name">{c.name}</span>
-                      <span className="col-sub">{auto ? `Automatic: ${describeRules(auto, money)}` : `/collections/${c.slug}`}</span>
-                    </span>
-                    <span className="col-count">{productCount(count, w("book"))}</span>
-                    <span className="col-state">{c.hidden ? <StatusBadge tone="neutral">Hidden</StatusBadge> : count ? <StatusBadge tone="success">On your website</StatusBadge> : <StatusBadge tone="warning">Empty</StatusBadge>}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </SectionCard>
+        <ul className="cv-list" aria-label="Your collections">
+          {list.map((c) => {
+            const auto = cleanRules(c.rules);
+            const count = auto ? books.filter((b) => b.status === "published" && matchesRules(b, auto, categories)).length : withoutMissing(c, books).length;
+            const inside = thumbs(c);
+            return (
+              <li key={c.id}>
+                <button type="button" className="cv" onClick={() => onOpen(c.id)}>
+                  <span className="cv-art" data-n={c.photoUrl ? 1 : inside.length || 1}>
+                    {c.photoUrl ? <Photo src={c.photoUrl} name={c.name} />
+                      : inside.length ? inside.map((b: any) => <Photo key={b.id} src={photoOf(b)} name={b.title} />)
+                        : <span className="cv-none">{w("Add books to fill this page")}</span>}
+                    {c.hidden ? <StatusBadge tone="neutral" glyph={false}>Hidden</StatusBadge> : count ? null : <StatusBadge tone="warning" glyph={false}>Empty</StatusBadge>}
+                  </span>
+                  <span className="cv-words">
+                    <span className="cv-name">{c.name}</span>
+                    <span className="cv-count">{productCount(count, w("book"))}</span>
+                    <span className="cv-sub">{auto ? `Fills itself: ${describeRules(auto, money)}` : "Picked by hand"}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
       <Dialog open={naming} onClose={() => setNaming(false)} title="New collection" appearance="light"
         description="Name it the way shoppers would. You can change everything later."

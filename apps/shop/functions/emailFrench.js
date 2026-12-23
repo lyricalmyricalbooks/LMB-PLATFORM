@@ -133,6 +133,12 @@ const DEFAULT_NOTIFICATIONS_FR = Object.freeze({
     buttonText: "Écrire un avis",
     signoff: "Merci de nous lire,\nL'équipe {{shop_name}}",
   },
+  still_thinking: {
+    subject: "Toujours en tête?",
+    body: "Vous avez jeté un œil à {{item_title}}. C'est toujours ici, quand le moment vous conviendra.\n\n{{items_table}}",
+    buttonText: "Revoir",
+    signoff: "L'équipe {{shop_name}}",
+  },
 });
 
 /** A shop that doesn't sell books: the French default words that differ from a books shop's (like GOODS_EMAILS). */

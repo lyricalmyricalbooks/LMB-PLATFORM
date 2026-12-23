@@ -1,5 +1,5 @@
-// Books, drawn to Julian's "Shop Admin Redesign" mockup (11 November 2026): Import and Add book in the header, four
-// tiles (books, on sale online, running low, sold out), then one table in the shop's own order. The older catalog's
+// Products. Since the full restyle (23 December 2026) the page opens on photos: a grid of cards with the filters, the
+// search and the view switch in one white bar above it. The list and the type-in table are one press away. The older catalog's
 // filters, exports and drag-to-arrange left with the redesign; each row keeps a ⋯ menu (edit, duplicate, view, post,
 // delete) because nothing else on the page deletes a product. v4 (12 November 2026): tick boxes and a bulk bar with Set
 // as draft. The mockup's Mark sold out is left out: sold out comes from stock counts, which the stockroom owns.
@@ -10,8 +10,8 @@ import { isBookKind, productKind } from "../../shared/productOptions";
 import { isExampleProduct } from "./exampleProducts";
 import { notSoldIn, REPORT_DAYS } from "./productReport";
 import { reportData } from "./ProductReportCard";
-import { useState, useEffect, useMemo } from "react";
-import { List, Plus, Rows3, Table2, Upload } from "lucide-react";
+import { useState, useEffect, useMemo, type ReactNode } from "react";
+import { LayoutGrid, List, Plus, Rows3, Table2, Upload } from "lucide-react";
 import "./books.css";
 import { useShopSells, useShopWords } from "./shopWords";
 import { sellsBooks } from "./sells";
@@ -38,7 +38,8 @@ import { adminApi } from "./api";
 import { lowStockThreshold } from "./inventoryInsights";
 import toast from "react-hot-toast";
 import { ActionMenu, PageActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, PrimaryButton, SearchField, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
-import { Toolbar } from "./riso/calm";
+import { FilterTabs, Photo } from "./riso/board";
+import { productPhoto } from "./productPhoto";
 import { catalogFilterCounts, filterCatalogBooks, type CatalogViewFilter } from "./catalogFilter";
 import { LOW_STOCK, bookAuthor, bookReferences, listStatus, priceInfo, publicationState, stockInfo, stockroomCount } from "./catalogList";
 import { attentionReasons } from "./needsAttention";
@@ -56,6 +57,11 @@ interface BookCatalogProps {
 
 // Shop + stockroom: the Stockroom column shows the stockroom's own count beside the copies online.
 const COMBINED = combinedAdmin();
+
+type ProductsView = "photos" | "list" | "table";
+/** Photos or the list, remembered on this computer. The table is never remembered: it is a job, not a way to look. */
+const VIEW_KEY = "adminProductsView";
+const savedView = (): ProductsView => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "photos"; } catch { return "photos"; } };
 
 const slugOf = (b: any) => b.slug || (b.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
@@ -101,8 +107,11 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const [lastBulk, setLastBulk] = useState<{ label: string; undo: BulkChange[] } | null>(null);
   // Inventory's low-stock line, so "Running low" here matches Inventory, Home and the 8am email.
   const [lowLine, setLowLine] = useState(LOW_STOCK);
-  // Products round two, step 6: the list, or the same products as a table to type into.
-  const [view, setView] = useState<"list" | "table">("list");
+  // Photos, the list, or the same products as a table to type into (products round two, step 6).
+  const [view, setViewNow] = useState<ProductsView>(savedView);
+  const setView = (v: ProductsView) => { setViewNow(v); if (v !== "table") { try { localStorage.setItem(VIEW_KEY, v); } catch { /* not remembered */ } } };
+  /** Where Leave without saving goes: the view that was pressed. */
+  const [leavingTo, setLeavingTo] = useState<ProductsView>("photos");
   const [tableDirty, setTableDirty] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [siteCategories, setSiteCategories] = useState<string[]>([]);
@@ -202,6 +211,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
     <ActionMenu label={`Actions for ${b.title}`} actions={[
       { label: "Edit", onSelect: () => onEdit(b) },
       ...(quickable(b) ? [{ label: "Change price or stock", onSelect: () => setQuick(b) }] : []),
+      ...(view === "photos" && !picked.has(b.id) ? [{ label: "Select", onSelect: () => setPicked((p) => new Set(p).add(b.id)) }] : []),
       { label: "Make a copy", onSelect: () => duplicate(b) },
       { label: "View listing", onSelect: () => window.open(listingUrl(b), "_blank", "noopener") },
       // Social posts' composer, started with this product (plan 27.6).
@@ -281,24 +291,25 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   }
 
   const kindCheck = kindsToCheck(books);
-  // Option B of the Products page redesign (4 December 2026): the tiles are the filters, the rarer filters sit in one
-  // Filter menu, and the photo and kinds notes live in the To tidy up tile.
-  const pickView = (target: CatalogViewFilter) => { setView("list"); setViewFilter((cur) => (cur === target && target !== "all" ? "all" : target)); setPicked(new Set()); };
-  const tile = (label: string, value: number, target: CatalogViewFilter, tone?: "low" | "out" | "tidy", sub?: string) => (
-    <button type="button" className="bk-tile" data-tone={tone} aria-pressed={view === "list" && viewFilter === target} onClick={() => pickView(target)}>
-      <span>{label}</span>
-      <strong>{value}</strong>
-      {sub && <small>{sub}</small>}
-    </button>
-  );
-  const tidyParts = [noPhotoCount > 0 && `${noPhotoCount} no photo`, kindCheck.length > 0 && `${kindCheck.length} kind${kindCheck.length === 1 ? "" : "s"} to check`].filter(Boolean).join(" · ");
+  // The everyday filters are the tabs in the bar; the rarer ones and the tags sit in one Filter menu.
+  const pickFilter = (target: CatalogViewFilter) => { setViewFilter((cur) => (cur === target && target !== "all" ? "all" : target)); setPicked(new Set()); };
+  const pickTag = (tag: string) => { setTagFilter((cur) => (cur === tag ? "" : tag)); setPicked(new Set()); };
+  const show = (v: ProductsView) => {
+    if (v === view) return;
+    if (tableDirty) { setLeavingTo(v); setLeaving(true); return; }
+    if (v === "table") { setViewFilter("all"); setTagFilter(""); setSearchQuery(""); setPicked(new Set()); }
+    setView(v);
+  };
   const menuFilters: { id: CatalogViewFilter; label: string; count: number | undefined }[] = [
-    { id: "published", label: "Published", count: filterCounts.published },
     { id: "draft", label: "Drafts", count: filterCounts.draft },
     { id: "noPhoto", label: "No photos", count: noPhotoCount },
     { id: "unsold", label: `Not sold in ${REPORT_DAYS} days`, count: unsold ? unsold.size : undefined },
   ];
   const menuPick = menuFilters.find((f) => f.id === viewFilter);
+  const menuText = [menuPick?.label, tagFilter].filter(Boolean).join(", ");
+  const viewButton = (v: ProductsView, label: string, icon: ReactNode) => (
+    <button type="button" className="bk-view" aria-pressed={view === v} aria-label={label} title={label} onClick={() => show(v)}>{icon}</button>
+  );
   const tickedHere = shownRows.filter((b) => picked.has(b.id)).length;
   const allTicked = shownRows.length > 0 && tickedHere === shownRows.length;
   const tick = (id: string, on: boolean) => setPicked((p) => { const next = new Set(p); if (on) next.add(id); else next.delete(id); return next; });
@@ -314,40 +325,31 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         ]} />
         <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={onAdd}>{w("Add book")}</PrimaryButton>
       </PageActions>
-      <div className="bk-tiles bk-filter-tiles" role="group" aria-label={w("Which books to show")}>
-        {tile(w("All books"), filterCounts.all, "all")}
-        {tile("On sale online", filterCounts.published, "published")}
-        {tile("Running low", filterCounts.low, "low", filterCounts.low > 0 ? "low" : undefined)}
-        {tile("Sold out", filterCounts.soldOut, "soldOut", filterCounts.soldOut > 0 ? "out" : undefined)}
-        {tile("To tidy up", attentionCount, "attention", attentionCount > 0 || kindCheck.length > 0 ? "tidy" : undefined, tidyParts || (attentionCount > 0 ? "Details to fill in" : "All in order"))}
-      </div>
       {books.some(isExampleProduct) && <p className="rp-hint" role="status" style={{ margin: 0 }}>Some of these are examples so your shop isn't empty. They disappear when you add your first real product.</p>}
-      <Toolbar label={w("Search and filter books")}>
-        {view === "list" && <>
-          <div className="rp-grow">
-            <SearchField label={w("Filter books")} placeholder={w("Search books")} value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPicked(new Set()); }} />
-          </div>
-          <ActionMenu label={menuPick ? `Filter: ${menuPick.label}` : "More filters"} text={menuPick ? menuPick.label : "Filter"} pressed={!!menuPick} actions={[
-            ...menuFilters.map((f) => ({ label: f.label, hint: f.count === undefined ? "…" : String(f.count), checked: viewFilter === f.id, onSelect: () => pickView(f.id) })),
-            ...(menuPick ? [{ label: "Show everything", onSelect: () => pickView("all") }] : []),
+      <div className="bk-bar" role="search" aria-label={w("Search and filter books")}>
+        {view === "table" ? <strong className="bk-bar-note">Edit in a table</strong> : <>
+          <FilterTabs label={w("Which books to show")} value={menuPick ? "" : viewFilter} onChange={pickFilter} tabs={[
+            { id: "all", label: "All", count: filterCounts.all },
+            { id: "published", label: "On sale online", count: filterCounts.published },
+            { id: "low", label: "Running low", count: filterCounts.low },
+            { id: "soldOut", label: "Sold out", count: filterCounts.soldOut },
+            { id: "attention", label: "To tidy up", count: attentionCount },
           ]} />
-          {tagList.length > 0 && (
-            <label className="bk-tag-filter">
-              <span className="rp-sr-only">Tag</span>
-              <select className="rp-input" value={tagFilter} onChange={(e) => { setTagFilter(e.target.value); setPicked(new Set()); }}>
-                <option value="">Any tag</option>
-                {tagList.map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.count})</option>)}
-              </select>
-            </label>
-          )}
+          <SearchField label={w("Search books")} placeholder="Search" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPicked(new Set()); }} />
+          <ActionMenu label={menuText ? `Filter: ${menuText}` : "More filters"} text={menuText || "Filter"} pressed={!!menuText} actions={[
+            ...menuFilters.map((f) => ({ label: f.label, hint: f.count === undefined ? "…" : String(f.count), checked: viewFilter === f.id, onSelect: () => pickFilter(f.id) })),
+            ...tagList.map((t) => ({ label: `Tag: ${t.tag}`, hint: String(t.count), checked: tagFilter === t.tag, onSelect: () => pickTag(t.tag) })),
+            ...(menuText ? [{ label: "Show everything", onSelect: () => { pickFilter("all"); setTagFilter(""); } }] : []),
+          ]} />
         </>}
-        <div className="bk-views bk-view-switch" role="group" aria-label="How to show your products">
-          <button type="button" className="bk-view" aria-pressed={view === "list"} onClick={() => { if (tableDirty) setLeaving(true); else setView("list"); }}><List size={16} aria-hidden />List</button>
-          <button type="button" className="bk-view" aria-pressed={view === "table"} onClick={() => { setViewFilter("all"); setPicked(new Set()); setView("table"); }}><Table2 size={16} aria-hidden />Edit in a table</button>
+        <div className="bk-view-switch" role="group" aria-label="How to show your products">
+          {viewButton("photos", "Photos", <LayoutGrid size={17} aria-hidden />)}
+          {viewButton("list", "List", <List size={17} aria-hidden />)}
+          {viewButton("table", "Edit in a table", <Table2 size={17} aria-hidden />)}
         </div>
-      </Toolbar>
+      </div>
       {view === "table" && <ProductTable books={books} categories={siteCategories} linked={linkedStock} onSaved={loadBooks} onDirty={setTableDirty} />}
-      {view === "list" && <>
+      {view !== "table" && <>
       {unsoldOnly && <p className="bk-views-note">{w(`Live books with no paid order in the last ${REPORT_DAYS} days, longest wait first. Try a sale, a collection or a new photo.`)}</p>}
       {attentionOnly && <p className="bk-views-note">{w("Live books shoppers can see that are missing a photo, a weight, stock, a fact the law asks for, or what Google needs to show them well.")}</p>}
       {attentionOnly && attentionCount === 0 && <p className="rp-hint" role="status" style={{ margin: 0 }}>Nothing needs attention now.</p>}
@@ -361,7 +363,6 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       {(tagFilter || searchQuery || (viewFilter !== "all" && !attentionOnly)) && shownRows.length === 0 && (
         <p className="rp-hint" role="status" style={{ margin: 0 }}>{w("No books match these filters.")} <button type="button" className="rp-link" onClick={() => { setTagFilter(""); setSearchQuery(""); setViewFilter("all"); }}>Clear filters</button></p>
       )}
-      <div className="bk-table-card">
         {lastBulk && picked.size === 0 && (
           <div className="bk-bulk" role="status">
             <strong>{lastBulk.label}</strong>
@@ -389,6 +390,35 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
             <button type="button" className="bk-bulk-clear" onClick={() => setPicked(new Set())}>Clear</button>
           </div>
         )}
+        {view === "photos" && shownRows.length > 0 && (
+          <ul className="bk-cards" aria-label={w("Books")} data-picking={picked.size > 0 || undefined}>
+            {shownRows.map((b) => {
+              const stock = stockOf(b);
+              const st = listStatus(b, stock);
+              const low = st.text === "Live" && stock.kind === "low";
+              const left = Number.isFinite(stock.count) && stock.kind !== "soldout" ? `${stockText(b, stock.count)} left` : "";
+              const why = attentionOnly ? (reasons.get(b.id) || []).join(", ") : unsoldOnly && unsold?.has(b.id) ? unsoldWhy(b.id) : "";
+              const name = b.title || "Untitled";
+              const by = bookAuthor(b, authors);
+              return (
+                <li key={b.id} className="bk-card" data-picked={picked.has(b.id) || undefined} onClick={() => onEdit(b)}>
+                  <Photo src={productPhoto(b)} name={name} className="bk-card-photo" />
+                  {(low || st.text !== "Live") && <span className="bk-card-pill" data-tone={low ? "low" : st.text === "Sold out" ? "out" : undefined}>{low ? "Running low" : st.text}</span>}
+                  <label className="bk-card-tick" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${name}`} checked={picked.has(b.id)} onChange={(e) => tick(b.id, e.target.checked)} /></label>
+                  <div className="bk-card-words">
+                    <button type="button" className="bk-card-name" onClick={(e) => { e.stopPropagation(); onEdit(b); }}>{name}</button>
+                    <span className="bk-card-menu" onClick={(e) => e.stopPropagation()}>{actionsOf(b)}</span>
+                    {by && <span className="bk-card-by">{by}</span>}
+                    <span className="bk-card-price">{quickCell(b, priceInfo(b).text, "Price")}</span>
+                    {left && <span className="bk-card-left">{quickCell(b, left, "Stock")}</span>}
+                    {why && <span className="bk-card-why">{why}</span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {view === "list" && shownRows.length > 0 && <div className="bk-table-card">
         {/* A column that is empty on every row is left out (critique, 9 December 2026). */}
         <table className="bk-list">
           <caption className="rp-sr-only">{w("Books")}</caption>
@@ -405,19 +435,16 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
             <th scope="col"><span className="rp-sr-only">Actions</span></th>
           </tr></thead>
           <tbody>
-            {shownRows.map((b, i) => {
+            {shownRows.map((b) => {
               const stock = stockOf(b);
               const st = listStatus(b, stock);
-              const photo = b.photoUrl || b.photos?.[0]?.url;
               const by = bookAuthor(b, authors);
               return (
                 <tr key={b.id} onClick={() => onEdit(b)} data-picked={picked.has(b.id) || undefined}>
                   <td className="bk-check" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${b.title || "Untitled"}`} checked={picked.has(b.id)} onChange={(e) => tick(b.id, e.target.checked)} /></td>
                   <td>
                     <span className="bk-list-book">
-                      {photo
-                        ? <img src={photo} alt="" width={40} height={52} loading="lazy" decoding="async" className="bk-list-cover" />
-                        : <span className="bk-list-initials" data-tone={i % 4} aria-hidden="true">{initialsOf(b.title || "")}</span>}
+                      <Photo src={productPhoto(b)} name={b.title || ""} size={48} />
                       <span className="bk-list-who">
                         <button type="button" className="bk-list-title" onClick={(e) => { e.stopPropagation(); onEdit(b); }}>{b.title || "Untitled"}</button>
                         {by && <span className="bk-list-sub">{by}</span>}
@@ -437,7 +464,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
             })}
           </tbody>
         </table>
-      </div>
+        </div>}
       </>}
       {importDialog}
       {severalDialog}
@@ -462,7 +489,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         }} />}
       <ConfirmDialog open={leaving} title="Leave without saving?" confirmLabel="Leave without saving"
         message="Your changes in the table aren't saved yet. They'll be lost." tone="danger"
-        onConfirm={() => { setLeaving(false); setTableDirty(false); setView("list"); }} onCancel={() => setLeaving(false)} />
+        onConfirm={() => { setLeaving(false); setTableDirty(false); setView(leavingTo); }} onCancel={() => setLeaving(false)} />
       <ConfirmDialog open={!!deleting} title="Delete this title?" confirmLabel="Delete title"
         message={deleting ? `Are you sure you want to delete “${deleting.title}”? This cannot be undone.${referenceText}` : ""}
         onConfirm={() => { const b = deleting; setDeleting(null); deleteOne(b); }} onCancel={() => setDeleting(null)} />

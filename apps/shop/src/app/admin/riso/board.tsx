@@ -12,17 +12,19 @@ import "./board.css";
 export type BoardTone = "mint" | "apricot" | "sky" | "lilac";
 
 /** The row of tiles: the first is twice as wide as the others. On a phone they stack, the lead tile first. */
-export function Board({ children, label }: { children: ReactNode; label: string }) {
-  return <section className="rp-board" aria-label={label}>{children}</section>;
+export function Board({ children, label, stack }: { children: ReactNode; label: string; /** The two small tiles sit one above the other. */ stack?: boolean }) {
+  return <section className="rp-board" data-stack={stack || undefined} aria-label={label}>{children}</section>;
 }
 
-export function BoardTile({ title, aside, tone, media, className, children }: {
+export function BoardTile({ title, aside, tone, media, className, phone, children }: {
   title: ReactNode; aside?: ReactNode; tone?: BoardTone;
   /** Photos that fill the right side of the wide tile. */
-  media?: ReactNode; className?: string; children?: ReactNode;
+  media?: ReactNode; className?: string;
+  /** Keeps a small tile on a phone, where only the wide one shows otherwise. */
+  phone?: boolean; children?: ReactNode;
 }) {
   return (
-    <div className={`rp-btile${className ? ` ${className}` : ""}`} data-tone={tone} data-media={media ? "" : undefined}>
+    <div className={`rp-btile${className ? ` ${className}` : ""}`} data-tone={tone} data-media={media ? "" : undefined} data-phone={phone || undefined}>
       <div className="rp-btile-body">
         <div className="rp-btile-top"><h2>{title}</h2>{aside ? <span className="rp-btile-aside">{aside}</span> : null}</div>
         {children}
@@ -79,7 +81,7 @@ export function Bars({ bars, label, tone = "soft", ends }: { bars: Bar[]; label:
   // Words over a bar ("Best week, CA$812") are wider than it: in the first or last third they line up with its edge.
   const near = (b: Bar, i: number) => ((b.label?.length || 0) < 5 ? undefined : i < bars.length / 3 ? "start" : i >= (bars.length * 2) / 3 ? "end" : undefined);
   return (
-    <ul className="rp-bars" aria-label={label} data-tone={tone} data-ends={ends || undefined}>
+    <ul className="rp-bars" aria-label={label} data-tone={tone} data-ends={ends || undefined} data-many={bars.length > 16 || undefined}>
       {bars.map((b, i) => (
         <li key={b.key} data-near={near(b, i)} data-strong={b.strong || undefined} data-tip={b.tip}>
           <span className="rp-sr-only">{b.tip}</span>

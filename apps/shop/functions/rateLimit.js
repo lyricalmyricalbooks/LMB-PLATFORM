@@ -133,6 +133,8 @@ const LIMITS = {
   clientError: { max: 20, windowMs: 10 * 60 * 1000 },
   // Bookings (beta): the Book a time page reads times as the customer pages through days, then books.
   booking: { max: 120, windowMs: 10 * 60 * 1000 },
+  // Product pages telling the server what a subscriber looked at (stillThinking.js).
+  look: { max: 120, windowMs: 10 * 60 * 1000 },
   // Events and tickets (events.js): the shop's events page, starting an order and the buyer's own page.
   event: { max: 120, windowMs: 10 * 60 * 1000 },
   // Donations & tips (giving.js): the Support page and the giver's own page. Opening card pages has its own tighter limits there.

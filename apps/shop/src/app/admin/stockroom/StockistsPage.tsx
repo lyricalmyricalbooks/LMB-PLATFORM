@@ -6,7 +6,9 @@ import { useMemo, useState } from "react";
 import { LEDGER_TYPE_FILTERS } from "@stockroom/consignment-ledger-filter.js";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { Checkbox, DataTable, Dialog, Drawer, EmptyState, InkButton, PageActions, SecondaryButton, StatusBadge, type BadgeTone, type Column } from "../riso/components";
+import { usePhotoFinder } from "../productPhotos";
+import { Board, BoardTile, FilterTabs, Initials, ListCard, PartBar, PhotoStack, TileList, TileRow } from "../riso/board";
+import { Checkbox, Dialog, Drawer, EmptyState, InkButton, PageActions, SearchField, SecondaryButton, StatusBadge, type BadgeTone } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { StockistMoveDialog, type MoveKind } from "./StockistMoveDialog";
@@ -22,6 +24,8 @@ import { buildStockists, markInvoicePaid, moneyText, stockistsSummary, type Stoc
 import "./money.css";
 import "./stockroom.css";
 import "./stockists.css";
+import "./stock.css";
+import "../lists.css";
 
 const STATE_BADGE: Record<Stockist["state"], { tone: BadgeTone; words: string }> = {
   overdue: { tone: "danger", words: "Invoice overdue" },
@@ -216,8 +220,6 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
   const canWrite = !!(onSaved && books && books.length);
   const moveBook = move && books ? books.find((b) => b.id === move.bookId) : undefined;
   const current = view.stockists.find((s) => s.key === open) || null;
-  // Only states that ask for something get a chip; settled and holding shops read plainly, as in the mockup.
-  const flagged = (s: Stockist) => s.state === "overdue" || s.state === "mismatch" || s.state === "owes";
   const summary = useMemo(() => stockistsSummary(view), [view]);
   // v4: one action per row. Settle marks their one open invoice paid (or opens them when there are several); money
   // owed with no invoice yet asks for one; anything else is up to date.
@@ -227,22 +229,24 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
     if (open.length === 1) setPaying(open[0]);
   };
   const action = (s: Stockist) => {
-    if (s.invoices.some((i) => i.payable)) return <InkButton size="sm" onClick={() => settle(s)} aria-label={`Settle with ${s.name}`}>Settle</InkButton>;
+    if (s.invoices.some((i) => i.payable)) return <SecondaryButton size="sm" onClick={() => settle(s)} aria-label={`Settle with ${s.name}`}>Settle</SecondaryButton>;
     if (s.owed.length && onNewInvoice) return <SecondaryButton size="sm" onClick={() => { setNotice(null); onNewInvoice(s.name); }} aria-label={`Bill ${s.name}`}>Bill them</SecondaryButton>;
-    return <span className="rp-sk-uptodate">Up to date</span>;
+    return null;
   };
-  const columns: Column<Stockist>[] = [
-    { key: "shop", header: "Shop", lead: true, render: (s) => <>
-      <button type="button" className="rp-sr-open" onClick={() => setOpen(s.key)} aria-label={`Open ${s.name}: balance, invoices and ledger`}>{s.name}</button>
-      {flagged(s) && <> <StatusBadge glyph={false} tone={STATE_BADGE[s.state].tone}>{STATE_BADGE[s.state].words}</StatusBadge></>}
-      <div className="rp-hint">{[where(s), `${s.rate}% commission`].filter(Boolean).join(" · ")}</div>
-    </> },
-    { key: "copies", header: "Out", numeric: true, render: (s) => s.onShelf },
-    { key: "sold", header: "Sold", numeric: true, render: (s) => s.sold },
-    { key: "owed", header: "Owed", numeric: true, render: (s) => s.owed.length ? moneyText(s.owed) : "—" },
-    { key: "settled", header: "Last settled", render: (s) => summary.lastSettled[s.key] ? fmtD(new Date(summary.lastSettled[s.key]!).toISOString().slice(0, 10)) : "—" },
-    ...(onSaved ? [{ key: "act", header: "Action", render: (s: Stockist) => <span onClick={(e) => e.stopPropagation()}>{action(s)}</span> } satisfies Column<Stockist>] : []),
-  ];
+  const photoOf = usePhotoFinder();
+  const [show, setShow] = useState<"all" | "owes" | "overdue">("all");
+  const [query, setQuery] = useState("");
+  const owing = useMemo(() => view.stockists.filter((s) => s.owed.length).sort((a, b) => b.overdue.length - a.overdue.length || (b.owed[0]?.amount || 0) - (a.owed[0]?.amount || 0)), [view]);
+  const late = view.stockists.filter((s) => s.overdue.length);
+  const lateNote = (s: Stockist) => s.overdue.length ? `invoice ${Math.max(...s.overdue.map((i) => i.daysLate ?? 0))} days late` : summary.pendingByStockist[s.key] ? w(summary.pendingByStockist[s.key] === 1 ? "1 copy sold" : `${summary.pendingByStockist[s.key]} copies sold`) : "";
+  const onShelves = useMemo(() => {
+    const out = new Map<string, { id: string; title: string; n: number }>();
+    for (const s of view.stockists) for (const t of s.titles) if (t.onShelf > 0) out.set(t.bookId, { id: t.bookId, title: t.bookTitle, n: (out.get(t.bookId)?.n || 0) + t.onShelf });
+    return [...out.values()].sort((a, b) => b.n - a.n);
+  }, [view]);
+  const shown = [...owing, ...view.stockists.filter((s) => !s.owed.length)].filter((s) => (show === "all" || (show === "owes" ? s.owed.length > 0 : s.overdue.length > 0)) && `${s.name} ${where(s)}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const openShop = (s: Stockist) => { setNotice(null); setOpen(s.key); };
+  const settledOn = (s: Stockist) => summary.lastSettled[s.key] ? `Last settled ${fmtD(new Date(summary.lastSettled[s.key]!).toISOString().slice(0, 10))}` : "Never settled";
   // v4: Add a stockist and Edit details are their own page (Back returns to the list).
   if (details && onSaved && books && (details === "add" || current)) return (
     <StockistDetailsDialog books={books} shop={details === "edit" ? current!.name : undefined}
@@ -255,21 +259,66 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
     <div className="rp-sk">
       {canWrite && view.stockists.length > 0 && <PageActions><InkButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</InkButton></PageActions>}
       {view.stockists.length ? (<>
-        <ul className="rp-sk-tiles" aria-label="Stockists at a glance">
-          <li className="rp-sk-tile" data-tone="sky"><span>{w("Copies out with stockists")}</span><strong>{summary.unitsOut}</strong>
-            <small>{view.stockists.length === 1 ? "At 1 shop" : `At ${view.stockists.length} shops`}</small></li>
-          <li className="rp-sk-tile" data-tone="apricot"><span>Sold, not paid yet</span><strong>{moneyText(summary.owed) || "Nothing"}</strong>
-            <small>{summary.pendingUnits === 1 ? w("1 copy") : w(`${summary.pendingUnits} copies`)}</small></li>
-          <li className="rp-sk-tile" data-tone="mint"><span>Settled this year</span><strong>{moneyText(summary.settledThisYear) || "Nothing yet"}</strong>
-            <small>{summary.settledCount === 1 ? "1 invoice paid" : `${summary.settledCount} invoices paid`}</small></li>
-        </ul>
-        {view.overdueCount > 0 && (
-          <p className="rp-notes-line" role="status">{view.overdueCount === 1 ? "1 invoice is" : `${view.overdueCount} invoices are`} overdue: {moneyText(view.overdueTotals)}.</p>
+        <Board label="Stockists at a glance">
+          {owing.length ? (
+            <BoardTile title="They owe you" tone="apricot">
+              <p className="rp-btile-big">{moneyText(summary.owed)}</p>
+              <TileList label="Who owes you">{owing.slice(0, 3).map((s) => <TileRow key={s.key} media={<Initials name={s.name} plain />} name={s.name} note={[moneyText(s.owed), lateNote(s)].filter(Boolean).join(", ")} warn={s.overdue.length > 0} onOpen={() => openShop(s)} />)}</TileList>
+            </BoardTile>
+          ) : (
+            <BoardTile title="They owe you" tone="mint">
+              <p className="rp-btile-big" data-size="words">Every stockist is paid up</p>
+              <p className="rp-btile-note">When a shop sells something of yours, what it owes shows here.</p>
+            </BoardTile>
+          )}
+          <BoardTile title="On their shelves" tone="sky">
+            <p className="rp-btile-big">{summary.unitsOut} <small>{summary.unitsOut === 1 ? w("copy") : w("copies")}</small></p>
+            <p className="rp-btile-note">{view.stockists.length === 1 ? "at 1 shop" : `at ${view.stockists.length} shops`}</p>
+            <PhotoStack items={onShelves.map((t) => ({ src: photoOf(t), name: t.title }))} />
+          </BoardTile>
+          <BoardTile title="Settled this year">
+            <p className="rp-btile-big" data-size="name">{moneyText(summary.settledThisYear) || "Nothing yet"}</p>
+            {summary.settledCount > 0 && <p className="rp-btile-note">{summary.settledCount === 1 ? "1 invoice paid" : `${summary.settledCount} invoices paid`}</p>}
+          </BoardTile>
+        </Board>
+        {view.otherOverdue > 0 && (
+          <p className="rp-notes-line" role="status">{view.otherOverdue === 1 ? "1 more late invoice is" : `${view.otherOverdue} more late invoices are`} for people, not stockists: see Invoices.</p>
         )}
-        <section className="rp-card rp-reorder-card" aria-labelledby="rp-sk-title">
-          <h2 className="rp-sr-only" id="rp-sk-title">Stockists</h2>
-          <DataTable caption="Stockists" columns={columns} rows={view.stockists} rowKey={(s) => s.key} stackOnPhone onRowClick={(s) => setOpen(s.key)} />
-        </section>
+        <ListCard label="Stockists" head={<>
+          <FilterTabs label="Show" value={show} onChange={setShow} tabs={[
+            { id: "all" as const, label: "All", count: view.stockists.length },
+            { id: "owes" as const, label: "Owe you", count: owing.length },
+            ...(late.length || show === "overdue" ? [{ id: "overdue" as const, label: "Late", count: late.length }] : []),
+          ]} />
+          {view.stockists.length > 5 && <SearchField label="Search stockists" placeholder="Shop or town" value={query} onChange={(e) => setQuery(e.target.value)} />}
+        </>}>
+          {shown.length ? (
+            <table className="rp-listtable">
+              <caption className="rp-sr-only">Stockists</caption>
+              <thead><tr>
+                <th scope="col" colSpan={2}>Shop</th>
+                <th scope="col" className="rp-wide"><span className="rp-stock-legend"><span data-look="ink">On their shelf</span><span data-look="soft">Sold</span></span></th>
+                <th scope="col">Owes you</th>
+                {onSaved && <th scope="col"><span className="rp-sr-only">What to do</span></th>}
+              </tr></thead>
+              <tbody>
+                {shown.map((s) => (
+                  <tr key={s.key} data-open="" onClick={() => openShop(s)}>
+                    <td className="ls-pic"><Initials name={s.name} /></td>
+                    <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); openShop(s); }} aria-label={`Open ${s.name}: balance, invoices and ledger`}>{s.name}</button>
+                      <span className="rp-row-sub">{s.city || where(s)}<span className="rp-wide-only">{`${s.city && (s.region || s.country) ? `, ${[s.region, s.country].filter(Boolean).join(", ")}` : ""}${where(s) ? ", " : ""}${s.rate}% commission`}</span></span></td>
+                    <td className="rp-wide rp-stock-parts"><PartBar parts={[{ key: "shelf", value: s.onShelf, name: "On their shelf", look: "ink" }, { key: "sold", value: s.sold, name: "Sold", look: "soft" }]} />
+                      <span className="rp-row-sub">{[`${s.onShelf} on their shelf`, `${s.sold} sold`, s.returned ? `${s.returned} returned` : ""].filter(Boolean).join(", ")}</span></td>
+                    <td>{s.owed.length ? <strong>{moneyText(s.owed)}</strong> : <span className="ls-quiet">Nothing</span>}
+                      <span className="rp-row-sub">{s.overdue.length ? lateNote(s).replace("invoice", "Invoice") : settledOn(s)}</span>
+                      {s.state === "mismatch" && <StatusBadge glyph={false} tone={STATE_BADGE.mismatch.tone}>{STATE_BADGE.mismatch.words}</StatusBadge>}</td>
+                    {onSaved && <td className="ls-acts" onClick={(e) => e.stopPropagation()}>{action(s)}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <EmptyState inline title="No stockists match" description="Nothing here fits this filter." action={<SecondaryButton onClick={() => { setShow("all"); setQuery(""); }}>Show every stockist</SecondaryButton>} />}
+        </ListCard>
       </>) : <EmptyState sketch="rows" icon="🏪" title="No stockists yet" description={w("Shops that hold your books on consignment appear here, with what they owe you.")} action={canWrite ? <InkButton onClick={() => { setNotice(null); setDetails("add"); }}>Add a stockist</InkButton> : undefined} />}
       <Drawer open={!!current} onClose={() => { setOpen(null); setNotice(null); }} title={current?.name || ""} description={onSaved ? undefined : "Read-only."}>
         {current && <Detail s={current} notice={notice} onPay={onSaved ? (i) => { setNotice(null); setPaying(i); } : undefined}

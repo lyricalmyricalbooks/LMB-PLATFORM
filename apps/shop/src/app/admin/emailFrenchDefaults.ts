@@ -117,5 +117,11 @@ export const FRENCH_DEFAULTS: Record<string, FrenchFields> = {
     "body": "Bonjour {{customer_name}},\n\nNous espérons que les livres de votre commande {{order_id}} sont bien arrivés. Si vous avez un moment, nous aimerions savoir ce que vous en pensez : un court avis aide d'autres lecteurs à trouver leur prochain livre. Chaque titre ci-dessous ouvre sa page, où se trouve le formulaire d'avis.",
     "buttonText": "Écrire un avis",
     "signoff": "Merci de nous lire,\nL'équipe {{shop_name}}"
+  },
+  "still_thinking": {
+    "subject": "Toujours en tête?",
+    "body": "Vous avez jeté un œil à {{item_title}}. C'est toujours ici, quand le moment vous conviendra.\n\n{{items_table}}",
+    "buttonText": "Revoir",
+    "signoff": "L'équipe {{shop_name}}"
   }
 };

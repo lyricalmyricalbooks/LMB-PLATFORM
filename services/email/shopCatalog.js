@@ -26,6 +26,12 @@ export const DEFAULT_WORDS = Object.freeze({
     "buttonText": "Write a review",
     "off": true
   },
+  "still_thinking": {
+    "subject": "Still on your mind?",
+    "body": "You had a look at {{item_title}}. Here it is, whenever you're ready.\n\n{{items_table}}",
+    "buttonText": "Look again",
+    "off": true
+  },
   "order_confirmation": {
     "subject": "Order confirmed: {{order_id}}",
     "body": "Hi {{customer_name}},\n\nThank you for your purchase! We've received your order and are preparing it for shipment. We will send you another email when it has shipped.",
@@ -165,6 +171,7 @@ const ROWS = [
   ["newsletter-confirm", "Confirm your newsletter sign-up", "customers", "A shopper signs up for the newsletter", "shopper", { kinds: ["newsletter-confirm"] }],
   ["newsletter", "Newsletter", "customers", "The shop sends its newsletter", "shopper", { kinds: ["newsletter"] }],
   ["abandoned-cart", "Left something in your bag", "customers", "A shopper leaves without paying", "shopper", { template: "abandoned_cart", kinds: ["abandoned-cart"] }],
+  ["still-thinking", "Still on your mind?", "customers", "A subscriber looks at a product and doesn't buy, once the shop turns it on", "shopper", { template: "still_thinking", kinds: ["still-thinking"] }],
   ["back-in-stock", "Back in stock", "customers", "A product a shopper waited for comes back", "shopper", { kinds: ["back-in-stock"] }],
 
   ["new-order", "New order", "team", "A shopper pays, or orders to pay later", "team", { alert: "newOrder", kinds: ["shop-new-order", "shop-pending-order"] }],
@@ -224,7 +231,7 @@ const SAMPLE = {
   customer_name: "Ada", order_id: "#1042", shop_name: "Moth Press", total_price: "$32.00", tracking_carrier: "Canada Post",
   tracking_number: "7023 4410 1192", status: "out for delivery", items_list: "1 × The Night Garden", payment_method: "bank transfer",
   expires_on: "15 December", note: "", amount: "$25", recipient_name: "Sam", sender_name: "Ada", message: "Happy birthday!",
-  code: "GIFT-7KQ2", expires: "", request: "return",
+  item_title: "The Night Garden", item_price: "$32.00", code: "GIFT-7KQ2", expires: "", request: "return",
 };
 
 /** One shop email in the shop's default words, filled with sample words: { subject, body, buttonText } or null. */

@@ -5,6 +5,7 @@
 import { functionFetch } from "../../lib/functionsBase";
 import { inEditorPreview } from "../../lib/trackingGuard";
 import { ga4Event } from "../../lib/ga4";
+import { forgetReader, rememberReader } from "../../lib/stillThinking";
 
 export const isEmailAddress = (email: string) => /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(String(email || "").trim());
 
@@ -32,5 +33,9 @@ export async function newsletterLinkAction(action: "confirm" | "unsubscribe", em
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(action === "confirm" ? { action: "newsletterConfirm", email, token } : { action: "unsubscribe", email, token }),
   });
+  if (response.ok) {
+    if (action === "confirm") rememberReader(email, (await response.json().catch(() => null))?.reader);
+    else forgetReader();
+  }
   return response.ok;
 }
