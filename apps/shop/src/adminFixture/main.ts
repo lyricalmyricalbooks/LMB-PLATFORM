@@ -2513,6 +2513,8 @@ let helperShown = false;
       if (body.op === "skip") return {};
       if (body.op === "miss") return {};
       if (body.op === "ask") {
+        if (/best sell/i.test(body.words)) return { say: "Your best sellers in the last 30 days:\nStoneware mug: 42 sold\nBeeswax candle, set of two: 31 sold\nTea towel: 18 sold\nBotanical print: 9 sold\nPress shirt: 4 sold\nThe mugs are close to running out.", looked: ["sales, last 30 days"] };
+        if (/how did november/i.test(body.words)) return { say: "November was your best month since June.\nSales: $1,284\nOrders: 31\nMore than October: $212, up 19.8%", looked: ["sales, November 2026 and October 2026"] };
         if (/november/i.test(body.words)) return { say: "November came to $1,284 from 31 orders. That is $212 more than October, up 19.8%.", looked: ["sales, November 2026 and October 2026"] };
         if (/clear out/i.test(body.words)) return { job: { ...jobOf("proposed", ["waiting", "waiting"]), title: "Clear out the tea towels", goal: { aim: "None left", by: "2027-01-31", start: 42, active: false }, steps: [
           step("2026-12-22", "waiting", { summary: "Put 1 product on sale, 15% off", changes: [line("Linen tea towel", "isOnSale", "On sale", false, true), line("Linen tea towel", "salePrice", "Sale price", null, 11.9)] }),
