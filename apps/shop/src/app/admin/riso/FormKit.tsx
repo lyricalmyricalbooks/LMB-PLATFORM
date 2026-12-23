@@ -170,9 +170,10 @@ function markAttempted(from: HTMLElement | null) {
   (from?.closest("main") || document.body).classList.add("rp-fk-attempted");
 }
 
-export function StatusBar({ status, primaryLabel, onPrimary, busy, blocked, onBlocked, cancelLabel, onCancel, secondary }: {
+export function StatusBar({ status, primaryLabel, onPrimary, busy, blocked, onBlocked, cancelLabel, onCancel, secondary, quiet }: {
   status: FormStatus; primaryLabel: string; onPrimary: () => void; busy?: boolean; blocked?: boolean; onBlocked?: () => void;
   cancelLabel?: string; onCancel?: () => void;
+  /** Nothing to save: the bar steps away, so it never covers a page that is only being read. */ quiet?: boolean;
   /** A second button before the main one ("Save draft" next to "Publish"). Dimmed while `blocked`; pressing it then calls `onBlocked`. */
   secondary?: { label: string; onClick: () => void; blocked?: boolean; onBlocked?: () => void };
 }) {
@@ -193,7 +194,7 @@ export function StatusBar({ status, primaryLabel, onPrimary, busy, blocked, onBl
     return () => document.removeEventListener("focusin", onFocus);
   }, []);
   return (
-    <div ref={bar} className="rp-fk-status" role="region" aria-label="Form status">
+    <div ref={bar} className="rp-fk-status" data-quiet={quiet || undefined} role="region" aria-label="Form status">
       <span className="rp-fk-status-text" role="status"><span className="rp-fk-dot" data-tone={status.tone} aria-hidden />{status.short ? <><span className="rp-fk-long">{status.text}</span><span className="rp-fk-short" aria-hidden>{status.short}</span></> : status.text}</span>
       <span className="rp-fk-status-actions">
         {onCancel && <button type="button" className={`rp-fk-cancel${secondary ? " rp-fk-cancel-extra" : ""}`} onClick={onCancel} disabled={busy}>{cancelLabel || "Cancel"}</button>}

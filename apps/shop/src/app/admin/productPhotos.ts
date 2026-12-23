@@ -34,3 +34,9 @@ export function usePhotoFinder(): PhotoFinder {
   }, []);
   return useMemo(() => photoFinder(books), [books]);
 }
+
+/** Three of the shop's own photos for the drawings on empty pages (riso/components.tsx `EmptyState`). */
+export async function shopPhotos(): Promise<string[]> {
+  const books = await loadOrderBooks();
+  return [...new Set((books || []).map((b) => productPhoto(b)).filter(Boolean))].slice(0, 3);
+}

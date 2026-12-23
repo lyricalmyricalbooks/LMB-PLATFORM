@@ -5,7 +5,7 @@ import { Link2, Plus, Trash2, Upload } from "lucide-react";
 import { DiscountMoveDialog } from "./DiscountMoveDialog";
 import { MoreMenu } from "./riso/calm";
 import { FilterTabs, Meter } from "./riso/board";
-import { discountTicket } from "./discountTicket";
+import { discountTicket, ticketTone } from "./discountTicket";
 import { shopNameFromSettings } from "../features/site/shopIdentity";
 import { SetOfferForm } from "./SetOfferForm";
 import "./marketing.css";
@@ -548,7 +548,7 @@ export function Discounts() {
             const t = discountTicket(d, books || []);
             const auto = isAutomatic(d);
             return (
-              <li key={d.id} className="dt" data-tone={t.live ? (auto ? "sky" : "mint") : undefined} onClick={() => edit(d)}>
+              <li key={d.id} className="dt" data-tone={t.live ? ticketTone(d.type) : undefined} onClick={() => edit(d)}>
                 <div className="dt-main">
                   <h2 className="dt-offer">{t.offer}</h2>
                   <p className="dt-who">{w(t.who)}{auto && t.live ? ", applies by itself" : ""}</p>

@@ -425,6 +425,7 @@ export function StoreSwitcher({ name, tag, storesUrl, addUrl, onOverview }: {
     <div className="rp-store-switcher" ref={wrap}>
       <button type="button" className="rp-store-switch" aria-haspopup="menu" aria-expanded={open}
         aria-controls={open ? menuId : undefined} onClick={() => setOpen((v) => !v)}>
+        <span className="rp-store-mark" aria-hidden>{(typeof name === "string" && name.trim()[0] || "S").toUpperCase()}</span>
         <span className="rp-brand-text">
           <span className="rp-wordmark">{name}</span>
           {tag ? <span className="rp-store-tag">{tag}</span> : null}

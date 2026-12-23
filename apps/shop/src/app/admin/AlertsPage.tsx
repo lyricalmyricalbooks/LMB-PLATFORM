@@ -67,7 +67,7 @@ export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, onOpe
     return (
       <>
         {drawn.map((a, i) => (
-          <TodoLine key={a.id} title={w(a.title)} detail={w(a.detail)} lead={part === "urgent" && i === 0} alert={a.tone === "danger"}
+          <TodoLine key={a.id} kind={a.action === "stock" ? "Stock" : a.action === "order" || a.action === "orders" ? "Orders" : undefined} title={w(a.title)} detail={w(a.detail)} lead={part === "urgent" && i === 0} alert={a.tone === "danger"}
             action={ACTION_LABEL[a.action] || "Review orders"} onAction={() => run(a)}
             menu={{ label: `More for ${w(a.title)}`, actions: [{ label: "Hide for now", onSelect: () => onDismiss(a) }] }} />
         ))}
