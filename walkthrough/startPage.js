@@ -68,6 +68,7 @@ export const START_SECTIONS = Object.freeze([
     intro: "A press finding the platform, signing up and paying for its plan. Nothing is charged: payments are pretend.",
     links: [
       { name: "Waitlist", href: "/waitlist/", who: null, try: "The plans and Start your free trial. Joining the waitlist keeps your email only in this walkthrough." },
+      { name: "See your own shop", href: "/see-your-shop/", who: null, try: "Type hollowandpine.example: the made-up shop's ten things show in a Colophon website. Any other address says it couldn't look, and takes a name and photos instead. Keep this shop carries it into sign-up." },
       { name: "Start your free trial (the front door)", href: "/join/", who: null, try: "Type any made-up email: the six-digit code lands in the practice inbox. Then three questions and the terms, and the store is made with a free trial of both apps." },
       { name: "Sign up", href: "/signup/?as=newcomer@example.com", who: "newcomer@example.com", try: "Continue with Google, answer the questions and pick a plan. The new shop is made in about a minute, then shows on the account page." },
       { name: "Your shops (the account page)", href: "/account/?as=owner@example.com", who: "owner@example.com", try: "Three made-up presses: one on its trial, one paused, one paying. Invite someone to help with a shop, or open its Plan & billing." },

@@ -53,16 +53,18 @@ export function seoPlan(shop: SeoShop, written: ReadonlySet<string> = new Set())
   return { check, picks: picks.slice(0, SEO_AT_ONCE), more: Math.max(0, picks.length - SEO_AT_ONCE), siteName, thin };
 }
 
+const STOCK_NOW = /\b(?:sold out|in stock|out of stock|low stock|(?:few|\d+) left|while (?:it|they|stocks?|supplies))\b/i;
 const figures = (words: string) => (words.match(/\d+(?:[.,]\d+)?/g) || []);
 /**
  * The AI's words as the change to propose, or null when none can be used: too long, too short, the same as now, or
- * holding a number the product's own facts don't have (a size or price it made up).
+ * holding a number the product's own facts don't have (a size or price it made up). Words about today's stock don't
+ * last either: Google shows them for weeks.
  */
 export function seoItem(pick: SeoPick, out: { metaTitle?: unknown; metaDescription?: unknown }, facts: unknown) {
   const known = new Set(figures(JSON.stringify(facts)));
   const good = (value: unknown, now: unknown, min: number, max: number) => {
     const words = String(value ?? "").trim();
-    return words.length >= min && words.length <= max && words !== String(now ?? "").trim() && figures(words).every((n) => known.has(n)) ? words : "";
+    return words.length >= min && words.length <= max && words !== String(now ?? "").trim() && !STOCK_NOW.test(words) && figures(words).every((n) => known.has(n)) ? words : "";
   };
   const set = {
     ...(pick.title && good(out.metaTitle, pick.book.metaTitle, 3, TITLE_MAX) ? { metaTitle: String(out.metaTitle).trim() } : {}),

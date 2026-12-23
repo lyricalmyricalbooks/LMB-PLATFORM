@@ -59,6 +59,13 @@ describe("reading the answer", () => {
     expect(job([{ kind: "sale_end", productIds: ["mug"], date: "2027-01-01" }])[0].on).toBe("2027-01-01");
   });
 
+  it("keeps the owner's own words when the note comes back empty", () => {
+    const empty = answer({ kind: "remember", rule: "note", productIds: [], description: "" });
+    expect(readAnswer(empty, undefined, "From now on, never use exclamation marks").rules).toEqual([{ kind: "note", text: "From now on, never use exclamation marks" }]);
+    expect(readAnswer(empty).rules).toBeUndefined();
+    expect(readAnswer(answer({ kind: "remember", rule: "never_sale", productIds: [] }), undefined, "Never discount it").rules).toBeUndefined();
+  });
+
   it("only speaks when there is nothing safe to do", () => {
     expect(readAnswer(answer({ kind: "answer", say: "Refunds are done by hand." }))).toEqual({ say: "Refunds are done by hand." });
     for (const bad of ["not json", { kind: "refund" }, { kind: "constructor" }, { kind: "update", changes: [] }, { kind: "sale_end", productIds: [] }]) {
