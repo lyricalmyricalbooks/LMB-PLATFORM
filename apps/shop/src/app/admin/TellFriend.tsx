@@ -2,6 +2,7 @@
 // card once that order is paid. The server prices the saving and makes the card (functions/tellFriend.js); this page only
 // saves the owner's three choices (`settings/website` › referrals) and reads what the program did this month.
 import { useEffect, useMemo, useState } from "react";
+import { Gift, Link2, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
 import { referralProgram, type FriendReward, type ReferralProgram } from "../../shared/referrals";
 import { buildStorefrontTokenVars } from "../features/site/themeTokens";
@@ -100,9 +101,9 @@ export function TellFriend({ settings, onSaved }: { settings: any; onSaved: (pat
         </FormSection>
         <FormSection title="How it works">
           <ol className="tf-steps">
-            <li><strong>Ann sends her link</strong><span>From her account or the thank-you page.</span></li>
-            <li><strong>Priya buys with {saving1}</strong><span>Only on a first order. It fills itself in.</span></li>
-            <li><strong>Ann is emailed a {reward} gift card</strong><span>Once Priya has paid for at least {money(draft.rewardCents / 50)} of goods. Never for buying from herself, and a full refund cancels it.</span></li>
+            <li><i aria-hidden="true"><Link2 size={19} /></i><strong>Ann sends her link</strong><span>From her account or the thank-you page.</span></li>
+            <li data-tone="sky"><i aria-hidden="true"><ShoppingBag size={19} /></i><strong>Priya buys with {saving1}</strong><span>Only on a first order. It fills itself in.</span></li>
+            <li data-tone="mint"><i aria-hidden="true"><Gift size={19} /></i><strong>Ann is emailed a {reward} gift card</strong><span>Once Priya has paid for at least {money(draft.rewardCents / 50)} of goods. Never for buying from herself, and a full refund cancels it.</span></li>
           </ol>
         </FormSection>
       </FormPage>

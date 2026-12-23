@@ -7,9 +7,10 @@ import { useEffect, useState } from "react";
 import { Check, ExternalLink, FileText, Flag, Gift, HeartHandshake, Mail, Megaphone, Pencil, Play, Plus, Send, Settings2, Square, Trash2, ShieldCheck, Undo2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu, Dialog } from "./riso/components";
+import { Bars, Board, BoardTile, Initials, InitialsStack, ListCard } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { givingAdmin, type AdminFundraiser, type AdminGift, type FundraiserUpdate, type GivingList } from "./givingApi";
-import { amountFromText, blankReward, blockedLine, charityFormOf, charityKindText, charityToSave, dayText, fundraiserLines, giverLine, goalFromText, honourText, rewardLine, rewardRowsOf, receiptText, rewardsFromRows, shipToText, updateBusy, updateState, withAmount, type CharityForm, type RewardRow } from "./givingView";
+import { amountFromText, blankReward, blockedLine, charityFormOf, charityKindText, charityToSave, dayText, fundraiserLines, giftMonths, giverLine, goalFromText, honourText, rewardLine, rewardRowsOf, receiptText, rewardsFromRows, shipToText, updateBusy, updateState, withAmount, type CharityForm, type RewardRow } from "./givingView";
 import { moneyText } from "./eventsView";
 import { MAX_AMOUNTS, MAX_THANKS, MAX_TIP_CHOICES, cleanTipPercents, type GivingSettings } from "../../shared/givingRules";
 import { MAX_REWARDS, MAX_REWARD_TEXT, MAX_REWARD_TITLE, MAX_REWARD_WHEN, MAX_STORY, MAX_TITLE, dayAfter, goalProgress, type FundraiserInput } from "../../shared/fundraiserRules";
@@ -40,6 +41,11 @@ export function Giving() {
   const currency = data.currency || SHOP_CURRENCY;
   const money = (minor: number) => moneyText(minor, currency);
   const { totals, blocked } = data;
+  const real = data.gifts.filter((g) => g.status === "paid" && !g.test);
+  const givers = [...new Set(real.filter((g) => !g.anonymous && g.name).map((g) => g.name))];
+  const toSend = real.filter((g) => g.reward && !g.reward.sentAt).length;
+  const biggest = real.reduce<AdminGift | null>((top, g) => (!top || g.amountMinor > top.amountMinor ? g : top), null);
+  const months = giftMonths(real, totals.gifts, money);
 
   return (
     <div className="bkg-page gvg-page">
@@ -53,23 +59,28 @@ export function Giving() {
 
       <PageBadge beta />
 
-      <section className="bkg-bento gvg-bento" aria-label="At a glance">
-        <div className="bkg-tile bkg-tile-mint">
-          <p className="bkg-kicker">This month</p>
-          <p className="bkg-big bkg-big-money">{money(totals.monthMinor)}</p>
-          <p className="bkg-sub gvg-on-tile">given to your shop</p>
-        </div>
-        <div className="bkg-tile">
-          <p className="bkg-kicker">All time</p>
-          <p className="bkg-big bkg-big-money">{money(totals.givenMinor)}</p>
-          <p className="bkg-sub">{totals.gifts === 1 ? "from 1 gift" : `from ${totals.gifts} gifts`}</p>
-        </div>
-        <div className="bkg-tile">
-          <p className="bkg-kicker">Givers</p>
-          <p className="bkg-big">{totals.givers}</p>
-          <p className="bkg-sub">{totals.givers === 1 ? "person has given" : "people have given"}</p>
-        </div>
-      </section>
+      <Board label="At a glance">
+        <BoardTile title="Given this month" tone="mint" aside={months.length ? "The last 6 months" : undefined}>
+          <p className="rp-btile-big">{money(totals.monthMinor)}</p>
+          {months.length > 0 ? <Bars tone="ink" label="Given to your shop, month by month" bars={months} /> : <p className="rp-btile-note">Gifts and tips from your Support page add up here.</p>}
+        </BoardTile>
+        <BoardTile title="People who gave" tone="lilac">
+          <p className="rp-btile-big">{totals.givers}</p>
+          <p className="rp-btile-note">{money(totals.givenMinor)} all time, {totals.gifts === 1 ? "from 1 gift" : `from ${totals.gifts} gifts`}</p>
+          {givers.length > 0 && <div className="rp-btile-foot"><InitialsStack names={givers} /></div>}
+        </BoardTile>
+        {toSend ? (
+          <BoardTile title="Thank-yous to send" tone="apricot" phone>
+            <p className="rp-btile-big">{toSend}</p>
+            <p className="rp-btile-note">Rewards people chose. Mark each one sent in the list below.</p>
+          </BoardTile>
+        ) : (
+          <BoardTile title="Most given at once">
+            {biggest ? <><p className="rp-btile-big" data-size="money">{money(biggest.amountMinor)}</p><p className="rp-btile-note">{giverLine(biggest)}, {dayText(biggest.paidAt || biggest.createdAt)}</p></>
+              : <p className="rp-btile-empty">Your biggest gift shows here.</p>}
+          </BoardTile>
+        )}
+      </Board>
 
       {showGuard && (
         <Dialog open onClose={() => setShowGuard(false)} title="Blocked tries" description="Card tries your Support page turned away, so stolen cards can't be tested on it."
@@ -93,9 +104,9 @@ export function Giving() {
             action={<SecondaryButton icon={<ExternalLink size={16} aria-hidden />} onClick={() => window.open("/support", "_blank", "noopener")}>View Support page</SecondaryButton>} />
         </div>
       ) : (
-        <ul className="gvg-list" aria-label="Gifts">
+        <ListCard label="Gifts"><ul className="rp-people" aria-label="Gifts">
           {data.gifts.map((gift) => <GiftRow key={gift.id} gift={gift} money={money} onCorrect={setCorrecting} onChanged={(next) => setData((d) => d && { ...d, gifts: d.gifts.map((g) => (g.id === next.id ? next : g)) })} />)}
-        </ul>
+        </ul></ListCard>
       )}
 
       {fundForm && <FundraiserDrawer start={fundForm === "new" ? null : fundForm} today={data.today || new Date().toISOString().slice(0, 10)} money={money}
@@ -149,7 +160,8 @@ function GiftRow({ gift, money, onChanged, onCorrect }: { gift: AdminGift; money
   const reward = gift.reward;
 
   return (
-    <li className="bkg-tile gvg-row" data-refunded={refunded || undefined}>
+    <li className="rp-person gvg-row" data-refunded={refunded || undefined}>
+      <Initials name={gift.name || giverLine(gift)} />
       <div className="gvg-main">
         <div className="gvg-who">
           <strong>{giverLine(gift)}</strong>
@@ -188,10 +200,10 @@ function GiftRow({ gift, money, onChanged, onCorrect }: { gift: AdminGift; money
       <div className="gvg-side">
         <p className="gvg-amount">{money(gift.amountMinor)}{gift.feeMinor > 0 && <small>+ {money(gift.feeMinor)} card fee covered</small>}</p>
         {!refunded && (
-          <div className="gvg-actions">
-            <GhostButton icon={<Mail size={16} aria-hidden />} onClick={() => { void resend(); }} busy={busy === "resend"} disabled={!!busy}>Send thank-you again</GhostButton>
-            <GhostButton icon={<Undo2 size={16} aria-hidden />} onClick={() => { void refund(); }} busy={busy === "refund"} disabled={!!busy}>Refund</GhostButton>
-          </div>
+          <ActionMenu size="sm" label={`More for ${giverLine(gift)}'s gift`} actions={[
+            { label: "Send thank-you again", icon: <Mail size={16} aria-hidden />, onSelect: () => { if (!busy) void resend(); } },
+            { label: "Refund", tone: "danger" as const, icon: <Undo2 size={16} aria-hidden />, onSelect: () => { if (!busy) void refund(); } },
+          ]} />
         )}
       </div>
       {confirmNode}

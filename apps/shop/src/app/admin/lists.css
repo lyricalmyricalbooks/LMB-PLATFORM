@@ -76,3 +76,9 @@
   .cv-art { height: 190px; }
   .ls-weeks { width: auto; }
 }
+
+/* Social posts */
+.sp-logos { display: flex; gap: 6px; }
+.sp-table :is(th, td):nth-last-child(-n + 2) { width: 1%; white-space: nowrap; }
+.sp-table .rp-row-sub[data-warn] { color: var(--rp-danger); }
+@media (max-width: 767px) { .sp-table .rp-row-sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; } }
