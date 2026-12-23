@@ -2,7 +2,7 @@
 // own, which are done, and what comes next. Pure; StudioYoursPrompt.tsx shows it and the Publish dialog names what is
 // still the sample. A website that wasn't started from a starter has no list.
 import { DEFAULT_SHOP_NAME, shopName } from "../../../shared/shopIdentity";
-import { starterOf } from "./makeItYours";
+import { starterOf, wordsTile } from "./makeItYours";
 import { presetSections, sampleSectionList } from "./presetContent";
 import { getSections, type Section } from "./studioModel";
 
@@ -25,16 +25,6 @@ function firstPhoto(section: Section | undefined): Photo | null {
     if (!Array.isArray(list)) continue;
     const card = list.find(c => own(c?.imageUrl));
     if (card) return { key: "imageUrl", url: card.imageUrl, blockId: card.id };
-  }
-  return null;
-}
-
-/** The first card with words and no photo, in the list `key` (or the first list that has one). */
-function wordsTile(settings: any, key?: string): { key: string; card: any } | null {
-  for (const [k, list] of Object.entries(settings || {})) {
-    if (!Array.isArray(list) || (key && k !== key)) continue;
-    const card = list.find(c => own(c?.title) && !own(c?.imageUrl));
-    if (card) return { key: k, card };
   }
   return null;
 }

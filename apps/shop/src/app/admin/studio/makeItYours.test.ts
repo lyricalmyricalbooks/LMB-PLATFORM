@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FONT_CHOICES } from "../../features/site/fonts";
 import { getSectionMeta } from "../ThemeEditorExtensions";
 import { libraryLook, STARTER_SITES } from "../lookGallery";
+import shops from "../../../../scripts/siteTasksShops.json";
 import { applyStarter, starterForShop } from "./starterDesign";
 import { getSections } from "./studioModel";
 import { stylesFor } from "./starterStyles";
@@ -107,7 +108,8 @@ describe("Make it yours: words and what's left", () => {
   });
 
   it("shows the opening as the one line shoppers read, and keeps its accent words when they stay", () => {
-    const design = started("juniper-catalogue");
+    // The Catalogue as it was before its redesign: no starter sets its last words apart any more, but shops still can.
+    const design = applyStarter({}, starterForShop((shops as any)["juniper-catalogue"], "clothing"), getSectionMeta as any);
     const { title, accentWord } = home(design)[0].settings;
     expect(accentWord).toBeTruthy();
     expect(openingHeadline(design)).toBe(`${title} ${accentWord}`);
@@ -115,6 +117,14 @@ describe("Make it yours: words and what's left", () => {
     const own = withHeadline(design, "Candles poured by hand");
     expect(home(own)[0].settings).toMatchObject({ title: "Candles poured by hand", accentWord: "" });
     expect(openingHeadline(own)).toBe("Candles poured by hand");
+  });
+
+  it.each([...STARTER_SITES])("%s has opening words the owner can change in one line", (id) => {
+    const design = started(id);
+    expect(openingHeadline(design)).not.toBe("");
+    const own = withHeadline(design, "Candles poured by hand");
+    expect(openingHeadline(own)).toBe("Candles poured by hand");
+    expect(JSON.stringify(own).split("Candles poured by hand")).toHaveLength(2);
   });
 
   it("narrows the checklist to four things", () => {

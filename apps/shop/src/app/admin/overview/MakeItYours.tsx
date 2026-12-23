@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ImagePlus } from "lucide-react";
 import { LoadingState, PrimaryButton, SecondaryButton, TextField, useConfirm, useFocusTrap } from "../riso/components";
 import { friendlyError } from "../studio/friendlyError";
-import { applyColours, colourChoices, currentColour, hasOpening, openingHeadline, withHeadline } from "../studio/makeItYours";
+import { applyColours, colourChoices, currentColour, hasHeadline, openingHeadline, withHeadline } from "../studio/makeItYours";
 import { uploadStudioImage } from "../studio/mediaUpload";
 import { openWorkspace } from "../themeStore";
 import { getSectionMeta } from "../ThemeEditorExtensions";
@@ -126,7 +126,7 @@ export default function MakeItYours({ settings, first, onLeave, onSaved, onStudi
                   </div>
                 </fieldset>
               )}
-              {hasOpening(draft) && <TextField label="Opening words" value={headline} maxLength={60} disabled={busy} onChange={(e) => setWords(e.target.value)} />}
+              {hasHeadline(draft) && <TextField label="Opening words" value={headline} maxLength={60} disabled={busy} onChange={(e) => setWords(e.target.value)} />}
               <button type="button" className="rp-link-btn" disabled={busy} onClick={() => void leave(onStudio)}>Change photos, pages and everything else</button>
             </>}
         </div>
