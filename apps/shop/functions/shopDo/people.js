@@ -29,6 +29,8 @@ function onlyOne(rows, { none, many = "There's more than one like that.", when }
   if (rows.length > 1) refuse(when ? `${many} Say which: ${listed(rows.map((r) => when(r)), 4)}.` : many);
   return rows[0];
 }
+/** Everyone the shop keeps a note about, the clients brought over from an old shop included: they may not have ordered or booked here yet. */
+const kept = async (ctx) => (await ctx.get(ctx.db.collection("customerNotes").limit(3000))).docs.map((d) => d.data()).filter((n) => lower(n.email) && lower(n.name)).map((n) => ({ email: lower(n.email), name: String(n.name).trim().slice(0, 120) }));
 const minor = (value) => Math.round(value * 100);
 const dollars = (value) => `$${((Number(value) || 0) / 100).toFixed(2)}`;
-module.exports = { lower, emailOf, theirs, onDay, clockOf, whenOf, onlyOne, minor, dollars };
+module.exports = { kept, lower, emailOf, theirs, onDay, clockOf, whenOf, onlyOne, minor, dollars };

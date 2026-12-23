@@ -4,7 +4,7 @@
 // (payouts matched to sales, the ledger), Expenses (costs that may be missing, logging, pending, recurring, rules, trips),
 // Receipts and Artist payouts (book shops). Both share one year (YearSwitch.tsx). Figures come from the stockroom's own
 // rules (moneyReports.ts); the cards that save write the Tax centre record as before.
-import { BookOpenText, Car, Percent, Tags, TrendingUp } from "lucide-react";
+import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, BookOpenText, Car, Percent, Tags, TrendingUp } from "lucide-react";
 import { useHandOver } from "../helper/handOver";
 import type { ExpenseForm } from "./taxExpense";
 import { useEffect, useMemo, useState } from "react";
@@ -29,7 +29,7 @@ import { MoneyPeriodMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./Ye
 import { narrowModel, periodKey } from "./moneyPeriod";
 import { categorySummary } from "@stockroom/tax-ledger.js";
 import { MoreMenu } from "../riso/calm";
-import { Board, BoardTile, PartBar, RowPic } from "../riso/board";
+import { Bars, Board, BoardTile, PartBar, RowPic } from "../riso/board";
 import { InOutBars, MoneyKey } from "./MoneyBars";
 import { BillsBoard } from "./BillsPage";
 import { ReceiptsGrid, receiptsModel } from "./ReceiptsGrid";
@@ -473,6 +473,13 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   );
 }
 
+/** What a ledger line is, with an arrow for which way its money went. */
+function LedgerType({ row }: { row: Record<string, any> }) {
+  const way = row.type === "Transfer" ? "move" : /exp/i.test(String(row.type)) ? "out" : "in";
+  const Arrow = way === "move" ? ArrowRightLeft : way === "out" ? ArrowUpRight : ArrowDownLeft;
+  return <span className="rp-ltype" data-way={way}><i aria-hidden="true"><Arrow size={14} strokeWidth={2.2} /></i>{row.type}</span>;
+}
+
 /** Expense by category as a spreadsheet (Reports and exports). */
 
 /** Bookkeeping › Overview's top: what the year left you, what came in and went out, the profit and loss for the year and where the money goes. */
@@ -484,6 +491,10 @@ function BookOverview({ model, year, money, figures: f, publisher, owed, onCateg
   const s = model.summary;
   const services = f.services;
   const list = [...model.categories.list].sort((a, b) => b.spent - a.spent).slice(0, 7);
+  // Money in for each month of the period, the cash flow's own figures. One month alone says nothing.
+  const best = Math.max(0, ...model.buckets.map((b) => b.income));
+  const cameIn = model.buckets.filter((b) => b.income > 0).length > 1
+    ? model.buckets.map((b, i, all) => ({ key: b.key, value: b.income, axis: i === 0 || i === all.length - 1 ? b.label : "", tip: `${b.label}: ${money(b.income)} in`, strong: b.income === best })) : [];
   const most = Math.max(1, ...list.map((c) => c.spent));
   // The same figures as the profit and loss below, so the page never shows two answers.
   const spent = f.cogs + f.opex;
@@ -501,15 +512,16 @@ function BookOverview({ model, year, money, figures: f, publisher, owed, onCateg
           <p className="rp-btile-line">{share === null ? "No sales yet." : share < 0 ? "Costs are higher than sales so far." : `You keep ${share}% of what you sold.`}</p>
           {f.revenue > 0 && f.profit >= 0 && parts.length > 0 && <div className="rp-bk-split">
             <PartBar tall parts={parts} />
-            {parts.length > 1 && <p>{parts.map((p) => <span key={p.key}><i data-look={p.look} aria-hidden="true" />{p.name}</span>)}</p>}
+            {parts.length > 1 && <dl className="rp-bk-parts">{parts.map((p) => <div key={p.key}><dt><i data-look={p.look} aria-hidden="true" />{p.name}</dt><dd>{money(p.value)}</dd></div>)}</dl>}
           </div>}
           {publisher && <div className="rp-btile-foot rp-bk-artists">
             <span>{w("Paid to artists")} <strong>{money(s.artistPayouts)}</strong> · {owed}</span>
             {onFigure && <SecondaryButton size="sm" onClick={() => onFigure("artists")}>{w("See artists")}</SecondaryButton>}
           </div>}
         </BoardTile>
-        <BoardTile title="Revenue" art="coins" phone>
+        <BoardTile title="Revenue" art={cameIn.length ? undefined : "coins"} phone>
           <p className="rp-btile-big" data-size="money">{money(f.revenue)}</p>
+          {cameIn.length > 0 && <Bars ends label="Money in, month by month" bars={cameIn} />}
           {deltaText(s.deltas?.sales ?? null, s.prevYear) && <p className="rp-btile-note">{deltaText(s.deltas?.sales ?? null, s.prevYear)}</p>}
           {onFigure && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => onFigure("revenue")}>See the sales</SecondaryButton></div>}
         </BoardTile>
@@ -571,7 +583,7 @@ function LedgerCard({ rows, shown, filter, onFilter, onDownload, note, onNote, t
           empty={<EmptyState inline title={filter.query || filter.type !== "all" ? "No entries match" : "Nothing in the ledger yet"} description={filter.query || filter.type !== "all" ? "Try another word, or show everything." : "Sales and costs show here as they're recorded."} />}
           columns={[
             { key: "d", header: "Date", render: (r) => <span style={{ whiteSpace: "nowrap" }}>{fmtD(r.date)}</span> },
-            { key: "t", header: "Type", render: (r) => <>{r.type}{r.voided && <StatusBadge glyph={false}>Voided</StatusBadge>}</> },
+            { key: "t", header: "Type", render: (r) => <><LedgerType row={r} />{r.voided && <StatusBadge glyph={false}>Voided</StatusBadge>}</> },
             { key: "e", header: "Description", lead: true, render: (r) => r.desc },
             { key: "c", header: "Category", render: (r) => (onTaxCenter && isEditableLine(r)
               ? <LedgerLineActions line={r} taxCenter={taxCenter as Record<string, unknown> | null} onSaved={onTaxCenter} onNote={onNote} />

@@ -150,6 +150,14 @@ describe("sales", () => {
     expect(at("books/candle")).toMatchObject({ isOnSale: true, salePrice: 18 });
   });
 
+  it("leaves a gift card out of a sale on several products, and never puts one on sale alone", async () => {
+    setUp({ "books/candle": candle(), "books/card": { title: "Gift card", status: "published", productType: "giftCard", retailPrice: 25 } });
+    const plan = await actions.propose({ action: "sale.start", productIds: ["candle", "card"], percentOff: 10 });
+    expect(plan.summary).toBe("Put 1 product on sale, 10% off");
+    expect(plan.changes.every((line) => line.productId === "candle")).toBe(true);
+    await expect(actions.propose({ action: "sale.start", productIds: ["card"], percentOff: 10 })).rejects.toThrow("Gift cards can't");
+  });
+
   it("won't drop a price under a running sale price, and ends a sale", async () => {
     setUp({ "books/candle": { ...candle(), isOnSale: true, salePrice: 15 } });
     await expect(actions.propose(update({ productId: "candle", set: { price: 14 } }))).rejects.toThrow("End the sale first");

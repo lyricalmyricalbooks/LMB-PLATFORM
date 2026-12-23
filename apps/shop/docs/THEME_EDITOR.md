@@ -63,7 +63,7 @@ The editor is **not** a blank slate. It already supports:
 | File | Owns |
 |------|------|
 | `src/app/admin/studio/StudioEditor.tsx` | Studio shell and the single `change(fn)` edit entry point (every change saves itself as a draft). On a computer the page fills the screen and one panel (`#studio-left`) opens for what is picked or for a workspace; a phone keeps the rail. |
-| `src/app/admin/studio/StudioTopBar.tsx` / `StudioPartChoices.tsx` / `partNames.ts` | The computer's one bar (page name, Parts, Add, Look, undo, redo, shopper view, phone, Helper, more, Publish); a picked part's layouts, colours and space as pictures; the plain names of parts and layouts. |
+| `src/app/admin/studio/StudioTopBar.tsx` / `StudioPartChoices.tsx` / `partNames.ts` | The one bar (a phone gets it `compact`: back, page name, undo, more, Publish, with Parts, Add, Look and Ask at the bottom; on a computer page name, Parts, Add, Look, undo, redo, shopper view, phone, Helper, more, Publish); a picked part's layouts, colours and space as pictures; the plain names of parts and layouts. |
 | `src/app/admin/studio/pageCamera.ts` / `PagePicture.tsx` / `readyPart.ts` | Real pictures of the shop's own pages and parts, taken from one hidden storefront; a part exactly as Add pictures it. |
 | `src/app/admin/studio/StudioAllPages.tsx` / `allPages.ts` / `previewPaths.ts` | All pages as pictures, grouped, with what isn't published yet; where each page is on the storefront. |
 | `src/app/admin/studio/StudioYoursPrompt.tsx` / `yoursPrompt.ts` | The green Make it yours prompt: the five things that make a starter the owner's, and where each one is. |
@@ -237,12 +237,12 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
       (gone since 23 December 2026: one panel opens when it is needed) and the inspector stays docked with a
       "Nothing selected" state, so the preview never jumps. `StudioPreviewFrame.tsx` keeps the iframe at the
       device's real width and scales it (**Zoom**: Fit to screen / 100% / 75% / 50%), so the full 1200px desktop
-      fits on a laptop. One searchable **Page to edit** picker (`TemplatePicker.tsx`, `templatePicker.ts`; since 23 December 2026
-      a computer shows All pages as pictures instead, `StudioAllPages.tsx`) lists
+      fits on a laptop. One searchable **Page to edit** list (`templatePicker.ts`; since 23 December 2026 shown as
+      All pages in pictures, `StudioAllPages.tsx`) lists
       store pages, every shop category, every book, custom pages (drafts included) and the every-page sections,
       replacing the three dropdowns; switching page keeps the open workspace. Page, workspace, device, zoom and
-      preview book/collection are remembered per browser (`studioUiState.ts`). Phones keep the
-      outline / preview / settings switcher with the rail across the top.
+      preview book/collection are remembered per browser (`studioUiState.ts`). Phones have
+      the same bar and panel as a computer, with the tools at the bottom and the panel as a sheet (23 December 2026).
 - [x] 1.2 Dialogs, undo, shortcuts and Studio links. No `window.confirm/prompt` left in Studio: undoable actions
       (delete section/block, apply a preset or saved theme, install a layout) happen at once with an **Undo**
       button in the toast; permanent ones (leave with unsaved edits, delete a saved theme or page) use Riso
@@ -746,7 +746,7 @@ without a yes.
 
 ### Friendlier Studio (16 October 2026)
 Three audits (first-time owner, click paths, feedback) led to one round of fixes. No design key, save logic or storefront code changed.
-- **Words:** no raw ids or developer terms on screen. Phone tabs read Sections · Preview · Edit. Find's badges are Go to / On the page / Look / Words / Menu / Do,
+- **Words:** no raw ids or developer terms on screen. Find's badges are Go to / On the page / Look / Words / Menu / Do,
   and its tab names match the rail. Pages: "Web address", "Google listing (SEO)", "Title on Google", "Description on Google". Responsive fields say
   "Same as the larger screen" / "Use the all-pages value". Linked shared blocks show as "Reusable block". Pop-overs are "Pop-ups".
   `settingLabel`/`conflictLabel` use `STYLE_GROUPS`/`COPY_SCHEMA` labels.

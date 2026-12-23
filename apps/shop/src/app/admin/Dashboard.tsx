@@ -73,6 +73,7 @@ import { hasPublisherTools } from "../../shared/shopSells";
 import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "./servicesSetup";
 import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
 import { pageLook, productsIcon } from "./riso/areas";
+import { HelperMark } from "./helper/HelperLogo";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
@@ -1346,7 +1347,7 @@ export function Dashboard() {
         {activeTab === "overview" && !supportVisit && <TwoStepReminder plan={platformPlan} />}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
-          {...(selectedOrder && activeTab !== "orders" ? {} : pageLook(activePageId, w("Books")))}
+          {...(selectedOrder && activeTab !== "orders" ? {} : pageLook(activePageId, w("Books")))} {...(activePageId === "helper" ? { icon: HelperMark } : {})}
           breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 3 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
           badge={headOverride ? headOverride.badge : pageBadge || undefined}

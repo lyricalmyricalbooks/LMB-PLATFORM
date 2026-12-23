@@ -1,11 +1,11 @@
-// The starter cards Online store's website picker and the setup guide's Choose your website share (plan "One website
-// picker", steps 2 and 4): a real screenshot of the starter, its name and one line, its colour versions, Use this and
-// Preview. The rules (which starters, their colours, the pictures) live in websiteChoice.ts.
+// The website cards Online store and setup share (plan "Choose a website, the way a theme store does it", approved
+// 23 December 2026): a tall picture of the real sample shop, its name and its colours. A press opens the website's own
+// page (WebsitePage.tsx). The rules (which starters, their colours, the pictures) live in websiteChoice.ts.
 import { useState } from "react";
-import { PrimaryButton, SecondaryButton, StatusBadge } from "./riso/components";
+import { StatusBadge } from "./riso/components";
 import type { StarterChoice } from "./lookGallery";
-import { coloursOf, STARTER_BLURB, starterTheme, thumbUrl } from "./websiteChoice";
-import { goodFor, strengthsOf } from "./studio/starterStrengths";
+import { coloursOf, starterTheme, thumbUrl } from "./websiteChoice";
+import "./websites.css";
 
 /** A starter's colour versions as named swatches; nothing when it has only one. */
 export function Colours({ id, value, onPick, choice, label }: { id: string; value: string | null; onPick: (style: string) => void; choice?: StarterChoice; label: string }) {
@@ -22,62 +22,51 @@ export function Colours({ id, value, onPick, choice, label }: { id: string; valu
   );
 }
 
-/** The starter's home page on a computer, in that colour version (its name in place of a picture that won't load). */
-export function Shot({ id, style, name, big }: { id: string; style: string | null; name: string; big?: boolean }) {
-  const [broken, setBroken] = useState(false);
+/** The same colours as plain dots, each half paper and half accent, with its name for a screen reader and on hover. */
+export function ColourDots({ id, value, onPick, choice, name, disabled }: { id: string; value: string | null; onPick: (style: string) => void; choice?: StarterChoice; name: string; disabled?: boolean }) {
+  const colours = coloursOf(id, choice);
+  if (colours.length < 2) return null;
   return (
-    <div className="rp-website-shot" data-big={big || undefined}>
-      {broken ? <span className="rp-website-shot-missing">{name}</span>
-        : <img src={thumbUrl(id, style)} alt={`${name}, its home page on a computer`} loading={big ? "eager" : "lazy"} decoding="async" onError={() => setBroken(true)} />}
+    <div role="radiogroup" aria-label={`Colours of ${name}`} className="rp-site-dots">
+      {colours.map((s) => (
+        <button key={s.id} type="button" role="radio" aria-checked={s.id === value} aria-label={s.name} title={s.name} disabled={disabled} onClick={() => onPick(s.id)}>
+          <i aria-hidden style={{ background: `linear-gradient(90deg, ${s.swatches[0]} 50%, ${s.swatches[2] ?? s.swatches[1]} 50%)` }} />
+        </button>
+      ))}
     </div>
+  );
+}
+
+/** The website's home page in that colour: the computer's picture, or the phone's on a phone (its name if neither loads). */
+export function WebsitePicture({ id, style, name, phone = true, eager }: { id: string; style: string | null; name: string; phone?: boolean; eager?: boolean }) {
+  const [broken, setBroken] = useState("");
+  const src = thumbUrl(id, style);
+  if (broken === src) return <span className="rp-site-missing">{name}</span>;
+  return (
+    <picture>
+      {phone && <source media="(max-width: 767px)" srcSet={thumbUrl(id, style, undefined, "phone")} />}
+      <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setBroken(src)} />
+    </picture>
   );
 }
 
 /** The colour version a card shows first: the one picked on it, else the starter's first offered one. */
 export const firstColour = (id: string, choice?: StarterChoice) => coloursOf(id, choice)[0]?.id ?? null;
 
-type CardProps = {
-  id: string;
-  style: string | null;
-  onStyle: (style: string) => void;
-  choice?: StarterChoice;
-  isNew?: boolean;
-  /** Which card's Use this is working, if any (every card waits while one is). */
-  busy?: string | null;
-  onUse?: (style: string | null) => void;
-  /** Left out where the real shop can't be shown (setup, before the shop is made). */
-  onPreview?: (style: string | null) => void;
-};
-
-/** One starter in the list: picture (opens Preview), name, one line, colours, Use this and Preview. */
-export function StarterCard({ id, style, onStyle, choice, isNew, busy, onUse, onPreview }: CardProps) {
-  const theme = starterTheme(id, null);
-  if (!theme) return null;
-  const shot = <Shot id={id} style={style} name={theme.name} />;
+/** One website to choose from. */
+export function WebsiteCard({ id, style, onStyle, choice, isNew, onOpen }: {
+  id: string; style: string | null; onStyle: (style: string) => void; choice?: StarterChoice; isNew?: boolean; onOpen: () => void;
+}) {
+  const name = starterTheme(id, null)?.name;
+  if (!name) return null;
   return (
-    <li className="rp-website-card" data-starter-card={id}>
-      {onPreview
-        ? <button type="button" className="rp-website-card-shot" onClick={() => onPreview(style)} aria-label={`Preview ${theme.name}`}>{shot}</button>
-        : <div className="rp-website-card-shot">{shot}</div>}
-      <div className="rp-website-card-words">
-        <div className="rp-website-card-title">
-          <strong>{theme.name}</strong>
-          {isNew && <StatusBadge tone="info" glyph={false}>New</StatusBadge>}
-        </div>
-        <p className="rp-hint">{STARTER_BLURB[id]}</p>
-        {goodFor(id) && (
-          <div className="rp-website-strengths">
-            <p className="rp-website-good-for">{goodFor(id)}</p>
-            <ul aria-label={`What ${theme.name} does well`}>{strengthsOf(id).map((line) => <li key={line}>{line}</li>)}</ul>
-          </div>
-        )}
-        <Colours id={id} value={style} onPick={onStyle} choice={choice} label={`Colours of ${theme.name}`} />
-        {(onUse || onPreview) && (
-          <div className="rp-website-actions">
-            {onUse && <PrimaryButton size="sm" onClick={() => onUse(style)} disabled={!!busy}>{busy === id ? "Putting it in your draft…" : "Use this"}</PrimaryButton>}
-            {onPreview && <SecondaryButton size="sm" onClick={() => onPreview(style)}>Preview</SecondaryButton>}
-          </div>
-        )}
+    <li className="rp-site-card" data-starter-card={id}>
+      <button type="button" className="rp-site-pic" onClick={onOpen} aria-label={`Open ${name}`} data-open-website={id}>
+        <WebsitePicture id={id} style={style} name={name} />
+      </button>
+      <div className="rp-site-meta">
+        <h3>{name}{isNew && <> <StatusBadge tone="info" glyph={false}>New</StatusBadge></>}</h3>
+        <ColourDots id={id} value={style} onPick={onStyle} choice={choice} name={name} />
       </div>
     </li>
   );

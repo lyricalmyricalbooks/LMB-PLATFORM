@@ -3,9 +3,6 @@
 .studio-editor .studio-ask-helper:hover { filter: brightness(.96); }
 .studio-editor .studio-ask-helper:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 .studio-editor .studio-ask-helper[aria-pressed=true] { background: var(--rp-ink); color: var(--rp-on-ink); }
-.studio-ask-helper[aria-pressed=true] .hp-logo-body { fill: var(--rp-tile-mint); }
-.studio-ask-helper[aria-pressed=true] :is(.hp-logo-eyes) { fill: var(--rp-on-tile); }
-.studio-ask-helper[aria-pressed=true] .hp-logo-smile { stroke: var(--rp-on-tile); }
 
 /* The page gets the room the settings column had. */
 .studio-editor[data-helper] #studio-left { display: none !important; }
@@ -44,7 +41,6 @@
 /* On a phone the page stays above and the chat is a sheet under it. */
 @media (max-width: 767px) {
   .studio-editor[data-helper] { --sh-sheet: 54dvh; }
-  .studio-editor[data-helper] .studio-mobile-tabs { display: none; }
   .studio-editor[data-helper] .studio-workspace { margin-bottom: calc(var(--sh-sheet) - 20px); }
   .sh-panel { position: fixed; inset: auto 0 0; z-index: 330; height: var(--sh-sheet); border-left: 0; border-radius: 26px 26px 0 0; box-shadow: var(--rp-shadow-float); overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
   .sh-panel > header { padding: 12px 8px 8px 14px; }
@@ -55,7 +51,4 @@
   .sh-panel [data-helper-changes] > .hb-lead { display: none; }
   .sh-switch { bottom: 34px; padding: 4px; }
   .rp .sh-switch button { min-height: 44px; }
-  /* The top bar has no room left: the button floats over the page instead, and steps aside for the sheet and the other panels. */
-  .studio-editor .studio-topbar .studio-ask-helper { position: fixed; z-index: 60; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 52px; padding: 0 20px 0 15px; box-shadow: var(--rp-shadow-float); }
-  .studio-editor:is([data-helper], :not([data-mobile-panel=preview])) .studio-ask-helper { display: none !important; }
 }

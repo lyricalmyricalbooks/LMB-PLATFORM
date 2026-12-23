@@ -66,11 +66,24 @@ export function starterTheme(id: string, style?: string | null): any {
 /** The colour versions a shop is offered for a starter (the control room can hide some; the starter's own always shows). */
 export const coloursOf = (id: string, choice?: StarterChoice) => offeredStyles(id, choice);
 
-/** A real screenshot of the starter in that colour version (720 × 450). */
-export function thumbUrl(id: string, style: string | null | undefined, base: string = import.meta.env.BASE_URL || "/"): string {
+/** A real screenshot of the starter in that colour version: its home page on a computer (720 × 900) or a phone (450 × 800). */
+export function thumbUrl(id: string, style: string | null | undefined, base: string = import.meta.env.BASE_URL || "/", screen: "computer" | "phone" = "computer"): string {
   const s = style || stylesFor(id)[0]?.id || "";
-  return `${base.replace(/\/?$/, "/")}starters/thumbs/${id}-${s}.jpg`;
+  return `${base.replace(/\/?$/, "/")}starters/thumbs/${id}-${s}${screen === "phone" ? "-phone" : ""}.jpg`;
 }
+
+/** "Slow Season in Terracotta": the website and its colour version, as a title. */
+export function websiteTitle({ id, style, name }: CurrentWebsite): string {
+  const colour = id ? stylesFor(id).find((s) => s.id === style)?.name : null;
+  return colour ? `${name} in ${colour}` : name;
+}
+
+/** Whether two designs are different websites (or the same one in other colours), from their own records. */
+export const sameWebsite = (a: CurrentWebsite, b: CurrentWebsite) => a.id === b.id && a.style === b.style && (!!a.id || a.name === b.name);
+
+/** The sample shop on Colophon's own site, for a new tab: the same shop the pictures are taken of. */
+export const sampleShopUrl = (id: string, style: string | null | undefined, site = "https://lmb-platform-prod.web.app") =>
+  `${site}/demo/?${new URLSearchParams({ starter: id, style: style || stylesFor(id)[0]?.id || "", frame: "1" })}`;
 
 /** The kind a Preview shows the starter as, and which half of a Both shop comes first. */
 export type ShowAs = { kind: StarterKind; lead?: LeadSide };

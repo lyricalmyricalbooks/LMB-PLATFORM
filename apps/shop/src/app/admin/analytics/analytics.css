@@ -38,3 +38,6 @@
 
 @media (max-width: 1100px) { .rp-an-grid { columns: 1; } }
 @media (max-width: 767px) { .rp-an-card { padding: 18px; } }
+
+/* What Google adds, as a tile among the cards. */
+.rp-an-more { break-inside: avoid; margin-bottom: 16px; min-height: 180px; }

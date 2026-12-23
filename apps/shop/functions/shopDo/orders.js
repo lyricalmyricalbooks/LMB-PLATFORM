@@ -80,11 +80,18 @@ async function sendOpen(ctx, request) {
   };
 }
 
+/** What is in it is worked out here; who ordered is read and shown in the owner's browser (helper/showPeople.ts). */
+async function show(ctx, request) {
+  const { id, order } = await findOrder(ctx, request.order);
+  return { tab: `orders/${id}`, title: `Order ${numberOf(id, order)}`, button: "Open the order", prefill: {}, finish: { run: "showOrder", args: { orderId: id } }, rows: [["Items", listed(itemsOf(order), 12)]] };
+}
+
 module.exports = {
   actions: {
     "order.note": { kind: "order", ai: "order (its number, or \"latest\"), note: keep a private note on an order; the customer never sees it", plan: note, summary: (p) => `Add a private note to order ${p.number}` },
   },
   opens: {
+    "order.show": { kind: "handle", ai: "order (its number, or \"latest\"): show the owner one whole order, with who it is for and where it goes (\"show me my latest order\", \"who ordered 1042?\")", plan: show },
     "order.refund": { kind: "refund", ai: "order (its number, or \"latest\"), amount? (leave out for all of it), reason?: open an order's refund filled in; the owner presses Refund", plan: refundOpen },
     "order.send": { kind: "send", ai: "order (its number, or \"latest\"), carrier?, tracking?: an order went out or is going out: open it ready to pack and mark as sent; the owner finishes it", plan: sendOpen },
   },

@@ -85,7 +85,7 @@
 .rp .bkg-slot-time { font: 500 12px/1.3 var(--rp-font-body); font-variant-numeric: tabular-nums; }
 .rp .bkg-slot-who { font: 600 14px/1.3 var(--rp-font-body); overflow-wrap: anywhere; }
 .rp .bkg-slot-what { font-size: 12px; line-height: 1.35; opacity: 0.8; overflow-wrap: anywhere; }
-.rp .bkg-slot-tag { justify-self: start; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: var(--rp-inverse); color: var(--rp-on-inverse); font: 500 10px/1.5 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+.rp .bkg-slot-tag { justify-self: start; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: var(--rp-inverse); color: var(--rp-on-inverse); font: 600 11px/1.35 var(--rp-font-body); text-decoration: none; }
 .rp .bkg-skeleton { height: 56px; border-radius: 14px; background: var(--rp-surface-2); }
 .rp .bkg-daypills { display: none; }
 .rp .bkg-error { margin: 0; color: var(--rp-danger); font-size: 14px; }
@@ -99,7 +99,7 @@
 .rp .bkg-detail-line { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--rp-text-muted); }
 .rp .bkg-facts { display: grid; gap: 0; margin: 0; }
 .rp .bkg-facts > div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--rp-divider); }
-.rp .bkg-facts dt { font: 500 11px/1.6 var(--rp-font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .bkg-facts dt { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .bkg-facts dd { margin: 0; overflow-wrap: anywhere; }
 .rp .bkg-facts a { color: inherit; text-underline-offset: 3px; }
 .rp .bkg-note { margin: 0; padding: 14px 18px; border-radius: 16px; background: var(--rp-surface-2); font-style: italic; color: var(--rp-text); }
@@ -126,7 +126,7 @@
 .rp .bkg-import-list { max-height: 320px; overflow: auto; }
 .rp .bkg-import-sub { display: block; font-size: 12px; color: var(--rp-text-muted); }
 .rp .bkg-service-group { display: grid; gap: 10px; }
-.rp .bkg-service-group-name { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .bkg-service-group-name { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; color: var(--rp-text-muted); }
 .rp .bkg-service-group-name span { font-weight: 500; }
 .rp .bkg-service-photo { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--rp-border); object-fit: cover; }
 .rp .bkg-service-top:has(.bkg-service-photo) { justify-content: flex-start; align-items: center; }
@@ -250,7 +250,7 @@
 .rp .bkg-class-people button:hover { background: var(--rp-surface); color: var(--rp-text); }
 .rp .bkg-class-people button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 .rp .bkg-class-people button[data-noshow] { text-decoration: line-through; opacity: 0.7; }
-.rp .bkg-class-people em { font: 500 10px/1.5 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; font-style: normal; text-decoration: none; white-space: nowrap; }
+.rp .bkg-class-people em { font: 600 11px/1.35 var(--rp-font-body); font-style: normal; text-decoration: none; white-space: nowrap; }
 @media (pointer: coarse) { .rp .bkg-class-people button { min-height: var(--rp-touch); } }
 
 /* The waiting list: a day's count under its bookings, and the list in a dialog */
@@ -273,7 +273,7 @@
 .rp .bkg-ahead-head .bkg-figs-lead { margin: 0; color: var(--rp-text-muted); }
 .rp .bkg-ahead-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .rp .bkg-ahead-num { display: grid; gap: 4px; align-content: start; padding: 14px 16px; border-radius: 16px; background: var(--rp-surface-sunken, var(--rp-bg)); min-width: 0; }
-.rp .bkg-ahead-num span { font: 500 12px/1.3 var(--rp-font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .bkg-ahead-num span { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .bkg-ahead-num strong { font: 600 clamp(20px, 2.4vw, 28px)/1.1 var(--rp-font-body); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rp .bkg-ahead-num small { font-size: 13px; color: var(--rp-text-muted); }
 .rp .bkg-ahead-lead { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
@@ -311,7 +311,7 @@
 .rp .bkg-months strong { font: 600 16px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
 .rp .bkg-months-bar { display: flex; align-items: flex-end; width: 100%; max-width: 56px; height: 132px; border-radius: 12px; background: var(--rp-surface-sunken, var(--rp-bg)); overflow: hidden; }
 .rp .bkg-months-bar i { display: block; width: 100%; min-height: 3px; border-radius: 12px 12px 0 0; background: var(--rp-inverse); }
-.rp .bkg-months-name { font: 500 12px/1.3 var(--rp-font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .bkg-months-name { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .bkg-months-money { font: 500 12px/1.3 var(--rp-font-mono); color: var(--rp-text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rp .bkg-bars { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
 .rp .bkg-bars li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 28px; gap: 10px; align-items: center; font-size: 13px; }
@@ -509,7 +509,7 @@
 .rp .bkg-arrival[data-state="already"] { background: var(--rp-tile-sky); }
 .rp .bkg-arrival[data-state="refused"] { background: var(--rp-tile-apricot); }
 .rp .bkg-arrival-name { margin: 0; font: 600 22px/1.2 var(--rp-font-display, inherit); }
-.rp .bkg-arrival-what { margin: 0; font: 500 12px/1.5 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.rp .bkg-arrival-what { margin: 0; font: 600 12.5px/1.35 var(--rp-font-body); }
 .rp .bkg-arrival-say { margin: 6px 0 0; font-weight: 600; }
 .rp .bkg-arrival-due { margin: 0; }
 .rp .bkg-arrival-note { margin: 4px 0 0; font-style: italic; }
@@ -522,7 +522,7 @@
 .rp .bkg-tday { --bkg-min: 1.6px; display: grid; gap: 12px; }
 .rp .bkg-tday-scroll { overflow-x: auto; padding: 14px 12px 16px; border-radius: 22px; background: var(--rp-surface); }
 .rp .bkg-tday-grid { display: grid; grid-template-columns: 56px repeat(var(--bkg-cols), minmax(150px, 1fr)); column-gap: 8px; min-width: min-content; }
-.rp .bkg-tday-corner { align-self: end; padding: 0 0 8px; color: var(--rp-text-muted); font: 500 11px/1.3 var(--rp-font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.rp .bkg-tday-corner { align-self: end; padding: 0 0 8px; color: var(--rp-text-muted); font: 600 12.5px/1.35 var(--rp-font-body); }
 .rp .bkg-tday-head { display: grid; gap: 2px; padding: 0 4px 8px; border-bottom: 1px solid var(--rp-divider); }
 .rp .bkg-tday-name { font: 600 15px/1.3 var(--rp-font-body); color: var(--rp-text); overflow-wrap: anywhere; }
 .rp .bkg-tday-hours { font: 500 11px/1.3 var(--rp-font-mono); color: var(--rp-text-muted); }
@@ -671,7 +671,7 @@
 .rp .bkg-tday-block:hover .bkg-drag-edge::after { opacity: 0.45; }
 .rp .bkg-tday-ghost { position: absolute; left: 3px; right: 3px; z-index: 4; display: block; padding: 4px 7px; border: 2px dashed var(--rp-text); border-radius: 12px; background: color-mix(in srgb, var(--rp-surface) 70%, transparent); pointer-events: none; font: 500 11px/1.3 var(--rp-font-mono); font-style: normal; color: var(--rp-text); }
 .rp .bkg-move-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 12px; }
-.rp .bkg-move-facts dt { color: var(--rp-text-muted); font: 500 12px/1.6 var(--rp-font-mono); text-transform: uppercase; letter-spacing: 0.04em; }
+.rp .bkg-move-facts dt { color: var(--rp-text-muted); font: 600 12.5px/1.35 var(--rp-font-body); }
 .rp .bkg-move-facts dd { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .rp .bkg-drag-edge::after { transition: none; } }
 
@@ -681,7 +681,7 @@
   background: repeating-linear-gradient(-45deg, var(--rp-surface-sunken, var(--rp-surface)) 0 6px, color-mix(in srgb, var(--rp-border-strong) 70%, transparent) 6px 8px); }
 .rp .bkg-blocked:hover { color: var(--rp-text); }
 .rp .bkg-blocked:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); z-index: 2; }
-.rp .bkg-blocked-title { font: 600 12px/1.3 var(--rp-font-mono); text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp .bkg-blocked-title { font: 600 12.5px/1.35 var(--rp-font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp .bkg-blocked-who { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp .bkg-blocked[data-short] { padding-block: 2px; }
 .rp .bkg-blocked[data-short] .bkg-blocked-who { display: none; }
@@ -799,7 +799,7 @@
 /* My day (plan 4, 4.6): the next client in the mint tile, visit notes and what is left to pay on a row, ways to pay. */
 .rp .tdesk-next { background: var(--rp-tile-mint); color: var(--rp-on-tile); border-radius: 22px; padding: 18px 20px; margin: 0 0 16px; display: grid; gap: 4px; }
 .rp .tdesk-next-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.rp .tdesk-next-label { font-family: var(--rp-font-mono); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+.rp .tdesk-next-label { font-size: .78rem; }
 .rp .tdesk-next-when { font-weight: 700; font-variant-numeric: tabular-nums; }
 .rp .tdesk-next-name { font-size: 1.5rem; line-height: 1.15; margin-top: 4px; }
 .rp .tdesk-next-what { font-size: .95rem; }
@@ -857,7 +857,7 @@
 .rp .bkg-rota-grid { display: grid; background: var(--rp-surface); border-radius: 18px; overflow: hidden; }
 .rp .bkg-rota-row { display: grid; grid-template-columns: minmax(130px, 1.3fr) repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--rp-divider); }
 .rp .bkg-rota-row:first-child { border-top: 0; }
-.rp .bkg-rota-headrow span { padding: 12px 10px; font-family: var(--rp-font-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .bkg-rota-headrow span { padding: 12px 10px; font-size: .72rem; color: var(--rp-text-muted); }
 .rp .bkg-rota-headrow span[data-today] { color: var(--rp-text); font-weight: 700; }
 .rp .bkg-rota-who { padding: 12px 14px; display: grid; gap: 2px; align-content: start; }
 .rp .bkg-rota-who small { color: var(--rp-text-muted); font-size: .8rem; }
@@ -938,7 +938,7 @@
 .rp .bkg-month { display: grid; gap: 12px; }
 .rp .bkg-month-grid { border: 1px solid var(--rp-border); border-radius: 18px; overflow: hidden; background: var(--rp-surface); }
 .rp .bkg-month-head { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--rp-border); background: var(--rp-surface-2); }
-.rp .bkg-month-head > div { padding: 8px 10px; font: 600 12px/1.2 var(--rp-font-mono); letter-spacing: 0.04em; color: var(--rp-text-muted); text-transform: uppercase; }
+.rp .bkg-month-head > div { padding: 8px 10px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .bkg-month-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--rp-border); }
 .rp .bkg-month-row:last-child { border-bottom: 0; }
 .rp .bkg-month-cell { min-height: 104px; padding: 6px; border-right: 1px solid var(--rp-border); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -994,7 +994,7 @@
 .rp .bkg-checkout-left, .rp .bkg-checkout-right { display: grid; gap: 12px; min-width: 0; }
 .rp .bkg-checkout-box { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: var(--rp-surface-2); border: 1px solid var(--rp-border); }
 .rp .bkg-checkout-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; }
-.rp .bkg-checkout-sub { display: block; margin-bottom: 4px; font: 600 12px/1.2 var(--rp-font-mono); color: var(--rp-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.rp .bkg-checkout-sub { display: block; margin-bottom: 4px; font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .bkg-checkout-extras { display: grid; gap: 4px; }
 .rp .bkg-checkout-picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .rp .bkg-checkout-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); font: 500 13px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; }

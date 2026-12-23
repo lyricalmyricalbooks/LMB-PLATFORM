@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { buildAsk, pickParts, decide, readAnswer, readBefore, shopForAsk, unfounded } from "./shopAsk.js";
+import { buildAsk, pickParts, decide, readAnswer, doubt, readBefore, shopForAsk, unfounded } from "./shopAsk.js";
 import { fakeDb, resetClock } from "./inventoryLink.fakes.mjs";
 
 const answer = (body) => ({ candidates: [{ content: { parts: [{ text: typeof body === "string" ? body : JSON.stringify(body) }] } }] });
@@ -161,6 +161,14 @@ describe("only the parts of the shop a request needs", () => {
   const shop = { products: [], codes: [], sales: {}, has: { bookings: true } };
   const said = (body) => ({ ok: true, proven: true, data: { candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] } });
   const rules = (ask) => ask.systemInstruction.parts[0].text;
+  it("says which ways to sell are switched off, and hands over the switch when one is wanted", async () => {
+    const asked = [], off = { ...shop, has: { bookings: true, off: ["events"] }, more: { "shipping and returns": { shipsTo: "x" } } };
+    const run = (words) => decide({ words, shop: off, parts: Promise.resolve(["orders"]), plan: async () => ({}), ask: async (request) => { asked.push(request); return said({ kind: "answer", say: "Yes." }); } });
+    await run("Sell tickets to a reading"); await run("What is late?");
+    expect(rules(asked[0])).toContain('"way.switch"'); expect(rules(asked[0])).toContain("Switched off in this shop: events");
+    expect(rules(asked.at(-1))).not.toContain('- "way.switch"');
+    expect(asked[0].contents[0].parts[0].text).toContain("shipping and returns"); expect(asked.at(-1).contents[0].parts[0].text).not.toContain("shipping and returns");
+  });
   it("asks which, from the words alone, and gives up quietly", async () => {
     const seen = [];
     const ask = async (request) => { seen.push(request); return said({ parts: ["orders", "nonsense"] }); };
@@ -220,5 +228,33 @@ describe("a day said without a year", () => {
     expect(due("2026-01-10", "A bill for $300, due January 10")).toBe("2027-01-10");
     expect(due("2026-01-10", "A bill for $300, due January 10, 2026")).toBe("2026-01-10");
     expect(due("2026-12-10", "A bill for $300, it was due December 10")).toBe("2026-12-10");
+  });
+});
+
+describe("telling shoppers the checkout is paused", () => {
+  const steps = [{ kind: "do", action: "shop.doors", args: [{ name: "to", value: "paused" }, { name: "message", value: "Moving" }] }, { kind: "do", action: "site.announcement", args: [{ name: "words", value: "Moving" }] }];
+  const read = (words) => readAnswer(answer({ kind: "job", name: "Moving", steps }), new Date("2026-12-22T17:00:00Z"), words);
+  it("is the paused message alone, unless the owner asks for the announcement bar", () => {
+    expect(read("Pause the checkout and tell people we're moving")).toMatchObject({ open: { action: "shop.doors", to: "paused" }, finish: [] });
+    expect(read("Pause the checkout and put it in the announcement bar").job.steps[0].request.action).toBe("site.announcement");
+  });
+});
+
+describe("one month's figures", () => {
+  const read = (words, args) => readAnswer(answer({ kind: "do", action: "money.show", args }), new Date("2027-01-04T17:00:00Z"), words).open;
+  const year = [{ name: "about", value: "year" }];
+  it("are the month the owner named, never the whole year", () => {
+    expect(read("How much profit did I make this month?", year)).toMatchObject({ about: "year", period: "2027-01" });
+    expect(read("What was my profit last month?", [...year, { name: "period", value: "2026" }])).toMatchObject({ period: "2026-12" });
+    expect(read("How is this month against the year?", year).period).toBeUndefined();
+  });
+});
+
+describe("an answer that says it did something", () => {
+  it("is never passed on: an answer does nothing", () => {
+    expect(doubt("Close my books", { say: "I have opened your to-do list." }, true, "")).toBe("claimed");
+    expect(doubt("Close my books", { say: "I’ve updated the price." }, true, "")).toBe("claimed");
+    expect(doubt("Did you change the price?", { say: "I changed it on Monday." }, true, "")).toBe("");
+    expect(doubt("How is the mug doing?", { say: "It has sold well since it was added." }, true, "")).toBe("");
   });
 });

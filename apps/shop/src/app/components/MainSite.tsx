@@ -184,7 +184,7 @@ function useThemePreview(settings: any) {
 // ──────────────────────────────
 function GoogleFontLoader({ font }: { font: string }) {
   useEffect(() => {
-    if (!font || font === "Inter") return;
+    if (!font) return;
     const linkId = `google-font-${font.replace(/\s+/g, "-").toLowerCase()}`;
     if (document.getElementById(linkId)) return;
 

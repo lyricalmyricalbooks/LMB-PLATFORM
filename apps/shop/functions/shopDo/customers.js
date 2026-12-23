@@ -5,6 +5,7 @@
 const { createHash } = require("node:crypto");
 const { refuse, text, same, given, several, idFrom, lineAt } = require("./common");
 const { findOrder } = require("./orders");
+const { kept, theirs } = require("./people");
 
 const GROUPS = "adminPrefs/customerGroups";
 // What the AI says, the page's own filter, and what the owner reads. Mirrors SEGMENTS in admin/customerGroups.ts.
@@ -58,6 +59,11 @@ async function whoIs(ctx, request) {
   const rows = [...people].map(([email, name]) => ({ email, name }));
   const exact = rows.filter((p) => p.email === said || lower(p.name).replace(/\s+/g, " ") === said);
   const found = exact.length ? exact : rows.filter((p) => lower(p.name).split(/\s+/).includes(said));
+  if (!found.length) {
+    const known = [...new Map(theirs(await kept(ctx), said, (n) => n).map((n) => [n.email, n])).values()];
+    if (known.length === 1) return known[0];
+    if (known.length > 1) refuse("More than one customer has that name. Give their email or an order's number.");
+  }
   if (!found.length) refuse("I can't find that customer. Give their email or an order's number.");
   if (found.length > 1) refuse("More than one customer has that name. Give their email or an order's number.");
   return found[0];
@@ -121,6 +127,21 @@ async function forget(ctx, request) {
   });
 }
 
+// Who they are is found and shown in the owner's browser (helper/showPeople.ts): the AI only names what to show.
+const SHOWS = { best: "Your best customers", quiet: "Customers who went quiet", new: "New customers, last 30 days", bought: "Who bought", person: "Your customer" };
+async function show(ctx, request) {
+  const about = lower(request.about) || (given(request.customer) || given(request.order) || given(request.email) ? "person" : given(request.product) ? "bought" : "best");
+  if (!Object.hasOwn(SHOWS, about)) refuse("Say what to show: your best customers, new ones, ones who went quiet, who bought a product, or one person.");
+  const args = { about };
+  let title = SHOWS[about];
+  if (about === "bought") {
+    const [picked] = await ctx.products(request.product, { max: 1 });
+    args.productId = picked.id; title = `Who bought ${text(picked.book.title, 200)}`;
+  }
+  if (about === "person") args.who = given(request.order) ? (await whoIs(ctx, { order: request.order })).email : text(request.email, 200) || text(request.customer, 200) || refuse("Say who: their name, their email or an order's number.");
+  return page({ title, finish: { run: "showCustomers", args } });
+}
+
 async function facts({ read }) {
   const { data } = await read(GROUPS);
   const names = (Array.isArray(data.data) ? data.data : []).map((g) => text(g?.name, 60)).filter(Boolean).slice(0, 30);
@@ -135,6 +156,7 @@ module.exports = {
     "customer.group_remove": { kind: "customer", ai: "group (its name): take away a saved group; the customers in it stay", plan: groupRemove, summary: (p) => `Take away the customer group “${p.name}”` },
   },
   opens: {
+    "customer.show": { kind: "customer", ai: "about (best; new; quiet = no order for six months; bought, with product (id); person, with customer (the name or email exactly as the owner typed it) or order): show the owner who their customers are, or one customer's details and orders. For any question about who: you don't see names yourself", plan: show },
     "customer.subscribe": { kind: "customer", ai: "email (exactly as the owner typed it), or customer or order: add someone who agreed to it to the newsletter list", plan: subscribe },
     "customer.data": { kind: "customer", ai: "email, customer or order: download everything the shop keeps about one person, because they asked for it", plan: theirData },
     "customer.forget": { kind: "remove", ai: "email, customer or order, reviews? (keep, hide or blank): delete one person's details from the shop for good, because they asked for it", plan: forget },

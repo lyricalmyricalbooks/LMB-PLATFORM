@@ -1,15 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CircleHelp, FileText, Home, Mail, Newspaper, ShieldCheck, Truck, Users, type LucideIcon } from "lucide-react";
 import { adminApi } from "./api";
 import { openWorkspace, publishDesign, type Workspace } from "./themeStore";
 import { diffDesigns, type DiffItem } from "./studio/designDiff";
 import { normalizeDesign } from "./studio/studioModel";
 import { liveLookName, pageRows, publishedLine, waitingWhere, type PageRow } from "./designPageWords";
-import { GhostButton, PageActions, PrimaryButton, StatusBadge, useConfirm, useRisoToast } from "./riso/components";
-import { MoreMenu } from "./riso/calm";
+import { PrimaryButton, SecondaryButton, StatusBadge, useConfirm, useRisoToast } from "./riso/components";
+import { NotesLine } from "./riso/calm";
 import { RedirectsCard } from "./RedirectsCard";
 import { WebsitePicker } from "./WebsitePicker";
-import { currentWebsite } from "./websiteChoice";
+import { ShopPicture } from "./ShopPicture";
+import { ColourDots } from "./StarterCards";
+import { usePlatformStarters } from "./platformStarters";
+import { buildPreviewState } from "./studio/studioWorkflow";
+import { starterUpdate } from "./studio/themeSwitch";
+import { currentWebsite, sameWebsite, starterTheme, switchBackOffer, switchBackUntil, websiteTitle } from "./websiteChoice";
+import "./websites.css";
 import type { StudioLocation } from "../lib/studioLocation";
 
 type Props = {
@@ -20,7 +26,7 @@ type Props = {
   onViewSite: () => void;
 };
 
-// Labels for the places a change can be, so the apricot tile reads "Home page, footer" rather than code names.
+// Labels for the places a change can be, so the draft's line reads "Home page, footer" rather than code names.
 const PLACES = [
   { id: "heroPage", label: "Home page" }, { id: "storefront", label: "Shop page" }, { id: "productPage", label: "Book pages" },
   { id: "collectionPage", label: "Collections" }, { id: "cartPage", label: "Bag" }, { id: "page", label: "Pages" },
@@ -36,99 +42,160 @@ const PageIcon = ({ page }: { page: PageRow }) => {
   return <Icon size={17} />;
 };
 
+const actions = () => import("./chooseLook");
+
 /**
- * Design (redesign, 11 November 2026, mockup "Online store"): two tiles (the live website, what's waiting to be
- * published), the website picker (your website, its colours and the other starters, WebsitePicker.tsx) and the shop's
- * pages, with Open Studio (and View site in More) by the title. Editing happens in Studio.
+ * Online store (plan "Choose a website, the way a theme store does it", approved 23 December 2026): the live website with
+ * real pictures of the owner's own shop; under it the draft, when there is one, with Edit and Publish; then every website
+ * to choose from (WebsitePicker.tsx) and the shop's pages. Editing happens in Studio.
  */
 export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
   const [ws, setWs] = useState<Workspace | null>(null);
   const [waiting, setWaiting] = useState<DiffItem[] | null>(null);
   const [showDiffs, setShowDiffs] = useState(false);
-  const [publishing, setPublishing] = useState(false);
-  const [pages, setPages] = useState<PageRow[]>(() => pageRows([]));
+  const [busy, setBusy] = useState<"" | "publish" | "colours" | "back">("");
+  const [looking, setLooking] = useState(false);
+  const [pageList, setPageList] = useState<any[] | null>(null);
+  const [books, setBooks] = useState<any[] | null>(null);
+  // What is live, kept here so a publish from this page shows at once.
+  const [live, setLive] = useState<{ design: any; at: unknown }>({ design: settings?.design, at: settings?.designPublishedAt });
+  const [liveDrawn, setLiveDrawn] = useState(false);
   const [askConfirm, confirmNode] = useConfirm();
   const toast = useRisoToast();
+  const choice = usePlatformStarters();
+  const defaults = useMemo(() => adminApi.getDefaultSettings().design, []);
+  const now = useMemo(() => ({ ...settings, design: live.design }), [settings, live]);
 
-  useEffect(() => {
-    let live = true;
-    // Both reads are best effort: the page still opens Studio when either fails.
-    openWorkspace(settings).then((loaded) => {
-      if (!live) return;
-      setWs(loaded);
-      if (!loaded.draft) { setWaiting([]); return; }
-      const defaults = adminApi.getDefaultSettings().design;
-      setWaiting(diffDesigns(normalizeDesign(settings?.design || {}, defaults), normalizeDesign(loaded.draft, defaults), { templates: PLACES }));
-    }).catch(() => { if (live) setWaiting(null); });
-    adminApi.getPages().then((list) => { if (live) setPages(pageRows(list as any[])); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
-
-  const published = publishedLine(settings?.designPublishedAt);
-  // A starter is named as the picker names it; an older look keeps the name it was saved with.
-  const liveSite = currentWebsite(settings?.design);
-  const lookName = liveSite.id ? liveSite.name : liveLookName(settings?.design);
-  const count = waiting?.length ?? 0;
-
-  const handlePublish = async () => {
-    if (!ws?.draft || publishing || !count) return;
-    const ok = await askConfirm({
-      title: "Publish your changes?",
-      message: `This updates your live shop with ${count} ${count === 1 ? "change" : "changes"}.`,
-      confirmLabel: "Publish now",
-    });
-    if (!ok) return;
-    setPublishing(true);
+  // Best effort: the page still shows the live shop and opens Studio when a read fails.
+  const load = async (liveDesign = live.design) => {
     try {
-      const defaults = adminApi.getDefaultSettings().design;
-      const nextRev = await publishDesign(ws, normalizeDesign(ws.draft, defaults), ws.rev);
-      setWs((prev) => (prev ? { ...prev, rev: nextRev } : prev));
-      setWaiting([]);
-      setShowDiffs(false);
-      toast?.("Your changes are live!", { tone: "ok" });
+      const loaded = await openWorkspace({ ...settings, design: liveDesign });
+      setWs(loaded);
+      setWaiting(loaded.draft ? diffDesigns(normalizeDesign(liveDesign || {}, defaults), normalizeDesign(loaded.draft, defaults), { templates: PLACES }) : []);
+    } catch { setWaiting(null); }
+  };
+  useEffect(() => {
+    let on = true;
+    void load();
+    adminApi.getPages().then((list) => { if (on) setPageList(list as any[]); }).catch(() => { if (on) setPageList([]); });
+    adminApi.getAllBooks({ includePrivate: false }).then((list: any[]) => { if (on) setBooks(list); }).catch(() => { if (on) setBooks([]); });
+    return () => { on = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pages = useMemo(() => pageRows(pageList || []), [pageList]);
+  const published = publishedLine(live.at);
+  // A starter is named as the picker names it; an older look keeps the name it was saved with.
+  const liveSite = currentWebsite(live.design);
+  const draftSite = ws?.draft ? currentWebsite(ws.draft) : liveSite;
+  const count = waiting?.length ?? 0;
+  const newSite = !sameWebsite(draftSite, liveSite), newColours = newSite && draftSite.id === liveSite.id && !!liveSite.id;
+  const draftRow = !!ws?.draft && waiting !== null && (count > 0 || newSite);
+  const liveName = liveSite.id ? websiteTitle(liveSite) : liveLookName(live.design);
+  const draftName = newSite ? websiteTitle(draftSite) : `${count} unpublished ${count === 1 ? "change" : "changes"}`;
+  // The shop's "not open yet" page is up: shoppers don't see this website, and the pictures show it all the same.
+  const closed = !!live.design?.showUnderConstruction;
+  const switchBack = switchBackOffer(ws?.savedThemes);
+  const update = ws?.draft ? starterUpdate(ws.draft) : null;
+
+  const shopIn = (design: any) => buildPreviewState(now, { ...normalizeDesign(design || {}, defaults), showUnderConstruction: false }, pageList || [], books || []);
+  const known = !!books && !!pageList;
+  const liveState = useMemo(() => (known ? shopIn(live.design) : null), [known, live]); // eslint-disable-line react-hooks/exhaustive-deps
+  const draftState = useMemo(() => (known && draftRow ? shopIn(ws!.draft) : null), [known, draftRow, ws]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const recolour = async (id: string, style: string) => {
+    if (busy) return;
+    const theme = starterTheme(id, style);
+    setBusy("colours");
+    try {
+      await (await actions()).applyColours(theme, now);
+      await load();
+      toast?.(`${theme.styleName || "The new"} colours are ready as a draft. Your live shop hasn't changed.`, { tone: "ok" });
     } catch {
-      toast?.("Couldn't publish just now. Try opening Studio to publish.", { tone: "err" });
-    } finally {
-      setPublishing(false);
-    }
+      toast?.("The colours couldn't be changed. Nothing changed. Try again in a moment.", { tone: "err" });
+    } finally { setBusy(""); }
+  };
+  const goBack = async () => {
+    if (busy) return;
+    setBusy("back");
+    try {
+      const name = await (await actions()).switchBackWebsite(now);
+      await load();
+      toast?.(name ? `${name} is ready as a draft. Your live shop hasn't changed.` : "There's nothing to switch back to any more.", { tone: name ? "ok" : "warn" });
+    } catch {
+      toast?.("Couldn't switch back just now. Nothing changed. Try again in a moment.", { tone: "err" });
+    } finally { setBusy(""); }
   };
 
+  const handlePublish = async () => {
+    if (!ws?.draft || busy || !draftRow) return;
+    const ok = await askConfirm({
+      title: newSite ? `Publish ${draftName}?` : "Publish your changes?",
+      message: newSite && !newColours ? "It replaces the website shoppers see now. You can switch back for 30 days."
+        : newSite ? "Shoppers see the new colours right away." : `This updates your live shop with ${count} ${count === 1 ? "change" : "changes"}.`,
+      confirmLabel: "Publish",
+    });
+    if (!ok) return;
+    setBusy("publish");
+    try {
+      const design = normalizeDesign(ws.draft, defaults);
+      const nextRev = await publishDesign(ws, design, ws.rev);
+      setWs((prev) => (prev ? { ...prev, rev: nextRev } : prev));
+      setLive({ design, at: new Date().toISOString() });
+      setWaiting([]);
+      setShowDiffs(false);
+      toast?.(newSite && !newColours ? "Your new website is live!" : "Your changes are live!", { tone: "ok" });
+    } catch {
+      toast?.("Couldn't publish just now. Open Edit and publish from there.", { tone: "err" });
+    } finally { setBusy(""); }
+  };
+
+  const picker = (
+    <WebsitePicker settings={now} ws={ws} onReload={() => load()} onLooking={setLooking}
+      onDrafted={(name) => {
+        toast?.(`${name} is ready as a draft. Your live shop hasn't changed.`, { tone: "ok" });
+        document.querySelector("[data-testid='design-home']")?.scrollIntoView?.({ block: "start" });
+      }} />
+  );
   return (
     <div className="rp-stack" data-testid="design-home">
       {confirmNode}
-      {/* Calmer admin (4 December 2026): one door into Studio (Open Studio); View site waits in More. The changes tile
-          carries Publish now and See what changed, so nothing repeats its count. */}
-      <PageActions>
-        <MoreMenu actions={[{ label: "View site", onSelect: onViewSite }]} />
-        <PrimaryButton onClick={() => onOpenStudio()}>Open Studio</PrimaryButton>
-      </PageActions>
+      {/* A website's own page takes the whole of this one while it is open. */}
+      {!looking && <>
+        <section className="rp-site-live" aria-label="Your website" data-testid="your-website">
+          <div className="rp-site-stage">
+            <ShopPicture className="rp-site-desk" width={1280} state={liveState} name="Your shop" onDrawn={() => setLiveDrawn(true)} />
+            <div className="rp-site-phone">{liveDrawn && <ShopPicture className="rp-site-phone-screen" width={390} state={liveState} name="Your shop on a phone" />}</div>
+          </div>
+          <div className="rp-site-words">
+            <StatusBadge tone={closed ? "neutral" : "success"} glyph={false}>{closed ? "Not open yet" : "Live"}</StatusBadge>
+            <h2>{liveName}</h2>
+            <p>{closed ? "Shoppers see it when you open your shop." : published || "This is what shoppers see."}</p>
+            {liveSite.id && !draftRow && <ColourDots id={liveSite.id} value={liveSite.style} onPick={(style) => void recolour(liveSite.id!, style)} choice={choice} name={liveSite.name} disabled={!!busy} />}
+            <div className="rp-site-acts">
+              {!draftRow && <PrimaryButton onClick={() => onOpenStudio()}>Edit</PrimaryButton>}
+              <SecondaryButton onClick={onViewSite}>View shop</SecondaryButton>
+            </div>
+          </div>
+        </section>
 
-      <div className="rp-tiles">
-        <div className="rp-tile" data-tone="mint">
-          <span className="rp-tile-label">Live now</span>
-          <span className="rp-tile-value">{published || "Live"}</span>
-          <span className="rp-tile-sub">Using {lookName}</span>
-        </div>
-        <div className="rp-tile" data-tone={count ? "apricot" : undefined} aria-busy={waiting === null || undefined}>
-          <span className="rp-tile-label">Unpublished changes</span>
-          <span className="rp-tile-value">{waiting === null ? "–" : count}</span>
-          <span className="rp-tile-sub">{waiting === null ? "Open Studio to see them" : count ? waitingWhere(waiting) : "Everything is live"}</span>
-          {waiting && count > 0 && (
-            <span className="rp-tile-acts" data-testid="whats-changing">
-              {ws?.draft && (
-                <PrimaryButton size="sm" onClick={handlePublish} disabled={publishing}>
-                  {publishing ? "Publishing…" : "Publish now"}
-                </PrimaryButton>
-              )}
-              <GhostButton size="sm" onClick={() => setShowDiffs((v) => !v)} aria-expanded={showDiffs} aria-controls="design-changes">
-                {showDiffs ? "Hide what changed" : "See what changed"}
-              </GhostButton>
-            </span>
-          )}
-        </div>
-      </div>
+        {draftRow && (
+          <section className="rp-site-draft" aria-label="Your draft" data-testid="your-draft">
+            <ShopPicture className="rp-site-draft-pic" width={1280} state={draftState} name="Your draft" />
+            <div className="rp-site-draft-words">
+              <StatusBadge tone="warning" glyph={false}>Draft</StatusBadge>
+              <h3>{draftName}</h3>
+              <p>{newSite && !newColours ? "Your products in the new website. Only you can see it." : newColours ? "Your shop in new colours. Only you can see them." : `${waitingWhere(waiting!)}. Only you can see them.`}
+                {!newSite && <> <button type="button" className="rp-link" onClick={() => setShowDiffs((v) => !v)} aria-expanded={showDiffs} aria-controls="design-changes">{showDiffs ? "Hide what changed" : "See what changed"}</button></>}</p>
+              {draftSite.id && <ColourDots id={draftSite.id} value={draftSite.style} onPick={(style) => void recolour(draftSite.id!, style)} choice={choice} name={draftSite.name} disabled={!!busy} />}
+            </div>
+            <div className="rp-site-acts">
+              <SecondaryButton onClick={() => onOpenStudio()}>Edit</SecondaryButton>
+              <PrimaryButton onClick={handlePublish} disabled={!!busy}>{busy === "publish" ? "Publishing…" : "Publish"}</PrimaryButton>
+            </div>
+          </section>
+        )}
 
-      {waiting && count > 0 && showDiffs && (
+      {draftRow && count > 0 && showDiffs && (
         <section className="rp-cardbox" id="design-changes" aria-label="What changed in your draft">
           <ul className="rp-list">
             {waiting.slice(0, 12).map((item) => (
@@ -150,9 +217,15 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
         </section>
       )}
 
-      {/* One website picker (26 November 2026): the shop's website, its colours and the other starters live here. */}
-      <WebsitePicker settings={settings} onOpenStudio={onOpenStudio} />
+        <NotesLine notes={[
+          switchBack && <>You can switch back to {switchBack.from} until {switchBackUntil(switchBack)}. <button type="button" className="rp-link" onClick={goBack} disabled={!!busy}>{busy === "back" ? "Switching back…" : "Switch back"}</button></>,
+          update && <>A new version of {update.name} is ready. <button type="button" className="rp-link" onClick={() => onOpenStudio({ starter: true })}>See what's new</button></>,
+        ]} />
+      </>}
 
+      {picker}
+
+      {!looking && <>
       <section className="rp-cardbox" aria-labelledby="design-pages">
         <h2 id="design-pages" className="rp-cardbox-title">Pages</h2>
         <ul className="rp-listcard">
@@ -169,6 +242,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
 
       {/* Simpler admin, change 7: old link forwarding lives with your website, not in Settings. */}
       <div id="gs-redirects"><RedirectsCard /></div>
+      </>}
     </div>
   );
 }

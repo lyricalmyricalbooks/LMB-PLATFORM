@@ -18,4 +18,4 @@ stops opening, and the heading. `SetupHome.tsx` draws them; `SetupStart.tsx` ope
 - Once open: Grow your shop (`SetupGuideCard.tsx`), as before.
 
 **Look at it:** `/admin-fixture.html?page=overview&setup=new|some|ready&kind=products|services|both&site=<starter>&name=none`.
-Phone pictures of the starters: `PHONES=1 node scripts/starter-thumbs.mjs` writes `public/starters/phones/`. Run it when a starter changes.
+Phone pictures of the starters: `node scripts/starter-thumbs.mjs` writes `public/starters/phones/` with the website cards' pictures, and CI checks them.

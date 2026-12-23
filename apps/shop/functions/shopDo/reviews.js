@@ -67,12 +67,24 @@ async function tidy(ctx, request) {
   return { tab: "messages", button: "Open Messages", prefill: {}, title: `Put away ${plural(ids.length, "message")}`, finish: { run: "archiveMessages", args: { messages: ids } }, rows: [["Which", which === "read" ? "The ones you have read or answered" : "The ones you have answered"]] };
 }
 
+/** To read, not to act on: the owner's page shows them, the AI never does. */
+async function show(ctx, request) {
+  const found = given(request.days) ? (await reviewsFor(ctx, request)).filter((r) => ctx.now - Date.parse(r.createdAt || "") <= Number(request.days) * 86400000) : await reviewsFor(ctx, request);
+  if (!found.length) refuse("No review came in then.");
+  const stars = found.map((r) => Number(r.rating)).filter((n) => n >= 1 && n <= 5);
+  return card({
+    title: "What your customers say", finish: { run: "showReviews", args: { reviews: found.slice(0, 8).map((r) => r.id) } },
+    rows: [["Reviews", String(found.length)], ...(stars.length ? [["Stars", `${Math.round((stars.reduce((a, b) => a + b, 0) / stars.length) * 10) / 10} out of 5`]] : []), ...(found.length > 8 ? [["Below", "The newest 8"]] : [])],
+  });
+}
+
 const PICK = "product? (id), stars?, state? (waiting, shown or hidden)";
 module.exports = {
   actions: {},
   opens: {
+    "review.show": { ai: `${PICK}, days? (only from the last so many days): show the owner what customers wrote in their reviews. You can't read them yourself`, plan: show },
     "review.decide": { kind: "review", ai: `to (show, hide or delete), ${PICK}, all? ("yes" for every one that fits, else the newest): approve, hide or delete reviews. You can't read what a review says`, plan: decide },
-    "review.reply": { kind: "review", ai: `words (the reply, written by you when the owner doesn't give it), ${PICK}: answer the newest review that fits, for everyone to read`, plan: reply },
+    "review.reply": { kind: "review", ai: `words (always: the reply, a sentence or two written by you when the owner doesn't give it), ${PICK}: answer the newest review that fits, for everyone to read`, plan: reply },
     "review.pin": { kind: "review", ai: `${PICK}, pinned? ("no" takes it off): keep a review at the top of its product's page`, plan: pin },
     "message.reply": { ai: "write a reply to a customer's message that is waiting; no fields, and you don't need to see it: the owner reads and sends it", plan: async () => ({ run: "reply", tab: "messages", title: "Reply to a customer", button: "Open Messages", rows: [] }) },
     "message.archive": { kind: "handle", ai: "which (answered or read): put finished messages away", plan: tidy },

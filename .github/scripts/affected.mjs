@@ -55,6 +55,8 @@ export const CHECKS = {
   admin: browserHit("admin"),
   storefront: browserHit("storefront"),
   starters: browserHit("starters"),
+  // The website cards' pictures: whatever changes a sample shop, or how its pictures are taken.
+  pictures: (f, removed) => browserHit("starters")(f, removed) || f === `${SHOP}scripts/starter-thumbs.mjs` || f === "control-room/starterSites.js",
   shop: (f) => f.startsWith(SHOP) || f === "control-room/starterSites.js" || (!f.startsWith("apps/") && !under(f, ...PLATFORM_ONLY) && !/^[^/]+$/.test(f)) || f.startsWith("apps/stockroom/src/lib/"),
   shop_rules: (f) => under(f, `${SHOP}firestore.rules`, `${SHOP}storage.rules`, `${SHOP}functions/`) || graphFrom(`${SHOP}scripts/firestore-rules-emulator.mjs`).has(f) || graphFrom(`${SHOP}scripts/restore-rehearsal.mjs`).has(f)
     || f === `${SHOP}scripts/restore-json-backup.mjs` || graphFrom("services/billing/erase-rehearsal.mjs").has(f),

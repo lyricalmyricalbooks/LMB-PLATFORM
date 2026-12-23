@@ -17,7 +17,7 @@ export function catalogPublishIssues(book: any): CatalogIssue[] {
   const books = isBookKind(productKind(book)) && !giftCard;
   const priceInvalid = (value: any) => value === "" || value == null || !Number.isFinite(Number(value)) || Number(value) < 0;
   flag("title", blank(book.title), "Add a title.", true);
-  flag("photos", !(book.photos || []).some((photo: any) => /^https?:\/\//.test(String(photo.url || ""))), "Add a genuine cover photo and interior images.");
+  flag("photos", !(book.photos || []).some((photo: any) => /^https?:\/\//.test(String(photo.url || ""))), books ? "Add a genuine cover photo and interior images." : "Add a photo of the real thing.");
   flag("interior", books && (book.photos || []).filter((photo: any) => /^https?:\/\//.test(String(photo.url || ""))).length === 1, "Add genuine interior photos for shoppers to preview.");
   flag("credits", books && blank(book.subtitle) && blank(book.authorName), "Add confirmed author or contributor credits.");
   flag("price", (!giftCard && priceInvalid(book.retailPrice)) || (book.isOnSale && priceInvalid(book.salePrice)) || (book.variants || []).some((variant: any) => priceInvalid(variant.price)), "Fix missing, negative or invalid book/edition prices.", true);

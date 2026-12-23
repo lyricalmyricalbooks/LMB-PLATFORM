@@ -10,7 +10,7 @@ import { ArrowRightLeft, CalendarPlus, Check, Download, Mail, MapPin, Pencil, Pl
 import { FormGroup } from "./riso/FormKit";
 import toast from "react-hot-toast";
 import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
-import { Donut, Meter } from "./riso/board";
+import { Donut, Meter, RankBars } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
 import { PhotoField } from "./PhotoField";
 import { eventsAdmin, type AdminEvent, type CancelAnswer, type DoorAnswer, type MoveAnswer, type RefundAnswer, type TicketOrder } from "./eventsApi";
@@ -60,6 +60,7 @@ export function Events() {
 
   const shown = tab === "coming" ? lists.coming : lists.past;
   const next = figures.next;
+  const earners = data.events.filter((e) => e.paidMinor > 0).sort((a, b) => b.paidMinor - a.paidMinor).slice(0, 3);
   const nextWhen = next ? whenParts(next.start, zone) : null;
   const startNew = () => setForm(blankForm(zone, Date.now()));
 
@@ -100,7 +101,7 @@ export function Events() {
           <p className="bkg-kicker">Money taken</p>
           <p className="bkg-big bkg-big-money">{moneyText(figures.paidMinor, currency)}</p>
           <p className="bkg-sub">from tickets</p>
-          <TileArt name="coins" corner />
+          {earners.length > 1 ? <RankBars label="Money taken, by event" rows={earners.map((e) => ({ key: e.id, name: e.title, value: e.paidMinor, text: moneyText(e.paidMinor, currency) }))} /> : <TileArt name="coins" corner />}
         </div>
         <div className="bkg-tile evt-tile-sky" data-tone="sky">
           <p className="bkg-kicker">On sale now</p>

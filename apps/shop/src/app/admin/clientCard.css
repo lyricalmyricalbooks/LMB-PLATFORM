@@ -4,12 +4,12 @@
 .rp .cc-tile { box-sizing: border-box; min-width: 0; padding: 16px 18px; border-radius: 18px; background: var(--rp-surface-2); color: var(--rp-text); }
 .rp .cc-tile:is([data-next], [data-money]) { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .cc-tile[data-warn] .cc-value { color: var(--rp-danger); }
-.rp .cc-kicker { margin: 0 0 8px; font: 500 11px/1.3 var(--rp-font-mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.72; }
+.rp .cc-kicker { margin: 0 0 8px; font: 600 12.5px/1.35 var(--rp-font-body); opacity: 0.72; }
 .rp .cc-value { margin: 0; font: 600 clamp(19px, 1.7vw, 24px)/1.15 var(--rp-font-body); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rp .cc-tile[data-next] .cc-value { font-size: 20px; line-height: 1.2; }
 .rp .cc-foot { margin: 6px 0 0; font-size: 13px; line-height: 1.4; opacity: 0.78; overflow-wrap: anywhere; }
 .rp .cc-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; padding: 16px 18px; border-radius: 18px; background: var(--rp-surface-2); }
-.rp .cc-facts dt { font: 500 11px/1.6 var(--rp-font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .cc-facts dt { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .cc-facts dd { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .rp .cc-answer { display: block; }
 .rp .cc-answer-when { display: block; font-size: 12px; color: var(--rp-text-muted); }
@@ -31,12 +31,12 @@
 .rp .cv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .rp .cv-visit { padding: 14px 18px; border-radius: 18px; background: var(--rp-surface-2); display: grid; gap: 10px; min-width: 0; }
 .rp .cv-visit-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
-.rp .cv-day { font: 500 12px/1.4 var(--rp-font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.rp .cv-day { font: 600 12.5px/1.35 var(--rp-font-body); }
 .rp .cv-actions { display: flex; gap: 4px; }
 .rp .cv-note { margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rp .cv-photos { display: flex; flex-wrap: wrap; gap: 14px 24px; }
 .rp .cv-group, .rp .cv-pick { display: grid; gap: 6px; min-width: 0; }
-.rp .cv-kind { font: 500 11px/1.3 var(--rp-font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--rp-text-muted); }
+.rp .cv-kind { font: 600 12.5px/1.35 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .cv-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp .cv-thumb { position: relative; width: 88px; height: 88px; border-radius: 12px; overflow: hidden; background: var(--rp-surface); display: grid; place-items: center; }
 .rp .cv-thumb[data-loading] { background: var(--rp-surface); opacity: 0.6; }

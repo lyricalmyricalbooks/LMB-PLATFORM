@@ -32,7 +32,7 @@ cd apps/stockroom && npm ci && npm test && npm run lint && npm run typecheck    
 ```
 
 Only the root `.github/workflows/ci.yml` runs (the copies' own workflows never do). Its jobs: `changes` (decides what runs), `workflow-security`, `test` (platform),
-`shop`, `shop-studio`, `shop-accessibility` (also the template buttons), `shop-admin-phone`, `shop-speed`, `starter-screens`, `stockroom`, `stockroom-phone`, `windows`,
+`shop`, `shop-studio`, `shop-accessibility` (also the template buttons), `shop-admin-phone`, `shop-speed`, `starter-screens`, `starter-pictures` (the website cards still show the real website), `stockroom`, `stockroom-phone`, `windows`,
 the rules jobs (`shop-rules`, `stockroom-rules`, `waitlist-rules`: the real rules engine via
 `apps/shop/scripts/firestore-rules-emulator.mjs` and `apps/stockroom/scripts/rules-emulator.mjs`), the browser checks
 (`release-check-browser`, `walkthrough-browser`, `demo-keeps-stockroom`), and `ready to merge`, which is green only when everything
@@ -112,5 +112,6 @@ Several threads change this repository at once. These rules come from replaying 
   know. Look for an open fix first, and never carry the same fix inside your own pull request.
 - **Merge main into your branch once, right before the final push,** not after every merge. Merge again only for a clash or
   a fix you need.
+- **An hourly check (`stuck-pulls.yml`) comments on a pull request that clashes with main, whose checks never started or that stayed red.** If one lands on yours, fix it then; one waiting for the owner's yes is kept ready, not merged.
 - When a notes file does clash, GitHub's page shows a conflict, but merging main on your machine keeps both sides by
   itself (`.gitattributes`). Read the result once for doubled lines.

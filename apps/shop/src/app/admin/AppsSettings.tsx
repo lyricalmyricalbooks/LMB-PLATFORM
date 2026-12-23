@@ -15,7 +15,8 @@ import { cleanTawkChat } from "../lib/tawkChat";
 import { cleanMetaPixelId, cleanPinterestTagId, cleanTiktokPixelId } from "../lib/adPixels";
 import { shopProfile } from "../../lib/shopProfile";
 import { adminApi } from "./api";
-import { appEntry, type AppEntry } from "./apps/catalog";
+import { AppLogo, lookOf } from "./apps/AppBits";
+import { CATALOG, appEntry, type AppEntry } from "./apps/catalog";
 import { isConnected, readIds, useAppStates, type PublicIds, type QuickBooksStatus } from "./apps/states";
 import { StoreTab } from "./apps/StoreTab";
 import { ConnectedTab } from "./apps/ConnectedTab";
@@ -32,7 +33,7 @@ const when = (iso: string) => {
   return Number.isFinite(t) ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
 };
 const ACTIVITY_COLUMNS: Column<ActivityRow>[] = [
-  { key: "app", header: "App", lead: true, render: (r) => r.app },
+  { key: "app", header: "App", lead: true, render: (r) => <span className="ap-who"><AppLogo look={activityLook(r.app)} size={36} />{r.app}</span> },
   { key: "what", header: "Change", render: (r) => (
     <span className="ap-change"><span>{r.what}</span>{r.reason && <span className="rp-hint">{r.reason}</span>}</span>
   ) },
@@ -43,6 +44,9 @@ const ACTIVITY_COLUMNS: Column<ActivityRow>[] = [
   ) },
   { key: "when", header: "When", render: (r) => when(r.when) },
 ];
+
+/** The app's own logo when it is one of ours, else its first letter. */
+const activityLook = (name: string) => CATALOG.find((a) => a.name === name)?.look || lookOf({ name });
 
 function Activity({ load }: { load: () => Promise<ActivityRow[]> }) {
   const [rows, setRows] = useState<ActivityRow[] | null | "failed">(null);

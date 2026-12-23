@@ -44,6 +44,8 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
     if(spacingOpen&&spacingFor!==selected)spacingOpen=false;spacingFor=selected;
     // A part just added is on the page a moment before Studio says what it can do: wait, so its bar never shows half its buttons.
     if(!meta&&innerWidth>=600)return;
+    // On a phone the settings slide up under the page, which is then short: the words being changed stay in sight, not under a bar.
+    if(innerWidth<600&&innerHeight<440)return;
     // Off screen (picked in the list, the page still gliding there): the bar would sit on another part. Scrolling draws it again.
     var seen=rectOf(node);if(innerWidth>=600&&(seen.bottom<40||seen.top>innerHeight-40)&&!spacingOpen)return;
     canvasBar=overlay('toolbar',block?'Selected block actions':'Selected section actions');

@@ -28,6 +28,8 @@ import { INVOICES } from "./finishInvoices";
 import { MONEY } from "./finishMoney";
 import { downloadFile } from "./downloads";
 import { showMoney } from "./showMoney";
+import { showCustomers, showOrder } from "./showPeople";
+import { showGaps, showLeft, showReviews, showVisitors, switchWay } from "./showShop";
 import { DELIVERY } from "./finishDelivery";
 import { SETTINGS } from "./finishSettings";
 import { EMAILS } from "./finishEmails";
@@ -64,7 +66,7 @@ beforeEach(() => {
 
 describe("the stockroom's cards", () => {
   it("has a page's code behind every name the chat knows, and the same word on Undo", async () => {
-    const all = { ...STOCKROOM, ...STOCKISTS, ...INVOICES, ...MONEY, downloadFile: downloadFile, showMoney: showMoney, ...DELIVERY, ...SETTINGS, ...EMAILS };
+    const all = { ...STOCKROOM, ...STOCKISTS, ...INVOICES, ...MONEY, downloadFile: downloadFile, showMoney: showMoney, showCustomers, showOrder, showVisitors, showGaps, showLeft, showReviews, switchWay, ...DELIVERY, ...SETTINGS, ...EMAILS };
     expect(Object.keys(LATER).sort()).toEqual(Object.keys(all).sort());
     for (const [name, does] of Object.entries(LATER)) expect([name, !!does.undo]).toEqual([name, !!all[name].undo]);
   });
@@ -207,6 +209,9 @@ describe("invoices, quotes and repeats", () => {
     const c = await ask("invoice.make", { stockist: "corner", unpaid_sales: "yes", tax: 0 });
     expect(c.row("Total")).toMatch(/48\.00/); await c.yes();
     expect((await ask("invoice.make", { stockist: "corner", unpaid_sales: "yes", tax: 0 })).saw.stop).toContain("no unpaid sales");
+    // The AI doesn't see who is a stockist: a person with a stockist's exact name is that stockist.
+    const named = await ask("invoice.make", { person: "corner books", lines: "1 x Shelf space at 40", tax: 0 });
+    await named.yes(); expect((await invoice()).at(-1)).toMatchObject({ billTo: "store", storeName: "Corner Books" }); await named.undo();
     await (await ask("invoice.sent", { who: "corner" })).yes();
     expect((await ask("stockist.show", { stockist: "corner" })).row("They owe you")).toMatch(/48\.00/);
     const paid = await ask("invoice.paid", { who: "corner" }); expect(paid.saw.yes).toMatch(/48\.00 is paid/); await paid.yes();

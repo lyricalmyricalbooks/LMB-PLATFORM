@@ -2250,10 +2250,17 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
 
 if (new URLSearchParams(location.search).get("page") === "design") {
   // `&site=starter-gallery&style=stone` builds the live website on a starter; `&back=1` adds a website change from two
-  // days ago that can be switched back. Every starter is offered, two of them marked New.
+  // days ago that can be switched back; `&draft=0` starts with nothing waiting. Every starter is offered, two of them marked New.
   const q = new URLSearchParams(location.search);
   const site = q.get("site");
-  const live: any = site ? { themeBase: { id: site, name: site, style: q.get("style") || undefined }, primaryColor: "#1f1e1b" } : { themeBase: { id: "atlas", name: "Atlas" }, primaryColor: "#1f1e1b" };
+  let live: any = { themeBase: { id: "atlas", name: "Atlas" }, primaryColor: "#1f1e1b" };
+  if (site) {
+    const { starterTheme } = await import("../app/admin/websiteChoice");
+    const { shopInTheme } = await import("../app/admin/shopInTheme");
+    const { starterSampleBooks } = await import("../app/admin/studio/presetContent");
+    const { libraryLook } = await import("../app/admin/lookGallery");
+    live = shopInTheme(starterTheme(site, q.get("style")), { kind: "products" }, { design: {}, info: { name: q.get("mix") ? "Fern & Kiln" : "Moth Press" } }, "other", q.get("mix") ? starterSampleBooks(libraryLook("starter-gallery")) : []).design;
+  }
   const { startersData } = await import("../app/admin/platformStarters");
   const { STARTER_SITES } = await import("../app/admin/lookGallery");
   startersData.watch = (onChange) => { onChange({ known: STARTER_SITES, fresh: ["starter-larder", "starter-salon"] }); return () => {}; };
@@ -2264,15 +2271,16 @@ if (new URLSearchParams(location.search).get("page") === "design") {
     { id: "p2", title: "Events", slug: "events", status: "draft", order: 2 },
   ];
   const { setThemeBackend } = await import("../app/admin/themeStore");
-  const draft = { ...live, primaryColor: "#2a4d8f", copy: { cartTitle: "Your bag" } };
-  // Kept in memory, so Mix your own › Keep can be tried end to end.
+  let draft: any = q.get("draft") === "0" ? live : { ...live, primaryColor: "#2a4d8f", copy: { ...live.copy, cartTitle: "Your bag" } };
+  let rev = 1;
+  // Kept in memory, so choosing a website, publishing it and Mix your own › Keep can be tried end to end.
   let savedThemes: any[] = q.get("back") ? [
       { id: "switch-back", name: "Your website before Gallery", savedAt: new Date(Date.now() - 2 * 864e5).toISOString(), design: { themeBase: { id: "juniper-catalogue" } }, from: "Catalogue", to: "Gallery" },
       { id: "spring", name: "Spring", savedAt: "2026-10-01T12:00:00.000Z", design: {} },
     ] : [];
   setThemeBackend({
-    open: async () => ({ draft, rev: 1, savedThemes }),
-    write: async (rev: number) => rev + 1, saveThemes: async (_before: any[], next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,
+    open: async () => ({ draft, rev, savedThemes }),
+    write: async (_rev: number, next: any, published?: any) => { draft = next; if (published) live = published; return ++rev; }, saveThemes: async (_before: any[], next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,
     watch: () => () => {},
   } as any);
 }
@@ -2549,6 +2557,17 @@ let helperShown = false;
         if (/refund/i.test(body.words)) return { open: { finish: { run: "refund", args: { orderId: "o3", amount: 12.5, reason: "Other: Arrived chipped" }, id: "f-refund", request: {} }, tab: "orders/o3", title: "Refund on order FIXTURE-3", button: "Open the refund", hint: "Nothing is given back until you press Refund there.", prefill: { "order-o3": { refund: { amount: "12.50", reason: "Other", other: "Arrived chipped" } } }, rows: [["Order", "FIXTURE-3"], ["Paid", "$50"], ["Give back", "$12.50"], ["Reason", "Arrived chipped"]] } as never };
         if (/approve/i.test(body.words)) { const wait = (await reviewQueueData.load(null as any)).pending; return { open: { finish: { run: "decideReviews", args: { to: "approved", reviews: wait.map((r) => ({ id: r.id, was: "pending" })) }, id: "f-decideReviews", request: {} }, tab: "reviews", title: `Show ${wait.length} reviews`, button: "Open Reviews", rows: [["On", "Salt Hours"]], prefill: {} } } as any; }
         if (/gift/i.test(body.words)) return { open: { finish: { run: "makeGiftCard", args: { amountMinor: 5000, email: "sam@example.com", name: "Sam", message: "Happy birthday", expiresOn: "" }, id: "f-makeGiftCard", request: {} }, tab: "giftCards", title: "Make a gift card for $50", button: "Open Gift cards", rows: [["Message", "Happy birthday"], ["Good until", "It's used up"]], prefill: {} } } as any;
+        // Step 12: who the customers are, one order, visitors, reviews, what is missing or left to do, a way to sell, a share.
+        if (/^show me /i.test(body.words)) {
+          const card = (run: string, tab: string, title: string, button: string, args: object, rows: string[][] = []) => ({ open: { finish: { run, args, id: `f-${run}`, request: {} }, tab, title, button, prefill: {}, rows } }) as any;
+          if (/customers/i.test(body.words)) return card("showCustomers", "customers", "Your best customers", "Open Customers", { about: "best" });
+          if (/order/i.test(body.words)) return card("showOrder", "orders/o1", "Order FIXTURE-1", "Open the order", { orderId: "o1" });
+          if (/visitors/i.test(body.words)) return card("showVisitors", "analytics", "Your visitors, the last 30 days", "Open Analytics", { period: "30d" });
+          if (/reviews/i.test(body.words)) { const wait = (await reviewQueueData.load(null as any)).pending; return card("showReviews", "reviews", "What your customers say", "Open Reviews", { reviews: wait.map((r) => r.id) }, [["Reviews", String(wait.length)], ["Stars", "4.5 out of 5"]]); }
+          if (/missing/i.test(body.words)) return card("showGaps", "catalog", "What your products still need", "Open Products", { what: "anything" });
+          if (/left/i.test(body.words)) return card("showLeft", "overview", "Before your shop can open", "Open Home", {});
+          if (/events/i.test(body.words)) return card("switchWay", "settings/general", "Switch on events & tickets", "Open Your shop", { way: "events", on: true }, [["What it does", "Sell tickets to readings, launches and workshops"]]);
+        }
         if (/^(move|call off) /i.test(body.words)) {
           const from = new Date().toISOString(), b = (await bookingsData.range(from, "9999")).filter((x) => x.status === "confirmed").sort((x, y) => x.start.localeCompare(y.start))[0], to = new Date(Date.parse(b.start) + 86_400_000).toISOString();
           const say = (iso: string) => new Date(iso).toLocaleString("en-CA", { weekday: "long", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });

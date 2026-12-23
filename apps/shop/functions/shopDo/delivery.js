@@ -4,7 +4,7 @@
 // page's own rules (admin/helper/finishDelivery.ts). Connecting a carrier and its keys stay the owner's.
 "use strict";
 const { CONTINENTS, findCountry, regionCode } = require("../shared/shippingZones");
-const { RETURN_WINDOW_MAX } = require("../shared/returnRequests");
+const { RETURN_WINDOW_MAX, returnsPromise } = require("../shared/returnRequests");
 const { refuse, text, given, money, count, yes, several, listed } = require("./common");
 const { lower } = require("./people");
 
@@ -153,7 +153,28 @@ const show = (_ctx, request) => { const said = text(request.place, 80); return c
 const GROUP = "group? (a set of products with prices of their own; leave it out for the usual ones)";
 const RATE = "price?, each_extra?, per_kg?, percent?, how? (first and extra, per order, by weight, percent, free), days?, free_over?, order_from?, order_to?, grams_from?, grams_to? (when it's offered), on?";
 const open = (ai, plan) => ({ kind: "delivery", ai, plan });
+const FACTS = "shipping and returns";
+/** One way of sending, short: "Standard 8, then 2 each, 3-7 days". */
+function wayWords(r) {
+  const base = Number(r.base) || 0, more = Number(r.additional) || 0, off = r.enabled === false;
+  const price = r.type === "free" || r.type === "pickup" ? "free" : r.type === "weight" ? `${base} and ${Number(r.perKg) || 0} a kilo` : r.type === "percent" ? `${Number(r.percent) || 0}% of the order` : `${base || "free"}${more ? `, then ${more} for each extra item` : ""}`;
+  return off ? "" : [text(r.name, 60) || "Shipping", price, Number(r.freeOver) > 0 ? `free from ${r.freeOver}` : "", given(r.deliveryDays) ? `${text(r.deliveryDays, 20)} days` : ""].filter(Boolean).join(", ");
+}
+/** What the shop really promises, so a page about shipping never makes one up (Test Press, 23 December 2026). */
+async function facts(ctx) {
+  const [{ data }, sets] = await Promise.all([ctx.read("settings/website"), ctx.get(ctx.db.collection("shipping-profiles").limit(20))]);
+  const all = sets.docs.map((d) => ({ ...d.data(), id: d.id })), usual = all.find((p) => p.id === "general-profile") || all[0] || {}, back = returnsPromise(data);
+  const zones = (Array.isArray(usual.zones) ? usual.zones : []).slice(0, 20).map((z) => ({ where: text(z.name, 80) || (z.restOfWorld ? "Everywhere else" : text(z.region, 80)), costs: (z.rates || []).map(wayWords).filter(Boolean) }));
+  const policy = (key) => text(data.policies?.[key], 700).replace(/<[^>]+>/g, " ");
+  return { [FACTS]: {
+    shipsTo: zones.length ? zones : "not set up yet", ...(Number(usual.freeShippingOver) > 0 ? { freeFrom: usual.freeShippingOver } : {}),
+    returns: back.days === null ? "the shop hasn't said" : back.days ? `within ${back.days} days${back.postage ? `, the ${back.postage} pays the postage` : ""}` : "not taken",
+    ...(policy("shipping") ? { shippingPolicy: policy("shipping") } : {}), ...(policy("returns") ? { returnsPolicy: policy("returns") } : {}),
+  } };
+}
+
 module.exports = {
+  facts,
   opens: {
     "shipping.show": open("place?: show what shipping costs and where the shop ships, pick-up, own deliveries and returns", show),
     "shipping.price": open(`place (country, province, state or everywhere else), name? (which way of sending, like Express), then any of to_name?, ${RATE}, ${GROUP}: change what shipping costs, or switch one way of sending on or off`, rateChange),

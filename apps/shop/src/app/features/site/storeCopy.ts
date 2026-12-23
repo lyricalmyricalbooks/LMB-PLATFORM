@@ -222,7 +222,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "footerLocationHeading", label: "Location heading (4-column footer)", default: "Location" },
       { key: "footerLocation", label: "Location line", default: "", hint: "Your town or city, as you want it in the footer." },
       { key: "footerHoursHeading", label: "Opening hours heading", default: "Opening hours" },
-      { key: "footerHours", label: "Opening hours", default: "", multiline: true, hint: "One line each, with a bar before the times: Mon to Fri | 10 to 6" },
+      { key: "footerHours", label: "Opening hours", default: "", multiline: true, hint: "One line each, such as Mon to Fri 10 to 6" },
       { key: "footerSoldBy", label: "Seller line (bottom bar)", default: "Sold by {seller}", hint: "{seller} is your legal business name and town, from Settings › Your shop. It tells shoppers who they buy from." },
       {
         key: "footerCopyright",

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChooseLookWelcome } from "./ChooseLookWelcome";
 import { startersForKind } from "../websiteChoice";
+import { stylesFor } from "../studio/starterStyles";
 import { STARTER_SITES } from "../lookGallery";
 
 // Every starter shown, as the control room does once each is ticked.
@@ -25,7 +26,10 @@ const mount = async (props: Record<string, unknown> = {}) => {
 };
 const text = () => document.body.textContent || "";
 const cards = (list: string) => [...document.querySelectorAll(`ul[aria-label='${list}'] [data-starter-card]`)].map(li => li.getAttribute("data-starter-card"));
-const useOn = (id: string) => [...document.querySelectorAll(`[data-starter-card='${id}'] button`)].find(b => b.textContent?.trim() === "Use this") as HTMLButtonElement;
+// The website's own page, with the real sample shop left out.
+vi.mock("../../../demoShop/demoShop", async (real) => ({ ...(await real<any>()), demoDesign: () => ({ design: {}, books: [], pages: [], name: "", sells: "clothing", shopName: "Sample", bookingSamples: { starterServices: [], starterTeam: [] }, collections: [] }) }));
+const open = async (id: string) => { await act(async () => { document.querySelector<HTMLButtonElement>(`[data-open-website='${id}']`)!.click(); }); for (let i = 0; i < 200 && !document.querySelector("[data-testid='website-page']"); i++) await act(async () => { await new Promise(r => setTimeout(r, 25)); }); };
+const useIt = () => button("Use this website");
 const button = (label: string) => [...document.querySelectorAll("button")].find(b => b.textContent?.trim() === label) as HTMLButtonElement;
 
 describe("Choose your website (one website picker, step 4)", () => {
@@ -35,7 +39,7 @@ describe("Choose your website (one website picker, step 4)", () => {
     const all = startersForKind("products", ALL);
     expect(all.length).toBe(STARTER_SITES.length);
     expect(cards("All websites")).toEqual(all);
-    expect(document.querySelectorAll("ul.rp-website-grid").length).toBe(1);
+    expect(document.querySelectorAll("ul.rp-site-grid").length).toBe(1);
     expect(text()).not.toMatch(/Picked for you|More websites|See every look|Quiet & classic|Bold & loud/);
     // Each card has a real picture and its colour versions.
     expect(document.querySelector(`[data-starter-card='${all[0]}'] img`)?.getAttribute("src")).toMatch(/starters\/thumbs\//);
@@ -54,13 +58,15 @@ describe("Choose your website (one website picker, step 4)", () => {
     const id = startersForKind("products")[0];
     const radios = document.querySelectorAll<HTMLButtonElement>(`[data-starter-card='${id}'] [role=radio]`);
     await act(async () => { radios[radios.length - 1].click(); });
-    await act(async () => { useOn(id).click(); });
+    await open(id);
+    await act(async () => { useIt().click(); });
     await flush();
     expect(apply).toHaveBeenCalledTimes(1);
     const theme: any = (apply.mock.calls[0] as any[])[0];
     expect(theme.id).toBe(id);
     expect(theme.styleId || theme.style || "").not.toBe("");
-    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ theme: id }));
+    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ theme: id, style: stylesFor(id).at(-1)!.id }));
+    expect(document.querySelector("[data-testid='website-page']")).toBeNull();
   });
 
   it("Skip for now takes the first of the list and says it was skipped", async () => {
@@ -70,7 +76,7 @@ describe("Choose your website (one website picker, step 4)", () => {
     expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ theme: startersForKind("products")[0], skipped: true }));
   });
 
-  it("opens on the website chosen before the shop was made, and setup mode shows it settled with no Use this", async () => {
+  it("opens on the website chosen before the shop was made, and setup mode shows it settled: its own page has no Use this until another colour is picked", async () => {
     await mount({ chosen: { theme: "starter-larder" }, starters: ALL });
     expect(text()).toContain("Here's the website you chose");
     expect(cards("The website you chose")).toEqual(["starter-larder"]);
@@ -79,12 +85,18 @@ describe("Choose your website (one website picker, step 4)", () => {
     act(() => root?.unmount()); document.body.innerHTML = "";
     await mount({ chosen: { theme: "starter-larder" }, settled: true, starters: ALL });
     expect(text()).toContain("Your website: Larder");
-    expect(useOn("starter-larder")).toBeUndefined();
+    await open("starter-larder");
+    expect(useIt()).toBeUndefined();
+    const colours = document.querySelectorAll<HTMLButtonElement>(".rp-site-colours [role=radio]");
+    await act(async () => { colours[1].click(); });
+    expect(useIt()).toBeDefined();
   });
 
-  it("setup mode has no shop to preview, so its cards have no Preview", async () => {
+  it("setup mode has no shop to draw with, so a website's page shows the sample shop's own address", async () => {
     await mount();
-    expect(button("Preview")).toBeUndefined();
+    const id = startersForKind("products")[0];
+    await open(id);
+    expect(document.querySelector("[data-testid='website-page'] a")?.getAttribute("href")).toMatch(new RegExp(`^${window.location.origin}/demo/\\?starter=${id}&style=`));
   });
 
   it("a refused pick never asks to sign in again, says the website is in the draft, and Try again repeats it", async () => {
@@ -92,7 +104,10 @@ describe("Choose your website (one website picker, step 4)", () => {
     const refused = Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
     const onDone = vi.fn().mockRejectedValueOnce(refused).mockResolvedValue(undefined);
     const { apply } = await mount({ onDone, starters: ALL });
-    await act(async () => { useOn("juniper-catalogue").click(); }); await flush();
+    await open("juniper-catalogue");
+    await act(async () => { useIt().click(); }); await flush();
+    expect(document.querySelector("[data-testid='website-page'] [role=alert]")?.textContent).toMatch(/is in your draft/);
+    await act(async () => { button("All websites").click(); });
     const alert = document.querySelector("[data-testid='website-pick-failed']")!;
     expect(alert.textContent).toMatch(/^“Catalogue” is in your draft, but this step couldn't be ticked off\. Your shop didn't accept the change\./);
     expect(alert.textContent).not.toMatch(/sign in/i);
