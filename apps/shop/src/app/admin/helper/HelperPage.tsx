@@ -69,7 +69,7 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
         )}
       </aside>
       <Activity open={activity} onClose={() => setActivity(false)} />
-      <Dialog open={settings} onClose={() => setSettings(false)} title="Helper settings"><ShopHelperCard /><WhoCanSayYes /><UseYourOwnAi /></Dialog>
+      <Dialog open={settings} onClose={() => setSettings(false)} title="Helper settings"><div className="ha-card"><ShopHelperCard /></div><WhoCanSayYes /><UseYourOwnAi /></Dialog>
       <Remembered open={remembered} onClose={() => setRemembered(false)} />
       <WhileAway open={away} onClose={() => setAway(false)} />
     </div>

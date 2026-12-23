@@ -235,11 +235,13 @@ const TASKS = {
 - metaTitle: at most 60 characters. Lead with the product name, then what it is if the name doesn't say${ctx.siteName ? `, then " — ${ctx.siteName}" only if it still fits` : ""}.
 - metaDescription: 130 to 155 characters, one or two complete sentences that make a shopper want to click: what it is, and the one or two facts that matter most when choosing it.
 - Use the plain words a shopper would type.
+- Google shows these words for weeks: never say how many are left, or that it is sold out, low in stock or on sale, even when the description does.
 
 ${factLines(bookFacts(f))}` : `Write the Google search listing for this book on ${ctx.siteName || shopPlace("books")}.
 - metaTitle: at most 60 characters. Lead with the book title, then the author if it fits${ctx.siteName ? `, then " — ${ctx.siteName}" only if it still fits` : ""}.
 - metaDescription: 130 to 155 characters, one or two complete sentences that make a reader want to click: what the book is and why it is worth reading. Mention the format if known.
 - If an author or artist is given, name them in the metaTitle or the metaDescription (spelled exactly as given), so people searching for their name find this book.
+- Google shows these words for weeks: never say how many are left, or that it is sold out, low in stock or on sale, even when the description does.
 
 ${factLines(bookFacts(f))}`,
     schema: { type: "OBJECT", properties: { metaTitle: { type: "STRING" }, metaDescription: { type: "STRING" } }, required: ["metaTitle", "metaDescription"] },
