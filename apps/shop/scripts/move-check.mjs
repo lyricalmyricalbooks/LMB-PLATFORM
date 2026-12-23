@@ -4,7 +4,7 @@
 //
 //   node scripts/move-check.mjs
 //   CHROMIUM_PATH=/path/to/chrome MOVE_SHOTS=dir node scripts/move-check.mjs
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -253,7 +253,9 @@ try {
     await own.close();
   };
   const inShop = (p) => p.evaluate(() => { const s = window.__setupShop; return { products: s.books().length, ...Object.fromEntries(Object.entries(s.moved).map(([k, v]) => [k, v.length])), collections: (s.settings.collections || []).length }; });
-  const write = (name, body) => { const path = join(files, name); writeFileSync(path, body); return path; };
+  // Each file in a folder of its own: the desktop and phone moves run side by side, and Chrome refuses to read a chosen
+  // file that was written again after it was chosen.
+  const write = (name, body) => { const path = join(mkdtempSync(join(files, "own-")), name); writeFileSync(path, body); return path; };
   const everything = async ({ p, press, heading, fits, take }) => {
     await p.locator("input[inputmode=url]").fill("fernandpine.example");
     await press("Look at my shop");
