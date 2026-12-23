@@ -50,6 +50,15 @@ export async function checkLive(base, { fetch = globalThis.fetch, pages = LIVE_P
   const plans = await fetch(new URL("/api/plans", base)).catch(() => null);
   if (plans && plans.status === 200 && /json/.test(plans.headers.get("content-type") ?? "")) lines.push("ok   /api/plans (the server is live)");
   else lines.push(`--   /api/plans (the server isn't live yet${plans ? `: ${plans.status}` : ""})`);
+  // Where an owner's own Claude or ChatGPT looks up how to connect: only useful, and only checked, once the server is live.
+  if (lines.at(-1).startsWith("ok ")) {
+    for (const path of ["/.well-known/oauth-protected-resource/api/ai/mcp", "/.well-known/oauth-authorization-server/api/ai"]) {
+      const found = await fetch(new URL(path, base)).catch(() => null);
+      const good = found?.status === 200 && /json/.test(found.headers.get("content-type") ?? "");
+      ok &&= good;
+      lines.push(`${good ? "ok  " : "FAIL"} ${path} (${found?.status ?? "no answer"})`);
+    }
+  }
   return { ok, lines };
 }
 

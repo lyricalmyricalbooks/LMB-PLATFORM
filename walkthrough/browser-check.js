@@ -20,6 +20,7 @@ export const SIGNED_IN_VIEW = Object.freeze({
   "/account/billing": "main",
   "/signup/": "#details-form",
   "/join/": "#view-start",
+  "/see-your-shop/": "form",
   "/waitlist/": "form",
   "/help/": "main",
   "/terms/": "main",
@@ -317,6 +318,29 @@ async function checkFrontDoor(browser, walk, log) {
   return errors.map((error) => `/join/ flow: ${error}`);
 }
 
+/** See your own shop: the front page's box, the made-up shop's things, and Keep this shop into sign-up, on a phone. */
+async function checkOwnShop(browser, walk, log) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.setDefaultTimeout(20_000);
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/*", (route) => route.request().url().startsWith(walk.url) ? route.continue() : route.abort());
+  try {
+    await page.goto(walk.url + "/waitlist/");
+    await page.fill("#see-address", "hollowandpine.example");
+    await page.press("#see-address", "Enter");
+    await page.waitForSelector(".sy-show");
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("colophon-shop-look")));
+    if (kept.name !== "Hollow & Pine" || kept.products.length < 5) throw new Error("the made-up shop wasn't read");
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("too wide for a phone");
+    await page.click("a[href*='keep=1'], button:has-text('Keep this shop')");
+    await page.waitForURL("**/join/**");
+    await page.waitForSelector(".fd-kept", { state: "attached" });
+  } catch (error) { errors.push(error.message.split("\n")[0]); } finally { await page.close(); }
+  log(`${errors.length ? "✗" : "✓"} See your own shop, from the front page to sign-up${errors.length ? `\n    ${errors.join("\n    ")}` : ""}`);
+  return errors.map((error) => `/see-your-shop/ flow: ${error}`);
+}
+
 async function checkAccount(browser, walk, log) {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
   const errors = [];
@@ -504,6 +528,7 @@ export async function checkWalkthrough({ log = console.log, shots = process.env.
       await page.close();
     }
     problems.push(...(await checkAccount(browser, walk, log)));
+    problems.push(...(await checkOwnShop(browser, walk, log)));
     problems.push(...(await checkFrontDoor(browser, walk, log)));
     if (process.env.SETUP_ADMIN_REQUIRED) problems.push(...await publicAccessibility(browser, log));
   } finally {

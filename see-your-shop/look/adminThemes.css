@@ -1,0 +1,360 @@
+/* GENERATED from shared/admin-look/adminThemes.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
+/* GENERATED from shared/admin-look/adminThemes.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
+/*
+ * Admin themes — every colour the admin uses, in one file (plan 1.26).
+ * ---------------------------------------------------------------------
+ * Six admin looks, each with a day and a night appearance:
+ *   - Riso Press (the default): uncoated cream paper, ink outlines, flare-red primary, hard offset shadows.
+ *   - Paper: plain white paper, a light rail, graphite ink, a calm blue primary, soft corners, sentence-case titles.
+ *   - Ledger: pale sage paper, a forest-green rail, serif type, thin rules and square corners (the bookkeeper's look).
+ *   - Pop: lilac paper, a violet rail, big rounded corners, hard violet shadows and a loud display face.
+ *   - Desk: cool grey, a graphite rail, amber accent, dense and flat (a working desk). Night is graphite throughout.
+ *   - Bento: periwinkle paper, an ink dock, big rounded tiles in indigo, yellow, coral and teal (the --rp-tile-* tokens).
+ * The look is chosen in the account menu (Dashboard › "Paper look" / "Riso Press look") and set on the page as
+ * `<html data-admin-look="paper">`; the appearance stays on each `.rp` root (`data-rp-appearance`) and the legacy
+ * `.admin-reso` wrapper (`data-admin-theme`).
+ *
+ * Rules: no other admin stylesheet names a colour (riso.css, adminCompat.css, studio.css, books.css, … use
+ * `var(--rp-…)` only; adminThemes.test.ts fails on a colour anywhere else). A new colour is a new token here, with a
+ * value for every look. The `--rp-legacy-*` tokens are the old utility remaps in adminCompat.css (day only).
+ * adminThemes.test.ts also checks that words read on their backgrounds in all four combinations.
+ */
+
+/* The page behind the admin (html/body sit outside every .rp root). */
+:root {
+  --rp-page-light: #faf6ec;
+  --rp-page-dark: #262624;
+}
+:root[data-admin-look="paper"] {
+  --rp-page-light: #f6f6f4;
+  --rp-page-dark: #1c1d20;
+}
+
+/* ── Riso Press · day ─────────────────────────────────────────────────────── */
+.rp,
+.admin-reso {
+  /* Surfaces — newsprint, card stock, ink chrome */
+  --rp-canvas: #faf6ec;            /* cream */
+  --rp-surface: #ffffff;           /* surface-card */
+  --rp-surface-2: #f0e9da;         /* cream2 */
+  --rp-surface-sunken: #f0e9da;
+  --rp-surface-inset: #e4dac5;     /* cream3 */
+  --rp-inverse: #100f0d;           /* ink */
+  --rp-inverse-2: #1c1a17;
+  --rp-on-inverse: #faf6ec;
+  --rp-on-inverse-2: rgba(250, 246, 236, 0.74);
+  --rp-overlay: rgba(16, 15, 13, 0.34);
+  --rp-input-bg: #ffffff;
+  --rp-paper-dot: rgba(29, 26, 43, 0.07);
+
+  /* Lines */
+  --rp-border: rgba(16, 15, 13, 0.26);
+  --rp-border-strong: #100f0d;     /* rule-ink */
+  --rp-divider: rgba(16, 15, 13, 0.12);
+  --rp-scrollbar: #d3c6ab;
+
+  /* Text */
+  --rp-text: #100f0d;
+  --rp-text-muted: #3e3a34;        /* text2 */
+  --rp-text-subtle: #5f5950;       /* text3 — labels, captions */
+  --rp-text-faint: #9b9386;        /* text4 — placeholders only */
+
+  /* Flare (primary): FILL takes ink text; WORDS use -text */
+  --rp-primary: #e8402a;
+  --rp-primary-hover: #ff6b55;
+  --rp-primary-tint: rgba(232, 64, 42, 0.1);
+  --rp-primary-glow: rgba(232, 64, 42, 0.22);
+  --rp-primary-ring: rgba(232, 64, 42, 0.45);
+  --rp-primary-text: #b4271a;
+  --rp-on-primary: #100f0d;
+
+  /* Status — active/amber, settled/green, owed/red, info/blue */
+  --rp-info: #1b3fe0;
+  --rp-info-tint: #dee4fd;
+  --rp-info-ring: rgba(27, 63, 224, 0.5);
+  --rp-on-info: #ffffff;
+  --rp-success: #0a6b47;
+  --rp-success-tint: rgba(18, 160, 106, 0.12);
+  --rp-warning: #6b4600;
+  --rp-warning-tint: rgba(255, 201, 60, 0.3);
+  --rp-danger: #b4271a;
+  --rp-danger-hover: #8f1d13;
+  --rp-danger-tint: rgba(232, 64, 42, 0.1);
+  --rp-on-danger: #ffffff;
+
+  /* Focus: one flare ring everywhere */
+  --rp-focus: #e8402a;
+
+  /* Depth: flat ink offsets by day, soft shadows by night */
+  --rp-shadow-ink-faint: rgba(16, 15, 13, 0.18);
+  --rp-shadow-ink-soft: rgba(16, 15, 13, 0.3);
+  --rp-shadow-sm: 2px 2px 0 rgba(16, 15, 13, 0.18);   /* elev-1 */
+  --rp-shadow: 3px 3px 0 rgba(16, 15, 13, 0.3);       /* elev-2 */
+  --rp-shadow-lg: 6px 6px 0 #100f0d;                  /* elev-4 */
+  --rp-shadow-hover: 5px 5px 0 #100f0d;
+  --rp-shadow-kpi: 4px 4px 0 #100f0d;                 /* elev-3 */
+
+  /* Dark chrome: the tab bar on dark backgrounds, the photo crop guides */
+  --rp-tab-hover: rgba(255, 255, 255, 0.06);
+  --rp-tab-active-text: #ffb3a6;
+  --rp-photo-guide: rgba(255, 255, 255, 0.55);
+  --rp-photo-guide-fine: rgba(255, 255, 255, 0.5);
+
+  /* Legacy utility remaps (adminCompat.css, day only) */
+  --rp-legacy-059669: #059669;
+  --rp-legacy-065f46: #065f46;
+  --rp-legacy-0891b2: #0891b2;
+  --rp-legacy-0f172a: #0f172a;
+  --rp-legacy-155e75: #155e75;
+  --rp-legacy-1e293b: #1e293b;
+  --rp-legacy-334155: #334155;
+  --rp-legacy-3730a3: #3730a3;
+  --rp-legacy-475569: #475569;
+  --rp-legacy-64748b: #64748b;
+  --rp-legacy-7c3aed: #7c3aed;
+  --rp-legacy-92400e: #92400e;
+  --rp-legacy-9333ea: #9333ea;
+  --rp-legacy-94a3b8: #94a3b8;
+  --rp-legacy-9f1239: #9f1239;
+  --rp-legacy-a-0-0-0-0-02: rgba(0, 0, 0, 0.02);
+  --rp-legacy-a-0-0-0-0-05: rgba(0, 0, 0, 0.05);
+  --rp-legacy-a-0-0-0-0-1: rgba(0, 0, 0, 0.1);
+  --rp-legacy-a-124-58-237-0-12: rgba(124, 58, 237, 0.12);
+  --rp-legacy-a-124-58-237-0-45: rgba(124, 58, 237, 0.45);
+  --rp-legacy-a-15-23-42-0-03: rgba(15, 23, 42, 0.03);
+  --rp-legacy-a-15-23-42-0-04: rgba(15, 23, 42, 0.04);
+  --rp-legacy-a-15-23-42-0-4: rgba(15, 23, 42, 0.4);
+  --rp-legacy-a-250-246-236-0-85: rgba(250, 246, 236, 0.85);
+  --rp-legacy-a-255-255-255-0-95: rgba(255, 255, 255, 0.95);
+  --rp-legacy-a7f3d0: #a7f3d0;
+  --rp-legacy-c7d2fe: #c7d2fe;
+  --rp-legacy-cbd5e1: #cbd5e1;
+  --rp-legacy-cffafe: #cffafe;
+  --rp-legacy-d1fae5: #d1fae5;
+  --rp-legacy-d97706: #d97706;
+  --rp-legacy-e0e7ff: #e0e7ff;
+  --rp-legacy-e11d48: #e11d48;
+  --rp-legacy-e2e8f0: #e2e8f0;
+  --rp-legacy-ecfeff: #ecfeff;
+  --rp-legacy-f1f5f9: #f1f5f9;
+  --rp-legacy-f8fafc: #f8fafc;
+  --rp-legacy-fde68a: #fde68a;
+  --rp-legacy-fecdd3: #fecdd3;
+  --rp-legacy-fef3c7: #fef3c7;
+  --rp-legacy-ffe4e6: #ffe4e6;
+}
+
+/* The ink rail beside every admin page (not Studio). */
+.rp:not(.studio-editor) {
+  --rp-rail: #100f0d;
+  --rp-rail-text: rgba(250, 246, 236, 0.72);
+  --rp-rail-faint: rgba(250, 246, 236, 0.5);
+  --rp-rail-line: rgba(250, 246, 236, 0.12);
+  --rp-rail-hover: rgba(250, 246, 236, 0.06);
+  --rp-rail-hover-strong: rgba(250, 246, 236, 0.12);
+  --rp-shadow-float: 0 16px 40px rgba(16, 15, 13, 0.16), 0 2px 6px rgba(16, 15, 13, 0.08);
+}
+
+/* ── Riso Press · night — warm grey, outlines quiet, soft shadows ─────────── */
+.rp[data-rp-appearance="dark"],
+.admin-reso[data-admin-theme="dark"] {
+  --rp-canvas: #262624;
+  --rp-surface: #30302e;
+  --rp-surface-2: #2c2c29;
+  --rp-surface-sunken: #2c2c29;
+  --rp-surface-inset: #3a3935;
+  --rp-inverse: #141413;
+  --rp-inverse-2: #1a1918;
+  --rp-on-inverse: #faf6ec;
+  --rp-overlay: rgba(0, 0, 0, 0.55);
+  --rp-input-bg: #1f1e1d;
+  --rp-border: rgba(245, 244, 238, 0.13);
+  --rp-border-strong: #4a4843;
+  --rp-divider: rgba(245, 244, 238, 0.07);
+  --rp-text: #f5f4ee;
+  --rp-text-muted: #c9c7be;
+  --rp-text-subtle: #a8a59c;
+  --rp-text-faint: #85827a;
+  --rp-primary: #d97757;
+  --rp-primary-hover: #e08a6d;
+  --rp-primary-tint: rgba(217, 119, 87, 0.16);
+  --rp-primary-text: #eb9a7f;
+  --rp-on-primary: #141413;
+  --rp-on-info: #141413;
+  --rp-info: #93aef2;
+  --rp-info-tint: rgba(147, 174, 242, 0.15);
+  --rp-success: #6ccb98;
+  --rp-success-tint: rgba(108, 203, 152, 0.15);
+  --rp-warning: #e9bc5e;
+  --rp-warning-tint: rgba(233, 188, 94, 0.15);
+  --rp-danger: #f59c8b;
+  --rp-danger-hover: #f5ae9f;
+  --rp-danger-tint: rgba(240, 140, 122, 0.15);
+  --rp-on-danger: #141413;
+  --rp-focus: #d97757;
+  --rp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --rp-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --rp-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --rp-shadow-hover: 0 6px 16px rgba(0, 0, 0, 0.35);
+  --rp-shadow-kpi: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.rp:not(.studio-editor)[data-rp-appearance="dark"] {
+  --rp-rule: #8a877e;
+  --rp-rail: #1a1918;
+  --rp-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* ── Colophon · the admin's one look (Julian, 10 November 2026): warm paper, white tiles, ink pill buttons, a light rail ── */
+:root[data-admin-look="colophon"] .rp:not([data-rp-appearance="dark"]),
+:root[data-admin-look="colophon"] .admin-reso:not([data-admin-theme="dark"]) {  --rp-canvas: #efede8;
+  /* The bento's coloured tiles (Colophon mockup): one headline tile per screen at most. */
+  --rp-tile-mint: #a9e8c6; --rp-tile-apricot: #ffcca2; --rp-tile-sky: #b0dcff; --rp-tile-lilac: #f0c7f9; --rp-tile-alert: #ffd9d1; --rp-on-tile: #1f1e1b;
+  --rp-surface: #ffffff;
+  --rp-surface-2: #efede8;
+  --rp-surface-sunken: #efede8;
+  --rp-surface-inset: #e4e1da;
+  --rp-inverse: #1f1e1b;
+  --rp-inverse-2: #2b2a26;
+  --rp-on-inverse: #efede8;
+  --rp-on-inverse-2: rgba(239, 237, 232, 0.72);
+  --rp-overlay: rgba(31, 30, 27, 0.4);
+  --rp-input-bg: #efede8;
+  --rp-paper-dot: rgba(0, 0, 0, 0);
+  --rp-border: rgba(31, 30, 27, 0.12);
+  --rp-border-strong: #cfcbc2;
+  --rp-divider: #efede8;
+  --rp-scrollbar: #cfcbc2;
+  --rp-rule: #efede8;
+  --rp-text: #1f1e1b;
+  --rp-text-muted: #55524b;
+  --rp-text-subtle: #67635b;
+  --rp-text-faint: #8a857a;
+  --rp-primary: #1f1e1b;
+  --rp-primary-hover: #3a3833;
+  --rp-primary-tint: rgba(31, 30, 27, 0.06);
+  --rp-primary-glow: rgba(31, 30, 27, 0.12);
+  --rp-primary-ring: rgba(31, 30, 27, 0.4);
+  --rp-primary-text: #1f1e1b;
+  --rp-on-primary: #ffffff;
+  --rp-info: #23588a;
+  --rp-info-tint: #b0dcff;
+  --rp-info-ring: rgba(35, 88, 138, 0.45);
+  --rp-on-info: #ffffff;
+  --rp-success: #17653c;
+  --rp-success-tint: #a9e8c6;
+  --rp-warning: #834b14;
+  --rp-warning-tint: #ffcca2;
+  --rp-danger: #a8372a;
+  --rp-danger-hover: #8d1c11;
+  --rp-danger-tint: #ffe8e3;
+  --rp-on-danger: #ffffff;
+  --rp-focus: #23588a;
+  --rp-shadow-ink-faint: rgba(0, 0, 0, 0);
+  --rp-shadow-ink-soft: rgba(0, 0, 0, 0);
+  --rp-shadow-sm: none;
+  --rp-shadow: none;
+  --rp-shadow-hover: none;
+  --rp-shadow-kpi: none;
+  --rp-shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.2);
+  --rp-shadow-float: 0 12px 30px rgba(0, 0, 0, 0.2);
+  --rp-tab-hover: rgba(31, 30, 27, 0.06);
+  --rp-tab-active-text: #1f1e1b;
+  --rp-radius-sm: 12px;
+  --rp-radius: 14px;
+  --rp-radius-lg: 22px;
+  --rp-stroke: 0px;
+  --rp-tab-hover: rgba(31, 30, 27, 0.06);
+  --rp-tab-active-text: #1f1e1b;
+  --rp-tile-a: #a9e8c6;
+  --rp-tile-a-text: #1f1e1b;
+  --rp-tile-b: #ffcca2;
+  --rp-tile-c: #b0dcff;
+  --rp-tile-d: #f0c7f9;
+  --rp-tile-ink: #1f1e1b;
+  --rp-radius-sm: 12px;
+  --rp-radius: 14px;
+  --rp-radius-lg: 22px;
+}
+:root[data-admin-look="colophon"] .rp:not(.studio-editor):not([data-rp-appearance="dark"]) {
+  --rp-rail: #1f1e1b;
+  --rp-rail-text: rgba(239, 237, 232, 0.78);
+  --rp-rail-faint: rgba(239, 237, 232, 0.6);
+  --rp-rail-line: rgba(239, 237, 232, 0.12);
+  --rp-rail-hover: rgba(239, 237, 232, 0.08);
+  --rp-rail-hover-strong: #efede8;
+  --rp-shadow-float: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+/* Colophon · night */
+:root[data-admin-look="colophon"] .rp[data-rp-appearance="dark"],
+:root[data-admin-look="colophon"] .admin-reso[data-admin-theme="dark"] {  --rp-canvas: #171614;
+  --rp-tile-mint: #1e402f; --rp-tile-apricot: #54351a; --rp-tile-sky: #233a51; --rp-tile-lilac: #432f48; --rp-tile-alert: #5c2e26; --rp-on-tile: #efede8;
+  --rp-surface: #22211e;
+  --rp-surface-2: #2c2b27;
+  --rp-surface-sunken: #2c2b27;
+  --rp-surface-inset: #34322e;
+  --rp-inverse: #0f0e0d;
+  --rp-inverse-2: #1a1917;
+  --rp-on-inverse: #efede8;
+  --rp-overlay: rgba(0, 0, 0, 0.55);
+  --rp-input-bg: #2c2b27;
+  --rp-border: rgba(239, 237, 232, 0.12);
+  --rp-border-strong: #4a4741;
+  --rp-divider: #2c2b27;
+  --rp-scrollbar: #4a4741;
+  --rp-rule: #2c2b27;
+  --rp-text: #efede8;
+  --rp-text-muted: #c9c5bb;
+  --rp-text-subtle: #a9a498;
+  --rp-text-faint: #8a857a;
+  --rp-primary: #efede8;
+  --rp-primary-hover: #ffffff;
+  --rp-primary-tint: rgba(239, 237, 232, 0.08);
+  --rp-primary-glow: rgba(239, 237, 232, 0.14);
+  --rp-primary-ring: rgba(239, 237, 232, 0.4);
+  --rp-primary-text: #efede8;
+  --rp-on-primary: #1f1e1b;
+  --rp-info: #9dc9f7;
+  --rp-info-tint: #233a51;
+  --rp-on-info: #1f1e1b;
+  --rp-success: #80dba2;
+  --rp-success-tint: #1e402f;
+  --rp-warning: #f9be78;
+  --rp-warning-tint: #54351a;
+  --rp-danger: #fb9989;
+  --rp-danger-hover: #ffb3a6;
+  --rp-danger-tint: #462621;
+  --rp-on-danger: #1f1e1b;
+  --rp-focus: #9dc9f7;
+  --rp-shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.5);
+  --rp-shadow-float: 0 12px 30px rgba(0, 0, 0, 0.5);
+  --rp-tab-hover: rgba(239, 237, 232, 0.08);
+  --rp-tab-active-text: #efede8;
+  --rp-tile-a: #1e402f;
+  --rp-tile-a-text: #efede8;
+  --rp-tile-b: #54351a;
+  --rp-tile-c: #233a51;
+  --rp-tile-d: #432f48;
+  --rp-tile-ink: #efede8;
+  --rp-radius-sm: 12px;
+  --rp-radius: 14px;
+  --rp-radius-lg: 22px;
+}
+:root[data-admin-look="colophon"] .rp:not(.studio-editor)[data-rp-appearance="dark"] {
+  --rp-rule: #2c2b27;
+  --rp-rail: #0f0e0d;
+  --rp-rail-hover-strong: rgba(239, 237, 232, 0.14);
+}
+:root[data-admin-look="colophon"] {
+  --rp-page-light: #efede8;
+  --rp-page-dark: #171614;
+}
+
+/* Names some pages used that were never defined (polish pass, 4 December 2026): their corners came out square and their
+   ink buttons see-through. Each now points at the token it meant, so day and night both follow. */
+:is(.rp, .admin-reso) {
+  --rp-radius-md: var(--rp-radius);
+  --rp-ink: var(--rp-inverse);
+  --rp-on-ink: var(--rp-on-inverse);
+  --rp-bg: var(--rp-canvas);
+  --rp-surface-muted: var(--rp-surface-2);
+}

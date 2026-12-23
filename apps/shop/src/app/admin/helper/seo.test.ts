@@ -35,6 +35,7 @@ describe("what the AI wrote", () => {
     expect(seoItem(pick, { metaTitle: "Moss green mug", metaDescription: `${GOOD} 350 ml.` }, facts)).toEqual({ productId: "a", set: { metaTitle: "Moss green mug", metaDescription: `${GOOD} 350 ml.` } });
     expect(seoItem({ ...pick, title: false }, { metaTitle: "Moss green mug", metaDescription: GOOD }, facts)!.set).toEqual({ metaDescription: GOOD });
     expect(seoItem(pick, { metaTitle: "Old", metaDescription: `${GOOD} Only $12.` }, facts)).toBeNull();
+    for (const stock of ["It is currently sold out.", "Get it while it is in stock.", "Only a few left."]) expect(seoItem(pick, { metaTitle: "Old", metaDescription: `${GOOD} ${stock}` }, facts)).toBeNull();
     expect(seoItem(pick, { metaTitle: "x".repeat(61), metaDescription: "Short." }, facts)).toBeNull();
   });
 });

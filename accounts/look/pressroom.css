@@ -1445,6 +1445,12 @@ div.rp-listcard-main { cursor: default; }
   font-size: 14px;
 }
 
+/* Scroll bars and the browser's own controls follow the admin's day or night, not the shop website's (its page is dark). */
+.rp:not(.studio-editor) { color-scheme: light; }
+.rp:not(.studio-editor)[data-rp-appearance="dark"] { color-scheme: dark; }
+.rp:not(.studio-editor) ::-webkit-scrollbar-track { background: transparent; }
+.rp:not(.studio-editor) ::-webkit-scrollbar-thumb { background: var(--rp-scrollbar); }
+
 /* Shell: ink rail, content column with a 48px gutter */
 .rp-workspace { padding: 0 var(--rp-gutter) 64px; }
 .rp-sidebar { width: var(--rp-sidebar-w); padding: 24px 12px; background: var(--rp-rail); border-right: 0; }
@@ -1595,7 +1601,7 @@ div.rp-listcard-main { cursor: default; }
 .rp:not(.studio-editor) .rp-btn-danger { background: transparent; border-color: var(--rp-danger); color: var(--rp-danger); }
 .rp:not(.studio-editor) .rp-btn-danger:hover:not(:disabled) { background: var(--rp-danger); color: var(--rp-on-danger); }
 .rp:not(.studio-editor) .rp-btn-success { background: var(--rp-success-tint); border-color: transparent; color: var(--rp-success); }
-.rp:not(.studio-editor) .rp-icon-btn { border: 0; border-radius: 0; }
+.rp:not(.studio-editor) .rp-icon-btn { border: 0; border-radius: var(--rp-radius-pill); }
 .rp:not(.studio-editor) .rp-icon-btn:hover { border-color: transparent; }
 .rp:not(.studio-editor) .rp-savebar .rp-btn-secondary { border-color: currentColor; color: inherit; }
 .rp:not(.studio-editor) .rp-savebar .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-rail-hover-strong); color: inherit; }
@@ -2043,7 +2049,8 @@ div.rp-listcard-main { cursor: default; }
 /* Every pill tab reads 600 like the chosen one (v4: "Pill tabs / filters: 14px/600"), so the row doesn't look half
    greyed out (ink words on white, as v4 draws them) and a tab keeps its width when it is picked (3 December 2026 polish). */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab:not([aria-selected="true"]) { color: var(--rp-text); }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab { padding: 0 18px; font-weight: 600; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab { margin-bottom: 0; padding: 0 18px; font-weight: 600; }
+@media (pointer: coarse) { :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab { min-height: var(--rp-touch); } }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab-count { font: 500 12px var(--rp-font-mono); color: var(--rp-text-muted); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-tabs .rp-tab[aria-selected="true"] .rp-tab-count { color: inherit; opacity: 0.75; }
 /* Page title on the canvas with its one-line lede and the page's buttons on the right (redesign, 11 November 2026). */

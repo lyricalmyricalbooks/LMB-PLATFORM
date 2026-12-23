@@ -4,6 +4,7 @@ import { SecondaryButton, SectionCard, StatusBadge, GhostButton, ErrorState, Act
 import { change } from "./overviewInsights";
 import { SHOP_TZ } from "../../lib/shopDay";
 import { readinessProgress, readinessSummary, type ReadinessItem } from "../launchReadiness";
+import { jumpWhenShown } from "../settingsLayout";
 import type { Change } from "./overviewChanges";
 import { MONEY_SIGN } from "../moneySign";
 
@@ -383,7 +384,7 @@ function ReadinessRow({ item, onOpen }: { item: ReadinessItem; onOpen: (tab: str
         ? <StatusBadge tone="success">Done</StatusBadge>
         : <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <StatusBadge tone={item.status === "block" ? "danger" : "warning"}>{item.status === "block" ? "Blocking" : "Check"}</StatusBadge>
-            {item.href ? <a className="rp-btn rp-btn-secondary rp-btn-sm" href={item.href} target="_blank" rel="noopener noreferrer">{item.action}</a> : <SecondaryButton size="sm" onClick={() => onOpen(item.tab)}>{item.action}</SecondaryButton>}
+            {item.href ? <a className="rp-btn rp-btn-secondary rp-btn-sm" href={item.href} target="_blank" rel="noopener noreferrer">{item.action}</a> : <SecondaryButton size="sm" onClick={() => { onOpen(item.tab); if (item.anchor) jumpWhenShown(item.anchor); }}>{item.action}</SecondaryButton>}
           </span>}
     </li>
   );

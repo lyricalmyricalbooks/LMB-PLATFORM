@@ -3,6 +3,7 @@
 //
 //   /            the front page (waitlist/), also at /waitlist/
 //   /join/       the front door: email, code, three questions
+//   /see-your-shop/  the shop someone already has, shown in a Colophon website before they sign up
 //   /signup/ /account/ /help/ /terms/ /trust/ /status/ /control/
 //   /app/        setup mode, the shop admin before a shop exists (apps/shop, `pnpm run build:setup`), when it is built
 //   /design/     the designer before a store exists (apps/shop vite.design.config.ts, built by the same command):
@@ -46,6 +47,7 @@ export const SITE_MOUNTS = Object.freeze({
   "/": "waitlist",
   "/waitlist/": "waitlist",
   "/join/": "join",
+  "/see-your-shop/": "see-your-shop",
   "/signup/": "signup",
   "/account/": "accounts",
   "/accounts/": "accounts",
@@ -189,11 +191,15 @@ export function liveConfig(file, text, { api, app }) {
   return text;
 }
 
+/** The addresses the platform's server answers: the same list as waitlist/firebase.json (build.test.js keeps them in step). The two
+ *  sign-in ones are where an owner's own Claude or ChatGPT looks up how to connect (services/helper/ownAi.js). */
+export const SERVER_PATHS = Object.freeze(["/api/**", "/.well-known/oauth-protected-resource/**", "/.well-known/oauth-authorization-server/**", "/tips/off", "/checkup/off"]);
+
 /** firebase.json for the built site. The /api addresses go to the server only when it is live (`api`). */
 export function firebaseJson({ api, app, designer = false, demo = false }) {
   const run = (source) => ({ source, run: { serviceId: API_SERVICE, region: REGION } });
   const rewrites = [
-    ...(api ? ["/api/**", "/tips/off", "/checkup/off"].map(run) : []),
+    ...(api ? SERVER_PATHS.map(run) : []),
     ...Object.entries(EXTRA_PAGES).map(([source, destination]) => ({ source, destination })),
     ...(app ? [{ source: "/app/**", destination: "/app/setup.html" }] : []),
     ...(designer ? [{ source: "/design/studio", destination: "/design/design.html" }, { source: "/design/**", destination: "/design/design-shop.html" }] : []),

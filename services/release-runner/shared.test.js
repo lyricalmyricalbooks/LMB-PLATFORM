@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { rulesStamp } from "../../clients/deploy.js";
 import { fakeAuditLog, fakeRegistry } from "../../setup/fakes.js";
 import { SHARED_RELEASE_LOCK, firstSharedRelease, runSharedRelease, sharedProjectProfile, sharedServerEnv } from "./shared.js";
 
@@ -312,6 +313,35 @@ test("the release's outcome reads in plain words, the version to send on comes f
   assert.deepEqual(await retryWhileLocked(async () => answers.shift(), { sleep: async (ms) => void waits.push(ms) }), { ok: true });
   assert.deepEqual(waits, [60_000, 60_000]);
   assert.deepEqual(await retryWhileLocked(async () => ({ locked: true }), { tries: 2, sleep: async () => {} }), { locked: true }, "gives up in the end");
+});
+
+test("an older merge's run started again never replaces a newer version on the test shop", async () => {
+  const { newerAlreadyThere, realSharedRelease, releaseSummary } = await import("./run-shared.js");
+  const [older, newer] = ["1.2.843-g22b03e8faec0", "1.2.844-g037afcf5b760"];
+  assert.equal(newerAlreadyThere(older, newer), true);
+  assert.equal(newerAlreadyThere("1.2.99-gabc1234", "1.2.100-gabc1234"), true, "compared as numbers");
+  assert.equal(newerAlreadyThere(newer, older), false);
+  assert.equal(newerAlreadyThere(newer, newer), false, "the same run can be tried again");
+  for (const unknown of [null, "unknown", "1.2.3"]) assert.equal(newerAlreadyThere(older, unknown), false);
+
+  // The real release with a pretend Google: it reads what is live, then stops before changing or building anything.
+  const asked = [];
+  const google = async (url, options = {}) => {
+    asked.push([options.method ?? "GET", String(url)]);
+    const body = String(url).includes("/releases/")
+      ? { rulesetName: `projects/${TEST_PROJECT}/rulesets/r1` }
+      : { source: { files: [{ content: `${rulesStamp({ version: newer, apps: [] })}\n` }] } };
+    return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const release = (testShopOnly) => realSharedRelease({
+    version: older, testShopOnly, fetch: google, token: async () => "t", print: () => {},
+    run: async () => { throw new Error("it started building"); },
+    env: { RELEASE_BUILD_ROOT: "/tmp/never", PLATFORM_URL: PLATFORM },
+  });
+  const result = await release(true);
+  assert.deepEqual(result, { ok: true, version: older, newer });
+  assert.ok(asked.length > 0 && asked.every(([method]) => method === "GET"), "nothing was changed");
+  assert.match(releaseSummary(result, { testShopOnly: true }), /already has a newer version[\s\S]*1\.2\.844/);
 });
 
 test("while the test shop can't take a card, a merge's update passes and says so, but real shops never get that version", async () => {

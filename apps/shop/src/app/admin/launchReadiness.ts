@@ -11,7 +11,8 @@ import { accountConnected, CONTINUE_WITH_STRIPE, needsLine, paymentsReady, provi
 
 /** Admin-only "Ready to sell?" checks. Read-only guidance; nothing here changes data. */
 export type ReadinessStatus = "ok" | "warn" | "block";
-export type ReadinessItem = { id: string; label: string; detail: string; status: ReadinessStatus; tab: string; action: string; href?: string };
+export type ReadinessItem = { id: string; label: string; detail: string; status: ReadinessStatus; tab: string; action: string; href?: string;
+  /** The card on that page to open (`jumpWhenShown`), when it isn't at the top. */ anchor?: string };
 
 export type ReadinessInput = {
   settings: any;
@@ -162,8 +163,8 @@ export function launchReadiness({ settings, books, shippingProfiles, emailLog, o
     // A block, not a warning (legal review, 3 November 2026): Ontario's and Quebec's consumer laws expect the seller's
     // delivery, returns and privacy terms before an online sale, and card networks ask for them. Each policy has a
     // "Start from our wording" button, so this takes a minute.
-    ? { id: "policies", label: `Missing store policies: ${missing.join(", ")}`, detail: services ? "Clients must be able to read your privacy and terms pages before they book, and card networks ask for them too. Each one has a Start from our wording button to fill it in a minute." : "Shoppers must be able to read your shipping, returns, privacy and terms pages before they buy, and card networks ask for them too. Each one has a Start from our wording button to fill it in a minute.", status: "block", tab: "general", action: "Open General" }
-    : { id: "policies", label: "Store policy content is present", detail: services ? "Privacy and terms contain text. Review their public pages for accuracy." : "Shipping, returns, privacy and terms contain text. Review their public pages for accuracy.", status: "ok", tab: "general", action: "Open Your shop" });
+    ? { id: "policies", label: `Missing store policies: ${missing.join(", ")}`, detail: services ? "Clients must be able to read your privacy and terms pages before they book, and card networks ask for them too. Each one has a Start from our wording button to fill it in a minute." : "Shoppers must be able to read your shipping, returns, privacy and terms pages before they buy, and card networks ask for them too. Each one has a Start from our wording button to fill it in a minute.", status: "block", tab: "general", anchor: "gs-policies", action: "Open General" }
+    : { id: "policies", label: "Store policy content is present", detail: services ? "Privacy and terms contain text. Review their public pages for accuracy." : "Shipping, returns, privacy and terms contain text. Review their public pages for accuracy.", status: "ok", tab: "general", anchor: "gs-policies", action: "Open Your shop" });
 
   // Colophon's own terms: agreed, with the one promise ticked, before the shop opens (like Shopify's).
   const agreement = termsCheck(terms);
@@ -174,8 +175,8 @@ export function launchReadiness({ settings, books, shippingProfiles, emailLog, o
   const loc = settings?.location || {};
   const hasAddress = [loc.street, loc.city, loc.state, loc.zip, loc.country].some(hasText);
   items.push(hasAddress
-    ? { id: "mailing-address", label: "A postal address is saved for email footers", detail: "Order and reminder emails carry it.", status: "ok", tab: "general", action: "Open General" }
-    : { id: "mailing-address", label: "No postal address saved", detail: "Marketing email needs your postal address in its footer, so abandoned-cart reminders are not sent until Settings › Your shop › Location is filled in.", status: "block", tab: "general", action: "Open Your shop" });
+    ? { id: "mailing-address", label: "A postal address is saved for email footers", detail: "Order and reminder emails carry it.", status: "ok", tab: "general", anchor: "gs-location", action: "Open General" }
+    : { id: "mailing-address", label: "No postal address saved", detail: "Marketing email needs your postal address in its footer, so abandoned-cart reminders are not sent until Settings › Your shop › Location is filled in.", status: "block", tab: "general", anchor: "gs-location", action: "Open Your shop" });
 
   // Email
   // A "fallback" row only says Gmail missed and the backup sender was tried; the outcome is its own row.

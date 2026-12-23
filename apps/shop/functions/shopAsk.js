@@ -3,7 +3,7 @@
 // and codes are all it is shown: nothing a customer wrote (orders, reviews, messages) ever reaches it.
 //
 //   buildAsk(words, shop)  -> the request for the helper (shopHelper.ask)
-//   readAnswer(data)       -> { say } or { request } for shopActions.propose
+//   readAnswer(data, now, words) -> { say } or { request } for shopActions.propose
 //   shopForAsk(db, words)  -> the shop as the AI sees it
 //   decide({ ask, words, shop, plan })  asks, and asks the backup model once more when the answer can't be trusted
 "use strict";
@@ -182,7 +182,7 @@ function requestFrom(out) {
 }
 
 /** The model's answer as `{ request }`, `{ job }`, `{ rules }` (to remember) or `{ say }`. Anything it got wrong is refused later, never guessed here. */
-function readAnswer(data, now = new Date()) {
+function readAnswer(data, now = new Date(), words = "") {
   let out = null;
   try {
     const parts = data?.candidates?.[0]?.content?.parts || [];
@@ -201,7 +201,9 @@ function readAnswer(data, now = new Date()) {
   }
   if (out.kind === "remember") {
     const ids = Array.isArray(out.productIds) ? out.productIds : [];
-    const rules = out.rule === "note" ? (text(out.description, 200) ? [{ kind: "note", text: text(out.description, 200) }] : [])
+    // The model sometimes knows it is a note but leaves the words out: the owner's own words are the note. They see it before it is kept.
+    const note = text(out.description, 200) || text(words, 200);
+    const rules = out.rule === "note" ? (note ? [{ kind: "note", text: note }] : [])
       : ids.map((productId) => ({ kind: out.rule, productId, ...(out.rule === "keep_stock" ? { keep: String(out.stock || "").trim() } : {}) }));
     return rules.length ? { rules, say: "" } : { say: UNCLEAR };
   }
@@ -238,7 +240,7 @@ async function decide({ ask, words, shop, plan, now = new Date() }) {
   const request = buildAsk(words, shop, now);
   let before = "";
   async function attempt(answer, secondOpinion) {
-    const read = readAnswer(answer.data, now);
+    const read = readAnswer(answer.data, now, words);
     let why = doubt(words, read, answer.proven);
     // Both models left the same number out: it wasn't the discount ("100% cotton").
     if (why === "number" && before === String(percents(read))) why = "";

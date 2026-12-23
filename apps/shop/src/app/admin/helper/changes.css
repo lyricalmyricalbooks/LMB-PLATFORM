@@ -3,6 +3,8 @@
 .rp-ask-summary { margin: 0; font: 600 var(--rp-text-md, 15px)/1.35 var(--rp-font-body); }
 .rp-ask-products, .rp-ask-products ul, .rp-ask-skipped, .rp-ask-past { margin: 0; padding: 0; list-style: none; }
 .rp-ask-products { display: grid; gap: 14px; max-height: 420px; overflow: auto; }
+/* In the chat the conversation itself scrolls: a second scroll inside it hides half the plan. */
+.hp-scroll .rp-ask-products { max-height: none; overflow: visible; }
 .rp-ask-products > li > strong { display: block; margin-bottom: 4px; font-size: var(--rp-text-sm); }
 .rp-ask-products ul li { display: grid; grid-template-columns: 140px auto auto minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--rp-border); font-size: var(--rp-text-sm); font-variant-numeric: tabular-nums; }
 .rp-ask-label { color: var(--rp-text-muted); }

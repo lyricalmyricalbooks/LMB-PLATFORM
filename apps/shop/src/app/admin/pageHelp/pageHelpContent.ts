@@ -261,11 +261,11 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   "settings/general": {
     intro: "Your shop's name, contact details, address, web address and policies, and whether the shop is open.",
     parts: [
-      { title: "Your shop", text: "The name, email and short description shoppers see.", at: ["Your shop"] },
-      { title: "Address", text: "Where parcels ship from, and the address on receipts.", at: ["Address"] },
-      { title: "Web address", text: "Your shop's address online, or your own domain.", at: ["Web address"] },
-      { title: "Store policies", text: "Returns, privacy and terms. Start from our wording if you like.", at: ["Store policies"] },
-      { title: "Store status", text: "Open the shop, or close it for a while.", at: ["Store status"] },
+      { title: "Tabs", text: "Your details, web address, what you offer, policies, and whether the shop is open. One Save covers them all.", at: [TABS] },
+      { title: "Your shop", text: "The name, email and address on your site, receipts and labels.", at: ["$#gs-identity", "Details"] },
+      { title: "Web address", text: "Your shop's address online, or your own domain.", at: ["$#gs-domain", "Web address"] },
+      { title: "Store policies", text: "Returns, privacy and terms. Start from our wording if you like.", at: ["$#gs-policies", "Policies"] },
+      { title: "Store status", text: "Open the shop, or close it for a while.", at: ["$#gs-status", "Open or paused"] },
     ],
   },
   "settings/shipping": {
