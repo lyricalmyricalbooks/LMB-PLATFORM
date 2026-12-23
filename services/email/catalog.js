@@ -60,6 +60,9 @@ const ROWS = [
   ["free-address-live", "Free address is live", "address", "The shop's free address works", "owner", { domain: "moth-press.colophon.example", link: L }],
   ["domain-expiring", "Web address expires soon", "address", "30 and 7 days before the web address runs out", "owner", { domain: "mothpress.example", daysLeft: 7, date: day(7), seller: "GoDaddy", own: "moth-press.colophon.example" }],
   ["domain-not-pointing", "Web address stopped working", "address", "The web address stops opening the shop for an hour", "owner", { domain: "mothpress.example", own: "moth-press.colophon.example", link: L }],
+  ["domain-unfinished", "Web address left halfway", "address", "A day and a week after the owner started, while something is left for them to do", "owner", { domain: "mothpress.example", seller: "GoDaddy", needs: "lines", left: 2, own: "moth-press.colophon.example", link: L }],
+  ["domain-bought", "Their new name is bought", "address", "An hour after the name they went to buy has an owner", "owner", { domain: "mothpress.example", link: L }],
+  ["domain-ready-to-switch", "Ready to switch from the old website", "address", "The padlock is ready and the old website is still open", "owner", { domain: "mothpress.example", seller: "GoDaddy", link: L }],
   ["own-email-paused", "Emails from Colophon for now", "address", "The owner's domain stops passing the sending check", "owner", { domain: "mothpress.example" }],
 
   ["app-closing-soon", "An app closes soon", "closing", "A plan change drops the website or stockroom", "owner", { closing: "the stockroom", date: day(23), link: L }],

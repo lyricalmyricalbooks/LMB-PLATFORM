@@ -150,7 +150,8 @@ const LIMITS = {
   // Admin Overview reads of Google Analytics (each is 3 Data API calls; GA4 allows thousands a day).
   ga4: { max: 60, windowMs: 10 * 60 * 1000 },
   // Books › Import reading an old shop's address (functions/oldShopRead.js): each read can fetch up to 20 pages.
-  oldShop: { max: 10, windowMs: 10 * 60 * 1000 },
+  // One whole move of a big shop asks about 20 times (10 parts of products, then its details, pages and posts).
+  oldShop: { max: 40, windowMs: 10 * 60 * 1000 },
   // A fair helper's card payments by QR (functions/fairHelperPay.js): each sale makes one checkout and asks a few
   // dozen times whether it's paid, so a busy afternoon fits easily.
   fairHelperPay: { max: 400, windowMs: 10 * 60 * 1000 },

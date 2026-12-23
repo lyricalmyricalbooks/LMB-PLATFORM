@@ -21,12 +21,12 @@ import type { ShippingMarker } from "../shippingStage";
 import { SELLS_CHANGED_EVENT } from "../shopWords";
 import { startersForKind } from "../websiteChoice";
 import { AddressStage } from "./AddressStage";
-import { BringShopStage } from "./BringShopStage";
 import { firstOrderToCelebrate } from "./firstOrder";
 import { FirstOrderCard } from "./FirstOrderCard";
 import { OPEN_ASKED_EVENT, setRunLeft, setSetupShowing, SHOP_OPENED_EVENT, suppressTourForVisit, takeOpenAsked, takeShopOpened } from "./firstStep";
 import { HoursStage } from "./HoursStage";
 import { KeptFileCard } from "./KeptFileCard";
+import { MoveNow } from "./MoveNow";
 import { MoveProgressCard } from "./MoveProgressCard";
 import { OfferStage } from "./OfferStage";
 import { OpenerShopContext, type OpenerShop } from "./openerShop";
@@ -44,7 +44,8 @@ import { ShippingStage } from "./ShippingStage";
 import { SignupDesignStage } from "./SignupDesignStage";
 import { StageFrame } from "./StageFrame";
 
-// These pull in Studio's websites and saving code, so they load only when they are opened.
+// These pull in Studio's websites and saving code, or the code that reads an old shop, so they load only when they are opened.
+const BringShopStage = lazy(() => import("./BringShopStage").then((m) => ({ default: m.BringShopStage })));
 const LookStage = lazy(() => import("./LookStage").then((m) => ({ default: m.LookStage })));
 const MakeItYours = lazy(() => import("./MakeItYours"));
 const OpenShopDialog = lazy(() => import("./OpenShopDialog").then((m) => ({ default: m.OpenShopDialog })));
@@ -63,7 +64,7 @@ export type SetupView = "page" | "board" | null;
  * platform writes when a shop is made; a shop without it shows none of this. `settings` is settings/website as Home read
  * it: undefined while loading, null when it couldn't be read.
  */
-export function SetupStart({ books, orders, readiness, settings, bookings, shippingProfiles, failed = false, onView, onOpen, onSetWall, onRetrySettings, onSettingsChanged, onBookCreated, growSlot }: {
+export function SetupStart({ books, orders, readiness, settings, bookings, shippingProfiles, failed = false, onView, onOpen, onSetWall, onRetrySettings, onSettingsChanged, onBookCreated, onStockChanged, growSlot }: {
   /** Where Grow your shop is drawn once the shop is open (under Home's figures); null while Home hasn't drawn it, absent to draw it here. */
   growSlot?: HTMLElement | null;
   /** A services shop's services and hours (undefined while loading and for every other shop; null when unreadable). */
@@ -82,6 +83,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
   onSetWall?: (on: boolean) => Promise<boolean>;
   onRetrySettings?: () => void;
   onBookCreated?: (book: any) => void;
+  /** The whole old shop came over, or was taken back: read the shop's products again. */
+  onStockChanged?: () => void;
 }) {
   const [doc, setDoc] = useState<FirstWeekDoc | null>(null);
   // Which whole-website starters the control room offers (control-room/starterSites.js).
@@ -304,13 +307,13 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
       );
     }
     if (page === "bring") {
-      const done = (bring: BringMarker) => record({ bring, ...(lateFile ? { done: { setupFile: bring.at } } : {}) } as any, "product");
-      return <BringShopStage books={books} onDone={done} kept={doc.bring ? null : lateFile} sells={currentSells(doc)} onBookCreated={onBookCreated} />;
+      const done = (bring: BringMarker) => record({ bring, ...(lateFile ? { done: { setupFile: bring.at } } : {}) } as any, kind === "services" ? "service" : "product");
+      return <Suspense fallback={loadingPage("Bring your shop with you", "Opening your shop…")}><BringShopStage books={books} onDone={done} kept={doc.bring ? null : lateFile} sells={currentSells(doc)} settings={settings} kind={kind} onBookCreated={onBookCreated} onChanged={onStockChanged} /></Suspense>;
     }
     if (page === "service") {
       const added = async () => { await readCalendar(); await reread(); setJust("service"); closePage(); };
-      if (kind === "both" && !bookable(facts.bookings).length) return <QuickFirstService onCalendar={() => leaveTo("bookings")} onSaved={added} />;
-      return <ServicesStage bookings={facts.bookings} onOpen={(tab) => leaveTo(tab)} onDone={async (bring) => { await readCalendar(); if (kind === "both") await added(); else await record({ bring }, "service"); }} />;
+      if (kind === "both" && !bookable(facts.bookings).length) return <QuickFirstService onCalendar={() => leaveTo("bookings")} onSaved={added} onBringAll={() => openPage("bring")} />;
+      return <ServicesStage onBringAll={() => openPage("bring")} bookings={facts.bookings} onOpen={(tab) => leaveTo(tab)} onDone={async (bring) => { await readCalendar(); if (kind === "both") await added(); else await record({ bring }, "service"); }} />;
     }
     if (page === "payments" && platform) return <PaymentsStage provider={platform} onDone={(payments: PaymentsMarker) => record({ payments }, "pay")} onOpen={(tab) => leaveTo(tab)} />;
     if (page === "shipping") return <ShippingStage settings={settings} onDone={(shipping: ShippingMarker) => record({ shipping }, "delivery")} onOpen={(tab) => leaveTo(tab)} />;
@@ -320,7 +323,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
         onDone={async () => { await readCalendar(); await reread(); setJust("hours"); closePage(); }} />;
     }
     if (page === "address") {
-      return <AddressStage free={bare} onSettings={() => toDetails("gs-domain")} onConnected={() => toDetails("gs-domain")}
+      return <AddressStage free={bare} settings={settings} onSettings={() => toDetails("gs-domain")} onConnected={() => { void reread(); closePage(); }}
         onKeep={() => record({ done: { address: new Date().toISOString() } }, "address")} />;
     }
     return null;
@@ -371,6 +374,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, shipp
       <Dialog open={practice} onClose={() => setPractice(false)} title="A practice booking" mark={null}>
         {practice && <PracticeBooking locale="en-CA" t={(en) => en} onEdit={() => { setPractice(false); leaveTo("bookings"); }} />}
       </Dialog>
+      {!onPage && <MoveNow onOpen={() => { if (board) openPage("bring"); else window.location.hash = "#settings/move"; }} />}
       {!onPage && <MoveProgressCard doc={doc} setDoc={setDoc} onOpen={onOpen} />}
     </OpenerShopContext.Provider>
   );

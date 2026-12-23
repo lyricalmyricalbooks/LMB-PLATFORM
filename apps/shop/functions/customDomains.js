@@ -7,9 +7,10 @@
 //   body { action: "customDomains", step: "list" | "add" | "connect" | "check" | "makeMain" | "remove" | …, domain? }
 // Plan 6.15: `connect` is the one step (add, then the Allow link or the guide for the press's domain seller).
 // `find` (a name to look for), `watchFor` (the name the press is off to buy) and `stopWatching` are Find a name.
+// `keepOld` and `switchNow` answer what happens to the website at the address now.
 // `renameFree` gives the shop's free address a new name (`domain` carries the name); the one before keeps working.
 
-const STEPS = Object.freeze({ list: "domains.list", add: "domains.add", connect: "domains.connect", check: "domains.check", makeMain: "domains.makeMain", remove: "domains.remove", renameFree: "domains.renameFree", find: "domains.find", watchFor: "domains.watchFor", stopWatching: "domains.stopWatching" });
+const STEPS = Object.freeze({ list: "domains.list", add: "domains.add", connect: "domains.connect", check: "domains.check", makeMain: "domains.makeMain", remove: "domains.remove", renameFree: "domains.renameFree", find: "domains.find", watchFor: "domains.watchFor", stopWatching: "domains.stopWatching", keepOld: "domains.keepOld", switchNow: "domains.switchNow" });
 // What the step's one value is called at the domain service.
 const ARGS = Object.freeze({ renameFree: "name", find: "query" });
 

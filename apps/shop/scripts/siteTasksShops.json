@@ -990,5 +990,428 @@
    "navLinkActiveColor": "#8e2b4e",
    "catalogHeading": "The larder"
   }
+ },
+ "juniper-catalogue": {
+  "id": "juniper-catalogue",
+  "name": "Catalogue",
+  "mood": "A numbered collection: a split opening with a serif headline beside one photo, a dark ticker, each product tagged No. 001 in a staggered grid, acid yellow with orange",
+  "palettePreset": "catalogue",
+  "font": "Manrope",
+  "buttonStyle": "solid",
+  "productCardStyle": "minimal",
+  "productHoverEffect": "zoom",
+  "imageAspectRatio": "1:1",
+  "productColumnsDesktop": 3,
+  "productColumnsMobile": 2,
+  "cardRadius": 0,
+  "productCTA": "Add to bag",
+  "catalogLayoutStyle": "modern",
+  "showCatalogControls": true,
+  "homeLayoutTemplate": "catalogue",
+  "content": {
+   "starterPages": [
+    "about",
+    "shipping",
+    "contact"
+   ],
+   "sampleBrand": "Margin Editions",
+   "sampleProducts": [
+    {
+     "title": "Field journal",
+     "details": {
+      "Room": "Desk"
+     },
+     "price": 22,
+     "photo": "/starters/catalogue/field-journal.jpg",
+     "morePhotos": [
+      "/starters/catalogue/field-journal-2.jpg"
+     ],
+     "category": "Paper",
+     "description": "Pocket-sized with dot-grid pages and a card cover that softens with use. Made in a family bindery."
+    },
+    {
+     "title": "Night candle",
+     "details": {
+      "Room": "Living room"
+     },
+     "price": 18,
+     "photo": "/starters/catalogue/night-candle.jpg",
+     "morePhotos": [
+      "/starters/catalogue/night-candle-2.jpg"
+     ],
+     "category": "Home",
+     "description": "Soy wax with cedar and smoke. A small candle for a reading lamp evening, about 25 hours.",
+     "soldOut": true
+    },
+    {
+     "title": "Studio mug",
+     "details": {
+      "Room": "Kitchen"
+     },
+     "price": 36,
+     "photo": "/starters/catalogue/studio-mug.jpg",
+     "morePhotos": [
+      "/starters/catalogue/studio-mug-2.jpg"
+     ],
+     "category": "Kitchen",
+     "description": "A tall stoneware mug with a thumb rest, glazed inside and left raw at the foot.",
+     "options": [
+      {
+       "name": "Glaze",
+       "values": [
+        "Chalk",
+        "Iron",
+        "Moss"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Reading throw",
+     "details": {
+      "Room": "Living room"
+     },
+     "price": 120,
+     "photo": "/starters/catalogue/reading-throw.jpg",
+     "morePhotos": [
+      "/starters/catalogue/reading-throw-2.jpg",
+      "/starters/slow-season/throw.jpg",
+      "/starters/slow-season/throw-2.jpg"
+     ],
+     "category": "Home",
+     "description": "A soft wool and cotton throw, a little smaller than most, made for a chair and a book.",
+     "choicePhotos": {
+      "Ink": [
+       "/starters/catalogue/reading-throw.jpg",
+       "/starters/catalogue/reading-throw-2.jpg"
+      ],
+      "Oat": [
+       "/starters/slow-season/throw.jpg",
+       "/starters/slow-season/throw-2.jpg"
+      ]
+     },
+     "swatches": {
+      "Colour": {
+       "Ink": "#444648",
+       "Oat": "#cbbca7"
+      }
+     },
+     "options": [
+      {
+       "name": "Colour",
+       "values": [
+        "Ink",
+        "Oat"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Clay vase",
+     "details": {
+      "Room": "Living room"
+     },
+     "price": 54,
+     "photo": "/starters/catalogue/clay-vase.jpg",
+     "morePhotos": [
+      "/starters/catalogue/clay-vase-2.jpg"
+     ],
+     "category": "Home",
+     "description": "Coiled by hand from red clay and burnished smooth. Holds water and a few long stems."
+    },
+    {
+     "title": "Collected essays, hardcover",
+     "details": {
+      "Room": "Desk"
+     },
+     "price": 34,
+     "photo": "/starters/catalogue/essays.jpg",
+     "morePhotos": [
+      "/starters/catalogue/essays-2.jpg"
+     ],
+     "category": "Books",
+     "description": "Eighteen short essays on making things by hand, cloth-bound with a printed jacket. 240 pages."
+    }
+   ],
+   "sections": {
+    "page:about": [
+     {
+      "type": "PageContentSection",
+      "settings": {
+       "showTitle": true,
+       "showBody": true
+      }
+     },
+     {
+      "type": "ImageWithTextSection",
+      "settings": {
+       "eyebrow": "Catalogue No. 14",
+       "title": "Chosen slowly, sent quickly",
+       "body": "Every piece in this catalogue is in stock and ships within two days, wrapped by hand.",
+       "imageUrl": "/starters/catalogue/clay-vase.jpg",
+       "imageAlt": "A clay vase on a pale table",
+       "layout": "image-left",
+       "ctaText": "Browse the catalogue",
+       "ctaUrl": "/collections/all",
+       "colorSchemeId": "scheme-accent"
+      }
+     }
+    ],
+    "page:contact": [
+     {
+      "type": "PageContentSection",
+      "settings": {
+       "showTitle": true,
+       "showBody": true
+      }
+     },
+     {
+      "type": "ContactFormSection",
+      "settings": {
+       "title": "Send us a message",
+       "subtitle": "We reply within a day, Monday to Friday.",
+       "buttonLabel": "Send message",
+       "showPhone": false,
+       "showSubject": true
+      }
+     }
+    ],
+    "heroPage": [
+     {
+      "type": "SplitOpeningSection",
+      "settings": {
+       "phonePhotoFirst": true,
+       "eyebrow": "Catalogue No. 14 · Winter",
+       "title": "Small things,",
+       "accentWord": "well made.",
+       "body": "A numbered collection of paper, clay and cloth from small studios. Every piece is in stock and ships within two days.",
+       "imageUrl": "/starters/catalogue/opening.jpg",
+       "imageAlt": "A clay vase and a field journal on a table",
+       "layout": "image-right",
+       "ctaText": "Enter the collection",
+       "ctaUrl": "/collections/all",
+       "captionText": "Clay vase, coiled by hand\nNo. 005"
+      }
+     },
+     {
+      "type": "MarqueeSection",
+      "settings": {
+       "text": "Ships in two days ● Wrapped by hand ● Free returns for 30 days",
+       "separator": "●",
+       "still": true,
+       "colorSchemeId": "scheme-inverse",
+       "fontSize": 10,
+       "speed": 40,
+       "uppercase": true,
+       "bold": false,
+       "letterSpacing": 0.14
+      }
+     },
+     {
+      "type": "ProductShowcaseGridSection",
+      "settings": {
+       "overlayOpacity": 0,
+       "eyebrow": "The collection",
+       "title": "Everything in the shop",
+       "columnsDesktop": 3,
+       "columnsMobile": 2,
+       "imageAspectRatio": "1:1",
+       "showCategoryTag": false,
+       "showQuickAdd": true,
+       "grainOpacity": 0
+      }
+     },
+     {
+      "type": "MulticolumnSection",
+      "settings": {
+       "title": "How the catalogue works",
+       "columns": 3,
+       "align": "left",
+       "mobileColumns": 1,
+       "items": [
+        {
+         "title": "Numbered, not endless",
+         "body": "Each catalogue holds about forty pieces. When a number sells out, it stays sold out."
+        },
+        {
+         "title": "In stock today",
+         "body": "Everything you see is on our shelf and leaves within two days, wrapped by hand."
+        },
+        {
+         "title": "Thirty days to decide",
+         "body": "Changed your mind? Send it back within thirty days for a full refund."
+        }
+       ]
+      }
+     },
+     {
+      "type": "ImageWithTextSection",
+      "settings": {
+       "eyebrow": "The studios",
+       "title": "Eleven makers, one shelf",
+       "body": "We visit every studio before a piece joins the catalogue: a bindery in Quebec, two potters, a weaver and a handful of others who work in small runs.",
+       "imageUrl": "/starters/catalogue/clay-vase-2.jpg",
+       "imageAlt": "A red clay vase on a shelf",
+       "layout": "image-left",
+       "ctaText": "Read about us",
+       "ctaUrl": "/page/about"
+      }
+     }
+    ],
+    "globalSections": [
+     {
+      "type": "NewsletterSection",
+      "settings": {
+       "title": "Get the next catalogue",
+       "description": "One letter when each new catalogue opens, about four times a year.",
+       "align": "center",
+       "colorSchemeId": "scheme-accent"
+      }
+     }
+    ]
+   },
+   "productBlocks": [
+    {
+     "type": "tag"
+    },
+    {
+     "type": "heading"
+    },
+    {
+     "type": "price"
+    },
+    {
+     "type": "formats"
+    },
+    {
+     "type": "buy"
+    },
+    {
+     "type": "details"
+    }
+   ],
+   "pageWords": {
+    "about": "<h2>A numbered catalogue</h2><p>We put out four catalogues a year, each a short list of paper, clay and cloth from small studios. Every piece is in stock when it's listed.</p><h2>How we choose</h2><p>We buy what we would use every day and nothing that needs explaining. Each catalogue keeps a few favourites and adds about a dozen new things.</p><h2>Where we are</h2><p>A small packing room and an office upstairs. Orders go out within two days, wrapped in paper we can recycle.</p>",
+    "contact": "<h2>Write to us</h2><p>Questions about an order or a piece in the catalogue: send a message and we reply within a day.</p><h2>For makers</h2><p>We look at new work twice a year, before each spring and autumn catalogue. Send a few photos and your prices.</p>",
+    "shipping": "<h2>Delivery</h2><p>Delivery is free on orders over $90, and $8 below that. Orders placed before 2 pm on a weekday leave the same day; anything later goes out the next morning.</p><h2>How long it takes</h2><p>Two to four working days within Canada and four to eight to the United States. You get a tracking link as soon as the parcel leaves.</p><h2>Returns</h2><p>You have 30 days to send back anything unused, in its original packaging. We refund the price as soon as it reaches us.</p><h2>Damaged or missing parcels</h2><p>Write to us through the Contact page with your order number and a photo, and we'll send a replacement or a refund straight away.</p>"
+   },
+   "shopWords": {
+    "footerLocation": "Toronto · Open Saturdays, 11 to 5",
+    "footerAbout": "Things worth keeping, chosen one at a time."
+   }
+  },
+  "global": {
+   "pdpSwatchStyle": "swatches",
+   "pdpSwatchSize": 28,
+   "pdpSwatchShape": "square",
+   "pdpChipRadius": 0,
+   "pdpChipBorderWidth": 1,
+   "cardTagStyle": "pill",
+   "themeStyle": "catalogue",
+   "utilityPagesDesign": "quiet",
+   "catalogIntro": "A numbered collection of paper, clay and cloth from small studios.",
+   "showCategoryChips": true,
+   "categoryChipShowCounts": false,
+   "categoryChipsShowPages": false,
+   "catalogFilterLayout": "drawer",
+   "showCatalogCount": false,
+   "showCardHoverPhoto": true,
+   "showQuickView": true,
+   "stickyHeader": true,
+   "pdpShowDetailIcons": false,
+   "pdpStickyPhoneOnly": false,
+   "cartDrawerShowDiscountCode": true,
+   "cartDrawerEmptyPicks": true,
+   "navShopLink": "menu",
+   "phoneMenuFullScreen": true,
+   "sectionReveal": "fade-zoom",
+   "hideNewsletter": true,
+   "relatedHeadingStyle": "heading",
+   "showSocialInFooter": true,
+   "showPaymentBadges": true,
+   "showNotFoundSearch": true,
+   "showNotFoundProducts": true,
+   "pdpStickyBar": true,
+   "productDetailsLayoutPhone": "accordions",
+   "cartDrawerMetaFont": "Manrope",
+   "pdpMetaFont": "Manrope",
+   "checkoutMetaFont": "Manrope",
+   "cartDrawerMetaCase": "none",
+   "cartDrawerMetaSize": 13,
+   "cartDrawerTitleCase": "none",
+   "cartDrawerTitleSize": 26,
+   "cartDrawerItemTitleSize": 15,
+   "cartDrawerShowItemNumbers": false,
+   "cartDrawerEdgeWidth": 1,
+   "cartDrawerShadowOffset": 0,
+   "cartDrawerCheckoutShadow": false,
+   "cartDrawerUpsellShadow": false,
+   "cartDrawerThumbOutline": false,
+   "cartDrawerShowUnitPrice": false,
+   "cartDrawerShippingPreviewLayout": "link",
+   "showCartTrustBadges": false,
+   "pdpThumbsPhone": "hidden",
+   "showSocialShare": false,
+   "productCtaWidth": "full",
+   "showAmbientGlow": false,
+   "pdpShowTag": false,
+   "pdpShowCaption": false,
+   "pdpShowBackLink": false,
+   "showPdpTaxNote": true,
+   "logoPosition": "left",
+   "navCentred": true,
+   "navPlacement": "inline",
+   "navLinkTransform": "none",
+   "navLinkSize": 13,
+   "navLinkSpacing": 0,
+   "hideCurrencySelector": true,
+   "hideThemeToggle": true,
+   "hideHeaderWishlist": true,
+   "headerLayout": "minimal",
+   "pdpLayout": "quiet",
+   "showBundleWidget": false,
+   "cardDesign": "numbered",
+   "shopPageLayout": "list",
+   "footerDesign": "contact",
+   "showFooterAccentLine": false,
+   "showFooterBrandDivider": false,
+   "footerBrandAlign": "start",
+   "footerGroupHeadingsAccent": false,
+   "footerPaddingY": 56,
+   "footerPaddingYMobile": 44,
+   "cartDrawerSide": "left",
+   "announcementScrolling": false,
+   "backgroundColor": "#e7e8e2",
+   "textColor": "#161815",
+   "primaryColor": "#b83a1b",
+   "secondaryColor": "#d8ff43",
+   "warningColor": "#e34f2a",
+   "surfaceColor": "#dfddd4",
+   "mutedTextColor": "#55554f",
+   "borderColor": "#b9b8af",
+   "headingFont": "Newsreader",
+   "bodyFont": "Manrope",
+   "headingWeight": 400,
+   "lineHeight": 1.5,
+   "buttonColor": "#161815",
+   "buttonTextColor": "#e7e8e2",
+   "buttonHoverBgColor": "#d8ff43",
+   "buttonHoverTextColor": "#161815",
+   "buttonRadius": 0,
+   "buttonUppercase": false,
+   "headerBg": "#e7e8e2",
+   "headerColor": "#161815",
+   "footerBg": "#161815",
+   "footerTextColor": "#e7e8e2",
+   "footerHeadingColor": "#d8ff43",
+   "showAnnouncement": false,
+   "cartDrawerBg": "#e7e8e2",
+   "cartDrawerText": "#161815",
+   "checkoutAccentColor": "#161815",
+   "checkoutBgColor": "#e7e8e2",
+   "linkColorHover": "#c4401f",
+   "navLinkActiveColor": "#161815",
+   "catalogHeading": "The collection"
+  }
  }
 }

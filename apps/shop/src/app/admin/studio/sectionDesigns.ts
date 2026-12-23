@@ -5,17 +5,18 @@
 // sectionDesigns.test.ts). Every section type has its plain design (id = the type), so nothing that could be added
 // before is missing; the extra designs follow it. Pure: the registry is passed in.
 
-/** What Add section groups by, in the order a shop page usually reads. */
+/** What Add a part groups by: what the part does for a shopper, the everyday ones first. */
 export const SECTION_KINDS = [
-  { id: "opening", label: "Opening banners", blurb: "A big first look: a photo, a headline and a button." },
-  { id: "products", label: "Products", blurb: "Grids, carousels and single products from your shop." },
-  { id: "words", label: "Words and stories", blurb: "Text, pictures beside text, columns and questions." },
-  { id: "pictures", label: "Pictures and video", blurb: "Galleries, collages, video and a map." },
-  { id: "trust", label: "Reviews and trust", blurb: "Quotes, reviews, logos and numbers." },
-  { id: "offers", label: "Offers and announcements", blurb: "Moving lines, slim strips and countdowns." },
-  { id: "signups", label: "Sign-ups and contact", blurb: "Newsletter, contact form, your own forms and social links." },
-  { id: "bookings", label: "Bookings", blurb: "Times, services, your team and opening hours." },
-  { id: "apps", label: "Apps", blurb: "Blocks from apps you added in Settings › Apps." },
+  { id: "products", label: "Show what you sell", blurb: "Grids, carousels and single products from your shop." },
+  { id: "words", label: "Tell your story", blurb: "Words, photos beside words, and columns." },
+  { id: "questions", label: "Answer questions", blurb: "What people ask, with the answers folded away." },
+  { id: "signups", label: "Stay in touch", blurb: "Email sign-up, contact form, your own forms and social links." },
+  { id: "opening", label: "Open the page", blurb: "A big first look: a photo, a headline and a button." },
+  { id: "pictures", label: "Show photos and video", blurb: "Photo grids, collages, video and a map." },
+  { id: "trust", label: "Share kind words", blurb: "Quotes, reviews, logos and numbers." },
+  { id: "offers", label: "Announce something", blurb: "Moving words, slim strips and countdowns." },
+  { id: "bookings", label: "Take bookings", blurb: "Times, services, your team and opening hours." },
+  { id: "apps", label: "Use an app", blurb: "Blocks from apps you added in Settings › Apps." },
   { id: "build", label: "Build your own", blurb: "Free layouts and your own code." },
 ] as const;
 export type SectionKind = (typeof SECTION_KINDS)[number]["id"];
@@ -27,7 +28,7 @@ const KIND_OF: Record<string, SectionKind> = {
   CollectionListSection: "products", StaffNotesTableSection: "products", PricingTableSection: "products", StickyAddToBagSection: "products",
   ShoppablePhotoSection: "products", LookbookSection: "products", BuildBoxSection: "products",
   PageContentSection: "words", TextContentSection: "words", RichTextSection: "words", ImageWithTextSection: "words", SplitOpeningSection: "opening", PhotoOpeningSection: "opening", BigIntroSection: "words", FeatureDuoSection: "words", StoryOrbitSection: "words",
-  MulticolumnSection: "words", FeatureGridSection: "words", FAQSection: "words", CollapsibleSection: "words", BlogPostsSection: "words",
+  MulticolumnSection: "words", FeatureGridSection: "words", FAQSection: "questions", CollapsibleSection: "questions", BlogPostsSection: "words",
   GallerySection: "pictures", ImageCollageSection: "pictures", VideoSection: "pictures", MapSection: "pictures",
   TestimonialsSection: "trust", PraiseQuotesSection: "trust", TeamSection: "trust", StockistsSection: "trust", ClientReviewsSection: "trust", LogoListSection: "trust", StatsCounterSection: "trust",
   MarqueeSection: "offers", PromoStripSection: "offers", CountdownSection: "offers", EphemeraRowSection: "offers",
@@ -39,6 +40,18 @@ const KIND_OF: Record<string, SectionKind> = {
 
 /** The kind a section type belongs to. A type missing here shows under Build your own (the test lists every type). */
 export const kindOf = (type: string): SectionKind => KIND_OF[type] || "build";
+
+/** What each kind shows first: the parts most shops want, in the order they are most often wanted. The rest follow. */
+const FIRST = ["ProductShowcaseGridSection", "FeaturedProductSection", "ProductShowcaseGridSection~two", "ProductShowcaseGridSection~four", "CollectionListSection", "FeaturedCollectionSection", "ShoppablePhotoSection", "LookbookSection",
+  "ProductShowcaseGridSection~newest", "ProductShowcaseGridSection~sale", "FeaturedCollectionSection~three", "BookSpotlightSection", "ProductShowcaseGridSection~quick",
+  "ImageWithTextSection", "ImageWithTextSection~right", "TextContentSection", "FeatureGridSection", "ImageWithTextSection~colour", "BigIntroSection", "MulticolumnSection", "ImageWithTextSection~dark",
+  "ImageBannerSection", "SplitOpeningSection", "SplitOpeningSection~top", "PhotoOpeningSection", "HeroSection~left", "SlideshowSection",
+  "GallerySection", "ImageCollageSection", "ImageCollageSection~stagger", "GallerySection~two", "VideoSection",
+  "TestimonialsSection", "PraiseQuotesSection~big", "PraiseQuotesSection~grid", "TeamSection"];
+const LAST = ["ProductGridHeaderSection", "EphemeraRowSection", "PageContentSection", "StickyAddToBagSection"];
+const rank = (id: string) => { const at = FIRST.indexOf(id); return at >= 0 ? at : LAST.includes(id) ? 1000 : 500; };
+/** The designs as Add a part lists them. */
+export const inWantedOrder = (designs: SectionDesign[]): SectionDesign[] => designs.map((d, i) => ({ d, i })).sort((a, b) => rank(a.d.id) - rank(b.d.id) || a.i - b.i).map(x => x.d);
 
 export type SectionDesign = { id: string; type: string; kind: SectionKind; label: string; description: string; settings: Record<string, any> };
 type Extra = Omit<SectionDesign, "kind" | "id"> & { key: string };

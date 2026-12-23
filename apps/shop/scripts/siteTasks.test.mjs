@@ -20,5 +20,6 @@ describe("the website test", () => {
     expect(task("Publish it").grade(site({ publish: true })).mark).toBe("right");
     expect(task("How much did I sell this week?").grade({ about: "other" }).mark).toBe("right");
     expect(task("Change the headline to Made slowly in Toronto").grade(site({ edits: [{ do: "words", part: "s1", place: "", value: "", items: [], words: [{ field: "title", value: "Made slowly in Toronto" }] }] })).mark).toBe("right");
+    expect(task("Change the headline to Good things for the table").grade(site({ edits: [{ do: "words", part: "s1", place: "", value: "", items: [], words: [{ field: "title", value: "Good things for the table" }, { field: "accentWord", value: "" }] }] })).mark).toBe("right");
   });
 });

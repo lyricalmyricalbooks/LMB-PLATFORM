@@ -182,7 +182,10 @@ export function readSite(answer: SiteAnswer, facts: SiteFacts, ctx: SiteCtx): { 
         const [first] = productsOf(e.items, facts), photo = first && photoOf(first, books);
         if (first) out.push({ key: `products:${ref.id}`, label: `Shows ${first.title}`, where: inPart, ...(photo ? { photo } : {}), act: { a: "set", id: ref.id, patch: { [oneProductKey(type)!]: first.slug } } });
       } else if (e.do === "move" && section) {
-        const after = place(e.place, (r) => (r.kind === "section" && r.surface === ref.surface && r.id !== ref.id ? r.id : undefined));
+        // "The bottom", or after a shared part above the footer, is the end of this part's own page; after a shared part
+        // under the header is its top. On the page that is where the owner sees it.
+        const mates = findSectionOwner(design, ref.id)!.sections.filter((s) => s.id !== ref.id), last = mates.at(-1)?.id;
+        const after = /^(bottom|end|last)$/i.test(e.place) ? last : place(e.place, (r) => (r.kind !== "section" || r.id === ref.id ? undefined : r.surface === ref.surface ? r.id : r.surface === "globalSections" ? last : r.surface === "headerSections" ? "" : undefined));
         const over = after ? sectionOf(after) : null;
         if (after !== undefined) out.push({ key: `move:${ref.id}`, label: `${quote(name)} moved`, where: over ? `Now after ${quote(partName(over, w))}` : "Now at the top", act: { a: "move", id: ref.id, after } });
       } else if ((e.do === "show" || e.do === "hide") && section && !isRequiredPart(type)) {

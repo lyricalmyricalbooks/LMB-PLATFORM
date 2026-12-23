@@ -184,7 +184,7 @@ const isBookHeroSubtitle = (text: unknown) => text === DEFAULT_HERO_SUBTITLE || 
 const isBookAnnouncement = (text: unknown) => text === DEFAULT_ANNOUNCEMENT || text === LEGACY_ANNOUNCEMENT;
 const isBookDescription = (text: unknown) => text === DEFAULT_SHOP_DESCRIPTION || text === LEGACY_SHOP_DESCRIPTION;
 
-const typedName = (value: unknown): string => {
+export const typedName = (value: unknown): string => {
   const name = typeof value === "string" ? value.trim() : "";
   return name && name !== DEFAULT_SHOP_NAME ? name : "";
 };

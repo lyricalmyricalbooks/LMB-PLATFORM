@@ -10,6 +10,7 @@ import { applyStarter, starterForShop } from "./starterDesign";
 import { cardsOf, siteFacts, type Ref, type SiteCtx } from "./siteFacts";
 import { getSections, type Section } from "./studioModel";
 import { shopLayout, shopLook } from "./shopPagePieces";
+import shops from "../../../../scripts/siteTasksShops.json";
 
 const books = [
   ...["Bowl", "Jug", "Plate"].map((t) => ({ id: t.toLowerCase(), slug: t.toLowerCase(), title: t, categories: ["Tableware"], stock: 4, status: "published", price: 20 })),
@@ -69,6 +70,14 @@ describe("the AI's answer as edits", () => {
     expect([word.missed, word.edits.length]).toEqual(links === 1 ? [0, 1] : [1, 0]);
     const unclear = ask(ctx, (find) => ({ edits: [edit({ do: "option", part: find(isPart(story.id)), value: "sideways" })] }));
     expect([unclear.edits.length]).toEqual([0]);
+  });
+  it("moves a part to the bottom, also when the last thing on the page is shared by every page", () => {
+    // The Catalogue as it was before its redesign: scrolling words, and a newsletter shared by every page.
+    const own = applyStarter({}, starterForShop((shops as any)["juniper-catalogue"], "home"), getSectionMeta as any), on = ctxFor(own), id = home(own).find((s) => s.type === "MarqueeSection")!.id, shared = own.globalSections[0].id;
+    for (const to of ["bottom", "shared"]) {
+      const { after, missed } = ask(on, (find) => ({ edits: [edit({ do: "move", part: find(isPart(id)), place: to === "shared" ? find(isPart(shared)) : to })] }));
+      expect([missed, home(after).at(-1)!.id]).toEqual([0, id]);
+    }
   });
   it("doesn't call the letters missed when they are said twice", () => {
     const { edits, missed } = ask(ctx, () => ({ letters: "bookish", edits: [edit({ do: "option", part: "look", words: [{ field: "value", value: "bookish" }] })] }));

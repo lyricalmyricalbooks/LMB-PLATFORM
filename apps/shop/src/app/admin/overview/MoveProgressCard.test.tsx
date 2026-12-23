@@ -22,16 +22,13 @@ const mount = (doc: any, setDoc = vi.fn(), onOpen = vi.fn()) => {
 const button = (host: HTMLElement, text: string) => [...host.querySelectorAll("button")].filter(b => b.textContent === text);
 
 describe("Your move so far", () => {
-  it("lists what is left, opens each place and ticks a part the old shop didn't have", async () => {
+  it("lists what is left, brings the rest over from one page and ticks a part the old shop didn't have", async () => {
     const { host, setDoc, onOpen } = mount(moving);
     expect(host.textContent).toContain("Your move so far");
     expect(host.textContent).toContain("2 of 5 done");
-    act(() => button(host, "Bring past orders over")[0].click());
-    expect(onOpen).toHaveBeenCalledWith("orders");
-    // The old-links check sits on Settings › General › Visitors & Google, which the page switch alone can't open.
-    act(() => button(host, "Check your old links")[0].click());
-    expect(window.location.hash).toBe("#design");
-    expect(onOpen).toHaveBeenCalledTimes(1);
+    act(() => button(host, "Bring the rest over")[0].click());
+    expect(window.location.hash).toBe("#settings/move");
+    expect(onOpen).not.toHaveBeenCalled();
     await act(async () => { button(host, "We had none")[0].click(); });
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ done: { "move-customers": expect.any(String) } });
     expect(setDoc).toHaveBeenCalledWith(expect.objectContaining({ done: expect.objectContaining({ "move-customers": expect.any(String) }) }));

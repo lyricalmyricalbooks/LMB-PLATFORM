@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NOT_AN_ADDRESS, NOTHING_FOUND, UNREACHABLE, readOldShop, shopOrigin, shopPath } from "./oldShop.js";
+import { NOT_AN_ADDRESS, NOTHING_FOUND, UNREACHABLE, readOldProducts, readOldShop, shopOrigin, shopPath } from "./oldShop.js";
 import { getPublicJson, privateAddress, publicHttps } from "./safeFetch.js";
 
 /** A pretend web: answers by exact address; anything else is "no JSON here". */
@@ -193,4 +193,48 @@ test("a busy site is asked again after a short wait", async () => {
   const get = async () => (++calls < 3 ? { status: 429, location: "", retryAfter: "1", type: "", body: Buffer.alloc(0) } : { status: 200, location: "", type: "application/json", body: Buffer.from('{"ok":1}') });
   assert.deepEqual(await getPublicJson("https://busy.example/p.json", { lookup, get, waitScale: 0 }), { ok: 1 });
   assert.equal(calls, 3);
+});
+
+// ── In parts (the bring-over page, 23 December 2026) ──────────────
+
+const many = (n, from = 1) => Array.from({ length: n }, (_, i) => ({ handle: `p-${from + i}`, title: `P ${from + i}`, variants: [{ price: "5" }] }));
+
+test("a big shop is read in parts, each saying where the next one starts", async () => {
+  const asked = [];
+  const getJson = async (url) => { asked.push(url); const page = Number(/page=(\d+)/.exec(url)?.[1]); return url.includes("/products.json") ? { products: page <= 12 ? many(100, (page - 1) * 100 + 1) : [] } : null; };
+  const one = await readOldProducts("big.example", { parts: true, getJson });
+  assert.equal(one.items.length, 1000);
+  assert.equal(one.next, "page:11");
+  const two = await readOldProducts("big.example", { parts: true, cursor: one.next, getJson });
+  assert.deepEqual([two.items.length, two.items[0].handle, two.next], [200, "p-1001", ""]);
+  // Read whole, as the older windows do, nothing changes.
+  assert.equal((await readOldProducts("big.example", { getJson })).items.length, 1200);
+});
+
+test("a slow shop ends its part early and carries on from there", async () => {
+  let clock = 0;
+  const getJson = async (url) => { clock += 20_000; const page = Number(/page=(\d+)/.exec(url)?.[1]); return url.includes("/products.json") ? { products: many(100, page * 100) } : null; };
+  const out = await readOldProducts("slow.example", { parts: true, getJson, now: () => clock });
+  assert.deepEqual([out.items.length, out.next], [200, "page:3"]);
+});
+
+test("a store page's next part starts at its own next page, and never leaves the shop", async () => {
+  const page = (n) => ({ collection: { typeName: "products" }, items: Array.from({ length: 200 }, (_, i) => ({ urlId: `i-${n}-${i}`, title: "T", fullUrl: `/shop/p/i-${n}-${i}`, categories: ["Prints"], structuredContent: { variants: [{ priceMoney: { value: "5.00" }, unlimited: true }] } })), pagination: { nextPage: n < 7, nextPageUrl: `/shop?offset=${n + 1}` } });
+  const getJson = async (url) => { const u = new URL(url); return u.pathname === "/shop" ? page(Number(u.searchParams.get("offset") ?? 1)) : null; };
+  const one = await readOldShop("studio.example", { parts: true, getJson });
+  assert.deepEqual([one.products, one.next], [1000, "next:/shop?offset=6"]);
+  assert.equal(one.groups[0].name, "Prints");
+  assert.equal(one.groups[0].products.length, 1000);
+  const two = await readOldShop("studio.example", { parts: true, cursor: one.next, getJson });
+  assert.deepEqual([two.products, two.next], [400, ""]);
+  assert.equal((await readOldProducts("studio.example", { parts: true, cursor: "next://evil.example/x", getJson })).ok, false);
+});
+
+test("product pages found through the site map carry on where the last part stopped", async () => {
+  const map = `<urlset>${Array.from({ length: 310 }, (_, i) => `<url><loc>https://pages.example/product/p-${i}</loc></url>`).join("")}</urlset>`;
+  const options = { parts: true, getJson: async () => null, getText: async (url) => (url.endsWith("/sitemap.xml") ? map : ""), getPage: async (url) => `<script type="application/ld+json">{"@type":"Product","name":"${url.split("/").pop()}","offers":{"price":"3"}}</script>` };
+  const one = await readOldProducts("pages.example", options);
+  assert.deepEqual([one.items.length, one.next], [300, "map:300"]);
+  const two = await readOldProducts("pages.example", { ...options, cursor: one.next });
+  assert.deepEqual([two.items.length, two.next], [10, ""]);
 });
