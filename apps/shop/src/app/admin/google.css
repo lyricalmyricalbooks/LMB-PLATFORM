@@ -40,7 +40,8 @@
 .gg-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: var(--rp-space-3); }
 .gg-group .rp-hint { margin: 0; }
 .gg-group-title { margin: 0; font-size: var(--rp-text-lg); font-weight: var(--rp-title-weight-sm, 700); color: var(--rp-text); }
-.gg-grid { display: grid; gap: var(--rp-space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+/* One white card per group, a line for each service: cards in threes left holes, wrapped their names and sat half empty. */
+.gg-grid { display: grid; overflow: hidden; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
 
 .gg .gg-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; min-width: 0; transition: box-shadow var(--rp-dur) var(--rp-ease), transform var(--rp-dur) var(--rp-ease); }
 .gg-card:hover { box-shadow: var(--rp-shadow-hover, var(--rp-shadow)); }
@@ -99,7 +100,6 @@
 
 /* Bento trims every card to a thin frame; the hub's cards keep their own room to breathe. */
 :root[data-admin-look="bento"] .rp:not(.studio-editor) .gg .gg-hero { padding: clamp(18px, 3vw, 32px); }
-:root[data-admin-look="bento"] .rp:not(.studio-editor) .gg .gg-card { padding: 20px; }
 :root[data-admin-look="bento"] .rp:not(.studio-editor) .gg .gg-trust { padding: 20px 22px; }
 
 /* The page's lead tile takes the shared board's colours (23 December 2026): mint working, apricot needs you, sky to connect. */
@@ -109,3 +109,21 @@
 .rp:not(.studio-editor) .gg .gg-hero[data-tone="sky"] { background: var(--rp-tile-sky); }
 .gg-hero[data-tone] :is(.gg-title, .gg-lead, .gg-account, .gg-account strong) { color: inherit; }
 .gg-hero[data-tone] .gg-meter { background: var(--rp-surface); color: var(--rp-text); }
+
+/* A service's line: logo, name and what it does, how it's going, then its links or its switch. */
+.rp:not(.studio-editor) .gg .gg-grid > .gg-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto minmax(196px, auto); align-items: center; gap: 1px 18px; padding: 16px 22px; border: 0; border-radius: 0; background: none; box-shadow: none; transition: none; }
+.rp:not(.studio-editor) .gg .gg-grid > .gg-card + .gg-card { border-top: 1px solid var(--rp-divider); }
+.rp:not(.studio-editor) .gg .gg-grid > .gg-card[data-state="failed"] { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.rp:not(.studio-editor) .gg .gg-card[data-state="failed"] :is(.gg-card-title, .gg-about, .gg-detail, .gg-link) { color: inherit; }
+.gg-grid .gg-card-head { display: contents; }
+.gg-grid .gg-card-head > :first-child { grid-area: 1 / 1 / span 2; width: 48px; height: 48px; }
+.gg-grid .gg-card-title { grid-area: 1 / 2; align-self: end; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.gg-grid .gg-card-head > .rp-badge { grid-area: 1 / 3 / span 2; }
+.gg-grid .gg-card > :not(.gg-card-head, .gg-card-foot) { grid-column: 2; }
+.gg-grid .gg-about { align-self: start; }
+.gg-grid .gg-card-foot { grid-area: 1 / 4 / span 2; justify-content: flex-end; margin: 0; padding: 0; border: 0; }
+@media (max-width: 1100px) {
+  .rp:not(.studio-editor) .gg .gg-grid > .gg-card { grid-template-columns: 48px minmax(0, 1fr) auto; padding: 16px 18px; }
+  .gg-grid .gg-card-foot { grid-area: auto / 2 / auto / -1; justify-content: flex-start; }
+}
+@media (max-width: 640px) { .rp:not(.studio-editor) .gg .gg-grid > .gg-card { gap: 1px 12px; } }

@@ -69,7 +69,7 @@ function PayoutsOf({ orders, variant }: { orders: Record<string, any>[]; variant
                     <span className="rp-wait-main"><strong>{p.date ? `Card payout · ${fmtD(p.date)}` : "Card sales on their way"}</strong>
                       <span className="rp-money-sub">{p.orders.length} {p.orders.length === 1 ? "order" : "orders"} · fees {money(p.feesCents)}</span></span>
                     <span className="rp-pay-amount">{money(p.netCents)}</span>
-                    <span className="rp-rc-tag" data-tone={!p.date ? "apricot" : c.tone === "success" ? "mint" : "apricot"}>{!p.date ? "Waiting" : c.label}</span>
+                    {p.date && c.tone === "success" ? <span className="rp-allgood">{c.label}</span> : <span className="rp-rc-tag" data-tone="apricot">{!p.date ? "Waiting" : c.label}</span>}
                   </button>
                 </li>
               );

@@ -299,3 +299,9 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
   .rp-donut-ring circle[data-part] { animation: rp-ring-in .8s cubic-bezier(.2, .8, .2, 1) backwards; }
 }
 @media (max-width: 480px) { .rp-btile-media .rp-donut-ring { width: 104px; height: 104px; } .rp-btile-media .rp-donut-ring strong { font-size: 21px; } }
+
+/* A name with its picture in front (PicName), and a state that needs nothing from the owner: words, no pill, so colour is left for what does. */
+.rp .rp-picname { display: flex; align-items: center; gap: 14px; min-width: 0; text-align: left; }
+.rp .rp-picname > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.rp .rp-picname small:not(.rp-sheet-when) { display: block; margin-top: 2px; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .rp-allgood { font: 400 14px/1.4 var(--rp-font-body); color: var(--rp-text-muted); white-space: nowrap; }

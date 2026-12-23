@@ -4,7 +4,7 @@
 // (payouts matched to sales, the ledger), Expenses (costs that may be missing, logging, pending, recurring, rules, trips),
 // Receipts and Artist payouts (book shops). Both share one year (YearSwitch.tsx). Figures come from the stockroom's own
 // rules (moneyReports.ts); the cards that save write the Tax centre record as before.
-import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, BookOpenText, Car, Percent, Tags, TrendingUp } from "lucide-react";
+import { ArrowDownLeft, ArrowRightLeft, BadgeCheck, BookOpenText, CalendarDays, Car, Coins, HeartHandshake, Percent, Tags, TrendingUp, Truck, type LucideIcon } from "lucide-react";
 import { useHandOver } from "../helper/handOver";
 import type { ExpenseForm } from "./taxExpense";
 import { useEffect, useMemo, useState } from "react";
@@ -29,7 +29,9 @@ import { MoneyPeriodMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./Ye
 import { narrowModel, periodKey } from "./moneyPeriod";
 import { categorySummary } from "@stockroom/tax-ledger.js";
 import { MoreMenu } from "../riso/calm";
-import { Bars, Board, BoardTile, PartBar, RowPic } from "../riso/board";
+import { Bars, Board, BoardTile, PartBar, Photo, PicName, RowPic } from "../riso/board";
+import { usePhotoFinder, type PhotoFinder } from "../productPhotos";
+import { costIcon } from "./costIcon";
 import { InOutBars, MoneyKey } from "./MoneyBars";
 import { BillsBoard } from "./BillsPage";
 import { ReceiptsGrid, receiptsModel } from "./ReceiptsGrid";
@@ -241,7 +243,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
       downloadCsv(returnsCsv(all), `Sales_tax_returns_${new Date(nowMs).toISOString().slice(0, 10)}.csv`);
     } : null;
     const ledgerCard = (
-      <LedgerCard rows={slice} shown={shown} filter={filter} onFilter={(f) => { setFilter(f); setPage(1); }} onDownload={download}
+      <LedgerCard books={records.books as Record<string, any>[]} rows={slice} shown={shown} filter={filter} onFilter={(f) => { setFilter(f); setPage(1); }} onDownload={download}
         note={ledgerNote} onNote={setLedgerNote} taxCenter={records.taxCenter} onTaxCenter={onTaxCenter} cur={cur} money={money}
         totals={totals} page={at} pageCount={pageCount} onPage={setPage} />
     );
@@ -456,7 +458,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
 
       </>}
 
-      {on("ledger") && <LedgerCard rows={slice} shown={shown} filter={filter} onFilter={(f) => { setFilter(f); setPage(1); }} onDownload={download}
+      {on("ledger") && <LedgerCard books={records.books as Record<string, any>[]} rows={slice} shown={shown} filter={filter} onFilter={(f) => { setFilter(f); setPage(1); }} onDownload={download}
         note={ledgerNote} onNote={setLedgerNote} taxCenter={records.taxCenter} onTaxCenter={onTaxCenter} cur={cur} money={money}
         totals={totals} page={at} pageCount={pageCount} onPage={setPage} />}
 
@@ -473,11 +475,18 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   );
 }
 
-/** What a ledger line is, with an arrow for which way its money went. */
-function LedgerType({ row }: { row: Record<string, any> }) {
-  const way = row.type === "Transfer" ? "move" : /exp/i.test(String(row.type)) ? "out" : "in";
-  const Arrow = way === "move" ? ArrowRightLeft : way === "out" ? ArrowUpRight : ArrowDownLeft;
-  return <span className="rp-ltype" data-way={way}><i aria-hidden="true"><Arrow size={14} strokeWidth={2.2} /></i>{row.type}</span>;
+/** Money in that isn't a product: a booking, its tip, a gift or a membership. */
+const INCOME_PIC: Record<string, { icon: LucideIcon; tone: "lilac" | "mint" | "sky" }> = {
+  booking: { icon: CalendarDays, tone: "lilac" }, bookingTip: { icon: Coins, tone: "mint" }, gift: { icon: HeartHandshake, tone: "mint" }, membership: { icon: BadgeCheck, tone: "sky" }, shippingIncome: { icon: Truck, tone: "sky" },
+};
+/** The lines that are about one product, which their `sourceId` names. */
+const PRODUCT_LINES = new Set(["sale", "bookExpense"]);
+
+/** What a ledger line is about: the product it sold, or its kind of cost as an icon. */
+function LedgerPic({ row, title, photoOf }: { row: Record<string, any>; title: string; photoOf: PhotoFinder }) {
+  if (row.type === "Transfer") return <RowPic icon={ArrowRightLeft} tone="sky" />;
+  if (title) return <Photo src={photoOf({ id: row.sourceId, title })} name={title} size={40} />;
+  return row.isIncome ? <RowPic {...(INCOME_PIC[String(row.sourceType)] || { icon: ArrowDownLeft, tone: "mint" })} /> : <RowPic icon={costIcon(`${row.cat || ""} ${row.type || ""}`)} tone="apricot" />;
 }
 
 /** Expense by category as a spreadsheet (Reports and exports). */
@@ -565,11 +574,13 @@ function BookOverview({ model, year, money, figures: f, publisher, owed, onCateg
 }
 
 /** The ledger: search, money in or out, every line with its category, and the spreadsheet download. */
-function LedgerCard({ rows, shown, filter, onFilter, onDownload, note, onNote, taxCenter, onTaxCenter, cur, money, totals, page, pageCount, onPage }: {
-  rows: Record<string, any>[]; shown: Record<string, any>[]; filter: LedgerFilter; onFilter: (f: LedgerFilter) => void; onDownload: () => void;
+function LedgerCard({ books, rows, shown, filter, onFilter, onDownload, note, onNote, taxCenter, onTaxCenter, cur, money, totals, page, pageCount, onPage }: {
+  books: Record<string, any>[]; rows: Record<string, any>[]; shown: Record<string, any>[]; filter: LedgerFilter; onFilter: (f: LedgerFilter) => void; onDownload: () => void;
   note: SaveNote | null; onNote: (n: SaveNote) => void; taxCenter: unknown; onTaxCenter?: (taxCenter: Record<string, unknown>) => void;
   cur: string; money: (n: number) => string; totals: { income: number; expense: number; net: number }; page: number; pageCount: number; onPage: (n: number) => void;
 }) {
+  const photoOf = usePhotoFinder();
+  const titles = useMemo(() => new Map(books.map((b) => [String(b.id), String(b.title || b.id)])), [books]);
   return (
     <SectionCard title="Ledger" collapsible={false} flush
       actions={<div className="rp-ledger-tools">
@@ -583,13 +594,11 @@ function LedgerCard({ rows, shown, filter, onFilter, onDownload, note, onNote, t
           empty={<EmptyState inline title={filter.query || filter.type !== "all" ? "No entries match" : "Nothing in the ledger yet"} description={filter.query || filter.type !== "all" ? "Try another word, or show everything." : "Sales and costs show here as they're recorded."} />}
           columns={[
             { key: "d", header: "Date", render: (r) => <span style={{ whiteSpace: "nowrap" }}>{fmtD(r.date)}</span> },
-            { key: "t", header: "Type", render: (r) => <><LedgerType row={r} />{r.voided && <StatusBadge glyph={false}>Voided</StatusBadge>}</> },
-            { key: "e", header: "Description", lead: true, render: (r) => r.desc },
+            { key: "e", header: "What", lead: true, render: (r) => <PicName pic={<LedgerPic row={r} title={PRODUCT_LINES.has(String(r.sourceType)) ? titles.get(String(r.sourceId)) || "" : ""} photoOf={photoOf} />}>{r.desc}<small>{r.type === "Business Exp." ? "Business cost" : r.type}</small>{r.voided && <StatusBadge glyph={false}>Voided</StatusBadge>}</PicName> },
             { key: "c", header: "Category", render: (r) => (onTaxCenter && isEditableLine(r)
               ? <LedgerLineActions line={r} taxCenter={taxCenter as Record<string, unknown> | null} onSaved={onTaxCenter} onNote={onNote} />
               : r.cat || "") },
-            { key: "o", header: "Original", numeric: true, render: (r) => `${fmt(Number(r.origAmount || 0), r.origCurrency || cur)}` },
-            { key: "b", header: cur, numeric: true, render: (r) => <span className={r.isIncome ? "rp-money-in" : "rp-money-out"}>{r.isIncome ? "+" : "-"}{fmt(Number(r.baseAmount || 0), cur)}</span> },
+            { key: "b", header: cur, numeric: true, render: (r) => <span className={r.isIncome ? "rp-money-in" : "rp-money-out"}>{r.isIncome ? "+" : "-"}{fmt(Number(r.baseAmount || 0), cur)}{r.origCurrency && r.origCurrency !== cur && <small className="rp-money-orig">{fmt(Number(r.origAmount || 0), r.origCurrency)}</small>}</span> },
           ]} />
         {shown.length > 0 && (
           <div className="rp-money-pad">

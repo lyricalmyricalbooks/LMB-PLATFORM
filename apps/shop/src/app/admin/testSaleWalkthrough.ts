@@ -35,7 +35,7 @@ export function testSaleSteps({ payments, orders = [], webhook = null, emailLog 
         : "Press Try a practice order. It lasts an hour, and only you can use it.", done: practice?.active === true || !!order, link: "practice" },
       { id: "order", label: "Pay with the practice card", howTo: `Card ${card}, any future date, any security code.`, done: !!order, link: "storefront" },
       { id: "email", label: "See the confirmation email", howTo: "See Email sender › Deliveries.", done: confirmed, link: "notifications" },
-      { id: "refund", label: "Refund it", howTo: "Refund it from Orders, and put the books back in stock.", done: !!refunded, link: "orders" },
+      { id: "refund", label: "Refund it", howTo: "Refund it from Orders, and put the items back in stock.", done: !!refunded, link: "orders" },
     ];
   }
   return [

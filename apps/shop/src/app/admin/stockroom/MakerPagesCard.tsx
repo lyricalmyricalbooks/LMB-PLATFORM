@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
 import { Dialog, PrimaryButton, SecondaryButton, StatusBadge, TextField, useConfirm } from "../riso/components";
+import { Initials, PhotoStack } from "../riso/board";
+import { usePhotoFinder } from "../productPhotos";
 import { FormToggle } from "../riso/FormKit";
 import { useShopWords } from "../shopWords";
 import { makerPagesApi, type MakerPageLink } from "./makerPagesApi";
@@ -79,6 +81,7 @@ export function MakerPagesCard({ books }: { books: Row[] }) {
   const makers = useMemo(() => makersOf(books), [books]);
   const [pages, setPages] = useState<MakerPageLink[] | null | "hidden" | "error">(null);
   const [open, setOpen] = useState("");
+  const photoOf = usePhotoFinder();
   const load = () => { setPages(null); makerPagesApi.list().then(setPages, (err) => setPages(err?.code === "owner_only" ? "hidden" : "error")); };
   useEffect(() => { if (makers.length) load(); }, [makers.length]);
   if (!makers.length || pages === "hidden") return null;
@@ -92,7 +95,9 @@ export function MakerPagesCard({ books }: { books: Row[] }) {
         <ul className="mp-list" aria-busy={pages === null}>
           {makers.map((m) => (
             <li key={m.key}>
+              <Initials name={m.name} size={44} />
               <div><strong>{m.name}</strong><span>{m.titles.length === 1 ? m.titles[0] : `${m.titles.length} titles`}</span></div>
+              <span className="mp-photos"><PhotoStack items={m.titles.map((title) => ({ src: photoOf({ title }), name: title }))} size={40} /></span>
               {pageOf(m.key) && <StatusBadge tone="success">On</StatusBadge>}
               <SecondaryButton size="sm" disabled={pages === null} onClick={() => setOpen(m.key)} aria-label={`${pageOf(m.key) ? "Manage" : "Set up"} ${m.name}'s page`}>{pageOf(m.key) ? "Manage" : "Set up"}</SecondaryButton>
             </li>

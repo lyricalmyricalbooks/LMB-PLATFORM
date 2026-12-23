@@ -1,6 +1,7 @@
 import "./taxes.css";
 import { US_LOCAL_COVERED, US_NO_LOCAL, usStateCode } from "../../shared/usLocalTax";
 import { useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import { COUNTRIES } from "../features/site/shippingZones";
 import { regionsFor } from "../features/site/postalRegion";
@@ -31,6 +32,19 @@ const GROUP_KINDS_WORDS: Record<TaxGroup, string> = {
   books: "Kinds: printed books and audiobooks.",
   digital: "Kinds: e-books, music, video and sheet music downloads, and other digital goods.",
 };
+
+/** The rates gathered by place, in the order they were made. */
+function ratePlaces(rates: TaxRate[]) {
+  const places = new Map<string, { key: string; name: string; code: string; rates: Array<TaxRate & { index: number }> }>();
+  rates.forEach((r, index) => {
+    const key = `${r.country}|${r.region || ""}`.toLowerCase();
+    const code = r.region ? regionsFor(r.country)?.find(([, name]) => name.toLowerCase() === String(r.region).toLowerCase())?.[0] : COUNTRIES.find((c) => c.name === r.country)?.code;
+    const place = places.get(key) || { key, name: r.region || `All of ${r.country}`, code: code || (r.region || r.country).slice(0, 2).toUpperCase(), rates: [] };
+    place.rates.push({ ...r, index });
+    places.set(key, place);
+  });
+  return [...places.values()];
+}
 
 export function TaxesSettings({ settings, setSettings, originalSettings, hasChanges, saveSection, savingSection }: any) {
   const w = useShopWords();
@@ -97,6 +111,10 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
     setRates(rates.filter((_, i) => i !== index));
   };
 
+  // Every rate of one place together, so forty lines read as fourteen places. A handful of rates stays a plain table.
+  const places = useMemo(() => ratePlaces(rates), [rates]);
+  const [shownPlaces, setShownPlaces] = useState<ReadonlySet<string>>(new Set());
+
   const columns: Column<TaxRate & { index: number }>[] = [
     { key: "place", header: "Where", lead: true, render: (r) => <>{r.country}{r.region ? ` · ${r.region}` : <span className="rp-hint"> · whole country</span>}</> },
     { key: "kinds", header: "Applies to", render: (r) => (r.kinds?.length ? appliesLabel(r.kinds[0]) : <span className="rp-hint">Everything else</span>) },
@@ -107,8 +125,8 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
       const note = !local || US_NO_LOCAL.has(local) || Number(r.rate) === 0 ? "" : US_LOCAL_COVERED.has(local) ? "+ local" : "state only";
       return <span style={{ display: "grid", gap: 2, justifyItems: "end" }}><span className="rp-mono">{r.rate}%</span>{note && <span className="rp-hint" style={{ whiteSpace: "nowrap" }}>{note}</span>}</span>;
     } },
-    { key: "book", header: "In your books", render: (r) => (
-      <TextField label={`Name in your books for ${r.country}${r.region ? ` ${r.region}` : ""}`} hideLabel list="tax-book-names" maxLength={TAX_BOOK_NAME_MAX}
+    { key: "book", header: "In your accounts", render: (r) => (
+      <TextField label={`Name in your accounts for ${r.country}${r.region ? ` ${r.region}` : ""}`} hideLabel list="tax-book-names" maxLength={TAX_BOOK_NAME_MAX}
         value={r.bookName ?? ""} placeholder={suggestedTaxBookName(r)}
         onChange={(e) => rename(r.index, e.target.value)} onBlur={(e) => rename(r.index, cleanBookName(e.target.value))} />
     ) },
@@ -147,8 +165,33 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
         {rates.length === 0
           ? <EmptyState icon="%" title="No tax rates yet" description="Set up sales tax above and your rates appear here." />
           : <>
-            <DataTable caption="Tax rates" rows={rates.map((r, index) => ({ ...r, index }))} rowKey={(r) => `${r.index}`} columns={columns} />
-            <p className="rp-hint" style={{ margin: "12px 0 0" }}>{w("\"In your books\" is what your bookkeeper calls each tax. Orders and the bookkeeping file split tax by it.")}</p>
+            {places.length < 5 || places.length === rates.length && rates.length < 8
+              ? <DataTable caption="Tax rates" rows={rates.map((r, index) => ({ ...r, index }))} rowKey={(r) => `${r.index}`} columns={columns} />
+              : <ul className="tx-places">
+                {places.map((p) => {
+                  const waiting = p.rates.some((r) => !saved.has(savedKey(r)));
+                  const main = p.rates.find((r) => !r.kinds?.length);
+                  return (
+                    <li key={p.key}>
+                      <details open={waiting || shownPlaces.has(p.key)} onToggle={(e) => {
+                        const open = e.currentTarget.open;
+                        setShownPlaces((was) => { if (was.has(p.key) === open) return was; const next = new Set(was); if (open) next.add(p.key); else next.delete(p.key); return next; });
+                      }}>
+                        <summary>
+                          <span className="tx-code" aria-hidden="true">{p.code}</span>
+                          <span className="tx-place"><strong>{p.name}</strong><small>{p.rates.filter((r) => r !== main).map((r) => `${appliesLabel(r.kinds![0]).replace(/ only$/, "")} ${r.rate}%`).join(", ") || "Same rate for everything"}</small></span>
+                          {waiting && <StatusBadge tone="warning">Not saved yet</StatusBadge>}
+                          {!waiting && p.rates.some((r) => !r.auto) && <span className="rp-allgood">Set by you</span>}
+                          {main && <span className="tx-rate"><b>{main.rate}%</b><small>{main.bookName || suggestedTaxBookName(main)}</small></span>}
+                          <ChevronDown size={18} aria-hidden="true" />
+                        </summary>
+                        <DataTable caption={`Tax rates in ${p.name}`} rows={p.rates} rowKey={(r) => `${r.index}`} columns={columns.filter((c) => c.key !== "place" && (c.key !== "status" || waiting || p.rates.some((r) => !r.auto)))} />
+                      </details>
+                    </li>
+                  );
+                })}
+              </ul>}
+            <p className="rp-hint" style={{ margin: "12px 0 0" }}>"In your accounts" is what your bookkeeper calls each tax. Orders and the bookkeeping file split tax by it.</p>
           </>}
       </SectionCard>
 
@@ -178,7 +221,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
           </SelectField>
           <TextField label="Rate (%)" inputMode="decimal" data-tax-rate value={rate} placeholder="13" error={tried && problem ? problem : undefined}
             onChange={(e) => setRate(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} />
-          <TextField label={w("Name in your books")} list="tax-book-names" maxLength={TAX_BOOK_NAME_MAX} value={bookName}
+          <TextField label="Name in your accounts" list="tax-book-names" maxLength={TAX_BOOK_NAME_MAX} value={bookName}
             placeholder={suggestedTaxBookName({ country, region, rate })} onChange={(e) => setBookName(e.target.value)} />
           <div style={{ paddingBottom: 4 }}><SecondaryButton onClick={add}>Add rate</SecondaryButton></div>
         </div>
