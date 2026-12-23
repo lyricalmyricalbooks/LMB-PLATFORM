@@ -12,15 +12,13 @@ import { BalanceBars, shortDay } from "./MoneyBars";
 import { shopProfile } from "../../../lib/shopProfile";
 import { DEFAULT_SHOP_NAME } from "../../../shared/shopIdentity";
 import { getOrdersCached } from "../ordersCache";
-import { saveFile, zipStored } from "../xlsxWriter";
 import { RecordsGate } from "./RecordsGate";
 import { loadMoneyRecords } from "./moneyRecords";
 import { useRatedRecords } from "./taxRates";
 import { moneyYears, useMoneyYear, YearSwitch } from "./YearSwitch";
-import { ledgerCsvFile, sourcesOf, taxCenterModel } from "./moneyReports";
-import { yearReportCsv } from "./yearReport";
-import { taxSeasonExport } from "./taxSeason";
-import { balanceSheet, balanceSheetCsv, balanceSheetPage, cashForecast, dayKey, forecastCsv, taxPackFiles, type StatementInput } from "./moneyStatements";
+import { sourcesOf, taxCenterModel } from "./moneyReports";
+import { downloadTaxPack, fileStart } from "./taxPack";
+import { balanceSheet, balanceSheetCsv, balanceSheetPage, cashForecast, dayKey, forecastCsv, type StatementInput } from "./moneyStatements";
 import { saveBookkeeperReports } from "./bookkeeperReports";
 import type { NativePageProps } from "./nativePages";
 import { stockroomApi, type StockroomRecords } from "./stockroomData";
@@ -83,36 +81,13 @@ export function ReportsView({ records, orders, now, embedded = false, children }
   // The bookkeeper's copy, once the orders are in (sales tax needs them). Best effort: a failure leaves the last copy.
   useEffect(() => { if (ready) void saveBookkeeperReports(input, pressName()); }, [ready, input]);
 
-  const stem = pressName().replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "Shop";
+  const stem = fileStart(pressName());
   const items = forecast.items.filter((it) => it.source !== "sales");
 
   async function downloadPack() {
     setPackNote({ tone: "busy", text: "Putting your tax pack together…" });
     try {
-      const taxInput = { books: records.books as Row[], states: sources.states, taxCenter: sources.taxCenter, fxRateCache: sources.fxRateCache };
-      const yearModel = taxCenterModel(sources, year, now);
-      const { files, receipts } = taxPackFiles({
-        ...input, pressName: pressName(), year,
-        yearReport: yearReportCsv(taxInput, year), taxSeason: taxSeasonExport(taxInput, year, { pressName: pressName(), today }),
-        ledger: ledgerCsvFile(yearModel.rows, cur, now),
-      });
-      const enc = new TextEncoder();
-      const out: [string, Uint8Array][] = files.map((f) => [f.path, enc.encode(f.text)]);
-      let missed = 0;
-      for (let i = 0; i < receipts.length; i++) {
-        setPackNote({ tone: "busy", text: `Adding receipts: ${i + 1} of ${receipts.length}…` });
-        try {
-          const res = await fetch(receipts[i].url);
-          if (!res.ok) throw new Error(String(res.status));
-          out.push([receipts[i].path, new Uint8Array(await res.arrayBuffer())]);
-        } catch { missed += 1; }
-      }
-      if (missed) out.push(["09 Receipts that didn't download.txt", enc.encode(`${missed} receipt ${missed === 1 ? "file" : "files"} couldn't be read while this pack was made. Download the pack again, or open them from Bookkeeping > Receipts.`)]);
-      saveFile(`${stem}_Tax_pack_${year}.zip`, zipStored(out), "application/zip");
-      const parts = [`${files.length} files and ${receipts.length - missed} ${receipts.length - missed === 1 ? "receipt" : "receipts"}.`];
-      if (missed) parts.push(`${missed} ${missed === 1 ? "receipt" : "receipts"} didn't download; the pack says which.`);
-      if (!ready) parts.push("Website orders didn't load, so the sales tax file is empty.");
-      setPackNote({ tone: missed || !ready ? "warn" : "ok", text: `Downloaded: ${parts.join(" ")}` });
+      setPackNote(await downloadTaxPack({ records, orders: input.orders, year, today, pressName: pressName(), now, onReceipt: (at, of) => setPackNote({ tone: "busy", text: `Adding receipts: ${at} of ${of}…` }) }));
     } catch (error) {
       console.error("Tax pack failed", error);
       setPackNote({ tone: "error", text: "The tax pack couldn't be made. Nothing was downloaded. Try again." });

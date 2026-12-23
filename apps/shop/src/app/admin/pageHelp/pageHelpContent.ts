@@ -40,7 +40,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Ask for a change or add a photo. Nothing happens to your shop until you say yes.",
     parts: [
       { title: "Ask", text: "Say what you want in your own words, like a sale or a new price.", at: ["$.hp-composer"] },
-      { title: "Photos and packing slips", text: "Add photos to start a product, or a packing slip to add stock.", at: ["$.hp-composer"] },
+      { title: "Photos and files", text: "Drop in a receipt, a bill, a packing slip, photos or a spreadsheet. It goes to the right place.", at: ["$.hp-composer"] },
       { title: "Things I can do", text: "Pick one to start. You check it before anything changes.", at: ["Things I can do"] },
       { title: "Activity", text: "See what was asked, who said yes, and undo it.", at: ["Activity"] },
     ],

@@ -2102,6 +2102,10 @@ async function handleShopActions(req, res) {
     // Who may say yes to what (shopApprovals.js): a plan this person can't approve says so before they try.
     const guard = await shopApprovals.guard(role);
     const marked = (plan) => ({ ...plan, needsOwner: guard.needsOwner(plan.kinds) });
+    const openOne = async (request) => {
+      const open = await shopActions.open(request);
+      return open.finish ? { ...open, finish: marked(open.finish) } : open;
+    };
     if (op === "activity" || op === "waiting") {
       const shopActivity = require("./shopActivity").createShopActivity({ db });
       if (op === "waiting") return void res.status(200).json({ waiting: await shopActivity.waiting() });
@@ -2155,10 +2159,6 @@ async function handleShopActions(req, res) {
         words, before, parts, shop: await shopForAsk(db, [words, ...before.map((turn) => turn.asked)].join(" ")), ask: shopHelper.ask,
         look: require("./shopLookups").createShopLookups({ db }).run,
         plan: async (read, origin) => {
-          const openOne = async (request) => {
-            const open = await shopActions.open(request);
-            return open.finish ? { ...open, finish: marked(open.finish) } : open;
-          };
           const openAll = (list) => Promise.all(list.map(openOne));
           if (read.rules) return { remember: await shopRules.check(read.rules) };
           if (read.job) {
@@ -2175,6 +2175,8 @@ async function handleShopActions(req, res) {
       if (answer.failed) return void res.status(["limit", "ceiling", "busy"].includes(answer.failed.code) ? 429 : 409).json({ error: answer.failed.message || "The helper couldn't answer just now, so nothing was changed. Try again in a minute." });
       return void res.status(200).json(answer);
     }
+    // A receipt dropped in the chat fills in the same card an ask gives, with no AI in between.
+    if (op === "open") return void res.status(200).json({ open: await openOne(req.body.request) });
     // Addresses people asked for that lead nowhere (missedPages.js), and one yes to send them on.
     if (op === "missed") return void res.status(200).json({ missed: await require("./missedPagesStore").missedList({ db }) });
     if (op === "forward") {

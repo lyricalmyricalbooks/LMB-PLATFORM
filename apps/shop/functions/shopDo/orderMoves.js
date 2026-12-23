@@ -4,7 +4,7 @@
 // It never sees who ordered or what they wrote.
 "use strict";
 const { refuse, text, given, listed, yes, several } = require("./common");
-const { findOrder, itemsOf, numberOf, CARRIERS, SENT } = require("./orders");
+const { findOrder, itemsOf, numberOf, CARRIERS, SENT, opens: { "order.send": sending } } = require("./orders");
 
 const WHICH = "order (its number, or \"latest\")";
 const paid = (order, number) => { if (order.paymentStatus !== "paid") refuse(`Order ${number} isn't paid.`); if (order.status === "cancelled") refuse(`Order ${number} was cancelled.`); };
@@ -79,7 +79,7 @@ const handed = onOrder((order, number, request) => {
   return { title: `Order ${number}: ${HANDED[to].toLowerCase()}`, run: "handOver", args: { to: target } };
 });
 
-const tracking = onOrder((order, number, request) => {
+const newTracking = onOrder((order, number, request) => {
   paid(order, number);
   if (order.fulfillmentStatus !== "shipped" && order.fulfillmentStatus !== "out_for_delivery") refuse(`Order ${number} isn't on its way, so there's no tracking to change.`);
   const said = text(request.carrier, 80), trackingNumber = text(request.tracking, 100);
@@ -88,6 +88,14 @@ const tracking = onOrder((order, number, request) => {
   if (!carrier) refuse("Which carrier is it with?");
   return { title: `Correct the tracking on order ${number}`, run: "changeTracking", args: { carrier, tracking: trackingNumber }, items: false, rows: [["Now", [order.trackingCarrier, order.trackingNumber].filter(Boolean).join(", ") || "None"], ["After", `${carrier}, ${trackingNumber}`]] };
 });
+
+/** Tracking for a parcel not marked as sent yet: marking it sent is what puts it on, and that needs a yes to sending. */
+async function tracking(ctx, request) {
+  const { order } = await findOrder(ctx, request.order);
+  if (sent(order) || order.paymentStatus !== "paid") return newTracking(ctx, request);
+  const plan = await sending.plan(ctx, request);
+  return { ...plan, finish: { ...plan.finish, also: [sending.kind] } };
+}
 
 const resend = onOrder((order, number, request) => {
   paid(order, number);
@@ -143,10 +151,10 @@ module.exports = {
     "order.hold": orders(`${WHICH}, reason?: keep an order from being sent for now`, hold),
     "order.release": orders(`${WHICH}: take an order off hold`, release),
     "order.archive": orders("orders (their numbers), back? (\"yes\" brings them back): put finished orders away, out of the list", archive),
-    "order.handed": orders(`${WHICH}, to (ready, collected, out_for_delivery or delivered): move a pick-up, a local delivery or a parcel already sent along`, handed),
-    "order.tracking": orders(`${WHICH}, tracking, carrier?: correct the tracking of a parcel already sent`, tracking),
+    "order.handed": orders(`${WHICH}, to (ready, collected, out_for_delivery or delivered): move a pick-up, a local delivery or a parcel already sent along. A bare number with ready, collected or delivered (\"1042 was delivered\") is this`, handed),
+    "order.tracking": orders(`${WHICH}, tracking, carrier?: correct the tracking of a parcel already sent. When it only just went out, use order.send`, tracking),
     "order.email_again": { kind: "send", ai: `${WHICH}, which (confirmation or shipping): send the customer that email again`, plan: resend },
-    "order.restock": orders(`${WHICH}: put the items of a refunded order back in stock`, restock),
+    "order.restock": orders(`${WHICH}: put the items of a refunded order back in stock (\"put what was on order 1042 back\")`, restock),
     "order.release_early": orders(`${WHICH}: a pre-order whose stock is here, to pack before its release day`, early),
     "order.payment_fine": orders(`${WHICH}: the owner checked a payment flagged as risky and it is fine`, fine),
     "return.answer": orders(`${WHICH}, agree ("yes" or "no"), words? (what the customer is told): answer a request to return something`, answerReturn),

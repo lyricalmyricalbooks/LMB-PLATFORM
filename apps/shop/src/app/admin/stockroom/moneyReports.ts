@@ -206,3 +206,10 @@ export function askModel(sources: TaxSources, id: AskId, year: string, now: Date
   const args = id === "events" ? { year } : id === "cash" ? { year } : id === "stock" ? {} : id === "missing" ? { today: localDay(now) } : range;
   return runIntelTool(q.tool, args, ctx);
 }
+
+/** What was spent and what of it counts, kind by kind. */
+export function categoriesCsv(list: { name: string; count: number; spent: number; total: number; rate: number }[]): string {
+  const cell = (c: string) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c);
+  return [["Category", "Entries", "Spent", "Deductible", "Share allowed"], ...list.map((c) => [c.name, String(c.count), c.spent.toFixed(2), c.total.toFixed(2), `${Math.round(c.rate * 100)}%`])]
+    .map((r) => r.map(cell).join(",")).join("\n");
+}

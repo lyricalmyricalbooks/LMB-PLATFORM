@@ -359,6 +359,10 @@ describe("the helper's photo, slip and reply tasks", () => {
   });
 
   it("reads slip lines with a count and drops the rest", () => {
+    const paper = (over) => parseResponse("paperRead", answer({ kind: "receipt", vendor: "Paper & Co", date: "2026-12-19", due: "", total: "$46.20", tax: "5.31", currency: "cad", number: "R-2", what: "Labels", ...over }));
+    expect(paper()).toMatchObject({ kind: "receipt", vendor: "Paper & Co", total: "46.20", due: "" });
+    expect(paper({ kind: "bill", due: "2027-01-15" })).toMatchObject({ kind: "bill", due: "2027-01-15" });
+    expect(paper({ kind: "ransom note", due: "soon", total: "" })).toMatchObject({ kind: "unsure", due: "", total: "" });
     const read = parseResponse("slipRead", answer({ supplier: "Clay Co", number: "", date: "soon", total: "$30", currency: "cad", lines: [{ name: "Vase", qty: "3" }, { name: "Shipping", qty: "" }] }));
     expect(read).toMatchObject({ lines: [{ name: "Vase", qty: 3 }], date: "", currency: "CAD" });
   });

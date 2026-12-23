@@ -4,7 +4,7 @@ import { createShopJobs } from "../shopJobs.js";
 import { canDo, doRules, factsFor, opens } from "./index.js";
 import { EVERYTHING } from "./has.js";
 import { EXPENSES } from "./money.js";
-import { PAGES, PLACES } from "./settings.js";
+import { FILLS, PAGES, PLACES } from "./settings.js";
 import { EXPENSE_CATEGORIES } from "../../src/app/admin/stockroom/taxExpense";
 import { COMBINED_MENU, NAV } from "../../src/app/admin/riso/nav";
 import { REORDER_TAB, SALES_TAB, STOCKROOM_PAGES, stockroomPage } from "../../src/app/admin/combined";
@@ -55,6 +55,12 @@ describe("orders", () => {
     expect((await undo()).skipped).toEqual([]);
     expect(at("order-operations/o1").activity).toEqual([{ id: "x", type: "note", message: "Fragile" }]);
   });
+  it("marks a parcel sent when tracking comes for one that wasn't yet, and asks for a yes to sending", async () => {
+    const { title, finish } = await actions.open({ action: "order.tracking", order: "1010", carrier: "Canada Post", tracking: "70232" });
+    expect(title).toBe("Send order LM-1010");
+    expect(finish).toMatchObject({ run: "send", args: { orderId: "o1", tracking: "70232", carrier: "Canada Post" }, kinds: expect.arrayContaining(["send"]) });
+    expect((await actions.open({ action: "order.tracking", order: "1012", carrier: "Canada Post", tracking: "70232" })).finish.run).toBe("changeTracking");
+  });
   it("fills in a refund and a parcel, and leaves both for the owner", async () => {
     const refund = await actions.open({ action: "order.refund", order: "LM-1010", amount: "$12.50", reason: "Arrived torn" });
     expect(refund).toMatchObject({ tab: "orders/o1", prefill: { "order-o1": { refund: { amount: "12.5", reason: "Other", other: "Arrived torn" } } } });
@@ -79,6 +85,7 @@ describe("customers", () => {
     await undo();
     expect(JSON.parse(at("adminPrefs/customerGroups").data).map((g) => g.name)).toEqual(["Fans"]);
     await no({ action: "customer.group", name: "All" }, "who belongs");
+    expect((await yes({ action: "customer.group", who: "bought_twice" })).plan.changes[0].to.name).toBe("Bought at least twice");
     // Orders hold a country as its code or its name; the page matches it exactly.
     expect((await yes({ action: "customer.group", name: "Near", country: "canada" })).plan.changes[0].to.country).toBe("CA");
     await no({ action: "customer.group", name: "Far", country: "Japan" }, "None of your customers");
@@ -196,6 +203,13 @@ describe("settings and the stockroom", () => {
     const open = (request) => actions.open(request);
     expect(EXPENSES).toEqual([...EXPENSE_CATEGORIES]);
     expect((await open({ action: "expense.log", what: "Tape", amount: "$8", category: "packaging materials" })).finish).toMatchObject({ run: "addExpense", args: { what: "Tape", amount: 8, cat: "Packaging Materials", day: "", currency: "" } });
+    expect((await open({ action: "expense.log", what: "Tape", amount: 8, file: "1/tape.png" })).finish.args.file).toBe("1/tape.png");
+    expect((await open({ action: "expense.receipt", what: "Tape", amount: 8 })).finish).toMatchObject({ run: "addReceipt", args: { find: { what: "Tape", amount: 8, day: "" } } });
+    expect(await open({ action: "file.download", what: "Orders", period: "2026-11" })).toMatchObject({ title: "Download your orders, November 2026", finish: { run: "downloadFile", args: { what: "orders", period: "2026-11" }, kinds: ["customer"] } });
+    expect((await open({ action: "file.download", what: "ledger", period: "q3" })).finish).toMatchObject({ args: { period: "2026" }, kinds: ["money"] });
+    expect((await open({ action: "file.download", what: "stock", period: "2025" })).finish).toMatchObject({ args: { period: "" }, kinds: [] });
+    await expect(open({ action: "file.download", what: "passwords" })).rejects.toThrow("which list");
+    await expect(open({ action: "file.download", what: "orders", period: "last year" })).rejects.toThrow("Give a year");
     expect((await open({ action: "expense.log", what: "Tape", amount: 8, category: "Sticky things" })).finish.args.cat).toBe("Other");
     await expect(open({ action: "expense.log", what: "Tape", amount: 8, day: "2027-03-01" })).rejects.toThrow();
     await expect(open({ action: "expense.log", what: "Tape", amount: 8, tax_paid: 9 })).rejects.toThrow("must be less");
@@ -240,6 +254,14 @@ describe("every page of the admin", () => {
   it("opens by its address, and nothing else does", async () => {
     expect(await actions.open({ action: "page.open", place: "stockroom/consignment" })).toMatchObject({ tab: "stockroom/consignment", button: "Open Stockists" });
     await expect(actions.open({ action: "page.open", place: "constructor" })).rejects.toThrow("can't open");
+  });
+  it("is filled in while the owner watches only where that is allowed", async () => {
+    expect(await actions.open({ action: "page.open", place: "stockroom/quotes", fill: "a quote for 20 mugs at $18" })).toMatchObject({ button: "Open Quotes and fill it in", work: { page: "Quotes", words: "a quote for 20 mugs at $18", people: true } });
+    expect((await actions.open({ action: "page.open", place: "takePayment", fill: "$40" })).work).toBeUndefined();
+    expect((await actions.open({ action: "page.open", place: "stockroom/pos", fill: "2 mugs" })).work).toBeUndefined();
+    const all = [...FILLS.boxes, ...FILLS.people];
+    expect(all.filter((id) => !Object.hasOwn(PLACES, id))).toEqual([]);
+    expect(new Set(all).size).toBe(all.length);
   });
 });
 
@@ -315,6 +337,8 @@ describe("the rest of products, customers and marketing (step 4)", () => {
     expect(at("books/mug").costPrice).toBeUndefined();
     await weight.undo(); await cost.undo();
     expect(at("books/mug/private/admin").costPrice instanceof DeleteTransform || at("books/mug/private/admin").costPrice === undefined).toBe(true);
+    expect((await yes({ action: "product.detail", products: "mug", detail: "made_in", value: "canada" })).plan.changes[0].to).toBe("CA");
+    await no({ action: "product.detail", products: "mug", detail: "made_in", value: "the studio" }, "country");
     await no({ action: "product.detail", products: "mug", detail: "weight", value: "350" }, "unit");
     await no({ action: "product.detail", products: "a, mug", detail: "barcode", value: "123" }, "one at a time");
     await no({ action: "product.detail", products: "a", detail: "cost", value: "3" }, "several sizes");
@@ -430,6 +454,8 @@ describe("bookings and the ways to sell (step 5)", () => {
   it("finds the one booking meant and never says whose it is", async () => {
     expect(await finishOf({ action: "booking.move", client: "Ada", to_day: "2027-01-05", to_time: "15:00" })).toMatchObject({ run: "moveVisit", args: { id: "b1", start: "2027-01-02T16:00:00.000Z", was: "confirmed", to: "2027-01-05T20:00:00.000Z", staffId: null, tell: true } });
     expect(await finishOf({ action: "booking.cancel", day: "2026-12-23", time: "11:00" })).toMatchObject({ run: "cancelVisit", args: { id: "b2", refundMinor: 0, later: false } });
+    // However the AI writes the time.
+    for (const time of ["11 am", "11:00 AM", "11:00 am to 11:45 am"]) expect((await finishOf({ action: "booking.cancel", day: "2026-12-23", time })).args.id).toBe("b2");
     await shut({ action: "booking.cancel", day: "2026-12-23", time: "11:00", refund: 20 }, "haven't paid by card");
     await shut({ action: "booking.cancel", day: "2026-12-23" }, "more than one");
     await shut({ action: "booking.move", client: "Nobody", to_day: "2027-01-05" }, "can't find that booking");

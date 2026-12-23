@@ -1,10 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { studioHash } from "../../lib/studioLocation";
-import { ArrowUp, CalendarClock, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
+import { ArrowUp, CalendarClock, CalendarDays, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, Paperclip, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, start as startJob, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
+import { addPhotos, takeFiles, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, start as startJob, planSale, improveSeo, readProductFile, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
 import { dayText, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
@@ -14,7 +14,7 @@ import { articlesFor } from "@help/articles.js";
 import { howTo } from "./howTo";
 import type { HelpEntry } from "../helpAnswers";
 import { ReportCard } from "./ReportCard";
-import { helperData } from "./data";
+import { FileCardView, ListWindow } from "./FileIn";
 import { useBookingsOn } from "../bookingsApi";
 import { SPREADSHEET_ACCEPT } from "../spreadsheetFile";
 import { SearchReview } from "./searchReview";
@@ -24,7 +24,6 @@ import "./helperChat.css";
 /** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
 export type Skill = { icon: typeof Tag; label: string; start?: string; asks?: string; /** Its colour, and whether it opens the empty chat as a big card. */ tone?: "apricot" | "sky" | "lilac"; lead?: boolean; does?: "photos" | "slip" | "reply" | "file" | "sale" | "seo" | ReportKind };
 
-const BookImportDialog = lazy(() => import("../BookImportDialog").then((m) => ({ default: m.BookImportDialog })));
 const SKILLS: Skill[] = [
   { icon: CalendarDays, label: "How was my week?", does: "week", lead: true },
   { icon: PackageCheck, label: "Orders that need me", does: "orders", tone: "apricot", lead: true },
@@ -288,14 +287,6 @@ function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
   );
 }
 
-/** The Bring in products window over the chat, once the shop's own products are read (it matches against them). */
-function ProductFile({ file }: { file: File }) {
-  const [books, setBooks] = useState<any[] | null>(null);
-  const saved = useRef(0);
-  useEffect(() => { let current = true; helperData.books().then((b) => { if (current) setBooks(b); }, () => importClosed()); return () => { current = false; }; }, [file]);
-  return books && <BookImportDialog books={books} initialFile={file} onClose={() => importClosed(saved.current)} onDone={(ids) => { saved.current = ids.length; }} />;
-}
-
 /** The chat beside the page in Studio: its own opening, starting points, and an answer to what is said there first. */
 export type StudioChat = { greeting: string; pills: { label: string; asks?: string; start?: string }[]; placeholder: string; promise: string; say: (words: string, find: FindHelp) => void; card: (message: HelperMessage) => ReactNode };
 
@@ -311,6 +302,15 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
   const photoInput = useRef<HTMLInputElement>(null);
   const slipInput = useRef<HTMLInputElement>(null);
   const listInput = useRef<HTMLInputElement>(null);
+  const anyInput = useRef<HTMLInputElement>(null);
+  // A file held over the chat. Leaving is judged by where the pointer goes, as every child fires its own leave.
+  const [over, setOver] = useState(false);
+  const carries = (e: DragEvent) => !studio && !importing && e.dataTransfer.types.includes("Files");
+  const drop = studio ? {} : {
+    onDragOver: (e: DragEvent) => { if (carries(e)) { e.preventDefault(); setOver(true); } },
+    onDragLeave: (e: DragEvent) => { if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setOver(false); },
+    onDrop: (e: DragEvent) => { if (!carries(e)) return; e.preventDefault(); setOver(false); void takeFiles([...e.dataTransfer.files]); },
+  };
   useEffect(() => { readNotices(); }, []);
   const list = useMemo<HelpEntry[]>(() => (help ? articlesFor(help.combined ? "both" : "shop", help.sells, help.kind) : []), [help?.combined, help?.sells, help?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const find: FindHelp = (text, loose) => howTo(list, text, loose);
@@ -340,7 +340,8 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
   const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); tell(words); };
   const tell = (text: string) => { if (studio) studio.say(text, find); else void say(text, find); };
   return (
-    <div className="hp-chat" data-compact={compact || undefined}>
+    <div className="hp-chat" data-compact={compact || undefined} {...drop}>
+      {over && <div className="hp-drop"><FileText size={28} aria-hidden /><strong>{thinking ? "One moment, I’m still on the last one" : "Drop it here"}</strong><span>Receipts, bills, packing slips, photos and spreadsheets</span></div>}
       <div className="hp-scroll" ref={scroller} aria-live="polite">
         {fresh && !compact && !studio ? (
           <div className="hp-welcome">
@@ -368,12 +369,13 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
               {m.looked?.length ? <p className="hp-looked">Looked at {m.looked.join("; ")}</p> : null}
               {m.open && <OpenCard id={m.id} at={-1} open={m.open} onOpenTab={onOpenTab} />}
               {m.change && <ChangeCard message={m} />}
+              {m.stock && <StockDelivery message={m} />}
+              {m.product && <ProductDraft card={m.product} onOpen={onOpenDraft} />}
+              {m.file && <FileCardView message={m} busy={thinking} onOpenTab={onOpenTab} />}
               {m.job && <JobCard message={m} />}
               {(m.site || m.publish) && (studio ? studio.card(m) : m.site && <SiteDone site={m.site} />)}
               {!!m.finish?.length && <><p className="hp-then">{m.finish.length === 1 ? "Then you finish this one:" : "Then you finish these:"}</p>{m.finish.map((open, i) => <OpenCard key={i} id={m.id} at={i} open={open} onOpenTab={onOpenTab} />)}</>}
               {m.remember && <Remember message={m} />}
-              {m.product && <ProductDraft card={m.product} onOpen={onOpenDraft} />}
-              {m.stock && <StockDelivery message={m} />}
               {m.reply && <Reply message={m} />}
               {m.write && <Written message={m} />}
               {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void startJob(does)} onAsk={(words) => void ask(words, find, true)} />}
@@ -389,7 +391,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
                   ))}
                 </ul>
               )}
-              {!m.change && !m.job && !m.remember && !m.stock && !m.reply && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
+              {!m.change && !m.job && !m.remember && !m.stock && !m.reply && !m.file && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
               {m.asked && <NotRight message={m} />}
             </div>
           </div>
@@ -403,14 +405,15 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
         <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos([...(e.target.files || [])]); e.target.value = ""; }} />
         <input ref={slipInput} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readSlip(f); e.target.value = ""; }} />
         <input ref={listInput} type="file" accept={`${SPREADSHEET_ACCEPT},image/*,application/pdf`} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readProductFile(f); e.target.value = ""; }} />
+        <input ref={anyInput} type="file" accept={`${SPREADSHEET_ACCEPT},.json,.xml,.rss,.atom,image/*,application/pdf`} multiple hidden onChange={(e) => { void takeFiles([...(e.target.files || [])]); e.target.value = ""; }} />
         <form className="hp-composer" onSubmit={send}>
-          {!studio && <button type="button" className="hp-round" aria-label="Add a product from photos" disabled={thinking} onClick={() => photoInput.current?.click()}><Camera size={19} aria-hidden /></button>}
-          <input ref={input} className="hp-input" value={words} maxLength={600} onChange={(e) => setWords(e.target.value)} placeholder={studio?.placeholder || "Ask or add a photo"} data-alone={studio ? true : undefined} aria-label="Message the helper" />
+          {!studio && <button type="button" className="hp-round" aria-label="Add a photo or file" title="Add a photo or file" disabled={thinking} onClick={() => anyInput.current?.click()}><Paperclip size={19} aria-hidden /></button>}
+          <input ref={input} className="hp-input" value={words} maxLength={600} onChange={(e) => setWords(e.target.value)} placeholder={studio?.placeholder || "Ask, or add a photo or file"} onPaste={(e) => { const files = [...e.clipboardData.files]; if (files.length && !studio) { e.preventDefault(); void takeFiles(files); } }} data-alone={studio ? true : undefined} aria-label="Message the helper" />
           <button type="submit" className="hp-round hp-send" aria-label="Send" disabled={!words.trim() || thinking}><ArrowUp size={19} aria-hidden /></button>
         </form>
         <p className="hp-promise">{studio?.promise || "You see every change before it happens."}</p>
       </div>
-      {importing && <Suspense fallback={null}><ProductFile file={importing} /></Suspense>}
+      {importing && <ListWindow importing={importing} />}
     </div>
   );
 }

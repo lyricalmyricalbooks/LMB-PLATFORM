@@ -67,7 +67,8 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     const heading = sheet.current?.querySelector<HTMLElement>("[data-title]");
-    heading?.focus({ preventScroll: true });
+    // A page that asks for one thing puts the cursor in its box; any other page is read out from its title.
+    (sheet.current?.querySelector<HTMLElement>("[data-autofocus]") ?? heading)?.focus({ preventScroll: true });
     heading?.closest(".rp-wa-words")?.scrollTo?.({ top: 0 });
   }, [shown]);
 

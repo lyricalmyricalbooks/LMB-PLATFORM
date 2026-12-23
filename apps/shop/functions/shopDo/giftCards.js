@@ -87,8 +87,8 @@ const WHICH = "card (the last four of its code), or customer (exactly the name o
 module.exports = {
   actions: {},
   opens: {
-    "giftcard.make": { kind: "gift", ai: "amount, and email or customer (exactly as the owner typed it) or order (its number) to send it to, message?, expires?: make a gift card. Also how to give a customer store credit", plan: make },
-    "giftcard.balance": { kind: "gift", ai: `${WHICH}, add or take (amount), reason?: put money on a gift card or take it off`, plan: balance },
+    "giftcard.make": { kind: "gift", ai: "amount, and email or customer (exactly as the owner typed it) or order (its number) to send it to, message?, expires?: make a gift card. Also how to give a customer or the person on an order store credit", plan: make },
+    "giftcard.balance": { kind: "gift", ai: `${WHICH}, add or take (amount), reason?: put money on a gift card that already exists, or take it off. Only when the owner names the card: store credit for a customer is giftcard.make`, plan: balance },
     "giftcard.switch": { kind: "gift", ai: `${WHICH}, working (no switches it off): stop a gift card from being spent, or let it again`, plan: working },
     "giftcard.until": { kind: "gift", ai: `${WHICH}, expires (date or none): change a gift card's last day`, plan: until },
     "giftcard.send": { kind: "gift", ai: `${WHICH}, email? (another address the owner typed): email a gift card's code again`, plan: again },
