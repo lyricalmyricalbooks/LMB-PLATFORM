@@ -20,6 +20,7 @@ export function resolveSurfaceDesign(design: any, pathname: string) {
     : pathname === "/support" ? "supportPage"
     : pathname === "/membership" ? "membershipPage"
     : pathname === "/rentals" ? "rentalsPage"
+    : pathname === "/sets" ? "setsPage"
     : pathname !== "/" && !pathname.startsWith("/admin") ? "page404" : null;
   if (!template) return design;
   const custom = template === "page" ? design[`page:${safeDecode(pathname.slice(6))}`] : null;

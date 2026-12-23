@@ -34,6 +34,7 @@ export function automaticFooterItems(settings: any, pages: any[]): MenuItem[] {
     // While the shop takes new members (the server keeps `membershipsLive` in step, functions/memberships.js).
     ...(settings?.membershipsLive === true ? [{ id: "footer-membership", label: getCopy(d, "membershipFooterLink"), type: "url" as const, value: "/membership", footerGroup: "connect" as const }] : []),
     ...(settings?.rentalsLive === true ? [{ id: "footer-rentals", label: getCopy(d, "rentalsFooterLink"), type: "url" as const, value: "/rentals", footerGroup: "connect" as const }] : []),
+    ...(settings?.setsLive === true ? [{ id: "footer-sets", label: getCopy(d, "setsFooterLink"), type: "url" as const, value: "/sets", footerGroup: "explore" as const }] : []),
     ...visible.map(p => ({ id: `footer-page-${p.id}`, label: p.title, type: "page" as const, value: p.slug })),
   ];
   const instagram = shopSocialLinks(settings).find((l) => l.key === "instagram")?.url;
@@ -62,7 +63,7 @@ export type FooterLinkGroup = { id: string; /** The owner's own heading; the fir
 export const GROUP_COPY: Record<string, string> = { explore: "footerExploreHeading", connect: "footerConnectHeading", nav: "footerNavHeading" };
 export const LINK_COPY: Record<string, string> = {
   "footer-shop": "footerLinkShop", "footer-track": "footerLinkTrack", "footer-book": "bookTimeFooterLink", "footer-events": "eventsFooterLink",
-  "footer-classes": "classesFooterLink", "footer-support": "supportFooterLink", "footer-membership": "membershipFooterLink", "footer-rentals": "rentalsFooterLink",
+  "footer-classes": "classesFooterLink", "footer-support": "supportFooterLink", "footer-membership": "membershipFooterLink", "footer-rentals": "rentalsFooterLink", "footer-sets": "setsFooterLink",
   "footer-instagram": "footerLinkInstagram", "footer-contact": "footerLinkContact",
 };
 /** A link the shop makes by itself (rather than one the owner typed). */

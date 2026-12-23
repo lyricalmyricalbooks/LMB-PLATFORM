@@ -6,6 +6,8 @@ import { DiscountMoveDialog } from "./DiscountMoveDialog";
 import { MoreMenu } from "./riso/calm";
 import { FilterTabs, Meter } from "./riso/board";
 import { discountTicket } from "./discountTicket";
+import { shopNameFromSettings } from "../features/site/shopIdentity";
+import { SetOfferForm } from "./SetOfferForm";
 import "./marketing.css";
 import { adminApi } from "./api";
 import toast from "react-hot-toast";
@@ -36,6 +38,7 @@ const TYPE_OPTIONS = [
   { id: "freeship", label: "Free shipping", desc: "Waive shipping cost" },
   { id: "bogo", label: "Buy X get Y", desc: "BOGO offers" },
   { id: "tiered", label: "Tiered spend", desc: "Bigger spend, bigger discount" },
+  { id: "set", label: "Pick any three", desc: "One price for a set they pick" },
   { id: "gift", label: "Free gift with purchase", desc: "Adds a free book to the order", automaticOnly: true },
 ];
 
@@ -55,7 +58,7 @@ const EMPTY: any = {
 // ─── Create / edit dialog ─────────────────────────────────────────────────────
 
 
-function DiscountForm({ initial, otherCodes = [], books, shopCategories, onClose, onSave, onSaveBatch }: { initial?: any; otherCodes?: string[]; books: any[] | null; shopCategories: any[] | null; onClose: () => void; onSave: (data: any) => Promise<void>; onSaveBatch: (data: any, codes: string[]) => Promise<void> }) {
+function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategories, onClose, onSave, onSaveBatch }: { onPickSet: () => void; initial?: any; otherCodes?: string[]; books: any[] | null; shopCategories: any[] | null; onClose: () => void; onSave: (data: any) => Promise<void>; onSaveBatch: (data: any, codes: string[]) => Promise<void> }) {
   const w = useShopWords();
   const isEdit = !!initial?.id;
   const [form, setForm] = useState<any>(initial ? draftFrom(initial, EMPTY) : EMPTY);
@@ -162,7 +165,7 @@ function DiscountForm({ initial, otherCodes = [], books, shopCategories, onClose
     : form.expiryDate && form.expiryDate < day ? "Ended" : form.expiryDate ? `Until ${shopDayLabel(form.expiryDate, false)}` : "Active";
   const pageTitle = isEdit ? `Edit ${discountName(initial) || "discount"}` : "New discount";
   const pageLine = automatic ? "An offer that applies by itself when the order qualifies" : "A code shoppers type at checkout";
-  const typeOptions = TYPE_OPTIONS.filter(t => !t.automaticOnly || automatic).map(t => ({ value: t.id, label: t.label }));
+  const typeOptions = TYPE_OPTIONS.filter(t => (!t.automaticOnly || automatic) && !(t.id === "set" && isEdit)).map(t => ({ value: t.id, label: t.label }));
 
   return (
     <>
@@ -209,7 +212,7 @@ function DiscountForm({ initial, otherCodes = [], books, shopCategories, onClose
       </FormSection>
 
       <FormSection title="What they get" description="Pick the kind, then the amount.">
-        <FormChoice label="Type" value={form.type} onChange={v => set("type", v)} options={typeOptions} />
+        <FormChoice label="Type" value={form.type} onChange={v => (v === "set" ? onPickSet() : set("type", v))} options={typeOptions} />
         {needsValue && (
           <FormField label={form.type === "percentage" ? "Percent" : "Amount"} required empty={!(Number(form.value) > 0)} error={errors.value}
             prefix={form.type === "fixed" ? MONEY_SIGN : undefined} suffix={form.type === "percentage" ? "%" : undefined}>
@@ -417,6 +420,9 @@ export function Discounts() {
   const [failed, setFailed] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
+  // "Any three for $60" has its own page (SetOfferForm.tsx).
+  const [newSet, setNewSet] = useState(false);
+  const [shopName, setShopName] = useState("");
   // "make a discount" typed in the admin search opens the new discount page straight away (simpler admin, change 10).
   useEffect(() => {
     try { if (sessionStorage.getItem(NEW_DISCOUNT_KEY)) { sessionStorage.removeItem(NEW_DISCOUNT_KEY); setEditing(null); setFormOpen(true); } } catch { /* the list shows */ }
@@ -431,7 +437,7 @@ export function Discounts() {
   // The whole catalog (drafts too) for the book pickers and free-gift names. Best-effort.
   useEffect(() => { adminApi.getAllBooks().then(setBooks).catch(() => setBooks([])); }, []);
   // The published shop categories (Studio › Menus › Shop categories), the names checkout matches.
-  useEffect(() => { adminApi.getPublicSettings().then((st: any) => setShopCategories(Array.isArray(st?.design?.categories) ? st.design.categories : [])).catch(() => setShopCategories([])); }, []);
+  useEffect(() => { adminApi.getPublicSettings().then((st: any) => { setShopCategories(Array.isArray(st?.design?.categories) ? st.design.categories : []); setShopName(shopNameFromSettings(st)); }).catch(() => setShopCategories([])); }, []);
 
   async function load() {
     setLoading(true); setFailed(false);
@@ -443,10 +449,10 @@ export function Discounts() {
       if (data.id) { await adminApi.updateDiscount(data.id, data); toast.success("Discount updated"); }
       else {
         await adminApi.saveDiscount(data);
-        toast.success(isAutomatic(data) ? "Automatic offer created" : "Discount code created");
+        toast.success(data.type === "set" ? "It's in the shop" : isAutomatic(data) ? "Automatic offer created" : "Discount code created");
         if (!isAutomatic(data) && data.code) setSharing(String(data.code).toUpperCase());
       }
-      setFormOpen(false); setEditing(null); load();
+      setFormOpen(false); setNewSet(false); setEditing(null); load();
     } catch (err: any) {
       toast.error(plainError(err, "Save failed"));
     }
@@ -509,11 +515,13 @@ export function Discounts() {
   if (loading) return <LoadingState label="Loading discounts…" />;
   if (failed) return <ErrorState description="Discount codes could not be loaded." onRetry={load} />;
   // v4: New discount and editing one are their own page (Back returns to the list).
-  if (formOpen) return <DiscountForm initial={editing} books={books} shopCategories={shopCategories} otherCodes={discounts.filter(d => d.id !== editing?.id && !isAutomatic(d)).map(d => d.code)} onClose={() => { setFormOpen(false); setEditing(null); }} onSave={handleSave} onSaveBatch={handleSaveBatch} />;
+  const closeForm = () => { setFormOpen(false); setNewSet(false); setEditing(null); };
+  if (newSet || (formOpen && editing?.type === "set")) return <SetOfferForm initial={editing} books={books} shopName={shopName} onClose={closeForm} onSave={handleSave} />;
+  if (formOpen) return <DiscountForm onPickSet={() => { setEditing(null); setNewSet(true); }} initial={editing} books={books} shopCategories={shopCategories} otherCodes={discounts.filter(d => d.id !== editing?.id && !isAutomatic(d)).map(d => d.code)} onClose={() => { setFormOpen(false); setEditing(null); }} onSave={handleSave} onSaveBatch={handleSaveBatch} />;
 
   return (
     <div className="rp-stack">
-      {discounts.length > 0 && <PageActions><MoreMenu actions={[{ label: "Bring codes over", onSelect: () => setMoving(true) }]} /><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
+      {discounts.length > 0 && <PageActions><MoreMenu actions={[{ label: "New pick any three", onSelect: () => { setEditing(null); setNewSet(true); } }, { label: "Bring codes over", onSelect: () => setMoving(true) }]} /><PrimaryButton onClick={() => { setEditing(null); setFormOpen(true); }}>New discount</PrimaryButton></PageActions>}
 
       {discounts.length === 0 ? (
         <SectionCard>

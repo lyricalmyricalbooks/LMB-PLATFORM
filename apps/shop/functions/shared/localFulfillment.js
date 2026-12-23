@@ -16,6 +16,7 @@ exports.resolveLocalSelection = resolveLocalSelection;
 const discountMath_1 = require("./discountMath");
 Object.defineProperty(exports, "bogoPercent", { enumerable: true, get: function () { return discountMath_1.bogoPercent; } });
 const discountCovers_1 = require("./discountCovers");
+const pickSet_1 = require("./pickSet");
 const normalizePostalCode = (value) => typeof value === 'string' ? value.toUpperCase().replace(/\s/g, '').replace(/^(\d{5})-?\d{4}$/, '$1') : '';
 exports.normalizePostalCode = normalizePostalCode;
 const caPostal = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z]\d[ABCEGHJ-NPRSTV-Z]\d$/;
@@ -120,6 +121,12 @@ function discountedPhysicalSubtotal(items, discountAmount, discount, booksById =
         const gift = items.find(item => item.promoGift === true);
         const giftCents = gift && (0, exports.isPhysicalItem)(gift) ? cents(gift.price) * gift.quantity : 0;
         return Math.max(0, physicalCents - Math.min(giftCents, discountCents)) / 100;
+    }
+    // A set's saving belongs to the items in it (shared/pickSet.ts).
+    if (discount?.type === 'set') {
+        const off = (0, pickSet_1.setSavingByLine)(discount, items, id => booksById[id]);
+        const physicalOff = items.reduce((sum, item, i) => sum + ((0, exports.isPhysicalItem)(item) ? off[i] : 0), 0);
+        return Math.max(0, physicalCents - Math.min(physicalOff, discountCents)) / 100;
     }
     const eligible = items.filter(selected);
     if (discount?.type === 'bogo') {

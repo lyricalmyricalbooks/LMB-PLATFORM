@@ -60,6 +60,7 @@ export function describeDiscount(d: any, books: any[] = [], thisYear = new Date(
       offer = `Buy ${d.buyQuantity || 1} get ${d.getQuantity || 1} ${Number(off) >= 100 ? "free" : `${pct(off)} off`}${target ? ` (${target})` : ""}`;
       break;
     }
+    case "set": offer = `Any ${d.buyQuantity || 3} for ${money(d.value)}${target ? ` from ${target}` : ""}`; break;
     case "tiered": offer = `${tierSummary(d.tiers) || "Tiered discount"}${target ? ` on ${target}` : ""}`; break;
     case "gift": {
       const book = books.find(b => b.id === d.giftBookId);

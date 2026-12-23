@@ -21,6 +21,7 @@ import {
 import { useCart, catalogUnitPrice, lineQuantityCap, backorderable } from "../../CartContext";
 import { useCurrency } from "../../CurrencyContext";
 import { PayLaterLine } from "./PayLaterLine";
+import { PickSetLine } from "./PickSetLine";
 import { payLaterKey } from "./payLater";
 import { useSiteData } from "./useSiteData";
 import { StoreHeader } from "./StoreHeader";
@@ -1273,6 +1274,7 @@ export default function BookDetail() {
                     {storefrontDesign.showPdpOrderLimit !== false && !isComingSoon && regionVisible(regionDesign, "productOrderLimit") && (
                       <OrderLimitNote design={settings?.design} limit={orderLimit} reached={limitLeft <= 0} />
                     )}
+                    {(settings as any)?.setsLive === true && !isOutOfStock && !isComingSoon && <PickSetLine book={book} design={settings?.design} />}
                     {storefrontDesign.pdpShowPayLater === true && retailPrice > 0 && !isOutOfStock && !isComingSoon && !isPreorder && !isGiftCard && !paysWhatTheyWant(book) && (
                       <PayLaterLine {...payLaterKey(settings)} currency={currency}
                         price={selectedVariant ? convertPrice(variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : getBookPrice(book)} />

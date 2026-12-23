@@ -4,7 +4,7 @@
 
 /** The page's address → the settings/website flag the server keeps in step (functions/*.js `tellWebsite`). */
 export const SECTION_PAGES = {
-  book: "bookingsLive", events: "eventsLive", classes: "classesLive", support: "givingLive", membership: "membershipsLive", rentals: "rentalsLive",
+  book: "bookingsLive", events: "eventsLive", classes: "classesLive", support: "givingLive", membership: "membershipsLive", rentals: "rentalsLive", sets: "setsLive",
 } as const;
 export type SectionPage = keyof typeof SECTION_PAGES;
 

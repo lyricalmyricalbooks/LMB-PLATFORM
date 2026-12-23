@@ -9,7 +9,7 @@ exports.discountUpdate = exports.discountRecord = void 0;
 // and the server re-checks every rule when a shopper uses a code. Older records can miss fields or carry
 // `active` instead of `isActive`, so readers keep their own fallbacks.
 const edge_1 = require("./edge");
-const DISCOUNT_TYPES = ["percentage", "fixed", "freeship", "bogo", "tiered", "gift"];
+const DISCOUNT_TYPES = ["percentage", "fixed", "freeship", "bogo", "tiered", "gift", "set"];
 /** A number, or the text the form typed for it (tiers keep what was typed). */
 const numberOrText = {
     parse: (value, path) => (typeof value === "string" ? value : (0, edge_1.number)().parse(value, path)),

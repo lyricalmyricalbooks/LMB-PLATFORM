@@ -845,7 +845,7 @@ export const adminApi = {
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
     // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, ...ownedHere } = publicSettings as Record<string, any>;
+    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -2114,6 +2114,17 @@ export const adminApi = {
       .sort((a: any, b: any) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   },
 
+  // The shop shows its Pick a set links from `settings/website.setsLive`, kept in step with the set offers here (after a
+  // save, a pause and a delete). Only a hint: the page itself lists what the server says is on.
+  tellShopAboutSets: async () => {
+    try {
+      const snap = await getDocs(query(collection(db, "discounts"), where("type", "==", "set")));
+      const live = snap.docs.some((d) => (d.data() as any).isActive !== false);
+      await setDoc(doc(db, "settings", "website"), { setsLive: live }, { mergeFields: ["setsLive"] });
+    } catch (error) {
+      console.error("Couldn't update the shop's Pick a set link", error);
+    }
+  },
   saveDiscount: async (discount: any) => {
     const now = new Date().toISOString();
     const payload: DiscountRecord = {
@@ -2153,6 +2164,7 @@ export const adminApi = {
     assertDiscountShape(check(discountRecord, payload));
     const docRef = await addDoc(collection(db, "discounts"), payload);
     await adminApi.recordAuditLog("campaigns", `Created campaign: ${payload.code || payload.title || "automatic offer"}`);
+    if (payload.type === "set") await adminApi.tellShopAboutSets();
     return { id: docRef.id, ...payload };
   },
 
@@ -2168,6 +2180,7 @@ export const adminApi = {
     assertDiscountShape(check(discountUpdate, payload));
     await updateDoc(doc(db, "discounts", id), payload);
     await adminApi.recordAuditLog("campaigns", `Updated campaign: ${payload.code || payload.title || id}`);
+    await adminApi.tellShopAboutSets();
     return { id, ...payload };
   },
 
@@ -2177,6 +2190,7 @@ export const adminApi = {
       const code = snap.exists() ? snap.data().code : id;
       await deleteDoc(doc(db, "discounts", id));
       await adminApi.recordAuditLog("campaigns", `Deleted campaign: ${code}`);
+      if (snap.exists() && snap.data().type === "set") await adminApi.tellShopAboutSets();
     } catch (err) {
       await deleteDoc(doc(db, "discounts", id));
     }

@@ -24,6 +24,7 @@ exports.discountedLineValues = discountedLineValues;
 const discountMath_1 = require("./discountMath");
 const productTypes_1 = require("./productTypes");
 const discountCovers_1 = require("./discountCovers");
+const pickSet_1 = require("./pickSet");
 /** The tax groups a rate can be limited to, with the words the Taxes page shows. */
 exports.TAX_GROUPS = {
     "kids-clothing": "Children's clothing and shoes",
@@ -140,7 +141,7 @@ const centsOf = (value) => Math.round(Number(value || 0) * 100);
  * Each line's value after the order's discount, used as `taxPartsByKind`'s shares so each kind is taxed on what it
  * really costs. The discount comes off the lines it covers, by the rules `discountedPhysicalSubtotal`
  * (localFulfillment.ts) uses: a product or category discount only its products' lines (by value), buy-X-get-Y the
- * cheapest covered units, a free gift the gift line, any other discount every line by value. `bookOf` gives a
+ * cheapest covered units, a set the items in it, a free gift the gift line, any other discount every line by value. `bookOf` gives a
  * product's catalog record (its categories and tags; shared/discountCovers.ts).
  */
 function discountedLineValues(lines, discountAmount, discount, bookOf) {
@@ -152,6 +153,9 @@ function discountedLineValues(lines, discountAmount, discount, bookOf) {
         const gift = lines.findIndex((line) => line.promoGift === true);
         if (gift >= 0)
             off[gift] = Math.min(values[gift], discountCents);
+    }
+    else if (discountCents && discount?.type === "set") {
+        (0, pickSet_1.setSavingByLine)(discount, lines, bookOf).forEach((cents, index) => { off[index] = cents; });
     }
     else if (discountCents) {
         const covers = (line) => (0, discountCovers_1.discountCovers)(discount, line.id, bookOf(line.id));

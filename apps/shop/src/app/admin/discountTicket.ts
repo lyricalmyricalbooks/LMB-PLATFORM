@@ -34,6 +34,7 @@ export function discountTicket(d: any, books: any[] = [], now: string = today())
       offer = `Buy ${d.buyQuantity || 1}, get ${d.getQuantity || 1} ${off >= 100 ? "free" : `${off}% off`}`;
       break;
     }
+    case "set": offer = `Any ${d.buyQuantity || 3} for ${money(d.value)}`; break;
     case "tiered": offer = "Spend more, save more"; if (d.tiers?.length) who.push(tierSummary(d.tiers)); break;
     case "gift": offer = "Free gift"; who.push(titleOf(d.giftBookId) || "a book"); break;
     default: offer = "Discount";

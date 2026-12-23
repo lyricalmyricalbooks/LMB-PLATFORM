@@ -1,4 +1,4 @@
-// Drawing the pages whose words come from the shop's server: /book, /book/<service>, /events, /classes, /support, /membership, /rentals
+// Drawing the pages whose words come from the shop's server: /book, /book/<service>, /events, /classes, /support, /membership, /rentals, /sets
 // (src/shared/sectionPages.ts). The drawing browser opens the app on this computer, where the app asks a server on this
 // computer, so those requests are passed on to the shop's real server as if asked from the shop's own address. Only the
 // questions that read what is on are passed on; anything that would book, count or sell is refused.
@@ -7,7 +7,7 @@ const { SECTION_PAGES } = createRequire(import.meta.url)('../functions/shared/se
 
 /** What each page asks the server when it opens (functions/index.js validateDiscountCode), and nothing else. */
 export const SECTION_READS = Object.freeze({
-  bookingInfo: true, eventsInfo: true, classTimetable: true, givingInfo: true, membershipInfo: true, rentalsInfo: true,
+  bookingInfo: true, eventsInfo: true, classTimetable: true, givingInfo: true, membershipInfo: true, rentalsInfo: true, automaticDiscounts: true,
   // A shop with one service opens on its times.
   bookingTimes: false, bookingNextAvailable: false, bookingNextAvailableBatch: false,
 });
@@ -45,7 +45,7 @@ export async function answerSection(context, { profile, siteUrl }) {
       const text = await response.text();
       if (wanted.main) {
         const answer = response.ok ? JSON.parse(text) : null;
-        if (answer?.on === true) state.filled = true;
+        if (answer?.on === true || answer?.discounts?.some?.(offer => offer.type === 'set')) state.filled = true;
         else state.problem = answer ? "it isn't switched on" : `the shop's server answered ${response.status}`;
       }
       return await route.fulfill({ status: response.status, headers: { ...cors, 'content-type': 'application/json' }, body: text });

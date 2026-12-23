@@ -28,6 +28,7 @@ import { useFocusTrap } from "../lib/useFocusTrap";
 import { catalogFulfillmentItems } from "../features/site/checkoutFulfillment";
 import { bagFreeShipThreshold, bestFreeShipThreshold, offerFreeShipThreshold, shippableBagTotal } from "../features/site/freeShipThreshold";
 import { loadAutomaticOffers } from "../features/site/automaticOffersLoad";
+import { bagSet } from "../features/site/pickSets";
 
 import { loadShippingProfiles } from "../features/site/shippingProfilesLoad";
 import { X, ShoppingBag, Minus, Plus as PlusIcon, Trash2, ArrowRight, ShieldCheck, Truck, Lock } from "lucide-react";
@@ -239,6 +240,8 @@ export function CartDrawer() {
     loadAutomaticOffers().then((offers) => { if (live) setAutoOffers(offers); });
     return () => { live = false; };
   }, [isCartOpen, autoOffers]);
+  // "Any three for $60": the saving once the set is full, or what is still missing (features/site/pickSets.ts).
+  const setOffer = useMemo(() => (isSample ? null : bagSet(autoOffers, cart, booksMap)), [isSample, autoOffers, cart, booksMap]);
   const fulfillmentItems = useMemo(() => catalogFulfillmentItems(cart, booksMap), [cart, booksMap]);
   const hasPhysicalItems = fulfillmentItems ? fulfillmentItems.some((item) => item.physical) : cart.length > 0;
   const FREE_SHIP_THRESHOLD = hasPhysicalItems
@@ -534,9 +537,17 @@ export function CartDrawer() {
                     <span>{getCopy(design, "cartYouSaveLabel")}</span><span translate="no">{formatPrice(savings.total)}</span>
                   </div>
                 )}
+                {setOffer && (
+                  <div className="fm-bag-row fm-bag-meta fm-bag-set" data-studio-target="copy:Pick a set page" data-studio-label="Pick a set in the bag">
+                    {setOffer.missing
+                      ? <><span>{getCopy(design, "setsBagMore", { count: setOffer.missing, title: setOffer.offer.title })}</span>
+                        <Link to={`/sets?set=${encodeURIComponent(setOffer.offer.id)}`} onClick={() => setIsCartOpen(false)} className="underline underline-offset-4">{getCopy(design, "setsBagLink")}</Link></>
+                      : <><span>{setOffer.offer.title}</span><span translate="no">−{formatPrice(setOffer.saving)}</span></>}
+                  </div>
+                )}
                 <div className={`fm-bag-row ${showSummary ? "fm-bag-total pt-3" : ""}`}>
-                  <span className="fm-bag-meta">{getCopy(design, "cartTotalLabel")}</span>
-                  <span className="fm-bag-total-n" translate="no">{formatPrice(cartTotal + ((design.cartDrawerShowShippingPreview ?? true) ? shippingEstimate || 0 : 0))}</span>
+                  <span className="fm-bag-meta">{getCopy(design, setOffer?.saving ? "setsBagTotal" : "cartTotalLabel")}</span>
+                  <span className="fm-bag-total-n" translate="no">{formatPrice(cartTotal - (setOffer?.saving || 0) + ((design.cartDrawerShowShippingPreview ?? true) ? shippingEstimate || 0 : 0))}</span>
                 </div>
 
                 {showTrustBadges && (

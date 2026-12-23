@@ -281,6 +281,7 @@ export function previewRoute(href: string, base: string, options: {
   if (path === "support") return { templateId: "supportPage" };
   if (path === "membership") return { templateId: "membershipPage" };
   if (path === "rentals") return { templateId: "rentalsPage" };
+  if (path === "sets") return { templateId: "setsPage" };
   return { templateId: "page404" };
 }
 
