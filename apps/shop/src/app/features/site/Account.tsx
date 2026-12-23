@@ -51,6 +51,7 @@ import { getCopy } from "./storeCopy";
 import { YourDataCard } from "./YourDataCard";
 import { AccountMembership } from "./AccountMembership";
 import { AccountBookings } from "./AccountBookings";
+import { FriendShare } from "./FriendShare";
 import { AccountLoyaltyHub } from "./AccountLoyaltyHub";
 import { TRACKING_CSS } from "./trackingStyle";
 import { AccountLibrary } from "./AccountLibrary";
@@ -1160,13 +1161,11 @@ function AccountContent() {
         {user && (
           <AccountLoyaltyHub
             design={settings?.design}
-            email={user.email || ""}
-            origin={typeof window !== "undefined" ? window.location.origin : ""}
             loyaltySettings={(settings as any)?.loyalty}
-            referralsEnabled={Boolean((settings as any)?.referrals?.on)}
             formatPrice={formatPrice}
           />
         )}
+        {user && <FriendShare design={settings?.design} settings={settings} email={user.email || ""} user={user} region="accountFriend" />}
         {user && <AccountBookings design={settings?.design} user={user} />}
         {user && <AccountMembership design={settings?.design} user={user} />}
         {user && <YourDataCard design={settings?.design} user={user} />}

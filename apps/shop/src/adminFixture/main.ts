@@ -2030,6 +2030,15 @@ if (new URLSearchParams(location.search).get("variants")) {
   }
 }
 
+// Marketing › Tell a friend: switched on, with a month of friends (`?friends=none`: on, nobody yet; `?friends=off`: not switched on).
+if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
+  const friends = new URLSearchParams(location.search).get("friends");
+  const api = adminApi as any;
+  let referrals: any = friends === "off" ? undefined : { on: true, friendReward: "percent10", referrerCreditCents: 500 };
+  api.getSettings = async () => ({ info: { name: "Moth Press" }, design: { primaryColor: "#f2b632", backgroundColor: "#1a2048", surfaceColor: "#232a5c", textColor: "#f6f1e4" }, referrals });
+  api.setReferrals = async (p: any) => (referrals = { on: p.on, friendReward: p.friendReward, referrerCreditCents: p.rewardCents });
+  api.getFriendOrders = async () => (friends ? [] : [38, 24.5, 31, 45, 22, 27, 26.5].map((total, i) => ({ id: `f${i}`, total, paymentStatus: "paid", referralReward: { minor: 500 } })));
+}
 if (new URLSearchParams(location.search).get("page") === "search-check") {
   // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a one-line description, photos
   // still named by the camera, a page with no description, a hidden product). `&search=ready` shows a shop with none,

@@ -230,6 +230,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Connect", text: "Sign in once to list your books there.", at: ["Connect"] },
     ],
   },
+  tellFriend: {
+    intro: "Customers share a link. Their friend saves on a first order, and the sharer earns a gift card.",
+    parts: [
+      { title: "Let customers share a link", text: "Shows the link in their account and on the thank-you page.", at: ["Let customers share a link"] },
+      { title: "Rewards", text: "What the friend saves, and the gift card the sharer is emailed once the friend has paid.", at: ["The friend gets"] },
+    ],
+  },
   socialPosts: {
     intro: "Post your books to your connected accounts, now or at a time you pick.",
     parts: [

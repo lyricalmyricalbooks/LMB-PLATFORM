@@ -6,6 +6,7 @@
 const crypto = require("crypto");
 const { pressName } = require("./shared/shopIdentity");
 const { shopConfig } = require("./shopConfig");
+const { referralCodeFor } = require("./shared/referrals");
 const { bookingPaid, redactedBookingFields, redactedTicketOrderFields } = require("./privacyData");
 
 function privacyActions({
@@ -298,6 +299,8 @@ function privacyActions({
       const unpaidPacks = data.packs.filter(d => d.data()?.status === "held");
       for (const d of unpaidPacks) ops.push(b => b.delete(d.ref));
       if (data.newsletter.exists) ops.push(b => b.delete(data.newsletter.ref));
+      // Their tell-a-friend link stops working (tellFriend.js).
+      ops.push(b => b.delete(db.collection("referralCodes").doc(referralCodeFor(email))));
       if (data.intro?.exists) ops.push(b => b.delete(data.intro.ref));
       if (data.profile?.exists) ops.push(b => b.delete(data.profile.ref));
       for (const r of data.reviews) ops.push(b => b.update(r.ref, reviewErasure(reviewMode)));

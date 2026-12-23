@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Award, Copy, Check, Wallet, Gift } from "lucide-react";
+import { Award, Wallet } from "lucide-react";
 import {
   bonusTimes,
   cleanLoyalty,
@@ -7,39 +6,30 @@ import {
   rewardsDue,
   type LoyaltySettings,
 } from "../../../shared/loyalty";
-import { referralCodeFor } from "../../../shared/referrals";
 import { getCopy } from "./storeCopy";
 
 export type AccountLoyaltyHubProps = {
   design: any;
-  email: string;
-  origin?: string;
   pointsBalance?: number;
   creditCents?: number;
   loyaltySettings?: Partial<LoyaltySettings> | null;
-  referralsEnabled?: boolean;
   formatPrice?: (amountInShopCurrency: number) => string;
   todayKey?: string;
 };
 
 export function AccountLoyaltyHub({
   design,
-  email,
-  origin = "",
   pointsBalance = 0,
   creditCents = 0,
   loyaltySettings,
-  referralsEnabled = true,
   formatPrice = (amt) => `$${amt.toFixed(2)}`,
   todayKey = new Date().toISOString().slice(0, 10),
 }: AccountLoyaltyHubProps) {
-  const [copied, setCopied] = useState(false);
   const settings = cleanLoyalty(loyaltySettings);
   const showLoyalty = settings.on || pointsBalance > 0;
   const showCredit = creditCents > 0;
-  const showReferral = referralsEnabled && Boolean(email);
 
-  if (!showLoyalty && !showCredit && !showReferral) return null;
+  if (!showLoyalty && !showCredit) return null;
 
   const c = (k: string, v?: Record<string, string | number>) => getCopy(design, k, v);
   const pts = Math.max(0, Math.floor(Number(pointsBalance) || 0));
@@ -49,18 +39,6 @@ export function AccountLoyaltyHub({
     ? Math.min(100, Math.round(((settings.rewardPoints - remaining) / settings.rewardPoints) * 100))
     : 0;
   const multiplier = bonusTimes(settings, todayKey);
-  const refCode = referralCodeFor(email);
-  const shareUrl = origin ? `${origin.replace(/\/+$/, "")}/?ref=${refCode}` : `/?ref=${refCode}`;
-
-  const copyReferral = async () => {
-    try {
-      await navigator.clipboard?.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(true);
-    }
-  };
 
   return (
     <section
@@ -82,7 +60,7 @@ export function AccountLoyaltyHub({
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {showLoyalty && (
           <div className="border border-white/10 rounded-2xl p-4 space-y-2">
             <p className="text-[10px] tracking-widest uppercase text-white/50">{c("loyaltyPointsLabel")}</p>
@@ -111,24 +89,6 @@ export function AccountLoyaltyHub({
           </p>
           <p className="text-xs text-white/60">{c("storeCreditHelp")}</p>
         </div>
-
-        {showReferral && (
-          <div className="border border-white/10 rounded-2xl p-4 space-y-2">
-            <div className="flex items-center gap-2 text-white/50">
-              <Gift size={14} aria-hidden="true" />
-              <p className="text-[10px] tracking-widest uppercase">{c("referralHeading")}</p>
-            </div>
-            <p className="text-sm font-mono font-semibold">{refCode}</p>
-            <button
-              type="button"
-              onClick={copyReferral}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 text-[10px] uppercase tracking-wider"
-            >
-              {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-              <span>{copied ? c("referralCopied") : c("referralCopyLink")}</span>
-            </button>
-          </div>
-        )}
       </div>
     </section>
   );

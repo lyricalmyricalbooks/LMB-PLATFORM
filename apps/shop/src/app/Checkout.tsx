@@ -24,6 +24,8 @@ import { adminApi } from "./admin/api";
 import { publicApi } from "./lib/publicApi";
 import { abandonedCartApi, funnelApi } from "./lib/commerce";
 import { ga4Items, ga4Once } from "./lib/ga4";
+import { friendCode } from "./lib/friendLink";
+import { referralCodeFor } from "../shared/referrals";
 import { functionFetch } from "./lib/functionsBase";
 import { useSEO } from "./lib/seo";
 import { useCurrency } from "./CurrencyContext";
@@ -97,6 +99,7 @@ import { CheckoutOrderSummary } from "./features/site/CheckoutOrderSummary";
 import { practiceCheckout } from "./lib/practiceCheckout";
 import { practiceHint } from "./lib/practiceHint";
 import { ThanksOffer } from "./features/site/ThanksOffer";
+import { FriendShare } from "./features/site/FriendShare";
 import { lineAmountText } from "../shared/soldByAmount";
 import { carrierRatesFor, profileRatesFor, shipLimits } from "../shared/shippingLimits";
 
@@ -520,10 +523,10 @@ export function Checkout() {
         const res = await functionFetch("validateDiscountCode", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "automaticDiscounts" }),
+          body: JSON.stringify({ action: "automaticDiscounts", ...(friendCode() ? { referralCode: friendCode() } : {}) }),
         });
         const data = res.ok ? await res.json() : null;
-        if (!cancelled && Array.isArray(data?.discounts)) setAutoOffers(data.discounts.map((offer: any) => expandDiscountCategories(offer, settings?.design?.categories)));
+        if (!cancelled && Array.isArray(data?.discounts)) setAutoOffers(data.discounts.map((offer: any) => expandDiscountCategories(offer.id === "referral" ? { ...offer, title: getCopy(settings?.design, "referralSaving") } : offer, settings?.design?.categories)));
       } catch {
         // No offers shown; the server still prices the order.
       }
@@ -674,9 +677,11 @@ export function Checkout() {
     const price = catalogUnitPrice(book, variant);
     return Number.isFinite(price) && price >= 0 ? { book, variant, price } : null;
   };
-  const autoPick = useMemo(() => pickAutomaticDiscount(autoOffers.filter(offer => !offer.restricted), discountableLines, booksById, offer => giftOffer(offer)?.price ?? NaN),
+  // The shopper's own share link gives them nothing: the server says no too.
+  const ownFriendLink = !!customer.email && referralCodeFor(customer.email) === friendCode();
+  const autoPick = useMemo(() => pickAutomaticDiscount(autoOffers.filter(offer => !offer.restricted && !(offer.id === "referral" && ownFriendLink)), discountableLines, booksById, offer => giftOffer(offer)?.price ?? NaN),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [autoOffers, discountableLines, booksById, cart]);
+    [autoOffers, discountableLines, booksById, cart, ownFriendLink]);
   const roundCents = (value: number) => Math.round((Number(value) || 0) * 100) / 100;
   const codeDiscountAmount = useMemo(() => {
     if (!appliedDiscount) return 0;
@@ -1421,6 +1426,7 @@ export function Checkout() {
         ...(checkoutCartId ? { cartId: checkoutCartId } : {}),
         customerId: currentUser?.uid || null,
         referralSource: (referralSource || "direct").slice(0, 200),
+        ...(friendCode() ? { referralCode: friendCode() } : {}),
         ...(acquisition ? { acquisition } : {}),
         ...(orderNoteBoxOn(checkoutDesign) && orderNote.trim() ? { orderNote: orderNote.trim().slice(0, 500) } : {}),
         ...giftFields(giftBoxOn(checkoutDesign) && !digitalOnly, isGift, giftMessage),
@@ -1538,6 +1544,7 @@ export function Checkout() {
               ...(orderData.shippingMethod ? { shippingMethod: orderData.shippingMethod } : {}),
               ...(checkoutCartId ? { cartId: checkoutCartId } : {}),
               referralSource: orderData.referralSource,
+              ...(orderData.referralCode ? { referralCode: orderData.referralCode } : {}),
               ...(acquisition ? { acquisition } : {}),
               ...(appliedDiscount?.code ? { appliedDiscount: { code: appliedDiscount.code } } : {}),
               ...(orderNoteBoxOn(checkoutDesign) && orderNote.trim() ? { orderNote: orderNote.trim().slice(0, 500) } : {}),
@@ -1998,6 +2005,8 @@ export function Checkout() {
           {successOrder && !isManual && (
             <ThanksOffer design={checkoutDesign} order={successOrder} books={books} preview={!!successOrder.sample && inEditorPreview()} />
           )}
+
+          {successOrder && !isManual && <FriendShare design={checkoutDesign} settings={settings} email={successOrder.customer?.email || (successOrder.sample ? "reader@example.com" : "")} region="checkoutFriend" />}
 
           {!currentUser && accountsEnabled(checkoutDesign) && accountEmail && (
             <section {...regionProps("checkoutAccountOffer")} className="fm-track-notice" style={{ borderColor: "rgba(var(--fg-rgb), 0.35)" }}>
