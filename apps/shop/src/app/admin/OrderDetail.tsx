@@ -998,7 +998,7 @@ export function OrderDetail({
           onReview={() => perform("review", { addressKey: addressKey(order) })}
           onCorrect={() => setEditAddress({ ...addr })}
           onPack={() => perform("pack", { packingKey: packingKey(order) })}
-          packInBar={next?.act === "pack"}
+          barAct={next?.act}
           labelStep={
             <LabelBuyer
               order={order}
