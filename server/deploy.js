@@ -45,6 +45,17 @@ export const SHIPPO_SECRETS = Object.freeze([
   { env: "SHIPPO_CLIENT_SECRET", secret: "shippo-client-secret", api: true, jobs: false },
 ]);
 
+/**
+ * Colophon's own registrations with Klaviyo and Discord, for "Continue with Klaviyo" and "Continue with Discord"
+ * (services/connectors/signIn.js). Optional: until they're there, those apps are connected by pasting. The nightly and
+ * ten-minute jobs renew Klaviyo's pass, so they need its two as well.
+ */
+export const SIGN_IN_SECRETS = Object.freeze([
+  { env: "KLAVIYO_CLIENT_ID", secret: "klaviyo-client-id", api: true, jobs: true },
+  { env: "KLAVIYO_CLIENT_SECRET", secret: "klaviyo-client-secret", api: true, jobs: true },
+  { env: "DISCORD_CLIENT_ID", secret: "discord-client-id", api: true, jobs: false },
+]);
+
 /** The Firebase command line, pinned like the waitlist's README. */
 export const FIREBASE_TOOLS = "firebase-tools@15.32.1";
 export const IMAGE_STORE = "platform";
@@ -62,6 +73,7 @@ export const SECRETS = Object.freeze([
   { env: "TRIAL_TIPS_SECRET", secret: "trial-tips-secret", api: true, jobs: true },
   { env: "CHECKUP_SECRET", secret: "checkup-secret", api: true, jobs: true },
   ...MAILCHIMP_SECRETS,
+  ...SIGN_IN_SECRETS,
   ...SHIPPO_SECRETS,
   ...ACCOUNTING_SECRETS,
   ...SOCIAL_SECRETS,
@@ -74,7 +86,7 @@ export const SECRETS = Object.freeze([
  * connected). Without them sign-in by Google, the control room and every page work; email and Stripe answer "not
  * connected" until their secret is added and the deploy runs again, and Connect Google says "coming soon". The two link phrases are always needed.
  */
-export const OPTIONAL_SECRETS = Object.freeze(new Set([...PAYMENTS_SECRETS, ...BILLING_SECRETS, ...GOOGLE_SECRETS, ...MAILCHIMP_SECRETS, ...SHIPPO_SECRETS, ...ACCOUNTING_SECRETS, ...SOCIAL_SECRETS, ...BANK_FEED_SECRETS, ...TEXTS_SECRETS].map((s) => s.secret)));
+export const OPTIONAL_SECRETS = Object.freeze(new Set([...PAYMENTS_SECRETS, ...BILLING_SECRETS, ...GOOGLE_SECRETS, ...MAILCHIMP_SECRETS, ...SIGN_IN_SECRETS, ...SHIPPO_SECRETS, ...ACCOUNTING_SECRETS, ...SOCIAL_SECRETS, ...BANK_FEED_SECRETS, ...TEXTS_SECRETS].map((s) => s.secret)));
 
 /** The services' own accounts and the roles each holds in the platform project. */
 export const ACCOUNTS = Object.freeze([

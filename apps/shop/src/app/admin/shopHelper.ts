@@ -56,7 +56,7 @@ export type HelperChange = {
   /** Only the owner may say yes to this one, and that isn't you (functions/shopApprovals.js). */ needsOwner?: boolean;
 };
 /** Something the owner finishes on its own page, filled in by the helper, or a job this page does itself (functions/shopDo). */
-export type HelperOpen = { tab?: string; title: string; button?: string; hint?: string; rows?: [string, string][]; prefill?: Record<string, unknown>; run?: "photos"; productIds?: string[]; finish?: HelperFinish };
+export type HelperOpen = { tab?: string; title: string; button?: string; hint?: string; rows?: [string, string][]; prefill?: Record<string, unknown>; run?: "photos" | "reply"; productIds?: string[]; finish?: HelperFinish };
 /** What the owner's own yes on the card does (admin/helper/finish.ts): which job, with what, and how it went. */
 export type HelperFinish = {
   run: string; args: Record<string, unknown>; id: string; request: unknown; /** Only the owner may say yes, and that isn't you. */ needsOwner?: boolean;

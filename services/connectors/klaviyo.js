@@ -14,12 +14,14 @@ import { KLAVIYO_SCHEME, ConnectorError, callJson } from "./errors.js";
 
 export const KLAVIYO = "https://a.klaviyo.com/api";
 export const KLAVIYO_REVISION = "2026-10-15";
+/** All Klaviyo is asked to allow; the shop's page opens Klaviyo's form with these already ticked (apps/catalog.ts). */
+export const KLAVIYO_PERMISSIONS = Object.freeze(["accounts:read", "lists:read", "lists:write", "profiles:read", "profiles:write", "subscriptions:write", "events:write"]);
 const JSON_API = "application/vnd.api+json";
 /** Left by choice. A bounced address isn't a "please stop", so it doesn't unsubscribe anyone in the shop. */
 const LEFT = new Set(["UNSUBSCRIBE", "SPAM_COMPLAINT", "USER_SUPPRESSED"]);
 
 const words = (status, body) => {
-  if (status === 401 || status === 403) return "Klaviyo didn't accept the code. Make a new private code with full access in Klaviyo and connect again.";
+  if (status === 401 || status === 403) return "Klaviyo didn't accept the code. Make a new one in Klaviyo and connect again.";
   if (status === 429) return "Klaviyo asked us to slow down. We'll try again shortly.";
   if (!status || status >= 500) return "Klaviyo isn't answering right now. We'll try again shortly.";
   const said = body?.errors?.[0]?.detail;
@@ -28,10 +30,13 @@ const words = (status, body) => {
 const marketing = (profile) => profile?.attributes?.subscriptions?.email?.marketing ?? {};
 const leftBefore = (profile) => marketing(profile).consent === "UNSUBSCRIBED" || (marketing(profile).suppression ?? []).length > 0;
 
-export function createKlaviyo({ details, fetch }) {
-  const call = (method, path, body, empty) => callJson({
-    fetch, url: path.startsWith("https://") ? path : `${KLAVIYO}${path}`, method, body, words, empty,
-    headers: { Authorization: `${KLAVIYO_SCHEME} ${details.key}`, Accept: JSON_API, revision: KLAVIYO_REVISION, ...(body ? { "Content-Type": JSON_API } : {}) },
+const signedOut = (status, body) => (status === 401 || status === 403 ? "Klaviyo stopped letting your shop in. Connect it again." : words(status, body));
+
+/** `details` holds the pasted `key`, or the sign-in's `refresh` word, which `signIns` turns into a pass. */
+export function createKlaviyo({ details, fetch, signIns }) {
+  const call = async (method, path, body, empty) => callJson({
+    fetch, url: path.startsWith("https://") ? path : `${KLAVIYO}${path}`, method, body, words: details.refresh ? signedOut : words, empty,
+    headers: { Authorization: details.refresh ? `Bearer ${await signIns.access("klaviyo", details.refresh)}` : `${KLAVIYO_SCHEME} ${details.key}`, Accept: JSON_API, revision: KLAVIYO_REVISION, ...(body ? { "Content-Type": JSON_API } : {}) },
   });
 
   /** Every row of a paged answer; a next page is only followed on Klaviyo's own address. */
@@ -47,6 +52,7 @@ export function createKlaviyo({ details, fetch }) {
   }
 
   return {
+    goodbye: async () => { if (details.refresh) await signIns.revoke("klaviyo", details.refresh); },
     perRun: 300,
     async account() {
       const answer = await call("GET", "/accounts");

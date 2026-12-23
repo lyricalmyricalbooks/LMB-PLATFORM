@@ -18,6 +18,8 @@ const { addAddress } = await import("./appActivity");
 const PAL = { appId: "app_0000000000a1", name: "Parcel Pal", tagline: "Cheaper labels", description: "", category: "orders-shipping", categoryName: "Orders and shipping", supportEmail: "help@pal.example", website: "https://pal.example", installAddress: "https://pal.example/start", permissions: [{ scope: "write_orders", words: "Add tracking and mark orders as sent", personal: true }] };
 const MAIL = { ...PAL, appId: "app_0000000000b2", own: "mailchimp", name: "Mailchimp", category: "marketing", categoryName: "Marketing and email" };
 
+const PK = `pk_${"a1".repeat(17)}`;
+const BAD = `pk_${"b2".repeat(17)}`;
 let root: Root | null = null;
 beforeEach(() => { settings.tawk = ""; settings.clarity = ""; settings.ads = { meta: "", pinterest: "", tiktok: "" }; settings.saved = []; });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; });
@@ -99,26 +101,82 @@ describe("Settings › Apps", () => {
     const calls: any[] = [];
     const { api } = apiWith({
       connections: async () => ({ klaviyo }),
-      connect: async (app: string, values: any) => { calls.push(["connect", app, values]); if (values.key === "bad") throw new Error("Klaviyo didn't accept that code."); return (klaviyo = { state: "choose", counts: "readers", choices: [{ id: "l1", name: "Newsletter" }] }); },
+      connect: async (app: string, values: any) => { calls.push(["connect", app, values]); if (values.key === BAD) throw new Error("Klaviyo didn't accept that code."); return (klaviyo = { state: "choose", counts: "readers", choices: [{ id: "l1", name: "Newsletter" }] }); },
       choose: async (app: string, id: string) => { calls.push(["choose", app, id]); klaviyo = { state: "working", counts: "readers", count: 0, choice: { id: "l1", name: "Newsletter" } }; return klaviyo; },
       disconnect: async (app: string) => { calls.push(["disconnect", app]); klaviyo = { state: "off" }; },
     });
     await show(api, { open: "klaviyo" });
-    await type("bad");
+    await type("Ab12Cd");
+    await click(byText(".ap-form button", "Connect"));
+    expect(document.querySelector(".ap-form")!.textContent, "the wrong code is named here, and never sent").toContain("short public code");
+    expect(calls).toEqual([]);
+    await type(BAD);
     await click(byText(".ap-form button", "Connect"));
     expect(document.querySelector(".ap-form")!.textContent).toContain("didn't accept that code");
-    await type("pk_1");
+    await type(`Code: ${PK}`);
     await click(byText(".ap-form button", "Connect"));
     expect(page()).toContain("One more step");
     const select = document.querySelector<HTMLSelectElement>(".ap-form select")!;
+    expect(select.value, "the list plainly meant is picked already").toBe("l1");
     await act(async () => { select.value = "l1"; select.dispatchEvent(new Event("change", { bubbles: true })); });
     await click(byText(".ap-form button", "Use this one"));
     expect(page()).toContain("It's working");
     await click(byText("button", "Disconnect"));
     expect(calls).toHaveLength(3);
     await click(byText(".rp-dialog button", "Disconnect"));
-    expect(calls).toEqual([["connect", "klaviyo", { key: "bad" }], ["connect", "klaviyo", { key: "pk_1" }], ["choose", "klaviyo", "l1"], ["disconnect", "klaviyo"]]);
+    expect(calls).toEqual([["connect", "klaviyo", { key: BAD }], ["connect", "klaviyo", { key: PK }], ["choose", "klaviyo", "l1"], ["disconnect", "klaviyo"]]);
     expect(document.querySelector(".ap-form input")).toBeTruthy();
+  });
+
+  it("checks a paste at once, and reads what's copied on a press without showing or sending the wrong thing", async () => {
+    let klaviyo: any = { state: "off" };
+    const sent: any[] = [];
+    let copied = "my bank password";
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { readText: async () => copied } }));
+    const { api } = apiWith({ connections: async () => ({ klaviyo }), connect: async (_app: string, values: any) => { sent.push(values); return (klaviyo = { state: "working", counts: "readers", count: 0 }); } });
+    await show(api, { open: "klaviyo" });
+    expect(document.querySelector<HTMLAnchorElement>(".ap-steps a")!.href).toContain("create-private-api-key?scopes=");
+    await click(byText(".ap-form button", "Paste and connect"));
+    expect(document.querySelector(".ap-form")!.textContent).toContain("isn't a Klaviyo private code");
+    expect(document.querySelector<HTMLInputElement>(".ap-form input")!.value).toBe("");
+    expect(sent).toEqual([]);
+    copied = PK;
+    await click(byText(".ap-form button", "Paste and connect"));
+    expect(sent).toEqual([{ key: PK }]);
+    expect(page()).toContain("It's working");
+    await click(byText("button", "Change details"));
+    const paste = Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { getData: () => ` ${BAD} ` } });
+    await act(async () => { document.querySelector(".ap-form input")!.dispatchEvent(paste); });
+    await flush();
+    expect(sent.at(-1)).toEqual({ key: BAD });
+    vi.unstubAllGlobals();
+  });
+
+  it("offers the company's own sign-in, finishes it on the way back, and keeps pasting as the other way", async () => {
+    const ticket = "a".repeat(48);
+    let discord: any = { state: "off", signIn: true };
+    const calls: any[] = [];
+    const { api } = apiWith({
+      connections: async () => ({ discord }), signIn: async (...a: any[]) => { calls.push(a); return "https://discord.com/oauth2/authorize?x"; },
+      finish: async (...a: any[]) => { calls.push(a); return (discord = { state: "working", signIn: true, counts: "orders", count: 0 }); },
+    });
+    await show(api, { open: "discord", openSignIn: (url: string) => calls.push(url) });
+    await click(byText("button", "Continue with Discord"));
+    expect(calls).toEqual([["discord", `${location.origin}/#settings/apps/discord`], "https://discord.com/oauth2/authorize?x"]);
+    await click(byText("button", "Paste a code instead"));
+    expect(document.querySelector(".ap-form input")).toBeTruthy();
+    act(() => root!.unmount());
+    history.replaceState(null, "", "/?keep=1&appSignIn=denied");
+    await show(api, { open: "discord" });
+    expect(document.querySelector("[role=alert]")!.textContent).toContain("Discord was told no");
+    act(() => root!.unmount());
+    history.replaceState(null, "", `/?keep=1&appSignIn=ok&appTicket=${ticket}`);
+    await show(api, { open: "discord" });
+    await flush();
+    expect(calls.at(-1)).toEqual(["discord", ticket]);
+    expect(location.search, "the ticket never stays on the address").toBe("?keep=1");
+    expect(page()).toContain("It's working");
+    history.replaceState(null, "", "/");
   });
 
   it("says what's wrong on the page of an app that has already sent something", async () => {

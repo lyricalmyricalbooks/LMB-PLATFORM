@@ -13,27 +13,21 @@ import { addressKey, dispatchProblem, packingKey } from "../fulfillment";
 import { invalidateOrders } from "../ordersCache";
 import { chargedOf, formatMinor, parseMoneyToMinor, refundableMinor } from "../orderLines";
 import { providerName } from "../providerWords";
-import { getTrackingUrl } from "../../lib/tracking";
 import { missingLawFacts } from "../typeFacts";
 import { typeOfProduct } from "../../../shared/productTypes";
+import { byHand, ORDER_FINISHERS, orderNow, trackingLink } from "./finishOrders";
+import { REVIEW_FINISHERS } from "./finishReviews";
 
 export type FinishCheck = { yes: string; rows: [string, string][]; stop?: undefined } | { stop: string };
 export type Finisher = {
   check: (args: any) => Promise<FinishCheck>;
   run: (args: any) => Promise<string>;
   undo?: (args: any) => Promise<string>;
+  /** When only some of what it does can be put back. */ undoIf?: (args: any) => boolean;
   /** On the button while it is being done. */ busy: string;
 };
 
 const people = (n: number) => `${n.toLocaleString()} ${n === 1 ? "person" : "people"}`;
-const byHand = (o: any) => !!o.paymentMethod && o.paymentMethod !== "Stripe" && o.paymentMethod !== "PayPal";
-
-async function orderNow(id: string) {
-  const order: any = await adminApi.getOrderById(id);
-  if (!order) throw new Error("That order isn't there any more.");
-  return order;
-}
-
 /** How much goes back, by the same rules as the order's own Refund window: everything left is a full refund. */
 function refundPlan(order: any, amount: number | null) {
   const { currency } = chargedOf(order), left = refundableMinor(order);
@@ -89,9 +83,8 @@ const send: Finisher = {
     const order = await orderNow(args.orderId), id = args.orderId;
     if (order.operations?.addressReviewed !== addressKey(order)) await adminApi.fulfillmentAction(id, "review", { addressKey: addressKey(order) });
     if (order.operations?.packed !== packingKey(order)) await adminApi.fulfillmentAction(id, "pack", { packingKey: packingKey(order) });
-    const with_ = label(order, args), url = getTrackingUrl(with_.trackingCarrier, with_.trackingNumber);
-    // A search page is not the parcel's own page, so it isn't given to the customer (as on the order's page).
-    await adminApi.fulfillmentAction(id, "dispatch", { ...with_, trackingUrl: url.startsWith("https://www.google.com/") ? "" : url });
+    const with_ = label(order, args);
+    await adminApi.fulfillmentAction(id, "dispatch", { ...with_, trackingUrl: trackingLink(with_.trackingCarrier, with_.trackingNumber) });
     return "Marked as sent. The customer is being told.";
   },
 };
@@ -189,7 +182,9 @@ const sendNewsletter: Finisher = {
   },
 };
 
-export const FINISHERS: Record<string, Finisher> = { refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter };
+export const FINISHERS: Record<string, Finisher> = { refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS };
 
 /** Orders are kept for a minute by the screens that list them: one changed here is read again. */
-export const afterFinish = (run: string) => { if (run === "refund" || run === "send") invalidateOrders(); };
+export const afterFinish = (run: string) => { if (run === "refund" || run === "send" || Object.hasOwn(ORDER_FINISHERS, run)) invalidateOrders(); };
+
+export const canUndo = ({ run, args }: { run: string; args: any }) => { const f = FINISHERS[run]; return !!f?.undo && (!f.undoIf || f.undoIf(args)); };

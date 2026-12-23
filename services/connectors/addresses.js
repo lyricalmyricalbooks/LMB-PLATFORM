@@ -131,6 +131,8 @@ export function createDiscord({ details, fetch, lookup = dnsLookup }) {
       return typeof found?.name === "string" ? found.name.slice(0, 80) : "";
     },
     order: (_topic, order) => send(discordMessage(order)),
+    /** A channel address our own sign-in made is taken away again; one the owner pasted is theirs. */
+    goodbye: async () => { if (details.made) await post({ name: "Discord", url, method: "DELETE", fetch, lookup }); },
     test: () => send({ allowed_mentions: { parse: [] }, content: "Hello from your shop. New orders will show up here." }),
   };
 }

@@ -1974,6 +1974,10 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
     else pasted[app] = { state: "working", counts: "orders", count: 0, lastAt: null };
     return pasted[app];
   };
+  // ?signin=on: Klaviyo and Discord offer their own sign-in; it comes straight back here with a pretend ticket.
+  if (new URLSearchParams(location.search).get("signin") === "on") for (const id of ["klaviyo", "discord"]) pasted[id] = { ...pasted[id], signIn: true };
+  appsApi.signIn = async (app) => `${location.origin}/admin-fixture.html?page=settings/apps/${app}&signin=on&appSignIn=ok&appTicket=${"a".repeat(48)}`;
+  appsApi.finish = async (app) => appsApi.connect(app, {});
   appsApi.choose = async (app, id) => { const c = pasted[app]; return (pasted[app] = { ...c, state: "working", count: 0, choice: c.choices.find((x: any) => x.id === id) }); };
   appsApi.test = async () => {};
   appsApi.disconnect = async (app) => { pasted[app] = { state: "off" }; };
@@ -2520,6 +2524,8 @@ let helperShown = false;
         if (/newsletter/i.test(body.words)) return { open: { finish: { run: "sendNewsletter", args: { subject: "Two candles for long evenings", body: "", itemIds: [] }, id: "f-sendNewsletter", request: {} }, tab: "newsletter", title: "Send this newsletter", button: "Open it in Newsletter", hint: "Nothing is sent until you press Send there.", prefill: { newsletter: { subject: "Two candles for long evenings", body: "The evenings are long, so we poured two candles for them.\n\nCedar and smoke is a fire going out. Fig leaf is a green morning.", productIds: [] } }, rows: [["Subject", "Two candles for long evenings"], ["Words", "The evenings are long, so we poured two candles for them.\n\nCedar and smoke is a fire going out. Fig leaf is a green morning."], ["Shows", "Cedar and smoke candle and Fig leaf candle"]] } as never };
         if (/blog/i.test(body.words)) return { change: (current = plan("Draft the blog post “How a mug is made”", { make: { type: "post", data: { title: "How a mug is made" }, rows: [["Title", "How a mug is made"], ["Words", "Every mug starts as four hundred grams of clay.\n\nIt is thrown, dried for a week, and fired twice."], ["On your website", "Not until you publish it"]] } })) };
         if (/refund/i.test(body.words)) return { open: { finish: { run: "refund", args: { orderId: "o3", amount: 12.5, reason: "Other: Arrived chipped" }, id: "f-refund", request: {} }, tab: "orders/o3", title: "Refund on order FIXTURE-3", button: "Open the refund", hint: "Nothing is given back until you press Refund there.", prefill: { "order-o3": { refund: { amount: "12.50", reason: "Other", other: "Arrived chipped" } } }, rows: [["Order", "FIXTURE-3"], ["Paid", "$50"], ["Give back", "$12.50"], ["Reason", "Arrived chipped"]] } as never };
+        if (/approve/i.test(body.words)) { const wait = (await reviewQueueData.load(null as any)).pending; return { open: { finish: { run: "decideReviews", args: { to: "approved", reviews: wait.map((r) => ({ id: r.id, was: "pending" })) }, id: "f-decideReviews", request: {} }, tab: "reviews", title: `Show ${wait.length} reviews`, button: "Open Reviews", rows: [["On", "Salt Hours"]], prefill: {} } } as any; }
+        if (/hold/i.test(body.words)) return { open: { finish: { run: "holdOrder", args: { orderId: "o1", reason: "Until Friday" }, id: "f-holdOrder", request: {} }, tab: "orders/o1", title: "Put order FIXTURE-1 on hold", button: "Open the order", rows: [["Order", "FIXTURE-1"], ["Why", "Until Friday"]], prefill: {} } } as any;
         if (/^send/i.test(body.words)) return { open: { finish: { run: "send", args: { orderId: "o1", tracking: "7023210039414604", carrier: "Canada Post" }, id: "f-send", request: {} }, tab: "orders/o1", title: "Send order FIXTURE-1", button: "Open the order", hint: "The customer is told when you mark it sent there.", prefill: { "order-o1": { send: { tracking: "7023210039414604", carrier: "Canada Post" } } }, rows: [["Order", "FIXTURE-1"], ["Pack", "Salt Hours"], ["Carrier", "Canada Post"], ["Tracking number", "7023210039414604"]] } as never };
         if (/expense/i.test(body.words)) return { open: { tab: "stockroom/expenses", title: "New expense", button: "Open it in Expenses", hint: "It's saved when you press Add expense there.", prefill: { expense: { desc: "Glaze and kiln wash", cat: "Other", amount: "86.40", date: "2026-12-22" } }, rows: [["For", "Glaze and kiln wash"], ["Amount", "$86.40"], ["Day", "December 22"]] } as never };
         if (/publish/i.test(body.words)) return { open: { tab: "studio/pages", title: "Publish Studio news", button: "Open the post", hint: "It's on your website once you publish it there.", prefill: { post: { id: "p1" } }, rows: [["Post", "Studio news"]] } } as never;
@@ -2677,6 +2683,7 @@ if (new URLSearchParams(location.search).has("desk")) {
     setReply: async (id: string, body: string) => change(id, { reply: body ? { body, at: new Date().toISOString() } : undefined }),
     setFeatured: async (id: string, featured: boolean) => change(id, { featured }),
     contactsFor: async () => ({}),
+    byIds: async (ids: string[]) => kept.filter((r) => ids.includes(r.id)),
   });
 }
 
@@ -2775,7 +2782,9 @@ if (!helperShown) {
     if (new URLSearchParams(location.search).get("tour") === "1") localStorage.removeItem("lm:admin-tour");
     else localStorage.setItem("lm:admin-tour", "tour-2");
   } catch { /* storage blocked: the welcome may show */ }
-  history.replaceState(null, "", `/admin?debug=true${page ? `#${page}` : ""}`);
+  // Back from an app's pretend sign-in: the page finishes it from the address, as in a real shop.
+  const back = new URLSearchParams(location.search).get("appSignIn") ? `&appSignIn=${new URLSearchParams(location.search).get("appSignIn")}&appTicket=${new URLSearchParams(location.search).get("appTicket")}` : "";
+  history.replaceState(null, "", `/admin?debug=true${back}${page ? `#${page}` : ""}`);
   await import("../main");
 }
 
