@@ -1,6 +1,6 @@
 import { summarizeShipping } from "./shippingHealth";
 import { paymentHealth } from "./paymentHealth";
-import { isRealPaidOrder } from "./overview/overviewInsights";
+import { isFirstOrderCandidate } from "./overview/firstOrder";
 import { practiced } from "./firstWeek";
 import { taxCollectionOn, uncoveredTaxRegions } from "../features/site/taxRate";
 import { SHOP_COUNTRY, US_SHOP } from "./moneySign";
@@ -197,7 +197,8 @@ export function launchReadiness({ settings, books, shippingProfiles, emailLog, o
       : { id: "email", label: "Email accepted; inbox delivery unverified", detail: "The provider accepted the latest message. Check the destination inbox and provider delivery events; acceptance does not prove delivery.", status: "warn", tab: "notifications", action: "Open Email sender" });
 
   // End-to-end proof. On a Colophon shop a practice order (plan 7.6) proves checkout without moving money, so it counts.
-  const realSale = (orders || []).some(isRealPaidOrder);
+  // Past orders brought over from an old shop prove nothing about this checkout.
+  const realSale = (orders || []).some(isFirstOrderCandidate);
   // A services shop has no bag to practise with: its first booking is the proof, and Calendar shows it.
   if (services) { /* no row */ }
   else if (platformCards) items.push(realSale || (orders || []).some(practiced)

@@ -19,6 +19,11 @@ describe("Home while a shop is being set up", () => {
     expect(setupBoardShows(goods, closed, [{ id: "o", paymentStatus: "paid", total: 10, createdAt: "2026-12-01T00:00:00Z" }])).toBe(false);
   });
 
+  it("stays for an owner who brought past orders over, or paid with a practice card", () => {
+    const paid = { id: "o", paymentStatus: "paid", total: 10, createdAt: "2026-12-01T00:00:00Z" };
+    expect(setupBoardShows(goods, closed, [{ ...paid, source: "import" }, { ...paid, sandboxPayment: true }])).toBe(true);
+  });
+
   it("gives each kind of shop its own cards", () => {
     expect(ids(goods)).toEqual(["website", "product", "pay", "delivery", "address"]);
     expect(ids(salon)).toEqual(["website", "service", "pay", "hours", "address"]);
