@@ -202,7 +202,7 @@ main:focus { outline: 0; }
   h1, .words h1 { font-size: 46px; } .price h1 { font-size: 38px; } h2 { font-size: 32px; }
   .price h2, .duo h2, .sites h2, .sell h2 { font-size: 42px; }
   .lead { font-size: 19px; }
-  .bar { height: 60px; margin-top: 12px; padding: 0 6px 0 18px; gap: 10px; } .bar .wide { display: none; } .menu { display: block; }
+  .bar { height: 60px; margin-top: 12px; padding: 0 6px 0 18px; gap: 10px; } .bar .wide { display: none; } .menu { display: block; } .menu summary { padding: 0 10px 0 4px; }
   .bar .btn { min-height: 44px; padding: 0 16px; font-size: 15px; } .wm { font-size: 20px; }
   .hero { grid-template-columns: 1fr; padding: 12px 0 16px; } .poster { grid-area: auto; min-height: 500px; } .poster h1 { font-size: 62px; } :lang(fr) .poster h1 { font-size: 52px; } .poster .lead { font-size: 21px; }
   .first { padding-top: 12px; }
@@ -221,4 +221,4 @@ main:focus { outline: 0; }
   .end { padding: 64px 24px; } .end h2 { font-size: 48px; }
   .fld { flex-direction: column; gap: 10px; padding: 0; border-radius: 0; background: none !important; } .fld input { flex: none; height: 56px; background: #fff; } .own-shop .fld input { background: var(--paper); } .fld .btn { min-height: 56px; }
 }
-@media (max-width: 374px) { .bar { gap: 4px; padding-left: 14px; } .bar .btn { padding: 0 12px; } .poster h1 { font-size: 54px; } .what { grid-template-columns: 1fr; } }
+@media (max-width: 374px) { .bar { gap: 4px; padding-left: 16px; } .wm svg { display: none; } .bar .btn { padding: 0 12px; } .poster h1 { font-size: 54px; } .what { grid-template-columns: 1fr; } }
