@@ -10,7 +10,8 @@ import { sellsBooks } from "../../shared/shopSells";
 import { brandAccent } from "./studio/brandKit";
 import { withLogoColours } from "./guidedStart";
 import { logoColours } from "./studio/logoColours";
-import { deliverPreviewState } from "./studio/studioWorkflow";
+import "./websites.css";
+import { ShopPicture } from "./ShopPicture";
 import { FEELS, FIRST_ANSWERS, MATTERS, MIX_COLOURS, MIX_SETS, mixKey, mixLabel, mixThree, photosMissing, type ColourId, type Mix, type MixAnswers, type MatterId } from "./studio/starterMaker/mixYourOwn";
 import { googleFontHref } from "../features/site/fonts";
 import { liveProducts, shopInTheme } from "./shopInTheme";
@@ -22,80 +23,30 @@ type Props = {
   showAs: ShowAs;
   busy?: boolean;
   onUse: (theme: any) => void;
-  onPreview: (theme: any) => void;
+  /** Opens the website to walk around in. */
+  onOpen: (theme: any, state: any) => void;
   /** The websites kept for later, and whether the page opens on them. */
   kept?: KeptMix[];
   startOnKept?: boolean;
   onKeep: (mix: { key: string; name: string; theme: any }) => void;
   onLetGo: (id: string) => void;
   onAddPhotos: () => void;
-  /** A preview is open over this page: Escape belongs to it. */
+  /** A website is open over this page: Escape belongs to it. */
   covered?: boolean;
   onClose: () => void;
 };
 
-const WIDE = 1280, NARROW = 390;
-const isPhone = () => typeof window !== "undefined" && window.innerWidth < 768;
-
-/** One website, drawn by the real storefront and scaled to the card. A picture to look at: Preview opens the working one. */
-function MixPicture({ state, name }: { state: any; name: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
-  const [size, setSize] = useState({ scale: 0, height: 0, width: WIDE });
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => {
-      const width = isPhone() ? NARROW : WIDE;
-      const scale = el.clientWidth / width;
-      if (scale > 0) setSize({ scale, width, height: Math.ceil(el.clientHeight / scale) });
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
-  useEffect(() => {
-    const onMessage = (e: MessageEvent) => {
-      if (e.source !== frame.current?.contentWindow || e.data?.type !== "PREVIEW_READY") return;
-      // The picture is taller than a screen, so an opening that fills the screen would fill all of it.
-      try {
-        const doc = frame.current!.contentDocument!;
-        if (!doc.getElementById("mix-picture")) {
-          const style = doc.createElement("style");
-          style.id = "mix-picture";
-          style.textContent = `${isPhone() ? "" : ".fm-po{min-height:680px!important}.fm-split{min-height:640px!important}"}html{overflow:hidden!important}`;
-          doc.head.append(style);
-        }
-      } catch { /* the picture still shows, with a taller opening */ }
-      setReady(true);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
-  useEffect(() => { if (ready && state) deliverPreviewState(frame.current?.contentWindow, state, window.location.origin); }, [ready, state]);
-  const src = `${window.location.origin}${(import.meta.env.BASE_URL || "/").replace(/\/$/, "")}/?preview=true`;
-  return (
-    <div ref={box} className="rp-mix-shot" aria-hidden="true" data-ready={ready && !!state || undefined}>
-      {size.scale > 0 && <iframe ref={frame} src={src} title={`${name}, a picture`} tabIndex={-1}
-        style={{ width: size.width, height: size.height, transform: `scale(${size.scale})` }} />}
-    </div>
-  );
-}
-
 /** One website to choose from, new or kept. */
-function MixCard({ name, line, state, theme, busy, onUse, onPreview, keep }: { name: string; line: string; state: any; theme: any; busy?: boolean; onUse: (theme: any) => void; onPreview: (theme: any) => void; keep: React.ReactNode }) {
+function MixCard({ name, line, state, theme, busy, onUse, onOpen, keep }: { name: string; line: string; state: any; theme: any; busy?: boolean; onUse: (theme: any) => void; onOpen: (theme: any, state: any) => void; keep: React.ReactNode }) {
   return (
     <li data-testid="mix-card">
-      <MixPicture state={state} name={name || "Website"} />
+      <ShopPicture className="rp-mix-shot" state={state} name={name || "Website"} />
       <div className="rp-mix-words">
         <strong>{name || "Making it…"}</strong>
         <p>{line}</p>
-        <div className="rp-website-actions">
+        <div className="rp-site-acts">
           <PrimaryButton onClick={() => onUse(theme)} disabled={!theme || busy} aria-label={theme ? `Use ${name}` : undefined}>Use this</PrimaryButton>
-          <SecondaryButton onClick={() => onPreview(theme)} disabled={!theme} aria-label={theme ? `Preview ${name}` : undefined}>Preview</SecondaryButton>
+          <SecondaryButton onClick={() => onOpen(theme, state)} disabled={!theme || !state} aria-label={theme ? `Look around ${name}` : undefined}>Look around</SecondaryButton>
           {keep}
         </div>
       </div>
@@ -105,7 +56,7 @@ function MixCard({ name, line, state, theme, busy, onUse, onPreview, keep }: { n
 
 const keptOn = (at: string) => `Kept ${new Date(at).toLocaleDateString("en-CA", { month: "long", day: "numeric" })}`;
 
-export function MixYourOwn({ settings, sells, showAs, busy, onUse, onPreview, kept = [], startOnKept, onKeep, onLetGo, onAddPhotos, covered, onClose }: Props) {
+export function MixYourOwn({ settings, sells, showAs, busy, onUse, onOpen, kept = [], startOnKept, onKeep, onLetGo, onAddPhotos, covered, onClose }: Props) {
   const [onKept, setOnKept] = useState(!!startOnKept);
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => { if (page.current) page.current.scrollTop = 0; }, [onKept]);
@@ -185,7 +136,7 @@ export function MixYourOwn({ settings, sells, showAs, busy, onUse, onPreview, ke
           <div className="rp-mix-results">
             {kept.length > 0 ? <ul aria-label="Websites you kept">
               {(keptStates.length ? keptStates : kept.map((k) => ({ ...k, state: null }))).map((k) => (
-                <MixCard key={k.id} name={k.name} line={keptOn(k.savedAt)} state={k.state} theme={k.mix.theme} busy={busy} onUse={onUse} onPreview={onPreview}
+                <MixCard key={k.id} name={k.name} line={keptOn(k.savedAt)} state={k.state} theme={k.mix.theme} busy={busy} onUse={onUse} onOpen={onOpen}
                   keep={<SecondaryButton onClick={() => onLetGo(k.id)} disabled={busy} aria-label={`Remove ${k.name}`}>Remove</SecondaryButton>} />
               ))}
             </ul> : <div className="rp-mix-none"><strong>No websites kept yet</strong><p>Press Keep under a website you like, and it waits here while you look at more.</p></div>}
@@ -243,7 +194,7 @@ export function MixYourOwn({ settings, sells, showAs, busy, onUse, onPreview, ke
           <ul aria-label="Three websites to choose from" aria-busy={!mixes || undefined}>
             {list.map((m, n) => {
               const key = m ? mixKey(m, answers) : "", isKept = kept.some((k) => k.id === key);
-              return <MixCard key={n} name={m?.name || ""} line={m?.line || ""} state={m?.state ?? null} theme={m?.theme} busy={busy} onUse={onUse} onPreview={onPreview}
+              return <MixCard key={n} name={m?.name || ""} line={m?.line || ""} state={m?.state ?? null} theme={m?.theme} busy={busy} onUse={onUse} onOpen={onOpen}
                 keep={<SecondaryButton onClick={() => m && (isKept ? onLetGo(key) : onKeep({ key, name: mixLabel(m, answers), theme: m.theme }))} disabled={!m || busy} aria-pressed={isKept}
                   aria-label={m ? `Keep ${m.name} for later` : undefined}><Bookmark size={15} aria-hidden fill={isKept ? "currentColor" : "none"} /> {isKept ? "Kept" : "Keep"}</SecondaryButton>} />;
             })}

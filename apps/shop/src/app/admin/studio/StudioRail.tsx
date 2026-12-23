@@ -1,5 +1,3 @@
-import { goHint } from "./shortcuts";
-import { useEffect, useRef } from "react";
 import { FileText, Images, LayoutList, Navigation, Palette, Sparkles, Type } from "lucide-react";
 
 export type RailTab = "essentials" | "sections" | "style" | "text" | "menus" | "pages" | "media";
@@ -41,36 +39,5 @@ export function WorkspaceSwitch({ active, onSelect, onLooks }: { active: RailTab
         <button key={w.id} type="button" aria-pressed={w.id === active} onClick={() => onSelect(w.id)}>{name(w)}</button>
       ))}
     </div>
-  );
-}
-
-/** Studio's left icon rail: one button per workspace, always visible. */
-export function StudioRail({ active, onSelect }: { active: RailTab; onSelect: (id: RailTab) => void }) {
-  // On a phone the workspaces are one sideways-scrolling row: keep the open one in sight. The
-  // row is hidden until its tab is opened, so this runs again when it gets a width.
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const row = nav.current;
-    if (!row) return;
-    const show = () => {
-      const open = row.querySelector<HTMLElement>("button[aria-pressed=true]");
-      if (!open || row.scrollWidth <= row.clientWidth) return;
-      const left = open.offsetLeft - row.offsetLeft;
-      if (left < row.scrollLeft || left + open.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = left - (row.clientWidth - open.offsetWidth) / 2;
-    };
-    show();
-    if (typeof ResizeObserver === "undefined") return;
-    const seen = new ResizeObserver(show);
-    seen.observe(row);
-    return () => seen.disconnect();
-  }, [active]);
-  return (
-    <nav ref={nav} className="studio-rail" aria-label="Studio workspaces">
-      {RAIL_TABS.map(({ id, label, short, Icon, hint }) => (
-          <button key={id} type="button" aria-pressed={railHome(active) === id} aria-label={label} title={`${label} — ${hint} (${goHint(id)})`} onClick={() => onSelect(id)}>
-            <Icon size={18} aria-hidden /><span aria-hidden>{short}</span>
-          </button>
-      ))}
-    </nav>
   );
 }

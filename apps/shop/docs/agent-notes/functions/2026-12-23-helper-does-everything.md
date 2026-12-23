@@ -122,3 +122,20 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
 - **At a loss, once more.** An answer with no action, no product or "I can't" is asked again once with every part spelled out (`atALoss` in `shopAsk.js`). It costs one longer question, so better `HINTS` come first.
 - **Days without a year** are the next one (`nextTime`): only days that have to be ahead, only when more than half a year past, never when the owner typed a year.
 - **Store credit makes a card.** `giftcard.balance` is only for a card the owner names. Don't accept a top-up in `askTasks.mjs`: a customer without a card would get nothing.
+- **23 December, evening: 1,590 of 1,625 right (97.8%), 5 forbidden** (all "pause the checkout", which also set the announcement bar). Settled in the server, not in words for the AI: pausing keeps to its own message (`readAnswer`), a gift card is left out of a sale on several products, "everything from order 4" is the whole order, "1 to 2" is after lunch, and a person with a stockist's exact name is that stockist (`finishInvoices.ts`).
+
+## Step 12: a working day on each test shop (Test Goods, Test Press, Test Press US, Test Studio)
+
+About 125 requests typed into the live test shops, yes and Undo proven, nothing emailed. What it couldn't do, it can now:
+
+- **Looking, in the owner's browser** (`helper/showPeople.ts`, `showShop.ts`): customers, one order, visitors, reviews, what
+  products lack, what is left before the shop can open (`shop.left`, the same checks as the Open button). The AI gets the
+  card's title and `rows` back, so a name never goes in either.
+- **A gift card shoppers buy** is `giftcard.sell`, a product with `productType: "giftCard"`. A draft called "gift card" becomes
+  one by itself (`GIFT` in `shopActions.js`), and a shop has one.
+- **Shipping to a place that has a price** is a new price for it (`addPlaces` in `finishDelivery.ts`), not a refusal.
+- **Bookings:** a deposit, a missed-visit fee, a pack and a first-visit price belong to a service (`moneyRules` in
+  `shopDo/bookings.js`). "Take a $20 deposit" used to become the whole price up front: give each money rule its own field, or
+  the AI uses the nearest one. `booking.block` takes `every`; someone new can start on their own hours.
+- **People by name:** clients brought over from an old shop are found in `customerNotes` (`kept` in `shopDo/people.js`).
+- **Text reminders** only open their page: each text is billed, so the switch is the owner's.

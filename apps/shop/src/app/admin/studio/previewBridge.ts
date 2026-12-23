@@ -54,7 +54,9 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   });
   // Studio shortcuts keep working while the preview has focus (Ctrl/Cmd + K, S, Z, Y, D; Alt + Left = Back in Edit mode).
   document.addEventListener('keydown',function(e){if(!editing&&mode==='edit'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.key==='ArrowLeft'&&!closest(e.target,'input,textarea,select,[contenteditable=true]')){e.preventDefault();send({type:'KEY_COMMAND',key:'ArrowLeft',ctrl:false,meta:false,shift:false,alt:true});return;}if(editing&&(e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key||'').toLowerCase()==='s'){e.preventDefault();send({type:'KEY_COMMAND',key:'s',ctrl:e.ctrlKey,meta:e.metaKey,shift:false,alt:false});return;}if(editing||!(e.ctrlKey||e.metaKey)||e.altKey||closest(e.target,'input,textarea,select,[contenteditable=true]'))return;var k=(e.key||'').toLowerCase();if(['k','s','z','y','d'].indexOf(k)<0)return;e.preventDefault();send({type:'KEY_COMMAND',key:k,ctrl:e.ctrlKey,meta:e.metaKey,shift:e.shiftKey,alt:false});},true);
-  document.addEventListener('mouseover',function(e){if(mode!=='edit'||editing||closest(e.target,'[data-studio-overlay]'))return;var b=closest(e.target,BLK),sec=closest(e.target,SEC);
+  // A finger has no hover: on a phone the hint would stay behind over the page after a tap.
+  var noHover=window.matchMedia&&matchMedia('(hover: none)').matches;
+  document.addEventListener('mouseover',function(e){if(noHover||mode!=='edit'||editing||closest(e.target,'[data-studio-overlay]'))return;var b=closest(e.target,BLK),sec=closest(e.target,SEC);
     var textTarget=textAtPoint(e);if(textTarget){place(hover,textTarget.node,textTarget.editable?'Click to type':'Formatted text · use inspector');return;}
     if(b||sec){place(hover,b||sec,(nameOf(b,sec)||(b?'Block':'Section'))+' · click to edit');return;}
     var t=closest(e.target,TGT);place(hover,t,t?(t.getAttribute('data-studio-label')||'Element')+' · click to edit':'');},true);
@@ -80,7 +82,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   document.addEventListener('pointerup',endTextPress,true);document.addEventListener('pointercancel',endTextPress,true);
   // "+ Add section" between two sections: pointing near the line where one ends and the next starts shows a pill there.
   var gapBtn=document.createElement('button');gapBtn.type='button';gapBtn.setAttribute('data-studio-overlay','');gapBtn.setAttribute('data-studio-gap-add','');
-  gapBtn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add section</span>';
+  gapBtn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add here</span>';
   gapBtn.setAttribute('aria-label','Add a section here');
   gapBtn.style.cssText='position:fixed;z-index:99998;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 14px;border:0;border-radius:999px;background:#1f1e1b;color:#fff;font:600 12px/1 Inter,ui-sans-serif,system-ui,sans-serif;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 16px rgba(31,30,27,.25);cursor:pointer;transform:translate(-50%,-50%);display:none;';
   var gapLine=document.createElement('div');gapLine.setAttribute('data-studio-overlay','');gapLine.style.cssText='display:none;position:fixed;z-index:99997;height:0;border-top:2px solid #1f1e1b;box-shadow:0 0 0 1px rgba(255,255,255,.8);pointer-events:none;';

@@ -113,3 +113,16 @@ function demoProducts(choice: DemoChoice, sells: string): any[] {
   if (choice.kind !== "both" || own.length) return own;
   return sampleShopBooks("other");
 }
+
+/** The whole sample shop as the storefront's preview takes it: main.ts serves it, and Online store shows the same one. */
+export function demoSnapshot(choice: DemoChoice, sample: ReturnType<typeof demoDesign>) {
+  const { design, books, pages, sells, shopName, bookingSamples, collections } = sample;
+  // A shop with services takes bookings, so its header, phone menu and footer show "Book a time" as a live one's do: a
+  // booking starter, or any starter shown as Services or Both (its Book a time page shows the sample services).
+  const takesBookings = choice.kind !== "products" && (bookingSamples.starterServices.length > 0 || choice.kind === "services" || choice.kind === "both");
+  const kind = choice.kind === "both" ? { sellsProducts: true, shopKind: "both", shopLead: choice.lead ?? "services" } : choice.kind ? { shopKind: choice.kind } : {};
+  return {
+    settings: { design, sells, collections, ...kind, ...(takesBookings ? { bookingsLive: true } : {}), info: { name: shopName } },
+    books, pages, ...bookingSamples, shippingProfiles: demoShipping(books),
+  };
+}

@@ -26,7 +26,8 @@ const code = (value) => { const said = text(value, 10).toUpperCase(); return !sa
 const paid = (value, message = "Say how much it was.") => { const n = money(value, message); return n > 0 ? n : refuse(message); };
 const maybe = (value) => (given(value) ? paid(value) : null);
 /** A tax of 0 takes the tax off again. */
-const taxOf = (value) => (given(value) ? money(value, "Give the tax as an amount.") : null);
+/** "Tax included" says there is some, not how much: the card leaves it for the owner. */
+const taxOf = (value) => (given(value) && !/^(yes|true|incl|included|inc)\b/i.test(String(value).trim()) ? money(value, "Give the tax as an amount.") : null);
 const at = (amount, currency) => `${amount.toFixed(2)}${currency ? ` ${currency}` : ""}`;
 const upper = (words) => words.replace(/^./, (c) => c.toUpperCase());
 
@@ -186,19 +187,29 @@ const VIEWS = {
   year: ["How your shop is doing", "books"], costs: ["What you spent", "expenses"], worth: ["What you own and owe", "bkreports"], ahead: ["The next 90 days", "bkreports"], due: ["Who owes you, and what you have to pay", "books"],
   repeating: ["Your repeating costs", "expenses"], trips: ["Your trips and drives", "expenses"], tax: ["Your sales tax", "taxcenter"], shares: ["What you owe authors and partners", "artists"], sort_out: ["What your books still need", "books"], stock: ["What your stock is worth", "bkreports"],
 };
+/** "2026", "2026 Q3" or "August 2026". */
+const periodWords = (period) => (/-\d\d$/.test(period) ? new Date(`${period}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : period.replace("-", " "));
 function show(ctx, request) {
   const about = lower(request.about), [title, tab] = Object.hasOwn(VIEWS, about) ? VIEWS[about] : refuse("Say what to show.");
   const thisYear = shopDate(ctx.now).slice(0, 4), said = text(request.period, 10).toUpperCase() || thisYear;
-  const period = /^(20\d{2})(-Q[1-4])?$/.test(said) ? said : /^Q[1-4]$/.test(said) ? `${thisYear}-${said}` : refuse("Give a year, or a quarter like 2026-Q3.");
+  const period = /^20\d{2}(-(Q[1-4]|0[1-9]|1[0-2]))?$/.test(said) ? said : /^Q[1-4]$/.test(said) ? `${thisYear}-${said}` : refuse("Give a year, a quarter like 2026-Q3 or a month like 2026-08.");
   const dated = ["year", "costs", "trips"].includes(about), words = text(request.words, 80), cat = about === "costs" ? kindOf(request.category) : "";
-  return card(tab, `${title}${words && about === "costs" ? ` on ${words}` : cat ? ` on ${cat}` : ""}${dated ? `, ${period.replace("-", " ")}` : ""}`, "showMoney", { about, period, words, cat });
+  return card(tab, `${title}${words && about === "costs" ? ` on ${words}` : cat ? ` on ${cat}` : ""}${dated ? `, ${periodWords(period)}` : ""}`, "showMoney", { about, period, words, cat });
+}
+
+/** What an author, artist or partner gets of each sale. */
+function share(_ctx, request) {
+  const args = { product: need(request.product, 200, "Say which product it's for."), percent: given(request.percent) ? Number(String(request.percent).replace("%", "")) : NaN, maker: text(request.who, 200) };
+  if (!(args.percent >= 0 && args.percent <= 100)) refuse("Give their share as a percentage, from 0 to 100.");
+  return card("artists", args.percent ? `Give ${args.maker || "the maker"} ${args.percent}% of ${args.product}` : `End the share on ${args.product}`, "setShare", args);
 }
 
 const KINDS = EXPENSES.join("; "), COST = "what (words from it), amount?, day? (as it is now, to find it)";
 const open = (ai, plan) => ({ kind: "money", ai, plan });
 module.exports = {
   opens: {
-    "money.show": { ai: `about (year = sales, costs and profit; costs = what was spent, with words? or category?; worth = what the shop owns and owes; ahead = money in and out in the next 90 days; due = unpaid invoices and bills; repeating; trips = trips and drives; tax = sales tax returns; shares = what authors or partners are owed; sort_out = missing receipts and loose ends; stock = what the stock is worth), period? (2026 or 2026-Q3): show the owner these figures. For any question about profit, spending, bills, tax or what is owed: you don't see them yourself`, plan: show },
+    "money.show": { ai: `about (year = sales, costs and profit; costs = what was spent, with words? or category?; worth = what the shop owns and owes; ahead = money in and out in the next 90 days; due = unpaid invoices and bills; repeating; trips = trips and drives; tax = sales tax returns; shares = what authors or partners are owed; sort_out = missing receipts and loose ends; stock = what the stock is worth), period? (2026, 2026-Q3, or one month as 2026-08): show the owner these figures. Closing a month or a year starts here too: year, with its period. For any question about profit, spending, bills, tax or what is owed: you don't see them yourself`, plan: show },
+    "share.set": open("product (its name as the owner said it), percent (of the sale price; 0 ends it), who? (the author, artist or partner): set royalties, or the share of each sale someone gets", share),
     "expense.log": open(`what, amount, day?, currency? (only when named), category? (${KINDS}), tax_paid? (sales tax in the amount), trip?, kept_for_years? (yes for equipment): write down something the shop paid for`, expenseLog),
     "expense.log_several": open(`lines ("2026-12-20, Canva, 16.99; 2026-12-21, Tape, 8"): write down several costs at once`, expenseSeveral),
     "expense.change": open(`${COST}, then any of to_what?, to_amount?, to_day?, to_category?, to_trip?, tax_paid?, no_receipt? (yes when it needs none): change a cost already written down`, expenseChange),

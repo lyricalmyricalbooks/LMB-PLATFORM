@@ -53,12 +53,12 @@ const VIEWS: Record<string, (args: Rec) => Promise<Row[]>> = {
   },
   async worth() {
     const { records, sources } = await read(), s = balanceSheet({ records, sources, orders: (await orders()) as never, today: today() }, today()), say = (v: number) => fmt(v, s.currency);
-    return named([...s.assets.filter((l) => l.amount).map((l): Row => [l.label, say(l.amount)]), ["You own in all", say(s.totalAssets)], ...s.liabilities.filter((l) => l.amount).map((l): Row => [l.label, say(l.amount)]), ["You owe in all", say(s.totalLiabilities)], ["Left over, yours", say(s.equity)], ["Cash", "Worked out from your records, not read from your bank"]]);
+    return named([...s.assets.filter((l) => l.amount).map((l): Row => [l.label, say(l.amount)]), ["You own in all", say(s.totalAssets)], ...s.liabilities.filter((l) => l.amount).map((l): Row => [l.label, say(l.amount)]), ["You owe in all", say(s.totalLiabilities)], ["Left over, yours", say(s.equity)], ["How cash is counted", "From your records, not read from your bank"]]);
   },
   async ahead() {
     const { records, sources } = await read(), f = cashForecast({ records, sources, orders: (await orders()) as never, today: today() }), say = (v: number) => fmt(v, f.currency), soon = f.items.filter((i) => i.source !== "sales");
     return named([["Today", say(f.startCash)], ["Lowest", `${say(f.lowest.balance)}, week of ${dayText(f.lowest.week)}`], ["In 90 days", say(f.endCash)], ["Usual sales", `${say(f.weeklySales)} a week`],
-      ...few(soon.map((i): Row => [i.label, `${i.kind === "in" ? "In" : "Out"} ${say(i.amount)}, ${i.late ? "late" : dayText(i.date)}`])), ["Cash", "Worked out from your records, not read from your bank"]]);
+      ...few(soon.map((i): Row => [i.label, `${i.kind === "in" ? "In" : "Out"} ${say(i.amount)}, ${i.late ? "late" : dayText(i.date)}`])), ["How cash is counted", "From your records, not read from your bank"]]);
   },
   async due() {
     const { records } = await read(), owed = openInvoices(records, today()), bills = openBills(records, today());

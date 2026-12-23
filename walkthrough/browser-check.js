@@ -259,9 +259,11 @@ async function checkFrontDoor(browser, walk, log) {
       const kept = await record();
       if (kept?.domain !== "mothpress.example" || kept?.domainSeller !== "GoDaddy") throw new Error(`the domain wasn't kept: ${JSON.stringify([kept?.domain, kept?.domainSeller])}`);
       if (!(await fits())) throw new Error("Your web address scrolls sideways on a phone");
-      // Design opens on Choose your website (three starters picked for the shop, then the rest), and Use this saves it.
+      // Design opens on Choose your website (every website as a picture): one opens on its own page, with the sample
+      // shop working in it, and Use this website saves it.
       await page.evaluate(() => { location.hash = "settings/designer"; });
-      await page.locator("ul[aria-label='All websites'] button", { hasText: "Use this" }).first().click();
+      await page.locator("ul[aria-label='All websites'] [data-open-website]").first().click();
+      await page.getByRole("button", { name: "Use this website" }).click();
       await page.locator("text=Your website:").waitFor({ state: "visible", timeout: 10_000 });
       if (!(await record())?.look) throw new Error("the chosen website wasn't saved");
       if (!(await fits())) throw new Error("Design scrolls sideways on a phone");

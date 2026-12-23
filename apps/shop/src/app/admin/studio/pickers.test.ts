@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bookOptions, bookSlugs, categoryOptions, describeLink, describeVideo, filterPickOptions, FIXED_LINKS, fontOptions, linkOptions, pageOptions,
+  tidyAddress,
 } from "./pickers";
 import { findProduct, resolveProductRoutes } from "../../features/site/productRoutes";
 import { isLiveBook } from "../../features/site/liveBook";
@@ -118,5 +119,14 @@ describe("font picker", () => {
   it("keeps a typed font name that isn't on the curated list", () => {
     expect(fontOptions("Anton").some(o => o.label.includes("typed name"))).toBe(false);
     expect(fontOptions("Comic Neue")[0]).toEqual({ value: "Comic Neue", label: "Comic Neue (typed name)" });
+  });
+});
+
+describe("an address typed the way people type it", () => {
+  it("gets the start it needs, and one that already works is left alone", () => {
+    expect(tidyAddress("instagram.com/myshop")).toBe("https://instagram.com/myshop");
+    expect(tidyAddress(" www.example.com ")).toBe("https://www.example.com");
+    expect(tidyAddress("hello@example.com")).toBe("mailto:hello@example.com");
+    for (const same of ["", "/page/about", "https://example.com", "#news", "mailto:hello@example.com", "tel:5550100", "about us"]) expect(tidyAddress(same)).toBe(same);
   });
 });

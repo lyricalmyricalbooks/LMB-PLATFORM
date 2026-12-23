@@ -11,7 +11,7 @@ Julian picked sketch A on 23 December 2026. The three buttons of the top bar sho
   old try-on candidate (`__studio-candidate`) is gone; blocks inside a part still use `__studio-block-candidate`.
 - **All pages** (`StudioAllPages.tsx`, `allPages.ts`): lies over the page, which stays loaded. A page says "Changes not
   published" only for its own parts or settings; a colour or font change says "New look not published" on every page.
-  A phone keeps the list (`TemplatePicker.tsx`). Addresses for the canvas and the pictures come from `previewPaths.ts`.
+  Addresses for the canvas and the pictures come from `previewPaths.ts`.
 - **Look** (`StudioLook.tsx`, `looks.ts`): a starter's own colour versions, or eight ready looks (a palette with a font
   pairing) for other websites. A look the owner changed is first, named Yours. One by one holds the palettes, pairings
   and the main fields; Every setting is the old Style panel, whose switch now starts with Looks.

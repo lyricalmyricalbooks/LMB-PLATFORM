@@ -176,13 +176,13 @@ const deletePost: Finisher = {
 
 const sendNewsletter: Finisher = {
   busy: "Sending…",
-  async check({ sendAt }) {
-    const { audience = 0 } = await adminApi.newsletterAdmin("audience", { to: "list" });
-    if (!audience) return { stop: "Nobody on your mailing list has confirmed yet, so there's no one to send it to." };
-    return { yes: sendAt ? `Plan it for ${people(audience)}` : `Send to ${people(audience)}`, rows: [["Goes to", `${people(audience)} on your mailing list`], sendAt ? ["After", "You can stop it until then"] : ["When", "Now. It starts within 15 minutes and can't be taken back."]] };
+  async check({ sendAt, to = "list" }) {
+    const { audience = 0 } = await adminApi.newsletterAdmin("audience", { to });
+    if (!audience) return { stop: to === "list" ? "Nobody on your mailing list has confirmed yet, so there's no one to send it to." : "Nobody has bought from you yet, or they asked for no news, so there's no one to send it to." };
+    return { yes: sendAt ? `Plan it for ${people(audience)}` : `Send to ${people(audience)}`, rows: [["Goes to", `${people(audience)} ${{ list: "on your mailing list", buyers: "who bought from you", everyone: "on your mailing list or who bought from you" }[to as string]}`], sendAt ? ["After", "You can stop it until then"] : ["When", "Now. It starts within 15 minutes and can't be taken back."]] };
   },
-  async run({ subject, body, itemIds, sendAt }) {
-    const r = await adminApi.newsletterAdmin("send", { subject, body, buttonText: "", buttonUrl: "", to: "list", itemIds, ...(sendAt ? { sendAt } : {}) });
+  async run({ subject, body, itemIds, sendAt, to = "list" }) {
+    const r = await adminApi.newsletterAdmin("send", { subject, body, buttonText: "", buttonUrl: "", to, itemIds, ...(sendAt ? { sendAt } : {}) });
     return sendAt ? `Planned for ${people(r.audience ?? 0)}. You can change or stop it under Newsletter.` : `Sending to ${people(r.audience ?? 0)}. You can stop the rest under Newsletter.`;
   },
 };
@@ -200,9 +200,11 @@ export const LATER = {
   ...later(async () => (await import("./finishInvoices")).INVOICES, { makeInvoice: notSent, copyInvoice: back, changeInvoice: {}, emailInvoice: sending, invoiceSent: {}, invoicePaid: {}, deleteInvoice: deleting, invoicePromise: {}, remindInvoice: sending, invoiceCardLink: { busy: "Making it…" }, showInvoices: {},
     makeQuote: notSent, quoteSent: {}, quoteAccept: { busy: "Making it…" }, quoteDecline: back, quoteReopen: {}, deleteQuote: deleting, emailQuote: sending, makeRepeat: back, pauseRepeat: back, resumeRepeat: {}, deleteRepeat: deleting }),
   ...later(async () => (await import("./finishMoney")).MONEY, { addExpense: back, addExpenses: back, addReceipt: back, changeExpense: back, deleteExpense: gone, expectCost: back, expectedRemind: back, deleteExpected: gone, expectedCame: back, addRepeatCost: back, changeRepeatCost: back, pauseRepeatCost: back, deleteRepeatCost: gone,
-    addBill: back, billPaid: back, changeBill: back, deleteBill: gone, addTrip: back, changeTrip: {}, deleteTrip: deleting, addDrive: back, deleteDrive: gone, sortRule: back, deleteSortRule: gone, taxFiled: back, taxUnfiled: back, taxPaid: back, writeDown: back, writeOff: {}, sharePaid: back }),
+    addBill: back, billPaid: back, changeBill: back, deleteBill: gone, addTrip: back, changeTrip: {}, deleteTrip: deleting, addDrive: back, deleteDrive: gone, sortRule: back, deleteSortRule: gone, taxFiled: back, taxUnfiled: back, taxPaid: back, writeDown: back, writeOff: {}, sharePaid: back, setShare: back }),
   ...later(async () => ({ downloadFile: (await import("./downloads")).downloadFile }), { downloadFile: { busy: "Making it…" } }),
   ...later(async () => ({ showMoney: (await import("./showMoney")).showMoney }), { showMoney: {} }),
+  ...later(async () => { const { showCustomers, showOrder } = await import("./showPeople"); return { showCustomers, showOrder }; }, { showCustomers: {}, showOrder: {} }),
+  ...later(async () => { const { showVisitors, showGaps, showReviews, showLeft, switchWay } = await import("./showShop"); return { showVisitors, showGaps, showReviews, showLeft, switchWay }; }, { showVisitors: {}, showGaps: {}, showReviews: {}, showLeft: {}, switchWay: { busy: "Switching…", undo: true } }),
   ...later(async () => (await import("./finishDelivery")).DELIVERY, { changeRate: back, addRate: back, deleteRate: gone, addPlaces: back, removePlaces: gone, shippingRules: back, addShippingGroup: { busy: "Adding…" }, moveToShippingGroup: back, deleteShippingGroup: deleting, liveRates: back, setPickup: back, setDeliveryArea: back, deleteLocal: gone, setReturns: back, showShipping: {} }),
   ...later(async () => (await import("./finishSettings")).SETTINGS, { shopDoors: back, taxSetup: back, taxRate: back, deleteTaxRate: gone, duties: back, showTax: {} }),
   ...later(async () => (await import("./finishEmails")).EMAILS, { emailSwitch: back, emailWords: back, emailTiming: back, emailSender: back, ownerEmail: back, testEmail: sending, showEmails: {} }),

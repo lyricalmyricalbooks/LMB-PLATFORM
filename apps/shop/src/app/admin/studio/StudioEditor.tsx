@@ -11,14 +11,13 @@ import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
 import { createContext, lazy, Suspense, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { HelperLogo } from "../helper/HelperLogo";
 import { sampleSectionList } from "./presetContent";
 import { BeforeAfter } from "./BeforeAfter";
 import type { HelperHost } from "./StudioHelper";
 import type { SiteCtx } from "./siteFacts";
 import "../helper/helperChat.css";
 import "./studioHelper.css";
-import { Sparkles, ArrowLeft, ChevronDown, Clock, ChevronRight, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Redo2, Search, ShieldCheck, SlidersHorizontal, Smartphone, ListChecks, MousePointer2, Tablet, Undo2, Link2, X } from "lucide-react";
+import { Sparkles, ChevronDown, Clock, ChevronRight, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Redo2, Search, ShieldCheck, SlidersHorizontal, Smartphone, ListChecks, MousePointer2, Tablet, Link2, X } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
 import {
@@ -92,7 +91,7 @@ import { type Workspace } from "../themeStore";
 import { writeDesignValue } from "../../features/site/designModel";
 import { StudioPageOverrides, fieldPageOverride, shown as shownValue } from "./StudioPageOverrides";
 import { fineTuneConflict } from "./fineTuneConflicts";
-import { StudioRail, WORKSPACES, WorkspaceSwitch, railHome, workspaceLabel } from "./StudioRail";
+import { WORKSPACES, WorkspaceSwitch, railHome, workspaceLabel } from "./StudioRail";
 import { MediaPickerDialog, StudioMediaPanel, StudioPhotoPanel, useMediaLibrary } from "./StudioMedia";
 import { StudioTopBar } from "./StudioTopBar";
 import { partName, partPhoto } from "./partNames";
@@ -122,7 +121,6 @@ import { applyPhotoAlt, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget,
 import { friendlyError } from "./friendlyError";
 import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
-import { TemplatePicker } from "./TemplatePicker.tsx";
 import { currentOption, pickerOptions, type PickerOption } from "./templatePicker";
 import { loadUiState, saveUiState, uiStateKey, type Zoom } from "./studioUiState";
 import { auth } from "../../../lib/firebase";
@@ -203,8 +201,6 @@ const btn =
   "inline-flex items-center gap-1.5 px-3 h-9 text-xs font-bold border border-neutral-300 rounded-lg bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed";
 const btnPrimary =
   "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
-const iconBtn =
-  "inline-flex items-center justify-center w-9 h-9 min-w-[36px] min-h-[36px] rounded-md text-neutral-600 hover:bg-neutral-200 disabled:opacity-30";
 
 // Clicking a region in the preview (data-studio-target) focuses the matching panel here.
 type StudioFocus = { id: string | null; nonce: number };
@@ -348,7 +344,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [mode, setMode] = useState<"edit" | "browse">("edit");
   // Which panel shows: the list or a workspace ("outline"), what is picked ("settings"), or only the page ("preview").
   // A phone lays them over the page; on a computer the panel sits beside it, and is there only when it is one of the first two.
-  const [mobilePanel, setMobilePanel] = useState(initialLocation?.leftTab === "pages" || (!narrow && initialLocation?.leftTab) ? "outline" : "preview");
+  const [mobilePanel, setMobilePanel] = useState(initialLocation?.leftTab ? "outline" : "preview");
   /** A photo clicked on the page (computers): the panel shows Choose a photo for it. */
   const [photoPick, setPhotoPick] = useState<{ sectionId: string; blockId: string | null; key: string } | null>(null);
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
@@ -1036,7 +1032,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_EDIT_MAP", items: editable }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || "Shop name", multiline: key === "announcementText", editable: true })) }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device},window.location.origin); } catch { /* ignore */ }
-    try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_PHOTO_MAP", items: photos, panel: !narrow }, window.location.origin); } catch { /* ignore */ }
+    try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_PHOTO_MAP", items: photos, panel: true }, window.location.origin); } catch { /* ignore */ }
   }, [templates, device, productSurface, narrow]); // eslint-disable-line react-hooks/exhaustive-deps
   // The edit map is a full scan of every section; run it only once typing/dragging settles, and when idle.
   useEffect(() => {
@@ -1083,8 +1079,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { setPreviewStatus("loading"); const timer = setTimeout(() => setPreviewStatus(s => s === "loading" ? "error" : s), 15000); return () => clearTimeout(timer); }, [previewUrl, previewRevision]);
 
   // Open the settings behind a click-to-edit target (from the preview or the page structure).
-  /** `keepElement`: called from the open part's own inspector ("Open in Style"), so on phones that part stays open. */
-  const openTarget = (target: string, label = "", keepElement = false) => {
+  const openTarget = (target: string, label = "") => {
     const [kind, rest = ""] = target.split(":");
     if (kind === "menus" && rest.startsWith("header")) { setLeftTab("sections"); openHeader(rest === "header-main" ? "main" : "links", true); return; }
     if (kind === "menus" && (rest === "links" || rest.startsWith("footer"))) { setLeftTab("sections"); openFooter(rest === "footer-main" ? "main" : "links", true); return; }
@@ -1094,7 +1089,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setSelectedId(null); setBlockId(null);
     // A part opened earlier (in the inspector) is not what the owner asked for now: close it so the path and Back stay true.
     // On computers settings share the left panel with the part's own, so the part closes there too.
-    if (selectedElement && (!keepElement || !narrow)) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
+    if (selectedElement) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
     if (tab === "style") { setStyleSearch(""); setStyleCategory(EXTRA_STYLE_CATEGORIES[rest] ? rest : null); }
     setStyleFocus(tab === "style" && STYLE_GROUPS.some(g => g.id === rest) ? { id: rest, label: label || (STYLE_GROUPS.find(g => g.id === rest)?.title || rest) } : null);
     if (tab === "text") { setCopyFilter(""); setTextCategory(rest); }
@@ -1176,6 +1171,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   /** Words Make it yours is about to have typed: asked again when the page has loaded, until it answers. */
   const typeHere = useRef<{ type: "TYPE_HERE"; sectionId?: string; blockId?: string; key?: string } | null>(null);
+  const typedForPrompt = useRef(false);
   const goToSpot = (spot: YoursSpot) => {
     closePanel(); setPagesOpen(false);
     if (mode !== "edit") setMode("edit");
@@ -1289,7 +1285,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const region = el.region && REGION_GROUPS.flatMap(g => g.regions).find(r => r.id === el.region);
     if (region) { openRegion(region.id, region.label); return; }
     const target = primaryTarget(el.target);
-    if (target) openTarget(target, el.label, true);
+    if (target) openTarget(target, el.label);
   };
   const regionToggleState = (id: string) => {
     const region = REGION_GROUPS.flatMap(g => g.regions).find(r => r.id === id);
@@ -1375,7 +1371,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const d = e.data;
       if (d.type === "PREVIEW_ERROR") say("err", `The preview hit an error: ${String(d.message).slice(0, 200)}`);
       if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); sendPreviewState(); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
-      if (d.type === "TYPE_HERE_DONE") typeHere.current = null;
+      if (d.type === "TYPE_HERE_DONE") { typeHere.current = null; typedForPrompt.current = true; }
       // Not words the page can type in (a logo picture, a part that hides its heading): its settings open instead.
       if (d.type === "TYPE_HERE_MISSED" && typeHere.current) {
         typeHere.current = null;
@@ -1433,9 +1429,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           flashPanelRef.current(`[data-section-field="${CSS.escape(d.field)}"]`);
         }
         setPhotoPick(null);
-        // On a computer the panel opens beside the page. On a phone, tapping the page picks a part and stays on the page
-        // (its toolbar is there); the toolbar's Edit (open) brings up the settings. From the other tabs, picking still opens them.
-        if (!d.typing) setMobilePanel(panel => (d.open || !narrowRef.current || panel !== "preview" ? "settings" : panel));
+        // Its settings open beside the page, or under it on a phone. Words that are being typed in need no panel.
+        if (!d.typing || d.open) setMobilePanel("settings");
       }
       if (d.type === "SECTION_MOVE" && d.sectionId && d.beforeId) {
         change(current => applyCanvasAction(current, d, getBlocksKey));
@@ -1504,6 +1499,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       }
       if (d.type === "TEXT_EDIT_START") { inlineEditingRef.current = true; setInlineEditing(typeof d.label === "string" ? d.label : "Text"); }
       if (d.type === "TEXT_EDIT_END") {
+        // Words the green prompt asked for: done with them, the prompt comes back with what is next.
+        if (typedForPrompt.current) { typedForPrompt.current = false; setSelectedId(null); setBlockId(null); }
         inlineEditingRef.current = false; setInlineEditing(null);
         // Escape: this visit's typing goes as if it never happened, without leaving a step in Undo.
         if (d.cancelled && d.session) {
@@ -1524,8 +1521,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         flashPanelRef.current(`[data-section-field="${CSS.escape(d.key)}"]`, true);
         return;
       }
-      // A photo clicked on a computer, or double-clicked there: Choose a photo opens in the panel.
-      if (d.type === "PHOTO_SELECT" || (d.type === "PHOTO_REPLACE" && !narrowRef.current)) {
+      // A photo clicked on the page, or its Change photo: Choose a photo opens in the panel.
+      if (d.type === "PHOTO_SELECT" || d.type === "PHOTO_REPLACE") {
         const target = photoTarget(designRef.current, d, { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey });
         if (!target) return;
         choosePhoto(target);
@@ -1770,8 +1767,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         break;
       }
       case "deselect":
-        if (!narrow) { if (mode === "browse") setMode("edit"); else closePanel(); }
-        else if (selectedId) { setSelectedId(null); setBlockId(null); } else if (selectedElement) closeElement();
+        if (mode === "browse") setMode("edit"); else closePanel();
         break;
       case "delete": if (selected && !blockId) delSection(selected.id); break;
       case "duplicate": if (selected) dupSection(selected.id); break;
@@ -2368,6 +2364,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const starterLive = Boolean(published?.themeBase?.id);
   const yours = useMemo(() => yoursItems({ design, live: starterLive ? published : null, words: shopWords, lookSeen }), [design, starterLive, published, shopWords, lookSeen]);
   const yoursLeft = yours.some(i => !i.done);
+  // On a phone the settings take the lower half: what is being changed moves up into the half that is left.
+  const sheetOpen = narrow && mobilePanel === "settings" && (!!selectedId || !!selectedElement);
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const t = setTimeout(() => { if (selectedElement) postPreview({ type: "SELECT_NODE", key: selectedElement.key, scroll: true }); else highlight(selectedId, true); }, 260);
+    return () => clearTimeout(t);
+  }, [sheetOpen, selectedId, blockId, selectedElement?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   // One the owner looked at and left for later goes to the back, so the prompt never keeps asking for the same thing.
   const [yoursAsked, setYoursAsked] = useState<YoursItem["id"][]>([]);
   const goYours = (item: YoursItem) => { setYoursAsked(a => [...a.filter(id => id !== item.id), item.id]); if (item.spot) goToSpot(item.spot); else { setPagesOpen(false); openLook(); } };
@@ -2410,8 +2413,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               </div>
               <small>Click to go there. Drag to reorder.</small>
             </> : <>
-              <strong>{!narrow && railHome(leftTab) === "style" ? "Look" : workspaceLabel(railHome(leftTab))}</strong>
-              <WorkspaceSwitch active={leftTab} onSelect={selectRail} onLooks={!narrow && railHome(leftTab) === "style" ? () => { setLeftTab("style"); setStyleCategory(null); setStyleFocus(null); setStyleSearch(""); setLookOn(true); } : undefined} />
+              <strong>{railHome(leftTab) === "style" ? "Look" : workspaceLabel(railHome(leftTab))}</strong>
+              <WorkspaceSwitch active={leftTab} onSelect={selectRail} onLooks={railHome(leftTab) === "style" ? () => { setLeftTab("style"); setStyleCategory(null); setStyleFocus(null); setStyleSearch(""); setLookOn(true); } : undefined} />
               <small>{leftTab === "essentials" ? "The first things to set. Every setting holds the rest." : leftTab === "style" ? "Choose a category or search every setting." : leftTab === "text" ? "Edit the words your shoppers see." : leftTab === "menus" ? "Manage links, categories and their order." : leftTab === "media" ? "Upload images, describe them and see where each is used." : "Create pages and edit their content or layout."}</small>
             </>}
           </div>
@@ -2422,7 +2425,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               nameField={(() => { const hit = essentialCopyField("siteName"); return hit ? <StudioCopyField field={hit.field} design={design} settings={settings} aiWhere={hit.group} onChange={value => setCopy("siteName", value)} /> : null; })()}
               logoField={(() => { const hit = essentialStyleField("logoUrl"); return hit ? renderStyleField(hit.group, hit.field) : null; })()}
               nextFour={makeItNext} stillSample={makeItSample} onGo={item => goSetup(item)} onClose={() => setMakeIt(false)} />}
-            {lookOpen && !brandKit && !makeIt && <StudioLook design={design} change={change} onClose={narrow ? () => setLookOn(false) : undefined}
+            {lookOpen && !brandKit && !makeIt && <StudioLook design={design} change={change}
               starterStyles={design.themeBase?.id ? offeredStyles(design.themeBase.id, starterChoice) : []} surfaceIds={surfaceIds}
               field={(key, label) => { const hit = essentialStyleField(key); return hit ? renderStyleField(hit.group, { ...hit.field, label }) : null; }}
               onEverySetting={() => { setLookOn(false); setLeftTab("style"); }}
@@ -2818,13 +2821,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       setup={{ items: setupItems, onGo: goSetup }} />
   );
   const canvasPanel = (
-        <main className="studio-canvas" onClick={e => { if (!narrow && mode === "edit" && e.target === e.currentTarget) closePanel(); }}>
+        <main className="studio-canvas" onClick={e => { if (mode === "edit" && e.target === e.currentTarget) closePanel(); }}>
           {/* Shown only when there is something to say: a scheduled time, a link that didn't open, a preview loading or failing. */}
           <div className="studio-canvas-status" data-quiet={previewAt === undefined && !(linkHint && mode === "edit") && previewStatus === "ready" && !viewTools || undefined}>
             {previewAt !== undefined && <button type="button" className={btn} onClick={() => setPreviewAt(undefined)}>
               {/^fr/i.test(document.documentElement.lang) ? "Revenir à maintenant" : "Back to now"}
             </button>}
-            {linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. {narrow ? "Press Studio actions, then Try the links, to follow them." : "Press the eye at the top to use the page as a shopper."}</span>}
+            {linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. {narrow ? "To follow them, press Studio actions, then See it as a shopper." : "Press the eye at the top to use the page as a shopper."}</span>}
             <span role="status" className={previewStatus === "error" ? "studio-preview-status is-error" : previewStatus === "loading" ? "studio-preview-status" : "studio-preview-status is-ready"}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             {viewTools && <>
               {device === "desktop" && <label className="studio-zoom"><span className="studio-zoom-word">Screen width</span><select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
@@ -2834,8 +2837,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <button type="button" className="studio-text-button" onClick={() => setViewTools(false)}>Done</button>
             </>}
           </div>
-          {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
-          <StudioPreviewFrame deviceWidth={canvasWidth} fill={!narrow && device === "desktop" && desktopWidth === 1200 && zoom === "fit"} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
+          {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a product in All pages to see this page.</p> :
+          <StudioPreviewFrame deviceWidth={canvasWidth} fill={zoom === "fit" && (narrow ? device === "mobile" : device === "desktop" && desktopWidth === 1200)} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
           </StudioPreviewFrame>}
           {helperDesign && <BeforeAfter side={helperSide} onSide={setHelperSide} />}
@@ -2849,6 +2852,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       return ((piece ? part?.querySelector(`[data-fm-block="${CSS.escape(piece)}"]`) : part)?.textContent || "").replace(/\s+/g, " ").slice(0, 6000);
     } catch { return ""; }
   };
+  /** The product page's and shop page's own part, which takes small pieces (a shipping note) that no section can. */
+  const fixedPart = showGlobal ? undefined : sections.find(s => isRequiredPart(s.type));
+  const [addPiece, setAddPiece] = useState(false);
   const PartPanel = selected?.type === SHOP_PART.type ? StudioShopPart : StudioProductPart;
   const partPanel = selected && isPagePart(selected.type) && (
           <PartPanel section={selected} blockId={blockId} design={design} settings={settings} surface={productSurface}
@@ -2862,7 +2868,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
             onToggle={() => setList(l => toggleSection(l, selected.id), { label: `${selected.visible === false ? "Show" : "Hide"} ${sectionTitle(selected).label}` })}
             onBack={() => { setSelectedId(null); setBlockId(null); setMobilePanel("outline"); }} backLabel={pageName}
-            onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }} />
+            addAsked={addPiece} onAddSeen={() => setAddPiece(false)} />
   );
   const inspectorPanel = partPanel || selected && (
           <StudioInspector section={selected} blockId={blockId} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} showKey={sectionField?.key}
@@ -2880,17 +2886,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onPosition={positionSection} positions={sections.map(item => ({ id: item.id, label: sectionTitle(item).label }))}
             onMoveBlock={outlineActions.moveBlock}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
-            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }}
+            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }}
             design={design} look={thumbLook} designs={selectedDesigns} designId={selected ? currentDesignId(selected) : undefined} onDesign={changeDesign} listProps={listProps}
             onKeepSample={() => setList(l => l.map(x => x.id === selected.id ? { ...x, sample: false } : x), { label: "Keep the sample section" })}
             onBlankSample={() => setList(l => l.map(x => x.id === selected.id ? (({ sample: _s, ...rest }) => ({ ...rest, settings: { ...(getSectionMeta(x.type)?.defaults || {}) } }))(x as any) : x), { label: "Start the section blank" })} />
-  );
-
-  const inspectorEmpty = (
-          <div className="studio-inspector-empty" role="note">
-            <strong>Nothing selected</strong>
-            <span>Click anything on your page to change it.</span>
-          </div>
   );
 
   const selectedTabs = useMemo(() => selectedElement ? elementTabs(selectedElement, device, design) : null, [selectedElement, device, design]);
@@ -2905,7 +2904,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             sharedCount={Array.isArray(design.headerSections) ? design.headerSections.length : 0}
             onOpenShared={() => { closeElement(); setLeftTab("sections"); setShowGlobal(true); setGlobalGroup("headerSections"); setMobilePanel("outline"); }}
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
-            backLabel={pageName} onClose={closeElement} />
+            backLabel={pageName} />
   );
   const footerPath = selectedElement ? structurePath(structure, selectedElement.key)[0] : "";
   // "Payment icons" and "Social media icons" also name parts of other pages: only the footer's own open here.
@@ -2918,7 +2917,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             sharedCount={Array.isArray(design.globalSections) ? design.globalSections.length : 0}
             onOpenShared={() => { closeElement(); setLeftTab("sections"); setShowGlobal(true); setGlobalGroup("globalSections"); setMobilePanel("outline"); }}
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
-            backLabel={pageName} onClose={closeElement} />
+            backLabel={pageName} />
   );
   const elementPanel = headerPanel || footerPanel || selectedElement && selectedTabs && (
           <StudioElementInspector element={selectedElement} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
@@ -2927,20 +2926,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onCopy={(key, value) => setCopy(key, value)}
             onOpenTheme={() => openElementInTheme(selectedElement)}
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); setLeftTab("text"); setMobilePanel("outline"); }}
-            onOpenTarget={target => openTarget(target, selectedElement.label, true)}
+            onOpenTarget={target => openTarget(target, selectedElement.label)}
             onBack={() => {
               setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null);
               if (parentOfElement) { setSelectedId(parentOfElement.sectionId); setBlockId(parentOfElement.blockId); highlight(parentOfElement.sectionId, true, parentOfElement.blockId); return; }
               setMobilePanel("outline");
             }}
-            backLabel={parentOfElement?.label || pageName} inside={Boolean(parentOfElement)} onClose={closeElement} />
+            backLabel={parentOfElement?.label || pageName} inside={Boolean(parentOfElement)} />
   );
 
   // The path (Back and where you are) sits at the top of the left panel on a computer, and under the top bar on a phone.
   // The page's own list and a picked part's settings have their own way back, so the path is for the other workspaces.
-  // At the top of a workspace its own heading already says where you are, so a computer shows no path there.
+  // At the top of a workspace its own heading already says where you are, so no path is shown there.
   const crumbs = placeCrumbs(place, placeLabels);
-  const crumbsBar = leftTab !== "sections" && !selected && !selectedElement && (narrow || crumbs.length > 1) && (
+  const crumbsBar = leftTab !== "sections" && !selected && !selectedElement && crumbs.length > 1 && (
       <StudioBreadcrumb
         crumbs={crumbs.map(c => ({ label: c.label, onSelect: crumbAction(c.level) }))}
         onBack={goBackPlace} canBack={placeHist.back.length > 0}
@@ -2971,7 +2970,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const picked = !blockPicker && mobilePanel === "settings" ? photoPanel || (selected ? inspectorPanel : elementPanel) : null;
   const panelOpen = mode === "edit" && (!!blockPicker || mobilePanel === "outline" || Boolean(picked));
   const openNow: "parts" | "add" | "look" | null = adding !== null ? "add" : !panelOpen || picked || blockPicker ? null : brandKit || makeIt ? null : leftTab === "sections" ? "parts" : railHome(leftTab) === "style" ? "look" : null;
-  const shopperView = !narrow && mode === "browse";
+  const shopperView = mode === "browse";
   const statusChip = (
         <span className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100" role="status" data-studio-status={dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
           title={statusTitle}>
@@ -2984,8 +2983,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   );
   const studioActions = [
           ...(!beforeShop ? [{ label: "View website", icon: <Eye size={14} />, onSelect: openPreviewTab }] : []),
-          ...(narrow ? [{ label: mode === "edit" ? "Try the links" : "Back to editing", icon: <MousePointer2 size={14} />, onSelect: () => setMode(m => m === "edit" ? "browse" : "edit") }] : []),
-          ...(!narrow ? WORKSPACES.filter(w => ["pages", "text", "media"].includes(w.id)).map(w => ({ label: w.label, icon: <w.Icon size={14} />, onSelect: () => selectRailButton(w.id) })) : []),
+          ...(narrow ? [{ label: "See it as a shopper", icon: <MousePointer2 size={14} />, onSelect: () => afterTyping(() => { setPagesOpen(false); closePanel(); setMode("browse"); }) },
+            ...(hist.future.length ? [{ label: "Redo", icon: <Redo2 size={14} />, onSelect: () => stepHistory("redo") }] : [])] : []),
+          ...WORKSPACES.filter(w => ["pages", "text", "media"].includes(w.id)).map(w => ({ label: w.label, icon: <w.Icon size={14} />, onSelect: () => selectRailButton(w.id) })),
           { label: "Find anything", icon: <Search size={14} />, onSelect: () => setFindOpen(true) },
           ...(!narrow ? [{ label: "What's left to do", icon: <ListChecks size={14} />, hint: toDos ? String(toDos) : undefined, onSelect: () => openWorkbench("setup") }] : []),
           { label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOnStarter(false); setHistoryOpen(true); loadVersions(); } },
@@ -3003,44 +3003,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     <StudioPickerProvider value={pickerData}>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
-    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel} data-shopper={shopperView || undefined} data-helper={helperOpen || undefined}>
+    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-panel={panelOpen || undefined} data-typing={!!inlineEditing || undefined} data-shopper={shopperView || undefined} data-helper={helperOpen || undefined}>
       {shopperView ? <div className="studio-shopper-pill" role="status"><span>You're seeing it as a shopper</span>
         <button type="button" className={btnPrimary} data-studio-mode-switch aria-pressed="true" onClick={() => setMode("edit")}>Back to editing</button></div>
-      : !narrow ? <StudioTopBar exitLabel={beforeShop ? "Done" : "Exit"} onExit={() => afterTyping(exit)}
+      : <StudioTopBar compact={narrow} exitLabel={beforeShop ? "Done" : "Exit"} onExit={() => afterTyping(exit)}
         picker={<AllPagesButton current={pickerCurrent} open={pagesOpen} onToggle={() => afterTyping(() => setPagesOpen(on => !on))} />}
         open={openNow} onParts={() => afterTyping(() => { setPagesOpen(false); openParts(); })} onAdd={() => afterTyping(() => { setPagesOpen(false); openAdd(); })} onLook={() => afterTyping(() => { setPagesOpen(false); openLook(); })}
         status={statusChip} undo={hist.past.length ? undoLabel(hist) : null} redo={hist.future.length ? redoLabel(hist) : null}
         onUndo={() => afterTyping(() => stepHistory("undo"))} onRedo={() => afterTyping(() => stepHistory("redo"))}
         onShopper={() => afterTyping(() => { setPagesOpen(false); setMode("browse"); })} phone={device === "mobile"} onPhone={() => setDevice(device === "mobile" ? "desktop" : "mobile")}
         helper={helper && !beforeShop ? { open: helperOpen, onToggle: () => afterTyping(() => showHelper(!helperOpen)) } : null}
-        actions={studioActions} publish={publishButton} />
-      : <header className="studio-topbar">
-        <button className={btn} onClick={() => afterTyping(exit)}><ArrowLeft size={14} aria-hidden="true" /> <span className="studio-topbar-label">{beforeShop ? "Done" : "Exit"}</span></button>
-        <TemplatePicker options={pickerList} current={pickerCurrent} onPick={pickPage} />
-        <button className={iconBtn} data-studio-find onClick={() => setFindOpen(true)} aria-label="Find anything (Ctrl+K)" title="Find any setting, word, page, section or action (Ctrl+K)"><Search size={15} aria-hidden="true" /></button>
-        <div className="studio-device-group flex items-center gap-0.5" role="group" aria-label="Preview size">
-          {([["desktop", Monitor, "Computer"], ["tablet", Tablet, "Tablet"], ["mobile", Smartphone, "Phone"]] as const).map(([d, Icon, name]) => (
-            <button key={d} className={`${iconBtn} ${device === d ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
-              onClick={() => setDevice(d)} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={device === d}><Icon size={15} /></button>
-          ))}
-        </div>
-        <button className={iconBtn} disabled={!hist.past.length} onClick={() => afterTyping(() => stepHistory("undo"))} aria-label="Undo (Ctrl+Z)" title={hist.past.length ? `Undo: ${undoLabel(hist)} (Ctrl+Z)` : "Nothing to undo"}><Undo2 size={15} /></button>
-        <button className={iconBtn} disabled={!hist.future.length} onClick={() => afterTyping(() => stepHistory("redo"))} aria-label="Redo (Ctrl+Shift+Z)" title={hist.future.length ? `Redo: ${redoLabel(hist)} (Ctrl+Shift+Z or Ctrl+Y)` : "Nothing to redo"}><Redo2 size={15} /></button>
-        <div className="studio-topbar-gap flex-1" />
-        {/* Every change saves itself, so this says where the work is instead of offering a Save button. */}
-        {statusChip}
-        {helper && !beforeShop && <button type="button" className="studio-ask-helper" data-studio-ask-helper aria-pressed={helperOpen} onClick={() => afterTyping(() => showHelper(!helperOpen))}
-          title="Say what you'd like to change and see it on the page"><HelperLogo size={20} /> <span>Ask the Helper</span></button>}
-        {mode === "browse" && <button type="button" className={btn} data-studio-mode-switch aria-pressed={true} onClick={() => setMode("edit")}
-          title="Go back to changing things. Right now links and buttons work like on your shop.">Back to editing</button>}
-        <div className="studio-tools-menu"><span>Studio actions</span><ActionMenu label="Studio actions" actions={studioActions} /></div>
-        {publishButton}
-      </header>}
+        actions={studioActions} publish={publishButton} />}
 
-      {narrow && crumbsBar}
       {/* Read aloud when a section is added or removed; the list itself shows no count. */}
       <span className="studio-sr" role="status" data-studio-section-count>{(showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}`}</span>
-      <div className="studio-mobile-tabs" role="tablist" aria-label="Studio workspace">{[["outline", "Sections"], ["preview", "Preview"], ["settings", "Edit"]].map(([panel, name]) => <button key={panel} role="tab" aria-selected={mobilePanel === panel} onClick={() => setMobilePanel(panel)}>{name}</button>)}</div>
       {/* A release changed the shop's starter: one line under the bar, with the way to Compare with the starter (starterVersions.ts). */}
       {lookUpdate && !lookUpdateSeen && !brandKit && !makeIt && !lookOpen && !shopperView && <div className="studio-recovery" role="status" data-studio-look-update>
         <span>A new version of {lookUpdate.name} is ready. Your own changes stay on top.</span>
@@ -3087,16 +3063,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
       <FocusContext.Provider value={focus}>
       <div className="studio-workspace" {...inertWhen(busy === "discard")}>
-        {pagesOpen && !narrow && <StudioAllPages options={pickerList} current={pickerCurrent} beforeShop={beforeShop} picture={pageOf}
+        {pagesOpen && <StudioAllPages options={pickerList} current={pickerCurrent} beforeShop={beforeShop} picture={pageOf}
           groups={allPages({ templates, options: pickerList, pages, draft: design, live: published, productSlug, collectionSlug })}
           onPick={pickPage} onClose={() => setPagesOpen(false)}
           onAddPage={() => { setPagesOpen(false); selectRail("pages"); setMobilePanel("outline"); setNewPageRequest(n => n + 1); }} />}
-        {narrow ? <>
-          <StudioRail active={leftTab} onSelect={selectRailButton} />
-          {sidebarPanel}
-          {canvasPanel}
-          {selected ? inspectorPanel : elementPanel || <aside className="studio-inspector" aria-label="Content settings">{inspectorEmpty}</aside>}
-        </> : (
           <div className="studio-panels">
             {/* The panel is here only while something is picked or opened; the page gets the whole width the rest of the time. */}
             {panelOpen && <div id="studio-left" key="panel" className="studio-left-col" data-workspace={leftTab} data-wide={(!picked && adding === null && ["pages", "menus", "text", "media"].includes(leftTab)) || undefined}>
@@ -3106,7 +3076,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             </div>}
             <div id="studio-canvas" key="canvas" className="studio-canvas-col">{canvasPanel}</div>
           </div>
-        )}
         {helperHost && helperCtx && <Suspense fallback={null}><StudioHelper host={helperHost} ctx={helperCtx} publishAsked={helperPublish} busy={busy !== null && busy !== "draft"}
           onPreview={(next) => { setHelperDesign(next && finished(designRef.current, next)); if (next) setHelperSide("after"); }}
           onPage={id => { setShowGlobal(false); setSelectedId(null); setBlockId(null); setTemplateId(id); }}
@@ -3114,7 +3083,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           onKeep={(apply, label) => change(apply, { label })}
           summary={next => publishSummary(published, next)} onPublish={publishFromHelper} onClose={() => showHelper(false)} /></Suspense>}
       </div>
-      {!picked && !panelOpen && !pagesOpen && adding === null && !shopperView && !helperOpen && !inlineEditing && confirmAction !== "publish" && (yoursLeft || (!starterLive && !beforeShop)) &&
+      {!picked && !panelOpen && !(narrow && selectedId) && !pagesOpen && adding === null && !shopperView && !helperOpen && !inlineEditing && confirmAction !== "publish" && (yoursLeft || (!starterLive && !beforeShop)) &&
         <StudioYoursPrompt items={yours} asked={yoursAsked} onNext={item => afterTyping(() => goYours(item))} onPublish={beforeShop ? null : () => afterTyping(() => setConfirmAction("publish"))} />}
       </FocusContext.Provider>
       </MediaPickerContext.Provider>
@@ -3218,6 +3187,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         surface={showGlobal ? globalGroup : template.id} place={addPlace} startOnAi={addWithAi}
         onPick={addSection} onPickBestPlace={addSectionBestPlace} onPickPreset={addPreset} onAddDraft={aiOn ? addDraftedSection : undefined}
         onRenamePreset={renamePresetAsk} onDeletePreset={deletePresetNow} onRenameShared={renameSharedAsk} onDeleteShared={deleteSharedNow}
+        small={fixedPart && { text: fixedPart.type === SHOP_PART.type ? "Something small above the products, such as a delivery note?" : "Something small beside the price, such as a shipping note?",
+          onOpen: () => { setAdding(null); setSelectedElement(null); setSelectedId(fixedPart.id); setBlockId(null); setMobilePanel("settings"); setAddPiece(true); } }}
         onClose={() => setAdding(null)} />}
       {/* Last, so a question asked from inside another dialog (History, Media…) opens on top of it. */}
       {confirmNode}

@@ -25,6 +25,7 @@ import { taxRatesApi } from "../stockroom/taxRates";
 import { blankSub, checkSub, isDuplicateSub, postDueCharges, recurringList, removeSub, saveSub, subToForm, togglePause, type SubForm } from "../stockroom/taxRecurring";
 import { addRule, categoryFromRules, normalizeRuleText, removeRule, rulesOf } from "../stockroom/taxRules";
 import { deleteTrip, saveTrip, tripExpenseCount, tripProblem, tripToForm, type TripForm } from "../stockroom/taxTrips";
+import { SHOP_CURRENCY } from "../moneySign";
 import type { FinishCheck, Finisher } from "./finish";
 import { bookIn, card, dayText, GONE, load, matches, moveId, n, one, publishersOnly, type Rec, type Row, saveBook, saveSetting, stateOf, stop, today, UNDO } from "./stockroomFind";
 
@@ -402,7 +403,43 @@ const sharePaid: Finisher = card({
   },
 });
 
+// ── What someone gets of each sale ──
+const tiersOf = (book: Rec): Rec[] => (Array.isArray(book.profitTiers) ? book.profitTiers : []);
+const shareWords = (tiers: Rec[], cur: string) => tiers.map((t, i) => `${Number(t.artistPct) || 0}%${tiers.length > 1 ? (Number(t.revenueUpTo) > 0 ? ` up to ${fmt(Number(t.revenueUpTo), cur)} of sales` : i ? " after that" : "") : ""}`).join(", then ") || "No share";
+const shares = new Map<string, { book: string; tiers: Rec[]; author: string }>();
+const putShare = (id: string, tiers: Rec[], author: string) => saveSetting("catalog", (current) => {
+  const catalog = { ...((current as Rec) || {}) };
+  if (!catalog[id]) stop("This item is no longer in the stockroom.");
+  return { ...catalog, [id]: { ...catalog[id], profitTiers: tiers, author } };
+});
+const shareAsked = async ({ product, percent, maker }: { product: string; percent: number; maker: string }) => {
+  await publishersOnly();
+  const book = bookIn(await load(), product) as Rec, tiers = percent ? [{ revenueUpTo: null, artistPct: percent }] : [];
+  return { book, tiers, author: maker || String(book.author || ""), cur: String(book.currency || SHOP_CURRENCY) };
+};
+const setShare: Finisher = card({
+  busy: "Saving…",
+  async check(args) {
+    const { book, tiers, author, cur } = await shareAsked(args), was = shareWords(tiersOf(book), cur), will = shareWords(tiers, cur);
+    if (tiers.length && !author) return { stop: "Who gets it? Say their name too." };
+    if (was === will && author === String(book.author || "")) return { stop: "That's their share already." };
+    return { yes: tiers.length ? "Set the share" : "End the share", rows: [["Product", String(book.title)], ...(author ? [["Who", author === String(book.author || "") || !book.author ? author : `${book.author} → ${author}`] as Row] : []), ["Of the sale price", `${was} → ${will}`], ["Counts for", "Every sale of it, the ones already made too"], UNDO] };
+  },
+  async run(args, id) {
+    const { book, tiers, author } = await shareAsked(args);
+    shares.set(id, { book: book.id, tiers: tiersOf(book), author: String(book.author || "") });
+    await putShare(book.id, tiers, author);
+    return tiers.length ? "Set. Shares and royalties shows what they are owed." : "Ended.";
+  },
+  async undo(_args, id) {
+    const was = shares.get(id);
+    if (!was) throw new Error("This page was reloaded since, so ask me to change it back.");
+    await putShare(was.book, was.tiers, was.author);
+    return "Put back as it was.";
+  },
+});
+
 export const MONEY: Record<string, Finisher> = {
   addExpense, addExpenses, addReceipt, changeExpense, deleteExpense, expectCost, expectedRemind, deleteExpected, expectedCame, addRepeatCost: { ...addRepeatCost, undo: repeatUndo }, changeRepeatCost, pauseRepeatCost, deleteRepeatCost,
-  addBill, billPaid, changeBill, deleteBill: deleteBillCard, addTrip, changeTrip, deleteTrip: deleteTripCard, addDrive, deleteDrive, sortRule, deleteSortRule, taxFiled, taxUnfiled, taxPaid, writeDown, writeOff, sharePaid,
+  addBill, billPaid, changeBill, deleteBill: deleteBillCard, addTrip, changeTrip, deleteTrip: deleteTripCard, addDrive, deleteDrive, sortRule, deleteSortRule, taxFiled, taxUnfiled, taxPaid, writeDown, writeOff, sharePaid, setShare,
 };

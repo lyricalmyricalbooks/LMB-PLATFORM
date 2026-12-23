@@ -4,7 +4,7 @@
 //
 //   node scripts/move-check.mjs
 //   CHROMIUM_PATH=/path/to/chrome MOVE_SHOTS=dir node scripts/move-check.mjs
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,7 +70,8 @@ try {
 
   console.log("\n▸ A whole move, on screen");
   await open("overview");
-  await card.first().waitFor({ timeout: 8000 }).catch(() => {});
+  // The first page also waits for the dev server to build everything, which is slow on a busy machine.
+  await card.first().waitFor({ timeout: 30000 }).catch(() => {});
   check(await card.count() > 0, "Overview shows Your move so far");
   check(/1 of 5 done/.test(await card.innerText().catch(() => "")), "books already ticked from Get started (1 of 5)");
   await shot("1-overview-start");
@@ -253,9 +254,11 @@ try {
     await own.close();
   };
   const inShop = (p) => p.evaluate(() => { const s = window.__setupShop; return { products: s.books().length, ...Object.fromEntries(Object.entries(s.moved).map(([k, v]) => [k, v.length])), collections: (s.settings.collections || []).length }; });
-  // Each file in a folder of its own: the desktop and phone moves run side by side, and Chrome refuses to read a chosen
-  // file that was written again after it was chosen.
-  const write = (name, body) => { const path = join(mkdtempSync(join(files, "own-")), name); writeFileSync(path, body); return path; };
+  // Written once, before any browser starts: the desktop and phone walks run side by side, and Chrome refuses a file
+  // that is rewritten while it is being read.
+  const write = (name, body) => { const path = join(files, name); writeFileSync(path, body); return path; };
+  const oldFiles = Object.entries(OLD_FILES).map(([n, body]) => write(n, body));
+  const ownSheet = write("my-list.csv", OWN_SHEET);
   const everything = async ({ p, press, heading, fits, take }) => {
     await p.locator("input[inputmode=url]").fill("fernandpine.example");
     await press("Look at my shop");
@@ -263,7 +266,7 @@ try {
     check((await inShop(p)).products === 0, "nothing is saved before the owner says so");
     await fits("what can come over"); await take("found");
     await press("Add files");
-    await p.setInputFiles('input[aria-label="Files from your old shop"]', Object.entries(OLD_FILES).map(([n, body]) => write(n, body)));
+    await p.setInputFiles('input[aria-label="Files from your old shop"]', oldFiles);
     await p.getByText("said yes to my emails").click();
     await fits("the files page"); await take("files");
     await press("Use these files"); await press("Bring it all over");
@@ -278,7 +281,7 @@ try {
     check(Object.values(left).every((n) => n === 0), "taking it back leaves nothing behind", JSON.stringify(left));
   };
   const ownList = async ({ p, press, heading, fits, take }) => {
-    await p.setInputFiles('input[aria-label="Your spreadsheet"]', write("my-list.csv", OWN_SHEET));
+    await p.setInputFiles('input[aria-label="Your spreadsheet"]', ownSheet);
     await heading("Is this right?");
     await fits("Is this right?"); await take("sheet");
     await press("Yes, that's right"); await press("Bring it all over");

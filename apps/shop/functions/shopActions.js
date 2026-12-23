@@ -24,6 +24,8 @@ const { readRules } = require("./shopRules");
 const { kindsOf } = require("./shopApprovals");
 const { hasFor } = require("./shopDo/has");
 const shopDo = require("./shopDo");
+const { newDetails } = require("./shopDo/productMoves");
+const { sell: sellGiftCard } = require("./shopDo/giftCards");
 const { startingKind } = require("./shared/shopSells");
 const { AI_WORDS_FIELDS, withAiWords } = require("./shared/aiWords");
 const { discountDocument } = require("./shopDo/marketing");
@@ -102,6 +104,7 @@ async function planSale(ctx, request, starting) {
   const lines = [];
   const never = starting ? new Set((await readRules(ctx.get, ctx.db)).filter((r) => r.kind === "never_sale").map((r) => r.productId)) : new Set();
   const leftOut = [];
+  let gifts = 0;
   for (const productId of ids) {
     const book = await ctx.product(productId);
     if (never.has(productId)) { leftOut.push(text(book.title, 200)); continue; }
@@ -109,7 +112,8 @@ async function planSale(ctx, request, starting) {
       if (book.isOnSale) lines.push(lineFor(book, productId, "", "isOnSale", false));
       continue;
     }
-    if (book.productType === "giftCard") refuse("Gift cards can't go on sale.");
+    // A gift card is money already: among other products it is left out, and the card lists what does go on sale.
+    if (book.productType === "giftCard") { if (ids.length > 1) { gifts += 1; continue; } refuse("Gift cards can't go on sale."); }
     const priced = variantsOf(book).filter((v) => Number(v.price) > 0);
     if (!(Number(book.retailPrice) > 0) && !priced.length) refuse(`${text(book.title, 200)} has no price yet.`);
     // The prices the sale was worked out from: if one moves before the yes, the whole product is left out.
@@ -124,23 +128,30 @@ async function planSale(ctx, request, starting) {
     if (own.length) lines.push(...own.map((line, i) => (i === 0 ? { ...line, guards } : line)));
   }
   if (!lines.length && leftOut.length) refuse(`You asked me never to put ${leftOut.join(" or ")} on sale.`);
+  if (!lines.length && gifts) refuse("Gift cards can't go on sale.");
   return { lines, leftOut };
 }
 
-async function planDraft({ get, db }, request) {
+/** "Add a $50 gift card" is money a shopper buys, not a thing on a shelf. */
+const GIFT = /^(.* )?gift ?(cards?|certificates?|vouchers?)$/i;
+async function planDraft(ctx, request) {
+  const { get, db } = ctx;
   const title = text(request.title, 200);
   if (!title) refuse("Give the product's name.");
+  if (GIFT.test(title)) return sellGiftCard(ctx, { amounts: Number(request.price) ? String(request.price) : "", name: title.replace(/^\$?\d[\d.]*\s+/, ""), description: request.description });
   // A product with no kind is a printed book, so a shop that sells other things says what this is, as its own Add product does.
   const shop = await get(db.collection("settings").doc("website"));
   const kind = startingKind(shop.exists ? shop.data().sells : "");
+  const more = newDetails(request.details);
   return {
     lines: [],
     make: {
       type: "product",
       data: {
         title, description: text(request.description, 10000), retailPrice: money(request.price),
-        stockLevel: request.stock === undefined ? 0 : count(request.stock), status: "draft", kind, ...(kind === "book" ? {} : { format: "" }),
+        stockLevel: request.stock === undefined ? 0 : count(request.stock), status: "draft", kind, ...(kind === "book" ? {} : { format: "" }), ...more.data,
       },
+      ...(more.rows.length ? { details: more.rows } : {}),
     },
   };
 }
@@ -193,7 +204,7 @@ function withTotal(book, patch) {
 }
 
 /** `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). */
-const NOTHING = "Nothing would change.";
+const NOTHING = "Nothing would change. That's how it is already.";
 function createShopActions({ db, deleted, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
   const view = (id, record) => ({

@@ -159,6 +159,9 @@ async function checkStarter(starter) {
       errors.length = 0;
       await page.evaluate((to) => { history.pushState(null, "", to); dispatchEvent(new PopStateEvent("popstate")); scrollTo(0, 0); }, path);
       await page.waitForTimeout(1500);
+      // A product's facts come with its page's code and the product: on a busy machine that outlasts the clock above.
+      // Facts that never come are still a fault.
+      if (p.name === "product") await page.waitForFunction(() => [...document.querySelectorAll('script[type="application/ld+json"]')].some((el) => /"@type":\s*"Product/.test(el.textContent)), null, { timeout: 15000 }).catch(() => {});
       for (const fault of await page.evaluate(searchFaults, p.name)) problems.push(`${where}: search: ${fault}`);
       // Scroll to the end so pictures that wait for the screen load, then come back.
       await page.evaluate(async () => {

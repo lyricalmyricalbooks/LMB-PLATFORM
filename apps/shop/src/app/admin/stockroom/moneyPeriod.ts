@@ -10,13 +10,15 @@ export const periodKey = (year: string, quarter: Quarter) => (quarter ? `${year}
 
 /** The first and last month (1 to 12) a period covers. */
 function months(period: string): [number, number] {
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.exec(period);
+  if (month) return [Number(month[1]), Number(month[1])];
   const q = /-Q([1-4])$/.exec(period);
   if (!q) return [1, 12];
   const first = (Number(q[1]) - 1) * 3 + 1;
   return [first, first + 2];
 }
 
-/** Whether a YYYY-MM-DD date falls in the period ("all", "2026" or "2026-Q2"). Pure. */
+/** Whether a YYYY-MM-DD date falls in the period ("all", "2026", "2026-Q2" or one month, "2026-04"). Pure. */
 export function inMoneyPeriod(date: unknown, period: string): boolean {
   if (period === "all") return true;
   const d = String(date || "");

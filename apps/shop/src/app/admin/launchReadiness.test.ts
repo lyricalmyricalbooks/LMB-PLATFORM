@@ -223,3 +223,12 @@ describe("launchReadiness postal address", () => {
     expect(status(launchReadiness({ settings: { location: { city: "Toronto" } }, ...base }), "mailing-address")).toBe("ok");
   });
 });
+
+describe("proof that checkout works", () => {
+  it("never takes a past order brought over from an old shop as a sale made here", () => {
+    const row = (orders: any[]) => launchReadiness({ settings: {}, books: [], shippingProfiles: [], orders, emailLog: [] }).find((i) => i.id === "first-sale")!.label;
+    const paid = { id: "o", paymentStatus: "paid", total: 10, createdAt: "2026-12-01T00:00:00Z" };
+    expect(row([{ ...paid, source: "import" }])).toBe(row([]));
+    expect(row([paid])).not.toBe(row([]));
+  });
+});

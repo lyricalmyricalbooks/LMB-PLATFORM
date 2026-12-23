@@ -11,13 +11,13 @@ vi.mock("./api", () => ({ adminApi: { getAllBooks: async () => books.list } }));
 
 const pots = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, title: `Pot ${i}`, slug: `pot-${i}`, status: "published", categories: [i % 2 ? "Cups" : "Bowls"], photos: [{ url: `https://cdn.example/${i}.jpg`, alt: `Pot ${i}` }] }));
 let root: Root | null = null, box: HTMLDivElement;
-const onUse = vi.fn(), onPreview = vi.fn(), onClose = vi.fn(), onKeep = vi.fn(), onLetGo = vi.fn(), onAddPhotos = vi.fn();
+const onUse = vi.fn(), onOpen = vi.fn(), onClose = vi.fn(), onKeep = vi.fn(), onLetGo = vi.fn(), onAddPhotos = vi.fn();
 const button = (name: string | RegExp) => [...box.querySelectorAll("button")].find((b) => { const n = b.getAttribute("aria-label") || b.textContent || ""; return typeof name === "string" ? n.includes(name) : name.test(n); })!;
 const names = () => [...box.querySelectorAll('[data-testid="mix-card"] strong')].map((e) => e.textContent);
 const click = (el: Element) => act(async () => { (el as HTMLElement).click(); });
 const open = async (over: any = {}) => {
   root = createRoot(box);
-  await act(async () => { root!.render(<MixYourOwn settings={{ info: { name: "Fern & Kiln" }, design: {} }} sells="other" showAs={{ kind: "products" }} onUse={onUse} onPreview={onPreview} onClose={onClose} onKeep={onKeep} onLetGo={onLetGo} onAddPhotos={onAddPhotos} {...over} />); });
+  await act(async () => { root!.render(<MixYourOwn settings={{ info: { name: "Fern & Kiln" }, design: {} }} sells="other" showAs={{ kind: "products" }} onUse={onUse} onOpen={onOpen} onClose={onClose} onKeep={onKeep} onLetGo={onLetGo} onAddPhotos={onAddPhotos} {...over} />); });
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 };
 
@@ -31,8 +31,9 @@ describe("Mix your own, on Online store", () => {
     await click(button("Use Four photos"));
     expect(onUse).toHaveBeenCalledTimes(1);
     expect(onUse.mock.calls[0][0]).toMatchObject({ id: "mix-your-own", global: { backgroundColor: "#fbfaf6" } });
-    await click(button("Preview Four photos"));
-    expect(onPreview.mock.calls[0][0]).toEqual(onUse.mock.calls[0][0]);
+    await click(button("Look around Four photos"));
+    expect(onOpen.mock.calls[0][0]).toEqual(onUse.mock.calls[0][0]);
+    expect(onOpen.mock.calls[0][1].settings.info.name).toBe("Fern & Kiln");
   });
 
   it("a colour, a feel and three more each change what is shown", async () => {

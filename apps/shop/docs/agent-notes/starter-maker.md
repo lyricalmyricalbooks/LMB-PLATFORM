@@ -16,7 +16,8 @@ in `templateStyles.ts`).
    `STARTER_INFO`, release 1 (`starterVersions.ts`, then `node control-room/starterReleases.js`), French
    (`src/demoShop/french/`), and the id in `STARTER_SITES`, `BOTH`, both `AWAITING_YES` lists and the control room's
    `STARTERS`. `AWAITING_YES` hides it from shops until the owner turns it on in the control room.
-5. Card pictures: `STARTERS=<id> node scripts/starter-thumbs.mjs`.
+5. Card pictures: `STARTERS=<id> node scripts/starter-thumbs.mjs` (starts its own server; computer and phone, every colour).
+   Run it again after any change to how a starter looks: CI's `starter-pictures` fails on a picture that no longer matches.
 6. Check: `STARTERS=<id> node scripts/starter-check.mjs`, then the tests in `add-a-starter.md` step 5.
 
 ## What is checked

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import { libraryLook, newStarters, type LibraryTheme, type StarterChoice } from "../lookGallery";
 import type { WelcomeDone } from "../firstWeek";
@@ -7,14 +8,14 @@ import { LoadingState, SecondaryButton } from "../riso/components";
 import { shopKindOf, type LeadSide } from "../servicesSetup";
 import type { StarterKind } from "../studio/starterDesign";
 import { Colours, firstColour } from "../StarterCards";
-import { coloursOf, startersForKind, starterTheme, thumbUrl, type ShowAs } from "../websiteChoice";
+import { coloursOf, startersForKind, starterTheme, thumbUrl } from "../websiteChoice";
 import { ShopWindow, StageFrame } from "./StageFrame";
 import { StageError } from "./StageParts";
 import { useOpenerShop } from "./openerShop";
 import { LATER_LABEL, WizardActions } from "./WizardActions";
 
-// The full-screen preview carries the section list and the storefront hand-over: it loads on the first Preview.
-const StarterPreview = lazy(() => import("../StarterPreview").then((m) => ({ default: m.StarterPreview })));
+// The website's own page carries the section list and the sample shop: it loads on the first look.
+const WebsitePage = lazy(() => import("../WebsitePage").then((m) => ({ default: m.WebsitePage })));
 
 const TITLE = "Choose your website";
 const SUB = "Each one is a finished shop. Your name is already on it.";
@@ -47,7 +48,6 @@ export function LookStage({ publishes, settings, onDone, onRetrySettings, chosen
 }) {
   const shop = useOpenerShop();
   const kind: StarterKind = kindProp ?? shopKindOf({ sells: publishes || null });
-  const showAs: ShowAs = { kind, ...(kind === "both" && lead ? { lead } : {}) };
   const offered = useMemo(() => startersForKind(kind, starters), [kind, starters]);
   const fresh = useMemo(() => newStarters(starters), [starters]);
   const before = current ?? chosen;
@@ -59,7 +59,7 @@ export function LookStage({ publishes, settings, onDone, onRetrySettings, chosen
   const [picked, setPicked] = useState<string | null>(null);
   const [styles, setStyles] = useState<Record<string, string>>(() => (before?.style ? { [before.theme]: before.style } : {}));
   const [all, setAll] = useState(false);
-  const [preview, setPreview] = useState(false);
+  const [looking, setLooking] = useState(false);
   const [busy, setBusy] = useState(false);
   // A pick that didn't go through: the words, and the pick itself so Try again repeats it.
   const [failed, setFailed] = useState<{ message: string; retry: () => void } | null>(null);
@@ -83,22 +83,22 @@ export function LookStage({ publishes, settings, onDone, onRetrySettings, chosen
   // The website's own name: its colour version shows as dots.
   const name = own ? older!.name : on ? starterTheme(on, null)?.name ?? "" : "";
 
-  const choose = async (want: LibraryTheme | null, style: string | null, as: ShowAs = showAs, skipped = false) => {
+  const choose = async (want: LibraryTheme | null, style: string | null, skipped = false) => {
     if (!want || busy) return;
     setBusy(true); setFailed(null);
     let inDraft = false;
     try {
       const look = await import("../chooseLook");
-      await look.applyChosenLook(want, settings, publishes, { kind: as.kind, lead: as.lead });
+      await look.applyChosenLook(want, settings, publishes, { kind, lead: kind === "both" ? lead : undefined });
       await look.followEmailTheme(want.id);
       inDraft = true;
       await onDone({ theme: want.id, at: new Date().toISOString(), ...(style ? { style } : {}), ...(skipped ? { skipped: true } : {}) });
-      setPreview(false);
+      setLooking(false);
     } catch (err) {
-      setFailed({ message: pickFailedWords(err, want.name, inDraft), retry: () => void choose(want, style, as, skipped) });
+      setFailed({ message: pickFailedWords(err, want.name, inDraft), retry: () => void choose(want, style, skipped) });
     } finally { setBusy(false); }
   };
-  const putOn = (skipped = false) => void choose(theme, on ? styleOf(on) : null, showAs, skipped);
+  const putOn = (skipped = false) => void choose(theme, on ? styleOf(on) : null, skipped);
 
   const shown = all ? ids : ids.slice(0, own ? FIRST - 1 : FIRST);
   const tile = (id: string) => {
@@ -137,7 +137,7 @@ export function LookStage({ publishes, settings, onDone, onRetrySettings, chosen
         )}
         <div className="rp-stage-pills">
           {!all && ids.length > shown.length && <button type="button" className="rp-stage-pill" onClick={() => setAll(true)}>See all {ids.length} websites</button>}
-          {on && <button type="button" className="rp-stage-pill" onClick={() => setPreview(true)}>Look around {name}</button>}
+          {on && <button type="button" className="rp-stage-pill" onClick={() => setLooking(true)}>Look around {name}</button>}
         </div>
         {on && <Colours id={on} value={styleOf(on)} onPick={(s) => setStyles((was) => ({ ...was, [on]: s }))} choice={starters} label={`Colours of ${name}`} />}
         {!theme && <p className="rp-stage-note">No websites are offered right now. Your shop keeps its plain starting design, and you can choose one later on Online store.</p>}
@@ -149,12 +149,11 @@ export function LookStage({ publishes, settings, onDone, onRetrySettings, chosen
       </div>
       {theme && <WizardActions primary={{ label: busy ? "Putting it on…" : `Use ${name}`, busy, onClick: () => putOn() }} later={{ label: LATER_LABEL, disabled: busy, onClick: () => putOn(true) }} />}
 
-      {preview && on && (
-        <Suspense fallback={<div className="rp rp-starter-preview" role="status"><p className="rp-starter-preview-loading">Opening the preview…</p></div>}>
-          <StarterPreview id={on} style={styleOf(on)} showAs={showAs} settings={settings} sells={publishes} choice={starters}
-            onUse={(style, as) => void choose(starterTheme(on, style), style, as)} onClose={() => setPreview(false)} />
-        </Suspense>
-      )}
+      {looking && on && createPortal(
+        <Suspense fallback={<div className="rp rp-site-over rp-site-opening"><LoadingState label="Opening the website…" /></div>}>
+          <WebsitePage overlay id={on} style={styleOf(on)} onStyle={(s) => setStyles((was) => ({ ...was, [on]: s }))} choice={starters}
+            busy={busy} problem={failed?.message} onUse={() => putOn()} onClose={() => setLooking(false)} />
+        </Suspense>, document.body)}
     </StageFrame>
   );
 }

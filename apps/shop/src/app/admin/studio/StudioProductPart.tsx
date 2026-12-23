@@ -45,7 +45,9 @@ export type PartProps = {
   renderField: (picked: PickedField) => ReactNode;
   onCopy: (key: string, value: string | undefined) => void;
   onToggle: () => void;
-  onBack: () => void; backLabel: string; onClose: () => void;
+  onBack: () => void; backLabel: string;
+  /** "Add a piece" asked for from the Add window: opens the pieces, then says it has. */
+  addAsked?: boolean; onAddSeen?: () => void;
 };
 
 const ADDABLE: { type: CustomBlockType | "divider" | "sizeGuide" | "shipBy"; title: string; hint: string; icon: typeof Plus }[] = [
@@ -76,6 +78,7 @@ export function StudioProductPart(p: PartProps) {
 
   const [adding, setAdding] = useState(false);
   useEffect(() => setAdding(false), [p.section.id, p.blockId]);
+  useEffect(() => { if (p.addAsked) { setAdding(true); p.onAddSeen?.(); } }, [p.addAsked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const write = (next: ProductBlock[] | undefined, label: string, coalesce?: string) => p.change(d => writePieces(d, p.surface, next), { label, coalesce });
   const { tabs, first } = useMemo(() => pieceTabs(id, p.device, p.design), [id, p.device, p.design]);
@@ -150,7 +153,7 @@ export function StudioProductPart(p: PartProps) {
     deviceLabel={REGION_DEVICE_LABELS[p.device]} scope={p.scope} pageLabel={p.pageLabel} onScope={p.onScope}
     renderField={p.renderField} onCopy={p.onCopy} onOpenTheme={() => {}} onOpenText={() => {}} onOpenTarget={() => {}}
     onBack={photos || piece ? () => p.onPick(null) : p.onBack} backLabel={photos || piece ? part.label : p.backLabel} inside={photos || Boolean(piece)}
-    onClose={p.onClose} lead={lead} moreGroups={moreGroups} />;
+    lead={lead} moreGroups={moreGroups} />;
 }
 
 function MainLead({ look, list, apart, books, onLayout, onPick, onAdd, write, onReset, resetLabel }: {

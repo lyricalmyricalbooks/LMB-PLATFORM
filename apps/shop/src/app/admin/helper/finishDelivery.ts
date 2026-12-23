@@ -95,15 +95,16 @@ const prices = (busy: string, plan: (args: Rec, p: Rec) => Shown): Finisher => {
 const covers = (zone: Rec): Row => ["Where", zoneSummary(zone)];
 const swap = (zones: Rec[], zone: Rec, now: Rec) => zones.map((z) => (z.id === zone.id ? now : z));
 
-const changeRate = prices("Saving…", ({ at, rate, set }, p) => {
-  const zone = zoneAt(p, at), was = rateIn(zone, rate), now = rateWith(was, set), after = { ...zone, rates: zone.rates.map((r: Rec) => (r.id === was.id ? now : r)) };
+const newPrice = (p: Rec, zone: Rec, rate: string, set: Rec): Shown => {
+  const was = rateIn(zone, rate), now = rateWith(was, set), after = { ...zone, rates: zone.rates.map((r: Rec) => (r.id === was.id ? now : r)) };
   if (set.name && zone.rates.some((r: Rec) => r.id !== was.id && named(r).toLowerCase() === now.name.toLowerCase())) stop(`${zoneName(zone)} already has ${now.name}.`);
   if (on(zone) && !on(after)) stop(`That's the only way to send to ${zoneName(zone)}. Nobody there could check out. Ask me to stop shipping there instead.`);
   return {
     yes: "Change it", zones: swap(p.zones, zone, after), said: "Saved. Your checkout uses it now.",
     rows: [covers(zone), ...(zone.rates.length > 1 || set.name ? [["Called", set.name && named(was) !== now.name ? `${named(was)} → ${now.name}` : named(was)] as Row] : []), ["Costs", `${costs(was)} → ${costs(now)}`]],
   };
-});
+};
+const changeRate = prices("Saving…", ({ at, rate, set }, p) => newPrice(p, zoneAt(p, at), rate, set));
 const addRate = prices("Adding…", ({ at, set }, p) => {
   const zone = zoneAt(p, at), rate = rateWith({ id: newId(), deliveryDays: "" }, set);
   if ((zone.rates || []).some((r: Rec) => named(r).toLowerCase() === rate.name.toLowerCase())) stop(`${zoneName(zone)} already has ${rate.name}. Ask me to change it instead.`);
@@ -125,6 +126,10 @@ const addPlaces = prices("Saving…", ({ places, set, like }, p) => {
   const home = like ? zoneAt(p, like) : null, join = home && !["base", "perKg", "percent"].some((k) => set[k] != null) && set.type !== "free" ? home : null;
   if (join && (want.restOfWorld || isRest(join))) stop("Everywhere else stands on its own. Give a price for the new place instead.");
   if (want.restOfWorld && zones.some(isRest)) stop("You ship to everywhere else already. Ask me to change what it costs.");
+  // "Ship to Canada for $15" where Canada has a price already is a new price for it.
+  const whole = (z: Rec) => { const has = picksOf(z); return !has.restOfWorld && has.countries.length === want.countries.length && has.regions.length === want.regions.length && has.countries.every((c) => want.countries.includes(c)) && has.regions.every((r) => want.regions.includes(r)); };
+  const there = !like && !want.restOfWorld && zones.find(whole);
+  if (there) { const { name, ...price } = set; return newPrice(p, there, "", name === "Standard shipping" ? price : set); }
   // A place is in one part of the list only: it leaves the one it was in.
   const left = zones.map((z) => {
     const has = picksOf(z), now = { ...has, countries: has.countries.filter((c) => !want.countries.includes(c)), regions: has.regions.filter((r) => !want.regions.includes(r)) };

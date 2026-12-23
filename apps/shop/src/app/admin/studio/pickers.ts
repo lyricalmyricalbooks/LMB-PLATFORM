@@ -145,3 +145,11 @@ export function fontOptions(current?: string): { value: string; label: string }[
   const value = String(current || "").trim();
   return value && !list.some((o) => o.value === value) ? [{ value, label: `${value} (typed name)` }, ...list] : list;
 }
+
+/** An address as people type it ("instagram.com/myshop", "hello@example.com") made into one that works. */
+export function tidyAddress(typed: string): string {
+  const text = typed.trim();
+  if (/^[^\s@/:]+@[^\s@/]+\.[a-z]{2,}$/i.test(text)) return `mailto:${text}`;
+  if (/^\/\/[^/\s]/.test(text)) return `https:${text}`;
+  return /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(text) ? `https://${text}` : typed;
+}
