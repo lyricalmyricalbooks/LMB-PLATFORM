@@ -47,3 +47,16 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
 - No Undo once an email went, or for a paid or deleted invoice. An invoice in another currency than its product is marked
   paid on its own page, which asks for the rate.
 - `sale.void` with nothing said means the newest sale; the card shows which one before the yes.
+
+## Step 8: money
+
+- `functions/shopDo/money.js` (part `money`, right `money`) checks what was said; `admin/helper/finishMoney.ts` finds and
+  saves it with the Tax & Bookkeeping pages' own functions. `showMoney.ts` answers `money.show`: a card of the pages' own
+  figures, worked out in the owner's browser, so the AI never sees them.
+- Costs, bills, trips, drives and returns all live in the one Tax centre setting. `books(...)` runs one plan for both the
+  card and the press; `touch` names the entries it changes, and Undo puts just those back, only if nobody changed them since.
+- It writes down what happened. It never pays, files or moves money, and every card about a payment or a return says so.
+- With no period said, `tax.filed` means the oldest finished return not filed yet, and the card shows which one.
+- `share.paid` settles the whole share. If the owner said another amount, the card says what it comes to instead.
+- A trip changed or deleted, and stock written off, have no Undo: they change many entries, or the product's count too.
+- On any card, a row worked out in the browser takes the place of the server's row with the same name (`FinishCard.tsx`).

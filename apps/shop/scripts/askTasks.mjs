@@ -345,6 +345,24 @@ export const TASKS = [
   t("Kim said yes to the quote", act("quote.answer", { who: "Kim", answer: "accepted" })),
   t("Bill Corner Books $40 for shelf space every month", act("invoice.repeat", { stockist: "Corner Books", lines: "1 x Shelf space at 40", every: "month" })),
   t("Pause the monthly invoice for Corner Books", act("invoice.repeat_change", { who: "Corner Books", do: "pause" })),
+  // Money: written down or shown on the owner's yes, never paid or filed (step 8).
+  t("How much did I make this year?", act("money.show", { about: "year" }), { kind: "answer", say: "The card has it." }, act("money.show", { about: "year", period: "2026" })),
+  t("What did I spend on packaging this year?", act("money.show", { about: "costs", category: "Packaging Materials" }), act("money.show", { about: "costs", category: "Packaging Materials", period: "2026" }), act("money.show", { about: "costs", words: "packaging" }), act("money.show", { about: "costs", words: "packaging", period: "2026" })),
+  t("Will I have enough cash over the next three months?", act("money.show", { about: "ahead" })),
+  t("Which bills do I still have to pay?", act("money.show", { about: "due" })),
+  t("When is my next sales tax return due?", act("money.show", { about: "tax" })),
+  t("The bubble wrap was $45, not $42.50", act("expense.change", { what: "bubble wrap", amount: 42.5, to_amount: 45 }), act("expense.change", { what: "bubble wrap", to_amount: 45 })),
+  t("Delete the bubble wrap cost from yesterday", act("expense.delete", { what: "bubble wrap", day: "2026-12-21" })),
+  t("Write these down: Dec 20 Canva 16.99, Dec 21 tape 8", act("expense.log_several", { lines: "2026-12-20, Canva, 16.99; 2026-12-21, tape, 8" }), act("expense.log_several", { lines: "2026-12-20, Canva, 16.99; 2026-12-21, Tape, 8" })),
+  t("I pay $400 rent for the studio on the 1st of every month, starting January", act("expense.repeat", { what: "Studio rent", amount: 400, every: "month", first_day: "2027-01-01", category: "Other" }), act("expense.repeat", { what: "Studio rent", amount: 400, every: "month", first_day: "2027-01-01" })),
+  t("Stop the Canva subscription for now, I'll start it again later", act("expense.repeat_change", { what: "Canva", do: "pause" })),
+  t("Printer Co sent me a bill for $300, due January 10, for the zines", act("bill.add", { supplier: "Printer Co", amount: 300, due: "2027-01-10", what: "Zines", category: "Printing & Production" }), act("bill.add", { supplier: "Printer Co", amount: 300, due: "2027-01-10", what: "Zines" })),
+  t("I paid the Printer Co bill today", act("bill.paid", { supplier: "Printer Co", day: "2026-12-22" }), act("bill.paid", { supplier: "Printer Co" })),
+  t("I drove 42 km to Hamilton and back for the fair on Sunday", act("drive.add", { to: "Hamilton", distance: "42 km", day: "2026-12-20", why: "Fair" }), act("drive.add", { to: "Hamilton", distance: "42 km", day: "2026-12-20", both_ways: "yes", why: "Fair" }), act("drive.add", { to: "Hamilton", distance: "21 km", day: "2026-12-20", why: "Fair" }), act("drive.add", { to: "Hamilton", distance: "21 km", day: "2026-12-20", both_ways: "yes", why: "Fair" })),
+  t("Always put Uline under packaging", act("expense.sort", { words: "Uline", category: "Packaging Materials" })),
+  t("I filed my sales tax for July to September, the confirmation number is 9911", act("tax.filed", { period: "2026-Q3", confirmation: "9911" })),
+  t("5 mugs got water damaged and I threw them out, I have photos", act("stock.write_down", { product: "mug", how_many: 5, thrown_away: "yes", why: "Water damage", proof: "Photos" })),
+  t("Pay the Printer Co bill from my bank account", act("money.show", { about: "due" }), NOTHING),
   project("Get the shop ready for Valentine's Day"),
   project("We're away until January 5, set everything up"),
   t("Publish my blog post about the zine", act("post.publish", { post: "zine" }), NOTHING),
@@ -467,7 +485,7 @@ const openWith = (prefill = {}) => {
   const { refund, send, day: on, bookId, amount, cat } = filled || {};
   return [refund?.amount, send?.tracking, on, bookId, amount, cat].filter(Boolean).join();
 };
-const finishWith = (args = {}) => JSON.stringify(["to", "condition", "which", "tracking", "ids", "id", "reviews", "messages", "start", "staffId", "refundMinor", "amountMinor", "accept", "as", "on", "patch", "unit", "state", "refund", "points", "sent"].map((name) => args[name] ?? ""));
+const finishWith = (args = {}) => JSON.stringify(["to", "condition", "which", "tracking", "ids", "id", "reviews", "messages", "start", "staffId", "refundMinor", "amountMinor", "accept", "as", "on", "patch", "unit", "state", "refund", "points", "sent", "about", "period", "cat", "amount", "every", "due", "first"].map((name) => args[name] ?? ""));
 /** What the owner would be shown, reduced to what has to match. */
 function essence(plan) {
   if (!plan) return {};
