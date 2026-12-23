@@ -40,6 +40,7 @@
 // stored on the sign-up row once (terms/terms.js acceptanceRecord); signing up again keeps the first agreement.
 import { createHash, randomBytes } from "node:crypto";
 import { ADDRESS_SUFFIX, checkAddress, checkSignup, isEmail, slugFromPressName } from "./form.js";
+import { offerOf } from "./kinds.js";
 import { acceptanceRecord, currentTermsVersion } from "../terms/terms.js";
 import { liveSettings } from "./live.js";
 
@@ -182,8 +183,8 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
         const { pressName, plan, country, currency, answer, publishes, paymentProvider } = details;
         // The email language too: a choice made now replaces the earlier one, and none (automatic) clears it.
         const { language: _earlier, ...kept } = row;
-        const { alsoSells: _asked, productGroups: _groups, sellsProducts: _both, ...rest } = kept;
-        row = { ...rest, ...(details.alsoSells ? { alsoSells: details.alsoSells } : {}), ...(details.productGroups ? { productGroups: details.productGroups } : {}), ...(details.sellsProducts ? { sellsProducts: true } : {}), pressName, plan, country, currency, answer, publishes, paymentProvider, ...(details.language ? { language: details.language } : {}), ...(details.timeZone ? { timeZone: details.timeZone } : {}) };
+        const { alsoSells: _asked, productGroups: _groups, sellsProducts: _both, kinds: _kinds, otherSells: _words, leadSide: _lead, ...rest } = kept;
+        row = { ...rest, ...(details.alsoSells ? { alsoSells: details.alsoSells } : {}), ...(details.productGroups ? { productGroups: details.productGroups } : {}), ...(details.sellsProducts ? { sellsProducts: true } : {}), ...offerOf(input), pressName, plan, country, currency, answer, publishes, paymentProvider, ...(details.language ? { language: details.language } : {}), ...(details.timeZone ? { timeZone: details.timeZone } : {}) };
         await signups.set(row.shopId, row);
       }
       if (!row) {
@@ -215,6 +216,7 @@ export function createSignup({ accounts, signups, registry, billing, email, auth
           ...(details.alsoSells ? { alsoSells: details.alsoSells } : {}),
           ...(details.productGroups ? { productGroups: details.productGroups } : {}),
           ...(details.sellsProducts ? { sellsProducts: true } : {}),
+          ...offerOf(input),
           ...(details.language ? { language: details.language } : {}),
           ...agreement,
           paymentProvider: details.paymentProvider,

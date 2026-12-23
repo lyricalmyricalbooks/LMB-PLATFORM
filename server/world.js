@@ -199,7 +199,7 @@ import { createShopLook, shopLookPublicRoutes } from "../signup/shopLook.js";
 import { signInLinks } from "../clients/signInLinks.js";
 import { createIdTokenVerifier } from "./verifyIdToken.js";
 import { NOT_CONNECTED, notConnectedClient, notConnectedFn, notConnectedPage } from "./notConnected.js";
-import { resolveTxt } from "node:dns/promises";
+import { resolveNs, resolveTxt } from "node:dns/promises";
 import { sellerLookupClient } from "../services/domains/sellers.js";
 import { sharedDomainService } from "../services/domains/hosted.js";
 import { readDomainConnectConfig } from "../services/domains/config.js";
@@ -355,7 +355,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     : notConnectedClient(NOT_CONNECTED.stagedImports, ["uploadUrl", "stat", "read", "remove"]);
   // "Your web address" in setup names where a press bought its domain from the public lookup (nothing is connected
   // until the shop is made). Whether that seller has Colophon's Allow window waits for the Domain Connect settings.
-  const domainLookup = sellerLookupClient({ fetch, resolveTxt, config: readDomainConnectConfig(env) });
+  const domainLookup = sellerLookupClient({ fetch, resolveTxt, resolveNs, config: readDomainConnectConfig(env) });
   let lastNudge = null;
   const nudge = env.K_SERVICE ? jobsNudge({ fetch, log }) : null;
   const startMaking = nudge ? async () => {

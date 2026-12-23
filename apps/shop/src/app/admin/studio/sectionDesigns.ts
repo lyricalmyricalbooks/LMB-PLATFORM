@@ -48,6 +48,10 @@ const EXTRA: Extra[] = [
   { type: "HeroSection", key: "centred", label: "Centred headline", description: "Headline and button in the middle of a full photo.", settings: { align: "center" } },
   { type: "HeroSection", key: "left", label: "Headline on the left", description: "Words on the left, the photo filling the rest.", settings: { align: "left" } },
   { type: "HeroSection", key: "short", label: "Short banner", description: "A shorter opening, so products show sooner.", settings: { align: "left", height: "small" } },
+  // Where the photo sits (page fills the screen, 23 December 2026): the first choice for the openings most starters use.
+  { type: "SplitOpeningSection", key: "top", label: "Photo on top", description: "One wide photo, with the headline and words under it.", settings: { layout: "image-top" } },
+  { type: "SplitOpeningSection", key: "right", label: "Photo on the right", description: "Big words beside a photo that runs to the edge.", settings: { layout: "image-right" } },
+  { type: "SplitOpeningSection", key: "left", label: "Photo on the left", description: "A photo that runs to the edge, big words beside it.", settings: { layout: "image-left" } },
   { type: "ImageBannerSection", key: "full", label: "Full-screen photo", description: "The photo fills the screen, words in the lower corner.", settings: { height: "full", contentPosition: "bottom-left", textAlign: "left" } },
   { type: "ImageBannerSection", key: "strip", label: "Photo strip", description: "A slim photo band with a line of words.", settings: { height: "small", contentPosition: "center-center", textAlign: "center" } },
   { type: "ProductShowcaseGridSection", key: "four", label: "Four across", description: "A tight grid, four on computers and two on phones.", settings: { columnsDesktop: 4, columnsMobile: 2, imageAspectRatio: "3:4" } },
@@ -204,7 +208,13 @@ export function designsToTry(section: AnySection, registry: Meta[]): SectionDesi
   if (!meta || kind === "build" || section.type === "PageContentSection") return [];
   const group = meta.bestIn?.group || "";
   const okType = new Set(registry.filter(m => (m.bestIn?.group || "") === group && m.type !== "PageContentSection").map(m => m.type));
-  return sectionDesigns(registry).filter(d => d.kind === kind && okType.has(d.type));
+  // This part's own layouts first: they change the least. A plain design that is the same as one of its named layouts is
+  // left out, so no picture shows twice.
+  const twin = (d: SectionDesign) => !d.id.includes("~") && EXTRA.some(e => e.type === d.type
+    && Object.entries(e.settings).every(([k, v]) => JSON.stringify(registry.find(m => m.type === d.type)?.defaults?.[k]) === JSON.stringify(v)));
+  const own = currentDesignId(section);
+  const list = sectionDesigns(registry).filter(d => d.kind === kind && okType.has(d.type) && (d.id === own || !twin(d)));
+  return [...list.filter(d => d.type === section.type), ...list.filter(d => d.type !== section.type)];
 }
 
 /**

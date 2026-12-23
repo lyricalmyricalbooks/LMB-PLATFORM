@@ -92,6 +92,23 @@ export function cleanOption(field: { kind: string; options?: { value: string }[]
 const shownAs = (field: { kind: string; options?: { value: string; label: string }[] }, value: any): string =>
   field.kind === "toggle" ? (value ? "on" : "off") : field.options?.find((o) => o.value === value)?.label || String(value);
 
+const LAYOUT_KINDS = new Set(["product-page", "shop-page", "header", "footer"]);
+/** An edit whose meaning is plain but whose shape is off, put right: a layout sent as a setting, a choice sent without
+ *  its setting's name (only when one setting has it), and the menu's only link named by the menu. Never a guess. */
+function putRight(e: NonNullable<SiteAnswer["edits"]>[number], facts: SiteFacts, design: any): typeof e {
+  const ref = facts.refs.get(e.part);
+  if (e.do === "option" && ref && LAYOUT_KINDS.has(ref.kind)) return { ...e, do: "swap", value: e.value || e.words[0]?.value || "" };
+  if (e.do === "option" && ref?.kind === "section" && e.value && !e.words.length) {
+    const fits = optionFields(ref.type, design).filter((f) => f.options?.some((o) => o.value && String(o.value) === e.value));
+    return fits.length === 1 ? { ...e, words: [{ field: fits[0].key, value: e.value }] } : e;
+  }
+  if (e.do === "words" && ref?.kind === "menu") {
+    const links = [...facts.refs].filter(([, r]) => r.kind === "link");
+    return links.length === 1 ? { ...e, part: links[0][0] } : e;
+  }
+  return e;
+}
+
 /** The edits an answer stands for, checked against what was on the page when it was asked, and how many it couldn't use. */
 export function readSite(answer: SiteAnswer, facts: SiteFacts, ctx: SiteCtx): { edits: SiteEdit[]; missed: number } {
   const { design, surface, books, words: w } = ctx;
@@ -112,7 +129,8 @@ export function readSite(answer: SiteAnswer, facts: SiteFacts, ctx: SiteCtx): { 
   };
   const pageWord = (where: string) => (isGroupSurface(where) ? EVERY : ctx.pageName);
 
-  for (const e of answer.edits || []) {
+  for (const said of answer.edits || []) {
+    const e = putRight(said, facts, design);
     // The letters said a second time as a setting: already done above.
     if (pair && !facts.refs.has(e.part) && [e.value, ...e.words.map((x) => x.value)].includes(pair.id)) continue;
     const before = out.length;

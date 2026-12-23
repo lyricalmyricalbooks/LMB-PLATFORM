@@ -212,6 +212,27 @@ const addRedirect: Finisher = {
   async run({ from, to }) { const { rest } = await without(from); await adminApi.saveRedirects([...rest, { from: normalizePath(from), to: normalizeTarget(to) }]); return "Saved. The old address leads there now."; },
   async undo({ from }) { const { rest } = await without(from); await adminApi.saveRedirects(rest); return "Put back as it was."; },
 };
+const addRedirects: Finisher = {
+  busy: "Saving…",
+  async check({ items }) {
+    const index = redirectIndex(await adminApi.getRedirects());
+    for (const item of items) {
+      const problem = redirectProblemIn(item, index);
+      if (problem) return { stop: `${item.from}: ${problem}` };
+      index.set(normalizePath(item.from), normalizeTarget(item.to));
+    }
+    return { yes: items.length === 1 ? "Send people there" : `Send all ${items.length}`, rows: [["Works", "Within a few minutes, and only while no page of yours has the old address"], undoable] };
+  },
+  async run({ items }) {
+    const from = new Set(items.map((i: any) => normalizePath(i.from))), list = await adminApi.getRedirects();
+    await adminApi.saveRedirects([...list.filter((r) => !from.has(normalizePath(r.from))), ...items.map((i: any) => ({ from: normalizePath(i.from), to: normalizeTarget(i.to) }))]);
+    return items.length === 1 ? "Saved. The old address leads there now." : `Saved. ${items.length} old addresses lead to the right pages now.`;
+  },
+  async undo({ items }) {
+    const from = new Set(items.map((i: any) => normalizePath(i.from)));
+    await adminApi.saveRedirects((await adminApi.getRedirects()).filter((r) => !from.has(normalizePath(r.from)))); return "Put back as it was.";
+  },
+};
 const dropRedirect: Finisher = {
   busy: "Saving…",
   async check({ from }) {
@@ -223,5 +244,5 @@ const dropRedirect: Finisher = {
 
 export const CATALOG_FINISHERS: Record<string, Finisher> = {
   takeOut, tellSavers, tellBuyers, makeGiftCard, changeGiftCard, switchGiftCard, giftCardUntil, sendGiftCard, addSubscriber, customerData, deleteCustomerData,
-  deleteDiscount, socialPost, stopPost, retryPost, stopNewsletter, resumeNewsletter, testNewsletter, addRedirect, dropRedirect,
+  deleteDiscount, socialPost, stopPost, retryPost, stopNewsletter, resumeNewsletter, testNewsletter, addRedirect, addRedirects, dropRedirect,
 };

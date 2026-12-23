@@ -57,6 +57,18 @@ describe("the AI's answer as edits", () => {
     expect(resolveProductDesign(after, "productPage").productImageLayout).toBe("grid");
     expect(resolveProductDesign(ask({ ...on, design: after }, swap("slider")).after, "productPage").productImageLayout).toBe("slider");
   });
+  it("puts right a change whose meaning is plain, and never guesses", () => {
+    const story = home(design).find((s) => s.type === "ImageWithTextSection")!;
+    const side = ask(ctx, (find) => ({ edits: [edit({ do: "option", part: find(isPart(story.id)), value: "text-left" })] }));
+    expect([side.missed, home(side.after).find((s) => s.id === story.id)!.settings.layout]).toEqual([0, "text-left"]);
+    const grid = ask(ctxFor(design, { surface: "productPage" }), (find) => ({ edits: [edit({ do: "option", part: find((r) => r.kind === "product-page"), value: "grid" })] }));
+    expect([grid.missed, grid.edits.map((e) => e.label)]).toEqual([0, ["Photos in a grid"]]);
+    const word = ask(ctx, (find) => ({ edits: [edit({ do: "words", part: find((r) => r.kind === "menu"), words: [{ field: "label", value: "Pottery" }] })] }));
+    const links = [...word.facts.refs.values()].filter((r) => r.kind === "link").length;
+    expect([word.missed, word.edits.length]).toEqual(links === 1 ? [0, 1] : [1, 0]);
+    const unclear = ask(ctx, (find) => ({ edits: [edit({ do: "option", part: find(isPart(story.id)), value: "sideways" })] }));
+    expect([unclear.edits.length]).toEqual([0]);
+  });
   it("doesn't call the letters missed when they are said twice", () => {
     const { edits, missed } = ask(ctx, () => ({ letters: "bookish", edits: [edit({ do: "option", part: "look", words: [{ field: "value", value: "bookish" }] })] }));
     expect([missed, edits.map((e) => e.key)]).toEqual([0, ["letters"]]);

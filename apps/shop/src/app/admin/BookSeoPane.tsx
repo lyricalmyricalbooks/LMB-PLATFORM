@@ -8,6 +8,7 @@ import { getCopy } from '../features/site/storeCopy';
 import { autoBookSeo, bookCreators, bookMetadata, defaultBookTitle, seoChecks } from '../lib/bookSeo';
 import type { Book } from '../features/site/types';
 import { askAi, bookAiInput } from './aiWriter';
+import { withAiWords } from '../../shared/aiWords';
 import { aiWriterPlace, useAiWriter, useHelperChat } from './shopHelper';
 import { writeInChat } from './helper/chat';
 import { useSamePage } from './helper/samePage';
@@ -92,6 +93,7 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
       if (!now) return null;
       const before = made.map(([key]) => [key, now[key] || ''] as const);
       made.forEach(([key]) => onChange(key, out[key]));
+      if (out.metaDescription) onChange('aiWords', withAiWords(now.aiWords, { metaDescription: out.metaDescription }));
       return () => { if (stillHere()) before.forEach(([key, value]) => onChange(key, value)); };
     } };
   } });
@@ -104,7 +106,7 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
     try {
       const out = await askAi('bookSeo', bookAiInput(book), { siteName: getCopy(design, 'siteName') });
       if (out.metaTitle) onChange('metaTitle', out.metaTitle);
-      if (out.metaDescription) onChange('metaDescription', out.metaDescription);
+      if (out.metaDescription) { onChange('metaDescription', out.metaDescription); onChange('aiWords', withAiWords(book.aiWords, { metaDescription: out.metaDescription })); }
       toast.success(w('Search listing drafted with AI. Check it, then save the book.'));
     } catch (err: any) {
       toast.error(err?.message || 'The AI assistant couldn’t answer.');

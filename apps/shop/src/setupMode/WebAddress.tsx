@@ -33,8 +33,8 @@ export function endingHint(country = ""): string {
 /** What happens with the kept domain once the shop is made, in plain words. */
 export function domainPlan(press: Pick<SetupPress, "domain" | "domainSeller" | "domainEasy">): string {
   const seller = press.domainSeller || "";
-  if (press.domainEasy && seller) return `Bought at ${seller}. Once your shop is made, you press Allow there once.`;
-  if (seller) return `Bought at ${seller}. Once your shop is made, we show you what to copy there.`;
+  if (press.domainEasy && seller) return `${seller} looks after it. Once your shop is made, you press Allow there once.`;
+  if (seller) return `${seller} looks after it. Once your shop is made, we show you what to copy there.`;
   return "Once your shop is made, we show you how to connect it.";
 }
 

@@ -48,6 +48,7 @@ const PUBLIC_PAGES = publicPages();
 export const MOUNTS = Object.freeze({
   "/waitlist/": "waitlist",
   "/signup/": "signup",
+  "/join/phones/": "apps/shop/public/starters/phones",
   "/join/": "join",
   "/see-your-shop/": "see-your-shop",
   "/account/": "accounts",

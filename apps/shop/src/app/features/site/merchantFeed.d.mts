@@ -7,6 +7,8 @@ export interface MerchantFeedItem {
   /** What the shelf file says; '' when the item isn't in it. */
   shelf: "" | "in_stock" | "limited_availability" | "out_of_stock";
   availabilityDate: string; gtin: string; brand: string; condition: string; googleCategory: string; productType: string; bundle: boolean; creators: string[];
+  /** An AI wrote these words, so Google is told. */
+  aiTitle?: boolean; aiDescription?: boolean;
   kind: string; size?: string; color?: string; material?: string; gender?: string; ageGroup?: string;
 }
 export interface MerchantFeedSkip { id: string; title: string; reason: string }
@@ -26,7 +28,7 @@ export function creatorNames(book: any): string[];
 export function isLive(book: any, now?: Date): boolean;
 export function plain(value: unknown): string;
 export function cut(text: string, max: number): string;
-export function merchantFeedItems(siteUrl: string, books: any[], options?: { shopName?: string; now?: Date; productBase?: "books" | "products"; currency?: string; typeCategory?: (typeId: string) => string }): { items: MerchantFeedItem[]; skipped: MerchantFeedSkip[] };
+export function merchantFeedItems(siteUrl: string, books: any[], options?: { shopName?: string; now?: Date; productBase?: "books" | "products"; currency?: string; typeCategory?: (typeId: string) => string; aiWrote?: (book: any, field: "title" | "description" | "metaDescription") => boolean }): { items: MerchantFeedItem[]; skipped: MerchantFeedSkip[] };
 export function merchantFeedXml(siteUrl: string, items: MerchantFeedItem[], options?: { shopName?: string }): string;
 export function wasPrice(book: any, now?: Date): number;
 export const SHELF_FILE: string;

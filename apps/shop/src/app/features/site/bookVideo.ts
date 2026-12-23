@@ -4,7 +4,7 @@
 // engines that only know photos keep showing a picture. `videoUrl` is the playable file in Storage.
 // Only the product page and its enlarged viewer play it (Studio › Style › Product page › Show book videos).
 
-export type BookVideoFields = { videoUrl?: string; videoType?: string; videoBytes?: number; videoDuration?: number };
+export type BookVideoFields = { videoUrl?: string; videoType?: string; videoBytes?: number; videoDuration?: number; /** The day it went up, for Google. */ videoAddedAt?: string };
 
 /** A photo entry that carries a playable video (https only, so a pasted script URL never plays). */
 export function isVideoItem(photo: unknown): photo is { url: string } & BookVideoFields {

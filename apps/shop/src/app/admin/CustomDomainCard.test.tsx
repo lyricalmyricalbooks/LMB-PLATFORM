@@ -1,319 +1,267 @@
 // @vitest-environment jsdom
-// Settings › General › Your web address (plan 5.9): Make main and Remove, with a pretend domain service.
+// Settings › General › Web address and its full-screen flow, with a pretend domain service.
 import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const OWN = "moth-press.web.app";
-const state = vi.hoisted(() => ({ main: "moth-press.web.app", domains: [] as any[] }));
-const listOf = () => ({ domains: state.domains.map((d: any) => ({ ...d, main: d.name === state.main })), own: "moth-press.web.app", main: state.main, max: 3 });
-const api = vi.hoisted(() => ({ customDomains: vi.fn() }));
+const FREE = "moth-press.shops.example", OWN = "mothpress.example";
+const api = vi.hoisted(() => ({ customDomains: vi.fn(), getBooks: vi.fn(async () => []) }));
 vi.mock("./api", () => ({ adminApi: api }));
+vi.mock("./overview/LiveShop", () => ({ LiveShop: () => null }));
+vi.mock("./stockroom/qrCodesStore", () => ({ qrPicture: async () => "data:image/gif;base64,AA" }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const { CustomDomainCard } = await import("./CustomDomainCard");
+await import("./WebAddressFlow");
+
+let state: { main: string; domains: any[]; wanted?: any; finds?: boolean };
+let answers: Record<string, (domain?: string) => any>;
+const listOf = () => ({ domains: state.domains.map((d) => ({ ...d, main: d.name === state.main })), own: FREE, main: state.main, max: 3, finds: state.finds, wanted: state.wanted });
+const GUIDE = {
+  seller: "Namecheap", zone: OWN, steps: ["Sign in at Namecheap.", "Add each line."],
+  lines: [{ action: "add", kind: "Address", pick: "A", name: "@", value: "199.36.158.100", status: "in" }, { action: "add", kind: "Text", pick: "TXT", name: "@", value: "proof", status: "needed" }],
+  message: { subject: `Please connect ${OWN}`, body: "Kind: Address" }, openUrl: "https://seller.example/lines",
+};
+const waiting = (more = {}) => ({ name: OWN, state: "waiting_dns", records: [], way: "guide", seller: "Namecheap", guide: GUIDE, ...more });
 
 let root: Root | null = null;
-afterEach(async () => { await act(async () => root?.unmount()); root = null; document.body.innerHTML = ""; api.customDomains.mockReset(); });
-
-function serve() {
+beforeEach(() => {
+  state = { main: FREE, domains: [{ name: FREE, state: "live", free: true }], finds: true };
+  answers = {
+    list: listOf,
+    check: (name) => ({ name, state: state.domains.find((d) => d.name === name)?.state, records: [] }),
+    makeMain: (name) => { state.main = name!; return listOf(); },
+    remove: (name) => { state.domains = state.domains.filter((d) => d.name !== name); return listOf(); },
+  };
   api.customDomains.mockImplementation(async (step: string, domain?: string) => {
-    if (step === "list") return listOf();
-    if (step === "check") return { name: domain, state: state.domains.find((d: any) => d.name === domain)?.state, records: [] };
-    if (step === "makeMain") { state.main = domain!; return listOf(); }
-    if (step === "remove") {
-      if (domain === state.main) throw Object.assign(new Error("This is your shop's main address. Make another address main first, then remove this one."), { code: "is_main" });
-      state.domains = state.domains.filter((d: any) => d.name !== domain);
-      return { removed: domain, ...listOf() };
-    }
-    throw new Error(`unexpected ${step}`);
+    if (!answers[step]) throw new Error(`unexpected ${step}`);
+    return answers[step](domain);
   });
-}
+});
+afterEach(async () => { await act(async () => root?.unmount()); root = null; document.body.innerHTML = ""; api.customDomains.mockReset(); vi.useRealTimers(); });
 
-const button = (scope: ParentNode, text: string) => [...scope.querySelectorAll("button")].find((b) => b.textContent?.trim() === text) as HTMLButtonElement | undefined;
+const settle = () => act(async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); });
 async function mount() {
   const el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
   await act(async () => { root!.render(h(CustomDomainCard, { fallback: h("p", null, "fallback") })); });
+  await settle();
   return el;
 }
-async function clickConfirm(label: string) {
-  await act(async () => button(document.querySelector(".rp-dialog-foot")!, label)!.click());
-}
+const button = (text: string, scope: ParentNode = document.body) => [...scope.querySelectorAll("button")].find((b) => b.textContent?.trim().startsWith(text)) as HTMLButtonElement;
+const press = async (el: HTMLElement) => { await act(async () => el.click()); await settle(); };
+const type = async (text: string) => {
+  const input = flow()!.querySelector("input")!;
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, text); input.dispatchEvent(new Event("input", { bubbles: true })); });
+};
+const flow = () => document.querySelector<HTMLElement>("[data-web-address-flow]");
+const title = () => flow()!.querySelector("h2")!.textContent;
+const row = (el: HTMLElement, name: string) => el.querySelector<HTMLElement>(`[data-domain="${name}"]`);
+const more = async (el: HTMLElement, name: string) => { await press(row(el, name)!.querySelector<HTMLElement>("[aria-haspopup=menu]")!); return [...row(el, name)!.querySelectorAll<HTMLElement>("[role^=menuitem]")]; };
 
-describe("Your web address: main address and remove", () => {
-  it("offers Copy link on an address that works, not on one still being set up", async () => {
-    serve();
-    state.domains = [{ name: "moth-press.shops.example", state: "live", free: true }, { name: "new.mothpress.example", state: "waiting_dns" }];
-    const writeText = vi.fn(async () => {});
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+describe("Settings: the addresses a shop has", () => {
+  it("shows where the shop opens, and two ways to get an address of its own", async () => {
     const el = await mount();
-    const free = el.querySelector('[data-domain="moth-press.shops.example"]')!;
-    expect(button(el.querySelector('[data-domain="new.mothpress.example"]')!, "Copy link")).toBeUndefined();
-    await act(async () => button(free, "Copy link")!.click());
-    expect(writeText).toHaveBeenCalledWith("https://moth-press.shops.example");
+    expect(el.querySelector("[data-domain-main]")!.textContent).toContain(FREE);
+    expect(button("I have my own")).toBeTruthy();
+    expect(button("I want a new one")).toBeTruthy();
+    expect(el.querySelectorAll("[data-domain]")).toHaveLength(0);
   });
 
-  it("shows the main address, offers Make main only on a live address, and never Remove on the main one", async () => {
-    state.main = OWN;
-    state.domains = [{ name: "shop.mothpress.example", state: "live" }, { name: "new.mothpress.example", state: "waiting_dns" }];
-    serve();
-    const el = await mount();
-    expect(el.querySelector("[data-domain-main]")?.textContent).toContain(`Your main address: ${OWN}`);
-    const live = el.querySelector('[data-domain="shop.mothpress.example"]')!;
-    const waiting = el.querySelector('[data-domain="new.mothpress.example"]')!;
-    expect(button(live, "Make main")).toBeTruthy();
-    expect(button(waiting, "Make main")).toBeUndefined();
-    expect(waiting.textContent).toContain("Once it shows as Live");
-    expect(button(live, "Remove")).toBeTruthy();
-
-    await act(async () => button(live, "Make main")!.click());
-    expect(document.body.textContent).toContain("Make shop.mothpress.example your main address?");
-    await clickConfirm("Make main");
-    expect(api.customDomains).toHaveBeenCalledWith("makeMain", "shop.mothpress.example");
-    expect(el.querySelector("[data-domain-main]")?.textContent).toContain("Your main address: shop.mothpress.example");
-    const nowMain = el.querySelector('[data-domain="shop.mothpress.example"]')!;
-    expect(nowMain.textContent).toContain("Main address");
-    expect(button(nowMain, "Remove")).toBeUndefined();
-    expect(nowMain.textContent).toContain("make another address main first");
-    expect(button(el, `Go back to ${OWN}`)).toBeTruthy();
+  it("a shop without the domain service keeps the older field", async () => {
+    answers.list = () => { throw Object.assign(new Error("no"), { code: "not_available" }); };
+    expect((await mount()).textContent).toBe("fallback");
   });
 
-  it("removes an address after asking, and leaves it when the press cancels", async () => {
-    state.main = OWN;
-    state.domains = [{ name: "shop.mothpress.example", state: "live" }, { name: "old.mothpress.example", state: "live" }];
-    serve();
+  it("a shop that can't look for names gets a link to buy one", async () => {
+    state.finds = false;
     const el = await mount();
-    const old = () => el.querySelector('[data-domain="old.mothpress.example"]');
-    await act(async () => button(old()!, "Remove")!.click());
-    expect(document.body.textContent).toContain("Remove old.mothpress.example?");
-    await clickConfirm("Cancel");
+    expect(el.querySelector<HTMLAnchorElement>("a[target=_blank]")!.href).toMatch(/^https:\/\/www\.godaddy\.com\//);
+  });
+
+  it("makes a live address main after asking; the free one stays, and never offers Remove", async () => {
+    state.domains.push({ name: OWN, state: "live" }, { name: "new.mothpress.example", state: "waiting_dns" });
+    const el = await mount();
+    expect((await more(el, "new.mothpress.example")).map((i) => i.textContent)).toEqual(["Remove"]);
+    const items = await more(el, OWN);
+    expect(items.map((i) => i.textContent)).toEqual(["Copy link", "Make main", "Remove"]);
+    await press(items[1]);
+    expect(document.body.textContent).toContain(`Make ${OWN} your main address?`);
+    await press(button("Make main", document.querySelector(".rp-dialog-foot")!));
+    expect(el.querySelector("[data-domain-main]")!.textContent).toContain(OWN);
+    expect((await more(el, FREE)).map((i) => i.textContent)).not.toContain("Remove");
+  });
+
+  it("removes an address only after a yes", async () => {
+    state.domains.push({ name: OWN, state: "live" });
+    const el = await mount();
+    await press((await more(el, OWN))[2]);
+    await press(button("Cancel", document.querySelector(".rp-dialog-foot")!));
     expect(api.customDomains).not.toHaveBeenCalledWith("remove", expect.anything());
-    await act(async () => button(old()!, "Remove")!.click());
-    await clickConfirm("Remove address");
-    expect(api.customDomains).toHaveBeenCalledWith("remove", "old.mothpress.example");
-    expect(old()).toBeNull();
-    expect(el.textContent).toContain("old.mothpress.example was removed from your shop.");
+    await press((await more(el, OWN))[2]);
+    await press(button("Remove address"));
+    expect(row(el, OWN)).toBeNull();
+    expect(el.textContent).toContain(`${OWN} was removed from your shop.`);
   });
-});
 
-describe("Your web address: connect in one step (plan 6.15)", () => {
-  const GUIDE = {
-    seller: "Namecheap", zone: "mothpress.example",
-    steps: ["Sign in at Namecheap and open Domain List.", "Press Manage next to mothpress.example.", "For each line below, add it."],
-    lines: [{ action: "add", kind: "Address", name: "shop", value: "199.36.158.100" }, { action: "remove", kind: "Address", name: "shop", value: "192.0.2.10" }],
-    message: { subject: "Please connect shop.mothpress.example to our shop", body: "Kind: Address" },
-  };
-  const type = async (el: HTMLElement, text: string) => {
-    const input = el.querySelector("input")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, text);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
-  const connectWith = (answer: any) => {
+  it("www has no row of its own, and a main address whose www isn't finished says so", async () => {
     state.main = OWN;
-    state.domains = [];
-    api.customDomains.mockImplementation(async (step: string, domain?: string) => {
-      if (step === "list") return listOf();
-      if (step === "connect") { state.domains = [{ name: domain, state: "waiting_dns" }]; return { name: domain, state: "waiting_dns", records: [], ...answer }; }
-      if (step === "check") return { name: domain, state: "waiting_dns", records: [], ...answer };
-      throw new Error(`unexpected ${step}`);
-    });
-  };
-
-  it("a domain seller that works with Colophon gets one button, and the press sees no records", async () => {
-    connectWith({ way: "allow", seller: "GoDaddy", allowUrl: "https://dcc.seller.example/apply?x=1", guide: { ...GUIDE, seller: "GoDaddy" } });
+    state.domains.push({ name: OWN, state: "live" }, { name: `www.${OWN}`, state: "waiting_dns", sendsTo: OWN });
     const el = await mount();
-    await type(el, "shop.mothpress.example");
-    await act(async () => button(el, "Connect")!.click());
-    expect(api.customDomains).toHaveBeenCalledWith("connect", "shop.mothpress.example");
-    const card = el.querySelector('[data-domain="shop.mothpress.example"]')!;
-    expect(button(card, "Connect with GoDaddy")?.querySelector('[data-brand="godaddy"]')).toBeTruthy();
-    expect(card.textContent).toContain("sign in and say yes");
-    // The by-hand guide stays folded away behind a plain question.
-    expect(card.querySelector("details")?.hasAttribute("open")).toBe(false);
-    expect(card.textContent).toContain("Prefer to do it yourself?");
-    expect(el.textContent).not.toMatch(/DNS|CNAME|\bTXT\b|record type/);
+    expect(row(el, `www.${OWN}`)).toBeNull();
+    await press(button("Finish www"));
+    expect(api.customDomains).toHaveBeenCalledWith("check", `www.${OWN}`);
   });
 
-  it("asks before the domain moves, so the old shop's last orders aren't lost", async () => {
-    connectWith({ way: "allow", seller: "GoDaddy", allowUrl: "https://dcc.seller.example/apply?x=1", guide: { ...GUIDE, seller: "GoDaddy" } });
-    const assign = vi.fn();
-    const was = window.location;
-    Object.defineProperty(window, "location", { configurable: true, value: { ...was, assign } });
-    try {
-      const el = await mount();
-      await type(el, "shop.mothpress.example");
-      await act(async () => button(el, "Connect")!.click());
-      const card = el.querySelector('[data-domain="shop.mothpress.example"]')!;
-      await act(async () => button(card, "Connect with GoDaddy")!.click());
-      expect(document.body.textContent).toContain("Move shop.mothpress.example to this shop now?");
-      expect(document.body.textContent).toContain("close its checkout first");
-      expect(assign).not.toHaveBeenCalled();
-      await clickConfirm("Yes, connect it");
-      expect(assign).toHaveBeenCalledWith("https://dcc.seller.example/apply?x=1");
-    } finally {
-      Object.defineProperty(window, "location", { configurable: true, value: was });
-    }
-  });
-
-  it("the shop's free address is set up for the press: no button, no lines, never removed", async () => {
-    state.main = OWN;
-    state.domains = [{ name: "moth-press.shops.example", state: "waiting_dns", free: true }];
-    api.customDomains.mockImplementation(async (step: string, domain?: string) => {
-      if (step === "list") return listOf();
-      if (step === "check") return { name: domain, state: "waiting_dns", records: [], way: "guide", guide: GUIDE };
-      throw new Error(`unexpected ${step}`);
-    });
+  it("the free address can get a new name; the one before keeps working", async () => {
+    answers.renameFree = (name) => { state.domains = [{ name: FREE, state: "live", free: true, former: true }, { name: `${name}.shops.example`, state: "waiting_dns", free: true }]; return listOf(); };
     const el = await mount();
-    const card = el.querySelector('[data-domain="moth-press.shops.example"]')!;
-    expect(card.textContent).toContain("Setting up");
-    expect(card.textContent).toContain("Nothing to do");
-    expect(card.querySelector("details")).toBeNull();
-    expect(button(card, "Remove")).toBeUndefined();
-  });
-
-  it("the free address can get a new name; the one before keeps working and can then be removed", async () => {
-    state.main = "moth-press.shops.example";
-    state.domains = [{ name: "moth-press.shops.example", state: "live", free: true }];
-    api.customDomains.mockImplementation(async (step: string, domain?: string) => {
-      if (step === "list") return listOf();
-      if (step === "renameFree") {
-        state.domains = [{ name: "moth-press.shops.example", state: "live", free: true, former: true }, { name: `${domain}.shops.example`, state: "waiting_dns", free: true }];
-        return listOf();
-      }
-      if (step === "check") return { name: domain, state: "waiting_dns", records: [] };
-      throw new Error(`unexpected ${step}`);
-    });
-    const el = await mount();
-    let card = el.querySelector('[data-domain="moth-press.shops.example"]')!;
-    expect(button(card, "Remove")).toBeUndefined();
-    await act(async () => button(card, "Change name")!.click());
-    const input = card.querySelector("[data-rename] input") as HTMLInputElement;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Moth Books!");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    expect(card.textContent).toContain("moth-books.shops.example");
-    await act(async () => button(card, "Use this name")!.click());
+    await press(button("Change name"));
+    const input = el.querySelector("[data-rename] input") as HTMLInputElement;
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Moth Books!"); input.dispatchEvent(new Event("input", { bubbles: true })); });
+    expect(el.textContent).toContain("moth-books.shops.example");
+    await press(button("Use this name"));
     expect(api.customDomains).toHaveBeenCalledWith("renameFree", "moth-books");
-    expect(el.textContent).toContain("moth-press.shops.example sends visitors to it");
-    card = el.querySelector('[data-domain="moth-press.shops.example"]')!;
-    expect(card.textContent).toContain("Main until your new free address works");
-    expect(button(card, "Change name")).toBeUndefined();
-    expect(button(el.querySelector('[data-domain="moth-books.shops.example"]')!, "Change name")).toBeTruthy();
-    // Free addresses never use up one of the three of the press's own.
-    expect(el.textContent).toContain("Use a domain you own");
+    expect(el.textContent).toContain(`${FREE} sends visitors to it`);
+    expect(row(el, "moth-books.shops.example")!.textContent).toContain("Setting up");
+    expect(button("I have my own")).toBeTruthy();
   });
 
-  it("any other seller gets the guide: plain steps, a Copy button on every line, and a mail for the web person", async () => {
-    connectWith({ way: "guide", seller: "Namecheap", guide: GUIDE });
+  it("looks again by itself, says when an address opens, then stops looking", async () => {
+    vi.useFakeTimers();
+    state.domains.push({ name: OWN, state: "waiting_dns" });
     const el = await mount();
-    await type(el, "shop.mothpress.example");
-    await act(async () => button(el, "Connect")!.click());
-    const card = el.querySelector('[data-domain="shop.mothpress.example"]')!;
-    expect(card.querySelector("details")?.hasAttribute("open")).toBe(true);
-    expect([...card.querySelectorAll("details li")].map((li) => li.textContent)).toEqual(GUIDE.steps);
-    const lines = [...card.querySelectorAll("[data-guide-line]")];
-    expect(lines).toHaveLength(2);
-    expect(lines[0].textContent).toContain("199.36.158.100");
-    expect(lines[1].textContent).toContain("Take out, if it's there");
-    for (const line of lines) {
-      expect(line.querySelector("button[aria-label=\"Copy name\"]")).toBeTruthy();
-      expect(line.querySelector("button[aria-label=\"Copy value\"]")).toBeTruthy();
-    }
-    const mail = [...card.querySelectorAll("a")].find((a) => a.textContent === "Send these to my web person") as HTMLAnchorElement;
-    expect(mail.getAttribute("href")).toContain("mailto:?subject=Please%20connect%20shop.mothpress.example");
-    expect(button(card, "Connect with Namecheap")).toBeUndefined();
-    expect(el.textContent).not.toMatch(/DNS|CNAME|\bTXT\b|record type/);
+    expect(row(el, OWN)!.textContent).toContain("Finish");
+    state.domains[1].state = "live"; state.main = OWN;
+    await act(async () => { await vi.advanceTimersByTimeAsync(31_000); });
+    expect(el.textContent).toContain(`${OWN} now opens your shop.`);
+    const calls = api.customDomains.mock.calls.length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(65_000); });
+    expect(api.customDomains.mock.calls.length).toBe(calls);
   });
 });
 
-describe("Your web address: a domain brought over", () => {
-  it("looks again by itself and turns Live without a click; old lines to take out are listed first", async () => {
+describe("connecting an address the owner has", () => {
+  const connects = (more = {}) => { answers.connect = answers.check = () => waiting(more); };
+
+  it("tidies what is typed, offers a likely fix, and shows the lines with what we can see", async () => {
+    connects({ soldBy: "GoDaddy" });
+    await mount();
+    await press(button("I have my own"));
+    expect(title()).toBe("What's your address?");
+    await type("https://MothPress.con/");
+    await press(button("Did you mean"));
+    await type("https://MothPress.example/books");
+    await act(async () => { flow()!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    await settle();
+    expect(api.customDomains).toHaveBeenCalledWith("connect", OWN);
+    expect(title()).toBe("Add two lines at Namecheap");
+    expect(flow()!.textContent).toContain("You bought it at GoDaddy, but Namecheap looks after it now");
+    const lines = [...flow()!.querySelectorAll("[data-guide-line]")];
+    expect(lines.map((l) => /Found|Not yet/.exec(l.textContent!)![0])).toEqual(["Found", "Not yet"]);
+    // The one still to do is open, with its type and copy buttons.
+    expect(lines[0].hasAttribute("data-open")).toBe(false);
+    expect(lines[1].textContent).toContain("TypeTXT");
+    expect(lines[1].querySelectorAll("[aria-label^=Copy]")).toHaveLength(2);
+    expect(flow()!.querySelector<HTMLAnchorElement>("[data-open-seller]")!.href).toBe(GUIDE.openUrl);
+    expect(flow()!.querySelector<HTMLAnchorElement>("a[href^=mailto]")!.href).toContain("Please%20connect");
+    expect(flow()!.textContent).toContain("Leave any mail lines alone");
+    expect(flow()!.textContent).not.toMatch(/DNS|record/i);
+  });
+
+  it("asks for a whole address before asking the service", async () => {
+    await mount();
+    await press(button("I have my own"));
+    await type("mothpress");
+    await act(async () => { flow()!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    expect(flow()!.querySelector("[role=alert]")!.textContent).toContain("Type the whole address");
+    expect(api.customDomains).not.toHaveBeenCalledWith("connect", expect.anything());
+  });
+
+  it("one press where the company allows it, saying first that an old website is replaced; by hand is one tap away", async () => {
+    connects({ way: "allow", seller: "GoDaddy", allowUrl: "https://seller.example/allow" });
+    state.domains.push({ name: OWN, state: "waiting_dns" });
+    await mount();
+    await press(button("Finish"));
+    expect(flow()!.querySelector<HTMLAnchorElement>("[data-allow]")!.textContent).toBe("Connect with GoDaddy");
+    expect(flow()!.textContent).toContain("It replaces any old website there");
+    await press(button("Do it by hand"));
+    expect(title()).toContain("Add two lines");
+    await press(button("Back"));
+    expect(flow()!.querySelector("[data-allow]")).toBeTruthy();
+  });
+
+  it.each([
+    ["one old line", { guide: { ...GUIDE, lines: [{ action: "remove", kind: "Address", pick: "A", name: "@", value: "192.0.2.10", status: "in_the_way" }] }, wait: "1 hour" }, "One old line is in the way", "192.0.2.10"],
+    ["the orange cloud", { guide: { ...GUIDE, lines: [{ ...GUIDE.lines[0], status: "needed" }] }, trouble: [{ kind: "proxy", name: OWN }] }, "Turn the orange cloud grey", "199.36.158.100"],
+    ["a padlock lock", { guide: { ...GUIDE, lines: [] }, trouble: [{ kind: "locked", name: OWN }] , state: "securing" }, "Your address needs one more yes", "pki.goog"],
+  ])("%s gets a page of its own with the one thing to do", async (_, found, heading, text) => {
+    connects(found);
+    state.domains.push({ name: OWN, state: "waiting_dns" });
+    await mount();
+    await press(button("Finish"));
+    expect(title()).toBe(heading);
+    expect(flow()!.textContent).toContain(text);
+  });
+
+  it("moves on by itself while the page is open, and ends on the shop's new address", async () => {
     vi.useFakeTimers();
-    try {
-      let now = "waiting_dns";
-      const guide = { seller: null, zone: "mothpress.example", steps: ["Sign in where you bought mothpress.example."], lines: [{ action: "remove", kind: "Address", name: "@", value: "192.0.2.10" }, { action: "add", kind: "Address", name: "@", value: "199.36.158.100" }], message: { subject: "s", body: "b" } };
-      state.domains = [{ name: "mothpress.example", state: "waiting_dns" }];
-      state.main = OWN;
-      api.customDomains.mockImplementation(async (step: string, domain?: string) => {
-        if (step === "list") return listOf();
-        if (step === "check") return now === "live" ? { name: domain, state: "live", records: [] } : { name: domain, state: now, records: [], way: "guide", guide };
-        throw new Error(`unexpected ${step}`);
-      });
-      const el = await mount();
-      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-      const card = el.querySelector('[data-domain="mothpress.example"]')!;
-      expect([...card.querySelectorAll("[data-guide-line] .rp-badge")].map((n) => n.textContent)).toEqual(["Take out, if it's there", "Add"]);
-      expect(card.querySelector('[data-domain-stages] [aria-current="step"]')!.textContent).toContain("Connect");
-      now = "live";
-      await act(async () => { await vi.advanceTimersByTimeAsync(31_000); });
-      expect(card.textContent).toContain("Live");
-      expect(card.querySelector("[data-guide]")).toBeNull();
-      expect(el.textContent).toContain("mothpress.example now opens your shop.");
-      // Nothing left waiting: the card stops asking.
-      const calls = api.customDomains.mock.calls.length;
-      await act(async () => { await vi.advanceTimersByTimeAsync(65_000); });
-      expect(api.customDomains.mock.calls.length).toBe(calls);
-    } finally { vi.useRealTimers(); }
+    let now: any = waiting();
+    answers.check = () => now;
+    state.domains.push({ name: OWN, state: "waiting_dns" });
+    const el = await mount();
+    await press(button("Finish"));
+    now = { name: OWN, state: "securing", records: [] };
+    await act(async () => { await vi.advanceTimersByTimeAsync(31_000); });
+    expect(title()).toContain("Adding the padlock");
+    now = { name: OWN, state: "live", records: [] }; state.domains[1].state = "live"; state.main = OWN;
+    await act(async () => { await vi.advanceTimersByTimeAsync(31_000); });
+    expect(title()).toBe(`${OWN} is open`);
+    expect(flow()!.textContent).toContain("on your emails, receipts");
+    await press(button("Back to Settings"));
+    expect(flow()).toBeNull();
+    expect(el.querySelector("[data-domain-main]")!.textContent).toContain(OWN);
   });
 
-  it("a domain bought at GoDaddy: a link to buy one, then Open GoDaddy and the type to pick on each line to add", async () => {
-    state.domains = [{ name: "moth-press.shops.example", state: "live", free: true }];
-    state.main = "moth-press.shops.example";
-    const guide = {
-      seller: "GoDaddy", zone: "mothpress.example", openUrl: "https://dcc.godaddy.com/manage/dns", steps: ["Sign in at GoDaddy and open your Domain Portfolio."],
-      lines: [{ action: "remove", kind: "Address", pick: "A", name: "@", value: "76.223.105.230" }, { action: "add", kind: "Address", pick: "A", name: "@", value: "199.36.158.100" }],
-      message: { subject: "s", body: "b" },
-    };
-    api.customDomains.mockImplementation(async (step: string, domain?: string) => {
-      if (step === "list") return listOf();
-      if (step === "connect") { state.domains = [...state.domains, { name: domain, state: "waiting_dns" }]; return { name: domain, state: "waiting_dns", records: [], way: "guide", seller: "GoDaddy", guide }; }
-      if (step === "check") return { name: domain, state: "waiting_dns", records: [], way: "guide", seller: "GoDaddy", guide };
-      throw new Error(`unexpected ${step}`);
-    });
-    const el = await mount();
-    const buy = el.querySelector("[data-buy-domain]") as HTMLAnchorElement;
-    expect(buy.href).toMatch(/^https:\/\/www\.godaddy\.com\//);
-    expect(buy.target).toBe("_blank");
-    const input = el.querySelector("input")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "mothpress.example");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => button(el, "Connect")!.click());
-    const card = el.querySelector('[data-domain="mothpress.example"]')!;
-    expect((card.querySelector("[data-open-seller]") as HTMLAnchorElement).href).toBe("https://dcc.godaddy.com/manage/dns");
-    expect(card.querySelector("[data-open-seller]")!.textContent).toBe("Open GoDaddy");
-    const lines = [...card.querySelectorAll("[data-guide-line]")].map((n) => n.textContent);
-    expect(lines[0]).toContain("Take out");
-    expect(lines[0]).not.toContain("Type box");
-    expect(lines[1]).toContain("in the Type box choose A");
-    // Once a domain is being connected, the buy link goes.
-    expect(el.querySelector("[data-buy-domain]")).toBeNull();
-    expect(card.textContent).toContain("Your email keeps working");
+  it("the service's own words are shown when it says no", async () => {
+    answers.connect = () => { throw Object.assign(new Error("That address is already connected to another shop."), { code: "taken" }); };
+    await mount();
+    await press(button("I have my own"));
+    await type(OWN);
+    await act(async () => { flow()!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    await settle();
+    expect(flow()!.querySelector("[role=alert]")!.textContent).toBe("That address is already connected to another shop.");
   });
+});
 
-  it("offers a 1-click typo suggestion and cleans pasted URLs before connecting", async () => {
-    state.domains = [{ name: "moth-press.shops.example", state: "live", free: true }];
-    state.main = "moth-press.shops.example";
-    api.customDomains.mockImplementation(async (step: string, domain?: string) => {
-      if (step === "list") return listOf();
-      if (step === "connect") { state.domains = [...state.domains, { name: domain, state: "waiting_dns" }]; return { name: domain, state: "waiting_dns", records: [] }; }
-      if (step === "check") return { name: domain, state: "waiting_dns", records: [] };
-      throw new Error(`unexpected ${step}`);
-    });
+describe("finding and buying a name", () => {
+  it("lists what is free with the yearly price, sends the owner to a seller, and notices when it is bought", async () => {
+    vi.useFakeTimers();
+    let bought = false;
+    answers.find = () => ({ names: [{ name: "fernkiln.com", state: "free", yearly: 11, note: "The one everyone knows" }, { name: "fernkiln.studio", state: "unknown", yearly: null, note: "" }, { name: "fernkiln.shop", state: "taken", yearly: 30, note: "" }] });
+    answers.watchFor = (name) => { state.wanted = { name, bought }; return { name, bought }; };
+    answers.connect = (name) => waiting({ name });
     const el = await mount();
-    const input = el.querySelector("input")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "mothpress.con");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    const suggestionBtn = el.querySelector("[data-domain-suggestion] button") as HTMLButtonElement;
-    expect(suggestionBtn.textContent).toBe("Did you mean mothpress.com?");
-    await act(async () => suggestionBtn.click());
-    expect(input.value).toBe("mothpress.com");
-    await act(async () => button(el, "Connect")!.click());
-    expect(api.customDomains).toHaveBeenCalledWith("connect", "mothpress.com");
+    await press(button("I want a new one"));
+    await type("Fern Kiln");
+    await act(async () => { await vi.advanceTimersByTimeAsync(600); });
+    expect(api.customDomains).toHaveBeenCalledWith("find", "Fern Kiln");
+    expect(flow()!.textContent).toContain("The one everyone knows. About US$11 a year.");
+    expect(flow()!.textContent).toContain("Check it's free at the seller.");
+    expect(flow()!.textContent).toContain("Taken");
+    await press(button("Choose"));
+    expect(title()).toBe("Buy fernkiln.com");
+    const shops = [...flow()!.querySelectorAll<HTMLAnchorElement>("a[target=_blank]")];
+    expect(shops.map((a) => new URL(a.href).hostname)).toEqual(["domains.cloudflare.com", "www.godaddy.com"]);
+    await press(button("I will"));
+    expect(title()).toBe("We're watching for fernkiln.com");
+    bought = true;
+    await act(async () => { await vi.advanceTimersByTimeAsync(16_000); });
+    expect(title()).toBe("fernkiln.com is bought");
+    // Someone else may have bought it, so connecting is still the owner's press.
+    expect(api.customDomains).not.toHaveBeenCalledWith("connect", expect.anything());
+    await press(button("Close"));
+    expect(el.querySelector("[data-domain-wanted]")!.textContent).toContain("It's bought. Is it yours?");
+    await press(button("Connect it", el));
+    await press(button("Connect it", flow()!));
+    expect(api.customDomains).toHaveBeenCalledWith("connect", "fernkiln.com");
   });
 });
