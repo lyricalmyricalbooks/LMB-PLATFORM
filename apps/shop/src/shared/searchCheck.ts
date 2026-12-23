@@ -11,7 +11,13 @@ import { isGiftCardProduct } from "./promotions";
 import { shopNameFromSettings } from "./shopIdentity";
 import { autoBookSeo, bookMetadata, describedAlt, missingSearchWords, missingSeo, pageBodyText, searchText, startingAlt } from "./searchWords";
 
-export type CheckKind = "home" | "product" | "page" | "post";
+export type CheckKind = "home" | "product" | "collection" | "service" | "event" | "page" | "post";
+/** The rest of what Google can list, as the admin holds it; a part left out isn't checked. */
+export type OtherPlaces = {
+  /** `settings/website.collections`. */ collections?: any[];
+  /** The shop's services, only while bookings are open to everyone. */ services?: any[];
+  /** The shop's events, only while its events page is on. */ events?: any[];
+};
 export type ProblemId = "startingTitle" | "startingDescription" | "noDescription" | "shortDescription" | "longDescription" | "longTitle" | "sameTitle" | "photoAlt" | "noPhoto" | "hidden" | "stale";
 /** `fix` counts against "ready for Google"; `note` is shown but may be on purpose (a page hidden from search). */
 export type Problem = { id: ProblemId; level: "fix" | "note"; text: string };
@@ -47,7 +53,7 @@ export const PROBLEM_WORDS: Record<ProblemId, { one: string; many: (n: number) =
   startingTitle: { one: "Google shows the title your shop started with", many: () => "your home page still has its starting title" },
   startingDescription: { one: "Google shows the description your shop started with", many: () => "your home page still has its starting description" },
   noDescription: { one: "No Google description", many: (n) => `${n} ${n === 1 ? "page has" : "pages have"} no Google description` },
-  noPhoto: { one: "No photo", many: (n) => `${n} ${n === 1 ? "product has" : "products have"} no photo` },
+  noPhoto: { one: "No photo", many: (n) => `${n} ${n === 1 ? "page has" : "pages have"} no photo` },
   photoAlt: { one: "Photos with no description", many: (n) => `${n} ${n === 1 ? "photo has" : "photos have"} no description` },
   sameTitle: { one: "Same title as another page", many: (n) => `${n} pages share a title with another` },
   longTitle: { one: "Title may be cut off in Google", many: (n) => `${n} ${n === 1 ? "title is" : "titles are"} longer than Google shows` },
@@ -166,23 +172,57 @@ function checkPage(page: any, now: string): CheckItem {
   return { kind: page.kind === "post" ? "post" : "page", id: String(page.id), title: searchText(page.title) || "Untitled", slug: String(page.slug || ""), problems, fill: words.length ? { patch, words } : null };
 }
 
+type OtherWords = { kind: CheckKind; id: unknown; title: unknown; slug?: unknown; /** The words written for Google alone. */ ownTitle?: unknown; ownDescription?: unknown; /** What Google shows without them. */ about?: unknown; needsPhoto?: boolean };
+
+/** A collection, service or event: Google shows its own search words, else its name and what the page says about it. */
+function checkOther(o: OtherWords): CheckItem {
+  const problems: Problem[] = [];
+  const add = (id: ProblemId, level: Problem["level"]) => problems.push({ id, level, text: PROBLEM_WORDS[id].one });
+  const own = searchText(String(o.ownDescription ?? "")), about = searchText(descriptionPlainText(String(o.about ?? "")));
+  if (!own && !about) add("noDescription", "fix");
+  // The page's own words are cut to fit; only words written for Google can run over.
+  else if (own.length > DESCRIPTION_MAX) add("longDescription", "fix");
+  // A service's own page adds its length, place and price, so a short one still fills Google's lines.
+  else if ((own || about).length < DESCRIPTION_SHORT && (own || o.kind !== "service")) add("shortDescription", "note");
+  if (o.needsPhoto) add("noPhoto", "fix");
+  const title = searchText(String(o.title ?? ""));
+  if ((searchText(String(o.ownTitle ?? "")) || title).length > TITLE_MAX) add("longTitle", "fix");
+  return { kind: o.kind, id: String(o.id), title: title || "Untitled", slug: String(o.slug || ""), problems, fill: null };
+}
+
+/** The collections, services and events anyone can open now. */
+export function livePlaces(places: OtherPlaces, now: string): { collections: any[]; services: any[]; events: any[] } {
+  return {
+    collections: (places.collections || []).filter((c) => c?.id && searchText(c.name) && c.hidden !== true),
+    services: (places.services || []).filter((s) => s?.id && searchText(s.name) && s.active !== false),
+    events: (places.events || []).filter((e) => e?.id && searchText(e.title) && e.status === "live" && String(e.end || e.start) > now),
+  };
+}
+
 /**
  * The Search check for a shop. `servicesOnly`: a Services shop lists no products on Google (the sitemap leaves them
  * out), so only its pages are checked. `home`: the home page's own words (`homeWords(settings)`), checked first.
  */
-export function searchCheck(books: any[], pages: any[], options: { siteName?: string; now?: string; servicesOnly?: boolean; home?: HomeWords } = {}): SearchCheck {
+export function searchCheck(books: any[], pages: any[], options: { siteName?: string; now?: string; servicesOnly?: boolean; home?: HomeWords; places?: OtherPlaces } = {}): SearchCheck {
   const now = options.now || new Date().toISOString();
   const products = options.servicesOnly ? [] : (books || []).filter((b) => b && !isGiftCardProduct(b) && isLiveBook(b, now));
   const livePages = (pages || []).filter((p) => p && p.status === "published" && p.slug && (!p.publishedOn || String(p.publishedOn) <= now.slice(0, 10)));
-  const items = [...(options.home ? [checkHome(options.home)] : []), ...products.map((b) => checkProduct(b, options.siteName || "")), ...livePages.map((page) => checkPage(page, now))];
+  const live = livePlaces(options.places || {}, now);
+  const ownTitles = new Map<string, unknown>([...live.collections.map((c) => [`collection-${c.id}`, c.seoTitle] as const), ...live.services.map((s) => [`service-${s.id}`, s.searchTitle] as const), ...livePages.map((p) => [`${p.kind === "post" ? "post" : "page"}-${p.id}`, p.seoTitle] as const)]);
+  const items = [...(options.home ? [checkHome(options.home)] : []), ...products.map((b) => checkProduct(b, options.siteName || "")), ...livePages.map((page) => checkPage(page, now)),
+    ...live.collections.map((c) => checkOther({ kind: "collection", id: c.id, title: c.name, slug: c.slug, ownTitle: c.seoTitle, ownDescription: c.seoDescription, about: c.description })),
+    ...live.services.map((s) => checkOther({ kind: "service", id: s.id, title: s.name, ownTitle: s.searchTitle, ownDescription: s.searchDescription, about: s.description })),
+    ...live.events.map((e) => checkOther({ kind: "event", id: e.id, title: e.title, about: e.description, needsPhoto: !e.photo })),
+  ];
   // Two pages Google can list with the same title: each gets a note (a hidden product doesn't compete).
   const byTitle = new Map<string, CheckItem[]>();
   for (const item of items) {
     if (item.problems.some((p) => p.id === "hidden")) continue;
     if (item.kind === "home") continue;
     const book = item.kind === "product" ? products.find((b) => String(b.id) === item.id) : null;
-    const page = item.kind !== "product" ? livePages.find((p) => String(p.id) === item.id) : null;
-    const key = titleKey(book ? bookMetadata(book).title : searchText(page?.seoTitle) || item.title);
+    // The same event on two dates keeps its name on purpose.
+    if (item.kind === "event") continue;
+    const key = titleKey(book ? bookMetadata(book).title : searchText(String(ownTitles.get(`${item.kind}-${item.id}`) ?? "")) || item.title);
     if (!key) continue;
     byTitle.set(key, [...(byTitle.get(key) || []), item]);
   }

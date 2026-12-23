@@ -17,6 +17,7 @@ import { ReportCard } from "./ReportCard";
 import { helperData } from "./data";
 import { useBookingsOn } from "../bookingsApi";
 import { SPREADSHEET_ACCEPT } from "../spreadsheetFile";
+import { SearchReview } from "./searchReview";
 import "./helperChat.css";
 
 /** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
@@ -59,6 +60,7 @@ function ChangeCard({ message }: { message: HelperMessage }) {
   const change = message.change!;
   const made = change.status === "done" || change.status === "partly";
   const busy = message.busy;
+  if (change.action === "search.words" && change.status === "proposed") return <SearchReview message={message} />;
   const inStudio = change.action.startsWith("site.");
   return (
     <div className="hp-card" data-status={change.status}>

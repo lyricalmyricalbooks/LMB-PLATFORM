@@ -9,7 +9,7 @@ import { matchLines, stockChoices, type StockChoice, type StockLine } from "./sl
 import type { HelpEntry } from "../helpAnswers";
 import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report } from "./reports";
 import type { SiteEdit } from "../studio/helperEdits";
-import { seoItem, seoPlan, seoReport } from "./seo";
+import { SEARCH_WORDS_CHANGED, seoItem, seoKey, seoPlan, seoReport } from "./seo";
 
 // One conversation, shared by the Helper tab and the pop-up. It is kept in this browser tab, over reloads. Words go to
 // "shopActions" (functions/shopActions.js): it answers with a few words or a change, and nothing changes until "apply".
@@ -26,7 +26,7 @@ export type RememberCard = { rules: HelperRule[]; status: "proposed" | "done" | 
 /** Website changes shown on the page beside the chat (studio/StudioHelper.tsx): in nobody's draft until they are kept. */
 export type SiteCard = { edits: SiteEdit[]; status: "waiting" | "kept" | "back" | "replaced" };
 export type HelperMessage = {
-  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; remember?: RememberCard; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
+  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; /** New Google words: the pages left out and the owner's own words (searchReview.tsx). */ review?: { off: string[]; own: Record<string, string> }; job?: HelperJob; remember?: RememberCard; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
   site?: SiteCard; /** The question before the design goes live. */ publish?: "asked" | "no" | "look" | "done";
   waiting?: Waiting[]; write?: WriteCard; report?: Report;
   /** A how-to question answered from the help articles, with the words asked. */
@@ -241,14 +241,24 @@ export function askInStudio() { pending = messages.findLast((m) => m.from === "y
 export function takePending() { const words = pending; pending = ""; return words; }
 
 /** Yes, Not now or Undo on a change. The card follows the server's answer. */
-export async function settle(id: number, op: "apply" | "undo" | "dismiss") {
+/** `picks`: only these lines, in the owner's own words where they changed them (changes made of keyed lines). */
+export async function settle(id: number, op: "apply" | "undo" | "dismiss", picks?: { key: string; to?: string }[]) {
   const message = messages.find((m) => m.id === id);
   if (!message?.change || message.busy) return;
   patch(id, { busy: op, error: "" });
   try {
-    const reply = await shopActionsApi.call({ op, id: message.change.id });
+    const reply = await shopActionsApi.call({ op, id: message.change.id, ...(picks ? { picks } : {}) });
     patch(id, { busy: undefined, change: reply.change || message.change });
+    // Marketing › Search may be open beside the chat: it checks again.
+    if (op !== "dismiss" && message.change.action === "search.words") window.dispatchEvent(new Event(SEARCH_WORDS_CHANGED));
   } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
+}
+
+/** What the owner ticked or typed on a list of new Google words. */
+export function reviewWords(id: number, { off, own }: { off?: string[]; own?: Record<string, string> }) {
+  const message = messages.find((m) => m.id === id);
+  if (message?.change?.status !== "proposed" || message.busy) return;
+  patch(id, { review: { off: off || message.review?.off || [], own: { ...message.review?.own, ...own } } });
 }
 
 /** The card at `at` in a message (-1: the answer itself), and how to change its `finish`. */
@@ -404,29 +414,36 @@ export function planSale(asked = "Plan a sale") {
   });
 }
 
-/** Products whose Google words were already written in this conversation, so "the next 5" moves on. */
+/** Pages whose Google words were already written in this conversation, so "the next 8" moves on. */
 let seoWritten = new Set<string>();
-/** Checks the shop as Marketing › Search does, writes Google words for the products that need them most, and shows them as one change. */
+/** The button on Marketing › Search: open the chat and start. */
+export function improveSeoInChat() { restore(); wantsOpen = true; emit(); return improveSeo(); }
+/** What each kind of page is called in the middle of a sentence. */
+const SEO_NOUN = { home: "your home page", product: "one product", collection: "one collection", service: "one service", page: "one page", post: "one blog post" } as const;
+/** Checks the shop as Marketing › Search does, writes Google words for the pages that need them most, and shows them as one change. */
 export function improveSeo(asked = "Get found on Google") {
   return job({ text: asked }, async () => {
     const [books, pages, settings, orders, searched] = await Promise.all([helperData.books(), helperData.pages(), helperData.settings(), helperData.orders(), helperData.searched()]);
-    const plan = seoPlan({ books, pages, settings, orders, searched }, seoWritten);
+    const plan = seoPlan({ books, pages, settings, orders, searched, places: await helperData.places(settings) }, seoWritten);
     const report = seoReport(plan);
     if (!plan.picks.length) return { text: report.groups.length ? "There's nothing for me to write. Here's what's left." : "Everything Google can list is ready. Good words don't need changing.", report };
-    const items: { productId: string; set: Record<string, string> }[] = [];
+    const items: NonNullable<ReturnType<typeof seoItem>>[] = [];
+    // The website adds the shop's name after every title but the home page's.
+    const titleSuffix = plan.siteName.length + 3;
     // The AI running out stops the rest; what it did write is still worth showing.
     const { firstError } = await runPool(plan.picks, 3, async (pick) => {
-      const facts = bookAiInput(pick.book);
-      const item = seoItem(pick, await askAi("bookSeo", facts, { siteName: plan.siteName }), facts);
-      seoWritten.add(String(pick.book.id));
+      const facts: Record<string, any> = pick.book ? bookAiInput(pick.book) : { what: pick.kind, title: pick.kind === "home" ? plan.siteName : pick.name, text: pick.text };
+      const out = pick.book ? await askAi("bookSeo", facts, { siteName: plan.siteName }) : await askAi("pageSeo", facts, { siteName: plan.siteName, titleSuffix: pick.kind === "home" ? 0 : titleSuffix });
+      const item = seoItem(pick, { title: out.metaTitle ?? out.seoTitle, description: out.metaDescription }, facts, plan.siteName);
+      seoWritten.add(seoKey(pick));
       if (item) items.push(item);
     }, () => true);
     if (!items.length) return firstError ? { text: `I couldn't write any words just now. ${messageOf(firstError)}`, report } : { text: "I couldn't write anything better than what's there, so I left it alone.", report };
-    const order = plan.picks.map((p) => String(p.book.id));
-    items.sort((a, b) => order.indexOf(a.productId) - order.indexOf(b.productId));
-    const reply = await shopActionsApi.call({ op: "propose", request: { action: "product.update", items } });
-    const seen = plan.picks.filter((p) => p.seen && items.some((i) => i.productId === String(p.book.id))).length;
-    return { text: `${items.length === 1 ? "I wrote new Google words for one product" : `I wrote new Google words for ${items.length} products`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}. Google usually takes a few days to pick them up.`, change: reply.change, report };
+    const order = plan.picks.map(seoKey);
+    items.sort((a, b) => order.indexOf(seoKey(a)) - order.indexOf(seoKey(b)));
+    const reply = await shopActionsApi.call({ op: "propose", request: { action: "search.words", items } });
+    const seen = plan.picks.filter((p) => p.seen && items.some((i) => seoKey(i) === seoKey(p))).length;
+    return { text: `I wrote new Google words for ${items.length === 1 ? SEO_NOUN[items[0].kind] : `${items.length} pages`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}. Untick any you'd rather keep, or tap the words to change them.`, change: reply.change, report };
   });
 }
 

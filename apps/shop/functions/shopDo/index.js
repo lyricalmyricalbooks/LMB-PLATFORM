@@ -5,6 +5,7 @@
 //     kind     who may say yes to it (shopApprovals.js KINDS)
 //     ai       what the AI is told: its details, then what it does. Left out: only the admin's own pages ask for it.
 //     inside   its card names a customer, so only the shop's own helper has it, never the owner's outside AI
+//     pick     the owner may say yes to some of its lines and reword others (each line has a `key`)
 //     needs    a part of the shop it needs ("bookings"), else it isn't offered
 //     plan     answers { lines } or { lines: [], make }, or refuses. Never writes.
 //   makes[type] = { collection, log, document(make, { at, id, slug, read }), undo }
@@ -32,7 +33,7 @@ const PARTS = [
   { part: "members", about: "memberships people join, their perks, ending one, posts only members see", areas: [require("./memberships")] },
   { part: "marketing", about: "offers and codes: making, changing, stopping, deleting; social posts; stopping or carrying on a newsletter; tell a friend; emails that bring people back; photos in reviews; AI tools reading the shop", areas: [require("./marketing")] },
   { part: "gift cards", about: "making, sending, topping up, switching off gift cards; store credit for a customer", areas: [require("./giftCards")] },
-  { part: "website", about: "the home page, its words, sections, colours, the announcement line at the top, new pages, sending an old web address to a new page", areas: [require("./website"), require("./redirects")] },
+  { part: "website", about: "the home page, its words, sections, colours, the announcement line at the top, new pages, sending an old web address to a new page", areas: [require("./website"), require("./redirects"), require("./search")] },
   { part: "stock", about: "copies in the stockroom: what is on hand and where, copies that came in, places, sales made in person or elsewhere, taking one back, ordering from suppliers and their deliveries", areas: [require("./stockroom")] },
   { part: "stockists", about: "shops that sell for the owner (stockists, consignment): what they hold, sold, sent back and owe; invoices, reminders, quotes, repeating invoices", areas: [require("./stockists")] },
   { part: "money", about: "the books: what the shop paid for, bills to pay, repeating costs, trips and drives, sales tax returns, what authors or partners are owed, and any question about profit, spending, cash, what is owed or what the stock is worth", areas: [require("./money")] },

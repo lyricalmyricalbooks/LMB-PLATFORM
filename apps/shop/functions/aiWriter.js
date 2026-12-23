@@ -227,6 +227,8 @@ function pageDraftSchema() {
 // Studio's "Show 3 versions" asks the same brief three times, each from its own angle, so the owner can pick one.
 const DRAFT_ANGLES = ["", "Take a different angle from the obvious one: lead with what makes it personal.", "Take a third, distinct angle: brief and plain-spoken, with a different title."];
 
+/** What `pageSeo` writes for, as the Helper names it (admin/helper/seo.ts). */
+const SEO_WHAT = { page: "page", post: "blog post", collection: "page listing a group of products", service: "service people can book" };
 const TASKS = {
   // Books › edit › Search (SEO): title used exactly as written, so it carries the shop name when it fits.
   bookSeo: {
@@ -451,9 +453,16 @@ ${plainText(f.text, 8000) || "(no words, see the attached file)"}
   // Studio › Pages: the storefront adds the shop name around a page's search title, so the title leaves it out.
   pageSeo: {
     needs: f => Boolean(clip(f?.title, 200) || plainText(f?.text, 100)),
-    prompt: (f, ctx) => `Write the Google search listing for this page of ${ctx.siteName || shopPlace(ctx.sells)}.
-- seoTitle: at most ${Math.max(20, 60 - (ctx.titleSuffix || 0))} characters, describing the page. Do not include the shop name (it is added automatically).
-- metaDescription: 130 to 155 characters, one or two complete sentences summarising what a visitor finds on the page.
+    prompt: (f, ctx) => f.what === "home" ? `Write the Google search listing for the home page of ${ctx.siteName || shopPlace(ctx.sells)}.
+- seoTitle: at most 60 characters. Say what the shop sells or does in the plain words a customer would type, and where it is if that is given. Include the shop's name exactly as written${ctx.siteName ? `: ${ctx.siteName}` : ""}.
+- metaDescription: 130 to 155 characters, one or two complete sentences: what people can buy or book here and what sets it apart, using only what is written below.
+- Never say how long it has been open, how many things it has or anything else that isn't below.
+
+What the owner says and what is in the shop:
+${plainText(f.text, 6000) || "(nothing)"}` : `Write the Google search listing for this ${SEO_WHAT[f.what] || "page"} of ${ctx.siteName || shopPlace(ctx.sells)}.
+- seoTitle: at most ${Math.max(20, 60 - (ctx.titleSuffix || 0))} characters, describing it. Do not include the shop name (it is added automatically).
+- metaDescription: 130 to 155 characters, one or two complete sentences summarising what a visitor finds there.
+- Google shows these words for weeks: never give a price, or say that something is on sale, sold out or running low.
 
 Page title: ${clip(f.title, 200) || "(none)"}
 Page text:

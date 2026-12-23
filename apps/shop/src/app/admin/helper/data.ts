@@ -15,6 +15,7 @@ import { stockroomApi } from "../stockroom/stockroomData";
 import { googleAnalyticsApi, type SearchRow } from "../googleAnalytics";
 import { searchedRange } from "../searchedWords";
 import { REORDER_TAB } from "../combined";
+import { readSearchPlaces } from "../searchPlaces";
 
 export const helperData = {
   /** Whose conversation it is, so one kept over a reload is never shown to someone else. */
@@ -25,6 +26,8 @@ export const helperData = {
   books: () => adminApi.getAllBooks() as Promise<any[]>,
   pages: () => adminApi.getPages() as Promise<any[]>,
   settings: () => adminApi.getSettings() as Promise<any>,
+  /** Collections, services and events, for the search check. */
+  places: (settings: any) => readSearchPlaces(settings),
   /** The pages Google showed in the last 28 days, or null when Google isn't connected or can't answer: the rest of the check still stands. */
   searched: (): Promise<SearchRow[] | null> => googleAnalyticsApi.searchConsoleReport(searchedRange(28)).then((a) => (a.connected && a.report ? a.report.pages : null), () => null),
   /** What is running out, worked out as the Reorder list does. A stockroom that can't be read is a failure, not an empty list. */

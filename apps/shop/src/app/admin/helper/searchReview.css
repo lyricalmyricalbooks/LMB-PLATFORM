@@ -1,0 +1,33 @@
+/* New Google words, page by page (searchReview.tsx). Side by side where the card is wide enough, under each other in the
+   side panel and on a phone. Tokens only. */
+.sr { container-type: inline-size; max-width: 760px; gap: 0; padding: 0; overflow: hidden; }
+.sr-top { display: none; }
+.sr-pages { margin: 0; padding: 0; list-style: none; }
+.sr-pages > li { display: grid; gap: 8px; padding: 16px 18px; }
+.sr-pages > li + li { border-top: 1px solid var(--rp-divider); }
+.sr-page { display: flex; align-items: flex-start; gap: 12px; min-height: 24px; cursor: pointer; }
+.sr-page input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--rp-text); cursor: pointer; }
+.sr-page span { display: grid; gap: 1px; min-width: 0; }
+.sr-page strong { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.sr-page small, .sr-new small { color: var(--rp-text-muted); font-size: 12px; line-height: 1.4; }
+.sr-line { display: grid; gap: 4px; padding-left: 32px; }
+.rp .sr-was { margin: 0; color: var(--rp-text-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.sr-was::before { content: "Now: "; }
+.sr-new { display: grid; gap: 3px; min-width: 0; }
+.rp .sr-new textarea { display: block; width: 100%; min-height: 0; margin: 0; padding: 8px 11px; border: 1px solid var(--rp-border); border-radius: 11px; background: var(--rp-bg); color: var(--rp-text); font: inherit; font-size: 14px; line-height: 1.45; resize: none; overflow: hidden; }
+.rp .sr-line[data-part="title"] textarea { font-weight: 600; }
+.rp .sr-new textarea:hover:not(:disabled) { border-color: var(--rp-border-strong); }
+.rp .sr-new textarea:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 1px; }
+.sr-new small { justify-self: end; font-variant-numeric: tabular-nums; }
+.sr-new small[data-over] { color: var(--rp-danger); }
+.sr-pages > li[data-off] .sr-line { opacity: .5; }
+.sr-acts { padding: 14px 18px; border-top: 1px solid var(--rp-divider); }
+.sr > .hp-error { margin: 0; padding: 0 18px 12px; }
+@container (min-width: 560px) {
+  .sr-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px; padding: 12px 18px 12px 50px; border-bottom: 1px solid var(--rp-divider); color: var(--rp-text-muted); font-size: 12px; font-weight: 600; }
+  .sr-top span:last-child { padding-left: 12px; }
+  .sr-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px; align-items: start; }
+  .rp .sr-was { padding-top: 9px; }
+  .sr-was::before { content: none; }
+}
+@media (max-width: 767px) { .rp .sr-new textarea { font-size: 16px; } .sr-acts .rp-btn { flex: 1; } .sr-acts .rp-hint { flex-basis: 100%; } }

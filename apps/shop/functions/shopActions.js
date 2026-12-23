@@ -4,7 +4,8 @@
 // simply not on the list. For those the helper opens the right page filled in, and a person presses the button.
 //
 //   propose({ action, ... })  reads the shop and writes down exactly what would change. Changes nothing.
-//   apply(id)                 makes those changes, leaving out any line whose value moved since it was shown.
+//   apply(id)                 makes those changes, leaving out any line whose value moved since it was shown. With
+//                             `picks` ([{ key, to? }], actions that allow it): only those lines, in the owner's own words.
 //   undo(id)                  puts the old values back, leaving out any line changed since. A made draft is archived and
 //                             a made code is switched off, never deleted.
 //   dismiss(id), list()
@@ -356,13 +357,32 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     return { writes, done, skipped };
   }
 
+  /** Only the lines the owner ticked, each with their own words where they changed it. */
+  function picked(record, picks) {
+    if (picks === undefined) return record;
+    const action = ACTIONS[record.action];
+    if (!action.pick || !Array.isArray(picks)) refuse("Say yes to all of this one, or not now.");
+    const wanted = new Map(picks.filter((p) => p && typeof p.key === "string").map((p) => [p.key, p.to]));
+    const lines = record.lines.filter((line) => wanted.has(line.key)).map((line) => {
+      const to = wanted.get(line.key);
+      if (to === undefined) return line;
+      const own = text(to, 10000).replace(/\s+/g, " ");
+      if (!own) refuse(`${line.product}: write something, or untick it.`);
+      if (own.length > line.max) refuse(`${line.product}: keep it under ${line.max} characters.`);
+      return same(own, line.to) ? line : { ...line, to: own, edited: true };
+    }).filter((line) => !same(line.from, line.to));
+    if (!lines.length) refuse("Tick at least one.");
+    return { ...record, lines, summary: action.summary({ lines }) };
+  }
+
   /** `check(kinds)` refuses a yes this person may not give (shopApprovals.js). */
-  async function apply(id, by = "", check = () => {}) {
+  async function apply(id, by = "", check = () => {}, picks = undefined) {
     return db.runTransaction(async (tx) => {
-      const { ref, record } = await readRecord(tx, id);
-      if (record.status === "done" || record.status === "partly") return view(id, record);
-      if (record.status !== "proposed") refuse("That change was already answered.");
-      check(kindsOf(record));
+      const { ref, record: shown } = await readRecord(tx, id);
+      if (shown.status === "done" || shown.status === "partly") return view(id, shown);
+      if (shown.status !== "proposed") refuse("That change was already answered.");
+      check(kindsOf(shown));
+      const record = picked(shown, picks);
       const at = now().toISOString();
       if (at > record.expiresAt) refuse("That plan is more than a week old. Ask again.");
       let madeId = "", made = null;
@@ -382,7 +402,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       }
       const status = !record.make && !result.done.length ? "proposed" : result.skipped.length ? "partly" : "done";
       if (status === "proposed") refuse("Everything on this plan has changed since it was made. Ask again.");
-      const update = { status, appliedAt: at, applied: result.done, madeId, skipped: result.skipped, appliedBy: by, ...(made ? { made } : {}) };
+      const update = { status, appliedAt: at, applied: result.done, madeId, skipped: result.skipped, appliedBy: by, ...(made ? { made } : {}), ...(record === shown ? {} : { lines: record.lines, summary: record.summary }) };
       tx.update(ref, update);
       note(tx, record, `Shop helper: ${record.summary}`, at, by);
       return view(id, { ...record, ...update });

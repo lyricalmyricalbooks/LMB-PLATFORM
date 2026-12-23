@@ -2169,7 +2169,7 @@ async function handleShopActions(req, res) {
       return void res.status(200).json(answer);
     }
     if (op === "propose") return void res.status(200).json({ change: marked(await shopActions.propose(req.body.request, by, { routine: String(req.body.routine || "").slice(0, 40) })) });
-    if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by, guard.check) });
+    if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by, guard.check, req.body.picks) });
     // A yes on a card the owner's own page carries out (admin/helper/finish.ts): written down before, and how it went after.
     if (op === "finishStart") return void res.status(200).json(await shopActions.finishStart(req.body, by, guard.check));
     if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id, by, guard.check) });
