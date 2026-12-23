@@ -14,7 +14,7 @@ const who = (email: string) => (email && email === auth.currentUser?.email ? "yo
 
 const WORDS: Record<HelperActivity["status"], [string, "success" | "warning" | "neutral"]> = {
   proposed: ["Waiting for a yes", "warning"], running: ["Under way", "success"], done: ["Done", "success"], partly: ["Partly done", "warning"],
-  stopped: ["Stopped", "neutral"], undone: ["Undone", "neutral"], dismissed: ["Turned down", "neutral"], expired: ["Not answered", "neutral"],
+  stopped: ["Stopped", "neutral"], undone: ["Undone", "neutral"], dismissed: ["Turned down", "neutral"], expired: ["Not answered", "neutral"], replaced: ["Replaced by a newer one", "neutral"],
 };
 const AI: [string, string][] = [["deepseek", "DeepSeek"], ["gemini", "Gemini"]];
 const aiName = (model: string) => AI.find(([part]) => model.includes(part))?.[1] || model;

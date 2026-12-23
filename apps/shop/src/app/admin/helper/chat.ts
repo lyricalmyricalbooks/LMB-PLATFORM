@@ -25,6 +25,8 @@ export type HelperMessage = {
   waiting?: Waiting[]; write?: WriteCard; report?: Report;
   /** A how-to question answered from the help articles, with the words asked. */
   help?: { entry: HelpEntry; words: string };
+  /** What it looked at for the answer. */
+  looked?: string[];
   /** What was asked, on an answer the AI gave: the owner can say it was wrong. */
   asked?: string; miss?: "open" | "sending" | "sent"; missError?: string;
   busy?: "apply" | "undo" | "dismiss" | "send" | HelperJobOp; error?: string;
@@ -136,17 +138,36 @@ export async function say(words: string, find?: FindHelp) {
   await ask(text, find);
 }
 
+/** What the last few asks were and what came of them, so "make it 10% instead" is understood. Only what the AI answered:
+ *  never a customer's message, a photo or a slip. */
+export function beforeThis(list: HelperMessage[]) {
+  const state = { proposed: "waiting for a yes", done: "done", partly: "partly done", undone: "undone", dismissed: "turned down", replaced: "replaced" } as const;
+  const lines = (change: HelperChange) => (change.make ? JSON.stringify(change.make.data) : change.changes.map((l) => `${l.product} (${l.productId}${l.variantId ? `, ${l.variantId}` : ""}) ${l.field}: ${String(l.to).slice(0, 80)}`).join("; "));
+  return list.filter((m) => m.asked || m.change).slice(-4).map((m) => ({
+    asked: m.asked || "",
+    got: m.change ? `Change, ${state[m.change.status]}: ${m.change.summary}. ${lines(m.change)}`.slice(0, 700)
+      : m.job ? `Job, ${m.job.status}: ${m.job.title}. ${m.job.steps.map((s) => `${s.on} ${s.summary}`).join("; ")}`.slice(0, 700)
+        : m.remember ? `To remember, ${m.remember.status}: ${m.remember.rules.map((r) => r.text).join("; ")}`.slice(0, 700) : (m.text || "").slice(0, 700),
+  }));
+}
+
 /** Sends the words to the helper itself: a change, or an answer about the shop. */
 export async function ask(text: string, find?: FindHelp) {
   if (thinking) return;
   restore();
   thinking = true; emit();
   try {
-    const reply = await shopActionsApi.call({ op: "ask", words: text });
+    const before = beforeThis(messages);
+    const waiting = messages.filter((m) => m.change?.status === "proposed").slice(-4).map((m) => m.change!.id);
+    const reply = await shopActionsApi.call({ op: "ask", words: text, ...(before.length ? { before } : {}), ...(waiting.length ? { waiting } : {}) });
     thinking = false;
+    for (const id of reply.replaced || []) {
+      const old = messages.find((m) => m.change?.id === id);
+      if (old?.change) patch(old.id, { change: { ...old.change, status: "replaced" } });
+    }
     const known = !reply.say && !reply.change && !reply.job && !reply.remember ? find?.(text, true) : null;
     if (known) add({ from: "helper", help: { entry: known, words: text } });
-    else add({ from: "helper", asked: text, text: reply.say || (reply.change || reply.job || reply.remember ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" } });
+    else add({ from: "helper", asked: text, text: reply.say || (reply.change || reply.job || reply.remember ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" }, looked: reply.looked });
   } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
 }
 

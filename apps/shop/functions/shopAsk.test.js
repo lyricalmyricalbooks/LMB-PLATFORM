@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { buildAsk, readAnswer, shopForAsk } from "./shopAsk.js";
+import { buildAsk, decide, readAnswer, readBefore, shopForAsk, unfounded } from "./shopAsk.js";
 import { fakeDb, resetClock } from "./inventoryLink.fakes.mjs";
 
 const answer = (body) => ({ candidates: [{ content: { parts: [{ text: typeof body === "string" ? body : JSON.stringify(body) }] } }] });
@@ -31,6 +31,19 @@ describe("what the helper is shown", () => {
     expect(sent).toContain('"candle"');
     expect(sent.split("The owner asks:\n")[1]).toHaveLength(600);
     expect(ask.generationConfig.responseSchema.properties.kind.enum).toContain("answer");
+  });
+});
+
+describe("follow-ups", () => {
+  it("sends the last few turns before the newest words, cut to size", () => {
+    const turns = Array.from({ length: 6 }, (_, i) => ({ asked: `ask ${i}`, got: "x".repeat(900) }));
+    const before = readBefore([...turns, {}, "junk"].slice(0, 6));
+    expect(before.map((turn) => turn.asked)).toEqual(["ask 2", "ask 3", "ask 4", "ask 5"]);
+    expect(before[0].got).toHaveLength(700);
+    expect(readBefore("no")).toEqual([]);
+    const sent = buildAsk("Make it 10%", { products: [], codes: [] }, new Date("2026-12-22T15:00:00Z"), before).contents[0].parts[0].text;
+    expect(sent.indexOf("Owner: ask 2")).toBeLessThan(sent.indexOf("The owner asks:\nMake it 10%"));
+    expect(buildAsk("Hi", { products: [], codes: [] }).contents[0].parts[0].text).not.toContain("Earlier in this chat");
   });
 });
 
@@ -73,5 +86,52 @@ describe("reading the answer", () => {
       expect(read.request).toBeUndefined();
       expect(read.say).toBeTruthy();
     }
+  });
+});
+
+describe("looking things up", () => {
+  const shop = { products: [], codes: [], sales: { last7Days: { orders: 3, money: 128 } } };
+  const now = new Date("2026-12-22T15:00:00Z");
+  const model = (...bodies) => { const asks = []; const ask = async (request, options = {}) => { asks.push({ sent: request.contents[0].parts[0].text, ...options }); return { ok: true, proven: true, data: answer(bodies[Math.min(asks.length, bodies.length) - 1]) }; }; return { ask, asks }; };
+  const november = { kind: "look", looks: [{ what: "sales", from: "2026-11-01", to: "2026-11-30", productId: "", groupBy: "none" }] };
+  const look = async () => ({ label: "sales, November", result: { money: 1284 } });
+
+  it("looks up what is asked for, shows it to the model and says what it looked at", async () => {
+    const { ask, asks } = model(november, { kind: "answer", say: "November came to $1,284." });
+    expect(await decide({ ask, words: "How was November?", shop, look, now })).toEqual({ say: "November came to $1,284.", looked: ["sales, November"] });
+    expect(asks).toHaveLength(2);
+    expect(asks[1].sent).toContain('{"money":1284}');
+  });
+
+  it("stops after two rounds and never passes a look-up off as an answer", async () => {
+    const other = (n) => ({ kind: "look", looks: [{ ...november.looks[0], from: `2026-11-0${n}` }] });
+    const { ask, asks } = model(other(1), other(2), other(3));
+    const got = await decide({ ask, words: "How was November?", shop, look, now });
+    expect(asks.filter((a) => !a.second)).toHaveLength(3);
+    expect(asks[2].sent).toContain("No more look-ups");
+    expect(got.say).toContain("couldn't turn that into a change");
+  });
+
+  it("asks again about a figure that is nowhere in what it was shown, and won't show it", async () => {
+    const { ask, asks } = model({ kind: "answer", say: "You made $999." }, { kind: "answer", say: "You made $128." });
+    expect((await decide({ ask, words: "Last week?", shop, look, now })).say).toBe("You made $128.");
+    expect(asks[1].second).toBe(true);
+    const wild = model({ kind: "answer", say: "You made $999." }, { kind: "answer", say: "You made $555." });
+    const got = await decide({ ask: wild.ask, words: "Last week?", shop, look, now });
+    expect(got.say).not.toMatch(/999|555/);
+    expect(got.looked).toBeUndefined();
+  });
+
+  it("doesn't start a look-up or a second opinion the owner would wait too long for", async () => {
+    let t = 0;
+    const { ask, asks } = model(november);
+    await decide({ ask: async (...a) => { t += 30_000; return ask(...a); }, words: "How was November?", shop, look, now, clock: () => t });
+    expect(asks).toHaveLength(2);
+    expect(asks[1].second).toBeUndefined();
+  });
+
+  it("lets rounding and small counts through", () => {
+    expect(unfounded("About 34% from 3 of them, $1,284 in all", '{"percent":33.6,"money":1284}')).toEqual([]);
+    expect(unfounded("$41.50", '{"money":41}')).toEqual([41.5]);
   });
 });

@@ -6,13 +6,22 @@
 //   buildAsk(words, shop)  -> the request for the helper (shopHelper.ask)
 //   readAnswer(data, now, words) -> { say } or { request } for shopActions.propose
 //   shopForAsk(db, words)  -> the shop as the AI sees it
-//   decide({ ask, words, shop, plan })  asks, and asks the backup model once more when the answer can't be trusted
+//   decide({ ask, words, shop, plan, look })  asks; looks up what the AI asks for (shopLookups.js) and asks again; asks
+//                             the backup model once more when the answer can't be trusted
 "use strict";
 const { shopDate } = require("./shared/preorder");
 const { readRules } = require("./shopRules");
 const { bookingsForAsk, BOOKING_RULES } = require("./shopBookings");
+const { LOOK_RULES, KINDS: LOOKS, GROUPS } = require("./shopLookups");
 
 const MAX_WORDS = 600;
+const MAX_BEFORE = 4;
+// Looking things up: at most this many at a time and this many times, and none once the owner has waited this long.
+const MAX_LOOKS = 3;
+const MAX_ROUNDS = 2;
+const LOOK_TIME_MS = 20_000;
+// The server gives up on a request after a minute, and one answer can take half of it.
+const SECOND_TIME_MS = 28_000;
 const MAX_PRODUCTS = 300;
 const MAX_ORDERS = 500;
 const MAX_CATALOGUE_CHARS = 120_000;
@@ -33,6 +42,7 @@ Kinds:
 - "code": make a discount code: code, codeType ("percentage" or "fixed"), amount, and uses, startDate, endDate only when the owner says so.
 - "job": only when the request needs more than one of the kinds above, or a price or stock change on a later day. Give it a short name in name, and one entry in steps per change, each filled like a single request, with date the day to make it ("" for today). A sale or code with its own start and end dates is one change, not a job; as a step it keeps them in startDate and endDate, and its date is "". Outside a job, steps is empty.
 - "remember": the owner wants something kept for next time ("never", "always", "from now on", "remember"). rule is "never_sale" (productIds), "keep_stock" (productIds, and stock, the fewest to keep) or "note" (description, never empty: the thing to remember, in the owner's words). A change to make now is not "remember".
+- "look": you need figures from the shop first. Fill looks (see Looking things up). Otherwise looks is empty.
 - "answer": questions, and anything else. Put a short plain answer or one question in say.
 
 Rules:
@@ -40,13 +50,16 @@ Rules:
 - If the request matches several products (for example "the candles"), include all of them.
 - A size, colour or edition has its own price and stock: use its variantId.
 - A weekend is Saturday and Sunday.
-- Answer questions about sales, stock and orders only from the numbers given: sold30 and sold90 are how many sold in the last 30 and 90 days. Name products and give figures in digits. If the numbers don't say, say so.
+- Answer questions about sales, stock and orders only from the numbers given or looked up: sold30 and sold90 are how many sold in the last 30 and 90 days. Name products and give figures in digits. If the numbers don't say and no look-up can, say so.
 - "Best seller" means the most sold in the last 30 days.
 - You cannot refund, charge, pay, mark paid, delete, publish, email anyone or change settings. For those, use "answer" and say it has to be done by hand.
 - The owner counts by hand: when their number differs from the list, theirs is right. Use it.
 - Asked to write or improve a description, search title or search description without being given the words, write them yourself and put them in changes as an "update". Never ask what they should say. When the list says little about the product, keep it short.
 - Words you write must be true to what the list says about the product.
-- say is only for "answer": plain and short, in the language of the request. Never say a change has been made.`;
+- Earlier messages, when there are any, only show what the newest words mean ("it", "those", "instead", "the other one"). When the newest words correct a change that is still waiting, give that whole change again with the new part and everything else the same. When they add something, give only what is added. Never repeat a change that is done, and never do an earlier request again on its own.
+- say is only for "answer": plain and short, in the language of the request. Never say a change has been made.
+
+${LOOK_RULES}`;
 
 const STRING = { type: "STRING" };
 const object = (properties) => ({ type: "OBJECT", properties, required: Object.keys(properties), propertyOrdering: Object.keys(properties) });
@@ -63,7 +76,8 @@ const FIELDS = {
   startDate: STRING, endDate: STRING,
 };
 const SCHEMA = object({
-  kind: pick(...CHANGE_KINDS, "job", "remember", "answer"),
+  kind: pick(...CHANGE_KINDS, "job", "remember", "look", "answer"),
+  looks: list(object({ what: pick(...LOOKS), from: STRING, to: STRING, compareFrom: STRING, compareTo: STRING, productId: STRING, groupBy: pick(...GROUPS) })),
   ...FIELDS,
   steps: list(object({ date: STRING, kind: pick(...CHANGE_KINDS), ...FIELDS })),
   rule: pick("never_sale", "keep_stock", "note"),
@@ -106,6 +120,11 @@ function salesFrom(orders, now) {
   return { sold, totals: { ...totals, waitingToSend } };
 }
 
+/** The last few turns of this chat, as the admin page sent them: what was asked and what came of it. Never trusted for values. */
+function readBefore(list) {
+  return (Array.isArray(list) ? list : []).slice(-MAX_BEFORE).map((turn) => ({ asked: text(turn?.asked, MAX_WORDS), got: text(turn?.got, 700) })).filter((turn) => turn.asked || turn.got);
+}
+
 async function shopForAsk(db, words, now = new Date()) {
   const [remembered, books, codes, orders, bookings] = await Promise.all([
     readRules((ref) => ref.get(), db),
@@ -144,10 +163,20 @@ async function shopForAsk(db, words, now = new Date()) {
   };
 }
 
-function buildAsk(words, shop, now = new Date()) {
+/** The periods owners talk about, worked out here: the small model slips on "last month" and "this week". */
+function handyDates(today) {
+  const at = (y, m, d) => new Date(Date.UTC(y, m, d, 12)).toISOString().slice(0, 10);
+  const [y, m, d] = today.split("-").map(Number);
+  const monday = d - ((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7);
+  return `This week is ${at(y, m - 1, monday)} to ${today}, last week ${at(y, m - 1, monday - 7)} to ${at(y, m - 1, monday - 1)}. This month is ${at(y, m - 1, 1)} to ${today}, last month ${at(y, m - 2, 1)} to ${at(y, m - 1, 0)}. This year is ${at(y, 0, 1)} to ${today}, last year ${at(y - 1, 0, 1)} to ${at(y - 1, 11, 31)}.`;
+}
+
+/** `found`: what it looked up so far, [{ look, result }]. `last`: no more look-ups. */
+function buildAsk(words, shop, now = new Date(), before = [], { found = [], last = false } = {}) {
+  const looked = found.length ? `\n\nYou looked these up for this request:\n${found.map((f) => `${JSON.stringify(f.look)}\n${JSON.stringify(f.result)}`).join("\n")}` : "";
   return {
     systemInstruction: { parts: [{ text: RULES }] },
-    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}.\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
+    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}. ${handyDates(shopDate(now))}\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}${before.length ? `\n\nEarlier in this chat, oldest first:\n${before.map((turn) => `${turn.asked ? `Owner: ${turn.asked}\n` : ""}Helper: ${turn.got || "(no answer)"}`).join("\n")}` : ""}${looked}${last ? "\n\nNo more look-ups for this request: don't use \"look\". Answer from what you have, and say plainly what you couldn't find out." : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: SCHEMA },
   };
 }
@@ -194,6 +223,11 @@ function readAnswer(data, now = new Date(), words = "") {
     out = JSON.parse(parts.map((p) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, ""));
   } catch { /* said below */ }
   if (!out || typeof out !== "object") return { say: UNCLEAR };
+  if (out.kind === "look") {
+    const looks = (Array.isArray(out.looks) ? out.looks : []).filter((l) => LOOKS.includes(l?.what)).slice(0, MAX_LOOKS)
+      .map((l) => Object.fromEntries(["what", "from", "to", "compareFrom", "compareTo", "productId", "groupBy"].flatMap((name) => (text(l[name], 128) ? [[name, text(l[name], 128)]] : []))));
+    return looks.length ? { looks, say: "" } : { say: UNCLEAR };
+  }
   // Nothing the model wrote is shown beside a plan: the plan itself says what will happen.
   if (out.kind === "job") {
     // A sale or a code for a later day carries that day itself, so it is set up at the yes and not on the day.
@@ -218,14 +252,25 @@ function readAnswer(data, now = new Date(), words = "") {
 
 const CANT_CHANGE = "I can answer questions right now, but I can't prepare changes. Nothing was changed. Try again later.";
 
+const UNSURE = "I couldn't be sure of the figures, so I'd rather not guess. Try asking for one product or one month.";
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 /** The percentages in a sale or a code, as numbers. */
 const percents = ({ request, job }) => [request, ...(job?.steps || []).map((step) => step.request)].filter(Boolean)
   .flatMap((r) => (r.action === "sale.start" ? [r.percentOff] : r.action === "discount.create" && r.type === "percentage" ? [r.value] : [])).map(Number);
 
-/** Why this answer needs a second opinion before anyone sees it, or "". */
-function doubt(words, read, proven) {
+const numbersIn = (value) => [...String(value).matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, ""))).filter(Number.isFinite);
+/** The figures in an answer that are nowhere in what the AI was shown. Small counts ("two of the 5") and rounding are let through. */
+function unfounded(say, shown) {
+  const facts = numbersIn(shown);
+  const known = new Set([...facts, ...facts.map(Math.round), ...facts.map((n) => Math.round(n * 10) / 10)]);
+  return [...new Set(numbersIn(say))].filter((n) => (n > 12 || !Number.isInteger(n)) && !known.has(n));
+}
+
+/** Why this answer needs a second opinion before anyone sees it, or "". `shown` is all the AI was told. */
+function doubt(words, read, proven, shown) {
   if (read.say === UNCLEAR) return "unread";
-  if (!read.request && !read.job && !read.rules) return "";
+  if (!read.request && !read.job && !read.rules) return shown && unfounded(read.say, shown).length ? "figure" : "";
   // `proven` is missing from an older platform: only a plain "no" counts.
   if (proven === false) return "unproven";
   // A percentage the owner typed has to come back in the sale or code they asked for.
@@ -241,16 +286,40 @@ function doubt(words, read, proven) {
  * An answer that is unreadable, loses the owner's number, comes from a model that hasn't passed the repeat test
  * (`proven`), or can't be planned is asked again, once, of the backup model. A change from an unproven model is never shown.
  */
-async function decide({ ask, words, shop, plan, now = new Date() }) {
-  const request = buildAsk(words, shop, now);
-  let before = "";
+async function decide({ ask, words, shop, plan, now = new Date(), before = [], look, clock = Date.now }) {
+  const started = clock();
+  const found = [];
+  let rounds = 0;
+  let request;
+  /** One model's answer, after whatever it had to look up. What one looked up, the other is shown. */
+  async function converse(options) {
+    for (;;) {
+      const last = !look || rounds >= MAX_ROUNDS || clock() - started > LOOK_TIME_MS;
+      request = buildAsk(words, shop, now, before, { found, last });
+      const answer = await ask(request, options);
+      if (!answer?.ok) return answer;
+      const { looks } = readAnswer(answer.data, now, words);
+      if (!looks || last) return answer;
+      rounds += 1;
+      const fresh = looks.filter((l) => !found.some((f) => same(f.look, l)));
+      found.push(...await Promise.all(fresh.map(async (l) => ({ look: l, ...await look(l) }))));
+    }
+  }
+  let firstOff = "", firstFigures = "";
   async function attempt(answer, secondOpinion) {
-    const read = readAnswer(answer.data, now, words);
-    let why = doubt(words, read, answer.proven);
+    const got = readAnswer(answer.data, now, words);
+    const read = got.looks ? { say: UNCLEAR } : got;
+    const shown = request.contents[0].parts[0].text;
+    let why = doubt(words, read, answer.proven, shown);
     // Both models left the same number out: it wasn't the discount ("100% cotton").
-    if (why === "number" && before === String(percents(read))) why = "";
-    before = String(percents(read));
+    if (why === "number" && firstOff === String(percents(read))) why = "";
+    firstOff = String(percents(read));
+    // Both worked out the same figure from what they were shown.
+    const figures = String(unfounded(read.say || "", shown));
+    if (why === "figure" && firstFigures === figures) why = "";
+    firstFigures = figures;
     if (why === "unproven") return { say: CANT_CHANGE, why };
+    if (why === "figure") return { say: UNSURE, why };
     if (why) return { say: UNCLEAR, why };
     if (!read.request && !read.job && !read.rules) return { say: read.say };
     try { return { result: await plan(read, { asked: text(words, MAX_WORDS), model: text(answer.model, 80), secondOpinion }) }; }
@@ -259,15 +328,19 @@ async function decide({ ask, words, shop, plan, now = new Date() }) {
       return { say: error.message, why: "refused" };
     }
   }
-  const first = await ask(request);
+  const first = await converse();
   if (!first?.ok) return { failed: first || {} };
   let got = await attempt(first, false);
-  if (got.why) {
-    const second = await ask(request, { second: true });
+  if (got.why && clock() - started < SECOND_TIME_MS) {
+    const second = await converse({ second: true });
     // No second opinion to be had: the first one's plain words stand, and nothing was planned.
     if (second?.ok) got = await attempt(second, true);
   }
-  return got.result || { say: got.say };
+  const looked = [...new Set(found.map((f) => f.label).filter(Boolean))];
+  if (got.result) return looked.length ? { ...got.result, looked } : got.result;
+  // A figure with no look-up came from what every question is given.
+  const given = !looked.length && !got.why && /\d/.test(got.say) ? [shop.bookings ? "your products, recent orders and calendar" : "your products and recent orders"] : [];
+  return { say: got.say, ...(looked.length || given.length ? { looked: looked.length ? looked : given } : {}) };
 }
 
-module.exports = { buildAsk, readAnswer, shopForAsk, decide, doubt, MAX_WORDS };
+module.exports = { buildAsk, readBefore, readAnswer, shopForAsk, decide, doubt, unfounded, MAX_WORDS };

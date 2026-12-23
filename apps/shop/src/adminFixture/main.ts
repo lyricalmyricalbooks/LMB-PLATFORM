@@ -2341,6 +2341,7 @@ let helperShown = false;
       if (body.op === "skip") return {};
       if (body.op === "miss") return {};
       if (body.op === "ask") {
+        if (/november/i.test(body.words)) return { say: "November came to $1,284 from 31 orders. That is $212 more than October, up 19.8%.", looked: ["sales, November 2026 and October 2026"] };
         if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
         if (/never|remember/i.test(body.words)) return { remember: [{ kind: "never_sale" as const, productId: "set", text: "Never put Gift set on sale" }] };
         if (/holiday/i.test(body.words)) return { job: jobOf("proposed", ["waiting", "waiting"]) };
