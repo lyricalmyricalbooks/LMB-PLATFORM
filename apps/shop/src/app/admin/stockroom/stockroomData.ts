@@ -199,8 +199,13 @@ export async function loadBookkeeperSetting(key: string, reads: StockroomReads =
   return readSetting(reads, key, flags.fs_mode_global === true);
 }
 
+/** One stockroom setting as stored now (null when never saved): the supplier orders (supplierOrders.ts). */
+export async function loadStockroomSetting(key: string, reads: StockroomReads = liveReads()): Promise<unknown> {
+  return readSetting(reads, key, (await reads.flags()).fs_mode_global === true);
+}
+
 /** What the pages call, so the admin fixture (adminFixture/main.ts) can answer with sample records. */
-export const stockroomApi = { load: () => loadStockroom(), loadForBookkeeper: () => loadForBookkeeper() };
+export const stockroomApi = { load: () => loadStockroom(), loadForBookkeeper: () => loadForBookkeeper(), setting: (key: string) => loadStockroomSetting(key) };
 
 /** Everything a stockroom copy holds (stockroomCopies.ts): the catalogue as stored, every item's records (test items
  * too) and the settings the stockroom keeps in the cloud. Read the same way as the pages read. */
@@ -209,7 +214,7 @@ export type StockroomWhole = {
   states: Record<string, Record<string, unknown>>;
   settings: Record<string, unknown>;
 };
-export const COPIED_SETTINGS = ["taxCenter", "productionCosts", "paymentLinks", "mailingList", "customerSuppress", "invoiceSettings"] as const;
+export const COPIED_SETTINGS = ["taxCenter", "productionCosts", "paymentLinks", "mailingList", "customerSuppress", "invoiceSettings", "supplierOrders"] as const;
 
 export async function loadStockroomWhole(reads: StockroomReads = liveReads()): Promise<StockroomWhole> {
   const flags = await reads.flags();

@@ -77,10 +77,13 @@ export const invoicePage = (inv: Rec, settings: InvoiceSettings, today: string, 
   documentPage(`${opts.quote ? "Quote" : opts.reminder ? "Reminder" : "Invoice"} ${inv.num || ""}`.trim(), invoicePaperHtml(inv, settings, today, opts));
 
 /** Opens the print dialog (Print or Save as PDF) for one invoice, the hidden-frame way the line sheet prints. */
-export function printInvoice(inv: Rec, settings: InvoiceSettings, today: string, opts: PaperOpts = {}) {
+export const printInvoice = (inv: Rec, settings: InvoiceSettings, today: string, opts: PaperOpts = {}) => printPage(`Invoice ${inv.num || ""}`, invoicePage(inv, settings, today, opts));
+
+/** The print dialog for any whole page (invoices, orders to suppliers). */
+export function printPage(title: string, page: string) {
   const frame = document.createElement("iframe");
-  frame.title = `Invoice ${inv.num || ""}`; frame.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px";
+  frame.title = title; frame.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px";
   frame.onload = () => { frame.contentWindow?.addEventListener("afterprint", () => frame.remove(), { once: true }); frame.contentWindow?.focus(); frame.contentWindow?.print(); };
-  frame.srcdoc = invoicePage(inv, settings, today, opts);
+  frame.srcdoc = page;
   document.body.appendChild(frame);
 }

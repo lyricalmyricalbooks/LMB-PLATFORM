@@ -23,11 +23,14 @@ export const inventoryApi = {
   /** Apply one change to a book or edition. Returns the plan (ok:false = nothing written). */
   adjustStock: async (
     bookId: string, variantId: string | null, change: StockChange,
-    meta: { reason: AdjustReason; note?: string; title?: string; edition?: string; force?: boolean },
+    meta: { reason: AdjustReason; note?: string; title?: string; edition?: string; force?: boolean; /** Names the history row, so the same change pressed twice counts once. */ once?: string },
   ): Promise<StockResult> => {
     const ref = doc(db, "books", bookId);
+    const logRef = meta.once ? doc(db, "inventoryLog", meta.once.replace(/[^\w-]/g, "_").slice(0, 400)) : doc(collection(db, "inventoryLog"));
     return runTransaction(firestore, async (tx) => {
       const snap = await tx.get(ref);
+      const before = meta.once ? await tx.get(logRef) : null;
+      if (before?.exists()) { const b = before.data() as any; return { ok: true, from: b.from, to: b.to, patch: {} } as StockResult; }
       // A book matched to the stockroom is counted there; the link sets its stock (docs/INVENTORY_LINK.md).
       const link = await tx.get(doc(db, "systemStatus", "inventoryLink"));
       // A website-only press keeps all its stock here, whatever an old link left behind.
@@ -36,7 +39,7 @@ export const inventoryApi = {
       if (!plan.ok || plan.from === plan.to) return plan;
       const at = new Date().toISOString();
       tx.update(ref, { ...plan.patch, updatedAt: at });
-      tx.set(doc(collection(db, "inventoryLog")), {
+      tx.set(logRef, {
         bookId, variantId: variantId || null, title: String(meta.title || "").slice(0, 300), edition: String(meta.edition || "").slice(0, 120),
         from: plan.from, to: plan.to, delta: plan.to - plan.from, reason: meta.reason, note: String(meta.note || "").slice(0, 500),
         at, by: auth.currentUser?.email || "",

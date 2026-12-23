@@ -485,7 +485,7 @@ export function mergePart(part, base, remote, local, opts = {}) {
 //
 // The settings documents saved through that merge (the others are plain overwrites). firebase.js and the shop admin's
 // write layer both read this one list.
-export const MERGED_SETTING_KEYS = new Set(['catalog', 'taxCenter']);
+export const MERGED_SETTING_KEYS = new Set(['catalog', 'taxCenter', 'supplierOrders']);
 
 // baseJson   the document as this device last loaded or wrote it (null if it
 //            never read one — then nothing is merged and local is written)

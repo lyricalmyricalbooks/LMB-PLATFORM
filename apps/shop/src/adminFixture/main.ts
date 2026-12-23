@@ -2054,6 +2054,47 @@ if (new URLSearchParams(location.search).get("variants")) {
 }
 // ── end Reorder list sample
 
+// ── Orders to suppliers (Reorder › Order more): kept in memory. `&orders=1` (or `&busy=1`) starts with one on its way.
+{
+  const asked = new URLSearchParams(location.search);
+  const base = stockroomApi.load;
+  const save = stockroomWriteApi.updateSetting;
+  const counted: Record<string, any> = {};
+  let desk: unknown = null;
+  let seeded = false;
+  const seed = async () => {
+    if (seeded) return;
+    seeded = true;
+    if (!asked.has("orders") && !asked.has("busy")) return;
+    const books = (await base()).books.slice(0, 2);
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    desk = { suppliers: [{ id: "river", name: "Riverside Print", email: "orders@riverside.example" }],
+      usual: Object.fromEntries((await base()).books.map((b, i) => [`s:${b.id}`, { supplierId: "river", cost: 3.5 + (i % 4) * 0.75 }])),
+      orders: [
+        { id: "o11", number: 11, supplierId: "river", supplier: "Riverside Print", email: "orders@riverside.example", status: "sent", how: "email", note: "", currency: "CAD", sentAt: Date.now() - 9 * 86_400_000, dueBy: day(5), deliveries: [], closedAt: null,
+          lines: books.map((b, i) => ({ key: `s:${b.id}`, title: b.title, qty: i ? 40 : 60, cost: i ? 3.8 : 4.5, came: 0 })) },
+        { id: "o10", number: 10, supplierId: "river", supplier: "Riverside Print", email: "orders@riverside.example", status: "arrived", how: "email", note: "", currency: "CAD", sentAt: Date.now() - 80 * 86_400_000, dueBy: "", closedAt: Date.now() - 66 * 86_400_000,
+          deliveries: [{ id: "o10-1", at: Date.now() - 66 * 86_400_000, lines: books.slice(0, 1).map((b) => ({ key: `s:${b.id}`, qty: 50 })) }], lines: books.slice(0, 1).map((b) => ({ key: `s:${b.id}`, title: b.title, qty: 50, cost: 4.5, came: 50 })) },
+      ] };
+  };
+  stockroomApi.load = async () => { const r = await base(); return { ...r, books: r.books.map((b) => ({ ...b, ...counted[b.id] })) }; };
+  stockroomApi.setting = async (key) => { if (key !== "supplierOrders") return null; await seed(); return JSON.parse(JSON.stringify(desk)); };
+  stockroomWriteApi.updateSetting = async (key, mutate) => {
+    const deliveries = key === "catalog" && !asked.has("stocksave");
+    if (key !== "supplierOrders" && !deliveries) return save(key, mutate);
+    if (asked.get("stocksave") === "offline") return { status: "failed", reason: "offline", message: "You're offline, so nothing was changed. Try again when you're back." };
+    if (key === "supplierOrders") { await seed(); desk = JSON.parse(JSON.stringify(await mutate(desk))); (window as any).__supplierOrders = desk; return { status: "saved", value: desk, merged: false, conflicts: [] }; }
+    const books = (await stockroomApi.load()).books;
+    const before = Object.fromEntries(books.map((b) => [b.id, b]));
+    const after = (await mutate(before)) as Record<string, any>;
+    // A delivery's change stays here; anything else (Edit details, a new item) goes to the in-memory stockroom.
+    if (!Object.values(after).some((b) => b?.deliveries)) return save(key, mutate);
+    for (const [id, b] of Object.entries(after)) if (b?.deliveries) counted[id] = { maxPrint: b.maxPrint, deliveries: b.deliveries, productionCost: b.productionCost };
+    return { status: "saved", value: after, merged: false, conflicts: [] };
+  };
+  stockistReceiptApi.sendOrder = async (order) => { ((window as any).__fixtureReceipts ||= []).push(order); return { to: order.to }; };
+}
+
 // Design (redesign): a live look, a draft with two changes waiting, and two pages (`?page=design`).
 // ── A services shop (`?sells=hair|wellness|lessons|fitness|studio|services`): the calendar-first menu and "clients".
 // `&products=1` is the same shop with "Sell products too" on; `&start=1` is the shop at Get started's services step
