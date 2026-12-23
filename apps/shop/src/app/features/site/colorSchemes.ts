@@ -179,6 +179,21 @@ export function findScheme(schemes: ColorScheme[] | undefined, id: unknown): Col
   return schemes.find((s) => s && s.id === id) || null;
 }
 
+/** "Soft" (a picked part's Colours): the page's own colours with a light tint behind. Worked out from the design, never stored, so it follows every colour change. */
+export const SOFT_SCHEME_ID = "scheme-soft";
+export function softScheme(design: any): FullScheme {
+  const page = resolveScheme(schemeList(design).find((s) => s?.id === "scheme-default") || DEFAULT_COLOR_SCHEMES[0]);
+  const hex = (v: unknown, or: string) => (typeof v === "string" && parseColor(v) ? v : or);
+  const background = hex(design?.backgroundColor, page.background), text = hex(design?.textColor, page.text), accent = hex(design?.primaryColor, page.accent);
+  return resolveScheme({
+    id: SOFT_SCHEME_ID, name: "Soft", v: 2, background: mixColors(text, background, 0.07), surface: background, text, accent,
+    buttonBg: hex(design?.buttonColor, accent), ...(parseColor(design?.buttonTextColor || "") ? { buttonText: design.buttonTextColor } : {}),
+  });
+}
+/** `schemeVars` as a style object, for a scheme that has no rule of its own on the page. */
+export const schemeStyle = (scheme: Partial<ColorScheme>): Record<string, string> =>
+  Object.fromEntries(schemeVars(scheme).split(";").filter(Boolean).map((d) => { const at = d.indexOf(":"); return [d.slice(0, at), d.slice(at + 1)]; }));
+
 // ── CSS ──────────────────────────────────────────────────────────────────────
 
 /**

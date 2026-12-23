@@ -54,7 +54,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   });
   // Studio shortcuts keep working while the preview has focus (Ctrl/Cmd + K, S, Z, Y, D; Alt + Left = Back in Edit mode).
   document.addEventListener('keydown',function(e){if(!editing&&mode==='edit'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.key==='ArrowLeft'&&!closest(e.target,'input,textarea,select,[contenteditable=true]')){e.preventDefault();send({type:'KEY_COMMAND',key:'ArrowLeft',ctrl:false,meta:false,shift:false,alt:true});return;}if(editing&&(e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key||'').toLowerCase()==='s'){e.preventDefault();send({type:'KEY_COMMAND',key:'s',ctrl:e.ctrlKey,meta:e.metaKey,shift:false,alt:false});return;}if(editing||!(e.ctrlKey||e.metaKey)||e.altKey||closest(e.target,'input,textarea,select,[contenteditable=true]'))return;var k=(e.key||'').toLowerCase();if(['k','s','z','y','d'].indexOf(k)<0)return;e.preventDefault();send({type:'KEY_COMMAND',key:k,ctrl:e.ctrlKey,meta:e.metaKey,shift:e.shiftKey,alt:false});},true);
-  document.addEventListener('mouseover',function(e){if(mode!=='edit'||closest(e.target,'[data-studio-overlay]'))return;var b=closest(e.target,BLK),sec=closest(e.target,SEC);
+  document.addEventListener('mouseover',function(e){if(mode!=='edit'||editing||closest(e.target,'[data-studio-overlay]'))return;var b=closest(e.target,BLK),sec=closest(e.target,SEC);
     var textTarget=textAtPoint(e);if(textTarget){place(hover,textTarget.node,textTarget.editable?'Click to type':'Formatted text · use inspector');return;}
     if(b||sec){place(hover,b||sec,(nameOf(b,sec)||(b?'Block':'Section'))+' · click to edit');return;}
     var t=closest(e.target,TGT);place(hover,t,t?(t.getAttribute('data-studio-label')||'Element')+' · click to edit':'');},true);

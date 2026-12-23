@@ -104,15 +104,58 @@ const calls = page => page.evaluate(() => window.__studioFixture.calls);
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const desktop = { width: 1440, height: 900 };
 
-// The rail's workspace buttons (Page, Style, Pages, then Text & labels and Media under More).
-const rail = (page, name) => page.locator(`nav[aria-label="Studio workspaces"] button[aria-label="${name}"]`);
-// Basics opens inside Style and Menus inside Pages, through the switch at the top of the panel.
+// Where the workspaces open from. On a computer (page fills the screen, 23 December 2026) the top bar has Parts, Add and
+// Look and the rest wait in the ⋯ menu; a phone keeps its row of buttons. Checks name them by their old names.
+const isPhone = page => page.viewportSize().width < 768;
+const barButton = (page, name) => page.locator("[data-studio-nav]").getByRole("button", { name, exact: true });
+const rail = (page, name) => {
+  if (isPhone(page)) return page.locator(`nav[aria-label="Studio workspaces"] button[aria-label="${name}"]`);
+  const inBar = { Page: "Parts", Style: "Look" }[name];
+  // Pressing the open one closes the panel, so a check that wants a place open presses it only when it isn't.
+  if (inBar) {
+    const button = barButton(page, inBar), pressed = () => button.getAttribute("aria-pressed");
+    return { getAttribute: pressed, click: async () => { if (await pressed() !== "true") await button.click(); } };
+  }
+  return {
+    getAttribute: () => page.locator("#studio-left").getAttribute("data-workspace", { timeout: 500 }).then(open => String(open === { Pages: "pages", "Text & labels": "text", Media: "media" }[name]), () => "false"),
+    click: async () => {
+      await page.getByRole("button", { name: "Studio actions" }).click();
+      await page.getByRole("menuitem", { name, exact: true }).click();
+    },
+  };
+};
+// "Add here" sits on the edge of the picked part, so a long part is scrolled until that edge is in view.
+const addBeside = async (page, where = "below") => {
+  const add = page.frameLocator("iframe").first().getByRole("button", { name: `Add a part ${where}` });
+  await page.mouse.move(1000, 500);
+  for (let i = 0; i < 30 && !await add.isVisible(); i++) { await page.mouse.wheel(0, where === "above" ? -400 : 400); await page.waitForTimeout(150); }
+  return add;
+};
+const openNow = (page, name) => page.locator(`[data-studio-nav] button[aria-pressed="true"]`, { hasText: name }).waitFor({ timeout: 5000 });
+// Tablet preview is in the ⋯ menu; the phone button switches between the phone and the computer.
+const showDevice = async (page, name) => {
+  const phone = page.getByRole("button", { name: "Phone preview" });
+  if (isPhone(page)) return page.getByRole("button", { name: `${name} preview` }).click();
+  if (name === "Phone") { if (await phone.getAttribute("aria-pressed") !== "true") await phone.click(); return; }
+  if (name === "Computer" && await phone.getAttribute("aria-pressed") === "true") return phone.click();
+  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("menuitem", { name: name === "Tablet" ? "Tablet preview" : "Back to the computer size" }).click();
+};
+// Links and buttons work like on the shop: the eye on a computer, "Try the links" on a phone.
+const seeAsShopper = page => page.getByRole("button", { name: isPhone(page) ? "Try the links" : "See it as a shopper" });
 const openView = async (page, home, view) => {
   if (await rail(page, home).getAttribute("aria-pressed") !== "true") await rail(page, home).click();
   await page.locator("[data-studio-workspace-switch]").getByRole("button", { name: view, exact: true }).click();
 };
-// Settings open in the left panel in place of the list; this goes back to the list when they are showing.
-const settingsBack = page => page.locator("[data-studio-settings-back]");
+// The settings of what is picked, and the way out of them: up one step when the piece is inside a part, else Parts.
+const pill = page => page.locator("[data-studio-settings-back]");
+const settingsBack = page => {
+  const open = page.locator("#studio-left .studio-inspector");
+  return {
+    waitFor: o => open.first().waitFor(o), count: () => open.count(),
+    click: async () => { await open.first().waitFor({ timeout: 8000 }); return await pill(page).count() ? pill(page).first().click() : barButton(page, "Parts").click(); },
+  };
+};
 // The settings of a picked part show the common ones; the rest are in groups under More choices.
 const openMore = async (page, group) => {
   const settings = page.locator(".studio-inspector").first();
@@ -133,24 +176,25 @@ const showListTools = async page => {
   await page.getByRole("menuitem", { name: "Find or filter sections" }).click();
 };
 const showList = async (page) => {
-  const back = settingsBack(page);
-  if (await back.first().isVisible().catch(() => false)) await back.first().click();
+  if (!isPhone(page) && await barButton(page, "Parts").getAttribute("aria-pressed") !== "true") await barButton(page, "Parts").click();
   await page.locator(".studio-sidebar .studio-panel-context").first().waitFor({ timeout: 5000 });
 };
 
-// One way to add a section: the black button under the page's list (the list comes back first if settings are open).
-const openAdd = async page => {
-  await showList(page).catch(() => {});
-  await page.getByRole("button", { name: "Add a section", exact: true }).click();
-};
+// Add, in the top bar; a phone has it under the page's list.
+const openAdd = async page => isPhone(page) ? page.getByRole("button", { name: "Add a part", exact: true }).click() : barButton(page, "Add").click();
 
-await check("Studio opens on the page with nothing picked; Style holds Basics: name, logo, colours and fonts first", desktop, async page => {
+await check("the page fills the screen until something is picked; Look holds Basics: name, logo, colours and fonts first", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  if (await rail(page, "Page").getAttribute("aria-pressed") !== "true") throw new Error("Page is not the open workspace");
-  if (await settingsBack(page).count()) throw new Error("something is picked before the owner clicked anything");
-  if (await page.getByRole("button", { name: "Add a section", exact: true }).count() !== 1) throw new Error("there should be one way to add a section");
-  const railNames = await page.locator('nav[aria-label="Studio workspaces"] button').evaluateAll(bs => bs.map(b => b.getAttribute("aria-label")));
-  if (railNames.slice(0, 3).join(",") !== "Page,Style,Pages" || railNames.includes("Designs")) throw new Error(`the rail reads ${railNames.join(", ")}`);
+  const panel0 = page.locator("#studio-left"), width = () => page.locator("#studio-canvas").evaluate(el => el.getBoundingClientRect().width);
+  if (await panel0.count()) throw new Error("a panel is open before the owner clicked anything");
+  const whole = await width();
+  if (whole < 1400) throw new Error(`the page has ${whole}px of a 1440px screen`);
+  await barButton(page, "Parts").click();
+  await panel0.waitFor({ timeout: 5000 });
+  if (await page.getByRole("button", { name: "Add a part", exact: true }).count() !== 1) throw new Error("there should be one Add under the list");
+  await panel0.getByRole("button", { name: "Close", exact: true }).click();
+  await panel0.waitFor({ state: "detached", timeout: 5000 });
+  if (await width() !== whole) throw new Error("the page did not get its room back");
   await openView(page, "Style", "Basics");
   const panel = page.locator('[data-studio-panel="essentials"]');
   await panel.waitFor({ timeout: 10000 });
@@ -183,13 +227,13 @@ await check("add section, undo, redo, and the draft saves by itself", desktop, a
 });
 
 await check("device switch keeps the real viewport width", desktop, async page => {
-  await page.getByRole("button", { name: "Tablet preview" }).click();
+  await showDevice(page, "Tablet");
   // The frame keeps the device's real CSS width (the preview is scaled to fit, never squeezed),
   // so the storefront inside switches to the matching breakpoint.
   const frameWidth = () => page.evaluate(() => document.querySelector(".studio-preview-frame")?.style.width);
   await page.waitForFunction(() => document.querySelector(".studio-preview-frame")?.style.width === "820px", null, { timeout: 5000 })
     .catch(async () => { throw new Error(`tablet frame is ${await frameWidth()}`); });
-  await page.getByRole("button", { name: "Phone preview" }).click();
+  await showDevice(page, "Phone");
   await page.waitForFunction(() => document.querySelector(".studio-preview-frame")?.style.width === "390px", null, { timeout: 5000 })
     .catch(async () => { throw new Error(`phone frame is ${await frameWidth()}`); });
 });
@@ -223,7 +267,7 @@ await check("find anything opens a setting", desktop, async page => {
 });
 
 await check("find anything opens an element setting at the size being previewed", desktop, async page => {
-  await page.getByRole("button", { name: "Phone preview" }).click();
+  await showDevice(page, "Phone");
   await page.waitForFunction(() => document.querySelector(".studio-preview-frame")?.style.width === "390px", null, { timeout: 5000 });
   await page.keyboard.press(`${mod}+k`);
   await page.getByRole("dialog").getByRole("combobox").fill("newsletter button padding top");
@@ -233,7 +277,7 @@ await check("find anything opens an element setting at the size being previewed"
   const width = await page.evaluate(() => document.querySelector(".studio-preview-frame")?.style.width);
   if (width !== "390px") throw new Error(`the preview left phone size (${width})`);
   // From desktop, a search that names "phone" opens the phone setting and the phone preview.
-  await page.getByRole("button", { name: "Computer preview" }).click();
+  await showDevice(page, "Computer");
   await page.waitForFunction(() => document.querySelector(".studio-preview-frame")?.style.width === "1200px", null, { timeout: 5000 });
   // Content width: a column wider than the 1200px preview screen widens the screen so the change shows.
   await page.keyboard.press(`${mod}+k`);
@@ -318,7 +362,7 @@ await check("clicking words on the page opens that part's own box for them, and 
   await page.waitForFunction(() => /Typed on the page/.test(document.querySelector('[data-section-field="title"]')?.querySelector("input,textarea,[contenteditable]")?.value ?? document.querySelector('[data-section-field="title"]')?.textContent ?? ""), null, { timeout: 8000 });
 }, "?starter=aurel-editorial");
 
-await check("one click types where it landed, the panel follows, the bar sets how words look, and it all saves by itself", desktop, async page => {
+await check("one click types where it landed with no panel in the way, the bar sets how words look, and it all saves by itself", desktop, async page => {
   await previewReady(page);
   const frame = page.frameLocator("iframe").first();
   const title = frame.locator("[data-fm-section] [data-theme-field=title]").first();
@@ -328,9 +372,7 @@ await check("one click types where it landed, the panel follows, the bar sets ho
   await title.click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(" today");
-  const field = () => page.evaluate(() => { const box = document.querySelector('[data-section-field="title"]'); return box?.querySelector("input,textarea")?.value ?? box?.textContent ?? ""; });
-  // The left panel follows while the caret is still in the words.
-  await page.waitForFunction(() => /today/.test(document.querySelector('[data-section-field="title"]')?.querySelector("input,textarea")?.value ?? ""), null, { timeout: 5000 });
+  if (await page.locator("#studio-left .studio-inspector").count()) throw new Error("a panel opened over the page while typing");
   const bar = frame.getByRole("toolbar", { name: "Edit preview text" });
   const over = await bar.evaluate(el => { const b = el.getBoundingClientRect(), t = document.querySelector("[contenteditable]").getBoundingClientRect(); return b.bottom > t.top && b.top < t.bottom; });
   if (over) throw new Error("the bar covers the words being typed");
@@ -343,7 +385,6 @@ await check("one click types where it landed, the panel follows, the bar sets ho
   await bar.getByRole("button", { name: "Done" }).click();
   await savedByItself(page);
   if (!/today!$/.test((await title.innerText()).trim())) throw new Error(`the page shows "${await title.innerText()}"`);
-  if (!/today!$/.test((await field()).trim())) throw new Error(`the panel shows "${await field()}"`);
   const saved = JSON.stringify((await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design);
   if (!saved.includes('"wordStyles":{"title":{"size":"L","color":"accent"}}')) throw new Error("the look of the words wasn't saved");
   // One visit to the words is one step back.
@@ -357,14 +398,14 @@ await check("one click types where it landed, the panel follows, the bar sets ho
   await page.waitForTimeout(400);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
-  if ((await title.innerText()).trim() !== before || /zzz/.test(await field())) throw new Error("Escape kept what was typed");
+  if ((await title.innerText()).trim() !== before) throw new Error("Escape kept what was typed");
   // Pressing Publish with the caret still in the words keeps them.
   await title.click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(" now");
   await page.locator("[data-studio-publish]").click();
   await page.getByRole("button", { name: "Publish now" }).waitFor({ timeout: 5000 });
-  if (!/now$/.test((await field()).trim())) throw new Error("Publish lost the words being typed");
+  if (!/now$/.test((await title.innerText()).trim())) throw new Error("Publish lost the words being typed");
 }, "?starter=aurel-editorial");
 
 await check("a slow preview never clears what the owner selected", desktop, async page => {
@@ -397,7 +438,7 @@ await check("page structure lists the header, follows the pointer and opens the 
 await check("Back returns to where you were after a Find jump, and the path shows the workspace", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const crumbs = () => page.locator("[data-studio-breadcrumb] .studio-crumbs").innerText().then(t => t.replace(/\s+/g, " ").trim());
-  const pressed = name => page.locator(`nav[aria-label="Studio workspaces"] button[aria-label="${name}"]`).getAttribute("aria-pressed");
+  const pressed = name => rail(page, name).getAttribute("aria-pressed");
   const back = page.locator("[data-studio-back]");
   const onThePage = () => page.waitForFunction(() => !document.querySelector("[data-studio-breadcrumb]") && document.querySelector(".studio-panel-context strong")?.textContent === "Home page", null, { timeout: 5000 });
   // The page's own list is where everything starts: no path and no Back there.
@@ -415,31 +456,31 @@ await check("Back returns to where you were after a Find jump, and the path show
   await page.waitForTimeout(900);
   await back.click();
   await onThePage().catch(() => { throw new Error("Back did not return to the page"); });
-  if ((await pressed("Page")) !== "true") throw new Error("Back did not keep Page on the rail");
+  if ((await pressed("Page")) !== "true") throw new Error("Back did not keep Parts open");
   // A rail change is a jump too; Alt+Left (from the keyboard) returns from it, and the path names the workspace.
   await page.waitForTimeout(900);
-  await page.locator('nav[aria-label="Studio workspaces"] button[aria-label="Style"]').click();
-  await page.waitForFunction(() => (document.querySelector("[data-studio-breadcrumb] .studio-crumbs")?.textContent || "").trim() === "Style", null, { timeout: 5000 })
-    .catch(async () => { throw new Error(`the path does not name Style: ${await crumbs()}`); });
+  await rail(page, "Style").click();
+  await openNow(page, "Look");
+  if (await page.locator("[data-studio-breadcrumb]").count()) throw new Error("a path shows above a heading that says the same");
   await page.waitForTimeout(900);
   await page.keyboard.press("Alt+ArrowLeft");
   await onThePage().catch(() => { throw new Error("Alt+Left did not go back"); });
-  if ((await pressed("Page")) !== "true") throw new Error("Alt+Left did not reopen Page on the rail");
+  if ((await pressed("Page")) !== "true") throw new Error("Alt+Left did not reopen Parts");
 });
 
 await check("a page part opened by clicking the preview has one way back, up to the page", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await page.waitForTimeout(1000);
-  await frame.locator("header [data-studio-copy='navSearch']").first().click({ timeout: 15000 });
+  await frame.locator("header [data-studio-label='Header bag']").first().click({ timeout: 15000 });
   await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 8000 });
   if (await page.locator("[data-studio-breadcrumb]").isVisible()) throw new Error("a second way back shows above the part's settings");
-  const back = settingsBack(page);
-  for (const up of ["Header and menu", "Home page"]) {
-    if (await back.count() !== 1 || (await back.textContent()) !== up) throw new Error(`the way back reads ${await back.allTextContents()}, not ${up}`);
-    await back.click();
-  }
-  // Closing settings brings the list back into the left panel.
+  const back = pill(page);
+  if (await back.count() !== 1 || (await back.textContent()) !== "Header and menu") throw new Error(`the way back reads ${await back.allTextContents()}, not Header and menu`);
+  await back.click();
+  await page.locator("#studio-left h2", { hasText: "Header and menu" }).waitFor({ timeout: 5000 });
+  if (await back.count()) throw new Error("a whole part has nothing above it to go back to");
+  await barButton(page, "Parts").click();
   await page.locator(".studio-sidebar .studio-panel-context").first().waitFor({ timeout: 5000 });
   if (await page.locator("[data-studio-element-inspector]").count()) throw new Error("the part's settings stayed open");
 });
@@ -498,8 +539,8 @@ await check("a page part opens in the inspector with its words, and an edit show
   await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
   if ((await fields.nth(edited.i).inputValue()) !== edited.value) throw new Error("Undo did not restore the word");
   await page.keyboard.press("Escape");
-  // Closing settings brings the list back into the left panel.
-  await page.locator(".studio-sidebar .studio-panel-context").first().waitFor({ timeout: 5000 });
+  // Escape closes the panel, and the page has the screen again.
+  await page.locator("#studio-left").waitFor({ state: "detached", timeout: 5000 });
 });
 
 await check("More choices holds a section's look, spacing and phone settings, and they save", desktop, async page => {
@@ -524,6 +565,7 @@ await check("More choices holds a section's look, spacing and phone settings, an
 await check("link and book pickers save the same strings as typed links", desktop, async page => {
   await openAdd(page);
   await page.getByRole("button", { name: /^Image with Text/ }).first().click();
+  await openMore(page, "words");
   await page.getByRole("button", { name: "Choose link: CTA link" }).click();
   await page.getByRole("combobox", { name: "Find a page, category or book" }).fill("about");
   await page.keyboard.press("Enter");
@@ -1040,13 +1082,14 @@ await check("blog comments: a post that takes comments shows the form, a sent co
   await closed.evaluate(() => { location.assign("/page/spring-titles?preview=true"); });
   const post = await seen("/page/spring-titles", "[data-post-comments] form");
   // Clicks in the preview act like a reader's instead of opening settings.
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await post.locator("[data-post-comments] button[type=submit]").click();
   await post.waitForSelector("[data-post-comments] [role=alert]", { timeout: 5000 });
   await post.locator("[data-post-comments] input[autocomplete=name]").fill("Ruth");
   await post.locator("[data-post-comments] textarea").fill("Can't wait for the novel.");
   await post.locator("[data-post-comments] button[type=submit]").click();
   await post.waitForSelector("[data-comment-sent]", { timeout: 5000 });
+  await page.getByRole("button", { name: "Back to editing" }).click();
   await rail(page, "Pages").click();
   await page.getByRole("button", { name: "Edit Open studio on Saturday" }).click();
   const sw = page.locator("[data-post-comments-switch] input[type=checkbox]");
@@ -1088,7 +1131,7 @@ await check("a form: the Custom order design shows its questions, asks again for
   const form = frame.locator("[data-form-section]").last();
   await form.getByText("How many?").waitFor({ timeout: 15000 });
   await form.getByText("Other", { exact: true }).waitFor({ timeout: 5000 });
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await form.getByLabel(/Your name/).fill("Ada");
   await form.getByLabel(/^Email/).fill("ada@example.com");
   await form.getByRole("button", { name: "Send" }).click();
@@ -1501,8 +1544,7 @@ await check("Add a section below on the canvas opens Add section at that spot", 
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").click();
-  const frame = page.frameLocator("iframe").first();
-  await frame.locator("[role=toolbar]").getByRole("button", { name: "Add a section below" }).click({ timeout: 10000 });
+  await (await addBeside(page, "below")).click({ timeout: 10000 });
   await page.locator("[data-studio-library]").getByText(/position 2 of 2/).waitFor({ timeout: 5000 });
 });
 
@@ -1513,10 +1555,12 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-fm-section]").first().click({ position: { x: 40, y: 40 }, timeout: 10000 });
   // The bar is drawn once Studio has answered the click, which takes a moment on a busy machine.
-  await frame.locator("[role=toolbar]").getByRole("button", { name: "Add a section below" }).waitFor({ timeout: 10000 });
+  await frame.locator("[role=toolbar]").getByRole("button", { name: "Opening" }).waitFor({ timeout: 10000 });
+  if (!await (await addBeside(page)).isVisible()) throw new Error("no way to add a part under this one");
   const bar = await frame.locator("[role=toolbar] button").evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.getAttribute("aria-label") || b.textContent.trim()));
-  if (bar.join(", ") !== "Move up, Move down, Duplicate, Hide, Delete, Add a section below") throw new Error(`the bar reads ${bar.join(", ")}`);
-  await page.locator("[data-studio-design-switch] select").selectOption({ label: "Split opening" });
+  if (bar.join(", ") !== "Opening, Move up, Move down, Duplicate, Hide, Delete") throw new Error(`the bar reads ${bar.join(", ")}`);
+  await page.locator("[data-studio-design-switch]").getByRole("button", { name: /^Show all/ }).click();
+  await page.locator("[data-studio-design-switch] [data-design^=SplitOpeningSection]").first().click();
   await expectText(page, "Your words and photos came along", 10000);
   await openMore(page, "style");
   await page.locator("[data-section-style-key=colorSchemeId] select").selectOption({ label: "Paper (light)" });
@@ -1592,6 +1636,7 @@ await check("a section title on book pages connects to a custom book field", des
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
   await page.locator("[data-library-type=TextContentSection] .studio-library-card").click();
+  await openMore(page, "words");
   await page.getByLabel("Connect Title to a detail", { exact: true }).selectOption({ label: "Series" });
   await page.locator("[data-connected-field='book.custom.series']").getByText("Connected to Book › Series").waitFor({ timeout: 5000 });
   const frame = page.frameLocator("iframe").first();
@@ -1629,7 +1674,7 @@ await check("product details you define: the Details tab shows them in the shop'
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   // Night Pages answers "Made in Canada: yes" and its series; both fields are marked for the Details tab.
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   const detailsTab = frame.getByRole("tab", { name: /details/i }).first();
   await detailsTab.waitFor({ timeout: 15000 });
   await detailsTab.click();
@@ -1681,7 +1726,7 @@ await check("Photos and buying: pieces move, hide and get added, and Add to bag 
   await page.locator(".studio-piece-add").click();
   await page.locator("[data-add-piece=collapsible]").click();
   await page.locator(".studio-inspector h2", { hasText: "Fold-out note" }).waitFor({ timeout: 5000 });
-  await settingsBack(page).first().click();
+  await settingsBack(page).click();
   await page.locator("[data-piece-row=price] .studio-tree-label").click();
   const frame = previewFrame(page), bar = page.frameLocator("iframe").first().locator("[role=toolbar]");
   await bar.getByRole("button", { name: "Move up" }).click({ timeout: 8000 });
@@ -1695,7 +1740,7 @@ await check("Photos and buying: pieces move, hide and get added, and Add to bag 
   const saved = (await productDesign(page)).productPage?.productInfoBlocks || [];
   if (!saved.some(b => b.type === "collapsible") || !saved.find(b => b.type === "tag")?.hidden) throw new Error(`pieces not saved: ${JSON.stringify(saved)}`);
   // Commerce safety: the moved buy box still buys.
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await frame.evaluate(() => localStorage.removeItem("fm_cart"));
   await frame.locator(".fm-pdp-card [data-section=buttons]").click();
   await frame.waitForFunction(() => (JSON.parse(localStorage.getItem("fm_cart") || "[]")).length === 1, undefined, { timeout: 10000 });
@@ -1723,7 +1768,7 @@ await check("a piece clicked on the page opens its settings; the title and Add t
   await page.locator(".studio-inspector h2").first().waitFor({ timeout: 8000 });
   await page.locator(".studio-inspector h2", { hasText: "Price and stock" }).waitFor({ timeout: 8000 });
   if (!(await bar.getByRole("button").evaluateAll(bs => bs.map(b => b.getAttribute("aria-label") || b.textContent))).includes("Hide")) throw new Error("the price can't be hidden from its bar");
-  await settingsBack(page).first().click();
+  await settingsBack(page).click();
   await page.locator("[data-piece-row=buy] .studio-tree-label").click();
   await page.locator(".studio-inspector h2", { hasText: "Add to bag" }).waitFor({ timeout: 5000 });
   await page.waitForTimeout(400);
@@ -1733,7 +1778,7 @@ await check("a piece clicked on the page opens its settings; the title and Add t
 
 await check("sections go below, between and above the product page's own parts, and You may also like hides and comes back", desktop, async page => {
   await openPhotosAndBuying(page);
-  await page.frameLocator("iframe").first().locator("[role=toolbar]").getByRole("button", { name: "Add a section below" }).click({ timeout: 10000 });
+  await (await addBeside(page, "below")).click({ timeout: 10000 });
   await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
   const frame = previewFrame(page);
   const order = () => frame.evaluate(() => [...document.querySelectorAll("[data-section-id]")].map(n => n.getAttribute("data-section-id")));
@@ -1743,7 +1788,7 @@ await check("sections go below, between and above the product page's own parts, 
   const id = list[1].id;
   // Above the product part, from the row's own menu.
   await showList(page);
-  const row = page.locator(".studio-tree-row", { hasText: "Promo strip" }).first();
+  const row = page.locator(".studio-tree-row", { hasText: "Message strip" }).first();
   await row.locator("summary").click();
   await row.getByRole("button", { name: "Move up" }).click();
   await frame.waitForFunction(x => document.querySelector("[data-section-id]") && [...document.querySelectorAll("[data-section-id]")].findIndex(n => n.getAttribute("data-section-id") === x) < [...document.querySelectorAll("[data-section-id]")].findIndex(n => n.getAttribute("data-section-id") === "pdp-main"), id, { timeout: 8000 })
@@ -1780,11 +1825,11 @@ await check("Products on the shop page: pieces move, hide and get added, cards c
     const note = document.querySelector("p.fm-shop-note"), card = document.querySelector(".fm-card");
     return !!note && !!card && !!(card.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING);
   }, undefined, { timeout: 10000 }).catch(() => { throw new Error("the note did not go below the products"); });
-  await settingsBack(page).first().click();
+  await settingsBack(page).click();
   await page.locator("[data-piece-row=cards] .studio-tree-label").click();
   await page.locator("[data-studio-pills=price] [data-pill=below]").click();
   await page.locator("[data-studio-pills=shape] [data-pill=square]").click();
-  await settingsBack(page).first().click();
+  await settingsBack(page).click();
   const eye = page.locator("[data-piece-row=filter]").getByRole("button", { name: /^(Hide|Show) Filter and sort$/ });
   await page.locator("[data-piece-row=filter]").hover();
   const showing = /^Hide/.test(await eye.getAttribute("aria-label"));
@@ -1815,7 +1860,7 @@ await check("Products on the shop page: each of the four layouts draws the cards
 
 await check("a section goes above the products and shows on the shop page, on category pages, or on both", desktop, async page => {
   await openProducts(page);
-  await canvasBar(page).getByRole("button", { name: "Add a section above" }).click({ timeout: 10000 });
+  await (await addBeside(page, "above")).click({ timeout: 10000 });
   await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
   await previewFrame(page).getByText("New releases every month").first().waitFor({ timeout: 10000 });
   let list = (await productDesign(page)).storefront.sections;
@@ -1827,7 +1872,7 @@ await check("a section goes above the products and shows on the shop page, on ca
 
 await check("a category page shares the shop page's design; what is added there shows there", desktop, async page => {
   await openProducts(page);
-  await canvasBar(page).getByRole("button", { name: "Add a section below" }).click({ timeout: 10000 });
+  await (await addBeside(page, "below")).click({ timeout: 10000 });
   await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
   await previewFrame(page).getByText("New releases every month").first().waitFor({ timeout: 10000 });
   const design = await productDesign(page), list = design.storefront.sections;
@@ -2021,6 +2066,7 @@ await check("Rewrite with AI: a section title is rewritten as one undoable chang
   });
   await openAdd(page);
   await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await openMore(page, "words");
   const rewrite = page.getByRole("button", { name: "Rewrite Title with AI" });
   await rewrite.click();
   await page.getByRole("button", { name: "Friendlier" }).click();
@@ -2054,6 +2100,7 @@ await check("Rewrite with AI on rich text: the toast's Undo puts the old words b
   });
   await openAdd(page);
   await page.getByRole("button", { name: /^Text Content/ }).first().click();
+  await openMore(page, "words");
   await page.getByRole("button", { name: "Rewrite Content with AI" }).click();
   await page.getByRole("button", { name: "Improve" }).click();
   const frame = page.frameLocator('iframe[title="Live preview"]');
@@ -2177,13 +2224,13 @@ await check("Workbench: W opens it, Changes jumps back through edits, To-dos' Sh
   const themeRow = wb.locator(['logo', 'colors', 'fonts', 'share'].map(id => `[data-setup-id="${id}"][data-done="false"]`).join(", ")).first();
   if (!(await themeRow.count())) throw new Error("expected an open Style item in To-dos");
   await themeRow.getByRole("button", { name: "Show me" }).click();
-  await page.locator('.studio-rail button[aria-pressed="true"]', { hasText: "Style" }).waitFor({ timeout: 5000 });
+  await openNow(page, "Look");
   // G then L goes to Page; G then T back to Style.
   await page.evaluate(() => (document.activeElement)?.blur?.());
   await page.keyboard.press("g"); await page.keyboard.press("l");
-  await page.locator('.studio-rail button[aria-pressed="true"]', { hasText: "Page" }).waitFor({ timeout: 5000 });
+  await openNow(page, "Parts");
   await page.keyboard.press("g"); await page.keyboard.press("t");
-  await page.locator('.studio-rail button[aria-pressed="true"]', { hasText: "Style" }).waitFor({ timeout: 5000 });
+  await openNow(page, "Look");
 });
 
 await check("⋯ › Share a preview link creates a private link of the draft and turns it off", desktop, async page => {
@@ -2278,7 +2325,7 @@ for (const starter of STARTERS) for (const sells of ["books", "clothing", "hair"
     };
     const wide = await look("desktop");
     if (sells !== "books" && wide.nav.some(t => ["PUBLICATIONS", "ZINES", "OUT OF PRINT"].includes(t))) throw new Error(`a ${sells} shop shows the books menu (${wide.nav.join(", ")})`);
-    await page.getByRole("button", { name: "Phone preview" }).click();
+    await showDevice(page, "Phone");
     await page.waitForTimeout(1500);
     await look("phone");
   }, `?starter=${starter}&sells=${sells}#designer`);
@@ -2363,12 +2410,12 @@ await check("a page that loads after the draft changed still shows the unsaved d
   await page.frameLocator("iframe").first().getByText("Where is my parcel").first().waitFor({ timeout: 15000 });
 });
 
-await check("a single click on header words opens that header part, not the search", desktop, async page => {
+await check("a single click on header words types in them, and doesn't open the search", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("header [data-studio-copy='navSearch']").first().click({ timeout: 15000 });
-  await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 8000 });
-  if (await frame.locator("[role=dialog]").count()) throw new Error("the click opened the search instead of selecting the header");
+  await frame.locator("header [contenteditable]").first().waitFor({ timeout: 8000 });
+  if (await frame.locator("[role=dialog]").count()) throw new Error("the click opened the search instead of the words");
 });
 
 await check("Pop-ups opens the cookie banner in the preview even after it was answered", desktop, async page => {
@@ -2544,7 +2591,7 @@ await check("a coming-soon page: Style switches the wall on in your shop's look 
   await wall.getByText("Opening 12 January").waitFor({ timeout: 10000 });
   await wall.getByText("Opening soon").first().waitFor({ timeout: 5000 });
   // Editing mode catches clicks in the preview: try the box as a shopper would.
-  await page.getByRole("button", { name: "Try the links" }).first().click();
+  await seeAsShopper(page).click();
   await wall.locator("#fm-soon-email").fill("reader@example.com");
   await wall.getByRole("button", { name: "Tell me" }).click();
   await wall.getByText("Check your inbox to confirm").waitFor({ timeout: 5000 });
@@ -2724,7 +2771,7 @@ await check("adding a section to a custom page makes its text a movable Page con
   await showList(page);
   const rows = page.locator(".studio-outline");
   await rows.getByText("Page content", { exact: true }).waitFor({ timeout: 5000 });
-  await rows.getByText("Newsletter", { exact: false }).first().waitFor({ timeout: 5000 });
+  await rows.getByText("Email sign-up", { exact: false }).first().waitFor({ timeout: 5000 });
   if (await page.locator("[data-studio-panel=page-content]").count()) throw new Error("the fixed-text card is still shown");
 });
 
@@ -2781,12 +2828,12 @@ await check("Outline filters isolate hidden sections and clear old bulk selectio
 
 await check("mode button names what it does, and the settings keep their open group and can move a section", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const toBrowse = page.getByRole("button", { name: "Try the links" });
+  const toBrowse = seeAsShopper(page);
   await toBrowse.click();
   const toEdit = page.getByRole("button", { name: "Back to editing" });
   if ((await toEdit.getAttribute("aria-pressed")) !== "true") throw new Error("the mode button is not marked pressed in Browse mode");
   await toEdit.click();
-  await page.getByRole("button", { name: "Try the links" }).waitFor({ timeout: 5000 });
+  await seeAsShopper(page).waitFor({ timeout: 5000 });
   for (let i = 0; i < 2; i++) {
     await openAdd(page);
     await page.getByRole("button", { name: /^Newsletter/ }).first().click();
@@ -2843,7 +2890,7 @@ await check("View website opens the shop in a new tab with the draft and says wh
 async function checkPartButtons(page, part = 0, parts = 1) {
   const dead = [];
   const openLayout = async () => {
-    await page.locator('nav[aria-label="Studio workspaces"] button[aria-label="Page"]').click();
+    await rail(page, "Page").click();
     await page.locator(".studio-structure").waitFor({ timeout: 8000 });
     for (const d of await page.locator(".studio-structure details.studio-structure-group").all()) await d.evaluate(el => { el.open = true; });
   };
@@ -2907,7 +2954,7 @@ for (let part = 0; part < 2; part++) {
 async function checkPieceButtons(page, part, parts) {
   const pieces = page.locator("[data-piece-row]:not([data-piece-row=divider])");
   const openList = async () => {
-    await page.locator('nav[aria-label="Studio workspaces"] button[aria-label="Page"]').click();
+    await rail(page, "Page").click();
     await page.locator(".studio-structure").waitFor({ timeout: 8000 });
     await page.locator(".studio-tree-label", { hasText: "Photos and buying" }).click();
     await page.locator(".studio-layout-tiles").waitFor({ timeout: 8000 });
@@ -2980,11 +3027,12 @@ await check("a phone opens on the phone preview", { width: 390, height: 844 }, a
 
 // At night Publish and the chosen preview size were dark words on a dark button: nobody could read them.
 await check("in night mode Publish and the chosen preview size can be read", desktop, async page => {
+  await showDevice(page, "Phone");
   const low = await page.evaluate(() => {
     const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const ratio = el => { const s = getComputedStyle(el), a = lum(s.color), b = lum(s.backgroundColor); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
     const top = document.querySelector(".studio-topbar");
-    const marks = [[...top.querySelectorAll("button")].find(b => b.textContent.trim() === "Publish"), top.querySelector('[aria-label="Computer preview"]')];
+    const marks = [[...top.querySelectorAll("button")].find(b => b.textContent.trim() === "Publish"), top.querySelector('[aria-label="Phone preview"]')];
     return marks.map(el => el ? `${el.getAttribute("aria-label") || el.textContent.trim()} ${ratio(el).toFixed(1)}` : "missing 0").filter(t => Number(t.split(" ").pop()) < 4.5);
   });
   if (low.length) throw new Error(`hard to read at night: ${low.join(", ")}`);
@@ -3093,7 +3141,7 @@ await check("Shoppable photo: dots open a product card with Add to bag", desktop
   await dot.waitFor({ timeout: 15000 });
   if (await frame.locator("[data-shop-dot]").count() !== 2) throw new Error("a new Shoppable photo should start with two dots");
   // Browse mode: clicks in the preview act like a shopper's instead of opening settings.
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await dot.click();
   await frame.locator(".fm-shop-dot-card").first().waitFor({ timeout: 5000 });
   if ((await dot.getAttribute("aria-expanded")) !== "true") throw new Error("the dot does not say its card is open");
@@ -3112,14 +3160,14 @@ await check("Lookbook: looks in a row become a slider", desktop, async page => {
   await frame.locator('[data-lookbook-layout="row"] figure').first().waitFor({ timeout: 15000 });
   if (await frame.locator('[data-lookbook-layout="row"] figure').count() !== 3) throw new Error("a new Lookbook should start with three looks");
   // Browse mode: clicks in the preview act like a shopper's instead of opening settings.
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await frame.locator("[data-shop-dot]").first().click();
   await frame.locator(".fm-shop-dot-card").first().waitFor({ timeout: 5000 });
 }, "#designer?tab=sections");
 
 await check("a computer opens on the computer preview", desktop, async page => {
-  const pressed = await page.getByRole("button", { name: "Computer preview" }).getAttribute("aria-pressed");
-  if (pressed !== "true") throw new Error("a computer did not open on the computer preview");
+  const pressed = await page.getByRole("button", { name: "Phone preview" }).getAttribute("aria-pressed");
+  if (pressed !== "false") throw new Error("a computer did not open on the computer preview");
 }, FIRST_VISIT);
 
 // On a phone the workspaces are one sideways row; the open one (Media is the last) used to sit off screen.
@@ -3194,7 +3242,8 @@ await check("a shop that doesn't sell books: Find and Reset to default use its o
   await field.getByRole("button", { name: /^Reset to default/ }).click();
   const value = await input.inputValue();
   if (value !== "Products, makers, collections…") throw new Error(`Reset gave "${value}", not the shop's own starter words`);
-  await page.getByRole("button", { name: /^Find/ }).first().click();
+  await page.getByRole("button", { name: "Studio actions" }).click();
+  await page.getByRole("menuitem", { name: "Find anything" }).click();
   await page.getByPlaceholder(/^Search settings, words, pages, products, sections/).waitFor({ timeout: 5000 });
   await page.getByRole("combobox", { name: "Find a setting, text, page, section or action" }).fill("night");
   await page.waitForTimeout(600);
@@ -3240,7 +3289,7 @@ await check("the Book a time page opens in the designer with sample services, cl
   // Clicking a part opens its settings; in Browse mode, choosing a service shows its sample times. Nothing reaches a server.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   await expectText(page, "Service card");
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
   await frame.locator(".fm-svcp-book > .fm-track-btn").click();
@@ -3257,7 +3306,7 @@ await check("the Events page opens in the designer with sample events, its heade
   await frame.locator("[data-store-region=eventsCard]").first().click();
   await expectText(page, "Event card");
   // In Browse mode: open the free sample event, take one seat, and the sample tickets show. Nothing reaches a server.
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await frame.locator("[data-store-region=eventsCard]").nth(1).click();
   await frame.locator("[data-store-region=eventsTickets] .fm-evt-step").nth(1).click({ timeout: 10000 });
   // The free sample talk lets members book first, so its form says until when (Memberships M2c).
@@ -3281,7 +3330,7 @@ await check("the Classes page opens in the designer with a sample week, its head
   await expectText(page, "Class: time, places and Sign up");
   if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/classes-timetable.png` });
   // In Browse mode: the next week loads, and Sign up hands over to the Book a time page. Nothing reaches a server.
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await frame.locator("[data-store-region=classesWeek] a.fm-cls-arrow").last().click();
   await frame.locator("[data-store-region=classesWeek] a.fm-cls-arrow").first().waitFor({ timeout: 10000 });
   await frame.locator("[data-store-region=classesSession] a.fm-track-btn").first().click();
@@ -3296,7 +3345,7 @@ await check("the Support page opens in the designer with sample amounts, its hea
   await frame.locator("header[data-section=navigation] [data-header-support]").first().waitFor({ state: "attached", timeout: 5000 });
   await frame.locator("footer a[href$='/support'], footer a[href*='/support?']").first().waitFor({ state: "attached", timeout: 5000 });
   // In Browse mode: a gift goes through to the thank-you. Nothing reaches a server and no card page opens.
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await frame.locator("[data-store-region=supportForm] input[autocomplete=name]").fill("Ada Reader");
   await frame.locator("[data-store-region=supportForm] input[type=email]").fill("ada@example.com");
   await page.waitForTimeout(3200);
@@ -3314,7 +3363,7 @@ await check("the Membership page opens in the designer with sample plans and its
   await frame.locator("[data-store-region=membershipPlans]").first().click();
   if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/membership-page.png` });
   // On a phone the plans stack into one column.
-  await page.getByRole("button", { name: "Phone preview" }).click();
+  await showDevice(page, "Phone");
   await frame.locator("[data-store-region=membershipPlans] .fm-mbr-plan").first().waitFor({ timeout: 10000 });
   if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/membership-phone.png` });
 }, "?membership=1#designer?t=membershipPage&tab=sections");
@@ -3341,7 +3390,7 @@ await check("the Book a time form offers Text me reminders, which needs a phone 
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-store-region=bookingsService]").first().waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
   await frame.locator(".fm-svcp-book > .fm-track-btn").click();
@@ -3364,7 +3413,7 @@ await check("ticking an add-on on the Book a time page lengthens the visit and s
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-store-region=bookingsService]").first().waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   // The sample one-to-one session has two add-ons.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
@@ -3384,7 +3433,7 @@ await check("each person's own price and length show on the Book a time page and
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-store-region=bookingsService]").first().waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   // The sample one-to-one session: Ana has her own (75 minutes, more money), anyone free keeps the hour.
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
@@ -3403,7 +3452,7 @@ await check("a booked client can sign the form before the first visit, ask to he
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-store-region=bookingsService]").first().waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: "Try the links" }).click();
+  await seeAsShopper(page).click();
   await frame.locator("[data-store-region=bookingsService]").nth(1).click();
   // The menu opens the service's own page first (Booking menu plan, part 3).
   await frame.locator(".fm-svcp-book > .fm-track-btn").click();
