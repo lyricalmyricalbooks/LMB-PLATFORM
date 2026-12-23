@@ -68,6 +68,8 @@ export const BACKUP_LIFECYCLE_RULE = Object.freeze({ action: { type: "Delete" },
 
 /** The role the nightly backup's account needs to export the database (the shop's runScheduledBackup). */
 export const BACKUP_ROLE = "roles/datastore.importExportAdmin";
+/** Lets storage.rules read the shop's record (`firestore.get`): Google's storage service agent needs it, or every upload is refused. */
+export const STORAGE_RULES_ROLE = "roles/firebaserules.firestoreServiceAgent";
 /** The storage test file step 11 writes, then reads without signing in. */
 export const PROBE_FILE = "platform-checks/private-probe.txt";
 const SERVICE_BATCH = 20;
@@ -107,6 +109,20 @@ export function googleClients({ fetch, token, sleep, today = () => new Date().to
     return project.projectNumber;
   };
   const backupAccount = async (projectId) => `serviceAccount:${await projectNumber(projectId)}-compute@developer.gserviceaccount.com`;
+  const storageAgent = async (projectId) => `serviceAccount:service-${await projectNumber(projectId)}@gcp-sa-firebasestorage.iam.gserviceaccount.com`;
+  const policyOf = (projectId) => call("POST", `${RM}/projects/${projectId}:getIamPolicy`, { body: { options: { requestedPolicyVersion: 3 } } });
+  const hasRole = async (projectId, role, member) => ((await policyOf(projectId)).bindings ?? []).some((b) => b.role === role && !b.condition && (b.members ?? []).includes(member));
+  // Read, add one member, write back with the policy's etag: a policy changed in between is refused by Google
+  // (409/ABORTED), and the step is simply run again.
+  const giveRole = async (projectId, role, member) => {
+    const policy = await policyOf(projectId);
+    const bindings = structuredClone(policy.bindings ?? []);
+    const binding = bindings.find((b) => b.role === role && !b.condition);
+    if (binding?.members?.includes(member)) return;
+    if (binding) binding.members = [...(binding.members ?? []), member];
+    else bindings.push({ role, members: [member] });
+    await call("POST", `${RM}/projects/${projectId}:setIamPolicy`, { body: { policy: { ...policy, bindings, version: 3 }, updateMask: "bindings,etag" } });
+  };
   const defaultBucket = async (projectId) => {
     const found = await orNull(call("GET", `${FIREBASE_STORAGE}/projects/${projectId}/defaultBucket`));
     return found?.bucket?.name ? found.bucket.name.split("/").at(-1) : null;
@@ -273,24 +289,15 @@ export function googleClients({ fetch, token, sleep, today = () => new Date().to
         });
       },
     },
+    // The storage rules' look at the shop's record (docs/shared-system.md): `firebase deploy` only offers to set this up
+    // when a person is there to answer, so the setup steps do it.
+    storageRules: {
+      hasPermission: async (projectId) => hasRole(projectId, STORAGE_RULES_ROLE, await storageAgent(projectId)),
+      grantPermission: async (projectId) => giveRole(projectId, STORAGE_RULES_ROLE, await storageAgent(projectId)),
+    },
     backups: {
-      async hasPermission(projectId) {
-        const member = await backupAccount(projectId);
-        const policy = await call("POST", `${RM}/projects/${projectId}:getIamPolicy`, { body: { options: { requestedPolicyVersion: 3 } } });
-        return (policy.bindings ?? []).some((b) => b.role === BACKUP_ROLE && !b.condition && (b.members ?? []).includes(member));
-      },
-      // Read, add one member, write back with the policy's etag: a policy changed in between is refused by Google
-      // (409/ABORTED), and the step is simply run again.
-      async grantPermission(projectId) {
-        const member = await backupAccount(projectId);
-        const policy = await call("POST", `${RM}/projects/${projectId}:getIamPolicy`, { body: { options: { requestedPolicyVersion: 3 } } });
-        const bindings = structuredClone(policy.bindings ?? []);
-        const binding = bindings.find((b) => b.role === BACKUP_ROLE && !b.condition);
-        if (binding?.members?.includes(member)) return;
-        if (binding) binding.members = [...(binding.members ?? []), member];
-        else bindings.push({ role: BACKUP_ROLE, members: [member] });
-        await call("POST", `${RM}/projects/${projectId}:setIamPolicy`, { body: { policy: { ...policy, bindings, version: 3 }, updateMask: "bindings,etag" } });
-      },
+      hasPermission: async (projectId) => hasRole(projectId, BACKUP_ROLE, await backupAccount(projectId)),
+      grantPermission: async (projectId) => giveRole(projectId, BACKUP_ROLE, await backupAccount(projectId)),
       // The shop's own backups go to backups/<day>/ in its bucket (apps/shop/functions/backupAdmin.js).
       async latest(projectId) {
         const bucket = await needBucket(projectId);
