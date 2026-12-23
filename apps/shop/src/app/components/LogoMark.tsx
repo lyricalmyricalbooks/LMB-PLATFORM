@@ -32,6 +32,12 @@ export function logoHoverCss(design: any): string {
     + `${on.map((x) => `${x}-tint`).join(",")}{background-color:${color}!important;}`;
 }
 
+/** What Studio types in: the whole name while the two words come from the shop's name, else each word by itself. */
+export function wordmarkTyped(design?: any): Record<"whole" | "first" | "second", { "data-studio-style-text"?: string }> {
+  if ((design?.wordmarkPrimary ?? design?.wordmarkSecondary ?? null) === null) return { whole: { "data-studio-style-text": "wordmarkName" }, first: {}, second: {} };
+  return { whole: {}, first: { "data-studio-style-text": "wordmarkPrimary" }, second: { "data-studio-style-text": "wordmarkSecondary" } };
+}
+
 export function LogoMark({ design, defaultText }: { design?: any; defaultText?: string }) {
   const height = Math.max(20, Math.min(64, design?.logoHeight ?? 24));
   const logoColor = design?.logoColor;
@@ -45,8 +51,10 @@ export function LogoMark({ design, defaultText }: { design?: any; defaultText?: 
   if (design?.wordmarkStyle === "two-part") {
     const size = design?.wordmarkSize ?? 1.75;
     const weight = design?.wordmarkWeight ?? 600;
+    const typed = wordmarkTyped(design);
     return (
       <span
+        {...typed.whole}
         className="fm-logo flex items-baseline gap-2 whitespace-nowrap normal-case"
         style={{
           ...((design?.wordmarkFont || design?.headingFont) ? { fontFamily: `'${design.wordmarkFont || design.headingFont}', serif` } : {}),
@@ -57,8 +65,8 @@ export function LogoMark({ design, defaultText }: { design?: any; defaultText?: 
           ...(logoColor ? { color: logoColor } : {}),
         }}
       >
-        <span data-studio-style-text="wordmarkPrimary">{design?.wordmarkPrimary ?? words.first}</span>
-        <span data-studio-style-text="wordmarkSecondary" className={design?.phoneLogoFirstWord === true ? "fm-logo-rest" : undefined} style={wordmarkSecondaryStyle(design, 0.56)}>
+        <span {...typed.first}>{design?.wordmarkPrimary ?? words.first}</span>{" "}
+        <span {...typed.second} className={design?.phoneLogoFirstWord === true ? "fm-logo-rest" : undefined} style={wordmarkSecondaryStyle(design, 0.56)}>
           {design?.wordmarkSecondary ?? words.rest}
         </span>
       </span>

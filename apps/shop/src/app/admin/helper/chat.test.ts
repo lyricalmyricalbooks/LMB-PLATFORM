@@ -117,6 +117,18 @@ describe("the helper's conversation", () => {
     expect(last().change).toBeUndefined();
   });
 
+  it("shows the home page's words as Google gets them, and is honest when there is nothing to write about", async () => {
+    data.books.mockResolvedValue([{ id: "z", title: "Moss green stoneware mug, thrown by hand", slug: "z", status: "published", retailPrice: 20, metaDescription: "A hand-thrown stoneware mug in a moss green glaze, made in small batches for tea, coffee and slow mornings.", description: "A stoneware mug glazed in moss green and thrown by hand in our studio", photos: [{ url: "u", altText: "A green mug" }] }]); data.pages.mockResolvedValue([]); data.orders.mockResolvedValue([]); data.searched.mockResolvedValue(null);
+    data.places.mockResolvedValue({ collections: [], services: [], events: [] });
+    data.settings.mockResolvedValue({ info: { name: "Kiln" }, location: { city: "Halifax" }, design: { copy: { siteDefaultTitle: "{name} — Independent shop" } } });
+    ai.mockResolvedValue({ seoTitle: "Kiln: mugs thrown by hand in Halifax", metaDescription: "Mugs, bowls and plates thrown by hand in our studio in Halifax, glazed in small batches and sent across Canada." });
+    ask.mockResolvedValueOnce({ change: { ...change, action: "search.words", changes: [{ key: "home:home:title", kind: "home", product: "Home page", label: "Google title", from: "{name} — Independent shop", to: "Kiln: mugs" }] } });
+    await improveSeo();
+    expect(last().change!.changes[0].show!.from).toBe("Kiln — Independent shop");
+    await say("Write introductions for my collections");
+    expect(last().text).toContain("You have no collections yet");
+  });
+
   it("sends only what was ticked, and tells the Search page beside it to look again", async () => {
     ask.mockResolvedValueOnce({ change: { ...change, action: "search.words" } });
     await say("get found on google");
