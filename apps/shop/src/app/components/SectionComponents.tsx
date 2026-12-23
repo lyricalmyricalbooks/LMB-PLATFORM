@@ -2001,7 +2001,7 @@ export function ProductGridHeaderSection({ settings, books, onProductClick, enab
               {settings.title ?? fb("ProductGridHeaderSection.title", name)}
             </h2>
             <p className="text-lg md:text-2xl font-black whitespace-nowrap" data-theme-field="cartTotalText">
-              {settings.cartLabel ?? fb("ProductGridHeaderSection.cartLabel")} | {settings.cartTotalText ?? fb("ProductGridHeaderSection.cartTotalText")}
+              {[settings.cartLabel ?? fb("ProductGridHeaderSection.cartLabel"), settings.cartTotalText ?? fb("ProductGridHeaderSection.cartTotalText")].filter(Boolean).join(" | ")}
             </p>
           </div>
           <div className="mt-6" style={{ borderTop: `${settings.headerRuleWidth ?? 4}px solid ${rule}` }} />

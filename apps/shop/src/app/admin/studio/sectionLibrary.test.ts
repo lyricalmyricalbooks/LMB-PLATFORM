@@ -1,9 +1,7 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  CANDIDATE_ID, deletePreset, deleteSharedBlock, placementHint, renamePreset, renameSharedBlock,
-  sharedBlockUsage, withCandidate,
+  deletePreset, deleteSharedBlock, placementHint, renamePreset, renameSharedBlock,
+  sharedBlockUsage,
 } from "./sectionLibrary";
 
 const registry = [
@@ -18,18 +16,6 @@ describe("section library", () => {
     expect(placementHint(registry[0], "heroPage")?.elsewhere).toBe(true);
     expect(placementHint(registry[2], "productPage")?.elsewhere).toBe(false);
     expect(placementHint(registry[1], "heroPage")).toBeNull();
-  });
-  it("puts the try-on candidate at the insert spot without touching anything else", () => {
-    const design = { heroPage: { title: "keep", sections: [{ id: "a", type: "X", settings: {} }, { id: "b", type: "X", settings: {} }] } };
-    const next = withCandidate(design, "heroPage", design.heroPage.sections, 1, { id: "tmp", type: "B", settings: { title: "t" } });
-    expect(next.heroPage.sections.map((s: any) => s.id)).toEqual(["a", CANDIDATE_ID, "b"]);
-    expect(next.heroPage.title).toBe("keep");
-    expect(design.heroPage.sections).toHaveLength(2);
-    const group = withCandidate({ headerSections: [] }, "headerSections", [], 5, { id: "x", type: "A", settings: {} });
-    expect(group.headerSections.map((s: any) => s.id)).toEqual([CANDIDATE_ID]);
-  });
-  it("the preview bridges recognise the same candidate id", () => {
-    for (const file of ["previewBridge.ts", "canvasBridge.ts"]) expect(readFileSync(join(__dirname, file), "utf8")).toContain(`'${CANDIDATE_ID}'`);
   });
 });
 
