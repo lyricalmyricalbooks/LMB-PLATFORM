@@ -3,7 +3,7 @@
 // names the person or gives an order's number, the shop finds them, and only the owner sees who that was (`inside`).
 "use strict";
 const { createHash } = require("node:crypto");
-const { refuse, text, given, idFrom, lineAt } = require("./common");
+const { refuse, text, same, given, several, idFrom, lineAt } = require("./common");
 const { findOrder } = require("./orders");
 
 const GROUPS = "adminPrefs/customerGroups";
@@ -67,7 +67,7 @@ async function note(ctx, request) {
   const { email, name } = await whoIs(ctx, request);
   const words = text(request.note, 1000);
   if (!words) refuse("Say what the note should be.");
-  const path = `customerNotes/${createHash("sha256").update(email).digest("hex")}`;
+  const path = noteFile(email);
   const { exists, data } = await ctx.read(path);
   const before = text(data.note, 10000);
   const common = { on: name || email, private: true };
@@ -77,6 +77,48 @@ async function note(ctx, request) {
       lineAt(path, data, ["note"], before ? `${before}\n${words}` : words, { ...common, label: "Private note", show: { from: before ? "What's there now" : "Not there", to: before ? `The same, and: ${words}` : words } }),
     ],
   };
+}
+
+const noteFile = (email) => `customerNotes/${createHash("sha256").update(email).digest("hex")}`;
+const cleanTags = (value) => [...new Set(several(value, 40).map((t) => t.toLowerCase()))];
+
+async function tags(ctx, request) {
+  const { email, name } = await whoIs(ctx, request);
+  const add = cleanTags(request.add), remove = cleanTags(request.remove);
+  if (!add.length && !remove.length) refuse("Say which tag.");
+  const path = noteFile(email), { exists, data } = await ctx.read(path);
+  const now = Array.isArray(data.tags) ? data.tags : [], kept = now.filter((t) => !remove.includes(lower(t)));
+  const next = [...kept, ...add.filter((t) => !kept.some((k) => lower(k) === t))].slice(0, 20), common = { on: name || email, private: true };
+  if (same(now, next)) return { lines: [] };
+  return { lines: [
+    ...(exists && data.email ? [] : [lineAt(path, data, ["email"], email, { ...common, label: "Email" })]),
+    lineAt(path, data, ["tags"], next, { ...common, label: "Tags", show: { from: now.join(", ") || "None", to: next.join(", ") || "None" } }),
+  ] };
+}
+
+async function groupRemove(ctx, request) {
+  const { data } = await ctx.read(GROUPS), said = text(request.group, 60);
+  const found = (Array.isArray(data.data) ? data.data : []).find((g) => g?.id === said || lower(g?.name) === lower(said)) || refuse(`There's no group called ${said || "that"}.`);
+  return { name: text(found.name, 60), lines: [lineAt(GROUPS, data, ["data", `#${found.id}`], null, { on: `Group: ${text(found.name, 60)}`, label: "The group", show: { from: "Saved", to: "Gone. The customers stay." } })] };
+}
+
+/** An address the owner typed, or the person they named. Who it is goes to the owner's own browser, never on a row the AI may read back. */
+async function address(ctx, request) {
+  const typed = lower(request.email);
+  if (typed) return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(typed) ? typed : refuse("That email address doesn't look right.");
+  return (await whoIs(ctx, request)).email;
+}
+const page = (plan) => ({ tab: "customers", button: "Open Customers", prefill: {}, rows: [], ...plan });
+
+const subscribe = async (ctx, request) => page({ title: "Add someone to your newsletter", finish: { run: "addSubscriber", args: { email: await address(ctx, request) } } });
+const theirData = async (ctx, request) => page({ tab: "settings/general", button: "Open Your shop", title: "Download what your shop keeps about a customer", finish: { run: "customerData", args: { email: await address(ctx, request) } } });
+const REVIEWS = { keep: "anonymize", hide: "unpublish", blank: "remove-text" };
+async function forget(ctx, request) {
+  const reviews = Object.hasOwn(REVIEWS, lower(request.reviews)) ? REVIEWS[lower(request.reviews)] : "anonymize";
+  return page({
+    tab: "settings/general", button: "Open Your shop", title: "Delete what your shop keeps about a customer", finish: { run: "deleteCustomerData", args: { email: await address(ctx, request), reviews } },
+    rows: [["Goes", "Their name, address, account, saved cart, messages and newsletter sign-up"], ["Stays", "Paid orders, as tax records, and what is left on their gift cards"], ["Their reviews", { anonymize: "Stay, without their name", unpublish: "Come off your website", "remove-text": "Lose their words" }[reviews]]],
+  });
 }
 
 async function facts({ read }) {
@@ -89,6 +131,13 @@ module.exports = {
   actions: {
     "customer.group": { kind: "customer", ai: `name, who (${Object.keys(WHO).join(", ")}), newsletter? (${Object.keys(MAIL).join(", ")}), tag?, country?: save a group of customers to pick on the Customers page`, plan: group, summary: (p) => `Save the customer group “${p.name}”` },
     "customer.note": { kind: "customer", inside: true, together: true, ai: "note, and customer (exactly the name or email the owner typed) or order (its number): keep a private note on a customer", plan: note, summary: () => "Add a private note on a customer" },
+    "customer.tags": { kind: "customer", inside: true, together: true, ai: "add and/or remove (tags), and customer (exactly the name or email the owner typed) or order (its number): tag a customer, or take a tag off", plan: tags, summary: () => "Change a customer's tags" },
+    "customer.group_remove": { kind: "customer", ai: "group (its name): take away a saved group; the customers in it stay", plan: groupRemove, summary: (p) => `Take away the customer group “${p.name}”` },
   },
-  facts,
+  opens: {
+    "customer.subscribe": { kind: "customer", ai: "email (exactly as the owner typed it), or customer or order: add someone who agreed to it to the newsletter list", plan: subscribe },
+    "customer.data": { kind: "customer", ai: "email, customer or order: download everything the shop keeps about one person, because they asked for it", plan: theirData },
+    "customer.forget": { kind: "remove", ai: "email, customer or order, reviews? (keep, hide or blank): delete one person's details from the shop for good, because they asked for it", plan: forget },
+  },
+  whoIs, facts,
 };

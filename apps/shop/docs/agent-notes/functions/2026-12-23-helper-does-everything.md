@@ -11,3 +11,13 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
   - To add one: give the plan a `finish`, the entry a `kind`, and `FINISHERS` its `check`, `run`, `busy` and, where it can be put back, `undo`.
 - **Orders, returns, reviews and messages (step 3).** `functions/shopDo/orderMoves.js` and `reviews.js`; the press runs `admin/helper/finishOrders.ts` and `finishReviews.ts`. A return goes one step at a time with the page's own `returnRevision`. Reviews are picked by product, stars and state: the AI never reads one, the owner sees its words beside the button. What a customer is told is said on the card only where `onOrderUpdated` really emails them.
 - **Only the parts a request needs.** `shopDo/index.js` groups the areas into `PARTS`. `pickParts` (shopAsk.js) asks the model which parts the words are about, in one tiny question while the shop is being read, and only those parts' instructions go into the real one; the rest are named in a line each and can be asked for (`look` "more"). The second opinion gets everything, and so does a request whose parts couldn't be picked. A new area needs a `PARTS` line that says what an owner would call it.
+
+## Step 4: products, gift cards, customers and marketing
+
+- New areas: `shopDo/productMoves.js` (details, photos, sizes no longer sold, archive or hide, tell savers or buyers), `giftCards.js` (its own part and its own right, `gift`), `redirects.js`. More in `customers.js`, `marketing.js` and `content.js`. What the owner's press runs is in `admin/helper/finishCatalog.ts`.
+- A product's private details (cost, shelf) are lines on `books/{id}/private/admin`. The stock total is only worked out for `books/{id}` itself.
+- A gift card is found by the last four of its code or by whose it is. The full code is said only by the finisher, to the owner, once the card is made; it never reaches the AI.
+- A customer's name or email goes in `finish.args` and the finisher's own rows, never in an open's title or `rows`: the chat sends those back to the AI.
+- A gift card's money moves only if its balance is still what the card showed. Adding someone to the newsletter needs the owner's "They agreed", and refuses anyone who opted out.
+- `offer.create` also makes codes with rules and buy-some-get-some. The plain "code" kind still makes simple codes.
+- `whenAt` and `whenWords` in `shopDo/common.js` turn a day and a time in the shop's own time into an instant, for posts and newsletters.
