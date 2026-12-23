@@ -115,7 +115,7 @@ test("problems: open ones above the headline, fixed ones in the last 90 days bel
   const html = renderStatus(summary, { now, locale: "en-CA" });
   assert.ok(html.indexOf("Checkout slow") < html.indexOf("class=\"headline"), "open problems come first");
   assert.match(html, /Past problems/);
-  assert.match(html, /tone-warn">Shops are up\. We&#39;re fixing one problem\./, "an open problem never sits under Everything is working");
+  assert.match(html, /tone-warn">(?:<span class="cp-mark".*?<\/svg><\/span>)?<span>Shops are up\. We&#39;re fixing one problem\./, "an open problem never sits under Everything is working");
   assert.match(html, /Fixed in 2 hours 5 minutes/);
   assert.match(renderStatus({ ...summary, incidents: { active: [], past: [] } }, { now }), /No problems in the last 90 days/);
   assert.doesNotMatch(renderStatus({ ...summary, incidents: undefined }, { now }), /Past problems/, "an older summary shows no empty list");

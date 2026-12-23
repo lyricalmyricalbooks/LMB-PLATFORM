@@ -62,6 +62,7 @@ export function statusWords(summary, { now = () => new Date(), lang = "en" } = {
       : { working: "Everything is working.", some: "Some shops are having trouble.", most: "We're having a problem across shops." })[summary.overall];
   const tone = late ? "quiet" : { working: "good", some: "warn", most: "bad" }[summary.overall];
   const parts = summary.parts.filter((part) => part.state !== "none").map((part) => ({
+    id: part.id,
     name: (fr && PART_NAMES_FR[part.id]) || part.name,
     state: part.state,
     words: part.state === "working" ? (fr ? "Fonctionne" : "Working")

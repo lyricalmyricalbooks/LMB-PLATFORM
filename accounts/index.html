@@ -96,6 +96,19 @@
           <div id="day-cost"></div>
           <nav id="day-actions" aria-label="Shop shortcuts"></nav>
         </section>
+        <div id="shops" class="stack"></div>
+        <template id="first-shop">
+          <div class="card welcome">
+            <img src="./storefront.png" width="1536" height="1024" alt="">
+            <h3>Start your first shop</h3>
+            <p>Set up your website and stockroom in a few steps.</p>
+            <a class="button primary" href="../join/">Start a shop →</a>
+            <div class="invitation" data-icon="mail"><span><strong>Joining a team?</strong> Open the invitation sent to your sign-in email.</span></div>
+          </div>
+        </template>
+        <a class="button" id="another" hidden href="../join/?another=1">+ Start another shop</a>
+      </div>
+      <aside class="stack">
         <section class="card task-finder" id="task-finder" hidden aria-label="Find a shop or task">
           <label for="task-query">Find a shop or task</label>
           <div class="task-entry">
@@ -115,19 +128,6 @@
           <p class="hint" id="task-summary" role="status"></p>
           <div id="task-results"></div>
         </section>
-        <div id="shops" class="stack"></div>
-        <template id="first-shop">
-          <div class="card welcome">
-            <img src="./storefront.png" width="1536" height="1024" alt="">
-            <h3>Start your first shop</h3>
-            <p>Set up your website and stockroom in a few steps.</p>
-            <a class="button primary" href="../join/">Start a shop →</a>
-            <div class="invitation" data-icon="mail"><span><strong>Joining a team?</strong> Open the invitation sent to your sign-in email.</span></div>
-          </div>
-        </template>
-        <a class="button" id="another" hidden href="../join/?another=1">+ Start another shop</a>
-      </div>
-      <aside class="stack">
         <div class="card shortcuts">
           <a class="identity" href="#account"><span class="cp-avatar" data-initial aria-hidden="true"></span><span><strong>Your account</strong><span id="me"></span></span></a>
           <button class="shortcut" data-icon="lock" id="open-twostep">Two-step sign-in</button>

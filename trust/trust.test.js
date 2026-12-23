@@ -24,7 +24,7 @@ test("the page shows every promise, every company and a way to ask", () => {
   for (const p of [...PROMISES, ...RUNNING]) assert.ok(page.includes(`id="${p.id}"`), p.id);
   assert.match(page, /How we keep shops running/);
   assert.match(page, /not a promise of money back|status page/);
-  for (const c of COMPANIES) assert.ok(page.includes(c.name.replace(/&/g, "&amp;")), c.name);
+  for (const c of COMPANIES) assert.ok(page.replace(/<[^>]+>/g, "").includes(c.name.replace(/&/g, "&amp;")), c.name);
   assert.match(page, /mailto:/);
   assert.doesNotMatch(page, /DRAFT|lawyer/);
 });

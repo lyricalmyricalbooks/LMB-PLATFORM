@@ -8,6 +8,7 @@ import { billingChoices, billingDestination } from "./billingNavigation.js";
 // shop's owner in.
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
+import { picture } from "./look/marks.js";
 import { DROP_CHOICES, LEAVING_CHOICES, billingWords, billingWordsFr, planDateFr, day, emailLanguageWords, planChangeWords, shortDay } from "./billingWords.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
@@ -185,11 +186,8 @@ function planLabels() {
 }
 function costHeadings() {
   planLabels();
-  $(".billing-switch").lang = $(".billing-jumps").lang = t("en-CA", "fr-CA");
+  $(".billing-switch").lang = t("en-CA", "fr-CA");
   $(".billing-switch label").textContent = t("Business", "Entreprise");
-  $(".billing-jumps").setAttribute("aria-label", t("Billing sections", "Sections de facturation"));
-  const titles = t(["Plan", "Payment method", "Usage", "Invoices"], ["Forfait", "Mode de paiement", "Utilisation", "Factures"]);
-  $(".billing-jumps").querySelectorAll("a").forEach((link, i) => { link.textContent = titles[i]; });
   $("#usage").lang = $("#invoice-title").parentElement.lang = t("en-CA", "fr-CA");
   $("#usage-title").textContent = t("Usage and costs", "Utilisation et coûts");
   $("#invoice-title").textContent = t("Invoices", "Factures");
@@ -282,6 +280,8 @@ async function load() {
     if (user === auth.currentUser) fail(failure.message);
   }
 }
+
+$("#card-card").prepend(picture("card", "sky"));
 
 let usageVersion = 0;
 async function loadUsage(draft) {
@@ -417,40 +417,34 @@ async function loadPressName() {
   }
 }
 
-/** The strip over the page: the price, the trial or the next bill, the card and where the plan stands. */
-// A tile's big date: "Dec 26", so it fits one line ("December 26" broke over two at the tile's size).
-const tileDay = (at) => shortDay(at, { year: false });
+// The tile's big date: "Dec 26", so it fits one line ("December 26" broke over two at the tile's size).
+const tileDay = (at) => french ? planDateFr(at, true) : shortDay(at, { year: false });
+
+/** The tile between the plan and the card: the one date or count that matters now. [label, value, foot, tone, picture] */
+function nowTile(billing, words) {
+  const tax = billing.plusTax ? t(" + tax", " + taxes") : "";
+  if (billing.access === "paused" || billing.access === "closed") {
+    return [t("Shop", "Boutique"), words.state, billing.access === "paused" ? t("kept for 60 days", "conservée 60 jours") : t("90 days to download", "90 jours pour télécharger"), "danger", "clock"];
+  }
+  if (billing.status === "past_due") return [t("Status", "État"), words.state, t("update your card", "carte à mettre à jour"), "danger", "bell"];
+  if (billing.cancelAtPeriodEnd) {
+    return [t("Open until", "Fin du forfait"), tileDay(billing.cancelEndsAt ?? (billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd)), t("then the plan ends", "annulation prévue"), "warning", "door"];
+  }
+  if (billing.status === "trialing") {
+    const left = billing.trialDaysLeft ?? 0;
+    return [t("Free trial", "Essai gratuit"), left + (left === 1 ? t(" day", " jour") : t(" days", " jours")), t("until ", "jusqu’au ") + (french ? planDateFr(billing.trialEnd) : day(billing.trialEnd)), "trial", "calendar"];
+  }
+  return billing.nextPaymentAt ? [t("Next bill", "Prochaine facture"), tileDay(billing.nextPaymentAt), billing.price + tax, "info", "calendar"]
+    : [t("Next bill", "Prochaine facture"), t("None", "Aucune"), billing.hasCard ? t("nothing due", "rien à payer") : t("until a card is added", "sans carte"), "info", "calendar"];
+}
 
 function renderLedger(billing, words) {
-  const tax = billing.plusTax ? t(" + tax", " + taxes") : "";
-  const cells = [["Plan", billing.price, `${billing.planName}, monthly${tax}`]];
-  if (billing.access === "paused" || billing.access === "closed") cells.push(["Shop", words.state, billing.access === "paused" ? "kept for 60 days" : "90 days to download", "danger"]);
-  else if (billing.status === "trialing") cells.push(["Free trial", `${billing.trialDaysLeft ?? 0} days`, `until ${day(billing.trialEnd)}`, "trial"]);
-  else if (billing.cancelAtPeriodEnd) cells.push(["Open until", tileDay(billing.cancelEndsAt ?? billing.currentPeriodEnd), "then the plan ends", "warning"]);
-  else cells.push(["Status", words.state, billing.status === "past_due" ? "update your card" : "all paid up", billing.status === "past_due" ? "danger" : undefined]);
-  cells.push(billing.nextPaymentAt ? ["Next bill", tileDay(billing.nextPaymentAt), `${billing.price}${tax}`] : ["Next bill", "None", billing.hasCard ? "nothing due" : "until a card is added"]);
-  cells.push(billing.card ? ["Card", `•••• ${billing.card.last4}`, `runs out ${String(billing.card.expMonth).padStart(2, "0")}/${billing.card.expYear}`] : billing.hasCard ? ["Card", "On file", ""] : ["Card", "None", billing.status === "trialing" ? `needed before ${day(billing.trialEnd).replace(/, \d{4}$/, "")}` : "add one to keep the shop open", billing.status === "trialing" ? undefined : "danger"]);
-  if (french) {
-    const until = billing.cancelEndsAt ?? (billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd);
-    cells.length = 0;
-    cells.push(["Forfait", billing.price, "par mois" + tax]);
-    if (billing.access === "paused" || billing.access === "closed") cells.push(["Boutique", words.state, billing.access === "paused" ? "conservée 60 jours" : "90 jours pour télécharger", "danger"]);
-    else if (billing.cancelAtPeriodEnd) cells.push(["Fin du forfait", planDateFr(until, true), "annulation prévue", "warning"]);
-    else if (billing.status === "trialing") cells.push(["Essai gratuit", (billing.trialDaysLeft ?? 0) + (billing.trialDaysLeft === 1 ? " jour" : " jours"), "jusqu’au " + planDateFr(billing.trialEnd), "trial"]);
-    else cells.push(["État", words.state, billing.status === "past_due" ? "carte à mettre à jour" : "à jour", billing.status === "past_due" ? "danger" : undefined]);
-    cells.push(billing.nextPaymentAt && !billing.cancelAtPeriodEnd
-      ? ["Facture", planDateFr(billing.nextPaymentAt, true), billing.price + tax]
-      : ["Facture", "Aucune", billing.hasCard ? "" : "sans carte"]);
-    cells.push(billing.card ? ["Carte", "•••• " + billing.card.last4, "expire le " + String(billing.card.expMonth).padStart(2, "0") + "/" + billing.card.expYear]
-      : ["Carte", billing.hasCard ? "Enregistrée" : "Aucune", billing.hasCard || billing.cancelAtPeriodEnd ? "" : "ajoutez une carte"]);
-  }
-  $("#plan-ledger").replaceChildren(...cells.map(([label, value, foot, tone]) => {
-    const cell = el("div", {}, el("span", { className: "cp-kicker", textContent: label }), el("b", { textContent: value }), el("em", { textContent: foot }));
-    if (tone) cell.dataset.tone = tone;
-    // The trial's tile has a bar that runs down with the days left.
-    if (tone === "trial") cell.append(el("div", { className: "cp-bar", ariaHidden: "true" }, el("i", { style: `width:${Math.round((Math.max(0, Math.min(14, billing.trialDaysLeft ?? 0)) / 14) * 100)}%` })));
-    return cell;
-  }));
+  const [label, value, foot, tone, name] = nowTile(billing, words);
+  const cell = el("div", {}, picture(name), el("span", { className: "cp-kicker", textContent: label }), el("b", { textContent: value }), el("em", { textContent: foot }));
+  cell.dataset.tone = tone;
+  // The trial's tile has a bar that runs down with the days left.
+  if (tone === "trial") cell.append(el("div", { className: "cp-bar", ariaHidden: "true" }, el("i", { style: `width:${Math.round((Math.max(0, Math.min(14, billing.trialDaysLeft ?? 0)) / 14) * 100)}%` })));
+  $("#plan-ledger").replaceChildren(cell);
   const trouble = billing.access === "paused" || billing.status === "past_due";
   $("#plan-alert").hidden = !trouble;
   if (trouble) {
@@ -478,9 +472,15 @@ function renderPlan(billing) {
   $("#plan-closing").hidden = !words.closing;
   $("#keep-closing").textContent = words.keepClosing;
   $("#keep-closing").hidden = !words.keepClosing;
-  $("#plan-card").classList.toggle("warning", billing.access !== "open");
+  // Paused or closed, the line over the page is already red, so the plan's own tile goes plain rather than red too.
+  $("#plan-card").classList.toggle("cp-tone-mint", billing.access === "open");
+  // The next bill's own tile already gives the day and the amount.
+  const said = billing.status === "active" && !billing.cancelAtPeriodEnd && billing.nextPaymentAt && !words.closing;
+  if (said) $("#plan-when").hidden = true;
   $("#card-words").textContent = words.card;
   $("#card-button").textContent = billing.hasCard ? t("Change card", "Changer de carte") : t("Add a card", "Ajouter une carte");
+  // One main button at a time: the alert's when something is wrong, the card's when there is none yet.
+  $("#card-button").classList.toggle("primary", !billing.hasCard && $("#plan-alert").hidden);
   $("#cancel-title").textContent = billing.cancelAtPeriodEnd ? t("Your plan is cancelled", "Votre forfait est annulé") : t("Cancel plan", "Annuler le forfait");
   $("#cancel-words").textContent = words.cancel;
   const ended = billing.access === "closed";
@@ -598,12 +598,7 @@ async function loadInvoices() {
   const refresh = el("button", { type: "button", textContent: t("Refresh invoices", "Actualiser les factures") });
   const feedback = el("p", { className: "hint", role: "status" });
   let after = null;
-  const coming = current?.cancelAtPeriodEnd || current?.access === "closed" ? null
-    : current?.nextPaymentAt ?? (current?.status === "trialing" ? current.trialEnd : null);
   list.replaceChildren();
-  if (coming) list.append(el("p", { className: "bill-next", textContent:
-    t("Next bill", "Prochaine facture") + " · " + invoiceDate(coming) + " · " +
-    (current.hasCard ? t("Plan", "Forfait") : t("Needs a card", "Carte requise")) + " · " + current.price }));
   const search = el("input", { type: "search", placeholder: t("Invoice number", "Numéro de facture") });
   search.setAttribute("aria-label", search.placeholder);
   const download = el("button", { type: "button", hidden: true });
@@ -706,7 +701,8 @@ function renderPaymentWay(view) {
     view.note ? el("p", { className: "hint", textContent: view.note }) : null,
     button,
   ].filter(Boolean));
-  section.hidden = false;
+  // With one way to pay and nothing to choose, the plan's own tile already says it.
+  section.hidden = !button && !view.note;
 }
 
 async function loadPaymentWay() {

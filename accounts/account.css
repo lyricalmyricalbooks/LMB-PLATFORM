@@ -55,6 +55,7 @@
 @media (max-width: 860px) {
   .account-board { grid-template-columns: minmax(0, 1fr); }
   .account-board aside.stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-board .task-finder { grid-column: 1 / -1; }
   .account-page .cp-shop .cp-actions { position: relative; }
   .account-page .cp-shop .cp-more { position: static; }
   .account-page .cp-shop .cp-more-list { left: auto; right: 0; }
@@ -74,15 +75,15 @@
 }
 
 .task-finder[hidden], .task-entry button[hidden], #task-results:empty, #task-summary:empty { display: none; }
-.account-page .task-finder { display: grid; gap: 10px; background: #dcf7eb; min-width: 0; }
+.account-page .task-finder { display: grid; gap: 10px; min-width: 0; }
 .account-page .task-finder[hidden] { display: none; }
 .task-finder label { font-weight: 700; }
 .task-entry { display: flex; gap: 8px; }
 .task-entry input { flex: 1; min-width: 0; font-size: 16px; }
 #task-results { display: grid; gap: 6px; max-height: 20rem; overflow: auto; padding: 3px; }
 #task-results:empty { display: none; }
-#task-results button { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; border-radius: 14px; padding: 12px; min-height: 46px; background: var(--cl-card, white); color: inherit; white-space: normal; overflow-wrap: anywhere; }
-#task-results button:hover { background: #fff8dc; }
+#task-results button { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; border-radius: 14px; padding: 12px; min-height: 46px; background: var(--rp-surface-2); color: inherit; white-space: normal; overflow-wrap: anywhere; }
+#task-results button:hover { background: var(--rp-surface-inset); }
 #task-results small { font-size: .9rem; font-weight: 400; text-align: right; }
 
 #owner-day { min-width: 0; }
@@ -91,27 +92,28 @@
 .day-head #day-shop { flex: 1 1 160px; width: auto; min-width: 0; max-width: 100%; font-weight: 600; }
 .day-head #day-shop:disabled { opacity: 1; color: inherit; }
 #day-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,172px),1fr)); gap: 10px; }
-.account-page .day-tile { display: flex; gap: 8px; flex-direction: column; align-items: start; min-width: 0; padding: 18px; border-radius: 22px; color: #17271e; text-decoration: none; overflow-wrap: anywhere; }
+.account-page .day-tile { display: flex; gap: 8px; flex-direction: column; align-items: start; min-width: 0; padding: 18px; border-radius: var(--cl-radius-tile); color: var(--cl-on-tile); text-decoration: none; overflow-wrap: anywhere; }
 .day-tile span { font-size: .875rem; font-weight: 600; }
 .day-tile strong { font-size: clamp(1.45rem,2.25vw,2rem); line-height: 1.1; letter-spacing: -.05em; }
 .day-tile small { margin-top: auto; font-size: .85rem; }
 .day-tile:hover span, .day-tile:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
-.account-page .day-ink { background: #1b3128; color: #fff; }
-.day-mint { background: #a9e8c6; }
-.day-peach { background: #ffdbb7; }
+.day-tile .cp-mark { margin-bottom: 10px; }
+.day-sky { background: var(--cl-sky); }
+.day-mint { background: var(--cl-mint); }
+.day-lilac { background: var(--cl-lilac); }
 #day-note { margin: 10px 0 0; overflow-wrap: anywhere; }
 @media(max-width:500px) {
   .day-head #day-shop { order: 3; flex-basis: 100%; }
   #day-refresh { margin-left: auto; }
-  .account-page .day-tile { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 10px; padding: 14px 16px; }
-  .day-tile strong { grid-row: 1/3; grid-column: 2; max-width: 43vw; }
+  #day-cards { grid-template-columns: repeat(auto-fit,minmax(min(100%,140px),1fr)); }
+  .account-page .day-tile { padding: 16px; }
 }
 
 #day-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-#day-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--rp-border, #b4bcb5); border-radius: 32px; text-decoration: none; font-size: .9rem; font-weight: 600; }
-#day-actions a:hover, #day-actions a:focus-visible { background: #ffebcc; color: #1e211d; }
+#day-actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; background: var(--rp-surface); border-radius: 32px; text-decoration: none; font-size: .9rem; font-weight: 600; }
+#day-actions a:hover, #day-actions a:focus-visible { background: var(--rp-surface-inset); }
 
-.usage-total { background:#c4f4db; color:#143c2c; border-radius:20px; padding:18px; }
+.usage-total { background:var(--rp-surface-2); border-radius:var(--cl-radius-card); padding:20px; display:grid; gap:4px; }
 .usage-total strong { font-size:clamp(1.65rem,3vw,2.2rem); line-height:1.35; letter-spacing:-.045em; }
 .account-page .usage-total .hint { color:inherit; margin:0; }
 .usage-line { display:flex; align-items:start; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--rp-border,#ddd); }
@@ -123,64 +125,90 @@
 #usage .pill[hidden] { display:none; }
 #usage .pill { white-space:normal; }
 
-.account-page .day-estimate { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:14px 16px; background:#e6e1ff; color:#2c2046; border-radius:16px; text-decoration:none; }
-.day-estimate span { font-size:.9rem; }
+.account-page .day-estimate { display:flex; align-items:center; gap:14px; padding:16px 20px; background:var(--rp-surface); border-radius:var(--cl-radius-tile); text-decoration:none; }
+.day-estimate span:not(.cp-mark) { font-size:.9rem; flex:1; min-width:0; }
+.day-estimate strong { font-size:1.15rem; font-variant-numeric:tabular-nums; }
 .day-estimate:hover span { text-decoration:underline; }
 
-#day-setup:not(:empty) { padding: 18px; margin-bottom: 12px; background: #ecf8ef; color: #17271e; border-radius: 22px; }
+#day-setup:not(:empty) { padding: 20px 24px; margin-bottom: 12px; background: var(--cl-mint); color: var(--cl-on-tile); border-radius: var(--cl-radius-tile); }
 .guide-next { display: flex; align-items: center; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; }
 .guide-next strong { font-size: 1.18rem; letter-spacing: -.03em; }
-.account-page #day-setup a, #day-setup summary { display: inline-flex; align-items: center; min-height: 44px; color: #154731; cursor: pointer; }
-.account-page .guide-next a { background: #193d2e; color: white !important; padding: 8px 16px; border-radius: 24px; text-decoration: none; }
+.account-page #day-setup a, #day-setup summary { display: inline-flex; align-items: center; min-height: 44px; color: inherit; cursor: pointer; }
+.account-page .guide-next a { background: var(--rp-primary); color: var(--rp-on-primary) !important; padding: 8px 16px; border-radius: 24px; text-decoration: none; }
 .account-page .guide-next a:hover { text-decoration: underline; }
-#day-setup progress { width: 100%; height: 12px; accent-color: #226247; display: block; margin-top: 12px; }
+#day-setup progress { width: 100%; height: 12px; accent-color: var(--cl-on-tile); display: block; margin-top: 12px; }
 #day-setup summary { display: list-item; line-height: 1.5; padding: 10px 0; font-weight: 600; }
 #day-setup ol { padding-left: 1.6rem; margin: 0; }
 #day-setup li span { display: inline-block; padding: 8px 0; }
 
-#day-status:not(:empty) { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(min(100%,156px),1fr)); margin: 14px 0; }
-#day-status a { display: grid; align-content: start; gap: 6px; padding: 14px; border: 1px solid var(--rp-border,#b4bcb5); border-radius: 18px; text-decoration: none; overflow-wrap: anywhere; }
-#day-status a:hover, #day-status a:focus-visible { background: #ecf8ef; text-decoration: underline; }
-#day-status span { font-size: .875rem; }
+/* How the shop stands: one white tile, four pictures whose colour says it. */
+#day-status:not(:empty) { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; padding: 10px; margin: 14px 0; background: var(--rp-surface); border-radius: var(--cl-radius-tile); }
+#day-status a { display: grid; align-content: start; gap: 12px; padding: 14px; border-radius: 16px; text-decoration: none; overflow-wrap: anywhere; }
+#day-status a:hover, #day-status a:focus-visible { background: var(--cl-hover); }
+#day-status a > div { display: grid; gap: 4px; }
+#day-status a span:not(.cp-mark) { font-size: .8125rem; color: var(--rp-text-subtle); }
+#day-status .cp-mark { width: 36px; height: 36px; }
+#day-status .cp-mark svg { width: 18px; height: 18px; }
+#day-status .cp-mark[data-tone="plain"] { color: var(--rp-text-muted); }
 @media(max-width:500px) { #day-status:not(:empty) { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 
 .usage-heading, .bill-row, .bill-links { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px 12px; }
 .usage-heading h3, .bill-record h4, .usage-history h4 { margin:0; }
-.usage-history, .bill-record { padding:16px; border:1px solid var(--rp-border,#b4bcb5); border-radius:20px; overflow-wrap:anywhere; }
+.usage-history { padding:20px; background:var(--rp-surface-2); border-radius:var(--cl-radius-card); overflow-wrap:anywhere; }
+/* Invoices read as a list: number, where it stands and the amount on one line, its day and its files under. */
+.bill-record { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:4px 16px; align-items:center; padding:16px 0; border-top:1px solid var(--rp-divider); overflow-wrap:anywhere; }
+.bill-record > .bill-row { display:contents; }
+.bill-record .pill { justify-self:end; }
+.usage-history button { background:var(--rp-surface); }
+.bill-record > .bill-row:nth-child(2) > span { grid-row:2; grid-column:1; color:var(--rp-text-subtle); font-size:.9rem; }
+.bill-record > .bill-row:nth-child(2) > strong { grid-row:1; grid-column:3; min-width:72px; text-align:right; }
+.bill-record > :is(.hint, .bill-next, details) { grid-column:1 / -1; }
+.bill-record > .bill-links { grid-column:2 / -1; justify-content:flex-end; }
+.bill-record:not(:has(.hint, .bill-next, details)) > .bill-links { grid-row:2; }
 .usage-month { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 10px; margin-top:14px; font-size:.9rem; }
 .usage-month meter { grid-area:2 / 1 / auto / -1; display:block; width:100%; height:14px; }
-.usage-month meter::-webkit-meter-optimum-value { background:#236447; }
-.usage-month.projected meter::-webkit-meter-optimum-value { background:#a04a1c; }
+.usage-month meter::-webkit-meter-optimum-value { background:var(--cl-dot-good); }
+.usage-month.projected meter::-webkit-meter-optimum-value { background:var(--cl-dot-warn); }
 .usage-month strong, .bill-record strong { font-variant-numeric:tabular-nums; }
-.bill-record .bill-row + .bill-row { margin-top:8px; }
 .bill-record summary, .bill-links a { min-height:44px; padding:10px 0; cursor:pointer; font-weight:600; }
 .bill-links { justify-content:flex-start; gap:4px 18px; }
-.bill-next { background:#e4f7eb; color:#173629; padding:14px; border-radius:16px; }
+.bill-next { background:var(--rp-surface-2); padding:14px 16px; border-radius:14px; }
+#invoices > .stack { gap:0; }
 #invoices [hidden] { display:none; }
 #invoices .hint:empty { display:none; }
 @media(max-width:460px) { .usage-line { flex-wrap:wrap; gap:4px 10px; } .usage-line strong { margin-left:auto; } }
 
-.bill-tools { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:8px; }
-.bill-tools > * { min-width:0; max-width:100%; }
-.bill-tools button { grid-column:1/-1; white-space:normal; }
+.bill-tools:not([hidden]) { display:flex; flex-wrap:wrap; align-items:end; gap:8px; }
+.bill-tools > :is(input, select, label) { flex:1 1 180px; width:auto; }
+.bill-tools input { min-width:0; }
+.bill-tools > :is(input, select, label) { min-width:min(100%, 170px); max-width:100%; }
+.bill-tools button { white-space:normal; }
 
-.billing-switch:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; }
+/* The page's name on the left, the shop being looked at on the right. */
+.billing-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:12px 24px; margin-bottom:20px; }
+.billing-head .cp-page-head { margin:0; }
+.billing-switch:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+.billing-switch select { background-color:var(--rp-surface); font-weight:600; }
+.billing-top { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:16px; }
+#plan-ledger > :is([data-tone="info"], [data-tone="trial"]) { background:var(--cl-sky); }
+.billing-top > .cp-ledger { grid-template-columns:minmax(0,1fr); }
+.billing-top .cp-mark { margin-bottom:14px; }
+.account-page #plan-card .price { font-size:clamp(48px,5vw,64px); }
+#plan-card .pill { background:var(--rp-inverse); color:var(--rp-on-inverse); }
+#card-card .cp-actions { margin-top:auto; }
 .billing-switch label { font-weight:650; }
 .billing-switch select { min-width:0; max-width:100%; width:auto; flex:1 1 200px; }
-.billing-jumps { display:flex; gap:6px; flex-wrap:wrap; }
-.billing-jumps a { padding:10px 14px; min-height:44px; display:flex; align-items:center; border-radius:24px; background:#e4f7eb; color:#173629; font-weight:600; text-decoration:none; }
-.billing-jumps a:hover, .billing-jumps a:focus-visible { text-decoration:underline; }
 #invoice-title, #usage, #card-button, #plan-card { scroll-margin-top:90px; }
 
 #export-options[hidden], #export-review[hidden] { display:none; }
-#export-options { padding:14px; background:#ecf8ef; color:#173629; border-radius:18px; margin:14px 0; overflow-wrap:anywhere; }
+#export-options { padding:14px 16px; background:var(--rp-surface-2); border-radius:16px; margin:14px 0; overflow-wrap:anywhere; }
 #export-review summary, #export-help { min-height:44px; padding:10px 0; cursor:pointer; font-weight:600; }
 #export-request { max-width:100%; white-space:normal; }
 #export-result:empty { display:none; }
 
-#day-priorities { margin: 0 0 14px; padding: 16px 20px; border-radius: 22px; background: #fff0dc; color: #352614; }
+#day-priorities { margin: 0 0 14px; padding: 16px 20px; border-radius: var(--cl-radius-tile); background: var(--cl-apricot); color: var(--cl-on-tile); }
 #day-priorities h4 { margin: 0 0 6px; font-size: 1.15rem; }
-#day-priorities a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 10px 0; min-height: 44px; color: inherit; text-decoration: none; border-top: 1px solid #dfcdb4; }
+#day-priorities a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 10px 0; min-height: 44px; color: inherit; text-decoration: none; border-top: 1px solid var(--cl-track); }
 #day-priorities a span { font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; }
 #day-priorities a:hover strong { text-decoration: underline; }
 
@@ -188,27 +216,27 @@
 .shortcut-picker summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
 .shortcut-choices { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,175px),1fr)); gap: 4px; }
 .shortcut-choices label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
-.shortcut-choices input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #226247; }
+.shortcut-choices input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--rp-text); }
 
 #task-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 #task-filters:empty { display: none; }
-#task-filters button { background: #fafffc; color: #154731; border: 1px solid #98c4ae; border-radius: 24px; min-height: 44px; padding: 8px 14px; font-size: .9rem; }
-#task-filters button:hover, #task-filters button:focus-visible { background: #154731; color: white; }
+#task-filters button { background: var(--rp-surface-2); border-radius: 24px; min-height: 44px; padding: 8px 14px; font-size: .9rem; }
+#task-filters button:hover, #task-filters button:focus-visible { background: var(--rp-inverse); color: var(--rp-on-inverse); }
 
 .task-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .task-tools select { flex: 1 1 9rem; width: 100%; min-width: 0; min-height: 44px; font-size: 1rem; }
 .task-tools [hidden] { display: none; }
 .task-choice { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 5px; }
 #task-results .task-star { justify-content: center; font-size: 1.4rem; }
-#task-results .task-star[aria-pressed="true"] { background: #d5f6e3; color: #154731; }
+#task-results .task-star[aria-pressed="true"] { background: var(--cl-mint); color: var(--cl-on-tile); }
 
-#owner-queue { margin: 12px 0; background: #e7f6ec; border-radius: 20px; padding: 10px 16px; color: #154731; }
+#owner-queue { margin: 12px 0; background: var(--rp-surface); border-radius: var(--cl-radius-tile); padding: 8px 20px; }
 #owner-queue[hidden] { display: none; }
 #owner-queue summary { font-weight: 700; cursor: pointer; padding: 12px 0; }
 #queue-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); margin-top: 12px; }
-#queue-list article { padding: 12px; border-radius: 14px; background: white; overflow-wrap: anywhere; }
+#queue-list article { padding: 12px; border-radius: 14px; background: var(--rp-surface-2); overflow-wrap: anywhere; }
 #queue-list article > div { display: grid; gap: 6px; margin-top: 8px; }
-#queue-list a { display: flex; align-items: center; min-height: 44px; border-top: 1px solid #d5eadb; color: inherit; }
+#queue-list a { display: flex; align-items: center; min-height: 44px; border-top: 1px solid var(--rp-divider); color: inherit; }
 #queue-list button { white-space: normal; max-width: 100%; min-height: 44px; }
 
 /* Plan & billing on a desktop: the page lines up under its own heading and uses the width. */
@@ -217,5 +245,8 @@
   .account-page .cp-main > :is(#view-signin, #view-error, #view-choose) { margin-inline: 0; }
   .billing-switch select { flex: 0 1 360px; }
   .usage-alert > button { align-self: flex-start; justify-self: start; }
-  .bill-tools button { grid-column: auto; justify-self: start; }
+  .billing-top { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+  .account-page .usage-alert { display: grid; grid-template-columns: minmax(0, 240px) auto; align-items: end; gap: 12px; }
+  .usage-alert > p { grid-column: 1 / -1; }
+  .account-page .usage-alert > button { grid-row: 1; grid-column: 2; align-self: end; }
 }
