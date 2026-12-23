@@ -7,7 +7,7 @@ import { FONT_SELECT_OPTIONS } from "../../features/site/fonts";
 import { HEADER_LAYOUT_OPTIONS } from "../../features/site/headerLayout";
 import { FOOTER_DESIGN_OPTIONS } from "../../features/site/footerStyle";
 import { PDP_LAYOUT_OPTIONS } from "../../features/site/productPageStyle";
-import { CARD_DESIGN_OPTIONS, SHOP_PAGE_LAYOUT_OPTIONS } from "../../features/site/cardTypography";
+import { CARD_DESIGN_OPTIONS, CARD_PRICE_LAYOUT_OPTIONS, SHOP_PAGE_LAYOUT_OPTIONS } from "../../features/site/cardTypography";
 import { PHOTO_OUTLINE_OPTIONS, PHOTO_RATIO_OPTIONS } from "../../features/site/photoShapes";
 import { REGION_GROUPS, REGION_DEVICES, REGION_DEVICE_LABELS, REGION_SUFFIXES, regionKey, regionFieldDevice, type RegionDevice } from "../../features/site/storefrontRegions";
 import { ELEMENT_SCHEME_TARGETS } from "../../features/site/colorSchemes";
@@ -280,6 +280,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     fields: [
       { key: "shopPageLayout", label: "Shop page layout", kind: "select", defaultValue: "", options: SHOP_PAGE_LAYOUT_OPTIONS },
       { key: "cardDesign", label: "Card design", kind: "select", defaultValue: "", options: CARD_DESIGN_OPTIONS },
+      { key: "cardPriceLayout", label: "Name and price on shop cards", kind: "select", defaultValue: "", options: CARD_PRICE_LAYOUT_OPTIONS },
       { key: "productCardStyle", label: "Card style", kind: "select", options: opts("card", "minimal", "editorial") },
       { key: "placeholderImageUrl", label: "Image shown for products with no photo (empty: a tile in your colours)", kind: "image" },
       { key: "lowStockCardThreshold", label: "Show “low stock” when this many or fewer are left (cards)", kind: "number", min: 1, max: 100, step: 1 },
@@ -618,8 +619,8 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "lowStockProductThreshold", label: "Show “only N left” on the product page at or below", kind: "number", min: 1, max: 100, step: 1 },
       { key: "recentlyViewedCount", label: "Recently viewed: how many books", kind: "number", min: 1, max: 12, step: 1 },
       { key: "pdpLayout", label: "Product page design", kind: "select", defaultValue: "", options: PDP_LAYOUT_OPTIONS },
-      { key: "productImageLayout", label: "Image layout", kind: "select", options: [{ value: "slider", label: "Slider" }, { value: "grid", label: "Grid" }] },
-      { key: "productContentPosition", label: "Details side", kind: "select", options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }] },
+      { key: "productImageLayout", label: "Image layout", kind: "select", options: [{ value: "slider", label: "Slider" }, { value: "grid", label: "Grid" }, { value: "stack", label: "One below the other" }] },
+      { key: "productContentPosition", label: "Details side", kind: "select", options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }, { value: "below", label: "Under one big photo" }] },
       { key: "productAlignment", label: "Text alignment", kind: "select", options: [{ value: "left", label: "Left" }, { value: "center", label: "Center" }] },
       { key: "productTitleSize", label: "Title size", kind: "select", defaultValue: "large", options: [{ value: "medium", label: "Medium" }, { value: "large", label: "Large" }, { value: "xlarge", label: "Xlarge" }] },
       { key: "productSubtitleWeight", label: "Subtitle weight", kind: "select", options: [{ value: "light", label: "Light" }, { value: "medium", label: "Medium" }, { value: "bold", label: "Bold" }] },
@@ -642,7 +643,6 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "addToBagLabel", label: "Add-to-bag text", kind: "text" },
       { key: "showBundleWidget", label: "“Frequently bought together”", kind: "toggle", defaultValue: true },
       { key: "productBundleLayout", label: "Bundle style", kind: "select", options: [{ value: "bordered", label: "Bordered" }, { value: "card", label: "Card" }, { value: "glassmorphic", label: "Glassmorphic" }] },
-      { key: "showRelatedProducts", label: "“From the Catalogue” row (related books)", kind: "toggle" },
       { key: "relatedHeadingStyle", label: "Related row heading", kind: "select", defaultValue: "label", options: [{ value: "label", label: "Small label" }, { value: "heading", label: "Section heading" }] },
       { key: "relatedByArtist", label: "More by this artist (the related-books row shows other books by the same artist, when the shop has any; a book's own picked recommendations still win; heading: Text & labels › Product page)", kind: "toggle", defaultValue: false },
       { key: "showSpecs", label: "Specifications", kind: "toggle", defaultValue: true },
@@ -818,6 +818,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "checkoutBgColor", label: "Checkout background", kind: "color" },
       { key: "showOrderNote", label: "Order note / gift message box at checkout", kind: "toggle" },
       { key: "showGiftOption", label: "“This is a gift” tick at checkout", kind: "toggle" },
+      { key: "showThanksOffer", label: "Offer one more thing on the thank-you page (from Goes well with)", kind: "toggle", defaultValue: false },
       { key: "hideCheckoutExpressWallets", label: "Hide eligible express wallets", kind: "toggle" },
       { key: "hideCheckoutPaymentTotal", label: "Hide total beside payment", kind: "toggle" },
       { key: "hideCheckoutAddressUnit", label: "Hide optional apartment or unit field", kind: "toggle" },
@@ -994,7 +995,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     title: "Show or hide whole features",
     hint: "Show or hide whole parts of the public site.",
     fields: [
-      { key: "showRecentlyViewed", label: "“Recently viewed” row (product page)", kind: "toggle" },
+      { key: "showRecentlyViewed", label: "“Recently viewed” row (shop page)", kind: "toggle" },
       { key: "showCollectionBreadcrumbs", label: "Breadcrumbs above a shop category (Home / Category)", kind: "toggle", defaultValue: false },
       { key: "showCookieBanner", label: "Cookie banner (keep on where law requires it)", kind: "toggle" },
       { key: "showUnderConstruction", label: "Under construction wall (hides the whole shop from visitors)", kind: "toggle" },

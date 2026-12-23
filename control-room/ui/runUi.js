@@ -137,6 +137,36 @@ export function renderWatch({ el, protection, repairs = 0, addresses = null, onO
     list.length ? rows({ el }, list.map(({ n, level, ...row }) => ({ ...row, end: String(n), dot: level })), { label: "Worth keeping an eye on" }) : nothing({ el }, "Nothing right now"));
 }
 
+// ── The shop helper ──
+const MODEL = [[/deepseek/i, "DeepSeek"], [/gemini/i, "Gemini"]];
+export const modelName = (model) => MODEL.find(([is]) => is.test(model))?.[1] ?? String(model).split("/").at(-1);
+/** A share of a whole in plain figures: "1.4%", "none", "under 0.1%". */
+export function shareWords(n, of) {
+  if (!n || !of) return "none";
+  const pct = (n / of) * 100;
+  return pct < 0.1 ? "under 0.1%" : `${pct < 10 ? Number(pct.toFixed(1)) : Math.round(pct)}%`;
+}
+const missWords = (m) => [`Asked: ${m.asked}`, m.said ? `It said: ${m.said}` : "", m.want ? `Should have: ${m.want}` : ""].filter(Boolean).join("\n");
+/** This month's answers and how many failed, how each AI did on the test, and the wrong answers waiting to be added to it. */
+export function renderHelper({ el, view, onCopy, onDone }) {
+  const tools = { el };
+  const tried = view.calls + view.failed;
+  const share = tried ? view.failed / tried : 0;
+  const open = view.open ?? [];
+  return board(tools, { title: "Shop helper", aside: "This month, every shop" }, rows(tools, [
+    { title: tried ? plural(view.calls, "answer").replace(/^\d+/, (n) => Number(n).toLocaleString("en")) : "No answers yet", sub: view.seconds ? `${plural(view.seconds, "change")} asked of both AIs before the owner saw it` : "Nobody has needed a second opinion", level: !tried ? "none" : share >= 0.1 ? "bad" : share >= 0.03 ? "warn" : "good", words: tried ? `Failed: ${shareWords(view.failed, tried)}` : "Quiet" },
+    ...view.models.map((m) => ({
+      title: modelName(m.model), sub: m.of ? `${m.right} of ${m.of} right on the test, ${dayWords(`${m.on}T12:00:00Z`)}` : "Not tested yet",
+      level: m.proven ? "good" : "warn", words: m.proven ? "Answers and changes" : "Answers only",
+    })),
+    open.length ? {
+      title: plural(open.length, "wrong answer"), sub: "Owners told us. Add each one to the test, then tick it off.", level: "warn", words: "To add",
+      more: [rows(tools, open.map((m) => ({ title: m.asked, sub: [m.said && `It said: ${m.said}`, m.want && `Should have: ${m.want}`].filter(Boolean).join(" · ") || null, action: rowBtn(tools, "Done", () => onDone(m), `Done: ${m.asked}`) })), { label: "Wrong answers", shown: 10 }),
+        linkBtn(tools, open.length === 1 ? "Copy it" : `Copy all ${open.length}`, () => onCopy(open.map(missWords).join("\n\n"), open.length))],
+    } : { title: "Wrong answers", sub: "What owners mark “Not right?” in the chat shows here", level: "good", words: "None waiting" },
+  ], { label: "Shop helper" }));
+}
+
 // ── Updates ──
 /** Which version each shop has, as bars, the newest first. */
 export function renderVersions({ el, fleet, onPick }) {

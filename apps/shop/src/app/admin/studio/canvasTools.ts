@@ -1,4 +1,5 @@
 import { duplicateSection, freshBlockIds, MAX_BLOCK_DEPTH, patchSectionSettings, type Section } from "./studioModel";
+import { isPagePart, isRequiredPart } from "../../features/site/pageParts";
 import { findSectionOwner, writeSections } from "./studioWorkflow";
 import { GAP_KEYS, PADDING_KEYS, spacingKey, type Device } from "../../features/site/breakpoints";
 export { GAP_KEYS, PADDING_KEYS, spacingKey, type Device };
@@ -12,10 +13,16 @@ export function contextCapabilities(design: any, sectionId: string, blockId: str
  const owner=findSectionOwner(design,sectionId);if(!owner)return null;
  const list=blockId?siblings(owner.section.settings[blocksKey(owner.section.type)] || owner.section.settings.blocks || [],blockId):owner.sections;
  if(!list)return null; const i=list.findIndex(b=>b.id===(blockId || sectionId));if(i<0)return null;
- return {up:i>0,down:i<list.length-1,hidden:blockId?Boolean(list[i].hidden):list[i].visible===false};
+ const can={up:i>0,down:i<list.length-1,hidden:blockId?Boolean(list[i].hidden):list[i].visible===false};
+ const locked=partLocks(owner.section.type);
+ return locked.length?{...can,...(locked.includes("move")?{up:false,down:false}:{}),locked}:can;
 }
+/** What a page's built-in part can't do: there is one of each, and "Photos and buying" always stays and always shows. */
+export const partLocks=(type:string):string[]=>isRequiredPart(type)?["move","duplicate","hide","delete"]:isPagePart(type)?["duplicate","delete"]:[];
 export function applyContextAction(design: any, action: {sectionId:string;blockId?:string;action:string}, blocksKey: (type:string)=>string) {
  const owner=findSectionOwner(design,action.sectionId); if(!owner || !contextCapabilities(design,action.sectionId,action.blockId,blocksKey))return design;
+ const locked=partLocks(owner.section.type);
+ if(locked.includes(action.action)||locked.includes("move")&&(action.action==="up"||action.action==="down"))return design;
  const edit=(list:any[],id:string,depth=0):any[]=>{
   if(depth>=MAX_BLOCK_DEPTH)return list;
   const i=list.findIndex(b=>b.id===id);

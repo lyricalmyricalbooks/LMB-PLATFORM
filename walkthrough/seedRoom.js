@@ -230,6 +230,10 @@ export async function seedRoom(world) {
   if (live[0]) await world.registry.updateShop(live[0].shopId, { searchHidden: { words: findings[0][0].words, since: findings[0][0].since } });
   // Lantern Zines wears the Aurel starter in its Sand style, on its first version, its banner still in the starter's sample words (Websites › Starter websites counts it).
   await world.shopData.set("lantern-zines", "settings/website", { ...(world.doc("lantern-zines", "settings/website") ?? {}), design: { themeStyle: "aurel", themeBase: { id: "aurel-editorial", name: "Aurel Sand", style: "sand", version: 1, look: {}, sig: "seed" }, sections: [{ type: "hero", sample: true }, { type: "featured" }] }, designPublishedAt: daysAgo(10) });
+  // Three presses made theirs in Mix your own (Websites › What shops chose), where nothing else is seeded.
+  const mixes = [{ feel: "calm", colour: "forest", opening: "photo" }, { feel: "calm", colour: "clay", opening: "beside" }, { feel: "bold", colour: "forest", opening: "photo" }];
+  const plain = live.filter((row) => row.testShop !== true && !world.doc(row.shopId, "settings/website")?.design?.themeBase).slice(0, mixes.length);
+  for (const [i, row] of plain.entries()) await world.shopData.set(row.shopId, "settings/website", { ...(world.doc(row.shopId, "settings/website") ?? {}), design: { themeBase: { id: "mix-your-own", name: "Mix your own", look: {}, sig: "seed", mix: mixes[i] } }, designPublishedAt: daysAgo(5 + i) });
   await world.shopData.set("kestrel", "settings/notifications", { shopAlerts: { dailyOrderDigest: true, lowStock: true } });
   await world.shopData.set("kestrel", "systemStatus/lowStockAlerts", { items: { birdsong: "low", "wren-songs": "low", "old-zine": "out" } });
   // One with a real-looking number, for the find bar.

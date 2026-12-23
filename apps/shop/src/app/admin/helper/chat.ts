@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { shopActionsApi, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
-import { askAi } from "../aiWriter";
+import { askAi, bookAiInput, runPool } from "../aiWriter";
 import { helperData } from "./data";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
 import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
 import type { HelpEntry } from "../helpAnswers";
 import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report } from "./reports";
+import { seoItem, seoPlan, seoReport } from "./seo";
 
 // One conversation, shared by the Helper tab and the pop-up. It is kept in this browser tab, over reloads. Words go to
 // "shopActions" (functions/shopActions.js): it answers with a few words or a change, and nothing changes until "apply".
@@ -24,6 +25,8 @@ export type HelperMessage = {
   waiting?: Waiting[]; write?: WriteCard; report?: Report;
   /** A how-to question answered from the help articles, with the words asked. */
   help?: { entry: HelpEntry; words: string };
+  /** What was asked, on an answer the AI gave: the owner can say it was wrong. */
+  asked?: string; miss?: "open" | "sending" | "sent"; missError?: string;
   busy?: "apply" | "undo" | "dismiss" | "send" | HelperJobOp; error?: string;
 };
 
@@ -55,6 +58,7 @@ function keep() {
 
 /** Something cut off halfway says so, rather than offering to do it twice. */
 function settled({ busy, ...m }: HelperMessage): HelperMessage {
+  if (m.miss === "sending") m = { ...m, miss: undefined };
   if (busy && m.stock && busy !== "dismiss") return { ...m, stock: { ...m.stock, status: "interrupted" } };
   if (busy === "send") return { ...m, error: "This was interrupted. Check Messages before sending it again." };
   return m;
@@ -72,7 +76,7 @@ function restore() {
   } catch { /* Unreadable: start again. */ }
   messages = kept;
   next = Math.max(0, ...kept.map((m) => m.id)) + 1;
-  notices = []; askedNotices = false; thinking = false;
+  notices = []; askedNotices = false; thinking = false; seoWritten = new Set();
   emit();
 }
 const add = (message: Omit<HelperMessage, "id">) => { restore(); messages = [...messages, { ...message, id: next++ }]; emit(); };
@@ -81,6 +85,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 /** Forgets what is in memory (tests; `kept` too forgets the saved copy). */
 export function resetChat(kept = true) {
+  seoWritten = new Set();
   messages = []; thinking = false; notices = []; askedNotices = false; wantsOpen = false; importing = null; pending = ""; owner = null;
   if (kept && typeof sessionStorage !== "undefined") sessionStorage.removeItem(KEPT);
   emit();
@@ -124,7 +129,7 @@ export async function say(words: string, find?: FindHelp) {
   if (!text || thinking) return;
   restore();
   const report = reportFor(text);
-  if (report) { await (report === "sale" ? planSale(text) : showReport(report, text)); return; }
+  if (report) { await (report === "sale" ? planSale(text) : report === "seo" ? improveSeo(text) : showReport(report, text)); return; }
   add({ from: "you", text });
   const known = find?.(text);
   if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
@@ -141,8 +146,21 @@ export async function ask(text: string, find?: FindHelp) {
     thinking = false;
     const known = !reply.say && !reply.change && !reply.job && !reply.remember ? find?.(text, true) : null;
     if (known) add({ from: "helper", help: { entry: known, words: text } });
-    else add({ from: "helper", text: reply.say || (reply.change || reply.job || reply.remember ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" } });
+    else add({ from: "helper", asked: text, text: reply.say || (reply.change || reply.job || reply.remember ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" } });
   } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
+}
+
+export const openMiss = (id: number, open: boolean) => patch(id, { miss: open ? "open" : undefined, missError: undefined });
+/** Tells Colophon this answer was wrong. The shop's server takes customer details out first (functions/shopMisses.js). */
+export async function sendMiss(id: number, want: string) {
+  const m = messages.find((x) => x.id === id);
+  if (!m?.asked || m.miss !== "open") return;
+  patch(id, { miss: "sending", missError: undefined });
+  const said = [m.text, m.change?.summary, m.job && [m.job.title, ...m.job.steps.map((s) => s.summary)].join("; "), m.remember?.rules.map((r) => r.text).join("; ")].filter(Boolean).join(" ");
+  try {
+    await shopActionsApi.call({ op: "miss", asked: m.asked, said: said.slice(0, 2000), want: want.trim() });
+    patch(id, { miss: "sent" });
+  } catch (error) { patch(id, { miss: "open", missError: messageOf(error) }); }
 }
 
 /** Opens the pop-up and, when there are words, asks them there. */
@@ -230,11 +248,12 @@ export function readSlip(file: File) {
 export type ReportKind = "restock" | "orders" | "week";
 const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?" };
 /** Words that plainly ask for a ready-made report. Anything more particular goes to the helper itself. */
-export function reportFor(words: string): ReportKind | "sale" | null {
+export function reportFor(words: string): ReportKind | "sale" | "seo" | null {
   const said = words.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
   if (/^(what (should|do) i (need to )?(restock|reorder|order more of)|(show me |make |make me )?(a |the |my )?(restock|reorder) list|whats (running|getting) low|what is (running|getting) low)$/.test(said)) return "restock";
   if (/^(which|what) orders need (me|attention|sending)$|^(show me )?orders that need me$/.test(said)) return "orders";
   if (/^how was (my|last|the) week$|^(show me )?(my |the )?weekly (note|report|summary)$/.test(said)) return "week";
+  if (/^(improve|fix|check|optimi[sz]e|do) (my |the |our )?(seo|google search|search words)$|^(help me )?(get|be) (found|seen) on google$|^how do i get found on google$/.test(said)) return "seo";
   if (/^(plan|plan me|suggest) a sale( for me)?$|^what should i put on sale$/.test(said)) return "sale";
   return null;
 }
@@ -257,6 +276,32 @@ export function planSale(asked = "Plan a sale") {
     if (!plan) return { text: "Nothing has sat unsold for 90 days, so there's nothing I'd mark down. To put something on sale anyway, tell me what and by how much." };
     const reply = await shopActionsApi.call({ op: "propose", request: plan.request });
     return { text: plan.why, change: reply.change };
+  });
+}
+
+/** Products whose Google words were already written in this conversation, so "the next 5" moves on. */
+let seoWritten = new Set<string>();
+/** Checks the shop as Marketing › Search does, writes Google words for the products that need them most, and shows them as one change. */
+export function improveSeo(asked = "Get found on Google") {
+  return job({ text: asked }, async () => {
+    const [books, pages, settings, orders, searched] = await Promise.all([helperData.books(), helperData.pages(), helperData.settings(), helperData.orders(), helperData.searched()]);
+    const plan = seoPlan({ books, pages, settings, orders, searched }, seoWritten);
+    const report = seoReport(plan);
+    if (!plan.picks.length) return { text: report.groups.length ? "There's nothing for me to write. Here's what's left." : "Everything Google can list is ready. Good words don't need changing.", report };
+    const items: { productId: string; set: Record<string, string> }[] = [];
+    // The AI running out stops the rest; what it did write is still worth showing.
+    const { firstError } = await runPool(plan.picks, 3, async (pick) => {
+      const facts = bookAiInput(pick.book);
+      const item = seoItem(pick, await askAi("bookSeo", facts, { siteName: plan.siteName }), facts);
+      seoWritten.add(String(pick.book.id));
+      if (item) items.push(item);
+    }, () => true);
+    if (!items.length) return firstError ? { text: `I couldn't write any words just now. ${messageOf(firstError)}`, report } : { text: "I couldn't write anything better than what's there, so I left it alone.", report };
+    const order = plan.picks.map((p) => String(p.book.id));
+    items.sort((a, b) => order.indexOf(a.productId) - order.indexOf(b.productId));
+    const reply = await shopActionsApi.call({ op: "propose", request: { action: "product.update", items } });
+    const seen = plan.picks.filter((p) => p.seen && items.some((i) => i.productId === String(p.book.id))).length;
+    return { text: `${items.length === 1 ? "I wrote new Google words for one product" : `I wrote new Google words for ${items.length} products`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}. Google usually takes a few days to pick them up.`, change: reply.change, report };
   });
 }
 

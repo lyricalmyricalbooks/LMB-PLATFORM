@@ -117,19 +117,19 @@ describe('fmtD', () => {
     expect(fmtD('—')).toBe('—');
   });
   it('parses YYYY-MM-DD without timezone shifting', () => {
-    // Using en-GB locale -> "1 Jan 2024" style output
+    // One style across the admin: "Jan 15, 2024"
     const out = fmtD('2024-01-15');
-    expect(out).toMatch(/15 Jan 2024/);
+    expect(out).toMatch(/Jan 15, 2024/);
   });
   it('formats a predefined Date object correctly', () => {
     // We use a date at noon UTC to ensure consistent formatting across timezones
     const d = new Date('2023-10-31T12:00:00Z');
-    expect(fmtD(d)).toMatch(/31 Oct 2023/);
+    expect(fmtD(d)).toMatch(/Oct 31, 2023/);
   });
   it('formats a numeric timestamp correctly', () => {
     // 1700050000000 = Wed Nov 15 2023 12:06:40 GMT+0000
     const timestamp = 1700050000000;
-    expect(fmtD(timestamp)).toMatch(/15 Nov 2023/);
+    expect(fmtD(timestamp)).toMatch(/Nov 15, 2023/);
   });
 });
 

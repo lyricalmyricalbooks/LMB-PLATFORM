@@ -60,6 +60,9 @@ const REST_MS = 2 * 60_000;
  * so a call with one holds for all of this.
  */
 const MAX_INPUT_TOKENS = 1_048_576;
+/** Wrong answers one shop can send in a month, and how many the control room lists. */
+const MISSES_A_MONTH = 50;
+const MISSES_SHOWN = 200;
 
 /** A month's counts after one more call. */
 const tally = (record, data, second = false) => ({ calls: record.calls + (data ? 1 : 0), failed: (record.failed ?? 0) + (data ? 0 : 1), seconds: (record.seconds ?? 0) + (second ? 1 : 0) });
@@ -105,6 +108,17 @@ export function firestoreHelperStore(firestore) {
       if (next.all) tx.set(month("", m), next.all);
       return next.result;
     }),
+    /** Wrong answers shops told us about: words only, never which shop. */
+    addMiss: (record) => firestore.set(`helperMisses/${record.id}`, record),
+    async doneMiss(id, at) {
+      const record = await firestore.get(`helperMisses/${id}`);
+      if (record) await firestore.set(`helperMisses/${id}`, { ...record, done: true, doneAt: at });
+      return Boolean(record);
+    },
+    async openMisses(limit) {
+      const rows = await firestore.query("helperMisses", { where: [["done", "==", false]], limit });
+      return rows.map((row) => row.data);
+    },
     async listMonth(m) {
       const rows = await firestore.query("helperMonths", { where: [["month", "==", m]], limit: 20000 });
       return rows.map((row) => row.data).filter((row) => row.shopId);
@@ -112,7 +126,7 @@ export function firestoreHelperStore(firestore) {
   };
 }
 
-export function createHelper({ env = process.env, registry, store, ask: model, offered = null, paused = null, platformState = null, warn = null, scores = SCORES, now = () => new Date() } = {}) {
+export function createHelper({ env = process.env, registry, store, ask: model, offered = null, paused = null, platformState = null, warn = null, ownAi = null, scores = SCORES, now = () => new Date() } = {}) {
   if (!registry?.getShop) throw new Error("The shop helper needs the shop registry");
   if (!store?.getShop || !store?.update || !store?.listMonth) throw new Error("The shop helper needs its records");
   if (typeof model !== "function") throw new Error("The shop helper needs a model to ask");
@@ -308,14 +322,33 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     return text ? { ok: true, text } : { ok: false, code: "busy" };
   }
 
+  /** An owner said an answer was wrong. The shop already took its customers out of the words (functions/shopMisses.js). */
+  async function miss(shopId, row, args) {
+    if (!(await isOpen(row))) throw new SignupError(403, WORDS.unavailable);
+    const words = (value) => (typeof value === "string" ? value.trim().slice(0, 600) : "");
+    const asked = words(args.asked);
+    if (!asked) throw new SignupError(400, "The question is missing.");
+    const count = (record) => ({ ...record, misses: (record.misses ?? 0) + 1 });
+    const full = await store.update(shopId, monthOf(now()), (shop, all) => ((shop.misses ?? 0) >= MISSES_A_MONTH ? { result: true } : { shop: count(shop), all: count(all), result: false }));
+    if (full) throw new SignupError(429, "Colophon has plenty from you this month. Thank you.");
+    await store.addMiss({ id: randomUUID(), asked, said: words(args.said), want: words(args.want), at: now().toISOString(), done: false });
+    return { ok: true };
+  }
+
   const OPS = {
     "helper.status": (shopId, _args, row) => status(shopId, row),
     "helper.set": (shopId, args, row) => set(shopId, row, args),
+    "helper.miss": (shopId, args, row) => miss(shopId, row, args),
     "helper.ask": (shopId, args, row) => ask(shopId, row, args),
+    // The owner's own Claude or ChatGPT (ownAi.js): what is connected, and taking one away.
+    "helper.links": async (shopId, _args, row) => (ownAi && (await isOpen(row)) ? ownAi().links(shopId) : { address: "", links: [] }),
+    "helper.unlink": (shopId, args) => (ownAi ? ownAi().unlink(shopId, args.id, args.by) : { address: "", links: [] }),
   };
 
   return {
     cents,
+    /** The same answer as the shop's own Settings (ownAi.js asks before it lets an outside AI in). */
+    statusOf: status,
     ceilingCents,
     askForRoom,
     async setCeiling(value) {
@@ -326,9 +359,14 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     },
     /** How well the helper answered this month, everywhere, and how each model did on the repeat test. */
     async health(month = monthOf(now())) {
-      const { calls = 0, failed = 0, seconds = 0 } = await store.getMonth("", month);
-      return { month, calls, failed, seconds, models: [...new Set([config.model, config.backup])].map((model) => ({ model, ...(scores[model] ?? {}), proven: proven(model, scores) })) };
+      const { calls = 0, failed = 0, seconds = 0, misses = 0 } = await store.getMonth("", month);
+      return { month, calls, failed, seconds, misses, models: [...new Set([config.model, config.backup])].map((model) => ({ model, ...(scores[model] ?? {}), proven: proven(model, scores) })) };
     },
+    /** The wrong answers not yet added to the test, newest first. */
+    async misses() {
+      return (await store.openMisses(MISSES_SHOWN)).sort((a, b) => b.at.localeCompare(a.at)).map(({ id, asked, said, want, at }) => ({ id, asked, said, want, at }));
+    },
+    missDone: (id) => store.doneMiss(id, now().toISOString()),
     /** Each shop's month: { [shopId]: { micros, calls } }. */
     async monthUse(month) {
       return Object.fromEntries((await store.listMonth(month)).filter((r) => r.calls > 0).map((r) => [r.shopId, { micros: r.micros, free: r.free ?? 0, calls: r.calls }]));

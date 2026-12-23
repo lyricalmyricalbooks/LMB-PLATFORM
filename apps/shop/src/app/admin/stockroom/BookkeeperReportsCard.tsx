@@ -2,7 +2,7 @@
 // from the owner's last visit to Bookkeeping › Reports (bookkeeperReports.ts), with the same downloads. Read only.
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
-import { fmt } from "@stockroom/money.js";
+import { fmt, fmtD } from "@stockroom/money.js";
 import { toCsv } from "@stockroom/csv.js";
 import { downloadCsv } from "@stockroom/download.js";
 
@@ -68,7 +68,7 @@ export function BookkeeperReportsCard({ load = () => loadBookkeeperSetting(BOOKK
         <DataTable stackOnPhone caption="Money coming in and going out" rowKey={(it) => `${it.date}:${it.source}:${it.label}:${it.amount}`} rows={r.forecast.items}
           empty={<EmptyState inline title="Nothing dated in the next 90 days" />}
           columns={[
-            { key: "d", header: "Date", render: (it) => it.date },
+            { key: "d", header: "Date", render: (it) => fmtD(it.date) },
             { key: "w", header: "What", lead: true, render: (it) => it.label },
             { key: "a", header: r.currency, numeric: true, render: (it) => `${it.kind === "in" ? "+" : "-"}${money(it.amount)}` },
           ]} />

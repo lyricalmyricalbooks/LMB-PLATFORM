@@ -270,10 +270,10 @@ function Queue() {
               return (
                 <li key={n} style={{ display: "grid", gridTemplateColumns: "56px 1fr 40px", gap: 8, alignItems: "center" }}>
                   <span className="rp-hint">{n} star{n === 1 ? "" : "s"}</span>
-                  <span aria-hidden style={{ height: 10, border: "1px solid var(--rp-border)", background: "var(--rp-surface, transparent)" }}>
-                    <span style={{ display: "block", height: "100%", width: `${(count / max) * 100}%`, background: "var(--rp-warning)" }} />
+                  <span aria-hidden className="rp-ratebar">
+                    <span style={{ width: `${(count / max) * 100}%` }} />
                   </span>
-                  <span className="rp-mono" style={{ textAlign: "right" }}>{count}</span>
+                  <span className="rp-ratecount">{count}</span>
                 </li>
               );
             })}

@@ -128,7 +128,8 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
             tabs={BILL_FILTERS.map((f) => ({ id: f.id, label: f.label, count: summary.counts[f.id] }))} />
           {embedded && addBill}
         </div>
-        <section className="rp-card rp-reorder-card" aria-label="Bills">
+        {/* Inside Expenses and receipts the bills already sit in a card, so the table isn't boxed twice. */}
+        <section className={embedded ? "rp-bills-list" : "rp-card rp-reorder-card"} aria-label="Bills">
           {listed.length
             ? <DataTable caption="Bills" columns={columns} rows={listed} rowKey={(r) => r.bill.id} stackOnPhone />
             : <EmptyState inline icon="✅" title={filter === "open" ? "Nothing to pay" : "Nothing here"} description={filter === "open" ? "Every bill is paid." : "No bills with this status."} />}

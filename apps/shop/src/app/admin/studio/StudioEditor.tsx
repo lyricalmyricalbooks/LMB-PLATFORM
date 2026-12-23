@@ -26,6 +26,7 @@ import {
   HISTORY_LIMIT, jumpBy, patchSectionSettings, redo, removeSection, sameDesign, setSections, toggleSection, undo, undoLabel, redoLabel, moveSection,
   resolveSharedBlocks, withPageText, type Section, type SectionTarget, type SharedBlock,
 } from "./studioModel";
+import { clearOldHides } from "../../features/site/pageParts";
 import { menuLinksTo, redirectsAfterRename, renamePageInMenus } from "./pageRename";
 import { STATIC_SURFACES, STYLE_GROUPS as BOOK_STYLE_GROUPS, STYLE_TARGET_FIELDS, applyGlobalStyle, readStyle, regionStyleFields, schemeFieldOptions, unmetNeed, type StyleField, type StyleGroup } from "./styleSchema";
 import { StudioColorSchemes } from "./StudioColorSchemes";
@@ -120,7 +121,12 @@ import { StudioBrandKit } from "./StudioBrandKit";
 import { brandKitDesign, type BrandKitChoice } from "./brandKit";
 import { BLOCK_CANDIDATE_ID, blockChoices, canPasteBlock, copyBlock, fitsAfter, pasteBlock, withBlockCandidate, type BlockChoice, type BlockClip } from "./blockLibrary";
 import { StudioTemplateCard } from "./StudioTemplateCard";
-import { isProductTemplate, StudioProductBlocks } from "./StudioProductBlocks";
+import { StudioProductPart } from "./StudioProductPart";
+import { StudioShopPart } from "./StudioShopPart";
+import { partPieces } from "./partPieces";
+import { detailsApart } from "./productPieces";
+import { resolveProductDesign } from "../../features/site/surfaceDesign";
+import { isPagePart, isProductSurface, isRequiredPart, isShopSurface, productPageSections, SHOP_PART, showOnOf, shopPageSections, sectionHome } from "../../features/site/pageParts";
 import { ALT_BASE_LABELS, ALT_BASES, alternatesFor, altSurface, bookTemplateSurface, categoryTemplateSurface, createAlternate, deleteAlternate, isAltSurface, parseAltSurface, renameAlternate, type AltBase } from "../../features/site/templateAlternates";
 import { DynamicSourcesContext } from "./StudioConnect";
 import type { BookFieldDef } from "../../features/site/bookFields";
@@ -211,7 +217,8 @@ function Group({ id, title, hint, children, open: initial = false }: { id?: stri
 }
 
 /** The selected block's name for the breadcrumb (same wording as the outline). */
-function selectedBlockCrumb(section: Section, blockId: string) {
+function selectedBlockCrumb(section: Section, blockId: string, design: any, surface: string) {
+  if (isPagePart(section.type)) return { label: partPieces(design, section.type, surface).name(blockId) };
   const key = getBlocksKey(section.type);
   const blocks = (section.settings?.[key] || section.settings?.blocks || []) as any[];
   const block = findBlock(blocks, blockId);
@@ -608,6 +615,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [hoverKey, setHoverKey] = useState<string | null>(null);
   // A built-in part of the page (header, buy card, bag…) open in the inspector, instead of a section.
   const [selectedElement, setSelectedElement] = useState<ElementRef | null>(null);
+  // Where a smaller part was opened from (its section, and piece), so its way back goes there.
+  const [elementParent, setElementParent] = useState<{ key: string; sectionId: string; blockId: string | null; label: string } | null>(null);
 
   const [toast, setToast] = useState<Toast>(null);
   const [askConfirm, confirmNode] = useConfirm();
@@ -648,14 +657,25 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (scopeNoteBySelfRef.current) { scopeNoteBySelfRef.current = false; return; }
     say("ok", "Back to All pages: changes now apply to every page.");
   }, [template.id, showGlobal]);
-  const target: SectionTarget = showGlobal ? { kind: "global", group: globalGroup } : { kind: "template", id: template.id };
+  const target: SectionTarget = showGlobal ? { kind: "global", group: globalGroup } : { kind: "template", id: sectionHome(template.id) };
   const sections = getSections(design, target);
   const selected = sections.find((s) => s.id === selectedId) || null;
+  // Photos and buying (the product page's own part): its pieces belong to the template on screen, an alternate's included.
+  const productSurface = isProductSurface(template.id) ? template.id : "productPage";
+  const productSurfaceRef = useRef(productSurface); productSurfaceRef.current = productSurface;
+  /** Goes to the page a section is on. The shop page and the categories share one list, so a category page stays where it is. */
+  const openSurface = (surface: string) => { if (sectionHome(templateIdRef.current) !== surface) setTemplateId(surface); };
+  /** The pieces inside a page's main part (Photos and buying, or the shop page's Products). */
+  const piecesOf = (d: any, type: string) => partPieces(d, type, productSurfaceRef.current, shopWords("book") === "book");
   useEffect(() => {
     if (!selected) { setBlockId(null); return; }
+    if (isPagePart(selected.type)) {
+      if (blockId && !(isRequiredPart(selected.type) && partPieces(design, selected.type, productSurface).has(blockId))) setBlockId(null);
+      return;
+    }
     const blocks = selected.settings[getBlocksKey(selected.type)] || selected.settings.blocks || [];
     if (blockId && !findBlock(blocks, blockId)) setBlockId(null);
-  }, [selected, blockId]);
+  }, [selected, blockId, design, productSurface]);
   const colorSchemes = design.colorSchemes?.length ? design.colorSchemes : DEFAULT_COLOR_SCHEMES;
   const surfaceIds = useMemo(
     () => [...STATIC_SURFACES, ...templates.filter((t) => t.pageSlug || isAltSurface(t.id)).map((t) => t.id)],
@@ -763,8 +783,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
   // Every edit is one undo step with a name ("Undo: Move Newsletter up"); typing in one field merges.
   const change = useCallback((fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) =>
-    setHist((h) => { const next = syncSharedLists(h.present, normalizeDesign(fn(h.present), defaults)); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [defaults]);
-  const setList = (fn: (l: Section[]) => Section[], meta?: { label?: string; coalesce?: string }) => change((d) => setSections(d, target, fn(getSections(d, target))), meta);
+    setHist((h) => { const next = syncSharedLists(h.present, normalizeDesign(clearOldHides(h.present, fn(h.present)), defaults)); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [defaults]);
+  const setList = (fn: (l: Section[]) => Section[], meta?: { label?: string; coalesce?: string }) => change((d) => {
+    const before = getSections(d, target), after = fn(before);
+    // Added, pasted or copied while looking at a category page: it shows there too (that page shares the shop page's list).
+    const seen = !showGlobal && template.id === "collectionPage" ? new Set(before.map(s => s.id)) : null;
+    return setSections(d, target, seen ? after.map(s => seen.has(s.id) || s.settings?.showOn ? s : { ...s, settings: { ...s.settings, showOn: "all" } }) : after);
+  }, meta);
   // Adding to a custom page makes its fixed title/text a movable Page content section first (see withPageText).
   const keepPageText = (l: Section[]) => target.kind === "template" ? withPageText(l, target.id, getSectionMeta("PageContentSection")?.defaults || {}) : l;
   // A named one-off action (a block move) gets its own undo step; typing merges into one.
@@ -1060,7 +1085,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const current = designRef.current;
     const candidateOwner = blockCandidate && blockPicker ? findSectionOwner(current, blockPicker) : null;
     const previewDesign = historyPreview?.design || themePreview?.design || ((candidate || draftCandidate) && adding !== null
-      ? withCandidate(current, showGlobal ? globalGroup : template.id, getSections(current, target), adding, draftCandidate || candidateSection(candidate!))
+      ? withCandidate(current, showGlobal ? globalGroup : sectionHome(template.id), getSections(current, target), adding, draftCandidate || candidateSection(candidate!))
       : candidateOwner ? withBlockCandidate(current, blockPicker!, getBlocksKey(candidateOwner.section.type), blockCandidate)
       : brandChoice ? brandKitDesign(current, brandChoice, getSectionMeta, shopWords)
       : current);
@@ -1125,6 +1150,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // so their canvas toolbar and double-click text work like any other section's.
     const targets: SectionTarget[] = [{ kind: "global" }, { kind: "global", group: "headerSections" }, { kind: "global", group: "overlaySections" }, ...templates.map(t => ({ kind: "template", id: t.id }) as SectionTarget)];
     for (const target of targets) for (const section of getSections(designRef.current, target)) {
+      // A page's built-in part: what it may do, and the same for each piece of Photos and buying.
+      if (isPagePart(section.type)) {
+        canvas.push({ sectionId: section.id, blockId: null, name: sectionTitle(section).label, above: section.type === SHOP_PART.type, actions: contextCapabilities(designRef.current, section.id, undefined, getBlocksKey), gaps: [], bounds: {} });
+        if (!isRequiredPart(section.type)) continue;
+        const pieces = piecesOf(designRef.current, section.type);
+        for (const id of pieces.ids) canvas.push({ sectionId: section.id, blockId: id, piece: true, gaps: [], bounds: {}, name: shopWords(pieces.name(id)), actions: pieces.actions(id) });
+        continue;
+      }
       const gaps = getSectionFields(section.type).filter(f => GAP_KEYS.includes(f.key));
       canvas.push({sectionId:section.id,blockId:null,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)]))});
       for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? "") });
@@ -1135,7 +1168,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || key, multiline: key === "announcementText", editable: true })) }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device},window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_PHOTO_MAP", items: photos }, window.location.origin); } catch { /* ignore */ }
-  }, [templates, device]);
+  }, [templates, device, productSurface]); // eslint-disable-line react-hooks/exhaustive-deps
   // The edit map is a full scan of every section; run it only once typing/dragging settles, and when idle.
   useEffect(() => {
     let idle: number | undefined;
@@ -1249,7 +1282,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const owner = findSectionOwner(designRef.current, sectionId);
     if (!owner) return false;
     if (isGroupSurface(owner.surface)) { setShowGlobal(true); setGlobalGroup(owner.surface); }
-    else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); setTemplateId(owner.surface); }
+    else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); openSurface(owner.surface); }
     else return false;
     setLeftTab("sections"); setSelectedElement(null); setSelectedId(sectionId); setBlockId(null); setMobilePanel("settings");
     postPreview({ type: "HIGHLIGHT_SECTION", instanceId: sectionId, blockId: null, scroll: true });
@@ -1479,7 +1512,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         const owner = findSectionOwner(designRef.current, d.instanceId);
         if (!owner) return;
         if (isGroupSurface(owner.surface)) { setShowGlobal(true); setGlobalGroup(owner.surface); }
-        else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); setTemplateId(owner.surface); }
+        else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); openSurface(owner.surface); }
         else return;
         setLeftTab("sections");
         setSelectedId(d.instanceId);
@@ -1501,6 +1534,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         if (result.error) say("err", result.error);
         else { change(() => result.design, { label: "Move block to another section" }); setSelectedId(d.toSectionId); setBlockId(d.blockId); }
       }
+      // A piece of the page's main part, dragged onto another or picked from its bar.
+      const mainPart = typeof d.sectionId === "string" && (d.type === "BLOCK_MOVE" || d.type === "CONTEXT_ACTION") ? findSectionOwner(designRef.current, d.sectionId)?.section.type : undefined;
+      if (d.type === "BLOCK_MOVE" && isRequiredPart(mainPart)) {
+        change(current => piecesOf(current, mainPart!).moveBefore(String(d.blockId), String(d.beforeId)), { label: "Move a piece" });
+        return;
+      }
       if (d.type === "BLOCK_MOVE" && d.sectionId && d.blockId && d.beforeId) {
         change(current => applyCanvasAction(current, d, getBlocksKey));
       }
@@ -1509,7 +1548,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         const owner = findSectionOwner(designRef.current, d.sectionId);
         if (!owner) return;
         if (isGroupSurface(owner.surface)) { setShowGlobal(true); setGlobalGroup(owner.surface); }
-        else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); setTemplateId(owner.surface); }
+        else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); openSurface(owner.surface); }
         else return;
         const index = owner.sections.findIndex(sec => sec.id === d.sectionId);
         setLeftTab("sections"); setSelectedId(null); setBlockId(null);
@@ -1522,6 +1561,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         const owner = findSectionOwner(designRef.current, d.sectionId);
         const meta = owner && getSectionMeta(owner.section.type); if (!owner || !meta?.blockType) return;
         openBlockPickerRef.current(d.sectionId);
+      }
+      if (d.type === "CONTEXT_ACTION" && typeof d.blockId === "string" && isRequiredPart(mainPart)) {
+        const pieces = piecesOf(designRef.current, mainPart!), action = String(d.action);
+        if (!pieces.has(d.blockId)) return;
+        const name = shopWords(pieces.name(d.blockId)), next = pieces.act(d.blockId, action);
+        if (next === designRef.current) return;
+        change(current => piecesOf(current, mainPart!).act(d.blockId, action), { label: `${({ up: "Move", down: "Move", hide: "Hide", duplicate: "Copy", delete: "Remove" } as Record<string, string>)[action] || "Change"} ${name}` });
+        if (action === "duplicate") setBlockId(piecesOf(next, mainPart!).ids.find(x => !pieces.ids.includes(x)) || null);
+        if (action === "hide" || action === "delete") { setBlockId(null); say(action === "delete" ? "warn" : "ok", action === "delete" ? `${name} removed.` : `${name} is hidden. Show it again from the list on the left.`, undoAction()); }
+        return;
       }
       if (d.type === "CONTEXT_ACTION" && typeof d.sectionId === "string") {
         change(current => applyContextAction(current, d, getBlocksKey));
@@ -1565,7 +1614,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         }
         if (mediaLib.pickerApi.status !== "ready") {
           const owner = findSectionOwner(designRef.current, target.sectionId);
-          if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else setTemplateId(owner.surface); }
+          if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else openSurface(owner.surface); }
           setLeftTab("sections"); setSelectedId(target.sectionId); setBlockId(target.blockId); setMobilePanel("settings");
           say("warn", "Your photo library isn't ready yet. Change the photo in the panel on the right.");
           return;
@@ -1594,7 +1643,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (d.type === "INLINE_TEXT_UNAVAILABLE") {
         if (d.sectionId) {
           const owner = findSectionOwner(designRef.current, d.sectionId);
-          if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else setTemplateId(owner.surface); }
+          if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else openSurface(owner.surface); }
           setLeftTab("sections"); setSelectedId(d.sectionId); setBlockId(d.blockId || null); setMobilePanel("settings");
         } else if (d.kind === "copy") {
           const openWords = () => { setCopyFilter(d.key || ""); if (d.key) setFieldFocus({ key: String(d.key), nonce: Date.now() }); setLeftTab("text"); setMobilePanel("outline"); };
@@ -1705,7 +1754,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       { label: `Move ${sectionTitle(selected).label} to position ${to + 1}` });
   };
   const moveSelectedSection = (direction: -1 | 1) => {
-    if (!selected) return;
+    if (!selected || isRequiredPart(selected.type)) return;
     const index = sections.findIndex(x => x.id === selected.id), to = index + direction;
     if (index < 0 || to < 0 || to >= sections.length) return;
     setList(l => moveSection(l, index, to), { label: `Move ${sectionTitle(selected).label} ${direction < 0 ? "up" : "down"}` });
@@ -1777,6 +1826,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     return () => window.removeEventListener("keydown", key);
   }, []);
 
+  // With the details as tabs or fold-out rows, a product's reviews are one of them instead of a part of their own.
+  // On the shop page's list, a section says where it shows when that isn't the page being looked at alone.
+  const partNotes = useMemo((): Record<string, string> => {
+    if (!showGlobal && sectionHome(template.id) === "storefront") {
+      const words = { shop: "Shop page only", all: "", categories: "Categories only" };
+      return Object.fromEntries(shopPageSections(design, "storefront").filter(s => !isPagePart(s.type) && words[showOnOf(s)] && !(template.id === "storefront" && showOnOf(s) === "shop")).map(s => [s.id, words[showOnOf(s)]]));
+    }
+    if (showGlobal || !isProductSurface(template.id) || !detailsApart(resolveProductDesign(design, template.id))) return {};
+    const reviews = productPageSections(design, template.id).find(s => s.type === "ProductReviewsSection");
+    return reviews ? { [reviews.id]: "Shown with the description" } : {};
+  }, [design, template.id, showGlobal]);
+
   // ── section actions ──
   /** Add section: a design id (sectionDesigns.ts; a plain design's id is its type) becomes an ordinary section. */
   const addSection = (designId: string) => {
@@ -1802,13 +1863,22 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setSelectedId(added[0].id); setAdding(null); setBlockId(null); setMobilePanel("settings");
     setTimeout(() => highlight(added[0].id, true), 400);
   };
+  /** The page's built-in parts: one of each, so they are never copied or removed. */
+  const partGuard = (id: string): boolean => {
+    const section = sections.find(x => x.id === id);
+    if (!section || !isPagePart(section.type)) return false;
+    say("ok", isRequiredPart(section.type) ? `${sectionTitle(section).label} is always on this page.` : `${sectionTitle(section).label} is part of this page. Hide it with the eye beside its name.`);
+    return true;
+  };
   const dupSection = (id: string) => {
+    if (partGuard(id)) return;
     const r = duplicateSection(sections, id);
     setList(() => r.list, { label: "Duplicate section" });
     if (r.newId) { setSelectedId(r.newId); setBlockId(null); }
   };
   // Deleting is instant and undoable (toast › Undo, or Ctrl/Cmd+Z) — no confirmation pop-up.
   const delSection = (id: string) => {
+    if (partGuard(id)) return;
     const gone = sections.find(x => x.id === id);
     setList((l) => removeSection(l, id), { label: `Delete ${gone ? sectionTitle(gone).label : "section"}` });
     if (selectedId === id) { setSelectedId(null); setBlockId(null); }
@@ -2043,7 +2113,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     canPasteStyle: Boolean(copiedStyle),
     blocks: selected ? {
       takesBlocks: Boolean(getSectionMeta(selected.type)?.blockType),
-      blockLabel: blockId ? selectedBlockCrumb(selected, blockId).label : undefined,
+      blockLabel: blockId ? selectedBlockCrumb(selected, blockId, design, productSurface).label : undefined,
       canPaste: canPasteBlock(copiedBlock, selected.type),
     } : undefined,
   }), [selected, selectedIndex, sections.length, selectedElement, copiedStyle, copiedBlock, blockId, device, design]);
@@ -2152,7 +2222,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     textCategory: id => id === CHANGED_CATEGORY ? "Text I've changed" : id,
     page: p => p.showGlobal ? `Every page · ${groupLabel(p.globalGroup as SectionGroupKey)}` : templates.find(t => t.id === p.templateId)?.label || p.templateId,
     section: p => { const owner = p.selectedId ? findSectionOwner(design, p.selectedId) : null; return owner ? sectionTitle(owner.section).label : null; },
-    block: p => { const owner = p.selectedId && p.blockId ? findSectionOwner(design, p.selectedId) : null; return owner && p.blockId ? selectedBlockCrumb(owner.section, p.blockId).label : null; },
+    block: p => { const owner = p.selectedId && p.blockId ? findSectionOwner(design, p.selectedId) : null; return owner && p.blockId ? selectedBlockCrumb(owner.section, p.blockId, design, productSurface).label : null; },
   };
   /** An earlier place as it can be shown now: a section or block deleted since is taken out, a page that is gone returns null. */
   const resolvePlace = (p: Place): Place | null => {
@@ -2161,7 +2231,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     let next = p;
     if (p.selectedId) {
       const owner = findSectionOwner(designRef.current, p.selectedId);
-      if (!owner || owner.surface !== (p.showGlobal ? p.globalGroup : p.templateId)) next = { ...next, selectedId: null, blockId: null };
+      if (!owner || owner.surface !== (p.showGlobal ? p.globalGroup : sectionHome(p.templateId))) next = { ...next, selectedId: null, blockId: null };
+      else if (p.blockId && isPagePart(owner.section.type)) { if (!partPieces(designRef.current, owner.section.type, productSurfaceRef.current).has(p.blockId)) next = { ...next, blockId: null }; }
       else if (p.blockId) {
         const blocks = owner.section.settings?.[getBlocksKey(owner.section.type)] || owner.section.settings?.blocks || [];
         if (!findBlock(blocks, p.blockId)) next = { ...next, blockId: null };
@@ -2319,7 +2390,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const siteStyles = siteStylesOn && leftTab === "essentials";
   useEffect(() => { if (leftTab !== "essentials") setSiteStyles(false); }, [leftTab]);
   // The open page in the owner's words: "Home page", "Every page · Footer".
-  const pageName = showGlobal ? `Every page · ${groupLabel(globalGroup)}` : /^home$/i.test(template.label) ? "Home page" : template.label;
+  const pageName = showGlobal ? `Every page · ${groupLabel(globalGroup)}` : /^home$/i.test(template.label) ? "Home page" : template.id === "productPage" ? "Product page" : template.label;
   const sidebarPanel = (
         <div className="studio-sidebar" aria-label="Editor panel" role="region">
           <div className="studio-panel-context" data-workspace={leftTab}>
@@ -2417,10 +2488,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     .then(ok => { if (ok) deleteTemplateNow(base, id, name); });
                 }} />
             )}
-            {leftTab === "sections" && adding === null && !blockPicker && !showGlobal && isProductTemplate(template.id) && (
-              <StudioProductBlocks design={design} templateId={template.id} change={change}
-                onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)} />
-            )}
             {leftTab === "sections" && adding === null && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some((s) => s.type === "PageContentSection") && (
               <div className="mx-4 my-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">
                 <p className="font-bold text-sm">The page text is fixed at the bottom</p>
@@ -2441,13 +2508,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               hiddenOverlays={design.phoneMenuFullScreen === true ? [] : ["menu"]}
               regionState={regionToggleState} onToggleRegion={toggleRegion}
               onGlobal={group => { setShowGlobal(true); setGlobalGroup(group); setSelectedId(null); setBlockId(null); }}
-              onAddSection={() => setAdding(sections.length)}
+              onAddSection={() => setAdding(sections.length)} partsInList={isProductSurface(template.id) || isShopSurface(template.id)}
               onPage={() => { setShowGlobal(false); setSelectedId(null); setBlockId(null); }}>
               <StudioOutline previewAt={previewAt} onPreviewAt={setPreviewAt} tools={outlineTools} key={showGlobal ? `__group:${globalGroup}` : template.id}
               sections={sections} selectedId={selectedId} blockId={blockId} device={device}
               hoveredId={hoverKey?.startsWith("s:") ? hoverKey.slice(2) : null}
               onHover={id => postPreview({ type: "HOVER_NODE", key: id ? `s:${id}` : null })}
-              onRename={renameSection} actions={outlineActions} sharedBlocks={design.sharedBlocks || []} templateId={showGlobal ? "" : template.id}
+              onRename={renameSection} actions={outlineActions} sharedBlocks={design.sharedBlocks || []} templateId={showGlobal ? "" : sectionHome(template.id)} notes={partNotes}
               onSelect={(id, block) => { setSelectedId(id); setBlockId(block || null); setMobilePanel("settings"); highlight(id, true, block || null); }}
               onReorder={list => setList(() => list)} onPatch={(id, patch) => setList(list => patchSectionSettings(list, id, patch))}
               onAdd={setAdding} onAddBlock={openBlockPicker} onDuplicate={dupSection} onDelete={delSection}
@@ -2789,12 +2856,39 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           {workbenchPanel}
         </main>
   );
-  const inspectorPanel = selected && (
+  /** The words the preview shows in a part of the page, or in one of its pieces. */
+  const readPartText = (sectionId: string, piece: string | null): string => {
+    try {
+      const doc = iframeRef.current?.contentDocument, part = doc?.querySelector(`[data-section-id="${CSS.escape(sectionId)}"]`);
+      return ((piece ? part?.querySelector(`[data-fm-block="${CSS.escape(piece)}"]`) : part)?.textContent || "").replace(/\s+/g, " ").slice(0, 6000);
+    } catch { return ""; }
+  };
+  const PartPanel = selected?.type === SHOP_PART.type ? StudioShopPart : StudioProductPart;
+  const partPanel = selected && isPagePart(selected.type) && (
+          <PartPanel section={selected} blockId={blockId} design={design} settings={settings} surface={productSurface}
+            device={device} scope={styleScope} pageLabel={template.label} onScope={setStyleScope} change={change}
+            onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
+            onPick={id => { setBlockId(id); highlight(selected.id, true, id); }}
+            readText={piece => readPartText(selected.id, piece)} readKey={structure}
+            inside={[...(isRequiredPart(selected.type) && !blockId ? structure?.page || [] : []), ...(structure?.inside || []).filter(i => i.section === selected.id && i.block === (blockId || ""))]}
+            onOpenInside={item => { const label = blockId ? shopWords(piecesOf(design, selected.type).name(blockId)) : sectionTitle(selected).label;
+              setElementParent({ key: item.key, sectionId: selected.id, blockId, label }); openStructureItem(item); }}
+            renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
+            onToggle={() => setList(l => toggleSection(l, selected.id), { label: `${selected.visible === false ? "Show" : "Hide"} ${sectionTitle(selected).label}` })}
+            onBack={() => { setSelectedId(null); setBlockId(null); setMobilePanel("outline"); }} backLabel={pageName}
+            onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }} />
+  );
+  const inspectorPanel = partPanel || selected && (
           <StudioInspector section={selected} blockId={blockId} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} showKey={sectionField?.key}
             onSpacingHandles={() => { setMode("edit"); setMobilePanel("preview"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "SPACING_HANDLES", on: true }), 60); }} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
             canPasteBlock={canPasteBlock(copiedBlock, selected?.type)} onPasteBlock={afterId => pasteBlockNow(selected, afterId)}
+            showOn={!showGlobal && sectionHome(template.id) === "storefront" ? showOnOf(selected) : undefined}
+            onCategoryPage={template.id === "collectionPage"}
+            onShowOn={where => { const words = { shop: "the shop page", all: "the shop page and every category", categories: "category pages" }[where];
+              patchSelected({ showOn: where === "shop" ? undefined : where }, { label: `Show it on ${words}` });
+              if (where === (template.id === "storefront" ? "categories" : "shop")) say("ok", `It now shows only on ${words}, so it isn't on the page you are looking at.`, undoAction()); }}
             onPatch={patchSelected} onDelete={() => delSection(selected.id)}
             onToggle={() => setList((l) => toggleSection(l, selected.id))} onNotice={(text) => say("ok", text)}
             onPosition={positionSection} positions={sections.map(item => ({ id: item.id, label: sectionTitle(item).label }))}
@@ -2815,6 +2909,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   );
 
   const selectedTabs = useMemo(() => selectedElement ? elementTabs(selectedElement, device, design) : null, [selectedElement, device, design]);
+  const parentOfElement = elementParent && elementParent.key === selectedElement?.key ? elementParent : null;
   const elementPanel = selectedElement && selectedTabs && (
           <StudioElementInspector element={selectedElement} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
             deviceLabel={REGION_DEVICE_LABELS[device]} scope={styleScope} pageLabel={template.label} onScope={setStyleScope}
@@ -2823,8 +2918,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onOpenTheme={() => openElementInTheme(selectedElement)}
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); setLeftTab("text"); setMobilePanel("outline"); }}
             onOpenTarget={target => openTarget(target, selectedElement.label, true)}
-            onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
-            backLabel={pageName} onClose={closeElement} />
+            onBack={() => {
+              setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null);
+              if (parentOfElement) { setSelectedId(parentOfElement.sectionId); setBlockId(parentOfElement.blockId); highlight(parentOfElement.sectionId, true, parentOfElement.blockId); return; }
+              setMobilePanel("outline");
+            }}
+            backLabel={parentOfElement?.label || pageName} inside={Boolean(parentOfElement)} onClose={closeElement} />
   );
 
   // The path (Back and where you are) sits at the top of the left panel on a computer, and under the top bar on a phone.
@@ -2969,7 +3068,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         {moveDialog && (() => {
           const options = moveDialog.kind === "block" ? blockDestinations(moveDialog.sectionId)
             : [...SECTION_GROUP_KEYS.map(k => ({ value: k as string, label: surfaceLabel(k) })), ...templates.map(t => ({ value: t.id, label: t.label }))]
-              .filter(o => o.value !== (showGlobal ? globalGroup : template.id));
+              .filter(o => o.value !== (showGlobal ? globalGroup : sectionHome(template.id)) && o.value !== "collectionPage");
           return options.length ? <div className="rp-field">
             <label className="rp-label" htmlFor="studio-move-dest">{moveDialog.kind === "block" ? "Section" : "Page"}</label>
             <select id="studio-move-dest" className="rp-input" value={moveDest} onChange={e => setMoveDest(e.target.value)}>

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { JOBS } from "../services/jobs/index.js";
 import { JOURNEYS, launchChecks } from "./launch.js";
 import { LAUNCH_WORDS, journeyName, launchRows, shopIdsFrom } from "./ui/launchUi.js";
-import { JOB_NAMES, addressLine, addressSaid, agoWords, backupLine, shortVersion } from "./ui/runUi.js";
+import { JOB_NAMES, addressLine, addressSaid, agoWords, backupLine, modelName, shareWords, shortVersion } from "./ui/runUi.js";
 
 const NOW = Date.parse("2026-12-22T15:00:00Z");
 
@@ -43,4 +43,9 @@ test("backups, versions and times in a few words", () => {
   assert.equal(backupLine({ counts: { totalLive: 4, failingOrStale: 1 } }), "1 shop has no fresh copy. The rest were copied last night.");
   assert.equal(shortVersion("1.2.146-gabcdef123456"), "1.2.146");
   assert.deepEqual([agoWords("2026-12-22T14:58:00Z", NOW), agoWords("2026-12-22T12:00:00Z", NOW), agoWords("2026-12-21T10:00:00Z", NOW), agoWords(null, NOW)], ["2 minutes ago", "3 hours ago", "yesterday", ""]);
+});
+
+test("the helper's figures are said plainly", () => {
+  assert.deepEqual([shareWords(0, 10), shareWords(6, 418), shareWords(1, 5000), shareWords(1, 4), shareWords(0, 0)], ["none", "1.4%", "under 0.1%", "25%", "none"]);
+  assert.deepEqual(["deepseek-ai/deepseek-v4.1-flash-maas", "gemini-3.1-flash-lite", "x/other"].map(modelName), ["DeepSeek", "Gemini", "other"]);
 });

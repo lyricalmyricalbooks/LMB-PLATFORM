@@ -103,4 +103,9 @@ export function switchBackUntil(entry: SwitchBack): string {
 }
 
 /** The designs the owner saved themselves (never the switch-back copy). */
-export const ownSavedDesigns = (list: SavedTheme[] | undefined) => (list || []).filter((t) => t.id !== SWITCH_BACK_ID);
+export const ownSavedDesigns = (list: SavedTheme[] | undefined) => (list || []).filter((t) => t.id !== SWITCH_BACK_ID && !(t as KeptMix).mix);
+
+/** A website kept in Mix your own: a saved design that also remembers its mix, so using it later keeps newer words. */
+export type KeptMix = SavedTheme & { mix: { theme: any } };
+export const MAX_KEPT_MIXES = 6;
+export const keptMixes = (list: SavedTheme[] | undefined): KeptMix[] => (list || []).filter((t): t is KeptMix => !!(t as KeptMix).mix?.theme);

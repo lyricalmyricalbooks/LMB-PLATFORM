@@ -2,7 +2,7 @@
 // days and the year-end tax pack (one zip for the accountant). Figures: moneyStatements.ts (pure). Opening the page also
 // refreshes the bookkeeper's copy of these reports (bookkeeperReports.ts), because the bookkeeper can't read the records.
 import { useEffect, useMemo, useState } from "react";
-import { fmt } from "@stockroom/money.js";
+import { fmt, fmtD } from "@stockroom/money.js";
 import type { ReactNode } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
@@ -187,7 +187,7 @@ export function ReportsView({ records, orders, now, embedded = false, children }
         <DataTable stackOnPhone caption="Money coming in and going out in the next 90 days" rowKey={(it) => `${it.date}:${it.source}:${it.label}:${it.amount}`} rows={items}
           empty={<EmptyState inline title="Nothing dated in the next 90 days" description="Unpaid invoices, recurring costs and expected costs show here." />}
           columns={[
-            { key: "d", header: "Date", render: (it) => <>{it.date}{it.late && <span className="rp-money-sub"> late</span>}</> },
+            { key: "d", header: "Date", render: (it) => <>{fmtD(it.date)}{it.late && <span className="rp-money-sub"> late</span>}</> },
             { key: "w", header: "What", lead: true, render: (it) => it.label },
             { key: "s", header: "Kind", render: (it) => SOURCE_WORDS[it.source] },
             { key: "a", header: cur, numeric: true, render: (it) => <span className={it.kind === "in" ? "rp-money-in" : "rp-money-out"}>{it.kind === "in" ? "+" : "-"}{money(it.amount)}</span> },

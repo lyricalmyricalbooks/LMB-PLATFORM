@@ -50,6 +50,7 @@ Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architect
 
 ### Studio code rules
 - One panel on the left: the page's list, or the settings of what is picked. Each action has one home (the part's own bar on the page); a new section field shows under More choices unless its key is added to `COMMON_KEYS` (`studio/inspectorState.ts`).
+- A page's built-in parts live in its section list (`features/site/pageParts.ts`): one of each, "Photos and buying" and the shop page's "Products" never hide or go, none is copied or removed. A new product piece needs a name and `PIECE_SETTINGS` (`studio/productPieces.ts`; shop page: `shopPagePieces.ts`). The shop page and category pages share one list (`shopPageSections`, `showOn`).
 - No `window.confirm/prompt/alert` (`say(…Undo)`, `useConfirm`, `usePrompt`); name every edit `change(fn, { label })`; failures via `studio/friendlyError.ts`; shortcuts in `studio/shortcuts.ts`.
 - Moves and bulk edits through `studioWorkflow.ts` helpers, never splicing arrays.
 - Uploads through `uploadStudioImage`/`uploadMediaImage` into allowed folders (`admin/storagePaths.test.ts`); never `data:` pictures; `ResponsiveImage` for new section images.

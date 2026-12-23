@@ -7,6 +7,7 @@ import { MAX_BLOCK_DEPTH, normalizeBlocks, resolveSharedBlocks, type SharedBlock
 import { SECTION_GROUP_KEYS, type SectionGroupKey } from "../../features/site/sectionGroups";
 import { designEqual } from "../../features/site/designEqual";
 import { upgradeDesign } from "../../features/site/designFormat";
+import { designWithParts } from "../../features/site/pageParts";
 export { MAX_BLOCK_DEPTH, normalizeBlocks, resolveSharedBlocks, type SharedBlock, type StudioBlock };
 
 /** `label` is the owner's own name for a section in Studio; shoppers never see it. */
@@ -110,8 +111,9 @@ export function normalizeDesign(incoming: any, defaults: any = {}) {
   const merged = { ...defaults, ...inc };
   // Already-normal parts are kept as the very same objects, so an edit only replaces what it touched and
   // sameDesign can skip everything else (Phase 4 structural sharing).
+  // The product and shop pages' built-in parts are always in their lists, whatever wrote it (a starter, a restored version, an AI draft).
   const normalized: any = {
-    ...merged,
+    ...designWithParts(merged),
     heroPage: Array.isArray(inc.heroPage?.sections) ? inc.heroPage : {
       sections: inc.heroPage?.sections || inc.heroPage?.homepageSections || inc.homepageSections || [],
       ...(inc.heroPage || {}),

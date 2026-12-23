@@ -89,6 +89,21 @@ export function createSharedSystemDesk({ admins, registry, meters = null, texts 
       return { helperCeilingCents: await helper.setCeiling(ceilingCents) };
     },
 
+    /** How well the shop helper answers: this month's figures, each model's test, and the wrong answers owners sent. */
+    async helperHealth(claims) {
+      adminOf(claims, admins, now().getTime());
+      if (!helper) return { connected: false };
+      const [health, misses] = await Promise.all([helper.health(), helper.misses()]);
+      return { connected: true, ...health, open: misses };
+    },
+    /** One wrong answer is now part of the helper's test. */
+    async helperMissDone(claims, { id } = {}) {
+      adminOf(claims, admins, now().getTime());
+      if (!helper) throw new ControlError(503, "The shop helper isn't connected.");
+      if (typeof id !== "string" || !/^[\w-]{1,64}$/.test(id) || !(await helper.missDone(id))) throw new ControlError(404, "That one isn't on the list any more.");
+      return { done: true };
+    },
+
     /** Every shared shop's use for one month (this month by default), the busiest first. */
     async usage(claims, { month } = {}) {
       adminOf(claims, admins, now().getTime());
@@ -129,6 +144,8 @@ export function sharedSystemRoutes(desk) {
   return {
     "GET /api/control/shared-releases": (claims) => desk.releases(claims),
     "POST /api/control/usage": (claims, request) => desk.usage(claims, body(request)),
+    "GET /api/control/helper-health": (claims) => desk.helperHealth(claims),
+    "POST /api/control/helper-miss-done": (claims, request) => desk.helperMissDone(claims, body(request)),
     "POST /api/control/helper-ceiling": (claims, request) => desk.helperCeiling(claims, body(request)),
   };
 }

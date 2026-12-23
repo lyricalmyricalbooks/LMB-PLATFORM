@@ -35,6 +35,9 @@ export const DEFAULT_LIMITS = Object.freeze({
   costly: Object.freeze({ max: 10, windowMs: 10 * MINUTE }),
   plans: Object.freeze({ max: 300, windowMs: MINUTE }),
   apiProxy: Object.freeze({ max: 300, windowMs: MINUTE }),
+  // Every owner's own AI calls from its maker's few addresses, so this one only stops a flood; each link has its own
+  // limit (services/helper/ownAi.js).
+  ownAi: Object.freeze({ max: 3000, windowMs: MINUTE }),
   webhook: Object.freeze({ max: 600, windowMs: MINUTE }),
   signinLink: Object.freeze({ max: 20, windowMs: 60 * MINUTE }),
   codeCheck: Object.freeze({ max: 60, windowMs: 60 * MINUTE }),

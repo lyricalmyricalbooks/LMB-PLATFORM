@@ -69,7 +69,7 @@ export function cardTypographyCss(design: any): string {
   if (d.cardFormatsColor) css += `${S} .fm-card-formats{color:${clean(d.cardFormatsColor)} !important;}`;
   if (d.cardRatingStarColor) css += `${S} .fm-card-rating-stars{color:${clean(d.cardRatingStarColor)} !important;}`;
 
-  css += cardDesignCss(d) + shopPageLayoutCss(d);
+  css += cardDesignCss(d) + cardPriceLayoutCss(d) + shopPageLayoutCss(d);
   return css;
 }
 
@@ -136,6 +136,19 @@ export function cardDesignCss(d: any): string {
     default:
       return "";
   }
+}
+
+/** Shop page › Product cards › Name and price: under each other or on one line, whatever the card design does. Phones keep
+ *  their own rule for the one-line choice, so long names never lose their room there. */
+export const CARD_PRICE_LAYOUT_OPTIONS = [{ value: "", label: "As the card design has it" }, { value: "below", label: "Price under the name" }, { value: "beside", label: "On one line" }];
+export function cardPriceLayoutCss(d: any): string {
+  const meta = "[data-fm-store] .fm-shop-grid .fm-card .fm-card-meta";
+  if (d?.cardPriceLayout === "below") {
+    const align = d.cardDesign === "centred" ? "center" : "flex-start";
+    return `${meta}{flex-direction:column;align-items:${align};gap:6px;}${meta} .fm-card-price-wrap{align-items:${align};}`;
+  }
+  if (d?.cardPriceLayout === "beside") return `@media (min-width:${DESKTOP_MIN}px){${meta}{flex-direction:row;align-items:flex-start;text-align:start;gap:12px;}${meta} .fm-card-price-wrap{align-items:flex-end;}}`;
+  return "";
 }
 
 /**

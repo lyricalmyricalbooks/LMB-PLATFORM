@@ -37,6 +37,10 @@ function writeConsent(c: Consent) {
   }
 }
 
+/** The outermost page only: a page can sit inside the shop's frame, and both carry data-fm-store. */
+const PAGE = "[data-fm-store].min-h-screen:not([data-fm-store] *)";
+const ROOM_FOR_BAR = `${PAGE}{padding-bottom:7rem}@media(min-width:768px){${PAGE}{padding-bottom:5rem}}`;
+
 export function CookieConsent() {
   const [decided, setDecided] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
@@ -124,8 +128,9 @@ export function CookieConsent() {
         </m.div>
       )}
     </AnimatePresence>
-    {/* Room below the page for the bar, so the last service and the page's foot can scroll above it. */}
-    {!decided && <div aria-hidden className="h-28 md:h-20" />}
+    {/* Room below the page for the bar, so the last service and the page's foot can scroll above it. Set on the page
+        itself, in its own colour: this part is drawn before the page, so a spacer here pushed the shop's header down. */}
+    {!decided && <style>{ROOM_FOR_BAR}</style>}
     </>
   );
   return (

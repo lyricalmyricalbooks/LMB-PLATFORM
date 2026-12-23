@@ -19,8 +19,8 @@ describe("the week", () => {
     expect(weekDays("2026-11-16")[6]).toBe("2026-11-22");
   });
   it("names the week, across months too", () => {
-    expect(weekText("2026-11-16")).toMatch(/16.22 November 2026/);
-    expect(weekText("2026-11-30")).toMatch(/30 November . 6 December 2026/);
+    expect(weekText("2026-11-16")).toMatch(/November 16.22, 2026/);
+    expect(weekText("2026-11-30")).toMatch(/November 30 . December 6, 2026/);
   });
 });
 
@@ -411,7 +411,7 @@ describe("holiday hours on the calendar (plan 4, 1.7)", () => {
   });
   it("says a stretch in a line", () => {
     expect(specialHoursLine({ from: "2026-12-24", to: "2026-12-24", hours: [] })).toMatch(/Dec.*· Closed$/);
-    expect(specialHoursLine({ from: "2026-12-21", to: "2027-01-02", hours: [{ start: "10:00", end: "14:00" }] })).toMatch(/ – .*· 10:00–14:00$/);
+    expect(specialHoursLine({ from: "2026-12-21", to: "2027-01-02", hours: [{ start: "10:00", end: "14:00" }] })).toMatch(/ – .*· 10 AM–2 PM$/);
   });
 });
 

@@ -12,6 +12,8 @@ import { getOrdersCached } from "../ordersCache";
 import { lowStockThreshold } from "../inventoryInsights";
 import { buildReorder, type ReorderRow } from "../reorderList";
 import { stockroomApi } from "../stockroom/stockroomData";
+import { googleAnalyticsApi, type SearchRow } from "../googleAnalytics";
+import { searchedRange } from "../searchedWords";
 import { REORDER_TAB } from "../combined";
 
 export const helperData = {
@@ -21,6 +23,10 @@ export const helperData = {
   /** Every order and product, for the ready-made reports. */
   orders: () => getOrdersCached() as Promise<any[]>,
   books: () => adminApi.getAllBooks() as Promise<any[]>,
+  pages: () => adminApi.getPages() as Promise<any[]>,
+  settings: () => adminApi.getSettings() as Promise<any>,
+  /** The pages Google showed in the last 28 days, or null when Google isn't connected or can't answer: the rest of the check still stands. */
+  searched: (): Promise<SearchRow[] | null> => googleAnalyticsApi.searchConsoleReport(searchedRange(28)).then((a) => (a.connected && a.report ? a.report.pages : null), () => null),
   /** What is running out, worked out as the Reorder list does. A stockroom that can't be read is a failure, not an empty list. */
   async reorder(): Promise<ReorderRow[]> {
     const [stockroom, shopBooks, orders, setting] = await Promise.all([hasStockroom() ? stockroomApi.load() : null, helperData.books(), helperData.orders(), inventoryApi.lowStockSetting()]);

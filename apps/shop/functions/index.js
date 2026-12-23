@@ -2045,6 +2045,13 @@ async function handleShopHelper(req, res) {
     const answer = await shopHelper.set({ on: req.body.on, limitCents: req.body.limitCents });
     return void res.status(answer.error ? 400 : 200).json(answer);
   }
+  if (req.body?.op === "links" || req.body?.op === "unlink") {
+    // Whose AI may look into the shop is the owner's business alone.
+    const owner = await requireOwner(req, res);
+    if (!owner) return;
+    const answer = req.body.op === "links" ? await shopHelper.links() : await shopHelper.unlink(String(req.body.id || ""), owner.email || "");
+    return void res.status(answer.error ? 400 : 200).json(answer);
+  }
   res.status(200).json(await shopHelper.status());
 }
 
@@ -2068,7 +2075,12 @@ async function handleShopActions(req, res) {
     // Who may say yes to what (shopApprovals.js): a plan this person can't approve says so before they try.
     const guard = await shopApprovals.guard(role);
     const marked = (plan) => ({ ...plan, needsOwner: guard.needsOwner(plan.kinds) });
-    if (op === "activity") return void res.status(200).json(await require("./shopActivity").createShopActivity({ db }).list({ before: req.body.before }));
+    if (op === "activity" || op === "waiting") {
+      const shopActivity = require("./shopActivity").createShopActivity({ db });
+      if (op === "waiting") return void res.status(200).json({ waiting: await shopActivity.waiting() });
+      const { activity, more } = await shopActivity.list({ before: req.body.before });
+      return void res.status(200).json({ activity: activity.map(({ kinds, ...item }) => ({ ...item, needsOwner: guard.needsOwner(kinds) })), more });
+    }
     if (op === "approvals") return void res.status(200).json({ approvals: await shopApprovals.list(), owner: role === "owner" });
     if (op === "approvalSet") return void (ownerOnly() || res.status(200).json({ approvals: await shopApprovals.set(req.body.who) }));
     if (op === "list") return void res.status(200).json({ changes: (await shopActions.list()).map(marked) });
@@ -2092,6 +2104,8 @@ async function handleShopActions(req, res) {
       if (op === "skip") return void res.status((await shopNotices.skip(id)) ? 200 : 400).json({});
       return void res.status(200).json({ items: await shopRoutines.show(await shopNotices.list()) });
     }
+    // "Not right?": the question goes to Colophon with every customer detail taken out (shopMisses.js).
+    if (op === "miss") return void res.status(200).json(await require("./shopMisses").createShopMisses({ db, send: shopHelper.miss }).report(req.body));
     // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
     if (op === "ask") {
       const { decide, shopForAsk, MAX_WORDS } = require("./shopAsk");

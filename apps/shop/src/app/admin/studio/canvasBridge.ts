@@ -42,24 +42,31 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
     // A part just added is on the page a moment before Studio says what it can do: wait, so its bar never shows half its buttons.
     if(!meta&&innerWidth>=600)return;
     // Off screen (picked in the list, the page still gliding there): the bar would sit on another part. Scrolling draws it again.
-    var seen=node.getBoundingClientRect();if(innerWidth>=600&&(seen.bottom<40||seen.top>innerHeight-40)&&!spacingOpen)return;
+    var seen=rectOf(node);if(innerWidth>=600&&(seen.bottom<40||seen.top>innerHeight-40)&&!spacingOpen)return;
     canvasBar=overlay('toolbar',block?'Selected block actions':'Selected section actions');
     canvasBar.style.cssText='position:fixed;z-index:100000;display:flex;flex-wrap:wrap;align-items:center;gap:2px;max-width:calc(100vw - 16px);padding:4px;background:#fff;color:'+INK+';border-radius:16px;box-shadow:0 0 0 1px rgba(31,30,27,.12),0 10px 28px rgba(31,30,27,.18);'+UI;
     // Phone-width previews dock the bar at the bottom: one row that scrolls sideways, so it covers as little of the page as possible.
     if(innerWidth<600){canvasBar.style.flexWrap='nowrap';canvasBar.style.overflowX='auto';canvasBar.style.width='calc(100vw - 16px)';var bar=canvasBar;bar.addEventListener('scroll',function(){fadeBar(bar);},{passive:true});}
     var action=function(name){send({type:'CONTEXT_ACTION',sectionId:selected,blockId:block,action:name});},phone=innerWidth<600;
     // A phone shows the settings over the page, so it needs a button for them; on a computer they are already open on the left.
-    if(phone)canvasBar.appendChild(primary(toolButton('Edit',function(){if(block&&meta&&!meta.actions){var field=node.querySelector('[data-theme-field]'),target=resolveTextTarget(field);if(target&&target.editable){startTextEdit(target);return;}}send({type:'SECTION_SELECT',instanceId:selected,blockId:meta&&!meta.actions?null:block,open:true});},false,'edit')));
+    if(phone)canvasBar.appendChild(primary(toolButton('Edit',function(){if(block&&meta&&!meta.actions&&!meta.piece){var field=node.querySelector('[data-theme-field]'),target=resolveTextTarget(field);if(target&&target.editable){startTextEdit(target);return;}}send({type:'SECTION_SELECT',instanceId:selected,blockId:meta&&!meta.actions&&!meta.piece?null:block,open:true});},false,'edit')));
     if(meta&&meta.actions){if(phone)canvasBar.appendChild(divider());
-      canvasBar.appendChild(toolButton('Move up',function(){action('up');},!meta.actions.up,'up',''));canvasBar.appendChild(toolButton('Move down',function(){action('down');},!meta.actions.down,'down',''));canvasBar.appendChild(divider());
-      [['Duplicate','copy'],['Hide','hide'],['Delete','trash']].forEach(function(x){canvasBar.appendChild(toolButton(x[0],function(){action(x[0].toLowerCase());},false,x[1],''));});}
-    if(!block){if(canvasBar.childElementCount)canvasBar.appendChild(divider());canvasBar.appendChild(toolButton('Add a section below',function(){send({type:'INSERT_AT',sectionId:selected,position:'after'});},false,'plus','Add below'));}
+      var locked=meta.actions.locked||[],rest=[['Duplicate','copy'],['Hide','hide'],['Delete','trash']].filter(function(x){return locked.indexOf(x[0].toLowerCase())<0;});
+      if(locked.indexOf('move')<0){canvasBar.appendChild(toolButton('Move up',function(){action('up');},!meta.actions.up,'up',''));canvasBar.appendChild(toolButton('Move down',function(){action('down');},!meta.actions.down,'down',''));if(rest.length)canvasBar.appendChild(divider());}
+      rest.forEach(function(x){canvasBar.appendChild(toolButton(x[0],function(){action(x[0].toLowerCase());},false,x[1],''));});}
+    // A part with nothing to move or hide has just this button, on its bottom edge.
+    var wide=!block&&!phone&&!canvasBar.childElementCount;
+    // The shop's products can be a very long part: both places to add a section sit together on its top edge.
+    var above=!block&&meta&&meta.above;
+    if(above){if(canvasBar.childElementCount)canvasBar.appendChild(divider());canvasBar.appendChild(toolButton('Add a section above',function(){send({type:'INSERT_AT',sectionId:selected,position:'before'});},false,'plus',wide?'Add a section above':'Add above'));}
+    if(!block){if(canvasBar.childElementCount&&!above)canvasBar.appendChild(divider());canvasBar.appendChild(toolButton('Add a section below',function(){send({type:'INSERT_AT',sectionId:selected,position:'after'});},false,'plus',wide?'Add a section below':'Add below'));}
     if(!canvasBar.childElementCount){canvasBar.remove();canvasBar=null;}
     else{
       // Inside the section's top right corner, clear of its words; a short section or a block gets it just above.
-      var r=node.getBoundingClientRect(),bar=canvasBar.getBoundingClientRect(),inside=!block&&r.height>160;
+      var r=rectOf(node),bar=canvasBar.getBoundingClientRect(),inside=!block&&r.height>160;
       canvasBar.style.left=Math.max(8,Math.min(r.right-bar.width-(inside?12:0),innerWidth-bar.width-8))+'px';
       canvasBar.style.top=(phone?innerHeight-bar.height-8:Math.max(8,Math.min(inside?r.top+12:r.top-bar.height-6,innerHeight-bar.height-8)))+'px';if(phone)fadeBar(canvasBar);
+      if(wide){canvasBar.style.left=(Math.max(0,r.left)+Math.min(innerWidth,r.right)-bar.width)/2+'px';canvasBar.style.top=Math.max(8,Math.min((above?r.top:r.bottom)-bar.height/2,innerHeight-bar.height-12))+'px';}
     }
     if(spacingOpen&&!block){drawSpacing(node,meta);if(focusedKey){var focus=spacingOverlay.querySelector('[data-spacing-key="'+focusedKey+'"]');if(focus)focus.focus({preventScroll:true});}}
   }

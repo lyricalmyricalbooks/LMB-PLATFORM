@@ -3,11 +3,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CHITCHATS_FR, COMMON_FR, INSTALL_FR, KEEP_FR, MAILCHIMP_FR, pageIsFrench, translator } from "./pageFrench.js";
+import { CHITCHATS_FR, COMMON_FR, CONNECT_AI_FR, INSTALL_FR, KEEP_FR, MAILCHIMP_FR, pageIsFrench, translator } from "./pageFrench.js";
 import { SCOPES } from "../services/apps/scopes.js";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
-const PAGES = { keep: KEEP_FR, chitchats: CHITCHATS_FR, mailchimp: MAILCHIMP_FR, install: INSTALL_FR };
+const PAGES = { keep: KEEP_FR, chitchats: CHITCHATS_FR, mailchimp: MAILCHIMP_FR, install: INSTALL_FR, "connect-ai": CONNECT_AI_FR };
 /** Names that read the same in both languages. */
 const SAME = new Set(["Chit Chats", "Mailchimp", "0"]);
 
@@ -25,7 +25,7 @@ for (const [name, words] of Object.entries(PAGES)) {
     for (const [, value] of html.matchAll(/ (?:title|aria-label)="([^"]+)"/g)) assert.ok(all[value], value);
   });
   test(`${name}: every word the script writes has French`, () => {
-    const script = read(`./${name}.js`);
+    const script = read(name === "connect-ai" ? "./connectAi.js" : `./${name}.js`);
     const asked = [...script.matchAll(/\bt\("((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1].replace(/\\'/g, "'")}"`));
     assert.ok(asked.length > 0);
     assert.deepEqual(asked.filter((text) => !all[text]), []);

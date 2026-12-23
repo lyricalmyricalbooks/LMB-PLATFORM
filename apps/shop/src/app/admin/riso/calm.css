@@ -155,3 +155,30 @@
 /* Tabs inside a page stack use the stack's gap only, so the space under them matches pages where they sit above it (Analytics had double). */
 .rp-stack > .rp-page-tabs { margin-bottom: 0; }
 .rp-menu-pill-text { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Look pass, 22 December 2026 (docs/agent-notes/admin/2026-12-22-look-pass.md). */
+
+/* A page's search box is a white pill, like the menus beside it and the top bar's own search. It was cream on the cream
+   page, which read as switched off. A search inside a white card keeps the cream field, so it still shows. */
+.rp:not(.studio-editor) :is(.rp-toolbar, .rp-filter-bar, .rp-page-tabs-search) .rp-search .rp-input:not(.rp-card *, .rp-cardbox *, .rp-tablecard *) {
+  background-color: var(--rp-surface); border-color: transparent; border-radius: 999px;
+}
+
+/* Dates and times read in the page's own type; the typewriter face stays on ids, counts and short labels (v4 "Type"). */
+.rp:not(.studio-editor) time { font-family: inherit; }
+
+/* A second button on a white desk tile (Take a payment, Bookings) has the soft fill it has in every other white card;
+   white on white it was only words. */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .bkg-tile:not(.bkg-tile-mint, .bkg-tile-ink, [data-tone]) .rp-btn-secondary { border: 0; background: var(--rp-input-bg); color: var(--rp-text); box-shadow: none; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .bkg-tile:not(.bkg-tile-mint, .bkg-tile-ink, [data-tone]) .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-text); color: var(--rp-canvas); }
+
+/* How many reviews gave each star: the round mint bar the rest of the admin uses. */
+.rp-ratebar { display: block; height: 10px; border-radius: 999px; background: var(--rp-input-bg); overflow: hidden; }
+.rp-ratebar > span { display: block; height: 100%; border-radius: inherit; background: var(--rp-tile-mint); }
+.rp-ratecount { font-size: var(--rp-text-sm); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* At night the open tab turns light, like the open item in the menu and the Week switch; it was darker than the tabs around it. */
+.rp:not(.studio-editor)[data-rp-appearance="dark"] .rp-page-tabs:not([data-layout="column"]) .rp-page-tab[aria-current="page"] { background: var(--rp-text); color: var(--rp-canvas); }
+
+/* On a phone the path line starts at a sub page: "Admin › Orders" above the word Orders only pushes the list down. */
+@media (max-width: 767px) { .rp:not(.studio-editor) .rp-breadcrumbs:not(:has(li:nth-child(3))) { display: none; } }

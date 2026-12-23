@@ -7,7 +7,7 @@ import { sectionSpacingCss } from "./sectionSpacing";
 import { sectionStepCss } from "../features/site/designTokens";
 import { backgroundImageCss } from "../features/site/backgroundSources";
 import { entranceTiming, sectionMotionCss, wantsReveal } from "./sectionMotion";
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { arrivedPrerendered } from "../lib/prerenderedPage";
 import { m } from "motion/react";
 import { useNavigate } from "react-router";
@@ -31,6 +31,8 @@ import {
   HOVER_GLOW_CSS,
 } from "./sectionStyleHelpers";
 import { productHref } from "../lib/productHref";
+import { isPagePart, isProductSurface, isShopSurface, productPageSections, shopPageSections } from "../features/site/pageParts";
+import { ProductPartsContext, hasPart } from "./productParts";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared section renderer
@@ -307,6 +309,7 @@ export function SectionList({
   useSectionSchedule(sections);
   const list = (sections || []).filter((section: any) => section.visible !== false && sectionInWindow(section) && (preview || !sampleBanner(section)));
   const page = useSectionPage();
+  const parts = useContext(ProductPartsContext);
   // `{{shop.name}}` in any section field is the site name (Text & labels › Site & sharing, plan 1.16).
   const name = shopName(design);
   const pageContext = useMemo(() => ({ ...page, shop: { name } }), [page, name]);
@@ -318,6 +321,8 @@ export function SectionList({
   if (list.length === 0) return null;
   // The scheme list this stack was given (a page's own, else the design's), else the starter schemes.
   const schemes: any[] = schemeList({ colorSchemes });
+  // The page's built-in parts (pageParts.ts) don't count: the third section the owner added is the third one.
+  let ownIndex = -1;
 
   // A home page opened by a banner has no other main heading, so the banner's words become it.
   const bannerIsHeading = dataSection === "homepage" && list[0].type === "ImageBannerSection" && !list.some((x: any) => MAIN_HEADING_TYPES.has(x.type));
@@ -325,7 +330,15 @@ export function SectionList({
   return (
     <SectionDesignContext.Provider value={design || null}>
     <div className="flex flex-col">
-      {list.map((section: any, index: number) => {
+      {list.map((section: any) => {
+        // A built-in part of the page comes ready-made from the page, with no section styling around it.
+        if (isPagePart(section.type)) {
+          const PartComponent = (Sections as any)[section.type];
+          return PartComponent && hasPart(parts, section.type)
+            ? <div key={section.id} id={`section-${section.id}`} data-section={dataSection} data-section-id={section.id} data-fm-section={section.id} data-page-part={section.type}><PartComponent /></div>
+            : null;
+        }
+        const index = (ownIndex += 1);
         const SectionComponent = (Sections as any)[section.type];
         if (!SectionComponent) return null;
 
@@ -431,16 +444,21 @@ export function TemplateSections({
   templateId,
   books = [],
   enableAnimations,
+  shopPage,
 }: {
   design: any;
   templateId: string;
+  /** The shop page and its categories share one list: which of the two this is. */
+  shopPage?: "shop" | "category";
   books?: any[];
   enableAnimations?: boolean;
 }) {
   const handlers = useDefaultSectionHandlers();
   // An alternate template (Studio 2.8) without its own section list shows the default template's sections.
   const surface = (design && design[sectionsSurface(design, templateId)]) || {};
-  const sections: any[] = surface.sections || [];
+  // A product or shop page always has its built-in parts, also in a design saved before they were in the list.
+  const sections: any[] = isProductSurface(templateId) ? productPageSections(design, templateId)
+    : isShopSurface(templateId) ? shopPageSections(design, templateId, shopPage || (templateId === "storefront" ? "shop" : "category")) : surface.sections || [];
   if (sections.length === 0) return null;
   const colorSchemes =
     surface.colorSchemes && surface.colorSchemes.length > 0 ? surface.colorSchemes : design?.colorSchemes;

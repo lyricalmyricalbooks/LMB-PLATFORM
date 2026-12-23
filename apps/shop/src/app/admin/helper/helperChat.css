@@ -30,6 +30,10 @@
 .hp-jobs li > div { display: grid; flex: 1; min-width: 0; gap: 1px; }
 .hp-jobs li span { color: var(--rp-text-muted); }
 .hp-skip { border: 0; background: none; padding: 4px; color: var(--rp-text-muted); font: 500 12px var(--rp-font-body); cursor: pointer; }
+.hp-miss { margin: -4px 0 0 12px; min-height: 28px; }
+@media (pointer: coarse) { .hp-miss { min-height: 44px; margin-top: -8px; } }
+.hp-miss:hover { color: var(--rp-text); text-decoration: underline; text-underline-offset: 3px; }
+.hp-miss-done { margin: -2px 0 0 16px; font-size: 12px; color: var(--rp-text-muted); }
 .hp-title { margin: 0; font-weight: 600; font-size: 15px; line-height: 1.35; }
 .hp-error { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--rp-warning-tint); color: var(--rp-text); }
 .hp-photos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

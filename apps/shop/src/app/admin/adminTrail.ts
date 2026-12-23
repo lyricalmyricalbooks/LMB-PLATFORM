@@ -1,5 +1,5 @@
 // Clear "Where am I?" breadcrumbs for nested Settings, Stockroom, and grouped Website pages.
-// Keeps top-level pages (Home, Orders, Messages, Online store) clean (trail length <= 2).
+// Every page has one, top-level pages a short "Admin › Orders", so the title sits at the same height wherever you go.
 
 export type TrailCrumb = { label: string; onClick?: () => void };
 

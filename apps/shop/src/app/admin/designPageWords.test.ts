@@ -6,8 +6,8 @@ const item = (area: string) => ({ id: area, area, label: "x", change: "changed" 
 describe("Design page words", () => {
   it("says when the look went live, with the year only when it isn't this one", () => {
     const now = new Date(2026, 10, 11);
-    expect(publishedLine(new Date(2026, 10, 6).toISOString(), now)).toBe("Published 6 Nov");
-    expect(publishedLine(new Date(2025, 0, 2).toISOString(), now)).toBe("Published 2 Jan 2025");
+    expect(publishedLine(new Date(2026, 10, 6).toISOString(), now)).toBe("Published Nov 6");
+    expect(publishedLine(new Date(2025, 0, 2).toISOString(), now)).toBe("Published Jan 2, 2025");
     expect(publishedLine(undefined, now)).toBe("");
     expect(publishedLine("not a date", now)).toBe("");
   });

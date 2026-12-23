@@ -257,7 +257,7 @@
   color: var(--rp-legacy-475569) !important;
 }
 
-.admin-light aside button:hover {
+.admin-light aside:not(.studio-editor aside) button:hover {
   background-color: var(--rp-legacy-f1f5f9) !important;
   color: var(--rp-legacy-0f172a) !important;
 }

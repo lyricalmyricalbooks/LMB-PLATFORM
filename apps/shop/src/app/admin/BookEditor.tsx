@@ -946,7 +946,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const launchMs = formData.launchAt ? Date.parse(formData.launchAt) : NaN;
   const launchProblem = formData.comingSoon && formData.launchAt && !(launchMs > Date.now()) ? "Pick a time still ahead, or clear it." : "";
   const launchHint = Number.isFinite(launchMs) && !launchProblem
-    ? `Goes on sale ${new Intl.DateTimeFormat("en-CA", { dateStyle: "full", timeStyle: "short", timeZone: SHOP_TZ }).format(launchMs)} (your shop's time).`
+    ? `Goes on sale ${new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeStyle: "short", timeZone: SHOP_TZ }).format(launchMs)} (your shop's time).`
     : "Your shop's time. Leave it empty to launch by hand.";
   // The tags other products already use, so "Summer" isn't typed as a second, different tag.
   const tagSuggestions = useMemo(() => {
@@ -1472,7 +1472,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     customs: formData.hsTariffNumber || formData.customsDescription ? [formData.customsDescription, formData.hsTariffNumber].filter(Boolean).join(" · ") : "The usual customs form",
     rows: (formData.detailRows || []).length ? `${(formData.detailRows || []).length} rows` : "The usual rows",
     sale: formData.isOnSale ? `On sale${num(formData.salePrice) > 0 ? ` at ${MONEY_SIGN}${num(formData.salePrice).toFixed(2)}` : ""}` : "Not on sale",
-    coming: formData.comingSoon ? (formData.launchAt && Number.isFinite(Date.parse(formData.launchAt)) ? `On: launches ${new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: SHOP_TZ }).format(Date.parse(formData.launchAt))}` : "On: shown before it can be bought") : "Off",
+    coming: formData.comingSoon ? (formData.launchAt && Number.isFinite(Date.parse(formData.launchAt)) ? `On: launches ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: SHOP_TZ }).format(Date.parse(formData.launchAt))}` : "On: shown before it can be bought") : "Off",
     preorder: formData.preorder ? "On: taking pre-orders" : "Off",
     shipping: [shippingProfiles.find((p) => p.id === formData.shippingProfileId)?.name || "Your usual rates", formData.madeToOrderTime ? `made to order, ships in ${formData.madeToOrderTime}` : ""].filter(Boolean).join(" · "),
     digital: isDigital ? "On: buyers download it" : "Off",

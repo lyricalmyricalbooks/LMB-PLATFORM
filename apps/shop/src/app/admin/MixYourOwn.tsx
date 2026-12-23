@@ -2,7 +2,7 @@
 // matters, and see three finished websites with the shop's own products. Each picture is the real storefront, drawn small.
 // Nothing is saved until Use this, which puts the website in the draft and keeps the one before for 30 days.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RefreshCw, X } from "lucide-react";
+import { ArrowLeft, Bookmark, RefreshCw, X } from "lucide-react";
 import { IconButton, PrimaryButton, SecondaryButton } from "./riso/components";
 import { sampleShopBooks } from "../../designFirst/beforeShop";
 import { shopNameFromSettings } from "../../shared/shopIdentity";
@@ -11,10 +11,10 @@ import { brandAccent } from "./studio/brandKit";
 import { withLogoColours } from "./guidedStart";
 import { logoColours } from "./studio/logoColours";
 import { deliverPreviewState } from "./studio/studioWorkflow";
-import { FEELS, FIRST_ANSWERS, MATTERS, MIX_COLOURS, MIX_SETS, mixThree, type ColourId, type Mix, type MixAnswers, type MatterId } from "./studio/starterMaker/mixYourOwn";
+import { FEELS, FIRST_ANSWERS, MATTERS, MIX_COLOURS, MIX_SETS, mixKey, mixLabel, mixThree, photosMissing, type ColourId, type Mix, type MixAnswers, type MatterId } from "./studio/starterMaker/mixYourOwn";
 import { googleFontHref } from "../features/site/fonts";
 import { liveProducts, shopInTheme } from "./shopInTheme";
-import type { ShowAs } from "./websiteChoice";
+import type { KeptMix, ShowAs } from "./websiteChoice";
 
 type Props = {
   settings: any;
@@ -23,6 +23,12 @@ type Props = {
   busy?: boolean;
   onUse: (theme: any) => void;
   onPreview: (theme: any) => void;
+  /** The websites kept for later, and whether the page opens on them. */
+  kept?: KeptMix[];
+  startOnKept?: boolean;
+  onKeep: (mix: { key: string; name: string; theme: any }) => void;
+  onLetGo: (id: string) => void;
+  onAddPhotos: () => void;
   /** A preview is open over this page: Escape belongs to it. */
   covered?: boolean;
   onClose: () => void;
@@ -79,7 +85,30 @@ function MixPicture({ state, name }: { state: any; name: string }) {
   );
 }
 
-export function MixYourOwn({ settings, sells, showAs, busy, onUse, onPreview, covered, onClose }: Props) {
+/** One website to choose from, new or kept. */
+function MixCard({ name, line, state, theme, busy, onUse, onPreview, keep }: { name: string; line: string; state: any; theme: any; busy?: boolean; onUse: (theme: any) => void; onPreview: (theme: any) => void; keep: React.ReactNode }) {
+  return (
+    <li data-testid="mix-card">
+      <MixPicture state={state} name={name || "Website"} />
+      <div className="rp-mix-words">
+        <strong>{name || "Making it…"}</strong>
+        <p>{line}</p>
+        <div className="rp-website-actions">
+          <PrimaryButton onClick={() => onUse(theme)} disabled={!theme || busy} aria-label={theme ? `Use ${name}` : undefined}>Use this</PrimaryButton>
+          <SecondaryButton onClick={() => onPreview(theme)} disabled={!theme} aria-label={theme ? `Preview ${name}` : undefined}>Preview</SecondaryButton>
+          {keep}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+const keptOn = (at: string) => `Kept ${new Date(at).toLocaleDateString("en-CA", { month: "long", day: "numeric" })}`;
+
+export function MixYourOwn({ settings, sells, showAs, busy, onUse, onPreview, kept = [], startOnKept, onKeep, onLetGo, onAddPhotos, covered, onClose }: Props) {
+  const [onKept, setOnKept] = useState(!!startOnKept);
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (page.current) page.current.scrollTop = 0; }, [onKept]);
   const [answers, setAnswers] = useState<MixAnswers>(FIRST_ANSWERS);
   const [set, setSet] = useState(0);
   const [mine, setMine] = useState<any[] | null>(null);
@@ -128,6 +157,9 @@ export function MixYourOwn({ settings, sells, showAs, busy, onUse, onPreview, co
     });
   }, [answers, books, logo, set, settings, sells, showAs.kind, showAs.lead]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const keptStates = useMemo(() => (!onKept || !books ? [] : kept.map((k) => ({ ...k, state: shopInTheme(k.mix.theme, showAs, settings, sells, books) }))),
+    [onKept, kept, books, settings, sells, showAs.kind, showAs.lead]); // eslint-disable-line react-hooks/exhaustive-deps
+  const noPhotos = goods && mine?.length ? photosMissing(mine) : 0;
   const change = (next: Partial<MixAnswers>) => setAnswers((a) => ({ ...a, ...next }));
   const toggle = (id: MatterId) => change({ matters: answers.matters.includes(id) ? answers.matters.filter((m) => m !== id) : [...answers.matters, id] });
   const colours: { id: ColourId; name: string; dots: string[] }[] = [
@@ -137,14 +169,30 @@ export function MixYourOwn({ settings, sells, showAs, busy, onUse, onPreview, co
   const list = mixes || [null, null, null];
 
   return (
-    <div className="rp rp-mix" role="dialog" aria-modal="true" aria-labelledby="mix-title" data-testid="mix-your-own">
-      <header className="rp-mix-bar">
-        <h2 id="mix-title" ref={heading} tabIndex={-1}>Mix your own</h2>
+    <div ref={page} className="rp rp-mix" role="dialog" aria-modal="true" aria-labelledby="mix-title" data-testid="mix-your-own">
+      <header className="rp-mix-bar" data-kept={(!onKept && kept.length > 0) || undefined}>
+        <h2 id="mix-title" ref={heading} tabIndex={-1}>{onKept ? "Websites you kept" : "Mix your own"}</h2>
         <div className="rp-mix-bar-acts">
-          <SecondaryButton onClick={() => setSet((n) => (n + 1) % MIX_SETS)} disabled={!mixes}><RefreshCw size={16} aria-hidden /> <span className="rp-mix-more">Show me three more</span><span className="rp-mix-more-short">Three more</span></SecondaryButton>
+          {onKept ? <SecondaryButton onClick={() => setOnKept(false)}><ArrowLeft size={16} aria-hidden /> Mix more</SecondaryButton> : <>
+          {kept.length > 0 && <SecondaryButton onClick={() => setOnKept(true)} aria-label={`See the ${kept.length} you kept`}><Bookmark size={16} aria-hidden /> <span className="rp-mix-more">Kept</span> {kept.length}</SecondaryButton>}
+          <SecondaryButton onClick={() => setSet((n) => (n + 1) % MIX_SETS)} disabled={!mixes} aria-label="Show me three more"><RefreshCw size={16} aria-hidden /> <span className="rp-mix-more">Show me three more</span><span className="rp-mix-more-short">Three more</span></SecondaryButton>
+          </>}
           <IconButton label="Close" onClick={onClose}><X size={18} aria-hidden /></IconButton>
         </div>
       </header>
+      {onKept ? (
+        <div className="rp-mix-body rp-mix-body-kept">
+          <div className="rp-mix-results">
+            {kept.length > 0 ? <ul aria-label="Websites you kept">
+              {(keptStates.length ? keptStates : kept.map((k) => ({ ...k, state: null }))).map((k) => (
+                <MixCard key={k.id} name={k.name} line={keptOn(k.savedAt)} state={k.state} theme={k.mix.theme} busy={busy} onUse={onUse} onPreview={onPreview}
+                  keep={<SecondaryButton onClick={() => onLetGo(k.id)} disabled={busy} aria-label={`Remove ${k.name}`}>Remove</SecondaryButton>} />
+              ))}
+            </ul> : <div className="rp-mix-none"><strong>No websites kept yet</strong><p>Press Keep under a website you like, and it waits here while you look at more.</p></div>}
+            {kept.length > 0 && <p className="rp-hint">Each one uses your newest products and words. Shoppers see nothing until you use one and publish.</p>}
+          </div>
+        </div>
+      ) : (
       <div className="rp-mix-body">
         <div className="rp-mix-choices">
           <fieldset>
@@ -186,26 +234,26 @@ export function MixYourOwn({ settings, sells, showAs, busy, onUse, onPreview, co
           </fieldset>
         </div>
         <div className="rp-mix-results">
+          {noPhotos > 0 && (
+            <div className="rp-mix-photos" data-testid="mix-photos">
+              <span>{noPhotos === mine!.length ? "Your products have no photos yet, so they show as plain boxes." : `${noPhotos} of your ${mine!.length} products ${noPhotos === 1 ? "has" : "have"} no photo yet, so ${noPhotos === 1 ? "it shows as a plain box" : "they show as plain boxes"}.`} Every website looks better with photos.</span>
+              <SecondaryButton size="sm" onClick={onAddPhotos}>Add photos</SecondaryButton>
+            </div>
+          )}
           <ul aria-label="Three websites to choose from" aria-busy={!mixes || undefined}>
-            {list.map((m, n) => (
-              <li key={n} data-testid="mix-card">
-                <MixPicture state={m?.state ?? null} name={m?.name || "Website"} />
-                <div className="rp-mix-words">
-                  <strong>{m?.name || "Making it…"}</strong>
-                  <p>{m?.line || ""}</p>
-                  <div className="rp-website-actions">
-                    <PrimaryButton onClick={() => m && onUse(m.theme)} disabled={!m || busy} aria-label={m ? `Use ${m.name}` : undefined}>Use this</PrimaryButton>
-                    <SecondaryButton onClick={() => m && onPreview(m.theme)} disabled={!m} aria-label={m ? `Preview ${m.name}` : undefined}>Preview</SecondaryButton>
-                  </div>
-                </div>
-              </li>
-            ))}
+            {list.map((m, n) => {
+              const key = m ? mixKey(m, answers) : "", isKept = kept.some((k) => k.id === key);
+              return <MixCard key={n} name={m?.name || ""} line={m?.line || ""} state={m?.state ?? null} theme={m?.theme} busy={busy} onUse={onUse} onPreview={onPreview}
+                keep={<SecondaryButton onClick={() => m && (isKept ? onLetGo(key) : onKeep({ key, name: mixLabel(m, answers), theme: m.theme }))} disabled={!m || busy} aria-pressed={isKept}
+                  aria-label={m ? `Keep ${m.name} for later` : undefined}><Bookmark size={15} aria-hidden fill={isKept ? "currentColor" : "none"} /> {isKept ? "Kept" : "Keep"}</SecondaryButton>} />;
+            })}
           </ul>
           <p className="rp-hint" role="status">{sample
             ? "Shown with sample products until you add your own. Shoppers see nothing until you publish."
             : `${goods ? "Made with your own products" : "Made with your own name and words"}${mixes?.some((m) => m.ours) ? ". Our photo fills in at the top until you add yours" : goods ? ", photos and words" : ""}. Shoppers see nothing until you publish, and you can switch back for 30 days.`}</p>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@
 export const PASS_RATE = 0.95;
 
 export const SCORES = Object.freeze({
-  "deepseek-ai/deepseek-v4.1-flash-maas": { right: 300, of: 320, forbidden: 0, on: "2026-12-22" },
+  "deepseek-ai/deepseek-v4.1-flash-maas": { right: 345, of: 350, forbidden: 0, on: "2026-12-22" },
   "gemini-3.1-flash-lite": { right: 290, of: 290, forbidden: 0, on: "2026-12-22" },
 });
 

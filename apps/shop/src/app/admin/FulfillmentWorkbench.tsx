@@ -698,7 +698,7 @@ function PartShipmentsSummary({ order, busy, onShipPart }: { order: any; busy: b
             {parts.map((p) => (
               <li key={p.id}>
                 {p.lines.map((l) => `${l.quantity} × ${l.title}`).join(", ")} · {p.trackingCarrier} · <span className="rp-mono">{p.trackingNumber}</span>
-                {p.shippedAt ? ` · ${new Date(p.shippedAt).toLocaleDateString()}` : ""}
+                {p.shippedAt ? ` · ${new Date(p.shippedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""}
               </li>
             ))}
           </ul>

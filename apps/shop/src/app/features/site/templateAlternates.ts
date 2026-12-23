@@ -55,11 +55,14 @@ export function categoryTemplateSurface(design: any, category: any, override?: s
   return id && alternatesFor(design, "collectionPage").some(t => t.id === id) ? altSurface("collectionPage", id) : "collectionPage";
 }
 
+/** The page whose list holds a page's sections: the category pages share the shop page's list (pageParts.ts). */
+export const sectionHome = (surface: string): string => (surface === "collectionPage" ? "storefront" : surface);
+
 /** Which surface holds the sections to show: an alternate without its own section list shows the default's. */
 export function sectionsSurface(design: any, surface: string): string {
   const alt = parseAltSurface(surface);
-  if (!alt) return surface;
-  return Array.isArray(design?.[surface]?.sections) ? surface : alt.base;
+  if (!alt) return sectionHome(surface);
+  return Array.isArray(design?.[surface]?.sections) ? surface : sectionHome(alt.base);
 }
 
 const slug = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "template";
@@ -75,7 +78,11 @@ export function createAlternate(design: any, base: AltBase, name: string, from: 
   let id = slug(clean), n = 2;
   while (taken.includes(id)) id = `${slug(clean).slice(0, 28)}-${n++}`;
   const source = design?.[from] && typeof design[from] === "object" ? JSON.parse(JSON.stringify(design[from])) : {};
-  const sections = Array.isArray(source.sections) ? source.sections.map((s: any) => ({ ...s, id: freshId() })) : [];
+  // The default category page's sections live in the shop page's list: the ones for the shop page alone stay behind.
+  const list = from === "collectionPage"
+    ? (Array.isArray(design?.storefront?.sections) ? design.storefront.sections : []).filter((s: any) => s?.type === "ShopMainSection" || ["all", "categories"].includes(s?.settings?.showOn))
+    : source.sections;
+  const sections = Array.isArray(list) ? list.map((s: any) => ({ ...JSON.parse(JSON.stringify(s)), id: freshId() })) : [];
   const registry = { ...(design?.alternateTemplates || {}), [base]: [...alternatesFor(design, base), { id, name: clean }] };
   // From the default: only its sections, so the alternate keeps following the default's page styles. From another
   // alternate: that one's own page styles come along too.

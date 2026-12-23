@@ -33,8 +33,12 @@ const NOT_STYLE_CONTROLS = new Set([
   "headerSections", "overlaySections", "announcements",
   // Alternate book/collection templates (Page › template card: create / rename / delete).
   "alternateTemplates",
-  // Product page buy box order (Page › Buy box blocks).
+  // Product page pieces (Page › Photos and buying).
   "productInfoBlocks",
+  // Shop page pieces (Page › Products).
+  "shopPieces",
+  // The older switch for "You may also like", read once to hide the part that took its place (pageParts.ts).
+  "showRelatedProducts",
   // Shop language (Text & labels › Shop language: fills the French words into copy).
   "language",
   // The saved design's version number (designFormat.ts): bookkeeping, not a look.

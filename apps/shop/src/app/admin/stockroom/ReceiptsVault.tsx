@@ -1,5 +1,6 @@
 // Tax centre › Receipts: every receipt kept in the period in one list, and the business expenses still missing one,
 // each with an "Attach receipt" button (the old Tax Centre's receipts vault).
+import { fmtD } from "@stockroom/money.js";
 import { useState } from "react";
 
 import { ConfirmDialog, DataTable, EmptyState, GhostButton, SectionCard, TabPanel, Tabs } from "../riso/components";
@@ -76,7 +77,7 @@ export function ReceiptsVaultCard({ rows, money, onSaved, upload = defaultUpload
         <DataTable stackOnPhone caption="Receipts kept" rowKey={(r) => `${r.sourceType}:${r.itemId}:${r.date}:${r.desc}`} rows={kept}
           empty={<EmptyState inline title="No receipts yet" description="Attach one to an expense and it shows up here." />}
           columns={[
-            { key: "d", header: "Date", render: (r) => r.date || "-" },
+            { key: "d", header: "Date", render: (r) => fmtD(r.date) },
             { key: "e", header: "Expense", lead: true, render: (r) => r.desc },
             { key: "a", header: "Amount", numeric: true, render: amount },
             { key: "r", header: "Receipt", render: (r) => <KeptReceipts line={r} onSaved={onSaved} onNote={setNote} /> },
@@ -86,7 +87,7 @@ export function ReceiptsVaultCard({ rows, money, onSaved, upload = defaultUpload
         <DataTable stackOnPhone caption="Expenses missing a receipt" rowKey={(r) => `${r.itemId}`} rows={missing}
           empty={<EmptyState inline title="Every expense has its receipt" />}
           columns={[
-            { key: "d", header: "Date", render: (r) => r.date || "-" },
+            { key: "d", header: "Date", render: (r) => fmtD(r.date) },
             { key: "e", header: "Expense", lead: true, render: (r) => r.desc },
             { key: "a", header: "Amount", numeric: true, render: amount },
             ...(onSaved ? [{ key: "r", header: "Receipt", render: (r: Row) => <MissingActions line={r} onSaved={onSaved} onNote={setNote} upload={upload} /> }] : []),
@@ -96,7 +97,7 @@ export function ReceiptsVaultCard({ rows, money, onSaved, upload = defaultUpload
         <DataTable stackOnPhone caption="Expenses that need no receipt" rowKey={(r) => `${r.itemId}`} rows={notNeeded}
           empty={<EmptyState inline title="Nothing marked" />}
           columns={[
-            { key: "d", header: "Date", render: (r) => r.date || "-" },
+            { key: "d", header: "Date", render: (r) => fmtD(r.date) },
             { key: "e", header: "Expense", lead: true, render: (r) => r.desc },
             { key: "a", header: "Amount", numeric: true, render: amount },
             ...(onSaved ? [{ key: "r", header: "Receipt", render: (r: Row) => <NeedsOneAgain line={r} onSaved={onSaved} onNote={setNote} /> }] : []),

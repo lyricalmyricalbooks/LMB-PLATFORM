@@ -1,5 +1,6 @@
 // Tax centre › Trips and events: the period's trips with their spend, and the old stockroom's trip tools: create a trip,
 // open one (its details, spend by category, expenses and budget), edit or rename it, delete it, download its spreadsheet.
+import { fmtD } from "@stockroom/money.js";
 import { useState } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
@@ -89,7 +90,7 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
           {shownDrives && shownDrives.drives.length > 0 && (
             <DataTable stackOnPhone caption={`Drives, ${money(shownDrives.deduction)} deduction`} rowKey={(d) => String(d.id)} rows={shownDrives.drives}
               columns={[
-                { key: "d", header: "Date", render: (d) => d.date },
+                { key: "d", header: "Date", render: (d) => fmtD(d.date) },
                 { key: "r", header: "Route", lead: true, render: (d) => `${d.from ? `${d.from} to ${d.to}` : d.to}${d.roundTrip ? " and back" : ""}` },
                 { key: "k", header: "Distance", numeric: true, render: (d) => distanceText(d.total, d.unit) },
                 { key: "x", header: "Deduction", numeric: true, render: (d) => money(d.deduction) },
@@ -100,7 +101,7 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
           <DataTable stackOnPhone caption="Expenses" rowKey={(e) => String(e.id)} rows={[...(shown.items || [])].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")))}
             empty={<EmptyState inline title="No expenses on this trip yet" description="Pick this trip when you log an expense." />}
             columns={[
-              { key: "d", header: "Date", render: (e) => e.date || "-" },
+              { key: "d", header: "Date", render: (e) => fmtD(e.date) },
               { key: "w", header: "What", lead: true, render: (e) => e.desc },
               { key: "c", header: "Category", render: (e) => e.cat },
               { key: "o", header: "Paid", numeric: true, render: (e) => `${Number(e.origAmount || 0).toFixed(2)} ${e.origCurrency || ""}` },

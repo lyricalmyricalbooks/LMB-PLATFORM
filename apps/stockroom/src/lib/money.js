@@ -81,7 +81,8 @@ export const roundCents = (n) => Math.round((Number(n) + Number.EPSILON) * 100) 
 // Date.toLocaleDateString with options builds a fresh Intl.DateTimeFormat on
 // every call (~150x slower than reusing one), and fmtD runs once per row in the
 // sales, expense and invoice tables, so build the formatter once.
-const DATE_FMT_EN_GB = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+// "Dec 22, 2026": the way every date in the admin reads (one style since 22 December 2026; it was "22 Dec 2026").
+const DATE_FMT = new Intl.DateTimeFormat('en-CA', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export const fmtD = (d) => {
   if (!d || d === '—' || d === 'Invalid Date') return '—';
@@ -91,7 +92,7 @@ export const fmtD = (d) => {
     if (!isNaN(noon.getTime())) dt = noon;
   }
   if (isNaN(dt.getTime())) return '—';
-  return DATE_FMT_EN_GB.format(dt);
+  return DATE_FMT.format(dt);
 };
 
 /** @param {Book | null | undefined} book @returns {string} */

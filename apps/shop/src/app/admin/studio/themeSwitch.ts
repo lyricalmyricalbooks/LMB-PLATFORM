@@ -50,7 +50,7 @@ function styleFields() {
 }
 
 const PAGE_NAMES: Record<string, string> = {
-  heroPage: "Home", storefront: "Shop", productPage: "Book page", collectionPage: "Collection page", cartPage: "Bag",
+  heroPage: "Home", storefront: "Shop page", productPage: "Book page", collectionPage: "Category pages", cartPage: "Bag",
   page: "Custom pages", page404: "Page not found", wishlistPage: "Wishlist", accountPage: "Account", trackingPage: "Order tracking", bookingsPage: "Book a time", eventsPage: "Events", classesPage: "Classes", supportPage: "Support", membershipPage: "Membership", rentalsPage: "Rentals",
 };
 const pageName = (surface: string) => PAGE_NAMES[surface] || (surface.startsWith("page:") ? `Page “${surface.slice(5)}”` : surface);
@@ -82,7 +82,7 @@ export function themeBaseFor(theme: any, look: Record<string, any>): ThemeBase {
   const { themeLibraryPreset: _id, ...keys } = look;
   const base: ThemeBase = { id: theme.id, name: styledName(theme), look: keys, sig: theme.baseSig || lookSignature(theme) };
   const version = starterVersion(theme.id);
-  return { ...base, ...(theme.styleId ? { style: theme.styleId } : {}), ...(version ? { version } : {}) };
+  return { ...base, ...(theme.styleId ? { style: theme.styleId } : {}), ...(version ? { version } : {}), ...(theme.mix ? { mix: theme.mix } : {}) };
 }
 
 /** The look the design's own edits are measured against: its stored base, else the ready-made look out of the box. */

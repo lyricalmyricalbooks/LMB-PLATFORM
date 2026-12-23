@@ -2097,12 +2097,14 @@ if (new URLSearchParams(location.search).get("page") === "design") {
   ];
   const { setThemeBackend } = await import("../app/admin/themeStore");
   const draft = { ...live, primaryColor: "#2a4d8f", copy: { cartTitle: "Your bag" } };
-  setThemeBackend({
-    open: async () => ({ draft, rev: 1, savedThemes: q.get("back") ? [
+  // Kept in memory, so Mix your own › Keep can be tried end to end.
+  let savedThemes: any[] = q.get("back") ? [
       { id: "switch-back", name: "Your website before Gallery", savedAt: new Date(Date.now() - 2 * 864e5).toISOString(), design: { themeBase: { id: "juniper-catalogue" } }, from: "Catalogue", to: "Gallery" },
       { id: "spring", name: "Spring", savedAt: "2026-10-01T12:00:00.000Z", design: {} },
-    ] : [] }),
-    write: async (rev: number) => rev + 1, saveThemes: async () => {}, fieldUpdate: async () => {}, readField: async () => undefined,
+    ] : [];
+  setThemeBackend({
+    open: async () => ({ draft, rev: 1, savedThemes }),
+    write: async (rev: number) => rev + 1, saveThemes: async (_before: any[], next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,
     watch: () => () => {},
   } as any);
 }
@@ -2113,7 +2115,9 @@ if (new URLSearchParams(location.search).get("page") === "design") {
 if (new URLSearchParams(location.search).get("mix")) {
   const { libraryLook } = await import("../app/admin/lookGallery");
   const { starterSampleBooks } = await import("../app/admin/studio/presetContent");
-  const products = starterSampleBooks(libraryLook("starter-gallery"));
+  // `&photos=few`: most of them have no photo yet.
+  const few = new URLSearchParams(location.search).get("photos") === "few";
+  const products = starterSampleBooks(libraryLook("starter-gallery")).map((b: any, i: number) => (few && i > 2 ? { ...b, photos: [], photoUrl: "" } : b));
   const api = adminApi as any;
   (shopProfile as any).name = "Fern & Kiln";
   api.getFirstWeek = async () => ({ publishes: "other", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });
@@ -2261,6 +2265,9 @@ let helperShown = false;
     const { shopHelperApi } = await import("../app/admin/shopHelper");
     let helper: any = { available: true, on: sample !== "off", limitCents: 500, usedCents: sample === "full" ? 500 : sample === "trial" ? 18 : 142, currency: "CAD", trial: sample === "trial", trialLimitCents: 100, stopped: sample === "unpaid" ? "unpaid" : "", history: [{ month: "2026-11", billedCents: 231, freeCents: 0 }, { month: "2026-10", billedCents: 40, freeCents: 100 }] };
     shopHelperApi.call = async ({ op: _op, ...change } = {}) => (helper = { ...helper, ...change });
+    const { ownAiApi } = await import("../app/admin/shopHelper");
+    let ownAis = { address: "https://colophon.example/api/ai/mcp", links: sample === "own" ? [{ id: "ai-1", name: "Claude", by: "owner@example.com", createdAt: "2026-12-20T14:00:00Z", lastUsedAt: "2026-12-22T14:00:00Z" }] : [] };
+    ownAiApi.call = async (body) => (ownAis = body.op === "unlink" ? { ...ownAis, links: [] } : ownAis);
     // The helper's chat answers with a sample plan: "code" or "new" for the other kinds, "refund" for words only.
     const { shopActionsApi } = await import("../app/admin/shopHelper");
     const line = (product: string, field: string, label: string, from: unknown, to: unknown) => ({ product, productId: product, variantId: "", field, label, from, to });
@@ -2278,9 +2285,12 @@ let helperShown = false;
       await new Promise((done) => setTimeout(done, 600));
       if (sample === "full") throw new Error("This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.");
       if (body.op === "list") return { changes: past };
+      if (body.op === "waiting") return { waiting: sample === "own" ? 2 : 1 };
+      if ((body.op === "apply" || body.op === "dismiss") && /^a\d/.test(body.id)) return { change: plan("Change 1 product", { status: body.op === "apply" ? "done" : "dismissed" }) };
       const step = (on: string, status: string, over: object) => ({ on, status, note: "", changes: [], make: null, ...over });
       const seen = (id: string, over: object): any => ({ type: "change", id, summary: "", asked: "", by: "owner@example.com", approvedBy: "", undoneBy: "", model: "deepseek-ai/deepseek-v4.1-flash-maas", secondOpinion: false, createdAt: "2026-12-22T15:00:00Z", approvedAt: "", undoneAt: "", status: "done", changes: [], make: null, skipped: [], ...over });
       if (body.op === "activity") return { more: body.before ? "" : "2026-12-01T00:00:00Z", activity: body.before ? [seen("a9", { summary: "Add the draft product “Linen tea towel”", asked: "Add a linen tea towel for $14", createdAt: "2026-11-30T15:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-11-30T15:01:00Z", make: { type: "product", data: { title: "Linen tea towel", retailPrice: 14, stockLevel: 0 } } })] : [
+        ...(sample === "own" ? [seen("a0", { summary: "Change 2 products", by: "Claude", outside: true, model: "", createdAt: "2026-12-22T15:10:00Z", status: "proposed", changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13), line("Fig leaf candle", "retailPrice", "Price", 22, 24)] })] : []),
         seen("a1", { summary: "Change 1 product", asked: "Put the press shirt up to $34", by: "sam@example.com", status: "proposed", changes: [line("Press shirt", "retailPrice", "Price", 30, 34)] }),
         seen("a2", { summary: "Put 2 products on sale, 20% off", asked: "Both candles 20% off until Sunday, please", model: "gemini-3.1-flash-lite", secondOpinion: true, createdAt: "2026-12-21T16:20:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-21T16:22:00Z", changes: sale().changes.slice(0, 5) }),
         seen("a3", { type: "job", summary: "Holiday prices", asked: "Fig candle to $25 now and back to $22 on January 4", status: "running", createdAt: "2026-12-20T14:00:00Z", approvedBy: "owner@example.com", approvedAt: "2026-12-20T14:01:00Z", steps: [step("2026-12-20", "done", { summary: "Change 1 product", changes: [line("Fig leaf candle", "retailPrice", "Price", 22, 25)] }), step("2027-01-04", "waiting", { summary: "Change 1 product", changes: [line("Fig leaf candle", "retailPrice", "Price", 25, 22)] })] }),
@@ -2310,8 +2320,13 @@ let helperShown = false;
         { id: "week", title: "Your week", why: "What sold, what stalled and what to do next.", report: "week" as const, prepareLabel: "Read it" },
       ] };
       if (body.op === "propose" && (body.request as any)?.action === "sale.start") return { change: (current = plan("Put 2 products on sale at 30% off", { changes: [line("Linen tea towel", "salePrice", "Sale price", null, 9.8), line("Winter print, A3", "salePrice", "Sale price", null, 31.5)] })) };
+      if (body.op === "propose" && (body.request as any)?.action === "product.update") return { change: (current = plan("Change the Google words of 2 products", { changes: [
+        line("Round bud vase", "metaTitle", "Search title", "", "Round bud vase in hand-thrown terracotta"), line("Round bud vase", "metaDescription", "Search description", "", "A small terracotta vase with a narrow neck, thrown by hand for a stem or two of dried grass or a single flower."),
+        line("Studio mug", "metaDescription", "Search description", "", "A stoneware mug that holds a proper cup of tea, glazed in moss or sand and fired twice so it stands up to every day."),
+      ] })) };
       if (body.op === "propose") return { change: (current = plan("Set the stock of Round bud vase to 13", { changes: [line("Round bud vase", "stockLevel", "Stock", 1, 13)] })) };
       if (body.op === "skip") return {};
+      if (body.op === "miss") return {};
       if (body.op === "ask") {
         if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
         if (/never|remember/i.test(body.words)) return { remember: [{ kind: "never_sale" as const, productId: "set", text: "Never put Gift set on sale" }] };
@@ -2341,7 +2356,13 @@ let helperShown = false;
       bought("1031", 13, [["m", "Studio mug", 2, 32]], { fulfillmentStatus: "delivered", status: "completed" }), bought("1030", 15, [["v", "Round bud vase", 2, 38]], { fulfillmentStatus: "delivered", status: "completed" }),
     ]);
     const kept = (id: string, title: string, stockLevel: number, retailPrice: number) => ({ id, title, stockLevel, retailPrice, trackInventory: true, status: "published", createdAt: ago(300) });
-    helperData.books = async () => [kept("v", "Round bud vase", 1, 38), kept("m", "Studio mug", 15, 32), kept("c", "Cedar and smoke candle", 0, 24), kept("t", "Linen tea towel", 42, 14), kept("p", "Winter print, A3", 26, 45)];
+    // "Get found on Google": two mugs without Google words, one photo missing, a home page still on its starting words.
+    const said: Record<string, string> = { v: "A small round vase with a narrow neck, thrown by hand in terracotta for a stem or two of dried grass.", m: "A stoneware mug that holds a proper cup of tea, glazed in moss or sand and fired twice.", c: "Cedar" };
+    helperData.pages = async () => [{ id: "about", slug: "about", title: "About the studio", status: "published", updatedAt: ago(20), body: "<p>We make pots.</p>" }];
+    helperData.settings = async () => ({ info: { name: "Harbour Clay" } });
+    helperData.searched = async () => [{ key: "https://shop.example/products/round-bud-vase", clicks: 1, impressions: 640, ctr: 0.0016, position: 7 }];
+    const plain = async () => [kept("v", "Round bud vase", 1, 38), kept("m", "Studio mug", 15, 32), kept("c", "Cedar and smoke candle", 0, 24), kept("t", "Linen tea towel", 42, 14), kept("p", "Winter print, A3", 26, 45)];
+    helperData.books = async () => (await plain()).map((b) => ({ ...b, slug: b.title.toLowerCase().replace(/ /g, "-"), description: said[b.id] || "", photos: b.id === "t" ? [] : [{ url: "/sample.png", altText: b.title }] }));
     helperData.reorder = async () => { const { buildReorder } = await import("../app/admin/reorderList"); return buildReorder({ stockroom: null, shopBooks: await helperData.books(), paidOrders: await helperData.orders(), shopThreshold: 5 }); };
     helperData.reorderTab = () => "reorder";
     helperData.adjust = async () => ({ ok: true, from: 0, to: 1, patch: {} }) as never;
@@ -2355,7 +2376,7 @@ let helperShown = false;
     const words: Record<string, object> = {
       newsletterDraft: { subject: "Winter hours, and new mugs from Ana", body: "Our winter hours start on Monday: we're open 10 to 4.\n\nAna's new mugs are in, and they're on the shelf now.\n\nWe're also open late on the 18th, until 8, if you'd like to come by after work." },
       bookDescription: { description: "A sample description written for you to check." },
-      bookSeo: { metaTitle: "A sample search title", metaDescription: "A sample search summary, written for you to check before you save it." },
+      bookSeo: { metaTitle: "A sample search title", metaDescription: "A sample search summary, written for you to check before you save it to your product." },
       photoAlt: { alt: "A sample photo description" },
       messageReply: { reply: "Hi Priya,\n\nYes, I can send it this week. It usually takes 2 to 3 working days to reach Ottawa.\n\nThanks" },
       slipRead: { supplier: "Harbour Clay Co.", number: "PS-118", date: "2026-12-21", total: "312.00", currency: "CAD", lines: [{ name: "Round bud vase", qty: 12 }, { name: "Studio mug moss", qty: 24 }, { name: "Kiln wash 1kg", qty: 1 }] },

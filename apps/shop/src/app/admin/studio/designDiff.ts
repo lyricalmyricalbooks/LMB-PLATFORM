@@ -53,7 +53,8 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   sharedBlocks: { area: "Page", label: "Shared blocks" },
   sharedLists: { area: "Page", label: "Reusable lists" },
   alternateTemplates: { area: "Page", label: "Book & collection templates" },
-  productInfoBlocks: { area: "Page", label: "Buy box blocks" },
+  shopPieces: { area: "Page", label: "Products on the shop page: the pieces and their order" },
+  productInfoBlocks: { area: "Page", label: "Photos and buying: the pieces and their order" },
   colorSchemes: { area: "Style · Colour schemes", label: "Colour schemes" },
   announcements: { area: "Style · Header & announcement bar", label: "Announcement messages" },
 };

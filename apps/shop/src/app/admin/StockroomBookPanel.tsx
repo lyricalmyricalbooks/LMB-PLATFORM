@@ -9,6 +9,7 @@ import { stockroomBridge, type StockroomBook, type StockroomMatch } from "./stoc
 import { applyShelfCount, shelfCountPlan, shelfCountWords } from "./shelfCount";
 import { describeResult, stockroomWriteApi } from "./stockroom/stockroomWrite";
 import { localDay } from "@stockroom/calendar-day.js";
+import { shopMoney } from "../../shared/shopCurrency";
 
 
 /** The stockroom's channel names, in the words the rest of the admin uses. */
@@ -26,7 +27,7 @@ function Refusal({ words }: { words: (t: string) => string }) {
 export function money(amount: number, cur: string): string {
   if (!cur) return amount.toFixed(2);
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency: cur }).format(amount);
+    return cur === "CAD" || cur === "USD" ? shopMoney(amount, cur) : new Intl.NumberFormat(undefined, { style: "currency", currency: cur }).format(amount);
   } catch {
     return `${amount.toFixed(2)} ${cur}`.trim();
   }

@@ -4,12 +4,12 @@ import type { DiffItem } from "./studio/designDiff";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "Published 6 Nov" (the year only when it isn't this one), or "" when the date is missing or unreadable. */
+/** "Published Nov 6" (the year only when it isn't this one), or "" when the date is missing or unreadable. */
 export function publishedLine(at: unknown, now = new Date()): string {
   const d = typeof at === "string" || typeof at === "number" ? new Date(at) : null;
   if (!d || Number.isNaN(d.getTime())) return "";
-  const year = d.getFullYear() === now.getFullYear() ? "" : ` ${d.getFullYear()}`;
-  return `Published ${d.getDate()} ${MONTHS[d.getMonth()]}${year}`;
+  const year = d.getFullYear() === now.getFullYear() ? "" : `, ${d.getFullYear()}`;
+  return `Published ${MONTHS[d.getMonth()]} ${d.getDate()}${year}`;
 }
 
 /** The live look's name: the theme it started from, or "Your own" when it was made from scratch. */
