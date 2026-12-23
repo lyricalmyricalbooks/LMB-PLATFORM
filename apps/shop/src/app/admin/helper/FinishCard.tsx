@@ -42,8 +42,7 @@ export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; 
   const busy = finish?.busy;
   const final = finish?.run.startsWith("delete");
   const rows: [string, string][] = [...(open.rows || []), ...(waits && ready ? ready.rows : [])];
-  const seen = new Set<string>();
-  const shown = rows.filter(([name]) => !seen.has(name) && !!seen.add(name));
+  const shown = [...new Map(rows)];
   const openButton = (kind: "primary" | "secondary") => <button type="button" className={`rp-btn rp-btn-${kind} rp-btn-sm`} disabled={!!busy} onClick={openIt}>{open.button || "Open it"}</button>;
   return (
     <div className="hp-card" data-status={status === "done" ? "done" : undefined}>

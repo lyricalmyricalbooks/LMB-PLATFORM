@@ -1,10 +1,9 @@
 // The helper and everyday settings, and the stockroom's pages (overnight round, steps 15 and 16, 23 December 2026).
 // Shop details and policies change with a yes. Payments, tax, the team, sign-in and the plan stay the owner's: the
-// helper only opens the page. The stockroom's books live with the stockroom, so an expense, a count or a supplier order
-// opens filled in and the owner saves it there.
+// helper only opens the page. The stockroom's books live with the stockroom, so a count or the reorder list
+// opens and the owner saves it there.
 "use strict";
-const { shopDate } = require("../shared/preorder");
-const { refuse, text, given, listed, money, day, dayWords, lineAt } = require("./common");
+const { refuse, text, given, listed, lineAt } = require("./common");
 
 const PATH = "settings/website";
 const DETAILS = {
@@ -16,12 +15,6 @@ const PAGES = {
   payments: "Payments", taxes: "Sales tax", team: "Team", security: "Security", plan: "Plan and billing", shipping: "Shipping", notifications: "Emails",
   google: "Google", apps: "Apps", data: "Your data", move: "Move your shop", close: "Close shop",
 };
-// The same list as admin/stockroom/taxExpense.ts EXPENSE_CATEGORIES (settings.test.js compares them).
-const EXPENSES = [
-  "Software & Subscriptions", "Marketing & Advertising", "Printing & Production", "Editorial & Proofreading", "Illustration & Photography", "Rights & Permissions",
-  "ISBN, Barcodes & Cataloging", "Shipping & Postage", "Warehousing & Fulfillment", "Packaging Materials", "Office Supplies", "Home Office", "Travel", "Meals & Entertainment",
-  "Professional Services", "Sales Processing Fees", "Books, Research & Reference", "Events & Exhibitions", "Other",
-];
 
 async function details(ctx, request) {
   const { data } = await ctx.read(PATH), lines = [];
@@ -78,21 +71,6 @@ async function pageOpen(_ctx, request) {
   return { tab: `settings/${page}`, title: name, button: `Open ${name}`, hint: "You change this one yourself.", rows: [] };
 }
 
-async function expenseOpen(ctx, request) {
-  const desc = text(request.what, 200), amount = money(request.amount, "Say how much it was.");
-  if (!desc) refuse("Say what it was for.");
-  if (!(amount > 0)) refuse("Say how much it was.");
-  const on = day(request.day) || shopDate(ctx.now);
-  if (on > shopDate(ctx.now)) refuse("That day hasn't come yet.");
-  const cat = EXPENSES.find((c) => c.toLowerCase() === String(request.category ?? "").trim().toLowerCase()) || "Other";
-  const currency = /^[A-Za-z]{3}$/.test(String(request.currency ?? "").trim()) ? String(request.currency).trim().toUpperCase() : "";
-  return {
-    tab: "stockroom/expenses", title: "New expense", button: "Open it in Expenses", hint: "It's saved when you press Add expense there.",
-    prefill: { expense: { desc, cat, date: on, amount: String(amount), ...(currency ? { currency } : {}) } },
-    rows: [["For", desc], ["Amount", `${amount.toFixed(2)}${currency ? ` ${currency}` : ""}`], ["Day", dayWords(on)], ["Kind", cat]],
-  };
-}
-
 const reorderOpen = async (ctx, request) => {
   const picked = given(request.products) ? await ctx.products(request.products, { max: 40 }) : [];
   return { tab: "reorder", title: "What to order", button: "Open the reorder list", hint: "It works out how many to order. You send the order yourself.", rows: picked.length ? [["Look for", listed(picked.map((p) => text(p.book.title, 200)), 12)]] : [] };
@@ -107,11 +85,9 @@ module.exports = {
   opens: {
     "settings.open": { ai: `page (${Object.keys(PAGES).join(", ")}): open a settings page for what only the owner may change (payments, tax, the team, sign-in, the plan). Only when the owner asks for that page or setting, never as a step you added to a plan yourself`, plan: pageOpen },
     "page.open": { ai: `place (one of: ${Object.entries(PLACES).map(([id, [name, holds]]) => `${id} = ${name}${holds ? ` (${holds})` : ""}`).join("; ")}): open any other page, when the owner asks to go there or asks for something real that only that page does. Never when something above does it, never for a question you can answer, and never as a step you added yourself`, plan: placeOpen },
-    "expense.log": { ai: `what, amount, day?, currency? (only when named), category? (${EXPENSES.join("; ")}): open a new expense filled in; the owner saves it`, plan: expenseOpen },
     "stock.reorder": { ai: "products? (ids): open the reorder list, which works out what to order from suppliers and how many", plan: reorderOpen },
     "stock.count": { ai: "open a stock count, to count what is on the shelf", plan: countOpen },
   },
-  EXPENSES,
   PAGES,
   PLACES,
 };

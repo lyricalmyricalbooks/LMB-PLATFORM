@@ -35,7 +35,8 @@ const PARTS = [
   { part: "website", about: "the home page, its words, sections, colours, the announcement line at the top, new pages, sending an old web address to a new page", areas: [require("./website"), require("./redirects")] },
   { part: "stock", about: "copies in the stockroom: what is on hand and where, copies that came in, places, sales made in person or elsewhere, taking one back, ordering from suppliers and their deliveries", areas: [require("./stockroom")] },
   { part: "stockists", about: "shops that sell for the owner (stockists, consignment): what they hold, sold, sent back and owe; invoices, reminders, quotes, repeating invoices", areas: [require("./stockists")] },
-  { part: "settings", about: "shop details and policies, writing down what the shop paid for, counting the stock, what is running low to reorder, opening any page of the admin", areas: [require("./settings")] },
+  { part: "money", about: "the books: what the shop paid for, bills to pay, repeating costs, trips and drives, sales tax returns, what authors or partners are owed, and any question about profit, spending, cash, what is owed or what the stock is worth", areas: [require("./money")] },
+  { part: "settings", about: "shop details and policies, counting the stock, what is running low to reorder, opening any page of the admin", areas: [require("./settings")] },
 ];
 const AREAS = PARTS.flatMap(({ areas }) => areas);
 

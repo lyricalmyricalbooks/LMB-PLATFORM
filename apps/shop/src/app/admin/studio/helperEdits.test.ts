@@ -48,6 +48,18 @@ describe("the page as the AI reads it", () => {
 
 describe("the AI's answer as edits", () => {
   const design = start(), ctx = ctxFor(design);
+  it("puts the product page's photos in a grid, and back", () => {
+    const on = ctxFor(design, { surface: "productPage", pageName: "Product page" });
+    const swap = (to: string) => (find: (test: (r: Ref) => boolean) => string) => ({ edits: [edit({ do: "swap", part: find((r) => r.kind === "product-page"), value: to })] });
+    const { edits, after, missed } = ask(on, swap("grid"));
+    expect([missed, edits.map((e) => e.label)]).toEqual([0, ["Photos in a grid"]]);
+    expect(resolveProductDesign(after, "productPage").productImageLayout).toBe("grid");
+    expect(resolveProductDesign(ask({ ...on, design: after }, swap("slider")).after, "productPage").productImageLayout).toBe("slider");
+  });
+  it("doesn't call the letters missed when they are said twice", () => {
+    const { edits, missed } = ask(ctx, () => ({ letters: "bookish", edits: [edit({ do: "option", part: "look", words: [{ field: "value", value: "bookish" }] })] }));
+    expect([missed, edits.map((e) => e.key)]).toEqual([0, ["letters"]]);
+  });
   it("does the ask on the plan: warmer, and mugs first", () => {
     const list = withProducts(design)!;
     const { edits, after, missed } = ask(ctx, (find) => ({
