@@ -1,10 +1,10 @@
 // Photos on the page (Studio plan phase 1, 2 December 2026). Runs inside previewBridge's closure, after the canvas
 // tools, so it shares their look (toolButton, icon, INK, UI) and the bridge's helpers (closest, sid, bid, send, mode).
-// Click a section's or card's own photo for a small bar: Change photo, Move (only where the page honours it) and
-// Describe. Double-click a photo to replace it. Studio checks every message against the section's fields.
+// Click a section's or card's own photo for a small bar: Move (only where the page honours it) and Describe, and on a
+// phone Change photo. On a computer the click opens Choose a photo in the panel. Double-click a photo to replace it. Studio checks every message against the section's fields.
 export const PHOTO_TOOLS_SOURCE = String.raw`
   ICONS.image='M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4M15.5 9.5h.01';ICONS.focus='M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';ICONS.alt='M5 7h14M5 12h14M5 17h9';
-  var photoMap=[],photoSel=null,photoBar=null,photoRing=null,focusLayer=null;
+  var photoMap=[],photoPanel=false,photoSel=null,photoBar=null,photoRing=null,focusLayer=null;
   function sameUrl(a,b){if(!a||!b)return false;try{return new URL(a,location.href).href===new URL(b,location.href).href;}catch(err){return a===b;}}
   function urlOf(n){if(!n||n.nodeType!==1)return null;if(n.tagName==='IMG')return n.getAttribute('src');
     try{var bg=getComputedStyle(n).backgroundImage,m=bg&&bg.match(/url\(["']?([^"')]+)["']?\)/);return m?m[1]:null;}catch(err){return null;}}
@@ -31,9 +31,11 @@ export const PHOTO_TOOLS_SOURCE = String.raw`
     photoBar=overlay('toolbar','Photo tools');photoBar.setAttribute('data-studio-photo-bar','');
     photoBar.style.cssText='position:fixed;z-index:100000;display:flex;align-items:center;gap:2px;padding:4px;background:#fff;color:'+INK+';border-radius:14px;box-shadow:0 0 0 1px rgba(31,30,27,.12),0 8px 22px rgba(31,30,27,.2);'+UI;
     var item=photoSel.item;
-    photoBar.appendChild(primary(toolButton('Change photo',function(){send({type:'PHOTO_REPLACE',sectionId:item.sectionId,blockId:item.blockId,key:item.key});},false,'image')));
+    // On a computer the click already opened Choose a photo in the panel.
+    if(!photoPanel)photoBar.appendChild(primary(toolButton('Change photo',function(){send({type:'PHOTO_REPLACE',sectionId:item.sectionId,blockId:item.blockId,key:item.key});},false,'image')));
     if(canFocus(n))photoBar.appendChild(toolButton('Move the photo',function(){startFocus();},false,'focus','Move'));
     if(item.altKey)photoBar.appendChild(toolButton('Photo description',function(){send({type:'PHOTO_ALT',sectionId:item.sectionId,blockId:item.blockId,key:item.key,alt:item.alt});},false,'alt','Describe'));
+    if(!photoBar.childElementCount){photoBar.remove();photoBar=null;if(focusLayer)placeFocus();return;}
     var bw=photoBar.offsetWidth||220;photoBar.style.left=Math.max(8,Math.min(innerWidth-bw-8,r.left+10))+'px';photoBar.style.top=Math.max(8,Math.min(innerHeight-48,r.top+10))+'px';
     if(focusLayer)placeFocus();
   }
@@ -49,11 +51,11 @@ export const PHOTO_TOOLS_SOURCE = String.raw`
     focusLayer.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();dropFocus();}};
     placeFocus();focusLayer.focus();}
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
-    if(d.type==='SET_PHOTO_MAP'&&Array.isArray(d.items)){photoMap=d.items;if(photoSel){var keep=photoMap.find(function(x){return x.sectionId===photoSel.item.sectionId&&x.blockId===photoSel.item.blockId&&x.key===photoSel.item.key;});if(keep){if(!sameUrl(keep.url,photoSel.item.url))photoSel.node=null;photoSel.item=keep;drawPhoto();}else dropPhoto();}}
+    if(d.type==='SET_PHOTO_MAP'&&Array.isArray(d.items)){photoMap=d.items;photoPanel=d.panel===true;if(photoSel){var keep=photoMap.find(function(x){return x.sectionId===photoSel.item.sectionId&&x.blockId===photoSel.item.blockId&&x.key===photoSel.item.key;});if(keep){if(!sameUrl(keep.url,photoSel.item.url))photoSel.node=null;photoSel.item=keep;drawPhoto();}else dropPhoto();}}
     if(d.type==='STUDIO_MODE')dropPhoto();
   });
   document.addEventListener('click',function(e){if(mode!=='edit'||closest(e.target,'[data-studio-overlay]')||closest(e.target,'[contenteditable]'))return;
-    var p=editing?null:photoAt(e.clientX,e.clientY,e.target);if(p){photoSel=p;drawPhoto();}else if(photoSel)dropPhoto();},true);
+    var p=editing?null:photoAt(e.clientX,e.clientY,e.target);if(p){photoSel=p;drawPhoto();if(photoPanel)setTimeout(function(){send({type:'PHOTO_SELECT',sectionId:p.item.sectionId,blockId:p.item.blockId,key:p.item.key});},0);}else if(photoSel)dropPhoto();},true);
   document.addEventListener('dblclick',function(e){if(mode!=='edit'||editing||closest(e.target,'[data-studio-overlay]'))return;var p=photoAt(e.clientX,e.clientY,e.target);if(!p)return;
     e.preventDefault();photoSel=p;drawPhoto();send({type:'PHOTO_REPLACE',sectionId:p.item.sectionId,blockId:p.item.blockId,key:p.item.key});},true);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&photoSel&&!focusLayer&&!editing)dropPhoto();});

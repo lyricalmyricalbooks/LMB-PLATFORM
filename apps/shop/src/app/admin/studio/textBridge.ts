@@ -84,7 +84,7 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     if(target.kind!=='section'||target.shared){var where=document.createElement('span');where.textContent=target.shared?'Everywhere this block is used':'On every page';where.style.cssText='padding:0 8px 0 10px;white-space:nowrap;color:#6b675f;font-weight:500;';toolbar.appendChild(where);}
     if(toolbar.childElementCount)toolbar.appendChild(divider());
     toolbar.appendChild(primary(toolButton('Done',function(){finish(false);})));toolbar.lastChild.style.border='0';
-    editingNode=field;editing=function(cancel){finish(cancel===true);};
+    place(hover,null,'');editingNode=field;editing=function(cancel){finish(cancel===true);};
     send({type:'TEXT_EDIT_START',label:target.label||'Text',session:session});place(hover,null);draw();
     if(target.format!=='html'&&field.textContent!==originalValue)field.textContent=originalValue;else if(!held)field.innerHTML=originalHtml;
     field.setAttribute('contenteditable',target.format==='html'?'true':'plaintext-only');field.focus({preventScroll:true});
