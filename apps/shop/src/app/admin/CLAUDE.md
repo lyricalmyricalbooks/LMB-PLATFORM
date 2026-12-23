@@ -35,6 +35,9 @@ another admin call takes it from its own small file the same way. `adminApiImpor
   with a box for their own words (Julian, 26 November 2026; `offerStage.ts` `otherWords`).
 - Shop words: wrap new admin words in `w(...)` (`useShopWords`) so non-book and services shops read their own nouns. A new shopper word containing "book" needs a starter word in `sells.ts` or `BOOK_ONLY_COPY` (`sells.test.ts`).
 
+- **The frame** (`riso/frame.css`): a page's picture and colour come from `riso/areas.ts`; an empty page uses `EmptyState sketch`.
+  Check every page with few records and at 719px wide too, not only full and at 1440 (`docs/agent-notes/admin/2026-12-23-bolder-frame.md`).
+
 ### Menu and routing
 - Every page sits in exactly one menu item (`riso/nav.ts` `MENU`/`COMBINED_MENU`/services menus; `nav.test.ts`). A new admin page goes in `ADMIN_TABS`, sub tabs in `SUB_TABS` via `useSubTab`; keep old ids and slugs working (aliases in `MOVED`).
 - A new stockroom page in the combined admin goes in `STOCKROOM_PAGES` and `COMBINED_MENU` (`combined.test.ts`). Book figures come from the stockroom (`stockroomBridge.ts`), never a copy here.

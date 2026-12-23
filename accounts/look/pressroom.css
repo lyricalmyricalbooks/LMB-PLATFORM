@@ -1,10 +1,4 @@
 /* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
-/* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
-/* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
-/* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
-/* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
-/* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
-/* GENERATED from shared/admin-look/pressroom.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
 /*
  * Riso Press — the admin application design system
  * -----------------------------------------------------
@@ -2697,19 +2691,6 @@ div.rp-listcard-main { cursor: default; }
 .rp:not(.studio-editor) .od-phone .od-figures.rp-kpi-grid > .rp-metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 /* Empty pages (simpler admin, change 5): a faint drawing of what the page will hold, above the one line and the button. */
-.rp:not(.studio-editor) .rp-state-sketch { display: grid; gap: 8px; width: min(100%, 360px); margin-bottom: 8px; opacity: .55; }
-.rp:not(.studio-editor) .rp-state-sketch > span { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--rp-surface-2); }
-.rp:not(.studio-editor) .rp-state-sketch > span > i { display: block; height: 8px; border-radius: 999px; background: var(--rp-border); }
-.rp:not(.studio-editor) .rp-state-sketch > span > i:first-child { width: 38%; }
-.rp:not(.studio-editor) .rp-state-sketch > span > i:last-child { width: 18%; margin-left: auto; }
-.rp:not(.studio-editor) .rp-state-sketch[data-kind="cards"] { grid-template-columns: repeat(3, 1fr); }
-.rp:not(.studio-editor) .rp-state-sketch[data-kind="cards"] > span { flex-direction: column; align-items: flex-start; height: 72px; }
-.rp:not(.studio-editor) .rp-state-sketch[data-kind="cards"] > span > i:first-child { width: 70%; }
-.rp:not(.studio-editor) .rp-state-sketch[data-kind="cards"] > span > i:last-child { width: 40%; margin: auto 0 0; }
-.rp:not(.studio-editor) .rp-state-sketch[data-kind="calendar"] { grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.rp:not(.studio-editor) .rp-state-sketch[data-kind="calendar"] > span { flex-direction: column; height: 56px; padding: 8px 6px; }
-.rp:not(.studio-editor) .rp-state-sketch[data-kind="calendar"] > span > i { width: 100% !important; margin: 0 !important; }
-.rp:not(.studio-editor) .rp-state[data-sketch] .rp-state-icon { display: none; }
 
 /* Simpler admin, change 9: the "?" beside each page title opens Help with that page's answers first. */
 .rp-page-titlerow { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -2815,6 +2796,10 @@ div.rp-listcard-main { cursor: default; }
 
 /* Online store › website picker (one website picker plan, 26 November 2026): your website with its colours, the other
    starters as cards with real screenshots, and the full-screen preview. Tokens only. */
+/* Your website's pages: an icon before each name, sky once the page is live. */
+.rp-page-row { display: flex; align-items: center; gap: 12px; }
+.rp-page-mark { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px; background: var(--rp-surface-inset); color: var(--rp-text); }
+.rp-page-mark[data-live] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp-website-mine { padding: 22px; display: grid; gap: 18px; }
 .rp-website-mine-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; align-items: center; }
 .rp-website-mine-grid[data-own] { grid-template-columns: 1fr; }

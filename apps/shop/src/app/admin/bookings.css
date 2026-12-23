@@ -23,6 +23,15 @@
 .rp .bkg-requests-tile[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--rp-primary); }
 .rp .bkg-requests-tile:disabled { cursor: default; }
 .rp .bkg-requests-tile:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+/* Who is next, how the week fills up, who is waiting (23 December 2026). */
+.rp .bkg-bento > .bkg-tile { position: relative; display: flex; flex-direction: column; }
+.rp .bkg-next:has(.bkg-next-face) { padding-right: 116px; }
+.rp .bkg-next-face { position: absolute; top: 50%; right: 26px; transform: translateY(-50%); }
+.rp .bkg-bento .rp-bars { flex: none; height: 64px; min-height: 0; margin-top: auto; padding-top: 14px; gap: 4px; }
+.rp .bkg-bento .rp-bars-axis { padding-top: 4px; font-size: 11px; }
+.rp .bkg-tile-mark { position: absolute; right: 22px; bottom: 22px; color: var(--rp-text-muted); }
+.rp .bkg-requests-tile .rp-initialstack { display: flex; margin-top: auto; padding-top: 12px; }
+.rp .bkg-requests-tile .rp-initialstack .rp-initials { display: grid; box-shadow: 0 0 0 2px var(--rp-tile-apricot); }
 /* The one notes line: Beta, whether bookings are on, Copy link, Turn off. */
 .rp .bkg-live-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .rp .bkg-live-state { display: inline-flex; align-items: center; gap: 6px; color: var(--rp-text); font-weight: 600; }
@@ -163,6 +172,8 @@
   .rp .bkg-bento::-webkit-scrollbar { display: none; }
   .rp .bkg-bento > .bkg-tile { flex: 0 0 auto; min-width: 140px; padding: 14px 16px; scroll-snap-align: start; }
   .rp .bkg-bento > .bkg-next { min-width: 220px; }
+  .rp .bkg-bento :is(.bkg-next-face, .rp-bars, .rp-initialstack, .bkg-tile-mark, .evt-tile-mark) { display: none; }
+  .rp .bkg-bento > .bkg-next:has(.bkg-next-face) { padding-right: 16px; }
   .rp .bkg-bento .bkg-kicker { margin-bottom: 6px; }
   .rp .bkg-bento .bkg-next-when, .rp .bkg-bento .bkg-big { font-size: 22px; }
   .rp .bkg-bento .bkg-big.bkg-big-money { font-size: 20px; }
