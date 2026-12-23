@@ -32,11 +32,11 @@ made with Canva's AI image generation. They show made-up products only, with no 
 
 Wardrobe's opening and look photos show real people, so they are photos from Pexels under the Pexels License (free for
 commercial use, no credit needed).
-Its workroom photo and Ritual's `texture.jpg` come from there too. Photo numbers: `opening.jpg` 20817754 (background widened),
+Its workroom photo and Ritual's `texture.jpg` come from there too. Photo numbers: `opening.jpg` 20817754 (backdrop widened and darkened on the left),
 `look.jpg` 17474229, `workroom.jpg` 37471995, `texture.jpg` 6689397. Everything else in
 the four folders above was made in Figma and shows made-up products only.
 
-Aurel's crossbody, card holder, key loop, pendant, signet ring and gloves were added on 23 December 2026, made in Figma.
+Aurel's crossbody, card holder, leather fob (`key-loop.jpg`), pendant, signet ring and gloves were added on 23 December 2026, made in Figma.
 
 Every sample product has a second photo, `<name>-2.jpg` (a close-up or the product in use, made 26 November 2026 in the
 same light as its first), listed as `morePhotos`; `sampleShops.test.ts` checks every file exists. Keep each product photo under about 150 KB (an opening photo under about 260 KB). All starters use their own bespoke photography in `public/starters/`.

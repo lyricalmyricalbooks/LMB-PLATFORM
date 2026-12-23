@@ -34,7 +34,7 @@ export const MAREN_VOSS: Recipe = {
   ],
   pages: {
     heroPage: [
-      { type: "PhotoOpeningSection", settings: { eyebrow: "Winter collection", title: "Cut once.", body: "Twelve pieces, made in small numbers and never repeated.", ctaText: "See the collection", ctaUrl: "/collections/all", secondaryCtaText: "", secondaryCtaUrl: "", linkStyle: "buttons", showScrollCue: false, shadeOpacity: 0.6, captionLeft: "", captionRight: "", imageUrl: at("opening"), imageUrl__focalX: 72, imageUrl__focalY: 100, imageAlt: "A woman in a long black coat leaning against a white wall" } },
+      { type: "PhotoOpeningSection", settings: { eyebrow: "Winter collection", title: "Cut once.", body: "Twelve pieces, made in small numbers and never repeated.", ctaText: "See the collection", ctaUrl: "/collections/all", secondaryCtaText: "", secondaryCtaUrl: "", linkStyle: "buttons", showScrollCue: false, shadeOpacity: 0.65, captionLeft: "", captionRight: "", imageUrl: at("opening"), imageUrl__focalX: 72, imageUrl__focalY: 100, imageAlt: "A woman in a long black coat leaning against a white wall" } },
       row("Coats", "Coats", 3, "3:4"),
       { type: "ImageWithTextSection", settings: { design: "edge", layout: "image-left", eyebrow: "The look", title: "One coat, one knit, one good trouser.", body: "Every piece is cut to go with the others, so getting dressed takes a minute.", ctaText: "Shop knitwear", ctaUrl: "/collections/knitwear", imageUrl: at("look"), imageUrl__focalY: 12, imageAlt: "A woman in a white roll neck and dark trousers" } },
       row("Knitwear", "Knitwear", 3, "3:4"),
