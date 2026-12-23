@@ -39,7 +39,7 @@ export function StoreChrome({ surface, children }: { surface: UtilitySurface; ch
   const header = surface === "bookingsPage" ? bookingHeader(design) : design;
   return (
     <div data-fm-store={visible ? true : undefined} data-store-chrome={surface} className={visible ? "fm-page flex min-h-screen flex-col" : "contents"}>
-      {visible && <StoreHeader design={header} pages={pages || []} books={books || []} />}
+      {visible && <StoreHeader design={header} pages={pages || []} books={books || []} settings={settings} />}
       <InStoreChrome.Provider value={visible}>{children}</InStoreChrome.Provider>
       {visible && <StoreFooter settings={settings} pages={pages || []} />}
     </div>

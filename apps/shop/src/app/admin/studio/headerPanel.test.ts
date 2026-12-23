@@ -1,0 +1,110 @@
+// What each choice in Studio › Header and menu writes, and that the menu a shop already has survives its first change.
+import { describe, expect, it } from "vitest";
+import { headerLayout } from "../../features/site/headerLayout";
+import { headerSearchLook } from "../../features/site/headerPieces";
+import { headerNav } from "../../features/site/navItems";
+import {
+  addableLinks, addablePieces, addOwnLink, announcementOn, arrangedNav, editOwnLink, findRow, headerLook, headerPieces, headerTile, HEADER_TILES,
+  menuRows, nameLink, parentView, pickHeaderTile, pieceShown, removeLink, reorderLinks, setUnderShop, togglePiece,
+} from "./headerPanel";
+import { THEME_LIBRARY } from "./themeLibrary";
+
+const pages = [
+  { id: "p1", title: "About", slug: "about", status: "published", showInNav: true },
+  { id: "p2", title: "Contact", slug: "contact", status: "published", showInNav: true },
+] as any[];
+const base = {
+  categories: [{ id: "mugs", name: "Mugs", showInNav: true }, { id: "bowls", name: "Bowls", showInNav: true }],
+  storefront: { catalogLayoutStyle: "modern", navShopLink: "menu" },
+  menus: { header: [{ id: "m1", label: "Journal", type: "url", value: "/page/journal" }] },
+};
+const labels = (d: any) => menuRows(d, pages, "Shop").map(r => r.label);
+
+describe("layouts", () => {
+  it("each picture picks a layout that then reads as that picture", () => {
+    for (const { id } of HEADER_TILES) for (const start of [base, { ...base, storefront: {} }]) {
+      expect(headerTile(pickHeaderTile(start, id, pages)), id).toBe(id);
+    }
+  });
+  it("changes only where things sit: the announcement, how search shows and the links stay", () => {
+    for (const { id } of HEADER_TILES) {
+      const next = pickHeaderTile(base, id, pages);
+      expect(announcementOn(next), id).toBe(announcementOn(base));
+      expect(headerSearchLook(headerLook(next)), id).toBe(headerSearchLook(headerLook(base)));
+      expect(labels(next), id).toEqual(labels(base));
+    }
+  });
+  it("one bar really is one bar, also from a website whose links had their own row", () => {
+    const rows = { ...base, storefront: { ...base.storefront, headerLayout: "modern", navPlacement: "below", logoPosition: "center" } };
+    expect(headerTile(rows)).toBe("rows");
+    const bar = headerLook(pickHeaderTile(rows, "bar", pages));
+    expect([bar.navPlacement, bar.logoPosition]).toEqual(["auto", "left"]);
+  });
+  it("every starter opens on one of the six pictures, and picking it again changes nothing", () => {
+    for (const theme of THEME_LIBRARY) {
+      const design: any = { ...(theme as any).global, storefront: (theme as any).storefront || {} };
+      const tile = headerTile(design);
+      expect(HEADER_TILES.map(t => t.id), theme.id).toContain(tile);
+      expect(pickHeaderTile(design, tile, pages)).toBe(design);
+    }
+  });
+});
+
+describe("pieces", () => {
+  it("hides and shows a piece, and lists what can still be added", () => {
+    const off = togglePiece(base, "search", false);
+    expect(pieceShown(off, {}, "search")).toBe(false);
+    expect(headerPieces(off, {}, 3).find(p => p.id === "search")).toMatchObject({ value: "Hidden", hidden: true });
+    expect(pieceShown(togglePiece(off, "search", true), {}, "search")).toBe(true);
+    expect(addablePieces(base, {})).toContain("button");
+    expect(addablePieces(togglePiece(base, "button", true), {})).not.toContain("button");
+  });
+  it("hiding the menu links empties the menu and keeps its list", () => {
+    const off = togglePiece(base, "links", false);
+    const look = headerLook(off);
+    expect(headerNav(look, base.categories as any, pages as any, "Shop").primary).toEqual([]);
+    expect(labels(off)).toEqual(labels(base));
+  });
+});
+
+describe("menu links", () => {
+  it("the first change keeps every link where it was, and shoppers see the same menu as the list", () => {
+    const before = labels(base);
+    const next = arrangedNav(base, pages);
+    expect(next.navOneList).toBe(true);
+    expect(labels(next)).toEqual(before);
+    const shown = headerNav(headerLook(next), next.categories, pages as any, "Shop").primary.map((i: any) => i.label);
+    expect(shown).toEqual(before);
+  });
+  it("moves, renames, removes and puts back a page without touching the page", () => {
+    const moved = reorderLinks(base, pages, null, ["page:p2", "shop", "page:p1", "menu:m1"]);
+    expect(labels(moved)).toEqual(["Contact", "Shop", "About", "Journal"]);
+    const named = nameLink(moved, pages, "page:p1", "Our story");
+    expect(labels(named)[2]).toBe("Our story");
+    expect(labels(nameLink(named, pages, "page:p1", ""))[2]).toBe("About");
+    const gone = removeLink(named, pages, "page:p1");
+    expect(labels(gone)).toEqual(["Contact", "Shop", "Journal"]);
+    const back = addableLinks(gone, pages, "Shop").find(o => o.key === "page:p1")!;
+    expect(labels(back.add(gone)).sort()).toEqual(["Contact", "Journal", "Our story", "Shop"].sort());
+    expect(pages[0].title).toBe("About");
+  });
+  it("keeps one web address under another link, and knows the way back", () => {
+    const item = { id: "m2", label: "Archive", type: "url", value: "https://example.com/old" } as any;
+    const next = addOwnLink(base, pages, "menu:m1", item);
+    const rows = menuRows(next, pages, "Shop");
+    expect(findRow(rows, "menu:m1")!.children.map(c => c.label)).toEqual(["Archive"]);
+    expect(findRow(rows, "menu:m2")!.kind).toBe("Another website");
+    expect(parentView("link:menu:m2", rows)).toBe("link:menu:m1");
+    expect(findRow(menuRows(editOwnLink(next, pages, "menu:m2", { label: "Old notes" }), pages, "Shop"), "menu:m2")!.label).toBe("Old notes");
+    expect(findRow(menuRows(removeLink(next, pages, "menu:m2"), pages, "Shop"), "menu:m2")).toBeUndefined();
+  });
+  it("categories sit under Shop, or Shop is a plain link", () => {
+    expect(findRow(menuRows(base, pages, "Shop"), "shop")!.children.map(c => c.label)).toEqual(["Mugs", "Bowls"]);
+    expect(findRow(menuRows(setUnderShop(base, pages, false), pages, "Shop"), "shop")!.children).toEqual([]);
+  });
+  it("a shop with the big-name header keeps the menu it had (that header draws only its first category unless told otherwise)", () => {
+    const classic = { ...base, storefront: {} };
+    expect(headerLayout(headerLook(classic))).toBe("classic");
+    expect(labels(classic)).toEqual(["Mugs", "About", "Contact", "Journal"]);
+  });
+});

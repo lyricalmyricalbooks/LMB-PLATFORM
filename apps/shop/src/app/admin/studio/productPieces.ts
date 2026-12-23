@@ -184,4 +184,15 @@ export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; reg
     words: /^(catalogEmpty|quickView(Button|Aria)|quickAdd|cardRating|saleBadgePercent|onlyLeft)/, target: "copy:Catalog & empty states|copy:Product page",
   },
   shopMore: { first: ["catalogPageSize", "catalogAutoLoad"], more: /^$/, region: "catalogShowMore", words: /^catalogShow(More|ingCount)$/, target: "copy:Catalog & empty states" },
+  // The header's pieces (headerPanel.ts, StudioHeaderPart.tsx); what their own buttons write is left out here.
+  hdrMain: { first: [], more: /^(headerStyle|stickyHeader|headerFloating|transparentHeader|headerBg|headerColor|logoPosition|navAroundLogo|phoneCompactHeader|phoneHeaderBagOnly|hideAdminLink|showStoreChromeOnUtilityPages|elementSchemes\.header$|catalogHeader)/, words: /^$/, target: "copy:Header" },
+  hdrAnnouncement: { first: ["announcementText"], more: /^announcement/, words: /^announce/, target: "copy:Header" },
+  hdrLogo: { first: ["logoUrl", "logoHeight"], more: /^(logo(?!Position)|wordmark|brandTransform|phoneLogoFirstWord|catalogMasthead)/, words: /^$/, target: "copy:Header" },
+  hdrLinks: { first: [], more: /^(nav(?!ShopLink|LinkTransform|AroundLogo)|headerMenuPanel|showSecondaryNavigation|showMobileNavigation|mobileNav|phoneMenu|showSocialInMobileMenu|catalogNav)/, words: /^$/, target: "copy:Header" },
+  hdrLink: { first: [], more: /^$/, words: /^$/, target: "copy:Header" },
+  hdrSearch: { first: [], more: /^search/, words: /^search(?!Placeholder)/, target: "copy:Search & filters" },
+  hdrBag: { first: ["cartLabel"], more: /^catalogCart/, words: /^ariaCart$/, target: "copy:Header" },
+  hdrButton: { first: ["headerButtonLink"], more: /^$/, words: /^$/, target: "copy:Header" },
+  hdrBookings: { first: [], more: /^bookings?(Lead|Header)/, words: /^$/, target: "copy:Header" },
+  ...Object.fromEntries(["Events", "Classes", "Support", "Account", "Saved", "Currency", "Theme", "Social"].map(id => [`hdr${id}`, { first: [], more: /^$/, words: /^$/, target: "copy:Header" }])),
 };

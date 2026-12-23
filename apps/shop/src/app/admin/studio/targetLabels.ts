@@ -10,8 +10,8 @@ import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
 export function targetLabels(): Record<string, string> {
   const labels: Record<string, string> = {
     "menus:categories": "Shop categories",
-    "menus:header-order": "Header bar order",
-    "menus:header": "Header menu links",
+    "menus:header-order": "Menu links",
+    "menus:header": "Your own menu links",
     "menus:footer": "Footer menu links",
     pages: "Pages",
   };

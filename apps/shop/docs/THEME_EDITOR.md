@@ -346,8 +346,8 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
       Toronto days, `activeAnnouncements`) edited in Theme settings › Header & announcement bar › **Announcement
       messages** (`studio/StudioAnnouncements.tsx`); several messages take turns (`announcementRotateSeconds`, pause on
       hover/focus) or scroll together in the ticker; with no list the single `announcementText` behaves exactly as
-      before (parity fixture unchanged). Mega menu: Navigation › Header menu › a link with sub-links › **Show sub-links
-      as a mega menu (columns)** + featured picture (library), title and link (data shape already in `storeMenu.ts`).
+      before (parity fixture unchanged). Mega menu: Page › **Header and menu** › Menu links › a link with links under it ›
+      They open as › **Wide columns** + featured picture (library), title and link (data shape already in `storeMenu.ts`).
       Tests: `sectionGroups.test.ts`, `PopupSections.test.tsx`, `announcementBar.test.tsx`, `StudioAnnouncements.test.ts`,
       group cases in `studioMoves.test.ts`; e2e: pop-up group, rotating messages, mega menu.
 - [x] 2.3 Pickers + catalog sources. New section/block field kinds `link`, `book`, `books`, `category`, `page`,
@@ -469,7 +469,7 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
       2.7 connections against the book (`resolveDynamicSettings`) and honour Hide when empty. Fix: buy-card region
       visibility now reads the shown template's design (`regionDesign`), so an alternate's own "hide sale end" etc.
       applies. Studio (until 22 December 2026, when `StudioProductPart.tsx` took its place: Page › **Photos and buying**, see
-      `docs/agent-notes/studio.md`): Page layout › **Buy box blocks** (`studio/StudioProductBlocks.tsx`):
+      `docs/agent-notes/studio/2026-12-22-product-page-parts.md`): Page layout › **Buy box blocks** (`studio/StudioProductBlocks.tsx`):
       Move up/down, hide (the title and Add to bag rows show "Always shown"), Add a block (Text, Collapsible note, Badge,
       Look inside link, Book detail, Divider), inline fields with Connect to a detail, Remove with Undo, and **Use the
       default book page's blocks** / **Reset to the standard order**. Writes `writeDesignValue(…, { surface: template })`.
@@ -1355,8 +1355,8 @@ Stripe field appearance follows Studio checkout field background, text, border, 
 ## Shopping navigation and real catalog merchandising (7 October 2026)
 
 - [x] Separate shopping categories/pages from a Studio-editable publisher information row on both storefront
-  header layouts and standalone page/product headers, including phones. Navigation > Header bar order chooses
-  each page's row; `secondaryNavKeys` stores that structural draft setting. Initial exact Submissions, History,
+  header layouts and standalone page/product headers, including phones. Page > Header and menu > Menu links chooses
+  each page's row (since 22 December 2026); `secondaryNavKeys` stores that structural draft setting. Initial exact Submissions, History,
   Our history and Open call(s) labels use the publisher row until the owner makes an explicit selection.
   Style > Header layout owns Show publisher navigation row; Text & labels > Header owns its accessible name.
   Existing search visibility applies to the directly available phone search action.

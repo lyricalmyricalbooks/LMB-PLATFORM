@@ -1106,8 +1106,46 @@ ul.studio-update-notes { padding-left: 18px; }
   [data-layout=column] > .studio-layout-art { grid-template: 1fr 1fr / 3fr 2fr; }
   [data-layout=column] > .studio-layout-art > i:nth-child(2) { grid-area: 1 / 2 / 3 / 3; }
   [data-layout=column] > .studio-layout-art > i:nth-child(3) { background: var(--rp-text-subtle); }
-  .studio-layout-tile[aria-pressed=true] i { background: var(--rp-primary) !important; }
-  .studio-layout-tile[aria-pressed=true] i:nth-child(2) { background: var(--rp-tile-mint, var(--rp-success-tint)) !important; }
+  .studio-layout-tile[aria-pressed=true] i:not(.studio-header-art > i) { background: var(--rp-primary) !important; }
+  .studio-layout-tile[aria-pressed=true] i:nth-child(2):not(.studio-header-art > i) { background: var(--rp-tile-mint, var(--rp-success-tint)) !important; }
+  /* Header and menu (StudioHeaderPart.tsx): the six layouts drawn small. i = name, links, bag; b = the page under it. */
+  .studio-header-art { position: relative; display: block; height: 54px; }
+  .studio-header-art > * { position: absolute; border-radius: 3px; background: var(--rp-text-subtle); }
+  .studio-header-art > i:nth-child(1) { top: 4px; left: 4px; width: 26px; height: 6px; }
+  .studio-header-art > i:nth-child(2) { top: 6px; left: 36px; width: 33px; height: 3px; background: repeating-linear-gradient(90deg, var(--rp-text-subtle) 0 9px, transparent 9px 12px); }
+  .studio-header-art > i:nth-child(3) { top: 4px; right: 4px; width: 17px; height: 6px; background: linear-gradient(90deg, var(--rp-text-subtle) 0 7px, transparent 7px 10px, var(--rp-text-subtle) 10px); }
+  .studio-header-art > b { inset: 16px 0 0; border-radius: 5px; background: var(--rp-border-strong); }
+  .studio-header-art[data-art=middle] > i:nth-child(1), .studio-header-art[data-art=button] > i:nth-child(1), .studio-header-art[data-art=rows] > i:nth-child(1) { left: calc(50% - 13px); }
+  .studio-header-art[data-art=middle] > i:nth-child(2) { left: 4px; }
+  .studio-header-art[data-art=rows] > i:nth-child(1) { top: 2px; }
+  .studio-header-art[data-art=rows] > i:nth-child(2) { top: 12px; left: calc(50% - 17px); }
+  .studio-header-art[data-art=rows] > b { top: 20px; }
+  .studio-header-art[data-art=name] > i:nth-child(1) { top: 0; left: 20%; width: 60%; height: 11px; }
+  .studio-header-art[data-art=name] > i:nth-child(2) { top: 17px; left: 4px; }
+  .studio-header-art[data-art=name] > i:nth-child(3) { top: 15px; }
+  .studio-header-art[data-art=name] > b { top: 25px; }
+  .studio-header-art[data-art=button] > i:nth-child(2) { top: 4px; left: 4px; width: 10px; height: 6px; background: linear-gradient(var(--rp-text-subtle) 0 2px, transparent 2px 4px, var(--rp-text-subtle) 4px); }
+  .studio-header-art[data-art=side] > i:nth-child(1) { width: 22px; }
+  .studio-header-art[data-art=side] > i:nth-child(2) { top: 15px; left: 4px; width: 14px; height: 15px; background: repeating-linear-gradient(var(--rp-text-subtle) 0 3px, transparent 3px 6px); }
+  .studio-header-art[data-art=side] > i:nth-child(3) { display: none; }
+  .studio-header-art[data-art=side] > b { inset: 0 0 0 33px; }
+  .studio-layout-tile[aria-pressed=true] > .studio-header-art { --rp-text-subtle: var(--rp-primary); }
+  /* Rows with what they are set to at the right end, an arrow, then what can be done with them (always in sight). */
+  .studio-value-rows .studio-tree-row { min-height: 42px; }
+  .studio-value-rows .studio-tree-label { display: flex; align-items: center; gap: 12px; }
+  .studio-value-rows .studio-tree-label strong { flex: 0 0 auto; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .studio-value-rows .studio-tree-label small { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .studio-value-rows .studio-tree-row > .rp-icon-btn { opacity: 1; color: var(--rp-text-muted); }
+  .studio-row-blank { flex: none; width: 28px; }
+  .studio-piece-choice > .studio-piece-choice-words { flex: 1; display: grid; gap: 1px; min-width: 0; }
+  .studio-piece-choice > svg { flex: none; color: var(--rp-text-muted); }
+  .studio-link-remove { display: block; margin-top: 18px; }
+  .studio-link-problem { margin: 8px 0 14px; font-size: 13px; font-weight: 600; color: var(--rp-text); }
+  [data-studio-header-panel] .studio-link-field, .studio-element-inspector .studio-scheme-field + .studio-link-field { margin-top: 16px; }
+  /* A part of the page that opens as one panel: a row like the folding ones, with nothing to fold. */
+  .studio-structure-part { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px 0 0; border: 0; border-radius: 12px !important; background: none; color: var(--rp-text); font-size: 14px; font-weight: 600; text-align: left; }
+  .studio-structure-part > span { flex: 1; }
+  .studio-structure-part:hover { background: var(--rp-surface-sunken); }
   .studio-shop-art { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; height: 44px; }
   .studio-shop-art > i { border-radius: 5px; background: var(--rp-text-subtle); }
   .studio-shop-art[data-art=list] { grid-template-columns: 1fr; }

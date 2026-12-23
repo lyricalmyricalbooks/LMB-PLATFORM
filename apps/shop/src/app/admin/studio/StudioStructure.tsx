@@ -2,6 +2,7 @@ import { useShopWords } from "../shopWords";
 import { useState, type ReactNode } from "react";
 import { ChevronRight, Eye, EyeOff, Lock, MessageSquare, PanelBottom, PanelTop, Plus } from "lucide-react";
 import { IconButton } from "../riso/components";
+import { headerViewOf } from "./headerPanel";
 import { STUDIO_OVERLAYS, type PageStructure, type StructureItem } from "./pageStructure";
 import type { StudioOverlay } from "../../features/site/studioOverlay";
 import { groupLabel, type SectionGroupKey } from "../../features/site/sectionGroups";
@@ -23,6 +24,8 @@ type Props = {
   groupCounts: Record<string, number>;
   onHover: (key: string | null) => void;
   onOpen: (item: StructureItem) => void;
+  /** Opens "Header and menu": its layouts, pieces and menu links in one panel (StudioHeaderPart.tsx). */
+  onHeader: () => void;
   onOverlay: (overlay: StudioOverlay | "close") => void;
   /** Pop-overs this design doesn't draw (the full-screen phone menu while its switch is off). */
   hiddenOverlays?: string[];
@@ -99,22 +102,30 @@ export function StudioStructure(p: Props) {
 
   const name = (icon: ReactNode, text: string, items?: StructureItem[]) => <summary>{icon}<span>{text}</span>{items ? <small>{count(items)}</small> : null}<ChevronRight className="studio-row-go" size={16} aria-hidden="true" /></summary>;
 
+  const headerKey = s?.header.find(i => i.label === "Header")?.key || null;
+  // The announcement sits above the header on the page, but it is one of the header's pieces.
+  const pagePart = (i: StructureItem) => headerViewOf(i) !== "announcement";
+  const pageParts = s?.page.filter(pagePart), mainParts = s?.main.filter(pagePart) ?? [];
   return <div className="studio-structure">
     <p className="studio-structure-sub">On every page</p>
-    <details className="studio-structure-group">
-      {name(<PanelTop size={16} aria-hidden="true" />, "Header and menu", s?.header)}
-      {list(s?.header, "This page has no header.")}
-      {groupButton("headerSections", "Shared sections under the header")}
-    </details>
+    <div className="studio-structure-group">
+      <button type="button" className="studio-structure-part" data-studio-header-open onClick={p.onHeader}
+        onMouseEnter={() => p.onHover(headerKey)} onMouseLeave={() => p.onHover(null)} onFocus={() => p.onHover(headerKey)} onBlur={() => p.onHover(null)}>
+        <PanelTop size={16} aria-hidden="true" /><span>Header and menu</span><ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
+      </button>
+      {/* Checkout and other pages with a top of their own list its parts here. */}
+      {s?.header.filter(i => !headerViewOf(i)).map(i => row(i))}
+      {(p.groupCounts.headerSections || 0) > 0 && groupButton("headerSections", "Shared sections under the header")}
+    </div>
 
     <section className="studio-structure-page" aria-label={p.showGlobal ? `Every page · ${groupLabel(p.group)}` : "On this page"}>
       <p className="studio-structure-sub">{p.showGlobal ? `Every page · ${groupLabel(p.group)}` : "On this page"}</p>
       {p.showGlobal
         ? <button className="studio-structure-switch" onClick={p.onPage}>← Back to {p.pageLabel}</button>
         : <>
-          {!p.partsInList && s?.page.map(i => row(i))}
-          {s && s.main.length > 0 && <div className="studio-structure-builtin">
-            {s.main.map(i => row(i))}
+          {!p.partsInList && pageParts?.map(i => row(i))}
+          {s && mainParts.length > 0 && <div className="studio-structure-builtin">
+            {mainParts.map(i => row(i))}
           </div>}
         </>}
       {p.children}

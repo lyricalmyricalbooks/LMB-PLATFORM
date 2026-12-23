@@ -5,7 +5,7 @@ import { queryFromSearch } from "../features/site/searchResultsLink";
 import { catalogStateInUrlOn, catalogUrlSearch, readCatalogUrl } from "../features/site/catalogUrlState";
 import { inEditorPreview } from "../lib/trackingGuard";
 import { Link, useNavigate, useLocation, useParams } from "react-router";
-import { CATEGORIES, placeholderImage } from "../features/site/constants";
+import { placeholderImage } from "../features/site/constants";
 import { withShopStartFor } from "../admin/sells";
 import { shopSocialLinks } from "../features/site/socialAccounts";
 import { subscribePreview } from "../features/site/previewTab";
@@ -26,7 +26,8 @@ import { getCopy } from "../features/site/storeCopy";
 import { preorderActive } from "../features/site/preorder";
 import { comingSoonActive } from "../features/site/comingSoon";
 import { practiceHint } from "../lib/practiceHint";
-import { buildNavItems, categoryNames, parentOf } from "../features/site/navItems";
+import { buildNavItems, categoryNames, oneListItems, parentOf } from "../features/site/navItems";
+import { storefrontCategories } from "../features/site/headerPieces";
 import { collectionForSlug } from "../features/site/categoryMembership.mjs";
 import { collectionCategoryFor, orderCollection } from "../features/site/collectionRules";
 import { RADIUS_SCALES } from "../features/site/designTokens";
@@ -80,11 +81,7 @@ import { productHref, productSegment } from "../lib/productHref";
 
 const catNameForSEO = (category: any) => typeof category === "string" ? category : category?.name;
 
-export function storefrontCategories(value: unknown) {
-  return (Array.isArray(value) ? value : CATEGORIES).filter(
-    (category: any) => typeof category === "string" || (category && typeof category === "object"),
-  );
-}
+export { storefrontCategories };
 
 // ──────────────────────────────
 // Image with skeleton loader
@@ -384,7 +381,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   }), [categoryKey]);
   // Categories and in-menu pages share one header bar; Studio › Menus › Header bar order sets the sequence.
   const navOrder = activeDesign?.navOrder || storefrontDesign?.navOrder || legacyDesign?.navOrder;
-  const navItems = useMemo(() => buildNavItems(categories, pages || [], navOrder), [categories, pages, navOrder]);
+  // One list of menu links (Studio › Header and menu): a page hidden or renamed there is hidden or renamed here too.
+  const navItems = useMemo(() => activeDesign?.navOneList === true ? oneListItems(activeDesign, categories, pages || [], "") : buildNavItems(categories, pages || [], navOrder),
+    [categories, pages, navOrder, activeDesign]);
 
   // "Skip straight to the shop": the homepage shows the catalog. Remember when we forced
   // it, so switching the setting back (e.g. live in the Studio preview) returns to Home.
