@@ -42,6 +42,10 @@ Tick "Only say what it would do" for a look first, which changes nothing.
 
 - **Test shops, for now:** on GitHub, Actions, "Update the test shop", Run workflow, and type the earlier version in the
   box (copy it from that merge's own run). They stay on it until the next merge. Never use Re-run on an old run.
+  Practised for real on 23 December 2026 (1.2.885 back to 1.2.883): the older website was sent out about 4 minutes after pressing
+  Run, and every check had passed on all four test shops after 24. The next merge took them forward again by itself. Hold
+  merges while the older version is needed, and trust the run's own release check: a page looked at just after another run
+  starts may already be the newer version.
 - **Test shops, for good:** revert the pull request on GitHub (its Revert button, then merge the revert). The test shop
   updates itself to the reverted main.
 - **Real shops:** Behind the scenes, **Take every shop back one update**. For an older one still, run "Send the update to
