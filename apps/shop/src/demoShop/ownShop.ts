@@ -133,7 +133,7 @@ export function ownShopState(look: OwnLook, starter: string, style: string, { fr
   const kept = Object.fromEntries(Object.entries(menuFromShop(withOwnBanner(started, theme, sells), books) as Record<string, any>)
     .filter(([key]) => !key.startsWith("page:") && key !== "globalSections" && key !== "overlaySections"));
   const home = Array.isArray(kept.heroPage) ? ownSections(kept.heroPage, look, books, french) : { ...kept.heroPage, sections: ownSections(kept.heroPage?.sections || [], look, books, french) };
-  const design = withOwnPhotos({ ...kept, heroPage: home, copy: { ...(kept.copy || {}), siteName: look.name, footerAbout: look.about || look.name,
+  const design = withOwnPhotos({ ...kept, heroPage: home, copy: { ...(kept.copy || {}), siteName: look.name, ...(photos.length ? {} : { sectionNoImage: "\u200b" }), footerAbout: look.about || look.name,
       newsletterHeading: french ? "Restez au courant" : "Keep in touch", newsletterText: french ? `Des nouvelles de ${look.name}, par courriel.` : `News from ${look.name}, by email.` },
     ...(look.name.length <= 14 ? { phoneLogoFirstWord: false } : {}), announcementEnabled: false, announcementText: "", showUnderConstruction: false }, photos);
   return { design, state: { demoCurrency: currency, settings: { design, sells, collections: [], info: { name: look.name } }, books, pages: [], starterServices: [], starterTeam: [], shippingProfiles: [] } };
