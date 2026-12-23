@@ -10,6 +10,7 @@ import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { useSiteData } from "./useSiteData";
 import { contentMaxWidth, isFullWidth } from "./headerNav";
 import { useSEO } from "../../lib/seo";
+import { leadSentences } from "../../../shared/searchWords";
 import { publicApi } from "../../lib/publicApi";
 import type { JournalPost } from "../../../shared/journalPosts";
 import { activeLanguageFromPath } from "./shopLanguage";
@@ -75,7 +76,10 @@ export function JournalPage() {
 
   useSEO({
     title: decodedTag ? `${journalTitle} — ${decodedTag}` : journalTitle,
-    description: journalDesc || settings?.info?.description || "",
+    // With no words of its own, the newest posts' names: the shop's own description belongs to the home page alone.
+    description: journalDesc || leadSentences(posts.slice(0, 4).map((p) => p.title).filter(Boolean).join(" · ")) || settings?.info?.description || "",
+    // Nothing written yet: an empty page isn't worth a place in search results.
+    noindex: (!loading && !failed && !posts.length) || undefined,
     type: "website",
   });
 

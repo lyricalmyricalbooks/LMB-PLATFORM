@@ -125,7 +125,7 @@ test("the live check fails on Hosting's not-found page and passes on the real pa
   assert.ok(bad.lines.some((l) => l.startsWith("FAIL /help/")));
 });
 
-test("a mistyped address gets Colophon's own not-found page, and the top bar's button waits for sign-up to open", () => {
+test("a mistyped address gets Colophon's own not-found page, and the top bar's button starts a shop unless sign-up is closed", () => {
   const out = mkdtempSync(join(tmpdir(), "site-404-"));
   buildSite({ out });
   const missing = readFileSync(join(out, "public", "404.html"), "utf8");
@@ -133,10 +133,10 @@ test("a mistyped address gets Colophon's own not-found page, and the top bar's b
   assert.doesNotMatch(missing, /firebase/i);
   for (const page of ["help/index.html", "terms/index.html", "trust/index.html", "status/index.html", "account/index.html", "pricing"]) {
     const file = page === "pricing" ? join(out, "public", "waitlist", "pricing.html") : join(out, "public", page);
-    assert.match(readFileSync(file, "utf8"), /data-signup-cta href="\/#start">Join the waitlist</, page);
+    assert.match(readFileSync(file, "utf8"), page === "pricing" ? /data-start href="\/join\/">Start your shop</ : /data-signup-cta href="\/join\/">Start your shop</, page);
   }
   const look = readFileSync(join(out, "public", "help", "look", "platform-look.js"), "utf8");
-  assert.match(look, /signupOpen !== true/);
+  assert.match(look, /signupOpen !== false/);
 });
 
 test("the trust page's words are in the published page, for readers that don't run scripts", () => {

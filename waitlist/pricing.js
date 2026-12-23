@@ -1,129 +1,67 @@
-// The pricing page (code plan 6.1; pay what you use since 10 November 2026). A shop pays what it cost to run that
-// month, at cost, plus a flat platform fee. The page shows the fee, three example shops priced by the platform itself
-// (`/api/plans` › `usage`, from services/billing/runningCost.js), what every shop gets, and "free for 14 days, no card
-// needed". It shows only when the platform says sign-up is open (`signupOpen`, the control room's live setting, off by
-// default); closed, unreachable or empty, the page stays today's waitlist. Plain ES module with no imports, so the page
-// loads it as is. Words here are customer-facing: never a rival.
+// What the public pages do with the platform's plans answer (`GET /api/plans`, signup/api.js): the prices as words and
+// bars, whether sign-up is open, closed or paused, and the founding offer. The pages are built with the default prices
+// (site/pages/index.js), so nothing here runs without an answer. Plain ES module with no imports, so a page loads it as
+// is. Words here are customer-facing: never a rival.
 
-/** What every shop gets (one product since 10 November 2026: no plan to choose). */
-export const INCLUDED = Object.freeze([
-  ["Your website", "Sell online, with your own look and address"],
-  ["Your stockroom", "Track stock, sales and payouts from fairs and stores"],
-  ["Kept in step", "Every sale, online or in person, counts down the same stock"],
-]);
 const EXAMPLES = Object.freeze(["quiet", "typical", "busy"]);
+const cents = (value) => Number.isSafeInteger(value) && value >= 0;
 
-const text = (value, max = 80) => (typeof value === "string" ? value.slice(0, max) : "");
-
-/**
- * What the pricing shows, from the `/api/plans` answer, or null when it shouldn't show (sign-up closed, a failed
- * answer, no fee). Only known plans, known example shops and plain text go through.
- */
-const frenchExamples = {
-  quiet: ["Petite boutique", "Environ 500 visites par mois"],
-  typical: ["Boutique moyenne", "Environ 2 000 visites et 40 commandes par mois"],
-  busy: ["Boutique très fréquentée", "Environ 15 000 visites et 300 commandes par mois"],
-};
-const includedFr = [
-  ["Votre site Web", "Vendez en ligne avec votre propre style et votre adresse Web"],
-  ["Votre Stockroom", "Suivez les stocks, les ventes et les versements en magasin et dans les salons"],
-  ["Des stocks à jour", "Chaque vente en ligne ou en personne réduit le même stock"],
-];
-
-export function pricingView(answer, locale = "en") {
-  if (!answer || answer.ok === false || answer.signupOpen !== true || !Array.isArray(answer.plans)) return null;
-  const paused = answer.openingAvailable === false;
-  const availability = paused ? { openingAvailable: false } : {};
-  const usage = answer.usage;
-  const feeText = text(usage?.feeText);
-  if (!feeText) return null;
-  const examples = (Array.isArray(usage.examples) ? usage.examples : [])
-    .filter((e) => EXAMPLES.includes(e?.id) && text(e.totalText) && text(e.runningText))
-    .map((e) => ({ id: e.id, runningCents: e.runningCents, name: text(e.name), line: text(e.line), runningText: text(e.runningText), totalText: text(e.totalText) }));
-  const trialDays = Number.isInteger(answer.trialDays) && answer.trialDays > 0 ? answer.trialDays : null;
-  const foundingFeeText = text(usage.foundingFeeText) || null;
-  const percentOff = answer.foundingOffer?.percentOff;
-  const founding = foundingFeeText && Number.isInteger(percentOff) && percentOff > 0
-    ? `Founding shops pay ${foundingFeeText} instead of ${feeText}, for as long as they stay${Number.isInteger(answer.foundingOffer.presses) && answer.foundingOffer.presses > 0 ? ` (first ${answer.foundingOffer.presses} shops)` : ""}.`
-    : null;
-  if (locale === "fr-CA") {
-    const amount = value => value.replace(/^\$(\d+)(?:\.(\d{2}))?$/, (_, dollars, cents) =>
-      dollars + (cents ? "," + cents : "") + " $");
-    const count = answer.foundingOffer?.presses;
-    const limit = Number.isInteger(count) && count > 0 ? " (" + count + " premières boutiques)" : "";
-    const fee = amount(feeText);
-    const alert = text(usage.alertText);
-    return {
-      ...availability, locale, currency: text(answer.currency, 3) || "CAD", feeText: fee, fees: answer.fees, trialDays, sameFee: usage.sameFee !== false,
-      lede: "Chaque mois, vous payez les frais d’utilisation au prix coûtant, plus " + fee + " pour Colophon. " +
-        (paused ? "La création de boutiques est suspendue. Enregistrez vos renseignements sans démarrer l’essai." : trialDays ? "Essai gratuit de " + trialDays + " jours, sans carte de crédit." : "Essai gratuit sans carte de crédit."),
-      founding: founding ? "Les boutiques fondatrices paient " + amount(foundingFeeText) + " au lieu de " + fee +
-        " tant que leur abonnement reste actif" + limit + "." : null,
-      examples: examples.map(e => ({ ...e, name: frenchExamples[e.id][0], line: frenchExamples[e.id][1],
-        totalText: amount(e.totalText), runningText: amount(e.runningText) })),
-      note: "Exemples en " + (text(answer.currency, 3) || "CAD") + (answer.plusTax ? ", taxes en sus" : "") +
-        ". Les frais couvrent le stockage, le trafic, les tâches en arrière-plan et les courriels. Vous recevrez un courriel si les frais prévus dépassent votre seuil" +
-        (alert ? " (" + amount(alert) + " par défaut)" : "") + ".",
-    };
-  }
-  return {
-    ...availability, feeText,
-    currency: text(answer.currency, 3) || "CAD",
-    fees: answer.fees,
-    sameFee: usage.sameFee !== false,
-    lede: `Each month you pay what your shop cost to run, at cost, plus ${feeText} for Colophon.${paused ? " Shop creation is paused. Save your details without starting a trial." : trialDays ? ` Free for ${trialDays} days, no card needed.` : " Free to try, no card needed."}`,
-    trialDays,
-    founding,
-    examples,
-    note: `Prices in ${text(answer.currency, 3) || "CAD"}${answer.plusTax ? ", plus tax" : ""}. Running cost covers storage, web traffic, background jobs and emails. You choose an amount, and we email you if a month looks set to pass it${text(usage.alertText) ? ` (${text(usage.alertText)} unless you change it)` : ""}.`,
-  };
-}
-
-/** Asks the platform for its plans. Any failure means "show the waitlist as it is". */
-export async function loadPricing({ fetch, url, locale }) {
+/** Asks the platform for its plans. Any failure is null: the page stays as it was built. */
+export async function loadPlans({ fetch, url }) {
   if (!url) return null;
   try {
     const response = await fetch(url, { headers: { Accept: "application/json" } });
-    if (!response.ok) return null;
-    return pricingView(await response.json(), locale);
+    const answer = response.ok ? await response.json() : null;
+    return answer && answer.ok !== false && typeof answer.signupOpen === "boolean" ? answer : null;
   } catch {
     return null;
   }
 }
 
-/** Fills the page's hidden pricing section and shows it. */
-export function renderPricing(doc, view, { signupUrl }) {
-  if (!view || !signupUrl) return false;
-  const fr = view.locale === "fr-CA";
-  const trial = view.openingAvailable === false ? (fr ? "Préparer ma boutique" : "Save your setup") : fr ? "Commencer l’essai gratuit" : "Start free trial";
-  const el = (tag, props = {}, ...children) => {
-    const node = Object.assign(doc.createElement(tag), props);
-    node.append(...children);
-    return node;
-  };
-  doc.getElementById("pricing-lede").textContent = view.lede;
-  const founding = doc.getElementById("pricing-founding");
-  founding.textContent = view.founding ?? "";
-  founding.hidden = !view.founding;
-  const heading = doc.getElementById("examples-title");
-  if (heading) heading.textContent = (fr ? "Exemples de factures en " : "Example bills in ") + view.currency;
-  // What three shops pay: the typical one (in the middle) drawn as the one most shops are like.
-  doc.getElementById("plan-cards").replaceChildren(...view.examples.map((e) => {
-    const typical = e.id === "typical";
-    return el("div", { className: typical ? "card plan cp-pick cp-typical" : "card plan" },
-      el("h3", { textContent: e.name }), el("p", { className: "hint", textContent: e.line }),
-      el("p", { className: "price" }, el("strong", { textContent: e.totalText }), fr ? " par mois" : " a month"),
-      el("p", { className: "or-pay", textContent: fr ? e.runningText + " d’utilisation + " + view.feeText + " pour Colophon" : `${e.runningText} running cost + ${view.feeText} Colophon` }),
-      el("a", { className: typical ? "button primary" : "button", href: signupUrl, textContent: trial }));
-  }));
-  // What every shop gets: one product, nothing to choose.
-  doc.getElementById("pricing-plans-title").textContent = fr ? "Tout est inclus" : "Everything included";
-  doc.getElementById("pricing-plans").replaceChildren(...(fr ? includedFr : INCLUDED).map(([name, line]) => el("li", {},
-    el("b", { textContent: name }), el("span", { textContent: line }))));
-  doc.getElementById("pricing-note").textContent = view.note;
-  const cta = doc.getElementById("cta");
-  if (cta) Object.assign(cta, { href: signupUrl, textContent: trial });
-  Object.assign(doc.getElementById("start-trial"), { href: signupUrl, textContent: trial });
-  doc.getElementById("pricing").hidden = false;
-  return true;
+/** "open", "closed" (the waitlist) or "paused" (details can be saved, no shop is made yet), for this kind of shop. */
+export function statusOf(plans, kind = "") {
+  if (plans.signupOpen !== true || (kind === "services" && plans.servicesOpen === false)) return "closed";
+  return plans.openingAvailable === false ? "paused" : "open";
+}
+
+/** 753 -> "$7.53" or "7,53 $"; 500 -> "$5". */
+export function money(amount, french, whole = true) {
+  const text = (amount / 100).toFixed(whole && amount % 100 === 0 ? 0 : 2);
+  return french ? `${text.replace(".", ",")}\u00a0$` : `$${text}`;
+}
+
+const centsOf = (text) => { const n = Math.round(Number(String(text ?? "").replace(/[^\d.]/g, "")) * 100); return text && cents(n) ? n : null; };
+
+/**
+ * Every amount a page shows, from the answer: `words` by the name in data-price, and `shares` (0 to 1 of the tallest
+ * bar) by the name in data-bar. Only the known example shops go through.
+ */
+export function amounts(plans, french = false) {
+  const words = {};
+  const shares = {};
+  const fee = centsOf(plans.usage?.feeText);
+  if (fee === null) return { words, shares };
+  Object.assign(words, { fee: money(fee, french), "fee-cents": money(fee, french, false) });
+  const alert = centsOf(plans.usage.alertText);
+  if (alert) words.alert = money(alert, french);
+  const examples = (Array.isArray(plans.usage.examples) ? plans.usage.examples : []).filter((e) => EXAMPLES.includes(e?.id) && cents(e.runningCents));
+  const most = Math.max(1, ...examples.map((e) => e.runningCents + fee));
+  for (const { id, runningCents } of examples) {
+    words[`${id}-running`] = money(runningCents, french, false);
+    words[`${id}-total`] = money(runningCents + fee, french, false);
+    shares[`${id}-running`] = (runningCents / most).toFixed(3);
+    shares[`${id}-fee`] = (fee / most).toFixed(3);
+  }
+  return { words, shares };
+}
+
+/** The founding offer in one sentence, or "" when it isn't on. */
+export function foundingText(plans, french = false) {
+  const [fee, founding] = [centsOf(plans.usage?.feeText), centsOf(plans.usage?.foundingFeeText)];
+  const offer = plans.foundingOffer;
+  if (fee === null || founding === null || !(offer?.percentOff > 0)) return "";
+  const count = Number.isInteger(offer.presses) && offer.presses > 0 ? offer.presses : 0;
+  return french
+    ? `Les ${count || "premières"}${count ? " premières" : ""} boutiques paient ${money(founding, true)} au lieu de ${money(fee, true)}, tant qu’elles restent.`
+    : `The first ${count ? `${count} shops` : "shops"} pay ${money(founding)} instead of ${money(fee)}, for as long as they stay.`;
 }

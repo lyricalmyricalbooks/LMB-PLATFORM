@@ -20,8 +20,8 @@ export const NO_CRAWL_PATHS = Object.freeze(["/control/", "/app/", "/design/", "
 /** A published page's one real address: index.html is its folder, the front page's second copy is the front page. */
 export function canonicalPath(published) {
   if (published === "/waitlist/index.html") return "/";
-  if (published === "/waitlist/pricing.html" || published === "/pricing.html") return "/pricing";
-  if (published === "/waitlist/services.html" || published === "/services.html") return "/services";
+  const page = published.match(/^(?:\/waitlist)?\/(pricing|services|websites|helper)\.html$/);
+  if (page) return `/${page[1]}`;
   return published.replace(/index\.html$/, "");
 }
 
@@ -40,12 +40,12 @@ export function businessLabel(base = SITE_URL) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "Organization", "@id": `${base}/#org`, name: "Colophon", url: `${base}/`, logo: `${base}${SHARE_IMAGE}`, description: "Shop and stockroom for independent brands." },
+      { "@type": "Organization", "@id": `${base}/#org`, name: "Colophon", url: `${base}/`, logo: `${base}${SHARE_IMAGE}`, description: "Online shops for any kind of small business." },
       { "@type": "WebSite", "@id": `${base}/#site`, name: "Colophon", url: `${base}/`, publisher: { "@id": `${base}/#org` } },
       {
         "@type": "SoftwareApplication", name: "Colophon", applicationCategory: "BusinessApplication", operatingSystem: "Web",
         url: `${base}/`, publisher: { "@id": `${base}/#org` },
-        description: "An online shop, in-person selling and a stockroom that share one count of stock.",
+        description: "An online shop with orders, card payments, bookings, newsletters and bookkeeping.",
       },
     ],
   };
@@ -69,7 +69,7 @@ export function headTags(published, html, base = SITE_URL) {
     `<meta property="og:image" content="${base}${SHARE_IMAGE}">`,
     `<meta property="og:image:width" content="1200">`,
     `<meta property="og:image:height" content="630">`,
-    `<meta property="og:image:alt" content="${french ? "Colophon · Votre boutique, en ligne et sur place." : "Colophon: one home for everything you sell."}">`,
+    `<meta property="og:image:alt" content="${french ? "Colophon : une boutique en ligne pour toutes les petites entreprises." : "Colophon: an online shop for any small business."}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ];
   if (path === "/") tags.push(`<script type="application/ld+json">${JSON.stringify(businessLabel(base)).replace(/</g, "\\u003c")}</script>`);

@@ -29,7 +29,7 @@ import { inventoryLinkView, setInventoryLink, type AppBookEntry } from "./appSwi
 import { AppSwitcher, AppSwitchPill, useWebsiteTabName } from "./AppSwitcher";
 import { getOrdersCached, peekOrders, setOrdersLoader } from "./ordersCache";
 import { usePageCounts } from "./pageCounts";
-import { anyDirty, useBeforeUnloadWhenDirty } from "./settingsDirty";
+import { anyDirty, SETTINGS_SAVED, useBeforeUnloadWhenDirty } from "./settingsDirty";
 import { adminApi } from "./api";
 import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
@@ -691,6 +691,15 @@ export function Dashboard() {
     }
   }
 
+  // A card in the Helper saved a setting: read them again, unless a page here holds changes of its own.
+  const reread = useRef(loadSettings);
+  reread.current = loadSettings;
+  useEffect(() => {
+    const again = () => { if (!anyDirty()) void reread.current(); };
+    window.addEventListener(SETTINGS_SAVED, again);
+    return () => window.removeEventListener(SETTINGS_SAVED, again);
+  }, []);
+
   // Returns true only when the save reached Firestore, so callers never announce a
   // save that failed.
   const saveSection = async (section: string, data: any, options: any = {}): Promise<boolean> => {
@@ -1334,7 +1343,7 @@ export function Dashboard() {
         {activeTab === "overview" && !supportVisit && <TwoStepReminder plan={platformPlan} />}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {!ownMasthead && <PageHeader
-          {...(headOverride || selectedOrder ? {} : pageLook(activePageId, w("Books")))}
+          {...(selectedOrder && activeTab !== "orders" ? {} : pageLook(activePageId, w("Books")))}
           breadcrumbs={headOverride ? (headOverride.back ? <BackLink label={headOverride.back.label} onClick={headOverride.back.onClick} /> : undefined) : backToSetup ? backToSetup : trail.length >= 3 ? <Breadcrumbs trail={trail} /> : undefined}
           title={headOverride ? headOverride.title : selectedOrder && activeTab !== "orders" ? "Order detail" : navActive === "settings" && childLabel ? childLabel : copy.title}
           badge={headOverride ? headOverride.badge : pageBadge || undefined}

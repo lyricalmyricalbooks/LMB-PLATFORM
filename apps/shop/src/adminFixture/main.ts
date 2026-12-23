@@ -2482,6 +2482,8 @@ let helperShown = false;
       if (body.op === "skip") return {};
       if (body.op === "miss") return {};
       if (body.op === "ask") {
+        if (/best sell/i.test(body.words)) return { say: "Your best sellers in the last 30 days:\nStoneware mug: 42 sold\nBeeswax candle, set of two: 31 sold\nTea towel: 18 sold\nBotanical print: 9 sold\nPress shirt: 4 sold\nThe mugs are close to running out.", looked: ["sales, last 30 days"] };
+        if (/how did november/i.test(body.words)) return { say: "November was your best month since June.\nSales: $1,284\nOrders: 31\nMore than October: $212, up 19.8%", looked: ["sales, November 2026 and October 2026"] };
         if (/november/i.test(body.words)) return { say: "November came to $1,284 from 31 orders. That is $212 more than October, up 19.8%.", looked: ["sales, November 2026 and October 2026"] };
         if (/clear out/i.test(body.words)) return { job: { ...jobOf("proposed", ["waiting", "waiting"]), title: "Clear out the tea towels", goal: { aim: "None left", by: "2027-01-31", start: 42, active: false }, steps: [
           step("2026-12-22", "waiting", { summary: "Put 1 product on sale, 15% off", changes: [line("Linen tea towel", "isOnSale", "On sale", false, true), line("Linen tea towel", "salePrice", "Sale price", null, 11.9)] }),
@@ -2513,6 +2515,20 @@ let helperShown = false;
           if (/invoice/i.test(body.words)) return card("makeInvoice", "invoices", `Invoice ${shop}`, "Open Invoices", { stockist: shop, person: null, lines: [{ qty: 3, what: product, price: null }, { qty: 1, what: "Gift wrap", price: 5 }], unpaid: false, due: "2027-01-15", discount: null, tax: 5, note: "", send: false }, [["Due", "January 15, 2027"]]);
           if (/supplier/i.test(body.words)) return card("sendSupplierOrder", "stock", "Order from Kiln Co", "Open Reorder", { supplier: "Kiln Co", email: "kiln@example.com", lines: [{ qty: 30, what: product, price: 6 }], dueBy: "", note: "", send: true });
           return card("addStock", "dashboard", `Add 12 of ${product} to your stock`, "Open Stock and sales", { product, qty: 12, size: "" });
+        }
+        // Step 9: settings, on the page's own sample shop.
+        if (/shipping|gst|open my shop|pause|review email|shipped email|pick up|which emails/i.test(body.words)) {
+          const card = (run: string, tab: string, title: string, button: string, args: object) => ({ open: { finish: { run, args, id: `f-${run}`, request: {} }, tab: `settings/${tab}`, title, button, prefill: {}, rows: [] } }) as any;
+          const canada = { said: "Canada", place: { country: "CA", name: "Canada" } };
+          if (/what does shipping/i.test(body.words)) return card("showShipping", "shipping/profiles", "How you ship", "Open Shipping", { at: null });
+          if (/shipping/i.test(body.words)) return card("changeRate", "shipping/profiles", "Change shipping to Canada", "Open Shipping", { group: "", at: canada, rate: "", set: { base: 12 } });
+          if (/gst/i.test(body.words)) return card("taxSetup", "taxes", "Change how you charge sales tax", "Open Sales tax", { set: { registered: true, businessNumber: "123456789RT0001", frequency: "quarterly", addProvinces: ["BC"] } });
+          if (/pause/i.test(body.words)) return card("shopDoors", "general", "Pause your checkout", "Open Your shop", { to: "paused", message: "We are moving. Back on Monday." });
+          if (/open my/i.test(body.words)) return card("shopDoors", "general", "Open your shop", "Open Your shop", { to: "open", message: "" });
+          if (/review/i.test(body.words)) return card("emailSwitch", "notifications", "Send the email “Ask for a review”", "Open Emails", { email: "review_request", on: true });
+          if (/which/i.test(body.words)) return card("showEmails", "notifications", "The emails your shop sends", "Open Emails", { email: "" });
+          if (/pick/i.test(body.words)) return card("setPickup", "shipping/local", "Change pick-up", "Open Shipping", { spot: "", add: false, set: { enabled: true, hours: "Fridays 3 to 6" }, address: { street: "12 Lane Street", city: "Toronto", state: "ON", zip: "M6G 3H1" } });
+          return card("emailWords", "notifications", "Change the words of “Shipped”", "Open Emails", { email: "shipping_confirmation", fr: false, usual: false, set: { subject: "On its way, [customer name]", body: "Hello [customer name],\n\nYour order [order number] left the studio today. You can follow it here: [tracking link]" } });
         }
         // Step 8: the books. What to show is the page's own sample year, bills and repeating costs.
         if (/spent|profit|cash|bill|tape|repeat/i.test(body.words)) {
