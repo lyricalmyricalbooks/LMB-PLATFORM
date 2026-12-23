@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronRight, Eye, EyeOff, Lock, MessageSquare, PanelBottom, PanelTop, Plus } from "lucide-react";
 import { IconButton } from "../riso/components";
 import { headerViewOf } from "./headerPanel";
+import { footerViewOf } from "./footerPanel";
 import { STUDIO_OVERLAYS, type PageStructure, type StructureItem } from "./pageStructure";
 import type { StudioOverlay } from "../../features/site/studioOverlay";
 import { groupLabel, type SectionGroupKey } from "../../features/site/sectionGroups";
@@ -26,6 +27,7 @@ type Props = {
   onOpen: (item: StructureItem) => void;
   /** Opens "Header and menu": its layouts, pieces and menu links in one panel (StudioHeaderPart.tsx). */
   onHeader: () => void;
+  onFooter: () => void;
   onOverlay: (overlay: StudioOverlay | "close") => void;
   /** Pop-overs this design doesn't draw (the full-screen phone menu while its switch is off). */
   hiddenOverlays?: string[];
@@ -92,19 +94,17 @@ export function StudioStructure(p: Props) {
       {open && item.children.map(child => row(child, depth + 1))}
     </div>;
   };
-  const list = (items: StructureItem[] | undefined, empty: string) => !s
-    ? <p className="studio-hint">Reading the page in the preview…</p>
-    : items?.length ? items.map(i => row(i)) : <p className="studio-hint">{empty}</p>;
 
   // Shared section groups (every page): each one is offered where it appears on the page.
   const groupButton = (key: SectionGroupKey, text: string) => !(p.showGlobal && p.group === key) &&
     <button className="studio-structure-switch" onClick={() => p.onGlobal(key)}>{text} ({p.groupCounts[key] || 0}) — shown on every page</button>;
 
-  const name = (icon: ReactNode, text: string, items?: StructureItem[]) => <summary>{icon}<span>{text}</span>{items ? <small>{count(items)}</small> : null}<ChevronRight className="studio-row-go" size={16} aria-hidden="true" /></summary>;
+  const name = (icon: ReactNode, text: string) => <summary>{icon}<span>{text}</span><ChevronRight className="studio-row-go" size={16} aria-hidden="true" /></summary>;
 
+  const footerKey = s?.footer.find(i => i.label === "Footer")?.key || null;
   const headerKey = s?.header.find(i => i.label === "Header")?.key || null;
-  // The announcement sits above the header on the page, but it is one of the header's pieces.
-  const pagePart = (i: StructureItem) => headerViewOf(i) !== "announcement";
+  // The announcement sits above the header on the page, but it is one of the header's pieces; the sign-up above the footer is the footer's.
+  const pagePart = (i: StructureItem) => headerViewOf(i) !== "announcement" && i.label !== "Newsletter box";
   const pageParts = s?.page.filter(pagePart), mainParts = s?.main.filter(pagePart) ?? [];
   return <div className="studio-structure">
     <p className="studio-structure-sub">On every page</p>
@@ -133,11 +133,15 @@ export function StudioStructure(p: Props) {
     </section>
 
     <p className="studio-structure-sub">On every page</p>
-    <details className="studio-structure-group">
-      {name(<PanelBottom size={16} aria-hidden="true" />, "Footer", s?.footer)}
-      {groupButton("globalSections", "Shared sections above the footer")}
-      {list(s?.footer, "This page has no footer.")}
-    </details>
+    <div className="studio-structure-group">
+      <button type="button" className="studio-structure-part" data-studio-footer-open onClick={p.onFooter}
+        onMouseEnter={() => p.onHover(footerKey)} onMouseLeave={() => p.onHover(null)} onFocus={() => p.onHover(footerKey)} onBlur={() => p.onHover(null)}>
+        <PanelBottom size={16} aria-hidden="true" /><span>Footer</span><ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
+      </button>
+      {/* Checkout and other pages with a bottom of their own list its parts here. */}
+      {s?.footer.filter(i => !footerViewOf(i)).map(i => row(i))}
+      {(p.groupCounts.globalSections || 0) > 0 && groupButton("globalSections", "Shared sections above the footer")}
+    </div>
 
     <details className="studio-structure-group">
       {name(<MessageSquare size={16} aria-hidden="true" />, "Pop-ups")}
@@ -154,8 +158,3 @@ export function StudioStructure(p: Props) {
   </div>;
 }
 
-function count(items: StructureItem[]): string {
-  const total = (list: StructureItem[]): number => list.reduce((n, i) => n + 1 + total(i.children), 0);
-  const n = total(items);
-  return n ? `${n}` : "";
-}

@@ -1106,8 +1106,8 @@ ul.studio-update-notes { padding-left: 18px; }
   [data-layout=column] > .studio-layout-art { grid-template: 1fr 1fr / 3fr 2fr; }
   [data-layout=column] > .studio-layout-art > i:nth-child(2) { grid-area: 1 / 2 / 3 / 3; }
   [data-layout=column] > .studio-layout-art > i:nth-child(3) { background: var(--rp-text-subtle); }
-  .studio-layout-tile[aria-pressed=true] i:not(.studio-header-art > i) { background: var(--rp-primary) !important; }
-  .studio-layout-tile[aria-pressed=true] i:nth-child(2):not(.studio-header-art > i) { background: var(--rp-tile-mint, var(--rp-success-tint)) !important; }
+  .studio-layout-tile[aria-pressed=true] i:not(.studio-header-art > i, .studio-footer-art > i) { background: var(--rp-primary) !important; }
+  .studio-layout-tile[aria-pressed=true] i:nth-child(2):not(.studio-header-art > i, .studio-footer-art > i) { background: var(--rp-tile-mint, var(--rp-success-tint)) !important; }
   /* Header and menu (StudioHeaderPart.tsx): the six layouts drawn small. i = name, links, bag; b = the page under it. */
   .studio-header-art { position: relative; display: block; height: 54px; }
   .studio-header-art > * { position: absolute; border-radius: 3px; background: var(--rp-text-subtle); }
@@ -1129,6 +1129,47 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-header-art[data-art=side] > i:nth-child(2) { top: 15px; left: 4px; width: 14px; height: 15px; background: repeating-linear-gradient(var(--rp-text-subtle) 0 3px, transparent 3px 6px); }
   .studio-header-art[data-art=side] > i:nth-child(3) { display: none; }
   .studio-header-art[data-art=side] > b { inset: 0 0 0 33px; }
+  /* The footer's six layouts drawn small (StudioFooterPart.tsx). b = the page above it; i = the name, two groups of links, the small print. */
+  .studio-footer-art { position: relative; display: block; height: 54px; }
+  .studio-footer-art > * { position: absolute; border-radius: 3px; background: var(--rp-text-subtle); }
+  .studio-footer-art > b { inset: 0 0 auto; height: 14px; border-radius: 5px; background: var(--rp-border-strong); }
+  .studio-footer-art > i:nth-of-type(1) { top: 22px; left: 5px; width: 26%; height: 7px; }
+  .studio-footer-art > i:nth-of-type(2), .studio-footer-art > i:nth-of-type(3) { top: 22px; right: 26%; width: 14%; height: 16px; border-radius: 0; background: repeating-linear-gradient(var(--rp-text-subtle) 0 3px, transparent 3px 6.5px); }
+  .studio-footer-art > i:nth-of-type(3) { right: 5px; }
+  .studio-footer-art > i:nth-of-type(4) { bottom: 2px; left: 5px; width: 34%; height: 2px; opacity: .6; }
+  .studio-footer-art[data-art=wordmark] > b { height: 7px; }
+  .studio-footer-art[data-art=wordmark] > i:nth-of-type(1) { top: 28px; right: 5px; width: auto; height: 15px; }
+  .studio-footer-art[data-art=wordmark] > i:nth-of-type(2), .studio-footer-art[data-art=wordmark] > i:nth-of-type(3) { top: 13px; height: 10px; }
+  .studio-footer-art[data-art=line] > b { height: 27px; }
+  .studio-footer-art[data-art=line] > i:nth-of-type(1) { top: 34px; height: 6px; }
+  .studio-footer-art[data-art=line] > i:nth-of-type(2) { top: 36px; right: 5px; width: 52%; height: 3px; background: repeating-linear-gradient(90deg, var(--rp-text-subtle) 0 13px, transparent 13px 17px); }
+  .studio-footer-art[data-art=line] > i:nth-of-type(3) { display: none; }
+  .studio-footer-art[data-art=centred] > b { height: 10px; }
+  .studio-footer-art[data-art=centred] > i:nth-of-type(1) { top: 17px; left: 36%; width: 28%; height: 6px; }
+  .studio-footer-art[data-art=centred] > i:nth-of-type(2) { top: 29px; right: 52%; height: 9px; }
+  .studio-footer-art[data-art=centred] > i:nth-of-type(3) { top: 29px; right: 34%; height: 9px; }
+  .studio-footer-art[data-art=centred] > i:nth-of-type(4) { left: 33%; }
+  .studio-footer-art[data-art=contact] > b { height: 9px; }
+  .studio-footer-art[data-art=contact] > i:nth-of-type(1) { top: 15px; right: 5px; width: auto; height: 10px; background: linear-gradient(90deg, var(--rp-text-subtle) 0 48%, transparent 48% 58%, var(--rp-text-subtle) 58%); }
+  .studio-footer-art[data-art=contact] > i:nth-of-type(2), .studio-footer-art[data-art=contact] > i:nth-of-type(3) { top: 32px; height: 10px; }
+  .studio-footer-art[data-art=card] > b { height: 12px; }
+  .studio-footer-art[data-art=card]::before { content: ""; position: absolute; inset: 17px 3px 0; border-radius: 8px; background: var(--rp-border-strong); }
+  .studio-footer-art[data-art=card] > i:nth-of-type(1) { top: 24px; left: 11px; width: 34%; height: 6px; }
+  .studio-footer-art[data-art=card] > i:nth-of-type(2), .studio-footer-art[data-art=card] > i:nth-of-type(3) { top: 24px; }
+  .studio-footer-art[data-art=card] > i:nth-of-type(3) { right: 11px; }
+  .studio-footer-art[data-art=card] > i:nth-of-type(4) { bottom: 8px; left: 11px; height: 9px; opacity: 1; border-radius: 999px; }
+  .studio-layout-tile[aria-pressed=true] > .studio-footer-art { --rp-text-subtle: var(--rp-primary); }
+  /* A footer group: its heading, its links, and what can be done with the whole group. */
+  .studio-footer-groups { display: grid; gap: 12px; }
+  .studio-footer-group { padding: 14px 14px 8px; border-radius: 16px; background: var(--rp-surface-sunken); }
+  .studio-footer-group .studio-hint { margin: 6px 0; }
+  .studio-inspector .studio-footer-group-head > * { margin: 0; }
+  .studio-footer-word { margin-bottom: 16px; }
+  .studio-footer-group .studio-link-rows { margin: 6px -8px 0; }
+  .studio-footer-group-foot { display: flex; justify-content: flex-end; gap: 16px; }
+  .studio-footer-group-foot:empty { display: none; }
+  .studio-footer-group-foot > button { display: inline-flex; align-items: center; gap: 4px; }
+  .studio-tick-list { display: grid; gap: 14px; margin: 4px 0 18px; }
   .studio-layout-tile[aria-pressed=true] > .studio-header-art { --rp-text-subtle: var(--rp-primary); }
   /* Rows with what they are set to at the right end, an arrow, then what can be done with them (always in sight). */
   .studio-value-rows .studio-tree-row { min-height: 42px; }

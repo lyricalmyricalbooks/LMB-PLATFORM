@@ -1,0 +1,57 @@
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { getCopy } from "./storeCopy";
+import { giantNameSize } from "./footerStyle";
+
+// Pieces of the footer with something of their own to work out (StoreFooter.tsx draws the rest).
+
+/** Opening hours as the owner types them: one line each, "Mon to Fri | 10 to 6" (or just a line of words). */
+export function footerHourRows(text: unknown): { days: string; times: string }[] {
+  return String(text ?? "").split("\n").map(line => line.trim()).filter(Boolean).map(line => {
+    const [days, ...times] = line.split("|");
+    return { days: days.trim(), times: times.join("|").trim() };
+  });
+}
+export const footerHoursOn = (d: any): boolean => d?.showFooterHours === true && footerHourRows(getCopy(d, "footerHours")).length > 0;
+
+export function FooterHours({ design, headingClass, className = "" }: { design: any; headingClass: string; className?: string }) {
+  return <div className={`fm-footer-hours min-w-0 sm:min-w-[10rem] ${className}`} data-studio-target="copy:Footer|style:footer" data-studio-label="Footer opening hours">
+    <p className={headingClass}><span data-studio-copy="footerHoursHeading">{getCopy(design, "footerHoursHeading")}</span></p>
+    <dl className="fm-footer-hour-list m-0 grid gap-2">
+      {footerHourRows(getCopy(design, "footerHours")).map((row, i) => <div key={i} className="flex flex-wrap gap-x-4"><dt>{row.days}</dt>{row.times && <dd className="m-0">{row.times}</dd>}</div>)}
+    </dl>
+  </div>;
+}
+
+/**
+ * The shop's name set huge across the bottom, on one line. With `footerNameFit` it always reaches from edge to edge,
+ * whatever the font; without it, the size comes from the number of letters and only shrinks when it would be cut off.
+ */
+export function FooterGiantName({ design, name, style }: { design: any; name: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const fit = design?.footerNameFit === true;
+  const size = giantNameSize(name, design?.footerGiantSize);
+  const scale = Math.max(30, Math.min(100, Number(design?.footerGiantSize) || 100)) / 100;
+  useLayoutEffect(() => {
+    const el = ref.current, words = el?.firstElementChild as HTMLElement | null;
+    if (!el || !words) return undefined;
+    let width = 0;
+    const measure = () => {
+      width = el.clientWidth;
+      if (!width) return;
+      el.style.fontSize = size;
+      const now = parseFloat(getComputedStyle(el).fontSize), needs = words.getBoundingClientRect().width;
+      if (!now || !needs) return;
+      const whole = now * width / needs;
+      // A very short name stops at a third of the width in height, so the footer never takes over the page.
+      if (fit) el.style.fontSize = `${Math.floor(Math.min(whole * 0.995, width / 3) * scale * 10) / 10}px`;
+      else if (needs > width + 1) el.style.fontSize = `${Math.floor(whole * 9.95) / 10}px`;
+    };
+    measure();
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { if (el.clientWidth !== width) measure(); });
+    watch?.observe(el);
+    let live = true;
+    void document.fonts?.ready?.then(() => { if (live) measure(); });
+    return () => { live = false; watch?.disconnect(); };
+  }, [fit, name, scale, size, style?.fontFamily]);
+  return <p ref={ref} className="fm-footer-giant text-white" aria-hidden="true" data-studio-target="style:footer|style:logo" data-studio-label="Footer big name" style={{ ...style, fontSize: size }}><span>{name}</span></p>;
+}

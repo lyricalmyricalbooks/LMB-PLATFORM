@@ -162,6 +162,8 @@ export const FRENCH_COPY: Record<string, string> = {
   policyTitleAccessibility: "Accessibilité",
   footerLocationHeading: "Adresse",
   footerLocation: "",
+  footerHoursHeading: "Heures d’ouverture",
+  footerHours: "",
   footerSoldBy: "Vendu par {seller}",
   footerCopyright: "© {year} {name} · Tous droits réservés",
   pdpCrumbShop: "Boutique",

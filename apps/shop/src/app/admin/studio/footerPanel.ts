@@ -1,0 +1,278 @@
+// The footer as one part of the website (option A of the footer designs, 23 December 2026): six layouts, the pieces in it,
+// and its links in groups the owner names. Pure: what the panel shows and what each choice writes. The panel itself is
+// StudioFooterPart.tsx; the storefront side is StoreFooter.tsx, footerStyle.ts and footerNavigation.ts (features/site).
+import { POLICY_KEYS } from "../../features/site/policyPages";
+import {
+  footerGroup, footerLinkGroups, GROUP_COPY, isAutomatic, LINK_COPY, namedFooterItems, namedGroups, automaticFooterItems, type FooterLinkGroup,
+} from "../../features/site/footerNavigation";
+import { footerDesign, footerSignup, type FooterDesign } from "../../features/site/footerStyle";
+import { catName } from "../../features/site/navItems";
+import { shopSocialLinks } from "../../features/site/socialAccounts";
+import { shopName } from "../../features/site/shopIdentity";
+import { getCopy } from "../../features/site/storeCopy";
+import { writeDesignValue } from "../../features/site/designModel";
+import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
+import { footerHourRows } from "../../features/site/FooterPieces";
+import { headerLook, linkKind } from "./headerPanel";
+
+const all = (design: any, writes: Record<string, any>) => Object.entries(writes).reduce((d, [key, value]) => writeDesignValue(d, key, value, "all"), design);
+/** What the storefront reads: the shop pages' own values first, then the whole website's. */
+export const footerLook = headerLook;
+
+// ── Layouts ──────────────────────────────────────────────────────────────────────────────────────
+export const FOOTER_TILES: { id: FooterDesign; art: string; label: string }[] = [
+  { id: "", art: "columns", label: "Columns" }, { id: "wordmark", art: "wordmark", label: "Big name" }, { id: "line", art: "line", label: "One line" },
+  { id: "centred", art: "centred", label: "Centred" }, { id: "contact", art: "contact", label: "Contact first" }, { id: "card", art: "card", label: "Card" },
+];
+export const footerTile = (design: any): FooterDesign => footerDesign(footerLook(design));
+
+/** Another layout with the same pieces. Only the Card brings the sign-up in by itself, so trying it and going back changes nothing. */
+export function pickFooterTile(design: any, tile: FooterDesign): any {
+  if (footerTile(design) === tile) return design;
+  return all(design, {
+    footerDesign: tile,
+    // The big name always reaches from edge to edge, unless the owner had already sized it.
+    ...(tile === "wordmark" && footerLook(design).footerGiantSize == null ? { footerNameFit: true } : {}),
+  });
+}
+
+// ── Pieces ───────────────────────────────────────────────────────────────────────────────────────
+export type FooterPieceId = "brand" | "signup" | "links" | "contact" | "small" | "social" | "payment" | "policies" | "hours" | "currency" | "language" | "top";
+export type FooterPieceRow = { id: FooterPieceId; name: string; value: string; hidden: boolean; eye: boolean; optional?: boolean };
+export const FOOTER_PIECE_NAMES: Record<FooterPieceId, string> = {
+  brand: "Name and words", signup: "Newsletter sign-up", links: "Links", contact: "Email and address", small: "Small print", social: "Social icons", payment: "Payment icons",
+  policies: "Policies", hours: "Opening hours", currency: "Currency", language: "Language", top: "Back to top",
+};
+const writtenPolicies = (settings: any) => POLICY_KEYS.filter(k => String(settings?.policies?.[k] || "").trim());
+const words = (design: any, key: string) => String(getCopy(design, key) ?? "").replace(/\s+/g, " ").trim();
+
+export function footerPieceShown(design: any, settings: any, id: FooterPieceId): boolean {
+  const look = footerLook(design);
+  switch (id) {
+    case "brand": return look.hideFooterBrand !== true;
+    case "signup": return look.hideNewsletter !== true;
+    case "links": return look.hideFooterLinks !== true;
+    case "contact": return footerDesign(look) === "contact" || look.footerShowEmail === true || (look.showFooterLocation !== false && Boolean(words(design, "footerLocation")));
+    // On until switched off, but a shop with no accounts, policies or second language has nothing to show yet.
+    case "social": return look.showSocialInFooter === true || (look.showSocialInFooter !== false && shopSocialLinks(settings).length > 0);
+    case "policies": return look.hideFooterPolicies !== true && writtenPolicies(settings).length > 0;
+    case "language": return look.bilingual === true && look.hideFooterLanguage !== true;
+    case "payment": return look.showPaymentBadges !== false;
+    case "hours": return look.showFooterHours === true;
+    case "currency": return look.showFooterCurrency === true;
+    case "top": return look.showBackToTop === true;
+    default: return true;
+  }
+}
+
+export function toggleFooterPiece(design: any, id: FooterPieceId, show: boolean): any {
+  switch (id) {
+    case "brand": return all(design, { hideFooterBrand: show ? undefined : true });
+    case "signup": return all(design, { hideNewsletter: !show });
+    case "links": return all(design, { hideFooterLinks: show ? undefined : true });
+    case "contact": return all(design, { footerShowEmail: show ? true : undefined, showFooterLocation: show });
+    case "social": return all(design, { showSocialInFooter: show });
+    case "policies": return all(design, { hideFooterPolicies: show ? undefined : true });
+    case "language": return all(design, { hideFooterLanguage: show ? undefined : true });
+    case "payment": return all(design, { showPaymentBadges: show });
+    case "hours": return all(design, { showFooterHours: show ? true : undefined });
+    case "currency": return all(design, { showFooterCurrency: show ? true : undefined });
+    case "top": return all(design, { showBackToTop: show ? true : undefined });
+    default: return design;
+  }
+}
+
+const OPTIONAL: FooterPieceId[] = ["contact", "social", "payment", "policies", "hours", "currency", "language", "top"];
+
+/** What is in the footer now: the everyday four, then whatever else shows. */
+export function footerPieces(design: any, settings: any, links: number): FooterPieceRow[] {
+  const look = footerLook(design), tile = footerDesign(look), inside = footerSignup(look);
+  const email = String(settings?.info?.email || "").trim(), policies = writtenPolicies(settings).length;
+  const values: Partial<Record<FooterPieceId, string>> = {
+    brand: look.footerLogo === "image" ? "Picture" : shopName(design) || "Your name", signup: inside ? "In the footer" : "Just above it",
+    links: `${links} link${links === 1 ? "" : "s"}`, contact: email || words(design, "footerLocation"), small: words(design, "footerCopyright"),
+    policies: `${policies} polic${policies === 1 ? "y" : "ies"}`, hours: footerHourRows(getCopy(design, "footerHours")).length ? "" : "No hours yet",
+    social: shopSocialLinks(settings).map(l => l.name).join(", ") || "No accounts yet",
+  };
+  const row = (id: FooterPieceId, eye: boolean, optional = false): FooterPieceRow => {
+    const hidden = !footerPieceShown(design, settings, id);
+    return { id, name: FOOTER_PIECE_NAMES[id], value: hidden ? "Hidden" : values[id] || "", hidden, eye, ...(optional ? { optional } : {}) };
+  };
+  return [
+    // The sign-up takes the place of the name and words.
+    ...(inside ? [] : [row("brand", true)]), row("signup", true), row("links", true),
+    ...(tile === "contact" ? [row("contact", false)] : []),
+    ...OPTIONAL.filter(id => !(id === "contact" && tile === "contact") && footerPieceShown(design, settings, id)).map(id => row(id, false, true)),
+    row("small", false),
+  ];
+}
+export const addableFooterPieces = (design: any, settings: any): FooterPieceId[] => OPTIONAL.filter(id => !footerPieceShown(design, settings, id));
+
+/** The sign-up inside the footer, or in its own band just above it. The Card layout always holds it. */
+export const setSignupPlace = (design: any, inside: boolean): any => all(design, { hideNewsletter: false, footerSignup: inside });
+
+// ── Links ────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * The design with its footer links in groups the owner can change. Until then the footer draws two automatic groups (or
+ * the older single column); the first change writes down what is showing and puts the rest aside, so nothing moves.
+ */
+export function arrangedFooter(design: any, settings: any, pages: any[]): any {
+  if (namedGroups(design)) return design;
+  const look = footerLook(design), shop = { ...settings, design: { ...look, hideFooterLinks: undefined } };
+  const stored: MenuItem[] = design?.menus?.footer || [], auto = automaticFooterItems(shop, pages);
+  const single = look.footerNavigationLayout === "columns";
+  // The single column named every account; the groups only Instagram.
+  const extra = single && !stored.length ? shopSocialLinks(settings).filter(l => l.key !== "instagram").map(l => newMenuItem({ label: l.name, type: "url", value: l.url })) : [];
+  const base = stored.length ? stored : [...auto.filter(i => i.id !== "footer-contact"), ...extra, ...auto.filter(i => i.id === "footer-contact")];
+  const groups: FooterLinkGroup[] = single ? [{ id: "nav" }]
+    : (["explore", "connect"] as const).filter(id => (id === "explore" ? look.showFooterExplore : look.showFooterConnect) !== false).map(id => ({ id }));
+  if (!groups.length) groups.push({ id: "explore" });
+  const items = base.map((item): MenuItem => {
+    const now = auto.find(a => a.id === item.id);
+    const group = single ? "nav" : footerGroup(item), shown = groups.some(g => g.id === group);
+    // An automatic link the owner had reworded or pointed elsewhere becomes their own.
+    const own = isAutomatic(item) && (!now || (stored.length > 0 && (now.label !== item.label || resolveHref(now) !== resolveHref(item))));
+    return { ...item, ...(own ? { id: newMenuItem().id } : isAutomatic(item) ? { label: "" } : {}), footerGroup: shown ? group : groups[0].id, ...(item.hidden || !shown ? { hidden: true } : {}) };
+  });
+  const rest = auto.filter(a => !items.some(i => i.id === a.id)).map((a): MenuItem => ({ ...a, label: "", footerGroup: single ? "nav" : footerGroup(a), hidden: true }));
+  return { ...design, footerGroups: groups, menus: { ...(design?.menus || {}), footer: [...items, ...rest] } };
+}
+
+export type FooterLinkRow = { id: string; label: string; kind: string; children: FooterLinkRow[] };
+export type FooterGroupRow = { id: string; heading: string; copyKey?: string; links: FooterLinkRow[] };
+const asSettings = (design: any, settings: any) => ({ ...settings, design: { ...footerLook(design), menus: design?.menus, footerGroups: design?.footerGroups, hideFooterLinks: undefined } });
+const KIND: Record<string, string> = { "footer-shop": "Home page", "footer-track": "Orders", "footer-book": "Bookings", "footer-events": "Events", "footer-classes": "Classes", "footer-support": "Gifts", "footer-membership": "Members", "footer-rentals": "Rentals", "footer-contact": "Email" };
+const linkRow = (item: MenuItem): FooterLinkRow => ({ id: item.id, label: item.label, kind: KIND[item.id] || linkKind(item), children: (item.children || []).map(linkRow) });
+const headingOf = (design: any, g: FooterLinkGroup) => g.heading ?? words(design, GROUP_COPY[g.id] || "");
+
+/** The groups and their links, as the panel lists them before and after the first change. */
+export function footerGroupRows(design: any, settings: any, pages: any[]): FooterGroupRow[] {
+  const d = arrangedFooter(design, settings, pages), items = namedFooterItems(asSettings(d, settings), pages).filter(i => !i.hidden);
+  return (namedGroups(d) || []).map(g => ({
+    id: g.id, heading: headingOf(design, g), ...(g.heading == null && GROUP_COPY[g.id] ? { copyKey: GROUP_COPY[g.id] } : {}),
+    links: items.filter(i => i.footerGroup === g.id).map(linkRow),
+  }));
+}
+export const countFooterLinks = (design: any, settings: any, pages: any[]): number =>
+  footerLinkGroups(asSettings(design, settings), pages).reduce((n, g) => n + g.items.length, 0);
+
+export type FoundLink = { row: FooterLinkRow; group: FooterGroupRow; parent: FooterLinkRow | null };
+export function findFooterLink(groups: FooterGroupRow[], id: string): FoundLink | undefined {
+  for (const group of groups) {
+    const look = (rows: FooterLinkRow[], parent: FooterLinkRow | null): FoundLink | undefined => {
+      for (const row of rows) { const hit = row.id === id ? { row, group, parent } : look(row.children, row); if (hit) return hit; }
+      return undefined;
+    };
+    const hit = look(group.links, null);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+type Ctx = { settings: any; pages: any[] };
+/** Every link written down in the order it shows, ready to be changed: automatic ones that joined later are included. */
+function written(design: any, { settings, pages }: Ctx): { d: any; items: MenuItem[] } {
+  const d = arrangedFooter(design, settings, pages), stored: MenuItem[] = d.menus?.footer || [];
+  const live = namedFooterItems(asSettings(d, settings), pages), known = new Map(stored.map(i => [i.id, i]));
+  const seen = new Set(live.map(i => i.id));
+  return { d, items: [
+    ...live.map(i => ({ ...(known.get(i.id) || { ...i, label: "" }), footerGroup: i.footerGroup })),
+    // Links that aren't on right now (events while there are none) keep the place they were given.
+    ...stored.filter(i => !seen.has(i.id)),
+  ] };
+}
+const save = (d: any, footer: MenuItem[], groups?: FooterLinkGroup[]) => ({ ...d, ...(groups ? { footerGroups: groups } : {}), menus: { ...(d.menus || {}), footer } });
+const mapLinks = (items: MenuItem[], id: string, fn: (item: MenuItem) => MenuItem | null): MenuItem[] => items.flatMap(item => {
+  if (item.id === id) { const next = fn(item); return next ? [next] : []; }
+  return [item.children ? { ...item, children: mapLinks(item.children, id, fn) } : item];
+});
+export const findStored = (items: MenuItem[] | undefined, id: string): MenuItem | undefined => { for (const i of items || []) { const hit = i.id === id ? i : findStored(i.children, id); if (hit) return hit; } return undefined; };
+
+export function editFooterLink(design: any, ctx: Ctx, id: string, patch: Partial<MenuItem>): any {
+  const { d, items } = written(design, ctx);
+  return save(d, mapLinks(items, id, item => ({ ...item, ...patch })));
+}
+/** Takes a link out. A page or another automatic link is put aside, so "Add a link" can bring it back. */
+export function removeFooterLink(design: any, ctx: Ctx, id: string): any {
+  const { d, items } = written(design, ctx);
+  return save(d, mapLinks(items, id, item => (isAutomatic(item) ? { ...item, hidden: true } : null)));
+}
+/** The links in a new order: `order` holds every link under its group, as dragged. */
+export function reorderFooterLinks(design: any, ctx: Ctx, order: { group: string; id: string }[]): any {
+  const { d, items } = written(design, ctx);
+  const moved = order.flatMap(o => { const item = items.find(i => i.id === o.id); return item ? [{ ...item, footerGroup: o.group }] : []; });
+  return save(d, [...moved, ...items.filter(i => !order.some(o => o.id === i.id))]);
+}
+export const moveToGroup = (design: any, ctx: Ctx, id: string, group: string): any => {
+  const { d, items } = written(design, ctx), item = items.find(i => i.id === id);
+  return item ? save(d, [...items.filter(i => i !== item), { ...item, footerGroup: group }]) : design;
+};
+export function reorderChildren(design: any, ctx: Ctx, parent: string, order: string[]): any {
+  const { d, items } = written(design, ctx);
+  return save(d, mapLinks(items, parent, item => ({ ...item, children: order.flatMap(id => (item.children || []).filter(c => c.id === id)) })));
+}
+
+/** A heading: the first groups' words live in Text & labels (in both languages), the owner's own groups keep theirs. */
+export function nameGroup(design: any, ctx: Ctx, id: string, heading: string): any {
+  const { d, items } = written(design, ctx);
+  return save(d, items, (namedGroups(d) || []).map(g => (g.id === id ? { ...g, heading } : g)));
+}
+export function addGroup(design: any, ctx: Ctx, heading: string): { design: any; id: string } {
+  const { d, items } = written(design, ctx), id = newMenuItem().id;
+  return { id, design: save(d, items, [...(namedGroups(d) || []), { id, heading }]) };
+}
+/** Takes a whole group out: its automatic links are put aside, the owner's own go with it. */
+export function removeGroup(design: any, ctx: Ctx, id: string): any {
+  const { d, items } = written(design, ctx), groups = (namedGroups(d) || []).filter(g => g.id !== id);
+  return save(d, items.flatMap(i => (i.footerGroup !== id ? [i] : isAutomatic(i) ? [{ ...i, hidden: true }] : [])), groups);
+}
+export function moveGroup(design: any, ctx: Ctx, id: string, by: -1 | 1): any {
+  const { d, items } = written(design, ctx), groups = [...(namedGroups(d) || [])], at = groups.findIndex(g => g.id === id), to = at + by;
+  if (at < 0 || to < 0 || to >= groups.length) return design;
+  [groups[at], groups[to]] = [groups[to], groups[at]];
+  return save(d, items, groups);
+}
+
+export const addFooterLink = (design: any, ctx: Ctx, group: string, item: MenuItem, parent?: string): any => {
+  const { d, items } = written(design, ctx);
+  return parent ? save(d, mapLinks(items, parent, p => ({ ...p, children: [...(p.children || []), item] }))) : save(d, [...items.filter(i => i.id !== item.id), { ...item, footerGroup: group }]);
+};
+export type AddableFooterLink = { key: string; label: string; kind: string; item: MenuItem };
+/** What "Add a link" offers: links put aside, then the pages and categories the footer doesn't have. */
+export function addableFooterLinks(design: any, settings: any, pages: any[]): AddableFooterLink[] {
+  const d = arrangedFooter(design, settings, pages), items = namedFooterItems(asSettings(d, settings), pages);
+  const shown = new Set((function walk(list: MenuItem[]): string[] { return list.flatMap(i => (i.hidden ? [] : [resolveHref(i), ...walk(i.children || [])])); })(items));
+  const out: AddableFooterLink[] = [];
+  for (const i of items) if (i.hidden && !shown.has(resolveHref(i))) out.push({ key: i.id, label: i.label, kind: linkRow(i).kind, item: { ...(findStored(d.menus?.footer, i.id) || i), hidden: undefined } });
+  const have = new Set([...shown, ...out.map(o => resolveHref({ ...o.item, ...(items.find(i => i.id === o.key) || {}) }))]);
+  const offer = (label: string, kind: string, link: Partial<MenuItem>) => {
+    const item = newMenuItem({ label, ...link });
+    if (!have.has(resolveHref(item))) out.push({ key: resolveHref(item), label, kind, item });
+  };
+  for (const p of pages) if (p?.status === "published") offer(p.title || p.slug, "Page", { type: "page", value: p.slug });
+  for (const c of Array.isArray(d.categories) ? d.categories : []) offer(catName(c), "Category", { type: "collection", value: catName(c) });
+  return out;
+}
+export { LINK_COPY };
+
+// ── Which part of the panel a click on the page opens ────────────────────────────────────────────
+/** "main", "add", "addLink:<group>", a piece, "group:<id>" or "link:<id>". */
+export type FooterView = string;
+const VIEW_OF: Record<string, FooterView> = {
+  Footer: "main", "Footer brand": "brand", "Footer link groups": "links", "Footer navigation groups": "links", "Footer links": "links", "Footer legal & location": "policies",
+  "Footer legal links": "policies", "Footer contact": "contact", "Footer location": "contact", "Footer big name": "main", "Footer bottom bar": "small", "Payment icons": "payment",
+  "Social media icons": "social", "Footer currency picker": "currency", "Footer opening hours": "hours", "Back to top button": "top", "Footer admin link": "small", "Newsletter box": "signup",
+};
+export const footerViewOf = (el: { label: string; footerView?: string } | null | undefined): FooterView | null => (el ? el.footerView || VIEW_OF[el.label] || null : null);
+/** The labels a view's outline can sit on, best first. */
+export const FOOTER_LABELS_OF: Record<string, string[]> = {
+  main: ["Footer"], brand: ["Footer brand"], signup: ["Newsletter box"], links: ["Footer link groups", "Footer links"], contact: ["Footer contact", "Footer location"], small: ["Footer bottom bar"],
+  social: ["Social media icons"], payment: ["Payment icons"], policies: ["Footer legal links", "Footer legal & location"], hours: ["Footer opening hours"], currency: ["Footer currency picker"], top: ["Back to top button"],
+};
+export function footerParentView(view: FooterView, groups: FooterGroupRow[]): FooterView | null {
+  if (view === "main") return null;
+  if (view.startsWith("addLink") || view.startsWith("group:")) return "links";
+  if (!view.startsWith("link:")) return "main";
+  const parent = findFooterLink(groups, view.slice(5))?.parent;
+  return parent ? `link:${parent.id}` : "links";
+}
