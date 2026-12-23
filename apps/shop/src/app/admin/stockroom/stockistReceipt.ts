@@ -20,6 +20,8 @@ async function post(body: Record<string, unknown> & { to: string }): Promise<{ t
 
 export const stockistReceiptApi = {
   send: (receipt: StockistReceipt) => post({ action: "stockistReceipt", ...receipt }),
+  /** Reorder › Order more › Email the order (functions/supplierOrder.js). */
+  sendOrder: (order: { to: string; supplier: string; from: string; number: number; lines: Array<{ title: string; qty: number; amount: string }>; total: string; neededBy: string; note: string }) => post({ action: "supplierOrder", ...order }),
   /** Invoices › Remind: words already written (invoiceRemind.ts), sent as plain text. */
   sendNote: (note: { to: string; subject: string; text: string }) => post({ action: "stockistNote", ...note }),
 };

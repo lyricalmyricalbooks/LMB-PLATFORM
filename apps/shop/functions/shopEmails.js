@@ -233,6 +233,17 @@ function shopEmails({
         }
         return;
       }
+      // Admin › Stock › Reorder › Order more › Email the order (functions/supplierOrder.js), only on the owner's press.
+      if (body.action === "supplierOrder") {
+        try {
+          const out = await require("./supplierOrder").handleSupplierOrder(body, { sendEmail, secret: RESEND_API_KEY.value(), setupName: require("./shopConfig").shopConfig.senderName });
+          res.status(out.status).json(out.json);
+        } catch (err) {
+          console.error("supplier order failed:", err);
+          res.status(500).json({ error: "The order could not be sent. Try again in a moment." });
+        }
+        return;
+      }
       // Settings › Notifications › Waiting to send: the retry queue (never its HTML, which can
       // hold gift-card codes and download links), Retry now and Stop retrying.
       if (body.action === "emailQueue" || body.action === "retryEmail" || body.action === "cancelEmail") {

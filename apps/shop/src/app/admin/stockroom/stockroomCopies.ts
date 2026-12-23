@@ -23,6 +23,7 @@ export type Snapshot = {
   states: Record<string, unknown>;
   TAX_CENTER?: unknown; productionCosts?: unknown; paymentLinks?: unknown; mailingList?: unknown; customerSuppress?: unknown;
   invoiceSettings?: unknown;
+  supplierOrders?: unknown;
 };
 
 /** Invoice settings from a copy, without the card key the old app kept beside them (keys never go into the records). */
@@ -65,6 +66,7 @@ export function snapshotOf(whole: StockroomWhole, now = Date.now()): Snapshot {
   };
   if (settings.mailingList) snap.mailingList = settings.mailingList;
   if (settings.invoiceSettings) snap.invoiceSettings = settings.invoiceSettings;
+  if (settings.supplierOrders) snap.supplierOrders = settings.supplierOrders;
   if (suppress) snap.customerSuppress = Array.isArray(suppress) ? suppress : Array.isArray(suppress.emails) ? suppress.emails : [];
   return snap;
 }
@@ -175,11 +177,11 @@ export async function bringBack(copyId: string, id: string | null, io = copiesIO
   if (!id) {
     const values: Record<string, unknown> = { taxCenter: snap.TAX_CENTER, productionCosts: snap.productionCosts, paymentLinks: snap.paymentLinks, mailingList: snap.mailingList,
       customerSuppress: Array.isArray(snap.customerSuppress) ? { emails: snap.customerSuppress } : undefined,
-      invoiceSettings: invoiceSettingsFromCopy(snap.invoiceSettings) };
+      invoiceSettings: invoiceSettingsFromCopy(snap.invoiceSettings), supplierOrders: snap.supplierOrders };
     for (const key of COPIED_SETTINGS) {
       if (values[key] == null) continue;
       const r = await io.saveSetting(key, () => values[key]);
-      if (failed(r)) missed.push(key === "taxCenter" ? "the tax centre" : key === "mailingList" ? "the mailing list" : key === "customerSuppress" ? "the unsubscribe list" : key === "paymentLinks" ? "the payment links" : key === "invoiceSettings" ? "the invoice details" : "the production costs");
+      if (failed(r)) missed.push(key === "taxCenter" ? "the tax centre" : key === "mailingList" ? "the mailing list" : key === "customerSuppress" ? "the unsubscribe list" : key === "paymentLinks" ? "the payment links" : key === "invoiceSettings" ? "the invoice details" : key === "supplierOrders" ? "the orders to suppliers" : "the production costs");
     }
   }
   if (missed.length) return { ok: false, text: `Brought back, except ${missed.slice(0, 3).join(", ")}${missed.length > 3 ? ` and ${missed.length - 3} more` : ""}. Try again for those.` };
