@@ -263,7 +263,7 @@ describe("photos with no description", () => {
   beforeEach(() => { resetChat(); vi.clearAllMocks(); });
   it("describes photos on products, the website and in posts, main photos first, as one change", async () => {
     const up = (name: string) => `https://firebasestorage.googleapis.com/v0/b/x/o/${name}`;
-    data.books.mockResolvedValue([{ id: "a", title: "Mug", status: "published", photos: [{ id: "p1", url: up("a") }, { id: "p2", url: up("b") }] }, { id: "d", title: "Draft", status: "draft", photos: [{ id: "p", url: up("c") }] }]);
+    data.books.mockResolvedValue([{ id: "a", title: "Mug", status: "published", photos: [{ id: "p1", url: up("a"), altText: "Mug" }, { id: "p2", url: up("b") }, { id: "p3", url: up("z"), altText: "A speckled mug held in two hands" }] }, { id: "d", title: "Draft", status: "draft", photos: [{ id: "p", url: up("c") }] }]);
     data.pages.mockResolvedValue([]);
     data.settings.mockResolvedValue({ info: { name: "Kiln" }, design: { heroPage: { sections: [{ id: "s", type: "Banner", settings: { title: "Our studio", imageUrl: up("k") } }] } } });
     data.photoSchema.mockResolvedValue({ sectionFields: () => [{ key: "imageUrl", kind: "image", label: "Photo" }, { key: "imageAlt", kind: "text" }], blockFields: () => [], blocksKey: () => "items" });

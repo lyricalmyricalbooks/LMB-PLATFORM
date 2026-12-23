@@ -133,7 +133,7 @@ import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardPr
 import { productHref } from "../lib/productHref";
 import { followAutoSeo, seoChecks } from "../lib/bookSeo";
 import { withProductMove } from "../features/site/redirects";
-import { PHOTO_VIEWS, followPhotoAlts, startingAlt, startingView, type PhotoView } from "./photoStartAlt";
+import { PHOTO_VIEWS, followPhotoAlts, needsDescribing, startingAlt, startingView, type PhotoView } from "./photoStartAlt";
 import { getCopy } from "../features/site/storeCopy";
 import { MONEY_SIGN, SHOP_CURRENCY, US_SHOP } from "./moneySign";
 import { useWaysOn } from "./waysApi";
@@ -1235,7 +1235,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
     const index = formData.photos.findIndex((p: any) => p.id === id);
     if (index < 0) return;
     if (inChat) { void describeInChat([{ photo: formData.photos[index], index }]); return; }
-    const current = describedAlt(formData.photos[index].altText);
+    const current = needsDescribing(formData.photos[index], formData.title) ? "" : describedAlt(formData.photos[index].altText);
     if (current && !(await askConfirm({ title: "Replace this description?", message: `The AI writes a new description for this photo in place of “${current}”. ${w("Nothing is saved until you save the book.")}`, confirmLabel: "Replace it" }))) return;
     markDescribing(id, true);
     try {
@@ -1249,7 +1249,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   };
   // Photos per colour (sizes and colours plan step 3): each photo can be tied to one colour once there are two or more.
   const choiceOption = (() => { const o = usesOptionPicker(formData) ? photoOption(formData) : null; return o && o.values.length > 1 ? o : null; })();
-  const photosToDescribe = (formData.photos || []).filter((p: any) => !isVideoItem(p) && !describedAlt(p.altText));
+  const photosToDescribe = (formData.photos || []).filter((p: any) => needsDescribing(p, formData.title));
   const describeAllPhotos = async () => {
     if (!String(formData.title || "").trim()) { toast.error(w("Give the book a title first.")); return; }
     const todo: { photo: any; index: number }[] = photosToDescribe.map((p: any) => ({ photo: p, index: formData.photos.findIndex((x: any) => x.id === p.id) }));
