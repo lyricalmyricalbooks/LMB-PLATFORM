@@ -239,6 +239,8 @@ export default function BookDetail() {
   const showAmbientGlow        = storefrontDesign.showAmbientGlow        ?? settings?.design?.showAmbientGlow        ?? true;
   const glowOpacity            = (storefrontDesign.glowIntensity ?? settings?.design?.glowIntensity ?? 18) / 100;
   const showSpecs              = storefrontDesign.showSpecs              ?? settings?.design?.showSpecs              ?? true;
+  // The row under the product wears the shop page's own photo corners (Product cards & grid › Card corners) when set.
+  const relatedCorners         = storefrontDesign.cardRadius == null ? null : Math.max(0, Math.min(30, Number(storefrontDesign.cardRadius) || 0));
   const showBundleWidget       = storefrontDesign.showBundleWidget       ?? settings?.design?.showBundleWidget       ?? true;
 
   // Redesign autonomy settings
@@ -1614,7 +1616,7 @@ export default function BookDetail() {
     <div
       data-fm-store data-studio-target="style:productPage|copy:Product page|style:labels" data-studio-label="Product page"
       data-seo-reviews={reviewsReady && shippingProfiles !== undefined ? "ready" : undefined}
-      className="min-h-screen selection:bg-white/20"
+      className="min-h-screen flow-root selection:bg-white/20"
       style={{
         fontFamily: "var(--body-font)",
         backgroundColor: storefrontBg,
@@ -2072,7 +2074,7 @@ export default function BookDetail() {
                       className="fm-card group min-w-0"
                     >
                       <Link to={productHref(relSlug)}>
-                        <div {...regionProps("relatedPhoto")} className={`relative fm-surface rounded-[1.5rem] overflow-hidden mb-4 border border-white/[0.05] group-hover:border-white/[0.12] transition-all ${relatedPhotoShadow}`} style={{ aspectRatio: productImageAspect }}>
+                        <div {...regionProps("relatedPhoto")} className={`relative fm-surface rounded-[1.5rem] overflow-hidden mb-4 border border-white/[0.05] group-hover:border-white/[0.12] transition-all ${relatedPhotoShadow}`} style={{ aspectRatio: productImageAspect, ...(relatedCorners == null ? {} : { borderRadius: relatedCorners }) }}>
                           <img
                             loading="lazy"
                             src={(rel as any).photos?.[0]?.url || placeholderImage(settings?.design, rel)}

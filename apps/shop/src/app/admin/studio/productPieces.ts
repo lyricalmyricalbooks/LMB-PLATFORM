@@ -168,7 +168,7 @@ export const PIECE_SETTINGS: Record<string, { first: string[]; more: RegExp; reg
   boxSet: { first: [], more: /^$/, region: "productBoxSet", words: /^pdpBoxSet/ },
   buy: { first: ["showQtyStepper", "showPdpWishlist", "showSocialShare", "showPdpShipBy"], more: /^(addToBagLabel|productCta(?!$)|pdpShowBuyNow|pdpShowExpressCheckout|pdpShowBuyBoxTrust|pdpShipBy(Days|Cutoff|CountdownHours|ClosedDays)$|showPdp(Pickup|InBag|AskQuestion|BulkQuote|PaymentIcons|FreeShipping|OrderLimit)|showBundleWidget|productBundle|showComingSoonSignup)/ },
   backInStock: { first: ["showBackInStock"], more: /^pdpAlert/, words: /^alert[A-Z]/ },
-  details: { first: ["productDetailsLayout", "pdpDetailsPlacement", "showPdpSizeGuide", "showPdpPolicyTab"], more: /^(productDetailsLayoutPhone|pdpTab|pdpPanel|pdpSpecs|showSpecs|showPdpArtistBio|showPdpEditionDetails|showPdpFacts|pdpShowDetailIcons|pdpDesc|pdpRuled(Text|EveryLine))/ },
+  details: { first: ["productDetailsLayout", "pdpDetailsPlacement", "showPdpSizeGuide", "showPdpPolicyTab"], more: /^(productDetailsLayoutPhone|pdpDetailLines|pdpTab|pdpPanel|pdpSpecs|showSpecs|showPdpArtistBio|showPdpEditionDetails|showPdpFacts|pdpShowDetailIcons|pdpDesc|pdpRuled(Text|EveryLine))/ },
   text: { first: [], more: /^$/ }, collapsible: { first: [], more: /^$/ }, badge: { first: [], more: /^$/ },
   lookInside: { first: [], more: /^$/ }, customField: { first: [], more: /^$/ }, divider: { first: [], more: /^$/ },
   ProductRelatedSection: { first: ["relatedHeadingStyle", "relatedByArtist"], more: /^$/, region: "relatedBooks" },

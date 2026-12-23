@@ -2850,7 +2850,7 @@ export function ContactFormSection({ settings, enableAnimations }: any) {
                 type="submit"
                 disabled={status === "sending"}
                 className="w-full py-4 rounded-full text-[10px] tracking-[0.3em] font-bold uppercase disabled:opacity-60"
-                style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", ...btnS(settings) }}
+                style={{ backgroundColor: settings.accentColor || "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", borderRadius: "var(--btn-radius, 999px)", ...btnS(settings) }}
               >
                 <span data-theme-field="buttonLabel">{status === "sending" ? (settings.sendingLabel ?? fb("ContactFormSection.sendingLabel")) : (settings.buttonLabel ?? fb("ContactFormSection.buttonLabel"))}</span>
               </button>

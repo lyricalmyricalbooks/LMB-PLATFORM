@@ -48,7 +48,8 @@ function controls() {
 export function settingsWithoutControl(type: string, settings: Record<string, any> | undefined): string[] {
   const own = new Set([...getSectionFields(type).map(f => f.key), getBlocksKey(type)]);
   const { sectionStyle } = controls();
-  return Object.keys(settings || {}).filter(key => !own.has(key) && !sectionStyle.has(key));
+  // A photo's focus point (`imageUrl__focalX`) is set by dragging the dot on the photo's own control (canvasPhoto.ts).
+  return Object.keys(settings || {}).filter(key => !own.has(key.replace(/__focal[XY]$/, "")) && !sectionStyle.has(key));
 }
 
 /** Everything in the theme that Studio can't edit, in plain words. An empty list means the theme passes. */

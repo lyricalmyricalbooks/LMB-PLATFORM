@@ -23,6 +23,10 @@ export const STARTER_STRENGTHS: Record<string, { size: CatalogueSize; strengths:
   "starter-salon": { size: "services", strengths: ["A price list people can book from", "Your team with their own photos", "Opening hours and where to find you"] },
   "starter-workshop": { size: "services", strengths: ["Upcoming classes with dates and places left", "What every class includes, at a glance", "A friendly, bright look"] },
   "starter-expedition": { size: "range", strengths: ["Every category in photos under the opening", "A row for each part of the range", "A service story with three facts"] },
+  "starter-ritual": { size: "either", strengths: ["Four photos under one calm headline", "A routine explained in three steps", "What's inside, in plain words"] },
+  "starter-residence": { size: "range", strengths: ["A room photo shoppers can buy from", "Categories shown as photos", "Free samples and delivery explained early"] },
+  "starter-wardrobe": { size: "few", strengths: ["A photo that fills the screen", "Clothes shown tall and large", "Fit and returns answered up front"] },
+  "starter-toolroom": { size: "range", strengths: ["Search at the top of every page", "Filters by the number that matters", "Parts, cover and trade accounts explained"] },
   "starter-commission": { size: "few", strengths: ["Recent work shown large", "How a commission works, step by step", "An enquiry form on the home page"] },
 };
 

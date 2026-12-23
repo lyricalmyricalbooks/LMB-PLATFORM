@@ -639,7 +639,7 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
                   to="/book"
                   data-header-book
                   className="fm-hdr-book store-btn-primary flex shrink-0 items-center whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02]"
-                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)" }}
+                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)", borderRadius: "var(--btn-radius, 0)" }}
                 >
                   <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{getCopy(design, "bookTimeNavLink")}</span>
                 </Link>
@@ -648,7 +648,7 @@ function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Pa
                 <button
                   onClick={() => setIsCartOpen(true)}
                   className="fm-hdr-cart store-btn-primary group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02]"
-                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)" }}
+                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)", borderRadius: "var(--btn-radius, 0)" }}
                 >
                   <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{storefront.cartLabel || getCopy(design, "cartLabel")}</span>
                   {cartCount > 0 && (
