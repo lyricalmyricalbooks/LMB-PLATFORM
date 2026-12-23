@@ -7,6 +7,7 @@ import { providerName } from "../platformPayments";
 import { starterTheme } from "../websiteChoice";
 import { useOpenerFrench, useOpenerShop } from "./openerShop";
 import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
+import { StageError } from "./StageParts";
 import { openBlockers } from "../firstWeek";
 import type { ReadinessItem } from "../launchReadiness";
 import { openerTodoWords, type FinalCheckMarker } from "../finalCheckStage";
@@ -177,7 +178,7 @@ export function FinalCheckStage({
             <button type="button" className="rp-link-btn" onClick={() => { onOpen?.("payments"); window.location.hash = "#settings/payments/status"; jumpWhenShown("pay-test"); }}>{t("Try a practice order", "Essayer une commande")}</button></span>}
           <button type="button" className="rp-link-btn" onClick={toggle} lang={fr ? "en" : "fr-CA"}>{fr ? "English" : "Français"}</button>
         </p>
-        {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        {error && <StageError>{error}</StageError>}
       </div>
       <WizardActions
         primary={{ label: busy ? t("Opening…", "Ouverture…") : isOpen ? t("Save progress", "Enregistrer la progression") : t("Open my shop", "Ouvrir ma boutique"), disabled: busy || left > 0, onClick: () => void open() }}

@@ -170,5 +170,5 @@ export function pickFailedWords(err: unknown, name: string, inDraft: boolean): s
   const reason = refused ? "Your shop didn't accept the change." : friendlyReason(err) || "Something went wrong on our side.";
   return inDraft
     ? `“${name}” is in your draft, but this step couldn't be ticked off. ${reason} Try again, or carry on: nothing is lost.`
-    : `“${name}” couldn't go into your draft. ${reason} Try again in a moment.`;
+    : `“${name}” couldn't go into your draft. ${reason}${/try again/i.test(reason) ? "" : " Try again in a moment."}`;
 }

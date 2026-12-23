@@ -8,6 +8,7 @@ import { LoadingState, SecondaryButton } from "../riso/components";
 import { paymentsMarker, type PaymentsMarker } from "../paymentsStage";
 import { sampleOrder, useOpenerShop } from "./openerShop";
 import { StageFrame, StagePaper } from "./StageFrame";
+import { StageError } from "./StageParts";
 import { LATER_LABEL, WizardActions } from "./WizardActions";
 
 const TITLE = "Where should your money go?";
@@ -111,7 +112,7 @@ export function PaymentsStage({ provider, onDone, onOpen }: {
         <p role="alert" className="rp-stage-error">Your {name} account couldn't be checked. Check your connection.</p>
         <div style={{ marginTop: 16 }}><SecondaryButton disabled={!!busy} onClick={load}>Try again</SecondaryButton></div>
         <WizardActions later={{ label: LATER_LABEL, disabled: !!busy, onClick: () => void finish("skipped") }} />
-        {error && <p role="alert" className="rp-stage-error" style={{ marginTop: 12 }}>{error}</p>}
+        {error && <div style={{ marginTop: 12 }}><StageError>{error}</StageError></div>}
       </StageFrame>
     );
   }
@@ -144,7 +145,7 @@ export function PaymentsStage({ provider, onDone, onOpen }: {
           </button>
         )}
         <p className="rp-stage-note">{ready ? feeLine(answer.platformFee) : <>Have your bank details and an ID nearby. You can look around and finish everything else without this. {feeLine(answer.platformFee)}</>}</p>
-        {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        {error && <StageError>{error}</StageError>}
         {!ready && (connected || needs) && <p className="rp-stage-links"><button type="button" className="rp-link-btn" disabled={!!busy} onClick={load}>Check again</button></p>}
       </div>
       <WizardActions

@@ -114,7 +114,7 @@ function buildFirstWeekForScenario(row, existingStart, mode, now) {
       ...core,
       offer: { at },
       welcome: { theme: "press-zine", at, firstRun: true },
-      bring: { at, count: 1 },
+      bring: { at },
       details: { at },
     };
   } else {

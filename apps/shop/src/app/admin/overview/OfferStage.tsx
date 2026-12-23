@@ -8,6 +8,7 @@ import { friendlyError } from "../studio/friendlyError";
 import { OTHER_LABEL, OTHER_MAX, OTHER_SERVICE, offerChange, offerProblem, offerStart, type OfferAnswers } from "../offerStage";
 import type { FirstWeekDoc } from "../firstWeek";
 import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
+import { StageError } from "./StageParts";
 import { starterForOffer } from "./stageStarters";
 import { useOpenerShop } from "./openerShop";
 
@@ -121,7 +122,7 @@ export function OfferStage({ doc, onDone }: { doc: FirstWeekDoc; onDone: (change
             </div>
           </section>
         )}
-        {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        {error && <StageError>{error}</StageError>}
       </div>
       <WizardActions primary={{ label: "Continue", busy, onClick: () => { void save(); } }} />
     </StageFrame>
