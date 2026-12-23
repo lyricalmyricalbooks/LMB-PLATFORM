@@ -4,11 +4,14 @@
 // live. The shop proves who it is with its service key, like the payment and email services. Admin-only. Plan 5.9 adds
 // Make main (the address emails, links and Google use) and Remove; the service refuses removing the main address.
 //
-//   body { action: "customDomains", step: "list" | "add" | "connect" | "check" | "makeMain" | "remove", domain? }
+//   body { action: "customDomains", step: "list" | "add" | "connect" | "check" | "makeMain" | "remove" | …, domain? }
 // Plan 6.15: `connect` is the one step (add, then the Allow link or the guide for the press's domain seller).
+// `find` (a name to look for), `watchFor` (the name the press is off to buy) and `stopWatching` are Find a name.
 // `renameFree` gives the shop's free address a new name (`domain` carries the name); the one before keeps working.
 
-const STEPS = Object.freeze({ list: "domains.list", add: "domains.add", connect: "domains.connect", check: "domains.check", makeMain: "domains.makeMain", remove: "domains.remove", renameFree: "domains.renameFree" });
+const STEPS = Object.freeze({ list: "domains.list", add: "domains.add", connect: "domains.connect", check: "domains.check", makeMain: "domains.makeMain", remove: "domains.remove", renameFree: "domains.renameFree", find: "domains.find", watchFor: "domains.watchFor", stopWatching: "domains.stopWatching" });
+// What the step's one value is called at the domain service.
+const ARGS = Object.freeze({ renameFree: "name", find: "query" });
 
 // Only the owner changes the web address; staff may see it and check it.
 const READ_STEPS = new Set(["list", "check"]);
@@ -36,7 +39,7 @@ function customDomainActions({ url, shopId, serviceKey, requireAdmin, requireOwn
       response = await fetch(`${url}/shop`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Shop-Id": typeof shopId === "function" ? shopId() : shopId, Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ op: STEPS[step], args: domain === undefined ? {} : step === "renameFree" ? { name: domain } : { domain } }),
+        body: JSON.stringify({ op: STEPS[step], args: domain === undefined ? {} : { [ARGS[step] ?? "domain"]: domain } }),
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {

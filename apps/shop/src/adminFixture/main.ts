@@ -1548,36 +1548,62 @@ inventoryLinkApi.catalog = async () => ({ books: [
 ] });
 (window as any).__adminFixture = { orders: ORDERS };
 
-// Settings › General › Web address: ?domain=waiting (a domain brought over, with its steps), ?domain=securing,
-// ?domain=live, else only the free address. Nothing leaves the page.
+// Settings › General › Web address: ?domain=waiting (lines to add, one found), old (one old line left), cloud, locked,
+// allow (one press), securing, taken, wanted (a name being bought), live, wwwleft; else only the free address, where any
+// name typed starts at "waiting" and gets there by itself. Nothing leaves the page.
 {
   const mode = new URLSearchParams(window.location.search).get("domain") || "";
   const FREE = "moth-press.shops.example";
   const OWN = "mothpress.example";
-  let main = mode === "live" ? OWN : FREE;
-  let own: { name: string; state: string; sendsTo?: string }[] = mode
-    ? [{ name: OWN, state: mode === "live" ? "live" : mode === "securing" ? "securing" : "waiting_dns" }, { name: `www.${OWN}`, state: mode === "live" ? "live" : "waiting_dns", sendsTo: OWN }]
-    : [];
-  const list = () => ({ domains: [{ name: FREE, state: "live", free: true, main: main === FREE }, ...own.map((d) => ({ ...d, main: d.name === main }))], own: FREE, main, max: 3 });
-  const guide = (name: string) => ({
-    seller: "GoDaddy", zone: OWN,
-    steps: [`Open GoDaddy and choose ${OWN}.`, "Delete each line marked Take out. GoDaddy may show its value as Parked.", "For each line marked Add, press Add New Record, choose the type, then paste the name and value.", "If a name is @ and the box won't take it, leave it empty."],
-    lines: [{ action: "remove", kind: "Address", pick: "A", name: name === OWN ? "@" : "www", value: "192.0.2.10" }, { action: "add", kind: "Address", pick: "A", name: name === OWN ? "@" : "www", value: "199.36.158.100" }, { action: "add", kind: "Text", pick: "TXT", name: name === OWN ? "@" : "www", value: "hosting-site=shops" }],
-    openUrl: "https://dcc.godaddy.com/manage/dns",
-    message: { subject: `Please connect ${name} to our shop`, body: "Hello, could you add these lines?" },
-  });
+  let main = mode === "live" || mode === "wwwleft" ? OWN : FREE;
+  let wanted: { name: string; bought: boolean } | undefined = mode === "wanted" ? { name: OWN, bought: false } : undefined;
+  let watched = 0;
+  type Own = { name: string; state: string; sendsTo?: string; found?: number };
+  const pair = (name: string, state: string): Own[] => [{ name, state }, { name: `www.${name}`, state: mode === "wwwleft" ? "waiting_dns" : state, sendsTo: name }];
+  let own: Own[] = mode && mode !== "wanted" ? pair(OWN, mode === "live" || mode === "wwwleft" ? "live" : mode === "securing" ? "securing" : mode === "taken" ? "conflict" : "waiting_dns") : [];
+  const list = () => ({ domains: [{ name: FREE, state: "live", free: true, main: main === FREE }, ...own.map((d) => ({ name: d.name, state: d.state, sendsTo: d.sendsTo, main: d.name === main }))], own: FREE, main, max: 3, finds: true, ...(wanted ? { wanted } : {}) });
+  const line = (action: string, kind: string, pick: string, name: string, value: string, status: string) => ({ action, kind, pick, name, value, status });
   const checkOf = (name: string) => {
-    const state = own.find((d) => d.name === name)?.state ?? "live";
-    return { name, state, records: [], paymentDomain: "registered", ...(state === "waiting_dns" ? { way: "guide", seller: "GoDaddy", guide: guide(name) } : {}) };
+    const d = own.find((x) => x.name === name);
+    const state = d?.state ?? "live";
+    const partner = own.find((x) => x.sendsTo === name);
+    const about = { name, state, records: [], paymentDomain: "registered", ...(partner ? { partner: { name: partner.name, state: partner.state } } : {}) };
+    if (state !== "waiting_dns") return about;
+    const zone = name.replace(/^www\./, "");
+    const seller = mode === "cloud" || mode === "waiting" ? "Cloudflare" : "GoDaddy";
+    const lines = mode === "cloud" ? [line("add", "Address", "A", "@", "199.36.158.100", "needed"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+      : mode === "old" ? [line("remove", "Address", "A", "@", "192.0.2.10", "in_the_way"), line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+      : mode === "locked" ? [line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+      : name.startsWith("www.") ? [line("add", "Alias", "CNAME", "www", "shops.example", "needed")]
+      : [line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "needed"), line("add", "Alias", "CNAME", "www", "shops.example", "needed")];
+    return {
+      ...about, way: mode === "allow" ? "allow" : "guide", seller, ...(mode === "waiting" ? { soldBy: "GoDaddy" } : {}),
+      ...(mode === "allow" ? { allowUrl: "https://example.com/allow" } : {}),
+      ...(mode === "cloud" ? { trouble: [{ kind: "proxy", name }] } : mode === "locked" ? { trouble: [{ kind: "locked", name }] } : {}),
+      ...(mode === "old" ? { wait: "1 hour" } : {}),
+      guide: {
+        seller, zone, lines, openUrl: "https://example.com/lines",
+        steps: [`Open ${seller} and choose ${zone}.`, "Press Add for a new line, choose the type, then paste the name and value.", "If a name is @ and the box won't take it, leave it empty.", "Save, then come back here."],
+        message: { subject: `Please connect ${zone} to our shop`, body: "Hello, could you add these lines?" },
+      },
+    };
   };
+  const NAMES: [string, string, number, string][] = [["com", "free", 11, "The one people try first"], ["ca", "free", 9, "For shops in Canada"], ["shop", "taken", 30, ""], ["store", "free", 42, "Says what you do"], ["studio", "unknown", 40, ""]];
   (adminApi as any).customDomains = async (step: string, domain?: string) => {
     if (step === "list") return list();
     if (step === "check") return checkOf(domain!);
     if (step === "connect" || step === "add") {
       const name = String(domain).trim().toLowerCase();
-      if (!own.some((d) => d.name === name)) own = [...own, { name, state: "waiting_dns" }];
+      wanted = undefined;
+      if (!own.some((d) => d.name === name)) own = [...own, ...pair(name, "waiting_dns")];
       return checkOf(name);
     }
+    if (step === "find") {
+      const word = String(domain).toLowerCase().replace(/[^a-z0-9]+/g, "");
+      return { names: word ? NAMES.map(([end, state, yearly, note]) => ({ name: `${word}.${end}`, state, yearly, currency: "USD", note })) : [] };
+    }
+    if (step === "watchFor") { wanted = { name: domain!, bought: ++watched > 2 }; return { ...wanted, name: domain }; }
+    if (step === "stopWatching") { wanted = undefined; return list(); }
     if (step === "makeMain") { main = domain || FREE; return list(); }
     if (step === "remove") { own = own.filter((d) => d.name !== domain && d.sendsTo !== domain); return { removed: domain, ...list() }; }
     throw Object.assign(new Error("Not in the fixture."), { code: "not_available" });

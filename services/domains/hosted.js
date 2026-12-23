@@ -19,6 +19,7 @@ import { readDomainConnectConfig } from "./config.js";
 import { createDomainService } from "./domains.js";
 import { readFreeAddressConfig } from "./freeAddress.js";
 import { platformZoneClient } from "./platformZone.js";
+import { registryClient } from "./nameSearch.js";
 import { publicLinesClient } from "./sellers.js";
 
 const text = (value) => String(value ?? "").trim();
@@ -54,6 +55,7 @@ export function sharedDomainService({ env = {}, fetch, token, shared, registry, 
     profileFiles: { read: async () => null, write: refuse("A profile file") },
     deploy: { deployed: async () => null, functions: refuse("A deploy"), pages: refuse("A deploy") },
     publicLines: publicLinesClient({ resolver }),
+    registries: registryClient({ fetch, resolveNs: resolver.resolveNs?.bind(resolver) ?? null }),
     domainConnect: readDomainConnectConfig(env),
     freeAddress,
     platformZone: freeAddress ? platformZoneClient({ fetch, token, project: freeAddress.project, zone: freeAddress.zone, shopDomain: freeAddress.domain }) : null,

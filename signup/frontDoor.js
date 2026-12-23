@@ -38,7 +38,7 @@ import { LANGUAGE_CHOICES, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, SETUP_FIELDS, adva
 import { validShopZone, countryFromTimeZone, COUNTRIES, PUBLISHES, SHOP_TYPES, SQUARE_COUNTRIES, cleanAlsoSells, cleanProductGroups, isEmail, isServiceSells, squareWords } from "./form.js";
 import { readOldShop as readPublicShop } from "../services/moving/oldShop.js";
 import { domainProblem, normalDomain } from "../services/domains/names.js";
-import { sellerName } from "../services/domains/sellers.js";
+import { whereToChange } from "../services/domains/sellers.js";
 import { FALLBACK_HANDLE, baseHandle, cleanHandle, freeAddressPreview, handleProblem, pickedByAnotherPress } from "../services/domains/freeAddress.js";
 
 /** The page the front door lives on, under the platform's address. */
@@ -408,7 +408,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
         if (domainLookup) {
           try { found = await domainLookup.lookup(name); } catch { found = null; }
         }
-        const seller = sellerName(found?.registrar?.name) ?? sellerName(found?.domainConnect?.providerName) ?? "";
+        const seller = whereToChange(found).seller ?? "";
         fields = { domain: name, domainSeller: seller, domainEasy: found?.domainConnect?.hasTemplate === true, domainChoice: "own" };
       }
       const saved = await presses.update(record.pressId, (current) => {
