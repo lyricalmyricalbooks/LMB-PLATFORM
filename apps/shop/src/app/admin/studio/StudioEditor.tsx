@@ -7,7 +7,15 @@ import { StudioRegionBrowser } from "./StudioRegionBrowser";
 import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice, regionKey, regionValue, type RegionDevice } from "../../features/site/storefrontRegions";
 import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
-import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { HelperLogo } from "../helper/HelperLogo";
+import { sampleSectionList } from "./presetContent";
+import { BeforeAfter } from "./BeforeAfter";
+import type { HelperHost } from "./StudioHelper";
+import type { SiteCtx } from "./siteFacts";
+import "../helper/helperChat.css";
+import "./studioHelper.css";
 import { Sparkles, ArrowLeft, ChevronDown, Clock, ChevronRight, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Redo2, Search, ShieldCheck, SlidersHorizontal, Smartphone, ListChecks, MousePointer2, Tablet, Undo2, Link2 } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
@@ -256,7 +264,12 @@ const PANEL_STORAGE: LayoutStorage = {
   setItem: (key, value) => { try { window.localStorage.setItem(key, value); } catch { /* not remembered */ } },
 };
 
-export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false }: {
+// The chat, the AI's list of what is on the page and its edits load when the Helper is first opened.
+const StudioHelper = lazy(() => import("./StudioHelper").then(m => ({ default: m.StudioHelper })));
+
+export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper }: {
+  /** The shop helper's chat, where the shop has it switched on: "Ask the Helper" beside the page. */
+  helper?: HelperHost;
   appearance?: "light" | "dark";
   /**
    * The designer a press uses before its store exists (/design/studio, src/designFirst): there is no live shop, so there
@@ -391,6 +404,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Studio actions › Schedule publishing (3.5); a saved theme can be pre-selected from Themes.
   const [previewAt, setPreviewAt] = useState<number>();
   const [schedule, setSchedule] = useState<{ themeId: string | null } | null>(null);
+  // Ask the Helper: its chat beside the page. `helperDesign` is the design with its waiting changes, drawn but in no draft.
+  const [helperOpen, setHelperOpen] = useState(initialLocation?.helper === true && !!helper && !beforeShop);
+  const [helperDesign, setHelperDesign] = useState<any>(null);
+  const [helperSide, setHelperSide] = useState<"before" | "after">("after");
+  const [helperPublish, setHelperPublish] = useState(0);
   const [confirmAction, setConfirmAction] = useState<"publish" | "discard" | null>(null);
   const [checksOpen, setChecksOpen] = useState(false);
   // Flexible composition being arranged on the preview's grid (3.0 phase 3), or null.
@@ -619,8 +637,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, []);
 
   // Every edit is one undo step with a name ("Undo: Move Newsletter up"); typing in one field merges.
+  const finished = useCallback((from: any, to: any) => syncSharedLists(from, normalizeDesign(clearOldHides(from, to), defaults)), [defaults]);
   const change = useCallback((fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) =>
-    setHist((h) => { const next = syncSharedLists(h.present, normalizeDesign(clearOldHides(h.present, fn(h.present)), defaults)); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [defaults]);
+    setHist((h) => { const next = finished(h.present, fn(h.present)); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [finished]);
   const setList = (fn: (l: Section[]) => Section[], meta?: { label?: string; coalesce?: string }) => change((d) => {
     const before = getSections(d, target), after = fn(before);
     // Added, pasted or copied while looking at a category page: it shows there too (that page shares the shop page's list).
@@ -922,7 +941,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (inlineEditingRef.current) return;
     const current = designRef.current;
     const candidateOwner = blockCandidate && blockPicker ? findSectionOwner(current, blockPicker) : null;
-    const previewDesign = historyPreview?.design || themePreview?.design || ((candidate || draftCandidate) && adding !== null
+    const previewDesign = historyPreview?.design || themePreview?.design || (helperDesign && helperSide === "after" && helperDesign) || ((candidate || draftCandidate) && adding !== null
       ? withCandidate(current, showGlobal ? globalGroup : sectionHome(template.id), getSections(current, target), adding, draftCandidate || candidateSection(candidate!))
       : candidateOwner ? withBlockCandidate(current, blockPicker!, getBlocksKey(candidateOwner.section.type), blockCandidate)
       : brandChoice ? brandKitDesign(current, brandChoice, getSectionMeta, shopWords)
@@ -943,7 +962,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         channelRef.current.postMessage({ ...tabState, studioStatus: draftStatusRef.current });
       } catch (err) { console.warn("[Studio] preview tab delivery failed", err); }
     }
-  }, [previewAt, historyPreview, themePreview, settings, bookFields, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [previewAt, historyPreview, themePreview, helperDesign, helperSide, settings, bookFields, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const sendPreviewRef = useRef(sendPreviewState);
   sendPreviewRef.current = sendPreviewState;
   useEffect(() => {
@@ -1558,6 +1577,28 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     void refreshPublished(() => alive);
     return () => { alive = false; };
   }, [confirmAction]); // eslint-disable-line react-hooks/exhaustive-deps
+  const showHelper = (on: boolean) => {
+    setHelperOpen(on); setHelperDesign(null); setHelperSide("after");
+    if (on) { setAdding(null); setMobilePanel("preview"); setMode("edit"); }
+  };
+  const helperCtx = useMemo<SiteCtx | null>(() => (helperOpen ? {
+    design, surface: template.id, pageName: /^home$/i.test(template.label) ? "Home page" : template.id === "productPage" ? "Product page" : template.label,
+    templates, pages, books, settings, words: shopWords, selectedId,
+  } : null), [helperOpen, design, template.id, template.label, templates, pages, books, settings, shopWords, selectedId]);
+  // A card in the chat can open another admin page: unsaved edits here are asked about first, as Exit does.
+  const leaving = async (go: () => void) => {
+    if ((dirtyDraft || draftPage) && !(await askConfirm({ title: "Leave without saving?", message: "You have unsaved edits. They stay recoverable on this device, but they are not saved as your draft.", confirmLabel: "Leave Studio" }))) return;
+    go();
+  };
+  const helperHost = helper && { help: helper.help && { ...helper.help, onOpen: (page: string) => void leaving(() => helper.help!.onOpen(page)) },
+    onOpenDraft: (card: Parameters<HelperHost["onOpenDraft"]>[0]) => void leaving(() => helper.onOpenDraft(card)), onOpenTab: (tab: string) => void leaving(() => helper.onOpenTab(tab)) };
+  /** The chat's yes to publishing: what waits is kept first. Starter words nobody has checked go through the Publish dialog. */
+  const publishFromHelper = async (keep: null | { apply: (d: any) => any; label: string }): Promise<"done" | "no" | "look"> => {
+    if (inlineEditingRef.current) { say("err", "Finish the text edit on the page first, then publish."); return "no"; }
+    if (keep) flushSync(() => change(keep.apply, { label: keep.label }));
+    if (sampleSectionList(designRef.current).length) { setConfirmAction("publish"); return "look"; }
+    return await publish() ? "done" : "no";
+  };
   const exit = () => {
     if (inlineEditingRef.current) { say("err", "Finish or cancel the preview text edit before leaving Studio."); return; }
     if (pageBusy) { say("err", "Wait for the page save to finish before leaving Studio."); return; }
@@ -1588,6 +1629,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const lastInRail = useRef<Partial<Record<LeftTab, LeftTab>>>({});
   useEffect(() => { lastInRail.current[railHome(leftTab)] = leftTab; }, [leftTab]);
   const selectRailButton = (id: LeftTab) => {
+    if (helperOpen) showHelper(false);
     if (railHome(leftTab) === id) selectRail(leftTab);
     else selectRail(lastInRail.current[id] || id);
   };
@@ -2714,6 +2756,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <StudioPreviewFrame deviceWidth={canvasWidth} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
           </StudioPreviewFrame>}
+          {helperDesign && <BeforeAfter side={helperSide} onSide={setHelperSide} />}
           {workbenchPanel}
         </main>
   );
@@ -2825,7 +2868,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     <StudioPickerProvider value={pickerData}>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
-    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel}>
+    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel} data-helper={helperOpen || undefined}>
       {/* top bar */}
       <header className="studio-topbar">
         <button className={btn} disabled={Boolean(inlineEditing)} onClick={exit}><ArrowLeft size={14} aria-hidden="true" /> <span className="studio-topbar-label">{beforeShop ? "Done" : "Exit"}</span></button>
@@ -2850,6 +2893,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </span>
         {!narrow && toDos > 0 && <button type="button" className="studio-todos" data-studio-todos aria-pressed={workbench.open && workbench.tab === "setup"}
           onClick={() => workbench.open && workbench.tab === "setup" ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench("setup")} title="What is left before your shop is ready">{toDos} to-do{toDos === 1 ? "" : "s"}</button>}
+        {helper && !beforeShop && <button type="button" className="studio-ask-helper" data-studio-ask-helper aria-pressed={helperOpen} disabled={Boolean(inlineEditing)} onClick={() => showHelper(!helperOpen)}
+          title="Say what you'd like to change and see it on the page"><HelperLogo size={20} /> <span>Ask the Helper</span></button>}
         {!beforeShop && <>
         <button className={btn} data-studio-save disabled={Boolean(inlineEditing) || !dirtyDraft || busy !== null} onClick={saveDraft}
           title={inlineEditing ? "Finish the text edit first" : !dirtyDraft ? "Nothing new to save" : "Save your changes without putting them on the shop"}>{busy === "draft" ? "Saving…" : "Save draft"}</button>
@@ -2871,7 +2916,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           ...(!beforeShop && unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
         ]} /></div>
         {!beforeShop && <>
-        <button className={btnPrimary} data-studio-publish disabled={Boolean(inlineEditing) || (!unpublished && !dirtyDraft) || busy !== null} onClick={() => setConfirmAction("publish")}
+        <button className={btnPrimary} data-studio-publish disabled={Boolean(inlineEditing) || (!unpublished && !dirtyDraft && !helperDesign) || busy !== null} onClick={() => (helperDesign ? setHelperPublish(n => n + 1) : setConfirmAction("publish"))}
           title={inlineEditing ? "Finish the text edit first" : !unpublished && !dirtyDraft ? "No changes to publish yet: the shop already shows this design" : "Review and put your changes on the live shop"}>{busy === "publish" ? "Publishing…" : "Publish"}</button>
         </>}
       </header>
@@ -2940,6 +2985,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             <Panel id="studio-canvas" minSize="40%" style={PANEL_STYLE}>{canvasPanel}</Panel>
           </PanelGroup>
         )}
+        {helperHost && helperCtx && <Suspense fallback={null}><StudioHelper host={helperHost} ctx={helperCtx} publishAsked={helperPublish} busy={busy !== null}
+          onPreview={(next) => { setHelperDesign(next && finished(designRef.current, next)); if (next) setHelperSide("after"); }}
+          onPage={id => { setShowGlobal(false); setSelectedId(null); setBlockId(null); setTemplateId(id); }}
+          onShow={id => { highlight(id, true, null); setTimeout(() => highlight(selectedId), 900); }}
+          onKeep={(apply, label) => change(apply, { label })}
+          summary={next => publishSummary(published, next)} onPublish={publishFromHelper} onClose={() => showHelper(false)} /></Suspense>}
       </div>
       </FocusContext.Provider>
       </MediaPickerContext.Provider>

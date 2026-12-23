@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { studioHash } from "../../lib/studioLocation";
 import { ArrowUp, CalendarClock, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
@@ -67,6 +67,17 @@ function ChangeCard({ message }: { message: HelperMessage }) {
         {change.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
         {change.status === "replaced" && <span className="rp-hint">Replaced by the one below.</span>}
       </div>
+    </div>
+  );
+}
+
+/** A website change made beside the page, as the chat shows it everywhere else. */
+function SiteDone({ site }: { site: NonNullable<HelperMessage["site"]> }) {
+  if (site.status === "replaced" || !site.edits.length) return null;
+  return (
+    <div className="hp-card" data-status={site.status === "kept" ? "done" : undefined}>
+      <p className="hp-title">{site.status === "kept" ? "Kept in your draft: " : site.status === "back" ? "Put back: " : "Waiting for you: "}{site.edits.map((e) => e.label).join(", ")}</p>
+      {site.status !== "back" && <div className="hp-acts"><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in Studio</button></div>}
     </div>
   );
 }
@@ -273,8 +284,11 @@ function ProductFile({ file }: { file: File }) {
   return books && <BookImportDialog books={books} initialFile={file} onClose={() => importClosed(saved.current)} onDone={(ids) => { saved.current = ids.length; }} />;
 }
 
+/** The chat beside the page in Studio: its own opening, starting points, and an answer to what is said there first. */
+export type StudioChat = { greeting: string; pills: { label: string; asks?: string; start?: string }[]; placeholder: string; promise: string; say: (words: string, find: FindHelp) => void; card: (message: HelperMessage) => ReactNode };
+
 /** The conversation and the box to type in. `compact` is the pop-up, which shows the starting points as short pills. */
-export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { compact?: boolean; start?: { skill: Skill; at: number }; help?: HelperHelp; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
+export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTab }: { compact?: boolean; studio?: StudioChat; start?: { skill: Skill; at: number }; help?: HelperHelp; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
   const { messages, thinking, notices, wantsOpen, importing } = useChat();
   const w = useShopWords();
   const skills = useSkills();
@@ -288,7 +302,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
   const list = useMemo<HelpEntry[]>(() => (help ? articlesFor(help.combined ? "both" : "shop", help.sells, help.kind) : []), [help?.combined, help?.sells, help?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const find: FindHelp = (text, loose) => howTo(list, text, loose);
   // A question carried over from the Help page is asked as soon as the chat is open.
-  useEffect(() => { const carried = takePending(); if (carried) void say(carried, find); }, [wantsOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const carried = takePending(); if (carried) tell(carried); }, [wantsOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const begin = (skill: Skill) => {
     if (skill.does === "photos") photoInput.current?.click();
     else if (skill.does === "slip") slipInput.current?.click();
@@ -310,13 +324,14 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
     const top = asked ? asked.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 12 : Infinity;
     el.scrollTop = Math.min(el.scrollHeight, top);
   }, [messages.length, thinking, notices.length]);
-  const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); void say(words, find); };
+  const send = (e: FormEvent) => { e.preventDefault(); if (thinking) return; setWords(""); tell(words); };
+  const tell = (text: string) => { if (studio) studio.say(text, find); else void say(text, find); };
   return (
     <div className="hp-chat" data-compact={compact || undefined}>
       <div className="hp-scroll" ref={scroller} aria-live="polite">
         <div className="hp-msg" data-from="helper">
           <HelperLogo size={28} />
-          <div className="hp-msg-body"><p className="hp-bubble">Hi. What can I do for you?</p><Notices onOpenTab={onOpenTab} /></div>
+          <div className="hp-msg-body"><p className="hp-bubble">{studio?.greeting || "Hi. What can I do for you?"}</p>{!studio && <Notices onOpenTab={onOpenTab} />}</div>
         </div>
         {messages.map((m) => (
           <div key={m.id} className="hp-msg" data-from={m.from}>
@@ -328,6 +343,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
               {m.open && <OpenCard id={m.id} at={-1} open={m.open} onOpenTab={onOpenTab} />}
               {m.change && <ChangeCard message={m} />}
               {m.job && <JobCard message={m} />}
+              {(m.site || m.publish) && (studio ? studio.card(m) : m.site && <SiteDone site={m.site} />)}
               {!!m.finish?.length && <><p className="hp-then">{m.finish.length === 1 ? "Then you finish this one:" : "Then you finish these:"}</p>{m.finish.map((open, i) => <OpenCard key={i} id={m.id} at={i} open={open} onOpenTab={onOpenTab} />)}</>}
               {m.remember && <Remember message={m} />}
               {m.product && <ProductDraft card={m.product} onOpen={onOpenDraft} />}
@@ -354,16 +370,18 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
         {thinking && <div className="hp-msg" data-from="helper"><HelperLogo size={28} /><p className="hp-bubble hp-typing" role="status" aria-label="Working it out"><i /><i /><i /></p></div>}
       </div>
       <div className="hp-foot">
-        <ul className="hp-pills" data-phone-only={!compact || undefined}>{skills.map((s) => <li key={s.label}><button type="button" onClick={() => begin(s)}>{w(s.label)}</button></li>)}</ul>
+        <ul className="hp-pills" data-phone-only={!compact || undefined}>{studio
+          ? studio.pills.map((s) => <li key={s.label}><button type="button" disabled={thinking} onClick={() => { if (s.start) { setWords(s.start); input.current?.focus(); } else tell(s.asks || s.label); }}>{s.label}</button></li>)
+          : skills.map((s) => <li key={s.label}><button type="button" onClick={() => begin(s)}>{w(s.label)}</button></li>)}</ul>
         <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos([...(e.target.files || [])]); e.target.value = ""; }} />
         <input ref={slipInput} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readSlip(f); e.target.value = ""; }} />
         <input ref={listInput} type="file" accept={`${SPREADSHEET_ACCEPT},image/*,application/pdf`} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readProductFile(f); e.target.value = ""; }} />
         <form className="hp-composer" onSubmit={send}>
-          <button type="button" className="hp-round" aria-label="Add a product from photos" disabled={thinking} onClick={() => photoInput.current?.click()}><Camera size={19} aria-hidden /></button>
-          <input ref={input} className="hp-input" value={words} maxLength={600} onChange={(e) => setWords(e.target.value)} placeholder="Ask or add a photo" aria-label="Message the helper" />
+          {!studio && <button type="button" className="hp-round" aria-label="Add a product from photos" disabled={thinking} onClick={() => photoInput.current?.click()}><Camera size={19} aria-hidden /></button>}
+          <input ref={input} className="hp-input" value={words} maxLength={600} onChange={(e) => setWords(e.target.value)} placeholder={studio?.placeholder || "Ask or add a photo"} data-alone={studio ? true : undefined} aria-label="Message the helper" />
           <button type="submit" className="hp-round hp-send" aria-label="Send" disabled={!words.trim() || thinking}><ArrowUp size={19} aria-hidden /></button>
         </form>
-        <p className="hp-promise">You see every change before it happens.</p>
+        <p className="hp-promise">{studio?.promise || "You see every change before it happens."}</p>
       </div>
       {importing && <Suspense fallback={null}><ProductFile file={importing} /></Suspense>}
     </div>
