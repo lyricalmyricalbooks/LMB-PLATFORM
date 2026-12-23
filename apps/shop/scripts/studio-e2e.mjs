@@ -326,9 +326,11 @@ await check("page structure lists the header, follows the pointer and opens the 
   await expectText(page, "Preview connected", 30000);
   const panel = page.locator(".studio-structure");
   const header = panel.locator("[data-studio-header-open]");
-  await panel.locator(".studio-structure-row").first().waitFor({ timeout: 15000 }); // the page has been read
-  await header.hover();
   const frame = page.frameLocator("iframe").first();
+  await frame.locator("footer").first().waitFor({ timeout: 15000 }); // drawn to the bottom
+  await panel.locator(".studio-structure-row").first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1000); // the list reads the page again once it settles
+  await header.hover();
   await frame.locator("[data-studio-overlay]", { hasText: "Header" }).first().waitFor({ state: "visible", timeout: 5000 });
   await panel.locator("summary", { hasText: "Pop-ups" }).click();
   await panel.getByRole("button", { name: "Open in preview" }).first().click();
