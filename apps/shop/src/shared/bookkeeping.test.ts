@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { bookkeepingOrderLines, bookkeepingPayouts, dailyBookkeeping, dayOf, type BookkeepingOrder } from "./bookkeeping";
+import { bookkeepingLinesBetween, bookkeepingOrderLines, bookkeepingPayouts, dailyBookkeeping, dayOf, type BookkeepingOrder } from "./bookkeeping";
 import { bookkeepingDaysCsv, bookkeepingMonths, bookkeepingOrdersCsv, bookkeepingPayoutsCsv } from "../app/admin/bookkeepingCsv";
 
 const month = "2026-09";
@@ -172,5 +172,23 @@ describe("bookkeeping file (plan 7.12)", () => {
     const months = bookkeepingMonths(new Date(2026, 0, 15));
     expect(months.slice(0, 2).map((m) => m.value)).toEqual(["2026-01", "2025-12"]);
     expect(months).toHaveLength(13);
+  });
+});
+
+describe("bookkeepingLinesBetween", () => {
+  test("a run of months in one read gives the same lines as each month read on its own", () => {
+    const orders = [
+      ...fakeMonth(),
+      { id: "aug", paymentStatus: "paid", currency: "CAD", total: 20, createdAt: "2026-08-31T23:30:00.000Z", items: [{ id: "b", price: 20, quantity: 1 }] },
+      { id: "oct", paymentStatus: "refunded", currency: "CAD", total: 30, createdAt: "2026-10-01T02:00:00.000Z", refundedAt: "2026-10-05T12:00:00.000Z", refundAmount: 30, items: [{ id: "b", price: 30, quantity: 1 }] },
+    ] as BookkeepingOrder[];
+    for (const timeZone of ["UTC", "America/Toronto"]) {
+      const zone = { currency: "CAD", timeZone };
+      const byMonth = ["2026-08", "2026-09", "2026-10"].flatMap((m) => bookkeepingOrderLines(orders, { ...zone, month: m }));
+      expect(byMonth.length).toBeGreaterThan(30);
+      expect(bookkeepingLinesBetween(orders, { ...zone, start: "2026-08-01", end: "2026-10-31" })).toEqual(byMonth);
+      expect(bookkeepingLinesBetween(orders, { ...zone, start: "2026-09-10", end: "2026-09-12" }))
+        .toEqual(byMonth.filter((l) => l.date >= "2026-09-10" && l.date <= "2026-09-12"));
+    }
   });
 });

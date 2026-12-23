@@ -8,8 +8,19 @@ const DAY = 86_400_000;
 export const SHOP_TZ = shopTimeZone();
 const shopFmt = new Intl.DateTimeFormat("en-CA", { timeZone: SHOP_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 
+// Home, Orders and the money pages ask for the same orders' days again on every draw, so each answer is kept.
+const known = new Map<number, string>();
+
 /** Toronto calendar day ("2026-10-09") of a moment. */
-export const shopDayKey = (t: number) => shopFmt.format(t);
+export const shopDayKey = (t: number): string => {
+  let day = known.get(t);
+  if (day === undefined) {
+    day = shopFmt.format(t);
+    if (known.size >= 50_000) known.clear();
+    known.set(t, day);
+  }
+  return day;
+};
 
 /** A day key moved by whole days (pure date arithmetic, so daylight-saving changes never skip or repeat a day). */
 export const addDays = (key: string, n: number) => new Date(Date.parse(`${key}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
