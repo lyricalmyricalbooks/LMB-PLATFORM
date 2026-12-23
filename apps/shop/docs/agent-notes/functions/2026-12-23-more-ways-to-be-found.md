@@ -20,3 +20,5 @@
 - Try it: `admin-fixture.html?page=helper&helper=search` (`&missed=none`).
 - `collectionIntro` takes phrases about today's stock out of the products' own words before the AI reads them (`withoutStockWords`):
   telling the AI not to repeat them wasn't enough on the test shop.
+- A new photo's alt text starts as the product's name (`startingAlt`), so `describedAlt` is true for nearly every photo. To find
+  photos worth describing use `needsDescribing` (`admin/photoStartAlt.ts`), as the Helper and the product editor do.

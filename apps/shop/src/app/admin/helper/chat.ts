@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { shopActionsApi, type HelperFinish, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperLine, type HelperNotice, type HelperRule } from "../shopHelper";
 import { askAi, bookAiInput, photoAiUrl, runPool } from "../aiWriter";
-import { describedAlt } from "../../features/site/photoAlt";
+import { needsDescribing } from "../photoStartAlt";
 import { designPhotos, pagePhotos } from "./sitePhotos";
 import { helperData } from "./data";
 import { FINISHERS, type FinishCheck } from "./finish";
@@ -516,7 +516,7 @@ export function describePhotos(asked: string, productIds: string[] = [], shown =
     const books = all.filter((b) => (some ? productIds.includes(b.id) : b.status === "published"));
     type Look = { url: string; place: Record<string, unknown>; ask: () => ReturnType<typeof askAi> };
     const ofProducts = books.flatMap((book) => (book.photos || []).map((photo: any, index: number) => ({ book, photo, index })))
-      .filter(({ photo }) => photo?.id && photo.url && !photo.videoUrl && !describedAlt(photo.altText)).sort((a, b) => a.index - b.index)
+      .filter(({ book, photo }) => photo?.id && needsDescribing(photo, book.title)).sort((a, b) => a.index - b.index)
       .map(({ book, photo, index }) => ({ main: index === 0, look: { url: photo.url, place: { productId: book.id, photoId: photo.id }, ask: () => askAi("photoAlt", { ...bookAiInput(book), imageUrl: photoAiUrl(photo), photoNumber: index + 1 }) } as Look }));
     const siteName = String(settings?.info?.name || "");
     const elsewhere = some ? [] : [...designPhotos(settings?.design, schema!), ...pagePhotos(pages)].map(({ place, words, ...where }): Look =>
