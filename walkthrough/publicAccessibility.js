@@ -55,7 +55,7 @@ export async function publicAccessibility(browser, log = console.log) {
     } finally {
       await page.close();
     }
-    log("Public accessibility checks on " + routes.length + " pages at two widths. Findings " + problems.length);
+    log("Public accessibility checks on " + routes.length + " pages at two widths. Findings " + problems.length + problems.map(problem => "\n    " + problem).join(""));
     return problems;
   } finally {
     rmSync(out, { recursive: true, force: true });

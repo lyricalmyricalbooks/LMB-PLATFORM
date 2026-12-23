@@ -115,7 +115,7 @@ export function FinalCheckStage({
   const fixItem = (item: ReadinessItem) => {
     const target = onJumpStep ? wizardStepForBlocker(item.id, { services, platform }) : null;
     if (target && onJumpStep) onJumpStep(target);
-    else onOpen?.(item.tab);
+    else { onOpen?.(item.tab); if (item.anchor) jumpWhenShown(item.anchor); }
   };
 
   // The first thing still missing gets the black button, since Open my shop waits until the list is empty.

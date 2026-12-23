@@ -245,10 +245,10 @@ export function productsCsv(products) {
  * so a page that brings nothing new ends the list rather than repeating every product up to the cap. A later page that
  * can't be read (the site stopped answering, or asked us to slow down) keeps what was read and calls `onCut`.
  */
-async function pages(first, next, read, keyOf, onCut = () => {}) {
+async function pages(first, next, read, keyOf, onCut = () => {}, max = MAX_PRODUCTS) {
   const items = [];
   const seen = new Set();
-  for (let page = 1; page <= MAX_PAGES; page++) {
+  for (let page = 1; page <= Math.ceil(max / PAGE_SIZE); page++) {
     let raw;
     if (page === 1) raw = await first;
     else {
@@ -259,20 +259,20 @@ async function pages(first, next, read, keyOf, onCut = () => {}) {
     if (!batch) return page === 1 ? null : items;
     const fresh = batch.filter((item) => { const key = text(keyOf(item)).toLowerCase(); if (key && seen.has(key)) return false; seen.add(key); return true; });
     items.push(...fresh);
-    if (!fresh.length || batch.length < PAGE_SIZE || items.length >= MAX_PRODUCTS) break;
+    if (!fresh.length || batch.length < PAGE_SIZE || items.length >= max) break;
   }
-  return items.slice(0, MAX_PRODUCTS);
+  return items.slice(0, max);
 }
 
 const publicJson = (url) => getPublicJson(url);
 const none = async () => null;
 
 /**
- * Reads the old shop at `input` (whatever the press typed). Answers { ok: true, host, csv, products, notes } or
- * { ok: false, message } in plain words. `getJson`, `getText` (site maps) and `getPage` (product pages) are the careful
+ * The products of the shop at `input` (whatever was typed), at most `max`: { ok: true, host, items, stockShown, notes }
+ * or { ok: false, message } in plain words. `getJson`, `getText` (site maps) and `getPage` (product pages) are the careful
  * fetch, injectable for tests; a test that gives `getJson` alone reads no site map or page.
  */
-export async function readOldShop(input, { getJson = publicJson, getText = getJson === publicJson ? (url) => getPublicText(url) : none, getPage = getJson === publicJson ? (url) => getPublicPage(url) : none } = {}) {
+export async function readOldProducts(input, { max = MAX_PRODUCTS, getJson = publicJson, getText = getJson === publicJson ? (url) => getPublicText(url) : none, getPage = getJson === publicJson ? (url) => getPublicPage(url) : none } = {}) {
   const origin = shopOrigin(input);
   if (!origin) return { ok: false, message: NOT_AN_ADDRESS };
   const host = new URL(origin).hostname;
@@ -286,11 +286,11 @@ export async function readOldShop(input, { getJson = publicJson, getText = getJs
     const first = await getJson(listUrl(1));
     let products = null;
     if (Array.isArray(first?.products)) {
-      products = fromProductsList(await pages(first, (n) => getJson(listUrl(n)), (j) => (Array.isArray(j?.products) && j.products.length ? j.products : null), (p) => p?.handle, cut) ?? [], origin);
+      products = fromProductsList(await pages(first, (n) => getJson(listUrl(n)), (j) => (Array.isArray(j?.products) && j.products.length ? j.products : null), (p) => p?.handle, cut, max) ?? [], origin);
     } else if (Array.isArray(first) && first.some((p) => p && "permalink" in p)) {
-      products = fromPermalinkList(await pages(first, (n) => getJson(listUrl(n)), (j) => (Array.isArray(j) && j.length ? j : null), (p) => p?.permalink, cut) ?? [], origin);
+      products = fromPermalinkList(await pages(first, (n) => getJson(listUrl(n)), (j) => (Array.isArray(j) && j.length ? j : null), (p) => p?.permalink, cut, max) ?? [], origin);
     } else {
-      const store = await pages(getJson(storeUrl(1)), (n) => getJson(storeUrl(n)), (j) => (Array.isArray(j) && j.length && j.some((p) => p && "slug" in p) ? j : null), (p) => p?.slug, cut);
+      const store = await pages(getJson(storeUrl(1)), (n) => getJson(storeUrl(n)), (j) => (Array.isArray(j) && j.length && j.some((p) => p && "slug" in p) ? j : null), (p) => p?.slug, cut, max);
       if (store) products = fromStoreList(store, origin, notes);
       else {
         const page = await storePageItems(origin, shopPath(input), getJson);
@@ -300,6 +300,18 @@ export async function readOldShop(input, { getJson = publicJson, getText = getJs
     }
     if (!products?.length) return { ok: false, message: NOTHING_FOUND };
     if (products.every((p) => p.versions.every((v) => v.stock !== ""))) stockShown = true;
+    return { ok: true, host, items: products, stockShown, notes };
+  } catch {
+    return { ok: false, message: UNREACHABLE };
+  }
+}
+
+/** The same read as a product file: { ok: true, host, csv, products, forSale, stockShown, notes } or { ok: false, message }. */
+export async function readOldShop(input, { readProducts = readOldProducts, ...options } = {}) {
+  const read = await readProducts(input, options);
+  if (!read.ok) return read;
+  const { host, items: products, stockShown, notes } = read;
+  try {
     notes.push(stockShown ? "Stock counts came from your old shop's pages. Check them before you open." : "Stock counts aren't shown publicly, so check how many you have of each before you open.");
     // Products not sold out: the tile shows these when the old shop doesn't show how many it has.
     const forSale = products.filter((p) => !p.versions.length || p.versions.some((v) => v.stock !== "0")).length;

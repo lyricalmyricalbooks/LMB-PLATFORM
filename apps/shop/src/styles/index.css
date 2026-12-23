@@ -168,6 +168,8 @@
   .fm-showcase-stagger > :nth-child(1) { grid-column: 1 / span 6 !important; }
   .fm-showcase-stagger > :nth-child(2) { grid-column: 7 / span 6 !important; margin: clamp(60px, 13vw, 200px) 0 0 18%; }
 }
+/* A price that leaves the name too little room (a sale price on a phone) goes under it, never over the next product. */
+.fm-showcase-meta > .fm-card-title { min-width: min(7rem, 100%); }
 .fm-showcase-numbered .fm-showcase-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "num price" "title title"; row-gap: 4px; align-items: baseline; }
 .fm-showcase-numbered .fm-showcase-number { grid-area: num; font-size: 10px; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: rgba(var(--fg-rgb), .6); }
 .fm-showcase-numbered .fm-card-title { grid-area: title; }

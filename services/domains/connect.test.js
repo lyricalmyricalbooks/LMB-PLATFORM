@@ -106,7 +106,7 @@ test("coming back from Allow is recorded once; a made-up state or a stranger doe
   assert.equal(forged.status, 302);
   assert.ok(!kinds(t).includes("domains.allowed"));
   const good = await comeBack(t, { shop: SHOP, domain: "shop.mothpress.example", state });
-  assert.equal(good.headers.Location, "https://moth-press.web.app/admin#settings/general");
+  assert.equal(good.headers.Location, "https://moth-press.web.app/admin#settings/general/address");
   await comeBack(t, { shop: SHOP, domain: "shop.mothpress.example", state });
   assert.equal(kinds(t).filter((k) => k === "domains.allowed").length, 1);
   assert.equal((await comeBack(t, { shop: "nobody", domain: "x.example", state })).status, 404);

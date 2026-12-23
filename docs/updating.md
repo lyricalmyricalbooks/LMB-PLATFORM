@@ -17,6 +17,7 @@ shop now runs and whether it passed the release check: a test purchase, the stoc
 - A merge that only changes docs is skipped.
 - Several merges close together: only the newest one is sent.
 - A broken update (a part didn't update, a page doesn't answer) puts the test shop back on the version before, by itself.
+- An older run started again changes nothing when the test shop already has a newer version; its summary says so.
 - When only the release check fails, the test shop keeps the new version so it can be looked at, the run is red, and
   that version can't go to real shops.
 
