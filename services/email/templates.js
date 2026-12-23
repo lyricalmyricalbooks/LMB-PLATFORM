@@ -126,6 +126,18 @@ export const COMMERCIAL_KINDS = Object.freeze(new Set(["waitlist-invite"]));
 
 const signOff = (settings) => `Sent by ${settings.platformName}. Reply to this email if you need a hand.`;
 
+/** What is left before a web address opens the shop, by what it waits for (services/domains/moving.js needsOf). */
+const UNFINISHED = {
+  lines: ({ domain, at, left }) => `${left === 1 ? "One line is" : `${left} lines are`} left to add${at} before ${domain} opens your shop.`,
+  allow: ({ domain, at }) => `One press is left before ${domain} opens your shop: sign in${at} and say yes.`,
+  choose: ({ domain }) => `${domain} still opens another website. Tell us whether to keep it open while your shop gets ready, and we'll show you what to do.`,
+  switch: ({ domain, at }) => `Your shop is ready for ${domain}. The last step is to change the address${at}.`,
+  old: ({ domain, at, left }) => `${left === 1 ? "One old line is" : `${left} old lines are`} still there${at}, so some visitors to ${domain} land on the old website. Take ${left === 1 ? "it" : "them"} out and you're done.`,
+  cloud: ({ domain }) => `Turn the orange cloud grey at Cloudflare, and ${domain} can open your shop.`,
+  locked: ({ domain, at }) => `${domain} only takes padlocks from another company. Two lines${at} let ours in.`,
+  taken: ({ domain }) => `${domain} is still connected to another website. Take it off there, and it can open your shop.`,
+};
+
 export const TEMPLATES = dressed({
   /** Setup step 14: the owner's first email, with the links to their new admin and stockroom. */
   "owner-welcome": ({ links = {} }, { settings, pressName }) => {
@@ -442,6 +454,44 @@ export const TEMPLATES = dressed({
       `Your web address settings show the lines to put back where you bought ${domain}. Once they are back, your shop opens at ${domain} again by itself.`,
     ],
     buttons: [["Open your web address settings", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** An address left halfway (services/domains remind): a day and a week in, while something is the owner's to do. */
+  "domain-unfinished": ({ domain, seller, needs, left, own, link, last }, { settings }) => layout({
+    subject: `${domain} is almost your shop's address`,
+    greeting: "Hello,",
+    paragraphs: [
+      UNFINISHED[needs]?.({ domain, at: seller ? ` at ${seller}` : " where you bought it", left }) ?? `There is one thing left to do before ${domain} opens your shop.`,
+      `Your settings show exactly what to do, and tick it off when it's done. You can also send it to someone who looks after this for you.`,
+      last ? `Your shop is open at ${own} meanwhile. We won't remind you again.` : `Your shop is open at ${own} meanwhile.`,
+    ],
+    buttons: [["Finish my address", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** The name the owner said they would buy has an owner now (services/domains tellBought): once. */
+  "domain-bought": ({ domain, link }, { settings }) => layout({
+    subject: `${domain} has been bought. Is it yours?`,
+    greeting: "Hello,",
+    paragraphs: [
+      `You were off to buy ${domain}, and it has an owner now. If that's you, it takes a few minutes to connect it to your shop.`,
+      "If someone else bought it first, your settings can help you find another name.",
+    ],
+    buttons: [["Connect my address", safeLink(link)]],
+    footer: signOff(settings),
+  }),
+
+  /** A move with no gap is ready (services/domains remind): the padlock is made, so the address can switch. Once. */
+  "domain-ready-to-switch": ({ domain, seller, link }, { settings }) => layout({
+    subject: `Your shop is ready for ${domain}`,
+    greeting: "Hello,",
+    paragraphs: [
+      `Everything is ready at our end, padlock included. ${domain} still opens your old website.`,
+      `When you want to switch, change the address${seller ? ` at ${seller}` : " where you bought it"}. Your settings show the lines. Visitors go from the old website to your shop with nothing broken in between.`,
+      "There's no rush. Finish any last orders on the old website first.",
+    ],
+    buttons: [["Switch my address", safeLink(link)]],
     footer: signOff(settings),
   }),
 

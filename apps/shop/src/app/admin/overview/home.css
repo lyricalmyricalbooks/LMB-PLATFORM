@@ -34,8 +34,8 @@
 .rp-home-muted { color: var(--rp-text-muted); }
 .rp-home-empty { margin: 4px 0 0; font-size: var(--rp-text-sm); line-height: 1.5; color: var(--rp-text-muted); max-width: 60ch; }
 .rp-home-bars { margin-top: auto; padding-top: 16px; display: flex; align-items: flex-end; gap: 6px; flex: 0 1 220px; min-height: 112px; }
-.rp-home-bars span { flex: 1; border-radius: 4px; background: currentColor; opacity: .35; min-width: 4px; }
-.rp-home-bars span[data-today] { opacity: 1; }
+.rp-home-bars span { flex: 1; border-radius: 4px; background: color-mix(in srgb, var(--rp-chart) 42%, transparent); min-width: 4px; }
+.rp-home-bars span[data-today] { background: var(--rp-chart); }
 .rp-home-bars-key { display: flex; justify-content: space-between; font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); opacity: .75; }
 
 /* The one list. Only the most urgent line is orange. */
@@ -94,6 +94,8 @@
 .rp-home-slim { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; container-type: normal; }
 .rp-home-slim > :first-child { min-width: 0; display: grid; gap: 3px; }
 .rp-home-slim .rp-home-h2 { font-size: 15px; }
+.rp-home-slim > .rp-tileart { position: static; order: 1; flex: none; width: 76px; height: 54px; margin-left: auto; }
+.rp-home-slim > button { order: 2; }
 .rp-home-slim button { flex: none; white-space: nowrap; }
 
 /* The owner's shop beside the setup guide until it opens (ShopPreviewTile.tsx). */
@@ -138,14 +140,16 @@
   .rp-home-slims:has(> .rp-home-fund) { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
   .rp-home-fund ~ .rp-home-slim { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 24px; }
   .rp-home-fund ~ .rp-home-slim .rp-home-h2 { font-size: 18px; }
+  .rp-home-fund ~ .rp-home-slim { position: relative; }
+  .rp-home-fund ~ .rp-home-slim > .rp-tileart { position: absolute; right: 24px; bottom: 24px; width: 118px; height: 84px; }
   .rp-home-fund:last-child { grid-column: 1 / -1; }
 }
 
 /* The fundraiser card (HomeFundraiser.tsx, Donations beta): title, what is in, the goal bar (giving.css) and the facts. */
 .rp-home-fund { gap: 10px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
 .rp-home-fund :is(.rp-home-link, .rp-home-link:hover, .rp-home-empty) { color: inherit; }
-.rp .rp-home-fund .gvg-bar { background: color-mix(in srgb, currentColor 16%, transparent); }
-.rp .rp-home-fund .gvg-bar > span { background: currentColor; }
+.rp .rp-home-fund .gvg-bar { background: color-mix(in srgb, var(--rp-chart-lilac) 20%, transparent); }
+.rp .rp-home-fund .gvg-bar > span { background: var(--rp-chart-lilac); }
 .rp-home-fund-title { font: 600 20px/1.25 var(--rp-font-body); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .rp-home-fund-raised { font: 700 28px/1.1 var(--rp-font-body); letter-spacing: -0.02em; margin-right: 4px; }
 .rp-home-fund .rp-home-empty { margin: 0; }

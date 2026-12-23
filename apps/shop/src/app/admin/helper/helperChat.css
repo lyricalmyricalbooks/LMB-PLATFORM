@@ -8,7 +8,7 @@
 .hp-logo-eyes { transform-origin: 32px 31px; animation: hp-blink 5s infinite; }
 @keyframes hp-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.12); } }
 
-.hp-chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; }
+.hp-chat { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; }
 .hp-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 22px 22px 12px; }
 .hp-msg { display: flex; gap: 10px; align-items: flex-start; }
 .hp-msg[data-from="you"] { justify-content: flex-end; }
@@ -23,7 +23,7 @@
 @keyframes hp-dot { 50% { opacity: .25; transform: translateY(-3px); } }
 
 .hp-bubble.hp-error { background: var(--rp-warning-tint); }
-.hp-card { width: 100%; max-width: 560px; display: grid; gap: 8px; margin: 0; padding: 8px; box-sizing: border-box; border-radius: calc(var(--rp-radius-lg) + 8px); background: var(--rp-surface-2); font-size: var(--rp-text-sm); container-type: inline-size; }
+.hp-card { width: 100%; max-width: 560px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 8px; box-sizing: border-box; border-radius: calc(var(--rp-radius-lg) + 8px); background: var(--rp-surface-2); font-size: var(--rp-text-sm); container-type: inline-size; }
 /* A tray of tiles (tiles.css): what isn't a tile lines up with the words inside them. */
 .rp .hp-card > :is(.rp-hint, .hp-check, .hp-error, .rp-field, .hp-then, .sh-same, form) { margin-inline: 10px; }
 .hp-card > .hp-bubble { max-width: none; background: none; padding: 4px 10px 8px; }
@@ -57,6 +57,7 @@
 .hp-product p { margin: 4px 0 0; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .hp-check { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--rp-warning-tint); }
 .hp-lines { margin: 0; padding: 0; list-style: none; }
+.hp-lines.hb-tile { padding: 6px 16px; }
 .hp-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--rp-border); }
 .hp-lines li:first-child { border-top: 0; }
 .hp-lines em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
@@ -86,6 +87,14 @@
 .hp-round:hover { background: var(--rp-surface-2); }
 .hp-send, .hp-send:hover { background: var(--rp-ink); color: var(--rp-on-ink); }
 .hp-send:disabled { opacity: .3; cursor: default; }
+.hp-drop { position: absolute; inset: 10px; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px; border: 2px dashed var(--rp-on-tile); border-radius: var(--rp-radius-lg); background: var(--rp-tile-mint); color: var(--rp-on-tile); text-align: center; pointer-events: none; }
+.hp-drop strong { font-size: 22px; letter-spacing: -0.02em; }
+.hp-drop span { font-size: 14px; }
+.hp-file-next { margin: 0 6px; font-size: 14px; line-height: 1.45; color: var(--rp-text-muted); }
+.hp-file-kind { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 100%; min-width: 0; font-size: 13px; color: var(--rp-text-muted); }
+.hp-file-kind > span { flex: none; white-space: nowrap; }
+.hp-msg-body > .hp-file-kind { margin: 2px 8px 0; }
+.hp-file-kind .rp-input { flex: 0 0 auto; width: auto; max-width: 100%; min-height: 36px; padding: 0 8px 0 12px; font-size: 14px; }
 .hp-promise { margin: 0; text-align: center; font-size: 12px; color: var(--rp-text-muted); }
 
 .hp-page { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: stretch; height: calc(100dvh - 230px); min-height: 520px; }

@@ -66,7 +66,7 @@ module.exports = {
   needs: "memberships", actions: {}, facts,
   opens: {
     "membership.add": open("name, price, every (month or year), perks? (with commas), description?, trial_days?, percent_off? (their discount on products), shown? (no keeps it off the website): a new membership people can join", add),
-    "membership.change": open("plan? (its id or name), and any of name?, description?, perks?, trial_days?, percent_off?, shown?: change or hide a membership", change),
+    "membership.change": open("plan? (its id or name), and any of name?, description?, perks?, trial_days?, percent_off? (what its members get off), shown?: change or hide a membership", change),
     "membership.end": open("member (exactly as the owner typed it), plan?: end someone's membership now", end),
     "membership.post": open("title, words, plans? (with commas; everyone when not said), email? (yes emails it too): a post only members see", post),
     "membership.post_delete": open("post (its title): delete a members' post", postDelete),

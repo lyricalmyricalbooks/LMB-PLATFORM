@@ -305,10 +305,10 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
               ))}</ul>
             </BoardTile>
           ) : <BoardTile title="Your best customers" tone="lilac"><p className="rp-btile-big" data-size="words">No website orders yet</p><p className="rp-btile-note">Once someone buys from your website, who buys the most shows here.</p></BoardTile>}
-          <BoardTile title="First order or back again">
+          <BoardTile title="First order or back again" chart="lilac">
             {stats.total ? <Donut share={stats.repeatRate} part="Came back" rest="First order" /> : <p className="rp-btile-empty">Fills in with your first orders.</p>}
           </BoardTile>
-          <BoardTile title="Worth a hello" tone={quiet.length ? "apricot" : undefined}>
+          <BoardTile title="Worth a hello" art={quiet.length ? undefined : "chat"} chart="lilac" tone={quiet.length ? "apricot" : undefined}>
             {quiet.length ? <>
               <div className="rp-cust-quiet"><InitialsStack names={quiet.map((c) => c.name || c.email)} />
                 <div><strong>{namesInLine(quiet)}</strong><p className="rp-btile-note">{quiet.length === 1 ? `Last order ${shortDate(quiet[0].lastOrderAt)}` : "No order in six months or more"}</p></div></div>

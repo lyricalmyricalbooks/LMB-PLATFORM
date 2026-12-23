@@ -2436,6 +2436,7 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-summary[data-tone="mint"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .rp-fk-summary[data-tone="sky"] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp .rp-fk-summary[data-tone="apricot"] { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.rp .rp-fk-summary > .rp-tileart { flex: none; height: 96px; margin: -4px -6px 6px 0; }
 .rp .rp-fk-summary-title { font: 600 15px/1.3 var(--rp-font-body); letter-spacing: -0.01em; }
 .rp .rp-fk-summary-value { font: 600 40px/1.1 var(--rp-font-body); letter-spacing: -0.04em; }
 .rp .rp-fk-summary-sub { font-size: 14px; }

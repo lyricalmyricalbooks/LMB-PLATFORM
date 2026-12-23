@@ -1549,7 +1549,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
 (window as any).__adminFixture = { orders: ORDERS };
 
 // Settings › General › Web address: ?domain=waiting (lines to add, one found), old (one old line left), cloud, locked,
-// allow (one press), securing, taken, wanted (a name being bought), live, wwwleft; else only the free address, where any
+// allow (one press), ask (another website is open there), prepare, making, padlock (its padlock first), switch, securing, taken, wanted (a name being bought), live, wwwleft; else only the free address, where any
 // name typed starts at "waiting" and gets there by itself. Nothing leaves the page.
 {
   const mode = new URLSearchParams(window.location.search).get("domain") || "";
@@ -1558,6 +1558,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
   let main = mode === "live" || mode === "wwwleft" ? OWN : FREE;
   let wanted: { name: string; bought: boolean } | undefined = mode === "wanted" ? { name: OWN, bought: false } : undefined;
   let watched = 0;
+  let moved: string | undefined;
   type Own = { name: string; state: string; sendsTo?: string; found?: number };
   const pair = (name: string, state: string): Own[] => [{ name, state }, { name: `www.${name}`, state: mode === "wwwleft" ? "waiting_dns" : state, sendsTo: name }];
   let own: Own[] = mode && mode !== "wanted" ? pair(OWN, mode === "live" || mode === "wwwleft" ? "live" : mode === "securing" ? "securing" : mode === "taken" ? "conflict" : "waiting_dns") : [];
@@ -1571,13 +1572,18 @@ inventoryLinkApi.catalog = async () => ({ books: [
     if (state !== "waiting_dns") return about;
     const zone = name.replace(/^www\./, "");
     const seller = mode === "cloud" || mode === "waiting" ? "Cloudflare" : "GoDaddy";
-    const lines = mode === "cloud" ? [line("add", "Address", "A", "@", "199.36.158.100", "needed"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+    const text = (status: string) => [line("add", "Text", "TXT", "@", "hosting-site=shops", status), line("add", "Text", "TXT", "_acme-challenge", "k3Jx8vQeTn2LwYb7", status)];
+    const move = moved ?? (["ask", "prepare", "making", "switch"].includes(mode) ? mode : mode === "padlock" ? "prepare" : undefined);
+    const lines = move === "prepare" ? text(mode === "padlock" ? "in" : "needed")
+      : move ? [line("remove", "Address", "A", "@", "192.0.2.10", "in_the_way"), line("add", "Address", "A", "@", "199.36.158.100", "needed"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
+      : mode === "cloud" ? [line("add", "Address", "A", "@", "199.36.158.100", "needed"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
       : mode === "old" ? [line("remove", "Address", "A", "@", "192.0.2.10", "in_the_way"), line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
       : mode === "locked" ? [line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "in")]
       : name.startsWith("www.") ? [line("add", "Alias", "CNAME", "www", "shops.example", "needed")]
       : [line("add", "Address", "A", "@", "199.36.158.100", "in"), line("add", "Text", "TXT", "@", "hosting-site=shops", "needed"), line("add", "Alias", "CNAME", "www", "shops.example", "needed")];
     return {
       ...about, way: mode === "allow" ? "allow" : "guide", seller, ...(mode === "waiting" ? { soldBy: "GoDaddy" } : {}),
+      ...(move && move !== "now" ? { move } : {}),
       ...(mode === "allow" ? { allowUrl: "https://example.com/allow" } : {}),
       ...(mode === "cloud" ? { trouble: [{ kind: "proxy", name }] } : mode === "locked" ? { trouble: [{ kind: "locked", name }] } : {}),
       ...(mode === "old" ? { wait: "1 hour" } : {}),
@@ -1592,6 +1598,7 @@ inventoryLinkApi.catalog = async () => ({ books: [
   (adminApi as any).customDomains = async (step: string, domain?: string) => {
     if (step === "list") return list();
     if (step === "check") return checkOf(domain!);
+    if (step === "keepOld" || step === "switchNow") { moved = step === "keepOld" ? "prepare" : "now"; return checkOf(domain!); }
     if (step === "connect" || step === "add") {
       const name = String(domain).trim().toLowerCase();
       wanted = undefined;
@@ -2044,6 +2051,7 @@ if (new URLSearchParams(location.search).get("variants")) {
   api.getFirstWeek = async () => ({ publishes: "clothing", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });
   api.getBooks = async () => products;
   api.getAllBooks = async () => products;
+  api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;
   api.getBook = async (id: string) => products.find((b) => b.id === id) ?? null;
   // Count stock and other stock changes save in memory, so Inventory › Count stock reaches its count report.
   const { inventoryApi } = await import("../app/admin/inventoryApi");
@@ -2291,6 +2299,7 @@ if (new URLSearchParams(location.search).get("mix")) {
   api.getFirstWeek = async () => ({ publishes: "other", welcome: { at: "2026-11-01T10:00:00.000Z", theme: "riso" } });
   api.getBooks = async () => products;
   api.getAllBooks = async () => products;
+  api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;
   const settings = await api.getSettings();
   api.getSettings = async () => ({ ...settings, info: { ...(settings.info || {}), name: "Fern & Kiln" } });
 }
@@ -2457,6 +2466,13 @@ let helperShown = false;
       await new Promise((done) => setTimeout(done, 600));
       if (sample === "full") throw new Error("This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.");
       if (body.op === "list") return { changes: past };
+      if (body.op === "open") {
+        const r = body.request as any, card = (run: string, title: string, args: object, rows: string[][] = []) => ({ open: { finish: { run, args, id: `f-${run}-${Math.random()}`, request: {} }, tab: "stockroom/expenses", title, button: "Open Expenses and receipts", prefill: {}, rows } }) as any;
+        if (r.action === "bill.add") return card("addBill", `Add the bill from ${r.supplier}`, { supplier: r.supplier, amount: r.amount, due: r.due, what: r.what, number: r.number, day: r.bill_day || "", cat: "", currency: "", note: "", file: r.file });
+        if (r.action === "expense.receipt") return card("addReceipt", `Put a receipt on "${r.what}"`, { find: { what: r.what, amount: r.amount, day: r.day || "" }, file: r.file });
+        if (r.action === "expense.log_several") return card("addExpenses", `Write down ${r.lines.length} costs`, { lines: r.lines });
+        return card("addExpense", "Write down a cost", { what: r.what, amount: r.amount, day: r.day || "", cat: "", currency: "", tax: r.tax_paid ?? null, trip: "", big: false, file: r.file }, [["For", r.what], ["Amount", String(r.amount)], ["Day", r.day || "Today"]]);
+      }
       if (body.op === "waiting") return { waiting: sample === "own" ? 2 : 1 };
       if ((body.op === "apply" || body.op === "dismiss") && /^a\d/.test(body.id)) return { change: plan("Change 1 product", { status: body.op === "apply" ? "done" : "dismissed" }) };
       const step = (on: string, status: string, over: object) => ({ on, status, note: "", changes: [], make: null, ...over });
@@ -2572,6 +2588,10 @@ let helperShown = false;
           if (/pick/i.test(body.words)) return card("setPickup", "shipping/local", "Change pick-up", "Open Shipping", { spot: "", add: false, set: { enabled: true, hours: "Fridays 3 to 6" }, address: { street: "12 Lane Street", city: "Toronto", state: "ON", zip: "M6G 3H1" } });
           return card("emailWords", "notifications", "Change the words of “Shipped”", "Open Emails", { email: "shipping_confirmation", fr: false, usual: false, set: { subject: "On its way, [customer name]", body: "Hello [customer name],\n\nYour order [order number] left the studio today. You can follow it here: [tracking link]" } });
         }
+        if (/fill in/i.test(body.words)) { const event = /event/i.test(body.words), words = event ? "a workshop called Marbling night on February 12 at 18:30, 12 places, $45" : "20% off with the code WINTER20";
+          return { open: { tab: event ? "events" : "discounts", title: `Fill it in on ${event ? "Events" : "Discounts"}`, button: `Open ${event ? "Events" : "Discounts"} and fill it in`, hint: "You watch, check it, and press Save yourself.", rows: [["I'll put in", words]], work: { page: event ? "Events" : "Discounts", words, people: event } } } as any; }
+        if (/download/i.test(body.words)) { const what = /pack/i.test(body.words) ? "tax_pack" : /customer/i.test(body.words) ? "customers" : /ledger/i.test(body.words) ? "ledger" : "orders", year = what === "tax_pack" || what === "ledger" ? "2026" : "";
+          return { open: { finish: { run: "downloadFile", args: { what, period: year }, id: "f-downloadFile", request: {} }, tab: "stockroom/bkreports", title: `Download your ${what.replace("_", " ")}${year ? `, ${year}` : ""}`, button: "Open Reports", prefill: {}, rows: [] } } as any; }
         // Step 8: the books. What to show is the page's own sample year, bills and repeating costs.
         if (/spent|profit|cash|bill|tape|repeat/i.test(body.words)) {
           const card = (run: string, tab: string, title: string, button: string, args: object, rows: string[][] = []) => ({ open: { finish: { run, args, id: `f-${run}`, request: {} }, tab: `stockroom/${tab}`, title, button, prefill: {}, rows } }) as any;
@@ -2673,6 +2693,7 @@ let helperShown = false;
       collectionIntro: { text: "Plates, bowls and mugs for everyday meals, thrown by hand in small batches. Mix the speckled and plain pieces: they are made to sit together." },
       messageReply: { reply: "Hi Priya,\n\nYes, I can send it this week. It usually takes 2 to 3 working days to reach Ottawa.\n\nThanks" },
       slipRead: { supplier: "Harbour Clay Co.", number: "PS-118", date: "2026-12-21", total: "312.00", currency: "CAD", lines: [{ name: "Round bud vase", qty: 12 }, { name: "Studio mug moss", qty: 24 }, { name: "Kiln wash 1kg", qty: 1 }] },
+      paperRead: { kind: new URLSearchParams(location.search).get("paper") || "receipt", vendor: "Paper & Co", what: "Tissue paper and labels", date: "2026-12-19", due: "2027-01-15", total: "46.20", tax: "5.31", currency: "CAD", number: "R-2207" },
       priceListRead: { prices: "cost", lines: [{ name: "Beeswax taper, pair", sku: "BT-2", price: "", description: "Hand dipped, 25 cm." }, { name: "Brass candle snuffer", sku: "BS-1", price: "", description: "" }] },
       productFromPhotos: new URLSearchParams(location.search).get("photos") === "unclear" ? { title: "" } : { title: "Round terracotta bud vase", typeId: "ceramics",
         description: "A small round vase with a narrow neck, made for a stem or two of dried grass or a single flower.\n\nThe fine lines from the wheel are left on the outside, and the surface has a soft shine.",
@@ -2680,10 +2701,16 @@ let helperShown = false;
         alts: ["Round terracotta vase with two stems of dried grass on a grey background", "Close view of the vase's narrow neck and wheel lines"],
         facts: [{ key: "material", value: "Terracotta", sure: false }] },
     };
+    // Filling in a page: the form's own button first, then the boxes these words name.
+    const fillSample = ({ boxes, doors }: any) => {
+      const values: Record<string, string> = { Name: "Marbling night", Date: "2027-02-12", Starts: "18:30", Places: "12", Price: "45", Code: "WINTER20", Percent: "20" };
+      const fills = boxes.flatMap((b: any) => (values[b.label] ? [{ n: b.n, value: values[b.label] }] : []));
+      return { fills, press: fills.length ? 0 : doors.find((d: any) => /^(New|Create)/.test(d.label))?.n || 0, missing: fills.length > 3 ? "Where it takes place" : "" };
+    };
     setAiTransport(async (body) => {
       await new Promise((done) => setTimeout(done, 600));
       return sample === "full" ? { status: 429, data: { error: "This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings." } }
-        : { status: 200, data: { result: /^(bookSeo|pageSeo)$/.test(String(body.task)) && ((window as any).__searchSample || sample === "search") ? searchWordsFor(searchShop, body) : words[String(body.task)] || {} } };
+        : { status: 200, data: { result: /^(bookSeo|pageSeo)$/.test(String(body.task)) && ((window as any).__searchSample || sample === "search") ? searchWordsFor(searchShop, body) : body.task === "pageFill" ? fillSample(body.input) : words[String(body.task)] || {} } };
     });
   }
 }
@@ -2817,6 +2844,7 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getOrderById = async (id: string) => orders.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
   api.getBooks = years ? async (count = 50) => products.slice(0, count) : async () => products;
   api.getAllBooks = async () => products;
+  api.getBook = async (id: string) => products.find((p: any) => p.id === id) || null;
   const visits = api.getDailyAnalyticsBetween;
   api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: {} }));
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;

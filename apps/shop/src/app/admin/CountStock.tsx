@@ -76,11 +76,11 @@ export function CountStock({ items, onFinish, onClose, money = (n: number) => n.
           {next.length > 0 ? <div className="rp-btile-foot rp-count-next"><PhotoStack items={next.slice(0, 4).map((i) => ({ src: i.cover || undefined, name: i.title }))} /><span>{summary.counted ? "Still to count" : "Start anywhere on the shelf"}</span></div>
             : <p className="rp-btile-note">Everything is counted. Finish when you're ready.</p>}
         </BoardTile>
-        <BoardTile title="Differences" tone={summary.differences ? "apricot" : undefined} phone>
+        <BoardTile title="Differences" chart="sky" art="list" tone={summary.differences ? "apricot" : undefined} phone>
           <p className="rp-btile-big">{summary.differences}</p>
           <p className="rp-btile-note">{summary.differences ? "Finish the count to put these right." : "Where the shelf and the records don't match."}</p>
         </BoardTile>
-        <BoardTile title="Net change" tone={summary.net > 0 ? "mint" : summary.net < 0 ? "apricot" : undefined} phone>
+        <BoardTile title="Net change" art="shelf" tone={summary.net > 0 ? "mint" : summary.net < 0 ? "apricot" : undefined} phone>
           <p className="rp-btile-big">{signed(summary.net)}</p>
           <p className="rp-btile-note">{summary.net < 0 ? "fewer than expected" : summary.net > 0 ? "more than expected" : "No change to your stock yet."}</p>
         </BoardTile>
@@ -147,16 +147,16 @@ function CountReportView({ report, at, money, onDone }: { report: CountReport; a
     <>
       <PageHead title="Count report" description={`Counted ${startedText(at)}`} back={{ label: "Inventory", onClick: onDone }} />
       <Board label="How the count came out">
-        <BoardTile title="Matched" tone="mint">
+        <BoardTile title="Matched" art="shelf" tone="mint">
           <p className="rp-btile-big">{report.matched} <small>of {report.matched + report.rows.length}</small></p>
           <Meter value={report.matched} of={report.matched + report.rows.length} label={`${report.matched} matched`} />
           <p className="rp-btile-note">{report.rows.length ? "The rest are put right below." : "The shelf and your records agree."}</p>
         </BoardTile>
-        <BoardTile title="Missing" tone={report.missing ? "apricot" : undefined} phone>
+        <BoardTile title="Missing" art="shelf" tone={report.missing ? "apricot" : undefined} phone>
           <p className="rp-btile-big">{report.missing}</p>
           <p className="rp-btile-note">{report.valueMissing ? `${money(report.valueMissing)} at cost` : "Nothing went missing."}</p>
         </BoardTile>
-        <BoardTile title="Found" tone={report.found ? "sky" : undefined} phone>
+        <BoardTile title="Found" art="parcel" tone={report.found ? "sky" : undefined} phone>
           <p className="rp-btile-big">{report.found}</p>
           <p className="rp-btile-note">{report.valueFound ? `${money(report.valueFound)} at cost` : "No extras turned up."}</p>
         </BoardTile>

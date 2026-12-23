@@ -59,6 +59,10 @@
     "reason": "Pending guided catalogue migration",
     "disposition": "requires-integration"
   },
+  "services/moving/oldCollections.js": {
+    "reason": "Copied into the shop's functions (services/moving/sync.mjs)",
+    "disposition": "requires-integration"
+  },
   "services/moving/oldPages.js": {
     "reason": "Legacy page migration input",
     "disposition": "requires-integration"

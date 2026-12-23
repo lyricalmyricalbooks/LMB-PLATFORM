@@ -40,6 +40,7 @@ const PARTS = [
   { part: "shipping", about: "shipping prices and where to, free shipping, the carrier's prices, picking up, own deliveries, how long shoppers can return things", areas: [require("./delivery")] },
   { part: "tax", about: "the sales tax the checkout charges and its rates, import tax for buyers abroad (not tax returns)", areas: [require("./taxes")] },
   { part: "emails", about: "the emails the shop sends by itself: which, when, their words, who they are from; the ones the owner gets", areas: [require("./emails")] },
+  { part: "downloads", about: "any list or report as a spreadsheet; the tax pack", areas: [require("./downloads")] },
   { part: "settings", about: "shop details, policies, social accounts, opening or pausing the shop, checkout limits, counting the stock, what is running low to reorder, opening any page of the admin", areas: [require("./settings")] },
 ];
 const AREAS = PARTS.flatMap(({ areas }) => areas);
@@ -63,4 +64,6 @@ const doRules = (has, parts) => offered(has).filter(([name]) => !parts || parts.
 /** The same as data, for the owner's own AI: only what waits for a yes, not the pages a person finishes. */
 const canDo = (has) => offered(has).filter(([name, a]) => Object.hasOwn(actions, name) && !a.inside).map(([action, a]) => ({ action, details: a.ai }));
 
-module.exports = { actions, makes, opens, NAMES, PARTS: PARTS.map(({ part, about }) => ({ part, about })), namesIn: (parts) => NAMES.filter((name) => parts.includes(partOf[name])), doRules, canDo, factsFor, productFacts };
+module.exports = { actions, makes, opens, NAMES, PARTS: PARTS.map(({ part, about }) => ({ part, about })), partsFor: (has) => PARTS.filter(({ part }) => offered(has).some(([name]) => partOf[name] === part)).map(({ part, about }) => ({ part, about })),
+  // Only what this shop has: a name it could pick but not use spoiled a whole plan (23 December 2026).
+  namesIn: (parts, has = EVERYTHING) => offered(has).map(([name]) => name).filter((name) => !parts || parts.includes(partOf[name])), doRules, canDo, factsFor, productFacts };

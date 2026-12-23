@@ -25,10 +25,11 @@ function fakeBucket() {
   };
 }
 
-function fakeDb(books, pages = {}) {
+function fakeDb(books, pages = {}, posts = {}) {
   const docs = new Map([
     ...Object.entries(books).map(([id, d]) => [`books/${id}`, structuredClone(d)]),
     ...Object.entries(pages).map(([id, d]) => [`pages/${id}`, structuredClone(d)]),
+    ...Object.entries(posts).map(([id, d]) => [`posts/${id}`, structuredClone(d)]),
   ]);
   const audit = [];
   const ref = path => ({
@@ -446,6 +447,18 @@ describe("pictures on brought-over pages (plan 23.13)", () => {
     expect(db.audit.at(-1).message).toMatch(/on 1 book and 1 page into the shop's own storage/);
     const again = await runPhotoImport({ db, bucket, fetch, deadline: Date.now() + 60_000, log: quiet, lookup: publicLookup });
     expect(again).toMatchObject({ found: 0, done: 0 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("copies a brought-over post's pictures and cover, and a product's cover with its first photo", async () => {
+    const db = fakeDb({ one: { title: "One", coverImage: OLD_A, photos: [{ url: OLD_A }] } }, {}, { hello: { title: "Hello", body: "<p>No pictures</p>", coverImage: OLD_A } });
+    const { fetch, calls } = fakeFetch({ [OLD_A]: { type: "image/jpeg" } });
+    const result = await runPhotoImport({ db, bucket: fakeBucket(), fetch, deadline: Date.now() + 60_000, log: quiet, lookup: publicLookup });
+    const copy = db.docs.get("books/one").photos[0].url;
+    expect(copy).not.toBe(OLD_A);
+    expect(db.docs.get("books/one").coverImage).toBe(copy);
+    expect(db.docs.get("posts/hello")).toMatchObject({ body: "<p>No pictures</p>", coverImage: copy });
+    expect(result).toMatchObject({ books: 1, posts: 1, pending: 0 });
     expect(calls).toHaveLength(1);
   });
 

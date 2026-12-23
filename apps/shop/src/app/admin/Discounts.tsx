@@ -172,7 +172,7 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
     <PageHead title={pageTitle} description={pageLine} back={{ label: "Discounts", onClick: () => { void close(); } }} />
     <form onSubmit={e => { e.preventDefault(); if (missing) { validate(); toast.error("Fill in the highlighted fields."); } else void handleSave(); }}>
     <FormPage rail={
-      <SummaryRail tone="sky" title="What it does"
+      <SummaryRail art="tag" tone="sky" title="What it does"
         rows={[
           { label: automatic ? "Offer" : "Code", value: automatic ? (String(form.title || "").trim() || "—") : batching ? `${Number(batch.count) || 0} single-use codes` : (String(form.code || "").trim().toUpperCase() || "—") },
           { label: "Status", value: runs },

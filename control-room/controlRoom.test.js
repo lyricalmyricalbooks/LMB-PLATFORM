@@ -55,7 +55,6 @@ async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch,
   await registry.createShop("press-two", { shopId: "press-two", pressName: "Another Press", plan: "shop", status: "creating", ownerEmail: "two@example.com" });
   const shopAccess = fakeShopAccess();
   const email = fakeEmail();
-  const square = new Set();
   const breachStore = fakeBreachStore();
   const built = [];
   const activity = fakeActivity();
@@ -65,7 +64,7 @@ async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch,
   const room = createControlRoom({
     registry, auditLog, profileFiles, publish, shopAccess, repairs, newsletters, shopData: services.shopData,
     stockroomData: withStockroom ? { ...services.stockroom, ready: async () => true } : null,
-    envFiles: services.envFiles, deploy: services.deploy, build: async (v) => void built.push(v), email: customEmail ?? email, squareAccount: async (id) => (square.has(id) ? { locationId: "L1" } : null),
+    envFiles: services.envFiles, deploy: services.deploy, build: async (v) => void built.push(v), email: customEmail ?? email,
     breaches: createBreachRegister({ store: breachStore, registry, auditLog, now: () => new Date(clock), newId: () => `b${breachStore.rows.size + 1}` }),
     people: controlRoomPeople({}),
     activity, platformState, googleSteps, googleReady, taxWatch, bills, signups, writeZone, domains,
@@ -75,7 +74,7 @@ async function world({ repairs, newsletters, googleSteps, googleReady, taxWatch,
   const api = createApi({ signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings(TIERED_PRICES_ENV), routes: controlRoutes(room) });
   const ask = (claims, method, path, body) => api({ method, path, body, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
   const events = (shopId = ID) => [...(registry.events.get(shopId)?.values() ?? [])].filter((e) => e.source === "control-room");
-  return { google, services, registry, profileFiles, auditLog, shopAccess, room, ask, events, built, email, square, breachStore, activity, platformState };
+  return { google, services, registry, profileFiles, auditLog, shopAccess, room, ask, events, built, email, breachStore, activity, platformState };
 }
 
 test("only platform admins get in; nobody is an admin unless the list says so", async () => {
@@ -418,17 +417,14 @@ test("a press's switch from Stripe to Square: shown while it waits, then finishe
   assert.deepEqual((await w.ask(ADMIN, "POST", "/api/control/payments/finish-switches", {})).body.shops, [], "nothing waits");
 });
 
-test("emergency payments: every live shop to Square at once; refused when the switch isn't set up", async () => {
+test("emergency payments: every live shop at once; Square isn't a choice; refused when the switch isn't set up", async () => {
   const w = await world();
-  w.square.add(ID);
-  const answer = await w.ask(ADMIN, "POST", "/api/control/payments", { all: true, to: "square", reason: "the platform's Stripe account is paused" });
+  const reason = "the platform's Stripe account is paused";
+  assert.equal((await w.ask(ADMIN, "POST", "/api/control/payments", { all: true, to: "square", reason })).status, 400);
+  const answer = await w.ask(ADMIN, "POST", "/api/control/payments", { all: true, to: "own", reason });
   assert.equal(answer.status, 200);
-  assert.deepEqual(answer.body.shops.map((s) => [s.shopId, s.changed, s.ready]), [[ID, true, true]], "only live shops; press-two is still being made");
-  const envNow = await w.services.envFiles.read(ID);
-  assert.equal(readShopConfig({ ...envOf(envNow), GCLOUD_PROJECT: ID }).paymentProvider, "square");
-  assert.deepEqual((await w.registry.getProfile(ID)).payments, { provider: "square", mode: "platform" });
-  assert.equal((await w.registry.getShop(ID)).payments.provider, "square", "the payment service routes the shop to Square");
-  assert.match(TEMPLATES["payments-moved"]({ to: "square", ready: true }, { settings: DEFAULT_SETTINGS, pressName: "Test Press" }).text, /Square account is connected/);
+  assert.deepEqual(answer.body.shops.map((s) => [s.shopId, s.changed]), [[ID, true]], "only live shops; press-two is still being made");
+  assert.equal((await w.registry.getProfile(ID)).payments.mode, "own");
 
   const bare = createControlRoom({ registry: w.registry, auditLog: w.auditLog, profileFiles: w.profileFiles, publish: async () => ({ apps: [] }), admins: [ADMIN.email] });
   await assert.rejects(bare.movePayments(ADMIN, { shopId: ID, to: "own", reason: "the platform's Stripe account is paused" }), { status: 503 });

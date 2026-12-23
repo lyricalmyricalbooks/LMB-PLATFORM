@@ -40,7 +40,7 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
     var focusedKey=document.activeElement&&document.activeElement.getAttribute('data-spacing-key');
     if(canvasBar)canvasBar.remove();canvasBar=null;addPills.forEach(function(pill){pill.remove();});addPills=[];
     if(spacingOverlay&&!spacingSession){spacingOverlay.remove();spacingOverlay=null;}
-    var node=selectedNode(),meta=canvasMeta();if(mode!=='edit'||!selected||selected==='__studio-candidate'||block==='__studio-block-candidate'||!node||editing||spacingSession)return;
+    var node=selectedNode(),meta=canvasMeta();if(mode!=='edit'||!selected||block==='__studio-block-candidate'||!node||editing||spacingSession)return;
     if(spacingOpen&&spacingFor!==selected)spacingOpen=false;spacingFor=selected;
     // A part just added is on the page a moment before Studio says what it can do: wait, so its bar never shows half its buttons.
     if(!meta&&innerWidth>=600)return;

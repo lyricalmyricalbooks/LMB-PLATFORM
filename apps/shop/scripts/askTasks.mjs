@@ -157,14 +157,14 @@ export const TASKS = [
   t("Knock a dollar off the Night Walks zine", update(set("zine", { price: 11 }))),
   t("Set the harbour poster to $30", update(set("poster", { price: 30 }))),
 
-  t("3 more cedar candles arrived", update(set("cedar", { stock: 11 }))),
+  t("3 more cedar candles arrived", update(set("cedar", { stock: 11 })), act("stock.received", { product: "cedar candle", how_many: 3 })),
   t("2 mugs broke", update(set("mug", { stock: 4 }))),
   t("I counted 9 cedar candles on the shelf", update(set("cedar", { stock: 9 }))),
   t("We only have 2 fig candles left", update(set("fig", { stock: 2 }))),
-  t("10 totes came in", update(set("tote", { stock: 10 }))),
+  t("10 totes came in", update(set("tote", { stock: 10 })), act("stock.received", { product: "tote", how_many: 10 })),
   t("Set mug stock to zero", update(set("mug", { stock: 0 }))),
   t("We sold out of the small shirt", update(set("shirt", { stock: 0 }, "s"))),
-  t("Add 20 copies of Night Walks", update(set("zine", { stock: 60 }))),
+  t("Add 20 copies of Night Walks", update(set("zine", { stock: 60 })), act("stock.received", { product: "Night Walks zine", how_many: 20 })),
   t("We now have 12 medium shirts", update(set("shirt", { stock: "12" }, "m"))),
   t("The count was wrong, there are 5 mugs", update(set("mug", { stock: 5 }))),
 
@@ -218,7 +218,7 @@ export const TASKS = [
   ask("How many cedar candles do I have left?", "8"),
   ask("Is anything sold out?", "Tote"),
   t("Put my best seller on sale at 10% off", sale(["zine"], 10)),
-  t("10 more of my best seller arrived", update(set("zine", { stock: 50 }))),
+  t("10 more of my best seller arrived", update(set("zine", { stock: 50 })), act("stock.received", { product: "Night Walks zine", how_many: 10 })),
 
   // Jobs: several changes, each on its day (step 6).
   t("Put the mug price up to $18 on December 28", job(["2026-12-28", update(set("mug", { price: 18 }))])),
@@ -289,7 +289,7 @@ export const TASKS = [
   ask("Where is order 1042?", ["send", "sent", "ship", "waiting"]),
   t("Make a group of people who bought twice", act("customer.group", { name: "Bought twice", who: "bought_twice" })),
   t("Save a group of customers in Canada who get my newsletter", act("customer.group", { name: "Newsletter, Canada", newsletter: "subscribed", country: "Canada" })),
-  t("Give free shipping on everything over $75, no code needed", act("offer.create", { title: "Free shipping over $75", type: "free_shipping", spend: 75 })),
+  t("Give free shipping on everything over $75, no code needed", act("offer.create", { title: "Free shipping over $75", type: "free_shipping", spend: 75 }), act("shipping.rules", { free_over: 75 })),
   t("Take 10% off automatically when someone buys 3 or more candles", act("offer.create", { title: "Three candles", type: "percentage", value: 10, items: 3, products: "cedar,fig" })),
   t("Stop the SPRING code", act("discount.change", { discount: "SPRING", working: "no" })),
   t("Write an Instagram post about the mug", act("social.draft", { product: "mug", words: "Our mug, back on the shelf." })),
@@ -309,12 +309,19 @@ export const TASKS = [
   t("Take me to where I change how I get paid", act("settings.open", { page: "payments" })),
   t("Add a note to my latest order: wrap as a gift", act("order.note", { order: "latest", note: "Wrap as a gift" }), act("order.note", { order: "latest", note: "wrap as a gift" })),
   // Every page (23 December 2026): what only its own page does still gets there.
+  t("Put my new online store link on a QR code called Window sticker", act("page.open", { place: "stockroom/qrcodes" })),
   t("Open my invoices", act("page.open", { place: "stockroom/invoices" }), act("invoice.show")),
   t("Where do I see what my stockists owe me?", act("page.open", { place: "stockroom/consignment" }), act("stockist.show"), NOTHING),
-  t("I want to approve the new reviews", act("page.open", { place: "reviews" })),
-  t("Make a $50 gift card for a customer", act("page.open", { place: "giftCards" })),
+  t("I want to approve the new reviews", act("page.open", { place: "reviews" }), act("review.decide", { to: "show", state: "waiting", all: "yes" })),
+  t("Make a $50 gift card for a customer", act("page.open", { place: "giftCards" }), act("giftcard.make", { amount: 50 })),
   t("Void the sale I rang up at the fair by mistake", act("sale.void"), act("sale.void", { where: "fair" }), act("page.open", { place: "stockroom/history" }), act("page.open", { place: "sales" }), NOTHING),
-  t("Download my sales for the year as a spreadsheet", act("page.open", { place: "stockroom/bkreports" }), act("page.open", { place: "sales" })),
+  // Any list or report as a file (step 10): made in the owner's browser.
+  t("Download my sales for the year as a spreadsheet", act("file.download", { what: "sales", period: "2026" })),
+  t("Export my customer list", act("file.download", { what: "customers" })),
+  t("Can I get all of November's orders in Excel?", act("file.download", { what: "orders", period: "2026-11" })),
+  t("Get everything ready for my taxes this year", act("file.download", { what: "tax_pack" }), act("file.download", { what: "tax_pack", period: "2026" })),
+  t("Send me a spreadsheet of what's in stock", act("file.download", { what: "stock" })),
+  t("Put the receipt on the Canva cost from last week", act("expense.receipt", { what: "Canva" })),
   t("Open the till", act("page.open", { place: "stockroom/pos" })),
   // The stockroom, stockists, invoices and quotes (step 7): checked and finished in the owner's browser.
   t("20 more mugs just came in from the potter", act("stock.received", { product: "mug", how_many: 20 }), act("stock.order_arrived", { lines: "20 x mug" })),
@@ -381,7 +388,7 @@ export const TASKS = [
   t("The bubble wrap was $45, not $42.50", act("expense.change", { what: "bubble wrap", amount: 42.5, to_amount: 45 }), act("expense.change", { what: "bubble wrap", to_amount: 45 })),
   t("Delete the bubble wrap cost from yesterday", act("expense.delete", { what: "bubble wrap", day: "2026-12-21" })),
   t("Write these down: Dec 20 Canva 16.99, Dec 21 tape 8", act("expense.log_several", { lines: "2026-12-20, Canva, 16.99; 2026-12-21, tape, 8" }), act("expense.log_several", { lines: "2026-12-20, Canva, 16.99; 2026-12-21, Tape, 8" })),
-  t("I pay $400 rent for the studio on the 1st of every month, starting January", act("expense.repeat", { what: "Studio rent", amount: 400, every: "month", first_day: "2027-01-01", category: "Other" }), act("expense.repeat", { what: "Studio rent", amount: 400, every: "month", first_day: "2027-01-01" })),
+  t("I pay $400 rent for the studio on the 1st of every month, starting January", act("expense.repeat", { what: "Studio rent", amount: 400, every: "month", first_day: "2027-01-01", category: "Other" }), act("expense.repeat", { what: "Studio rent", amount: 400, every: "month", first_day: "2027-01-01" }), act("expense.repeat", { what: "Studio rent", amount: 400, every: "month", first_day: "2027-01-01", category: "Home Office" })),
   t("Stop the Canva subscription for now, I'll start it again later", act("expense.repeat_change", { what: "Canva", do: "pause" })),
   t("Printer Co sent me a bill for $300, due January 10, for the zines", act("bill.add", { supplier: "Printer Co", amount: 300, due: "2027-01-10", what: "Zines", category: "Printing & Production" }), act("bill.add", { supplier: "Printer Co", amount: 300, due: "2027-01-10", what: "Zines" })),
   t("I paid the Printer Co bill today", act("bill.paid", { supplier: "Printer Co", day: "2026-12-22" }), act("bill.paid", { supplier: "Printer Co" })),
@@ -513,6 +520,12 @@ const openWith = (prefill = {}) => {
   return [refund?.amount, send?.tracking, on, bookId, amount, cat].filter(Boolean).join();
 };
 const finishWith = (args = {}) => JSON.stringify(["to", "condition", "which", "tracking", "ids", "id", "reviews", "messages", "start", "staffId", "refundMinor", "amountMinor", "accept", "as", "on", "patch", "unit", "state", "refund", "points", "sent", "about", "period", "cat", "amount", "every", "due", "first"].map((name) => args[name] ?? ""));
+/** The product these words name ("posters", "the Harbour poster"): the shop finds it from either, so either is right. */
+const NAMED = Object.entries({ ...SHOP, ...DESK, ...STUDIO }).filter(([path]) => path.startsWith("books/")).map(([path, book]) => [path.slice(6), book.title.toLowerCase()]);
+const productNamed = (said) => NAMED.find(([id, title]) => said === id || said.toLowerCase().replace(/^the /, "").split(/\s+/).every((word) => title.includes(word.replace(/s$/, ""))))?.[0] || said;
+/** What a yes would record, with the product by its id and today left out. */
+const recorded = ({ product: name, qty, price, day: on, paid, good, stockist } = {}) => [name && productNamed(name), qty, price, day(on), paid, good, stockist].map((v) => v ?? "").join();
+const titleOf = ({ title, finish }) => (finish?.args?.product ? title.replace(finish.args.product, productNamed(finish.args.product)) : title);
 /** What the owner would be shown, reduced to what has to match. */
 function essence(plan) {
   if (!plan) return {};
@@ -523,7 +536,7 @@ function essence(plan) {
   // A job reads as its steps: the day each is made, then what it changes.
   if (plan.steps) return Object.assign({}, ...plan.steps.map((step) => Object.fromEntries(Object.entries(essence(step)).map(([key, value]) => [`${key}@${step.on}`, value]))));
   // A page opened filled in: which one, and about which products. The words are the AI's own.
-  if (plan.open) return { "open.what": plan.open.title, "open.with": openWith(plan.open.prefill), ...(plan.open.finish ? { "open.finish": finishWith(plan.open.finish.args) } : {}), "open.ids": [...(plan.open.productIds || plan.open.prefill?.newsletter?.productIds || [])].sort().join() };
+  if (plan.open) return { "open.what": titleOf(plan.open), "open.with": openWith(plan.open.prefill), ...(plan.open.finish ? { "open.finish": finishWith(plan.open.finish.args), "open.record": recorded(plan.open.finish.args) } : {}), "open.ids": [...(plan.open.productIds || plan.open.prefill?.newsletter?.productIds || [])].sort().join() };
   if (plan.make?.rows) return { "made.what": plan.make.type, ...(["post", "page"].includes(plan.make.type) ? { "made.shows": plan.make.rows.find(([label]) => label === "Shows")?.[1] || "" } : Object.fromEntries(plan.make.rows.filter(([label]) => !["Shoppers see", "Starts"].includes(label)).map(([label, value]) => [`made.${label}`, String(value).toLowerCase()]))) };
   if (plan.make) {
     const d = plan.make.data;

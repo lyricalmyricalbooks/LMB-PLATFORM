@@ -316,23 +316,27 @@ async function swapPhotos(db, bookId, moved, nowIso) {
     if (!swapped.size) return 0;
     patch.updatedAt = nowIso;
     if (typeof data.photoUrl === "string" && moved.has(data.photoUrl)) patch.photoUrl = moved.get(data.photoUrl);
+    // The cover a brought-over product starts with is its first photo's old address.
+    if (typeof data.coverImage === "string" && moved.has(data.coverImage)) patch.coverImage = moved.get(data.coverImage);
     tx.update(ref, patch);
     return swapped.size;
   });
 }
 
-/** Points a page's pictures at their copies (plan 23.13): the number of old addresses swapped. */
-async function swapPagePictures(db, pageId, moved, nowIso) {
-  const ref = db.collection("pages").doc(pageId);
+/** Points a page's or a post's pictures (and a post's cover) at their copies (plan 23.13): the number of old addresses swapped. */
+async function swapPagePictures(db, pageId, moved, nowIso, kind = "pages") {
+  const ref = db.collection(kind).doc(pageId);
   return db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists) return 0;
     const data = snap.data() || {};
-    if (typeof data.body !== "string") return 0;
-    const { text, swaps } = rewriteDescription(data.body, moved);
-    if (!swaps.length) return 0;
-    tx.update(ref, { body: text, updatedAt: nowIso });
-    return new Set(swaps.map(sw => sw.importedFrom)).size;
+    const { text, swaps } = typeof data.body === "string" ? rewriteDescription(data.body, moved) : { text: "", swaps: [] };
+    const swapped = new Set(swaps.map(sw => sw.importedFrom));
+    const cover = kind === "posts" && moved.has(data.coverImage) ? data.coverImage : "";
+    if (cover) swapped.add(cover);
+    if (!swapped.size) return 0;
+    tx.update(ref, { ...(swaps.length ? { body: text } : {}), ...(cover ? { coverImage: moved.get(cover) } : {}), updatedAt: nowIso });
+    return swapped.size;
   });
 }
 
@@ -370,12 +374,17 @@ async function runPhotoImport({ db, bucket, fetch, lookup = defaultLookup, timeo
   }
   // The shop's own pages are few, so every run reads them all (plan 23.13).
   for (const doc of (await db.collection("pages").get()).docs) want(`pages/${doc.id}`, descriptionImages(doc.data()?.body, bucketName));
+  // Journal posts brought over keep their old pictures and cover until this copies them (bring-over page, 23 December 2026).
+  for (const doc of (await db.collection("posts").get()).docs) {
+    const data = doc.data() || {};
+    want(`posts/${doc.id}`, descriptionImages(data.body, bucketName).concat(needsImport({ url: data.coverImage }, bucketName) ? [data.coverImage] : []));
+  }
   const copied = new Map(); // old address → new, shared by every book that used it
-  let done = 0, books = 0, pages = 0, failures = 0;
+  let done = 0, books = 0, pages = 0, posts = 0, failures = 0;
   for (const [key, urls] of byBook) {
     const [kind, id] = key.split("/");
     if (Date.now() > deadline) break;
-    if (limit !== null && books + pages >= limit) break; // the spending limit (spendingGate.js): other books wait for the next run
+    if (limit !== null && books + pages + posts >= limit) break; // the spending limit (spendingGate.js): other books wait for the next run
     const moved = new Map();
     for (const url of urls) {
       if (Date.now() > deadline) break;
@@ -391,8 +400,8 @@ async function runPhotoImport({ db, bucket, fetch, lookup = defaultLookup, timeo
       }
     }
     if (!moved.size) continue;
-    const swapped = kind === "pages" ? await swapPagePictures(db, id, moved, nowIso) : await swapPhotos(db, id, moved, nowIso);
-    if (swapped) { done += swapped; if (kind === "pages") pages += 1; else books += 1; }
+    const swapped = kind !== "books" ? await swapPagePictures(db, id, moved, nowIso, kind) : await swapPhotos(db, id, moved, nowIso);
+    if (swapped) { done += swapped; if (kind === "pages") pages += 1; else if (kind === "posts") posts += 1; else books += 1; }
   }
   const pending = Math.max(0, found - done - failures);
   await statusRef.set({
@@ -406,14 +415,15 @@ async function runPhotoImport({ db, bucket, fetch, lookup = defaultLookup, timeo
   if (done) {
     await db.collection("audit-log").add({
       type: "catalog",
-      message: `Copied ${done} imported photo${done === 1 ? "" : "s"} on ${[books ? `${books} book${books === 1 ? "" : "s"}` : "", pages ? `${pages} page${pages === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ")} into the shop's own storage`,
+      message: `Copied ${done} imported photo${done === 1 ? "" : "s"} on ${[books ? `${books} book${books === 1 ? "" : "s"}` : "", pages ? `${pages} page${pages === 1 ? "" : "s"}` : "", posts ? `${posts} post${posts === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ")} into the shop's own storage`,
       photos: done,
       books,
       ...(pages ? { pages } : {}),
+      ...(posts ? { posts } : {}),
       createdAt: nowIso,
     }).catch(err => log.warn?.(`photoImport: audit log not written: ${err.message}`));
   }
-  return { found, done, books, pages, failed: failures, pending };
+  return { found, done, books, pages, ...(posts ? { posts } : {}), failed: failures, pending };
 }
 
 module.exports = { publicHttps, privateAddress, pinnedFetch, needsImport, descriptionImages, rewriteDescription, importedBase, copyPhoto, swapPhotos, swapPagePictures, runPhotoImport, MAX_BYTES };

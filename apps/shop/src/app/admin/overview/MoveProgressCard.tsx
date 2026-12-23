@@ -97,7 +97,6 @@ export function MoveProgressCard({ doc, setDoc, onOpen }: {
       </div>
       {!s.done && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {onOpen && <SecondaryButton size="sm" onClick={() => open(s)}>{w(s.action)}</SecondaryButton>}
           <GhostButton size="sm" disabled={!!saving} onClick={() => void tick(s.id)}>We had none</GhostButton>
         </div>
       )}
@@ -109,6 +108,7 @@ export function MoveProgressCard({ doc, setDoc, onOpen }: {
       actions={<><StatusBadge tone="info">{doneCount} of {steps.length} done</StatusBadge>
         <GhostButton size="sm" disabled={!!saving} onClick={() => void tick(MOVE_HIDDEN)}>Hide this list</GhostButton></>}>
       <ol aria-label="Parts of your old shop" style={{ margin: 0, padding: 0, listStyle: "none" }}>{steps.map(row)}</ol>
+      {onOpen && <SecondaryButton size="sm" style={{ marginTop: 12 }} onClick={() => { window.location.hash = "#settings/move"; }}>Bring the rest over</SecondaryButton>}
     </SectionCard>
   );
 }

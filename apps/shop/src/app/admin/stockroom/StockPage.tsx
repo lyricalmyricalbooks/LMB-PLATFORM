@@ -77,7 +77,7 @@ export function StockDetail({ item, onBack, places, edit, sales = [], photo = ""
         {edit}
       </div>
       <Board label={`${item.title} at a glance`}>
-        <BoardTile title="On your shelf" aside={item.hasPrintRun ? `of ${count(item.printed)} ${made(w)}` : w("No print run set")} tone="sky" media={photo ? <Photo src={photo} name={item.title} /> : undefined}>
+        <BoardTile title="On your shelf" chart="sky" aside={item.hasPrintRun ? `of ${count(item.printed)} ${made(w)}` : w("No print run set")} tone="sky" media={photo ? <Photo src={photo} name={item.title} /> : undefined}>
           <p className="rp-btile-big">{count(item.onHand)} <small>{unit(w, item.onHand)}</small></p>
           <ShelfBar onHand={item.onHand} away={item.onConsignment} sold={item.sold} />
         </BoardTile>
@@ -85,7 +85,7 @@ export function StockDetail({ item, onBack, places, edit, sales = [], photo = ""
           {months.some((m) => m.qty) ? <Bars tone="ink" label="Sold each month" bars={months.map((m, i) => ({ key: m.month, value: m.qty, tip: `${monthName(m.month, "long")}: ${count(m.qty)}`, axis: monthName(m.month, "short"), label: m.qty ? count(m.qty) : undefined, strong: i === months.length - 1 }))} />
             : <p className="rp-btile-empty">Nothing sold in the last six months.</p>}
         </BoardTile>
-        <BoardTile title="At stockists" tone={undefined}>
+        <BoardTile title="At stockists" chart="lilac" tone={undefined}>
           {away.length ? <RankBars label="Still at each stockist" rows={away.slice(0, 4).map((r) => ({ key: r.id, name: r.name, value: r.outstanding, text: count(r.outstanding), tone: "lilac" }))} />
             : <p className="rp-btile-empty">{w("No copies are out at a stockist.")}</p>}
         </BoardTile>
@@ -132,7 +132,7 @@ export function StockList({ records, onPick, initialQuery = "", onCountStock, on
   return (
     <div className="rp-stock">
       <Board label="Your stock at a glance">
-        <BoardTile title="On your shelf" aside={totals.revenue.length ? `${totals.revenue.map((r) => money(r.amount, r.currency)).join(" + ")} sold all time` : undefined} tone="sky">
+        <BoardTile title="On your shelf" chart="sky" aside={totals.revenue.length ? `${totals.revenue.map((r) => money(r.amount, r.currency)).join(" + ")} sold all time` : undefined} tone="sky">
           <p className="rp-btile-big">{count(totals.onHand)} <small>{unit(w, totals.onHand)}, {count(totals.items)} {totals.items === 1 ? w("book") : w("books")}</small></p>
           <ShelfBar onHand={totals.onHand} away={totals.atStores} sold={totals.sold} />
         </BoardTile>
@@ -148,7 +148,7 @@ export function StockList({ records, onPick, initialQuery = "", onCountStock, on
         ) : (
           <BoardTile title="Restock first" tone="mint"><p className="rp-btile-big" data-size="words">Everything is in stock</p><p className="rp-btile-note">{w("Books show up here when they run low.")}</p></BoardTile>
         )}
-        <BoardTile title="Leaving fastest">
+        <BoardTile title="Leaving fastest" chart="sky">
           {fastest.length ? <TileList label="Sold the most in 30 days">{fastest.map((i) => <TileRow key={i.id} media={<Photo src={photoOf(i)} name={i.title} size={48} />} name={i.title} note={`${count(pace.get(i.id) || 0)} sold in 30 days`} onOpen={() => onPick(i.id)} />)}</TileList>
             : <p className="rp-btile-empty">Nothing sold in the last 30 days.</p>}
         </BoardTile>

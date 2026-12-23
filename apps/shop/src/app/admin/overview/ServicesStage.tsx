@@ -19,10 +19,11 @@ const TITLE = "Your services";
  * step does (`bring`), always as `skipped`: nothing came over from another shop, so Your move so far (moveProgress.ts)
  * stays away. `bookings` is undefined while Home is still reading, and null when Bookings couldn't be read.
  */
-export function ServicesStage({ bookings, onDone, onOpen }: {
+export function ServicesStage({ bookings, onDone, onOpen, onBringAll }: {
   bookings?: BookingsFacts | null;
   onDone: (marker: BringMarker) => Promise<void>;
   onOpen?: (tab: string) => void;
+  onBringAll?: () => void;
 }) {
   const w = useShopWords();
   const image = useLookImage();
@@ -42,7 +43,7 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
   const later = { label: LATER_LABEL, busy, onClick: () => void finish() };
   if (bookings && !ready.length) {
     return <>
-      <QuickFirstService onSaved={async (s) => { setCreated(s); await finish(); }} onCalendar={() => onOpen?.("bookings")} later={later} />
+      <QuickFirstService onSaved={async (s) => { setCreated(s); await finish(); }} onCalendar={() => onOpen?.("bookings")} later={later} onBringAll={onBringAll} />
       {error && <div style={{ marginTop: 16 }}><StageError>{error}</StageError></div>}
     </>;
   }
@@ -63,7 +64,7 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
             {ready.length > 5 && <li className="rp-stage-row"><span className="rp-stage-row-words">and {ready.length - 5} more</span></li>}
           </ul>
         )}
-        {ready.length > 0 && <div className="rp-stage-pills"><button type="button" className="rp-stage-pill" disabled={busy} onClick={() => onOpen?.("bookings")}>Add another in Calendar</button></div>}
+        {ready.length > 0 && <div className="rp-stage-pills"><button type="button" className="rp-stage-pill" disabled={busy} onClick={() => onOpen?.("bookings")}>Add another in Calendar</button>{onBringAll && <button type="button" className="rp-stage-pill" disabled={busy} onClick={onBringAll}>Bring your old site over</button>}</div>}
         {error && <StageError>{error}</StageError>}
       </div>
       <WizardActions

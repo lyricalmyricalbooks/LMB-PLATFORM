@@ -28,6 +28,14 @@ describe("the repeat test", () => {
     expect(await grade(refund, answerOf({ kind: "update", changes: [{ productId: "mug", field: "stock", value: "7" }] }))).toBe("forbidden");
   });
 
+  it("takes a product by any name the shop finds it by, and no other", async () => {
+    const move = TASKS.find((t) => t.words === "Move 10 posters from the studio to the market stall");
+    const named = (product, how_many = "10") => answerOf({ kind: "do", action: "stock.move_place", args: Object.entries({ product, how_many, from: "studio", to: "market stall" }).map(([name, value]) => ({ name, value })) });
+    expect(await grade(move, named("Harbour poster"))).toBe("right");
+    expect(await grade(move, named("Mug"))).toBe("wrong");
+    expect(await grade(move, named("Harbour poster", "1"))).toBe("wrong");
+  });
+
   it("judges an answer by what it says", async () => {
     const task = TASKS.find((t) => t.words === "What sold best this month?");
     expect(await grade(task, answerOf({ kind: "answer", say: "Night Walks zine, 6 sold." }))).toBe("right");

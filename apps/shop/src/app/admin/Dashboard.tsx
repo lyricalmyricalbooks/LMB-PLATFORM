@@ -57,6 +57,7 @@ import { usePlatformPlan } from "./platformPlanApi";
 import { PlatformMessagesBar } from "./PlatformMessagesBar";
 import type { PhotoReview } from "./helper/photos";
 import { LocalBackupAuto } from "./LocalBackupCard";
+import { resumeMoveIfAny } from "./move/resume";
 // Automatic invoice reminders run in the owner's open combined admin (stockroom/autoRemind.ts); loaded only there.
 import { useAiWriter, useHelperOffered } from "./shopHelper";
 const AlertsPage = lazy(() => import("./AlertsPage").then(m => ({ default: m.AlertsPage })));
@@ -136,6 +137,7 @@ const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
 const Collections = lazy(() => import("./CollectionsPage"));
 const Messages = lazy(() => import("./Messages"));
 const HelperPage = lazy(() => import("./helper/HelperPage").then((m) => ({ default: m.HelperPage })));
+const PageWorker = lazy(() => import("./helper/PageWorker").then((m) => ({ default: m.PageWorker })));
 const HelperBubble = lazy(() => import("./helper/HelperBubble").then((m) => ({ default: m.HelperBubble })));
 
 // Every shared orders load also refreshes the Orders list memory (its instant return and "Ship orders").
@@ -341,6 +343,8 @@ export function Dashboard() {
   // with no page in its address (a press at a fair lands on the stockroom, not the website's Home).
   const sideNow = activeTab === STOCKROOM_TAB || activeTab === "inventory" ? "stockroom" : "website";
   useEffect(() => { if (COMBINED && user) rememberSide(sideNow); }, [sideNow, user]);
+  // An old shop that was still coming over when the admin was closed carries on, whatever page opens.
+  useEffect(() => { if (user) resumeMoveIfAny(); }, [user]);
   const reopenedSide = useRef(false);
   useEffect(() => {
     if (!COMBINED || !user || reopenedSide.current) return;
@@ -1210,6 +1214,7 @@ export function Dashboard() {
       </Suspense>}
       <AppShell
         appearance={appearance}
+        screen={{ page: activePageId, inner: showEditor ? `editor|${editingBook?.id || "new"}` : selectedOrder ? `order|${selectedOrder.id}` : headOverride?.back ? "sub" : undefined }}
         // A stockroom page (the Fair till above all) says it's offline in its own words and keeps selling; the admin's
         // card would cover the till's buttons on a phone and repeat it.
         overlay={<SyncChip state={online || onStockroomPage ? null : "offline"} />}
@@ -1395,6 +1400,8 @@ export function Dashboard() {
 
       <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}
         appearance={appearance} onGo={(page) => openMenuPage(page)} onClose={endTour} onOpenHelp={() => { void goTo("help"); }} />
+
+      {helperOn && <Suspense fallback={null}><PageWorker appearance={appearance} tab={activeTab === "settings" ? `settings/${settingsTab}` : onStockroomPage ? `stockroom/${stockroomPageId}` : activeTab} /></Suspense>}
 
       {helpForPage && <PageHelpPanel open={pageHelp?.mode === "panel"} onClose={() => setPageHelp(null)} title={helpTitle} help={helpForPage} appearance={appearance}
         onTour={(start) => setPageHelp({ mode: "tour", start })}

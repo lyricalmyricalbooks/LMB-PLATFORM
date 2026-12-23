@@ -74,6 +74,7 @@ export async function seedRoom(world) {
   await world.appMakers.approve(admin(), { appId: zaps.appId });
   // Stock Counter is on two shops, and its alerts address has been failing (26.4): what the App store page shows.
   const at = world.clock.date().toISOString();
+  const daysAgo = (days) => new Date(world.clock.ms() - days * 86_400_000).toISOString();
   for (const shopId of ["kestrel", "driftwood"]) {
     const installId = `${shopId}~${counts.appId}`;
     await world.appInstallStores.installs.put(installId, { installId, appId: counts.appId, appName: "Stock Counter", shopId, scopes: ["write_inventory"], status: "active", installedAt: at });
@@ -123,8 +124,9 @@ export async function seedRoom(world) {
     ],
   });
 
-  // Card payments (#386): Lantern Zines takes cards through Square; the others through Stripe.
-  await world.registry.updateShop("lantern-zines", { payments: { provider: "square", mode: "test", accountId: "MLWALKTHROUGH", locationId: "LWALKTHROUGH" } });
+  // Kestrel started moving its address three days ago and never finished; we wrote to it once.
+  await world.registry.updateShop("kestrel", { domains: [...((await world.registry.getShop("kestrel"))?.domains ?? []),
+    { name: "kestrelbooks.example", state: "waiting_dns", addedAt: daysAgo(3), connect: { seller: "GoDaddy", askedAt: daysAgo(3) }, needs: { kind: "lines", left: 2 }, reminded: { for: daysAgo(3), sent: { 1: daysAgo(2) } } }] });
 
   // Social channels (27.8): Kestrel posts to Facebook and Instagram; Lantern Zines' Pinterest stopped working.
   const sealed = { iv: "walkthrough", data: "pretend" };
@@ -183,7 +185,6 @@ export async function seedRoom(world) {
 
   // Drifting away: Lantern sold five zines five weeks ago and none since, and Lou last signed in 40 days ago; Kestrel
   // sells every week and Kit signed in yesterday. The daily watch scores both from that and emails Lantern.
-  const daysAgo = (days) => new Date(world.clock.ms() - days * 86_400_000).toISOString();
   await world.registry.updateShop("lantern-zines", { createdAt: daysAgo(74), liveAt: daysAgo(73) });
   await world.registry.updateShop("kestrel", { liveAt: daysAgo(120) });
   // The weekly look for things that can't be sold (legal protection plan part 5): one product to look at.

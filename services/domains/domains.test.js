@@ -63,7 +63,7 @@ test("adding an address lets it call the server code first, then asks Hosting to
   assert.equal(res.status, 200, JSON.stringify(res.body));
   assert.equal(res.body.state, "waiting_dns");
   assert.deepEqual(res.body.records.map((r) => r.action), ["remove", "add"]);
-  assert.deepEqual((await registry.getShop(SHOP)).domains, [{ name: "shop.mothpress.example", state: "waiting_dns", addedAt: "2026-10-28T12:00:00.000Z" }]);
+  assert.deepEqual((await registry.getShop(SHOP)).domains, [{ name: "shop.mothpress.example", state: "waiting_dns", addedAt: "2026-10-28T12:00:00.000Z", needs: { kind: "lines", left: 1 } }]);
   assert.match(envFiles.map.get(SHOP), /^SHOP_EXTRA_ORIGINS="https:\/\/shop\.mothpress\.example"$/m);
   // Redeployed at the version the shop runs, with the new file, before Hosting was asked.
   assert.deepEqual(deploy.shipped.map((d) => [d.version, d.region]), [["1.4.0", "northamerica-northeast1"]]);
@@ -136,6 +136,12 @@ test("Google failing is a plain answer, and the address is kept to try again", a
   hosting.addDomain = async () => { throw new Error("quota"); };
   const res = await service.shopCall({ headers: { "x-shop-id": SHOP, authorization: `Bearer ${KEY}` }, body: { op: "domains.add", args: { domain: "shop.mothpress.example" } } });
   assert.equal(res.status, 502);
+  assert.equal(res.body.error.code, "our_fault", "a fault here never blames Google");
+  const answerTo = async (status) => {
+    hosting.addDomain = async () => { throw Object.assign(new Error("no"), { fromProvider: "google", status }); };
+    return (await service.shopCall({ headers: { "x-shop-id": SHOP, authorization: `Bearer ${KEY}` }, body: { op: "domains.add", args: { domain: "shop.mothpress.example" } } })).body.error.code;
+  };
+  assert.deepEqual([await answerTo(503), await answerTo(403)], ["google_error", "our_fault"]);
   assert.match(res.body.error.message, /Try again/);
   assert.equal((await registry.getShop(SHOP)).domains.length, 1);
 });

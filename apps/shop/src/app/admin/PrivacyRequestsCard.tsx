@@ -4,6 +4,7 @@ import { adminApi } from "./api";
 import { friendlyError } from "./settingsLayout";
 import { ActionMenu, DestructiveButton, ErrorState, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
 import { Board, BoardTile, Initials, InitialsStack } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import "./settingsBoards.css";
 
 /**
@@ -107,7 +108,7 @@ export function PrivacyRequestsCard({ beside }: { /** The tile beside the reques
   return (
     <div className="rp-stack">
       <Board label="Your data at a glance" wide>
-        <BoardTile title="Privacy requests" tone={open.length ? "apricot" : "lilac"}>
+        <BoardTile title="Privacy requests" media={<TileArt name="shield" />} tone={open.length ? "apricot" : "lilac"}>
           <p className="rp-btile-big" data-size="words">{failed ? "Not loaded" : requests === null ? "Loading…" : open.length === 0 ? "No open requests" : open.length === 1 ? "1 person is waiting" : `${open.length} people are waiting`}</p>
           <p className="rp-btile-line">{open.length ? "Confirm by email first, then send or delete their data." : "Shoppers can ask for a copy of their data, or to have it deleted. New requests also arrive by email."}</p>
           {open.length > 0 && <div className="rp-btile-foot"><InitialsStack names={open.map((r) => r.email)} /></div>}

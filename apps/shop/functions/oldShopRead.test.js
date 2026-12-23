@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { KEPT_SCANS, handleOldLinksRead, handleOldPagesRead, handleOldShopRead, readOldLinks, readOldPages, readOldShop, recordScan, scanEntry } = require("./oldShopRead.js");
+const { KEPT_SCANS, handlePictureCopies, handleOldCollectionsRead, handleOldDetailsRead, handleOldLinksRead, handleOldPagesRead, handleOldPostsRead, handleOldShopRead, readOldCollections, readOldDetails, readOldLinks, readOldPages, readOldPosts, readOldShop, recordScan, scanEntry } = require("./oldShopRead.js");
 
 describe("reading an old shop's address from Books › Import (plan 23.11)", () => {
   const read = async (address) => (address === "moth.example"
@@ -72,5 +72,40 @@ describe("each product read is kept for the platform's control room, never the p
     expect(doc.scans).toHaveLength(KEPT_SCANS);
     expect(doc.scans[0].host).toBe("new.example");
     expect(doc.at).toBe(at);
+  });
+});
+
+describe("the bring-over page's reads (23 December 2026)", () => {
+  const allow = async () => true;
+  it("a part after the first carries on from its cursor and isn't kept as another scan", async () => {
+    const kept = [], seen = [];
+    const read = async (a, body) => { seen.push([a, body.cursor]); return { ok: true, host: a, csv: "c", products: 1000, notes: [], groups: [{ name: "Zines", products: ["/products/a"] }], next: "page:21" }; };
+    const out = await handleOldShopRead({ address: "moth.example", parts: true, cursor: "page:11" }, { allow, read, record: async (e) => kept.push(e) });
+    expect(out.body).toMatchObject({ groups: [{ name: "Zines" }], next: "page:21" });
+    expect(seen).toEqual([["moth.example", "page:11"]]);
+    expect(kept).toEqual([]);
+  });
+
+  it("details, collections and posts answer only their own fields, under the same limit", async () => {
+    const read = async (a) => ({ ok: true, host: a, name: "Moth", secret: "x", collections: [], more: false, posts: [] });
+    expect((await handleOldDetailsRead({ address: "moth.example" }, { allow, read })).body).toMatchObject({ host: "moth.example", name: "Moth" });
+    expect((await handleOldDetailsRead({ address: "moth.example" }, { allow, read })).body.secret).toBeUndefined();
+    expect((await handleOldCollectionsRead({ address: "moth.example" }, { allow, read })).body).toEqual({ host: "moth.example", collections: [], more: false });
+    expect((await handleOldPostsRead({ address: "moth.example" }, { allow, read })).body).toEqual({ host: "moth.example", posts: [] });
+    expect((await handleOldPostsRead({ address: "moth.example" }, { allow: async () => false, read })).status).toBe(429);
+  });
+
+  it("the copied readers load and refuse what isn't an address without going online", async () => {
+    for (const read of [readOldDetails, readOldCollections, readOldPosts]) expect(await read("not an address", {})).toEqual({ ok: false, message: "Type your old shop's web address, like yourshop.com." });
+  });
+
+  it("copies the logo and collection photos into this shop, leaving out one that can't be read", async () => {
+    const copy = async (u) => { if (u.includes("gone")) throw new Error("404"); return `https://files.example/${u.length}`; };
+    const out = await handlePictureCopies({ urls: ["https://moth.example/logo.png", "https://moth.example/gone.png"] }, { allow, copy });
+    expect(out).toEqual({ status: 200, body: { copies: { "https://moth.example/logo.png": "https://files.example/29" } } });
+    for (const urls of [undefined, [], ["http://moth.example/a.png"], ["https://127.0.0.1/a.png"], Array.from({ length: 21 }, (_, i) => `https://moth.example/${i}.png`)]) {
+      expect((await handlePictureCopies({ urls }, { allow, copy })).status).toBe(400);
+    }
+    expect((await handlePictureCopies({ urls: ["https://moth.example/a.png"] }, { allow: async () => false, copy })).status).toBe(429);
   });
 });

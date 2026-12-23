@@ -1,11 +1,6 @@
-// Section library 2.0 (Studio 2.6): what Add section lists, the transient "try it on the page" candidate, and
-// managing saved sections (`design.sectionPresets`) and linked shared blocks (`design.sharedBlocks`). Pure.
+// Section library 2.0 (Studio 2.6): where a part fits, and managing saved sections (`design.sectionPresets`) and linked shared blocks (`design.sharedBlocks`). Pure.
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 import { sectionEntries, writeSections } from "./studioWorkflow";
-import type { Section } from "./studioModel";
-
-/** Id of the section shown while the owner points at a library card. Never saved: it only goes to the preview. */
-export const CANDIDATE_ID = "__studio-candidate";
 
 export type LibraryMeta = { type: string; label: string; description: string; category: string; bestIn?: { group?: string; template?: string; note: string } };
 
@@ -14,15 +9,6 @@ export function placementHint(meta: LibraryMeta, here: string): { note: string; 
   if (!meta.bestIn) return null;
   const fits = meta.bestIn.group ? meta.bestIn.group === here : meta.bestIn.template ? meta.bestIn.template === here : true;
   return { note: meta.bestIn.note, elsewhere: !fits };
-}
-
-/** The design the preview shows while a card is pointed at: the candidate inserted at `at` on `surface`. */
-export function withCandidate(design: any, surface: string, sections: Section[], at: number, candidate: Section | Section[]): any {
-  const list = sections.filter(s => !String(s.id).startsWith(CANDIDATE_ID));
-  const index = Math.max(0, Math.min(list.length, at));
-  // A drafted page shows several: the first keeps the id the preview scrolls to, the rest follow it.
-  const shown = (Array.isArray(candidate) ? candidate : [candidate]).map((c, i) => ({ ...c, id: i ? `${CANDIDATE_ID}-${i}` : CANDIDATE_ID }));
-  return writeSections(design, surface, [...list.slice(0, index), ...shown, ...list.slice(index)]);
 }
 
 // ── saved sections ─────────────────────────────────────────────────────────────────────────────

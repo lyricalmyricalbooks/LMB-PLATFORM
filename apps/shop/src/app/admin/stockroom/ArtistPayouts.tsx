@@ -79,7 +79,7 @@ export function ArtistPayouts({ records, year, profit, onOpenBook }: { records: 
           <p className="rp-btile-big" data-size="money">{fmt(paidTotal, cur)}</p>
           {byYear.some((b) => b.value > 0) ? <Bars label="Paid to artists, year by year" bars={byYear} /> : <p className="rp-btile-note">No payouts yet</p>}
         </BoardTile>
-        <BoardTile title="Net after payouts">
+        <BoardTile title="Net after payouts" chart="sky" art="bank">
           <p className="rp-btile-big" data-size="money">{typeof profit === "number" ? fmt(profit, cur) : "-"}</p>
           <p className="rp-btile-note">Your profit in {y}</p>
         </BoardTile>

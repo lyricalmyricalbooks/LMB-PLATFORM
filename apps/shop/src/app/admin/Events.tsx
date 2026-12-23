@@ -11,6 +11,7 @@ import { FormGroup } from "./riso/FormKit";
 import toast from "react-hot-toast";
 import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { Donut, Meter } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import { PhotoField } from "./PhotoField";
 import { eventsAdmin, type AdminEvent, type CancelAnswer, type DoorAnswer, type MoveAnswer, type RefundAnswer, type TicketOrder } from "./eventsApi";
 import {
@@ -98,13 +99,14 @@ export function Events() {
         <div className="bkg-tile">
           <p className="bkg-kicker">Money taken</p>
           <p className="bkg-big bkg-big-money">{moneyText(figures.paidMinor, currency)}</p>
-          <p className="bkg-sub">from tickets, all events</p>
+          <p className="bkg-sub">from tickets</p>
+          <TileArt name="coins" corner />
         </div>
-        <div className="bkg-tile evt-tile-sky">
+        <div className="bkg-tile evt-tile-sky" data-tone="sky">
           <p className="bkg-kicker">On sale now</p>
           <p className="bkg-big">{figures.onSale}</p>
           <p className="bkg-sub">{figures.onSale === 1 ? "event" : "events"}</p>
-          <Ticket className="evt-tile-mark" size={22} aria-hidden />
+          <TileArt name="tickets" corner />
         </div>
       </section>
 

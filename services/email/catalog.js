@@ -53,13 +53,16 @@ const ROWS = [
   ["season-pause-ended", "Season break over", "bills", "A season's break ends, or the owner opens early", "owner", { price: "$7.40", link: L }],
   ["subscription-cancelled", "Shop will close", "bills", "The owner cancels; the shop stays open to the end of the paid month", "owner", { date: day(23), link: L }],
   ["subscription-ended", "Shop is closed", "bills", "The plan ended: cancelled, or payments failed for good", "owner", { link: L }],
-  ["payments-past-due", "Card company paused payments", "bills", "Stripe or Square still needs details after its deadline", "owner", { provider: "Stripe", needs: ["a photo ID"], link: L }],
+  ["payments-past-due", "Card company paused payments", "bills", "Stripe still needs details after its deadline", "owner", { provider: "Stripe", needs: ["a photo ID"], link: L }],
   ["plan-changed", "Plan changed", "bills", "The owner changes plan", "owner", { planName: "Website and stockroom", price: "$7.40", link: L, everything: true }],
 
   ["domain-live", "Own web address is live", "address", "The owner's own web address opens the shop", "owner", { domain: "mothpress.example", link: L }],
   ["free-address-live", "Free address is live", "address", "The shop's free address works", "owner", { domain: "moth-press.colophon.example", link: L }],
   ["domain-expiring", "Web address expires soon", "address", "30 and 7 days before the web address runs out", "owner", { domain: "mothpress.example", daysLeft: 7, date: day(7), seller: "GoDaddy", own: "moth-press.colophon.example" }],
   ["domain-not-pointing", "Web address stopped working", "address", "The web address stops opening the shop for an hour", "owner", { domain: "mothpress.example", own: "moth-press.colophon.example", link: L }],
+  ["domain-unfinished", "Web address left halfway", "address", "A day and a week after the owner started, while something is left for them to do", "owner", { domain: "mothpress.example", seller: "GoDaddy", needs: "lines", left: 2, own: "moth-press.colophon.example", link: L }],
+  ["domain-bought", "Their new name is bought", "address", "An hour after the name they went to buy has an owner", "owner", { domain: "mothpress.example", link: L }],
+  ["domain-ready-to-switch", "Ready to switch from the old website", "address", "The padlock is ready and the old website is still open", "owner", { domain: "mothpress.example", seller: "GoDaddy", link: L }],
   ["own-email-paused", "Emails from Colophon for now", "address", "The owner's domain stops passing the sending check", "owner", { domain: "mothpress.example" }],
 
   ["app-closing-soon", "An app closes soon", "closing", "A plan change drops the website or stockroom", "owner", { closing: "the stockroom", date: day(23), link: L }],
@@ -88,7 +91,7 @@ const ROWS = [
   ["problem-fixed", "The problem is fixed", "notices", "You mark the problem fixed", "owner", { title: "Slow checkout", note: "Everything works again.", link: L }],
   ["newsletter-paused", "Newsletter paused", "notices", "Too many bounces or spam reports", "owner", { problems: ["3 people marked it as spam"], days: 7 }],
   ["payments-moved", "Card payments moved", "notices", "You move every shop's card payments in an emergency", "owner", { to: "own", ready: true }],
-  ["payments-switched", "Card company switched", "notices", "A switch between Stripe and Square finishes", "owner", { from: "stripe", to: "square", link: L }],
+  ["payments-switched", "Card company switched", "notices", "A shop finishes moving its cards to Stripe", "owner", { from: "square", to: "stripe", link: L }],
   ["payout-schedule-changed", "Payout timing changed", "notices", "Stripe changes when it pays the shop", "owner", { before: { interval: "daily", delayDays: 2 }, after: { interval: "weekly", weeklyAnchor: "friday", delayDays: 2 }, link: L }],
   ["chitchats-waiting", "Chit Chats orders waiting", "notices", "Chit Chats orders wait too long or hit a problem", "owner", { late: ["#1042"], days: 3, link: L }],
 
@@ -111,7 +114,7 @@ const ROWS = [
   ["banned-scan", "Products to look at", "you", "Weekly, when a product uses words from the can't-be-sold list", "you", { products: [{ shopId: "moth-press", pressName: "Moth Press", title: "The Gun Seller", groups: "weapons", words: "gun" }] }],
   ["weekly-summary", "Your weekly summary", "you", "Every Monday morning", "you", { income: 4440, currency: "CAD", live: 6, started: ["Moth Press"], waiting: 1, lines: ["One support request"] }, true],
   ["chitchats-late", "Chit Chats parcels late", "you", "Each morning, when Chit Chats orders went wrong", "you", { shops: [{ shopId: "moth-press", pressName: "Moth Press", late: ["#1042"], lateCount: 1, problems: [], problemCount: 0 }], days: 3 }],
-  ["switch-stuck", "A card switch is stuck", "you", "A Stripe or Square switch passes its days, or payouts stay paused", "you", { shops: [{ shopId: "moth-press", pressName: "Moth Press", from: "stripe", to: "square", since: day(-5) }], days: 5 }],
+  ["switch-stuck", "A card switch is stuck", "you", "A move to Stripe passes its days, or payouts stay paused", "you", { shops: [{ shopId: "moth-press", pressName: "Moth Press", from: "square", to: "stripe", since: day(-5) }], days: 5 }],
 ];
 
 export const PLATFORM_EMAILS = Object.freeze(ROWS.map(([kind, name, section, when, to, sample, pausable = false]) => Object.freeze({

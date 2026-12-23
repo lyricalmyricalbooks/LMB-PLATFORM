@@ -1,6 +1,7 @@
 // Behind the scenes (control-room/README.md "Redesign four", step 3): the last 30 days as strips, the next update and
 // where it is, what to do when something goes wrong, then web addresses, backups, emails, repairs, the daily jobs, the
 // emergency page and the history. Pure DOM through the `el` the page passes in; every button calls back into app.js.
+import { waitsFor } from "./addressWords.js";
 import { board, facts, nothing, pair, picks, rows } from "./rows.js";
 import { icon } from "./todayUi.js";
 import { PROTECTION_ROWS, protectionCount } from "./protectionUi.js";
@@ -130,7 +131,7 @@ export function renderWatch({ el, protection, repairs = 0, addresses = null, onO
     ...PROTECTION_ROWS.map((row) => ({ n: protectionCount(protection, row.key), title: row.words, sub: row.why, open: () => onOpen(row.key), level: row.key === "problems" ? "bad" : "warn" })),
     { n: repairs, title: "Things to repair", sub: "A daily check found them and couldn’t fix them alone", open: go("#repairs"), level: "warn" },
     { n: pipes.payoutsPaused ?? 0, title: "Payouts on hold", sub: "The card company has stopped paying these shops out", open: go("#shops"), level: "bad" },
-    { n: pipes.switchingProviders ?? 0, title: "Changing card company", sub: "Shops part-way between Stripe and Square", open: go("#shops"), level: "warn" },
+    { n: pipes.switchingProviders ?? 0, title: "Changing card company", sub: "Shops part-way through moving to Stripe", open: go("#shops"), level: "warn" },
     { n: pipes.expiringDomains ?? 0, title: "Web addresses about to run out", sub: "In the next 30 days", open: go("#domains-watch"), level: "warn" },
   ].filter((row) => row.n > 0);
   return board({ el }, { title: "Worth keeping an eye on" },
@@ -278,11 +279,13 @@ function speedTile({ el, slo }) {
 
 // ── Web addresses ──
 const ADDRESS = { live: ["good", "Opens"], securing: ["none", "Almost ready"], connecting: ["warn", "Waiting on the shop’s settings"], down: ["bad", "Doesn’t open"] };
-const addressState = (d) => (d.state === "live" && d.expiringSoon ? ["warn", d.daysUntilExpiry > 0 ? `Runs out in ${plural(d.daysUntilExpiry, "day")}` : "Has run out"] : ADDRESS[d.state] ?? ADDRESS.connecting);
+const stuckWords = (d) => `Not open after ${plural(d.stuckDays, "day")}`;
+const addressState = (d) => (d.stuckDays && d.state !== "live" && d.state !== "down" ? ["warn", stuckWords(d)] : d.state === "live" && d.expiringSoon ? ["warn", d.daysUntilExpiry > 0 ? `Runs out in ${plural(d.daysUntilExpiry, "day")}` : "Has run out"] : ADDRESS[d.state] ?? ADDRESS.connecting);
 /** How one address is right now and who can change it, after a look at it. */
 export function addressSaid(d) {
   if (!d) return "The shop no longer uses this address.";
   if (d.state === "live") return d.expiringSoon ? "It opens, but it runs out soon. The shop’s owner renews it where they bought it." : "It opens.";
+  if (d.needs && waitsFor(d.needs, d.seller)) return waitsFor(d.needs, d.seller);
   if (d.state === "securing") return "Almost there. The last part finishes by itself, usually within the hour.";
   if (d.state === "down") return "It still doesn’t open. The shop’s owner has to point it back at the shop, where they bought it.";
   return "It isn’t pointing at the shop yet. The shop’s owner does that where they bought it.";
@@ -291,25 +294,30 @@ export function addressSaid(d) {
 export function renderAddresses({ el, data, siteOf, onCheck, onOpen }) {
   if (!data.domains.length) return [board({ el }, {}, nothing({ el }, "No shop uses its own web address yet", "Each one shows here from the day a shop connects it. Until then shops open on their free address."))];
   const trouble = data.domains.filter((d) => ["bad", "warn"].includes(addressState(d)[0]));
+  const stuck = data.domains.filter((d) => d.stuckDays);
   const host = el("div");
   const draw = (picked) => {
-    const list = picked === "look" ? trouble : data.domains;
+    const list = picked === "look" ? trouble : picked === "stuck" ? stuck : data.domains;
     host.replaceChildren(rows({ el }, list.map((d) => {
       const [level, words] = addressState(d);
       const said = para({ el }, "", "cr-row-said");
+      if (d.stuckDays) said.textContent = waitsFor(d.needs, d.seller);
       said.setAttribute("role", "status");
       const check = rowBtn({ el }, "Check it", async () => { said.textContent = "Looking…"; said.textContent = await onCheck(d); }, `Check ${d.domain}`);
-      return { shop: { name: d.pressName, website: siteOf(d.shopId) }, title: d.domain, open: () => onOpen(d.shopId), sub: [d.pressName, d.expiresAt && !d.expiringSoon ? `paid until ${new Date(d.expiresAt).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })}` : ""].filter(Boolean).join(", "), level, words, action: check, below: said };
+      return { shop: { name: d.pressName, website: siteOf(d.shopId) }, title: d.domain, open: () => onOpen(d.shopId), sub: [d.pressName, d.expiresAt && !d.expiringSoon ? `paid until ${new Date(d.expiresAt).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })}` : "", d.remindedAt ? `emailed ${agoWords(d.remindedAt)}` : ""].filter(Boolean).join(", "), level, words, action: check, below: said };
     }), { label: "Web addresses", shown: 20 }));
   };
   draw("all");
-  return [trouble.length && trouble.length < data.domains.length ? picks({ el }, [{ id: "all", words: "All", n: data.domains.length }, { id: "look", words: "Needs a look", n: trouble.length }], "all", draw, "Which addresses") : null, board({ el }, {}, host)].filter(Boolean);
+  const filters = [{ id: "all", words: "All", n: data.domains.length }, { id: "look", words: "Needs a look", n: trouble.length }, { id: "stuck", words: "Unfinished", n: stuck.length }]
+    .filter((f, i, all) => !i || (f.n && f.n < data.domains.length && f.n !== all[i - 1].n));
+  return [filters.length > 1 ? picks({ el }, filters, "all", draw, "Which addresses") : null, board({ el }, {}, host)].filter(Boolean);
 }
 /** The line under the title. */
 export function addressLine({ counts }) {
   if (!counts.total) return "Every shop’s own web address, and whether it opens.";
   if (counts.down) return `${plural(counts.down, "web address doesn’t", "web addresses don’t")} open right now.`;
   if (counts.expiringSoon) return `${plural(counts.expiringSoon, "web address runs", "web addresses run")} out within 30 days.`;
+  if (counts.stuck) return `${plural(counts.stuck, "web address was", "web addresses were")} started over a day ago and ${counts.stuck === 1 ? "isn’t" : "aren’t"} open yet.`;
   return counts.pending ? `${plural(counts.pending, "web address is", "web addresses are")} still being connected.` : `All ${counts.total} open right now.`;
 }
 

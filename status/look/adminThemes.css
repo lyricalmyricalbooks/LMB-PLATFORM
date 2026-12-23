@@ -210,6 +210,8 @@
   /* The bento's coloured tiles (Colophon mockup): one headline tile per screen at most. */
   --rp-show: #141311; --rp-show-2: #36342f; --rp-show-text: #ffffff; --rp-show-muted: #cfcac0; /* the dark room a website is shown in, day and night */
   --rp-tile-mint: #a9e8c6; --rp-tile-apricot: #ffcca2; --rp-tile-sky: #b0dcff; --rp-tile-lilac: #f0c7f9; --rp-tile-alert: #ffd9d1; --rp-on-tile: #1f1e1b;
+  /* Charts, rings and progress: the deep shade of each tile's colour, 3:1 on its own tile and on white. */
+  --rp-chart-mint: #13805a; --rp-chart-apricot: #c4570f; --rp-chart-sky: #2470c8; --rp-chart-lilac: #9a45b8;
   --rp-surface: #ffffff;
   --rp-surface-2: #efede8;
   --rp-surface-sunken: #efede8;
@@ -290,6 +292,7 @@
 :root[data-admin-look="colophon"] .admin-reso[data-admin-theme="dark"] {  --rp-canvas: #171614;
   --rp-show: #141311; --rp-show-2: #36342f; --rp-show-text: #ffffff; --rp-show-muted: #cfcac0;
   --rp-tile-mint: #1e402f; --rp-tile-apricot: #54351a; --rp-tile-sky: #233a51; --rp-tile-lilac: #432f48; --rp-tile-alert: #5c2e26; --rp-on-tile: #efede8;
+  --rp-chart-mint: #35a876; --rp-chart-apricot: #d57a35; --rp-chart-sky: #4d93dc; --rp-chart-lilac: #b86bcb;
   --rp-surface: #22211e;
   --rp-surface-2: #2c2b27;
   --rp-surface-sunken: #2c2b27;

@@ -90,7 +90,8 @@ export function PlatformPaymentsCard({ provider }: { provider: "stripe" | "squar
               <p style={{ margin: 0 }}>{feeLine(answer.platformFee)}</p>
               <p className="rp-hint" style={{ margin: "8px 0 0" }}>{payoutLine(answer)}</p>
             </div>
-            {connected && <SwitchProviderSection current={provider} />}
+            {/* Stripe only: the one move left is a Square shop coming over to Stripe. */}
+            {connected && provider === "square" && <SwitchProviderSection current={provider} />}
             {error && <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>{error}</p>}
           </>
         ) : null}

@@ -194,7 +194,7 @@ function BillEditor({ start, taxCenter, today, upload, onClose, onSaved, onDelet
     <>
       <PageHead title={start.isNew ? "Add a bill" : `Bill from ${start.form.supplier}`} description="A bill you have to pay: from your printer, a supplier or anyone else." back={{ label: "Bills to pay", onClick: onClose }} />
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <FormPage rail={<SummaryRail tone="apricot" title={form.supplier.trim() || "New bill"} value={fmt(Number(form.amount) || 0, form.currency || base)}
+        <FormPage rail={<SummaryRail art="receipt" tone="apricot" title={form.supplier.trim() || "New bill"} value={fmt(Number(form.amount) || 0, form.currency || base)}
           sub={form.dueDate ? (form.dueDate < today ? `Was due ${fmtD(form.dueDate)}` : `Due ${fmtD(form.dueDate)}`) : "No due day yet"}
           rows={[{ label: "Category", value: form.cat }, ...(form.ref ? [{ label: "Bill number", value: form.ref }] : [])]} note="Not in your expenses until you mark it paid." />}>
           <FormSection title="Who and what" description="The supplier and what the bill is for.">

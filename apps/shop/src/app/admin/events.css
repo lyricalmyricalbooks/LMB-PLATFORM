@@ -12,7 +12,7 @@
 .rp .evt-bento .rp-meter { margin-top: 14px; }
 .rp .evt-tile-sky { position: relative; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .rp .evt-tile-sky .bkg-sub { color: inherit; opacity: 0.82; }
-.rp .evt-tile-mark { position: absolute; right: 22px; bottom: 22px; }
+.rp .evt-tile-sky { --rp-corner-on: var(--rp-tile-sky); }
 
 .rp .evt-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rp .evt-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px; }
@@ -30,7 +30,7 @@
 .rp .evt-when { margin: 0; font-size: 14px; color: var(--rp-text-muted); }
 .rp .evt-sold { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
 .rp .evt-bar { flex: 0 1 220px; height: 8px; border-radius: 999px; background: var(--rp-border); overflow: hidden; }
-.rp .evt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rp-text); }
+.rp .evt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rp-chart); }
 .rp .evt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
 
 /* Editor */

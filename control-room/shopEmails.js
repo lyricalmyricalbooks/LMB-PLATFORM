@@ -19,6 +19,7 @@ export const KIND_WORDS = Object.freeze({
   "support-received": "Help request received", "support-new": "Help request (to the platform team)", "support-reply": "Help request answered", "support-note": "A note from Colophon", "trial-ending": "Trial ending",
   "card-needed": "Card needed", "newsletter-paused": "Newsletter paused", "domain-live": "Web address live", "free-address-live": "Free web address live",
   "quiet-shop": "Quiet shop nudge", "domain-expiring": "Web address expiring", "domain-not-pointing": "Web address not pointing at the shop",
+  "domain-unfinished": "Web address left halfway", "domain-bought": "New web address bought", "domain-ready-to-switch": "Web address ready to switch",
   "own-email-paused": "Own email address paused", "payment-failed": "Plan payment failed", "payment-needs-confirming": "Payment needs confirming",
   "payment-received": "Payment received (receipt)", "bill-paid": "Bill paid (receipt)", "card-changed": "Card changed",
   "shop-reopened": "Shop reopened", "cancel-undone": "Cancelling undone", "season-pause-started": "Season break started", "season-pause-ended": "Season break over", "subscription-cancelled": "Plan cancelled",

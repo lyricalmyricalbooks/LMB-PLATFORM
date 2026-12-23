@@ -17,6 +17,11 @@ export function fakeHosting() {
       { domainName: domain, type: "TXT", rdata: "hosting-site=moth-press", requiredAction: "NONE" },
     ] }],
   });
+  const MOVING = (domain) => {
+    const lines = DNS(domain);
+    lines.desired[0].records[1].requiredAction = "ADD";
+    return lines;
+  };
   return {
     calls,
     /** Moves a domain to "dns" (waiting), "securing", "live" or "conflict". */
@@ -33,6 +38,10 @@ export function fakeHosting() {
       if (found.state === "live") return { name, hostState: "HOST_ACTIVE", ownershipState: "OWNERSHIP_ACTIVE", cert: { state: "CERT_ACTIVE" }, requiredDnsUpdates: { desired: [] } };
       if (found.state === "securing") return { name, hostState: "HOST_ACTIVE", ownershipState: "OWNERSHIP_ACTIVE", cert: { state: "CERT_PROPAGATING" } };
       if (found.state === "conflict") return { name, hostState: "HOST_CONFLICT", ownershipState: "OWNERSHIP_CONFLICT" };
+      // The same, with the padlock's proof line made ("moving"), and then with the padlock ready before the switch.
+      if (found.state === "moving") return { name, hostState: "HOST_MISMATCH", ownershipState: "OWNERSHIP_MISSING", requiredDnsUpdates: MOVING(domain),
+        cert: { state: "CERT_VALIDATING", verification: { dns: { desired: [{ domainName: `_acme-challenge.${domain}`, records: [{ domainName: `_acme-challenge.${domain}`, type: "TXT", rdata: "proof-1", requiredAction: "ADD" }] }] } } } };
+      if (found.state === "ready-to-switch") return { name, hostState: "HOST_MISMATCH", ownershipState: "OWNERSHIP_ACTIVE", cert: { state: "CERT_ACTIVE" }, requiredDnsUpdates: DNS(domain) };
       // Still showing the website it had before: Google names the old lines to take out.
       if (found.state === "old-site") return { name, hostState: "HOST_MISMATCH", ownershipState: "OWNERSHIP_MISSING", cert: { state: "CERT_PREPARING" }, requiredDnsUpdates: DNS(domain) };
       return { name, hostState: "HOST_UNHOSTED", ownershipState: "OWNERSHIP_MISSING", cert: { state: "CERT_PREPARING" }, requiredDnsUpdates: DNS(domain) };

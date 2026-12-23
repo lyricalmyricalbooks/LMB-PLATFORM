@@ -114,7 +114,11 @@ const rail = (page, name) => {
   // Pressing the open one closes the panel, so a check that wants a place open presses it only when it isn't.
   if (inBar) {
     const button = barButton(page, inBar), pressed = () => button.getAttribute("aria-pressed");
-    return { getAttribute: pressed, click: async () => { if (await pressed() !== "true") await button.click(); } };
+    return { getAttribute: pressed, click: async () => {
+      if (await pressed() !== "true") await button.click();
+      // Look opens on the ready looks; the settings these checks want are behind its last row.
+      if (name === "Style" && await page.locator("[data-look-row=every]").count()) await page.locator("[data-look-row=every]").click();
+    } };
   }
   return {
     getAttribute: () => page.locator("#studio-left").getAttribute("data-workspace", { timeout: 500 }).then(open => String(open === { Pages: "pages", "Text & labels": "text", Media: "media" }[name]), () => "false"),
@@ -181,7 +185,12 @@ const showList = async (page) => {
 };
 
 // Add, in the top bar; a phone has it under the page's list.
-const openAdd = async page => isPhone(page) ? page.getByRole("button", { name: "Add a part", exact: true }).click() : barButton(page, "Add").click();
+const everything = page => page.locator("[data-studio-library] [data-library-view=all]").click();
+// The sheet opens on what suits the page; Everything lists every part.
+const openAdd = async page => {
+  await (isPhone(page) ? page.getByRole("button", { name: "Add a part", exact: true }) : barButton(page, "Add")).click();
+  await everything(page);
+};
 
 await check("the page fills the screen until something is picked; Look holds Basics: name, logo, colours and fonts first", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
@@ -213,7 +222,7 @@ await check("preview connects with the unsaved design", desktop, async page => {
 
 await check("add section, undo, redo, and the draft saves by itself", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   await page.keyboard.press(`${mod}+z`);
   await expectText(page, "Home · 0 sections");
@@ -305,7 +314,7 @@ await check("find anything opens an element setting at the size being previewed"
 
 await check("find anything offers commands for the selected section, recent picks and > commands", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await settingsBack(page).waitFor({ timeout: 5000 });
   await page.keyboard.press(`${mod}+k`);
   const dialog = page.getByRole("dialog");
@@ -328,7 +337,7 @@ await check("find anything offers commands for the selected section, recent pick
 
 await check("clicking a section in the preview opens its settings", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await settingsBack(page).click();
   // Closing settings brings the list back into the left panel.
   await page.locator(".studio-sidebar .studio-panel-context").first().waitFor({ timeout: 5000 });
@@ -410,7 +419,7 @@ await check("one click types where it landed with no panel in the way, the bar s
 
 await check("a slow preview never clears what the owner selected", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await settingsBack(page).waitFor({ timeout: 5000 });
   await expectText(page, "Preview connected", 30000);
   await page.waitForTimeout(1500);
@@ -545,7 +554,7 @@ await check("a page part opens in the inspector with its words, and an edit show
 
 await check("More choices holds a section's look, spacing and phone settings, and they save", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await page.locator("[data-studio-more-toggle]").waitFor({ timeout: 5000 });
   if (await page.locator("[data-studio-more-group]").count()) throw new Error("More choices is open before it is asked for");
   await openMore(page, "layout");
@@ -564,7 +573,7 @@ await check("More choices holds a section's look, spacing and phone settings, an
 
 await check("link and book pickers save the same strings as typed links", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Image with Text/ }).first().click();
+  await page.locator("[data-library-type=ImageWithTextSection] .studio-library-card").first().click();
   await openMore(page, "words");
   await page.getByRole("button", { name: "Choose link: CTA link" }).click();
   await page.getByRole("combobox", { name: "Find a page, category or book" }).fill("about");
@@ -572,7 +581,7 @@ await check("link and book pickers save the same strings as typed links", deskto
   await page.getByLabel("CTA link (address)").waitFor({ timeout: 5000 });
   if ((await page.getByLabel("CTA link (address)").inputValue()) !== "/page/about") throw new Error("the picked page did not fill the link");
   await openAdd(page);
-  await page.getByRole("button", { name: /^Showcase Product Grid/ }).first().click();
+  await page.locator("[data-library-type=ProductShowcaseGridSection] .studio-library-card").first().click();
   await page.getByLabel("Which books").selectOption("manual");
   await page.getByRole("button", { name: /^Add a book: / }).click();
   await page.getByRole("combobox", { name: "Find a book to add" }).fill("paper");
@@ -595,7 +604,7 @@ await check("link and book pickers save the same strings as typed links", deskto
 
 await check("right-click a section to move it to another page, and Undo brings it back", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   await showList(page);
   await page.locator(".studio-outline .studio-tree-row").first().click({ button: "right" });
@@ -611,7 +620,7 @@ await check("right-click a section to move it to another page, and Undo brings i
 await check("pick several sections and hide them together", desktop, async page => {
   for (let i = 0; i < 2; i++) {
     await openAdd(page);
-    await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+    await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   }
   await expectText(page, "Home · 2 sections");
   await showList(page);
@@ -669,7 +678,7 @@ await check("every Show on page button selects its part or opens its settings, n
 await check("Show on page works when that custom page is already open", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Page to edit" }).click();
-  await page.getByRole("option", { name: /^About/ }).first().click();
+  await page.locator('[data-page-card="page:about"]').click();
   await expectText(page, "Preview connected", 30000);
   await rail(page, "Style").click();
   await page.getByRole("button", { name: /^Show Custom pages/ }).click();
@@ -688,7 +697,7 @@ await check("long text groups open as short sub-sections", desktop, async page =
 await check("page-only overrides are listed and can follow all pages", desktop, async page => {
   await rail(page, "Style").click();
   await page.getByRole("button", { name: "Page to edit" }).click();
-  await page.getByRole("combobox", { name: "Find a page, collection or book" }).fill("catalog");
+  await page.getByRole("combobox", { name: "Find a page, collection or book" }).fill("shop page");
   await page.keyboard.press("Enter");
   const card = page.locator("[data-studio-page-overrides]");
   await card.locator("summary").click();
@@ -701,7 +710,7 @@ await check("page-only overrides are listed and can follow all pages", desktop, 
 
 await check("deleting a section is instant and Undo brings it back", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   await page.frameLocator("iframe").first().locator("[role=toolbar]").getByRole("button", { name: "Delete", exact: true }).click({ timeout: 15000 });
   await expectText(page, "Home · 0 sections");
@@ -785,7 +794,8 @@ await check("Media › Edit photo: turn, crop square and brighten a picture, the
 await check("an image field picks from the library; the preview gets srcset", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("button", { name: /^Image Banner/ }).first().click();
+  await page.locator("[data-library-type=ImageBannerSection] .studio-library-card").first().click();
+  await openMore(page, "words"); // it arrives with a photo on it, so the box for another waits under More choices
   await page.locator("[data-media-choose='imageUrl']").click();
   const dialog = page.getByRole("dialog", { name: /Choose an image/ });
   await dialog.locator("[data-media-id='m-riso-print']").click();
@@ -802,7 +812,7 @@ await check("Media explains a library whose rules aren't deployed", desktop, asy
 await check("Motion: blocks set to appear as you scroll get the motion CSS, and Play this section's motion replays it", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("dialog").getByRole("button", { name: /^Flexible composition/ }).first().click();
+  await page.locator("[data-library-type=CompositionSection] .studio-library-card").first().click();
   await openMore(page, "style");
   await page.locator("[data-section-style-key=revealBlocks] select").selectOption("fade-up");
   const frame = page.frames().find(f => /preview=true/.test(f.url()));
@@ -820,7 +830,7 @@ await check("Motion: blocks set to appear as you scroll get the motion CSS, and 
 await check("Arrange on page: a Flexible composition block moves on the grid by keyboard and by dragging, and Undo restores it", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("dialog").getByRole("button", { name: /^Flexible composition/ }).first().click();
+  await page.locator("[data-library-type=CompositionSection] .studio-library-card").first().click();
   const card = page.locator("[data-studio-panel='grid-arrange']");
   await card.waitFor({ timeout: 5000 });
   await card.getByRole("button", { name: "Arrange on page" }).click();
@@ -834,14 +844,14 @@ await check("Arrange on page: a Flexible composition block moves on the grid by 
     return (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
   };
   const composition = d => d.heroPage.sections.filter(s => s.type === "CompositionSection").pop();
-  // Keyboard: Shift + Right makes the block one column wider (an unplaced block starts one column wide).
+  // Keyboard: Shift + Right makes the block one column wider (a new composition's group starts eight wide).
   await box.focus();
   await page.keyboard.press("Shift+ArrowRight");
   await page.waitForFunction(() => document.querySelector("button[aria-label^='Undo']")?.getAttribute("title")?.includes("Resize block on grid"), null, { timeout: 5000 });
   let saved = await lastDesign();
   const first = composition(saved).settings.items[0];
-  if (first.grid?.desktop?.span !== 2) throw new Error(`keyboard resize saved ${JSON.stringify(first.grid)}`);
-  // Mouse: drag the resize corner right by about a third of the grid (four more columns).
+  if (first.grid?.desktop?.span !== 9) throw new Error(`keyboard resize saved ${JSON.stringify(first.grid)}`);
+  // Mouse: drag the resize corner left by about a third of the grid (four fewer columns).
   const handle = frame.locator("[data-studio-grid] [data-grid-block] [data-grid-resize]").first();
   await handle.waitFor({ timeout: 5000 });
   const hb = await handle.boundingBox();
@@ -849,17 +859,17 @@ await check("Arrange on page: a Flexible composition block moves on the grid by 
   if (!hb || !gb) throw new Error("no handle box");
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
   await page.mouse.down();
-  await page.mouse.move(hb.x + gb.width / 3, hb.y + hb.height / 2, { steps: 8 });
+  await page.mouse.move(hb.x - gb.width / 3, hb.y + hb.height / 2, { steps: 8 });
   await page.mouse.up();
   await page.waitForFunction(() => document.querySelector("button[aria-label^='Undo']")?.getAttribute("title")?.includes("Place block on grid"), null, { timeout: 5000 });
   saved = await lastDesign();
   const dragged = composition(saved).settings.items[0].grid.desktop.span;
-  if (!(dragged >= 5 && dragged <= 7)) throw new Error(`drag saved span ${dragged}`);
+  if (!(dragged >= 4 && dragged <= 6)) throw new Error(`drag saved span ${dragged}`);
   // Undo twice brings back the original placement.
   await page.getByRole("button", { name: /^Undo/ }).click();
   await page.getByRole("button", { name: /^Undo/ }).click();
   saved = await lastDesign();
-  if (composition(saved)?.settings.items[0].grid?.desktop?.span) throw new Error("Undo did not restore the placement");
+  if (composition(saved)?.settings.items[0].grid?.desktop?.span !== 8) throw new Error("Undo did not restore the placement");
   await card.getByRole("button", { name: "Stop arranging" }).click();
   await frame.locator("[data-studio-grid]").waitFor({ state: "detached", timeout: 5000 });
 });
@@ -912,7 +922,7 @@ await check("Brand kit: a logo's colour becomes a palette, the canvas previews i
 await check("Block position moves the selected placement and Undo restores it", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("dialog").getByRole("button", { name: /^Flexible composition/ }).first().click();
+  await page.locator("[data-library-type=CompositionSection] .studio-library-card").first().click();
   await page.locator(".studio-section-blocks-add").getByRole("button", { name: /^Add / }).click();
   await page.locator("[data-studio-block-picker] [data-block-choice='new:image']").click();
   await openMore(page, "order");
@@ -930,7 +940,7 @@ await check("Block position moves the selected placement and Undo restores it", 
 await check("Block picker: pointing at a block tries it on the page, clicking adds it, and Undo removes it", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("dialog").getByRole("button", { name: /^Flexible composition/ }).first().click();
+  await page.locator("[data-library-type=CompositionSection] .studio-library-card").first().click();
   await page.locator(".studio-section-blocks-add").getByRole("button", { name: /^Add / }).click();
   const picker = page.locator("[data-studio-block-picker]");
   await picker.getByText(/Adding to/).waitFor({ timeout: 5000 });
@@ -969,7 +979,7 @@ await check("Copy block in one section and paste it into another section of the 
   await expectText(page, "Preview connected", 30000);
   const addComposition = async () => {
     await openAdd(page);
-    await page.getByRole("dialog").getByRole("button", { name: /^Flexible composition/ }).first().click();
+    await page.locator("[data-library-type=CompositionSection] .studio-library-card").first().click();
     await page.locator("[data-studio-section-blocks]").waitFor({ timeout: 5000 });
   };
   await addComposition();
@@ -1104,7 +1114,7 @@ await check("an app's website block: Add section › Apps lists it, the preview 
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
   const library = page.locator("[data-studio-library]");
-  await library.getByRole("button", { name: "Apps", exact: true }).click();
+  await library.locator("[data-library-view=apps]").click();
   await library.locator('[data-library-design="AppBlockSection~app_0123456789abcdef"] button').first().click();
   const frame = page.frameLocator("iframe").first();
   const card = frame.locator("[data-app-block-preview]");
@@ -1117,7 +1127,7 @@ await check("an app's website block: Add section › Apps lists it, the preview 
 await check("without an app that offers a block, Add section has no Apps kind", desktop, async page => {
   await openAdd(page);
   const library = page.locator("[data-studio-library]");
-  await library.getByRole("button", { name: "All", exact: true }).waitFor({ timeout: 5000 });
+  await library.locator("[data-library-kind]").first().waitFor({ timeout: 5000 });
   if (await library.locator('[data-library-kind="apps"]').count()) throw new Error("an empty Apps group showed");
   if (await library.locator('[data-library-type="AppBlockSection"]').count()) throw new Error("the plain app block card showed");
 });
@@ -1162,7 +1172,7 @@ await check("reusable list: FAQ questions saved as a list show in a second FAQ s
   await expectText(page, "Preview connected", 30000);
   for (let i = 0; i < 2; i++) {
     await openAdd(page);
-    await page.getByRole("button", { name: /^FAQ/ }).first().click();
+    await page.locator("[data-library-type=FAQSection] .studio-library-card").first().click();
   }
   await showList(page);
   const label = n => page.locator(".studio-outline .studio-tree-label").filter({ hasText: /FAQ|QUESTIONS/i }).nth(n);
@@ -1175,7 +1185,7 @@ await check("reusable list: FAQ questions saved as a list show in a second FAQ s
   await showList(page);
   await label(1).click();
   await openMore(page, "reuse");
-  await page.getByLabel("Show a saved list here").selectOption({ label: "Shipping questions (2)" });
+  await page.getByLabel("Show a saved list here").selectOption({ label: "Shipping questions (3)" });
   await expectText(page, "Shown in 1 other place too");
   await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
@@ -1222,7 +1232,7 @@ await check("Design scales: a heading scale reaches the preview and a section's 
   // A section picks a spacing step on its Layout tab.
   await rail(page, "Page").click();
   await openAdd(page);
-  await page.getByRole("dialog").getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await openMore(page, "layout");
   await page.locator("[data-section-style-key=spacingStep] select").selectOption("l");
   await savedByItself(page);
@@ -1247,7 +1257,7 @@ await check("a new colour scheme reaches a section in the preview, and deleting 
   await rail(page, "Page").click();
   await openAdd(page);
   // (Page also lists the built-in "Newsletter …" parts, so pick from the Add section dialog.)
-  await page.getByRole("dialog").getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await openMore(page, "style");
   await page.locator("[data-section-style-key=colorSchemeId] select").selectOption({ label: "Zine pink" });
   const preview = () => page.frames().find(f => /preview=true/.test(f.url()));
@@ -1264,8 +1274,8 @@ await check("a new colour scheme reaches a section in the preview, and deleting 
   if (saved.heroPage.sections.find(s => s.type === "NewsletterSection")?.settings?.colorSchemeId !== id) throw new Error("the section did not save its scheme");
   // Deleting a scheme in use asks first; the section then falls back to the theme colours.
   await rail(page, "Style").click();
-  // Style reopens on the category it was showing.
-  await page.locator("[data-studio-schemes]").waitFor({ timeout: 5000 });
+  // Look opens on the ready looks again; Every setting lists everything from the top.
+  await page.getByRole("button", { name: /^Colour schemes/ }).first().click();
   const again = page.locator(`[data-studio-schemes] .studio-scheme[data-scheme-id="${id}"]`);
   await again.getByText("Used by 1 section").waitFor({ timeout: 5000 });
   await again.locator(".studio-scheme-head").click();
@@ -1294,7 +1304,7 @@ await check("a Newsletter in the Pop-up group opens as a pop-up in the preview a
   await panel.getByRole("button", { name: /^Pop-up sections/ }).click();
   await page.getByRole("region", { name: /^Every page · Pop-up/ }).waitFor({ timeout: 5000 });
   await openAdd(page);
-  await page.getByRole("dialog").getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[role=dialog][data-studio-label='Pop-up'] [data-fm-section]").first().waitFor({ state: "visible", timeout: 10000 });
   await savedByItself(page);
@@ -1503,37 +1513,38 @@ await check("Footer: clicking a link in the footer opens the footer's links, one
   await page.locator("[data-footer-layout-choice]").first().waitFor({ timeout: 5000 });
 });
 
-await check("Add section tries a section on the page while pointing at it, and adds it on click", desktop, async page => {
+await check("Add shows the shop's own page in its pictures, and a part arrives as pictured, marked as a sample", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
   const library = page.locator("[data-studio-library]");
-  await library.getByText(/position 1 of 1/).waitFor({ timeout: 5000 });
-  await library.locator("[data-library-type=PraiseQuotesSection] .studio-library-card").hover();
-  const frame = page.frameLocator("iframe").first();
-  await frame.locator("[data-fm-section='__studio-candidate']").first().waitFor({ state: "visible", timeout: 10000 });
-  await library.getByText("Showing Praise & press quotes on the page").waitFor({ timeout: 5000 });
-  await library.locator("[data-library-type=PraiseQuotesSection] .studio-library-card").click();
-  await expectText(page, "Home · 1 section");
-  await frame.locator("[data-fm-section='__studio-candidate']").waitFor({ state: "detached", timeout: 10000 });
+  await library.getByRole("textbox", { name: "Find a part" }).fill("praise");
+  const item = library.locator("[data-library-type=PraiseQuotesSection]");
+  await item.scrollIntoViewIfNeeded();
+  await item.locator("[data-picture=real] iframe").waitFor({ timeout: 20000 });
+  if (await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).isEnabled()) throw new Error("looking at the pictures changed the page");
+  const pictured = await item.locator("iframe").evaluate(async f => {
+    for (let i = 0; i < 50 && !f.contentDocument?.querySelector("[data-fm-section]"); i++) await new Promise(r => setTimeout(r, 100));
+    return { heading: f.contentDocument.querySelector("[data-fm-section] :is(h1,h2,h3,blockquote,p)")?.textContent?.trim(), scripts: f.contentDocument.querySelectorAll("script").length };
+  });
+  if (!pictured.heading || pictured.scripts) throw new Error(`the picture holds ${JSON.stringify(pictured)}`);
+  await item.locator(".studio-library-card").click();
+  await library.waitFor({ state: "detached", timeout: 5000 });
+  await page.frameLocator('iframe[title="Live preview"]').getByText(pictured.heading.slice(0, 40)).first().waitFor({ timeout: 10000 });
   await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const save = (await calls(page)).findLast(c => c.method === "saveDesign");
-  const saved = save.args[0].design.heroPage.sections;
-  if (!saved.some(s => s.type === "PraiseQuotesSection")) throw new Error("the section was not added");
-  if (JSON.stringify(save.args[0].design).includes("__studio-candidate")) throw new Error("the try-on candidate leaked into the saved draft");
+  const part = save.args[0].design.heroPage.sections.find(s => s.type === "PraiseQuotesSection");
+  if (!part) throw new Error("the part was not added");
+  if (!part.sample && !part.settings?.sample) throw new Error("the part isn't marked as a sample to replace");
 });
 
-await check("Add section shows designs by kind, and a design adds its own settings", desktop, async page => {
+await check("Add groups the parts by what they do, and a layout adds its own settings", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  await openAdd(page);
+  await barButton(page, "Add").click();
   const library = page.locator("[data-studio-library]");
-  await library.getByRole("button", { name: "Opening banners", exact: true }).click();
+  await library.locator("[data-library-view=opening], [data-library-view=hero], [data-library-view=openings]").first().click();
   if (await library.locator("[data-library-kind]").count() !== 1) throw new Error("the kind filter left other kinds showing");
-  const card = library.locator("[data-library-design='HeroSection~short'] .studio-library-card");
-  await card.getByText("Built from Hero Banner").waitFor({ timeout: 5000 });
-  await card.hover();
-  await library.getByText("Showing Short banner on the page").waitFor({ timeout: 5000 });
-  await card.click();
+  await library.locator("[data-library-design='HeroSection~short'] .studio-library-card").click();
   await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const hero = (await calls(page)).findLast(c => c.method === "saveDesign").args[0].design.heroPage.sections.find(s => s.type === "HeroSection");
@@ -1545,7 +1556,7 @@ await check("Add a section below on the canvas opens Add section at that spot", 
   await openAdd(page);
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").click();
   await (await addBeside(page, "below")).click({ timeout: 10000 });
-  await page.locator("[data-studio-library]").getByText(/position 2 of 2/).waitFor({ timeout: 5000 });
+  await page.locator("[data-studio-library]").getByText(/^It goes under “/).waitFor({ timeout: 5000 });
 });
 
 await check("Layout and Colours in a section's settings change it, and its bar on the page holds only what the panel doesn't", desktop, async page => {
@@ -1596,7 +1607,7 @@ await check("+ Add section between two sections opens Add section at that spot",
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height / 2);
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height - 5, { steps: 4 });
   await frame.locator("[data-studio-gap-add]").click({ timeout: 5000 });
-  await page.locator("[data-studio-library]").getByText(/position 2 of 3/).waitFor({ timeout: 5000 });
+  await page.locator("[data-studio-library]").getByText("It goes under “").waitFor({ timeout: 5000 });
 });
 
 await check("a starter's photo on the page: Move and Describe save to that photo", desktop, async page => {
@@ -1629,7 +1640,7 @@ await check("a Promo strip goes under the header on every page with Add it there
   await showList(page);
   await page.getByRole("region", { name: "Every page · Under the header" }).waitFor({ timeout: 5000 });
   const frame = page.frameLocator("iframe").first();
-  await frame.getByText("New releases every month").first().waitFor({ timeout: 10000 });
+  await frame.getByText("One line of news").first().waitFor({ timeout: 10000 });
 });
 
 await check("a section title on book pages connects to a custom book field", desktop, async page => {
@@ -1661,7 +1672,7 @@ await check("a new book page template gets its own sections and is listed in the
   await openAdd(page);
   await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
   const frame = page.frameLocator("iframe").first();
-  await frame.getByText("New releases every month").first().waitFor({ timeout: 10000 });
+  await frame.getByText("One line of news").first().waitFor({ timeout: 10000 });
   await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const design = (await calls(page)).findLast(c => c.method === "saveDesign").args[0].design;
@@ -1779,10 +1790,11 @@ await check("a piece clicked on the page opens its settings; the title and Add t
 await check("sections go below, between and above the product page's own parts, and You may also like hides and comes back", desktop, async page => {
   await openPhotosAndBuying(page);
   await (await addBeside(page, "below")).click({ timeout: 10000 });
+  await everything(page);
   await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
   const frame = previewFrame(page);
   const order = () => frame.evaluate(() => [...document.querySelectorAll("[data-section-id]")].map(n => n.getAttribute("data-section-id")));
-  await frame.getByText("New releases every month").first().waitFor({ timeout: 10000 });
+  await frame.getByText("One line of news").first().waitFor({ timeout: 10000 });
   let list = (await productDesign(page)).productPage.sections;
   if (list[0].type !== "ProductMainSection" || list[1].type !== "PromoStripSection") throw new Error(`not right below: ${list.map(s => s.type)}`);
   const id = list[1].id;
@@ -1861,8 +1873,9 @@ await check("Products on the shop page: each of the four layouts draws the cards
 await check("a section goes above the products and shows on the shop page, on category pages, or on both", desktop, async page => {
   await openProducts(page);
   await (await addBeside(page, "above")).click({ timeout: 10000 });
+  await everything(page);
   await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
-  await previewFrame(page).getByText("New releases every month").first().waitFor({ timeout: 10000 });
+  await previewFrame(page).getByText("One line of news").first().waitFor({ timeout: 10000 });
   let list = (await productDesign(page)).storefront.sections;
   if (list.map(s => s.type).join() !== "PromoStripSection,ShopMainSection" || list[0].settings.showOn) throw new Error(`saved wrong: ${JSON.stringify(list)}`);
   await page.locator("[data-studio-pills=showOn] [data-pill=all]").click();
@@ -1873,8 +1886,9 @@ await check("a section goes above the products and shows on the shop page, on ca
 await check("a category page shares the shop page's design; what is added there shows there", desktop, async page => {
   await openProducts(page);
   await (await addBeside(page, "below")).click({ timeout: 10000 });
+  await everything(page);
   await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
-  await previewFrame(page).getByText("New releases every month").first().waitFor({ timeout: 10000 });
+  await previewFrame(page).getByText("One line of news").first().waitFor({ timeout: 10000 });
   const design = await productDesign(page), list = design.storefront.sections;
   if (list.map(s => `${s.type}:${s.settings?.showOn || ""}`).join() !== "ShopMainSection:,PromoStripSection:all" || design.collectionPage?.sections) throw new Error(`saved wrong: ${JSON.stringify([list, design.collectionPage])}`);
   // Moved to the shop page only, it leaves this page and Studio says so.
@@ -1884,7 +1898,7 @@ await check("a category page shares the shop page's design; what is added there 
 
 await check("Version history compares a version with the draft and takes one section back", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   await page.getByRole("button", { name: "Studio actions" }).click();
   await page.getByRole("menuitem", { name: "Version history" }).click();
@@ -1913,7 +1927,7 @@ await check("Version history compares a version with the draft and takes one sec
 
 await check("a save in another tab shows a live banner, and both sets of changes can be kept", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   // Another tab saves a different Home page section list and a new accent colour.
   await page.evaluate(() => {
@@ -1936,7 +1950,7 @@ await check("a save in another tab shows a live banner, and both sets of changes
 
 await check("a save conflict keeps both tabs' other changes, and a conflict during Publish publishes nothing", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   // Another tab saves a new accent colour and its own Home sections; this tab never hears about it (no live sync).
   await page.evaluate(() => {
@@ -1993,7 +2007,7 @@ await check("Studio Health checks the previewed page, shows a finding and opens 
   await page.keyboard.press("Escape");
   await showList(page);
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   const line = page.locator("[data-publish-health]");
   await line.waitFor({ timeout: 5000 });
@@ -2065,7 +2079,7 @@ await check("Rewrite with AI: a section title is rewritten as one undoable chang
       : undefined;
   });
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await openMore(page, "words");
   const rewrite = page.getByRole("button", { name: "Rewrite Title with AI" });
   await rewrite.click();
@@ -2099,7 +2113,7 @@ await check("Rewrite with AI on rich text: the toast's Undo puts the old words b
       : undefined;
   });
   await openAdd(page);
-  await page.getByRole("button", { name: /^Text Content/ }).first().click();
+  await page.locator("[data-library-type=TextContentSection] .studio-library-card").first().click();
   await openMore(page, "words");
   await page.getByRole("button", { name: "Rewrite Content with AI" }).click();
   await page.getByRole("button", { name: "Improve" }).click();
@@ -2108,15 +2122,15 @@ await check("Rewrite with AI on rich text: the toast's Undo puts the old words b
   await page.waitForTimeout(400);
   await page.getByRole("button", { name: "Undo" }).first().click();
   await frame.getByText("story, told").first().waitFor({ state: "detached", timeout: 10000 });
-  await frame.getByText("Add your mission statement").first().waitFor({ timeout: 10000 });
+  await frame.getByText("Write two or three sentences here").first().waitFor({ timeout: 10000 });
 });
 
-await check("Draft a section with AI: the draft shows on the page, Add to page saves one section with its blocks, and a missing key points at the AI settings", desktop, async page => {
+await check("Draft a section with AI: the draft shows as a picture before it is added, Add to page saves one section with its blocks, and a missing key points at the AI settings", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
   // No key yet: the fixture answers like the real server does.
   const draft = page.locator("[data-studio-ai-draft]");
-  await draft.locator("summary").click();
+  await page.locator("[data-library-view=ai]").click();
   await draft.getByRole("combobox", { name: "Kind of section to draft" }).selectOption("FAQSection");
   await draft.getByRole("textbox", { name: "What should the section say" }).fill("Shipping and pre-orders");
   await draft.getByRole("button", { name: "Draft it" }).click();
@@ -2127,13 +2141,8 @@ await check("Draft a section with AI: the draft shows on the page, Add to page s
       : undefined;
   });
   await draft.getByRole("button", { name: "Draft it" }).click();
-  const frame = page.frameLocator('iframe[title="Live preview"]');
-  await frame.getByText("Shipping, simply").first().waitFor({ timeout: 10000 });
-  // The draft stays on the page when the pointer lands on a block in the list below (the list moves down under a
-  // still pointer when the draft's buttons appear, which used to swap the draft for that block).
-  await page.locator(".studio-library-body .studio-library-card").first().hover();
-  await page.waitForTimeout(500);
-  if (!(await frame.getByText("Shipping, simply").first().isVisible())) throw new Error("pointing at a block took the AI draft off the page");
+  const shown = page.frameLocator("[data-library-draft] iframe");
+  await shown.getByText("Shipping, simply").first().waitFor({ timeout: 20000 });
   if ((await calls(page)).some(c => c.method === "saveDesign")) throw new Error("a draft was saved before Add to page");
   await draft.getByRole("button", { name: "Add to page" }).click();
   await savedByItself(page);
@@ -2160,19 +2169,19 @@ await check("Draft with AI: Show 3 versions offers three to pick from, and A who
   });
   await openAdd(page);
   const draft = page.locator("[data-studio-ai-draft]");
-  await draft.locator("summary").click();
+  await page.locator("[data-library-view=ai]").click();
   await draft.getByRole("textbox", { name: "What should the section say" }).fill("Our winter sale");
   await draft.getByRole("button", { name: "Show 3 versions" }).click();
-  const frame = page.frameLocator('iframe[title="Live preview"]');
-  await frame.getByText("Winter sale").first().waitFor({ timeout: 10000 });
+  const shown = page.frameLocator("[data-library-draft] iframe").first();
+  await shown.getByText("Winter sale").first().waitFor({ timeout: 20000 });
   await draft.locator("[data-ai-version='3']").click();
-  await frame.getByText("Half off, this week").first().waitFor({ timeout: 10000 });
-  if (await frame.getByText("Winter sale").count()) throw new Error("the first version stayed on the page after picking the third");
+  await shown.getByText("Half off, this week").first().waitFor({ timeout: 20000 });
+  if (await shown.getByText("Winter sale").count()) throw new Error("the first version stayed on the page after picking the third");
   await draft.locator("[data-ai-draft-mode='page']").click();
   await draft.getByRole("textbox", { name: "What is the page for" }).fill("An about page for a pottery studio");
   await draft.getByRole("button", { name: "Draft the page" }).click();
-  await frame.getByText("About the studio").first().waitFor({ timeout: 10000 });
-  await frame.getByText("Asked often").first().waitFor({ timeout: 10000 });
+  await shown.getByText("About the studio").first().waitFor({ timeout: 20000 });
+  await page.frameLocator("[data-library-draft] iframe").nth(1).getByText("Asked often").first().waitFor({ timeout: 20000 });
   await draft.getByRole("button", { name: "Add to page" }).click();
   await expectText(page, "Added the 2 sections the AI drafted");
   await savedByItself(page);
@@ -2181,7 +2190,6 @@ await check("Draft with AI: Show 3 versions offers three to pick from, and A who
   const list = saved.heroPage?.sections || [];
   const hero = list.findIndex(x => x.settings?.title === "About the studio");
   if (hero < 0 || list[hero + 1]?.settings?.title !== "Asked often") throw new Error(`the page's sections were not added together, in order: ${JSON.stringify(list.map(x => x.settings?.title))}`);
-  if (list.some(x => String(x.id).startsWith("__studio-candidate"))) throw new Error("a preview copy was saved");
 });
 
 await check("Workbench: W opens it, Changes jumps back through edits, To-dos' Show me opens Style, G then T switches workspace", desktop, async page => {
@@ -2194,7 +2202,7 @@ await check("Workbench: W opens it, Changes jumps back through edits, To-dos' Sh
   // Three named edits: add three sections.
   for (let i = 0; i < 3; i++) {
     await openAdd(page);
-    await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+    await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
     await page.keyboard.press("Escape");
   }
   await showList(page);
@@ -2247,22 +2255,24 @@ await check("⋯ › Share a preview link creates a private link of the draft an
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "revokePreviewLink"));
 });
 
-await check("Site styles shows the starter's own colour versions, a hidden one isn't offered, and one click puts it on the shop", desktop, async page => {
+await check("Look shows the starter's own colour versions, a hidden one isn't offered, and one click puts it on the shop", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  await page.locator("[data-open-site-styles]").click();
-  await page.locator("[data-studio-site-styles]").waitFor();
-  const colours = page.locator("[data-studio-site-styles] [role=radiogroup]").first();
-  const ids = await colours.locator("[data-starter-style]").evaluateAll(els => els.map(e => e.getAttribute("data-starter-style")));
+  await barButton(page, "Look").click();
+  const colours = page.locator("[data-studio-look=looks]");
+  await colours.waitFor();
+  const ids = await colours.locator("[data-look]").evaluateAll(els => els.map(e => e.getAttribute("data-look")));
   if (ids.join() !== "cobalt,night,oxblood") throw new Error(`the colours offered are ${ids.join()} (Sand is hidden)`);
+  await page.locator("[data-look-row=colours]").click();
   if (await page.locator("[data-site-palette]").count()) throw new Error("the separate palettes still show for a starter website");
-  await colours.locator("[data-starter-style='night']").click();
-  await colours.locator("[data-starter-style='night'][aria-checked=true]").waitFor({ timeout: 5000 });
+  await page.getByRole("region", { name: "Colours one by one" }).getByRole("button", { name: "Look", exact: true }).click();
+  await colours.locator("[data-look='night']").click();
+  await colours.locator("[data-look='night'][aria-checked=true]").waitFor({ timeout: 5000 });
   await page.locator("[data-studio-status]:not([data-studio-status=\"live\"])").waitFor({ timeout: 5000 });
   const f = page.frames().find(fr => fr !== page.mainFrame() && fr.url().includes("preview=true"));
   await page.waitForTimeout(1500);
   const bg = await f.evaluate(() => getComputedStyle(document.querySelector("[data-fm-store]") || document.body).backgroundColor);
   if (bg !== "rgb(18, 23, 34)") throw new Error(`the preview isn't in the Night colours (${bg})`);
-}, "?starter=aurel-editorial&hiddenStyles=aurel-editorial/sand#designer?tab=essentials");
+}, "?starter=aurel-editorial&hiddenStyles=aurel-editorial/sand#designer");
 
 await check("a new version of the shop's starter: told once, previewed in the canvas only, and Update keeps the owner's change", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
@@ -2352,7 +2362,7 @@ await check("Version history › Compare with the starter keeps the owner's own 
 await check("the hero's Height control (found by the theme check) changes the hero in the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("button", { name: /^Hero Banner/ }).first().click();
+  await page.locator("[data-library-type=HeroSection] .studio-library-card").first().click();
   await openMore(page, "details");
   const height = page.getByLabel("Height", { exact: true });
   await height.waitFor({ timeout: 5000 });
@@ -2366,7 +2376,7 @@ await check("the hero's Height control (found by the theme check) changes the he
 await check("Schedule publishing saves a campaign in Toronto time and lists it, from the Publish dialog", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByRole("button", { name: "Schedule instead…" }).click();
   const dialog = page.getByRole("dialog", { name: "Schedule publishing" });
@@ -2728,7 +2738,7 @@ await check("the checkout preview shows a sample book so its look can be edited,
 
 await check("Escape cancels a spacing drag even when Studio had the keyboard focus", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Preview connected", 30000);
   await page.waitForTimeout(1500);
   await showList(page);
@@ -2756,7 +2766,7 @@ await check("Escape cancels a spacing drag even when Studio had the keyboard foc
 
 await check("a sticky add-to-bag bar off a book page is marked as showing only on book pages", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Sticky add-to-bag bar/ }).first().click();
+  await page.locator("[data-library-type=StickyAddToBagSection] .studio-library-card").first().click();
   await showList(page);
   await page.locator(".studio-outline").getByText("Shows only on book pages").first().waitFor({ timeout: 5000 });
 });
@@ -2767,7 +2777,7 @@ await check("adding a section to a custom page makes its text a movable Page con
   await page.keyboard.press("Enter");
   await page.locator("[data-studio-panel=page-content]").waitFor({ timeout: 10000 });
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await showList(page);
   const rows = page.locator(".studio-outline");
   await rows.getByText("Page content", { exact: true }).waitFor({ timeout: 5000 });
@@ -2778,7 +2788,7 @@ await check("adding a section to a custom page makes its text a movable Page con
 await check("Schedule preview reveals a future section without changing its draft dates", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   const inspector = page.locator(".studio-inspector");
   await openMore(page, "visibility");
   const from = inspector.getByLabel("Show from", { exact: true });
@@ -2808,7 +2818,7 @@ await check("Outline filters isolate hidden sections and clear old bulk selectio
   await expectText(page, "Preview connected", 30000);
   for (let i = 0; i < 2; i++) {
     await openAdd(page);
-    await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+    await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   }
   await showList(page);
   const outline = page.locator(".studio-outline");
@@ -2836,7 +2846,7 @@ await check("mode button names what it does, and the settings keep their open gr
   await seeAsShopper(page).waitFor({ timeout: 5000 });
   for (let i = 0; i < 2; i++) {
     await openAdd(page);
-    await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+    await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   }
   const labels = page.locator(".studio-outline .studio-tree-label");
   await showList(page);
@@ -2867,7 +2877,7 @@ await check("mode button names what it does, and the settings keep their open gr
 await check("View website opens the shop in a new tab with the draft and says whether it is saved", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   await page.getByRole("button", { name: "Studio actions" }).click();
   const [tab] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("menuitem", { name: "View website" }).click()]);
@@ -3108,33 +3118,65 @@ await check("calmer Studio on a phone: Sections slides up over the shop, which s
   await page.waitForTimeout(300);
   if (await page.locator(".studio-rail").isVisible()) throw new Error("the sheet stayed open on Preview");
 });
-await check("Style › Site styles: one click puts a palette and a font pairing on the whole shop and the sample, Undo takes it back", desktop, async page => {
-  await page.locator("[data-open-site-styles]").click();
-  await page.locator("[data-studio-site-styles]").waitFor();
-  await page.locator('[data-site-palette="newsprint"]').click();
-  await page.locator('[data-site-palette="newsprint"][aria-checked="true"]').waitFor({ timeout: 5000 });
-  await page.locator('[data-site-fonts="bookish"]').click();
-  await page.locator('[data-site-fonts="bookish"][aria-checked="true"]').waitFor({ timeout: 5000 });
-  // The live sample at the top wears the new page colour and heading font.
-  const sample = await page.locator("[data-site-sample]").evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, font: getComputedStyle(el.querySelector("strong")).fontFamily }));
-  if (sample.bg !== "rgb(244, 241, 234)" || !sample.font.includes("Playfair Display")) throw new Error(`the sample did not follow: ${JSON.stringify(sample)}`);
-  const frame = page.frameLocator("iframe").first();
-  await frame.locator("body").waitFor();
-  await page.waitForFunction(() => {
-    const doc = document.querySelector("iframe")?.contentDocument;
-    // The shop's page (its full-height root) wears the Newsprint paper colour.
-    return !!doc && [...doc.querySelectorAll("body .min-h-screen")].some((el) => getComputedStyle(el).backgroundColor === "rgb(244, 241, 234)");
-  }, null, { timeout: 10000 }).catch(() => { throw new Error("the preview did not take the Newsprint page colour"); });
+await check("Look: one click puts colours and fonts on the whole shop, one by one changes just those, and Undo takes it back", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await barButton(page, "Look").click();
+  const look = id => page.locator(`[data-look="${id}"]`);
+  // The shop's own look isn't one of the ready ones, so it is shown first as theirs.
+  if (await look("yours").getAttribute("aria-checked") !== "true") throw new Error("the look the shop wears isn't shown as in use");
+  await look("newsprint").click();
+  await page.locator('[data-look="newsprint"][aria-checked="true"]').waitFor({ timeout: 5000 });
+  const worn = (color, font) => page.waitForFunction(([c, f]) => {
+    const doc = document.querySelector('iframe[title="Live preview"]')?.contentDocument;
+    return !!doc && [...doc.querySelectorAll("body .min-h-screen")].some(el => getComputedStyle(el).backgroundColor === c) && (!f || doc.documentElement.outerHTML.includes(f));
+  }, [color, font], { timeout: 10000 });
+  await worn("rgb(244, 241, 234)", "Playfair Display").catch(() => { throw new Error("the page did not take the Newsprint look"); });
+  await page.locator("[data-look-row=fonts]").click();
+  await page.locator('[data-site-fonts="clean"]').click();
+  await page.locator('[data-site-fonts="clean"][aria-checked="true"]').waitFor({ timeout: 5000 });
   await page.keyboard.press(`${mod}+z`);
-  await page.locator('[data-site-fonts="bookish"][aria-checked="false"]').waitFor({ timeout: 5000 });
-  await page.locator('[data-site-palette="newsprint"][aria-checked="true"]').waitFor({ timeout: 5000 });
-  await page.getByRole("button", { name: "Done" }).click();
-  await page.locator("[data-open-site-styles]").waitFor();
-}, "#designer?tab=essentials");
+  await page.locator('[data-site-fonts="bookish"][aria-checked="true"]').waitFor({ timeout: 5000 });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press(`${mod}+z`);
+  await page.locator('[data-look="yours"][aria-checked="true"]').waitFor({ timeout: 5000 });
+  await page.locator("[data-look-row=colours]").click();
+  await page.locator('[data-site-palette="sage"]').click();
+  await page.locator('[data-site-palette="sage"][aria-checked="true"]').waitFor({ timeout: 5000 });
+  await page.getByRole("region", { name: "Colours one by one" }).getByRole("button", { name: "Look", exact: true }).click();
+  await page.locator("[data-look-row=every]").click();
+  await page.getByRole("textbox", { name: "Search style settings" }).waitFor({ timeout: 5000 });
+  await page.locator("[data-studio-workspace-switch]").getByRole("button", { name: "Looks", exact: true }).click();
+  await look("yours").waitFor({ timeout: 5000 });
+});
+
+await check("All pages: every page as a picture of itself, what isn't published yet, and one click opens it", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  const board = page.locator("[data-studio-all-pages]");
+  await board.locator('[data-page-card="heroPage"] iframe').waitFor({ timeout: 20000 });
+  await board.locator('[data-page-card="storefront"] iframe').waitFor({ timeout: 20000 });
+  if (await board.locator('[data-page-card="heroPage"]').getAttribute("aria-current") !== "page") throw new Error("the open page isn't marked");
+  const status = await board.locator('[data-page-card="heroPage"] small').textContent();
+  if (status !== "Published") throw new Error(`an unchanged page says ${status}`);
+  await board.locator("[data-every-page]").waitFor();
+  await board.locator('[data-page-card="storefront"]').click();
+  await board.waitFor({ state: "detached", timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('iframe[title="Live preview"]')?.getAttribute("src")?.includes("catalog=true"), null, { timeout: 5000 });
+  await openAdd(page);
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await board.locator('[data-page-card="storefront"] small', { hasText: "Changes not published" }).waitFor({ timeout: 5000 });
+  if (await board.locator('[data-page-card="heroPage"] small').textContent() !== "Published") throw new Error("a change on one page marked another");
+  await page.keyboard.press("Escape");
+  await board.waitFor({ state: "detached", timeout: 5000 });
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await board.locator("[data-add-page]").click();
+  await page.getByText("Start from", { exact: true }).waitFor({ timeout: 5000 });
+});
 
 await check("Shoppable photo: dots open a product card with Add to bag", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Shoppable photo/ }).first().click();
+  await page.locator("[data-library-type=ShoppablePhotoSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   const frame = page.frameLocator("iframe").first();
   const dot = frame.locator("[data-shop-dot]").first();
@@ -3154,7 +3196,7 @@ await check("Shoppable photo: dots open a product card with Add to bag", desktop
 
 await check("Lookbook: looks in a row become a slider", desktop, async page => {
   await openAdd(page);
-  await page.getByRole("button", { name: /^Lookbook/ }).first().click();
+  await page.locator("[data-library-type=LookbookSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   const frame = page.frameLocator("iframe").first();
   await frame.locator('[data-lookbook-layout="row"] figure').first().waitFor({ timeout: 15000 });
@@ -3494,7 +3536,7 @@ await check("a booked client can sign the form before the first visit, ask to he
 await check("a Book a time section added to the home page shows sample services that link to the booking page", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("button", { name: /^Book a time/ }).first().click();
+  await page.locator("[data-library-type=BookTimeSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   const frame = page.frameLocator("iframe").first();
   const cards = frame.locator(".fm-booktime-grid > li");
@@ -3507,10 +3549,10 @@ await check("a Book a time section added to the home page shows sample services 
 
 await check("the four services sections (price list, team, big Book button, hours) draw sample answers that link to booking", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const picks = [["Price list", "menu"], ["Your team", "team"], ["Big Book button", "call"], ["Hours & where to find us", "hours"]];
+  const picks = [["ServiceMenuSection", "menu"], ["BookingTeamSection", "team"], ["BookCallSection", "call"], ["BookingHoursSection", "hours"]];
   for (const [label] of picks) {
     await openAdd(page);
-    await page.getByRole("button", { name: new RegExp("^" + label) }).first().click();
+    await page.locator(`[data-library-type=${label}] .studio-library-card`).first().click();
   }
   await expectText(page, "Home · 4 sections");
   const frame = page.frameLocator("iframe").first();
@@ -3533,7 +3575,7 @@ await check("the four services sections (price list, team, big Book button, hour
 await check("the Client reviews section shows sample reviews of visits with stars and the owner's reply", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await openAdd(page);
-  await page.getByRole("button", { name: /^Client reviews/ }).first().click();
+  await page.locator("[data-library-type=ClientReviewsSection] .studio-library-card").first().click();
   await expectText(page, "Home · 1 section");
   const frame = page.frameLocator("iframe").first();
   const cards = frame.locator(".fm-svc-reviews li");
@@ -3606,6 +3648,7 @@ await check("Ask the Helper changes the page, waits for Keep it, and publishes o
   const start = await pageColour(page);
   const until = async (test, what) => { for (let i = 0; i < 40; i++) { if (test(await pageColour(page))) return; await page.waitForTimeout(150); } throw new Error(what); };
   await page.locator("[data-studio-ask-helper]").click();
+  await page.waitForFunction(() => document.activeElement?.closest("[data-studio-helper]") && document.activeElement.matches(".hp-input"), null, { timeout: 5000 });
   await askHelper(page, "Make it warmer");
   await helperChat(page).locator("[data-helper-changes]").waitFor({ timeout: 8000 });
   await until(c => c !== start, "the page didn't change");

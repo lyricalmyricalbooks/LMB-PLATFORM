@@ -270,7 +270,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
       <TileList label="Who owes you">{owing.slice(0, 3).map((s) => <TileRow key={s.key} media={<Initials name={s.name} plain />} name={s.name} note={[moneyText(s.owed), lateNote(s)].filter(Boolean).join(", ")} warn={s.overdue.length > 0} onOpen={() => openShop(s)} />)}</TileList>
     </BoardTile>
   ) : (
-    <BoardTile title="They owe you" tone="mint">
+    <BoardTile title="They owe you" art="store" tone="mint">
       <p className="rp-btile-big" data-size="words">Every stockist is paid up</p>
       <p className="rp-btile-note">When a shop sells something of yours, what it owes shows here.</p>
     </BoardTile>
@@ -292,7 +292,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
               ? <div className="rp-btile-foot"><SecondaryButton onClick={() => { setNotice(null); setTheirPages(true); }}>Their pages</SecondaryButton></div>
               : <PhotoStack items={onShelves.map((t) => ({ src: photoOf(t), name: t.title }))} />}
           </BoardTile>
-          {!counted.length && !asking.length && <BoardTile title="Settled this year">
+          {!counted.length && !asking.length && <BoardTile title="Settled this year" chart="mint" art="coins">
             <p className="rp-btile-big" data-size="money">{moneyText(summary.settledThisYear) || "Nothing yet"}</p>
             {summary.settledCount > 0 && <p className="rp-btile-note">{summary.settledCount === 1 ? "1 invoice paid" : `${summary.settledCount} invoices paid`}</p>}
           </BoardTile>}

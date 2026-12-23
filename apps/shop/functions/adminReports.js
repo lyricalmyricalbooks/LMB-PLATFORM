@@ -11,7 +11,7 @@ const { handlePastOrdersImport, handlePastOrdersRemove, handlePastOrderRate } = 
 const { handleExchangeRates, getBankJson } = require("./pastOrderRates");
 const { shopCurrency } = require("./shopMoney");
 const { handleSocialCheck } = require("./socialCheck");
-const { handleOldLinksRead, handleOldPagesRead, handleOldShopRead, readOldLinks, readOldPages, readOldShop, recordScan } = require("./oldShopRead");
+const { handlePictureCopies, handleOldLinksRead, handleOldPagesRead, handleOldShopRead, handleOldDetailsRead, handleOldCollectionsRead, handleOldPostsRead, readOldDetails, readOldCollections, readOldPosts, readOldLinks, readOldPages, readOldShop, recordScan } = require("./oldShopRead");
 
 // On the shared server one Google account reads for every shop, so a shop that typed in another shop's property
 // could read its figures. There the property and the search site come only from what Connect Google set up
@@ -188,6 +188,38 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
     }
   }
 
+  // The bring-over page (23 December 2026): one more public read of the old shop (its details, collections or posts).
+  const oldShopRead = (name, handle, read) => async (req, res) => {
+    const adminUser = await requireAdmin(req, res);
+    if (!adminUser) return;
+    try {
+      const { status, body } = await handle(req.body || {}, { allow: () => hitLimit(db, "old-shop", req, LIMITS.oldShop), read });
+      res.status(status).json(body);
+    } catch (err) {
+      console.error(`${name} failed:`, err?.message || err);
+      res.status(500).json({ error: "We couldn't read that part of your old shop just now. Try again in a minute." });
+    }
+  };
+
+  // The bring-over page: the old shop's logo and collection photos, copied into this shop's own files.
+  async function handleOldPictures(req, res) {
+    const adminUser = await requireAdmin(req, res);
+    if (!adminUser) return;
+    try {
+      const { copyPhoto, pinnedFetch } = require("./photoImport");
+      const bucketName = admin.app().options.storageBucket || `${process.env.GCLOUD_PROJECT || admin.app().options.projectId}.firebasestorage.app`;
+      const bucket = admin.storage().bucket(bucketName);
+      const { status, body } = await handlePictureCopies(req.body || {}, {
+        allow: () => hitLimit(db, "old-shop", req, LIMITS.oldShop),
+        copy: (url) => copyPhoto({ bucket, bucketName: bucket.name || bucketName, url, fetch: pinnedFetch }),
+      });
+      res.status(status).json(body);
+    } catch (err) {
+      console.error("copyOldPictures failed:", err?.message || err);
+      res.status(500).json({ error: "Those pictures couldn't be copied just now." });
+    }
+  }
+
   // Settings › General › Check your old links (plan 23.8): the old shop's page addresses, from its site map.
   async function handleOldLinksRequest(req, res) {
     const adminUser = await requireAdmin(req, res);
@@ -285,6 +317,10 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
     removePastOrders: handlePastOrdersRemoveRequest,
     importPastOrders: handlePastOrdersRequest,
     readOldShop: handleOldShopRequest,
+    readOldDetails: oldShopRead("readOldDetails", handleOldDetailsRead, readOldDetails),
+    readOldCollections: oldShopRead("readOldCollections", handleOldCollectionsRead, readOldCollections),
+    readOldPosts: oldShopRead("readOldPosts", handleOldPostsRead, readOldPosts),
+    copyOldPictures: handleOldPictures,
     readOldLinks: handleOldLinksRequest,
     readOldPages: handleOldPagesRequest,
     checkSocialLinks: handleSocialCheckRequest,

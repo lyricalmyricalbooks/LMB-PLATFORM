@@ -77,6 +77,7 @@ const SHARED_RING_WORDS = "This shop is on the shared system, where every shop g
 import { computeRevenueIntel } from "./revenueMetrics.js";
 import { runBulk } from "./bulkActions.js";
 import { summarizeDomainsFleet } from "./domainsFleet.js";
+import { waitsFor } from "./ui/addressWords.js";
 import { summarizeBackupRadar } from "./backupRadar.js";
 import { summarizeDeliverability } from "./deliverabilityDesk.js";
 import { summarizePricingAudit } from "./pricingAudit.js";
@@ -385,7 +386,7 @@ function accessActions(client) {
 
 export function createControlRoom({
   lastNudgeOk = () => null,
-  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null, domains = null,
+  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null, domains = null,
 }) {
   const at = () => now().toISOString();
 
@@ -428,7 +429,7 @@ export function createControlRoom({
   }
 
   const paymentsSwitch = envFiles && deploy && email
-    ? emergencyPayments({ registry, envFiles, profileFiles, deploy, build, publish, shopData, squareAccount, email, log, now })
+    ? emergencyPayments({ registry, envFiles, profileFiles, deploy, build, publish, shopData, email, log, now })
     : null;
 
   const switches = envFiles && deploy
@@ -1066,11 +1067,11 @@ export function createControlRoom({
 
     /**
      * The emergency payments switch (plan 8.5): one shop, or every live shop (`all: true`), to the press's own Stripe
-     * keys ("own"), to Square ("square"), or back to the platform's Stripe ("platform"). Each press is emailed at once.
+     * keys ("own"), or back to the platform's Stripe ("platform"). Each press is emailed at once.
      */
     async movePayments(claims, { shopId, all, to, reason } = {}) {
       const by = adminOf(claims, admins, now().getTime());
-      if (!PAYMENT_ROUTES.includes(to)) throw new ControlError(400, "Choose own keys, Square or back to the platform.");
+      if (!PAYMENT_ROUTES.includes(to)) throw new ControlError(400, "Choose own keys or back to the platform.");
       const why = reasonOf(reason);
       if (all !== true) await shopOr404(shopId);
       if (!paymentsSwitch) throw new ControlError(503, "The emergency payments switch isn't set up here, so nothing was moved.");
@@ -1202,18 +1203,29 @@ export function createControlRoom({
           findings: null,
         };
       }
+      // A fresh look, line by line, then what the address waits for in words.
+      let seen = null, latest = target;
+      if (domains && (row.domains ?? []).some((d) => d?.name === target.name)) {
+        try {
+          seen = await domains.check(shopId, target.name);
+          latest = (await registry.getShop(shopId))?.domains?.find((d) => d?.name === target.name) ?? target;
+        } catch (err) { console.error(`Looking at ${target.name} failed:`, err?.message || err); }
+      }
+      const state = seen?.state ?? target.state ?? "connecting";
+      const lines = (seen?.guide?.lines ?? []).map((l) => ({ action: l.action, host: l.name === "@" ? target.name : `${l.name}.${seen.guide.zone}`, type: l.pick, value: l.value, status: l.status }));
+      const seller = latest.connect?.seller ?? target.seller ?? null;
       const findings = diagnoseDomainSetup({
         domain: target.name,
-        desiredRecords: target.records ?? [],
-        observedRecords: [],
-        seller: target.seller ?? null,
+        desiredRecords: lines.length ? lines.filter((l) => l.action === "add") : target.records ?? [],
+        observedRecords: lines.filter((l) => l.status === "in" || l.status === "in_the_way"),
+        seller,
         connectedDomains: custom.map((d) => d.name),
       });
       return {
         shopId,
         domain: target.name,
-        state: target.state ?? "connecting",
-        summary: `Checked ${target.name} (${target.state ?? "connecting"}).`,
+        state,
+        summary: state === "live" ? `${target.name} opens the shop.` : waitsFor(latest.needs, seller) || `${target.name} doesn’t open the shop yet.`,
         findings,
       };
     },

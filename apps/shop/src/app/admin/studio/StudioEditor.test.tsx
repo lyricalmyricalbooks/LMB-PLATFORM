@@ -49,6 +49,9 @@ const click = async (el: Element | undefined) => {
 };
 /** Settings open in the panel in place of the list: Parts, in the top bar, brings the list back. */
 const backToList = async () => { if (buttons("Parts")[0].getAttribute("aria-pressed") !== "true") await click(buttons("Parts")[0]); };
+/** Add, with every part listed. */
+const openAdd = async () => { await click(buttons("Add a part")[0]); await click(buttons("Everything")[0]); };
+const part = (type: string) => document.querySelector(`[data-library-type=${type}] .studio-library-card`) || undefined;
 /** The rarer places (Pages, Text & labels, Media) are in the ⋯ menu on a computer. */
 const openFromMenu = async (label: string) => {
   await click(buttons("Studio actions")[0]);
@@ -75,8 +78,9 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     expect(rare).toEqual(expect.arrayContaining(["Pages", "Text & labels", "Media", "Find anything"]));
     await click(buttons("Studio actions")[0]);
     await click(buttons("Page to edit")[0]);
-    const pagePicker = [...document.querySelectorAll("[role=option]")].map(o => o.querySelector("span")?.textContent);
-    expect(pagePicker).toEqual(expect.arrayContaining(["Home", "About", "Open call (draft)", "Night Pages", "Header & footer sections (every page)"]));
+    const cards = [...document.querySelectorAll("[data-page-card]")].map(o => o.querySelector(".studio-page-name")?.textContent);
+    expect(cards).toEqual(expect.arrayContaining(["Home pagePublished", "AboutPublished", "Open callNot published"]));
+    expect(document.querySelectorAll("[data-every-page], [data-add-page]")).toHaveLength(2);
   });
 
   it("? opens the keyboard shortcuts list, which is not built while closed", async () => {
@@ -104,6 +108,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await mount();
     await click(buttons("Look")[0]);
     await click(buttons("Page to edit")[0]);
+    const find = document.querySelector<HTMLInputElement>("[data-studio-all-pages] input")!;
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(find, "night"); find.dispatchEvent(new Event("input", { bubbles: true })); });
     await click([...document.querySelectorAll("[role=option]")].find(o => o.textContent?.includes("Night Pages")));
     expect(buttons("Look")[0].getAttribute("aria-pressed")).toBe("true");
     expect(buttons("Page to edit")[0].textContent).toContain("Night Pages");
@@ -116,8 +122,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("adds a section, undoes it, and saves the draft without publishing", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await backToList();
     expect(host.textContent).toMatch(/Home · 1 section/);
     await key("z");
@@ -134,8 +140,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("settings open in the panel, and picking a layout's picture swaps it keeping the words, undoably", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     expect(document.body.querySelector("#studio-left h2")?.textContent).toBe("Email sign-up");
     const layouts = [...document.body.querySelectorAll("[data-studio-design-switch] button[aria-pressed]")];
     expect(layouts.filter(b => b.getAttribute("aria-pressed") === "true")).toHaveLength(1);
@@ -155,8 +161,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await mount();
     const pill = () => document.body.querySelector("[data-studio-status]")?.textContent;
     expect(pill()).toBe("Published");
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     expect(pill()).toBe("Saving…");
     await saveNow();
     expect(pill()).toBe("Draft saved");
@@ -170,8 +176,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
   it("a failed save says so in plain words, keeps the draft in the editor and offers Try again", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     fixture.saveError = Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
     await saveNow();
     const toast = document.body.querySelector("[data-studio-toast=err]");
@@ -187,8 +193,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
   it("saves by itself a moment after a change, once, without a message or publishing", async () => {
     await mount();
     expect(buttons("Save draft")).toHaveLength(0);
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await act(async () => { await new Promise(r => setTimeout(r, 1500)); });
     const saves = fixture.calls.filter(c => c.method === "saveDesign");
     expect(saves.map(c => c.args[1])).toEqual([{ publish: false }]);
@@ -205,8 +211,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("deleting a section keeps its Undo toast until dismissed", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await backToList();
     await click([...host.querySelectorAll(".studio-row-menu button")].find(b => b.textContent?.trim() === "Remove"));
     const toast = document.body.querySelector("[data-studio-toast=warn]");
@@ -224,16 +230,16 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     // Their saved draft is now this tab's saved draft (compared after normalising), so nothing reads as unsaved.
     expect(host.textContent).not.toMatch(/Saving…/);
     // The next save builds on their revision instead of meeting a conflict.
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await saveNow();
     expect(homeSections(fixture.calls.find(c => c.method === "saveDesign")?.args[0].design)).toHaveLength(2);
   });
 
   it("live sync: unsaved edits here show a banner, and Bring in keeps both", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await act(async () => { fixture.remoteSave!(await otherTabDraft({ accentColor: "#123456" }), { publish: true }); await new Promise(r => setTimeout(r, 0)); });
     const banner = document.body.querySelector("[data-studio-incoming]")!;
     expect(banner.textContent).toMatch(/published in another tab or device/);
@@ -249,8 +255,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("live sync: Later leaves the edits alone, and Save then combines as before", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await act(async () => { fixture.remoteSave!(await otherTabDraft({ accentColor: "#654321" })); await new Promise(r => setTimeout(r, 0)); });
     await click(buttons("Later")[0]);
     expect(document.body.querySelector("[data-studio-incoming]")).toBeNull();
@@ -262,8 +268,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("publishes only after confirming", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await click(buttons("Publish")[0]);
     expect(fixture.calls.some(c => c.method === "saveDesign")).toBe(false);
     await click(buttons("Publish now")[0]);
@@ -294,8 +300,11 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("an image field picks from the library and stores the picture's srcset record; delete is refused while used", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Image Banner/)[0]);
+    await openAdd();
+    await click(part("ImageBannerSection"));
+    // It came with a sample photo, which is changed on the page; its field is under More choices.
+    await click(document.querySelector("[data-studio-more-toggle]")!);
+    await click(document.querySelector("[data-studio-more-group='words'] > button")!);
     await click(document.querySelector("[data-media-choose='imageUrl']")!);
     expect(document.querySelector("[role=dialog]")?.textContent).toContain("Choose an image");
     await click(document.querySelector("[role=dialog] [data-media-id='m-riso-print']")!);
@@ -351,8 +360,11 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await openFromMenu("Media");
     expect(host.textContent).toContain("The media library isn't switched on yet");
     await backToList();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Image Banner/)[0]);
+    await openAdd();
+    await click(part("ImageBannerSection"));
+    // It came with a sample photo, which is changed on the page; its field is under More choices.
+    await click(document.querySelector("[data-studio-more-toggle]")!);
+    await click(document.querySelector("[data-studio-more-group='words'] > button")!);
     expect(document.querySelector("input[placeholder='https://… or upload']")).not.toBeNull();
     expect(buttons("Upload image").length).toBeGreaterThan(0);
   });
@@ -377,8 +389,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("save conflict: Keep mine keeps the other tab's other changes (#6)", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await unseenRemoteSave({ ...(await otherTabDraft({ accentColor: "#123456" })), heroPage: { sections: [remoteSection] } });
     await saveNow();
     expect(host.textContent).toContain("Saved in another tab or device");
@@ -392,8 +404,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("save conflict: Use the other version takes theirs for the shared setting and saves nothing (#6)", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await unseenRemoteSave({ ...(await otherTabDraft({ accentColor: "#123456" })), heroPage: { sections: [remoteSection] } });
     await saveNow();
     await click(buttons("Use the other version")[0]);
@@ -401,8 +413,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await backToList();
     expect(host.textContent).toMatch(/Home · 1 section/);
     // Their version is now the saved one; a further edit saves on top of it without another conflict.
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await saveNow();
     const save = fixture.calls.find(c => c.method === "saveDesign");
     expect(save?.args[0].design.accentColor).toBe("#123456");
@@ -412,8 +424,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("a conflict during Publish shows the combined design instead of publishing the other tab's draft (#50)", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await unseenRemoteSave(await otherTabDraft({ accentColor: "#123456" }));
     await click(buttons("Publish")[0]);
     await click(buttons("Publish now")[0]);
@@ -433,8 +445,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
 
   it("a field update from another admin page moves the revision on, so Studio follows it (#9)", async () => {
     await mount();
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     const { draftFieldUpdate } = await import("../themeStore");
     await act(async () => { await draftFieldUpdate({ showUnderConstruction: true }); await new Promise(r => setTimeout(r, 0)); });
     // The unsaved section here and the new field there are different settings: offered as a combine banner, not ignored.
@@ -450,8 +462,8 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     root = createRoot(host);
     await act(async () => { root.render(h(StudioEditor, { settings: { ...stale, draftDesign: fixture.settings.draftDesign }, initialLocation: { leftTab: "sections" }, onExit: () => {} })); });
     await act(async () => { await new Promise(r => setTimeout(r, 0)); });
-    await click(buttons("Add a part")[0]);
-    await click(buttons(/^Newsletter/)[0]);
+    await openAdd();
+    await click(part("NewsletterSection"));
     await saveNow();
     await click(buttons("Studio actions")[0]);
     await click(buttons(/^Discard saved draft/)[0]);
@@ -507,8 +519,8 @@ it("reviews marked starter sections before publishing and forgets consent on can
 
 it("opens a changed page at phone width from publication review without publishing", async () => {
   await mount();
-  await click(buttons("Add a part")[0]);
-  await click(buttons(/^Newsletter/)[0]);
+  await openAdd();
+  await click(part("NewsletterSection"));
   await click(buttons("Publish")[0]);
   const review = document.querySelector("[data-publish-preview]")!;
   expect(review.textContent).toContain("sections changed");
