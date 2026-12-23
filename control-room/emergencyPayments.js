@@ -1,12 +1,11 @@
 // The emergency payments switch (code plan 8.5). If the platform's Stripe account is ever paused, a platform admin
 // moves one shop, or every shop, off it from the control room: to the press's own Stripe keys (the shop's own-key
-// path, SHOP_PAYMENT_MODE "own") or to Square through the platform. "Back" undoes it from what was saved. The press is
+// path, SHOP_PAYMENT_MODE "own"). "Back" undoes it from what was saved. The press is
 // emailed at once with what changed and what they need to do. Nothing changes unless an admin uses it.
 //
 // For each shop, in this order (safe to run again after a failure: each part is written only if it differs):
 //   1. a log entry in the registry and the shop's audit log;
-//   2. the registry row's `paymentsEmergency` ({ to, by, reason, at, before }) and, for Square, its `payments`, which
-//      the payment service routes by;
+//   2. the registry row's `paymentsEmergency` ({ to, by, reason, at, before }) and its `payments` as they were;
 //   3. the shop's server settings file (SHOP_PAYMENT_PROVIDER, SHOP_PAYMENT_MODE), then its server code deployed again
 //      at the release it is on;
 //   4. the profile's `payments` (what the admin and the card form read), then its pages deployed again;
@@ -15,18 +14,16 @@
 // Clients passed in: registry (getShop, listShops, updateShop, getProfile, saveProfile), envFiles and profileFiles
 // (read, write), deploy (deployed, functions), build(version) (the release builder, skips a release already built),
 // publish (controlRoom.js profilePublisher), shopData (get: to see whether the press has saved its own keys),
-// squareAccount(shopId) (optional: the press's connected Square account or null), email (sendPlatform), log (the
-// control room's), now.
+// email (sendPlatform), log (the control room's), now.
 import { isDeepStrictEqual } from "node:util";
 import { PLANS, REGION } from "../setup/steps.js";
 import { profileProblems, profileScript } from "../profile/profile.js";
 
-/** Where a shop's card payments can be moved: the press's own Stripe keys, Square, or back to the platform's Stripe. */
-export const PAYMENT_ROUTES = Object.freeze(["own", "square", "platform"]);
+/** Where a shop's card payments can be moved: the press's own Stripe keys, or back to the platform's Stripe. */
+export const PAYMENT_ROUTES = Object.freeze(["own", "platform"]);
 
 const MOVES = Object.freeze({
   own: { provider: "stripe", mode: "own" },
-  square: { provider: "square", mode: "platform" },
 });
 
 const quoted = (line) => /^"(.*)"$/.exec(line?.trim() ?? "")?.[1] ?? line?.trim() ?? "";
@@ -82,7 +79,7 @@ export async function redeployShopServer({ deploy, build = async () => {} }, sho
 
 const usable = (version) => typeof version === "string" && version && version !== "unknown" && !version.includes("+");
 
-export function emergencyPayments({ registry, envFiles, profileFiles, deploy, build = async () => {}, publish, shopData, squareAccount, email, log, now = () => new Date() }) {
+export function emergencyPayments({ registry, envFiles, profileFiles, deploy, build = async () => {}, publish, shopData, email, log, now = () => new Date() }) {
   const at = () => now().toISOString();
 
   // Whether the press can take cards the new way straight away, for the email and the control room.
@@ -91,7 +88,6 @@ export function emergencyPayments({ registry, envFiles, profileFiles, deploy, bu
       const keys = shopData ? await shopData.get(shopId, "adminSecrets/stripe") : null;
       return Boolean(keys?.secretKey);
     }
-    if (to === "square") return Boolean(squareAccount && (await squareAccount(shopId)));
     return true;
   }
 
@@ -123,10 +119,9 @@ export function emergencyPayments({ registry, envFiles, profileFiles, deploy, bu
 
     await log(shopId, "payments-moved", { by, from: current, to, reason });
     const emergency = to === "platform" ? row.paymentsEmergency : { to, by, reason, at: current === to ? row.paymentsEmergency.at : at(), before };
-    // The payment service routes by the registry's `payments`: Square for a Square move, the old account otherwise.
     // Going back, `paymentsEmergency` is cleared only at the end, so a run that stops half-way can be run again.
     await registry.updateShop(shopId, {
-      payments: to === "square" ? { provider: "square", mode: before.payments?.mode ?? "live" } : before.payments,
+      payments: before.payments,
       ...(to === "platform" ? {} : { paymentsEmergency: emergency }),
     });
 

@@ -68,7 +68,7 @@ export function Members() {
           <span className="rp-alert-glyph" aria-hidden="true">!</span>
           <div className="rp-alert-text">
             <strong className="rp-alert-title">Your card payments can't take memberships yet.</strong>
-            <span className="rp-alert-detail">Memberships work with card payments through Stripe, or Square on the monthly plan. Nobody can join until then.</span>
+            <span className="rp-alert-detail">Memberships work with card payments through Stripe. Nobody can join until it's connected.</span>
           </div>
         </div>
       )}

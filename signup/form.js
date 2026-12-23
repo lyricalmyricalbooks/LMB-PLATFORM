@@ -269,16 +269,8 @@ export function slugFromPressName(name) {
  * Checks the sign-up details. Returns { ok, details, problems }, where problems maps a field to plain words for the
  * page to show next to it.
  */
-/** The card payment providers a shop can start with (setup/payments.js PAYMENT_PROVIDERS). */
-export const PAYMENT_PROVIDER_CHOICES = Object.freeze(["stripe", "square"]);
-
-/**
- * The countries whose presses can take cards with Square: Square works there, in a currency the shop's checkout charges
- * in (CAD, USD, EUR; apps/shop/functions/paymentGuards.js). Square in the UK or Australia would charge GBP or AUD, which
- * checkout can't yet. The setup page keeps its own copy (apps/shop/src/setupMode/cardChoice.ts; form.test.js checks).
- */
-export const SQUARE_COUNTRIES = Object.freeze(["CA", "US", "IE", "FR"]);
-export const squareWords = (country) => `Square isn't available for presses in ${COUNTRIES[country]?.name ?? "your country"} yet. Pick Stripe in Settings › Payments.`;
+/** Every new shop takes cards through Stripe (docs/decisions/2026-12-23-stripe-only.md). */
+export const PAYMENT_PROVIDER_CHOICES = Object.freeze(["stripe"]);
 
 export function checkSignup(input) {
   const problems = {};
@@ -305,10 +297,9 @@ export function checkSignup(input) {
   // General page, or French from a French browser on the old page). A press that says nothing gets the Quebec rule
   // (French first, then English) from its billing address instead.
   const language = ["fr", "en"].includes(input?.language) ? input.language : null;
-  // Who takes the website's card payments (setup's Settings › Payments): Stripe unless Square was picked.
-  if (input?.paymentProvider !== undefined && !PAYMENT_PROVIDER_CHOICES.includes(input.paymentProvider)) problems.paymentProvider = "Pick Stripe or Square for card payments.";
-  const paymentProvider = PAYMENT_PROVIDER_CHOICES.includes(input?.paymentProvider) ? input.paymentProvider : "stripe";
-  if (paymentProvider === "square" && country && !SQUARE_COUNTRIES.includes(country)) problems.paymentProvider = squareWords(country);
+  // Who takes the website's card payments: always Stripe.
+  if (input?.paymentProvider !== undefined && !PAYMENT_PROVIDER_CHOICES.includes(input.paymentProvider)) problems.paymentProvider = "Card payments go through Stripe.";
+  const paymentProvider = "stripe";
   // The press's own time zone, read from its browser (app.js): its shop's day follows it. Left out when unreadable (Eastern time).
   const timeZone = validShopZone(input?.timeZone) ? input.timeZone : null;
   // "Anything else you'll sell?" (ALSO_SELLS): left out when nothing was picked.

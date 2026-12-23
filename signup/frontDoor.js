@@ -7,7 +7,7 @@
 //                                              (signInWithEmailLink). The link is never emailed: the code was the proof.
 //   POST /api/press       {}                   makes the press's setup record, or gives back the one still in setup
 //   GET  /api/press                            the signed-in person's presses
-//   POST /api/press/setup { pressId, plan?, pressName?, sells?, sellingToday?, country?, look?, lookStyle?, adminLook?, design?, moving?, language?, cardProvider? }
+//   POST /api/press/setup { pressId, plan?, pressName?, sells?, sellingToday?, country?, look?, lookStyle?, adminLook?, design?, moving?, language? }
 //                                              saves answers while the press is in setup
 //   POST /api/press/old-shop { pressId, address }
 //   POST /api/press/domain { pressId, domain }   the press's own domain for its shop ("" takes it off)
@@ -35,7 +35,7 @@ import { SignupError, randomSuffix } from "./signup.js";
 import { createSignInCode } from "./signInCode.js";
 import { createAccountStart } from "./accountStart.js";
 import { LANGUAGE_CHOICES, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, SETUP_FIELDS, advanceStatus, importPathFor, setupChange } from "./pressRecord.js";
-import { validShopZone, countryFromTimeZone, COUNTRIES, PUBLISHES, SHOP_TYPES, SQUARE_COUNTRIES, cleanAlsoSells, cleanProductGroups, isEmail, isServiceSells, squareWords } from "./form.js";
+import { validShopZone, countryFromTimeZone, COUNTRIES, PUBLISHES, SHOP_TYPES, cleanAlsoSells, cleanProductGroups, isEmail, isServiceSells } from "./form.js";
 import { offerOf, validKinds } from "./kinds.js";
 import { readOldShop as readPublicShop } from "../services/moving/oldShop.js";
 import { domainProblem, normalDomain } from "../services/domains/names.js";
@@ -94,7 +94,6 @@ const shownRecord = (record, shopDomain = "") => ({
   look: record.look ?? "", lookStyle: record.lookStyle ?? "", adminLook: record.adminLook ?? "",
   // The website designed before the store was made (/design/studio), or null.
   design: record.design ?? null, moving: record.moving ?? "", language: record.language ?? "", timeZone: record.timeZone ?? "",
-  cardProvider: record.cardProvider ?? "",
   // "Your web address" (setup guide): the answer, the press's own domain and where it was bought.
   domainChoice: record.domainChoice ?? "", domain: record.domain ?? "", domainSeller: record.domainSeller ?? "", domainEasy: record.domainEasy === true,
   // What the press sees of its kept file: never the path.
@@ -480,9 +479,6 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
       for (const [field, words] of Object.entries(OPEN_NEEDS)) if (!record[field]) throw new SignupError(400, words, { [field]: words });
       // Nothing makes shops here yet: no trial clock, nothing queued. The press keeps its answers and presses again later.
       if (!isMakingOn()) return { press: shown(record), shop: { status: "soon", trialEnd: null, message: SOON_WORDS } };
-      // Square only where it works with the shop's checkout (form.js SQUARE_COUNTRIES): a country changed after picking it.
-      const cardProvider = record.cardProvider;
-      if (cardProvider === "square" && !SQUARE_COUNTRIES.includes(record.country)) throw new SignupError(400, squareWords(record.country), { cardProvider: squareWords(record.country) });
       const hold = now().toISOString();
       const held = await presses.update(record.pressId, (current) => {
         const refused = setupRefusal(current, claims);
@@ -514,8 +510,6 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
           // The language chosen for the platform's emails, if any (pressRecord.js LANGUAGE_CHOICES).
           ...(record.timeZone ? { timeZone: record.timeZone } : {}),
           ...(record.language ? { language: record.language } : {}),
-          // Stripe or Square for the website's cards (pressRecord.js CARD_PROVIDER_CHOICES); Stripe when not chosen.
-          ...(cardProvider ? { paymentProvider: cardProvider } : {}),
           termsAccepted: body.termsAccepted === true, termsVersion: body.termsVersion,
         }, { pressId: record.pressId });
       } catch (error) {
