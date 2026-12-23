@@ -59,6 +59,7 @@ async function refundOpen(ctx, request) {
   return {
     tab: `orders/${id}`, title: `Refund on order ${number}`, button: "Open the refund", hint: "Nothing is given back until you press Refund there.",
     prefill: { [`order-${id}`]: { refund: { amount: amount === null ? "" : String(amount), reason, other: reason === "Other" ? said : "" } } },
+    finish: { run: "refund", args: { orderId: id, amount, reason: reason === "Other" ? `Other: ${said}` : reason } },
     rows: [["Order", number], ["Items", listed(itemsOf(order))], ["Give back", amount === null ? "Everything" : `$${amount}`], ["Reason", said || reason]],
   };
 }
@@ -74,6 +75,7 @@ async function sendOpen(ctx, request) {
   return {
     tab: `orders/${id}`, title: `Send order ${number}`, button: "Open the order", hint: "The customer is told when you mark it sent there.",
     prefill: { [`order-${id}`]: { send: { tracking, carrier } } },
+    finish: { run: "send", args: { orderId: id, tracking, carrier } },
     rows: [["Order", number], ["Pack", listed(itemsOf(order), 12)], ...(carrier ? [["Carrier", carrier]] : []), ...(tracking ? [["Tracking number", tracking]] : [])],
   };
 }
@@ -83,8 +85,8 @@ module.exports = {
     "order.note": { kind: "order", ai: "order (its number, or \"latest\"), note: keep a private note on an order; the customer never sees it", plan: note, summary: (p) => `Add a private note to order ${p.number}` },
   },
   opens: {
-    "order.refund": { ai: "order (its number, or \"latest\"), amount? (leave out for all of it), reason?: open an order's refund filled in; the owner presses Refund", plan: refundOpen },
-    "order.send": { ai: "order (its number, or \"latest\"), carrier?, tracking?: open an order ready to pack and mark as sent; the owner finishes it", plan: sendOpen },
+    "order.refund": { kind: "refund", ai: "order (its number, or \"latest\"), amount? (leave out for all of it), reason?: open an order's refund filled in; the owner presses Refund", plan: refundOpen },
+    "order.send": { kind: "send", ai: "order (its number, or \"latest\"), carrier?, tracking?: open an order ready to pack and mark as sent; the owner finishes it", plan: sendOpen },
   },
   findOrder, SENT,
 };

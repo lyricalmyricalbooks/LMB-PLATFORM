@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { shopActionsApi, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
+import { shopActionsApi, type HelperFinish, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
 import { askAi, bookAiInput, photoAiUrl, runPool } from "../aiWriter";
 import { describedAlt } from "../../features/site/photoAlt";
 import { helperData } from "./data";
+import { FINISHERS, type FinishCheck } from "./finish";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
 import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
 import type { HelpEntry } from "../helpAnswers";
@@ -63,8 +64,12 @@ function keep() {
   try { sessionStorage.setItem(KEPT, JSON.stringify({ owner, messages: kept })); } catch { /* Full or blocked: the chat just isn't kept. */ }
 }
 
+const UNSURE = "This was interrupted, so I can’t say if it went through. Look on its page before you do it again.";
 /** Something cut off halfway says so, rather than offering to do it twice. */
 function settled({ busy, ...m }: HelperMessage): HelperMessage {
+  const cut = (o: HelperOpen): HelperOpen => (o.finish?.busy ? { ...o, finish: { ...o.finish, busy: undefined, status: "unsure", said: UNSURE } } : o);
+  if (m.open) m = { ...m, open: cut(m.open) };
+  if (m.finish) m = { ...m, finish: m.finish.map(cut) };
   if (m.miss === "sending") m = { ...m, miss: undefined };
   if (busy && m.stock && busy !== "dismiss") return { ...m, stock: { ...m.stock, status: "interrupted" } };
   if (busy === "send") return { ...m, error: "This was interrupted. Check Messages before sending it again." };
@@ -144,6 +149,9 @@ export async function say(words: string, find?: FindHelp) {
   await ask(text, find);
 }
 
+const FINISHED = { done: "Done, the owner said yes", failed: "Did not go through", unsure: "May not have gone through", undone: "Done, then undone", dismissed: "Turned down" } as const;
+const told = (o: HelperOpen) => `${o.finish?.status ? FINISHED[o.finish.status] : "Filled in, for the owner to finish"}: ${o.title}. ${(o.rows || []).map((r) => r.join(": ")).join("; ")}`;
+
 /** What the last few asks were and what came of them, so "make it 10% instead" is understood. Only what the AI answered:
  *  never a customer's message, a photo or a slip. */
 export function beforeThis(list: HelperMessage[]) {
@@ -153,7 +161,7 @@ export function beforeThis(list: HelperMessage[]) {
     asked: m.asked || "",
     got: m.change ? `Change, ${state[m.change.status]}: ${m.change.summary}. ${lines(m.change)}`.slice(0, 700)
       : m.job ? `${m.job.goal ? `Goal (${m.job.goal.aim} by ${m.job.goal.by})` : "Job"}, ${m.job.status}: ${m.job.title}. ${m.job.steps.map((s) => `${s.on} ${s.summary}`).join("; ")}`.slice(0, 700)
-        : m.open ? `Filled in, for the owner to finish: ${m.open.title}. ${(m.open.rows || []).map((r) => r.join(": ")).join("; ")}`.slice(0, 700)
+        : m.open ? told(m.open).slice(0, 700)
         : m.remember ? `To remember, ${m.remember.status}: ${m.remember.rules.map((r) => r.text).join("; ")}`.slice(0, 700) : (m.text || "").slice(0, 700),
   }));
 }
@@ -207,6 +215,59 @@ export async function settle(id: number, op: "apply" | "undo" | "dismiss") {
     const reply = await shopActionsApi.call({ op, id: message.change.id });
     patch(id, { busy: undefined, change: reply.change || message.change });
   } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
+}
+
+/** The card at `at` in a message (-1: the answer itself), and how to change its `finish`. */
+function finishing(id: number, at: number) {
+  const card = () => { const m = messages.find((x) => x.id === id); return at < 0 ? m?.open : m?.finish?.[at]; };
+  const set = (part: Partial<HelperFinish>) => {
+    const m = messages.find((x) => x.id === id), was = card();
+    if (!m || !was?.finish) return;
+    const now = { ...was, finish: { ...was.finish, ...part } };
+    patch(id, at < 0 ? { open: now } : { finish: m.finish!.map((o, i) => (i === at ? now : o)) });
+  };
+  return { card, set };
+}
+
+/**
+ * The owner's yes to a refund, a parcel, publishing, a newsletter or a delete. What the button said has to be what would
+ * happen now; the shop writes the yes down (once: a second press is refused there); then the admin's own function does
+ * it. Whatever went wrong, the card never offers the same press twice: money may already have moved.
+ */
+export async function finishIt(id: number, at: number, seen: Extract<FinishCheck, { yes: string }>) {
+  const { card, set } = finishing(id, at);
+  const finish = card()?.finish;
+  if (!finish || finish.busy || finish.status) return;
+  const { run, args, request } = finish, does = FINISHERS[run];
+  set({ busy: "run", said: undefined });
+  try {
+    const now = await does.check(args);
+    if (JSON.stringify(now) !== JSON.stringify(seen)) throw new Error(now.stop || "This has changed since I showed it to you. Ask me again.");
+    await shopActionsApi.call({ op: "finishStart", id: finish.id, request, args, asked: messages.find((m) => m.id === id)?.asked || "" });
+  } catch (error) { set({ busy: undefined, status: "failed", said: `Nothing was done. ${messageOf(error)}` }); return; }
+  const wrote = (status: "done" | "failed") => shopActionsApi.call({ op: "finishEnd", id: finish.id, status }).catch(() => {});
+  try {
+    const said = await does.run(args);
+    set({ busy: undefined, status: "done", said });
+    await wrote("done");
+  } catch (error) {
+    set({ busy: undefined, status: "failed", said: `${messageOf(error)} Look on its page before you try again.` });
+    await wrote("failed");
+  }
+}
+
+export const finishLater = (id: number, at: number) => finishing(id, at).set({ status: "dismissed" });
+
+export async function finishUndo(id: number, at: number) {
+  const { card, set } = finishing(id, at);
+  const finish = card()?.finish, undo = finish && FINISHERS[finish.run].undo;
+  if (!finish || !undo || finish.busy || finish.status !== "done") return;
+  set({ busy: "undo" });
+  try {
+    const said = await undo(finish.args);
+    set({ busy: undefined, status: "undone", said });
+    await shopActionsApi.call({ op: "finishEnd", id: finish.id, status: "undone" }).catch(() => {});
+  } catch (error) { set({ busy: undefined, said: messageOf(error) }); }
 }
 
 /** Yes, Not now, Stop or Undo on a job of several changes. */

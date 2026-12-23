@@ -8,7 +8,9 @@
 //     needs    a part of the shop it needs ("bookings"), else it isn't offered
 //     plan     answers { lines } or { lines: [], make }, or refuses. Never writes.
 //   makes[type] = { collection, log, document(make, { at, id, slug, read }), undo }
-//   opens[name] = { ai, needs?, plan(ctx, request) } for what a person has to finish: { tab, title, button, rows, prefill }
+//   opens[name] = { ai, kind?, needs?, plan(ctx, request) } for what a person has to finish: { tab, title, button, rows, prefill }
+//                With `finish: { run, args }` the card can do it there: the owner's own yes runs the admin's own function
+//                in the owner's browser (admin/helper/finish.ts), one at a time. The helper never holds that power itself.
 //                or { run } for a job the page does itself. It changes nothing.
 //   facts(ctx)   what the AI is told about this part, by name; productFacts(book) the same for one product.
 //     undo     "remove" (only while it is exactly as made), or (data) -> { patch } or { left: why }

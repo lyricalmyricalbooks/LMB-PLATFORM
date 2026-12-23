@@ -15,6 +15,7 @@ const who = (email: string) => (email && email === auth.currentUser?.email ? "yo
 const WORDS: Record<HelperActivity["status"], [string, "success" | "warning" | "neutral"]> = {
   proposed: ["Waiting for a yes", "warning"], running: ["Under way", "success"], done: ["Done", "success"], partly: ["Partly done", "warning"],
   stopped: ["Stopped", "neutral"], undone: ["Undone", "neutral"], dismissed: ["Turned down", "neutral"], expired: ["Not answered", "neutral"], replaced: ["Replaced by a newer one", "neutral"],
+  started: ["Started, check it on its page", "warning"], failed: ["Didn’t go through", "warning"],
 };
 const AI: [string, string][] = [["deepseek", "DeepSeek"], ["gemini", "Gemini"]];
 const aiName = (model: string) => AI.find(([part]) => model.includes(part))?.[1] || model;
@@ -30,7 +31,7 @@ export function story(item: HelperActivity): [string, string][] {
   ];
 }
 
-const canUndo = (item: HelperActivity) => (item.type === "change" ? item.status === "done" || item.status === "partly"
+const canUndo = (item: HelperActivity) => (item.type === "change" ? !item.final && (item.status === "done" || item.status === "partly")
   : ["running", "stopped", "done"].includes(item.status) && item.steps.some((s) => s.status === "done"));
 
 const answered = (item: HelperActivity, over: object) => ({ ...item, ...over }) as HelperActivity;
