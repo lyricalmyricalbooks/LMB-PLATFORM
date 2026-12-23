@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useShopWords } from "../shopWords";
 import { noteShopHelper, shopActionsApi, shopHelperApi, type ShopHelperStatus } from "../shopHelper";
-import { HelperChat, SKILLS, type Skill } from "./HelperChat";
+import { HelperChat, useSkills, type Skill } from "./HelperChat";
 import type { ProductCard } from "./chat";
 import type { HelperHelp } from "./HelpAnswer";
 import { Activity } from "./activity";
@@ -17,6 +17,7 @@ const amount = (cents: number, currency: string) => new Intl.NumberFormat(undefi
 /** The Helper tab: the chat, with what it can do, activity and this month's cost beside it. */
 export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
   const w = useShopWords();
+  const skills = useSkills();
   const [activity, setActivity] = useState(false);
   const [settings, setSettings] = useState(false);
   const [remembered, setRemembered] = useState(false);
@@ -54,7 +55,7 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
       <aside className="hp-side" aria-label="Things the helper can do">
         <h2>Things I can do</h2>
         <ul className="hp-skills">
-          {SKILLS.map((s) => <li key={s.label}><button type="button" onClick={() => setStart({ skill: s, at: Date.now() })}><span><s.icon size={18} aria-hidden /></span>{w(s.label)}</button></li>)}
+          {skills.map((s) => <li key={s.label}><button type="button" onClick={() => setStart({ skill: s, at: Date.now() })}><span><s.icon size={18} aria-hidden /></span>{w(s.label)}</button></li>)}
         </ul>
         <button type="button" className="rp-link hp-past" onClick={() => setActivity(true)}>Activity{count}</button>
         <button type="button" className="rp-link hp-past" onClick={() => setRemembered(true)}>What I remember</button>

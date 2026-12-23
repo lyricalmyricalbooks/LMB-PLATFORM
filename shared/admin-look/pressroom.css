@@ -1449,6 +1449,9 @@ div.rp-listcard-main { cursor: default; }
 .rp:not(.studio-editor)[data-rp-appearance="dark"] { color-scheme: dark; }
 .rp:not(.studio-editor) ::-webkit-scrollbar-track { background: transparent; }
 .rp:not(.studio-editor) ::-webkit-scrollbar-thumb { background: var(--rp-scrollbar); }
+/* The menu stays black by day, so its scroll bar is a quiet dark one. */
+.rp:not(.studio-editor) .rp-sidebar { color-scheme: dark; }
+.rp:not(.studio-editor) .rp-sidebar::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--rp-rail-text) 32%, transparent); }
 
 /* Shell: ink rail, content column with a 48px gutter */
 .rp-workspace { padding: 0 var(--rp-gutter) 64px; }
