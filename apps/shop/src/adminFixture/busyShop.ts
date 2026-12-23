@@ -31,7 +31,7 @@ const PRODUCTS: P[] = [
 const product = (id: string) => PRODUCTS.find((p) => p[0] === id)!;
 
 export const BUSY_PRODUCTS = PRODUCTS.map(([id, title, price, stock, photo, category], i) => ({
-  id, slug: title.toLowerCase().replace(/ /g, "-"), title, authorName: "", retailPrice: price, stockLevel: stock, costPrice: Math.round(price * 0.42), trackInventory: true, kind: "other",
+  id, slug: title.toLowerCase().replace(/ /g, "-"), title, authorName: "", retailPrice: price, stockLevel: stock, costPrice: Math.round(price * 0.42), trackInventory: true, kind: "other", ...(["mug", "plates", "bowls"].includes(id) ? { shippingProfileId: "fragile" } : {}),
   status: id === "tee" ? "draft" : "published", categories: [category], isFeatured: i < 3, photos: [{ id: `ph-${id}`, url: photo, alt: title, altText: i % 3 ? `${title}, photographed on a table in daylight` : "" }], description: `<p>${title}.</p>`, weight: 300,
   metaDescription: i % 4 ? `${title}, made in small batches in our Toronto workshop. Free local pickup, and shipping across Canada and the United States.` : "",
   createdAt: at(120 - i * 5), updatedAt: at(i),
@@ -161,3 +161,27 @@ export const BUSY_POSTS = ([
 });
 export const BUSY_COLLECTIONS: Record<string, string[]> = { "Staff picks": ["mug", "cardigan", "print", "tea", "stool"], "Gifts under $40": ["candle", "notebook", "jam"] };
 export const BUSY_REVIEWED = ["mug", "scarf", "mug", "print", "candle", "tins"];
+
+/** Settings filled in, for judging the Settings pages (`?busy=1`). */
+export const BUSY_SETTINGS = {
+  info: { name: "Fern & Kiln", email: "hello@fernandkiln.example", description: "Stoneware, linen and small-batch things for the table, made by eleven makers we know by name." },
+  location: { street: "12 Example Street", city: "Hamilton", state: "Ontario", zip: "L8P 1A1", country: "Canada", phone: "" },
+  social: { instagram: "https://instagram.com/example" },
+  policies: { shipping: "Sent in two days." },
+  payments: { testMode: false, stripe: { connected: true, publicKey: "pk_live_exampleexampleexample1", secretKeyStored: true }, paypal: { connected: false },
+    manualMethods: [{ id: "m1", type: "bank", name: "e-Transfer", instructions: "Send it to hello@fernandkiln.example.", enabled: true }] },
+  taxes: { collect: true, setup: { country: "CA", registered: true, method: "regular", frequency: "quarterly", businessNumber: "123456789 RT0001", ratesChecked: "2026-12-05", doneAt: at(170) } },
+};
+export const BUSY_PRIVACY = [
+  { id: "pr1", email: "cleo.tran@example.com", type: "delete", status: "open", verified: true, createdAt: at(1), message: "Please remove my account." },
+  { id: "pr2", email: "gus.lind@example.com", type: "copy", status: "open", createdAt: at(3) },
+  { id: "pr3", email: "hana.ito@example.com", type: "copy", status: "done", createdAt: at(31) },
+];
+const flat = (id: string, name: string, base: number, additional: number, deliveryDays: string) => ({ id, name, type: "flat", enabled: true, base, additional, deliveryDays });
+export const BUSY_PROFILES = [
+  { id: "general-profile", name: "General", zones: [
+    { id: "z1", name: "Canada", countries: ["CA"], rates: [flat("r1", "Standard", 8, 3, "3-5")] },
+    { id: "z2", name: "United States", countries: ["US"], rates: [flat("r2", "Tracked", 14, 4, "5-10")] },
+    { id: "z3", name: "Everywhere else", countries: [], restOfWorld: true, rates: [flat("r3", "Airmail", 26, 9, "10-20")] }] },
+  { id: "fragile", name: "Fragile", zones: [{ id: "z4", name: "Canada", countries: ["CA"], rates: [flat("r4", "Packed by hand", 15, 6, "3-5")] }, { id: "z5", name: "Everywhere else", countries: [], restOfWorld: true, rates: [flat("r5", "Packed by hand", 48, 20, "10-20")] }] },
+];

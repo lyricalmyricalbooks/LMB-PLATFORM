@@ -134,7 +134,8 @@ export type PageSubLinks = { links: Array<{ id: string; label: string }>; curren
 export function PageTabs({ label, groups, current, onPick, column, searchable }: {
   label: string; current: string; onPick: (id: string) => void;
   /** A column of links under their headings, beside the page (Settings), instead of a row of pills. */ column?: boolean;
-  groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number; sub?: PageSubLinks }> }>;
+  groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number; sub?: PageSubLinks;
+    /** Drawn before the name in the column (Settings). */ icon?: React.ComponentType<any> }> }>;
   searchable?: { placeholder: string; match: (page: { id: string; label: string }, query: string) => boolean };
 }) {
   const [query, setQuery] = useState("");
@@ -177,7 +178,7 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
             {g.pages.map((p) => (
               <a key={p.id} href={`#${p.id}`} className="rp-page-tab" aria-current={current === p.id ? "page" : undefined}
                 onClick={(e) => { e.preventDefault(); onPick(p.id); }}>
-                {p.label}
+                {column && p.icon ? <span className="rp-page-tab-name"><p.icon size={17} strokeWidth={1.75} aria-hidden="true" />{p.label}</span> : p.label}
                 {!!p.badge && <span className="rp-nav-badge" aria-label={`${p.badge} need attention`}>{p.badge > 99 ? "99+" : p.badge}</span>}
               </a>
             )).flatMap((link, k) => {

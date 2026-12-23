@@ -2316,7 +2316,7 @@ let helperShown = false;
       reopen: () => ({ url: "https://checkout.example/card" }),
       upcoming: () => ({ bill: billing.cancelAtPeriodEnd ? null : { date: billing.currentPeriodEnd, lines: [{ words: "Colophon fee", amount: $(500).text }, { words: "Running cost, October 2026", amount: $(268).text }], subtotal: $(768).text, discount: founding ? $(125).text : "", tax: usd ? "" : $(founding ? 84 : 100).text, total: $((founding ? 643 : 768) + (usd ? 0 : founding ? 84 : 100)).text, cents: { beforeTax: founding ? 643 : 768, tax: usd ? 0 : founding ? 84 : 100 } } }),
       "payment-methods": () => ({ cards: [{ id: "pm_1", words: "Visa ending 4242", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, primary: true, expired: false }] }),
-      invoices: () => ({ invoices: [{ id: "in_1", number: "COL-0001", date: "2026-11-12T12:00:00Z", amount: "$8.36", tax: "$0.96", status: "paid", pdfUrl: null, pageUrl: null }], more: false, after: null }),
+      invoices: () => ({ invoices: new URLSearchParams(asked.toString()).get("busy") ? ["$8.36", "$8.14", "$7.42", "$7.03", "$6.60"].map((amount, i) => ({ id: `in_${i}`, number: `COL-000${5 - i}`, date: new Date(Date.UTC(2026, 10 - i, 12, 12)).toISOString(), amount, tax: "$0.90", status: "paid", pdfUrl: null, pageUrl: null })) : [{ id: "in_1", number: "COL-0001", date: "2026-11-12T12:00:00Z", amount: "$8.36", tax: "$0.96", status: "paid", pdfUrl: null, pageUrl: null }], more: false, after: null }),
       details: () => ({ details: { name: "Test Press", email: "owner@example.com", address: null, taxNumber: "", taxLabel: "GST/HST", plusTax: true, country: "CA" } }),
       "payment-way": () => ({ view: null }),
       "add-on": () => { const now = billing.addOns.bankFeed; billing = { ...billing, addOns: { bankFeed: { ...now, on: !now.on, banks: 0 } } }; return {}; },
@@ -2598,6 +2598,25 @@ if (new URLSearchParams(location.search).get("busy")) {
   const queue = reviewQueueData.load;
   const about = (d: any) => ({ id: d.id, data: () => ({ ...d.data(), bookId: busy.BUSY_REVIEWED[Number(d.id.slice(1)) - 1] }) });
   reviewQueueData.load = async (...a: Parameters<typeof queue>) => { const p = await queue(...a); return { ...p, recent: p.recent.map(about), pending: p.pending.map(about) } as any; };
+  // Settings: a shop with its name, address, payments and sales tax filled in, one waiting privacy request, and two-step
+  // sign-in on (`&twostep=off` before it is).
+  const { ratesFromSetup } = await import("../shared/salesTaxSetup");
+  const read = api.getSettings, tax = busy.BUSY_SETTINGS.taxes;
+  const filled = { ...busy.BUSY_SETTINGS, taxes: { ...tax, rates: ratesFromSetup(tax.setup as any) } };
+  api.getSettings = async () => ({ ...structuredClone(filled), ...(await read()) });
+  if (!new URLSearchParams(location.search).get("ship")) api.getShippingProfiles = async () => structuredClone(busy.BUSY_PROFILES);
+  api.getStripeWebhookStatus = async () => ({ ok: true });
+  let asked = [...busy.BUSY_PRIVACY];
+  api.listPrivacyRequests = async () => asked;
+  api.closePrivacyRequest = async (id: string) => { asked = asked.map((r) => (r.id === id ? { ...r, status: "closed" } : r)); };
+  const { securitySource } = await import("../app/admin/SecuritySettings");
+  let factors = new URLSearchParams(location.search).get("twostep") === "off" ? [] : [{ uid: "f1", factorId: "totp", displayName: "Authenticator app", enrollmentTime: "2026-11-03T12:00:00Z" }];
+  Object.assign(securitySource, {
+    user: () => ({ email: "owner@example.com" }),
+    two: () => ({ factors: () => factors, unenroll: async () => { factors = []; }, enroll: async () => { factors = [{ uid: "f1", factorId: "totp", displayName: "Authenticator app", enrollmentTime: new Date().toISOString() }]; },
+      newSecret: async () => ({ secretKey: "JBSWY3DPEHPK3PXP", generateQrCodeUrl: () => "otpauth://totp/Example:owner@example.com?secret=JBSWY3DPEHPK3PXP" }) }),
+    backup: () => ({ status: async () => ({ left: 8, madeAt: "2026-11-03T12:00:00Z" }), make: async () => ({ codes: Array.from({ length: 10 }, (_, i) => `ABCD${i}-FGHJK`), madeAt: new Date().toISOString() }) }),
+  });
   const base = stockroomApi.load;
   stockroomApi.load = async () => busy.busyRecords(await base());
 }

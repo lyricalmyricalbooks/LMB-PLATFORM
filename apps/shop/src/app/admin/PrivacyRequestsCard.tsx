@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { friendlyError } from "./settingsLayout";
-import { DestructiveButton, EmptyState, ErrorState, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { DestructiveButton, ErrorState, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { Board, BoardTile, Initials, InitialsStack } from "./riso/board";
+import { MoreMenu } from "./riso/calm";
+import "./settingsBoards.css";
 
 /**
  * Settings › General › Privacy requests. Shoppers ask from the order-tracking page
@@ -12,7 +15,7 @@ import { DestructiveButton, EmptyState, ErrorState, SecondaryButton, SectionCard
  * paid orders, which are tax and accounting records; orders that were never paid lose the
  * customer's details too, and gift cards lose names, emails and messages.
  */
-export function PrivacyRequestsCard() {
+export function PrivacyRequestsCard({ beside }: { /** The tile beside the requests (Backups). */ beside?: ReactNode } = {}) {
   const [requests, setRequests] = useState<any[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [email, setEmail] = useState("");
@@ -85,34 +88,36 @@ export function PrivacyRequestsCard() {
   const open = (requests || []).filter((r) => r.status === "open");
   const done = (requests || []).filter((r) => r.status !== "open").slice(0, 10);
   const row = (r: any) => (
-    <li key={r.id} className="rp-row" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--rp-hairline, currentColor)" }}>
-      <div style={{ minWidth: 0 }}>
-        <strong>{r.email}</strong>{" "}
-        <StatusBadge tone={r.status === "open" ? "warning" : "success"}>{r.status === "open" ? (r.type === "delete" ? "Wants data deleted" : "Wants a copy") : r.status}</StatusBadge>{r.verified === true && <>{" "}<StatusBadge tone="success">Signed in: address confirmed</StatusBadge></>}
-        <p className="rp-hint" style={{ margin: "4px 0 0" }}>{new Date(r.createdAt).toLocaleString()}{r.message ? ` · “${r.message}”` : ""}</p>
+    <li key={r.id} className="st-row">
+      <Initials name={r.email} size={40} />
+      <div className="st-row-words">
+        <span><strong>{r.email}</strong>{" "}
+          <StatusBadge tone={r.status === "open" ? "warning" : "success"}>{r.status === "open" ? (r.type === "delete" ? "Wants data deleted" : "Wants a copy") : r.status}</StatusBadge>{r.verified === true && <>{" "}<StatusBadge tone="info">Signed in: address confirmed</StatusBadge></>}</span>
+        <small>{new Date(r.createdAt).toLocaleDateString("en-CA", { day: "numeric", month: "short", year: "numeric" })}{r.message ? ` · “${r.message}”` : ""}</small>
       </div>
       {r.status === "open" && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="st-row-side">
           <SecondaryButton size="sm" disabled={!!busy} onClick={() => exportData(r.email, r.id)}>Download their data</SecondaryButton>
-          {r.type === "delete" && <DestructiveButton size="sm" disabled={!!busy} onClick={() => eraseData(r.email, r.id)}>{r.verified === true ? "Approve and delete their data" : "Delete their data"}</DestructiveButton>}
-          <SecondaryButton size="sm" disabled={!!busy} onClick={() => closeRequest(r)}>Close without action</SecondaryButton>
+          {r.type === "delete" && <DestructiveButton size="sm" disabled={!!busy} onClick={() => eraseData(r.email, r.id)}>{r.verified === true ? "Approve and delete" : "Delete their data"}</DestructiveButton>}
+          <MoreMenu label={`More for ${r.email}`} actions={[{ label: "Close without action", onSelect: () => void closeRequest(r) }]} />
         </div>
       )}
     </li>
   );
 
   return (
-    <SectionCard title="Privacy requests" description="Copy or erase a customer's data. Confirm by email first.">
-      {failed ? <ErrorState title="Couldn't load privacy requests" onRetry={load} />
-        : requests === null ? <p className="rp-hint">Loading…</p>
-        : open.length === 0 ? <EmptyState title="No open requests" description="New requests also arrive by email." icon="🔒" />
-        : <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{open.map(row)}</ul>}
-      {done.length > 0 && (
-        <details style={{ marginTop: 12 }}>
-          <summary>Recent handled requests</summary>
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{done.map(row)}</ul>
-        </details>
-      )}
+    <div className="rp-stack">
+      <Board label="Your data at a glance" wide>
+        <BoardTile title="Privacy requests" tone={open.length ? "apricot" : "lilac"}>
+          <p className="rp-btile-big" data-size="words">{failed ? "Not loaded" : requests === null ? "Loading…" : open.length === 0 ? "No open requests" : open.length === 1 ? "1 person is waiting" : `${open.length} people are waiting`}</p>
+          <p className="rp-btile-line">{open.length ? "Confirm by email first, then send or delete their data." : "Shoppers can ask for a copy of their data, or to have it deleted. New requests also arrive by email."}</p>
+          {open.length > 0 && <div className="rp-btile-foot"><InitialsStack names={open.map((r) => r.email)} /></div>}
+        </BoardTile>
+        {beside}
+      </Board>
+      {failed && <ErrorState title="Couldn't load privacy requests" onRetry={load} />}
+      {open.length > 0 && <SectionCard title="Waiting for you" collapsible={false}><ul className="st-rows">{open.map(row)}</ul></SectionCard>}
+      <SectionCard title="Look someone up" description="Copy or erase a customer's data. Confirm by email first.">
       <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginTop: 16 }}>
         <div style={{ flex: "1 1 240px" }}>
           <TextField label="Look up an email address" type="email" value={email} placeholder="customer@example.com" onChange={(e) => setEmail(e.target.value)} />
@@ -132,7 +137,14 @@ export function PrivacyRequestsCard() {
           <option value="remove-text">Blank the title and text</option>
         </SelectField>
       </div>
+      {done.length > 0 && (
+        <details style={{ marginTop: 12 }}>
+          <summary>Recent handled requests</summary>
+          <ul className="st-rows">{done.map(row)}</ul>
+        </details>
+      )}
+      </SectionCard>
       {confirmNode}
-    </SectionCard>
+    </div>
   );
 }
