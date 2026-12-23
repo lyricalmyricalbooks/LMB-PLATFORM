@@ -29,6 +29,16 @@ function firstPhoto(section: Section | undefined): Photo | null {
   return null;
 }
 
+/** The first card with words and no photo, in the list `key` (or the first list that has one). */
+function wordsTile(settings: any, key?: string): { key: string; card: any } | null {
+  for (const [k, list] of Object.entries(settings || {})) {
+    if (!Array.isArray(list) || (key && k !== key)) continue;
+    const card = list.find(c => own(c?.title) && !own(c?.imageUrl));
+    if (card) return { key: k, card };
+  }
+  return null;
+}
+
 /**
  * The five, in order. `live` is the published design, or null when nothing was ever published: whatever the owner has
  * published is theirs, sample words included, so a shop that likes its starter's headline isn't asked about it again.
@@ -48,11 +58,13 @@ export function yoursItems({ design, live, words = t => t, lookSeen }: {
     id: "name", what: "your shop name", spot: { kind: "name" },
     done: !!live || shopName(design) !== DEFAULT_SHOP_NAME || [design?.logoUrl, design?.logoText, design?.wordmarkPrimary].some(own),
   }];
-  const title = specs[0]?.settings?.title;
-  if (opening && own(title)) items.push({
-    id: "headline", what: "your headline", spot: { kind: "words", sectionId: opening.id, field: "title" },
-    done: kept || !(same(opening.settings?.title, title) || same(opening.settings?.title, words(String(title))))
-      || (!!liveOpening && same(liveOpening.settings?.title, opening.settings?.title)),
+  // An opening of tiles has no heading of its own: its headline is the first tile with words and no photo.
+  const words0 = specs[0]?.settings?.title, tiles = own(words0) ? null : wordsTile(specs[0]?.settings), tile = tiles && wordsTile(opening?.settings, tiles.key);
+  const title = tiles ? tiles.card.title : words0, now = tiles ? tile?.card.title : opening?.settings?.title;
+  const liveNow = tiles ? wordsTile(liveOpening?.settings, tiles.key)?.card.title : liveOpening?.settings?.title;
+  if (opening && own(title) && (!tiles || tile)) items.push({
+    id: "headline", what: "your headline", spot: { kind: "words", sectionId: opening.id, field: "title", blockId: tile?.card.id },
+    done: kept || !(same(now, title) || same(now, words(String(title)))) || (!!liveOpening && same(liveNow, now)),
   });
   const photo = firstPhoto(opening);
   if (opening && photo) items.push({

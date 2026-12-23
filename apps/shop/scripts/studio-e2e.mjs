@@ -3668,7 +3668,7 @@ await check("The green prompt: each Next goes to the place on the page, and what
   await asks("headline");
   if ((await f.locator("header .fm-logo").first().textContent()).trim() !== "Harbour Press") throw new Error("the header doesn't say the new name");
   await next.click(); await typing();
-  await page.keyboard.type("Pots for every day"); await page.keyboard.press("Enter");
+  await page.keyboard.type("Pots for every day"); await f.getByRole("button", { name: "Done", exact: true }).click(); // Enter starts a second line here
   await asks("photo");
   await next.click();
   await page.locator("[data-photo-panel], .studio-inspector").first().getByText("Choose a photo").waitFor({ timeout: 5000 });
@@ -3694,6 +3694,20 @@ await check("The green prompt: each Next goes to the place on the page, and what
   await page.locator('[data-studio-status="live"]').waitFor({ timeout: 8000 });
   if (await prompt.count()) throw new Error("the prompt stayed after publishing");
 }, "?starter=starter-gallery&starterPages=1&fresh=1#designer?yours=1");
+
+await check("The green prompt types on the tile when the opening is made of tiles", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const next = page.locator("[data-studio-yours]").getByRole("button"), f = page.frameLocator('iframe[title="Live preview"]');
+  await page.locator('[data-studio-yours="name"]').waitFor({ timeout: 6000 });
+  await next.click(); await f.locator("[contenteditable]:focus").waitFor({ timeout: 6000 });
+  await page.keyboard.type("Harbour Soap"); await page.keyboard.press("Enter");
+  await page.locator('[data-studio-yours="headline"]').waitFor({ timeout: 6000 });
+  await next.click(); await f.locator(".fm-tile-words [contenteditable]:focus, .fm-tile-title:focus").first().waitFor({ timeout: 6000 });
+  await page.keyboard.type("Soap by post"); await f.getByRole("button", { name: "Done", exact: true }).click(); // Enter starts a second line here
+  await page.locator('[data-studio-yours="photo"]').waitFor({ timeout: 6000 });
+  await f.locator(".fm-tile-title", { hasText: "Soap by post" }).waitFor({ timeout: 5000 });
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/yours-tile.png` });
+}, "?starter=starter-ritual&starterPages=1&fresh=1#designer?yours=1");
 
 // Ask the Helper (23 December 2026): a change said in words shows on the page at once and is in no draft until Keep it;
 // each has its own Undo, Before shows the page as it was, and one yes in the chat publishes. The answers are the fixture's.
