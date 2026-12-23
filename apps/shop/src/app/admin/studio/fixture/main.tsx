@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import "../../../../styles/index.css";
 import "../../../../styles/adminCompat.css";
 import { adminApi } from "../../api";
+import { auditLog } from "../../auditLog";
 import { StudioEditor } from "../StudioEditor";
 import { TOUR_KEY } from "../StudioTour";
 import { createStudioFixture, installFakeStudioApi } from "./fakeStudioApi";
@@ -152,6 +153,8 @@ if (new URLSearchParams(location.search).has("apps")) {
 const sellsAnswer = new URLSearchParams(location.search).get("sells");
 if (sellsAnswer) fixture.settings.sells = sellsAnswer;
 installFakeStudioApi(adminApi as any, fixture);
+// The activity log is a real database write: without this a publish here waits for an answer that never comes.
+auditLog.record = async () => {};
 (window as any).__studioFixture = fixture;
 // AI writing (3.0 phase 8): browser checks set `__studioFixture.aiAnswer(body) → { status, data }`; without it the
 // shop behaves as if no AI key was saved. Every request is recorded like a save.

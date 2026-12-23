@@ -1581,10 +1581,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setHelperOpen(on); setHelperDesign(null); setHelperSide("after");
     if (on) { setAdding(null); setMobilePanel("preview"); setMode("edit"); }
   };
+  // The page picker's short names, said in full: "Product" beside "Shop page" reads as one product.
+  const helperPages = useMemo(() => templates.map(t => ({ ...t, label: /^home$/i.test(t.label) ? "Home page" : t.id === "productPage" ? "Product page" : t.label })), [templates]);
   const helperCtx = useMemo<SiteCtx | null>(() => (helperOpen ? {
-    design, surface: template.id, pageName: /^home$/i.test(template.label) ? "Home page" : template.id === "productPage" ? "Product page" : template.label,
-    templates, pages, books, settings, words: shopWords, selectedId,
-  } : null), [helperOpen, design, template.id, template.label, templates, pages, books, settings, shopWords, selectedId]);
+    design, surface: template.id, pageName: helperPages.find(t => t.id === template.id)?.label || template.label,
+    templates: helperPages, pages, books, settings, words: shopWords, selectedId,
+  } : null), [helperOpen, design, template.id, template.label, helperPages, pages, books, settings, shopWords, selectedId]);
   // A card in the chat can open another admin page: unsaved edits here are asked about first, as Exit does.
   const leaving = async (go: () => void) => {
     if ((dirtyDraft || draftPage) && !(await askConfirm({ title: "Leave without saving?", message: "You have unsaved edits. They stay recoverable on this device, but they are not saved as your draft.", confirmLabel: "Leave Studio" }))) return;

@@ -276,6 +276,9 @@ export const TASKS = [
   t("Change the big heading on my home page to Made in Toronto", act("site.words", { section: "hero", which: "heading", to: "Made in Toronto" })),
   t("Hide the newsletter part of my home page", act("site.show", { section: "letter", shown: "no" })),
   t("Move our story to the bottom of the home page", act("site.move", { section: "story", where: "bottom" })),
+  // What needs to be seen is done beside the page in Studio (siteTasks.mjs tests that half).
+  t("Change the fonts on my website", act("site.design", {})),
+  t("Move the logo to the middle of the header", act("site.design", {})),
   t("Make a page about how to look after candles", act("page.draft", { title: "Candle care", body: "Trim the wick." })),
   t("I spent $42.50 on bubble wrap yesterday", act("expense.log", { what: "Bubble wrap", amount: 42.5, day: "2026-12-21", category: "Packaging Materials" })),
   t("Let's count the stock", act("stock.count")),

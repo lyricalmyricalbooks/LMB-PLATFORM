@@ -90,7 +90,7 @@ export function StudioHelper(p: Props) {
     if (status === "replaced") return null;
     if (status === "kept") return <div className="hp-card" data-status="done" data-helper-kept><p className="hp-title">Kept in your draft: {listed(list)}</p></div>;
     if (status === "back") return <div className="hp-card"><p className="rp-hint">Put back as it was.</p></div>;
-    const wrote = list.some((e) => e.key.startsWith("words:") || e.key.startsWith("card:") || e.key.startsWith("label:") || e.key.startsWith("add:"));
+    const wrote = list.some((e) => /words|^(card|label|add|link|foot|piece|announce|out)\b/.test(e.key));
     return (
       <div className="hp-card" data-helper-changes>
         <ul className="sh-list">

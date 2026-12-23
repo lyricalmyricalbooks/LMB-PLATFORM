@@ -182,7 +182,7 @@ export async function sayInStudio(words: string, work: (words: string) => Promis
     const got = await work(text);
     thinking = false; emit();
     if (got) { got.forEach((m) => add({ from: "helper", ...m })); return; }
-  } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); return; }
+  } catch (error) { thinking = false; add({ from: "helper", error: error instanceof TypeError ? "That didn’t work, so nothing was changed. Check your connection and try again." : messageOf(error) }); return; }
   const known = find?.(text);
   if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
   await ask(text, find);

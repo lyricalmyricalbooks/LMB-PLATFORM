@@ -81,6 +81,9 @@ export const plain = (value: unknown) => String(displayValue(value) ?? "").repla
 export function partName(section: Section, words: (t: string) => string = (t) => t): string {
   const s = section.settings || {}, card = cardsOf(section)[0];
   const title = [s.title, s.headline, s.sectionTitle, s.heading, card && section.type === "SlideshowSection" ? card.title : ""].map(plain).find(Boolean);
+  // A part with only running words goes by its first ones ("We fire the kiln once…"), not by what kind of part it is.
+  const said = !title && !section.label ? plain(s.html || s.body || s.text).replace(/^[“"‘']+/, "") : "";
+  if (said && !said.includes("{{")) return said.length > 32 ? `${said.slice(0, 30).trim()}…` : said;
   const kind = section.label || words(partOf(section.type)?.label || metaOf(section.type)?.label || "Part");
   return title && !title.includes("{{") ? (title.length > 44 ? `${title.slice(0, 42)}…` : title) : kind;
 }
