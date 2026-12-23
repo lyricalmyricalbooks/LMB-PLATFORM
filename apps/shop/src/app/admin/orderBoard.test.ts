@@ -41,6 +41,6 @@ describe("the Orders page's tiles and steps", () => {
   it("lists parcels on their way, the longest out first, and marks a late one", () => {
     const sent = (id: string, days: number) => order({ id, status: "shipped", fulfillmentStatus: "shipped", shippedAt: ago(days) });
     const out = onTheWay([sent("b", 2), sent("c", 20), order({ id: "d" })], false, NOW);
-    expect(out.map((p) => [p.order.id, p.note, p.late])).toEqual([["c", "Sent 20 days ago, check on it", true], ["b", "Sent 2 days ago", false]]);
+    expect(out.map((p) => [p.order.id, p.note, p.late])).toEqual([["c", "Out 20 days, check on it", true], ["b", "Sent 2 days ago", false]]);
   });
 });

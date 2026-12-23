@@ -75,9 +75,10 @@ export function onTheWay(orders: any[], showTest = false, now = Date.now()): Arr
   return (orders || []).filter((o) => o && (showTest || o.isTest !== true) && inListFilter(o, "transit"))
     .sort((a, b) => (Date.parse(a.shippedAt || "") || orderTime(a)) - (Date.parse(b.shippedAt || "") || orderTime(b)))
     .map((order) => {
-      const days = fulfillmentMethod(order) === "shipping" ? daysInTransit(order, now) : null;
+      const method = fulfillmentMethod(order);
+      const days = method === "shipping" ? daysInTransit(order, now) : null;
       const late = isOverdueInTransit(order, now);
-      const sent = days === null ? "Out for delivery" : days < 1 ? "Sent today" : `Sent ${days} day${days === 1 ? "" : "s"} ago`;
-      return { order, late, note: late ? `${sent}, check on it` : sent };
+      const sent = days === null ? (method === "local_delivery" ? "Out for delivery" : "On its way") : days < 1 ? "Sent today" : `Sent ${days} day${days === 1 ? "" : "s"} ago`;
+      return { order, late, note: late ? `Out ${days} days, check on it` : sent };
     });
 }
