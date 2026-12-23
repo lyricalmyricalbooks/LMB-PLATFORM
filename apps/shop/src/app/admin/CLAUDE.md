@@ -26,6 +26,9 @@ another admin call takes it from its own small file the same way. `adminApiImpor
   Tile colours mean one thing: apricot needs you, mint money or working, sky stock, lilac people. When the wide tile holds
   the page's black button, the title row's button is secondary. No number shows both in a tile and a filter. Judge a page
   with `admin-fixture.html?page=…&busy=1`. Older pages build tops from `riso/calm.tsx` (`FilterTiles`, `Toolbar`, `NotesLine`, `MoreMenu`); `scripts/page-budget-check.mjs` checks every page in CI. Dialogs, side panels and menus follow the same rules.
+- **Judge speed with years of records** (`?busy=years`, `pnpm run test:admin-speed`), never the small samples. Dates per row
+  use `dateFormat` (`src/shared/dateFormats.ts`); a table's last row drops its line with `--rp-row-line: 0` on the row,
+  never `tr:last-child td` (`adminSpeed.test.ts`; why: `docs/agent-notes/admin/2026-12-23-admin-speed.md`).
 - Never show raw `err.message` (`plainError.ts`, `friendlyError`, `loginError.ts`). Settings card descriptions stay one line of 70 characters at most (`settingsWording.test.ts`). Keep words lean: one short line per card.
 - Partner logos come only from `shared/brand-logos`; never redraw or recolour one, never show a rival shop builder's. Words a press sees never name another shop system (`shopMove.test.ts`, `SHAPE_WORDS`); only files inside a download may.
 - Every list of choices about the owner's business (what they sell, what people book, reasons) ends in Something else

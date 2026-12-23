@@ -11,7 +11,7 @@ export type TemplateId =
   | "order_confirmation" | "order_pending_payment" | "shipping_confirmation" | "abandoned_cart" | "order_cancelled"
   | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request"
   | "payment_link" | "payment_link_reminder" | "part_shipped" | "carrier_delivery_update" | "request_received" | "payment_failed"
-  | "order_picked_up" | "still_thinking";
+  | "order_picked_up" | "still_thinking" | "price_drop" | "first_hello" | "missed_you";
 
 export type TemplateFields = {
   subject: string; body: string; buttonText: string; signoff: string; enabled?: boolean;
@@ -38,6 +38,9 @@ export const PLACEHOLDERS: Record<TemplateId, string[]> = {
   contact_reply: ["customer_name", "email", "shop_name"],
   review_request: ["customer_name", "order_id", "book_titles", "items_table", "shop_name"],
   still_thinking: ["item_title", "item_price", "items_table", "shop_name"],
+  price_drop: ["item_title", "item_price", "price_off", "items_table", "shop_name"],
+  first_hello: ["customer_name", "item_title", "items_table", "shop_name"],
+  missed_you: ["customer_name", "items_table", "shop_name"],
   gift_card: ["recipient_name", "sender_name", "amount", "code", "message", "expires", "shop_url", "shop_name"],
 };
 
@@ -56,7 +59,7 @@ const requiredLines = (templateId: TemplateId, language: EmailLanguage) =>
 const SAMPLE: Record<string, string> = {
   items_list: "1 × Visions of Toronto",
   request: "return",
-  item_title: "Visions of Toronto", item_price: `${MONEY_SIGN}35.00`,
+  item_title: "Visions of Toronto", item_price: `${MONEY_SIGN}35.00`, price_off: `${MONEY_SIGN}9`,
   book_titles: "Visions of Toronto", customer_name: "Julianne Smith", order_id: "LM-98241", tracking_carrier: HOME_CARRIER, tracking_number: "123456789012",
   total_price: `${MONEY_SIGN}45.00`, payment_method: BANK_TRANSFER_FULL, email: "julianne@reader.example", status: "out for delivery",
   tracking_url: "#", cart_url: "#", order_url: "#", shipping_method: SAMPLE_CARRIER_SERVICE,
@@ -100,7 +103,7 @@ export function templateProblems(templateId: TemplateId, fields: TemplateFields,
     out.push({ tone: "warning", text: `${[...unknown].map(n => `{{${n}}}`).join(", ")} ${unknown.size === 1 ? "isn't a detail" : "aren't details"} this email can fill in, so ${unknown.size === 1 ? "it's" : "they're"} left blank. Take ${unknown.size === 1 ? "it" : "them"} out and use the Add buttons instead.` });
   }
   const outsideBody = [fields.subject, fields.buttonText, fields.signoff].some(v => /\{\{\s*items_table\s*\}\}/.test(String(v ?? "")));
-  if (outsideBody) out.push({ tone: "warning", text: `{{items_table}} is ${templateId === "still_thinking" ? "the picture and price" : "the order table"}, so it only works in the body copy. Anywhere else it will be left blank.` });
+  if (outsideBody) out.push({ tone: "warning", text: `{{items_table}} is ${templateId === "still_thinking" || templateId === "price_drop" ? "the picture and price" : templateId === "first_hello" ? "the picture" : templateId === "missed_you" ? "the newest products" : "the order table"}, so it only works in the body copy. Anywhere else it will be left blank.` });
   if (!String(fields.subject ?? "").trim()) out.push({ tone: "danger", text: "The subject is empty, so the usual one goes out." });
   if (!String(fields.body ?? "").trim()) out.push({ tone: "danger", text: "The message is empty, so the usual words go out." });
   for (const [token, line] of Object.entries(requiredLines(templateId, language))) {

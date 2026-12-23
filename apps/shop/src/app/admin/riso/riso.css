@@ -363,7 +363,7 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-table-wrap { width: 100%; overflow-x: auto; }
 .rp-table { width: 100%; border-collapse: collapse; font-size: var(--rp-text-sm); }
 .rp-table th { text-align: left; padding: 12px 16px; font-size: var(--rp-text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rp-text-subtle); background: var(--rp-surface-2); border-bottom: var(--rp-hair) solid var(--rp-border); white-space: nowrap; }
-.rp-table td { padding: 14px 16px; border-bottom: 1px solid var(--rp-divider); vertical-align: middle; color: var(--rp-text); }
+.rp-table td { padding: 14px 16px; border-bottom: var(--rp-row-line, 1px solid var(--rp-divider)); vertical-align: middle; color: var(--rp-text); }
 .rp-table tbody tr:hover { background: var(--rp-surface-2); }
 .rp-num { text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -435,8 +435,10 @@ div.rp-listcard-main { cursor: default; }
 .rp-tablecard { background: var(--rp-surface); border-radius: var(--rp-radius-lg); padding: 8px 22px; overflow-x: auto; }
 .rp-tablecard table { width: 100%; border-collapse: collapse; font-size: var(--rp-text-base); }
 .rp-tablecard th { padding: 16px 12px 14px 0; text-align: left; font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--rp-text-muted); border-bottom: 1px solid var(--rp-border); white-space: nowrap; }
-.rp-tablecard td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--rp-border); vertical-align: middle; color: var(--rp-text); }
-.rp-tablecard tbody tr:last-child td { border-bottom: 0; }
+.rp-tablecard td { padding: 12px 12px 12px 0; border-bottom: var(--rp-row-line, 1px solid var(--rp-border)); vertical-align: middle; color: var(--rp-text); }
+/* No line under the last row. The row says so and its cells read it: `tr:last-child td` made the browser recheck every
+   cell of a long table each time a window opened over the page (23 December 2026). */
+.rp-tablecard tbody tr:last-child { --rp-row-line: 0; }
 .rp-tablecard :is(th, td):last-child { padding-right: 0; }
 .rp-tablecard .rp-tc-end { text-align: right; white-space: nowrap; }
 .rp-tablecard .rp-tc-sub { display: block; margin-top: 2px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); overflow-wrap: anywhere; }
@@ -1629,10 +1631,10 @@ div.rp-listcard-main { cursor: default; }
   height: 40px; padding: 0 16px; background: var(--rp-surface); color: var(--rp-text-subtle); border-bottom: 1px solid var(--rp-divider);
   font: 500 12.5px/1.2 var(--rp-font-body); letter-spacing: 0; text-transform: none;
 }
-.rp:not(.studio-editor) .rp-table td { height: 56px; padding: 8px 16px; font-size: 14px; border-bottom: 1px solid var(--rp-divider); }
+.rp:not(.studio-editor) .rp-table td { height: 56px; padding: 8px 16px; font-size: 14px; border-bottom: var(--rp-row-line, 1px solid var(--rp-divider)); }
 .rp:not(.studio-editor) .rp-table th:first-child, .rp:not(.studio-editor) .rp-table td:first-child { padding-left: 20px; }
 .rp:not(.studio-editor) .rp-table th:last-child, .rp:not(.studio-editor) .rp-table td:last-child { padding-right: 20px; }
-.rp:not(.studio-editor) .rp-table tbody tr:last-child td { border-bottom: 0; }
+.rp:not(.studio-editor) .rp-table tbody tr:last-child { --rp-row-line: 0; }
 .rp:not(.studio-editor) .rp-table tbody tr:hover { background: var(--rp-canvas); }
 .rp:not(.studio-editor) .rp-pagination { padding: 12px 20px; font-size: 13px; color: var(--rp-text-subtle); }
 @media (max-width: 767px) {
@@ -2009,7 +2011,7 @@ div.rp-listcard-main { cursor: default; }
 .rp-store-switch { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; margin: 0; border: 0; border-radius: 14px; background: transparent; color: var(--rp-rail-text, var(--rp-text)); text-align: left; cursor: pointer; font: inherit; }
 .rp-store-switch:hover, .rp-store-switch[aria-expanded="true"] { background: var(--rp-rail-hover, var(--rp-surface-2)); }
 .rp-store-switch .rp-brand-text { flex: 1; min-width: 0; }
-.rp-store-switch .rp-wordmark { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.1rem; color: var(--rp-rail-hover-strong, var(--rp-text)); }
+.rp-store-switch .rp-wordmark { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.1rem; color: inherit; }
 .rp-store-tag { display: block; margin-top: 2px; font-family: var(--rp-font-mono, monospace); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rp-rail-text-faint, var(--rp-text-muted)); }
 .rp-store-menu { left: 0; right: 0; min-width: 0; width: auto; border-radius: 18px; }
 .rp-store-menu a.rp-menu-item { text-decoration: none; }

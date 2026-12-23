@@ -167,6 +167,10 @@ function privacyActions({
     const memberGifts = Object.assign([...new Map([...giftsBought, ...giftsReceived].map((d) => [d.id, d])).values()], { truncated: !!(giftsBought.truncated || giftsReceived.truncated) });
     // The product they last looked at, for the "Still on your mind?" email (stillThinking.js).
     const look = await db.collection("productLooks").doc(optOutId(email)).get();
+    // The hello and "we've missed you" emails they had (bringBack.js).
+    const returnEmails = await db.collection("returnEmails").doc(optOutId(email)).get();
+    // What they saved, for the "It's cheaper now" email (priceDrop.js).
+    const savedList = await db.collection("savedProducts").doc(optOutId(email)).get();
     // Which newsletters they opened and clicked (newsletterResults.js).
     const newslettersRead = await readerHistory(db, optOutId(email));
     // Private fulfilment notes kept about the person's orders (admin-only order-operations).
@@ -178,7 +182,7 @@ function privacyActions({
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
       : [];
     const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals]].filter(([, d]) => d.truncated).map(([n]) => n);
-    return { orders, alerts, carts, contacts, messages, newsletter, user, profile, reviews, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, memberGifts, rentals, operations, look, newslettersRead, incompleteScan };
+    return { orders, alerts, carts, contacts, messages, newsletter, user, profile, reviews, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, memberGifts, rentals, operations, look, returnEmails, savedList, newslettersRead, incompleteScan };
   }
 
   // The personal-data file for one person: what the admin downloads, and what a signed-in shopper downloads for themselves.
@@ -218,6 +222,8 @@ function privacyActions({
       // Rentals: the item, times and money; the link keys, card ids and payment pages stay out (the card's last four stay).
       rentals: rows(data.rentals || []).map(({ keyHashes, pendingKey, sessions, paymentIntent, extraPages, feeCharging, mode, card, ...r }) => ({ ...r, ...(card ? { card: { brand: card.brand || "", last4: card.last4 || "" } } : {}) })),
       lastLookedAt: data.look?.exists ? { productId: data.look.data().bookId, at: data.look.data().at, emailedAbout: data.look.data().sent || [] } : null,
+      bringBackEmails: data.returnEmails?.exists ? { helloAt: data.returnEmails.data().helloAt || null, missedYouAt: data.returnEmails.data().missedAt || null } : null,
+      savedProducts: data.savedList?.exists ? { productIds: data.savedList.data().items || [], at: data.savedList.data().at || null, lastEmailedAt: data.savedList.data().lastToldAt || null } : null,
       newsletters: (data.newslettersRead || []).map(({ snap, subject }) => { const { at, openedAt, firstClickAt, clickedAt } = snap.data(); return { subject, sentAt: at || null, openedAt: openedAt || null, firstClickAt: firstClickAt || null, clickedAt: clickedAt || null }; }),
       emailDeliveryLog: rows(data.emailRows).map(({ toLower, ...row }) => row),
       emailsWaitingToSend: data.queuedEmails.map(d => publicOutboxEntry(d.id, d.data())),
@@ -310,6 +316,8 @@ function privacyActions({
       // Their tell-a-friend link stops working (tellFriend.js).
       ops.push(b => b.delete(db.collection("referralCodes").doc(referralCodeFor(email))));
       if (data.look?.exists) ops.push(b => b.delete(data.look.ref));
+      if (data.savedList?.exists) ops.push(b => b.delete(data.savedList.ref));
+      if (data.returnEmails?.exists) ops.push(b => b.delete(data.returnEmails.ref));
       if (data.intro?.exists) ops.push(b => b.delete(data.intro.ref));
       if (data.profile?.exists) ops.push(b => b.delete(data.profile.ref));
       for (const r of data.reviews) ops.push(b => b.update(r.ref, reviewErasure(reviewMode)));

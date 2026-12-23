@@ -254,7 +254,8 @@ function MobileNavTabs({ design, d, groups, bookings, showThemeToggle, pathname,
   };
   const size = Number(d.mobileNavTabSize) > 0 ? Number(d.mobileNavTabSize) : 14;
   return <nav aria-label={getCopy(design, "ariaMainNavigation")} className="md:hidden border-t border-current/20" data-ga-menu="phone" data-studio-target="style:header|menus:categories|copy:Header" data-studio-label="Mobile navigation">
-    <div ref={rowRef} className="fm-mobile-tabs flex items-stretch gap-6 overflow-x-auto whitespace-nowrap px-6" style={{ scrollbarWidth: "none", fontSize: size }}>
+    {/* relative: the light and dark switch has an icon and a hidden label placed by position; only a positioned row keeps them from widening the whole page. */}
+    <div ref={rowRef} className="fm-mobile-tabs relative flex items-stretch gap-6 overflow-x-auto whitespace-nowrap px-6" style={{ scrollbarWidth: "none", fontSize: size }}>
       {tabs.map(tab)}
       {secondary.length > 0 && <div role="group" aria-label={getCopy(design, "secondaryNavigationAria")} className="contents" data-studio-target="menus:header-order|style:header|copy:Header" data-studio-label="Publisher navigation">{secondary.map(tab)}</div>}
       {extras.map(tab)}

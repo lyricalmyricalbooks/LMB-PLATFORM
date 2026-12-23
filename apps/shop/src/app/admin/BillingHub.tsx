@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { CreditCard, ExternalLink, Plus } from "lucide-react";
+import { CreditCard, DoorClosed, ExternalLink, Plus, Store } from "lucide-react";
 import {
   DataTable, Dialog, EmptyState, ErrorState, LoadingState, PrimaryButton, SecondaryButton, SectionCard, SelectField,
   StatusBadge, TextField, useConfirm,
 } from "./riso/components";
+import { Bars, Board, BoardTile } from "./riso/board";
+import { StIcon } from "./settingsBoards";
 import { printBill } from "./billPaper";
 import { RunningCostCard } from "./RunningCosts";
 import { ShopHelperCard } from "./ShopHelperCard";
@@ -160,10 +162,11 @@ export function PlanPage({ plan }: Hub) {
     ? <><s className="rp-hint">{billing.price}</s> {priceWords(billing, billing.founding.price)}<span style={{ display: "block", marginTop: 6 }}><StatusBadge tone="success">Founding: {billing.founding.percentOff}% off the fee for good</StatusBadge></span></>
     : priceWords(billing);
 
-  const facts: Array<[string, ReactNode]> = [["Plan", billing.planName || "Not chosen yet"], ["Price", price]];
-  if (billing.status === "trialing" && billing.trialEnd) facts.push(["Free trial ends", `${planDate(billing.trialEnd)}${billing.trialDaysLeft !== null ? ` (${billing.trialDaysLeft <= 1 ? "last day" : `${billing.trialDaysLeft} days left`})` : ""}`]);
-  if (billing.nextPaymentAt) facts.push(["Next payment", planDate(billing.nextPaymentAt)]);
-  if (billing.cancelAtPeriodEnd && !ended) facts.push(["Plan ends", planDate(billing.cancelEndsAt ?? (billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd))]);
+  // The dates go on the tile; anything unusual (an app closing, a closed app's records, the emails' language) under it.
+  const when: Array<[string, ReactNode]> = [], facts: Array<[string, ReactNode]> = [];
+  if (billing.status === "trialing" && billing.trialEnd) when.push(["Free trial ends", `${planDate(billing.trialEnd)}${billing.trialDaysLeft !== null ? ` (${billing.trialDaysLeft <= 1 ? "last day" : `${billing.trialDaysLeft} days left`})` : ""}`]);
+  if (billing.nextPaymentAt) when.push(["Next payment", planDate(billing.nextPaymentAt)]);
+  if (billing.cancelAtPeriodEnd && !ended) when.push(["Plan ends", planDate(billing.cancelEndsAt ?? (billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd))]);
   // Changed your mind: one click takes the plan back to one with every app open now (keep-closing-apps).
   if (billing.appsClosing) facts.push(["Closing", <>
     <span style={{ display: "block" }}>{`${appsInWords(billing.appsClosing.apps).replace(/^./, (c) => c.toUpperCase())} on ${planDate(billing.appsClosing.at)}`}</span>
@@ -194,7 +197,6 @@ export function PlanPage({ plan }: Hub) {
       {EMAIL_LANGUAGES.map((c) => <option key={c.value} value={c.value} lang={c.value === "fr" ? "fr" : undefined}>{c.label}</option>)}
     </SelectField>
   </>]);
-  facts.push(["Card", billing.card?.words ?? (billing.paymentWay === "payAsYouSell" ? "Not needed while you pay as you sell" : "No card yet")]);
 
   const askPreview = (to: PlanId) => change.run("preview", async () => {
     setDropReason("");
@@ -208,30 +210,31 @@ export function PlanPage({ plan }: Hub) {
 
   return (
     <div className="rp-stack" style={{ gap: 16 }} data-billing-hub="plan">
-      <SectionCard title="Your plan" actions={<StatusBadge tone={badge.tone}>{badge.word}</StatusBadge>} collapsible={false}>
-        <div className="rp-stack" style={{ gap: 16 }}>
-          <Facts rows={facts} />
+      <Board label="Your plan at a glance" wide>
+        <BoardTile title="Your plan" tone={ended || billing.cancelAtPeriodEnd || badge.tone === "danger" || badge.tone === "warning" ? "apricot" : "mint"} aside={<StatusBadge tone={badge.tone}>{badge.word}</StatusBadge>}>
+          <p className="rp-btile-big" data-size="name">{billing.planName || "Not chosen yet"}</p>
+          <p className="rp-btile-line">{price}</p>
+          {when.length > 0 && <dl className="st-dl">{when.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
           {billing.cancelAtPeriodEnd && !ended && (
-            <div className="flex flex-wrap gap-3 items-center">
+            <div className="rp-btile-foot">
               <PrimaryButton busy={change.busy === "keep"} onClick={() => void change.run("keep", () => billingCall(plan, "keep"))}>Keep my plan</PrimaryButton>
-              <span className="rp-hint">Your shop stays open until then either way.</span>
+              <span className="rp-btile-note">Your shop stays open until then either way.</span>
             </div>
           )}
-          <TwoStepNote answer={answer} />
-        </div>
-      </SectionCard>
-
-      <Problem error={change.error} />
-
-      {!ended && (
-        // One plan for every shop (10 November 2026): what it includes, and, for a shop still on an older plan, the move.
-        <SectionCard title="What's included" description="Every shop gets your website and your stockroom, kept in step." collapsible={false}>
-          {billing.plan === "both"
-            ? <p className="rp-hint" style={{ margin: 0 }}>{`${billing.price} a month${billing.plusTax ? " plus tax" : ""}, plus what your shop costs to run.`}</p>
-            : <div><PrimaryButton busy={change.busy === "preview"} onClick={() => void askPreview("both")}>Get the website and stockroom</PrimaryButton>
-              <p className="rp-hint" style={{ margin: "8px 0 0" }}>Same fee. Happens on its own overnight if you'd rather wait.</p></div>}
+        </BoardTile>
+        <BoardTile title="Paid with">
+          {billing.card
+            ? <span className="st-card" data-big=""><span>{billing.card.words}{billing.card.expMonth && billing.card.expYear ? <small>Expires {String(billing.card.expMonth).padStart(2, "0")}/{billing.card.expYear}</small> : null}</span></span>
+            : <p className="rp-btile-empty">{billing.paymentWay === "payAsYouSell" ? "No card needed while you pay as you sell." : "No card yet"}</p>}
+        </BoardTile>
+      </Board>
+      {(facts.length > 0 || answer.changesNeedTwoStep) && (
+        <SectionCard title="About your plan" collapsible={false}>
+          <div className="rp-stack" style={{ gap: 16 }}>{facts.length > 0 && <Facts rows={facts} />}<TwoStepNote answer={answer} /></div>
         </SectionCard>
       )}
+
+      <Problem error={change.error} />
 
       {!ended && billing.addOns?.bankFeed && <AddOnsCard plan={plan} addOn={billing.addOns.bankFeed} change={change} />}
 
@@ -247,10 +250,23 @@ export function PlanPage({ plan }: Hub) {
         </SectionCard>
       )}
 
-      {/* Closing the shop has its own page, Settings › Close shop (CloseShopCard.tsx): download, close, what happens next. */}
+      {/* One plan for every shop (10 November 2026): what it includes and, on an older plan, the move. Closing the shop has
+          its own page, Settings › Close shop (CloseShopCard.tsx). */}
       {!ended && (
-        <SectionCard title="Close your shop" description="Download everything, then close. 90 days to change your mind." collapsible={false}>
-          <div><a className="rp-btn rp-btn-secondary" href="#settings/close">Close your shop</a></div>
+        <SectionCard title="What's included" collapsible={false}>
+          <ul className="st-rows">
+            <li className="st-row">
+              <StIcon tone="mint"><Store size={18} /></StIcon>
+              <span className="st-row-words"><strong>Your website and your stockroom, kept in step</strong>
+                <small>{billing.plan === "both" ? `${billing.price} a month${billing.plusTax ? " plus tax" : ""}, plus what your shop costs to run.` : "Same fee. Happens on its own overnight if you'd rather wait."}</small></span>
+              {billing.plan !== "both" && <span className="st-row-side"><PrimaryButton busy={change.busy === "preview"} onClick={() => void askPreview("both")}>Get the website and stockroom</PrimaryButton></span>}
+            </li>
+            <li className="st-row">
+              <StIcon><DoorClosed size={18} /></StIcon>
+              <span className="st-row-words"><strong>Leaving?</strong><small>Download everything, then close. 90 days to change your mind.</small></span>
+              <span className="st-row-side"><a className="rp-btn rp-btn-secondary rp-btn-sm" href="#settings/close">Close your shop</a></span>
+            </li>
+          </ul>
         </SectionCard>
       )}
 
@@ -273,6 +289,9 @@ export function PlanPage({ plan }: Hub) {
     </div>
   );
 }
+
+/** "CA$1,008.36" as 1008.36: how tall its bar is. 0 when there is no number in it. */
+export const billAmount = (words: string) => Number(String(words).replace(/[^0-9.]/g, "")) || 0;
 
 const EMPTY_ADDRESS = { line1: "", line2: "", city: "", state: "ON", postalCode: "", country: "CA" };
 
@@ -356,6 +375,10 @@ export function BillingPage({ plan }: Hub) {
     if (done !== undefined) setSaved(true);
   };
   const setAddress = (patch: Partial<typeof EMPTY_ADDRESS>) => setDraft((d) => (d ? { ...d, address: { ...d.address, ...patch } } : d));
+  // The last six bills as bars, oldest first; amounts are Stripe's own words ("$8.36"), read as numbers for the height only.
+  const past = (bills ?? []).filter((b) => b.date && billAmount(b.amount) > 0).slice(0, 6).reverse()
+    .map((b, i, all) => ({ key: b.id, value: billAmount(b.amount), tip: `${planDate(b.date!)}: ${b.amount}`, strong: i === all.length - 1,
+      axis: i === 0 || i === all.length - 1 ? new Date(b.date!).toLocaleDateString("en-CA", { month: "short", year: "numeric" }) : "" }));
   /** The region and postal-code words for the address's country (Canada or the United States). */
   const where = ADDRESS_COUNTRIES[draft?.address.country ?? "CA"] ?? ADDRESS_COUNTRIES.CA;
 
@@ -393,20 +416,24 @@ export function BillingPage({ plan }: Hub) {
       <Problem error={change.error} />
       <TwoStepNote answer={answer} />
 
-      <SectionCard title="Next bill" collapsible={false}>
-        {failed.bill && bill === undefined ? <ErrorState title="Next bill not loaded" description={failed.bill} onRetry={() => void loadParts()} />
-          : bill === undefined ? <LoadingState label="Working out your next bill…" />
-          : !bill ? <p className="rp-hint" style={{ margin: 0 }}>{billing.paymentWay === "payAsYouSell" ? "You pay as you sell: a small share comes out of each website sale, so there's no monthly bill." : billing.cancelAtPeriodEnd ? "No more bills: your plan ends at the end of this period." : "No bill is coming."}</p>
-          : (
-            <Facts rows={[
-              ["Date", bill.date ? planDate(bill.date) : "When your trial ends"],
-              ...bill.lines.map((line, i): [string, ReactNode] => [i === 0 ? "For" : "", `${line.words}: ${line.amount}`]),
-              ...(bill.discount ? [["Founding discount", `−${bill.discount}`] as [string, ReactNode]] : []),
-              ...(bill.tax ? [["Tax", bill.tax] as [string, ReactNode]] : billing.plusTax ? [["Tax", "Added when the bill is made"] as [string, ReactNode]] : []),
-              ["Total", <strong key="t">{bill.total}</strong>],
-            ]} />
-          )}
-      </SectionCard>
+      <Board label="Bills at a glance" wide>
+        <BoardTile title="Next bill" tone={bill ? "mint" : undefined} aside={bill ? (bill.date ? planDate(bill.date) : "When your trial ends") : undefined}>
+          {failed.bill && bill === undefined ? <ErrorState title="Next bill not loaded" description={failed.bill} onRetry={() => void loadParts()} />
+            : bill === undefined ? <LoadingState label="Working out your next bill…" />
+            : !bill ? <p className="rp-btile-line">{billing.paymentWay === "payAsYouSell" ? "You pay as you sell: a small share comes out of each website sale, so there's no monthly bill." : billing.cancelAtPeriodEnd ? "No more bills: your plan ends at the end of this period." : "No bill is coming."}</p>
+            : <>
+              <p className="rp-btile-big">{bill.total}</p>
+              <dl className="st-bill">
+                {bill.lines.map((line) => <div key={line.words}><dt>{line.words}</dt><dd>{line.amount}</dd></div>)}
+                {bill.discount && <div><dt>Founding discount</dt><dd>−{bill.discount}</dd></div>}
+                {bill.tax ? <div><dt>Tax</dt><dd>{bill.tax}</dd></div> : billing.plusTax ? <div data-long=""><dt>Tax</dt><dd>Added when the bill is made</dd></div> : null}
+              </dl>
+            </>}
+        </BoardTile>
+        {past.length > 1 && (
+          <BoardTile title="Bills so far"><Bars label="Bills so far" ends bars={past} /></BoardTile>
+        )}
+      </Board>
 
       {billing.usage && <RunningCostCard plan={plan} usage={billing.usage} bill={bill?.cents} change={change} />}
 
@@ -421,7 +448,7 @@ export function BillingPage({ plan }: Hub) {
             <ul className="rp-stack" style={{ gap: 0, listStyle: "none", margin: 0, padding: 0 }}>
               {cards.map((card) => (
                 <li key={card.id} className="flex flex-wrap items-center gap-3" style={{ padding: "12px 0", borderTop: "1px solid var(--rp-divider)" }} data-card={card.id}>
-                  <CreditCard size={18} aria-hidden />
+                  <span className="st-card" aria-hidden="true"><span>{card.last4}</span></span>
                   <span style={{ flex: "1 1 160px", minWidth: 0 }}>
                     <span style={{ fontWeight: 600 }}>{card.words}</span>
                     <span className="rp-hint" style={{ display: "block" }}>{card.expMonth && card.expYear ? `Expires ${String(card.expMonth).padStart(2, "0")}/${card.expYear}` : ""}</span>

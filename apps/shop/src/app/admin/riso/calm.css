@@ -182,3 +182,9 @@
 
 /* On a phone the path line starts at a sub page: "Admin › Orders" above the word Orders only pushes the list down. */
 @media (max-width: 767px) { .rp:not(.studio-editor) .rp-breadcrumbs:not(:has(li:nth-child(3))) { display: none; } }
+
+/* Settings' column: a small icon before each page's name on a laptop (23 December 2026). The phone's pills stay words. */
+.rp-page-tab-name { display: inline-flex; align-items: center; gap: 11px; min-width: 0; }
+.rp-page-tab-name > svg { flex: none; color: var(--rp-text-muted); }
+.rp-page-tab[aria-current="page"] .rp-page-tab-name > svg { color: inherit; }
+@media (max-width: 1023.98px) { .rp-page-tab-name > svg { display: none; } }

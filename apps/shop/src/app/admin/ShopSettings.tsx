@@ -45,6 +45,7 @@ import { TeamSettings } from "./TeamSettings";
 import { OwnerOnlyNote } from "./OwnerOnlyNote";
 import { SecuritySettings } from "./SecuritySettings";
 import { GoogleSettings } from "./GoogleSettings";
+import { BackupsTile, PaymentsBoard, YourShopBoard } from "./settingsBoards";
 import { NearbyShelf } from "./NearbyShelf";
 import { AppsSettings } from "./AppsSettings";
 import { BookkeepingSettings } from "./BookkeepingSettings";
@@ -157,7 +158,7 @@ export function ShopSettings({
           transition={{ duration: 0.2 }}
           className="space-y-6"
         >
-          {activeTab === "general" && <GeneralSettings openTab={setActiveTab} settings={settings} setSettings={setSettings} originalSettings={originalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection} onUnderConstruction={onUnderConstruction} subTab={subTab} onSubTabChange={onSubTabChange} />}
+          {activeTab === "general" && <GeneralSettings settings={settings} setSettings={setSettings} originalSettings={originalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection} onUnderConstruction={onUnderConstruction} subTab={subTab} onSubTabChange={onSubTabChange} />}
           {activeTab === "shipping" && <ShippingSettings profiles={shippingProfiles} profilesError={profilesError} refreshProfiles={loadShippingProfiles} initialView={shippingStart} subTab={subTab} onSubTabChange={onSubTabChange} />}
           {activeTab === "payments" && <OwnerOnlyNote what="how the shop takes card payments" />}
           {activeTab === "payments" && <PaymentsSettings settings={settings} setSettings={setSettings} originalSettings={originalSettings} setOriginalSettings={setOriginalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection}
@@ -199,7 +200,7 @@ export function ShopSettings({
   );
 }
 
-function GeneralSettings({ openTab, settings, setSettings, originalSettings, hasChanges, saveSection, savingSection, onUnderConstruction, subTab, onSubTabChange }: any) {
+function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, saveSection, savingSection, onUnderConstruction, subTab, onSubTabChange }: any) {
   const [tab, setTab] = useSubTab<GeneralTab>("gs-details", subTab, onSubTabChange);
   const SECTIONS = ["maintenance", "stockHolds", "digitalDownloads", "domain", "info", "location", "social", "socialOrder", "policies"] as const;
   const dirty = SECTIONS.filter((k) => hasChanges(k));
@@ -236,6 +237,7 @@ function GeneralSettings({ openTab, settings, setSettings, originalSettings, has
     <div className="rp-stack">
       <SettingsTabs label="Your shop" tabs={tabs} value={tab} onChange={(id) => setTab(id as GeneralTab)} />
       <SettingsGroup id="gs-details" active={tab === "gs-details"}>
+        <YourShopBoard settings={settings} />
         {/* v4 form kit (mockup 1e): sections named on the left, their fields in one card on the right. */}
         <FormPage>
           <SettingsAnchor id="gs-identity">
@@ -285,14 +287,11 @@ function GeneralSettings({ openTab, settings, setSettings, originalSettings, has
           </SettingsAnchor>
         </FormPage>
         <SectionCard title="Country & currency" description="Selling currency is fixed to protect past sales.">
-          <p>{US_SHOP ? "United States" : "Canada"} · {SHOP_CURRENCY} ({MONEY_SIGN}) · {shopTimeZone()}</p>
-          <p>{US_SHOP ? "Ounces, pounds and inches" : "Grams, kilograms and centimetres"} · Default carrier {HOME_CARRIER}</p>
-          <p>{US_SHOP ? "Sales tax" : "GST/HST, PST and QST"} · {settings.taxes?.collect === false ? "Collection off" : settings.taxes?.rates?.length ? `${settings.taxes.rates.length} rates configured` : "No rates configured"}</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-            <SecondaryButton type="button" onClick={() => openTab("taxes")}>Sales tax</SecondaryButton>
-            <SecondaryButton type="button" onClick={() => openTab("shipping")}>Shipping</SecondaryButton>
-            <SecondaryButton type="button" onClick={() => openTab("payments")}>Payments</SecondaryButton>
-          </div>
+          <dl className="st-facts">
+            <div><dt>Currency</dt><dd>{SHOP_CURRENCY} ({MONEY_SIGN})<small>{US_SHOP ? "United States" : "Canada"}</small></dd></div>
+            <div><dt>Clock</dt><dd>{shopTimeZone()}</dd></div>
+            <div><dt>Sizes and carrier</dt><dd>{US_SHOP ? "Ounces and inches" : "Grams and centimetres"}<small>{HOME_CARRIER}</small></dd></div>
+          </dl>
         </SectionCard>
       </SettingsGroup>
 
@@ -596,6 +595,7 @@ function TestSaleWalkthrough({ payments, onOpenOrders, onOpenNotifications, onOp
           {practiceError && <span role="alert" className="rp-hint" style={{ color: "var(--rp-danger)" }}>{practiceError}</span>}
         </div>
       )}
+      <div className="st-steps" aria-hidden="true">{steps.map((st) => <i key={st.id} data-on={st.done || undefined} />)}</div>
       <ol style={{ margin: 0, paddingLeft: 0, listStyle: "none" }} aria-label="Test sale steps">
         {steps.map((st, i) => (
           <li key={st.id} style={{ display: "flex", flexWrap: "wrap", gap: "8px 12px", alignItems: "flex-start", padding: "10px 0", borderTop: i ? "1px solid var(--rp-divider)" : undefined }}>
@@ -812,27 +812,8 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
 
       <SettingsGroup id="pay-status" active={view === "pay-status"}>
         <SettingsAnchor id="pay-overview">
-          <SectionCard title="Payment overview" description="What works right now.">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-              <StatusBadge tone={testMode ? "warning" : "success"}>{testMode ? "Test mode — no real charges" : "Live mode"}</StatusBadge>
-              {platformCards
-                ? <StatusBadge tone="info">Cards through {providerName(platformCards)}</StatusBadge>
-                : <StatusBadge tone={stripeLive ? "success" : "neutral"}>{/* Stripe shops only */}Stripe {stripeLive ? "on" : "off"}</StatusBadge>}
-              <StatusBadge tone={paypalLive ? "success" : "neutral"}>PayPal {paypalLive ? "on" : "off"}</StatusBadge>
-              <StatusBadge tone={enabledManual.length ? "info" : "neutral"}>{enabledManual.length} manual method{enabledManual.length === 1 ? "" : "s"}</StatusBadge>
-            </div>
-            {paymentIssues.length === 0 ? (
-              <p role="status" className="rp-callout-ok"><strong>{testMode ? "✓ Ready for test payments. Turn off test mode when you're ready to take real money." : "✓ Ready to take real payments."}</strong></p>
-            ) : (
-              <ul className="rp-list rp-callout-list" aria-label="Payment readiness issues">
-                {paymentIssues.map((issue) => <li key={issue.id}><StatusBadge tone={issue.severity === "blocking" ? "danger" : "warning"}>{issue.severity === "blocking" ? "Must fix" : "Worth checking"}</StatusBadge> <strong style={{ marginLeft: 8 }}>{issue.label}</strong><span className="rp-hint" style={{ display: "block", marginTop: 4 }}>{issue.detail}</span></li>)}
-              </ul>
-            )}
-            <div className="rp-card-actions">
-              <Toggle label="Test mode" checked={!!testMode} onChange={updateTestMode} />
-              <span className="rp-hint">Test charges only. Orders marked test.</span>
-            </div>
-          </SectionCard>
+          <PaymentsBoard issues={paymentIssues} testMode={!!testMode} platformCards={platformCards} stripeOn={stripeLive} paypalOn={paypalLive}
+            manual={enabledManual} onTestMode={(on) => void updateTestMode(on)} onWays={() => setView("pay-methods")} />
         </SettingsAnchor>
         <SettingsAnchor id="pay-test">
           <TestSaleWalkthrough payments={originalSettings?.payments} onOpenOrders={onOpenOrders} onOpenNotifications={onOpenNotifications} onOpenMethods={() => setView("pay-methods")} />
@@ -1104,15 +1085,9 @@ function VisitorsSettings() {
 function YourDataSettings() {
   return (
     <div className="rp-stack">
-        <SettingsAnchor id="gs-privacy"><PrivacyRequestsCard /></SettingsAnchor>
+        <SettingsAnchor id="gs-privacy"><PrivacyRequestsCard beside={combinedAdmin() ? <div id="gs-backups" style={{ display: "contents" }}><BackupsTile onOpen={() => { window.location.hash = "#stockroom/backups"; }} /></div> : undefined} /></SettingsAnchor>
         {/* The combined admin keeps backups, downloads and exports in one place: Stockroom › Backups. */}
-        {combinedAdmin() ? (
-          <SettingsAnchor id="gs-backups">
-            <SectionCard title="Backups & downloads" description="All in one place now: Stockroom › Backups.">
-              <SecondaryButton size="sm" onClick={() => { window.location.hash = "#stockroom/backups"; }}>Open Backups</SecondaryButton>
-            </SectionCard>
-          </SettingsAnchor>
-        ) : <>
+        {!combinedAdmin() && <>
           <SettingsAnchor id="gs-download-shop"><DownloadShopCard /></SettingsAnchor>
           <SettingsAnchor id="gs-local-backup">
             <FoldSection title="Save a copy to this computer" summary="Keep an automatic backup folder on your own device.">

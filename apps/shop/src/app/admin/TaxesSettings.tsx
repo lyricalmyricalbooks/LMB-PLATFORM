@@ -184,7 +184,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
             onChange={(e) => setRate(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} />
           <TextField label={w("Name in your books")} list="tax-book-names" maxLength={TAX_BOOK_NAME_MAX} value={bookName}
             placeholder={suggestedTaxBookName({ country, region, rate })} onChange={(e) => setBookName(e.target.value)} />
-          <div style={{ paddingBottom: 4 }}><PrimaryButton onClick={add}>Add rate</PrimaryButton></div>
+          <div style={{ paddingBottom: 4 }}><SecondaryButton onClick={add}>Add rate</SecondaryButton></div>
         </div>
         <p className="rp-hint" style={{ margin: "12px 0 0" }}>Applies on save. Not tax advice.</p>
       </SectionCard>
