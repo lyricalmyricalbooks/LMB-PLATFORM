@@ -97,12 +97,6 @@
 .rp-home-slim button { flex: none; white-space: nowrap; }
 
 /* The owner's shop beside the setup guide until it opens (ShopPreviewTile.tsx). */
-.rp-home-shop { gap: 12px; align-self: start; }
-.rp-home-shop-shot { display: grid; place-items: center; overflow: hidden; aspect-ratio: 16 / 10; border-radius: var(--rp-radius-md); background: var(--rp-surface-2); }
-.rp-home-shop-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.rp-home-shop-shot span { padding: 16px; font: 600 26px/1.2 var(--rp-font-display, var(--rp-font-body)); text-align: center; overflow-wrap: anywhere; }
-.rp-home-address { overflow-wrap: anywhere; }
-.rp-home-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 960px) {
   .rp-home-grid { grid-template-columns: minmax(0, 1fr); }

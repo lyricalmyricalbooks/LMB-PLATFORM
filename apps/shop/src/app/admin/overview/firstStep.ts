@@ -28,9 +28,8 @@ export function firstStepNow(setup: boolean | null, tourWaiting: boolean): "setu
 }
 
 /**
- * How many steps the one list on Home has left before the shop opens (sign-up to open shop plan, move 4), so the top
- * bar's Open button counts what the list shows. `null` when there is no run (the bar then counts Ready to sell's
- * blockers, as before).
+ * How many of Home's setup cards the shop still can't open without, so the top bar's Open button counts what Home shows.
+ * `null` when the cards aren't showing (the bar then counts Ready to sell's blockers).
  */
 let runLeft: number | null = null;
 const runListeners = new Set<() => void>();
@@ -47,46 +46,15 @@ export function useRunLeft(): number | null {
   return useSyncExternalStore((l) => { runListeners.add(l); return () => { runListeners.delete(l); }; }, getRunLeft, getRunLeft);
 }
 
-const WIZARD_PAUSED_KEY = "colophon:wizardPaused";
-const pauseListeners = new Set<() => void>();
-let memoryPaused = false;
-
-function readPaused(): boolean {
-  try {
-    if (typeof window !== "undefined" && window.sessionStorage) {
-      return window.sessionStorage.getItem(WIZARD_PAUSED_KEY) === "1";
-    }
-  } catch { /* private mode / SSR */ }
-  return memoryPaused;
-}
-
-export function isWizardPaused(): boolean {
-  return readPaused();
-}
-
-export function pauseWizard() {
-  memoryPaused = true;
-  try {
-    if (typeof window !== "undefined" && window.sessionStorage) {
-      window.sessionStorage.setItem(WIZARD_PAUSED_KEY, "1");
-    }
-  } catch { /* private mode / SSR */ }
-  pauseListeners.forEach((l) => l());
-}
-
-export function resumeWizard() {
-  memoryPaused = false;
-  try {
-    if (typeof window !== "undefined" && window.sessionStorage) {
-      window.sessionStorage.removeItem(WIZARD_PAUSED_KEY);
-    }
-  } catch { /* private mode / SSR */ }
-  pauseListeners.forEach((l) => l());
-}
-
-export function useWizardPaused(): boolean {
-  return useSyncExternalStore((l) => { pauseListeners.add(l); return () => { pauseListeners.delete(l); }; }, readPaused, () => false);
-}
+/**
+ * The top bar's Open button while the setup cards show: Home asks "Open your shop?", or brings the bar that says what is
+ * still needed into view. Kept until Home takes it, so it works from any page.
+ */
+export const OPEN_ASKED_EVENT = "rp-open-asked";
+let openAsked = false;
+export function askToOpen() { openAsked = true; window.dispatchEvent(new Event(OPEN_ASKED_EVENT)); }
+/** True once after the button was pressed. */
+export function takeOpenAsked(): boolean { const was = openAsked; openAsked = false; return was; }
 
 let tourSuppressed = false;
 export function suppressTourForVisit() { tourSuppressed = true; }

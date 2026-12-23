@@ -30,9 +30,9 @@ guide step; a test fails when the shop's guide gains a step without one); the em
 ## Get started nudges (plan 17.14; one a day since the sign-up plan's move 5, 25 November 2026)
 
 While a press's shop isn't open, from day 1 to day 10, it can get one email a day naming the one next step on Home's
-list (`startNudges.js`): "One step from open: add your first book", or "3 steps from open. Next: …". The order is the
-admin's run (`startRun.ts`): the look, products (services for a services shop), Get paid (platform cards only), contact
-and policies, shipping (not for a services shop), the final check. Every button opens Home, where the list holds the step.
+list (`startNudges.js`): "One step from open: add your first book", or "3 steps from open. Next: …". The steps are the
+cards on Home a shop can't open without (`overview/setupCards.ts`): the website, products (services and opening hours for a
+services shop), Get paid (platform cards only), then opening. Every button opens Home, where the card is.
 Each stage is nudged once, recorded in the store as `startNudges`, and at most one goes out a day. An older shop that
 chose its look before the run existed (no `welcome.firstRun`, nothing else done) gets none.
 

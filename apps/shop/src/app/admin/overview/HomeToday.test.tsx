@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { greeting, itemsLine, todayFigures, weekLine } from "./HomeToday";
-import { bookingsLine, setupLine, shopLine } from "./HomeHead";
+import { bookingsLine, shopLine } from "./HomeHead";
 import { feeWords } from "./HomeServices";
 import { shopDayKey } from "../../lib/shopDay";
 
@@ -38,9 +38,6 @@ describe("Home", () => {
     expect(shopLine(0, 0)).toBe("Nothing needs you right now.");
     expect(shopLine(1, 0)).toBe("1 thing needs you.");
     expect(shopLine(3, 84)).toMatch(/^3 things need you\. You've taken .*84\.00 today\.$/);
-    expect(setupLine(3, "Juniper Goods")).toBe("3 steps left before Juniper Goods can open.");
-    expect(setupLine(1, "")).toBe("1 step left before your shop can open.");
-    expect(setupLine(null, "Juniper Goods")).toContain("private until you open it");
     const booking = { start: new Date(NOON + 25 * 60_000).toISOString(), customer: { name: "Flo Example" } };
     expect(bookingsLine({ today: [booking], upcoming: [booking], next: booking } as any, NOON)).toMatch(/Flo is next at .*in 25 min\.$/);
     expect(bookingsLine({ today: [booking], upcoming: [], next: null } as any, NOON)).toContain("All finished.");
