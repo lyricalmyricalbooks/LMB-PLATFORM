@@ -75,6 +75,7 @@ import {
 import { db, firestore, auth, googleProvider } from "../../lib/firebase";
 import { BackupCodeError, backupCall, cleanBackupCode, finishTwoStep, firebaseTwoStep, twoStepNeeded, type TwoStepNeeded } from "./adminTwoStep";
 import { functionFetch } from "../lib/functionsBase";
+import { reviewsApi, type PhotoDecision } from "../lib/reviews";
 import { combinedAdmin } from "./combined";
 import { currentAdminRole, deskRoleOf, ensureShopOwnerKnown, isBookkeeperPass, isFairHelperPass, refreshAdminRole, type DeskRole } from "./adminAccess";
 import { startSupportVisit, supportOf } from "./supportSession";
@@ -845,7 +846,7 @@ export const adminApi = {
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
     // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, ...ownedHere } = publicSettings as Record<string, any>;
+    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -860,6 +861,20 @@ export const adminApi = {
     await adminApi.recordAuditLog("settings", program.on ? "Tell a friend is on" : "Tell a friend is off")
       .catch(error => console.warn("Tell a friend saved; audit log unavailable", error));
     return referrals;
+  },
+
+  /** Customers › Reviews: whether shoppers may add photos. Only this writes `reviewPhotos`, so an older settings form never turns it back. */
+  setReviewPhotos: async (on: boolean) => {
+    await setDoc(doc(db, "settings", "website"), { reviewPhotos: on }, { mergeFields: ["reviewPhotos"] });
+    await adminApi.recordAuditLog("settings", on ? "Photos in reviews are on" : "Photos in reviews are off")
+      .catch(error => console.warn("Photos in reviews saved; audit log unavailable", error));
+  },
+
+  /** What the owner decided about a review with photos; the server moves its photos with it (functions/reviewPhotos.js). */
+  decideReviewPhotos: async (id: string, decision: PhotoDecision, extra: { verified?: boolean; boughtMonth?: string } = {}) => {
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) throw new Error("Sign in again first.");
+    await reviewsApi.decidePhotos(id, decision, token, extra);
   },
 
   /** Marketing › Bring people back: the two switches and waits; the words stay with Settings › Emails (functions/bringBack.js). */

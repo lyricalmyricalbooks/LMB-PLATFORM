@@ -97,6 +97,7 @@ const { pendingRecord, confirmedRecord, confirmationEmail } = require("./newslet
 const { findByEmail: findByEmailData, neverPaid, redactedOrderFields, redactedOperationsFields, giftCardsFor, reviewErasure, GIFT_CARD_PERSONAL } = require("./privacyData");
 const { optOutId, unsubscribeToken, tokenMatches, purposeToken, purposeTokenMatches, footerAddress, normEmail: normMarketingEmail } = require("./marketingOptOut");
 const { runReviewRequests, REVIEW_REQUEST_TEMPLATE } = require("./reviewRequests");
+const { reviewPhotoActions } = require("./reviewPhotos");
 const { runPriceDrops, priceDropActions, PRICE_DROP_TEMPLATE } = require("./priceDrop");
 const { runStillThinking, stillThinkingActions, readerProof, STILL_THINKING_TEMPLATE } = require("./stillThinking");
 const { runBringBack, noteCameBack, bringBackActions, FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE } = require("./bringBack");
@@ -2584,6 +2585,11 @@ const CHECKOUT_FUNCTION_ACTIONS = {
     provenReader: readerProof({ normEmail: normMarketingEmail, purposeTokenMatches, readAdminSecret, whoIs: orderRequestIdentity }),
     sendDeps: () => priceDropSendDeps(),
   }),
+  // Photos in reviews (reviewPhotos.js): the shopper's review with photos, and what the owner decides about it.
+  ...reviewPhotoActions({
+    db, requireAdmin, hitLimit, LIMITS, remove: () => admin.firestore.FieldValue.delete(),
+    bucket: () => admin.storage().bucket(admin.app().options.storageBucket || `${shopConfig.project}.firebasestorage.app`),
+  }),
   newsletterClick,
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,
@@ -5057,8 +5063,8 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
     const { storePendingOrderUpload } = require("./orderUploads");
     const bucket = admin.storage().bucket();
     const out = await storePendingOrderUpload({
+      // Already this shop's own folder (shopScope.js), so the path is written as is.
       bucket,
-      shopFilePath: (rel) => shopFilePath(rel),
       filename: req.body?.filename,
       contentType: req.body?.contentType,
       base64Data: req.body?.base64Data,

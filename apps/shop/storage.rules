@@ -66,6 +66,12 @@ service firebase.storage {
         allow read, delete: if isAdmin();
         allow write: if false;
       }
+      // Photos shoppers add to a review (functions/reviewPhotos.js): written, shown and removed only by the server, so
+      // a photo never outlives its public address. The team sees them while they wait.
+      match /review-photos/{allPaths=**} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
     }
   }
 }

@@ -2,19 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Mail, MessageSquare, Pin, PinOff, Star, Trash2, X } from "lucide-react";
 import { adminApi } from "./api";
 import { getOrdersCached } from "./ordersCache";
-import { bestLoved, filterReviews, isVerifiedPurchase, moderationOutcome, purchaseIndex, reviewStats } from "./reviewInsights";
+import { bestLoved, filterReviews, isVerifiedPurchase, moderationOutcome, monthOfPurchase, purchaseIndex, reviewStats } from "./reviewInsights";
 import { resolveProductRoutes } from "../features/site/productRoutes";
 import { db } from "../../lib/firebase";
-import { reviewsApi, type Review } from "../lib/reviews";
+import { reviewsApi, type PhotoDecision, type Review } from "../lib/reviews";
 import { PENDING_PAGE, reviewQueueData, type QueueDoc } from "./reviewQueue";
 import { useShopWords } from "./shopWords";
 import { BlogComments } from "./BlogComments";
+import { ReviewDesk, ReviewThumb } from "./ReviewDesk";
 import { usePhotoFinder } from "./productPhotos";
 import { Board, BoardTile, FilterTabs, ListCard, Meter, Photo, TileList, TileRow } from "./riso/board";
 import "./lists.css";
 import {
   ActionMenu, Checkbox, ConfirmButton, ConfirmDialog, Dialog, EmptyState, ErrorState, LoadingState, PrimaryButton,
-  SearchField, SecondaryButton, StatusBadge, TextArea, ToastProvider, useRisoToast, type BadgeTone,
+  SearchField, SecondaryButton, StatusBadge, TextArea, ToastProvider, Toggle, useRisoToast, type BadgeTone,
 } from "./riso/components";
 import { productSegment } from "../lib/productHref";
 
@@ -91,6 +92,14 @@ function Queue() {
     } catch { toast("Could not load the reviewer's email. Choose More › Show email again.", { tone: "err" }); }
   }
   useEffect(() => { load(); }, []);
+  // Photos in reviews: off until the owner turns it on here. Unknown (null) hides the switch rather than guessing.
+  const [takesPhotos, setTakesPhotos] = useState<boolean | null>(null);
+  useEffect(() => { adminApi.getSettings().then((s: any) => setTakesPhotos(s?.reviewPhotos === true)).catch(() => {}); }, []);
+  const switchPhotos = async (on: boolean) => {
+    setTakesPhotos(on);
+    try { await adminApi.setReviewPhotos(on); toast(on ? "Shoppers can add photos to their reviews" : "Reviews are words only again"); }
+    catch { setTakesPhotos(!on); toast("The switch wasn't saved. Try again.", { tone: "err" }); }
+  };
   // Book titles are a nicety: if they fail to load, fall back to the raw book ID.
   useEffect(() => {
     adminApi.getAllBooks().then((bs: any[]) => {
@@ -103,7 +112,20 @@ function Queue() {
   }, []);
   const purchases = useMemo(() => purchaseIndex(orders), [orders]);
   // A review of a visit came from the client's own booking link, so it is always a real client.
-  const verified = (r: Review) => r.source === "booking" || isVerifiedPurchase(r, purchases);
+  const verified = (r: Review) => r.verified === true || r.source === "booking" || isVerifiedPurchase({ ...r, email: emails[r.id] || r.email }, purchases);
+  // The mark an approval leaves on a review. The buyer's address is kept apart from the review, so it is read here.
+  const stampFor = async (deciding: Review[]) => {
+    const found = await reviewsApi.contactsFor(deciding);
+    return (r: Review) => {
+      const known = { ...r, email: found[r.id] || r.email };
+      const boughtMonth = monthOfPurchase(known, orders);
+      return { verified: r.verified === true || r.source === "booking" || isVerifiedPurchase(known, purchases), ...(boughtMonth ? { boughtMonth } : {}) };
+    };
+  };
+  const hasPhotos = (r?: Review) => !!r?.heldPhotos?.length;
+  // A review with photos goes through the server, which opens or closes the photos with it.
+  const setStatus = (r: Review | undefined, id: string, status: Review["status"], stamp: { verified?: boolean; boughtMonth?: string } = {}, photos?: PhotoDecision) =>
+    hasPhotos(r) ? adminApi.decideReviewPhotos(id, photos || ({ approved: "show", rejected: "hide", pending: "wait" } as const)[status], stamp) : reviewsApi.setStatus(id, status, stamp);
   const bookUrl = (id: string) => `${import.meta.env.BASE_URL}${productSegment()}/${encodeURIComponent(slugs[id] || id)}`;
   const stats = useMemo(() => reviewStats(reviews), [reviews]);
   const photoOf = usePhotoFinder();
@@ -122,14 +144,19 @@ function Queue() {
   const list = useMemo(() => filterReviews(reviews, { status: filter, rating, q, titles }), [reviews, filter, rating, q, titles]);
   const allSelected = list.length > 0 && list.every((r) => selected.has(r.id));
 
-  const moderate = async (ids: string[], status: Review["status"]) => {
-    const previous = new Map(reviews.filter((r) => ids.includes(r.id)).map((r) => [r.id, r.status]));
+  const moderate = async (ids: string[], status: Review["status"], photos?: PhotoDecision) => {
+    const previous = new Map(reviews.filter((r) => ids.includes(r.id)).map((r) => [r.id, r]));
     // Each review is its own write: some can succeed while others fail. Report both and
     // always reload, so the list never shows a state that isn't saved.
     // Approving stamps the public "Verified purchase" mark from the reviewer's paid orders.
     const byId = new Map(reviews.map((r) => [r.id, r]));
-    const results = await Promise.allSettled(ids.map((id) => reviewsApi.setStatus(id, status,
-      status === "approved" && byId.get(id) ? { verified: verified(byId.get(id)!) } : {})));
+    // If the buyers' details can't load, every approval fails and stays selected for another try.
+    const stamps = status === "approved" ? stampFor(ids.flatMap((id) => byId.get(id) || [])) : null;
+    const results = await Promise.allSettled(ids.map(async (id) => {
+      const review = byId.get(id);
+      const stamp = stamps && review ? (await stamps)(review) : {};
+      return setStatus(review, id, status, stamp, photos);
+    }));
     const { done, failed, message } = moderationOutcome(ids, results, status);
     setSelected(new Set(failed));
     toast(message, {
@@ -137,7 +164,10 @@ function Queue() {
       ...(done.length ? {
         actionLabel: "Undo",
         onAction: async () => {
-          await Promise.allSettled(done.map((id) => reviewsApi.setStatus(id, previous.get(id) || "pending")));
+          await Promise.allSettled(done.map((id) => {
+            const was = previous.get(id);
+            return setStatus(was, id, was?.status || "pending", {}, was?.status === "approved" && !was.photos?.length ? "words" : undefined);
+          }));
           load();
         },
       } : {}),
@@ -149,7 +179,8 @@ function Queue() {
     if (!deleting) return;
     const id = deleting.id;
     setDeleting(null);
-    try { await reviewsApi.remove(id); toast("Review deleted"); } catch { toast("The review wasn't deleted. Try again.", { tone: "err" }); }
+    const gone = deleting;
+    try { await (hasPhotos(gone) ? adminApi.decideReviewPhotos(id, "delete") : reviewsApi.remove(id)); toast("Review deleted"); } catch { toast("The review wasn't deleted. Try again.", { tone: "err" }); }
     load();
   };
 
@@ -161,7 +192,7 @@ function Queue() {
       await reviewsApi.setReply(review.id, replyText);
     } catch { toast("Could not save the reply.", { tone: "err" }); load(); return; }
     if (approve) {
-      try { await reviewsApi.setStatus(review.id, "approved", { verified: verified(review) }); }
+      try { await setStatus(review, review.id, "approved", (await stampFor([review]))(review)); }
       catch { toast("The reply was saved, but the review couldn't be approved. Approve it again from the list.", { tone: "err" }); load(); return; }
     }
     toast(approve ? "Reply saved and review approved" : replyText.trim() ? "Reply published" : "Reply removed");
@@ -180,9 +211,10 @@ function Queue() {
   // approve or reject reviews the owner can no longer see.
   const bulk = list.map((r) => r.id).filter((id) => selected.has(id));
 
-  return (
-    <div className="rp-stack">
-      {stats.approvedAverage > 0 && (
+  // Waiting reviews open one at a time beside the list while the shop takes photos, so each photo is seen in full.
+  const desk = filter === "pending" && (takesPhotos === true || reviews.some((r) => r.status === "pending" && hasPhotos(r)));
+
+  const board = stats.approvedAverage > 0 && (
         <Board label="What people say">
           <BoardTile title="What people say" tone="lilac">
             <div className="rv-score">
@@ -205,7 +237,12 @@ function Queue() {
             <TileList label="Best loved">{loved.map((p) => <TileRow key={p.id} media={<Photo src={photoOf({ id: p.id })} name={titles[p.id] || ""} size={48} />} name={titles[p.id] || w("A book")} note={`${p.average.toFixed(1)} from ${p.count} review${p.count === 1 ? "" : "s"}`} />)}</TileList>
           </BoardTile>
         </Board>
-      )}
+      );
+
+  return (
+    <div className="rp-stack">
+      {/* What needs an answer comes first: with photos to look at, the figures move under them. */}
+      {!desk && board}
 
       <ListCard label="Reviews" head={<>
         <FilterTabs<Filter> label="Which reviews to show" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }} tabs={[
@@ -220,7 +257,7 @@ function Queue() {
           ...[5, 4, 3, 2, 1].map((n) => ({ label: `${n} star${n === 1 ? "" : "s"}`, onSelect: () => setRating(String(n)) })),
         ]} />
       </>}>
-        {list.length > 1 && !loading && !error && (
+        {list.length > 1 && !desk && !loading && !error && (
           <div className="rv-pick" data-on={bulk.length > 0 || undefined}>
             <Checkbox label={bulk.length ? `${bulk.length} selected` : "Select all"} aria-label="Select all" checked={allSelected}
               onChange={(e) => setSelected(e.target.checked ? new Set(list.map((r) => r.id)) : new Set())} />
@@ -232,6 +269,11 @@ function Queue() {
           </div>
         )}
         {loading ? <LoadingState label="Loading reviews…" />
+          : desk && !error && list.length > 0 ? (
+            <ReviewDesk list={list} live={live} titleOf={(r) => titles[r.bookId] || r.serviceName || ""} coverOf={(r) => photoOf({ id: r.bookId })} emails={emails}
+              monthOf={(r) => monthOfPurchase({ ...r, email: emails[r.id] || r.email }, orders)} onNeedEmail={(r) => { void showEmail(r); }}
+              onDecide={(r, status, photos) => { void moderate([r.id], status, photos); }} onReply={startReply} onDelete={setDeleting} />
+          )
           : error ? <ErrorState description="Reviews could not be loaded." onRetry={load} />
           : list.length === 0 ? (
             (q.trim() || rating !== "all") ? (
@@ -258,6 +300,7 @@ function Queue() {
                     </div>
                     {r.title && <h3 className="rv-title">{r.title}</h3>}
                     <p className="rv-body">{r.body}</p>
+                    {hasPhotos(r) && <div className="rv-shots">{r.heldPhotos!.map((p: { path: string }) => <ReviewThumb key={p.path} photo={p} />)}{!r.photos?.length && r.status === "approved" ? <span>Words only on the website</span> : null}</div>}
                     <p className="rv-who"><strong>{r.authorName}</strong>{emails[r.id] ? `, ${emails[r.id]}` : ""} {r.source === "booking" ? <>on a visit: {r.serviceName || "a booking"}{r.staffName ? ` with ${r.staffName}` : ""}</> : <>on <a href={bookUrl(r.bookId)} target="_blank" rel="noreferrer">{titles[r.bookId] || r.bookId}</a></>}</p>
                     {r.reply?.body && <p className="rv-reply"><strong>Your reply</strong>{r.reply.body}</p>}
                   </div>
@@ -268,7 +311,9 @@ function Queue() {
                     {r.status !== "rejected" && <SecondaryButton size="sm" icon={<MessageSquare size={16} aria-hidden />} aria-label={`${r.reply?.body ? "Edit reply to" : "Reply to"} review by ${r.authorName}`} onClick={() => startReply(r)}>{r.reply?.body ? "Edit reply" : "Reply"}</SecondaryButton>}
                     <ActionMenu label={`More actions for review by ${r.authorName}`} actions={[
                       ...(r.status === "rejected" ? [{ label: "Reply", icon: <MessageSquare size={16} aria-hidden />, onSelect: () => startReply(r) }] : []),
-                      ...(r.status === "approved" ? [{ label: "Hide from the website", icon: <X size={16} aria-hidden />, onSelect: () => { void moderate([r.id], "rejected"); } }] : []),
+                      ...(r.status === "approved" ? [...(hasPhotos(r) ? [r.photos?.length
+                        ? { label: "Show the words only", icon: <MessageSquare size={16} aria-hidden />, onSelect: () => { void moderate([r.id], "approved", "words"); } }
+                        : { label: "Show its photos too", icon: <Check size={16} aria-hidden />, onSelect: () => { void moderate([r.id], "approved", "show"); } }] : []), { label: "Hide from the website", icon: <X size={16} aria-hidden />, onSelect: () => { void moderate([r.id], "rejected"); } }] : []),
                       ...(!emails[r.id] ? [{ label: "Show email", icon: <Mail size={16} aria-hidden />, onSelect: () => { void showEmail(r); } }] : []),
                       { label: r.featured ? "Unpin from top of book page" : "Pin to top of book page", icon: r.featured ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />, onSelect: () => { void toggleFeatured(r); } },
                       { label: "Delete review…", tone: "danger" as const, icon: <Trash2 size={16} aria-hidden />, onSelect: () => setDeleting(r) },
@@ -286,6 +331,15 @@ function Queue() {
           </div>
         )}
       </ListCard>
+
+      {desk && board}
+
+      {takesPhotos !== null && (
+        <section className="rv-switch" aria-label="Photos in reviews">
+          <div><h2>Photos in reviews</h2><p>{w("Shoppers can add up to three photos to a review. You see each one first.")}</p></div>
+          <Toggle label={takesPhotos ? "On" : "Off"} checked={takesPhotos} onChange={(on) => { void switchPhotos(on); }} />
+        </section>
+      )}
 
       <BlogComments />
       <Dialog open={!!replying} onClose={() => setReplying(null)} title="Reply publicly" description={w("Shown under the review on the book page once the review is approved. Leave empty to remove your reply.")}

@@ -56,6 +56,7 @@ import { refundMinorFor } from "../shared/eventTickets";
 import { waysIn } from "../shared/waysToSell";
 import { emailSenderData } from "../app/admin/emailSenderApi";
 import { reviewQueueData } from "../app/admin/reviewQueue";
+import { reviewPhotoFiles } from "../app/admin/ReviewDesk";
 import { reviewsApi } from "../app/lib/reviews";
 
 // Stockroom › To-do: two titles, one nearly sold out and one with nothing waiting (`?stock=empty`: nothing at all).
@@ -2591,6 +2592,20 @@ if (new URLSearchParams(location.search).has("desk")) {
     return { recent: kept.map(asDoc), pending: pending.map(asDoc), pendingTotal: pending.length, cursor: null } as any;
   };
   reviewQueueData.loadMore = async () => ({ docs: [], cursor: null });
+  // ?photos=1: a shop that takes photos in reviews, two of them waiting.
+  if (new URLSearchParams(location.search).has("photos")) {
+    const shot = (name: string, wall: string, thing: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600'><rect width='800' height='600' fill='${wall}'/><rect y='430' width='800' height='170' fill='rgba(0,0,0,.12)'/><g transform='rotate(-8 400 300)'><rect x='270' y='110' width='260' height='380' rx='8' fill='${thing}'/><circle cx='400' cy='290' r='62' fill='#f2b632'/></g><circle cx='650' cy='330' r='70' fill='#f6f1e4'/><circle cx='650' cy='330' r='48' fill='#5a3320'/><title>${name}</title></svg>`)}`;
+    const held: Record<string, string[]> = { r1: [shot("one", "#c69a6b", "#2f55c7"), shot("two", "#dfe9ea", "#2b6b4c")], r2: [shot("three", "#e8dfd2", "#b4452f")], r3: [shot("four", "#dfe9ea", "#2f55c7")], r5: [shot("five", "#c69a6b", "#2b6b4c")] };
+    kept = kept.map((r) => (held[r.id] ? { ...r, boughtMonth: r.status === "approved" ? "2026-11" : undefined, heldPhotos: held[r.id].map((_, i) => ({ path: `review-photos/${r.id}/${i + 1}` })), ...(r.status === "approved" ? { photos: held[r.id].map((src) => ({ src, small: src })) } : {}) } : r));
+    reviewPhotoFiles.url = async (path) => { const [, id, n] = path.split("/"); return held[id][Number(n[0]) - 1]; };
+    const settings = adminApi.getSettings;
+    (adminApi as any).getSettings = async () => ({ ...(await settings()), reviewPhotos: true });
+  }
+  (adminApi as any).setReviewPhotos = async () => {};
+  (adminApi as any).decideReviewPhotos = async (id: string, decision: string) => {
+    if (decision === "delete") { kept = kept.filter((r) => r.id !== id); return; }
+    change(id, { status: { show: "approved", words: "approved", hide: "rejected", wait: "pending" }[decision], photos: decision === "show" ? await Promise.all(kept.find((r) => r.id === id).heldPhotos.map(async (p: any) => ({ src: await reviewPhotoFiles.url(`${p.path}.webp`) }))) : undefined });
+  };
   const change = (id: string, patch: any) => { kept = kept.map((r) => (r.id === id ? { ...r, ...patch } : r)); };
   Object.assign(reviewsApi, {
     setStatus: async (id: string, status: string) => change(id, { status }),

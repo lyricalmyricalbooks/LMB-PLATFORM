@@ -229,7 +229,8 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "searchNewIn", label: "New in the shop" }, { id: "searchBrowse", label: "Browse categories" },
     { id: "searchKeys", label: "Keyboard hints" }, { id: "searchTry", label: "No results: category suggestions" },
   ] },
-  { id: "reviewsLayout", title: "Reviews · layout & elements", copy: "Reviews", files: ["features/site/ReviewsSection.tsx"], regions: [
+  { id: "reviewsLayout", title: "Reviews · layout & elements", copy: "Reviews", files: ["features/site/ReviewsSection.tsx", "features/site/ReviewPhotos.tsx"], regions: [
+    { id: "reviewsPhotos", label: "Photos from customers" },
     { id: "reviewsHeading", label: "Reviews heading" }, { id: "reviewsList", label: "Published reviews" }, { id: "reviewsMore", label: "Show more reviews button" },
     { id: "reviewsEmpty", label: "Reviews loading & empty state" }, { id: "reviewsTitle", label: "Review title" },
     { id: "reviewsBody", label: "Review body" }, { id: "reviewsAuthor", label: "Review author" }, { id: "reviewsDate", label: "Review date" },

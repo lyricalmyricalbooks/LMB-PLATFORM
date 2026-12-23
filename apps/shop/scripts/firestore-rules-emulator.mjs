@@ -196,6 +196,10 @@ await check("contact on existing review refused", assertFails(setDoc(doc(anon, "
   const b = writeBatch(anon.firestore);
   b.set(doc(anon, "reviews/r3"), { bookId: "b", rating: 5, body: "Nice", status: "pending", createdAt });
   await check("review without email", assertSucceeds(b.commit()));
+  // Photos only come through the server (functions/reviewPhotos.js).
+  const r = { bookId: "b", rating: 5, body: "Nice", status: "pending", createdAt };
+  await check("a visitor can't put a photo on a review", assertFails(setDoc(doc(anon, "reviews/r4"), { ...r, photos: [{ src: "https://x.example/a.jpg" }] })));
+  await check("nor name waiting photos", assertFails(setDoc(doc(anon, "reviews/r5"), { ...r, heldPhotos: [{ path: "client-photos/x" }] })));
 }
 
 // blog comments

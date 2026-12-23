@@ -465,6 +465,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
   Reviews: [
     { title: "Summary & filters", match: /^reviews(Heading|Loading|Empty|LoadError|Retry|None|Count|Featured|Verified|Filter|Sort|Helpful)/ },
     { title: "Write a review", match: /^reviews(Write|Rating|Name|Email|Headline|Body|Submit|Thanks|Moderated|Star|Author|Reply|More|Title|Date|Guidance)/ },
+    { title: "Photos from customers", match: /^review(Photos|Form)/ },
     { title: "Questions & Answers", match: /^qa/ },
     { title: "Buy-box trust indicators", match: /^buyBox/ },
   ],

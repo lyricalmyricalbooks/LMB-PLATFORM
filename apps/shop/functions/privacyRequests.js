@@ -8,6 +8,7 @@ const { pressName } = require("./shared/shopIdentity");
 const { shopConfig } = require("./shopConfig");
 const { readerHistory } = require("./newsletterResults");
 const { referralCodeFor } = require("./shared/referrals");
+const { deleteReviewPhotos } = require("./reviewPhotos");
 const { bookingPaid, redactedBookingFields, redactedTicketOrderFields } = require("./privacyData");
 
 function privacyActions({
@@ -432,6 +433,9 @@ function privacyActions({
       for (const path of filePaths) {
         try { await admin.storage().bucket().file(path).delete({ ignoreNotFound: true }); } catch { filesLeft.push(path); }
       }
+      // The photos in their reviews.
+      const reviewPhotosLeft = [];
+      for (const r of data.reviews) if (r.data()?.heldPhotos?.length) reviewPhotosLeft.push(...await deleteReviewPhotos(admin.storage().bucket(), r.data()));
       if (data.user) await admin.auth().deleteUser(data.user.uid);
       await db.collection("marketing-optout").doc(optOutId(email)).set({ at: now, source: "privacy-erase" }).catch(() => {});
       const summary = {
@@ -448,7 +452,7 @@ function privacyActions({
         memberships: (data.memberships || []).length,
         membershipGifts: (data.memberGifts || []).length,
         rentals: (data.rentals || []).length,
-        ...(photosLeft.length ? { photosNotDeleted: photosLeft } : {}),
+        ...(photosLeft.length || reviewPhotosLeft.length ? { photosNotDeleted: [...photosLeft, ...reviewPhotosLeft] } : {}),
         ...(filesLeft.length ? { filesNotDeleted: filesLeft } : {}),
         ...(data.incompleteScan.length ? { incompleteScan: data.incompleteScan } : {}),
       };

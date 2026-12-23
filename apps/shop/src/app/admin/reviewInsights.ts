@@ -74,3 +74,10 @@ export function isVerifiedPurchase(review: { email?: string; bookId?: string }, 
   const email = String(review?.email || "").trim().toLowerCase();
   return !!email && !!review?.bookId && !!index.get(email)?.has(review.bookId);
 }
+
+/** The month a reviewer last bought what they reviewed ("2026-03"), from their paid orders before the review; "" when unknown. */
+export function monthOfPurchase(review: { email?: string; bookId?: string; createdAt?: string }, orders: any[]): string {
+  const months = (orders || []).filter((o) => isVerifiedPurchase(review, purchaseIndex([o])))
+    .map((o) => String(o.paidAt || o.createdAt || "")).filter((at) => /^\d{4}-\d{2}-\d{2}/.test(at) && (!review.createdAt || at <= review.createdAt)).sort();
+  return months.length ? months[months.length - 1].slice(0, 7) : "";
+}

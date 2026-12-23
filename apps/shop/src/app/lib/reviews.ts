@@ -1,4 +1,5 @@
 import { lite } from "../../lib/lite";
+import { functionFetch } from "./functionsBase";
 import { inEditorPreview } from "./trackingGuard";
 
 /** Reviews shown per page on a book page. */
@@ -24,7 +25,17 @@ export type Review = {
   source?: "booking";
   serviceName?: string;
   staffName?: string;
+  /** Photos the owner said yes to (functions/reviewPhotos.js): public addresses, only while they show. */
+  photos?: Array<{ src: string; small?: string; w?: number; h?: number }>;
+  /** Every photo sent with the review; the files stay private until the owner shows them. */
+  heldPhotos?: Array<{ path: string; w?: number; h?: number }>;
+  /** Stamped when approving a verified purchase: the month they bought it, "2026-03". */
+  boughtMonth?: string;
 };
+
+/** What the owner can decide about a review with photos. */
+export type PhotoDecision = "show" | "words" | "hide" | "wait" | "delete";
+type ApprovalStamp = { verified?: boolean; boughtMonth?: string };
 
 /** Splits a list into groups of `size` (Firestore "in" queries take up to 30 values). */
 export function chunk<T>(list: T[], size: number): T[][] {
@@ -154,6 +165,26 @@ export const reviewsApi = {
     return { id: ref.id, ...payload };
   },
 
+  /** A review with photos goes through the server, which checks and cleans every photo. Throws the server's reason code. */
+  createWithPhotos: async (input: Omit<Review, "id" | "status" | "createdAt">, photos: Array<{ type: string; data: string }>) => {
+    if (inEditorPreview()) return;
+    const response = await functionFetch("createStripeCheckoutSession", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "sendPhotoReview", ...input, photos }),
+    });
+    if (!response.ok) throw new Error((await response.json().catch(() => null))?.code || "failed");
+  },
+
+  /** Admin: show a review with its photos, its words only, not at all, or delete both. The server moves the photos with it. */
+  decidePhotos: async (id: string, decision: PhotoDecision, token: string, extra: ApprovalStamp = {}) => {
+    const response = await functionFetch("createStripeCheckoutSession", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: "reviewPhotoDecision", id, decision, ...extra }),
+    });
+    if (!response.ok) throw new Error("failed");
+    clearApprovedCache();
+  },
+
   /**
    * Admin: emails for the listed reviews (admin-only reviewContacts). The first call in a
    * session also moves every older review's public email there, across the whole collection.
@@ -187,9 +218,9 @@ export const reviewsApi = {
   },
 
   /** `extra.verified` (approval only): stamped publicly so the book page can show "Verified purchase". */
-  setStatus: async (id: string, status: Review["status"], extra: { verified?: boolean } = {}) => {
+  setStatus: async (id: string, status: Review["status"], extra: ApprovalStamp = {}) => {
     const { doc, updateDoc, liteDb } = await lite();
-    await updateDoc(doc(liteDb, "reviews", id), { status, ...(typeof extra.verified === "boolean" ? { verified: extra.verified } : {}) });
+    await updateDoc(doc(liteDb, "reviews", id), { status, ...(typeof extra.verified === "boolean" ? { verified: extra.verified } : {}), ...(extra.boughtMonth ? { boughtMonth: extra.boughtMonth } : {}) });
     clearApprovedCache();
   },
 

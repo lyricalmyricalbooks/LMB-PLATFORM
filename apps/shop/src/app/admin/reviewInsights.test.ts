@@ -50,3 +50,13 @@ describe("bestLoved", () => {
     expect(bestLoved(live)).toEqual([{ id: "c", average: 5, count: 2 }, { id: "b", average: 5, count: 1 }, { id: "a", average: 4.5, count: 2 }]);
   });
 });
+
+describe("monthOfPurchase", () => {
+  it("is the last paid order of that product before the review", async () => {
+    const { monthOfPurchase } = await import("./reviewInsights");
+    const order = (createdAt: string, more: any = {}) => ({ paymentStatus: "paid", createdAt, customer: { email: "Ann@x.ca" }, items: [{ id: "b1" }], ...more });
+    const review = { email: "ann@x.ca", bookId: "b1", createdAt: "2026-05-02T00:00:00Z" };
+    expect(monthOfPurchase(review, [order("2026-03-04T10:00:00Z"), order("2026-01-01T10:00:00Z"), order("2026-06-01T10:00:00Z"), order("2026-04-01T10:00:00Z", { paymentStatus: "unpaid" })])).toBe("2026-03");
+    expect(monthOfPurchase({ ...review, email: "bo@x.ca" }, [order("2026-03-04T10:00:00Z")])).toBe("");
+  });
+});

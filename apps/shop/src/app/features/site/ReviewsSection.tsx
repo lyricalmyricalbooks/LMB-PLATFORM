@@ -5,6 +5,8 @@ import { reviewsApi, type Review } from "../../lib/reviews";
 import { useSiteData } from "./useSiteData";
 import { getCopy } from "./storeCopy";
 import { filterAndSortReviews, ratingHistogram, sortQuestions, type ProductQuestion, type ReviewSort } from "./reviewInsights";
+import { PhotoReviewForm, PhotoReviewOpen, ReviewPhotosBand, ReviewPhotoThumbs, goToReviewForm } from "./ReviewPhotos.tsx";
+import { REVIEW_PHOTOS_CSS } from "./reviewPhotosStyle";
 import { listApprovedQuestions, submitProductQuestion } from "../../lib/productQa";
 
 function Stars({ value, onChange, size = 16, design }: { value: number; onChange?: (v: number) => void; size?: number; design?: any }) {
@@ -54,7 +56,7 @@ export function ReviewsSummary({ count, average }: { count: number; average: num
   );
 }
 
-export default function ReviewsSection({ bookId, hideHeader = false }: { bookId: string; hideHeader?: boolean }) {
+export default function ReviewsSection({ bookId, title: product = "", photo, hideHeader = false }: { bookId: string; title?: string; photo?: string; hideHeader?: boolean }) {
   const { settings } = useSiteData();
   const c = (k: string, v?: Record<string, string | number>) => getCopy(settings?.design, k, v);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -164,8 +166,15 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
     }
   };
 
+  // Photos in reviews (off until the owner switches it on): the form that takes photos.
+  const takesPhotos = (settings as any)?.reviewPhotos === true;
+  const [open, setOpen] = useState<Review | null>(null);
   return (
     <div className={hideHeader ? "w-full" : "border-t border-white/[0.06] mt-16"}>
+      <style>{REVIEW_PHOTOS_CSS}</style>
+      {/* In a tab the row has the full width of the page instead (BookDetail.tsx). */}
+      {!hideHeader && <ReviewPhotosBand reviews={reviews} title={product} photo={photo} summary={aggregate} settings={settings} onWrite={goToReviewForm} />}
+      <PhotoReviewOpen review={open} title={product} design={settings?.design} onClose={() => setOpen(null)} />
       <div className={hideHeader ? "w-full" : "max-w-4xl mx-auto px-6 py-16"}>
         {!hideHeader && (
           <header {...regionProps("reviewsHeading")} className="flex items-center justify-between mb-10">
@@ -264,6 +273,7 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
                 </div>
                 {r.title && <h4 {...regionProps("reviewsTitle")} className="text-sm font-bold text-white mb-2">{r.title}</h4>}
                 <p {...regionProps("reviewsBody")} className="text-white/70 text-sm leading-relaxed mb-3">{r.body}</p>
+                <ReviewPhotoThumbs review={r} design={settings?.design} onOpen={setOpen} />
                 <div className="flex items-center justify-between gap-4">
                   <p {...regionProps("reviewsAuthor")} className="text-[10px] tracking-widest text-white/40 uppercase">{c("reviewsAuthor", { author: r.authorName })}</p>
                   <button
@@ -302,7 +312,7 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
           </div>
         )}
 
-        <div {...regionProps("reviewsForm")} className="border border-white/10 rounded-3xl p-8 bg-white/[0.02]">
+        {takesPhotos ? <PhotoReviewForm bookId={bookId} title={product} photo={photo} design={settings?.design} /> : <div {...regionProps("reviewsForm")} id="write-a-review" tabIndex={-1} className="border border-white/10 rounded-3xl p-8 bg-white/[0.02]">
           {submitted ? (
             <div className="flex items-center gap-3 text-sm" style={{ color: "var(--success)" }}>
               <CheckCircle2 size={18} />
@@ -363,7 +373,7 @@ export default function ReviewsSection({ bookId, hideHeader = false }: { bookId:
               </p>
             </form>
           )}
-        </div>
+        </div>}
 
         <div className="mt-14 border-t border-white/10 pt-10 space-y-6">
           <div className="flex items-center gap-2">
