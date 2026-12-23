@@ -69,6 +69,7 @@ import { combinedAdmin } from "./combined";
 import { StockroomBookPanel } from "./StockroomBookPanel";
 import { stockroomBridge } from "./stockroomBridge";
 import "./books.css";
+import "./productEditor.css";
 import { uploadBookPhoto } from "./bookPhotoUpload";
 import { BOOK_VIDEO_ACCEPT, MAX_BOOK_VIDEOS, MAX_BOOK_VIDEO_BYTES, formatMegabytes, isVideoFile, uploadBookVideo, videoProblem } from "./bookVideoUpload";
 import { isVideoItem } from "../features/site/bookVideo";
@@ -2425,7 +2426,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                 <FormChoice label="Status" value={String(formData.status || "draft")}
                   options={[{ value: "published", label: "Published", disabled: !!approval && approval.state !== "approved" }, { value: "draft", label: "Draft" }, { value: "archived", label: "Archived" }]}
                   onChange={(v) => set("status", v)} />
-                <p className="rp-fk-hint" style={{ margin: "-8px 0 0" }}>{w("Only Published books appear in the shop.")}</p>
+                <p className="rp-fk-hint" style={{ margin: 0 }}>{w("Only Published books appear in the shop.")}</p>
                 <TextField label="Schedule publish date" type="date" name="scheduleDate" value={formData.scheduleDate || ""} onChange={handleChange} hint="Optional. Blank = live when published." />
                 <Toggle label="Featured on the homepage" checked={!!formData.isFeatured} onChange={(v) => set("isFeatured", v)} />
               </SectionCard>
@@ -2474,8 +2475,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
               </SectionCard>
             </div>
           )}
-          <div className="be-rail-card">
-            <p className="be-rail-head">Ready to publish · {doneCount}/{checklist.length}</p>
+          <div className="be-rail-card be-ready" data-done={doneCount === checklist.length ? "" : undefined}>
+            <p className="be-rail-head">{doneCount === checklist.length ? "Everything is filled in" : formData.status === "published" ? "Still to fill in" : "Ready to publish"} <span className="be-rail-count">{doneCount} of {checklist.length}</span></p>
             <div className="be-progress" role="progressbar" aria-valuemin={0} aria-valuemax={checklist.length} aria-valuenow={doneCount}><span style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
             <ul className="be-check">
               {checklist.map((c) => (

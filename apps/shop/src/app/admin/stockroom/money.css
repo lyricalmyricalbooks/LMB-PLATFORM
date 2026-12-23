@@ -384,3 +384,7 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
 .rp .rp-lh-logo b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--rp-touch); padding: 0 16px; border-radius: 999px; background: var(--rp-surface-2); font-weight: 600; }
 .rp .rp-lh-logo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .rp .rp-lh-logo:focus-within b { box-shadow: var(--rp-focus-ring); }
+
+/* A bill opened from Expenses: its form is the whole page, so the receipts and lists around it step aside. */
+.rp-money[data-one-job] > :not(.rp-bk-tabcard), .rp-money[data-one-job] > .rp-bk-tabcard > :first-child { display: none; }
+.rp-money[data-one-job] > .rp-bk-tabcard { background: transparent; box-shadow: none; border-color: transparent; padding: 0; }

@@ -1,0 +1,78 @@
+/* The product's own page in the bento look (admin redesign, 23 December 2026): photos as tiles, a picture on every part,
+ * and the right-hand column as coloured tiles. Loaded after books.css, over the older square Riso rules. */
+.book-editor-riso.be-page { --pe-r: 16px; }
+.rp .book-editor-riso.be-page .rp-fk-section-actions .rp-btn { min-height: 36px; background: var(--rp-surface); border-color: transparent; border-radius: 999px; max-width: 100%; height: auto; white-space: normal; text-align: left; }
+.rp .book-editor-riso.be-page .rp-fk-section-actions .rp-btn:hover:not(:disabled) { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+
+/* Photos */
+.book-editor-riso.be-page .be-drop { padding: 0; border: 0; border-radius: var(--pe-r); }
+.book-editor-riso.be-page .be-drop.is-over { background: transparent; box-shadow: 0 0 0 3px var(--rp-tile-sky); }
+.book-editor-riso.be-page .be-photos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; align-items: start; }
+.book-editor-riso.be-page .be-photo { gap: 10px; padding: 10px; border: 0; border-radius: 20px; background: var(--rp-surface-inset); }
+.book-editor-riso.be-page .be-photo-img { aspect-ratio: 1; border-radius: 14px; }
+.book-editor-riso.be-page :is(.be-photo-badge, .be-photo-framed) { left: 8px; border: 0; border-radius: 999px; padding: 6px 10px; font: 600 11px/1 var(--rp-font-body); letter-spacing: 0; text-transform: none; }
+.book-editor-riso.be-page .be-photo-badge { top: 8px; }
+.book-editor-riso.be-page .be-photo-framed { bottom: 8px; }
+.book-editor-riso.be-page .be-photo-grip { top: 8px; right: 8px; border: 0; border-radius: 50%; }
+.book-editor-riso.be-page .be-photo-play { border: 0; border-radius: 999px; }
+.rp .book-editor-riso.be-page .be-photo .rp-input { background: var(--rp-surface); }
+.book-editor-riso.be-page .be-photo-views { margin-top: 0; }
+.book-editor-riso.be-page .be-photo-view { border-color: transparent; }
+.book-editor-riso.be-page .be-photo-add { aspect-ratio: auto; align-self: stretch; min-height: 210px; border: 2px dashed color-mix(in srgb, var(--rp-on-tile) 28%, transparent); border-radius: 20px; background: var(--rp-tile-sky); color: var(--rp-on-tile); font: 600 14px/1.35 var(--rp-font-body); padding: 16px; text-align: center; }
+.book-editor-riso.be-page .be-photo-add:hover:not(:disabled) { background: color-mix(in srgb, var(--rp-tile-sky) 84%, var(--rp-on-tile)); }
+.book-editor-riso.be-page .be-photos > .be-photo-add.be-wide { min-height: 200px; flex-direction: column; font-size: 16px; }
+
+/* Fields and small parts inside the cards */
+.book-editor-riso.be-page .rp-fk-card > .be-note { margin: 0; }
+.book-editor-riso.be-page .be-warn { margin: 0; border: 0; border-radius: 14px; padding: 12px 16px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-weight: 500; }
+.book-editor-riso.be-page .be-stats { gap: 10px; margin: 0; padding: 0; border: 0; align-items: stretch; }
+.book-editor-riso.be-page .be-stats > div { flex: 1 1 130px; justify-content: center; gap: 6px; padding: 14px 16px; border-radius: var(--pe-r); background: var(--rp-surface-inset); }
+.book-editor-riso.be-page .be-stats > div:first-child { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.book-editor-riso.be-page .be-stats > div:first-child :is(span, strong) { color: inherit; }
+.book-editor-riso.be-page :is(.be-stats span, .be-label-xs) { font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text-muted); }
+.book-editor-riso.be-page .be-stats strong { font: 600 24px/1.1 var(--rp-font-body); letter-spacing: -0.03em; }
+.book-editor-riso.be-page .be-other-prices { margin: 0; }
+
+/* Choices as pills */
+.book-editor-riso.be-page .be-chip { min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--rp-surface-inset); color: var(--rp-text); }
+.book-editor-riso.be-page .be-chip:hover { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.book-editor-riso.be-page .be-chip.is-on { background: var(--rp-primary); color: var(--rp-on-primary); }
+.book-editor-riso.be-page .be-tag { border: 0; border-radius: 999px; padding: 6px 6px 6px 14px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.book-editor-riso.be-page .be-tag button { border-radius: 50%; color: inherit; }
+.book-editor-riso.be-page .be-category-create { margin: 0; padding: 16px; border: 0; border-radius: var(--pe-r); background: var(--rp-surface-inset); }
+.rp .book-editor-riso.be-page .be-category-create :is(.rp-input, .rp-select) { background: var(--rp-surface); }
+.book-editor-riso.be-page .be-tags { margin: 0; padding-top: 18px; }
+
+/* The column on the right */
+.book-editor-riso.be-page .be-rail-head { font: 600 16px/1.3 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
+.book-editor-riso.be-page .be-rail-count { float: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.book-editor-riso.be-page .be-ready { gap: 12px; padding: 22px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.book-editor-riso.be-page .be-ready[data-done] { background: var(--rp-tile-mint); }
+.book-editor-riso.be-page .be-ready :is(.be-rail-head, .be-rail-sub, .be-check button, .be-check .is-ok button) { color: inherit; }
+.book-editor-riso.be-page .be-ready .be-rail-sub { margin-top: 4px; font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; border-top-color: color-mix(in srgb, currentColor 16%, transparent); }
+.book-editor-riso.be-page .be-ready .be-progress { height: 10px; overflow: hidden; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--rp-on-tile) 14%, transparent); }
+.book-editor-riso.be-page .be-ready .be-progress span { border-radius: 999px; background: var(--rp-on-tile); }
+.book-editor-riso.be-page .be-ready .be-check button { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; }
+.book-editor-riso.be-page .be-ready .be-check button > span[aria-hidden] { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--rp-on-tile) 12%, transparent); font-size: 12px; font-weight: 700; }
+.book-editor-riso.be-page .be-ready .be-check .is-ok button > span[aria-hidden] { background: var(--rp-on-tile); color: var(--rp-tile-mint); }
+
+@media (max-width: 640px) {
+  .book-editor-riso.be-page .be-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .book-editor-riso.be-page :is(.be-photo:first-child, .be-photo-add) { grid-column: 1 / -1; min-height: 120px; }
+}
+
+/* A short part keeps its own height beside a long explanation, and the cards on the right space their fields evenly. */
+.rp .book-editor-riso.be-page .rp-fk-section { align-items: flex-start; }
+.rp .book-editor-riso.be-page .rp-fk-section-actions .rp-btn-primary { background: var(--rp-primary); color: var(--rp-on-primary); }
+.book-editor-riso.be-page .be-rail-section .rp-card-body { display: flex; flex-direction: column; gap: 16px; }
+.book-editor-riso.be-page .be-rail-section .rp-card-body > * { margin-top: 0; margin-bottom: 0; }
+.book-editor-riso.be-page .be-stock-status { grid-column: 1 / -1; order: -1; padding: 0; }
+.book-editor-riso.be-page .be-stock-status:empty { display: none; }
+
+/* Stock and sales: the three counts as coloured tiles */
+:root[data-admin-look] .rp:not(.studio-editor) .book-editor-riso.be-page .rp-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; border: 0; background: transparent; box-shadow: none; }
+:root[data-admin-look] .rp:not(.studio-editor) .book-editor-riso.be-page .rp-kpi-grid > .rp-metric:nth-child(n) { padding: 16px 18px; border: 0; border-radius: var(--pe-r); background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+:root[data-admin-look] .rp:not(.studio-editor) .book-editor-riso.be-page .rp-kpi-grid > .rp-metric:nth-child(2) { background: var(--rp-tile-lilac); }
+:root[data-admin-look] .rp:not(.studio-editor) .book-editor-riso.be-page .rp-kpi-grid > .rp-metric:nth-child(3) { background: var(--rp-tile-mint); }
+:root[data-admin-look] .rp:not(.studio-editor) .book-editor-riso.be-page .rp-kpi-grid > .rp-metric > * { color: inherit; }
+@media (max-width: 640px) { :root[data-admin-look] .rp:not(.studio-editor) .book-editor-riso.be-page .rp-kpi-grid { grid-template-columns: minmax(0, 1fr); } }

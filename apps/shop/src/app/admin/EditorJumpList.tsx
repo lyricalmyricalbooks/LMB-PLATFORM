@@ -27,7 +27,7 @@ export function EditorJumpList({ items, onJump }: { items: JumpItem[]; onJump: (
   const done = items.filter((i) => i.ok === true).length;
   return (
     <nav className="be-rail-card be-jump" aria-label="Parts of this page">
-      <p className="be-rail-head">On this page · {done}/{items.length}</p>
+      <p className="be-rail-head">On this page <span className="be-rail-count">{done} of {items.length}</span></p>
       <ol className="be-jump-list">
         {items.map((item) => (
           <li key={item.id}>

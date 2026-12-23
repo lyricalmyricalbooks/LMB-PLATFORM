@@ -144,7 +144,7 @@ export function ProductOptionsEditor({ form, onApply, onClear, children }: {
 
   return (
     <SectionCard title="Sizes, colours and other choices"
-      description={w("For anything sold in sizes, colours or materials. Pick what the choice is, then type each one and press Enter. Every combination becomes an edition below with its own price, stock and photo. Leave this empty for a book with plain editions.")}
+      description={w("For anything that comes in sizes, colours or materials. Every combination gets its own price, stock and photo.")}
       actions={<button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={full}
         onClick={() => setRows([...rows, { name: nextName(), values: [] }])}><Plus size={14} aria-hidden /> Add a choice</button>}>
       {(lists.length > 0 || quickNames.length > 0) && !full && (
