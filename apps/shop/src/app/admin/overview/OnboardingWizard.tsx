@@ -33,7 +33,6 @@ export function OnboardingWizard({
 }) {
   const w = useShopWords();
   const sheetRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLElement>(null);
   const titleId = useId();
   const [footSlot, setFootSlot] = useState<HTMLDivElement | null>(null);
   const [sideSlot, setSideSlot] = useState<HTMLElement | null>(null);
@@ -47,14 +46,6 @@ export function OnboardingWizard({
     return () => { document.body.style.overflow = was; };
   }, []);
 
-  // A new page starts at its top, and a screen reader hears its question.
-  const shown = useRef(activeStep);
-  useEffect(() => {
-    if (shown.current === activeStep) return;
-    shown.current = activeStep;
-    if (stageRef.current) stageRef.current.scrollTop = 0;
-    stageRef.current?.querySelector<HTMLElement>("[data-stage-title]")?.focus({ preventScroll: true });
-  }, [activeStep]);
 
   const currentIndex = activeStep ? steps.findIndex((s) => s.id === activeStep) : -1;
   const name = shopName?.trim() || "your shop";
@@ -92,7 +83,7 @@ export function OnboardingWizard({
 
       <div className="rp-wizard-body">
         <div className="rp-wizard-form">
-          <main className="rp-wizard-stage" ref={stageRef}>
+          <main className="rp-wizard-stage">
             <WizardSideSlot.Provider value={sideSlot}>
               <WizardFootSlot.Provider value={footSlot}>{children}</WizardFootSlot.Provider>
             </WizardSideSlot.Provider>

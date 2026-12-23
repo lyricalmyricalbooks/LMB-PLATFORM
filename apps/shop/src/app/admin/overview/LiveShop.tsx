@@ -94,6 +94,8 @@ export function LiveShop({ path, ...view }: LiveShopView) {
     deliverPreviewState(win, state, window.location.origin);
     const t = setTimeout(() => {
       try {
+        // A picture of the shop has no scrollbar.
+        win.document.documentElement.style.scrollbarWidth = "none";
         const want = `${path}?preview=true`;
         if (win.location.pathname + win.location.search !== want) {
           win.history.replaceState(null, "", want);

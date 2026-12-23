@@ -10,6 +10,7 @@
 // Setup writes the sign-up answers once, in `firstWeek/start`; a shop that has no such document never shows the guide.
 // Pure: the card hands in what the Overview already read (books, orders, settings, launch checks).
 
+import { ownDomain } from "./overview/publicAddress";
 import type { ReadinessItem } from "./launchReadiness";
 import type { BringMarker } from "./bringShop";
 import type { ShippingMarker } from "./shippingStage";
@@ -240,7 +241,7 @@ function autoDone(id: StepId, { books, readiness, settings, orders, platform, bo
     case "policies": return ok("policies") && !readiness?.some(i => (i.id === "mailing-address" && i.status !== "ok") || (i.id === "colophon-terms" && i.status === "block"));
     // Platform shops: the card account takes cards and pays out (plan 7.9). Own keys: the payment checks pass.
     case "payments": return platform ? ok("card-account") : ok("payments") && !readiness?.some(i => i.id === "stripe-secret" && i.status !== "ok");
-    case "address": return settings?.domain?.custom ? true : null;
+    case "address": return ownDomain(settings) ? true : null;
     case "google": return googleConnected(settings);
     case "practice": return (orders || []).some(practiced) || shopIsOpen(settings);
     case "open": return shopIsOpen(settings);
