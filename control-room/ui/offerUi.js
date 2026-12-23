@@ -288,7 +288,7 @@ export function renderOwnApps({ el, apps, reach, linked, tileOf, websiteOf, onOp
     ].filter(Boolean);
     const state = trouble ? { level: "warn", words: `${plural(trouble, "shop needs", "shops need")} a look` }
       : a.onStore || (a.extra && a.linked?.ready) ? { level: "good", words: "On the store" }
-        : a.builtIn ? { level: "good", words: "In every shop" }
+        : a.builtIn ? { level: "good", words: "Ready to connect" }
         : a.takenOff ? { level: "warn", words: "Taken off by you" } : { level: "none", words: OWN_NEEDS[a.needs] ?? "Not on the store yet" };
     return { ...(tileOf(a.title) ? { picture: tileOf(a.title) } : { mark: "grid" }), title: a.title, sub: n ? `On ${plural(n, "shop")}` : "No shops yet", ...state, more: shops.length ? more : [] };
   }), { label: "Apps made by Colophon" }));
