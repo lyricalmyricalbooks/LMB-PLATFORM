@@ -30,7 +30,7 @@ const productBase = createRequire(import.meta.url)('../functions/shared/shopSell
 const { aiCrawlersAllowed, robotsFor } = createRequire(import.meta.url)('../functions/shared/aiCrawlers.js');
 const indexed = sitemapArtifacts(siteUrl, books, pages, [], settings, { productBase, journalPosts });
 // Keep noindex public listings crawlable so Google can read their robots tags.
-const rendered = sitemapArtifacts(siteUrl, listed.map(book => ({ ...book, seoNoindex: false })), pages, [], settings, { includeEmptyCollections: true, productBase, journalPosts });
+const rendered = sitemapArtifacts(siteUrl, listed.map(book => ({ ...book, seoNoindex: false })), pages, [], settings, { includeEmptyCollections: true, eachEvent: false, productBase, journalPosts });
 const dist = SHOP_BUILD_DIR;
 // A publish run (SHOP_BUILD_DIR set) writes only into its own copy, never into the app's public folder.
 for (const directory of process.env.SHOP_BUILD_DIR ? [dist] : [dist, resolve(root, 'public')]) {

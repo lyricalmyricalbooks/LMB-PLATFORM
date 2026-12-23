@@ -72,8 +72,26 @@ async function back(ctx, request) {
   return { lines: lines.map(({ edited, ...line }) => line) };
 }
 
+/** A few lines at the top of a collection, written from what is in it. `key` as above, so each is its own yes. */
+const LONGEST_INTRO = 700;
+async function intros(ctx, request) {
+  const items = Array.isArray(request.items) ? request.items : [];
+  if (!items.length || items.length > MAX_PLACES) refuse(`Choose between 1 and ${MAX_PLACES} collections.`);
+  const { data: site } = await ctx.read(WEBSITE);
+  const seen = new Set();
+  return { lines: items.map((item) => {
+    const id = text(item?.id, 128), to = text(item?.description, LONGEST_INTRO), at = ["collections", `#${id}`];
+    const it = id && getAt(site, at);
+    if (!it) refuse("One of those collections isn't there any more. Ask me again.");
+    if (!to || seen.has(id)) refuse("Give each collection one introduction.");
+    seen.add(id);
+    return lineAt(WEBSITE, site, [...at, "description"], to, { on: text(it.name, 80), label: "Introduction", key: `collection:${id}:introduction`, kind: "collection", max: LONGEST_INTRO });
+  }).filter((l) => !same(l.from ?? "", l.to)) };
+}
+
 const pages = (plan) => new Set(plan.lines.map((l) => l.key.slice(0, l.key.lastIndexOf(":")))).size;
 module.exports = { actions: {
   "search.words": { kind: "words", pick: true, log: "catalog", plan: words, summary: (p) => `Change what Google shows for ${plural(pages(p), "page")}` },
+  "search.intros": { kind: "words", pick: true, log: "catalog", plan: intros, summary: (p) => `Write an introduction for ${plural(p.lines.length, "collection")}` },
   "search.back": { kind: "words", log: "catalog", plan: back, summary: (p) => `Put back the old Google words of ${plural(pages(p), "page")}` },
 } };

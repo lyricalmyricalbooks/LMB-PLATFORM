@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import type { Report } from "./reports";
+import type { Report, ReportDoes } from "./reports";
 import { barsFor } from "./tileRules";
 import { Lead } from "./tiles";
 
 /** A ready-made report in the chat: short lines, the page each opens, and one or two next steps. */
-export function ReportCard({ report, busy, onOpen, onDo }: { report: Report; busy: boolean; onOpen: (place: string) => void; onDo: (does: "restock" | "sale" | "orders" | "seo" | "alts" | "search") => void }) {
+export function ReportCard({ report, busy, onOpen, onDo, onAsk }: { report: Report; busy: boolean; onOpen: (place: string) => void; onDo: (does: ReportDoes) => void; onAsk: (words: string) => void }) {
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
   const copy = () => navigator.clipboard.writeText(report.copy!).then(() => setCopied("yes"), () => setCopied("no"));
   // One line with a figure and no heading of its own is what the report is about: it stands large in the coloured tile.
@@ -22,7 +22,7 @@ export function ReportCard({ report, busy, onOpen, onDo }: { report: Report; bus
           <ul>
             {group.rows.map((row, i) => {
               const words = <><span className="hp-report-what"><strong>{row.title}</strong>{row.detail && <span>{row.detail}</span>}</span>{row.figure && <b>{row.figure}</b>}</>;
-              return <li key={i}>{row.open ? <button type="button" onClick={() => onOpen(row.open!)}>{words}<ChevronRight size={16} aria-hidden /></button> : <div>{words}</div>}{bars && <i aria-hidden style={{ width: `${bars[i]}%` }} />}</li>;
+              return <li key={i}>{row.ask ? <div>{words}<button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={busy} aria-label={`${row.askLabel}: ${row.title}`} onClick={() => onAsk(row.ask!)}>{row.askLabel}</button></div> : row.open ? <button type="button" onClick={() => onOpen(row.open!)}>{words}<ChevronRight size={16} aria-hidden /></button> : <div>{words}</div>}{bars && <i aria-hidden style={{ width: `${bars[i]}%` }} />}</li>;
             })}
           </ul>
         </section>

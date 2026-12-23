@@ -3,6 +3,8 @@
 // the shop and Google itself say. Neither asks the AI or changes anything. Pure.
 import { searchWeek } from "../../../shared/searchWeek";
 import type { SeoShop } from "../../../shared/seoPlan";
+import type { Forward, MissedPage } from "../../../shared/missedPages";
+import { ownIdeas, postIdeas } from "../../../shared/postIdeas";
 import type { SearchConsoleAnswer } from "../googleAnalytics";
 import { indexStatus, type IndexPage, type Inspection } from "../googleIndex";
 import { comparedText } from "../searchedWords";
@@ -11,15 +13,17 @@ import type { Report, ReportNext, ReportRow } from "./reports";
 const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-CA")} ${n === 1 ? one : more}`;
 const CONNECT = "settings/google";
 
-export function searchWeekReport(shop: SeoShop, answer: SearchConsoleAnswer | null, now = new Date().toISOString()): Report {
+export function searchWeekReport(shop: SeoShop, answer: SearchConsoleAnswer | null, now = new Date().toISOString(), missed: readonly MissedPage[] = []): Report {
   const google = answer?.connected && answer.report ? answer.report : null;
-  const { things, check } = searchWeek(shop, google, now);
+  const { things, check } = searchWeek(shop, google, now, missed);
   const does = new Set(things.map((t) => t.does));
   const next: ReportNext[] = [
     ...(does.has("seo") ? [{ label: "Write the words", does: "seo" as const }] : []),
     ...(does.has("alts") ? [{ label: check.counts.photoAlt === 1 ? "Describe the photo" : "Describe the photos", does: "alts" as const }] : []),
+    ...(does.has("links") ? [{ label: "Fix the links", does: "links" as const }] : []),
+    ...(does.has("ideas") ? [{ label: "Blog ideas", does: "ideas" as const }] : []),
     ...(!google ? [{ label: "Connect Google", open: CONNECT }] : []),
-  ].slice(0, 2);
+  ].slice(0, 3);
   const seen = google && google.totals.current.impressions > 0 ? google.totals : null;
   const answers = google?.inAnswers?.totals;
   return {
@@ -35,6 +39,39 @@ export function searchWeekReport(shop: SeoShop, answer: SearchConsoleAnswer | nu
       ] }] : []),
     ],
     ...(next.length ? { next } : {}),
+  };
+}
+
+const SENT = (l: Forward) => `${l.times === 1 ? "Once" : `${l.times.toLocaleString("en-CA")} times`} in four weeks${l.from === "own" ? ", from a link on your own website" : l.from ? `, from ${l.from}` : ""}.`;
+/** Addresses people asked for that lead nowhere, with the page each would go to. */
+export function linksReport(lost: readonly Forward[]): Report {
+  if (!lost.length) return { tone: "mint", title: "No links lead nowhere", intro: "I note each address people ask for and don't find. Nothing in the last four weeks.", groups: [] };
+  const near = lost.filter((l) => l.to), rest = lost.filter((l) => !l.to);
+  const rows = (list: readonly Forward[], row: (l: Forward) => ReportRow): ReportRow[] => [...list.slice(0, 8).map(row), ...(list.length > 8 ? [{ title: `And ${list.length - 8} more` }] : [])];
+  return {
+    tone: "apricot", title: lost.length === 1 ? "One address leads nowhere" : `${lost.length} addresses lead nowhere`, intro: "People followed these and found no page.",
+    groups: [
+      ...(near.length ? [{ heading: "I know where these should go", long: true, rows: rows(near, (l) => ({ title: l.path, detail: `${SENT(l)} Closest page: ${l.name}.` })) }] : []),
+      ...(rest.length ? [{ heading: "You choose for these", long: true, rows: rows(rest, (l) => ({ title: l.path, detail: `${SENT(l)} Nothing in your shop is like it. Tell me where it should go.` })) }] : []),
+    ],
+    ...(near.length ? { next: [{ label: near.length === 1 ? "Send it to the right page" : "Send them to the right pages", does: "forward" as const }] } : {}),
+  };
+}
+
+/** A few posts worth writing, each a press away from a draft. */
+export function postIdeasReport(shop: { books: any[]; pages: any[]; settings?: any }, answer: SearchConsoleAnswer | null): Report {
+  const google = answer?.connected && answer.report ? answer.report : null;
+  const asked = postIdeas(google?.queries || null, shop), ideas = asked.length ? asked : ownIdeas(shop);
+  const connect = google ? {} : { next: [{ label: "Connect Google", open: CONNECT }] };
+  if (!ideas.length) return { tone: "sky", title: "No ideas yet", intro: "Put something in your shop first, and I can suggest what to write about it.", groups: [], ...connect };
+  return {
+    tone: "lilac", title: asked.length ? "People are looking for these" : "Ideas from what you sell",
+    intro: asked.length ? "None of your pages is about these yet." : google ? "Google hasn't shown your shop for enough searches yet. These come from your own shop." : "Connect Google and I can use what people really search for.",
+    groups: [{ long: true, rows: ideas.map((i) => ({
+      title: asked.length ? `“${i.topic}”` : i.topic, ...(i.seen ? { detail: `Google showed you ${many(i.seen, "time")} for it in four weeks.` } : {}), askLabel: "Draft it",
+      ask: asked.length ? `Draft a blog post that answers the search “${i.topic}”, using only what my shop says, with the products it is about` : `Draft a blog post called “${i.topic}”, using only what my shop says, with the products it is about`,
+    })) }],
+    ...connect,
   };
 }
 

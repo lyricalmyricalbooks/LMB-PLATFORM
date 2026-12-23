@@ -8,11 +8,13 @@ import { FINISHERS, type FinishCheck } from "./finish";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
 import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
 import type { HelpEntry } from "../helpAnswers";
-import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report } from "./reports";
+import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report, type ReportDoes } from "./reports";
 import type { SiteEdit } from "../studio/helperEdits";
-import { searchWeekReport, whyNotReport } from "./searchReports";
+import { linksReport, postIdeasReport, searchWeekReport, whyNotReport } from "./searchReports";
+import { forwards } from "../../../shared/missedPages";
+import { introPicks } from "../../../shared/collectionIntros";
 import { indexPages } from "../googleIndex";
-import { SEARCH_WORDS_CHANGED, seoItem, seoKey, seoPlan, seoReport } from "./seo";
+import { insideCollection, SEARCH_WORDS_CHANGED, seoItem, seoKey, seoPlan, seoReport } from "./seo";
 
 // One conversation, shared by the Helper tab and the pop-up. It is kept in this browser tab, over reloads. Words go to
 // "shopActions" (functions/shopActions.js): it answers with a few words or a change, and nothing changes until "apply".
@@ -149,7 +151,7 @@ export async function say(words: string, find?: FindHelp) {
   if (!text || thinking) return;
   restore();
   const report = reportFor(text);
-  if (report) { await (report === "sale" ? planSale(text) : report === "seo" ? improveSeo(text) : report === "alts" ? describePhotos(text) : showReport(report, text)); return; }
+  if (report) { await start(report, text); return; }
   add({ from: "you", text });
   const known = find?.(text);
   if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
@@ -383,21 +385,28 @@ export function readSlip(file: File) {
   });
 }
 
-export type ReportKind = "restock" | "orders" | "week" | "search" | "whyNot";
-const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?", search: "What should I do for Google this week?", whyNot: "Why am I not on Google?" };
+export type ReportKind = "restock" | "orders" | "week" | "search" | "whyNot" | "links" | "ideas";
+const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?", search: "What should I do for Google this week?", whyNot: "Why am I not on Google?", links: "Which links lead nowhere?", ideas: "What should I write about?" };
 /** Words that plainly ask for a ready-made report. Anything more particular goes to the helper itself. */
-export function reportFor(words: string): ReportKind | "sale" | "seo" | "alts" | null {
+export function reportFor(words: string): ReportDoes | null {
   const said = words.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
   if (/^(what (should|do) i (need to )?(restock|reorder|order more of)|(show me |make |make me )?(a |the |my )?(restock|reorder) list|whats (running|getting) low|what is (running|getting) low)$/.test(said)) return "restock";
   if (/^(which|what) orders need (me|attention|sending)$|^(show me )?orders that need me$/.test(said)) return "orders";
   if (/^how was (my|last|the) week$|^(show me )?(my |the )?weekly (note|report|summary)$/.test(said)) return "week";
   if (/^(what should i do for google( this week)?|how am i doing on google|(show me )?(my )?weekly (look at google|google look))$/.test(said)) return "search";
   if (/^(why|am|is|are|cant|does)\b.*\bgoogle$/.test(said) && !/\b(ads?|analytics|calendar|reviews?|sign|pay|shopping|maps?|drive|mail)\b/.test(said)) return "whyNot";
+  if (/^(which|what) (links|addresses|pages) (are broken|lead nowhere)$|^(show me |find |check |fix )?(my |the )?(broken|dead) links$|^(do i have|are there)( any)? (broken|dead) links$/.test(said)) return "links";
+  if (/^what (should|can|could) i (write|blog)( a (blog )?post)? about$|^((give|show) me )?(some )?(blog|post|blog post) ideas$/.test(said)) return "ideas";
+  if (/^write (an? )?(introductions?|intros?|descriptions?) for (all )?(my |the |our )?collections?$/.test(said)) return "intros";
   if (/^(improve|fix|check|optimi[sz]e|do) (my |the |our )?(seo|google search|search words)$|^(help me )?(get|be) (found|seen) on google$|^how do i get found on google$/.test(said)) return "seo";
   if (/^(describe|write descriptions for|add descriptions to) (all )?(my |the |our )?(photos|pictures|images)$/.test(said)) return "alts";
   if (/^(plan|plan me|suggest) a sale( for me)?$|^what should i put on sale$/.test(said)) return "sale";
   return null;
 }
+
+/** One press or one plain ask, wherever it came from. */
+export const start = (does: ReportDoes, asked?: string) => (does === "sale" ? planSale(asked) : does === "seo" ? improveSeo(asked) : does === "alts" ? describePhotos(asked || "Describe my photos")
+  : does === "intros" ? writeIntros(asked) : does === "forward" ? forwardLinks(asked) : showReport(does, asked));
 
 /** A ready-made report from the shop's own records: nothing is asked of the AI, and nothing changes. */
 export function showReport(kind: ReportKind, asked = REPORT_ASKS[kind]) {
@@ -405,8 +414,13 @@ export function showReport(kind: ReportKind, asked = REPORT_ASKS[kind]) {
     if (kind === "orders") return { report: ordersReport(await helperData.orders()) };
     if (kind === "restock") return { report: restockReport(await helperData.reorder(), { reorderTab: helperData.reorderTab() }) };
     if (kind === "search") {
+      const [books, pages, settings, answer, missed] = await Promise.all([helperData.books(), helperData.pages(), helperData.settings(), helperData.google(), missedPages().catch(() => [])]);
+      return { report: searchWeekReport({ books, pages, settings, places: await helperData.places(settings) }, answer, undefined, missed) };
+    }
+    if (kind === "links") return { report: linksReport(await lostLinks()) };
+    if (kind === "ideas") {
       const [books, pages, settings, answer] = await Promise.all([helperData.books(), helperData.pages(), helperData.settings(), helperData.google()]);
-      return { report: searchWeekReport({ books, pages, settings, places: await helperData.places(settings) }, answer) };
+      return { report: postIdeasReport({ books, pages, settings }, answer) };
     }
     if (kind === "whyNot") {
       const [books, settings] = await Promise.all([helperData.books(), helperData.settings()]);
@@ -459,6 +473,41 @@ export function improveSeo(asked = "Get found on Google") {
     const reply = await shopActionsApi.call({ op: "propose", request: { action: "search.words", items }, routine: "search-look" });
     const seen = plan.picks.filter((p) => p.seen && items.some((i) => seoKey(i) === seoKey(p))).length;
     return { text: `I wrote new Google words for ${items.length === 1 ? SEO_NOUN[items[0].kind] : `${items.length} pages`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}.`, change: reply.change, report };
+  });
+}
+
+const missedPages = async () => (await shopActionsApi.call({ op: "missed" })).missed || [];
+async function lostLinks() {
+  const [missed, books, pages, settings] = await Promise.all([missedPages(), helperData.books(), helperData.pages(), helperData.settings()]);
+  return forwards(missed, { books, pages, settings });
+}
+const FORWARDED_AT_ONCE = 20;
+/** Every address that leads nowhere with a page close enough to send it to, as one card to say yes to. */
+export function forwardLinks(asked = "Send them to the right pages") {
+  return job({ text: asked }, async () => {
+    const lost = await lostLinks(), items = lost.flatMap((l) => (l.to ? [{ from: l.path, to: l.to }] : [])).slice(0, FORWARDED_AT_ONCE);
+    if (!items.length) return lost.length ? { text: "None of these is close enough to a page of yours for me to choose. Tell me where each one should go.", report: linksReport(lost) } : { text: "Nothing leads nowhere just now." };
+    return { open: (await shopActionsApi.call({ op: "forward", items })).open };
+  });
+}
+
+/** How many introductions one round writes. */
+const INTROS_AT_ONCE = 5;
+/** Collections that open with nothing said about them get a few lines, written from the products inside. */
+export function writeIntros(asked = "Write introductions for my collections") {
+  return job({ text: asked }, async () => {
+    const [books, settings] = await Promise.all([helperData.books(), helperData.settings()]);
+    const all = introPicks({ books, settings }, insideCollection(settings)), picks = all.slice(0, INTROS_AT_ONCE);
+    if (!picks.length) return { text: "Every collection with products in it already has an introduction." };
+    const written = new Map<string, string>(), siteName = String(settings?.info?.name || "");
+    const { firstError } = await runPool(picks, 3, async (pick) => {
+      const words = String((await askAi("collectionIntro", { title: pick.name, products: pick.products }, { siteName })).text || "").trim();
+      if (words) written.set(pick.id, words);
+    }, (err: any) => [412, 429].includes(err?.status));
+    const items = picks.filter((p) => written.has(p.id)).map((p) => ({ id: p.id, description: written.get(p.id)! }));
+    if (!items.length) return { text: `I couldn't write any just now. ${firstError ? messageOf(firstError) : ""}`.trim() };
+    const reply = await shopActionsApi.call({ op: "propose", request: { action: "search.intros", items } }), left = all.length - items.length;
+    return { text: `I wrote ${items.length === 1 ? "an introduction" : `${items.length} introductions`} from what is inside. Change any words you like.${left ? ` ${left} more to go: ask again for the next ones.` : ""}`, change: reply.change };
   });
 }
 

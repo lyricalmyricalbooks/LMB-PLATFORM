@@ -14,6 +14,7 @@ const { searchedPlace, searchedRange } = require("./shared/searchedPages");
 const { seoItem, seoKey, seoPlan } = require("./shared/seoPlan");
 const { productAiFacts } = require("./shared/productAiFacts");
 const { liveSectionPages } = require("./shared/sectionPages");
+const { missedList } = require("./missedPages");
 
 const DAY = 86400000;
 /** Four weeks each side of the day the words changed. Google counts two to three days behind. */
@@ -117,7 +118,8 @@ function createSearchLook({ db, figures = async () => ({ body: {} }), write = nu
     await doc().set({ week }, { merge: true });
     const things = await shop();
     const report = await google(searchedRange(EACH_SIDE, at.getTime()));
-    const { things: found } = searchWeek(things, report, at.toISOString());
+    const missed = await missedList({ db, now }).catch((error) => { console.error("searchLook: the missing pages could not be read", error?.message || error); return []; });
+    const { things: found } = searchWeek(things, report, at.toISOString(), missed);
     const results = await measured(things);
     await doc().set({ week, lookedAt: at.toISOString(), things: found, results, google: report ? { opened: report.totals.current.clicks, before: report.totals.previous.clicks } : null });
   }

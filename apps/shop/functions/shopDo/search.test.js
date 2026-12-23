@@ -83,3 +83,18 @@ describe("what Google shows, on every kind of page", () => {
     [[{ kind: "product", id: "a", title: "Candle" }], "Nothing would change"],
   ])("refuses %j", async (list, message) => { await expect(propose(list)).rejects.toThrow(message); });
 });
+
+describe("introductions for collections", () => {
+  it("writes only the lines the owner ticked, and Undo takes them out", async () => {
+    const plan = await actions.propose({ action: "search.intros", items: [{ id: "c1", description: "Small things to give." }, { id: "c2", description: "Prints for a wall." }] });
+    expect(plan.summary).toBe("Write an introduction for 2 collections");
+    await actions.apply(plan.id);
+    expect(at("settings/website").collections.map((c) => c.description)).toEqual(["Small things to give.", "Prints for a wall."]);
+    await actions.undo(plan.id);
+    expect(at("settings/website").collections.every((c) => !c.description)).toBe(true);
+  });
+  it("refuses a collection that is gone, or one named twice", async () => {
+    await expect(actions.propose({ action: "search.intros", items: [{ id: "zz", description: "A" }] })).rejects.toThrow("isn't there");
+    await expect(actions.propose({ action: "search.intros", items: [{ id: "c1", description: "A" }, { id: "c1", description: "B" }] })).rejects.toThrow("one introduction");
+  });
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { searchSample } from "../../../adminFixture/searchSample";
-import { searchWeekReport, whyNotReport } from "./searchReports";
+import { linksReport, postIdeasReport, searchWeekReport, whyNotReport } from "./searchReports";
 import { reportFor } from "./chat";
 
 const NOW = "2026-12-23T12:00:00Z";
@@ -38,5 +38,29 @@ describe("why am I not on Google?", () => {
   it("hears the question however it is put, and leaves other Google questions alone", () => {
     for (const said of ["Why am I not on Google?", "why can't people find me on google", "Is my shop on Google?", "Why isn't my shop showing up on Google?"]) expect(reportFor(said)).toBe("whyNot");
     for (const said of ["Why do I pay for Google?", "Is my calendar on Google?", "How do I connect Google?"]) expect(reportFor(said)).toBeNull();
+  });
+});
+
+describe("addresses that lead nowhere, and what to write about", () => {
+  const lost = { path: "/books/bowl", times: 14, last: NOW, from: "blog.example" };
+  it("offers one button for the ones it can place, and leaves the rest to the owner", () => {
+    const report = linksReport([{ ...lost, to: "/books/bowls", name: "Bowls" }, { path: "/gone", times: 2, last: NOW, from: "own" }]);
+    expect(report.groups.map((g) => g.rows[0].detail)).toEqual(["14 times in four weeks, from blog.example. Closest page: Bowls.", "2 times in four weeks, from a link on your own website. Nothing in your shop is like it. Tell me where it should go."]);
+    expect(report.next).toEqual([{ label: "Send it to the right page", does: "forward" }]);
+    expect(linksReport([lost]).next).toBeUndefined();
+    expect(linksReport([]).title).toBe("No links lead nowhere");
+  });
+  it("starts from searches with Google, and from the shop's own things without", () => {
+    const query = { key: "how to care for stoneware", clicks: 0, impressions: 210, ctr: 0, position: 9 };
+    const asked = postIdeasReport(shopOf(true), { connected: true, report: { totals, queries: [query], pages: [], inAnswers: null } } as any);
+    expect(asked.groups[0].rows[0]).toMatchObject({ title: "“how to care for stoneware”", askLabel: "Draft it" });
+    expect(asked.next).toBeUndefined();
+    const own = postIdeasReport(shopOf(true), { connected: false });
+    expect(own.title).toBe("Ideas from what you sell");
+    expect(own.next).toEqual([{ label: "Connect Google", open: "settings/google" }]);
+  });
+  it("hears each question, and leaves a request to the AI alone", () => {
+    expect(["Which links lead nowhere?", "find broken links", "What should I write about?", "blog ideas", "Write introductions for my collections"].map(reportFor)).toEqual(["links", "links", "ideas", "ideas", "intros"]);
+    for (const said of ["Write a blog post about bowls", "Send /old to /new", "What should I write in my newsletter?"]) expect(reportFor(said)).toBeNull();
   });
 });

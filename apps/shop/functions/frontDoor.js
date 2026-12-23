@@ -190,6 +190,7 @@ const page = (title, words) => `<!doctype html><html lang="en"><head><meta chars
  * @param {() => string} deps.shellUrl  where the app's blank page is (the shared site's /spa.html)
  * @param {(shop: object, pathname: string) => Promise<{ state: string, to?: string }>} [deps.routeCheck]  does a page
  *   with no drawn copy exist (frontDoorRoutes.js routeChecker); without it every such page answers the blank page
+ * @param {(miss: object) => Promise<void>} [deps.missed]  told of each address answered "not found" (missedPages.js)
  * @param {(shop: object, token: string) => Promise<string|null>} [deps.calendarFeed]  the owner's bookings calendar (bookings.js bookingsFeed)
  */
 /** The path and query the visitor asked for, as given ("/books/x?ref=1"); the bare path when that can't be read. */
@@ -233,7 +234,7 @@ function defaultRobots(site) {
   return "User-agent: *\nAllow: /\n" + ["admin", "checkout", "account", "wishlist", "track"].map((route) => `Disallow: /${route}\n`).join("") + `\nSitemap: ${site}/sitemap.xml\n`;
 }
 
-function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, calendarFeed = null, bookingCalendar = null, fetch = globalThis.fetch, now = () => Date.now(), log = console, usage = usageLine }) {
+function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, calendarFeed = null, bookingCalendar = null, missed = null, fetch = globalThis.fetch, now = () => Date.now(), log = console, usage = usageLine }) {
   const addresses = new Map();
   const files = new Map();
   let fileCacheBytes = 0;
@@ -423,6 +424,7 @@ function frontDoor({ rootDb, bucket, loadShop, shellUrl, routeCheck = null, cale
       return moved(to);
     }
     const missing = check.state === "missing";
+    if (missing && req.method === "GET" && missed) await missed({ shop: shop.id, path: pathname, referrer: req.get?.("referer") || req.headers?.referer || "", host });
     // Until it is drawn, the page still says what it is to search engines, AI readers and link previews.
     const words = check.state === "live" && typeof routeCheck.words === "function" ? await routeCheck.words(shop, pathname) : null;
     return send(missing ? 404 : 200, TYPES[".html"], shopShell(await blankPage(), profile, pathname, { missing, query, words }), missing || ownerView || ownPage ? "no-cache" : PUBLIC_PAGE_CACHE);

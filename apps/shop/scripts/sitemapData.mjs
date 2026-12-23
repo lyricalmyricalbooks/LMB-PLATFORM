@@ -6,12 +6,15 @@ import { createRequire } from 'node:module';
 // The server's copy of src/shared/shopSells.ts: the storefront hides a books shop's untouched menu in other shops.
 const { unusedBookMenu } = createRequire(import.meta.url)('../functions/shared/shopSells.js');
 const { liveServicePages, servicePath } = createRequire(import.meta.url)('../functions/shared/servicePages.js');
-const { liveSectionPages } = createRequire(import.meta.url)('../functions/shared/sectionPages.js');
+const { liveEventPages, liveSectionPages } = createRequire(import.meta.url)('../functions/shared/sectionPages.js');
 const escapeXml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]);
 const absoluteUrl = (value, base) => {
   if (typeof value !== 'string' || !value.trim() || value.startsWith('data:')) return '';
   try { const url = new URL(value.trim(), base); return /^https?:$/.test(url.protocol) ? url.href : ''; } catch { return ''; }
 };
+const plainWords = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+// Studio › Style › Product page: the page's own answer, then the shop's (surfaceDesign.ts resolveProductDesign).
+const videosHidden = design => [design?.productPage, design?.storefront, design].map(d => d?.showProductVideos).find(v => typeof v === 'boolean') === false;
 const slugify = (value = '') => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 // A shop whose type is Services (settings/website `shopKind`, copied by functions/sellsSync.js when the owner changes
 // type) lists no products: the ones it had as a product shop stay out of sight until it sells things again.
@@ -23,7 +26,7 @@ export function sitemapArtifacts(
   pages,
   collections,
   settings = {},
-  { includeEmptyCollections = false, productBase = 'books', journalPosts = [], bilingual = false, includeVideos = false } = {},
+  { includeEmptyCollections = false, productBase = 'books', journalPosts = [], bilingual = false, includeVideos = true, eachEvent = true } = {},
 ) {
   const base = siteUrl.replace(/\/$/, '');
   const urls = [{ loc: base + '/' }];
@@ -36,17 +39,22 @@ export function sitemapArtifacts(
     if (!safeSlug(book.slug)) { console.warn(`::warning::Book "${book.id}" has an unsafe URL slug and is left out of the sitemap: ${book.slug}`); continue; }
     // Google Images is a main way people find photo and art books: list each listing's photos.
     const images = [...new Set((Array.isArray(book.photos) ? book.photos : []).map(photo => absoluteUrl(photo?.url, base + '/')).filter(Boolean))].slice(0, 10);
-    const videoUrl = includeVideos ? absoluteUrl(book.videoUrl, base + '/') : '';
-    const videoThumb = includeVideos ? (images[0] || absoluteUrl(book.thumbnailUrl, base + '/')) : '';
+    // A product's videos sit among its photos, each with a still frame as its `url` (features/site/bookVideo.ts). Google
+    // needs a title, a description and a picture for each.
+    const about = plainWords(book.metaDescription || book.description).slice(0, 2000);
+    const videos = !includeVideos || videosHidden(settings?.design) ? [] : (Array.isArray(book.photos) ? book.photos : []).filter(photo => /^https:\/\//i.test(String(photo?.videoUrl || '').trim()))
+      .map(photo => ({ content: absoluteUrl(photo.videoUrl, base + '/'), thumbnail: absoluteUrl(photo.url, base + '/'), title: book.title || 'Product video', description: about || book.title || 'Product video' })).filter(video => video.content && video.thumbnail);
     urls.push({
       loc: `${base}/${productBase}/${encodeURIComponent(book.slug)}`,
       lastmod: book.updatedAt || book._updateTime,
       images,
-      ...(videoUrl && videoThumb ? { video: { title: book.title || 'Product video', thumbnail: videoThumb, content: videoUrl } } : {}),
+      videos,
     });
   }
   // The pages the server says are on: Book a time, Events, Classes, Support, Membership, Rentals.
   for (const name of liveSectionPages(settings, Date.parse(nowISO))) urls.push({ loc: `${base}/${name}` });
+  // Each event still to come, at its own address (never drawn: the page is the visitor's own view of /events).
+  if (eachEvent) for (const event of liveEventPages(settings, Date.parse(nowISO))) urls.push({ loc: `${base}/events?event=${event.id}` });
   // Each service's own page (Book a time › a service), while bookings are on.
   for (const page of liveServicePages(settings)) urls.push({ loc: `${base}${servicePath(page.slug)}` });
   const posts = (Array.isArray(journalPosts) ? journalPosts : []).filter(post => post && (!post.status || post.status === 'published') && post.slug && safeSlug(post.slug));
@@ -96,14 +104,12 @@ export function sitemapArtifacts(
   const newest = unique.map(url => typeof url.lastmod === 'string' ? url.lastmod.slice(0, 10) : '').filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort().pop();
   if (newest) unique[0] = { ...unique[0], lastmod: newest };
   const xhtmlNs = bilingual ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '';
-  const videoNs = includeVideos && unique.some(u => u.video) ? ' xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"' : '';
+  const videoNs = includeVideos && unique.some(u => u.videos?.length) ? ' xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"' : '';
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"${xhtmlNs}${videoNs}>\n` + unique.map(url => {
     const date = typeof url.lastmod === 'string' ? url.lastmod.slice(0, 10) : '';
     const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `\n    <lastmod>${date}</lastmod>` : '';
     const images = (url.images || []).map(image => `\n    <image:image>\n      <image:loc>${escapeXml(image)}</image:loc>\n    </image:image>`).join('');
-    const video = url.video
-      ? `\n    <video:video>\n      <video:thumbnail_loc>${escapeXml(url.video.thumbnail)}</video:thumbnail_loc>\n      <video:title>${escapeXml(url.video.title)}</video:title>\n      <video:content_loc>${escapeXml(url.video.content)}</video:content_loc>\n    </video:video>`
-      : '';
+    const video = (url.videos || []).map(video => `\n    <video:video>\n      <video:thumbnail_loc>${escapeXml(video.thumbnail)}</video:thumbnail_loc>\n      <video:title>${escapeXml(video.title)}</video:title>\n      <video:description>${escapeXml(video.description)}</video:description>\n      <video:content_loc>${escapeXml(video.content)}</video:content_loc>\n    </video:video>`).join('');
     const hreflangs = bilingual
       ? `\n    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(url.loc)}" />\n    <xhtml:link rel="alternate" hreflang="fr-CA" href="${escapeXml(url.loc + (url.loc.includes('?') ? '&' : '?') + 'lang=fr')}" />\n    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(url.loc)}" />`
       : '';

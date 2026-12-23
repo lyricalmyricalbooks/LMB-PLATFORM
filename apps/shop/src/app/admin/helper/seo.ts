@@ -13,10 +13,14 @@ export { SEO_AT_ONCE, seoItem, seoKey, type SeoPick, type SeoPlan, type SeoShop 
 export const SEARCH_WORDS_CHANGED = "colophon:search-words";
 const LISTED = 4;
 
-/** With a collection's products found as the shop page finds them. */
+/** A collection's live products, found as the shop page finds them. */
+export const insideCollection = (settings: any) => (c: any, inShop: any[]): any[] => {
+  const [col] = shopCollections([c]);
+  return col ? orderCollection(inShop.filter((b) => bookInCategory(b, collectionCategoryFor(col, settings?.design?.categories))), col) : [];
+};
+/** With every collection's products found that way. */
 export const seoPlan = (shop: SeoShop, ...rest: Parameters<typeof planFor> extends [any, ...infer R] ? R : never) => planFor({
-  ...shop,
-  inside: (c, inShop) => { const [col] = shopCollections([c]); return col ? orderCollection(inShop.filter((b) => bookInCategory(b, collectionCategoryFor(col, shop.settings?.design?.categories))), col) : []; },
+  ...shop, inside: insideCollection(shop.settings),
 }, ...rest);
 
 const WHERE: Partial<Record<CheckKind, string>> = { collection: "collections", service: "bookings", event: "events", page: "studio/pages", post: "studio/pages" };

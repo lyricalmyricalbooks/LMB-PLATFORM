@@ -475,6 +475,21 @@ ${plainText(f.text, 6000) || "(empty)"}`,
     clean: (out, ctx) => ({ seoTitle: fitWords(out.seoTitle, Math.max(20, 70 - (ctx.titleSuffix || 0))), metaDescription: fitWords(out.metaDescription, 160) }),
     ok: out => Boolean(out.seoTitle && out.metaDescription),
   },
+  // Helper › Write introductions: what a collection opens with, from the products in it.
+  collectionIntro: {
+    needs: f => Boolean(clip(f?.title, 200) && plainText(f?.products, 100)),
+    prompt: (f, ctx) => `Write the introduction at the top of a collection page of ${ctx.siteName || shopPlace(ctx.sells)}.
+- text: 2 or 3 sentences, 40 to 70 words. Say what these things have in common, who or what they suit, and how they differ, so someone can choose.
+- Use only what is written below. Never give a price, a number of products, or say that something is new, on sale, sold out or running low.
+- Plain words. Don't start with "Discover", "Explore", "Welcome" or the collection's name.
+
+Collection: ${clip(f.title, 200)}
+What is in it:
+${clip(f.products, 5000)}`,
+    schema: { type: "OBJECT", properties: { text: { type: "STRING" } }, required: ["text"] },
+    clean: out => ({ text: fitWords(paragraphs(out.text, 700).replace(/\n+/g, " "), 600) }),
+    ok: out => out.text.length >= 60,
+  },
   // Studio › any text field or Text & labels entry: one rewrite of the owner's own words.
   rewrite: {
     needs: f => Boolean(rewriteInput(f).text.replace(/<[^>]*>/g, "").trim()),

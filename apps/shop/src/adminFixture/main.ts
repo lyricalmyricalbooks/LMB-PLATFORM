@@ -2500,6 +2500,15 @@ let helperShown = false;
         { id: "stock", title: "Round bud vase: 1 left", why: "You sold 4 this month.", prepare: { kind: "sample" }, prepareLabel: "Set the new count" },
         { id: "week", title: "Your week", why: "What sold, what stalled and what to do next.", report: "week" as const, prepareLabel: "Read it" },
       ] };
+      // "Which links lead nowhere?": three with a page close enough, one without. `&missed=none` when there are none.
+      if (body.op === "missed") return { missed: new URLSearchParams(location.search).get("missed") === "none" ? [] : [
+        { path: "/books/nesting-bowl-set", times: 14, last: "2026-12-22T15:00:00Z", from: "pinterest.com" },
+        { path: "/books/speckled-plate", times: 6, last: "2026-12-21T15:00:00Z", from: "own" },
+        { path: "/pages/wedding-list", times: 3, last: "2026-12-20T15:00:00Z" },
+      ] };
+      if (body.op === "forward") return { open: { tab: "settings/general", title: body.items.length === 1 ? "Send this address to the right page" : `Send ${body.items.length} addresses to the right pages`, button: "Open Your shop",
+        rows: body.items.map((i) => [i.from, i.to]), finish: { run: "addRedirects", args: { items: body.items }, id: "f-addRedirects", request: {} } } as any };
+      if (body.op === "propose" && (body.request as any)?.action === "search.intros") return { change: (current = plan("Write introductions for your collections", { changes: (body.request as any).items.map((i: any) => ({ ...line(searchShop.settings.collections.find((c: any) => c.id === i.id)?.name || i.id, "introduction", "Introduction", "", i.description), pick: `collection:${i.id}:introduction` })) })) };
       if (body.op === "propose" && (body.request as any)?.action === "search.words") return { change: (current = (await import("./searchSample")).searchWordsChange(searchShop, (body.request as any).items) as any) };
       if (body.op === "propose" && (body.request as any)?.action === "photo.describe") return { change: (current = (await import("./searchSample")).photoWordsChange(searchShop, (body.request as any).items) as any) };
       if (body.op === "propose" && (body.request as any)?.action === "sale.start") return { change: (current = plan("Put 2 products on sale at 30% off", { changes: [line("Linen tea towel", "salePrice", "Sale price", null, 9.8), line("Winter print, A3", "salePrice", "Sale price", null, 31.5)] })) };
@@ -2623,7 +2632,7 @@ let helperShown = false;
       helperData.siteUrl = () => "https://shop.example";
       helperData.google = async () => (off ? { connected: false, code: "use_connect_google" } : { connected: true, report: {
         totals: { current: { clicks: 148, impressions: 4120, ctr: 3.6, position: 8.2 }, previous: { clicks: 117, impressions: 3300, ctr: 3.5, position: 9 } },
-        queries: [{ key: "handmade tea mug", clicks: 6, impressions: 540, ctr: 1.1, position: 8 }], pages: [seen("books/nesting-bowls", 4, 620), seen("books/speckled-plates", 6, 160)], pagesBefore: [seen("books/speckled-plates", 31, 240)],
+        queries: [{ key: "handmade tea mug", clicks: 6, impressions: 540, ctr: 1.1, position: 8 }, { key: "how to care for stoneware", clicks: 1, impressions: 210, ctr: 0.5, position: 14 }, { key: "what is speckled clay", clicks: 0, impressions: 96, ctr: 0, position: 19 }, { key: "housewarming gift ideas halifax", clicks: 2, impressions: 64, ctr: 3.1, position: 11 }], pages: [seen("books/nesting-bowls", 4, 620), seen("books/speckled-plates", 6, 160)], pagesBefore: [seen("books/speckled-plates", 31, 240)],
         inAnswers: { totals: { clicks: 9, impressions: 210 }, pages: [] },
       } });
       helperData.inspect = async (urls) => (off ? { connected: false, code: "use_connect_google" } : { connected: true, results: urls.map((url, i) => ({ url, verdict: i % 3 === 2 ? "NEUTRAL" as const : "PASS" as const, coverageState: i % 2 ? "URL is unknown to Google" : "Crawled - currently not indexed" })) });
@@ -2644,6 +2653,7 @@ let helperShown = false;
       bookDescription: { description: "A sample description written for you to check." },
       bookSeo: { metaTitle: "A sample search title", metaDescription: "A sample search summary, written for you to check before you save it to your product." },
       photoAlt: { alt: "A sample photo description" },
+      collectionIntro: { text: "Plates, bowls and mugs for everyday meals, thrown by hand in small batches. Mix the speckled and plain pieces: they are made to sit together." },
       messageReply: { reply: "Hi Priya,\n\nYes, I can send it this week. It usually takes 2 to 3 working days to reach Ottawa.\n\nThanks" },
       slipRead: { supplier: "Harbour Clay Co.", number: "PS-118", date: "2026-12-21", total: "312.00", currency: "CAD", lines: [{ name: "Round bud vase", qty: 12 }, { name: "Studio mug moss", qty: 24 }, { name: "Kiln wash 1kg", qty: 1 }] },
       priceListRead: { prices: "cost", lines: [{ name: "Beeswax taper, pair", sku: "BT-2", price: "", description: "Hand dipped, 25 cm." }, { name: "Brass candle snuffer", sku: "BS-1", price: "", description: "" }] },
