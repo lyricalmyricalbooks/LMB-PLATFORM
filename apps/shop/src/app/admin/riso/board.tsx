@@ -63,6 +63,11 @@ export function RowPic({ icon: Icon, tone }: { icon: LucideIcon; tone?: BoardTon
   return <span className="rp-rowpic" data-tone={tone} aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>;
 }
 
+/** A name with its picture in front, for a table's first column: a product photo, a person's initials or a RowPic. */
+export function PicName({ pic, children }: { pic: ReactNode; children: ReactNode }) {
+  return <span className="rp-picname">{pic}<span>{children}</span></span>;
+}
+
 /** Up to three photos overlapping: what is in an order. */
 export function PhotoStack({ items, size = 48 }: { items: Array<{ src?: string; name?: string }>; size?: number }) {
   return <span className="rp-photostack" aria-hidden="true">{items.slice(0, 3).map((p, i) => <Photo key={i} {...p} size={size} />)}</span>;

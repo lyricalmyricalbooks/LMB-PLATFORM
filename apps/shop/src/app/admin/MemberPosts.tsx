@@ -56,9 +56,10 @@ export function MemberPosts({ plans }: { plans: AdminPlan[] }) {
         <ul className="mbr-posts" aria-label="Posts for members">
           {posts.map((p) => (
             <li key={p.id} className="bkg-tile mbr-post">
+              <PostDay iso={p.publishedAt} />
               <div className="mbr-main">
                 <strong className="mbr-post-title">{p.title}</strong>
-                <p className="mbr-meta">{[dayText(p.publishedAt), postAudience(p.planIds, plans)].filter(Boolean).join(" · ")}</p>
+                <p className="mbr-meta">{postAudience(p.planIds, plans)}</p>
                 <p className="mbr-post-body">{p.body}</p>
                 {p.emailedAt && <p className="mbr-meta"><StatusBadge tone="neutral" glyph={false}>Emailed</StatusBadge> {p.emailedTo === 1 ? "to 1 member" : `to ${p.emailedTo} members`}</p>}
               </div>
@@ -75,6 +76,13 @@ export function MemberPosts({ plans }: { plans: AdminPlan[] }) {
       {confirmNode}
     </>
   );
+}
+
+/** The day a post went out, as a small calendar page. */
+function PostDay({ iso }: { iso: string }) {
+  const full = dayText(iso);
+  const [month, day] = full.split(/[ ,]+/);
+  return <time className="mbr-day" dateTime={iso.slice(0, 10)} title={full}><span className="rp-sr-only">{full}</span>{full && <><small aria-hidden="true">{month}</small><b aria-hidden="true">{day}</b></>}</time>;
 }
 
 function PostDrawer({ start, plans, onClose, onSaved }: { start: MemberPost | null; plans: AdminPlan[]; onClose: () => void; onSaved: (p: MemberPost) => void }) {

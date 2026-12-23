@@ -389,10 +389,7 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
 .rp-money[data-one-job] > .rp-bk-tabcard { background: transparent; box-shadow: none; border-color: transparent; padding: 0; }
 
 /* Which way a ledger line's money went, and what the year's sales were split into. */
-.rp-ltype { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
-.rp-ltype i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
-.rp-ltype[data-way="out"] i { background: var(--rp-tile-apricot); }
-.rp-ltype[data-way="move"] i { background: var(--rp-tile-sky); }
+.rp-money-orig { display: block; margin-top: 2px; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp-bk-parts { display: grid; margin: 4px 0 0; }
 .rp-bk-parts > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; }
 .rp-bk-parts > div + div { border-top: 1px solid color-mix(in srgb, var(--rp-on-tile) 14%, transparent); }
@@ -401,3 +398,21 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
 .rp-bk-parts i { width: 11px; height: 11px; border-radius: 3px; background: var(--rp-chart); }
 .rp-bk-parts i[data-look="soft"] { background: color-mix(in srgb, var(--rp-chart) 34%, transparent); }
 .rp-bk-parts i[data-look="accent"] { background: var(--rp-surface); }
+
+/* Costs that may be missing: the product's photo, or the kind of cost, in front of each line. */
+.rp .rp-money-gap-row > :is(.rp-photo, .rp-rowpic) { flex: none; }
+@media (max-width: 767px) { .rp .rp-money-gap-row > :is(.rp-photo, .rp-rowpic) + .rp-money-gap-main { flex: 1 1 0; } .rp .rp-money-gap-row > .rp-money-line-actions { flex-basis: 100%; } }
+
+/* The same receipt again and again (a monthly bill) is one pile that opens. */
+.rp .rp-rc-card.rp-rc-pile:not(.rp-rc-card-drop) { position: relative; margin-bottom: 12px; padding: 0; background: none; }
+.rp .rp-rc-pile::before, .rp .rp-rc-pile::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -7px; height: 40px; border-radius: var(--rp-radius-lg, 22px); background: color-mix(in srgb, var(--rp-surface) 72%, var(--rp-border-strong)); }
+.rp .rp-rc-pile::after { left: 28px; right: 28px; bottom: -13px; background: color-mix(in srgb, var(--rp-surface) 46%, var(--rp-border-strong)); z-index: -1; }
+.rp .rp-rc-pile { isolation: isolate; }
+.rp .rp-rc-pile::before { z-index: -1; }
+.rp .rp-rc-pile > div { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 14px; border-radius: var(--rp-radius-lg, 22px); background: var(--rp-surface); }
+.rp .rp-rc-card.rp-rc-pile > div { margin-inline: 0; }
+.rp .rp-rc-pile > div > :not(.rp-rc-thumb) { margin-inline: 8px; }
+.rp .rp-rc-pile .rp-rc-slip:first-child { position: absolute; bottom: 0; left: calc(50% - 74px); transform: rotate(-8deg); transform-origin: bottom; opacity: .55; }
+.rp .rp-rc-pile .rp-rc-slip:nth-child(2) { transform: translateX(10px) rotate(3deg); transform-origin: bottom; background: var(--rp-surface-2); }
+.rp .rp-rc-pile .rp-rc-thumb[data-is="attached"] .rp-rc-slip:nth-child(2) { background: var(--rp-surface); }
+.rp .rp-rc-pile .rp-rc-slip:first-child b { visibility: hidden; }

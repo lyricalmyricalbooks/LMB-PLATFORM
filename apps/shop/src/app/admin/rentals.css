@@ -22,7 +22,7 @@
 .rp .rnt-tl-row[data-repair] .rnt-tl-track { background: repeating-linear-gradient(135deg, var(--rp-surface-2) 0 8px, transparent 8px 16px); }
 .rp .rnt-tl-bar { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: center; min-width: 6px; padding: 0 6px; border-radius: 6px; background: var(--rp-primary); color: var(--rp-on-primary, var(--rp-text)); overflow: hidden; }
 .rp .rnt-tl-bar[data-status="paid"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
-.rp .rnt-tl-bar[data-late] { background: var(--rp-danger); color: var(--rp-surface); }
+.rp .rnt-tl-bar[data-late] { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
 .rp .rnt-tl-bar[data-status="returned"] { opacity: 0.45; }
 .rp .rnt-tl-bar[data-status="held"] { background: transparent; border: 1px dashed var(--rp-text); color: var(--rp-text); }
 .rp .rnt-tl-label { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -88,3 +88,7 @@
   .rp .rnt-item > :is(.rnt-meta, .rnt-timeline) { grid-column: 1 / -1; }
   .rp .rnt-item > .rnt-meta { margin-top: 8px; }
 }
+/* An item with no photo asks for one where the photo would be. */
+.rp .rnt-item-pic:has(.rp-btn) { align-content: center; gap: 18px; padding: 20px 12px; }
+.rp:not(.studio-editor) .rnt-item-pic .rp-btn { border-color: transparent; background: var(--rp-surface); color: var(--rp-text); }
+@media (max-width: 767px) { .rp .rnt-item-pic:has(.rp-btn) { padding: 0; } .rp .rnt-item-pic .rp-btn { display: none; } }

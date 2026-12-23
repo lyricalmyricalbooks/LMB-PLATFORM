@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { DataTable, Dialog, EmptyState, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, Tabs, TextField, useConfirm, type Column } from "../riso/components";
+import { Initials, PicName } from "../riso/board";
 import { FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import {
   BILL_FILTERS, baseCurrencyOf, billFromNote, billToForm, billsSummary, blankBill, checkBill, deleteBill, inBillFilter, payBill, saveBill, sortedBills,
@@ -98,8 +99,8 @@ export function BillsBoard({ initial, today = todayText(), upload = uploadReceip
   }
 
   const columns: Column<{ bill: Bill; due: BillDue }>[] = [
-    { key: "who", header: "Supplier", lead: true, render: ({ bill }) => <button type="button" className="rp-sr-open" disabled={bill.status === "paid"}
-      onClick={() => { setNote(null); setEditing({ id: bill.id, form: billToForm(bill), isNew: false, file: bill.file }); }} aria-label={`Open the bill from ${bill.supplier}`}>{bill.supplier}</button> },
+    { key: "who", header: "Supplier", lead: true, render: ({ bill }) => <PicName pic={<Initials name={bill.supplier} />}><button type="button" className="rp-sr-open" disabled={bill.status === "paid"}
+      onClick={() => { setNote(null); setEditing({ id: bill.id, form: billToForm(bill), isNew: false, file: bill.file }); }} aria-label={`Open the bill from ${bill.supplier}`}>{bill.supplier}</button></PicName> },
     { key: "what", header: "For", render: ({ bill }) => <>{bill.desc || bill.cat}{bill.ref && <div className="rp-hint">No. {bill.ref}</div>}</> },
     { key: "due", header: "Due", render: ({ bill }) => bill.dueDate ? <span style={{ whiteSpace: "nowrap" }}>{fmtD(bill.dueDate)}</span> : "—" },
     { key: "amount", header: "Amount", numeric: true, render: ({ bill }) => fmt(bill.amount, bill.currency) },

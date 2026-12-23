@@ -30,3 +30,22 @@
 .rp .tx-inline { display: grid; gap: 16px; }
 .rp .tx-inline-foot { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 560px) { .rp .tx-setup .rp-fk-choice { display: grid; grid-template-columns: 1fr 1fr; } .rp .tx-review > div { grid-template-columns: 110px 1fr; } }
+
+/* Tax rates by place: a line each, its other rates named under it, everything editable inside. */
+.rp .tx-places { margin: 0; padding: 0; list-style: none; }
+.rp .tx-places > li + li { border-top: 1px solid var(--rp-divider); }
+.rp .tx-places summary { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 10px 4px; cursor: pointer; list-style: none; }
+.rp .tx-places summary::-webkit-details-marker { display: none; }
+.rp .tx-places summary:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 14px; }
+.rp .tx-places summary > svg { flex: none; color: var(--rp-text-muted); transition: transform .16s ease; }
+.rp .tx-places details[open] > summary > svg { transform: rotate(180deg); }
+.rp .tx-code { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--rp-tile-sky); color: var(--rp-on-tile); font: 600 17px/1 var(--rp-font-body); letter-spacing: -0.01em; }
+.rp .tx-places > li:nth-child(3n + 2) .tx-code { background: var(--rp-tile-mint); }
+.rp .tx-places > li:nth-child(3n) .tx-code { background: var(--rp-tile-lilac); }
+.rp .tx-place { flex: 1; min-width: 0; }
+.rp .tx-place strong { display: block; font: 600 16px/1.35 var(--rp-font-body); letter-spacing: -0.01em; }
+.rp .tx-places small { display: block; margin-top: 2px; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .tx-rate { flex: none; text-align: right; }
+.rp .tx-rate b { font: 600 22px/1.1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.rp .tx-places details > :not(summary) { margin: 2px 0 18px; }
+@media (max-width: 767px) { .rp .tx-places summary { gap: 12px; } .rp .tx-code { width: 44px; height: 44px; border-radius: 14px; font-size: 15px; } }

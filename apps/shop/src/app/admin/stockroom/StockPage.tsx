@@ -177,7 +177,7 @@ export function StockList({ records, onPick, initialQuery = "", onCountStock, on
                     <td className="rp-wide rp-stock-parts"><PartBar parts={[
                       { key: "hand", value: r.onHand, name: "On hand", look: "ink" }, { key: "away", value: r.onConsignment, name: "At stockists", look: "accent" }, { key: "sold", value: r.sold, name: "Sold", look: "soft" }]} />
                       <span className="rp-row-sub">{[r.onConsignment ? `${count(r.onConsignment)} at stockists` : "", `${count(r.sold)} sold${r.hasPrintRun ? ` of ${count(r.printed)}` : ""}`, r.writtenOff ? `${count(r.writtenOff)} written off` : ""].filter(Boolean).join(", ")}</span></td>
-                    <td><StatusBadge glyph={false} tone={words.tone}>{words.text}</StatusBadge></td>
+                    <td>{words.tone === "success" ? <span className="rp-allgood">{words.text}</span> : <StatusBadge glyph={false} tone={words.tone}>{words.text}</StatusBadge>}</td>
                     <td className="rp-num rp-wide">{money(r.revenue, r.currency)}</td>
                   </tr>
                 );

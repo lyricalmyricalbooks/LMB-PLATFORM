@@ -6,6 +6,9 @@ import { useShopSells } from "../shopWords";
 import { gapTitle } from "./needsYouList";
 
 import { ActionMenu, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
+import { Photo, RowPic } from "../riso/board";
+import { usePhotoFinder } from "../productPhotos";
+import { costIcon } from "./costIcon";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import { changeCategory } from "./taxLedger";
 import { openMismatches, withGapNote, withGapNotesCleared, type GapAction } from "./taxGaps";
@@ -26,6 +29,12 @@ export function GapsCard({ gaps, hidden, books, states, taxCenter, today, money,
   const [all, setAll] = useState(false);
   const printed = sellsBooks(useShopSells());
   const titleOf = (g: Gap) => gapTitle(g.title, printed);
+  const photoOf = usePhotoFinder();
+  // A product with no cost shows its own photo; a cost that is missing altogether shows its kind.
+  const picOf = (g: Gap) => {
+    const book = g.id.startsWith("no-production-cost:") ? books[g.id.slice(19)] : null;
+    return book ? <Photo src={photoOf({ id: book.id, title: book.title })} name={String(book.title || "")} size={44} /> : <RowPic icon={costIcon(g.category)} />;
+  };
   const [note, setNote] = useState<SaveNote | null>(null);
   const checks = openMismatches({ books, states, taxCenter }, today);
   const hiddenCount = hidden + checks.hidden;
@@ -66,6 +75,7 @@ export function GapsCard({ gaps, hidden, books, states, taxCenter, today, money,
         : <ul className="rp-money-gaps">
             {shownGaps.map((g) => (
               <li key={g.id} className="rp-money-gap-row">
+                {picOf(g)}
                 <div className="rp-money-gap-main">
                   <strong>{titleOf(g)}</strong>
                   <span className="rp-money-gap-meta" title={g.detail}>{tone ? [g.estimate != null ? `About ${money(g.estimate)}` : "", g.category].filter(Boolean).join(" · ") : [g.category, g.estimate != null ? `about ${money(g.estimate)}` : "", g.detail].filter(Boolean).join(" · ")}</span>

@@ -95,7 +95,7 @@ export function TellFriend({ settings, onSaved }: { settings: any; onSaved: (pat
             <p className="rp-btile-line">You pay nothing until a friend buys.</p>
             <div className="rp-btile-foot tf-switch"><FormToggle label="Let customers share a link" checked={draft.on} onChange={(on) => setDraft({ ...draft, on })} /></div>
           </BoardTile>
-          <BoardTile title="So far this month" art="gift" tone="mint" phone>
+          <BoardTile title="So far this month" art="people" tone="mint" phone>
             {month && month.customers > 0 ? (<>
               <p className="rp-btile-big">{month.customers}</p>
               <p className="rp-btile-note">new {month.customers === 1 ? "customer" : "customers"}</p>
