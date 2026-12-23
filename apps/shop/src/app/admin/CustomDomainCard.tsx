@@ -161,7 +161,7 @@ export function CustomDomainCard({ fallback, bare, settings }: { fallback: React
                 <ActionMenu label={`More for ${wanted.name}`} actions={[{ label: "Stop watching", onSelect: () => void change("watch", "stop watching", () => adminApi.customDomains("stopWatching"), `We stopped watching for ${wanted.name}.`) }]} />
               </div>
             )}
-            {rows.map((d) => <AddressRow key={d.name} entry={d} main={main} busy={busy} renaming={renaming}
+            {rows.map((d) => <AddressRow key={d.name} entry={d} main={main} renaming={renaming}
               onOpen={() => setFlow({ at: "address", name: d.name })} onMain={() => void makeMain(d.name)} onRemove={() => void remove(d.name)} onRename={() => { setRenaming(true); setError(null); }} />)}
             {!none && owned.length < (list.max || 3) && (
               <div className="rp-wa-row">
@@ -181,8 +181,8 @@ export function CustomDomainCard({ fallback, bare, settings }: { fallback: React
   );
 }
 
-function AddressRow({ entry: d, main, busy, renaming, onOpen, onMain, onRemove, onRename }: {
-  entry: DomainEntry; main: string; busy: string | null; renaming: boolean; onOpen: () => void; onMain: () => void; onRemove: () => void; onRename: () => void;
+function AddressRow({ entry: d, main, renaming, onOpen, onMain, onRemove, onRename }: {
+  entry: DomainEntry; main: string; renaming: boolean; onOpen: () => void; onMain: () => void; onRemove: () => void; onRename: () => void;
 }) {
   const info = describeEntry(d, d.state);
   const can = domainActions(d, main);
