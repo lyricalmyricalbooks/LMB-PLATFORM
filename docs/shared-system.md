@@ -182,7 +182,7 @@ live shop until phase 8 (the per-project test shop build is on hold).
   `shopWhere`), so the staged update's test purchase runs on it.
 - Live shops go in one shared project for real shops (working name `lmb-shops`), made once by a person in the Google
   Cloud console (shops folder, billing linked), then readied by the "Shared system" workflow's `ready-project` job
-  (`setup/ready-shared-project.js`, the same steps as the test project). Its id then goes in the server's settings
+  (`setup/ready-shared-project.js`, the same steps as the test project; `only` runs a single step by its number). Its id then goes in the server's settings
   as `SHARED_SHOPS_PROJECT`, with `SHARED_SHOPS_DOMAIN`.
 - The same workflow runs the restore drill once (`restore-drill`). Updates have their own workflows
   (`docs/updating.md`): every merge goes to the test shop by itself ("Update the test shop"), and "Send the update to

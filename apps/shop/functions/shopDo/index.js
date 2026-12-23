@@ -18,14 +18,15 @@
 // Each part, and what the AI is told it is for when it picks where to look (shopAsk.js pickParts). Only the parts it
 // picks are spelled out to it, so the helper can learn more without every question costing more.
 const PARTS = [
-  { part: "products", about: "collections, tags, limits, what goes together, launch days, copies, sizes and colours, photos, publishing a product", areas: [require("./products")] },
-  { part: "posts", about: "blog posts and news; deleting a product, a collection or a post", areas: [require("./content")] },
+  { part: "products", about: "collections, tags, limits, what goes together, launch days, copies, sizes and colours, photos, a product's details (category, weight, codes, cost and so on), publishing one, archiving or hiding one, telling people who saved or bought it", areas: [require("./products"), require("./productMoves")] },
+  { part: "posts", about: "blog posts; newsletters to write, send or plan; deleting a product, a collection or a post", areas: [require("./content")] },
   { part: "orders", about: "one order: notes, refunds, sending, tracking, marking paid, cancelling, holding, putting away, pick-ups, local deliveries, pre-orders, sending an email again, returns", areas: [require("./orders"), require("./orderMoves")] },
   { part: "reviews", about: "product reviews, and messages from customers", areas: [require("./reviews")] },
-  { part: "customers", about: "groups of customers and private notes on one", areas: [require("./customers")] },
+  { part: "customers", about: "groups of customers; one customer: notes, tags, the newsletter list, downloading or deleting their details", areas: [require("./customers")] },
   { part: "bookings", about: "the calendar, appointments, services, opening hours, days off, away replies", areas: [require("./bookings")] },
-  { part: "marketing", about: "offers with no code, stopping or changing a code, newsletters", areas: [require("./marketing")] },
-  { part: "website", about: "the home page, its words, sections, colours, the announcement line at the top, new pages", areas: [require("./website")] },
+  { part: "marketing", about: "offers and codes: making, changing, stopping, deleting; social posts; stopping or carrying on a newsletter; tell a friend; emails that bring people back; photos in reviews; AI tools reading the shop", areas: [require("./marketing")] },
+  { part: "gift cards", about: "making, sending, topping up, switching off gift cards; store credit for a customer", areas: [require("./giftCards")] },
+  { part: "website", about: "the home page, its words, sections, colours, the announcement line at the top, new pages, sending an old web address to a new page", areas: [require("./website"), require("./redirects")] },
   { part: "settings", about: "shop details and policies, writing down what the shop paid for, reordering and counting stock, opening any page of the admin", areas: [require("./settings")] },
 ];
 const AREAS = PARTS.flatMap(({ areas }) => areas);

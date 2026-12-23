@@ -4,6 +4,7 @@
 //
 //   node setup/ready-shared-project.js <project id>            # the plan: prints each step, changes nothing
 //   node setup/ready-shared-project.js <project id> --apply    # does it (safe to run again)
+//   ... --only 12                                              # just that step, on a project that already holds shops
 //
 // It refuses the platform's own project. The token comes from `gcloud auth print-access-token`.
 import { pathToFileURL } from "node:url";
@@ -15,22 +16,28 @@ import { REGION } from "./steps.js";
 
 const PROJECT = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/;
 
-export async function readySharedProject({ projectId, apply = false, google, region = REGION, print = console.log }) {
+export async function readySharedProject({ projectId, apply = false, only = null, google, region = REGION, print = console.log }) {
   if (!PROJECT.test(projectId ?? "")) throw new Error(`"${projectId ?? ""}" isn't a Firebase project id`);
   if (projectId === PLATFORM_PROJECT) throw new Error("the platform's own project never holds shops");
   const project = await google.projects.get(projectId);
   if (!project || project.state !== "ACTIVE") throw new Error(`${projectId} doesn't exist yet: make it once in the Google Cloud console, in the shops folder, then run this again`);
   const billing = await google.billing.get(projectId);
   if (!billing?.billingEnabled) throw new Error(`${projectId} has no billing account. Link one: https://console.cloud.google.com/billing/linkedaccount?project=${projectId}`);
-  const result = await runProjectSteps({ projectId, steps: sharedProjectSteps({ google, region }), apply, print });
-  if (result.ok && result.ready) print(`${projectId} is ready for shops.`);
+  const all = sharedProjectSteps({ google, region });
+  const steps = only == null ? all : all.filter((step) => String(step.number) === String(only));
+  if (!steps.length) throw new Error(`there is no step ${only}`);
+  const result = await runProjectSteps({ projectId, steps, apply, print });
+  if (only == null && result.ok && result.ready) print(`${projectId} is ready for shops.`);
   return result;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const region = String(process.env.SHOP_FUNCTIONS_REGION ?? "").trim() || REGION;
-    const result = await readySharedProject({ projectId: process.argv[2], apply: process.argv.includes("--apply"), google: googleClients({ fetch, token: gcloudToken }), region });
+    const at = process.argv.indexOf("--only");
+    // "--only" with nothing after it is a mistake, never "every step".
+    const only = at < 0 ? null : process.argv[at + 1] ?? "";
+    const result = await readySharedProject({ projectId: process.argv[2], apply: process.argv.includes("--apply"), only, google: googleClients({ fetch, token: gcloudToken }), region });
     process.exitCode = result.ok ? 0 : 1;
   } catch (error) {
     console.error(error.message);

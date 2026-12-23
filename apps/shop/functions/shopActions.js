@@ -344,7 +344,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       const patch = patchAt(path, data, good.map((e) => e.line), side, deleted);
       // An open Studio takes in a newer revision from "another tab" (admin/themeStore.ts) instead of saving over it.
       const moved = path === "themes/workspace" ? { rev: (Number(data.rev) || 0) + 1, tabId: "helper", action: "field" } : {};
-      writes.push([ref, path.startsWith("books/") ? withTotal(data, patch) : { ...patch, ...moved }, path, snap.exists]);
+      writes.push([ref, /^books\/[^/]+$/.test(path) ? withTotal(data, patch) : { ...patch, ...moved }, path, snap.exists]);
       done.push(...good.map((e) => e.index));
     }
     return { writes, done, skipped };

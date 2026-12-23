@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRightLeft, CalendarPlus, Check, Download, Mail, Pencil, Plus, ScanLine, Ticket, Trash2, Undo2, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
+import { Donut, Meter } from "./riso/board";
 import { PhotoField } from "./PhotoField";
 import { eventsAdmin, type AdminEvent, type CancelAnswer, type DoorAnswer, type MoveAnswer, type RefundAnswer, type TicketOrder } from "./eventsApi";
 import {
@@ -69,15 +70,18 @@ export function Events() {
       <PageBadge beta />
 
       <section className="bkg-bento evt-bento" aria-label="At a glance">
-        <div className="bkg-tile bkg-tile-mint">
+        <div className="bkg-tile bkg-tile-mint evt-next">
           <p className="bkg-kicker">Next event</p>
-          {next && nextWhen ? (
+          {next && nextWhen ? (<>
             <button type="button" className="bkg-next-body" onClick={() => setGuestsOf({ event: next, door: false })}>
               <span className="bkg-next-when">{nextWhen.date}<span>{nextWhen.time}</span></span>
               <span className="bkg-next-who">{next.title}</span>
               <span className="bkg-next-what">{soldLine(next).text}{next.venue ? ` · ${next.venue}` : ""}</span>
             </button>
-          ) : (
+            {next.photo
+              ? <img className="evt-next-photo" src={next.photo} alt="" decoding="async" onError={(e) => { e.currentTarget.hidden = true; }} />
+              : <div className="evt-next-ring"><Donut share={soldLine(next).percent / 100} part="Sold" rest="Left" /></div>}
+          </>) : (
             <div className="bkg-next-body">
               <span className="bkg-next-who">Nothing coming up</span>
               <span className="bkg-next-what">Add an event and put its tickets on sale.</span>
@@ -88,16 +92,18 @@ export function Events() {
           <p className="bkg-kicker">Tickets sold</p>
           <p className="bkg-big">{figures.sold}</p>
           <p className="bkg-sub">{figures.places ? `of ${figures.places} for coming events` : "for coming events"}</p>
+          {figures.places > 0 && <Meter value={figures.sold} of={figures.places} label={`${figures.sold} of ${figures.places} places sold`} />}
         </div>
         <div className="bkg-tile">
           <p className="bkg-kicker">Money taken</p>
           <p className="bkg-big bkg-big-money">{moneyText(figures.paidMinor, currency)}</p>
           <p className="bkg-sub">from tickets, all events</p>
         </div>
-        <div className="bkg-tile bkg-tile-ink">
+        <div className="bkg-tile evt-tile-sky">
           <p className="bkg-kicker">On sale now</p>
           <p className="bkg-big">{figures.onSale}</p>
-          <p className="bkg-sub evt-on-ink">{figures.onSale === 1 ? "event" : "events"}</p>
+          <p className="bkg-sub">{figures.onSale === 1 ? "event" : "events"}</p>
+          <Ticket className="evt-tile-mark" size={22} aria-hidden />
         </div>
       </section>
 
@@ -134,7 +140,8 @@ function EventRow({ event, zone, currency, nowMs, onEdit, onGuests }: { event: A
   const sold = soldLine(event);
   return (
     <li className="bkg-tile evt-row">
-      <div className="evt-date" aria-hidden="true"><span>{when.month}</span><strong>{when.day}</strong></div>
+      <div className="evt-date" data-state={state} aria-hidden="true"><span>{when.month}</span><strong>{when.day}</strong></div>
+      {event.photo && <img className="evt-photo" src={event.photo} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.hidden = true; }} />}
       <div className="evt-main">
         <div className="evt-title-line">
           <h3 className="evt-title">{event.title}</h3>

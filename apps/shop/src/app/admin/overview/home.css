@@ -24,6 +24,8 @@
 .rp-home-card[hidden] { display: none; }
 .rp-home-tile { color: var(--rp-on-tile, var(--rp-text)); }
 .rp-home-tile[data-tone="mint"] { background: var(--rp-tile-mint, var(--rp-success-tint)); }
+.rp-home-tile[data-tone="sky"] { background: var(--rp-tile-sky, var(--rp-info-tint)); }
+.rp-home-tile .rp-home-empty { color: inherit; }
 .rp-home-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .rp-home-kicker { font: 500 var(--rp-text-xs)/1 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; }
 .rp-home-big { margin-top: 6px; font: 700 clamp(34px, 14cqi, 52px)/1.05 var(--rp-font-body); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -43,6 +45,11 @@
 .rp-home-job + .rp-home-job:not([data-lead]) { border-top: 1px solid var(--rp-border); }
 .rp-home-job[data-lead] { margin: 4px -10px 8px; padding: 14px 10px 14px 16px; border-radius: var(--rp-radius-md); background: var(--rp-tile-apricot, var(--rp-warning-tint)); color: var(--rp-on-tile, var(--rp-text)); }
 .rp-home-job[data-lead] + .rp-home-job:not([data-lead]) { border-top: 0; }
+.rp-home-job-pic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--rp-on-tile); background: var(--rp-tile-sky); }
+.rp-home-job-pic[data-tone="mint"] { background: var(--rp-tile-mint); }
+.rp-home-job-pic[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.rp-home-job-pic[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.rp-home-job[data-lead] .rp-home-job-pic { background: var(--rp-surface); color: var(--rp-text); }
 .rp-home-job-words { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
 .rp-home-job-title { font: 600 15px/1.35 var(--rp-font-body); }
 .rp-home-job-detail { font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); }
@@ -63,15 +70,25 @@
 .rp-home-order { grid-template-columns: auto minmax(0, 1fr) auto auto; }
 .rp-home-order a { color: inherit; text-decoration: none; }
 .rp-home-order a:hover { text-decoration: underline; }
+.rp-home-bought { display: flex; min-width: 76px; }
+.rp-home-who { display: grid; gap: 2px; min-width: 0; }
+.rp-home-who strong { font-weight: 600; font-size: 15px; }
+.rp-home-who > span { overflow: hidden; color: var(--rp-text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .rp-home-time { min-width: 5ch; font-weight: 600; font-variant-numeric: tabular-nums; }
 .rp-home-name { min-width: 0; overflow-wrap: anywhere; }
 .rp-home-money { font-variant-numeric: tabular-nums; }
-.rp-home-best { grid-template-columns: 40px minmax(0, 1fr) auto; }
-.rp-home-sold { color: var(--rp-text-muted); }
-.rp-home-photo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; font-weight: 700; font-size: 12px; color: var(--rp-on-tile, var(--rp-text)); background: var(--rp-tile-mint, var(--rp-success-tint)); }
-.rp-home-photo[data-tone="1"] { background: var(--rp-tile-apricot, var(--rp-warning-tint)); }
-.rp-home-photo[data-tone="2"] { background: var(--rp-tile-sky, var(--rp-info-tint)); }
-.rp-home-photo[data-tone="3"] { background: var(--rp-tile-lilac, var(--rp-surface-sunken)); }
+
+/* This week's best sellers: the first one large, the next two beside it. */
+.rp-home-podium { list-style: none; flex: 1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 0; padding: 0; min-height: 260px; }
+.rp-home-podium li { position: relative; display: flex; min-width: 0; overflow: hidden; border-radius: var(--rp-radius-md); background: var(--rp-surface); color: var(--rp-text); }
+.rp-home-podium li:first-child { grid-row: 1 / -1; }
+.rp-home-podium[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+.rp-home-podium[data-count="2"] li { grid-row: 1 / -1; }
+.rp-home-podium .rp-photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; font-size: 40px; }
+.rp-home-podium li > span:last-child { position: relative; align-self: flex-end; display: grid; gap: 1px; max-width: calc(100% - 16px); margin: 8px; padding: 7px 11px; border-radius: 12px; background: var(--rp-surface); font-size: var(--rp-text-xs); line-height: 1.35; }
+.rp-home-podium strong { overflow: hidden; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.rp-home-podium li:first-child strong { font-size: 15px; }
+.rp-home-podium em { color: var(--rp-text-muted); font-style: normal; font-variant-numeric: tabular-nums; }
 
 /* One line high: the till, Connect Google. */
 .rp-home-slim { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; container-type: normal; }
@@ -105,19 +122,36 @@
 /* A narrow card: an order row turns into two lines (number and amount, then name and status) so the name never shrinks to a
    letter per line, and a job's button drops under its words. */
 @container (max-width: 420px) {
-  .rp-home-order { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "num money" "name badge"; row-gap: 4px; }
-  .rp-home-order > :first-child { grid-area: num; }
-  .rp-home-order > .rp-home-name { grid-area: name; color: var(--rp-text-muted); }
-  .rp-home-order > .rp-home-money { grid-area: money; text-align: right; }
-  .rp-home-order > :last-child { grid-area: badge; justify-self: end; }
-  .rp-home-job { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .rp-home-job > .rp-home-job-words { grid-column: 1; }
-  .rp-home-job > :last-child { grid-column: 2; grid-row: 1; align-self: start; }
-  .rp-home-job > .rp-home-go { grid-column: 1; grid-row: 2; justify-self: start; }
+  .rp-home-order { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 4px; }
+  .rp-home-order > :nth-child(-n + 2) { grid-row: 1 / 3; }
+  .rp-home-order > .rp-home-money { grid-column: 3; text-align: right; }
+  .rp-home-order > :last-child { grid-column: 3; justify-self: end; }
+  .rp-home-visit { grid-template-columns: minmax(0, 1fr) auto; }
+  .rp-home-visit > * { grid-row: auto !important; }
+  .rp-home-visit > .rp-home-name { grid-row: 2 !important; }
+  .rp-home-visit > .rp-home-money, .rp-home-visit > :last-child { grid-column: 2; }
+  .rp-home-bought { min-width: 0; }
+  .rp-home-bought .rp-photo + .rp-photo { display: none; }
+  .rp-home-job { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rp-home-job > .rp-home-job-pic { align-self: start; }
+  .rp-home-job > .rp-home-job-words { grid-column: 2; }
+  .rp-home-job > :last-child { grid-column: 3; grid-row: 1; align-self: start; }
+  .rp-home-job > .rp-home-go { grid-column: 2; grid-row: 2; justify-self: start; }
+}
+
+/* A running fundraiser beside the till: the till's card fills the same height, its button at the foot. */
+@media (min-width: 961px) {
+  .rp-home-slims:has(> .rp-home-fund) { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .rp-home-fund ~ .rp-home-slim { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 24px; }
+  .rp-home-fund ~ .rp-home-slim .rp-home-h2 { font-size: 18px; }
+  .rp-home-fund:last-child { grid-column: 1 / -1; }
 }
 
 /* The fundraiser card (HomeFundraiser.tsx, Donations beta): title, what is in, the goal bar (giving.css) and the facts. */
-.rp-home-fund { gap: 10px; }
+.rp-home-fund { gap: 10px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp-home-fund :is(.rp-home-link, .rp-home-link:hover, .rp-home-empty) { color: inherit; }
+.rp .rp-home-fund .gvg-bar { background: color-mix(in srgb, currentColor 16%, transparent); }
+.rp .rp-home-fund .gvg-bar > span { background: currentColor; }
 .rp-home-fund-title { font: 600 20px/1.25 var(--rp-font-body); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .rp-home-fund-raised { font: 700 28px/1.1 var(--rp-font-body); letter-spacing: -0.02em; margin-right: 4px; }
 .rp-home-fund .rp-home-empty { margin: 0; }

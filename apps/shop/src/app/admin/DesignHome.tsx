@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CircleHelp, FileText, Home, Mail, Newspaper, ShieldCheck, Truck, Users, type LucideIcon } from "lucide-react";
 import { adminApi } from "./api";
 import { openWorkspace, publishDesign, type Workspace } from "./themeStore";
 import { diffDesigns, type DiffItem } from "./studio/designDiff";
@@ -24,6 +25,16 @@ const PLACES = [
   { id: "heroPage", label: "Home page" }, { id: "storefront", label: "Shop page" }, { id: "productPage", label: "Book pages" },
   { id: "collectionPage", label: "Collections" }, { id: "cartPage", label: "Bag" }, { id: "page", label: "Pages" },
 ];
+
+// A small picture for each page, from its name, so the list can be read at a glance.
+const PAGE_ICONS: Array<[RegExp, LucideIcon]> = [
+  [/^home$/i, Home], [/about|story|who we/i, Users], [/contact|find us|visit/i, Mail], [/ship|deliver|return|refund/i, Truck],
+  [/faq|question|help/i, CircleHelp], [/privacy|terms|polic/i, ShieldCheck], [/journal|news|blog/i, Newspaper],
+];
+const PageIcon = ({ page }: { page: PageRow }) => {
+  const Icon = PAGE_ICONS.find(([words]) => words.test(page.name))?.[1] || FileText;
+  return <Icon size={17} />;
+};
 
 /**
  * Design (redesign, 11 November 2026, mockup "Online store"): two tiles (the live website, what's waiting to be
@@ -148,7 +159,7 @@ export function DesignHome({ settings, onOpenStudio, onViewSite }: Props) {
           {pages.map((p) => (
             <li key={p.id}>
               <button type="button" className="rp-listcard-main" onClick={() => onOpenStudio({ templateId: p.studio })} aria-label={`Open ${p.name} in Studio`}>
-                <span className="rp-listcard-name">{p.name}</span>
+                <span className="rp-page-row"><span className="rp-page-mark" data-live={p.live || undefined} aria-hidden="true"><PageIcon page={p} /></span><span className="rp-listcard-name">{p.name}</span></span>
               </button>
               <StatusBadge tone={p.live ? "success" : "warning"} glyph={false}>{p.live ? "Live" : "Draft"}</StatusBadge>
             </li>

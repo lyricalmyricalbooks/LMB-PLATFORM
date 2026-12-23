@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { greeting, todayFigures, weekLine } from "./HomeToday";
+import { greeting, itemsLine, todayFigures, weekLine } from "./HomeToday";
 import { bookingsLine, setupLine, shopLine } from "./HomeHead";
 import { feeWords } from "./HomeServices";
 import { shopDayKey } from "../../lib/shopDay";
@@ -52,5 +52,13 @@ describe("Home", () => {
     expect(feeWords([visit("Fay")])).toMatchObject({ title: "Fay didn't come", action: expect.stringMatching(/^Charge .*20/) });
     expect(feeWords([visit("Fay"), visit("Gus")])).toMatchObject({ detail: expect.stringContaining("and 1 more"), action: "Review fees" });
     expect(feeWords([])).toMatchObject({ detail: "" });
+  });
+});
+
+describe("what an order holds, in a line", () => {
+  it("names the first product and counts the rest", () => {
+    expect(itemsLine([])).toBe("");
+    expect(itemsLine([{ title: "Mug" }])).toBe("Mug");
+    expect(itemsLine([{ name: "Mug" }, { title: "Bowl" }, { title: "Plate" }])).toBe("Mug and 2 more");
   });
 });

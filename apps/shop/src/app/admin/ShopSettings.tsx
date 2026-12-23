@@ -431,7 +431,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
       {/* One status bar for the whole page (v4 form kit): what is left, Discard, Save. */}
       {(
 
-        <StatusBar status={formStatus({ missing, dirty: dirty.length > 0 })} primaryLabel="Save" busy={!!savingSection}
+        <StatusBar status={formStatus({ missing, dirty: dirty.length > 0 })} primaryLabel="Save" busy={!!savingSection} quiet={missing === 0 && dirty.length === 0 && !savingSection}
           blocked={missing > 0 || dirty.length === 0}
           onBlocked={() => { if (missing > 0) showMissing(); }}
           onPrimary={() => void saveAll()} cancelLabel="Discard" onCancel={dirty.length > 0 ? discard : undefined} />

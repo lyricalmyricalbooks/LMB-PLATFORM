@@ -2,7 +2,7 @@
 // in the admin until the owner publishes it there. Undo takes an untouched draft away; one the owner has worked on stays.
 "use strict";
 const { cleanPost, postSlug } = require("../shared/journalPosts");
-const { refuse, text, several, given, listed } = require("./common");
+const { refuse, text, several, given, listed, yes, whenAt, whenWords } = require("./common");
 const { findOne } = require("./products");
 
 const escape = (words) => words.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -40,11 +40,12 @@ async function newsletterOpen(ctx, request) {
   if (!subject || !body) refuse("Give the newsletter a subject and what it says.");
   const picked = given(request.products) ? await ctx.products(request.products, { max: 3 }) : [];
   if (picked.some(({ book }) => book.status !== "published")) refuse("A newsletter can only show products that are in your shop now.");
+  const sendAt = whenAt(ctx, request), test = given(request.test) && yes(request.test);
   return {
-    tab: "newsletter", title: "Send this newsletter", button: "Open it in Newsletter", hint: "Nothing is sent until you press Send there.",
+    tab: "newsletter", title: test ? "Send yourself a test of this newsletter" : sendAt ? "Plan this newsletter" : "Send this newsletter", button: "Open it in Newsletter", hint: "Nothing is sent until you press Send there.",
     prefill: { newsletter: { subject, body, productIds: picked.map((p) => p.id) } },
-    finish: { run: "sendNewsletter", args: { subject, body, itemIds: picked.map((p) => p.id) } },
-    rows: [["Subject", subject], ["Words", body], ...(picked.length ? [["Shows", listed(picked.map((p) => text(p.book.title, 200)))]] : [])],
+    finish: { run: test ? "testNewsletter" : "sendNewsletter", args: { subject, body, itemIds: picked.map((p) => p.id), sendAt } },
+    rows: [["Subject", subject], ["Words", body], ...(picked.length ? [["Shows", listed(picked.map((p) => text(p.book.title, 200)))]] : []), ...(sendAt ? [["When", whenWords(request)]] : [])],
   };
 }
 
@@ -92,7 +93,7 @@ module.exports = {
   opens: {
     "post.publish": { kind: "publish", ai: "post (its title, or the words the owner used for it): open a blog post that is already written, ready to publish; the owner publishes it. Never write a new post for this", plan: postPublishOpen },
     "delete.open": { kind: "remove", ai: "what (product, collection or post), which (a product or collection id, or the post's title): open the thing the owner wants deleted; the owner deletes it. Never take it out of something else instead", plan: deleteOpen },
- "newsletter.draft": { kind: "send", ai: "subject, body (plain words, a blank line between paragraphs, no greeting by name), products? (up to 3 ids to show): write a newsletter and open it ready to check; the owner sends it", plan: newsletterOpen },
+ "newsletter.draft": { kind: "send", ai: "subject, body (plain words, a blank line between paragraphs, no greeting by name), products? (up to 3 ids to show), day? and time? (24-hour) to send it later, test? (yes: only to the owner, to see it first): write a newsletter, to send now or on a day", plan: newsletterOpen },
   },
   actions: {
     "post.draft": { kind: "draft", ai: "title, body (the whole post, written by you: paragraphs with a blank line between them, \"## \" before a heading), excerpt?, products? (ids it is about): a blog post draft", plan: postDraft, summary: (p) => `Draft the blog post “${p.title}”` },

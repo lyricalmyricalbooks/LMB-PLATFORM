@@ -114,7 +114,7 @@
 .rp-ftab-count { font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.8; }
 /* The filters on the page itself (Products, Discounts, Gift cards): the picked one is white on the cream. */
 .rp-ftabs-bar { display: flex; align-items: center; gap: 8px; }
-.rp-ftabs-bar .rp-ftab[aria-pressed="true"] { background: var(--rp-surface); }
+.rp-ftabs-bar .rp-ftab[aria-pressed="true"], .od-phone > .rp-ftabs .rp-ftab[aria-pressed="true"] { background: var(--rp-surface); }
 .rp-ftabs-bar > .rp-search { flex: 0 1 280px; min-width: 150px; margin-left: auto; }
 
 .rp-listcard :is(.rp-empty, .rp-loading) { background: none; }

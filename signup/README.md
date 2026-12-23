@@ -12,7 +12,7 @@ is loaded from Google, at one fixed version (`config.js`), for sign-in only.
 
 1. **Sign in**: Continue with Google, or an emailed sign-in link. No password. The link email comes from the platform
    (`notifications@`, signed Colophon) through `services/email`, not from Firebase's own sender.
-2. **About your press**: press name, the shop's web address (a preview made from the name, `<address>.web.app`, with
+2. **About your shop**: press name, the shop's web address (a preview made from the name, `<address>.web.app`, with
    **Change**; checked against the registry and other sign-ups as they type, `POST /api/signup/address`, same rules as
    the shop id: 6 to 30 lowercase letters, digits and hyphens, starting with a letter), the plan (shop, stockroom or
    both, with prices from the settings), the country (it sets the shop's starting currency), "How do you sell today?"

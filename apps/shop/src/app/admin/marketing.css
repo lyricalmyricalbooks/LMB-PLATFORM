@@ -5,7 +5,8 @@
 .dt[data-tone] { color: var(--rp-on-tile); }
 .dt[data-tone="mint"], .gc[data-tone="mint"] { background: var(--rp-tile-mint); }
 .dt[data-tone="sky"], .gc[data-tone="sky"] { background: var(--rp-tile-sky); }
-.gc[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.dt[data-tone="lilac"], .gc[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.dt[data-tone="apricot"] { background: var(--rp-tile-apricot); }
 /* The tear line and its two notches, cut in the page's own colour. */
 .dt::before, .dt::after { content: ""; position: absolute; right: 155px; width: 26px; height: 13px; background: var(--rp-canvas); }
 .dt::before { top: -0.5px; border-radius: 0 0 26px 26px; }

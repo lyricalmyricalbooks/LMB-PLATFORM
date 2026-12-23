@@ -38,6 +38,17 @@
 .rp .es-ask p { margin: 2px 0 0; font-size: 14px; line-height: 1.45; }
 .rp .es-moments { columns: 2; column-gap: 16px; }
 .rp .es-moment { break-inside: avoid; margin-bottom: 16px; padding: 22px 26px 8px; border-radius: 24px; background: var(--rp-surface); color: var(--rp-text); }
+.rp .es-moment-head { display: flex; align-items: center; gap: 12px; padding-bottom: 4px; }
+.rp .es-moment-head > span { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp .es-moment-head[data-tone="mint"] > span { background: var(--rp-tile-mint); }
+.rp .es-moment-head[data-tone="lilac"] > span { background: var(--rp-tile-lilac); }
+.rp .es-moment-head h2 { flex: 1; min-width: 0; }
+.rp .es-moment-head em { color: var(--rp-text-muted); font-size: 13px; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The email every shop sends, small, at the top of the list: the real one, in the shop's own words and look. */
+.rp .es-lead { overflow: hidden; }
+.rp .es-lead .rp-btile-media { margin: 0 0 -22px; }
+.rp .es-lead-mail { position: relative; flex: 1; overflow: hidden; min-height: 200px; border-radius: 16px 16px 0 0; background: var(--rp-surface); }
+.rp .es-lead-mail iframe { position: absolute; top: 0; left: 0; width: 200%; height: 520px; border: 0; transform: scale(.5); transform-origin: 0 0; pointer-events: none; }
 .rp .es-moment ul { margin: 6px 0 0; padding: 0; list-style: none; }
 .rp .es-moment li { position: relative; display: flex; align-items: center; gap: 14px; }
 .rp .es-moment li + li { border-top: 1px solid var(--rp-divider); }
@@ -266,11 +277,11 @@
 @media (pointer: coarse) { .rp .es-pill, .rp .es-token { min-height: var(--rp-touch); } }
 
 @container es (max-width: 860px) {
-  .rp .es-moments { columns: 1; }
   .rp .es-write-two { grid-template-columns: minmax(0, 1fr); }
   .rp .es-stage { position: static; }
 }
 @container es (max-width: 720px) {
+  .rp .es-moments { columns: 1; }
   .rp .es-sides { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--rp-text) 8%, var(--rp-bg)); }
   .rp .es-sides button { min-height: 40px; }
   .rp .es-write[data-side="words"] .es-stage, .rp .es-write[data-side="look"] .es-write-words { display: none; }

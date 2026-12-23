@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useShopWords } from "../shopWords";
 import { noteShopHelper, shopActionsApi, shopHelperApi, type ShopHelperStatus } from "../shopHelper";
-import { HelperChat, useSkills, type Skill } from "./HelperChat";
+import { HelperChat, useFreshChat, useSkills, type Skill } from "./HelperChat";
 import type { ProductCard } from "./chat";
 import type { HelperHelp } from "./HelpAnswer";
 import { Activity } from "./activity";
@@ -17,7 +17,10 @@ const amount = (cents: number, currency: string) => new Intl.NumberFormat(undefi
 /** The Helper tab: the chat, with what it can do, activity and this month's cost beside it. */
 export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp; onOpenDraft: (card: ProductCard) => void; onOpenTab: (tab: string) => void }) {
   const w = useShopWords();
-  const skills = useSkills();
+  const all = useSkills();
+  // The empty chat shows the big four itself, so the list beside it holds the rest.
+  const fresh = useFreshChat();
+  const skills = fresh ? all.filter((s) => !s.lead) : all;
   const [activity, setActivity] = useState(false);
   const [settings, setSettings] = useState(false);
   const [remembered, setRemembered] = useState(false);
@@ -53,9 +56,9 @@ export function HelperPage({ help, onOpenDraft, onOpenTab }: { help?: HelperHelp
       </div>
       <section className="hp-panel" aria-label="Chat with the helper"><HelperChat start={start} help={help} onOpenDraft={onOpenDraft} onOpenTab={onOpenTab} /></section>
       <aside className="hp-side" aria-label="Things the helper can do">
-        <h2>Things I can do</h2>
+        <h2>{fresh ? "More I can do" : "Things I can do"}</h2>
         <ul className="hp-skills">
-          {skills.map((s) => <li key={s.label}><button type="button" onClick={() => setStart({ skill: s, at: Date.now() })}><span><s.icon size={18} aria-hidden /></span>{w(s.label)}</button></li>)}
+          {skills.map((s) => <li key={s.label}><button type="button" onClick={() => setStart({ skill: s, at: Date.now() })}><span data-tone={s.tone}><s.icon size={18} aria-hidden /></span>{w(s.label)}</button></li>)}
         </ul>
         <button type="button" className="rp-link hp-past" onClick={() => setActivity(true)}>Activity{count}</button>
         <button type="button" className="rp-link hp-past" onClick={() => setRemembered(true)}>What I remember</button>

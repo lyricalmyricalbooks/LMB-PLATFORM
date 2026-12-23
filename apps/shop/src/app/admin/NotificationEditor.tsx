@@ -11,7 +11,8 @@ import { StillThinkingSettings } from "./StillThinkingSettings";
 import { displayPrice } from "../features/site/displayPrice";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { PhoneAlertsCard } from "./PhoneAlertsCard";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Eye, HeartHandshake, Mail, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
+import { Board, BoardTile, type BoardTone } from "./riso/board";
 import { EMAIL_MOMENTS, emailLine, plainTokens, takeNextEmail, tokenLabel, whenLine } from "./emailMoments";
 import { EmailWords, type EmailWordsHandle } from "./EmailWords";
 import { AlertGroup, AlertRow } from "./alertRows";
@@ -64,6 +65,10 @@ type EmailLogEntry = {
 
 
 /** Any customer email the list doesn't place yet still shows, at the end. */
+/** Each moment's picture and colour: money mint, parcels sky, people lilac. */
+const MOMENT_LOOK: Record<string, [LucideIcon, BoardTone]> = {
+  "Before they buy": [Eye, "lilac"], "When they order": [ShoppingBag, "mint"], "On its way": [Truck, "sky"], Afterwards: [HeartHandshake, "lilac"],
+};
 const MOMENTS = [...EMAIL_MOMENTS, { title: "Other", emails: TEMPLATE_IDS.filter((id) => !EMAIL_MOMENTS.some((m) => m.emails.some((e) => e.id === id))).map((id) => emailLine(id)) }].filter((m) => m.emails.length);
 
 export function NotificationEditor({ focus, subTab, onSubTabChange }: {
@@ -637,10 +642,29 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
               <PrimaryButton onClick={() => { window.location.hash = "settings/general/address"; }}>Add your address</PrimaryButton>
             </section>
           )}
+          <Board label="Your emails" wide>
+            <BoardTile tone="mint" title="Your order email" className="es-lead" media={
+              <div className="es-lead-mail" aria-hidden="true" inert>
+                <iframe srcDoc={compilePreviewHtml("order_confirmation", data, null, previewShopName, shopDefaults, "en", products?.length ? products : undefined)} sandbox="" tabIndex={-1} title="" />
+              </div>}>
+              <p className="rp-btile-big" data-size="name">{emailLine("order_confirmation").label}</p>
+              <p className="rp-btile-note">{lineFor("order_confirmation")}</p>
+              <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => openEmail("order_confirmation")}>Change the words</SecondaryButton></div>
+            </BoardTile>
+            <BoardTile title="Sent today" phone>
+              <p className="rp-btile-big">{deliveries ? stats.sentToday : "–"}</p>
+              <p className="rp-btile-note">{troubles ? `${troubles} ${troubles === 1 ? "needs" : "need"} a look` : deliveries?.length ? "All got through" : ""}</p>
+              <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setView("email-deliveries")}>See deliveries</SecondaryButton></div>
+            </BoardTile>
+          </Board>
           <div className="es-moments">
-            {MOMENTS.map((m) => (
+            {MOMENTS.map((m) => { const [Icon, tone] = MOMENT_LOOK[m.title] || [Mail, "sky"]; const on = m.emails.filter((e) => isOn(e.id as TemplateKey)).length; return (
               <section key={m.title} className="es-moment" aria-label={m.title}>
-                <h2 className="es-h">{m.title}</h2>
+                <div className="es-moment-head" data-tone={tone}>
+                  <span aria-hidden="true"><Icon size={19} strokeWidth={1.9} /></span>
+                  <h2 className="es-h">{m.title}</h2>
+                  <em>{on} of {m.emails.length} on</em>
+                </div>
                 <ul>
                   {m.emails.map((e) => {
                     const id = e.id as TemplateKey;
@@ -654,7 +678,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                   })}
                 </ul>
               </section>
-            ))}
+            ); })}
           </div>
         </div>
       </TabPanel>

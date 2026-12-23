@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discountTicket } from "./discountTicket";
+import { discountTicket, ticketTone } from "./discountTicket";
 
 const now = "2026-12-23";
 describe("discountTicket", () => {
@@ -22,4 +22,10 @@ it("says a pick any three offer in big letters", () => {
   const t = discountTicket({ type: "set", method: "automatic", buyQuantity: 3, value: 60, appliesTo: "products", selectedProducts: ["a", "b", "c", "d"], isActive: true });
   expect(t.offer).toMatch(/^Any 3 for .*60$/);
   expect(t.who).toBe("4 books");
+});
+
+describe("a ticket's colour", () => {
+  it("goes by what the shopper gets", () => {
+    expect(["percentage", "fixed", "freeship", "bogo", "set", "tiered", "gift", undefined].map(ticketTone)).toEqual(["mint", "mint", "sky", "apricot", "apricot", "apricot", "lilac", "mint"]);
+  });
 });

@@ -23,7 +23,7 @@
 <main id="main" tabindex="-1" class="cp-main">
   <ol class="cp-steps" aria-label="Steps">
     <li data-step="signin"><b>01</b> Sign in</li>
-    <li data-step="details"><b>02</b> About your press</li>
+    <li data-step="details"><b>02</b> About your shop</li>
     <li data-step="making"><b>03</b> Making your shop</li>
   </ol>
   <div class="cp-split">
@@ -51,10 +51,10 @@
     <button type="button" class="ghost" id="check-again">Use another email</button>
   </section>
 
-  <!-- 2. About your press: its name, the plan, where it is, and one question it can skip. -->
+  <!-- 2. About your shop: its name, the plan, where it is, and one question it can skip. -->
   <section id="view-details" class="card" hidden aria-labelledby="details-title">
     <form id="details-form" class="stack" novalidate style="gap:20px">
-      <h2 id="details-title" tabindex="-1" class="cp-view-title">About your press</h2>
+      <h2 id="details-title" tabindex="-1" class="cp-view-title">About your shop</h2>
       <label>Press name<input name="pressName" autocomplete="organization" maxlength="80" required></label>
       <p class="error" data-problem="pressName" role="alert" hidden></p>
       <!-- The web address preview (plan 6.2): made from the press name, checked as they type; Change edits it. -->
@@ -120,7 +120,7 @@
   <!-- The new shop as it's being described: the address, the plan and when the trial ends. -->
   <aside class="card" id="summary" aria-label="Your new shop">
     <div class="row"><h3>Your new shop</h3><span class="pill" data-tone="info">Free trial</span></div>
-    <div class="cp-mock"><div class="cp-mock-bar"><i></i><i></i><i></i><span style="margin-left:8px;overflow-wrap:anywhere" id="summary-address">yourpress.web.app</span></div><div style="padding:18px"><div class="cp-kicker" id="summary-press">Your press</div><div class="cp-summary-big" id="summary-sells">Books &amp; more</div></div></div>
+    <div class="cp-mock" style="background:var(--cl-mint);color:var(--cl-on-tile)"><div class="cp-mock-bar"><i></i><i></i><i></i><span style="margin-left:8px;overflow-wrap:anywhere" id="summary-address">yourpress.web.app</span></div><div style="padding:18px"><div class="cp-kicker" id="summary-press">Your press</div><div class="cp-summary-big" id="summary-sells">Books &amp; more</div></div></div>
     <dl class="cp-dl">
       <dt>Included</dt><dd id="summary-plan">Website and stockroom</dd>
       <dt>Free trial</dt><dd id="summary-trial"><span data-trial-days>14</span> days</dd>
