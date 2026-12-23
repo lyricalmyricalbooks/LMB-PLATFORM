@@ -1,0 +1,58 @@
+/* The Helper beside the page in Studio. Tokens only; the chat itself is admin/helper/helperChat.css. */
+.studio-editor .studio-ask-helper { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: 700 14px var(--rp-font-body); white-space: nowrap; cursor: pointer; }
+.studio-editor .studio-ask-helper:hover { filter: brightness(.96); }
+.studio-editor .studio-ask-helper:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.studio-editor .studio-ask-helper[aria-pressed=true] { background: var(--rp-ink); color: var(--rp-on-ink); }
+.studio-ask-helper[aria-pressed=true] .hp-logo-body { fill: var(--rp-tile-mint); }
+.studio-ask-helper[aria-pressed=true] :is(.hp-logo-eyes) { fill: var(--rp-on-tile); }
+.studio-ask-helper[aria-pressed=true] .hp-logo-smile { stroke: var(--rp-on-tile); }
+
+/* The page gets the room the settings column had. */
+.studio-editor[data-helper] :is(#studio-left, .studio-resize-handle) { display: none !important; }
+.studio-editor[data-helper] .studio-panels { flex: 1 1 0 !important; width: auto !important; min-width: 0; }
+.sh-panel { flex: 0 0 400px; display: flex; flex-direction: column; min-height: 0; background: var(--rp-surface); color: var(--rp-text); border-left: 1px solid var(--rp-border); }
+.sh-panel > header { display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px 18px; border-bottom: 1px solid var(--rp-border); }
+.sh-panel > header div { display: grid; flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; }
+.sh-panel > header span { font-size: 12px; color: var(--rp-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-panel .hp-scroll { padding: 18px 16px 8px; }
+.studio-editor .sh-panel input.hp-input { padding: 0 0 0 12px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+
+.sh-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.sh-list li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rp-border); }
+.sh-list li[data-plain] { grid-template-columns: minmax(0, 1fr) auto; }
+.sh-list li:first-child { border-top: 0; padding-top: 0; }
+.sh-list strong { display: block; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.sh-list div > span { display: block; margin-top: 1px; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.rp .sh-list button { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--rp-text); font: 600 13px var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rp .sh-list button:focus-visible { outline: none; border-radius: 8px; box-shadow: var(--rp-focus-ring); }
+.sh-pic { display: grid; grid-template-columns: 1fr 1fr; width: 44px; height: 44px; border: 1px solid var(--rp-border); border-radius: 12px; overflow: hidden; }
+.sh-pic img { grid-column: 1 / -1; width: 100%; height: 100%; object-fit: cover; }
+.rp .sh-same { margin: 0; padding-top: 12px; border-top: 1px solid var(--rp-border); font-size: 13px; line-height: 1.45; color: var(--rp-text-muted); }
+.sh-facts { display: grid; gap: 12px; margin: 0; }
+.sh-facts dt { font-size: 12px; color: var(--rp-text-muted); }
+.sh-facts dd { margin: 2px 0 0; line-height: 1.45; overflow-wrap: anywhere; }
+.sh-facts ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+
+.studio-editor .studio-canvas:has(> .sh-switch) { position: relative; }
+.sh-switch { position: absolute; z-index: 50; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border: 1px solid var(--rp-border); border-radius: 999px; background: var(--rp-surface); box-shadow: var(--rp-shadow-float); }
+.rp .sh-switch button { min-height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--rp-text); font: 600 14px var(--rp-font-body); cursor: pointer; }
+.rp .sh-switch button[aria-pressed=true] { background: var(--rp-ink); color: var(--rp-on-ink); }
+.rp .sh-switch button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+
+@media (max-width: 1100px) and (min-width: 768px) { .sh-panel { flex-basis: 340px; } .studio-ask-helper > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .studio-editor .studio-ask-helper { padding: 0 10px; } }
+/* On a phone the page stays above and the chat is a sheet under it. */
+@media (max-width: 767px) {
+  .studio-editor[data-helper] { --sh-sheet: 54dvh; }
+  .studio-editor[data-helper] .studio-mobile-tabs { display: none; }
+  .studio-editor[data-helper] .studio-workspace { margin-bottom: calc(var(--sh-sheet) - 20px); }
+  .sh-panel { position: fixed; inset: auto 0 0; z-index: 330; height: var(--sh-sheet); border-left: 0; border-radius: 26px 26px 0 0; box-shadow: var(--rp-shadow-float); overflow: hidden; padding-bottom: env(safe-area-inset-bottom); }
+  .sh-panel > header { padding: 12px 8px 8px 14px; }
+  .sh-panel .hp-scroll { padding: 12px 14px 6px; }
+  .sh-panel .hp-foot { padding: 6px 12px 8px; }
+  .rp .sh-list button { min-height: 44px; min-width: 44px; }
+  .sh-switch { bottom: 34px; padding: 4px; }
+  .rp .sh-switch button { min-height: 44px; }
+  /* The top bar has no room left: the button floats over the page instead, and steps aside for the sheet and the other panels. */
+  .studio-editor .studio-topbar .studio-ask-helper { position: fixed; z-index: 60; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 52px; padding: 0 20px 0 15px; box-shadow: var(--rp-shadow-float); }
+  .studio-editor:is([data-helper], :not([data-mobile-panel=preview])) .studio-ask-helper { display: none !important; }
+}

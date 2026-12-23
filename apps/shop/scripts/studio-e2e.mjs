@@ -3493,6 +3493,39 @@ await check("Make it yours lists what is still sample; Show me opens it and Keep
   await sample.waitFor({ state: "detached", timeout: 3000 });
 }, "?starter=starter-larder#designer?tab=essentials&yours=1");
 
+// Ask the Helper (23 December 2026): a change said in words shows on the page at once and is in no draft until Keep it;
+// each has its own Undo, Before shows the page as it was, and one yes in the chat publishes. The answers are the fixture's.
+const helperChat = page => page.locator("[data-studio-helper]");
+const askHelper = async (page, words) => { const box = helperChat(page).locator(".hp-input"); await box.fill(words); await box.press("Enter"); };
+const pageColour = async page => (await previewFrame(page)).evaluate(() => [...document.querySelectorAll("style")].map(s => /--bg-color:\s*(#\w+)/.exec(s.textContent)?.[1]).find(Boolean));
+await check("Ask the Helper changes the page, waits for Keep it, and publishes on one yes", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const start = await pageColour(page);
+  const until = async (test, what) => { for (let i = 0; i < 40; i++) { if (test(await pageColour(page))) return; await page.waitForTimeout(150); } throw new Error(what); };
+  await page.locator("[data-studio-ask-helper]").click();
+  await askHelper(page, "Make it warmer");
+  await helperChat(page).locator("[data-helper-changes]").waitFor({ timeout: 8000 });
+  await until(c => c !== start, "the page didn't change");
+  if (!(await page.locator("[data-studio-save]").isDisabled())) throw new Error("the waiting change is already in the draft");
+  const compare = page.locator("[data-studio-before-after]");
+  await compare.getByRole("button", { name: "Before" }).click();
+  await until(c => c === start, "Before doesn't show the page as it was");
+  await compare.getByRole("button", { name: "After" }).click();
+  await helperChat(page).getByRole("button", { name: /^Undo:/ }).click();
+  await until(c => c === start, "Undo didn't put the page back");
+  await askHelper(page, "Make it warmer");
+  await helperChat(page).getByRole("button", { name: "Keep it" }).click();
+  await helperChat(page).locator("[data-helper-kept]").waitFor();
+  await until(c => c !== start, "keeping it lost the change");
+  await page.locator("button[aria-label^=Undo]").first().click();
+  await until(c => c === start, "the designer's own Undo didn't take it back in one step");
+  await askHelper(page, "Make it warmer and publish it");
+  await helperChat(page).locator("[data-helper-publish]").getByRole("button", { name: "Yes, publish" }).click();
+  await helperChat(page).locator("[data-helper-published]").waitFor({ timeout: 8000 });
+  const live = await page.evaluate(() => window.__studioFixture.settings.design?.backgroundColor);
+  if (live?.toLowerCase() !== "#f8e9d6") throw new Error(`shoppers don't see it (${live})`);
+}, "?helper=1#designer?tab=sections");
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];
