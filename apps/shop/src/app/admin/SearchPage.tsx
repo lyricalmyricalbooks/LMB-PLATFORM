@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminApi } from "./api";
-import { NotesLine } from "./riso/calm";
-import { EmptyState, ErrorState, LoadingState, PageActions, Tabs, PrimaryButton, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
+import { FileText, House } from "lucide-react";
+import { usePhotoFinder } from "./productPhotos";
+import { Board, BoardTile, Donut, ListCard, Photo, RankBars } from "./riso/board";
+import { EmptyState, ErrorState, InkButton, LoadingState, Tabs, SecondaryButton, StatusBadge, Toggle, useConfirm } from "./riso/components";
 import { useShopWords } from "./shopWords";
 import { plainError } from "./plainError";
 import { shopNameFromSettings } from "../features/site/shopIdentity";
@@ -35,6 +37,10 @@ const VIEWS: Array<{ id: SearchView; label: string }> = [{ id: "search-fix", lab
 type Notice = { tone: "success" | "warning" | "danger"; text: string; undo?: FillWrite[] };
 
 const SUMMARY_ORDER: ProblemId[] = ["noDescription", "photoAlt", "noPhoto", "sameTitle", "longTitle", "longDescription", "shortDescription", "hidden", "stale"];
+const MISSING_WORDS: Partial<Record<ProblemId, string>> = {
+  noDescription: "Google description", photoAlt: "Photo description", noPhoto: "A photo", sameTitle: "Its own title", longTitle: "A shorter title",
+  longDescription: "A shorter description", shortDescription: "A longer description", hidden: "Shown on Google", stale: "Newer words",
+};
 const KIND_WORDS = { home: "The first thing most people see", product: "Product", page: "Page", post: "Blog post" } as const;
 
 /** One line of what's wrong; a home page with both starting words says so once. */
@@ -57,6 +63,8 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [confirm, confirmNode] = useConfirm();
+  const [shown, setShown] = useState(12);
+  const photoOf = usePhotoFinder();
   const aiOn = aiCrawlersAllowed(settings);
 
   const load = async () => {
@@ -176,18 +184,13 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
   if (!check) return <div className="rp-stack rp-search">{tabs}<LoadingState label="Checking your pages…" /></div>;
 
   const toFix = check.items.filter((i) => i.problems.some((p) => p.level === "fix")).length;
-  const percent = check.checked ? Math.round((check.ready / check.checked) * 100) : 0;
-  const summary = SUMMARY_ORDER.filter((id) => check.counts[id] > 0);
+  const summary = SUMMARY_ORDER.filter((id) => check.counts[id] > 0).sort((a, b) => check.counts[b] - check.counts[a]);
+  const fillPhotos = check.items.filter((i) => i.fill && i.kind === "product").map((i) => ({ src: photoOf({ id: i.id, title: i.title }), name: i.title })).filter((p) => p.src).slice(0, 2);
 
   return (
     <div className="rp-stack rp-search" data-testid="search-page">
       {confirmNode}
       {tabs}
-      {writes.length > 0 && (
-        <PageActions>
-          <PrimaryButton onClick={() => void fillAll()} disabled={!!busy} busy={busy === "fill"}>Fill in the missing text</PrimaryButton>
-        </PageActions>
-      )}
 
       {notice && (
         <div role={notice.tone === "danger" ? "alert" : "status"} className="rp-alert" data-tone={notice.tone === "success" ? undefined : notice.tone}>
@@ -197,53 +200,58 @@ export function SearchPage({ settings, onOpenBook, onOpenStudio, onOpenSettings,
         </div>
       )}
 
-      <div className="rp-tiles">
-        <div className="rp-tile" data-tone={check.checked && !toFix ? "mint" : undefined}>
-          <span className="rp-tile-label">Ready for Google</span>
-          <span className="rp-tile-value">{check.ready}<span className="rp-search-of"> of {check.checked}</span></span>
-          <span className="rp-search-meter" role="img" aria-label={`${percent}% of your pages are ready`}><i style={{ width: `${percent}%` }} /></span>
-          <span className="rp-tile-sub">{check.checked ? (toFix ? `${toFix} ${toFix === 1 ? "page needs" : "pages need"} a little more` : "Every page has what Google shows") : "Nothing is published yet"}</span>
-        </div>
-        <div className="rp-tile" data-tone={check.fillable ? "apricot" : undefined}>
-          <span className="rp-tile-label">We can fill in</span>
-          <span className="rp-tile-value">{check.fillable}</span>
-          <span className="rp-tile-sub">{check.fillable ? `${check.fillable === 1 ? "page" : "pages"}, from words already in your shop` : "Nothing left to fill in for you"}</span>
-        </div>
-      </div>
+      <Board label="Search at a glance">
+        {check.fillable > 0 ? (
+          <BoardTile title="We can fill in" tone="apricot" media={fillPhotos.length ? <>{fillPhotos.map((p) => <Photo key={p.name} src={p.src} name={p.name} />)}</> : undefined}>
+            <p className="rp-btile-big">{check.fillable}<small> {check.fillable === 1 ? "page" : "pages"}</small></p>
+            <p className="rp-btile-note">From words already in your shop. Your own words are never changed.</p>
+            <div className="rp-btile-foot"><InkButton onClick={() => void fillAll()} disabled={!!busy} busy={busy === "fill"}>Fill in the missing text</InkButton></div>
+          </BoardTile>
+        ) : (
+          <BoardTile title="Missing text" tone={check.checked && !toFix ? "mint" : undefined}>
+            <p className="rp-btile-big" data-size="words">{!check.checked ? "Nothing is published yet" : toFix ? "The rest needs a few words from you" : "Every page has what Google shows"}</p>
+            <p className="rp-btile-note">{check.checked ? "Nothing left to fill in for you." : "Publish something and it's checked here."}</p>
+          </BoardTile>
+        )}
+        <BoardTile title="Ready for Google" phone>
+          {check.checked ? <Donut share={check.ready / check.checked} part={`${check.ready} ready`} rest={`${check.checked - check.ready} to go`} /> : <p className="rp-btile-empty">Shows once a page is published.</p>}
+        </BoardTile>
+        <BoardTile title="What's missing most">
+          {summary.length ? <RankBars label="What's missing most" rows={summary.slice(0, 3).map((id) => ({ key: id, name: MISSING_WORDS[id] || PROBLEM_WORDS[id].many(check.counts[id]), value: check.counts[id], text: String(check.counts[id]), tone: "apricot" as const }))} />
+            : <p className="rp-btile-empty">Nothing is missing.</p>}
+        </BoardTile>
+      </Board>
 
-      <section className="rp-cardbox" aria-labelledby="search-fix">
-        <h2 id="search-fix" className="rp-cardbox-title">Page by page</h2>
+      <ListCard label="Page by page">
+        <div className="sp-head"><h2>Page by page</h2></div>
         {!check.checked ? (
           <EmptyState inline title={w("Nothing to check yet")} description={w("Publish a book or a page and it shows up here, with anything Google would miss.")} />
         ) : !check.items.length ? (
           <EmptyState inline title="All set" description="Every page has a Google title and description, and every photo is described." />
-        ) : (
-          <>
-            <NotesLine notes={summary.map((id) => PROBLEM_WORDS[id].many(check.counts[id]))} />
-            <ul className="rp-listcard">
-              {check.items.map((item) => (
-                <li key={`${item.kind}-${item.id}`} className="rp-search-item" data-kind={item.kind}>
-                  <button type="button" className="rp-listcard-main" onClick={() => open(item)} aria-label={`Open ${item.title}`}>
-                    <span className="rp-listcard-name">{item.title}</span>
-                    <span className="rp-listcard-sub">
-                      {w(KIND_WORDS[item.kind])} · {problemText(item)}
-                      {item.fill ? ` · We can fill in: ${item.fill.words.join(", ").toLowerCase().replace(/google/g, "Google")}` : needsWords(item) ? " · Needs a few words from you" : ""}
-                    </span>
-                  </button>
-                  {item.kind === "home" ? (
-                    <span className="rp-search-home">
-                      {item.problems.some((p) => HOME_TITLE.includes(p.id)) && <SecondaryButton size="sm" onClick={openHomeTitle}>Change the title</SecondaryButton>}
-                      {item.problems.some((p) => !HOME_TITLE.includes(p.id)) && <SecondaryButton size="sm" onClick={onOpenSettings}>Change the description</SecondaryButton>}
-                    </span>
-                  ) : item.problems.some((p) => p.id === "hidden") && item.kind === "product"
-                    ? <SecondaryButton size="sm" onClick={() => void showOnGoogle(item)} disabled={!!busy} busy={busy === item.id}>Show on Google</SecondaryButton>
-                    : <StatusBadge tone={item.fill ? "info" : "warning"} glyph={false}>{item.fill ? "Can fill in" : "Open to fix"}</StatusBadge>}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+        ) : (<>
+          <ul className="sp-pages">
+            {check.items.slice(0, shown).map((item) => (
+              <li key={`${item.kind}-${item.id}`} data-kind={item.kind}>
+                {item.kind === "product" ? <Photo src={photoOf({ id: item.id, title: item.title })} name={item.title} />
+                  : <span className="sp-icon" data-tone={item.kind === "home" ? "mint" : "sky"} aria-hidden="true">{item.kind === "home" ? <House size={20} /> : <FileText size={20} />}</span>}
+                <button type="button" className="sp-main" onClick={() => open(item)} aria-label={`Open ${item.title}`}>
+                  <span className="rp-row-name">{item.title}</span>
+                  <span className="rp-row-sub">{item.kind === "product" ? "" : `${w(KIND_WORDS[item.kind])} · `}{problemText(item)}{!item.fill && needsWords(item) ? " · Needs a few words from you" : ""}</span>
+                </button>
+                {item.kind === "home" ? (
+                  <span className="rp-search-home">
+                    {item.problems.some((p) => HOME_TITLE.includes(p.id)) && <SecondaryButton size="sm" onClick={openHomeTitle}>Change the title</SecondaryButton>}
+                    {item.problems.some((p) => !HOME_TITLE.includes(p.id)) && <SecondaryButton size="sm" onClick={onOpenSettings}>Change the description</SecondaryButton>}
+                  </span>
+                ) : item.problems.some((p) => p.id === "hidden") && item.kind === "product"
+                  ? <SecondaryButton size="sm" onClick={() => void showOnGoogle(item)} disabled={!!busy} busy={busy === item.id}>Show on Google</SecondaryButton>
+                  : <StatusBadge tone={item.fill ? "info" : "warning"} glyph={false}>{item.fill ? "Can fill in" : "Open to fix"}</StatusBadge>}
+              </li>
+            ))}
+          </ul>
+          {check.items.length > shown && <div className="sp-more"><SecondaryButton size="sm" onClick={() => setShown((n) => n + 20)}>Show more ({check.items.length - shown} left)</SecondaryButton></div>}
+        </>)}
+      </ListCard>
 
       {/* The AI tools choice: one quiet row at the end, the switch beside its own words (no tile repeating it). */}
       <section className="rp-cardbox rp-search-ai" aria-label="AI tools">

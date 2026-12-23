@@ -149,6 +149,10 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
       receipt: { number: "2026-00001", year: 2026, issuedOn: ago(40).slice(0, 10), receivedOn: ago(40).slice(0, 10), eligibleMinor: 2500, currency: "CAD", name: "Dev Example",
         address: { street: "3 Example Ave", street2: "", city: "Toronto", state: "ON", zip: "M6G 1A1", country: "CA" }, status: "cancelled", cancelledOn: ago(39).slice(0, 10), replaces: "", test: false } }),
   ];
+  if (gifts.length && new URLSearchParams(window.location.search).get("busy")) {
+    gifts = [...gifts, ...([["Priya Nair", 4000, 33], ["Tom Wells", 1500, 48], ["Jules Martin", 10000, 52], ["Priya Nair", 2500, 71], ["Hana Ito", 6000, 80], ["Ivo Marsh", 2000, 104], ["Lena Voss", 7500, 133]] as [string, number, number][])
+      .map(([name, minor, days], i) => gift(`gb${i}`, name, `${name.split(" ")[0].toLowerCase()}@example.com`, minor, days))].sort((a, b) => b.paidAt.localeCompare(a.paidAt));
+  }
   let settings = cleanGivingSettings({ amounts: [1000, 2500, 5000, 10000],
     charity: { number: "123456789 RR 0001", name: "Sample Press Arts Society", address: "1 Sample St, Toronto ON M6G 1A1", signer: "Ada Example, Treasurer" } });
   const today = new Date().toISOString().slice(0, 10);
@@ -2606,6 +2610,8 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: {} }));
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
   api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
+  const social = api.social;
+  api.social = async (step: string, ...rest: any[]) => (step === "posts" ? { posts: busy.BUSY_POSTS } : social(step, ...rest));
   const cols = api.getCollections;
   api.getCollections = async () => (await cols()).map((c: any) => ({ ...c, productIds: busy.BUSY_COLLECTIONS[c.name] || c.productIds }));
   const queue = reviewQueueData.load;
