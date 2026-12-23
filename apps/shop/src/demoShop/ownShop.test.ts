@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { STARTER_SITES } from "../app/admin/lookGallery";
+import { libraryLook } from "../app/admin/lookGallery";
+import { defaultSettings } from "../app/admin/defaultSettings";
+import { getSectionMeta } from "../app/admin/ThemeEditorExtensions";
+import { applyStarter } from "../app/admin/studio/starterDesign";
+import { ownBooks, ownShopState, shelfWords, type OwnLook } from "./ownShop";
+
+const product = (title: string, type: string, price: number | null = 40, was: number | null = null) => ({ title, type, price, was, photos: [`https://own.example/${title.replace(/ /g, "-")}.jpg`], text: "Made here.", soldOut: false });
+const LOOK: OwnLook = { name: "Hollow & Pine", about: "Oak furniture, made to order.", host: "own.example", catalogue: "", photos: [],
+  products: [product("Oak chair", "Chairs"), product("Round table", "Tables", 90, 120), product("Hall bench", "Benches"), product("Stool", "Chairs"), product("Shelf", "Shelves")] };
+
+/** Every sentence-like string in a design's home page. */
+function words(value: any, out: string[] = []): string[] {
+  if (typeof value === "string") { if (/[a-z] [a-z]/i.test(value) && !/[(#;{/]/.test(value)) out.push(value.trim()); }
+  else if (value && typeof value === "object") for (const [key, v] of Object.entries(value)) if (!/font|family|align|style|size/i.test(key)) words(v, out);
+  return out;
+}
+
+describe("the visitor's own shop in a starter", () => {
+  it.each(STARTER_SITES)("%s says nothing the shop didn't, and shows only its pictures", (id) => {
+    const { design } = ownShopState(LOOK, id, "") as any;
+    const before = (applyStarter(defaultSettings().design, libraryLook(id) as any, getSectionMeta) as any).heroPage;
+    const sample = new Set(words((before.sections ?? before).map((s: any) => s.settings)).filter((w) => !["Shop all", "Shop all →", "Shop by category", "In the shop", "See it"].includes(w)));
+    expect(sample.size).toBeGreaterThan(5);
+    const home = design.heroPage.sections ?? design.heroPage;
+    expect(home.length).toBeGreaterThan(1);
+    expect(home.flatMap((s: any) => Object.entries(s.settings).flatMap(([k, v]) => words({ [k]: v }).filter((w) => sample.has(w)).map((w) => `${s.type}.${k}: ${w}`)))).toEqual([]);
+    expect(JSON.stringify(design)).not.toMatch(/"\/(samples|starters)\/[^"]+\.(webp|jpe?g|png|avif)"/);
+    expect(JSON.stringify(home)).toContain("https://own.example/");
+    expect(design.globalSections).toBeUndefined();
+  });
+
+  it("keeps sale prices, and leaves out a product that would read as free", () => {
+    const books = ownBooks({ ...LOOK, products: [...LOOK.products, product("Mystery", "", null)] });
+    expect(books.map((b) => b.title)).not.toContain("Mystery");
+    expect(books[1]).toMatchObject({ retailPrice: 120, salePrice: 90, isOnSale: true });
+  });
+
+  it("shows no price at all for a shop made from photos", () => {
+    const { design } = ownShopState({ ...LOOK, about: "", products: [], photos: ["data:image/jpeg;base64,x", "data:image/jpeg;base64,y"] }, "starter-gallery", "") as any;
+    const grid = (design.heroPage.sections ?? design.heroPage).find((s: any) => s.type === "ProductShowcaseGridSection");
+    expect(grid.settings.showPrices).toBe(false);
+  });
+
+  it("names the shelves", () => {
+    expect(shelfWords(["Chairs", "Tables", "Benches"])).toBe("Chairs, tables and benches");
+    expect(shelfWords(["Chairs"])).toBe("");
+  });
+});

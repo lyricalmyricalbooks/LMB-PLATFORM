@@ -8,7 +8,7 @@ import { buildSite, drawAhead, DRAWN_AHEAD, firebaseJson, liveConfig, neededFile
 
 test("the live site publishes every page the walkthrough has, at the same address", () => {
   for (const [address, folder] of Object.entries(MOUNTS)) {
-    if (["/look/", "/app/", "/control/pictures/"].includes(address)) continue; // the walkthrough's start page look; setup mode and the starter pictures are copied whole
+    if (["/look/", "/app/", "/demo/", "/control/pictures/"].includes(address)) continue; // the walkthrough's start page look; setup mode, the sample shops and the starter pictures are copied whole
     assert.equal(SITE_MOUNTS[address], folder, address);
   }
   assert.equal(SITE_MOUNTS["/"], "waitlist", "the front page stays the one live today");
@@ -44,6 +44,9 @@ test("the server's addresses are sent to it only once it is live", () => {
   assert.ok(!sources(firebaseJson({ api: false, app: true })).includes("/api/**"));
   const on = firebaseJson({ api: true, app: true });
   assert.deepEqual(on.hosting.rewrites.find((r) => r.source === "/api/**").run, { serviceId: "platform-api", region: "northamerica-northeast1" });
+  // One list of server addresses: one missing here is "Page not found" on the live site only (the sign-in addresses, 22 December 2026).
+  const written = JSON.parse(readFileSync(new URL("../waitlist/firebase.json", import.meta.url), "utf8")).hosting.rewrites;
+  assert.deepEqual(on.hosting.rewrites.filter((r) => r.run), written.filter((r) => r.run));
   assert.equal(on.hosting.rewrites.find((r) => r.source === "/app/**").destination, "/app/setup.html");
   assert.equal(on.firestore.rules, "firestore.rules");
   assert.ok(on.hosting.headers[0].headers.some((h) => h.key === "X-Frame-Options" && h.value === "DENY"));

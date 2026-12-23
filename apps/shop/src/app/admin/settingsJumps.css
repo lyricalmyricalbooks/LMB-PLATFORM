@@ -1,6 +1,2 @@
 /* Keeps screen-reader-only text inside the page, so jumping to a section never shifts the whole admin upward. */
 .rp .rp-workspace { position: relative; }
-
-/* Jump links at the top of a long settings page. */
-.rp .rp-jump { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.rp .rp-jump button { border: 0; background: none; padding: 6px 0; font: inherit; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; }

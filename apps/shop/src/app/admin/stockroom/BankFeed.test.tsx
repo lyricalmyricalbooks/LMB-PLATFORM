@@ -46,10 +46,10 @@ function fakeApi(start: BankView): BankFeedApi & { calls: string[]; decided: Ban
     decide: async (matches) => { calls.push("decide"); decided.push(...matches); view = { ...view, waiting: view.waiting.filter((l) => !matches.some((m) => m.lineId === l.id)), matches: [...view.matches, ...matches] }; return view; },
   };
 }
-const render = (view: BankView, props: { owner?: boolean; save?: any } = {}) => {
+const render = (view: BankView, props: { owner?: boolean; save?: any; variant?: "review" } = {}) => {
   const api = fakeApi(view);
   const onTaxCenter = vi.fn();
-  return mount(<BankFeed orders={[]} taxCenter={taxCenter} api={api} onTaxCenter={props.owner === false ? undefined : onTaxCenter} save={props.save} />).then((m) => ({ ...m, api, onTaxCenter }));
+  return mount(<BankFeed variant={props.variant} orders={[]} taxCenter={taxCenter} api={api} onTaxCenter={props.owner === false ? undefined : onTaxCenter} save={props.save} />).then((m) => ({ ...m, api, onTaxCenter }));
 };
 
 describe("Bank feed card", () => {
@@ -127,6 +127,42 @@ describe("Bank feed card", () => {
   it("the bookkeeper sees the banks and the lines, with nothing to press but Check now", async () => {
     const { container } = await render(on, { owner: false });
     expect(container.textContent).toContain("3 to review");
+    expect([...container.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Check now"]);
+    expect(container.querySelector("select")).toBeNull();
+  });
+});
+
+describe("Bank lines to review (Money in and out)", () => {
+  const review = (view: BankView, owner = true) => render(view, { variant: "review", owner });
+  const open = async (c: Element, name: string) => { await click(button(c, `More for ${name}`)); return [...c.querySelectorAll('[role="menu"] [role="menuitem"]')]; };
+
+  it("keeps the bank to one line, with everything about it in its menu", async () => {
+    const { container, api } = await review({ ...on, checkedAt: new Date().toISOString() });
+    expect(container.querySelector(".rp-bf-title")?.textContent).toBe("Bank lines to review3 waiting");
+    expect(container.querySelector(".rp-bf-bankline-words")?.textContent).toBe("First Platypus Bank Chequing ••1234 · checked just now");
+    const items = await open(container, "First Platypus Bank");
+    expect(items.map((i) => i.textContent)).toEqual(["Check now", "Connect another bank", "Disconnect"]);
+    await click(items[0]);
+    expect(api.calls).toEqual(["status", "check", "check"]);
+  });
+
+  it("puts the category on the line's own row, before the amount and its button", async () => {
+    const { container } = await review(on);
+    const row = container.querySelector('.rp-bf-line[data-kind="new"]')!;
+    expect([...row.children].map((c) => c.className.split(" ").pop())).toEqual(["rp-wait-main", "rp-bf-cat", "rp-bf-amount", "rp-bf-actions"]);
+  });
+
+  it("asks a bank to sign in again, on its own line", async () => {
+    const { container, api } = await review({ ...on, banks: [bank, { ...bank, id: "bank02", name: "Second Bank", needsSignIn: true }] });
+    const lines = [...container.querySelectorAll(".rp-bf-bankline")];
+    expect(lines).toHaveLength(2);
+    expect(lines[1].textContent).toContain("Your bank wants you to sign in again");
+    await click(button(lines[1], "Sign in again"));
+    expect(api.calls).toContain("connect:bank02");
+  });
+
+  it("the bookkeeper can only check now", async () => {
+    const { container } = await review(on, false);
     expect([...container.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Check now"]);
     expect(container.querySelector("select")).toBeNull();
   });

@@ -172,7 +172,7 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
               <div role={blocked ? "alert" : undefined} className="rp-sg-blockers">
                 <p>{(blocked ?? blockers).length === 1 ? "One thing to finish first:" : `${(blocked ?? blockers).length} things to finish first:`}</p>
                 <ul>
-                  {(blocked ?? blockers).map(b => <li key={b.id}>{onOpen && b.tab ? <button type="button" onClick={() => onOpen(b.tab)}>{b.label}</button> : b.label}</li>)}
+                  {(blocked ?? blockers).map(b => <li key={b.id}>{onOpen && b.tab ? <button type="button" onClick={() => { onOpen(b.tab); if (b.anchor) jumpWhenShown(b.anchor); }}>{b.label}</button> : b.label}</li>)}
                 </ul>
               </div>
             )}

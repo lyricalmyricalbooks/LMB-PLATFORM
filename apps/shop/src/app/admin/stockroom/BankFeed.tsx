@@ -25,6 +25,8 @@ const PAGE = 25;
 
 const amountWords = (line: BankLine) => `${line.cents > 0 ? "+" : "−"}${fmt(Math.abs(line.cents) / 100, line.currency)}`;
 
+const lowerFirst = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
+
 /** What the line most likely is, in a few words. */
 function suggestionWords({ suggestion }: SuggestedLine): string {
   switch (suggestion.kind) {
@@ -38,8 +40,9 @@ function suggestionWords({ suggestion }: SuggestedLine): string {
 
 export function BankFeed({ orders, taxCenter, onTaxCenter, api = bankFeedApi, save = saveTaxCenter, variant = "card" }: {
   orders: Row[]; taxCenter: Row | null;
-  /** "review": Bookkeeping › Transactions' half-width "Bank lines to review" card (mockup, 5 December 2026): an apricot
-   * card while lines wait, one short row each (what, when and what it matches; the amount; one button). */
+  /** "review": Bookkeeping › Transactions' wide "Bank lines to review" card (admin critique, 22 December 2026): an apricot
+   * card while lines wait, one row each (what, when and what it matches; its category; the amount; one button). The
+   * bank is one quiet line, with everything about it in its ⋯ menu. */
   variant?: "card" | "review";
   /** Given to the owner and staff who may change the books; without it the list is read-only (the bookkeeper). */
   onTaxCenter?: (taxCenter: Row) => void; api?: BankFeedApi; save?: typeof saveTaxCenter;
@@ -168,23 +171,38 @@ export function BankFeed({ orders, taxCenter, onTaxCenter, api = bankFeedApi, sa
     if (await ask({ title: `Disconnect ${name}?`, message: "New transactions stop arriving. What you already matched stays in your records.", confirmLabel: "Disconnect" })) void run("disconnect", () => api.disconnect(bankId), `${name} is disconnected.`);
   };
   const extra = nextBankWords(view);
+  const connectAnother = async () => {
+    if (!extra || await ask({ title: "Connect another bank?", message: extra, confirmLabel: "Connect a bank" })) void connect();
+  };
+  const confirmAll = canChange && sure.length > 1 && <SecondaryButton size="sm" busy={busy === "all"} disabled={!!busy} onClick={() => void decide("all", sure, `${sure.length} matched.`)}>Confirm all {sure.length} matches</SecondaryButton>;
   return (
-    <section className="rp-er rp-bf" data-state="on" data-variant={variant} data-tone={review && rows.length ? "apricot" : undefined}>
+    <section className="rp-er rp-bf" data-state="on" data-variant={variant} data-readonly={canChange ? undefined : ""} data-tone={review && rows.length ? "apricot" : undefined}>
       <div className="rp-er-head">
-        {title}
-        {review ? <span className="rp-er-count" data-head="">{rows.length ? `${rows.length} waiting` : "All caught up"}</span> : (
+        {review ? <div className="rp-bf-title">{title}<span className="rp-er-count" data-head="">{rows.length ? `${rows.length} waiting` : "All caught up"}</span></div> : title}
+        {review ? confirmAll : (
         <div className="rp-er-tools">
           <span className="rp-er-checked">{checkedAgo(view.checkedAt)}</span>
           <SecondaryButton size="sm" busy={busy === "check"} onClick={() => void run("check", api.check)}>Check now</SecondaryButton>
         </div>)}
       </div>
+      {review ? (
+        <ul className="rp-bf-banks">
+          {view.banks.map((bank, i) => (
+            <li key={bank.id} className="rp-bf-bankline" data-trouble={bank.needsSignIn ? "" : undefined}>
+              <span className="rp-bf-bankline-words"><strong>{bank.name}</strong> {bank.needsSignIn ? "Your bank wants you to sign in again" : [...bank.accounts, ...(i === 0 ? [busy === "check" ? "checking now…" : lowerFirst(checkedAgo(view.checkedAt))] : [])].filter(Boolean).join(" · ")}</span>
+              {canChange && bank.needsSignIn && <SecondaryButton size="sm" busy={busy === "connect"} onClick={() => void connect(bank.id)}>Sign in again</SecondaryButton>}
+              {canChange
+                ? <ActionMenu label={`More for ${bank.name}`} actions={[
+                    { label: "Check now", onSelect: () => void run("check", api.check) },
+                    { label: "Connect another bank", onSelect: () => void connectAnother() },
+                    { label: "Disconnect", tone: "danger", onSelect: () => void disconnect(bank.id, bank.name) },
+                  ]} />
+                : i === 0 && <GhostButton size="sm" busy={busy === "check"} onClick={() => void run("check", api.check)}>Check now</GhostButton>}
+            </li>
+          ))}
+        </ul>
+      ) : (
       <ul className="rp-bf-banks">
-        {review && (
-          <li className="rp-bf-check">
-            <span className="rp-er-checked">{checkedAgo(view.checkedAt)}</span>
-            <GhostButton size="sm" busy={busy === "check"} onClick={() => void run("check", api.check)}>Check now</GhostButton>
-          </li>
-        )}
         {view.banks.map((bank) => (
           <li key={bank.id} className="rp-bf-bank" data-trouble={bank.needsSignIn ? "" : undefined}>
             <span className="rp-bf-bank-name"><strong>{bank.name}</strong><span>{bank.needsSignIn ? "Your bank wants you to sign in again" : bank.accounts.join(" · ")}</span></span>
@@ -192,21 +210,13 @@ export function BankFeed({ orders, taxCenter, onTaxCenter, api = bankFeedApi, sa
             {canChange && <ActionMenu label={`More for ${bank.name}`} actions={[{ label: "Disconnect", tone: "danger", onSelect: () => void disconnect(bank.id, bank.name) }]} />}
           </li>
         ))}
-        {canChange && (
-          <li className="rp-bf-add">
-            <GhostButton size="sm" busy={busy === "connect"} onClick={async () => {
-              if (!extra || await ask({ title: "Connect another bank?", message: extra, confirmLabel: "Connect a bank" })) void connect();
-            }}>+ Connect another bank</GhostButton>
-          </li>
-        )}
+        {canChange && <li className="rp-bf-add"><GhostButton size="sm" busy={busy === "connect"} onClick={() => void connectAnother()}>+ Connect another bank</GhostButton></li>}
       </ul>
+      )}
       {noteLine}
       {rows.length ? (
         <>
-          <div className="rp-bf-review">
-            {!review && <p className="rp-er-count">{rows.length} to review</p>}
-            {canChange && sure.length > 1 && <SecondaryButton size="sm" busy={busy === "all"} disabled={!!busy} onClick={() => void decide("all", sure, `${sure.length} matched.`)}>Confirm all {sure.length} matches</SecondaryButton>}
-          </div>
+          {!review && <div className="rp-bf-review"><p className="rp-er-count">{rows.length} to review</p>{confirmAll}</div>}
           <ul className="rp-bf-list">
             {rows.slice(0, shown).map((row) => {
               const { line, suggestion } = row;
@@ -214,10 +224,17 @@ export function BankFeed({ orders, taxCenter, onTaxCenter, api = bankFeedApi, sa
               const cat = cats[line.id] ?? (suggestion.kind === "new" ? suggestion.cat : "");
               const skip = { label: line.cents > 0 ? "Not a card payout" : "Not a business cost", onSelect: () => void decide(`line:${line.id}`, [{ lineId: line.id, kind: "skipped", ref: "" }], "Skipped. Nothing was added.") };
               if (review) {
-                const meta = [fmtD(line.date), line.pending ? "still going through at your bank" : suggestion.kind === "none" ? "no match found" : suggestion.kind === "new" ? "not in your records yet" : `matches ${suggestionWords(row).charAt(0).toLowerCase()}${suggestionWords(row).slice(1)}`].join(" · ");
+                const meta = [fmtD(line.date), line.pending ? "still going through at your bank" : suggestion.kind === "none" ? "no match found" : suggestion.kind === "new" ? "new expense" : `matches ${lowerFirst(suggestionWords(row))}`].join(" · ");
                 return (
                   <li key={line.id} className="rp-bf-line" data-kind={line.pending ? "pending" : suggestion.kind}>
-                    <span className="rp-wait-main"><strong>{line.name}</strong><span className="rp-money-sub">{meta}</span></span>
+                    <span className="rp-wait-main"><strong>{line.name}</strong><span className="rp-money-sub" title={meta}>{meta}</span></span>
+                    {canChange && !line.pending && suggestion.kind === "new" && (
+                      <select className="rp-select rp-bf-cat" aria-label={`Category for ${line.name}`} value={cat} disabled={!!busy}
+                        onChange={(e) => setCats((c) => ({ ...c, [line.id]: e.target.value }))}>
+                        <option value="">Pick a category</option>
+                        {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    )}
                     <span className="rp-bf-amount" data-in={line.cents > 0 ? "" : undefined}>{amountWords(line)}</span>
                     {canChange && !line.pending && (
                       <span className="rp-bf-actions">
@@ -228,13 +245,6 @@ export function BankFeed({ orders, taxCenter, onTaxCenter, api = bankFeedApi, sa
                         {suggestion.kind === "none" && <PrimaryButton size="sm" busy={working} disabled={!!busy} aria-label={`Skip ${line.name}`} onClick={skip.onSelect}>Skip</PrimaryButton>}
                         {suggestion.kind !== "none" && <ActionMenu label={`More for ${line.name}`} actions={[skip]} />}
                       </span>
-                    )}
-                    {canChange && !line.pending && suggestion.kind === "new" && (
-                      <select className="rp-select rp-bf-cat" aria-label={`Category for ${line.name}`} value={cat} disabled={!!busy}
-                        onChange={(e) => setCats((c) => ({ ...c, [line.id]: e.target.value }))}>
-                        <option value="">Pick a category</option>
-                        {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                      </select>
                     )}
                   </li>
                 );
