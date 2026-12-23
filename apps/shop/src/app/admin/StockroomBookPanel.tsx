@@ -10,14 +10,9 @@ import { applyShelfCount, shelfCountPlan, shelfCountWords } from "./shelfCount";
 import { describeResult, stockroomWriteApi } from "./stockroom/stockroomWrite";
 import { localDay } from "@stockroom/calendar-day.js";
 import { shopMoney } from "../../shared/shopCurrency";
+import { channelWords } from "./channelWords";
 
 
-/** The stockroom's channel names, in the words the rest of the admin uses. */
-export const CHANNEL_WORDS: Record<string, string> = {
-  Website: "Website", "Book Fair": "Fairs and markets", "In Person": "In person", Consignment: "Stockists",
-  Direct: "In person", Retail: "Shops", Other: "Other",
-};
-export const channelWords = (chan: string) => CHANNEL_WORDS[chan] || chan;
 
 function Refusal({ words }: { words: (t: string) => string }) {
   return <EmptyState inline title={words("The stockroom on this device is signed in as an author")}

@@ -63,6 +63,7 @@ export function fakeDb(seed = {}) {
           if (op === ">") return x != null && x > v;
           if (op === "<=") return x != null && x <= v;
           if (op === "<") return x != null && x < v;
+          if (op === "in") return v.includes(x);
           return false;
         });
       }

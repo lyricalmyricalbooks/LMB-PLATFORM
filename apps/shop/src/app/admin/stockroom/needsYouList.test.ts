@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askedIds, needsYouItems, needTags, withBookkeeperQuestion } from "./needsYouList";
+import { gapTitle, askedIds, needsYouItems, needTags, withBookkeeperQuestion } from "./needsYouList";
 
 const empty = { bank: [], receipts: [], gaps: [], checks: [], noted: [], bills: [], currency: "CAD" };
 
@@ -42,5 +42,10 @@ describe("sales tax rows", () => {
       salesTax: [{ id: "return:x", title: "Sales tax return, Nov 2026", detail: "Washington · due 2026-12-25", amount: -12.5 }] });
     expect(items[0]).toMatchObject({ id: "salestax:return:x", kind: "tax", amount: -12.5 });
     expect(canSetAside(items[0])).toBe(false);
+  });
+
+  it("calls a missing cost a printing cost only where things are printed", () => {
+    expect(gapTitle("No printing cost recorded for Test Mug", false)).toBe("No cost to make recorded for Test Mug");
+    expect(gapTitle("No printing cost recorded for Ink Maps", true)).toBe("No printing cost recorded for Ink Maps");
   });
 });

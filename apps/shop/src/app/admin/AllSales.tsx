@@ -16,7 +16,8 @@ import {
   FAIR_CHANNEL, PERIODS, channelCounts, channelId, fairDays, inChannel, mergeSales, saleTotals, salesCsv, salesCsvName, sinceFor, stockroomSaleRows, trendSales, websiteSaleRows,
   type FairDay, type PeriodId, type SaleRow,
 } from "./salesList";
-import { channelWords, money } from "./StockroomBookPanel";
+import { channelWords } from "./channelWords";
+import { money } from "./StockroomBookPanel";
 import { SHOP_CURRENCY } from "./moneySign";
 import "./stockroom/sales.css";
 

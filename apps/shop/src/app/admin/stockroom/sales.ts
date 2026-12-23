@@ -6,6 +6,7 @@ import { buildOrderTimeline, recalculateBookStatsFromHistory, type TimelineRow }
 import { describeHistorySearch, filterHistoryRows, historySearchIsActive } from "@stockroom/order-history-search.js";
 import { getBookCurrencyCode, normalizeCurrencyCode, paymentSummary } from "@stockroom/money.js";
 
+import { channelWords } from "../channelWords";
 import type { TrendSale } from "../salesTrend";
 import type { StockroomRecords } from "./stockroomData";
 
@@ -16,7 +17,7 @@ export type SaleRow = {
   /** A sale, or a consignment shipment or return (copies moving to or from a store). */
   kind: "sale" | "consign";
   num: string;
-  /** The channel as the stockroom shows it ("Website", "In person", "Store", "Direct", "Gift"). */
+  /** The channel as the stockroom shows it ("Website", "In person", "Fairs and markets", "Stockists", "Gift"). */
   channel: string;
   date: string;
   qty: number;
@@ -42,19 +43,15 @@ export type SaleRow = {
   descriptor: TimelineRow & { bookId: string };
 };
 
-const IN_PERSON = ["POS", "Fair", "Event", "In Person"];
 const text = (value: unknown) => (value == null ? "" : String(value));
 const num = (value: unknown) => Number(value) || 0;
 
-/** A channel as the stockroom words it (a blank one is "Direct"). */
+/** A channel in the admin's words, the same ones All sales uses (a blank one was sold in person). */
 export function channelLabel(chan: unknown): string {
-  const c = text(chan).trim();
-  if (!c) return "Direct";
-  if (c === "Website" || c === "Big Cartel") return "Website";
-  if (IN_PERSON.includes(c)) return "In person";
-  if (c === "Consignment" || c === "Store") return "Store";
+  const c = text(chan).trim() || "Direct";
+  if (c === "Big Cartel") return "Website";
   if (c === "Gratuity") return "Gift";
-  return c;
+  return channelWords(c);
 }
 
 const dayOf = (value: unknown) => text(value).slice(0, 10);
@@ -73,7 +70,7 @@ export function buildSalesRows(records: StockroomRecords): SaleRow[] {
         const store = text(e.storeName) || "a store";
         const out = e.type === "Shipment";
         rows.push({
-          ...base, key: `${book.id}:c${row._ord}`, kind: "consign", num: "", channel: "Store", date: dayOf(e.date),
+          ...base, key: `${book.id}:c${row._ord}`, kind: "consign", num: "", channel: "Stockists", date: dayOf(e.date),
           qty: num(e.qty), unit: null, total: null, currency: bookCode, foreignCurrency: false, voided: !!e.voided, gift: false, pendingArtist: false,
           notes: text(e.notes), enteredBy: "", payment: "", raw: e,
           movement: out ? `Sent to ${store}` : e.status === "restocked" ? `Returned from ${store}` : `Returned from ${store} and written off`,

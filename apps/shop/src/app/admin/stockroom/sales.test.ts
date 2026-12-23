@@ -36,7 +36,11 @@ describe("sales records", () => {
   it("words channels the way the stockroom does", () => {
     expect(channelLabel("POS")).toBe("In person");
     expect(channelLabel("Big Cartel")).toBe("Website");
-    expect(channelLabel("")).toBe("Direct");
+    expect(channelLabel("")).toBe("In person");
+    // The till's own channel and an older fair sale read the same here as in All sales.
+    expect(channelLabel("Book Fair")).toBe("Fairs and markets");
+    expect(channelLabel("Fair")).toBe("Fairs and markets");
+    expect(channelLabel("Consignment")).toBe("Stockists");
     expect(channelLabel("Gratuity")).toBe("Gift");
   });
 
@@ -57,7 +61,7 @@ describe("sales records", () => {
   it("searches with the stockroom's own rules and narrows by channel, item and dates", () => {
     expect(filterSales(rows, { ...NO_FILTER, search: "void" }).rows.map((r) => r.num)).toEqual(["1003"]);
     expect(filterSales(rows, { ...NO_FILTER, search: "1001" }).rows).toHaveLength(1);
-    expect(filterSales(rows, { ...NO_FILTER, channel: "In person" }).rows.map((r) => r.num)).toEqual(["1002"]);
+    expect(filterSales(rows, { ...NO_FILTER, channel: "In person" }).rows.map((r) => r.num)).toEqual(["1002", "2001"]);
     expect(filterSales(rows, { ...NO_FILTER, bookId: "b" }).rows.map((r) => r.num)).toEqual(["2001"]);
     expect(filterSales(rows, { ...NO_FILTER, from: "2026-10-07", to: "2026-10-08" }).rows.map((r) => r.num)).toEqual(["2001", "1005"]);
     expect(filterSales(rows, { ...NO_FILTER, hideVoided: true }).rows.some((r) => r.voided)).toBe(false);

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createShopActions } from "../shopActions.js";
 import { createShopJobs } from "../shopJobs.js";
-import { canDo, doRules, opens } from "./index.js";
+import { canDo, doRules, factsFor, opens } from "./index.js";
+import { EVERYTHING } from "./has.js";
 import { EXPENSES, PAGES, PLACES } from "./settings.js";
 import { EXPENSE_CATEGORIES } from "../../src/app/admin/stockroom/taxExpense";
 import { COMBINED_MENU, NAV } from "../../src/app/admin/riso/nav";
@@ -11,6 +12,7 @@ import { fakeDb, resetClock } from "../inventoryLink.fakes.mjs";
 
 class DeleteTransform {}
 const NOW = new Date("2026-12-22T15:00:00Z");
+const ON = { events: true, rentals: true, giving: true, memberships: true };
 let db, actions, before;
 const at = (path) => db.docs[path]?.data;
 const all = () => structuredClone(Object.fromEntries(Object.entries(db.docs).map(([path, doc]) => [path, doc.data])));
@@ -272,7 +274,214 @@ describe("the owner's yes on a card their own page carries out", () => {
     for (const [name, open] of Object.entries(opens)) {
       expect(canDo({ bookings: true }).some((a) => a.action === name)).toBe(false);
       await expect(actions.propose({ action: name })).rejects.toThrow("finish that one yourself");
-      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review"].includes(open.kind)).toBe(true);
+      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review", "gift", "customer", "setting", "booking", "ways"].includes(open.kind)).toBe(true);
     }
+  });
+});
+
+describe("the rest of products, customers and marketing (step 4)", () => {
+  const gift = { code: "ABCD-EFGH-JKLM-7Q2X", last4: "7Q2X", balanceMinor: 4000, enabled: true, recipientEmail: "ada@example.com", recipientName: "Ada Lovelace" };
+  const shut = (request, words) => expect(actions.open(request)).rejects.toThrow(words);
+  beforeEach(() => {
+    Object.assign(db.docs, fakeDb({
+      "books/a": { title: "Winter print", slug: "winter-print", status: "published", retailPrice: 30, stockLevel: 9, photos: [{ url: "https://x.example/1.png" }, { url: "https://x.example/2.png" }], options: [{ name: "Size", values: ["Small", "Large"] }], variants: [{ id: "s", name: "Small", options: { Size: "Small" }, price: 30, stockLevel: 4 }, { id: "l", name: "Large", options: { Size: "Large" }, price: 40, stockLevel: 5 }] },
+      "books/mug": { title: "Mug", slug: "mug", status: "published", retailPrice: 16 },
+      "books/mug/private/admin": { supplier: "Sam's" },
+      "giftCards/1": gift, "socialPosts/1": { bookId: "mug", bookTitle: "Mug", caption: "Hi", status: "scheduled", sendAt: "2026-12-27T15:00:00.000Z" },
+      "newsletterIssues/1": { subject: "Boxing Day", status: "scheduled" },
+    }).docs);
+  });
+  it("changes a detail, keeps what's private beside it, and puts both back", async () => {
+    const weight = await yes({ action: "product.detail", products: "mug", detail: "weight", value: "350 g" });
+    expect(at("books/mug").weight).toBe("350 g");
+    const cost = await yes({ action: "product.detail", products: "mug", detail: "cost", value: "$7" });
+    expect(at("books/mug/private/admin")).toMatchObject({ supplier: "Sam's", costPrice: 7 });
+    expect(at("books/mug/private/admin").stockLevel).toBeUndefined();
+    expect(at("books/mug").costPrice).toBeUndefined();
+    await weight.undo(); await cost.undo();
+    expect(at("books/mug/private/admin").costPrice instanceof DeleteTransform || at("books/mug/private/admin").costPrice === undefined).toBe(true);
+    await no({ action: "product.detail", products: "mug", detail: "weight", value: "350" }, "unit");
+    await no({ action: "product.detail", products: "a, mug", detail: "barcode", value: "123" }, "one at a time");
+    await no({ action: "product.detail", products: "a", detail: "cost", value: "3" }, "several sizes");
+    await no({ action: "product.detail", products: "mug", detail: "constructor", value: "x" }, "own page");
+  });
+  it("stops selling a size with its stock, moves a photo, and undoes both", async () => {
+    const gone = await yes({ action: "product.remove_choices", product: "a", values: "large" });
+    expect(at("books/a").variants.map((v) => v.id)).toEqual(["s"]);
+    expect(at("books/a").options[0].values).toEqual(["Small"]);
+    expect(at("books/a").stockLevel).toBe(4);
+    await gone.undo();
+    expect(at("books/a").variants.map((v) => v.id).sort()).toEqual(["l", "s"]);
+    expect(at("books/a").stockLevel).toBe(9);
+    await no({ action: "product.remove_choices", product: "a", values: "small, large" }, "everything");
+    await yes({ action: "product.photo", product: "a", photo: 2, do: "main" });
+    expect(at("books/a").photos[0].url).toContain("2.png");
+  });
+  it("finds a gift card by its last four or whose it is, and never says whose", async () => {
+    const more = await actions.open({ action: "giftcard.balance", customer: "ada@example.com", add: 10 });
+    expect(more.finish.args).toEqual({ id: "1", deltaMinor: 1000, was: 4000, reason: "Changed by the owner" });
+    const made = await actions.open({ action: "giftcard.make", amount: 15, order: "1010" });
+    expect(made.finish.args).toMatchObject({ amountMinor: 1500, email: "ada@example.com" });
+    const off = await actions.open({ action: "giftcard.switch", card: "7q2x", working: "no" });
+    const { title, rows } = made;
+    expect(JSON.stringify([more.title, more.rows, title, rows, off.title, off.rows])).not.toMatch(/Ada|example\.com|ABCD/);
+    await shut({ action: "giftcard.balance", card: "7Q2X", take: 41 }, "isn't that much");
+    await shut({ action: "giftcard.balance", card: "0000", add: 1 }, "can't find");
+    await shut({ action: "giftcard.make", amount: 20000 }, "$1 to $10,000");
+    await shut({ action: "giftcard.until", card: "7Q2X", expires: "2026-01-01" }, "today or later");
+  });
+  it("keeps who it is about off every card the AI may read back", async () => {
+    for (const action of ["customer.subscribe", "customer.data", "customer.forget"]) {
+      const { title, rows, finish } = await actions.open({ action, customer: "ada@example.com" });
+      expect(JSON.stringify([title, rows])).not.toMatch(/Ada|example\.com/);
+      expect(finish.args.email).toBe("ada@example.com");
+    }
+    await shut({ action: "customer.subscribe", email: "not an address" }, "doesn't look right");
+    expect(canDo({}).some((a) => a.action === "customer.tags")).toBe(false);
+  });
+  it("tags a customer beside the tags there, and takes a group away and back", async () => {
+    await yes({ action: "customer.tags", order: "1010", add: "Wholesale, vip" });
+    const file = Object.keys(db.docs).find((p) => p.startsWith("customerNotes/"));
+    expect(at(file)).toMatchObject({ email: "ada@example.com", tags: ["wholesale", "vip"] });
+    await yes({ action: "customer.tags", order: "1010", remove: "vip" });
+    expect(at(file).tags).toEqual(["wholesale"]);
+    const { undo } = await yes({ action: "customer.group_remove", group: "fans" });
+    expect(JSON.parse(at("adminPrefs/customerGroups").data)).toEqual([]);
+    await undo();
+    expect(JSON.parse(at("adminPrefs/customerGroups").data)[0].name).toBe("Fans");
+  });
+  it("makes a code with every rule the Discounts page has, and a buy some get some", async () => {
+    await yes({ action: "offer.create", code: "big20", type: "percentage", value: 20, spend: 100, once: "yes", uses: 50 });
+    const made = () => Object.entries(db.docs).filter(([p]) => p.startsWith("discounts/") && p !== "discounts/spring").map(([, d]) => d.data);
+    expect(made()[0]).toMatchObject({ code: "BIG20", method: "code", value: 20, minOrderAmount: 100, onePerCustomer: true, usageLimit: 50, isActive: true });
+    await no({ action: "offer.create", code: "SPRING", type: "percentage", value: 5 }, "already have a code");
+    await yes({ action: "offer.create", title: "Three for two", type: "buy_get", buy: 2, get: 1 });
+    expect(made().find((d) => d.type === "bogo")).toMatchObject({ method: "automatic", buyQuantity: 2, getQuantity: 1, getDiscountValue: 100 });
+    await no({ action: "offer.create", title: "Odd", type: "buy_get", buy: 0 }, "how many they buy");
+  });
+  it("switches the marketing pages' own choices and puts them back", async () => {
+    const friend = await yes({ action: "friend.program", on: "yes", friend: "15 percent", reward: "$3" });
+    expect(at("settings/website").referrals).toEqual({ on: true, friendReward: "percent15", referrerCreditCents: 300 });
+    expect(at("settings/website").theme).toEqual({ name: "live" });
+    await friend.undo();
+    await yes({ action: "bringback.set", email: "missed", on: "yes", after: 180 });
+    expect(at("settings/notifications").missed_you).toEqual({ enabled: true, afterDays: 180 });
+    await no({ action: "bringback.set", email: "missed", after: 45 }, "It can wait");
+    await yes({ action: "marketing.switch", what: "ai_tools", on: "no" });
+    expect(at("settings/website").aiCrawlers).toBe(false);
+  });
+  it("plans a post and a newsletter for the shop's own time, never one that has passed", async () => {
+    const post = await actions.open({ action: "social.draft", product: "mug", words: "Mugs", where: "instagram", day: "2026-12-26", time: "10:00" });
+    expect(post.finish.args).toMatchObject({ where: ["instagram"], sendAt: "2026-12-26T15:00:00.000Z" });
+    await shut({ action: "social.draft", product: "mug", words: "Mugs", day: "2026-12-22", time: "08:00" }, "still ahead");
+    expect((await actions.open({ action: "social.stop" })).finish).toMatchObject({ run: "stopPost", args: { id: "1" } });
+    expect((await actions.open({ action: "newsletter.stop", subject: "boxing" })).finish).toMatchObject({ run: "stopNewsletter", args: { id: "1", waiting: true } });
+    await shut({ action: "newsletter.resume" }, "No newsletter is paused");
+    expect((await actions.open({ action: "address.forward", from: "https://old.example/story", to: "about" })).finish.args).toEqual({ from: "/story", to: "/about" });
+  });
+});
+
+describe("bookings and the ways to sell (step 5)", () => {
+  const shut = (request, words) => expect(actions.open(request)).rejects.toThrow(words);
+  const finishOf = async (request) => { const card = await actions.open(request); expect(JSON.stringify([card.title, card.rows, card.button, card.hint])).not.toMatch(/Ada|Lovelace|Bo Diaz|example\.com|555/); return card.finish; };
+  const ada = { name: "Ada Lovelace", email: "ada@example.com", phone: "555 0100" }, bo = { name: "Bo Diaz", email: "bo@example.com" };
+  const visit = (start, over = {}) => ({ start, minutes: 45, serviceId: "cut", serviceName: "Haircut", status: "confirmed", payment: "atShop", priceMinor: 6000, customer: ada, ...over });
+  beforeEach(() => {
+    Object.assign(db.docs, fakeDb({
+      "platform/features": { bookings: true, ways: ON },
+      "firstWeek/start": { ways: ON },
+      "bookingSettings/main": { live: true, hours: [[], ...Array(5).fill([{ start: "09:00", end: "17:00" }]), []], daysOff: [], loyalty: { on: true }, staff: [{ id: "sam", name: "Sam Reid", email: "sam@example.org", active: true, serviceIds: [], ownHours: false, hours: Array(7).fill([]), daysOff: [] }] },
+      "bookings/b1": visit("2027-01-02T16:00:00.000Z"), "bookings/b2": visit("2026-12-23T16:00:00.000Z", { customer: bo, staffId: "sam", staffName: "Sam Reid" }),
+      "bookings/b3": visit("2026-12-23T19:00:00.000Z", { status: "requested", customer: bo }),
+      "bookings/b4": visit("2026-12-21T16:00:00.000Z", { customer: bo, payment: "full", paid: true, stripe: true }),
+      "bookingWaitlist/w1": { serviceId: "cut", serviceName: "Haircut", day: "2026-12-29", createdAt: "2026-12-20T10:00:00.000Z", ...ada },
+      "bookingPacks/p1": { status: "active", serviceName: "Haircut", last4: "7Q2X", visits: 5, priceMinor: 25000, customer: ada },
+      "timeOff/t1": { status: "waiting", staffId: "sam", email: "sam@example.org", name: "Sam Reid", from: "2027-01-05", to: "2027-01-06" },
+      "events/e1": { title: "Zine night", start: "2027-01-08T00:00:00.000Z", end: "", status: "live", tickets: [{ id: "t1", name: "Seat", priceMinor: 1500, places: 30, maxPerOrder: 6 }] },
+      "events/e2": { title: "Print fair", start: "2027-02-06T17:00:00.000Z", end: "", status: "draft", tickets: [{ id: "t1", name: "Seat", priceMinor: 0, places: 10, maxPerOrder: 6 }] },
+      "eventPlaces/e1": { sold: { t1: 2 } },
+      "eventOrders/x1": { eventId: "e1", status: "paid", customer: ada, tickets: [{ code: "AAAA-1111", ticketId: "t1", name: "Seat" }, { code: "BBBB-2222", ticketId: "t1", name: "Seat" }] },
+      "rentalItems/bike": { name: "Cargo bike", basis: "day", dayMinor: 4000, hourMinor: 0, weekMinor: 0, units: 3, minLength: 1, maxLength: 7, opens: "09:00", closes: "17:00", cleanMinutes: 0, daysAhead: 60, depositMinor: 0, lateFeeMinor: 0, status: "live", repair: [2] },
+      "rentals/r1": { status: "paid", itemId: "bike", itemName: "Cargo bike", unit: 1, startMs: Date.parse("2026-12-23T14:00:00Z"), endMs: Date.parse("2026-12-24T22:00:00Z"), chargedMinor: 8000, customer: ada },
+      "fundraisers/f1": { title: "New press", story: "", goalMinor: 500000, endsOn: "2027-01-31", status: "live", wall: true, rewards: [] },
+      "gifts/g1": { status: "paid", amountMinor: 2500, chargedMinor: 2500, paidAt: "2026-12-20T15:00:00.000Z", customer: ada, fundraiserId: "f1" },
+      "givingPledges/m1": { status: "active", amountMinor: 1000, customer: ada }, "givingPledges/m2": { status: "active", amountMinor: 500, customer: ada },
+      "membershipPlans/pl": { name: "Friends", description: "", perks: ["Early news"], interval: "month", priceMinor: 800, trialDays: 0, hidden: false, memberPercent: 10 },
+      "memberships/ms": { state: "active", planId: "pl", plan: { name: "Friends" }, customer: ada },
+    }).docs);
+  });
+  it("finds the one booking meant and never says whose it is", async () => {
+    expect(await finishOf({ action: "booking.move", client: "Ada", to_day: "2027-01-05", to_time: "15:00" })).toMatchObject({ run: "moveVisit", args: { id: "b1", start: "2027-01-02T16:00:00.000Z", was: "confirmed", to: "2027-01-05T20:00:00.000Z", staffId: null, tell: true } });
+    expect(await finishOf({ action: "booking.cancel", day: "2026-12-23", time: "11:00" })).toMatchObject({ run: "cancelVisit", args: { id: "b2", refundMinor: 0, later: false } });
+    await shut({ action: "booking.cancel", day: "2026-12-23", time: "11:00", refund: 20 }, "haven't paid by card");
+    await shut({ action: "booking.cancel", day: "2026-12-23" }, "more than one");
+    await shut({ action: "booking.move", client: "Nobody", to_day: "2027-01-05" }, "can't find that booking");
+    expect((await finishOf({ action: "booking.answer", client: "Bo", accept: "yes" })).args).toMatchObject({ id: "b3", accept: true });
+    expect((await finishOf({ action: "booking.mark", client: "Bo", as: "no show" })).args).toMatchObject({ id: "b4", as: "no_show", on: true });
+    expect((await finishOf({ action: "booking.change", client: "Ada", price: 50, phone: "555 0199" })).args).toMatchObject({ patch: { priceMinor: 5000, customerPhone: "555 0199" }, before: { priceMinor: 6000, customerPhone: "555 0100" } });
+  });
+  it("books someone in by the name typed, with the address from their other bookings", async () => {
+    expect((await finishOf({ action: "booking.new", service: "Haircut", day: "2026-12-29", time: "10:00", client: "Ada Lovelace", with: "Sam" })).args).toMatchObject({ serviceId: "cut", start: "2026-12-29T15:00:00.000Z", email: "ada@example.com", name: "Ada Lovelace", staffId: "sam", run: null });
+    await shut({ action: "booking.new", service: "Haircut", day: "2026-12-29", time: "10:00", client: "Kim" }, "don't know that client");
+    await shut({ action: "booking.new", service: "Haircut", day: "2026-12-29", client: "Ada" }, "day and the time");
+  });
+  it("looks after the waiting list, packs, points and the team's week", async () => {
+    expect((await finishOf({ action: "booking.wait_book", client: "Ada", to_time: "10:00" })).args).toMatchObject({ id: "w1", start: "2026-12-29T15:00:00.000Z" });
+    expect((await actions.open({ action: "booking.pack_end", pack: "7q2x", refund: "all" })).finish).toMatchObject({ run: "closePack", args: { id: "p1", refundMinor: 25000 }, also: ["refund"] });
+    expect((await finishOf({ action: "booking.points", client: "Ada", take: 5 })).args).toMatchObject({ email: "ada@example.com", points: -5 });
+    expect((await actions.open({ action: "team.shift_add", with: "Sam", day: "2026-12-28", start: "9:00", end: "17:00" })).finish.args.shift).toMatchObject({ staffId: "sam", day: "2026-12-28", start: "09:00" });
+    expect((await actions.open({ action: "team.shifts_copy", from: "2026-12-23", to: "2026-12-30" })).finish.args).toEqual({ from: "2026-12-21", to: "2026-12-28" });
+    expect((await actions.open({ action: "team.time_off", allow: "no" })).finish.args).toMatchObject({ id: "t1", yes: false });
+  });
+  it("changes how booking works and puts it back exactly", async () => {
+    const was = structuredClone(at("bookingSettings/main"));
+    const made = [await yes({ action: "booking.block", day: "2026-12-29", hours: "13:00 to 14:00", what: "Lunch" }), await yes({ action: "booking.holiday_hours", from: "2026-12-31", hours: "10:00 to 14:00" }), await yes({ action: "booking.team", person: "Sam", off_from: "2026-12-30" }), await yes({ action: "booking.rules", notice_hours: 4 })];
+    expect(at("bookingSettings/main")).toMatchObject({ blocks: [{ title: "Lunch", day: "2026-12-29", start: "13:00", end: "14:00" }], specialHours: [{ from: "2026-12-31", to: "2026-12-31" }], minNoticeHours: 4, staff: [{ daysOff: ["2026-12-30"] }] });
+    for (const { undo } of made.reverse()) await undo();
+    expect(at("bookingSettings/main").staff).toEqual(was.staff);
+    expect([at("bookingSettings/main").blocks || [], at("bookingSettings/main").specialHours || []]).toEqual([[], []]);
+    await no({ action: "booking.block", day: "2026-12-01", hours: "13:00 to 14:00" }, "passed");
+  });
+  it("adds, changes and calls off events", async () => {
+    const { args, also } = await finishOf({ action: "event.add", name: "Poetry", day: "2027-01-15", time: "19:00", price: 10, places: 20 });
+    expect(args.event).toMatchObject({ title: "Poetry", start: "2027-01-16T00:00:00.000Z", status: "live", tickets: [{ priceMinor: 1000, places: 20 }] }); expect(also).toEqual(["publish"]);
+    expect((await finishOf({ action: "event.change", event: "Zine night", to_time: "20:00" })).args).toMatchObject({ patch: { start: "2027-01-08T01:00:00.000Z" }, was: { start: "2027-01-08T00:00:00.000Z" } });
+    await shut({ action: "event.change", event: "Zine night", places: 1 }, "2 tickets are sold");
+    await shut({ action: "event.delete", event: "Zine night" }, "Call it off");
+    expect((await finishOf({ action: "event.cancel", event: "e1" })).args).toEqual({ id: "e1", refund: true });
+    expect((await finishOf({ action: "event.refund", event: "e1", code: "bbbb2222" })).args).toMatchObject({ orderId: "x1", codes: ["BBBB-2222"], tickets: 2 });
+    expect((await finishOf({ action: "event.move_guest", event: "e1", guest: "ada@example.com", to: "Print fair" })).args).toMatchObject({ toEventId: "e2" });
+    expect((await finishOf({ action: "event.check_in", event: "e1", guest: "Ada" })).args.codes).toHaveLength(2);
+  });
+  it("runs rentals", async () => {
+    expect((await finishOf({ action: "rental.add", name: "Tent", by_day: 25, units: 2 })).args.item).toMatchObject({ name: "Tent", dayMinor: 2500, units: 2, basis: "day" });
+    expect((await finishOf({ action: "rental.change", item: "Cargo bike", by_day: 45 })).args).toEqual({ id: "bike", patch: { dayMinor: 4500 }, was: { dayMinor: 4000 } });
+    expect((await finishOf({ action: "rental.unit", item: "bike", unit: 2, state: "back" })).args).toMatchObject({ unit: 2, state: "ok", was: "repair" });
+    expect((await finishOf({ action: "rental.hand_over", renter: "Ada" })).run).toBe("rentalOut");
+    await shut({ action: "rental.back", renter: "Ada" }, "can't find a rental");
+    expect(await finishOf({ action: "rental.cancel", renter: "Ada" })).toMatchObject({ run: "cancelRental", args: { id: "r1", was: "paid", refund: true }, also: ["refund"] });
+    await shut({ action: "rental.fee", renter: "Ada", amount: 10, reason: "late" }, "No card was kept");
+  });
+  it("runs donations and memberships", async () => {
+    await shut({ action: "fundraiser.add", name: "Second", goal: 100, until: "2027-02-01" }, "running already");
+    expect((await finishOf({ action: "fundraiser.change", goal: 6000 })).args).toMatchObject({ id: "f1", start: false, fundraiser: { goalMinor: 600000 }, was: { goalMinor: 500000 } });
+    expect((await finishOf({ action: "gift.refund", giver: "Ada" })).args).toEqual({ id: "g1" });
+    await shut({ action: "gift.end_monthly", giver: "Ada" }, "more than one monthly gift");
+    expect((await finishOf({ action: "gift.end_monthly", giver: "Ada", amount: 5 })).args).toEqual({ id: "m2" });
+    expect((await finishOf({ action: "giving.settings", amounts: "5, 15, 40" })).args.patch).toEqual({ amounts: [500, 1500, 4000] });
+    expect((await finishOf({ action: "membership.change", plan: "Friends", percent_off: "15%" })).args).toEqual({ id: "pl", patch: { memberPercent: 15 }, was: { memberPercent: 10 } });
+    await shut({ action: "membership.change", plan: "Friends", price: 9 }, "price can't change");
+    expect((await finishOf({ action: "membership.end", member: "Ada" })).args).toEqual({ id: "ms" });
+    expect((await finishOf({ action: "membership.post", title: "Hello", words: "New prints are in.", email: "yes" })).args.post).toMatchObject({ title: "Hello", planIds: [], email: true });
+  });
+  it("knows only the parts this shop has switched on, and never who is in them", async () => {
+    const ctx = { db, now: NOW, get: (ref) => ref.get(), read: async (path) => { const [c, i] = path.split("/"); const s = await db.collection(c).doc(i).get(); return { exists: s.exists, data: s.data() || {} }; } };
+    const facts = await factsFor(ctx, EVERYTHING), words = JSON.stringify(facts);
+    for (const name of ["Zine night", "Cargo bike", "New press", "Friends"]) expect(words).toContain(name);
+    expect(words).not.toMatch(/Lovelace|Bo Diaz|example\.com|555/);
+    expect(JSON.stringify(await factsFor(ctx, { ...EVERYTHING, events: false }))).not.toContain("Zine night");
+    expect(canDo({ events: false }).some((a) => a.action === "booking.rules")).toBe(false);
+    db.docs["firstWeek/start"].data.ways = { rentals: true };
+    await shut({ action: "event.cancel", event: "e1" }, "isn't switched on");
   });
 });

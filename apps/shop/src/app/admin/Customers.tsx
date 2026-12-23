@@ -18,6 +18,7 @@ import {
 import { Board, BoardTile, Donut, FilterTabs, Initials, InitialsStack, ListCard, Photo, RowBar } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { bestCustomers, dayWords, lastBought, namesInLine, quietCustomers } from "./customerBoard";
+import { channelWords } from "./channelWords";
 import { usePhotoFinder } from "./productPhotos";
 import "./customers.css";
 import { MONEY_SIGN } from "./moneySign";
@@ -67,11 +68,11 @@ const hashQuery = () => {
   try { return new URLSearchParams(window.location.hash.split("?")[1] || "").get("q") || ""; } catch { return ""; }
 };
 
-/** "3 sales · CA$120.00 · last Nov 2, 2026 · Book Fair, Direct": one buyer's in-person sales in a line. */
+/** "3 sales · CA$120.00 · last Nov 2, 2026 · Fairs and markets, In person": one buyer's in-person sales in a line. */
 function inPersonLine(p: InPersonBuying): string {
   const spend = Object.entries(p.spend).map(([cur, n]) => moneyText(Math.round(n * 100), cur)).join(" + ");
   const last = p.last ? new Date(`${p.last}T12:00:00`).toLocaleDateString("en-CA", { day: "numeric", month: "short", year: "numeric" }) : "";
-  return [`${p.sales} ${p.sales === 1 ? "sale" : "sales"}`, spend, last && `last ${last}`, p.channels.join(", ")].filter(Boolean).join(" · ") + ".";
+  return [`${p.sales} ${p.sales === 1 ? "sale" : "sales"}`, spend, last && `last ${last}`, [...new Set(p.channels.map(channelWords))].join(", ")].filter(Boolean).join(" · ") + ".";
 }
 
 export function Customers({ initialQuery }: { initialQuery?: string } = {}) {

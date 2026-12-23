@@ -21,6 +21,7 @@
 "use strict";
 const { readRules } = require("./shopRules");
 const { kindsOf } = require("./shopApprovals");
+const { hasFor } = require("./shopDo/has");
 const shopDo = require("./shopDo");
 const { discountDocument } = require("./shopDo/marketing");
 const { Refused, refuse, MAX_PRODUCTS, text, isId, cents, same, variantsOf, money, count, period, valueAt, patchFor, lineFor, patchAt, opened, getAt, bothNames, reader } = require("./shopDo/common");
@@ -210,8 +211,10 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
   async function open(request = {}) {
     const get = (ref) => ref.get();
     if (!Object.hasOwn(shopDo.opens, request.action)) refuse("The helper can't do that.");
-    const plan = await shopDo.opens[request.action].plan({ db, get, now: now(), ...reader({ db, get }) }, bothNames(request));
-    return plan.finish ? { ...plan, finish: { ...plan.finish, id: records().doc().id, request, kinds: kindsOf(request) } } : plan;
+    const { needs, plan: planOf } = shopDo.opens[request.action];
+    if (needs && !(await hasFor(db))[needs]) refuse("That part of your shop isn't switched on.");
+    const plan = await planOf({ db, get, now: now(), ...reader({ db, get }) }, bothNames(request));
+    return plan.finish ? { ...plan, finish: { ...plan.finish, id: records().doc().id, request, kinds: [...new Set([...kindsOf(request), ...(plan.finish.also || [])])] } } : plan;
   }
 
   /**
@@ -251,8 +254,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
   /** For the owner's own AI: what else `propose` takes, and the lists it refers to. */
   async function canDo() {
     const get = (ref) => ref.get();
-    const features = await get(db.collection("platform").doc("features"));
-    const has = { bookings: features.exists && features.data().bookings === true };
+    const has = await hasFor(db);
     return { actions: shopDo.canDo(has), lists: await shopDo.factsFor({ db, get, now: now(), ...reader({ db, get }) }, has) };
   }
 
@@ -344,7 +346,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       const patch = patchAt(path, data, good.map((e) => e.line), side, deleted);
       // An open Studio takes in a newer revision from "another tab" (admin/themeStore.ts) instead of saving over it.
       const moved = path === "themes/workspace" ? { rev: (Number(data.rev) || 0) + 1, tabId: "helper", action: "field" } : {};
-      writes.push([ref, path.startsWith("books/") ? withTotal(data, patch) : { ...patch, ...moved }, path, snap.exists]);
+      writes.push([ref, /^books\/[^/]+$/.test(path) ? withTotal(data, patch) : { ...patch, ...moved }, path, snap.exists]);
       done.push(...good.map((e) => e.index));
     }
     return { writes, done, skipped };
