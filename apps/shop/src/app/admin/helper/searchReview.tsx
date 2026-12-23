@@ -52,7 +52,7 @@ function Words({ id, line, value, off, busy }: { id: number; line: HelperLine; v
   const over = value.trim().length > MOST[part];
   return (
     <div className="sr-line" data-part={part}>
-      {part !== "photo" && <p className="sr-was"><span className="rp-sr-only">{line.label} now: </span>{String(line.from ?? "").trim() || NONE[part as keyof typeof NONE]}</p>}
+      {part !== "photo" && <p className="sr-was"><span className="rp-sr-only">{line.label} now: </span>{String(line.show?.from ?? line.from ?? "").trim() || NONE[part as keyof typeof NONE]}</p>}
       <label className="sr-new">
         <span className="rp-sr-only">New {line.label.toLowerCase()} for {line.product}</span>
         <textarea ref={box} rows={1} value={value} disabled={off || busy} maxLength={line.max || 320} onChange={(e) => reviewWords(id, { own: { [line.key!]: e.target.value.replace(/\n/g, " ") } })} />

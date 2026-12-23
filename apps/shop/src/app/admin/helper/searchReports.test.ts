@@ -60,7 +60,7 @@ describe("addresses that lead nowhere, and what to write about", () => {
     expect(own.next).toEqual([{ label: "Connect Google", open: "settings/google" }]);
   });
   it("hears each question, and leaves a request to the AI alone", () => {
-    expect(["Which links lead nowhere?", "find broken links", "What should I write about?", "blog ideas", "Write introductions for my collections"].map(reportFor)).toEqual(["links", "links", "ideas", "ideas", "intros"]);
-    for (const said of ["Write a blog post about bowls", "Send /old to /new", "What should I write in my newsletter?"]) expect(reportFor(said)).toBeNull();
+    expect(["Which links lead nowhere?", "find broken links", "What should I write about?", "blog ideas", "Give me ideas for blog posts", "Write introductions for my collections"].map(reportFor)).toEqual(["links", "links", "ideas", "ideas", "ideas", "intros"]);
+    for (const said of ["Give me ideas", "Write a blog post about bowls", "Send /old to /new", "What should I write in my newsletter?"]) expect(reportFor(said)).toBeNull();
   });
 });
