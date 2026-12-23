@@ -3,7 +3,8 @@
 The photos in these folders belong to the starter websites' made-up sample shops (`THEME_LIBRARY` in
 `src/app/admin/studio/themeLibrary.ts`). They were made for the platform with Figma's AI image generation, one matching
 set per starter, so they carry no outside licence and never show a real brand or person. `thumbs/` holds the "Choose your
-website" pictures (`scripts/starter-thumbs.mjs`).
+website" pictures: real screenshots of each sample shop in each colour, on a computer and on a phone
+(`scripts/starter-thumbs.mjs` takes them, and CI checks they still match).
 
 | Folder | Starter | Made |
 | --- | --- | --- |

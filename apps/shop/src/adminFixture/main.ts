@@ -2250,10 +2250,17 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
 
 if (new URLSearchParams(location.search).get("page") === "design") {
   // `&site=starter-gallery&style=stone` builds the live website on a starter; `&back=1` adds a website change from two
-  // days ago that can be switched back. Every starter is offered, two of them marked New.
+  // days ago that can be switched back; `&draft=0` starts with nothing waiting. Every starter is offered, two of them marked New.
   const q = new URLSearchParams(location.search);
   const site = q.get("site");
-  const live: any = site ? { themeBase: { id: site, name: site, style: q.get("style") || undefined }, primaryColor: "#1f1e1b" } : { themeBase: { id: "atlas", name: "Atlas" }, primaryColor: "#1f1e1b" };
+  let live: any = { themeBase: { id: "atlas", name: "Atlas" }, primaryColor: "#1f1e1b" };
+  if (site) {
+    const { starterTheme } = await import("../app/admin/websiteChoice");
+    const { shopInTheme } = await import("../app/admin/shopInTheme");
+    const { starterSampleBooks } = await import("../app/admin/studio/presetContent");
+    const { libraryLook } = await import("../app/admin/lookGallery");
+    live = shopInTheme(starterTheme(site, q.get("style")), { kind: "products" }, { design: {}, info: { name: q.get("mix") ? "Fern & Kiln" : "Moth Press" } }, "other", q.get("mix") ? starterSampleBooks(libraryLook("starter-gallery")) : []).design;
+  }
   const { startersData } = await import("../app/admin/platformStarters");
   const { STARTER_SITES } = await import("../app/admin/lookGallery");
   startersData.watch = (onChange) => { onChange({ known: STARTER_SITES, fresh: ["starter-larder", "starter-salon"] }); return () => {}; };
@@ -2264,15 +2271,16 @@ if (new URLSearchParams(location.search).get("page") === "design") {
     { id: "p2", title: "Events", slug: "events", status: "draft", order: 2 },
   ];
   const { setThemeBackend } = await import("../app/admin/themeStore");
-  const draft = { ...live, primaryColor: "#2a4d8f", copy: { cartTitle: "Your bag" } };
-  // Kept in memory, so Mix your own › Keep can be tried end to end.
+  let draft: any = q.get("draft") === "0" ? live : { ...live, primaryColor: "#2a4d8f", copy: { ...live.copy, cartTitle: "Your bag" } };
+  let rev = 1;
+  // Kept in memory, so choosing a website, publishing it and Mix your own › Keep can be tried end to end.
   let savedThemes: any[] = q.get("back") ? [
       { id: "switch-back", name: "Your website before Gallery", savedAt: new Date(Date.now() - 2 * 864e5).toISOString(), design: { themeBase: { id: "juniper-catalogue" } }, from: "Catalogue", to: "Gallery" },
       { id: "spring", name: "Spring", savedAt: "2026-10-01T12:00:00.000Z", design: {} },
     ] : [];
   setThemeBackend({
-    open: async () => ({ draft, rev: 1, savedThemes }),
-    write: async (rev: number) => rev + 1, saveThemes: async (_before: any[], next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,
+    open: async () => ({ draft, rev, savedThemes }),
+    write: async (_rev: number, next: any, published?: any) => { draft = next; if (published) live = published; return ++rev; }, saveThemes: async (_before: any[], next: any[]) => { savedThemes = next; }, fieldUpdate: async () => {}, readField: async () => undefined,
     watch: () => () => {},
   } as any);
 }

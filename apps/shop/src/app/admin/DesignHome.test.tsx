@@ -1,154 +1,114 @@
 // @vitest-environment jsdom
 import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DesignHome } from "./DesignHome";
+import { starterTheme } from "./websiteChoice";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-const publishDesignMock = vi.fn().mockResolvedValue(2);
-const openWorkspaceMock = vi.fn();
-
+// The shop's private copy, in memory: choosing, recolouring and publishing all write here.
+const store = vi.hoisted(() => ({ draft: null as any, savedThemes: [] as any[], published: [] as any[], fail: false }));
+const applied = vi.hoisted(() => ({ calls: [] as any[] }));
 vi.mock("./api", () => ({
   adminApi: {
-    getDefaultSettings: () => ({
-      design: {
-        themeBase: { id: "atlas", name: "Atlas" },
-        tokens: { bg: "#ffffff" },
-      },
-    }),
+    getDefaultSettings: () => ({ design: { themeBase: { id: "atlas", name: "Atlas" }, tokens: { bg: "#ffffff" } } }),
     getPages: () => Promise.resolve([]),
+    getAllBooks: () => Promise.resolve([]),
+    getFirstWeek: () => Promise.resolve({ sells: "other" }),
   },
 }));
-
 vi.mock("./themeStore", () => ({
-  openWorkspace: (...args: any[]) => openWorkspaceMock(...args),
-  publishDesign: (...args: any[]) => publishDesignMock(...args),
+  openWorkspace: async () => { if (store.fail) throw new Error("offline"); return { rev: 1, draft: store.draft, savedThemes: store.savedThemes }; },
+  publishDesign: async (_ws: any, design: any) => { store.published.push(design); store.draft = design; return 2; },
 }));
-
-vi.mock("./WebsitePicker", () => ({
-  WebsitePicker: () => h("div", { "data-testid": "website-picker-stub" }),
+vi.mock("./chooseLook", () => ({
+  applyChosenLook: async (theme: any, _settings: any, _sells: any, as: any) => { applied.calls.push([theme.id, theme.styleId, as]); store.draft = { ...store.draft, themeBase: { id: theme.id, name: theme.name, style: theme.styleId } }; },
+  applyColours: async (theme: any) => { store.draft = { ...store.draft, themeBase: { id: theme.id, name: theme.name, style: theme.styleId } }; },
 }));
+vi.mock("./WebsitePage", () => ({ WebsitePage: ({ id, style, onUse, onClose }: any) => h("div", { "data-testid": "website-page", "data-id": id, "data-style": style }, h("button", { onClick: onUse }, "Use this website"), h("button", { onClick: () => onClose() }, "All websites")) }));
+vi.mock("./RedirectsCard", () => ({ RedirectsCard: () => h("div", { "data-testid": "redirects-stub" }) }));
 
-vi.mock("./RedirectsCard", () => ({
-  RedirectsCard: () => h("div", { "data-testid": "redirects-stub" }),
-}));
-
+const gallery = (style?: string) => ({ themeBase: { id: "starter-gallery", name: "Gallery", ...(style ? { style } : {}) }, tokens: { bg: "#ffffff" } });
 let root: Root | null = null;
-afterEach(() => {
-  act(() => root?.unmount());
-  root = null;
-  document.body.innerHTML = "";
-  vi.clearAllMocks();
-});
+beforeEach(() => { store.draft = gallery("stone"); store.savedThemes = []; store.published = []; store.fail = false; applied.calls = []; });
+afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; });
+const flush = async () => { for (let i = 0; i < 8; i++) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
+const mount = async (design: any = gallery("stone")) => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  const onOpenStudio = vi.fn();
+  await act(async () => { root!.render(h(DesignHome, { settings: { designPublishedAt: "2026-11-06T12:00:00Z", design }, onOpenStudio, onViewSite: vi.fn() })); });
+  await flush();
+  return { onOpenStudio };
+};
+const part = (id: string) => document.querySelector<HTMLElement>(`[data-testid='${id}']`);
+const button = (label: string, within: ParentNode = document) => [...within.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") || b.textContent || "").trim() === label)!;
+const click = async (el: Element) => { await act(async () => { (el as HTMLElement).click(); }); await flush(); };
 
-async function flush() {
-  await act(async () => {
-    await Promise.resolve();
-    await Promise.resolve();
+describe("Online store", () => {
+  it("shows the live website by name and colour, with Edit, and no draft when everything is live", async () => {
+    const { onOpenStudio } = await mount();
+    expect(part("your-website")!.textContent).toContain("LiveGallery in Stone");
+    expect(part("your-draft")).toBeNull();
+    await click(button("Edit"));
+    expect(onOpenStudio).toHaveBeenCalled();
+    // Its own website isn't offered again.
+    expect(document.querySelector("[data-starter-card='starter-gallery']")).toBeNull();
   });
-}
 
-describe("DesignHome", () => {
-  it("shows What's changing card with expandable diffs and 1-click Publish now", async () => {
-    openWorkspaceMock.mockResolvedValue({
-      rev: 1,
-      savedThemes: [],
-      draft: {
-        themeBase: { id: "atlas", name: "Atlas" },
-        tokens: { bg: "#faf8f5" },
-      },
-    });
+  it("a card's colour goes with it to the website's page, and Use this website makes a draft without leaving", async () => {
+    const { onOpenStudio } = await mount();
+    const card = document.querySelector("[data-starter-card='starter-larder']")!;
+    const second = card.querySelectorAll<HTMLElement>("[role=radio]")[1];
+    await click(second);
+    await click(button("Open Larder"));
+    expect(part("website-page")!.dataset.style).toBe(starterTheme("starter-larder", part("website-page")!.dataset.style).styleId);
+    expect(second.isConnected).toBe(false);
+    expect(part("your-website")).toBeNull();
+    await click(button("Use this website"));
+    expect(applied.calls[0]).toEqual(["starter-larder", expect.any(String), expect.objectContaining({ kind: "products", keepBefore: true })]);
+    expect(part("website-page")).toBeNull();
+    expect(part("your-draft")!.textContent).toContain("Your products in the new website. Only you can see it.");
+    expect(part("your-website")!.textContent).toContain("Gallery in Stone");
+    expect(onOpenStudio).not.toHaveBeenCalled();
+    expect(store.published).toEqual([]);
+  });
 
-    const host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
+  it("the browser's Back button leaves the website's page", async () => {
+    await mount();
+    await click(button("Open Larder"));
+    expect(part("website-page")).not.toBeNull();
+    await act(async () => { window.dispatchEvent(new PopStateEvent("popstate")); });
+    expect(part("website-page")).toBeNull();
+    expect(part("your-website")).not.toBeNull();
+  });
 
-    await act(async () => {
-      root!.render(
-        h(DesignHome, {
-          settings: {
-            designPublishedAt: "2026-11-06T12:00:00Z",
-            design: {
-              themeBase: { id: "atlas", name: "Atlas" },
-              tokens: { bg: "#ffffff" },
-            },
-          },
-          onOpenStudio: vi.fn(),
-          onViewSite: vi.fn(),
-        }),
-      );
-    });
-    await flush();
-
-    const card = document.querySelector("[data-testid='whats-changing']");
-    expect(card).not.toBeNull();
-    // The changes tile carries the next step: Publish now and See what changed (calmer admin plan).
-    expect(card?.textContent).toContain("See what changed");
-
-    const showBtn = Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("See what changed"),
-    );
-    expect(showBtn).toBeDefined();
-    act(() => {
-      showBtn!.click();
-    });
-    expect(card?.textContent).toContain("Hide what changed");
+  it("a draft with edits says what changed and publishes after a yes", async () => {
+    store.draft = { ...gallery("stone"), tokens: { bg: "#faf8f5" } };
+    await mount();
+    expect(part("your-draft")!.textContent).toMatch(/\d+ unpublished change/);
+    await click(button("See what changed"));
     expect(document.querySelector("#design-changes")).not.toBeNull();
-
-    const publishBtn = Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent === "Publish now",
-    );
-    expect(publishBtn).toBeDefined();
-    act(() => {
-      publishBtn!.click();
-    });
-
-    const confirmBtn = Array.from(document.querySelectorAll("[role='dialog'] button")).find(
-      (b) => b.textContent === "Publish now",
-    );
-    expect(confirmBtn).toBeDefined();
-    await act(async () => {
-      confirmBtn!.click();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(publishDesignMock).toHaveBeenCalledTimes(1);
-    expect(document.querySelector("[data-testid='whats-changing']")).toBeNull();
+    await click(button("Publish"));
+    await click(button("Publish", document.querySelector("[role='dialog']")!));
+    expect(store.published.length).toBe(1);
+    expect(part("your-draft")).toBeNull();
   });
 
-  it("hides What's changing when draft matches live", async () => {
-    openWorkspaceMock.mockResolvedValue({
-      rev: 1,
-      savedThemes: [],
-      draft: {
-        themeBase: { id: "atlas", name: "Atlas" },
-        tokens: { bg: "#ffffff" },
-      },
-    });
+  it("another colour of the live website waits as a draft", async () => {
+    await mount();
+    await click(part("your-website")!.querySelector("[role=radio][aria-checked=false]")!);
+    expect(part("your-draft")!.textContent).toContain("Your shop in new colours");
+    expect(store.published).toEqual([]);
+  });
 
-    const host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
-
-    await act(async () => {
-      root!.render(
-        h(DesignHome, {
-          settings: {
-            design: {
-              themeBase: { id: "atlas", name: "Atlas" },
-              tokens: { bg: "#ffffff" },
-            },
-          },
-          onOpenStudio: vi.fn(),
-          onViewSite: vi.fn(),
-        }),
-      );
-    });
-    await flush();
-
-    expect(document.querySelector("[data-testid='whats-changing']")).toBeNull();
-    expect(document.body.textContent).toContain("Everything is live");
+  it("still shows the live shop and the websites when the draft can't be read, and says when the shop isn't open", async () => {
+    store.fail = true;
+    await mount({ ...gallery("stone"), showUnderConstruction: true });
+    expect(part("your-website")!.textContent).toContain("Not open yet");
+    expect(part("your-draft")).toBeNull();
+    expect(document.querySelectorAll("[data-starter-card]").length).toBeGreaterThan(5);
   });
 });

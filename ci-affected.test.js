@@ -43,6 +43,11 @@ test("a check's own script or stored numbers run it", () => {
   assert.ok(on("apps/shop/scripts/page-budget-baseline.json").includes("admin"));
 });
 
+test("whatever changes a sample shop checks the website cards' pictures", () => {
+  for (const file of ["apps/shop/src/app/features/site/BookDetail.tsx", "apps/shop/src/app/admin/studio/themeLibrary.ts", "apps/shop/scripts/starter-thumbs.mjs", "apps/shop/public/starters/thumbs/aurel-editorial-ivory.jpg", "control-room/starterSites.js"]) assert.ok(on(file).includes("pictures"), file);
+  assert.ok(!on("apps/shop/src/app/admin/OrdersDesk.tsx").includes("pictures"));
+});
+
 test("a deleted storefront file still runs the storefront checks", () => {
   assert.ok(on("D\tapps/shop/src/app/features/site/GonePage.tsx").includes("storefront"));
 });

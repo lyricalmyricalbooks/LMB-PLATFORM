@@ -356,6 +356,51 @@ jobs:
           SCREENS: only
           STARTER_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
 
+  # "Choose a website" (23 December 2026): the owner asked that a card shows exactly what the website is. Every card
+  # picture is taken again and compared; one that no longer matches fails, with the command that retakes it.
+  starter-pictures:
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' pictures ')
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/shop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/shop/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          pnpm exec playwright install chromium
+          if find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell \) -exec ldd {} \; | grep -q "not found"; then
+            timeout 600 pnpm exec playwright install-deps chromium
+          fi
+      - run: node scripts/starter-thumbs.mjs --check
+        env:
+          PICTURES_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          PICTURES_OUT: ${{ runner.temp }}/pictures
+      # What GitHub's machine drew, to look at next to the stored picture.
+      - if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: starter-pictures-${{ matrix.shard }}
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+          retention-days: 5
+
   # Plan 13.11: every stockroom screen at phone width in a real browser (no sideways scroll, bottom bar big enough to
   # tap), then the fair-day tap-through. Same fake cloud as the unit tests; nothing real is touched.
   stockroom-phone:
@@ -594,7 +639,7 @@ jobs:
   ready:
     name: ready to merge
     if: always() && github.event_name == 'pull_request'
-    needs: [workflow-security, changes, test, release-check-browser, walkthrough-browser, shop, shop-accessibility, shop-studio, shop-admin-phone, shop-speed, starter-screens, stockroom-phone, stockroom, windows, shop-rules, stockroom-rules, waitlist-rules, demo-keeps-stockroom]
+    needs: [workflow-security, changes, test, release-check-browser, walkthrough-browser, shop, shop-accessibility, shop-studio, shop-admin-phone, shop-speed, starter-screens, starter-pictures, stockroom-phone, stockroom, windows, shop-rules, stockroom-rules, waitlist-rules, demo-keeps-stockroom]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

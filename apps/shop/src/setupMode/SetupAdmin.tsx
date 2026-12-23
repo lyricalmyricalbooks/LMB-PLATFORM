@@ -470,10 +470,10 @@ function DesignPage({ press, save }: { press: SetupPress; save: (c: SetupChange)
         apply={async () => {}}
         intro="It goes on your website when your shop is made."
         keep={press.look ? { label: `Keep ${themeName(press.look) || "my website"}`, onKeep: () => {} } : undefined}
-        chosen={press.look ? { theme: press.look } : null}
+        chosen={press.look ? { theme: press.look, ...(press.lookStyle ? { style: press.lookStyle } : {}) } : null}
         settled
         onDone={async (welcome) => {
-          await save({ look: welcome.theme });
+          await save({ look: welcome.theme, lookStyle: welcome.style ?? "" });
         }}
       />
     </>
