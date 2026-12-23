@@ -1569,7 +1569,8 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   // The bar is drawn once Studio has answered the click, which takes a moment on a busy machine.
   await frame.locator("[role=toolbar]").getByRole("button", { name: "Opening" }).waitFor({ timeout: 10000 });
   if (!await (await addBeside(page)).isVisible()) throw new Error("no way to add a part under this one");
-  const bar = await frame.locator("[role=toolbar] button").evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.getAttribute("aria-label") || b.textContent.trim()));
+  // Only the section's own bar: when the click lands on its photo, the photo brings a small bar of its own.
+  const bar = await frame.locator("[role=toolbar]:not([data-studio-photo-bar]) button").evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.getAttribute("aria-label") || b.textContent.trim()));
   if (bar.join(", ") !== "Opening, Move up, Move down, Duplicate, Hide, Delete") throw new Error(`the bar reads ${bar.join(", ")}`);
   await page.locator("[data-studio-design-switch]").getByRole("button", { name: /^Show all/ }).click();
   await page.locator("[data-studio-design-switch] [data-design^=SplitOpeningSection]").first().click();
