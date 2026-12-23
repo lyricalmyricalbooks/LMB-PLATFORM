@@ -353,6 +353,8 @@ function shopEmails({
           notificationSettings.brand = brand;
         }
 
+        const stillThinking = templateId === "still_thinking"
+          ? await require("./stillThinking").sampleValues(db, { notificationSettings, siteLink, sign: shopSign, escapeHtml: escContact, french }) : null;
         const books = sellsBooks(notificationSettings.sells);
         const us = shopCountry() === "US";
         const mockVars = {
@@ -427,7 +429,7 @@ function shopEmails({
           `;
         }
 
-        const compiled = compileEmailTemplate(templateId, notificationSettings, french ? { ...mockVars, expires_on: "5 novembre 2026" } : mockVars, sampleDownloadSection, { language: french ? "fr" : "en" });
+        const compiled = compileEmailTemplate(templateId, notificationSettings, { ...mockVars, ...(french ? { expires_on: "5 novembre 2026" } : {}), ...(stillThinking || {}) }, sampleDownloadSection, { language: french ? "fr" : "en" });
 
         await sendEmail({
           to: email,

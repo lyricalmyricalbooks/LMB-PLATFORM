@@ -255,6 +255,9 @@ await check("oversized share code refused", assertFails(setDoc(doc(anon, "orders
 await check("customer can't give themselves a referral reward", assertFails(setDoc(doc(anon, "orders/AB-29"), { ...order({ referralReward: { minor: 500 } }), orderId: "AB-29" })));
 await check("share codes closed", assertFails(getDoc(doc(anon, "referralCodes/REF-ABC234"))));
 await check("share codes can't be written", assertFails(setDoc(doc(user, "referralCodes/REF-ABC234"), { email: "reader@example.com" })));
+// Still on your mind? (functions/stillThinking.js): what a subscriber looked at is the server's alone.
+await check("product looks closed", assertFails(getDoc(doc(user, "productLooks/abc"))));
+await check("product looks can't be written", assertFails(setDoc(doc(user, "productLooks/abc"), { email: "reader@example.com", bookId: "b1" })));
 await check("negative tip refused", assertFails(setDoc(doc(anon, "orders/AB-25"), { ...order({ tipMinor: -500 }), orderId: "AB-25" })));
 await check("huge tip refused", assertFails(setDoc(doc(anon, "orders/AB-26"), { ...order({ tipMinor: 100001 }), orderId: "AB-26" })));
 await check("fractional tip refused", assertFails(setDoc(doc(anon, "orders/AB-27"), { ...order({ tipMinor: 1.5 }), orderId: "AB-27" })));

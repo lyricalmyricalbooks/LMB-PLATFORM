@@ -116,6 +116,8 @@ function checkoutPaymentActions({
     await db.collection("marketing-optout").doc(optOutId(email)).set({ at: new Date().toISOString(), source: "email-link" });
     // The same link also takes the address off the newsletter list (the opt-out record above is kept as proof).
     await db.collection("newsletter").doc(email).delete().catch(() => {});
+    // And forgets what they last looked at (stillThinking.js).
+    await db.collection("productLooks").doc(optOutId(email)).delete().catch(() => {});
     return res.status(200).json({ unsubscribed: true });
   }
 

@@ -1,10 +1,12 @@
-import { US_SHOP } from "./moneySign";
+import { MONEY_SIGN, US_SHOP } from "./moneySign";
 import { useState, useEffect, useMemo, type SyntheticEvent } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
 import { placeItemsTable, risoButton, risoLayout } from "./emailTheme";
-import { orderPreviewVars, previewItemsTable } from "./emailPreviewData";
+import { orderPreviewVars, previewItemsTable, previewProduct, previewProductCard, type PreviewProduct } from "./emailPreviewData";
+import { StillThinkingSettings, type StillThinkingTimes } from "./StillThinkingSettings";
+import { displayPrice } from "../features/site/displayPrice";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { PhoneAlertsCard } from "./PhoneAlertsCard";
 import { BellRing } from "lucide-react";
@@ -90,6 +92,8 @@ type NotificationSettings = {
   gift_card: TemplateFields;
   /** Off unless switched on (server checks enabled === true); sent delayDays after shipping. */
   review_request: TemplateFields & { delayDays?: number };
+  /** Off unless switched on; one email about the last product a subscriber looked at (functions/stillThinking.js). */
+  still_thinking: TemplateFields & StillThinkingTimes;
   /** Older saved switch for the shop's new-order email; read only as shopAlerts.newOrder's fallback. */
   new_order_admin?: { enabled?: boolean };
   /** Emails to the shop itself; on unless switched off. */
@@ -238,6 +242,16 @@ const DEFAULT_SETTINGS: NotificationSettings = {
     enabled: false,
     delayDays: 14
   },
+  // Mirrors functions/stillThinking.js STILL_THINKING_TEMPLATE.
+  still_thinking: {
+    subject: "Still on your mind?",
+    body: "You had a look at {{item_title}}. Here it is, whenever you're ready.\n\n{{items_table}}",
+    buttonText: "Look again",
+    signoff: "The {{shop_name}} team",
+    enabled: false,
+    delayHours: 24,
+    everyDays: 7
+  },
   shopAlerts: { newOrder: true, shipped: true, dailyOrderDigest: true, lowStock: true, salesTaxPermit: true, weeklySummary: true, fairDaySummary: true, socialPostFailed: true }
 };
 
@@ -259,6 +273,7 @@ const TAB_META: Record<string, { label: string; group: string }> = {
   payment_link: { label: "Payment link", group: "orders" },
   payment_link_reminder: { label: "Payment link reminder", group: "orders" },
   abandoned_cart: { label: "Abandoned Cart", group: "cart" },
+  still_thinking: { label: "Still thinking", group: "cart" },
   customer_welcome: { label: "Welcome", group: "account" },
   contact_reply: { label: "Message received", group: "contact" },
   gift_card: { label: "Gift card", group: "giftCards" },
@@ -278,7 +293,9 @@ const SAMPLE_ORDER_ID = fillSample("order_confirmation", "{{order_id}}", {});
 
 const WORD_FIELDS = ["subject", "body", "buttonText", "signoff"] as const;
 /** Emails with no order behind them: they follow the shop's own language, not the shopper's (functions/emailFrench.js). */
-const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart"]);
+const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "still_thinking"]);
+/** Emails that stay off until the owner switches them on (the server checks `enabled === true`). */
+const OFF_UNTIL_ON = new Set<string>(["review_request", "still_thinking"]);
 type WordField = typeof WORD_FIELDS[number];
 /** Status and request words as a French email fills them (functions/emailFrench.js VALUES_FR). */
 const FRENCH_SAMPLES = { status: "en cours de livraison", request: "retourner" };
@@ -293,7 +310,10 @@ function wordsFor(templateId: TemplateKey, data: NotificationSettings, language:
   return { subject: pick("subject"), body: pick("body"), buttonText: pick("buttonText"), signoff: pick("signoff"), enabled: template.enabled };
 }
 
-function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null, shopName = DEFAULT_SHOP_NAME, defaults = DEFAULT_SETTINGS, language: EmailLanguage = "en") {
+/** Stands in for the shop's own product until one is read, or in an empty shop. */
+const SAMPLE_PRODUCT: PreviewProduct = { title: "Visions of Toronto", price: fillSample("still_thinking", "{{item_price}}", {}), photo: "" };
+
+function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null, shopName = DEFAULT_SHOP_NAME, defaults = DEFAULT_SETTINGS, language: EmailLanguage = "en", product: PreviewProduct = SAMPLE_PRODUCT) {
   const brand: Partial<NotificationSettings["brand"]> = data.brand || {};
   const brandColor = brand.brandColor || "#a9e8c6";
   const french = language === "fr" && !!FRENCH_DEFAULTS[templateId];
@@ -302,12 +322,12 @@ function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings,
   // unknown placeholders read as blank.
   const fallback = french ? FRENCH_DEFAULTS[templateId] : defaults[templateId];
   const body = withRequiredPlaceholders(templateId, template.body || fallback.body, french ? "fr" : "en");
-  const values = { shop_name: shopName, ...orderPreviewVars(order), ...(french ? FRENCH_SAMPLES : {}) };
+  const values = { shop_name: shopName, item_title: product.title, item_price: product.price, ...orderPreviewVars(order), ...(french ? FRENCH_SAMPLES : {}) };
   const buttonText = fillSample(templateId, template.buttonText || "", values);
   const signoff = fillSample(templateId, template.signoff || fallback.signoff, values);
   // {{items_table}} survives filling so it lands where the owner put it, as the server does.
   const hasTable = (PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("items_table");
-  const placed = placeItemsTable(fillSample(templateId, body, hasTable ? { ...values, items_table: "{{items_table}}" } : values).replace(/\n/g, "<br/>"), hasTable ? previewItemsTable(order, brand.emailTheme, french ? "fr" : "en") : "");
+  const placed = placeItemsTable(fillSample(templateId, body, hasTable ? { ...values, items_table: "{{items_table}}" } : values).replace(/\n/g, "<br/>"), hasTable ? (templateId === "still_thinking" ? previewProductCard(product, brand.emailTheme) : previewItemsTable(order, brand.emailTheme, french ? "fr" : "en")) : "");
   const finalBody = placed.body;
 
   const ctaButtonHtml = buttonText ? risoButton("#", buttonText, brandColor, brand.emailTheme) : "";
@@ -383,6 +403,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const [queue, setQueue] = useState<QueuedEmail[]>([]);
   const [queueError, setQueueError] = useState(false);
   // Typed "Days after shipping" while editing, so clearing the box doesn't snap back to 14.
+  const [product, setProduct] = useState<PreviewProduct | null>(null);
+  const [hasAddress, setHasAddress] = useState(true);
   const [delayDraft, setDelayDraft] = useState<string | null>(null);
   const [queueBusy, setQueueBusy] = useState("");
   // Where a placeholder chip inserts: the field the admin last clicked or typed in, at the caret.
@@ -391,10 +413,17 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const [resendWasPublic, setResendWasPublic] = useState(false);
   // A caret remembered on one email must not decide where a chip lands on another.
   useEffect(() => { setCursor({ field: "body", start: null, end: null }); }, [activeTab]);
+  // "Still thinking" is about one product, so its preview shows one of the shop's own.
+  useEffect(() => {
+    if (activeTab !== "still_thinking" || product) return;
+    adminApi.getBooks(20).then((books: any[]) => setProduct(previewProduct(books, (b) => `${MONEY_SIGN}${(Number(displayPrice(b)) || 0).toFixed(2)}`)))
+      .catch(() => { /* the sample stays */ });
+  }, [activeTab, product]);
 
   useEffect(() => {
     adminApi.getPublicSettings().then((st: any) => {
       const found = senderOf(st?.communications);
+      setHasAddress(["street", "city", "state", "zip", "country"].some((k) => String(st?.location?.[k] || "").trim()));
       setComms(st?.communications || {}); setSender(found); setSenderSaved(found); setShopNameDefault(pressName(st));
     }).catch(() => setSenderError("The saved sender details couldn't be loaded, so they can't be changed right now. Reload the page to try again."));
     loadSettings();
@@ -561,7 +590,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   };
 
   const handleToggleActive = () => {
-    const isCurrentlyEnabled = activeTab === "review_request" ? currentTemplate.enabled === true : currentTemplate.enabled !== false;
+    const isCurrentlyEnabled = OFF_UNTIL_ON.has(activeTab) ? currentTemplate.enabled === true : currentTemplate.enabled !== false;
     handleFieldChange("enabled", !isCurrentlyEnabled);
   };
 
@@ -637,10 +666,10 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   };
   const shopAlerts: Partial<NotificationSettings["shopAlerts"]> = data.shopAlerts || {};
   const setShopAlert = (patch: Record<string, unknown>) => setData((prev) => ({ ...prev, ...patch }));
-  const enabled = activeTab === "review_request" ? currentTemplate.enabled === true : currentTemplate.enabled !== false;
+  const enabled = OFF_UNTIL_ON.has(activeTab) ? currentTemplate.enabled === true : currentTemplate.enabled !== false;
   // The shop name in the preview: the saved sender name, which the server reads first (loadNotificationSettings).
   const previewShopName = (senderSaved.fromName || "").trim() || shopNameDefault;
-  const subjectPreview = fillSample(activeTab, shownWords.subject || (editLanguage === "fr" ? FRENCH_DEFAULTS[activeTab].subject : shopDefaults[activeTab].subject), { shop_name: previewShopName, ...orderPreviewVars((recentOrders || []).find((o) => o.id === previewOrderId)), ...(editLanguage === "fr" ? FRENCH_SAMPLES : {}) });
+  const subjectPreview = fillSample(activeTab, shownWords.subject || (editLanguage === "fr" ? FRENCH_DEFAULTS[activeTab].subject : shopDefaults[activeTab].subject), { shop_name: previewShopName, ...(product ? { item_title: product.title, item_price: product.price } : {}), ...orderPreviewVars((recentOrders || []).find((o) => o.id === previewOrderId)), ...(editLanguage === "fr" ? FRENCH_SAMPLES : {}) });
   const badColor = !!data.brand?.brandColor && !/^#[0-9a-f]{3,8}$/i.test(data.brand.brandColor.trim());
   // The English words were changed but the French ones never were: French shoppers would miss what was added.
   const englishWords = wordsFor(activeTab, data, "en", shopDefaults);
@@ -721,7 +750,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const templatesDirty = JSON.stringify({ ...data, brand: null }) !== JSON.stringify({ ...savedData, brand: null });
   const waitingCount = queue.filter((q) => q.status === "pending").length;
   const gaveUpCount = queue.length - waitingCount;
-  const pausedCount = TEMPLATE_IDS.filter((id) => (id === "review_request" ? data[id]?.enabled !== true : data[id]?.enabled === false)).length;
+  const pausedCount = TEMPLATE_IDS.filter((id) => (OFF_UNTIL_ON.has(id) ? data[id]?.enabled !== true : data[id]?.enabled === false)).length;
 
   const stats = deliveryStats(deliveries || []);
   const problemCount = Object.keys(allProblems).length;
@@ -732,7 +761,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const tokens = PLACEHOLDERS[activeTab as keyof typeof PLACEHOLDERS] || [];
   const shownTokens = allTokens ? tokens : tokens.slice(0, 4);
   const setupSubject = fillSample("order_confirmation", wordsFor("order_confirmation", data, "en", shopDefaults).subject || shopDefaults.order_confirmation.subject, { shop_name: previewShopName, ...orderPreviewVars(null) });
-  const isOn = (id: TemplateKey) => (id === "review_request" ? data[id]?.enabled === true : data[id]?.enabled !== false);
+  const isOn = (id: TemplateKey) => (OFF_UNTIL_ON.has(id) ? data[id]?.enabled === true : data[id]?.enabled !== false);
 
   return (
     <div className="es-page">
@@ -852,6 +881,9 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                       setDelayDraft(null);
                     }} />
                 )}
+                {activeTab === "still_thinking" && (
+                  <StillThinkingSettings needsAddress={!hasAddress} value={data.still_thinking || {}} onChange={(patch) => setData((prev) => ({ ...prev, still_thinking: { ...prev.still_thinking, ...patch } }))} />
+                )}
                 {hasFrench && (
                   <div className="es-lang">
                     <Tabs label="Language of this email" idPrefix="lang-" variant="page" value={editLanguage} onChange={(id) => setLanguage(id as EmailLanguage)}
@@ -915,15 +947,15 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                     ))}
                   </div>
                 </div>
-                <select className="es-select" aria-label="Preview with" value={previewOrderId} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders} onChange={(e) => setPreviewOrderId(e.target.value)}>
+                {activeTab !== "still_thinking" && <select className="es-select" aria-label="Preview with" value={previewOrderId} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders} onChange={(e) => setPreviewOrderId(e.target.value)}>
                   <option value="">Sample order{SAMPLE_ORDER_ID ? ` · ${SAMPLE_ORDER_ID}` : ""}</option>
                   {(recentOrders || []).map((o) => <option key={o.id} value={o.id}>{o.orderId || o.id} · {o.customer?.name || o.customer?.email || "Customer"}</option>)}
-                </select>
+                </select>}
                 <p className="es-subject"><span className="rp-sr-only">Subject: </span>{subjectPreview}</p>
                 <div className="es-well" data-mode={previewMode}>
-                  <iframe srcDoc={compilePreviewHtml(activeTab, data, previewOrder, previewShopName, shopDefaults, editLanguage)} sandbox="" title={`Preview of the ${templateLabel} email`} />
+                  <iframe srcDoc={compilePreviewHtml(activeTab, data, previewOrder, previewShopName, shopDefaults, editLanguage, product || undefined)} sandbox="" title={`Preview of the ${templateLabel} email`} />
                 </div>
-                <p className="es-hint">{previewOrder ? "A real order's details. Nothing is sent." : "Sample details. Nothing is sent."}</p>
+                <p className="es-hint">{activeTab === "still_thinking" && product ? "One of your own products. Nothing is sent." : previewOrder ? "A real order's details. Nothing is sent." : "Sample details. Nothing is sent."}</p>
               </section>
             </>
           )}

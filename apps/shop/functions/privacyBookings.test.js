@@ -144,6 +144,11 @@ function setup() {
       r1: { status: 'returned', chargedMinor: 4000, customer: { name: 'Ada', email: 'ada@example.com' }, keyHashes: ['h'], card: { customer: 'cus_r', paymentMethod: 'pm_r', brand: 'Visa', last4: '4242' }, sessions: ['cs_r'], paymentIntent: 'pi_r', extraPages: [{ url: 'https://pay.example/x' }] },
       r2: { status: 'cancelled', chargedMinor: 0, customer: { name: 'Ada', email: 'ada@example.com' } },
     },
+    // The product each last looked at (stillThinking.js), kept under a hash of the address.
+    productLooks: {
+      'ada@example.com': { email: 'ada@example.com', bookId: 'b1', at: '2026-12-22T10:00:00.000Z', dueAt: '2026-12-23T10:00:00.000Z', sent: ['b0'] },
+      'bo@example.com': { email: 'bo@example.com', bookId: 'b2', at: '2026-12-22T10:00:00.000Z' },
+    },
     // "Tell me if an earlier time opens".
     bookingEarlier: {
       free1: { bookingId: 'free1', serviceName: 'Studio visit', start: '2026-11-20T15:00:00.000Z', name: 'Ada', email: 'ada@example.com' },
@@ -295,7 +300,7 @@ describe("the shopper's own copy", () => {
     const findByEmailData = async (_db, collection, field, email, opts) => { reads.push([collection, opts.scan]); return Object.assign(await findByEmail(_db, collection, field, email, opts), {}); };
     const { handleMyData } = actions({
       db, admin: { auth: () => ({ verifyIdToken: async () => ({ email: 'ada@example.com', email_verified: true, uid: 'u1' }), getUserByEmail: async () => { throw new Error('none'); } }) },
-      LIMITS: {}, hitLimit: async () => true, findByEmailData, giftCardsFor: async () => [], publicOutboxEntry: (id, d) => ({ id, ...d }),
+      LIMITS: {}, hitLimit: async () => true, findByEmailData, giftCardsFor: async () => [], publicOutboxEntry: (id, d) => ({ id, ...d }), optOutId: e => e,
     });
     const out = { code: 0, body: null, status(c) { out.code = c; return out; }, json(b) { out.body = b; return out; } };
     await handleMyData({ headers: { authorization: 'Bearer t' }, body: { action: 'myDataExport' } }, out);
@@ -303,6 +308,17 @@ describe("the shopper's own copy", () => {
     expect(out.body).not.toHaveProperty('clientVisitNotes');
     expect(out.body).not.toHaveProperty('clientFiles');
     expect(reads.some(([c]) => c === 'clientVisits' || c === 'clientFiles')).toBe(false);
+  });
+});
+
+describe('the product they last looked at', () => {
+  it('is in the export, and goes with an erase', async () => {
+    const { db, res, handlePrivacyAdmin } = setup();
+    const out = res();
+    await handlePrivacyAdmin({ body: { action: 'privacyExport', email: 'ada@example.com' } }, out);
+    expect(out.body.lastLookedAt).toEqual({ productId: 'b1', at: '2026-12-22T10:00:00.000Z', emailedAbout: ['b0'] });
+    await handlePrivacyAdmin({ body: { action: 'privacyErase', email: 'ada@example.com' } }, res());
+    expect([...db.store.get('productLooks').keys()]).toEqual(['bo@example.com']);
   });
 });
 

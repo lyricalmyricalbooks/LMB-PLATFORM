@@ -97,6 +97,7 @@ const { pendingRecord, confirmedRecord, confirmationEmail } = require("./newslet
 const { findByEmail: findByEmailData, neverPaid, redactedOrderFields, redactedOperationsFields, giftCardsFor, reviewErasure, GIFT_CARD_PERSONAL } = require("./privacyData");
 const { optOutId, unsubscribeToken, tokenMatches, purposeToken, purposeTokenMatches, footerAddress, normEmail: normMarketingEmail } = require("./marketingOptOut");
 const { runReviewRequests, REVIEW_REQUEST_TEMPLATE } = require("./reviewRequests");
+const { runStillThinking, stillThinkingActions, STILL_THINKING_TEMPLATE } = require("./stillThinking");
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
 const { encodeAcquisition } = require("./acquisition");
@@ -2538,6 +2539,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   shopActions: handleShopActions,
   create_guest_order: handleCreateGuestOrder,
   myReferralCode: handleMyReferralCode,
+  ...stillThinkingActions({ db, hitLimit, LIMITS, loadNotificationSettings, normEmail: normMarketingEmail, optOutId, purposeTokenMatches, readAdminSecret, whoIs: orderRequestIdentity }),
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,
   status: handleCheckoutStatus,
@@ -3623,6 +3625,8 @@ exports.downloadDigitalAsset = downloads.downloadDigitalAsset;
 const DEFAULT_NOTIFICATIONS = {
   // Settings › Notifications: off by default (`enabled: false`); `delayDays` after shipping (functions/reviewRequests.js).
   review_request: REVIEW_REQUEST_TEMPLATE,
+  // Off by default too: one email about the last product a subscriber looked at (functions/stillThinking.js).
+  still_thinking: STILL_THINKING_TEMPLATE,
   brand: {
     logoUrl: "",
     brandColor: "#a9e8c6",
@@ -5903,6 +5907,19 @@ exports.unpaidPaymentSweep = onSchedule(
         if (result.sent) console.log("unpaidPaymentSweep: review requests", result);
       }
     } catch (err) { console.error("unpaidPaymentSweep: review requests failed:", err.message); }
+
+    // "Still on your mind?" emails to subscribers who looked and didn't buy, when switched on (own try/catch).
+    try {
+      const notificationSettings = await loadNotificationSettings();
+      if (notificationSettings.still_thinking?.enabled === true) {
+        const result = await runStillThinking({
+          db, notificationSettings, compileEmailTemplate, siteLink, escapeHtml, optOutId, footerAddress,
+          sign: shopSign, language: emailFrench.shopLanguage, unsubscribeUrl: await newsletterUnsubscribeLink(),
+          sendEmail: message => sendEmail({ ...message, secret: resendSecretValue() }),
+        });
+        if (result.sent || result.skipped) console.log("unpaidPaymentSweep: still thinking", result);
+      }
+    } catch (err) { console.error("unpaidPaymentSweep: still thinking emails failed:", err.message); }
 
     // Payment link reminders two days before a link closes (plan 21.5; own try/catch).
     try {
