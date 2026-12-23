@@ -3806,9 +3806,16 @@ function insertFormattingTag(tag) {
   } else if (tag === 'underline') {
     document.execCommand('underline', false, null);
   } else if (tag === 'link') {
-    const url = prompt('Enter URL:', 'https://');
-    if (!url) return;
-    document.execCommand('createLink', false, url);
+    // The pop-up takes the focus, so the words picked in the letter are remembered and picked again after it.
+    const kept = range.cloneRange();
+    promptDialog('Where should the link go?', 'https://', { title: 'Add a link', okLabel: 'Add link', inputType: 'url' }).then((url) => {
+      if (!url || url === 'https://') return;
+      editor.focus();
+      const picked = window.getSelection();
+      picked.removeAllRanges();
+      picked.addRange(kept);
+      document.execCommand('createLink', false, url);
+    });
   } else if (tag === 'clear') {
     document.execCommand('removeFormat', false, null);
   } else if (tag === 'highlight') {

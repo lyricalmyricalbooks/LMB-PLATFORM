@@ -627,7 +627,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
 
   return (
     <div className="es-page">
-      <Tabs<EmailView> label="Emails" value={view} onChange={setView} tabs={[
+      <Tabs<EmailView> variant="page" label="Emails" value={view} onChange={setView} tabs={[
         { id: "email-templates", label: "To customers", unsaved: templatesDirty },
         { id: "email-alerts", label: "To you" },
         { id: "email-deliveries", label: "Deliveries", ...(troubles ? { count: troubles } : {}) },

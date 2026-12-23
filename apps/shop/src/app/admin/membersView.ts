@@ -1,6 +1,6 @@
 // Admin › Members (beta): the words and small sums the page shows. Pure, so membersView.test.ts covers them.
 import { MAX_PLAN_MINOR, MIN_PLAN_MINOR, MAX_TRIAL_DAYS, MAX_MEMBER_PERCENT, cleanBox, dayOrdinal, type BoxAddress, type MemberState, type PlanBox, type PlanInterval } from "../../shared/membershipRules";
-import type { AdminMember, PlanInput } from "./membersApi";
+import type { AdminMember, AdminPlan, PlanInput } from "./membersApi";
 import { dayText } from "./givingView";
 
 type Tone = "success" | "warning" | "danger" | "info" | "neutral";
@@ -115,3 +115,17 @@ export const ordinal = dayOrdinal;
 
 /** One line for where a member's boxes go. */
 export const addressText = (a: BoxAddress) => [a.name, a.line1, a.line2, `${a.city}${a.state ? `, ${a.state}` : ""} ${a.postalCode}`.trim(), a.country === "US" ? "United States" : "Canada"].filter(Boolean).join(", ");
+
+/** Everything a plan gives, one line each: the owner's own perks first, then what the shop works out by itself. */
+export function planGets(p: AdminPlan, money: (minor: number) => string): string[] {
+  const visits = p.includedVisits || 0;
+  return [
+    ...p.perks,
+    p.trialDays > 0 ? `${p.trialDays === 1 ? "1 day" : `${p.trialDays} days`} free before the first payment` : "",
+    p.memberPercent > 0 ? `${p.memberPercent}% off your products` : "",
+    (p.bookingPercent || 0) > 0 ? `${p.bookingPercent}% off appointments` : "",
+    visits > 0 ? `${visits} ${visits === 1 ? "visit" : "visits"} a month` : "",
+    p.box ? boxText(p.box) : "",
+    p.gifts?.length ? `Can be given as a gift: ${p.gifts.map((g) => `${g.months} months ${money(g.priceMinor)}`).join(", ")}` : "",
+  ].filter(Boolean);
+}

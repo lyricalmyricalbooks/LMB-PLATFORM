@@ -78,7 +78,7 @@ export function SheetsCard({ records, status, send = googleConnectApi.sendStockS
 
   if (state !== "ready") {
     return (
-      <EmptyState icon="📄" title={state === "off" ? "Connect Google to get your sheet" : "Switch on Google Drive"}
+      <EmptyState sketch="rows" tone="mint" icon="📄" title={state === "off" ? "Connect Google to get your sheet" : "Switch on Google Drive"}
         description={state === "off"
           ? "Connect Google once and your stock, sales and costs go into a sheet in your own Drive."
           : "Your shop is linked to Google. Switch on Your Google Drive in Settings › Google to get your sheet."}

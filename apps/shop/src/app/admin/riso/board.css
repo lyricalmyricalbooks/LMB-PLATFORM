@@ -221,7 +221,7 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
   .rp-bars { min-height: 130px; }
   .rp-listcard-head { flex-wrap: wrap; padding: 10px; }
   .rp-listcard-head > .rp-ftabs { flex: 1 0 100%; }
-  .rp-listcard-head > .rp-search { flex: 1 1 0; min-width: 110px; max-width: none; margin-left: 0; }
+  .rp-listcard-head > .rp-search, .rp-listcard-head > .rp-search:first-child { flex: 1 1 210px; min-width: min(210px, 100%); max-width: none; margin-left: 0; }
   .rp-listcard-head > .rp-search .rp-input::placeholder { text-overflow: ellipsis; }
   .rp-ftabs { overflow-x: auto; scrollbar-width: none; }
   .rp-ftabs::-webkit-scrollbar { display: none; }

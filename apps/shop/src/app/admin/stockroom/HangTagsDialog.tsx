@@ -4,8 +4,9 @@ import { useState } from "react";
 import { getSym } from "@stockroom/money.js";
 import { hangTagsHtml } from "@stockroom/hang-tags.js";
 
-import { Checkbox, Dialog, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
+import { Dialog, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
 import { useShopWords } from "../shopWords";
+import { PickList } from "./PickList";
 import type { StockroomRecords } from "./stockroomData";
 import { SHOP_CURRENCY } from "../moneySign";
 
@@ -35,16 +36,14 @@ export function HangTagsDialog({ records, onClose }: { records: StockroomRecords
     onClose();
   }
 
-  const all = books.every((b) => picked[b.id]);
   return (
     <Dialog open onClose={onClose} title="Hang tags" description="Small price tags to cut out, eight to a page."
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={print}>Print</PrimaryButton></>}>
+      <div className="sr-two">
       <TextField label="Event" hint="Optional, printed small on each tag" value={event} onChange={(e) => setEvent(e.target.value)} />
       <TextField label="Tags of each" type="number" min={1} max={10} value={copies} onChange={(e) => setCopies(e.target.value)} />
-      <Checkbox label={w("All books")} checked={all} onChange={(e) => setPicked(Object.fromEntries(books.map((b) => [b.id, e.target.checked])))} />
-      <ul className="rp-sr-list">{books.map((b) => (
-        <li key={b.id}><Checkbox label={String(b.title || "Untitled")} checked={!!picked[b.id]} onChange={(e) => setPicked((p) => ({ ...p, [b.id]: e.target.checked }))} /></li>
-      ))}</ul>
+      </div>
+      <PickList books={books} picked={picked} onChange={setPicked} />
       {error && <p className="rp-sr-save" data-tone="error" role="alert">{error}</p>}
     </Dialog>
   );

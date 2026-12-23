@@ -254,8 +254,6 @@
 .rp .bkg-waiting:hover { background: var(--rp-surface-sunken, var(--rp-bg)); color: var(--rp-text); }
 .rp .bkg-waiting:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 .rp .bkg-waitlist { list-style: none; margin: 0; padding: 0; display: grid; }
-.rp .bkg-waitlist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--rp-border); }
-.rp .bkg-waitlist li:first-child { border-top: 0; padding-top: 0; }
 .rp .bkg-waitlist div { display: grid; gap: 2px; min-width: 0; }
 .rp .bkg-waitlist strong { font: 600 15px/1.3 var(--rp-font-body); }
 .rp .bkg-waitlist a { color: var(--rp-text-muted); font-size: 14px; overflow-wrap: anywhere; }
@@ -344,8 +342,6 @@
 .rp .bkg-daylist h3 span { font: 500 13px/1.3 var(--rp-font-mono); color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
 .rp .bkg-daylist h3 em { font: 500 12px/1.3 var(--rp-font-mono); font-style: normal; color: var(--rp-text-faint); }
 .rp .bkg-daylist ul { list-style: none; margin: 0; padding: 0; display: grid; }
-.rp .bkg-daylist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--rp-divider); }
-.rp .bkg-daylist li:first-child { border-top: 0; }
 .rp .bkg-daylist-name { justify-self: start; padding: 0; border: 0; background: none; color: inherit; font: 600 15px/1.3 var(--rp-font-body); text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rp-border); text-underline-offset: 3px; }
 .rp .bkg-daylist-name:hover { text-decoration-color: currentColor; }
 .rp .bkg-daylist-name:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); border-radius: 4px; }
@@ -1050,6 +1046,56 @@
 :root[data-admin-look="colophon"] .rp .bkg-checkout-totals > div { padding-block: 2px; }
 :root[data-admin-look="colophon"] .rp-dialog-root .rp-dialog .bkg-checkout-actions .rp-btn.rp-btn-secondary { background: var(--rp-surface); }
 
-.rp .bkg-arrival { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; overflow-wrap: anywhere; }
-.rp .bkg-arrival button { min-height: 44px; padding: 8px 14px; background: transparent; color: inherit; border: 1px solid var(--rp-border); border-radius: 12px; }
-.rp .bkg-arrival button:focus-visible { box-shadow: var(--rp-focus-ring); }
+.rp .bkg-arrive { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; overflow-wrap: anywhere; }
+.rp .bkg-arrive button { min-height: 44px; padding: 8px 14px; background: transparent; color: inherit; border: 1px solid var(--rp-border); border-radius: 12px; }
+.rp .bkg-arrive button:focus-visible { box-shadow: var(--rp-focus-ring); }
+
+/* Take a payment, like a till: the amount first and largest, the reader drawn as the thing on the desk. */
+.rp .tp-till { display: grid; gap: 2px; }
+.rp .tp-till > span:first-child { font-size: var(--rp-text-sm); font-weight: 500; }
+.rp .tp-till-sum { display: flex; align-items: baseline; gap: 10px; border-bottom: 2px solid var(--rp-on-tile); }
+.rp .tp-till-sum:focus-within { outline: 3px solid var(--rp-focus, currentColor); outline-offset: 6px; border-radius: 4px; }
+.rp .tp-till-sum i { font: 600 17px/1 var(--rp-font-body); font-style: normal; }
+.rp:not(.studio-editor) .tp-till .tp-till-sum > input { flex: 1; min-width: 0; width: 100%; padding: 4px 0 8px; border: 0; background: none; outline: 0; color: inherit; font: 600 clamp(52px, 6vw, 84px)/1 var(--rp-font-body) !important; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+.rp .tp-till-sum input::placeholder { color: color-mix(in srgb, var(--rp-on-tile) 38%, transparent); opacity: 1; }
+.rp .tp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.rp .tp-page .bkg-tile-mint .bkg-form { gap: 20px; }
+.rp:not(.studio-editor) .tp-go { min-height: 56px; border-radius: 999px; font-size: 17px; }
+.rp .tp-page .bkg-tile-apricot :is(.tp-who span, .tp-quiet) { color: inherit; }
+.rp .tp-page .bkg-tile-apricot .tp-row { border-color: color-mix(in srgb, var(--rp-on-tile) 16%, transparent); }
+.rp .tp-page .bkg-tile-apricot .tp-row > :first-child { background: var(--rp-surface); color: var(--rp-text); }
+.rp .tp-page .tp-reader { grid-template-columns: 44px minmax(0, 1fr) auto auto; padding: 14px 0; }
+.rp .tp-device { display: grid; justify-items: center; align-content: start; width: 38px; height: 58px; padding: 5px; border-radius: 9px; background: var(--rp-rail); }
+.rp .tp-device i { width: 100%; height: 30px; border-radius: 5px; background: color-mix(in srgb, var(--rp-tile-mint) 34%, var(--rp-rail)); }
+.rp .tp-device[data-on] i { background: var(--rp-tile-mint); }
+.rp .tp-device::after { content: ""; width: 14px; height: 3px; margin-top: 8px; border-radius: 2px; background: color-mix(in srgb, var(--rp-tile-mint) 34%, var(--rp-rail)); }
+@media (max-width: 480px) { .rp .tp-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* The door list and the waiting list: how many are here, then one card per person. */
+.rp .bkg-door { display: grid; gap: 10px; padding: 16px 18px; border-radius: 18px; background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+.rp .bkg-door p { display: flex; align-items: baseline; gap: 10px; margin: 0; font-weight: 600; }
+.rp .bkg-door strong { font: 600 34px/1 var(--rp-font-display, inherit); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.rp .bkg-door strong span { font-size: 20px; font-weight: 500; }
+.rp .bkg-door-said { margin: 0; font-weight: 600; }
+.rp .bkg-daylist ul { gap: 8px; }
+.rp .bkg-daylist h3 { border-bottom: 0; margin-bottom: 2px; }
+.rp .bkg-daylist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--rp-border); border-radius: 16px; background: var(--rp-surface); }
+.rp .bkg-daylist li[data-here] { background: color-mix(in srgb, var(--rp-tile-mint) 28%, var(--rp-surface)); }
+.rp .bkg-daylist li > .rp-badge { grid-column: 3; }
+.rp .bkg-daylist li > .bkg-arrive, .rp .bkg-daylist li > [role="status"], .rp .bkg-daylist li > [role="alert"] { grid-column: 4; }
+.rp .bkg-daylist li > .bkg-daylist-contact, .rp .bkg-daylist li > .bkg-daylist-pay, .rp .bkg-daylist li > p:not([role]) { grid-column: 2 / -1; }
+.rp .bkg-waitlist { gap: 10px; }
+.rp .bkg-waitlist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--rp-border); border-radius: 18px; background: var(--rp-surface); }
+.rp .bkg-waitlist li[data-held] { background: color-mix(in srgb, var(--rp-tile-apricot) 30%, var(--rp-surface)); }
+.rp .bkg-waitlist .bkg-line-no { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); font: 600 16px/1 var(--rp-font-body); }
+@media (max-width: 767px) {
+  .rp .bkg-daylist li > .bkg-arrive, .rp .bkg-daylist li > [role="status"], .rp .bkg-daylist li > [role="alert"] { grid-column: 2 / -1; }
+}
+.rp .bkg-waitlist-item > .bkg-waitlist-meta { flex: 1; }
+.rp .bkg-waitlist-item { align-items: center; border-radius: 18px; }
+@media (max-width: 767px) {
+  .rp .bkg-waitlist-item { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+  .rp .bkg-waitlist-item > .bkg-waitlist-meta { flex: 1 1 60%; }
+}
+.rp .bkg-waitlist-meta .rp-badge { justify-self: start; }
+.rp .bkg-kicker > svg { display: inline-block; margin-right: 6px; vertical-align: -2px; }

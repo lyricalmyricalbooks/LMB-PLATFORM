@@ -9,7 +9,8 @@ import { buildStorefrontTokenVars } from "../features/site/themeTokens";
 import { getCopy } from "../features/site/storeCopy";
 import { adminApi } from "./api";
 import { HOME_SIGN } from "./moneySign";
-import { FormChoice, FormPage, FormSection, FormToggle, SummaryRail } from "./riso/FormKit";
+import { FormChoice, FormToggle } from "./riso/FormKit";
+import { Board, BoardTile } from "./riso/board";
 import { SaveBar } from "./riso/components";
 import "./tellFriend.css";
 
@@ -82,31 +83,45 @@ export function TellFriend({ settings, onSaved }: { settings: any; onSaved: (pat
   const saving1 = draft.friendReward === "freeship" ? "free shipping" : `${draft.friendReward.replace("percent", "")}% off`;
   return (
     <>
-      <FormPage rail={(
-        <>
+      <div className="tf-page">
+        <Board label="Tell a friend" wide>
+          <BoardTile title={draft.on ? "Your customers are sharing" : "Let your customers bring friends"} tone="lilac" className="tf-hero" media={(
+            <div className="tf-art" aria-hidden="true">
+              <span data-tone="sky"><ShoppingBag /><b>{saving1}</b><i>for the friend</i></span>
+              <span data-tone="mint"><Gift /><b>{reward}</b><i>for the sharer</i></span>
+            </div>
+          )}>
+            <p className="rp-btile-big" data-size="name">Give {saving1}, get {reward}</p>
+            <p className="rp-btile-line">You pay nothing until a friend buys.</p>
+            <div className="rp-btile-foot tf-switch"><FormToggle label="Let customers share a link" checked={draft.on} onChange={(on) => setDraft({ ...draft, on })} /></div>
+          </BoardTile>
+          <BoardTile title="So far this month" tone="mint" phone>
+            {month && month.customers > 0 ? (<>
+              <p className="rp-btile-big">{month.customers}</p>
+              <p className="rp-btile-note">new {month.customers === 1 ? "customer" : "customers"}</p>
+              <dl className="tf-month"><div><dt>Sold to them</dt><dd>{money(month.sold)}</dd></div><div><dt>Given to sharers</dt><dd>{money(month.given)}</dd></div></dl>
+            </>) : (<>
+              <p className="rp-btile-big">0</p>
+              <p className="rp-btile-note">{saved.on ? "No friend has bought yet." : "New customers show here once links are on."}</p>
+            </>)}
+          </BoardTile>
+        </Board>
+
+        <ol className="tf-steps" aria-label="How it works">
+          <li data-tone="lilac"><i aria-hidden="true"><Link2 /></i><strong>Ann sends her link</strong><span>From her account or the thank-you page.</span></li>
+          <li data-tone="sky"><i aria-hidden="true"><ShoppingBag /></i><strong>Priya buys with {saving1}</strong><span>Only on a first order. It fills itself in.</span></li>
+          <li data-tone="mint"><i aria-hidden="true"><Gift /></i><strong>Ann is emailed a {reward} gift card</strong><span>Once Priya has paid for at least {money(draft.rewardCents / 50)} of goods. Never for buying from herself, and a full refund cancels it.</span></li>
+        </ol>
+
+        <div className="tf-set">
+          <section className="tf-rewards" aria-labelledby="tf-rewards">
+            <h2 id="tf-rewards">Rewards</h2>
+            <FormChoice label="The friend gets" options={FRIEND} value={draft.friendReward} onChange={(friendReward) => setDraft({ ...draft, friendReward })} />
+            <FormChoice label="The sharer gets, once the friend buys" options={SHARER} value={String(draft.rewardCents)} onChange={(cents) => setDraft({ ...draft, rewardCents: Number(cents) })} />
+          </section>
           <Preview design={settings?.design} program={draft} />
-          {month && (saved.on || month.customers > 0) && (
-            <SummaryRail tone="mint" title="So far this month" value={`${month.customers} new ${month.customers === 1 ? "customer" : "customers"}`}
-              rows={month.customers ? [{ label: "Sold to them", value: money(month.sold) }, { label: "Given to sharers", value: money(month.given) }] : undefined}
-              note={month.customers ? undefined : "No friend has bought yet."} />
-          )}
-        </>
-      )}>
-        <FormSection title="Share link">
-          <FormToggle label="Let customers share a link" hint="It appears in their account and after they buy." checked={draft.on} onChange={(on) => setDraft({ ...draft, on })} />
-        </FormSection>
-        <FormSection title="Rewards" description="You pay nothing until a friend buys.">
-          <FormChoice label="The friend gets" options={FRIEND} value={draft.friendReward} onChange={(friendReward) => setDraft({ ...draft, friendReward })} />
-          <FormChoice label="The sharer gets, once the friend buys" options={SHARER} value={String(draft.rewardCents)} onChange={(cents) => setDraft({ ...draft, rewardCents: Number(cents) })} />
-        </FormSection>
-        <FormSection title="How it works">
-          <ol className="tf-steps">
-            <li><i aria-hidden="true"><Link2 size={19} /></i><strong>Ann sends her link</strong><span>From her account or the thank-you page.</span></li>
-            <li data-tone="sky"><i aria-hidden="true"><ShoppingBag size={19} /></i><strong>Priya buys with {saving1}</strong><span>Only on a first order. It fills itself in.</span></li>
-            <li data-tone="mint"><i aria-hidden="true"><Gift size={19} /></i><strong>Ann is emailed a {reward} gift card</strong><span>Once Priya has paid for at least {money(draft.rewardCents / 50)} of goods. Never for buying from herself, and a full refund cancels it.</span></li>
-          </ol>
-        </FormSection>
-      </FormPage>
+        </div>
+      </div>
       <SaveBar dirty={dirty} saving={saving} onSave={() => void save()} onDiscard={() => setDraft(saved)} />
     </>
   );

@@ -38,7 +38,7 @@ export function ArrivalAction({ id, name, start, checkedAt, fr, currentDay, onRe
   if (state === "error") return <p role="alert">{fr ? "Modification non confirmée. Ouvrez la réservation pour vérifier la présence." : "Change unconfirmed. Open the booking to verify attendance."}</p>;
   if (state !== "idle") return <p role="status">{state === "saving" ? (fr ? "Enregistrement…" : "Saving…") :
     (fr ? "Enregistré. En attente de la mise à jour de la liste." : "Saved. Waiting for the list to update.")}</p>;
-  return <div className="bkg-arrival">
+  return <div className="bkg-arrive">
     {confirm ? <>
       <span>{label} · {name}?</span>
       <button type="button" onClick={() => void save()}>{fr ? "Confirmer" : "Confirm"}</button>

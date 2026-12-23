@@ -44,7 +44,7 @@ export function TodoList({ records, dismissed, onDismiss, onRestore, onOpen, isP
     <p className="rp-todo-hidden">{todo.hidden} {todo.hidden === 1 ? "item is" : "items are"} dismissed. <GhostButton onClick={onRestore}>Show again</GhostButton></p>
   );
   if (!todo.total) {
-    return <><EmptyState icon="✅" title="You're all caught up" description={w("Nothing in the stockroom needs you. Anything new shows up here on its own.")} />{restore}</>;
+    return <><EmptyState sketch="rows" tone="mint" icon="✅" title="You're all caught up" description={w("Nothing in the stockroom needs you. Anything new shows up here on its own.")} />{restore}</>;
   }
   const titleOf = (signal: Signal) => String(records.books.find((b) => b.id === signal.fix?.bookId)?.title || signal.detail);
   const badge = (signal: Signal) => <StatusBadge glyph={false} tone={TONE[signal.status as keyof typeof TONE] || "neutral"}>{TONE_WORD[signal.status as keyof typeof TONE_WORD] || "To do"}</StatusBadge>;

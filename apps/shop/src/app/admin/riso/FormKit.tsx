@@ -1,3 +1,4 @@
+import { CardMark } from "./cardMark";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import "./foldSection.css";
@@ -24,6 +25,7 @@ export function FormSection({ title, description, children }: { title: string; d
   return (
     <section className="rp-fk-section" aria-labelledby={id}>
       <div className="rp-fk-section-head">
+        <CardMark title={title} />
         <h2 id={id} className="rp-fk-section-title">{title}</h2>
         {description && <p className="rp-fk-section-desc">{description}</p>}
       </div>
@@ -261,5 +263,16 @@ export function FoldSection({
         {children}
       </div>
     </div>
+  );
+}
+
+/** A named part of a pop-up's long form: a picture on its colour, a short title and the fields it is about. */
+export function FormGroup({ title, icon, tone, children }: { title: string; icon: ReactNode; tone: "mint" | "apricot" | "sky" | "lilac"; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section className="rp-fg" aria-labelledby={id}>
+      <h3 id={id} className="rp-fg-title"><span className="rp-card-mark" data-tone={tone} aria-hidden="true">{icon}</span>{title}</h3>
+      <div className="rp-fg-fields">{children}</div>
+    </section>
   );
 }

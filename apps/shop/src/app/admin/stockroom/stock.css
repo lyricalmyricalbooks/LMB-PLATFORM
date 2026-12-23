@@ -83,3 +83,12 @@
   .rp-stock-metrics::-webkit-scrollbar { display: none; }
   .rp-stock-metrics > * { flex: 0 0 auto; min-width: 140px; scroll-snap-align: start; }
 }
+
+/* The first steps in the stockroom are three coloured tiles, like the rest of the admin. */
+.rp .rp-sr-welcome-tile { min-height: 210px; padding: 20px; border: 0; border-radius: 20px; background: var(--rp-tile-sky); color: var(--rp-on-tile); grid-template-rows: auto auto auto 1fr; }
+.rp .rp-sr-welcome-tile:nth-child(2) { background: var(--rp-tile-mint); }
+.rp .rp-sr-welcome-tile:nth-child(3) { background: var(--rp-tile-lilac); }
+.rp .rp-sr-welcome-icon { width: 48px; height: 48px; margin-bottom: 8px; border-radius: 16px; background: var(--rp-surface); color: var(--rp-text); }
+.rp:not(.studio-editor) .rp-sr-welcome-title { font: 600 19px/1.2 var(--rp-font-body); letter-spacing: -0.025em; color: inherit; }
+.rp .rp-sr-welcome-copy { font-size: 14px; color: inherit; }
+.rp:not(.studio-editor) .rp-sr-welcome-tile > button { align-self: end; background: var(--rp-surface); color: var(--rp-text); }

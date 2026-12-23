@@ -1,7 +1,8 @@
 // Orders › New order to pay (code plan 21.2): the owner builds an order for a customer at prices they set. The server
 // makes the order and its link (functions/paymentLinks.js); the order page then shows the link to copy or email.
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Link as LinkIcon, Plus, ShoppingBag, Trash2, Truck, UserRound } from "lucide-react";
+import { FormGroup } from "./riso/FormKit";
 import { Dialog, IconButton, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField } from "./riso/components";
 import { emptyLinkForm, LINK_DAYS, linkFormForAddOn, linkableBooks, linkFormFromQuote, MAX_LINE_QUANTITY, type QuoteRequest, linkFormProblems, linkRequest, linkSubtotal, newRow, shopPriceOf, type LinkForm, type LinkRow } from "./paymentLinks";
 import { useShopWords } from "./shopWords";
@@ -102,7 +103,7 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
             {start.quantity > MAX_LINE_QUANTITY && ` One line holds up to ${MAX_LINE_QUANTITY} copies, so the quantity starts at ${MAX_LINE_QUANTITY}.`}
           </p>
         )}
-        <div className="rp-sect">{w("Products")}</div>
+        <FormGroup title={w("Products")} icon={<ShoppingBag size={16} />} tone="sky">
         {books === null ? <p className="rp-hint">Loading the catalog…</p> : (
           <>
             {books.length > 8 && <TextField label={w("Find a product")} value={find} onChange={e => setFind(e.target.value)} placeholder="Type part of the name" />}
@@ -111,7 +112,7 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
               const variants = Array.isArray(book?.variants) ? book.variants : [];
               const shopPrice = shopPriceOf(book, row.variantId);
               return (
-                <div key={row.key} className="rp-card" style={{ padding: 12, boxShadow: "none" }}>
+                <div key={row.key} className="plk-line">
                   <div style={grid}>
                     <SelectField label={w(`Product ${index + 1}`)} value={row.bookId} onChange={e => setRow(row.key, { bookId: e.target.value, variantId: "", price: "" })}>
                       <option value="">{w("Choose a product")}</option>
@@ -142,14 +143,22 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
           </>
         )}
 
-        <div className="rp-sect">Customer</div>
+        <div className="plk-sum" role="status">
+          <span>Before tax</span><strong>{cad(linkSubtotal(form, books || []))}</strong>
+          <small>Tax is added as at checkout. No discount codes apply on top.</small>
+        </div>
+        </FormGroup>
+
+        <FormGroup title="Customer" icon={<UserRound size={16} />} tone="lilac">
         <div style={grid}>
           <TextField label="Name" autoComplete="off" value={form.name} onChange={e => set("name", e.target.value)} error={show("name")} />
           <TextField label="Email" type="email" autoComplete="off" value={form.email} onChange={e => set("email", e.target.value)} error={show("email")} />
           <TextField label="Phone (optional)" autoComplete="off" value={form.phone} onChange={e => set("phone", e.target.value)} />
         </div>
 
-        <div className="rp-sect">Delivery</div>
+        </FormGroup>
+
+        <FormGroup title="Delivery" icon={<Truck size={16} />} tone="apricot">
         <div role="radiogroup" aria-label="Delivery" style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
           <label className="rp-check"><input type="radio" name="link-delivery" checked={form.ship} onChange={() => set("ship", true)} /> Ship it</label>
           <label className="rp-check"><input type="radio" name="link-delivery" checked={!form.ship} onChange={() => set("ship", false)} /> Nothing to ship (picked up, handed over or digital)</label>
@@ -164,17 +173,17 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
           <TextField label="Country" value={form.country} onChange={e => set("country", e.target.value)} error={show("country")} />
         </div>
 
-        <div className="rp-sect">The link</div>
+        </FormGroup>
+
+        <FormGroup title="The link" icon={<LinkIcon size={16} />} tone="mint">
         <div style={grid}>
           <SelectField label="Open for" value={form.days} onChange={e => set("days", e.target.value)} error={show("days")}>
             {LINK_DAYS.map(days => <option key={days} value={String(days)}>{days} days</option>)}
           </SelectField>
         </div>
         <TextArea label="Note to the customer (optional)" rows={2} maxLength={500} value={form.note} onChange={e => set("note", e.target.value)} hint="Shown on the page they pay from." />
+        </FormGroup>
 
-        <p className="rp-hint" role="status">
-          {`Before tax: ${cad(linkSubtotal(form, books || []))}. Tax is added as at checkout; no discount codes apply on top.`}
-        </p>
         {failure && <p role="alert" className="rp-error-text">{failure}</p>}
       </div>
     </Dialog>
