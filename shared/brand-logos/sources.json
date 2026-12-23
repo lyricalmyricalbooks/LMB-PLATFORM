@@ -260,6 +260,19 @@
         "ink": "#D40511",
         "why": "DHL shows its red wordmark on yellow"
       }
+    },
+    "discord": {
+      "name": "Discord",
+      "owner": "Discord Inc.",
+      "color": "#5865F2",
+      "source": "https://discord.com/branding",
+      "guidelines": "https://discord.com/branding"
+    },
+    "make": {
+      "name": "Make",
+      "owner": "Celonis, Inc.",
+      "color": "#6D00CC",
+      "source": "https://www.make.com/en/press"
     }
   }
 }

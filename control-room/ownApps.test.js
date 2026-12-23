@@ -64,6 +64,25 @@ test("an app the team took off is marked, not shown as waiting", async () => {
   assert.deepEqual([chitchats.onStore, chitchats.takenOff], [false, true]);
 });
 
+test("the apps shops connect themselves come with their shops, the stopped ones first", async () => {
+  const w = world();
+  await w.ownApps.ensure();
+  const names = { "moth-press": "Moth Press", kestrel: "Kestrel" };
+  const desk = createOwnAppsDesk({ admins: controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: "admin@example.com" }), ownApps: w.ownApps, apps: w.apps, now: () => new Date(NOW),
+    registry: { getShop: async (id) => { if (!names[id]) throw new Error("gone"); return { pressName: names[id] }; } },
+    connectors: { list: async () => [
+      { name: "discord", shopId: "kestrel", state: "working", counts: "orders", count: 4, connectedAt: "2026-11-01T10:00:00Z", lastAt: "2026-11-10T10:00:00Z" },
+      { name: "discord", shopId: "moth-press", state: "fix", counts: "orders", count: 9, problem: "Discord no longer has that channel address.", since: "2026-11-09T10:00:00Z", sealed: "never-shown" },
+      { name: "klaviyo", shopId: "closed-shop", state: "choose", counts: "readers", choices: [{ id: "1", name: "private list" }] },
+    ] } });
+  const { apps, connected } = await desk.list(ADMIN);
+  assert.equal(byName(apps).discord.builtIn, true);
+  assert.equal(byName(apps).chitchats.builtIn, false);
+  assert.deepEqual(connected.discord.map((s) => [s.pressName, s.state, s.stoppedAt]), [["Moth Press", "fix", "2026-11-09T10:00:00Z"], ["Kestrel", "working", null]]);
+  assert.equal(connected.klaviyo[0].pressName, "closed-shop");
+  assert.doesNotMatch(JSON.stringify(connected), /never-shown|private list/);
+});
+
 test("both worlds serve the route and the page shows it", () => {
   for (const door of ["../server/world.js", "../walkthrough/world.js"]) assert.match(readFileSync(new URL(door, import.meta.url), "utf8"), /ownAppsDeskRoutes\(createOwnAppsDesk/, door);
   assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), /"\/control\/own-apps"/);

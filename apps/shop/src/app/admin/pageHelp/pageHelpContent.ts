@@ -322,8 +322,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   "settings/apps": {
     intro: "Apps that work with your shop, what each one can see, and what they changed.",
     parts: [
-      { title: "Installed", text: "Your apps and what each can see or change.", at: ["Installed"] },
-      { title: "App store", text: "Find an app to add.", at: ["App store"] },
+      { title: "App store", text: "Find an app, see what it gets, and connect it.", at: ["App store"] },
+      { title: "Connected", text: "Your apps and how each is doing. Any that need you come first.", at: ["Connected"] },
       { title: "Activity", text: "What apps changed, and anything we stopped.", at: ["Activity"] },
       { title: "AI writing assistant", text: "Drafts descriptions and photo text for you to check.", at: ["AI writing assistant"] },
     ],

@@ -4,6 +4,7 @@
 // A page split into sub tabs adds a readable slug for the open one (`#settings/general/visitors`);
 // the first (default) sub tab has none, so the older addresses stay as they were.
 
+import { APP_IDS } from "./apps/appIds";
 import { DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
@@ -25,7 +26,8 @@ export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
   shipping: [["overview", "overview"], ["profiles", "profiles"], ["carrier", "carrier"], ["local", "local"], ["returns", "returns"]],
   analytics: [["overview", "an-overview"], ["traffic", "an-traffic"], ["products", "an-products"], ["checkout", "an-checkout"]],
   searchCheck: [["fix", "search-fix"], ["searched", "search-words"]],
-  apps: [["", "apps"], ["quickbooks", "quickbooks"]],
+  // Settings › Apps: its other two tabs, then a page for each app (`#settings/apps/klaviyo`).
+  apps: [["", "apps"], ["connected", "connected"], ["activity", "activity"], ...APP_IDS.map((id): [string, string] => [id, id])],
 };
 /** Old Settings page ids that open a particular sub tab (Email sender's address opens Sending setup). */
 const ALIAS_SUB_TABS: Record<string, string> = { communications: "email-setup", bookkeeping: "quickbooks" };
