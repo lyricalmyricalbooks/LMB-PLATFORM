@@ -1,6 +1,8 @@
 // Tax centre › Costs that may be missing: the old app's gap list and category checks, each with Remind me later
 // (30 days) and Not a gap, "Move to …" for a business cost, and Show hidden to bring every set-aside one back.
 import { useState } from "react";
+import { sellsBooks } from "../../../shared/shopSells";
+import { useShopSells } from "../shopWords";
 
 import { ActionMenu, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
@@ -10,6 +12,9 @@ import { openMismatches, withGapNote, withGapNotesCleared, type GapAction } from
 type Row = Record<string, any>;
 type Gap = { id: string; title: string; category: string; detail: string; estimate: number | null };
 
+/** Rows shown before "Show all": a shop with many products has one row for each without a cost. */
+const FIRST = 5;
+
 export function GapsCard({ gaps, hidden, books, states, taxCenter, today, money, onSaved, onAdd, tone }: {
   gaps: Gap[]; hidden: number; books: Record<string, Row>; states: Record<string, Row>; taxCenter: Row | null; today: string;
   money: (n: number) => string; onSaved?: (tc: Row) => void;
@@ -17,6 +22,10 @@ export function GapsCard({ gaps, hidden, books, states, taxCenter, today, money,
   /** "apricot": the coloured card that opens Bookkeeping › Expenses while something may be missing (mockup, 5 December 2026). */ tone?: "apricot";
 }) {
   const [busy, setBusy] = useState(false);
+  const [all, setAll] = useState(false);
+  // The records call it a printing cost; only a shop that sells books prints what it sells.
+  const printed = sellsBooks(useShopSells());
+  const titleOf = (g: Gap) => (printed ? g.title : g.title.replace("No printing cost recorded for", "No cost to make recorded for"));
   const [note, setNote] = useState<SaveNote | null>(null);
   const checks = openMismatches({ books, states, taxCenter }, today);
   const hiddenCount = hidden + checks.hidden;
@@ -41,6 +50,10 @@ export function GapsCard({ gaps, hidden, books, states, taxCenter, today, money,
   );
 
   const open = gaps.length + checks.open.length;
+  // Folded only when it hides more than a row or two; the money pages' coloured card is the only one that folds.
+  const fold = !!tone && !all && open > FIRST + 2;
+  const shownGaps = fold ? gaps.slice(0, FIRST) : gaps;
+  const shownChecks = fold ? checks.open.slice(0, Math.max(0, FIRST - gaps.length)) : checks.open;
   const showHidden = onSaved && hiddenCount > 0 && { label: `Show ${hiddenCount} set aside`, onSelect: () => void run(withGapNotesCleared, "Everything set aside is back.") };
   return (
     <div className="rp-gaps" data-tone={tone && !empty ? tone : undefined}>
@@ -51,16 +64,16 @@ export function GapsCard({ gaps, hidden, books, states, taxCenter, today, money,
       {empty
         ? <EmptyState inline title="Nothing obviously missing" description="Checked again each time you open this page." />
         : <ul className="rp-money-gaps">
-            {gaps.map((g) => (
+            {shownGaps.map((g) => (
               <li key={g.id} className="rp-money-gap-row">
                 <div className="rp-money-gap-main">
-                  <strong>{g.title}</strong>
+                  <strong>{titleOf(g)}</strong>
                   <span className="rp-money-gap-meta" title={g.detail}>{tone ? [g.estimate != null ? `About ${money(g.estimate)}` : "", g.category].filter(Boolean).join(" · ") : [g.category, g.estimate != null ? `about ${money(g.estimate)}` : "", g.detail].filter(Boolean).join(" · ")}</span>
                 </div>
                 {actions(g.id, "Not missing", true)}
               </li>
             ))}
-            {checks.open.map((f) => (
+            {shownChecks.map((f) => (
               <li key={f.id}>
                 <strong>{f.title}</strong> <StatusBadge glyph={false}>{f.currentCategory}</StatusBadge>
                 <span className="rp-money-sub"> {money(f.amount)}</span>
@@ -73,6 +86,7 @@ export function GapsCard({ gaps, hidden, books, states, taxCenter, today, money,
               </li>
             ))}
           </ul>}
+      {fold && <button type="button" className="rp-gaps-all" onClick={() => setAll(true)}>Show all {open}</button>}
       {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
     </SectionCard>
     </div>

@@ -107,8 +107,8 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
         </div>
       </div>}
       {page && returnsCard}
-      {page && <div className="rp-tax-split">{ratesCard}<div className="rp-tax-side">{channelCard}</div></div>}
-      {page && <div className="rp-tax-split rp-tax-filing-row">{returnsCard ? null : filings}{seasonCard}</div>}
+      {page && <div className="rp-tax-split">{ratesCard}<div className="rp-tax-side">{channelCard}{returnsCard ? seasonCard : null}</div></div>}
+      {page && !returnsCard && <div className="rp-tax-split rp-tax-filing-row">{filings}{seasonCard}</div>}
       {part === "all" && <div className="rp-tax-split">
         {ratesCard}
         <div className="rp-tax-side">{channelCard}{filings}</div>
@@ -126,7 +126,7 @@ function RemitTile({ period, model, money, pending, now }: { period: TaxPeriod; 
   const due = period.quarter ? dueOf(period, now) : null;
   const short = period.quarter ? period.label.split(" ")[0] : "this year";
   return (
-    <div className="rp-tax-tile" data-tone="sky">
+    <div className="rp-tax-tile" data-tone="mint">
       <p className="rp-tax-tile-label">Tax to remit · {short}</p>
       <p className="rp-tax-tile-value">{pending ?? money(model.taxCents)}</p>
       {due && <p className="rp-tax-tile-due">{due.daysLeft >= 0 ? `Due ${dayWords(due.due)} · ${due.daysLeft} ${due.daysLeft === 1 ? "day" : "days"} left` : `Was due ${dayWords(due.due)}`}</p>}

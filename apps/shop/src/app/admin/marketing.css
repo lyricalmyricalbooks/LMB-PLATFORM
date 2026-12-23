@@ -1,0 +1,71 @@
+/* Discounts as tickets, gift cards as cards and the places a shop sells (full restyle, 23 December 2026). Tokens only. */
+.dt-list, .gc-list, .sc-list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.dt-list { grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); }
+.dt { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 168px; min-height: 196px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text-muted); cursor: pointer; }
+.dt[data-tone] { color: var(--rp-on-tile); }
+.dt[data-tone="mint"], .gc[data-tone="mint"] { background: var(--rp-tile-mint); }
+.dt[data-tone="sky"], .gc[data-tone="sky"] { background: var(--rp-tile-sky); }
+.gc[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+/* The tear line and its two notches, cut in the page's own colour. */
+.dt::before, .dt::after { content: ""; position: absolute; right: 155px; width: 26px; height: 13px; background: var(--rp-canvas); }
+.dt::before { top: -0.5px; border-radius: 0 0 26px 26px; }
+.dt::after { bottom: -0.5px; border-radius: 26px 26px 0 0; }
+.dt-main, .dt-stub { display: flex; flex-direction: column; min-width: 0; padding: 22px 24px; }
+.dt-stub { margin: 13px 0; padding: 9px 20px 9px 22px; border-left: 2px dashed color-mix(in srgb, currentColor 32%, transparent); }
+.rp:not(.studio-editor) .dt-offer { margin: 0; font: 600 clamp(28px, 2.7vw, 38px)/1.05 var(--rp-font-body); letter-spacing: -0.04em; text-wrap: balance; }
+.dt-who { margin: 8px 0 18px; font-size: 14.5px; line-height: 1.4; }
+.dt-name { align-self: flex-start; max-width: 100%; margin-top: auto; padding: 0; border: 0; background: none; color: inherit; font: 600 15px/1.35 var(--rp-font-body); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.dt-name.is-code { font: 500 16px/1.35 var(--rp-font-mono); letter-spacing: 0.02em; }
+:is(.dt-name, .gc-name):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+.dt-top { display: flex; align-items: flex-start; justify-content: space-between; min-height: 40px; }
+.dt-used { font: 600 28px/1 var(--rp-font-body); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.dt-top .rp-menu-wrap { margin: -10px -12px 0 0; }
+.dt-of { margin: -6px 0 10px; font-size: var(--rp-text-sm); line-height: 1.35; }
+.dt-when { margin-top: auto; font-size: var(--rp-text-sm); font-weight: 600; line-height: 1.35; }
+:is(.dt, .gc)[data-tone] .rp-icon-btn { color: inherit; }
+
+.gc-list { grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); }
+.gc { position: relative; display: flex; flex-direction: column; min-height: 196px; padding: 22px 24px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text-muted); cursor: pointer; }
+.gc[data-tone] { color: var(--rp-on-tile); }
+.gc-top, .gc-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.gc-name { min-width: 0; overflow: hidden; padding: 0; border: 0; background: none; color: inherit; font: 600 15px/1.35 var(--rp-font-body); text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.gc-code { flex: none; font: 500 14px/1.35 var(--rp-font-mono); }
+.rp:not(.studio-editor) .gc-left { margin: auto 0 14px; padding-top: 28px; font: 600 clamp(30px, 2.8vw, 38px)/1 var(--rp-font-body); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.gc-left { margin-bottom: 14px !important; }
+.gc-foot { margin-top: 10px; font-size: var(--rp-text-sm); line-height: 1.35; }
+.gc-give { display: grid; }
+.gc-give button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 196px; padding: 22px; border: 2px dashed var(--rp-border-strong); border-radius: var(--rp-radius-lg); background: none; color: var(--rp-text-muted); font: 400 var(--rp-text-sm)/1.4 var(--rp-font-body); cursor: pointer; }
+.gc-give strong { font: 600 15px/1.35 var(--rp-font-body); color: var(--rp-text); }
+.gc-give span { max-width: 24ch; }
+.gc-give button:hover { border-color: var(--rp-text-muted); }
+.gc-give button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.gc-total { margin: 0 6px 0 auto; font-size: var(--rp-text-sm); color: var(--rp-text-muted); white-space: nowrap; }
+.rp-ftabs-bar > .gc-total + .rp-search { margin-left: 8px; }
+.rp:not(.studio-editor) .rp-ftabs-bar .rp-search .rp-input { min-height: 40px; border-color: transparent; border-radius: 999px; background-color: var(--rp-surface); }
+
+.sc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sc-site { grid-column: 1 / -1; }
+.sc-site .rp-btile { min-height: 230px; }
+.sc { display: flex; flex-direction: column; min-height: 178px; padding: 22px 24px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
+.rp:not(.studio-editor) .sc .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
+.rp:not(.studio-editor) .sc .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); }
+.sc-site .rp-badge { background: var(--rp-surface); color: var(--rp-text); }
+.sc-top { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+.sc-top > .rp-badge { margin-left: auto; }
+.sc-logos { display: flex; gap: 8px; }
+.sc-low { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: auto; }
+.sc-name { display: block; font: 600 17px/1.35 var(--rp-font-body); letter-spacing: -0.015em; }
+.sc-line { display: block; margin-top: 3px; font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .dt-list, .gc-list, .sc-list { gap: 12px; }
+  .dt { grid-template-columns: minmax(0, 1fr) 128px; min-height: 168px; }
+  .dt::before, .dt::after { right: 115px; }
+  .dt-main { padding: 18px; }
+  .dt-stub { padding: 5px 12px 5px 16px; }
+  .gc, .gc-give button { min-height: 164px; }
+  .sc-list { grid-template-columns: minmax(0, 1fr); }
+  .sc { min-height: 0; }
+  .gc-total { display: none; }
+  .rp-ftabs-bar { flex-wrap: wrap; }
+  .rp-ftabs-bar > .rp-search, .rp-ftabs-bar > .gc-total + .rp-search { flex: 1 1 100%; margin-left: 0; }
+}

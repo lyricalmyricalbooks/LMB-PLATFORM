@@ -2,11 +2,21 @@ import { useEffect, useState } from "react";
 import { adminApi } from "./api";
 import { SocialFeedDialog } from "./SocialFeedDialog";
 import {
-  ActionMenu, ErrorState, LoadingState, PrimaryButton, StatusBadge, useConfirm,
+  ActionMenu, ErrorState, LoadingState, PrimaryButton, SecondaryButton, StatusBadge, useConfirm,
 } from "./riso/components";
 import {
   CHANNELS, PLACE_WORDS, connectOutcome, socialError, whenText, type NetworkStatus, type SocialNetwork, type SocialStatus,
 } from "./socialChannels";
+
+import { BoardTile, Photo } from "./riso/board";
+import { productPhoto } from "./productPhoto";
+import { publicationState } from "./catalogList";
+import { useShopWords } from "./shopWords";
+import { BrandLogo, type BrandId } from "../components/brand/BrandLogo";
+import "./marketing.css";
+
+const LOGOS: Record<SocialNetwork | "google", BrandId[]> = { meta: ["facebook", "instagram"], pinterest: ["pinterest"], tiktok: ["tiktok"], google: ["google", "youtube"] };
+const Logos = ({ of }: { of: keyof typeof LOGOS }) => <span className="sc-logos">{LOGOS[of].map((id) => <BrandLogo key={id} id={id} size="lg" />)}</span>;
 
 type Props = {
   /** Opens another admin page: "designer" (the website), "socialPosts", or a Settings page id. */
@@ -40,7 +50,9 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
   const [busy, setBusy] = useState<string | null>("load");
   const [notice, setNotice] = useState<{ tone: "success" | "warning" | "danger"; text: string } | null>(null);
   const [byHand, setByHand] = useState(false);
-  const [books, setBooks] = useState<any[]>([]);
+  // The products on sale: their photos are the website tile, and the by-hand steps send them.
+  const [books, setBooks] = useState<any[] | null>(null);
+  const w = useShopWords();
   const [confirm, confirmNode] = useConfirm();
 
   const load = async () => {
@@ -52,6 +64,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
   useEffect(() => {
     setNotice(readOutcome());
     load();
+    adminApi.getAllBooks({ includePrivate: false }).then(setBooks).catch(() => setBooks([]));
   }, []);
 
   const run = async (key: string, job: () => Promise<void>) => {
@@ -87,10 +100,9 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
     });
   };
 
-  const openByHand = async () => {
-    setByHand(true);
-    if (!books.length) adminApi.getAllBooks({ includePrivate: false }).then(setBooks).catch(() => setBooks([]));
-  };
+  const openByHand = () => setByHand(true);
+  const live = (books || []).filter((b) => publicationState(b) === "published");
+  const photos = live.map((b) => ({ id: b.id, name: b.title || "", src: productPhoto(b) })).filter((p) => p.src).slice(0, 4);
 
   if (busy === "load" && !status) return <LoadingState label="Loading your sales channels…" />;
   if (loadError && !status) return <ErrorState title="Sales channels didn't load" description={loadError} onRetry={load} />;
@@ -103,8 +115,8 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
   };
   const guard = (job: () => void) => () => { if (!busy) job(); };
 
-  // The mockup: one list card of every place the shop sells, each with a line saying where it stands and a chip;
-  // connecting is the row's own button, everything else sits in its ⋯ menu.
+  // The website first, wide and mint with the shop's own photos, then a card for each other place: its logo, where it
+  // stands, and connecting as its own button. Everything else sits in the ⋯ menu.
   return (
     <div className="rp-stack" data-testid="sales-channels">
       {notice && (
@@ -114,14 +126,14 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
         </div>
       )}
 
-      <ul className="rp-listcard" aria-label="Where you sell">
-        <li data-channel="website">
-          <button type="button" className="rp-listcard-main" onClick={() => onOpen("designer")}>
-            <span className="rp-listcard-name">Online store</span>
-            <span className="rp-listcard-sub">Your website</span>
-          </button>
-          <StatusBadge tone="success" glyph={false}>On</StatusBadge>
-          <ActionMenu label="Actions for Online store" actions={[{ label: "Open Design", onSelect: () => onOpen("designer") }]} />
+      <ul className="sc-list" aria-label="Where you sell">
+        <li className="sc-site" data-channel="website">
+          <BoardTile title="Online store" tone="mint" aside={<StatusBadge tone="success" glyph={false}>On</StatusBadge>}
+            media={photos.length ? photos.map((p) => <Photo key={p.id} src={p.src} name={p.name} />) : undefined}>
+            <p className="rp-btile-big" data-size="name">{live.length ? `${live.length} ${w(live.length === 1 ? "book" : "books")} on sale` : "Your website"}</p>
+            <p className="rp-btile-line">Every other place here sends shoppers to it.</p>
+            <div className="rp-btile-foot"><PrimaryButton onClick={() => onOpen("designer")}>Edit design</PrimaryButton></div>
+          </BoardTile>
         </li>
 
         {CHANNELS.map((channel) => {
@@ -131,52 +143,51 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
           const places = n?.connected ? n.places.map((p) => `${PLACE_WORDS[p.kind]} ${p.name}`) : [];
           const sent = n?.connected && n.canSendCatalog ? (n.catalog ? `Products sent ${whenText(n.catalog.sentAt)}` : "Products not sent yet") : "";
           const line = busyLine(channel.id)
-            || (n?.connected ? [n.accountName ? `Connected as ${n.accountName}` : "", ...places, sent].filter(Boolean).join(" · ")
+            || (n?.connected ? [n.accountName ? `Connected as ${n.accountName}` : "", places.join(", "), sent].filter(Boolean).join(". ")
               : lost ? "Connection lost. Connect again to keep posting." : channel.does);
           return (
-            <li key={channel.id} data-channel={channel.id}>
-              <div className="rp-listcard-main">
-                <span className="rp-listcard-name">{channel.name}</span>
-                <span className="rp-listcard-sub" role={lost ? "alert" : undefined}>{line}</span>
-              </div>
-              {n?.connected ? (
-                <>
-                  <StatusBadge tone="success" glyph={false}>Connected</StatusBadge>
+            <li key={channel.id} className="sc" data-channel={channel.id}>
+              <div className="sc-top">
+                <Logos of={channel.id} />
+                {n?.connected ? <StatusBadge tone="success" glyph={false}>Connected</StatusBadge>
+                  : lost ? <StatusBadge tone="warning" glyph={false}>Connection lost</StatusBadge>
+                  : !available ? <StatusBadge tone="neutral" glyph={false}>Coming soon</StatusBadge> : null}
+                {n?.connected ? (
                   <ActionMenu label={`Actions for ${channel.name}`} actions={[
                     { label: "Create a post", onSelect: () => onOpen("socialPosts") },
                     ...(n.canSendCatalog ? [{ label: n.catalog ? "Send products again" : "Send my products", onSelect: guard(() => sendCatalog(n)) }] : []),
                     { label: "Disconnect", tone: "danger", onSelect: guard(() => { void disconnect(n); }) },
                   ]} />
-                </>
-              ) : available ? (
-                <>
-                  <PrimaryButton size="sm" disabled={!!busy} aria-label={`${lost ? "Connect again" : "Connect"} ${channel.name}`} onClick={() => connect(channel.id)}>
+                ) : !available && channel.id !== "tiktok" ? <ActionMenu label={`Actions for ${channel.name}`} actions={[{ label: "Set up by hand", onSelect: openByHand }]} /> : null}
+              </div>
+              <div className="sc-low">
+                <div>
+                  <span className="sc-name">{channel.name}</span>
+                  <span className="sc-line" role={lost ? "alert" : undefined}>{line}</span>
+                </div>
+                {!n?.connected && available && (
+                  <SecondaryButton size="sm" disabled={!!busy} aria-label={`${lost ? "Connect again" : "Connect"} ${channel.name}`} onClick={() => connect(channel.id)}>
                     {lost ? "Connect again" : "Connect"}
-                  </PrimaryButton>
-                  {/* Where the ⋯ menu sits on other rows, so every row's right-hand control lines up. */}
-                  <span className="sc-menu-gap" aria-hidden="true" />
-                </>
-              ) : (
-                <>
-                  <StatusBadge tone="neutral" glyph={false}>Coming soon</StatusBadge>
-                  {channel.id !== "tiktok" ? <ActionMenu label={`Actions for ${channel.name}`} actions={[{ label: "Set up by hand", onSelect: openByHand }]} /> : <span className="sc-menu-gap" aria-hidden="true" />}
-                </>
-              )}
+                  </SecondaryButton>
+                )}
+              </div>
             </li>
           );
         })}
 
-        <li data-channel="google">
-          <button type="button" className="rp-listcard-main" onClick={() => onOpen("general")}>
-            <span className="rp-listcard-name">Google &amp; YouTube</span>
-            <span className="rp-listcard-sub">Free Shopping listings, with your Google sign-in</span>
-          </button>
-          <PrimaryButton size="sm" aria-label="Set up Google & YouTube in Settings" onClick={() => onOpen("general")}>Set up</PrimaryButton>
-          <span className="sc-menu-gap" aria-hidden="true" />
+        <li className="sc" data-channel="google">
+          <div className="sc-top"><Logos of="google" /></div>
+          <div className="sc-low">
+            <div>
+              <span className="sc-name">Google &amp; YouTube</span>
+              <span className="sc-line">Free Shopping listings, with your Google sign-in</span>
+            </div>
+            <SecondaryButton size="sm" aria-label="Set up Google & YouTube in Settings" onClick={() => onOpen("general")}>Set up</SecondaryButton>
+          </div>
         </li>
       </ul>
 
-      <SocialFeedDialog open={byHand} onClose={() => setByHand(false)} books={books} />
+      <SocialFeedDialog open={byHand} onClose={() => setByHand(false)} books={books || []} />
       {confirmNode}
     </div>
   );

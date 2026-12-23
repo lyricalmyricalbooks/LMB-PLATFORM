@@ -31,7 +31,7 @@ const PRODUCTS: P[] = [
 const product = (id: string) => PRODUCTS.find((p) => p[0] === id)!;
 
 export const BUSY_PRODUCTS = PRODUCTS.map(([id, title, price, stock, photo, category], i) => ({
-  id, slug: title.toLowerCase().replace(/ /g, "-"), title, authorName: "", retailPrice: price, stockLevel: stock, trackInventory: true, kind: "other",
+  id, slug: title.toLowerCase().replace(/ /g, "-"), title, authorName: "", retailPrice: price, stockLevel: stock, costPrice: Math.round(price * 0.42), trackInventory: true, kind: "other",
   status: id === "tee" ? "draft" : "published", categories: [category], isFeatured: i < 3, photos: [{ id: `ph-${id}`, url: photo, alt: title }], description: `<p>${title}.</p>`, weight: 300,
   createdAt: at(120 - i * 5), updatedAt: at(i),
 }));
@@ -76,6 +76,8 @@ export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] -
 export function busyRecords(records: any): any {
   const code = "CAD";
   const books = PRODUCTS.map(([id, title, price, , , , made]) => ({ id: `item-${id}`, title, author: "", maxPrint: made, threshold: 5, listPrice: price, currency: code }));
+  const shop = (i: number) => ["Corner Goods", "Harbour Gifts", "Atelier Nord", "Mill Street Mercantile"][i / 5];
+  const soldOf = (i: number) => [6, 9, 4, 0][i / 5];
   const states: Record<string, any> = Object.fromEntries(PRODUCTS.map(([id, , price, stock, , , made], i) => {
     const away = i % 5 === 0 ? 12 : 0;
     const web = BUSY_ORDERS.filter((o) => o.paymentStatus === "paid").flatMap((o) => o.items.filter((l: any) => l.id === id).map((l: any) => ({ num: o.orderId, chan: "Website", qty: l.quantity, price, date: o.createdAt.slice(0, 10), shipName: o.customer.name, shipEmail: o.customer.email })));
@@ -83,12 +85,31 @@ export function busyRecords(records: any): any {
     const months = [5, 12, 19, 33, 47, 61, 75, 96, 118, 140, 171, 203];
     const till = left ? months.map((ago, k) => ({ num: "", chan: ["POS", "Book Fair", "Direct", "Consignment"][(k + i) % 4], qty: Math.floor(left / months.length) + (k < left % months.length ? 1 : 0), price, date: day(ago) })).filter((h) => h.qty) : [];
     return [`item-${id}`, {
-      hist: [...web, ...till], stores: away ? [{ id: i + 1, name: i ? "Harbour Gifts" : "Corner Goods", city: "Halifax", country: "Canada", rate: 40, sent: away, sold: 0, returned: 0, outstanding: away, amountOwed: 0 }] : [],
-      ledger: away ? [{ id: `sh${i}`, type: "Shipment", storeId: i + 1, storeName: i ? "Harbour Gifts" : "Corner Goods", qty: away, date: day(40 + i), status: "OK" }] : [],
+      hist: [...web, ...till],
+      stores: away ? [{ id: i + 1, name: shop(i), city: ["Halifax", "Toronto", "Montréal", "Hudson"][i / 5], region: ["NS", "ON", "QC", "NY"][i / 5], country: i / 5 === 3 ? "United States" : "Canada", rate: 40, sent: away + soldOf(i), sold: soldOf(i), returned: 0, outstanding: away, amountOwed: i / 5 < 2 ? soldOf(i) * price * 0.6 : 0 }] : [],
+      ledger: away ? [{ id: `sh${i}`, type: "Shipment", storeId: i + 1, storeName: shop(i), qty: away + soldOf(i), date: day(90 + i), status: "OK" },
+        ...(soldOf(i) ? [{ id: `sl${i}`, type: "Sale", storeId: i + 1, storeName: shop(i), qty: soldOf(i), rate: 40, amountDue: soldOf(i) * price * 0.6, date: day(50), status: i / 5 < 2 ? "pending" : "paid" }] : [])] : [],
+      invoices: away && soldOf(i) && i !== 5 ? [{ id: `iv${i}`, num: `INV-20${i}`, status: i ? "paid" : "sent", ...(i ? { paidAt: Date.parse(at(24)) } : {}), date: day(48), dueDate: day(18), total: soldOf(i) * price * 0.6, currency: code, storeName: shop(i), storeId: i + 1 }] : [],
     }];
   }));
-  return { ...records, books, states };
+  // Invoices to people as well as shops, one of them late, one still a draft.
+  const bill = (id: string, num: string, storeName: string, total: number, ago: number, due: number, more: any) => ({ id, num, storeName, total, date: day(ago), dueDate: day(due), currency: code, billTo: "person", ...more });
+  states["item-tea"].invoices = [
+    bill("ip1", "INV-231", "Maple Room Café", 312, 40, 9, { status: "sent" }), bill("ip2", "INV-238", "Priya Nair", 96, 12, -5, { status: "sent" }),
+    bill("ip3", "INV-240", "Studio Lark", 540, 6, -24, { status: "sent" }), bill("ip4", "INV-241", "Dana Oduya", 128, 1, -29, { status: "draft" }),
+    bill("ip5", "INV-226", "Studio Lark", 275, 52, 22, { status: "paid", paidAt: Date.parse(at(20)) }), bill("ip6", "INV-219", "Tom Wells", 64, 80, 50, { status: "paid", paidAt: Date.parse(at(62)) }),
+  ];
+  // Paid orders still on the shelf by the door, and three that cost more to post than the buyer paid.
+  const post = (item: string, num: string, who: number, ago: number, qty: number, more: any = {}) => states[`item-${item}`].hist.push({ num, chan: "Website", qty, price: product(item)[2], date: day(ago), shipName: PEOPLE[who], shipCity: PLACES[who % 5][0], shipCountry: PLACES[who % 5][2], ...more });
+  post("bowls", "P-310", 4, 9, 1); post("cardigan", "P-314", 2, 7, 1); post("mug", "P-318", 6, 5, 2); post("print", "OLD-7", 9, 4, 1); post("tea", "P-322", 11, 3, 3);
+  const dear: Array<[string, string, number, number, number]> = [["stool", "S-101", 4, 12, 41.2], ["plates", "S-107", 9, 14, 27.5], ["towels", "S-112", 3, 9, 15.8]];
+  dear.forEach(([item, num, who, paid]) => post(item, num, who, 20, 1, { shippingPaid: paid, shipped: true }));
+  const businessExpenses = [...(records.taxCenter?.businessExpenses || []), ...dear.map(([, num, , , cost]) => ({ id: `ship-${num}`, cat: "Shipping & Postage", desc: "Parcel", amount: cost, baseAmount: cost, date: day(19), shippingOrderNumber: num, shippingMatchStatus: "matched" }))];
+  return { ...records, books, states, taxCenter: { ...records.taxCenter, businessExpenses } };
 }
+
+/** Product pages opened each day, by this shop's own products. */
+export const busyViews = (visits: number) => Object.fromEntries([["mug", 0.3], ["cardigan", 0.22], ["print", 0.17], ["stool", 0.15], ["scarf", 0.12], ["tee", 0.09], ["tea", 0.07], ["oil", 0.04]].map(([id, part]) => [id, Math.round(visits * (part as number))]));
 
 export const BUSY_DISCOUNTS = [
   { id: "d1", code: "WINTER10", method: "code", type: "percentage", value: 10, minOrderAmount: 30, isActive: true, usageCount: 41, usageLimit: 100, expiryDate: day(-8), createdAt: at(30) },
@@ -106,3 +127,7 @@ export const BUSY_GIFT_CARDS = [
   { id: "g4", last4: "B810", balanceMinor: 0, initialMinor: 4000, currency: "CAD", source: "order", orderId: "busy30", recipientName: "Kit Alder", createdAt: at(70) },
   { id: "g5", last4: "0C9D", balanceMinor: 5000, initialMinor: 5000, currency: "CAD", source: "manual", enabled: false, createdAt: at(90) },
 ];
+
+/** Products inside the two hand-picked collections, and reviews of real products of this shop. */
+export const BUSY_COLLECTIONS: Record<string, string[]> = { "Staff picks": ["mug", "cardigan", "print", "tea", "stool"], "Gifts under $40": ["candle", "notebook", "jam"] };
+export const BUSY_REVIEWED = ["mug", "scarf", "mug", "print", "candle", "tins"];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterReviews, reviewStats } from "./reviewInsights";
+import { bestLoved, filterReviews, reviewStats } from "./reviewInsights";
 
 const rs = [
   { id: "1", status: "approved", rating: 5, bookId: "b1", body: "Loved it", authorName: "Ann" },
@@ -41,5 +41,12 @@ describe("featured reviews first", () => {
   it("puts pinned reviews on top and keeps the rest in order", async () => {
     const { featuredFirst } = await import("../features/site/ReviewsSection");
     expect(featuredFirst([{ id: "a" }, { id: "b", featured: true }, { id: "c" }] as any[]).map((r: any) => r.id)).toEqual(["b", "a", "c"]);
+  });
+});
+
+describe("bestLoved", () => {
+  it("ranks products by their average, then by how many reviews, and leaves visits out", () => {
+    const live = [{ bookId: "a", rating: 5 }, { bookId: "a", rating: 4 }, { bookId: "b", rating: 5 }, { bookId: "c", rating: 5 }, { bookId: "c", rating: 5 }, { bookId: "d", rating: 5, source: "booking" }];
+    expect(bestLoved(live)).toEqual([{ id: "c", average: 5, count: 2 }, { id: "b", average: 5, count: 1 }, { id: "a", average: 4.5, count: 2 }]);
   });
 });

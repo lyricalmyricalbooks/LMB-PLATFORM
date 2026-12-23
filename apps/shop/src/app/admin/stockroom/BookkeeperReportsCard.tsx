@@ -11,7 +11,8 @@ import { zipStored, saveFile } from "../xlsxWriter";
 import { balanceSheetCsv, balanceSheetPage, forecastCsv } from "./moneyStatements";
 import { BOOKKEEPER_REPORTS_KEY, profitAndLossRows, readBookkeeperReports, type BookkeeperReports } from "./bookkeeperReports";
 import { loadBookkeeperSetting } from "./stockroomData";
-import { ForecastChart, SheetTable } from "./ReportsPage";
+import { BalanceBars } from "./MoneyBars";
+import { SheetTable } from "./ReportsPage";
 import "./money.css";
 
 const csv = (rows: unknown[][]) => toCsv(rows, { bom: true, eol: "\r\n" });
@@ -64,7 +65,7 @@ export function BookkeeperReportsCard({ load = () => loadBookkeeperSetting(BOOKK
         {r.balance.notes.map((n) => <p key={n} className="rp-money-note">{n}</p>)}
       </SectionCard>
       <SectionCard title="Cash flow, next 90 days" actions={<SecondaryButton size="sm" onClick={() => downloadCsv(forecastCsv(r.forecast, r.pressName), `${stem}_Cash_forecast_${r.forecast.start}.csv`)}>Spreadsheet</SecondaryButton>}>
-        <ForecastChart forecast={r.forecast} money={money} />
+        <BalanceBars forecast={r.forecast} money={money} />
         <DataTable stackOnPhone caption="Money coming in and going out" rowKey={(it) => `${it.date}:${it.source}:${it.label}:${it.amount}`} rows={r.forecast.items}
           empty={<EmptyState inline title="Nothing dated in the next 90 days" />}
           columns={[

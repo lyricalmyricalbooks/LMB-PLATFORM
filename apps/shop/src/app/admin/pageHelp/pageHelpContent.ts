@@ -57,9 +57,9 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "How your shop is doing: visitors, sales and what people look at, for the dates you pick.",
     parts: [
       { title: "Pages", text: "Overview, Traffic, Books and Checkout each look at one side of your shop.", at: ["$.rp-page-tabs", "Overview"] },
-      { title: "Dates", text: "Pick today, a week, a month or a year. Every figure follows.", at: ["Today", "7 days"] },
-      { title: "Visitors per day", text: "The chart shows how many people came each day.", at: ["Visitors per day"] },
-      { title: "Refresh", text: "Fetch the latest figures without leaving the page.", at: ["Refresh"] },
+      { title: "Dates", text: "Pick today, a week, a month or a year. Every figure follows.", at: ["$.rp-an-bar"] },
+      { title: "The tiles", text: "Point at a bar to see that day. Since you opened counts every order you have ever had.", at: ["$.rp-board"] },
+      { title: "More", text: "Fetch the latest figures, or download who came back and profit by product.", at: ["More"] },
     ],
   },
   orders: {
@@ -83,7 +83,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Books about to run out, most urgent first, with how many to order or reprint.",
     books: "Titles about to run out, most urgent first, with how many copies to reprint.",
     parts: [
-      { title: "Suggestions", text: "Worked out from how fast each one sells and how many you have.", at: ["Reprint suggestions"] },
+      { title: "Suggestions", text: "Worked out from how fast each one sells and how many you have.", at: ["$.rp-board"] },
       { title: "Weeks left", text: "How long your stock lasts at today's pace.", at: ["Weeks left"] },
       { title: "To order", text: "A suggested amount to order. Change it to suit you.", at: ["To order"] },
       { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet.", at: ["Download"] },
@@ -112,15 +112,16 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Every book in your shop. Add one, change its price or photos, and publish it when it's ready.",
     parts: [
       { title: "Add book", text: "Start a new book. It stays a draft only you see until you publish.", at: ["Add book"] },
-      { title: "Your books", text: "Click a row to edit it. Tick several to change them together.", at: [TABLE] },
-      { title: "Status", text: "Draft, published or hidden: what shoppers can see.", at: ["Status"] },
+      { title: "The filters", text: "See only what is running low, sold out or needs tidying up.", at: ["$.bk-bar .rp-ftabs"] },
+      { title: "Your books", text: "Click one to edit it. Point at a photo and tick it to change several together.", at: ["$.bk-cards", TABLE] },
+      { title: "Photos, list or table", text: "The table lets you type over many prices and stock counts at once.", at: ["$.bk-view-switch"] },
       { title: "Import", text: "Add many books at once from a spreadsheet or another shop system.", at: ["Import"] },
     ],
   },
   discounts: {
     intro: "Codes and offers that take money off, now or between dates you pick.",
     parts: [
-      { title: "Your discounts", text: "Each one says what it takes off and whether it's on, paused or ended.", at: ["$.rp-page-body ul", "$.rp-page-body table", "Active"] },
+      { title: "Your discounts", text: "Colour means it's working now; white means paused or ended. The right side counts how often it was used.", at: ["$.dt-list", "$.rp-page-body ul", "$.rp-page-body table", "Active"] },
       { title: "New discount", text: "Make a code, an automatic offer, or free shipping.", at: ["New discount"] },
       { title: "The ⋯ menu", text: "Pause, copy, share or delete a discount.", at: ["⋯"] },
       { title: "Bring codes over", text: "Moving from another shop? Bring your codes with you.", at: ["Bring codes over"] },
@@ -129,7 +130,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   giftCards: {
     intro: "Gift cards people bought, and ones you gave away, with what's left on each.",
     parts: [
-      { title: "Your cards", text: "The last four characters, who has it and its balance. Click one for its history.", at: ["$.rp-page-body ul", "$.rp-page-body table"] },
+      { title: "Your cards", text: "Who has it, the last four characters and what is left. Click one for its history.", at: ["$.gc-list", "$.rp-page-body ul", "$.rp-page-body table"] },
       { title: "Issue gift card", text: "Give someone a card, as a thank-you or a refund.", at: ["Issue gift card"] },
       { title: "Bring gift cards over", text: "Moving from another shop? Bring your cards and balances with you.", at: ["Bring gift cards over"] },
     ],
@@ -138,7 +139,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Extra groups of products, like Staff picks or Gifts under $40. Each one gets its own page on your website.",
     parts: [
       { title: "New collection", text: "Name it, then add products and drag them into the order shoppers see.", at: ["New collection"] },
-      { title: "Your collections", text: "Click one to change its picture, description, search words or products.", at: ["Your collections"] },
+      { title: "Your collections", text: "Click one to change its picture, description, search words or products.", at: ["$.cv-list"] },
       { title: "From the product list", text: "Tick products on the list, then More › Add to collection.", at: ["New collection"] },
     ],
   },
@@ -146,8 +147,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "What customers say about your books. Nothing shows on your website until you approve it.",
     parts: [
       { title: "Waiting", text: "New reviews land here. Approve them, or hide the ones you don't want shown.", at: ["Waiting"] },
-      { title: "Views", text: "Switch between waiting, published, hidden or all.", at: [TABS] },
-      { title: "Search and stars", text: "Find a review by words or by its star rating.", at: ["Search reviews", "All ratings"] },
+      { title: "Views", text: "Switch between waiting, published, hidden or all.", at: ["$.rp-listcard .rp-ftabs"] },
+      { title: "Search and stars", text: "Find a review by words or by its star rating.", at: ["Search reviews", "Stars"] },
     ],
   },
   messages: {
@@ -225,7 +226,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   channels: {
     intro: "Places your books can show up besides your website: Facebook, Instagram, Pinterest, TikTok and Google.",
     parts: [
-      { title: "Your website", text: "Always on. This is your own shop.", at: ["Your website"] },
+      { title: "Your website", text: "Always on. This is your own shop.", at: ["$.sc-site"] },
       { title: "Connected places", text: "Each one says whether it's connected and when your books were last sent.", at: ["Facebook & Instagram"] },
       { title: "Connect", text: "Sign in once to list your books there.", at: ["Connect"] },
     ],
@@ -424,27 +425,28 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "stockroom/shipping": {
-    intro: "Postage and labels for parcels that aren't website orders, such as copies for stockists.",
+    intro: "Paid orders that have waited three days or more to be posted, and parcels that cost more to send than the customer paid.",
     parts: [
-      { title: "Parcels", text: "Each parcel, who it's to and whether it's gone.", at: [TABLE] },
-      { title: "Buy label", text: "Print a label for a parcel that's ready.", at: ["Buy label"] },
+      { title: "First to post", text: "The order that has waited longest, with its label one press away.", at: ["$.rp-board"] },
+      { title: "Lost on postage", text: "How much more you paid than your customers did. If it keeps growing, raise that rate in Settings › Shipping.", at: ["Lost on postage"] },
+      { title: "Buy label", text: "Print a label for any parcel on the list.", at: ["$.rp-listcard"] },
     ],
   },
   "stockroom/consignment": {
     intro: "Shops holding your copies: what they have, what they sold and what they owe you.",
     books: "Bookshops holding your copies: what they have, what they sold and what they owe you.",
     parts: [
-      { title: "Totals", text: "Copies out, sold but not paid, and settled this year.", at: ["$.rp-sk-tiles"] },
-      { title: "Stockists", text: "Each shop, what they owe and when you last settled.", at: ["Stockists"] },
-      { title: "Settle or bill", text: "One button per shop: settle up, or send them an invoice.", at: ["Action"] },
+      { title: "Totals", text: "What they owe you, what is on their shelves, and settled this year.", at: ["$.rp-board"] },
+      { title: "Stockists", text: "Each shop, what they owe and when you last settled.", at: ["$.rp-listcard"] },
+      { title: "Settle or bill", text: "One button per shop: settle up, or send them an invoice.", at: ["Settle", "Bill them", "$.rp-listcard"] },
       { title: "Each stockist", text: "Tap a shop to see its invoices and every copy sent out, sold or returned.", at: ["Stockists"] },
     ],
   },
   "stockroom/invoices": {
     intro: "Invoices for stockists and buyers: make them, send them, chase them and mark them paid.",
     parts: [
-      { title: "Totals", text: "What's owed, what's late and what came in this month.", at: ["Outstanding", "Overdue"] },
-      { title: "Filters", text: "Drafts, sent, overdue or paid.", at: ["All"] },
+      { title: "Totals", text: "Who is late, what isn't due yet and what came in this month.", at: ["$.rp-board"] },
+      { title: "Filters", text: "Late, sent, drafts or paid.", at: ["$.rp-ftabs"] },
       { title: "Create invoice", text: "Make a new invoice from your books and prices.", at: ["Create invoice"] },
       { title: "Reminders", text: "Gentle emails for invoices that are late.", at: ["Reminders"] },
       { title: "Letterhead", text: "Your logo and details on every invoice.", at: ["Letterhead"] },

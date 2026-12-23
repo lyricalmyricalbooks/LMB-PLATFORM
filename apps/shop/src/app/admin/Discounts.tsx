@@ -3,7 +3,10 @@ import { NEW_DISCOUNT_KEY } from "./searchActions";
 import { useState, useEffect, useMemo } from "react";
 import { Link2, Plus, Trash2, Upload } from "lucide-react";
 import { DiscountMoveDialog } from "./DiscountMoveDialog";
-import { FilterTiles, MoreMenu } from "./riso/calm";
+import { MoreMenu } from "./riso/calm";
+import { FilterTabs, Meter } from "./riso/board";
+import { discountTicket } from "./discountTicket";
+import "./marketing.css";
 import { adminApi } from "./api";
 import toast from "react-hot-toast";
 import { discountCategoryChoices } from "../features/site/discountCategories";
@@ -483,14 +486,11 @@ export function Discounts() {
     return [...discounts].sort((a, b) => rank[state(a).key] - rank[state(b).key] || String(discountName(a) || "").localeCompare(String(discountName(b) || "")));
   }, [discounts]);
 
-  // The tiles are the list's filters (one page shape, as on Orders and Customers).
+  // Live, scheduled, paused, ended: the tabs above the tickets.
   const [show, setShow] = useState<"all" | "active" | "scheduled" | "paused" | "ended">("all");
   const kindOf = (d: any) => { const k = state(d).key; return k === "expired" || k === "exhausted" ? "ended" : k; };
   const countOf = (k: string) => discounts.filter((d) => kindOf(d) === k).length;
   const shownRows = show === "all" ? rows : rows.filter((d) => kindOf(d) === show);
-
-  /** The small line under a name: what it takes off and its dates (describeDiscount carries "until …"). */
-  const subline = (d: any) => [isAutomatic(d) ? "Automatic offer" : "", w(describeDiscount(d, books || []))].filter(Boolean).join(" · ");
 
   const edit = (d: any) => { setEditing(d); setFormOpen(true); };
   const actionsOf = (d: any) => (
@@ -525,26 +525,33 @@ export function Discounts() {
         </SectionCard>
       ) : (
         <>
-        <FilterTiles label="Which discounts" value={show} onChange={setShow} tiles={[
-          { id: "all", label: "All", count: discounts.length },
-          { id: "active", label: "Live", count: countOf("active"), tone: countOf("active") ? "mint" : undefined, note: "Working now" },
-          { id: "scheduled", label: "Scheduled", count: countOf("scheduled"), note: "Starting later" },
-          { id: "paused", label: "Paused", count: countOf("paused"), note: "Switched off" },
-          { id: "ended", label: "Ended", count: countOf("ended"), note: "Past or used up" },
-        ]} />
-        {shownRows.length === 0 ? <SectionCard><EmptyState icon="🏷️" title="None like that" description="Tap another tile to see your other discounts." /></SectionCard> :
-        <ul className="rp-listcard" aria-label="Discounts">
+        <div className="rp-ftabs-bar">
+          <FilterTabs label="Which discounts" value={show} onChange={setShow} tabs={[
+            { id: "all", label: "All", count: discounts.length },
+            { id: "active", label: "Live", count: countOf("active") },
+            { id: "scheduled", label: "Scheduled", count: countOf("scheduled") },
+            { id: "paused", label: "Paused", count: countOf("paused") },
+            { id: "ended", label: "Ended", count: countOf("ended") },
+          ]} />
+        </div>
+        {shownRows.length === 0 ? <SectionCard><EmptyState icon="🏷️" title="None like that" description="Pick another filter to see your other discounts." /></SectionCard> :
+        <ul className="dt-list" aria-label="Discounts">
           {shownRows.map(d => {
-            const s = state(d);
-            const ended = s.key === "expired";
+            const t = discountTicket(d, books || []);
+            const auto = isAutomatic(d);
             return (
-              <li key={d.id}>
-                <button type="button" className="rp-listcard-main" onClick={() => edit(d)} aria-label={`Edit ${discountName(d)}`}>
-                  <span className={isAutomatic(d) ? "rp-listcard-name" : "rp-listcard-name is-code"}>{discountName(d)}</span>
-                  <span className="rp-listcard-sub">{subline(d)}</span>
-                </button>
-                <StatusBadge tone={ended ? "neutral" : s.tone} glyph={false}>{ended ? "Ended" : s.label}</StatusBadge>
-                {actionsOf(d)}
+              <li key={d.id} className="dt" data-tone={t.live ? (auto ? "sky" : "mint") : undefined} onClick={() => edit(d)}>
+                <div className="dt-main">
+                  <h2 className="dt-offer">{t.offer}</h2>
+                  <p className="dt-who">{w(t.who)}{auto && t.live ? ", applies by itself" : ""}</p>
+                  <button type="button" className={auto ? "dt-name" : "dt-name is-code"} aria-label={`Edit ${discountName(d)}`} onClick={(e) => { e.stopPropagation(); edit(d); }}>{discountName(d)}</button>
+                </div>
+                <div className="dt-stub">
+                  <div className="dt-top"><strong className="dt-used">{t.used.toLocaleString("en-US")}</strong><span onClick={(e) => e.stopPropagation()}>{actionsOf(d)}</span></div>
+                  <span className="dt-of">{t.limit ? `of ${t.limit.toLocaleString("en-US")} used` : "used"}</span>
+                  {t.limit > 0 && <Meter value={t.used} of={t.limit} label={`${t.used} of ${t.limit} used`} />}
+                  <span className="dt-when">{t.when}</span>
+                </div>
               </li>
             );
           })}

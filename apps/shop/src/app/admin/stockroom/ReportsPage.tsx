@@ -2,11 +2,13 @@
 // days and the year-end tax pack (one zip for the accountant). Figures: moneyStatements.ts (pure). Opening the page also
 // refreshes the bookkeeper's copy of these reports (bookkeeperReports.ts), because the bookkeeper can't read the records.
 import { useEffect, useMemo, useState } from "react";
-import { fmt, fmtD } from "@stockroom/money.js";
+import { fmt } from "@stockroom/money.js";
 import type { ReactNode } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
-import { DataTable, EmptyState, PageActions, PrimaryButton, SecondaryButton, SectionCard, TextField } from "../riso/components";
+import { EmptyState, GhostButton, PageActions, PrimaryButton, SecondaryButton, SectionCard, TextField } from "../riso/components";
+import { Board, BoardTile } from "../riso/board";
+import { BalanceBars, shortDay } from "./MoneyBars";
 import { shopProfile } from "../../../lib/shopProfile";
 import { DEFAULT_SHOP_NAME } from "../../../shared/shopIdentity";
 import { getOrdersCached } from "../ordersCache";
@@ -18,7 +20,7 @@ import { moneyYears, useMoneyYear, YearSwitch } from "./YearSwitch";
 import { ledgerCsvFile, sourcesOf, taxCenterModel } from "./moneyReports";
 import { yearReportCsv } from "./yearReport";
 import { taxSeasonExport } from "./taxSeason";
-import { balanceSheet, balanceSheetCsv, balanceSheetPage, cashForecast, dayKey, forecastCsv, taxPackFiles, type Forecast, type StatementInput } from "./moneyStatements";
+import { balanceSheet, balanceSheetCsv, balanceSheetPage, cashForecast, dayKey, forecastCsv, taxPackFiles, type StatementInput } from "./moneyStatements";
 import { saveBookkeeperReports } from "./bookkeeperReports";
 import type { NativePageProps } from "./nativePages";
 import { stockroomApi, type StockroomRecords } from "./stockroomData";
@@ -38,33 +40,6 @@ function printPage(html: string, title: string) {
   document.body.appendChild(frame);
 }
 
-/** Cash at the end of each week, as bars; below zero is drawn under the line. The list under it says the same in words. */
-export function ForecastChart({ forecast, money }: { forecast: Forecast; money: (n: number) => string }) {
-  const values = forecast.weeks.map((w) => w.balance);
-  const top = Math.max(1, ...values, forecast.startCash);
-  const bottom = Math.min(0, ...values);
-  const W = 640, H = 180, pad = 22, slot = (W - pad) / Math.max(1, values.length), bar = Math.max(4, Math.min(28, slot - 8));
-  const y = (v: number) => 8 + ((top - v) / (top - bottom || 1)) * (H - pad - 8);
-  return (
-    <div>
-      <p className="rp-money-legend"><span><i className="rp-in" style={{ background: "var(--rp-success)" }} />Cash at the end of the week</span><span><i style={{ background: "var(--rp-danger)" }} />Below zero</span></p>
-      <svg className="rp-money-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Cash at the end of each week for the next 90 days">
-        <line x1={pad} x2={W} y1={y(0)} y2={y(0)} />
-        {forecast.weeks.map((w, i) => {
-          const x = pad + i * slot + (slot - bar) / 2;
-          const v = w.balance;
-          return (
-            <g key={w.start}>
-              <rect className={v < 0 ? "rp-out" : "rp-in"} x={x} y={Math.min(y(v), y(0))} width={bar} height={Math.max(1, Math.abs(y(v) - y(0)))}><title>{`Week of ${w.start}: ${money(v)}`}</title></rect>
-              {i % 2 === 0 && <text x={x + bar / 2} y={H - 6} textAnchor="middle">{w.start.slice(5)}</text>}
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
-
 /** The balance sheet as the two-part table the P&L uses. Shared with the bookkeeper's desk. */
 export function SheetTable({ sheet, money }: { sheet: ReturnType<typeof balanceSheet>; money: (n: number) => string }) {
   return (
@@ -82,6 +57,9 @@ export function SheetTable({ sheet, money }: { sheet: ReturnType<typeof balanceS
   );
 }
 
+/** Dated money shown before "Show all", about the height of the balance sheet beside it. */
+const SOON = 7;
+
 const SOURCE_WORDS: Record<string, string> = { invoice: "Invoice", repeat: "Repeating invoice", bill: "Bill", recurring: "Recurring", pending: "Expected cost", tax: "Sales tax", sales: "Usual sales" };
 
 /** `embedded`: the Reports tab of Tax & Bookkeeping, whose header already has the year and Log expense; the tax pack's
@@ -95,6 +73,7 @@ export function ReportsView({ records, orders, now, embedded = false, children }
   const years = useMemo(() => moneyYears(allRows.map((r: Row) => r.date), now), [allRows, now]);
   const [year, setYear] = useMoneyYear(years, now);
   const [asOf, setAsOf] = useState(today);
+  const [allSoon, setAllSoon] = useState(false);
   const sheet = useMemo(() => balanceSheet(input, asOf || today), [input, asOf, today]);
   const forecast = useMemo(() => cashForecast(input), [input]);
   const cur = sheet.currency;
@@ -142,7 +121,7 @@ export function ReportsView({ records, orders, now, embedded = false, children }
 
   const low = forecast.lowest;
   const packCard = (
-      <SectionCard title={`Tax pack for ${year}`} description="One zip for tax time: reports, ledger, sales tax and every receipt."
+      <SectionCard title={`Tax pack for ${year}`} description="Everything for tax time in one zip." collapsible={false}
         actions={embedded ? <PrimaryButton size="sm" onClick={() => void downloadPack()} disabled={packNote?.tone === "busy"}>Download tax pack</PrimaryButton> : undefined}>
         <ul className="rp-bk-reports">
           <li><div><strong>Reports</strong><span>Profit and loss, balance sheet, expenses by category and the year report.</span></div></li>
@@ -158,41 +137,51 @@ export function ReportsView({ records, orders, now, embedded = false, children }
         <YearSwitch years={years} year={year} onYear={setYear} />
         <PrimaryButton onClick={() => void downloadPack()} disabled={packNote?.tone === "busy"}>Download tax pack</PrimaryButton>
       </PageActions>}
-      <div className="rp-bk-tiles">
-        <div className="rp-tax-tile" data-tone="sky"><p className="rp-tax-tile-label">Cash today</p><p className="rp-tax-tile-value">{money(forecast.startCash)}</p><p className="rp-tax-tile-foot">From your records</p></div>
-        <div className="rp-tax-tile"><p className="rp-tax-tile-label">You own</p><p className="rp-tax-tile-value">{money(sheet.totalAssets)}</p><p className="rp-tax-tile-foot">You owe {money(sheet.totalLiabilities)}</p></div>
-        <div className="rp-tax-tile" data-tone="apricot"><p className="rp-tax-tile-label">In 90 days</p><p className="rp-tax-tile-value">{money(forecast.endCash)}</p>
-          <p className="rp-tax-tile-foot">{low.balance < 0 ? `Below zero the week of ${low.week}` : `Lowest ${money(low.balance)}`}</p></div>
+      <Board stack label="Your cash and what the business is worth">
+        <BoardTile title="Cash, next 90 days" aside="From your records" tone="mint" >
+          <p className="rp-btile-big">{money(forecast.startCash)} <small>today</small></p>
+          <p className="rp-btile-line">Usual sales bring in about {money(forecast.weeklySales)} a week.</p>
+          <BalanceBars forecast={forecast} money={money} />
+          <div className="rp-btile-foot">
+            <SecondaryButton size="sm" aria-label="Spreadsheet of the next 90 days" onClick={() => downloadCsv(forecastCsv(forecast, pressName()), `${stem}_Cash_forecast_${forecast.start}.csv`)}>Spreadsheet</SecondaryButton>
+          </div>
+        </BoardTile>
+        <BoardTile title="In 90 days" tone={low.balance < 0 ? "apricot" : undefined} phone>
+          <p className="rp-btile-big" data-size="money">{money(forecast.endCash)}</p>
+          <p className="rp-btile-note">{low.balance < 0 ? `Below zero the week of ${shortDay(low.week)}` : `Never under ${money(low.balance)}`}</p>
+        </BoardTile>
+        <BoardTile title="Your share of the business" phone>
+          <p className="rp-btile-big" data-size="money">{money(sheet.equity)}</p>
+          <p className="rp-btile-note">What you own, less what you owe</p>
+        </BoardTile>
+      </Board>
+      {forecast.notes.map((n) => <p key={n} className="rp-money-note" role="status">{n}</p>)}
+
+      {embedded && <div className="rp-bk-pair">{packCard}{children}</div>}
+
+      <div className="rp-bk-pair">
+        <SectionCard title="Balance sheet" collapsible={false}
+          actions={<>
+            <SecondaryButton size="sm" onClick={() => downloadCsv(balanceSheetCsv(sheet, pressName()), `${stem}_Balance_sheet_${sheet.asOf}.csv`)}>Spreadsheet</SecondaryButton>
+            <SecondaryButton size="sm" onClick={() => printPage(balanceSheetPage(sheet, pressName(), money), "Balance sheet")}>Print or save PDF</SecondaryButton>
+          </>}>
+          <div className="rp-filter-bar"><TextField label="As of" type="date" value={asOf} max={today} onChange={(e) => setAsOf(e.target.value || today)} /></div>
+          <SheetTable sheet={sheet} money={money} />
+          {sheet.notes.map((n) => <p key={n} className="rp-money-note" role="status">{n}</p>)}
+        </SectionCard>
+
+        <SectionCard title="Coming up" description="Money with a date in the next 90 days." collapsible={false}>
+          {items.length ? <ul className="rp-soon">
+            {(allSoon ? items : items.slice(0, SOON)).map((it) => (
+              <li key={`${it.date}:${it.source}:${it.label}:${it.amount}`}>
+                <span><strong>{it.label}</strong><span>{SOURCE_WORDS[it.source]} · {it.late ? "late" : shortDay(it.date)}</span></span>
+                <span className={it.kind === "in" ? "rp-money-in" : "rp-money-out"}>{it.kind === "in" ? "+" : "-"}{money(it.amount)}</span>
+              </li>
+            ))}
+          </ul> : <EmptyState inline title="Nothing dated in the next 90 days" description="Unpaid invoices, recurring costs and expected costs show here." />}
+          {!allSoon && items.length > SOON && <GhostButton size="sm" onClick={() => setAllSoon(true)}>Show all {items.length}</GhostButton>}
+        </SectionCard>
       </div>
-
-      {embedded && <>{packCard}{children}</>}
-
-      <SectionCard title="Balance sheet" description="What the business owns and owes on the day you pick."
-        actions={<>
-          <SecondaryButton size="sm" onClick={() => downloadCsv(balanceSheetCsv(sheet, pressName()), `${stem}_Balance_sheet_${sheet.asOf}.csv`)}>Spreadsheet</SecondaryButton>
-          <SecondaryButton size="sm" onClick={() => printPage(balanceSheetPage(sheet, pressName(), money), "Balance sheet")}>Print or save PDF</SecondaryButton>
-        </>}>
-        <div className="rp-filter-bar"><TextField label="As of" type="date" value={asOf} max={today} onChange={(e) => setAsOf(e.target.value || today)} /></div>
-        <SheetTable sheet={sheet} money={money} />
-        {sheet.notes.map((n) => <p key={n} className="rp-money-note" role="status">{n}</p>)}
-      </SectionCard>
-
-      <SectionCard title="Cash flow, next 90 days" description="Today's cash, plus what's coming in, less what's going out."
-        actions={<SecondaryButton size="sm" onClick={() => downloadCsv(forecastCsv(forecast, pressName()), `${stem}_Cash_forecast_${forecast.start}.csv`)}>Spreadsheet</SecondaryButton>}>
-        <ForecastChart forecast={forecast} money={money} />
-        <p className="rp-money-foot">Usual sales: about <strong>{money(forecast.weeklySales)}</strong> a week, from the last 90 days.</p>
-        {forecast.notes.map((n) => <p key={n} className="rp-money-note" role="status">{n}</p>)}
-      </SectionCard>
-      <SectionCard title="Coming up" flush>
-        <DataTable stackOnPhone caption="Money coming in and going out in the next 90 days" rowKey={(it) => `${it.date}:${it.source}:${it.label}:${it.amount}`} rows={items}
-          empty={<EmptyState inline title="Nothing dated in the next 90 days" description="Unpaid invoices, recurring costs and expected costs show here." />}
-          columns={[
-            { key: "d", header: "Date", render: (it) => <>{fmtD(it.date)}{it.late && <span className="rp-money-sub"> late</span>}</> },
-            { key: "w", header: "What", lead: true, render: (it) => it.label },
-            { key: "s", header: "Kind", render: (it) => SOURCE_WORDS[it.source] },
-            { key: "a", header: cur, numeric: true, render: (it) => <span className={it.kind === "in" ? "rp-money-in" : "rp-money-out"}>{it.kind === "in" ? "+" : "-"}{money(it.amount)}</span> },
-          ]} />
-      </SectionCard>
 
       {!embedded && packCard}
     </div>

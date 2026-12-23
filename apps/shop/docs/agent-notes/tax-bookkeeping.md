@@ -7,7 +7,7 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   (`seasonCard` prop). The old Next filing tile was dropped: the due date sits in the first tile. The in-person tax form
   now opens in a dialog from "Change".
 - **Bookkeeping** (`stockroom/TaxCenterPage.tsx`, BOOK_PARTS): one More menu (export, Log several at once, Note a cost to
-  come). Overview: four tiles, P&L, top 7 categories, Cash flow, reports as rows. Transactions: `.rp-bk-pair` of
+  come). Overview: a board (Net profit, Revenue, Expenses; see `admin/2026-12-23-boards.md`), P&L, top 7 categories, Cash flow, reports as rows. Transactions: `.rp-bk-pair` of
   `BankFeed variant="review"` and `ReconcileView variant="list"`, then the ledger (search + Everything/Money in/Money out).
   Expenses: `GapsCard tone="apricot"` beside "Waiting for you" (`PendingExpensesCard`/`EmailReceipts variant="waiting"`),
   then `ExpenseTabs` (Recurring / Sorting rules / Trips and mileage). Receipts: `ReceiptsGrid` filters All/Missing/Kept/
@@ -27,7 +27,7 @@ Julian's mockups ("Tax Centre and Bookkeeping UI", project files) rebuilt in the
   noted and possibly missing costs, category checks; one button per row, the rest in ⋯ (set aside, remind me, Ask my
   bookkeeper, Always file like this = a sorting rule from `taxRules.ts`). Tags filter, See all opens a Drawer with tick
   boxes (ask the bookkeeper or set aside several at once). Emailed receipts are rows too (Log cost opens Log expense filled in), and
-  the Revenue, Expenses and Paid to artists tiles open their lists. The tabs carry no counts any more (never show a number twice).
+  the board's buttons (See the sales, Add receipts, See artists) open their lists. The tabs carry no counts any more (never show a number twice).
 - Every download lives in Reports (tax pack first, then Your records, stock value, card fees). The Tax centre's own
   Download summary is gone on this page; its figures are in the tax pack.
 - One picker on every tab: `2026 · Whole year`, narrowed to Q1-Q4 (`MoneyPeriodMenu`, `useMoneyQuarter` in

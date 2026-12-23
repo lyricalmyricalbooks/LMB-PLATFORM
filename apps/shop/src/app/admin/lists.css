@@ -1,0 +1,78 @@
+/* Reorder, Stockists, Reviews and Collections (full restyle, 23 December 2026), on riso/board.tsx. Tokens only. */
+.rp-listtable .ls-pic { width: 1%; padding-right: 4px; }
+.ls-weeks { width: 26%; }
+.ls-weeks .rp-meter { height: 10px; margin-bottom: 6px; border-radius: 4px; color: var(--rp-text); }
+.ls-weeks[data-tone="danger"] .rp-meter { background: var(--rp-danger-tint); }
+.ls-weeks b { font-weight: 600; font-size: 14px; }
+.ls-order { font-size: 20px; letter-spacing: -0.02em; }
+.rp-btile :is(.rp-photostack, .rp-initialstack) { margin-top: auto; padding-top: 18px; }
+.rp-btile[data-tone="sky"] .rp-photostack .rp-photo { box-shadow: 0 0 0 2px var(--rp-tile-sky); }
+.rp-btile[data-tone] .rp-tilelist button:hover { background: color-mix(in srgb, var(--rp-on-tile) 9%, transparent); }
+.rp-btile[data-tone] .rp-tilelist-note[data-warn] { color: inherit; opacity: 1; }
+.ls-acts { white-space: nowrap; text-align: right !important; }
+.ls-quiet { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+
+.ls-losses { display: grid; gap: 8px; margin: auto 0 0; padding: 16px 0 0; list-style: none; font-size: 14px; line-height: 1.35; }
+.ls-losses li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ls-losses small { display: block; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.ls-losses b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Reviews */
+.rv-stars { display: inline-flex; gap: 2px; color: var(--rp-text); }
+.rv-stars i { display: inline-flex; color: var(--rp-border-strong); }
+.rp-btile[data-tone] .rv-stars { color: inherit; }
+.rv-score { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 48px; align-items: center; margin: auto 0; }
+.rp:not(.studio-editor) .rv-score .rp-btile-big { margin: 0 0 12px; font-size: clamp(64px, 7vw, 96px); line-height: 0.9; }
+.rv-spread { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.rv-spread li { display: grid; grid-template-columns: 52px minmax(0, 1fr) 24px; align-items: center; gap: 12px; font-size: var(--rp-text-sm); line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rv-spread .rp-meter { height: 10px; border-radius: 4px; }
+.rv-spread li > :last-child { text-align: right; font-weight: 600; }
+.rv-quote { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; margin: 12px 0 0 !important; font: 500 19px/1.35 var(--rp-font-body); letter-spacing: -0.015em; }
+.rv-by { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 16px; font-size: var(--rp-text-sm); line-height: 1.35; }
+.rv-by strong { display: block; font-size: 14px; }
+.rv-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 52px; padding: 6px 24px; border-bottom: 1px solid var(--rp-divider); }
+.rv-list { margin: 0; padding: 0; list-style: none; }
+.rv-list > li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 22px 24px; border-bottom: 1px solid var(--rp-divider); }
+.rv-list > li:last-child { border-bottom: 0; }
+.rv-list .rp-check { padding-top: 0; }
+.rv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.rp:not(.studio-editor) .rv-title { margin: 10px 0 0; font: 600 16px/1.35 var(--rp-font-body); letter-spacing: -0.01em; }
+.rv-body { max-width: 68ch; margin: 6px 0 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.rv-who { margin: 10px 0 0; font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.rv-who strong { color: var(--rp-text); font-weight: 600; }
+.rv-who a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.rv-reply { max-width: 68ch; margin: 14px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--rp-surface-2); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.rv-reply strong { display: block; font-size: var(--rp-text-sm); }
+.rv-acts { display: flex; align-items: center; gap: 8px; }
+.rv-more { padding: 14px 24px 8px; }
+
+/* Collections as covers */
+.cv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.cv { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 10px; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
+.cv:hover .cv-name { text-decoration: underline; text-underline-offset: 3px; }
+.cv:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.cv-art { position: relative; display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; height: 220px; overflow: hidden; border-radius: 18px; }
+.cv-art > :first-child { grid-row: 1 / -1; }
+.cv-art[data-n="1"] { grid-template-columns: 1fr; }
+.cv-art[data-n="2"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+.cv-art .rp-photo { width: 100%; height: 100%; min-height: 0; border-radius: 0; font-size: 32px; }
+.cv-art .rp-badge { position: absolute; z-index: 1; top: 12px; left: 12px; }
+.cv-none { display: grid; place-items: center; background: var(--rp-surface-2); color: var(--rp-text-muted); font-size: var(--rp-text-sm); }
+.cv-words { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 3px 12px; padding: 14px 10px 10px; }
+.cv-name { font: 600 17px/1.3 var(--rp-font-body); letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.cv-count, .cv-sub { font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); }
+.cv-count { white-space: nowrap; }
+.cv-sub { grid-column: 1 / -1; overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+  .rv-score { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  /* On a phone the row appears once a review is ticked, so the list starts higher. */
+  .rv-pick { padding-inline: 14px; }
+  .rv-pick:not([data-on]) { display: none; }
+  .rv-list > li { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 18px 14px; }
+  .rv-list > li > .rp-photo { display: none; }
+  .rv-acts { grid-column: 1 / -1; flex-wrap: wrap; }
+  .cv-list { gap: 12px; }
+  .cv-art { height: 190px; }
+  .ls-weeks { width: auto; }
+}

@@ -20,7 +20,8 @@ const MEDIUM_WORDS: Record<string, string> = {
 };
 
 export interface Pair { cur: number; prev: number }
-export interface Row { key: string; label: string; value: number; sub?: string; extra?: string }
+export interface Row { key: string; label: string; value: number; sub?: string; extra?: string;
+  /** Products only: how many were bought in the period. */ sold?: number }
 export interface Bar { key: string; label: string; visitors: number; orders: number }
 
 export interface AnalyticsModel {
@@ -134,7 +135,7 @@ export function analyticsModel(input: {
     : null;
 
   const products: Row[] | null = recorded("bookViews")
-    ? bookInterest(sumMap(rows, "bookViews"), cur, books).rows.slice(0, 8).map(r => ({ key: r.id, label: r.title, value: r.views, sub: r.sold ? `${r.sold} sold` : "None sold yet", extra: r.viewToSale !== null && r.sold ? `${r.viewToSale.toFixed(1)}%` : undefined }))
+    ? bookInterest(sumMap(rows, "bookViews"), cur, books).rows.slice(0, 8).map(r => ({ key: r.id, label: r.title, value: r.views, sold: r.sold, sub: r.sold ? `${r.sold} sold` : "None sold yet", extra: r.viewToSale !== null && r.sold ? `${r.viewToSale.toFixed(1)}%` : undefined }))
     : null;
 
   const devices: Row[] | null = google
