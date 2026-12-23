@@ -4,7 +4,7 @@
 // (admin/helper/showShop.ts), so the figures never go to the AI.
 "use strict";
 const { WAYS, waysAllowed, waysIn } = require("../shared/waysToSell");
-const { refuse, text, given, yes } = require("./common");
+const { refuse, given, yes } = require("./common");
 const { lower } = require("./people");
 
 const CALLED = [[/event|ticket/, "events"], [/class|workshop/, "classes"], [/digital|download/, "digital"], [/giving|donat|tip/, "giving"], [/member|subscri/, "memberships"], [/rent/, "rentals"]];

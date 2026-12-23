@@ -405,7 +405,7 @@ export const TASKS = [
   t("Which customers haven't been back for ages?", act("customer.show", { about: "quiet" })),
   t("What has Jane Doe bought from me?", act("customer.show", { about: "person", customer: "Jane Doe" }), act("customer.show", { customer: "Jane Doe" })),
   t("Show me my latest order", act("order.show", { order: "latest" })),
-  t("Who is order 1042 for?", act("order.show", { order: "1042" }), act("customer.show", { about: "person", order: "1042" }), act("customer.show", { order: "1042" })),
+  desk(t("Who is order 2002 for?", act("order.show", { order: "2002" }), act("customer.show", { about: "person", order: "2002" }), act("customer.show", { order: "2002" }))),
   t("Email everyone who has bought from me that the cedar candle is back", act("newsletter.draft", { subject: "The cedar candle is back", body: "It's back.", to: "buyers", products: "cedar" }), act("newsletter.draft", { subject: "The cedar candle is back", body: "It's back.", to: "buyers" })),
   t("What still needs doing before I can close my books for the year?", act("money.show", { about: "sort_out" })),
   t("How much profit did I make this month?", act("money.show", { about: "year", period: "2026-12" })),
