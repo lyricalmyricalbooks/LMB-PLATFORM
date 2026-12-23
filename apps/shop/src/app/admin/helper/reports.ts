@@ -11,7 +11,7 @@ import { shopDate } from "../../../shared/preorder";
 
 export type ReportRow = { title: string; detail?: string; figure?: string; /** A page, or `orders/<id>`. */ open?: string };
 export type ReportNext = { label: string; does: "restock" | "sale" | "orders" | "seo" } | { label: string; open: string };
-export type Report = { title: string; intro?: string; groups: { heading?: string; rows: ReportRow[] }[]; /** What Copy puts on the clipboard. */ copy?: string; next?: ReportNext[] };
+export type Report = { /** What the coloured tile says it is about (tiles.tsx). */ tone?: "mint" | "apricot" | "sky" | "lilac"; title: string; intro?: string; groups: { heading?: string; rows: ReportRow[] }[]; /** What Copy puts on the clipboard. */ copy?: string; next?: ReportNext[] };
 
 const SHOWN = 12;
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
@@ -21,6 +21,7 @@ export function restockReport(rows: ReorderRow[], { reorderTab }: { reorderTab?:
   const wanted = rows.filter((r) => r.suggested > 0);
   if (!wanted.length) return { title: "Nothing to restock", intro: "Everything you count is above its low point, at the pace it's selling.", groups: [] };
   return {
+    tone: "sky",
     title: `${many(wanted.length, "product")} to restock`,
     intro: "Enough to cover about 12 weeks at the pace they're selling.",
     groups: [{ rows: [
@@ -58,6 +59,7 @@ export function ordersReport(orders: Order[], now = Date.now()): Report {
   const send = waiting.filter((o: any) => !seen.has(String(o.id)));
   if (!problems.length && !send.length) return { title: "No orders need you", intro: "Everything paid has gone out, and nothing is stuck.", groups: [] };
   return {
+    tone: "apricot",
     title: `${many(problems.length + send.length, "order")} ${problems.length + send.length === 1 ? "needs" : "need"} you`,
     groups: [
       ...(problems.length ? [{ heading: "Sort out first", rows: [...problems.slice(0, SHOWN), ...rest(problems.length - SHOWN, "Open Orders to see them all.")] }] : []),

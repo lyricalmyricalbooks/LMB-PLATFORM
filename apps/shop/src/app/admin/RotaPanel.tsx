@@ -12,6 +12,8 @@ import { cleanRotaShift, rotaMinutes, timeOffWhen, MAX_NOTE, type RotaShift, typ
 import { hoursText } from "../../shared/timeClock";
 import { weekStartOf, weekText } from "./bookingsView";
 import { STATUS_WORDS } from "./DeskPlans";
+import { RotaTop } from "./BookingSetupTops";
+import { Initials } from "./riso/board";
 
 type Person = { email: string; name: string; staffId: string };
 type Planned = RotaShift & { id: string };
@@ -73,15 +75,17 @@ export function RotaPanel({ today, onSettingsChanged }: { today: string; onSetti
 
   return (
     <div className="bkg-rota">
-      <section className="bkg-rota-asks" aria-labelledby="bkg-off-title">
+      {data && data.people.length > 0 && <RotaTop minutes={weekMinutes} waiting={waiting.map((a) => a.name)}
+        days={Array.from({ length: 7 }, (_, i) => ({ day: addDays(monday, i), minutes: data.shifts.filter((s) => s.day === addDays(monday, i)).reduce((n, s) => n + rotaMinutes(s), 0) }))}
+        off={grid.filter((r) => r.cells.some((c) => c.off)).map((r) => r.person.name)} />}
+      {waiting.length > 0 && <section className="bkg-rota-asks" aria-labelledby="bkg-off-title">
         <h2 id="bkg-off-title" className="bkg-figs-title">Time off to answer <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
         <p className="bkg-figs-lead">Your team asks from their own sign-in. Approving gives them the days off, so clients can't make bookings with them then.</p>
-        {!asks ? null : waiting.length === 0 ? (
-          <p className="bkg-shifts-empty">Nothing waiting. New asks come by email too.</p>
-        ) : (
+        {(
           <ul className="bkg-rota-asklist">
             {waiting.map((a) => (
               <li key={a.id} className="bkg-rota-ask">
+                <Initials name={a.name} plain size={44} />
                 <div>
                   <strong>{a.name}</strong>
                   <span>{timeOffWhen(a)}{a.note ? ` · “${a.note}”` : ""}</span>
@@ -96,7 +100,7 @@ export function RotaPanel({ today, onSettingsChanged }: { today: string; onSetti
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       <section className="bkg-rota-week" aria-labelledby="bkg-rota-title">
         <div className="bkg-pay-head">
@@ -114,7 +118,7 @@ export function RotaPanel({ today, onSettingsChanged }: { today: string; onSetti
           <GhostButton icon={<ChevronRight size={18} aria-hidden />} aria-label="Next week" onClick={() => setMonday(addDays(monday, 7))} />
           <span className="rp-grow" />
           {monday !== weekStartOf(today) && <SecondaryButton size="sm" onClick={() => setMonday(weekStartOf(today))}>This week</SecondaryButton>}
-          {data && <span className="bkg-rota-total">{hoursText(weekMinutes)} planned</span>}
+          
         </div>
         {error ? <ErrorState title="The rota couldn't be loaded" description={error} onRetry={() => void load()} />
           : !data ? <LoadingState label="Loading the week…" />
@@ -130,7 +134,7 @@ export function RotaPanel({ today, onSettingsChanged }: { today: string; onSetti
               </div>
               {grid.map((r) => (
                 <div className="bkg-rota-row" role="row" key={r.person.email}>
-                  <span role="rowheader" className="bkg-rota-who"><strong>{r.person.name}</strong><small>{r.minutes ? hoursText(r.minutes) : "No shifts"}</small></span>
+                  <span role="rowheader" className="bkg-rota-who"><Initials name={r.person.name} size={34} /><strong>{r.person.name}</strong><small>{r.minutes ? hoursText(r.minutes) : "No shifts"}</small></span>
                   {r.cells.map((c, i) => (
                     <span role="cell" className="bkg-rota-cell" key={c.day} data-today={c.day === today || undefined}>
                       <em className="bkg-rota-dayname">{WEEKDAYS[i]} {Number(c.day.slice(8))}</em>

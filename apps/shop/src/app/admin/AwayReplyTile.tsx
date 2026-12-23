@@ -1,6 +1,7 @@
 // Bookings › Hours & rules › Away reply (plan 4, 3.7, Beta): while the shop is closed, a message from the website's
 // contact form is answered with these words and the time the shop opens again (functions/awayReply.js).
-import { StatusBadge, TextArea, Toggle } from "./riso/components";
+import { TileTitle } from "./BookingSetupTops";
+import { TextArea, Toggle } from "./riso/components";
 import { awayNow, MAX_AWAY_WORDS, type BookingSettings } from "../../shared/bookingTimes";
 
 const STANDARD = "Thanks for your message. We're closed right now, and we'll answer as soon as we're back.";
@@ -23,7 +24,7 @@ export function AwayReplyTile({ form, zone, onChange }: {
     : "You're closed right now, with no opening hours in the next three weeks. A message sent now gets your away words.";
   return (
     <section className="bkg-tile" data-away-tile>
-      <h2 className="bkg-tile-title">Away reply <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <TileTitle title="Away reply" beta />
       <div className="bkg-form">
         <Toggle label="Answer website messages while you're closed" checked={on} onChange={(awayReply) => onChange({ awayReply, awayWords: form.awayWords })} />
         <p className="bkg-cal-text">
