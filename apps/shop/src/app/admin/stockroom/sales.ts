@@ -6,6 +6,7 @@ import { buildOrderTimeline, recalculateBookStatsFromHistory, type TimelineRow }
 import { describeHistorySearch, filterHistoryRows, historySearchIsActive } from "@stockroom/order-history-search.js";
 import { getBookCurrencyCode, normalizeCurrencyCode, paymentSummary } from "@stockroom/money.js";
 
+import type { TrendSale } from "../salesTrend";
 import type { StockroomRecords } from "./stockroomData";
 
 export type SaleRow = {
@@ -148,3 +149,7 @@ export function salesTotals(rows: SaleRow[]): SalesTotals {
   }
   return totals;
 }
+
+/** The rows as the top of the page reads them (salesTrend.ts): voided sales, gifts and stockists' shipments left out. */
+export const trendSales = (rows: SaleRow[]): TrendSale[] => rows.filter((r) => r.kind === "sale" && !r.voided && !r.gift)
+  .map((r) => ({ date: r.date, channel: r.channel, amount: r.total || 0, cur: r.currency, lines: [{ id: r.bookId, title: r.bookTitle, qty: r.qty }] }));

@@ -2488,6 +2488,23 @@ if (new URLSearchParams(location.search).has("desk")) {
   }
 }
 
+// ── A busy general shop (`?busy=1`): photos, sixty orders, stock at two stores (busyShop.ts), for judging how a page looks.
+if (new URLSearchParams(location.search).get("busy")) {
+  const busy = await import("./busyShop");
+  const api = adminApi as any;
+  const week = api.getFirstWeek;
+  api.getFirstWeek = async () => ({ ...(await week?.()), publishes: "mixed" });
+  (shopProfile as any).sells = "mixed";
+  for (const name of ["getOrders", "getAllOrders", "getFulfillmentOrders", "getRecentFulfillmentOrders"]) api[name] = async () => busy.BUSY_ORDERS;
+  api.getOrderById = async (id: string) => busy.BUSY_ORDERS.find((o) => o.id === id) || null;
+  api.getBooks = async () => busy.BUSY_PRODUCTS;
+  api.getAllBooks = async () => busy.BUSY_PRODUCTS;
+  api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
+  api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
+  const base = stockroomApi.load;
+  stockroomApi.load = async () => busy.busyRecords(await base());
+}
+
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";
   // The admin walkthrough's welcome opens by itself on a first visit; screens and scripts here skip it unless the
