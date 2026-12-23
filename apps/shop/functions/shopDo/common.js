@@ -201,8 +201,23 @@ function lineAt(path, data, at, to, { on, label, show, ...extra }) {
   return { path, at, field: at.join("."), productId: "", variantId: "", from: getAt(data, at), to, product: on, label, ...(show ? { show } : {}), ...extra };
 }
 
-/** "product" and "products" stand for each other: which of the two an action takes is ours to know, not the AI's. */
-const bothNames = (request) => ({ ...request, products: request.products ?? request.product, product: request.product ?? request.products });
+/** "3 pm", "3:00 PM" and "15:00 to 15:45" as the start on a 24-hour clock. Anything else is left for the plan to refuse. */
+function clockTime(value) {
+  const said = /^\s*(\d{1,2})(?:[:.](\d{2}))?\s*([ap])?\.?(?:m\b\.?)?/i.exec(String(value ?? ""));
+  if (!said || (!said[2] && !said[3])) return value;
+  const hour = Number(said[1]), half = said[3]?.toLowerCase();
+  if (Number(said[2] || 0) > 59 || hour > 23 || (half && (hour < 1 || hour > 12))) return value;
+  return `${String(half ? (hour % 12) + (half === "p" ? 12 : 0) : hour).padStart(2, "0")}:${said[2] || "00"}`;
+}
+const TIMES = ["time", "to_time", "end_time", "start", "end"];
+/**
+ * What the AI gave, the way the plans read it. "product" and "products" stand for each other: which of the two an action
+ * takes is ours to know, not the AI's. Times are on the 24-hour clock, though it copies "3:00 pm" from the calendar.
+ */
+const bothNames = (request) => ({
+  ...request, products: request.products ?? request.product, product: request.product ?? request.products,
+  ...Object.fromEntries(TIMES.filter((name) => given(request[name])).map((name) => [name, clockTime(request[name])])),
+});
 
 /** What the plans read from. `assume`: the lines a job's earlier steps will have made by then. */
 function reader({ db, get, assume = [] }) {

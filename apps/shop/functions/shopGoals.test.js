@@ -26,6 +26,8 @@ beforeEach(() => {
 
 describe("a goal", () => {
   it("is shown with its aim and plan, and nothing is counted before the yes", async () => {
+    // A sale that is there already by then is left out; the plan stands.
+    expect((await jobs.propose({ title: "Clear", steps: [sale(15), sale(15, "2027-01-11")], goal: await goals.check(CLEAR) })).steps).toHaveLength(1);
     const plan = await jobs.propose({ title: "Clear out the towels", steps: [sale(15), sale(30, "2027-01-11")], goal: await goals.check(CLEAR) });
     expect(plan.goal).toEqual({ aim: "None left", by: "2027-01-31", start: 40, active: false });
     expect(plan.steps.map((s) => s.on)).toEqual(["2026-12-22", "2027-01-11"]);

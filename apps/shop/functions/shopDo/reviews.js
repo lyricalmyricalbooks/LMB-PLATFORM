@@ -74,7 +74,7 @@ module.exports = {
     "review.decide": { kind: "review", ai: `to (show, hide or delete), ${PICK}, all? ("yes" for every one that fits, else the newest): approve, hide or delete reviews. You can't read what a review says`, plan: decide },
     "review.reply": { kind: "review", ai: `words (the reply, written by you when the owner doesn't give it), ${PICK}: answer the newest review that fits, for everyone to read`, plan: reply },
     "review.pin": { kind: "review", ai: `${PICK}, pinned? ("no" takes it off): keep a review at the top of its product's page`, plan: pin },
-    "message.reply": { ai: "write a reply to a customer's message that is waiting; the owner reads and sends it", plan: async () => ({ run: "reply", tab: "messages", title: "Reply to a customer", button: "Open Messages", rows: [] }) },
+    "message.reply": { ai: "write a reply to a customer's message that is waiting; no fields, and you don't need to see it: the owner reads and sends it", plan: async () => ({ run: "reply", tab: "messages", title: "Reply to a customer", button: "Open Messages", rows: [] }) },
     "message.archive": { kind: "handle", ai: "which (answered or read): put finished messages away", plan: tidy },
   },
 };

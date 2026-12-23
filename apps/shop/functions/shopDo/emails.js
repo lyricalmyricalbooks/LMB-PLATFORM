@@ -67,7 +67,7 @@ module.exports = {
     "email.show": open(`email? (one of ${Object.entries(EMAILS).map(([id, name]) => `${id} = ${name}`).join(", ")}): show which emails the shop sends by itself, or what one says`, show),
     "email.switch": open("email (a name from email.show), on (yes or no): start or stop one of the emails customers get", flip),
     "email.words": open("email, then any of subject?, message?, button?, sign_off?, language? (french), usual? (yes puts the usual words back): what a customer email says. A detail that changes goes in square brackets, like [customer name], [order number] or [tracking link]", words),
-    "email.timing": open("email (review_request, still_thinking, price_drop, first_hello, missed_you), then any of wait_days?, wait_hours?, at_most_every? (days), drop? (smallest price drop, percent): when it goes out", timing),
+    "email.timing": open("email (review_request, still_thinking, price_drop, first_hello, missed_you), then any of wait_days?, wait_hours?, at_most_every? (days), drop? (smallest price drop, percent): when it goes out, for one that is already on. To turn on still_thinking, price_drop, first_hello or missed_you as well, use bringback.set", timing),
     "email.sender": open("name? (who emails are from), replies_to? (an address, or none for the usual): who the shop's emails come from", sender),
     "email.alert": open(`alert (${Object.keys(ALERTS).join(", ")}), on (yes or no): the emails the owner gets`, alert),
     "email.test": open("email, language? (french): send one of the emails to the owner, to look at", test),
