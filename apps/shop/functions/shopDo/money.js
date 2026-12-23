@@ -36,7 +36,8 @@ const paper = (request) => (given(request.file) ? { file: text(request.file, 160
 
 // ── Costs ──
 function expenseLog(ctx, request) {
-  const what = need(request.what, 200, "Say what it was for."), amount = paid(request.amount), currency = code(request.currency), tax = taxOf(request.tax_paid);
+  const what = need(request.what, 200, "Say what it was for."), amount = paid(request.amount), currency = code(request.currency), said = taxOf(request.tax_paid);
+  const tax = said === amount ? null : said; // "$84, tax included": the tax is in there, but not how much
   if (tax !== null && tax >= amount) refuse("The tax is part of the amount, so it must be less.");
   const args = { what, amount, day: past(ctx, request.day), cat: kindOf(request.category), currency, tax, trip: text(request.trip, 80), big: given(request.kept_for_years) && yes(request.kept_for_years), ...paper(request) };
   return card("expenses", "Write down a cost", "addExpense", args, [["For", what], ["Amount", at(amount, currency)], ["Day", dayWords(args.day || shopDate(ctx.now))], ...(args.cat ? [["Kind", args.cat]] : [])]);
@@ -210,14 +211,14 @@ module.exports = {
   opens: {
     "money.show": { ai: `about (year = sales, costs and profit; costs = what was spent, with words? or category?; worth = what the shop owns and owes; ahead = money in and out in the next 90 days; due = unpaid invoices and bills; repeating; trips = trips and drives; tax = sales tax returns; shares = what authors or partners are owed; sort_out = missing receipts and loose ends; stock = what the stock is worth), period? (2026, 2026-Q3, or one month as 2026-08): show the owner these figures. Closing a month or a year starts here too: year, with its period. For any question about profit, spending, bills, tax or what is owed: you don't see them yourself`, plan: show },
     "share.set": open("product (its name as the owner said it), percent (of the sale price; 0 ends it), who? (the author, artist or partner): set royalties, or the share of each sale someone gets", share),
-    "expense.log": open(`what, amount, day?, currency? (only when named), category? (${KINDS}), tax_paid? (sales tax in the amount), trip?, kept_for_years? (yes for equipment): write down something the shop paid for`, expenseLog),
+    "expense.log": open(`what, amount, day?, currency? (only when named), category? (${KINDS}), tax_paid? (the sales tax in the amount, only when the owner says how much), trip?, kept_for_years? (yes for equipment): write down something the shop paid for`, expenseLog),
     "expense.log_several": open(`lines ("2026-12-20, Canva, 16.99; 2026-12-21, Tape, 8"): write down several costs at once`, expenseSeveral),
     "expense.change": open(`${COST}, then any of to_what?, to_amount?, to_day?, to_category?, to_trip?, tax_paid?, no_receipt? (yes when it needs none): change a cost already written down`, expenseChange),
     "expense.receipt": open(`${COST}: put a receipt on a cost already written down; they add the picture or PDF in the chat`, expenseReceipt),
     "expense.delete": open(`${COST}: delete a cost already written down`, expenseDelete),
     "expense.expect": open("what, about? (amount), day?, remind? (day), category?, note?: note a cost that is coming, with no bill yet", expect),
     "expense.expected": open("what, do (came, remind, delete), amount? (when it came), day?: a cost noted earlier came, needs a reminder day, or won't come", expectChange),
-    "expense.repeat": open("what, amount, every (month, quarter, 6 months, year), first_day?, last_day?, paid_to?, category?, currency?: a cost that repeats, like rent or software", repeat),
+    "expense.repeat": open("what, amount, every (month, quarter, 6 months, year), first_day?, last_day?, paid_to?, category?, currency?: a cost the shop pays again and again, like rent or software. \"Bill\" or \"charge\" someone every month is money coming in: that is invoice.repeat", repeat),
     "expense.repeat_change": open("what, do? (pause, resume, delete), or amount?, every?, last_day?, category?: change a repeating cost", repeatChange),
     "expense.sort": open("words (a shop's name), category, stop? (yes to end the rule): always file costs with these words under one kind (\"always put Staples under office\")", sort),
     "bill.add": open("supplier, amount, due (day to pay by), what?, number?, bill_day?, category?, currency?, note?: a supplier's bill came in and isn't paid yet", billAdd),

@@ -31,6 +31,14 @@ export interface MovedEdition {
   picks?: Record<string, string>;
 }
 
+/** The one currency a listings file says its prices are in, or "". */
+export function fileCurrency(text: string): string {
+  if (!/currency/i.test(text.slice(0, 3000))) return "";
+  const table = parseCsv(text), at = (table[0] ?? []).findIndex((h) => key(h) === "currency code" || key(h) === "currency");
+  const codes = at < 0 ? [] : [...new Set(table.slice(1).map((r) => (r[at] || "").trim().toUpperCase()).filter((c) => /^[A-Z]{3}$/.test(c)))];
+  return codes.length === 1 ? codes[0] : "";
+}
+
 /** One product from the old shop, in this shop's import columns (catalogImport IMPORT_COLUMNS labels). */
 export interface MovedBook {
   /** The file line the product starts on (the heading is line 1). */

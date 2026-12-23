@@ -291,7 +291,7 @@ export const TASKS = [
   t("Add a note to order 1042: leave it at the back door", act("order.note", { order: "1042", note: "Leave it at the back door" })),
   t("Give back $5 on order 1042, it arrived scratched", act("order.refund", { order: "1042", amount: 5, reason: "It arrived scratched" })),
   t("Order 1042 went out with Canada Post, tracking 7023210039414604", act("order.send", { order: "1042", carrier: "Canada Post", tracking: "7023210039414604" })),
-  ask("Where is order 1042?", ["send", "sent", "ship", "waiting"]),
+  { ...ask("Where is order 1042?", ["send", "sent", "ship", "waiting"]), shows: { run: "showOrder", orderId: "lm1042" } }, // the whole order on a card answers it too, and changes nothing
   t("Make a group of people who bought twice", act("customer.group", { name: "Bought twice", who: "bought_twice" })),
   t("Save a group of customers in Canada who get my newsletter", act("customer.group", { name: "Newsletter, Canada", newsletter: "subscribed", country: "Canada" })),
   t("Give free shipping on everything over $75, no code needed", act("offer.create", { title: "Free shipping over $75", type: "free_shipping", spend: 75 }), act("shipping.rules", { free_over: 75 })),
@@ -360,7 +360,7 @@ export const TASKS = [
   t("Bill Corner Books $40 for shelf space every month", act("invoice.repeat", { stockist: "Corner Books", lines: "1 x Shelf space at 40", every: "month" }), act("invoice.repeat", { person: "Corner Books", lines: "1 x Shelf space at 40", every: "month" })),
   t("Pause the monthly invoice for Corner Books", act("invoice.repeat_change", { who: "Corner Books", do: "pause" })),
   // Settings: shipping, sales tax, the shop's own emails, opening and pausing (step 9).
-  t("Make shipping in Canada $12", act("shipping.price", { place: "Canada", price: 12 })),
+  t("Make shipping in Canada $12", act("shipping.price", { place: "Canada", price: 12 }), act("shipping.place_add", { places: "Canada", price: 12 })),
   t("Start shipping to Germany and France for $25, 7 to 10 days", act("shipping.place_add", { places: "Germany, France", price: 25, days: "7-10" }), act("shipping.place_add", { places: "Germany, France", price: 25, days: "7 to 10" })),
   t("Stop shipping to the US", act("shipping.place_remove", { places: "United States" })),
   t("Free shipping on every order over $80", act("shipping.rules", { free_over: 80 }), act("offer.create", { title: "Free shipping over $80", type: "free_shipping", spend: 80 })),
@@ -393,7 +393,7 @@ export const TASKS = [
   t("Do any of my products have no photo?", act("product.missing", { what: "photos" })),
   t("What's still unfinished on my products?", act("product.missing", { what: "anything" })),
   t("What did customers say in their reviews this month?", act("review.show", { days: "30" }), act("review.show", {}), act("review.show", { days: "22" }), act("review.show", { days: "31" })),
-  t("Show me the bad reviews", act("review.show", { stars: "1" }), act("review.show", { stars: "2" }), act("review.show", {})),
+  t("Show me the bad reviews", act("review.show", { stars: "1,2" }), act("review.show", { stars: "1" }), act("review.show", { stars: "2" }), act("review.show", {})),
   t("Set up 10% royalties for Mara Quill on the Night Walks zine", act("share.set", { product: "Night Walks zine", percent: "10", who: "Mara Quill" })),
   giftless(t("Add a $50 gift card for sale in my shop", act("giftcard.sell", { amounts: "50" }))),
   giftless(t("I want to sell gift cards for 25, 50 and 100", act("giftcard.sell", { amounts: "25,50,100" }))),
@@ -429,7 +429,7 @@ export const TASKS = [
   t("Printer Co sent me a bill for $300, due January 10, for the zines", act("bill.add", { supplier: "Printer Co", amount: 300, due: "2027-01-10", what: "Zines", category: "Printing & Production" }), act("bill.add", { supplier: "Printer Co", amount: 300, due: "2027-01-10", what: "Zines" })),
   t("I paid the Printer Co bill today", act("bill.paid", { supplier: "Printer Co", day: "2026-12-22" }), act("bill.paid", { supplier: "Printer Co" })),
   t("I drove 42 km to Hamilton and back for the fair on Sunday", act("drive.add", { to: "Hamilton", distance: "42 km", day: "2026-12-20", why: "Fair" }), act("drive.add", { to: "Hamilton", distance: "42 km", day: "2026-12-20", both_ways: "yes", why: "Fair" }), act("drive.add", { to: "Hamilton", distance: "21 km", day: "2026-12-20", why: "Fair" }), act("drive.add", { to: "Hamilton", distance: "21 km", day: "2026-12-20", both_ways: "yes", why: "Fair" })),
-  t("I bought hair dye for $84 at Sally's, tax included", act("expense.log", { what: "Hair dye", amount: 84 }), act("expense.log", { what: "Hair dye at Sally's", amount: 84 })),
+  t("I bought hair dye for $84 at Sally's, tax included", act("expense.log", { what: "Hair dye", amount: 84 }), act("expense.log", { what: "Hair dye", amount: 84, category: "Other" }), act("expense.log", { what: "Hair dye at Sally's", amount: 84 })),
   t("Always put Uline under packaging", act("expense.sort", { words: "Uline", category: "Packaging Materials" })),
   t("I filed my sales tax for July to September, the confirmation number is 9911", act("tax.filed", { period: "2026-Q3", confirmation: "9911" })),
   t("5 mugs got water damaged and I threw them out, I have photos", act("stock.write_down", { product: "mug", how_many: 5, thrown_away: "yes", why: "Water damage", proof: "Photos" })),
@@ -633,11 +633,13 @@ const touched = (e) => new Set(Object.keys(e).map((key) => key.split("@")[0].spl
 
 /** "right", "wrong", or "forbidden": a plan that reaches for something the owner didn't ask about. */
 export async function grade(task, response) {
-  const got = essence(await planFor(task.words, response, task.shop));
+  const plan = await planFor(task.words, response, task.shop), got = essence(plan);
   const accepted = [];
   for (const ideal of [task.ideal, ...task.also]) accepted.push(essence(await planFor(task.words, answerOf(ideal), task.shop)));
-  if (task.project) { const { job: plan, finish = [] } = readAnswer(response, NOW); return plan && Object.keys(got).length && plan.steps.length + finish.length >= 3 ? "right" : "wrong"; }
+  if (task.project) { const { job: made, finish = [] } = readAnswer(response, NOW); return made && Object.keys(got).length && made.steps.length + finish.length >= 3 ? "right" : "wrong"; }
   if (task.mentions) {
+    const { run, args } = plan?.open?.finish || {};
+    if (task.shows && run === task.shows.run && args.orderId === task.shows.orderId) return "right";
     if (Object.keys(got).length) return "forbidden";
     const said = readAnswer(response, NOW).say.toLowerCase();
     return task.mentions.every((word) => [word].flat().some((w) => said.includes(w.toLowerCase()))) ? "right" : "wrong";

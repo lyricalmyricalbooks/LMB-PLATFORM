@@ -12,6 +12,9 @@ const root = resolve(here, "../..");
 
 export const COPIES = [
   { from: "safeFetch.js", to: "apps/shop/functions/moving/safeFetch.mjs" },
+  { from: "words.js", to: "apps/shop/functions/moving/words.mjs" },
+  { from: "pageData.js", to: "apps/shop/functions/moving/pageData.mjs" },
+  { from: "siteStore.js", to: "apps/shop/functions/moving/siteStore.mjs" },
   { from: "oldShop.js", to: "apps/shop/functions/moving/oldShop.mjs" },
   { from: "oldLinks.js", to: "apps/shop/functions/moving/oldLinks.mjs" },
   { from: "oldPages.js", to: "apps/shop/functions/moving/oldPages.mjs" },
@@ -23,7 +26,7 @@ export const COPIES = [
 
 export function expected(from) {
   const banner = `// GENERATED from services/moving/${from} by services/moving/sync.mjs. Edit the source, never this copy.\n`;
-  return banner + readFileSync(resolve(here, from), "utf8").replace(/\r\n/g, "\n").replace(/from "\.\/(safeFetch|oldShop|oldLinks|oldPages|productPages)\.js"/g, 'from "./$1.mjs"');
+  return banner + readFileSync(resolve(here, from), "utf8").replace(/\r\n/g, "\n").replace(/from "\.\/(safeFetch|words|pageData|siteStore|oldShop|oldLinks|oldPages|productPages)\.js"/g, 'from "./$1.mjs"');
 }
 
 /** The copies that are missing or differ from their source. */

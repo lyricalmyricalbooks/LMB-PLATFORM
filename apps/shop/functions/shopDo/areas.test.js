@@ -110,6 +110,22 @@ describe("what the Test Press day found missing", () => {
     expect(JSON.stringify(shown)).not.toMatch(/Ignore|Ada/);
     await expect(actions.open({ action: "review.show", days: 1 })).rejects.toThrow("No review");
   });
+  it("takes what it is asked the way people say it", async () => {
+    db.docs["reviews/r"] = { ...db.docs["books/a"], data: { bookId: "a", rating: 2, createdAt: "2026-12-20T10:00:00.000Z" } };
+    expect((await actions.open({ action: "visitors.show", period: "last week" })).finish.args).toEqual({ period: "7d" });
+    expect((await actions.open({ action: "review.show", stars: "1,2" })).finish.args.reviews).toEqual(["r"]);
+    expect((await actions.open({ action: "review.show", stars: "1-3" })).finish.args.reviews).toEqual(["r"]);
+    await expect(actions.open({ action: "review.show", stars: "1,9" })).rejects.toThrow("1 to 5");
+    await expect(actions.open({ action: "review.reply" })).rejects.toThrow("What should the reply say");
+    db.docs["reviews/r"].data.rating = 5;
+    expect((await actions.open({ action: "review.reply" })).finish.args.words).toContain("Thank you");
+    // "Who bought the mug" must never turn into the best customers.
+    expect((await actions.open({ action: "customer.show", bought: "a" })).finish.args).toEqual({ about: "bought", productId: "a" });
+    expect((await actions.open({ action: "expense.log", what: "Dye", amount: 84, tax_paid: 84 })).finish.args.tax).toBeNull();
+    await expect(actions.open({ action: "expense.log", what: "Dye", amount: 84, tax_paid: 90 })).rejects.toThrow("must be less");
+    db.docs["newsletterIssues/w"] = { ...db.docs["books/a"], data: { subject: "Winter news", status: "paused" } };
+    expect((await actions.open({ action: "newsletter.resume", subject: "the winter newsletter" })).finish.args.id).toBe("w");
+  });
   it("tells the AI the shop's own shipping promises, short", async () => {
     db.docs["shipping-profiles/general-profile"] = { ...db.docs["books/a"], data: { freeShippingOver: 75, zones: [{ name: "Canada", rates: [{ name: "Standard", base: 8, additional: 2, deliveryDays: "3-7" }, { name: "Old", base: 1, enabled: false }] }] } };
     const { "shipping and returns": told } = await factsFor({ db, now: NOW, get: (ref) => ref.get(), read: async (path) => ({ data: at(path) || {} }) }, {});
@@ -552,6 +568,9 @@ describe("bookings and the ways to sell (step 5)", () => {
     await no({ action: "booking.service_change", service: "cut", deposit: 9999 }, "less than the price");
     await no({ action: "booking.service_change", service: "cut", pack_visits: 5 }, "what the pack costs");
     await no({ action: "booking.service_change", service: "cut", pay: "now", no_show_fee: 10 }, "paid in full");
+    // "A pack of 5 cuts" asked for as a service of its own goes on the cut.
+    const c = await yes({ action: "booking.service_add", name: `${was.name} (pack of 5)`, minutes: 45, price: 240, pack_visits: 5 });
+    expect(at("bookingServices/cut")).toMatchObject({ name: was.name, packVisits: 5, packPriceMinor: 24000 }); await c.undo();
     expect((await actions.preview({ action: "booking.service_add", name: "Gloss", minutes: 30, price: 80, deposit: 20 })).make.rows).toContainEqual(["Deposit", "$20.00"]);
     expect((await actions.open({ action: "booking.texts" })).prefill).toEqual({ calendar: { tab: "hours" } });
   });

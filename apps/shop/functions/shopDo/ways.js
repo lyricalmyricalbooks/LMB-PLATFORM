@@ -19,7 +19,7 @@ async function switchWay(ctx, request) {
 
 const PERIODS = { today: ["today", "today"], week: ["7d", "the last 7 days"], month: ["30d", "the last 30 days"], this_month: ["mtd", "this month"], last_month: ["lastMonth", "last month"], quarter: ["90d", "the last 90 days"], this_year: ["ytd", "this year"], year: ["365d", "the last 12 months"] };
 function visitors(_ctx, request) {
-  const said = lower(request.period).replace(/\s+/g, "_") || "month";
+  const said = lower(request.period).replace(/\s+/g, "_").replace(/^(last|this|past)_week$/, "week").replace(/^past_/, "last_") || "month";
   const [period, words] = Object.hasOwn(PERIODS, said) ? PERIODS[said] : refuse("Say today, week, month, last month, quarter or year.");
   return { tab: "analytics", title: `Your visitors, ${words}`, button: "Open Analytics", prefill: {}, rows: [], finish: { run: "showVisitors", args: { period } } };
 }

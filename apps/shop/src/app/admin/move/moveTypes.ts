@@ -21,6 +21,10 @@ export interface Found {
   csvs: string[];
   groups: OldGroup[];
   collections: OldCollection[];
+  /** Pages that were really shelves of products: collections of their own, or the page of a collection already here. */
+  shelves?: OldCollection[];
+  /** The currency its prices are in, when it says. */
+  currency?: string;
   pages: OldPage[];
   posts: OldPost[];
   links: string[];
@@ -84,7 +88,7 @@ export interface MoveRecord {
   who: OldShopId;
   /** Parts, and products by key, the owner left behind. */
   off: PartId[];
-  left: string[];
+  left: string[]; // products by key; pages, posts and collections by leftKey
   /** Photo addresses the old shop no longer answers. */
   broken: string[];
   /** "The people on my mailing list said yes to my emails." */
@@ -93,6 +97,10 @@ export interface MoveRecord {
   each: number;
   /** The shop's own currency for one of each other currency in the order files. */
   rates: Record<string, number>;
+  /** Old prices in another currency: change them ("change") at `priceRate`, or keep the same numbers. */
+  prices?: "change" | "keep";
+  /** What one of the old currency is worth in the shop's own; 0 until it is known. */
+  priceRate?: number;
   /** What the shop sells and whether it takes bookings, as the page knew it when the move began. */
   sells: string | null;
   services: boolean;

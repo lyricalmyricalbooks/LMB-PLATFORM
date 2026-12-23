@@ -1,16 +1,17 @@
 // The pieces the bring-over page is made of: the coloured icons, the rows, the drop area, the exact clicks for each old
 // shop, and the two lists that open over it (Look through, and nothing else).
-import { useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { useId, useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { Boxes, Calendar, Check, FileQuestion, FileText, Gift, Grid2x2, ImageOff, Link2, Newspaper, Package, ReceiptText, Store, Tag, Users } from "lucide-react";
-import { HOME_SIGN } from "../moneySign";
+import { HOME_SIGN, MONEY_NAME, SHOP_CURRENCY } from "../moneySign";
 import { FileButton } from "../overview/StageParts";
 import { Dialog, PrimaryButton } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { SPREADSHEET_ACCEPT } from "../spreadsheetFile";
-import { needsWords, type MoveItem } from "./moveProducts";
+import { changedPrice, needsWords, type MoveItem } from "./moveProducts";
 import type { PartId } from "./moveTypes";
 import { OLD_SHOPS, oldShop, type OldShopId } from "./oldShops";
 import { fileWords } from "./readFiles";
+import type { SoFar } from "./readOld";
 import { KIND_WORDS, type FileKind, type MoveFile } from "./sortFiles";
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
@@ -89,6 +90,83 @@ export function ExactSteps({ who, services, onWho }: { who: OldShopId; services:
         {steps.map((s, i) => <li key={s.part} className="rp-stage-row"><i aria-hidden="true">{i + 1}</i><span className="rp-stage-row-words"><strong>{s.part}</strong><small>{s.clicks}</small></span></li>)}
       </ol>
     </div>
+  );
+}
+
+/** What has been found so far, while the old shop is being read. */
+export function ReadingCard({ so, onEnough, enough }: { so: SoFar; onEnough: () => void; enough: boolean }) {
+  const w = useShopWords();
+  const p = so.products, more = !!p && !p.done;
+  const rows: { part: PartId; title: string; note?: string; done: boolean }[] = [
+    { part: "products", title: p ? w(more && p.of > p.n ? `${p.n.toLocaleString("en")} of ${plural(p.of, "book")}` : `${plural(p.n, "book")}${more ? " so far" : ""}`) : w("Looking for your books"), done: !!p?.done },
+    { part: "collections", title: so.collections ? plural(so.collections, "collection") : so.collections === 0 ? "No collections" : "Collections", done: so.collections !== undefined },
+    { part: "pages", title: so.pages ? plural(so.pages, "page") : so.pagesDone ? "No pages" : "Pages", done: !!so.pagesDone },
+    { part: "posts", title: so.posts ? plural(so.posts, "post") : so.posts === 0 ? "No journal posts" : "Journal posts", done: so.posts !== undefined },
+  ];
+  return (
+    <ul className="rp-stage-card mv-run mv-reading" aria-label="What we have found so far">
+      {rows.map((r) => (
+        <li key={r.part} className="rp-stage-row" data-state={r.done ? "done" : r.part === "products" ? "doing" : "waiting"}>
+          {r.done ? <Done /> : <PartIcon part={r.part} />}
+          <span className="rp-stage-row-words"><strong>{r.title}</strong>
+            {r.part === "products" && !r.done && <span className="rp-stage-meter" data-looking={!p?.of || undefined} role="progressbar" aria-label={r.title} aria-valuemin={0} aria-valuemax={p?.of || undefined} aria-valuenow={p?.of ? p.n : undefined}><i style={{ width: p?.of ? `${Math.max(3, (p.n / p.of) * 100)}%` : undefined }} /></span>}
+          </span>
+          {r.part === "products" && more && p.n > 0 && <button type="button" className="rp-link-btn" disabled={enough} onClick={onEnough}>{enough ? "Stopping…" : "That's enough"}</button>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "US dollars", "British pounds" (`one`: "US dollar"). */
+const moneyName = (code: string, one = false) => {
+  try { return new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "name", maximumFractionDigits: 0 }).format(one ? 1 : 2).replace(/^[\d.,\s]+/, ""); } catch { return code; }
+};
+/** "US$28" and "CA$38": the sign as someone from the other country reads it, so two kinds of dollar never look the same. */
+const inMoney = (n: number, code: string) => {
+  try { return new Intl.NumberFormat(code === "USD" ? "en-CA" : "en-US", { style: "currency", currency: code, ...(Number.isInteger(n) ? { maximumFractionDigits: 0 } : {}) }).format(n); } catch { return `${n} ${code}`; }
+};
+
+/** The old shop's prices are in another currency: change them, at a rate the owner can see and alter, or keep the numbers. */
+export function PriceAsk({ from, change, rate, sample, onChange, onRate }: {
+  from: string; change: boolean; rate: string; sample?: { title: string; price: number }; onChange: (change: boolean) => void; onRate: (rate: string) => void;
+}) {
+  const id = useId();
+  const n = Number(rate);
+  return (
+    <section className="rp-stage-card mv-money" aria-label="Your prices">
+      <div className="mv-money-top"><strong>Your old prices are in {moneyName(from)}</strong>
+        <div className="rp-stage-pills" role="group" aria-label="What to do with them">
+          <button type="button" className="rp-stage-pill" aria-pressed={change} onClick={() => onChange(true)}>Change to {MONEY_NAME}</button>
+          <button type="button" className="rp-stage-pill" aria-pressed={!change} onClick={() => onChange(false)}>Keep the same numbers</button>
+        </div>
+      </div>
+      {change && <label className="rp-stage-ask" htmlFor={id}>1 {moneyName(from, true)} is worth<span className="rp-stage-inset"><em>{HOME_SIGN}</em><input id={id} className="rp-input" inputMode="decimal" placeholder="0.00" value={rate} onChange={(e) => onRate(e.target.value)} /></span></label>}
+      {sample && (!change || n > 0) && <small>{sample.title}: {inMoney(sample.price, from)} becomes {inMoney(change ? changedPrice(sample.price, n) : sample.price, SHOP_CURRENCY)}{change ? ". You can change any price later." : "."}</small>}
+      {change && !(n > 0) && <small>Type what one is worth, or keep the same numbers.</small>}
+    </section>
+  );
+}
+
+/** Pages, posts or collections, each with a tick. */
+export interface PickItem { key: string; title: string; note: string }
+export function PickList({ title, items, left, onLeft, onClose }: { title: string; items: PickItem[]; left: Set<string>; onLeft: (left: Set<string>) => void; onClose: () => void }) {
+  const none = items.every((i) => left.has(i.key));
+  const tick = (keys: string[], off: boolean) => { const next = new Set(left); for (const k of keys) if (off) next.add(k); else next.delete(k); onLeft(next); };
+  return (
+    <Dialog open size="md" mark={null} onClose={onClose} title={title} footer={<PrimaryButton onClick={onClose}>Done</PrimaryButton>}>
+      <div className="mv-look">
+        <p className="rp-stage-links"><button type="button" className="rp-link-btn" onClick={() => tick(items.map((i) => i.key), !none)}>{none ? "Tick them all" : "Untick them all"}</button></p>
+        <ul className="mv-look-list">
+          {items.map((i) => (
+            <li key={i.key}><label className="rp-stage-row">
+              <input type="checkbox" checked={!left.has(i.key)} onChange={() => tick([i.key], !left.has(i.key))} />
+              <span className="rp-stage-row-words"><strong>{i.title}</strong>{i.note && <small>{i.note}</small>}</span>
+            </label></li>
+          ))}
+        </ul>
+      </div>
+    </Dialog>
   );
 }
 

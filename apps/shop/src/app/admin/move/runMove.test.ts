@@ -78,6 +78,13 @@ describe("a whole move", () => {
     expect(shop.pages.size).toBe(1);
   });
 
+  it("leaves behind each page, post and collection that was unticked", async () => {
+    changeMove({ left: ["page:/pages/visit", "collection:table", "post:hello"] });
+    await startMove();
+    expect([shop.pages.size, shop.posts.size, (shop.settings.collections || []).length]).toEqual([0, 0, 0]);
+    expect(shop.books.size).toBe(3);
+  });
+
   it("never touches what the shop had, and leaves an open shop's new things as drafts", async () => {
     shop.books.set("mine", { id: "mine", title: "Cup", retailPrice: 99, status: "published" });
     shop.settings = { ...structuredClone(fresh), info: { name: "My Shop", email: "me@shop.example" } };

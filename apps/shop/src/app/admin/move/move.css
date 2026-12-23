@@ -66,9 +66,22 @@
 .mv-run .rp-stage-row { min-height: 68px; }
 .mv-run .rp-stage-row[data-state="waiting"] .rp-stage-row-words { color: var(--rp-text-muted); }
 .mv-run .rp-stage-tick { width: 32px; height: 32px; margin: 6px; }
-.mv-run .rp-stage-meter { margin: 9px 0 2px; }
+.mv-run .rp-stage-meter { margin: 9px 0 2px; background: var(--rp-surface); }
 .mv-run .rp-stage-meter i { transition: width 0.4s ease; }
 .mv-count { flex: none; color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
+
+/* While the old shop is read: the bar slides until the shop says how many there are. */
+.mv-reading [data-looking] i { width: 34%; animation: mv-look 1.6s ease-in-out infinite alternate; }
+@keyframes mv-look { to { transform: translateX(194%); } }
+
+.rp-stage-card.mv-money { display: grid; gap: 14px; padding: 18px 20px; }
+.mv-money-top { display: grid; gap: 12px; }
+.mv-money .rp-stage-pill { min-height: 44px; }
+.mv-money .rp-stage-pill:not([aria-pressed="true"]) { background: var(--rp-surface-inset); }
+.mv-money .rp-stage-inset { flex: none; width: 124px; }
+.rp:not(.studio-editor) .rp-stage-page .mv-money .rp-stage-inset > .rp-input { width: 100%; min-height: 44px; padding-inline: 30px 10px; }
+.mv-money .rp-stage-inset > em { right: auto; left: 14px; }
+.mv-money small { color: var(--rp-text-muted); font-size: 15px; }
 
 .mv-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .mv-nums > div { display: flex; flex-direction: column; padding: 14px 16px; border-radius: 18px; background: var(--rp-surface-inset); }
@@ -104,6 +117,7 @@
 @media (max-width: 768px) {
   .rp-stage-strip:has(~ :is(.mv-found, .mv-run, .rp-stage-fields)) img { width: 66px; }
   .mv-look-top .rp-input { max-width: none; }
+  .mv-money .rp-stage-pill { flex: 1 1 auto; justify-content: center; }
   .mv-files { gap: 18px; }
   .mv-files-got { order: -1; }
   .mv-drop { min-height: 0; padding: 20px 16px; }
@@ -121,6 +135,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mv-drop, .mv-run .rp-stage-meter i { transition: none; }
+  .mv-reading [data-looking] i { animation: none; }
 }
 
 /* Settings › Move your shop: the page's own heading sits above, so the step's is quieter. */
