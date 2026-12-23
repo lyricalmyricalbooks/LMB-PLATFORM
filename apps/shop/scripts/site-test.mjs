@@ -2,6 +2,7 @@
 // right and nothing forbidden happened even once. Same door, model and sign-in as ask-test.mjs; see it for the settings.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { readHelperConfig } from "../../../services/helper/config.js";
 import { cleanRequest } from "../../../services/helper/request.js";
@@ -15,7 +16,7 @@ const runs = Number(process.env.SITE_RUNS) || 3;
 const token = process.env.GOOGLE_TOKEN || execFileSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8" }).trim();
 const call = googleModel({ fetch, token: async () => token, projectId: process.env.ASK_PROJECT || "lmb-test-shop" });
 
-const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
+const server = await createServer({ root: fileURLToPath(new URL("..", import.meta.url)), server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
 const tasks = await readyTasks((path) => server.ssrLoadModule(path));
 
 const used = { in: 0, out: 0 }, times = [], results = [];
