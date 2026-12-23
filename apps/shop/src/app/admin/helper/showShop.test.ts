@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const shop = vi.hoisted(() => ({ books: [] as any[], daily: [] as any[], reviews: [] as any[], ways: {} as Record<string, boolean> }));
+const shop = vi.hoisted(() => ({ books: [] as any[], daily: [] as any[], reviews: [] as any[], ways: {} as Record<string, boolean>, checks: [] as any[] }));
 vi.mock("../ordersCache", () => ({ getOrdersCached: async () => [], invalidateOrders: () => {} }));
 vi.mock("../../lib/reviews", () => ({ reviewsApi: { byIds: async (ids: string[]) => shop.reviews.filter((r) => ids.includes(r.id)) } }));
+vi.mock("../launchCheck", () => ({ readLaunchReadiness: async () => shop.checks }));
 vi.mock("../api", () => ({ adminApi: {
-  getAllBooks: async () => shop.books, getDailyAnalyticsBetween: async () => shop.daily,
+  getSettings: async () => ({ design: { showUnderConstruction: true } }), getAllBooks: async () => shop.books, getDailyAnalyticsBetween: async () => shop.daily,
   getFirstWeek: async () => ({ ways: shop.ways }), updateFirstWeek: async (c: any) => { shop.ways = { ...shop.ways, ...c.ways }; },
 } }));
 
-import { showGaps, showReviews, showVisitors, switchWay } from "./showShop";
+import { showGaps, showLeft, showReviews, showVisitors, switchWay } from "./showShop";
 
 const rows = async (f: { check: (a: any) => Promise<any> }, args: any) => (await f.check(args)).rows as [string, string][];
 beforeEach(() => {
@@ -36,6 +37,11 @@ describe("the shop as a whole, in the owner's browser", () => {
     shop.daily = [{ id: date, date, visits: 12, pageViews: 30, sources: { instagram: 8, direct: 4 }, devices: { mobile: 9, desktop: 3 } }];
     const seen = Object.fromEntries(await rows(showVisitors, { period: "30d" }));
     expect(seen.Visitors).toBe("12"); expect(seen["Came from"]).toContain("Instagram: 8"); expect(seen["Used a"]).toContain("Phone: 9");
+  });
+  it("says what must be done before opening, then what can wait", async () => {
+    shop.checks = [{ label: "Payments are live", detail: "", status: "ok" }, { label: "Try a practice order", detail: "Buy one item.", status: "warn" }, { label: "Add shipping", detail: "No prices yet.", status: "block" }];
+    expect(await rows(showLeft, {})).toEqual([["Your shop", "Not open yet. 1 thing to do first"], ["Add shipping", "No prices yet."], ["Try a practice order (can wait)", "Buy one item."]]);
+    shop.checks = []; expect((await rows(showLeft, {}))[0][1]).toContain("Ready to open");
   });
   it("shows reviews as they were written, with what they are about", async () => {
     shop.reviews = [{ id: "r1", bookId: "m", rating: 5, authorName: "Ada", body: "Lovely.", status: "approved" }, { id: "r2", bookId: "a", rating: 2, body: "Torn.", status: "pending" }];

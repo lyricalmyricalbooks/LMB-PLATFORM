@@ -162,6 +162,13 @@ describe("delivery", () => {
     expect((await ask("shipping.option_remove", { place: "Canada", name: "Standard" })).saw.stop).toContain("only way");
     expect((await ask("shipping.option_remove", { place: "United States", name: "express" })).saw.yes).toBe("Delete Express");
   });
+  it("takes a price for somewhere already shipped to as its new price", async () => {
+    const { c, after } = await there("shipping.place_add", { places: "Canada", price: 15, days: "7-12" });
+    expect(c.row("Costs")).toMatch(/8.*→.*15/);
+    expect(after.p[0].zones.filter((z: any) => z.name === "Canada")).toHaveLength(1);
+    expect(after.p[0].zones[0].rates).toMatchObject([{ id: "r1", name: "Standard", base: 15, deliveryDays: "7-12" }]);
+    expect((await ask("shipping.place_add", { places: "United States", price: 15 })).saw.stop).toContain("Which one");
+  });
   it("starts and stops shipping somewhere", async () => {
     expect((await there("shipping.place_add", { places: "Germany, France", price: 25 })).after.p[0].zones).toHaveLength(3);
     expect((await there("shipping.place_add", { places: "Mexico", same_as: "United States" })).after.p[0].zones[1].countries).toEqual(["US", "MX"]);

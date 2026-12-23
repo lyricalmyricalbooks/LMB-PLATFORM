@@ -25,6 +25,7 @@ const { kindsOf } = require("./shopApprovals");
 const { hasFor } = require("./shopDo/has");
 const shopDo = require("./shopDo");
 const { newDetails } = require("./shopDo/productMoves");
+const { sell: sellGiftCard } = require("./shopDo/giftCards");
 const { startingKind } = require("./shared/shopSells");
 const { AI_WORDS_FIELDS, withAiWords } = require("./shared/aiWords");
 const { discountDocument } = require("./shopDo/marketing");
@@ -131,9 +132,13 @@ async function planSale(ctx, request, starting) {
   return { lines, leftOut };
 }
 
-async function planDraft({ get, db }, request) {
+/** "Add a $50 gift card" is money a shopper buys, not a thing on a shelf. */
+const GIFT = /^(.* )?gift ?(cards?|certificates?|vouchers?)$/i;
+async function planDraft(ctx, request) {
+  const { get, db } = ctx;
   const title = text(request.title, 200);
   if (!title) refuse("Give the product's name.");
+  if (GIFT.test(title)) return sellGiftCard(ctx, { amounts: Number(request.price) ? String(request.price) : "", name: title.replace(/^\$?\d[\d.]*\s+/, ""), description: request.description });
   // A product with no kind is a printed book, so a shop that sells other things says what this is, as its own Add product does.
   const shop = await get(db.collection("settings").doc("website"));
   const kind = startingKind(shop.exists ? shop.data().sells : "");

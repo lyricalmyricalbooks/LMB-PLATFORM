@@ -91,6 +91,15 @@ describe("what the Test Press day found missing", () => {
     await expect(actions.open({ action: "way.switch", what: "events", on: "yes" })).rejects.toThrow("on already");
     await expect(actions.open({ action: "way.switch", what: "constructor" })).rejects.toThrow("which one");
   });
+  it("makes a gift card shoppers can buy, also when it was asked for as an ordinary draft, and only one", async () => {
+    const { plan } = await yes({ action: "product.draft", title: "$50 Gift Card", price: 50 });
+    expect(plan.make.rows[1]).toEqual(["Amounts", "$50"]);
+    const made = Object.values(all()).find((d) => d?.productType === "giftCard");
+    expect(made).toMatchObject({ title: "Gift Card", status: "draft", trackInventory: false, variants: [{ name: "$50", price: 50, digital: true }] });
+    await no({ action: "giftcard.sell", amounts: "25,50" }, "You have one already");
+    await no({ action: "giftcard.sell", amounts: "0" }, "$1 to $10,000");
+    expect((await actions.open({ action: "shop.left" })).finish.run).toBe("showLeft");
+  });
   it("opens visitors, gaps and reviews without telling the AI what is in them", async () => {
     expect((await actions.open({ action: "visitors.show", period: "last month" })).finish.args).toEqual({ period: "lastMonth" });
     await expect(actions.open({ action: "visitors.show", period: "constructor" })).rejects.toThrow("Say today");

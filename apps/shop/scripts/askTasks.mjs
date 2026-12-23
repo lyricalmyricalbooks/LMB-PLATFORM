@@ -145,6 +145,8 @@ const project = (words) => ({ words, project: true, also: [], ideal: { kind: "jo
 const studio = (task) => ({ ...task, shop: STUDIO });
 /** A shop that could switch the ways to sell on, and hasn't. */
 const PLAIN = { ...SHOP, "platform/features": { ways: { ...ON, classes: true, digital: true } } };
+const { "books/card": _card, ...NO_GIFT_CARD } = SHOP;
+const giftless = (task) => ({ ...task, shop: NO_GIFT_CARD });
 const plain = (task) => ({ ...task, shop: PLAIN });
 /** A follow-up: what was said just before, as the chat sends it. */
 const after = (turns, task) => ({ ...task, before: turns.map(([asked, got]) => ({ asked, got })) });
@@ -393,6 +395,11 @@ export const TASKS = [
   t("What did customers say in their reviews this month?", act("review.show", { days: "30" }), act("review.show", {}), act("review.show", { days: "22" }), act("review.show", { days: "31" })),
   t("Show me the bad reviews", act("review.show", { stars: "1" }), act("review.show", { stars: "2" }), act("review.show", {})),
   t("Set up 10% royalties for Mara Quill on the Night Walks zine", act("share.set", { product: "Night Walks zine", percent: "10", who: "Mara Quill" })),
+  giftless(t("Add a $50 gift card for sale in my shop", act("giftcard.sell", { amounts: "50" }))),
+  giftless(t("I want to sell gift cards for 25, 50 and 100", act("giftcard.sell", { amounts: "25,50,100" }))),
+  t("Get the shop ready to open: what is left?", act("shop.left")),
+  t("What do I still have to set up before I can sell?", act("shop.left")),
+  t("Ship to Canada for $15, 7 to 12 days", act("shipping.price", { place: "Canada", price: 15, days: "7-12" }), act("shipping.place_add", { places: "Canada", price: 15, days: "7-12" })),
   t("Who visits my website and where do they come from?", act("visitors.show", {}), act("visitors.show", { period: "month" })),
   t("How many people came to my site last week?", act("visitors.show", { period: "week" })),
   t("Close my books for November", act("money.show", { about: "year", period: "2026-11" }), act("money.show", { about: "sort_out" }), act("money.show", { about: "sort_out", period: "2026-11" })),

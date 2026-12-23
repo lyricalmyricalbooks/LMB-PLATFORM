@@ -28,6 +28,7 @@ module.exports = {
   actions: {},
   opens: {
     "way.switch": { kind: "setting", ai: "what (events, classes, digital goods, donations, memberships or rentals), on? (no switches it off): switch a way of selling on or off. When the owner wants one that is off, this comes first", plan: switchWay },
+    "shop.left": { ai: "show what is still left to do before the shop can open or sell: payments, products, shipping, terms and the rest. You can't see these steps yourself, so never say that all is set", plan: () => ({ tab: "overview", title: "Before your shop can open", button: "Open Home", prefill: {}, rows: [], finish: { run: "showLeft", args: {} } }) },
     "visitors.show": { ai: `period? (${Object.keys(PERIODS).join(", ")}): show how many people visited the website, where they came from, what they looked at and searched for. You don't see these figures yourself`, plan: visitors },
   },
 };

@@ -204,7 +204,7 @@ export const LATER = {
   ...later(async () => ({ downloadFile: (await import("./downloads")).downloadFile }), { downloadFile: { busy: "Making it…" } }),
   ...later(async () => ({ showMoney: (await import("./showMoney")).showMoney }), { showMoney: {} }),
   ...later(async () => { const { showCustomers, showOrder } = await import("./showPeople"); return { showCustomers, showOrder }; }, { showCustomers: {}, showOrder: {} }),
-  ...later(async () => { const { showVisitors, showGaps, showReviews, switchWay } = await import("./showShop"); return { showVisitors, showGaps, showReviews, switchWay }; }, { showVisitors: {}, showGaps: {}, showReviews: {}, switchWay: { busy: "Switching…", undo: true } }),
+  ...later(async () => { const { showVisitors, showGaps, showReviews, showLeft, switchWay } = await import("./showShop"); return { showVisitors, showGaps, showReviews, showLeft, switchWay }; }, { showVisitors: {}, showGaps: {}, showReviews: {}, showLeft: {}, switchWay: { busy: "Switching…", undo: true } }),
   ...later(async () => (await import("./finishDelivery")).DELIVERY, { changeRate: back, addRate: back, deleteRate: gone, addPlaces: back, removePlaces: gone, shippingRules: back, addShippingGroup: { busy: "Adding…" }, moveToShippingGroup: back, deleteShippingGroup: deleting, liveRates: back, setPickup: back, setDeliveryArea: back, deleteLocal: gone, setReturns: back, showShipping: {} }),
   ...later(async () => (await import("./finishSettings")).SETTINGS, { shopDoors: back, taxSetup: back, taxRate: back, deleteTaxRate: gone, duties: back, showTax: {} }),
   ...later(async () => (await import("./finishEmails")).EMAILS, { emailSwitch: back, emailWords: back, emailTiming: back, emailSender: back, ownerEmail: back, testEmail: sending, showEmails: {} }),

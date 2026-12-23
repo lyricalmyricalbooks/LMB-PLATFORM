@@ -8,6 +8,8 @@ import { adminApi } from "../api";
 import { catalogPublishIssues } from "../catalogPublishReview";
 import { bookAuthor } from "../catalogList";
 import { isDigitalItem } from "../fulfillment";
+import { openBlockers, shopIsOpen } from "../firstWeek";
+import { readLaunchReadiness } from "../launchCheck";
 import { getOrdersCached } from "../ordersCache";
 import { type Preset, resolveRange, trafficShift, trafficWindow } from "../overview/overviewRange";
 import type { Finisher } from "./finish";
@@ -67,6 +69,16 @@ export const showReviews = showing(async ({ reviews }: { reviews: string[] }) =>
     `${r.authorName || "Someone"}, ${Number(r.rating) || 0} ★${said[r.status || "pending"] ? `, ${said[r.status || "pending"]}` : ""}`,
     [about.get(r.bookId), String([r.title, r.body].filter(Boolean).join(". ") || "No words").slice(0, 400)].filter(Boolean).join("\n"),
   ]);
+});
+
+// ── Before the shop can open ──
+export const showLeft = showing(async () => {
+  const [checks, settings] = await Promise.all([readLaunchReadiness(), adminApi.getSettings()]), must = openBlockers(checks), open = shopIsOpen(settings);
+  const nice = checks.filter((c) => c.status === "warn"), says = (c: { label: string; detail: string }): Row => [c.label, c.detail];
+  return [
+    ["Your shop", must.length ? `${open ? "Open, but shoppers can't buy yet" : "Not open yet"}. ${n(must.length, "thing")} to do first` : open ? "Open, and nothing is in the way" : "Ready to open. Press Open at the top when you like"],
+    ...must.map(says), ...nice.slice(0, 5).map((c): Row => [`${c.label} (can wait)`, c.detail]),
+  ];
 });
 
 // ── Ways to sell ──
