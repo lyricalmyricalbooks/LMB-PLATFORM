@@ -3,7 +3,8 @@ import { studioHash } from "../../lib/studioLocation";
 import { ArrowUp, CalendarClock, CalendarDays, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, Paperclip, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
-import { HelperLogo } from "./HelperLogo";
+import { TileArt, type TileArtName } from "../riso/tileArt";
+import { HelperLogo, type Mood } from "./HelperLogo";
 import { addPhotos, takeFiles, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, start as startJob, planSale, improveSeo, readProductFile, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
 import { dayText, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
@@ -47,6 +48,7 @@ const LEAD_LINES: Record<string, string> = {
   "Plan a sale": "Ideas from what isn’t moving",
   "Add a product from photos": "Take a picture, I’ll write the rest",
 };
+const LEAD_ART: Record<string, TileArtName> = { "How was my week?": "coins", "Orders that need me": "parcel", "Plan a sale": "tag", "Add a product from photos": "shelf" };
 /** True while nothing has been said: the tab shows its big cards. */
 export const useFreshChat = () => { const { messages } = useChat(); return messages.length === 0; };
 
@@ -270,6 +272,14 @@ function Written({ message }: { message: HelperMessage }) {
   );
 }
 
+/** How a message went, on the helper's face. */
+export const moodOf = (m: HelperMessage): Mood => {
+  const finished = m.finish?.length ? m.finish : m.open ? [m.open] : [], states = [m.change?.status, m.job?.status, m.stock?.status, m.remember?.status, m.site?.status, ...finished.map((o) => o.finish?.status)];
+  return m.error || states.some((s) => s === "failed" || s === "unsure" || s === "interrupted") ? "oops" : m.reply?.sent || states.some((s) => s === "done" || s === "kept") ? "done" : "hello";
+};
+/** Who is speaking, on its own line, so what it says has the whole width. */
+const Who = ({ mood, says }: { mood?: Mood; says?: ReactNode }) => <div className="hp-who"><HelperLogo size={34} mood={mood} />{says || <span>Helper</span>}</div>;
+
 function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
   const { notices } = useChat();
   if (!notices.length) return null;
@@ -333,6 +343,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    if (fresh) { el.scrollTop = 0; return; }
     const asked = [...el.querySelectorAll<HTMLElement>('.hp-msg[data-from="you"]')].at(-1);
     const top = asked ? asked.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 12 : Infinity;
     el.scrollTop = Math.min(el.scrollHeight, top);
@@ -345,28 +356,26 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
       <div className="hp-scroll" ref={scroller} aria-live="polite">
         {fresh && !compact && !studio ? (
           <div className="hp-welcome">
-            <HelperLogo size={64} />
-            <h2>Hi. What can I do for you?</h2>
+            <div className="hp-hero"><h2>Hi. What can I do for you?</h2><HelperLogo size={92} /></div>
             <div className="hp-welcome-notices"><Notices onOpenTab={onOpenTab} /></div>
             <ul>{skills.filter((s) => s.lead).map((s) => (
               <li key={s.label}><button type="button" data-tone={s.tone || "mint"} onClick={() => begin(s)}>
-                <s.icon size={22} aria-hidden /><strong>{w(s.label)}</strong><span>{w(LEAD_LINES[s.label] || "")}</span>
+                <strong>{w(s.label)}</strong><span>{w(LEAD_LINES[s.label] || "")}</span><TileArt name={LEAD_ART[s.label] || "chat"} />
               </button></li>))}
             </ul>
           </div>
         ) : (
           <div className="hp-msg" data-from="helper">
-            <HelperLogo size={28} />
+            <Who />
             <div className="hp-msg-body"><p className="hp-bubble">{studio?.greeting || "Hi. What can I do for you?"}</p>{!studio && <Notices onOpenTab={onOpenTab} />}</div>
           </div>
         )}
         {messages.map((m) => (
           <div key={m.id} className="hp-msg" data-from={m.from}>
-            {m.from === "helper" && <HelperLogo size={28} />}
+            {m.from === "helper" && <Who mood={moodOf(m)} />}
             <div className="hp-msg-body">
               {m.photos && <div className="hp-photos">{m.photos.map((url) => <img key={url} src={url} alt="Your photo" />)}</div>}
               {m.text && (m.from === "helper" ? <Answer text={m.text} /> : <p className="hp-bubble">{m.text}</p>)}
-              {m.looked?.length ? <p className="hp-looked">Looked at {m.looked.join("; ")}</p> : null}
               {m.open && <OpenCard id={m.id} at={-1} open={m.open} onOpenTab={onOpenTab} />}
               {m.change && <ChangeCard message={m} />}
               {m.stock && <StockDelivery message={m} />}
@@ -392,11 +401,11 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
                 </ul>
               )}
               {!m.change && !m.job && !m.remember && !m.stock && !m.reply && !m.file && m.error && <p className="hp-bubble hp-error" role="alert">{m.error}</p>}
-              {m.asked && <NotRight message={m} />}
+              {(m.looked?.length || m.asked) && <div className="hp-under">{m.looked?.length ? <p className="hp-looked">Looked at {m.looked.join("; ")}</p> : null}{m.asked && <NotRight message={m} />}</div>}
             </div>
           </div>
         ))}
-        {thinking && <div className="hp-msg" data-from="helper"><HelperLogo size={28} /><p className="hp-bubble hp-typing" role="status" aria-label="Working it out"><i /><i /><i /></p></div>}
+        {thinking && <div className="hp-msg" data-from="helper"><Who mood="thinking" says={<span className="hp-typing" role="status" aria-label="Working it out"><i /><i /><i /></span>} /></div>}
       </div>
       <div className="hp-foot">
         <ul className="hp-pills" data-phone-only={!compact || undefined}>{studio

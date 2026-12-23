@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { answerParts, barsFor, leadRow, sizeOf } from "./tileRules";
+import { answerParts, artFor, barsFor, leadRow, sizeOf } from "./tileRules";
 import { Answer, Shown, Tiles } from "./tiles";
 
 describe("the helper's answers as tiles", () => {
@@ -24,6 +24,15 @@ describe("the helper's answers as tiles", () => {
     expect(barsFor(["-$20", "$30"])).toBeNull();
     expect(barsFor(["0", "0"])).toBeNull();
     expect(barsFor(["Dec 26, 2026", "10%"])).toBeNull();
+  });
+  it("puts a picture of what the answer is about beside its title", () => {
+    expect(["Refund on order 1040", "Put 2 products on sale, 20% off", "3 orders need you", "2 products to restock", "Your week, Dec 14 to Dec 20", "How your shop is doing, 2026", "Your best customers", "Write down a cost"].map(artFor)).toEqual(["returns", "tag", "parcel", "shelf", "coins", "coins", "people", "receipt"]);
+    expect(artFor("Hello")).toBeNull();
+  });
+  it("puts the first person's name large and lists the others", () => {
+    const html = renderToStaticMarkup(<Shown tone="lilac" title="Your best customers" rows={[["Cleo", "$60, 1 order"], ["Ada", "$40, 1 order"], ["Ben", "$20, 1 order"], ["Cy", "1 booking"]]} />);
+    expect(html).toContain('<p class="hb-figure">Cleo</p>');
+    for (const name of ["Ada", "Ben", "Cy"]) expect(html).toContain(`<dt>${name}</dt>`);
   });
   it("gives each value the room it needs", () => {
     expect(["CA$12.50", "CA$11.90 → CA$9.80", "Keep its name and price", "Through Stripe, to the way they paid", "a\nb"].map(sizeOf)).toEqual(["figure", "figure", "text", "wide", "long"]);
