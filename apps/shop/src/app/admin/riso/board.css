@@ -106,7 +106,7 @@
 .rp-bars-plot i { position: relative; display: block; width: 100%; max-width: 48px; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--rp-chart) 34%, transparent); transition: background-color 0.15s ease; }
 .rp-bars-plot b { position: absolute; left: 50%; bottom: 100%; padding-bottom: 5px; transform: translateX(-50%); font: 600 12.5px/1 var(--rp-font-body); white-space: nowrap; }
 /* The words of the first and last bars start and end with their bar, so they never leave the tile. */
-.rp-bars li:first-child:not(:only-child) .rp-bars-plot b, .rp-bars li[data-near="start"] .rp-bars-plot b { left: 0; transform: none; }
+.rp-bars li[data-near="start"] .rp-bars-plot b { left: 0; transform: none; }
 .rp-bars li[data-near="end"] .rp-bars-plot b { left: auto; right: 0; transform: none; }
 .rp-bars[data-ends] .rp-bars-axis { overflow: visible; }
 .rp-bars[data-ends] li:first-child .rp-bars-axis { text-align: left; }

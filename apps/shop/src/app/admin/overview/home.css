@@ -10,10 +10,10 @@
 .rp-home-card .rp-home-link:hover { color: var(--rp-text); }
 .rp-home-link:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
 
-.rp-home-grid, .rp-home-thirds, .rp-home-slims { display: grid; gap: 16px; align-items: stretch; }
+.rp-home-grid, .rp-home-pair, .rp-home-slims { display: grid; gap: 16px; align-items: stretch; }
 .rp-home-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
 .rp-home-grid > [data-wide], .rp-home-grid:has(> :only-child) > * { grid-column: 1 / -1; }
-.rp-home-thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rp-home-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rp-home-slims { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 .rp-home-slims:empty, .rp-home-setup:empty { display: none; }
 .rp-home-setup { display: grid; gap: 16px; min-width: 0; }
@@ -67,6 +67,7 @@
 .rp-home-rows li { display: grid; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; font-size: var(--rp-text-sm); }
 .rp-home-rows li + li { border-top: 1px solid var(--rp-border); }
 .rp-home-rows li[data-past] { color: var(--rp-text-muted); }
+.rp-home-rows li > .rp-home-link { justify-self: start; }
 .rp-home-order { grid-template-columns: auto minmax(0, 1fr) auto auto; }
 .rp-home-order a { color: inherit; text-decoration: none; }
 .rp-home-order a:hover { text-decoration: underline; }
@@ -74,9 +75,13 @@
 .rp-home-who { display: grid; gap: 2px; min-width: 0; }
 .rp-home-who strong { font-weight: 600; font-size: 15px; }
 .rp-home-who > span { overflow: hidden; color: var(--rp-text-muted); text-overflow: ellipsis; white-space: nowrap; }
-.rp-home-time { min-width: 5ch; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-home-time { min-width: 8ch; font-weight: 600; font-variant-numeric: tabular-nums; }
 .rp-home-name { min-width: 0; overflow-wrap: anywhere; }
 .rp-home-money { font-variant-numeric: tabular-nums; }
+/* The week under today's appointments: its bars take the room a long To do list leaves. */
+.rp-home-week { display: flex; flex: 1; flex-direction: column; margin-top: 12px; padding-top: 20px; border-top: 1px solid var(--rp-border); }
+.rp-home-week p { margin: 4px 0 0; }
+.rp-home-week .rp-bars { min-height: 170px; }
 
 /* This week's best sellers: the first one large, the next two beside it. */
 .rp-home-podium { list-style: none; flex: 1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 0; padding: 0; min-height: 260px; }
@@ -102,14 +107,14 @@
 
 @media (max-width: 960px) {
   .rp-home-grid { grid-template-columns: minmax(0, 1fr); }
-  .rp-home-thirds { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .rp-home-pair { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 }
 @media (max-width: 640px) {
   .rp-home { gap: 12px; }
   .rp-home-head { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
   .rp-home-head > :first-child { min-width: 0; }
-  .rp-home-grid, .rp-home-thirds, .rp-home-slims, .rp-home-setup { gap: 12px; }
-  .rp-home-slims, .rp-home-thirds { grid-template-columns: minmax(0, 1fr); }
+  .rp-home-grid, .rp-home-pair, .rp-home-slims, .rp-home-setup { gap: 12px; }
+  .rp-home-slims, .rp-home-pair { grid-template-columns: minmax(0, 1fr); }
   .rp-home-tile, .rp-home-card { padding: 18px; }
   .rp-home-go { min-height: var(--rp-touch, 44px); }
   .rp-home-bars { flex-basis: 96px; min-height: 96px; }

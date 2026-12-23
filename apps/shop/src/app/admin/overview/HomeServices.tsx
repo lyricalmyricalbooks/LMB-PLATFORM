@@ -1,8 +1,9 @@
-// Home for a services shop (Home redesign, 22 December 2026, the same shape as HomeToday): today's appointments beside the
-// To do list, then what today brought in, the week ahead and tomorrow. The greeting (HomeHead) names who is next. Bookings
+// Home for a services shop (Home redesign, 22 December 2026, the same shape as HomeToday): today's appointments and the
+// week's bars beside the To do list, then what today brought in and who is next after today. The greeting (HomeHead) names who is next. Bookings
 // are followed live (bookingsApi), so a booking made on the website shows here without a refresh.
 import { useEffect, useState, type ReactNode } from "react";
 import { StatusBadge } from "../riso/components";
+import { Bars } from "../riso/board";
 import { bookingsAdmin, followBookings, type Booking, type Waiting } from "../bookingsApi";
 import { cardText, dayText, moneyText, paymentText, timeText } from "../bookingsView";
 import { addDays, balanceDue, dayOf } from "../../../shared/bookingTimes";
@@ -15,6 +16,9 @@ const ZONE = shopTimeZone();
 const DAY = 86_400_000;
 /** A day or time in the shop's own zone. */
 const when = (now: number, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, { timeZone: ZONE, ...opts }).format(now);
+
+/** "Mon" for a day key; noon UTC, so no time zone moves it to the day before. */
+const weekday = (key: string) => new Intl.DateTimeFormat(undefined, { timeZone: "UTC", weekday: "short" }).format(new Date(`${key}T12:00:00Z`));
 
 /** The shop's bookings around today, followed live: null while loading, "error" when they couldn't be read. */
 export function useHomeBookings(enabled: boolean): Booking[] | null | "error" {
@@ -99,20 +103,27 @@ export function HomeServices({ bookings, todo, extra, slim, onOpen }: {
                 {day.today.length > 6 && <li><button type="button" className="rp-home-link" onClick={() => onOpen("bookings")}>{day.today.length - 6} more today</button></li>}
               </ul>
             )}
+          {day && day.week.count > 0 && (
+            <div className="rp-home-week">
+              <div>
+                <h3 className="rp-home-h2">Next 7 days</h3>
+                <p className="rp-home-line rp-home-muted">{`${day.week.count} booked, ${day.week.hours} ${day.week.hours === 1 ? "hour" : "hours"}${day.week.takenMinor > 0 ? `, ${moneyText(day.week.takenMinor, day.today[0]?.currency || next?.currency || SHOP_CURRENCY)} paid` : ""}`}</p>
+              </div>
+              <Bars label="Appointments a day, today and the six days after" bars={day.bars.map((value, i) => {
+                const key = addDays(dayOf(now, ZONE), i);
+                return { key, value, label: value ? String(value) : undefined, axis: i ? weekday(key) : "Today", strong: i === 0, tip: `${i ? dayText(key) : "Today"}: ${value} booked` };
+              })} />
+            </div>
+          )}
         </section>
         {todo}
       </div>
 
-      <div className="rp-home-thirds">
+      <div className="rp-home-pair">
         <section className="rp-home-tile" data-tone="mint" aria-labelledby="home-taken">
           <h2 className="rp-home-h2" id="home-taken">Taken today</h2>
           <strong className="rp-home-mid">{day ? moneyText(day.taken.keptMinor + day.taken.tipsMinor, day.taken.currency || SHOP_CURRENCY) : wait}</strong>
           <span className="rp-home-line">{day ? (day.taken.tipsMinor ? `Including ${moneyText(day.taken.tipsMinor, day.taken.currency || SHOP_CURRENCY)} in tips` : "From today's appointments, after refunds") : empty}</span>
-        </section>
-        <section className="rp-home-card" aria-labelledby="home-week">
-          <h2 className="rp-home-h2" id="home-week">Next 7 days</h2>
-          <strong className="rp-home-mid">{day ? `${day.week.count} booked` : wait}</strong>
-          <span className="rp-home-line rp-home-muted">{day ? `${day.week.hours} ${day.week.hours === 1 ? "hour" : "hours"} of appointments${day.week.takenMinor > 0 ? `, ${moneyText(day.week.takenMinor, day.today[0]?.currency || next?.currency || SHOP_CURRENCY)} paid` : ""}` : empty}</span>
         </section>
         <section className="rp-home-card" aria-labelledby="home-upcoming">
           <h2 className="rp-home-h2" id="home-upcoming">{!next || nextDay === tomorrow ? "Tomorrow" : dayText(nextDay)}</h2>
