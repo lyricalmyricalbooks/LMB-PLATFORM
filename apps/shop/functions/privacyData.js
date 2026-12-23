@@ -122,10 +122,12 @@ function redactedTicketOrderFields(order, now) {
   return order && order.status === "paid" && order.chargedMinor > 0 ? base : { ...base, customer: { name: BOOKING_NAME_REMOVED, email: "" } };
 }
 
+// Photos always go: they can show the person or their home (reviewPhotos.js deletes the files).
 function reviewErasure(mode) {
-  if (mode === "unpublish") return { authorName: "Anonymous", status: "rejected" };
-  if (mode === "remove-text") return { authorName: "Anonymous", title: "", body: "" };
-  return { authorName: "Anonymous" };
+  const photos = { photos: [], heldPhotos: [] };
+  if (mode === "unpublish") return { authorName: "Anonymous", status: "rejected", ...photos };
+  if (mode === "remove-text") return { authorName: "Anonymous", title: "", body: "", ...photos };
+  return { authorName: "Anonymous", ...photos };
 }
 
 module.exports = { findByEmail, neverPaid, redactedOrderFields, redactedOperationsFields, giftCardsFor, reviewErasure, GIFT_CARD_PERSONAL, lower, bookingPaid, redactedBookingFields, redactedTicketOrderFields, BOOKING_NAME_REMOVED };

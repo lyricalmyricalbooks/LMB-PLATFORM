@@ -46,6 +46,47 @@
 .rv-acts { display: flex; align-items: center; gap: 8px; }
 .rv-more { padding: 14px 24px 8px; }
 
+/* Waiting reviews, one at a time (ReviewDesk.tsx) */
+.rd { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 8fr); align-items: start; }
+.rd-side { min-width: 0; padding: 12px; }
+.rd-list { margin: 0; padding: 0; list-style: none; }
+.rd-list button { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; width: 100%; padding: 12px; border: 0; border-radius: var(--rp-radius-lg); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rd-list button:hover, .rd-list button[aria-current] { background: var(--rp-surface-2); }
+.rd-list button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: -2px; }
+.rd-list b { display: block; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.rd-list small { display: block; overflow: hidden; font-size: 14px; line-height: 1.4; color: var(--rp-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.rv-shot { display: block; overflow: hidden; border-radius: 12px; background: var(--rp-surface-2); }
+.rv-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rd-list .rv-shot { width: 92px; height: 70px; }
+.rd-list .rp-photo { justify-self: center; }
+.rd-live { margin-top: 12px; padding: 20px 12px 12px; border-top: 1px solid var(--rp-divider); }
+.rp:not(.studio-editor) .rd-live h3 { margin: 0 0 14px; font: 600 15px/1.3 var(--rp-font-body); }
+.rd-live div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rd-live .rv-shot { width: 100%; height: 92px; }
+.rd-live p { margin: 12px 0 0; font-size: 14px; color: var(--rp-text-muted); }
+.rd-one { display: grid; gap: 14px; min-width: 0; padding: 24px; border-left: 1px solid var(--rp-divider); }
+.rd-big { display: grid; place-items: center; min-height: 220px; overflow: hidden; border-radius: 18px; background: var(--rp-surface-2); }
+.rd-big img { display: block; max-width: 100%; width: 100%; max-height: min(42vh, 520px); object-fit: contain; }
+.rd-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-more button { width: 84px; height: 64px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.rd-more button[aria-pressed="true"] { outline: 2px solid var(--rp-text); outline-offset: 2px; }
+.rd-more button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rd-more .rv-shot { width: 100%; height: 100%; }
+.rd-words { max-width: 60ch; margin: 0; font-size: clamp(18px, 1.5vw, 22px); line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.rd-by { margin: 0; font-size: 15px; line-height: 1.45; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.rd-by strong { color: var(--rp-text); font-weight: 600; }
+.rd-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.rv-shots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--rp-text-muted); }
+.rv-shots .rv-shot { width: 84px; height: 64px; }
+.rv-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 20px 24px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
+.rp:not(.studio-editor) .rv-switch h2 { margin: 0; font: 600 17px/1.3 var(--rp-font-body); letter-spacing: -0.015em; }
+.rv-switch p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--rp-text-muted); }
+@media (max-width: 1023px) {
+  .rd { grid-template-columns: minmax(0, 1fr); }
+  .rd-one { order: -1; padding: 16px 14px 20px; border: 0; border-bottom: 1px solid var(--rp-divider); scroll-margin-top: 90px; }
+  .rd-side { padding: 8px 4px; }
+}
+
 /* Collections as covers */
 .cv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .cv { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 10px; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-surface); color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }

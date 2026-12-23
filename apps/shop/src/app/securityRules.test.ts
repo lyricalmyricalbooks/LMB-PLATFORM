@@ -201,6 +201,11 @@ describe("Platform support", () => {
     }
     for (const text of [rules, read("storage.rules")]) expect(fn(text, "isAdmin")).toContain("isSupport()");
   });
+  it("keeps shoppers' review photos to the team, and lets only the server write them", () => {
+    const block = read("storage.rules").match(/match \/review-photos\/[^\n]*\{([\s\S]*?)\n {6}\}/)?.[1] ?? "";
+    expect(block).toContain("allow read: if isAdmin();");
+    expect(block).toContain("allow write: if false;");
+  });
   // Plan 9.8: a "view" visit (the default) reads what staff read and changes nothing; only an "edit" visit is staff.
   it("a view visit only ever reads", () => {
     expect(fn(rules, "isSupport")).toContain('support.get("mode", "view") == "edit"');

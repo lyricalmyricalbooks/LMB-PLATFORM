@@ -56,6 +56,7 @@ import { reviewsApi } from "../../lib/reviews";
 import { useSEO } from "../../lib/seo";
 import { funnelApi } from "../../lib/commerce";
 import ReviewsSection from "./ReviewsSection";
+import { goToReviewForm, ReviewPhotosBand } from "./ReviewPhotos.tsx";
 import { PhotoLightbox } from "./PhotoLightbox";
 import { galleryPhotos, isVideoItem, muteVideo } from "./bookVideo";
 import { PhotoCarousel } from "./PhotoCarousel";
@@ -730,6 +731,13 @@ export default function BookDetail() {
   // Videos sit in the photo list (Books › edit › Images › Add video); Studio › Style › Product page ›
   // Show book videos can leave them out. Their `url` is a still frame, so everything below that only
   // knows photos (preloading, frame shape, thumbnails) works on them unchanged.
+  const openReviewForm = () => {
+    setDetailsTab("reviews");
+    if (detailsLayout === "accordions" && !openAccordions.reviews) toggleAccordion("reviews");
+    // After the tab has opened.
+    setTimeout(goToReviewForm, 80);
+  };
+  const reviewPhoto = smallPhotoUrl((book as any)?.photos?.[0], 900);
   const shownPhotos   = Array.isArray(configuredPhotos) ? galleryPhotos(photosForPicks(book, configuredPhotos, optionPicks), storefrontDesign.showProductVideos !== false) : [];
   // Photos per colour (sizes and colours plan step 3): picking Red shows Red's photos first, from the first one.
   const pickedGalleryKey = shownPhotos.map((p: any) => p?.url || "").join("\n");
@@ -972,7 +980,7 @@ export default function BookDetail() {
         ))}
       </div>
     ) : book ? (
-      <div {...regionProps("productReviews")}><ReviewsSection key={book.id} bookId={book.id} hideHeader={true} /></div>
+      <div {...regionProps("productReviews")}><ReviewsSection key={book.id} bookId={book.id} title={book.title} photo={reviewPhoto} hideHeader={true} /></div>
     ) : null;
 
   const detailIcon = (id: "description" | "artist" | "size" | "specs" | "policies" | "reviews") => {
@@ -2152,7 +2160,11 @@ export default function BookDetail() {
 
         /* ── Reviews ── */
         ProductReviewsSection: productDetailsLayout === "sections" && book && regionVisible(tokenSource, "productReviews") && (
-          <div {...regionProps("productReviews")}><ReviewsSection key={book.id} bookId={book.id} /></div>
+          <div {...regionProps("productReviews")}><ReviewsSection key={book.id} bookId={book.id} title={book.title} photo={reviewPhoto} /></div>
+        ) || (
+          // Reviews in a tab: the photos from customers still get their own full-width row.
+          book && regionVisible(tokenSource, "productReviews") && <ReviewPhotosBand reviews={reviewsReady ? seoReviews!.list : []} summary={reviewsReady ? seoReviews!.summary : null}
+            title={book.title} photo={reviewPhoto} settings={settings} onWrite={openReviewForm} />
         ),
 
         /* ── Recently viewed ── */

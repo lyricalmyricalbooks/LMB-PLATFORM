@@ -131,6 +131,8 @@ const LIMITS = {
   aiWrite: { max: 120, windowMs: 10 * 60 * 1000 },
   // Shopper-side crash reports (functions/clientErrors.js): enough for a page that fails a few times in a row.
   clientError: { max: 20, windowMs: 10 * 60 * 1000 },
+  // Reviews with photos (reviewPhotos.js): each one stores files.
+  reviewPhotos: { max: 6, windowMs: 60 * 60 * 1000 },
   // Bookings (beta): the Book a time page reads times as the customer pages through days, then books.
   booking: { max: 120, windowMs: 10 * 60 * 1000 },
   // Product pages telling the server what a subscriber looked at (stillThinking.js).
