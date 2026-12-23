@@ -135,6 +135,8 @@
   min-width: 0;
   padding: 28px 64px 24px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rp-scrollbar) transparent;
   scroll-padding-block: 24px;
 }
 

@@ -51,3 +51,15 @@ export function ScrollReveal({ children }: { children: ReactNode }) {
   useEffect(() => { box.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, []);
   return <div ref={box}>{children}</div>;
 }
+
+/** What went wrong, brought into view: on a short page it would otherwise sit below the fold, unseen. Each new message is shown again. */
+export function StageError({ children, action }: { children: string; action?: ReactNode }) {
+  return (
+    <ScrollReveal key={children}>
+      <div role="alert" className="rp-stage-fields">
+        <p className="rp-stage-error">{children}</p>
+        {action && <div>{action}</div>}
+      </div>
+    </ScrollReveal>
+  );
+}

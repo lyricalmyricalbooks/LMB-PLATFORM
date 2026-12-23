@@ -9,7 +9,7 @@ import { starterFacts, starterPolicy } from "../starterPolicies";
 import { friendlyError } from "../studio/friendlyError";
 import { sampleOrder, useOpenerShop } from "./openerShop";
 import { StageFrame, StagePaper } from "./StageFrame";
-import { StageSwitch } from "./StageParts";
+import { StageError, StageSwitch } from "./StageParts";
 import { WizardActions } from "./WizardActions";
 
 const TITLE = "How can customers reach you?";
@@ -128,7 +128,7 @@ export function PressDetailsStage({ settings, known = {}, fill, onDone, onRetryS
             )}
           </div>
         )}
-        {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        {error && <StageError>{error}</StageError>}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
       <WizardActions primary={{ label: busy ? "Saving…" : "Save and continue", busy, onClick: () => void save() }} />

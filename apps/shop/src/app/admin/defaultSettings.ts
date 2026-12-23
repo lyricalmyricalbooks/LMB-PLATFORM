@@ -23,7 +23,7 @@ export const defaultSettings = (): any => ({
   // Settings › General › Checkout stock holds: most copies one shopper can have set aside while checking out.
   stockHolds: { perBook: 10, units: 50, orders: 3 },
   maintenance: { enabled: false, message: "WE ARE UPDATING OUR ARCHIVE. PLEASE CHECK BACK SOON." },
-  domain: { subdomain: "yourpress", custom: "yourpress.example" },
+  domain: { subdomain: "yourpress", custom: "" },
   info: { 
     name: DEFAULT_SHOP_NAME,
     description: DEFAULT_SHOP_DESCRIPTION,

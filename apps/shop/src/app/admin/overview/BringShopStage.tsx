@@ -21,7 +21,7 @@ import { useKeptFile } from "./KeptFileCard";
 import { foundRows, nameFromFile, needsImporter, productBase, shelfRow, typedPrice, type FoundRow } from "./openerProducts";
 import { QuickFirstProduct } from "./QuickFirstProduct";
 import { ShopWindow, StageFrame, type StagePreview } from "./StageFrame";
-import { FileButton } from "./StageParts";
+import { FileButton, StageError } from "./StageParts";
 import { LATER_LABEL, WizardActions } from "./WizardActions";
 
 type View = "first" | "start" | "photos" | "other" | "list" | "have";
@@ -124,7 +124,7 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, onBoo
   const cameLine = came !== null && (
     <p role="status" className="rp-stage-note">{w(came === 0 ? "No new books were added to your shop." : came === 1 ? "1 new book came over as a draft." : `${came} new books came over as drafts.`)} Choose Continue when you're happy with them.</p>
   );
-  const failure = (error || keptFile.error) && <p role="alert" className="rp-stage-error">{error || keptFile.error}</p>;
+  const failure = (error || keptFile.error) && <StageError>{error || keptFile.error}</StageError>;
   const emptyShelf: StagePreview = { tone: "sky", body: shelf(w("Your books will land here")), strip: { title: w("Your books will land here"), note: "Nothing changes in your old shop" }, empty: true };
 
   if (at === "first") {
