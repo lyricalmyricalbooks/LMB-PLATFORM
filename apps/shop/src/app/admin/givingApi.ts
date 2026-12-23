@@ -27,9 +27,11 @@ export type BlockedTries = { tooSmall: number; tooMany: number; bot: number; tot
 export type GivingTotals = { givenMinor: number; monthMinor: number; gifts: number; givers: number };
 export type GivingList = { currency: string; settings: GivingSettings; gifts: AdminGift[]; totals: GivingTotals; blocked: BlockedTries; minMinor: number; maxMinor: number; fundraisers?: AdminFundraiser[]; today?: string;
   /** The last updates of each fundraiser, newest first, by fundraiser id. */
-  updates?: Record<string, FundraiserUpdate[]> };
+  updates?: Record<string, FundraiserUpdate[]>;
+  /** Monthly gifts, running or ended. */
+  pledges?: { id: string; status: string; name: string; email: string; amountMinor: number }[] };
 export type GivingAdminOp = "list" | "saveSettings" | "reissueReceipt" | "resendThanks" | "refund" | "hint" | "saveFundraiser" | "endFundraiser" | "rewardSent"
-  | "updateCount" | "updateTest" | "updateSend" | "updateCancel" | "updateResume";
+  | "endPledge" | "updateCount" | "updateTest" | "updateSend" | "updateCancel" | "updateResume";
 
 /** One object so the admin fixture (src/adminFixture/main.ts) can swap in sample gifts. */
 export const givingData = {

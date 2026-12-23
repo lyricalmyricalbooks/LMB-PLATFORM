@@ -5,7 +5,9 @@ import { fakeDb, resetClock } from "./inventoryLink.fakes.mjs";
 import { NOW, SHOP, STUDIO } from "../scripts/askTasks.mjs";
 
 beforeEach(resetClock);
-const read = (over = {}, now = NOW) => bookingsForAsk(fakeDb({ ...structuredClone(STUDIO), ...over }), now);
+/** The sample studio with one person in it, so a day's hours are the studio's own. */
+const { staff: _team, ...alone } = STUDIO["bookingSettings/main"];
+const read = (over = {}, now = NOW) => bookingsForAsk(fakeDb({ ...structuredClone(STUDIO), "bookingSettings/main": structuredClone(alone), ...over }), now);
 const wednesday = (b) => b.days.find((d) => d.day === "2026-12-23");
 
 describe("bookings as the helper sees them", () => {

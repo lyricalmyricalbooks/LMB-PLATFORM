@@ -9,7 +9,7 @@ vi.mock("./photos", () => ({ fileData: async () => ({ fileType: "image/jpeg", fi
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ask as askHelper, askInChat, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type HelperMessage } from "./chat";
+import { addPublish, ask as askHelper, askInChat, askInStudio, sayInStudio, siteWaiting, takePending, draftReply, readSlip, resetChat, say, sendReply, settle, settleStock, settleWrite, pickLine, readNotices, writeInChat, useChat, reportFor, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type HelperMessage } from "./chat";
 
 function last(): HelperMessage {
   let chat!: ReturnType<typeof useChat>;
@@ -204,5 +204,34 @@ describe("the helper's conversation", () => {
     resetChat(false);
     readNotices();
     expect(last().stock!.status).toBe("interrupted");
+  });
+});
+
+describe("changing the website by chatting", () => {
+  beforeEach(() => { resetChat(); vi.clearAllMocks(); ask.mockResolvedValue({ items: [] }); });
+  const edits = [{ key: "colours", label: "Warm cream", where: "On every page", act: { a: "colours" } }] as any;
+  it("shows what waits on the page, and never asks the shop's helper as well", async () => {
+    await sayInStudio("make it warmer", async () => [{ text: "Here it is.", site: { edits, status: "waiting" } }]);
+    expect(siteWaiting()?.site?.edits).toHaveLength(1);
+    expect(ask).not.toHaveBeenCalled();
+  });
+  it("goes on to the helper when it isn't about the website, saying the words once", async () => {
+    ask.mockResolvedValueOnce({ say: "You sold 12." });
+    await sayInStudio("how much did I sell?", async () => null);
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ op: "ask", words: "how much did I sell?" }));
+    expect(last().text).toBe("You sold 12.");
+  });
+  it("says so when it couldn't be reached, and changes nothing", async () => {
+    await sayInStudio("make it warmer", async () => { throw new Error("The helper couldn't answer just now."); });
+    expect(last().error).toContain("couldn't answer");
+    expect(siteWaiting()).toBeUndefined();
+  });
+  it("asks about publishing once at a time, and carries the last words to the designer", async () => {
+    await sayInStudio("publish it", async () => []);
+    addPublish(); const first = last().id; addPublish();
+    expect(last().id).not.toBe(first);
+    expect(last().publish).toBe("asked");
+    askInStudio();
+    expect(takePending()).toBe("publish it");
   });
 });

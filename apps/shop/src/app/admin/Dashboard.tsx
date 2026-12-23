@@ -863,6 +863,10 @@ export function Dashboard() {
       void goTo("settings").then((went) => { if (went) { setStudioLocation({ leftTab: part as "pages", key: Date.now() }); setSettingsTab("designer"); } });
       return;
     }
+    if (place === "studio/helper") {
+      void import("./helper/chat").then((chat) => { chat.askInStudio(); return goTo("settings"); }).then((went) => { if (went) { setStudioLocation({ helper: true, key: Date.now() }); setSettingsTab("designer"); } });
+      return;
+    }
     if (place.startsWith(SETTINGS_ITEM_PREFIX) || place.startsWith(STOCKROOM_ITEM_PREFIX)) { openMenuPage(place); return; }
     const order = /^orders\/(.+)$/.exec(place)?.[1];
     void goTo(order ? "orders" : place).then((went) => { if (went && order) setSelectedOrder({ id: order }); });
@@ -1413,6 +1417,7 @@ export function Dashboard() {
                 initialLocation={studioLocation || undefined}
                 appearance={appearance}
                 settings={settings}
+                helper={helperOn ? { help: helperHelp, onOpenDraft: (card) => startProduct(card.prefill, card.review), onOpenTab: openFromHelper } : undefined}
                 onExit={() => { setActiveTab("design"); setSettingsTab("general"); }}
                 onPersisted={(design: any, published: boolean) =>
                   setSettings((prev: any) => ({ ...prev, draftDesign: design, ...(published ? { design } : {}) }))

@@ -125,6 +125,12 @@ async function pageDraft(ctx, request) {
   };
 }
 
+/** Everything about the website's look that needs to be seen: the Helper beside the page in Studio does it (shopWebsite.js). */
+const inStudio = () => ({
+  tab: "studio/helper", title: "Let’s do this on the page", button: "Open the designer",
+  hint: "I’ll be beside the page there, with what you asked. You see each change on the page and keep it or not. Shoppers see nothing until you publish.", prefill: {}, rows: [],
+});
+
 async function facts(ctx) {
   const { data } = await ctx.read(DRAFT);
   const list = sectionsOf(data).slice(0, 30);
@@ -144,6 +150,9 @@ module.exports = {
     "site.colours": site({ ai: "background?, text?, main? (each a code like #1F3D2B, picked by you when the owner names a colour): change the website's colours", plan: colours, summary: () => "Change your website's colours" }),
     "site.announcement": site({ ai: "words?, from?, to? (dates), shown? (\"no\" to switch it off): the line at the very top of the website, for being away, sales or news", plan: announce, summary: (p) => (p.on ? "Set the announcement bar" : "Switch off the announcement bar") }),
     "page.draft": site({ kind: "draft", ai: "title, body (the whole page, written by you from what the owner says, a blank line between paragraphs, \"## \" before a heading): a new page for the website, as a draft", plan: pageDraft, summary: (p) => `Draft the page “${p.title}”` }),
+  },
+  opens: {
+    "site.design": { ai: "no fields: open the designer with you beside the page, for anything about how the website looks or reads that the site actions can't do: fonts and letters, a warmer or calmer feel, adding, swapping or removing parts, the menu, header or footer, the product and shop pages, rewriting a page", plan: inStudio },
   },
   makes: { page: { collection: "pages", log: "settings", document: ({ data }, { at }) => ({ data: { ...data, createdAt: at, updatedAt: at } }), undo: "remove" } },
   facts,
