@@ -10,7 +10,7 @@ import { llmsTxt } from './llmsTxt.mjs';
 import { agentProducts } from './agentProducts.mjs';
 import { writeDiscoveryFiles } from './discoveryFiles.mjs';
 import { SHOP_BUILD_DIR, readShopProfileSync, shopDocumentsBase, shopSiteUrl } from './shopProfile.mjs';
-import { FEED_FILE, SOCIAL_FEED_FILE, feedShopName, kindCategoryFrom, merchantFeedItems, merchantFeedXml, socialFeedCsv } from '../src/app/features/site/merchantFeed.mjs';
+import { FEED_FILE, SHELF_FILE, SOCIAL_FEED_FILE, feedShopName, kindCategoryFrom, merchantFeedItems, merchantFeedXml, shelfFeedXml, socialFeedCsv } from '../src/app/features/site/merchantFeed.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 // Sale and release days follow the shop's own clock (shopTimeZone.ts, merchantFeed.mjs), read from the profile as on a page.
 globalThis.__SHOP_PROFILE__ ??= readShopProfileSync();
@@ -51,6 +51,10 @@ function googleKinds() {
 }
 const feed = merchantFeedItems(siteUrl, listed, { shopName, productBase, currency: readShopProfileSync().currency, typeCategory: (id) => typeById(id)?.google || '', kindCategory: kindCategoryFrom(googleKinds()) });
 writeFileSync(resolve(dist, FEED_FILE), merchantFeedXml(siteUrl, feed.items, { shopName }));
+// Settings › Google › In stock near you: what is on the shelf, for people nearby. Gone while the owner has it off.
+const shelf = shelfFeedXml(siteUrl, feed.items, settings?.shelf, { shopName });
+if (shelf) writeFileSync(resolve(dist, SHELF_FILE), shelf);
+else rmSync(resolve(dist, SHELF_FILE), { force: true });
 // Meta (Facebook and Instagram) and Pinterest fetch the same items as CSV (Books › Instagram, Facebook and Pinterest).
 writeFileSync(resolve(dist, SOCIAL_FEED_FILE), socialFeedCsv(feed.items));
 // AI assistants and AI search read /llms.txt for a plain summary of the shop and its books.

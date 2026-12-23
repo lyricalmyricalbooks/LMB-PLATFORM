@@ -34,6 +34,7 @@ The registry row's `google` also holds `accountEmail`, `connectedAt`, `closedAt`
 | Door call | What it does | Permission |
 | --- | --- | --- |
 | `google.productProblems` | Lists the books Google Shopping turned down or demoted, with the reason (Merchant API v1 product status). Reads only | `content`, already asked |
+| `google.shelf { do, codeDone }` | In stock near you, on or off: adds the shop's second file (`google-local-inventory.xml`) as a local source, asks to link the Google Maps listing (the owner accepts Google's email), sets up free local listings and asks for the shelf check once the listing is linked and has the shop code. Safe to repeat: it does only what is missing | `content`, already asked |
 | `google.sheetSync { tabs: { Stock, Sales, Expenses } }` (or `{ rows }` for Stock alone) | Makes one spreadsheet, "<press> stock from Colophon", in the press's own Drive the first time and rewrites its tabs after that (Sales and Expenses up to 5,000 lines each; an older sheet gets missing tabs added, and tabs the press made are left alone). Cells are written as plain text (never formulas). A sheet the press deleted is made again on the next send. Never deleted by the platform | `drive.file` (Google labels it non-sensitive), the Drive box |
 | `google.sheetRead { spreadsheetId, sheet?, gid? }` | Reads one tab of a Google Sheet the press pasted the link of (plan 23.42): the tab named, else the one the link's `gid` points at, else the first visible tab with anything in it. Answers the sheet's title, its visible tabs and the cells as text (up to 10,000 lines of 100 cells). Never changes the sheet. `available: false` until reading is allowed | `spreadsheets.readonly` (sensitive, not restricted), asked with the Drive box |
 | `google.bookingEvent { id, title, start, end, location?, details?, meet? }` | Puts one booking into the shop's Colophon calendar (the one the Calendar box made), under an id made from the shop and the booking, so a move replaces it and another shop's booking never lands on it. With `meet`, Google adds a Meet call and the link is answered; the same request id keeps the same link on a move. No guests are added and Google sends no invitations (`sendUpdates: none`). `available: false` until the Calendar box is ticked and allowed | `calendar.app.created` (later round), the Calendar box |
@@ -95,6 +96,7 @@ Switching one on again goes through Google's page once, on the same account.
 
 ## Files
 
+- `shelf.js`: In stock near you (`google.shelf`): the shelf file, the Google Maps listing's link and Google's shelf check.
 - `connect.js`, `teardown.js`, `status.js`, `record.js`: the jobs and how they record. `closing.js`: the teardown as the closing sweep's hooks.
 - `service.js`, `http.js`: the doors. `index.js`: `createGoogleLink(...)` puts it all together.
 - `googleApi.js`: the Google client. `endpoints.js`: every Google address and permission, with its reference page.

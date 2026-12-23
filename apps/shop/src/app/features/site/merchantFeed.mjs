@@ -121,6 +121,17 @@ export function stockOf(book, variantId) {
   return Math.max(0, Number(book.stockLevel) || 0);
 }
 
+/**
+ * What the shelf file says about one edition ("In stock near you"): the copies really there, so only stock the shop
+ * counts, never a pre-order, a box set or a digital item. '' leaves it out. Google calls one or two copies "limited".
+ */
+function shelfWord(book, variant, { pre, bundle, kind }) {
+  const digital = kind === 'ebook' || [book, variant].some(x => x && (x.digital === true || x.isDigital === true || /digital|e-?book|epub|pdf|audiobook/i.test(String(x.format || ''))));
+  if (book.trackInventory !== true || pre !== null || bundle || digital) return '';
+  const copies = Number(variant ? (variant.stock ?? variant.stockLevel) : book.stockLevel) || 0;
+  return copies <= 0 ? 'out_of_stock' : copies < 3 ? 'limited_availability' : 'in_stock';
+}
+
 export function bundleStock(book, getBook) {
   let sets = Infinity;
   for (const part of bundleParts(book)) sets = Math.min(sets, Math.floor(stockOf(getBook(part.id), part.variantId) / part.quantity));
@@ -334,6 +345,7 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
         salePrice: '',
         saleDates: '',
         availability,
+        shelf: shelfWord(book, variant, { pre, bundle, kind }),
         availabilityDate: pre ? `${pre}T00:00${shopOffset(pre)}` : '',
         gtin: isBook(kind) ? isbn13(variant?.isbn) || isbn13(book.isbn)
           : gtinOf(variant?.barcode) || gtinOf(variant?.isbn) || gtinOf(book.barcode) || gtinOf(book.isbn),
@@ -389,6 +401,29 @@ export function merchantFeedXml(siteUrl, items, { shopName = UNNAMED_SHOP } = {}
     + (item.creators || []).map(person => `\n      <g:product_detail><g:section_name>Book</g:section_name><g:attribute_name>Author</g:attribute_name><g:attribute_value>${xml(person)}</g:attribute_value></g:product_detail>`).join('')
     + '\n    </item>').join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n  <channel>\n    <title>${xml(shopName)}</title>\n    <link>${xml(siteUrl.replace(/\/$/, '') + '/')}</link>\n    <description>${xml(`${shopName} ${items.length && items.every(i => i.kind && !isBook(i.kind)) ? 'products' : 'books'}`)}</description>\n${body}${body ? '\n' : ''}  </channel>\n</rss>\n`;
+}
+
+// ── In stock near you (improvements plan, item 25) ─────────────────────────────────────────────────────────────────
+// Google reads this second file each day to show people nearby what is on the shop's shelf. It names the same items as the
+// Google file and the shop's code on its Google Maps listing; prices come from the Google file. No copy counts.
+export const SHELF_FILE = 'google-local-inventory.xml';
+const SHOP_CODE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Settings › Google › In stock near you (`settings/website.shelf`), cleaned. On only with a usable shop code. */
+export function shelfSettings(saved) {
+  const code = typeof saved?.code === 'string' && SHOP_CODE.test(saved.code.trim()) ? saved.code.trim() : '';
+  return { on: saved?.on === true && !!code, code, codeDone: saved?.codeDone === true && !!code, locationId: typeof saved?.locationId === 'string' ? saved.locationId : '' };
+}
+
+/** The items the shelf file names: those the shop counts. */
+export const shelfItems = items => items.filter(item => item.shelf);
+
+/** The shelf file, or '' while the owner has it off. */
+export function shelfFeedXml(siteUrl, items, saved, { shopName = UNNAMED_SHOP } = {}) {
+  const { on, code } = shelfSettings(saved);
+  if (!on) return '';
+  const body = shelfItems(items).map(item => `    <item>\n      <g:store_code>${xml(code)}</g:store_code>\n      <g:id>${xml(item.id)}</g:id>\n      <g:availability>${item.shelf}</g:availability>\n    </item>\n`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n  <channel>\n    <title>${xml(shopName)}</title>\n    <link>${xml(siteUrl.replace(/\/$/, '') + '/')}</link>\n${body}  </channel>\n</rss>\n`;
 }
 
 // ── Instagram, Facebook and Pinterest (code plan 24.7) ──────────────────────────────────────────────────────────────

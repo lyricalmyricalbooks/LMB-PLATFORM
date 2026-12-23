@@ -67,14 +67,14 @@ export type HelperActivity = {
 export type HelperApproval = { id: string; title: string; who: "team" | "owner" };
 /** Several changes, each with its day (functions/shopJobs.js). */
 export type HelperStep = Pick<HelperChange, "summary" | "changes" | "make"> & { on: string; status: "waiting" | "doing" | "done" | "needs-you" | "stopped" | "undone"; note: string };
-export type HelperJob = { id: string; title: string; status: "proposed" | "running" | "done" | "stopped" | "undone" | "dismissed"; createdAt: string; steps: HelperStep[]; needsOwner?: boolean };
+export type HelperJob = { id: string; title: string; status: "proposed" | "running" | "done" | "stopped" | "undone" | "dismissed"; createdAt: string; steps: HelperStep[]; needsOwner?: boolean; /** What this job is meant to reach, and by when (functions/shopGoals.js). `start`: the stock on the day. */ goal?: { aim: string; by: string; start: number | null; active: boolean } };
 export type HelperJobOp = "jobApply" | "jobStop" | "jobUndo" | "jobDismiss";
 /** Something the owner asked the helper to remember (functions/shopRules.js). */
 export type HelperRule = { id?: string; kind: "never_sale" | "keep_stock" | "note"; text: string; productId?: string; keep?: number };
 /** What the helper may do while the owner is away (functions/shopRoutines.js). */
 export type HelperRoutines = { email: boolean; jobs: { id: string; title: string; level: "tell" | "ask" | "do"; yeses: number; needed: number; mayDo: boolean }[] };
 /** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
-export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string; remember?: HelperRule[]; routine?: string; /** A ready-made report to show (helper/reports.ts). */ report?: "week" };
+export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string; remember?: HelperRule[]; routine?: string; /** Words to ask the helper for the owner. */ asks?: string; /** News: nothing to do but read it. */ done?: boolean; /** A ready-made report to show (helper/reports.ts). */ report?: "week" };
 export type HelperReply = { /** What it looked at for this answer, in plain words. */ looked?: string[]; /** Waiting changes this one takes over from. */ replaced?: string[]; waiting?: number; change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; /** The person asking is the shop's owner. */ owner?: boolean };
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */

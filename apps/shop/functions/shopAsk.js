@@ -11,6 +11,7 @@
 "use strict";
 const { shopDate } = require("./shared/preorder");
 const { readRules } = require("./shopRules");
+const { createShopGoals, MEASURES } = require("./shopGoals");
 const { bookingsForAsk, BOOKING_RULES } = require("./shopBookings");
 const { LOOK_RULES, KINDS: LOOKS, GROUPS } = require("./shopLookups");
 
@@ -40,7 +41,8 @@ Kinds:
 - "sale_start": put products on sale. productIds and percentOff are needed (half price is 50). startDate and endDate only when the owner says when.
 - "sale_end": end the sale on productIds.
 - "code": make a discount code: code, codeType ("percentage" or "fixed"), amount, and uses, startDate, endDate only when the owner says so.
-- "job": only when the request needs more than one of the kinds above, or a price or stock change on a later day. Give it a short name in name, and one entry in steps per change, each filled like a single request, with date the day to make it ("" for today). A sale or code with its own start and end dates is one change, not a job; as a step it keeps them in startDate and endDate, and its date is "". Outside a job, steps is empty.
+- "job": only when the request needs more than one of the kinds above, or a price or stock change on a later day. Give it a short name in name, and one entry in steps per change, each filled like a single request, with date the day to make it ("" for today). A sale or code with its own start and end dates is one change, not a job; as a step it keeps them in startDate and endDate, and its date is "". Outside a job or a goal, steps is empty.
+- "goal": the owner wants a result by a day, not one change: "clear out the tea towels by the end of January", "sell 20 mugs before March", "make $2,000 this month". Give a short name in name and the last day in endDate. measure is "clear_stock" (productIds; amount is how many may be left, usually 0), "sell" (productIds; amount is how many to sell), "earn" (amount is the money; productIds only when it is about certain products) or "orders" (amount is how many). steps is your plan to get there: 1 to 4 changes, each filled like a job's step with its day. Start gently and go further later, for example 15% off now and 30% off halfway. If the day or the number is missing, use "answer" and ask.
 - "remember": the owner wants something kept for next time ("never", "always", "from now on", "remember"). rule is "never_sale" (productIds), "keep_stock" (productIds, and stock, the fewest to keep) or "note" (description, never empty: the thing to remember, in the owner's words). A change to make now is not "remember".
 - "look": you need figures from the shop first. Fill looks (see Looking things up). Otherwise looks is empty.
 - "answer": questions, and anything else. Put a short plain answer or one question in say.
@@ -56,7 +58,7 @@ Rules:
 - The owner counts by hand: when their number differs from the list, theirs is right. Use it.
 - Asked to write or improve a description, search title or search description without being given the words, write them yourself and put them in changes as an "update". Never ask what they should say. When the list says little about the product, keep it short.
 - Words you write must be true to what the list says about the product.
-- Earlier messages, when there are any, only show what the newest words mean ("it", "those", "instead", "the other one"). When the newest words correct a change that is still waiting, give that whole change again with the new part and everything else the same. When they add something, give only what is added. Never repeat a change that is done, and never do an earlier request again on its own.
+- Earlier messages, when there are any, only show what the newest words mean ("it", "those", "instead", "the other one"). When the newest words correct a change that is still waiting, give that whole change again with the new part and everything else the same. When they add something, give only what is added. "The same for" another product means the same new value: a price set to 16 there is a price of 16 here. Never repeat a change that is done, and never do an earlier request again on its own.
 - say is only for "answer": plain and short, in the language of the request. Never say a change has been made.
 
 ${LOOK_RULES}`;
@@ -76,10 +78,11 @@ const FIELDS = {
   startDate: STRING, endDate: STRING,
 };
 const SCHEMA = object({
-  kind: pick(...CHANGE_KINDS, "job", "remember", "look", "answer"),
+  kind: pick(...CHANGE_KINDS, "job", "goal", "remember", "look", "answer"),
   looks: list(object({ what: pick(...LOOKS), from: STRING, to: STRING, compareFrom: STRING, compareTo: STRING, productId: STRING, groupBy: pick(...GROUPS) })),
   ...FIELDS,
   steps: list(object({ date: STRING, kind: pick(...CHANGE_KINDS), ...FIELDS })),
+  measure: pick(...MEASURES),
   rule: pick("never_sale", "keep_stock", "note"),
   say: STRING,
 });
@@ -126,12 +129,13 @@ function readBefore(list) {
 }
 
 async function shopForAsk(db, words, now = new Date()) {
-  const [remembered, books, codes, orders, bookings] = await Promise.all([
+  const [remembered, books, codes, orders, bookings, goals] = await Promise.all([
     readRules((ref) => ref.get(), db),
     db.collection("books").limit(MAX_PRODUCTS).get(), db.collection("discounts").limit(100).get(),
     db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).get(),
     // Without them the rest can still be answered.
     bookingsForAsk(db, now).catch((error) => { console.error("The helper could not read the bookings", error); return null; }),
+    createShopGoals({ db, now: () => now }).forAsk().catch((error) => { console.error("The helper could not read the goals", error); return []; }),
   ]);
   const { sold, totals } = salesFrom(orders.docs.map((d) => d.data()), now);
   const products = [];
@@ -159,7 +163,7 @@ async function shopForAsk(db, words, now = new Date()) {
     remembered: remembered.map((r) => r.text),
     products, codes: codes.docs.map((d) => text(d.data().code, 40)).filter(Boolean),
     sales: { ...totals, ...(orders.docs.length === MAX_ORDERS ? { note: `Counted from the latest ${MAX_ORDERS} orders only.` } : {}) },
-    ...(bookings ? { bookings } : {}),
+    ...(bookings ? { bookings } : {}), ...(goals.length ? { goals } : {}),
   };
 }
 
@@ -176,7 +180,7 @@ function buildAsk(words, shop, now = new Date(), before = [], { found = [], last
   const looked = found.length ? `\n\nYou looked these up for this request:\n${found.map((f) => `${JSON.stringify(f.look)}\n${JSON.stringify(f.result)}`).join("\n")}` : "";
   return {
     systemInstruction: { parts: [{ text: RULES }] },
-    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}. ${handyDates(shopDate(now))}\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}${before.length ? `\n\nEarlier in this chat, oldest first:\n${before.map((turn) => `${turn.asked ? `Owner: ${turn.asked}\n` : ""}Helper: ${turn.got || "(no answer)"}`).join("\n")}` : ""}${looked}${last ? "\n\nNo more look-ups for this request: don't use \"look\". Answer from what you have, and say plainly what you couldn't find out." : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
+    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}. ${handyDates(shopDate(now))}\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${shop.goals?.length ? `\n\nGoals under way:\n${JSON.stringify(shop.goals)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}${before.length ? `\n\nEarlier in this chat, oldest first:\n${before.map((turn) => `${turn.asked ? `Owner: ${turn.asked}\n` : ""}Helper: ${turn.got || "(no answer)"}`).join("\n")}` : ""}${looked}${last ? "\n\nNo more look-ups for this request: don't use \"look\". Answer from what you have, and say plainly what you couldn't find out." : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: SCHEMA },
   };
 }
@@ -229,14 +233,21 @@ function readAnswer(data, now = new Date(), words = "") {
     return looks.length ? { looks, say: "" } : { say: UNCLEAR };
   }
   // Nothing the model wrote is shown beside a plan: the plan itself says what will happen.
-  if (out.kind === "job") {
-    // A sale or a code for a later day carries that day itself, so it is set up at the yes and not on the day.
+  if (out.kind === "job" || out.kind === "goal") {
+    const given = Array.isArray(out.steps) ? out.steps : [];
+    // A sale or a code for a later day carries that day itself, so it is set up at the yes and not on the day. A product
+    // holds one sale at a time, though: a second one for it has to wait for its own day.
     const later = (step) => step?.startDate || (String(step?.date || "") > shopDate(now) ? step.date : "");
-    const dated = (step) => (["sale_start", "code"].includes(step?.kind) && later(step) ? { ...step, date: "", startDate: later(step) } : step);
-    const steps = (Array.isArray(out.steps) ? out.steps : []).map(dated).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
+    const again = (step) => given.filter((s) => s?.kind === "sale_start" && (s.productIds || []).some((id) => (step.productIds || []).includes(id))).length > 1;
+    const dated = (step) => {
+      if (!["sale_start", "code"].includes(step?.kind) || !later(step)) return step;
+      return step.kind === "sale_start" && again(step) ? { ...step, date: later(step), startDate: "" } : { ...step, date: "", startDate: later(step) };
+    };
+    const steps = given.map(dated).map((step) => ({ on: String(step?.date || ""), request: requestFrom(step) }));
     // A step that couldn't be read spoils the job: half of what was asked is not what was asked.
-    if (!steps.length || steps.some((step) => !step.request)) return { say: UNCLEAR };
-    return { job: { title: text(out.name, 120), steps }, say: "" };
+    if (steps.some((step) => !step.request) || (!steps.length && out.kind === "job")) return { say: UNCLEAR };
+    const goal = out.kind === "goal" ? { measure: out.measure, productIds: Array.isArray(out.productIds) ? out.productIds : [], target: only(out, { amount: "amount" }).amount ?? "", by: text(out.endDate, 10) } : null;
+    return { job: { title: text(out.name, 120), steps, ...(goal ? { goal } : {}) }, say: "" };
   }
   if (out.kind === "remember") {
     const ids = Array.isArray(out.productIds) ? out.productIds : [];

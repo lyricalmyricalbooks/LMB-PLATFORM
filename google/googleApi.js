@@ -131,6 +131,29 @@ export function createGoogleApi({ fetch = globalThis.fetch, app, redirectUrl, no
           fileInput: { fetchSettings: { enabled: true, fileUri, frequency: "FREQUENCY_DAILY", timeZone: "America/Toronto" }, fileName: "books.xml" },
         },
       }),
+    // The shelf file ("In stock near you", shelf.js): what is in the shop itself, read once a day like the product file.
+    createShelfSource: (token, account, { displayName, fileUri, feedLabel, contentLanguage }) =>
+      call("POST", `${MERCHANT_DATASOURCES}/${account}/dataSources`, token, {
+        body: {
+          displayName,
+          localInventoryDataSource: { feedLabel, contentLanguage },
+          fileInput: { fetchSettings: { enabled: true, fileUri, frequency: "FREQUENCY_DAILY", timeZone: "America/Toronto" }, fileName: "shelf.xml" },
+        },
+      }),
+    listMapsProfiles: async (token, account) => (await call("GET", `${MERCHANT_ACCOUNTS}/${account}/gbpAccounts`, token)).gbpAccounts ?? [],
+    /** Google emails this address to allow the link; unanswered after 7 days, the request is gone. */
+    askForMapsProfile: (token, account, gbpEmail) => call("POST", `${MERCHANT_ACCOUNTS}/${account}/gbpAccounts:linkGbpAccount`, token, { body: { gbpEmail } }),
+    useMapsProfile: (token, account, externalAccountId) =>
+      call("POST", `${MERCHANT_ACCOUNTS}/${account}/services:propose`, token, {
+        body: { provider: "providers/GOOGLE_BUSINESS_PROFILE", accountService: { externalAccountId, localListingManagement: {} } },
+      }),
+    listShelfSettings: async (token, account) => (await call("GET", `${MERCHANT_ACCOUNTS}/${account}/omnichannelSettings`, token)).omnichannelSettings ?? [],
+    /** GHLSF: Google shows its own page for the shop, so the shop's product pages need nothing added. */
+    createShelfSetting: (token, account, { regionCode, contact, contactEmail }) =>
+      call("POST", `${MERCHANT_ACCOUNTS}/${account}/omnichannelSettings`, token, {
+        body: { regionCode, lsfType: "GHLSF", inStock: {}, inventoryVerification: { contact, contactEmail } },
+      }),
+    askForShelfCheck: (token, name) => call("POST", `${MERCHANT_ACCOUNTS}/${name}:requestInventoryVerification`, token, { body: {} }),
     deleteDataSource: (token, name) => call("DELETE", `${MERCHANT_DATASOURCES}/${name}`, token),
     /** Products Google turned down or warned about, from Merchant API v1 (`productStatus.itemLevelIssues`). */
     async listProductProblems(token, account) {

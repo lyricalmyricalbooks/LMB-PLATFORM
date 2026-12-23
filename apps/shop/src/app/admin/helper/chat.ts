@@ -118,6 +118,7 @@ export function skipNotice(id: string) { drop(id); void shopActionsApi.call({ op
 /** Shows the change a morning item has ready, as the same card an ask gives. */
 export function prepareNotice(notice: HelperNotice) {
   if (notice.remember) { drop(notice.id); add({ from: "helper", remember: { rules: notice.remember, status: "proposed" } }); return Promise.resolve(); }
+  if (notice.asks) { skipNotice(notice.id); return ask(notice.asks, undefined, true); }
   if (notice.report) { skipNotice(notice.id); return showReport(notice.report); }
   return job({ text: `${notice.prepareLabel || "Show me"}: ${notice.title}` }, async () => {
     const reply = await shopActionsApi.call({ op: "propose", request: notice.prepare, routine: notice.routine });
@@ -146,15 +147,16 @@ export function beforeThis(list: HelperMessage[]) {
   return list.filter((m) => m.asked || m.change).slice(-4).map((m) => ({
     asked: m.asked || "",
     got: m.change ? `Change, ${state[m.change.status]}: ${m.change.summary}. ${lines(m.change)}`.slice(0, 700)
-      : m.job ? `Job, ${m.job.status}: ${m.job.title}. ${m.job.steps.map((s) => `${s.on} ${s.summary}`).join("; ")}`.slice(0, 700)
+      : m.job ? `${m.job.goal ? `Goal (${m.job.goal.aim} by ${m.job.goal.by})` : "Job"}, ${m.job.status}: ${m.job.title}. ${m.job.steps.map((s) => `${s.on} ${s.summary}`).join("; ")}`.slice(0, 700)
         : m.remember ? `To remember, ${m.remember.status}: ${m.remember.rules.map((r) => r.text).join("; ")}`.slice(0, 700) : (m.text || "").slice(0, 700),
   }));
 }
 
-/** Sends the words to the helper itself: a change, or an answer about the shop. */
-export async function ask(text: string, find?: FindHelp) {
+/** Sends the words to the helper itself: a change, or an answer about the shop. `shown`: put them in the chat first. */
+export async function ask(text: string, find?: FindHelp, shown = false) {
   if (thinking) return;
   restore();
+  if (shown) add({ from: "you", text });
   thinking = true; emit();
   try {
     const before = beforeThis(messages);

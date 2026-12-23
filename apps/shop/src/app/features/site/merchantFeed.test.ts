@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bookCreators } from "../../lib/bookSeo";
 import { PRODUCT_KINDS, productKind } from "../../../shared/productOptions";
 // @ts-ignore - plain ESM shared with the build script
-import { apparelAudience, creatorNames, gtinOf, kindOf, merchantFeedItems, merchantFeedXml, releaseArrived as feedRelease, stockOf, bundleStock, unitPrice, preorderDate, wasPrice as feedWasPrice } from "./merchantFeed.mjs";
+import { apparelAudience, creatorNames, gtinOf, kindOf, merchantFeedItems, merchantFeedXml, shelfFeedXml, shelfItems, shelfSettings, releaseArrived as feedRelease, stockOf, bundleStock, unitPrice, preorderDate, wasPrice as feedWasPrice } from "./merchantFeed.mjs";
 import { wasPrice as shopWasPrice } from "./displayPrice";
 // @ts-ignore - plain ESM build helper
 import { releaseArrived as buildRelease } from "../../../../scripts/publicStorefrontData.mjs";
@@ -192,5 +192,25 @@ describe("Google Shopping shows the same honest was-price as the shop (legal rev
     for (const book of [sale, raised, inflated, { ...sale, saleStartsAt: "2026-09-20", priceHistory: [{ price: 20, until: "2026-09-01T00:00:00Z" }] }]) {
       expect(feedWasPrice(book, now)).toBe(shopWasPrice(book, now));
     }
+  });
+});
+
+describe("in stock near you: the shelf file", () => {
+  const { items } = merchantFeedItems(SITE, catalog, { now });
+  it("names only items the shop counts and has on a shelf: no pre-orders, box sets, e-books or uncounted ones", () => {
+    const words = Object.fromEntries(shelfItems(items).map((i: any) => [i.title.split(" by ")[0], i.shelf]));
+    expect(words).toEqual({ "Salt Hours": "in_stock", "Sold Out": "out_of_stock", Backorder: "out_of_stock", "Editions – Paperback": "limited_availability" });
+  });
+  it("is empty while off or without a usable code, and carries no copy counts or prices", () => {
+    expect(shelfFeedXml(SITE, items, undefined)).toBe("");
+    expect(shelfFeedXml(SITE, items, { on: true, code: "not a code!" })).toBe("");
+    const xml = shelfFeedXml(SITE, items, { on: true, code: " MOTH-1 " }, { shopName: "Moth & Co" });
+    expect(xml).toContain("<g:store_code>MOTH-1</g:store_code>");
+    expect(xml).toContain("Moth &amp; Co");
+    expect(xml).not.toMatch(/g:price|g:quantity/);
+  });
+  it("reads the saved choice safely", () => {
+    expect(shelfSettings({ on: true, code: "", codeDone: true })).toEqual({ on: false, code: "", codeDone: false, locationId: "" });
+    expect(shelfSettings({ on: true, code: "MOTH-1", codeDone: true, locationId: "front" })).toEqual({ on: true, code: "MOTH-1", codeDone: true, locationId: "front" });
   });
 });

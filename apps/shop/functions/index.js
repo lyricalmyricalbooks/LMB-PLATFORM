@@ -2125,7 +2125,10 @@ async function handleShopActions(req, res) {
         look: require("./shopLookups").createShopLookups({ db }).run,
         plan: async (read, origin) => {
           if (read.rules) return { remember: await shopRules.check(read.rules) };
-          if (read.job) return { job: marked(await shopJobs.propose(read.job, by, origin)) };
+          if (read.job) {
+            const goal = read.job.goal && await require("./shopGoals").createShopGoals({ db }).check(read.job.goal);
+            return { job: marked(await shopJobs.propose({ ...read.job, goal }, by, origin)) };
+          }
           const change = marked(await shopActions.propose(read.request, by, { origin }));
           // "Make it 10% instead": the one it corrects no longer waits for a yes.
           return { change, replaced: await shopActions.replace(req.body.waiting, change.id), say: "" };
