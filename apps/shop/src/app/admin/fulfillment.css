@@ -668,3 +668,11 @@ ul.fw-problems {
 .fw-scanner input { flex: 1 1 12rem; min-width: 0; width: 100%; font-size: 16px; }
 .fw-scanner button, .fw-scanner input { min-height: 44px; border-radius: 10px; padding: 8px 12px; border: 1px solid var(--rp-border); }
 .fw-scanner p { margin: 6px 0; }
+
+/* The next-step bar floats over the whole order. A box of its own would hold it in place at the foot of the page. */
+.fw-nextbar { display: contents; }
+@media print { .fw-nextbar { display: none; } }
+/* With that bar up, a step's own button stays in its place on a phone, so two bars never stack. */
+@media (max-width: 767px) {
+  .fw-detail:has(> .fw-nextbar) .fw-step[data-active="true"] .fw-actions:has(> .rp-btn-primary) { position: static; margin-inline: 0; padding: 0; background: none; border-top: 0; }
+}

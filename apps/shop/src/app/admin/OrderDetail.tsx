@@ -998,6 +998,7 @@ export function OrderDetail({
           onReview={() => perform("review", { addressKey: addressKey(order) })}
           onCorrect={() => setEditAddress({ ...addr })}
           onPack={() => perform("pack", { packingKey: packingKey(order) })}
+          packInBar={next?.act === "pack"}
           labelStep={
             <LabelBuyer
               order={order}
@@ -1277,7 +1278,7 @@ export function OrderDetail({
         </aside>
       </div>
       {next && (
-        <div data-print="hide">
+        <div data-print="hide" className="fw-nextbar">
           <StatusBar status={{ tone: next.blocked ? "warn" : "good", text: next.text }} primaryLabel={next.label}
             busy={working || isShipping || label.buying || isVoiding || loadFailed} blocked={next.blocked}
             onBlocked={() => goToStep(next.step)} onPrimary={() => doNext(next.act)} />
