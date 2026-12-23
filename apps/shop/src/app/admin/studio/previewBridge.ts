@@ -43,7 +43,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   observer.observe(document.body,{childList:true,subtree:true});window.addEventListener('pagehide',function(){clearTimeout(scanTimer);if(editing)editing();if(spacingSession)spacingSession.finish(true);observer.disconnect();});
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
     if((d.type==='THEME_UPDATE'||d.type==='STUDIO_PREVIEW_STATE')&&d.design&&typeof d.design==='object')window.__studioPreviewDesign=d.design;
-    if(d.type==='STUDIO_MODE'&&(d.mode==='edit'||d.mode==='browse')){if(editing)editing();if(spacingSession)spacingSession.finish(true);mode=d.mode;document.documentElement.dataset.studioMode=mode;refreshTextHints();Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=mode==='edit';});place(hover,null);draw();window.dispatchEvent(new CustomEvent('studio:mode',{detail:mode}));}
+    if(d.type==='STUDIO_MODE'&&(d.mode==='edit'||d.mode==='browse')){if(editing&&d.mode!==mode)editing();if(spacingSession)spacingSession.finish(true);mode=d.mode;document.documentElement.dataset.studioMode=mode;refreshTextHints();Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=mode==='edit';});place(hover,null);draw();window.dispatchEvent(new CustomEvent('studio:mode',{detail:mode}));}
     if(d.type==='HIGHLIGHT_SECTION'){if(d.instanceId!==selected||(d.blockId||null)!==block)place(hover,null);selected=typeof d.instanceId==='string'?d.instanceId:null;if(selected)selectedKey=null;block=typeof d.blockId==='string'?d.blockId:null;
       window.dispatchEvent(new CustomEvent('studio:selection',{detail:{sectionId:selected,blockId:block}}));
       requestAnimationFrame(function(){draw();var n=selectedNode();if(n&&d.scroll)reveal(boxOf(n));});}
@@ -139,11 +139,22 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   function elementInfo(n,type){return {type:type,key:nodeKey(n),label:n.getAttribute('data-studio-label')||'',target:n.getAttribute('data-studio-target')||'',region:n.getAttribute('data-store-region')||'',text:(n.textContent||'').replace(/\s+/g,' ').trim().slice(0,2000)};}
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
     if(d.type==='SCAN_STRUCTURE')scanStructure();
+    if(d.type==='TYPE_HERE')typeHere(d,30);
     if(d.type==='HOVER_NODE'){var h=typeof d.key==='string'?findNode(d.key):null;place(hover,h,h?nodeLabel(h):'');}
     if(d.type==='HIGHLIGHT_NODE'&&typeof d.key==='string'){var n=findNode(d.key);if(!n)return;reveal(n);setTimeout(function(){place(hover,n,nodeLabel(n));},400);}
     if(d.type==='OPEN_OVERLAY'&&(d.overlay==='cart'||d.overlay==='search'||d.overlay==='popup'||d.overlay==='cookie'||d.overlay==='close')){window.__studioOpenOverlay=d.overlay;window.dispatchEvent(new CustomEvent('fm:studio-open-overlay',{detail:{overlay:d.overlay}}));scheduleScan();}
     if(d.type==='SELECT_NODE'){place(hover,null);selectedKey=typeof d.key==='string'?d.key:null;if(selectedKey){selected=null;block=null;}draw();var sn=selectedKey&&findNode(selectedKey);if(sn){if(d.scroll)reveal(sn);send(elementInfo(sn,'ELEMENT_INFO'));}}
   });
+  // Make it yours: Studio points at words (the shop's name, a part's heading) and the owner is typing in them. The page
+  // may still be on its way, so it is looked for a few times.
+  function typeHere(d,tries){var scope=d.sectionId?Array.from(document.querySelectorAll(SEC)).find(function(n){return sid(n)===d.sectionId;}):document.querySelector('header');
+    var n=scope&&Array.from(scope.querySelectorAll(d.sectionId?'[data-theme-field="'+String(d.key||'').replace(/[^\w-]/g,'')+'"]':['wordmarkName','logoText','catalogMastheadText','wordmarkPrimary'].map(function(k){return '[data-studio-style-text="'+k+'"]';}).join(','))).find(shown),target=n&&resolveTextTarget(n);
+    if(!target||!target.editable){if(tries>0)setTimeout(function(){typeHere(d,tries-1);},150);else send({type:'TYPE_HERE_MISSED',sectionId:d.sectionId||null});return;}
+    if(editingNode===target.node){send({type:'TYPE_HERE_DONE'});return;}
+    n.scrollIntoView({block:'center'});var r=n.getBoundingClientRect();
+    n.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1,view:window,clientX:r.left+Math.min(r.width/2,40),clientY:r.top+r.height/2}));
+    if(editingNode){editingNode.focus();window.getSelection().selectAllChildren(editingNode);}
+    send({type:'TYPE_HERE_DONE'});}
   document.addEventListener('mouseover',function(e){if(mode!=='edit'||closest(e.target,'[data-studio-overlay]'))return;var n=closest(e.target,NODE),k=n?nodeKey(n):null;if(k!==hoverKey){hoverKey=k;send({type:'NODE_HOVER',key:k});}},true);
   document.documentElement.addEventListener('mouseleave',function(){if(hoverKey){hoverKey=null;send({type:'NODE_HOVER',key:null});}});
 ${CANVAS_TOOLS_SOURCE}
