@@ -128,7 +128,7 @@ function stockSignals(book, s, out) {
       status: 'warn',
       icon: '📉',
       label: 'Stock getting low',
-      detail: `${book.title} has ${onHand} copies left. Worth thinking about the next print run.`,
+      detail: `${book.title} has ${onHand} copies left. Worth thinking about restocking.`,
       bookId: book.id,
       fix: { label: 'Open book', ...openBook(book.id) },
     });

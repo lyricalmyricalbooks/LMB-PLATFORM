@@ -57,7 +57,7 @@ export function PaymentsView({ orders, records, onOpen, now = Date.now() }: { or
                   <td>{onOpen ? <button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); onOpen("reconcile"); }}>{p.date ? fmtD(p.date) : "On its way"}</button> : <span className="rp-row-name">{p.date ? fmtD(p.date) : "On its way"}</span>}</td>
                   <td className="rp-wide sb-split"><RowBar value={p.salesCents} max={largest} tone="mint" />
                     <span className="rp-row-sub">{money(p.salesCents)} sold, {money(p.feesCents)} in fees</span></td>
-                  <td><StatusBadge glyph={false} tone={p.date ? "success" : "info"}>{p.date ? "Paid out" : "Pending"}</StatusBadge></td>
+                  <td>{p.date ? <span className="rp-allgood">Paid out</span> : <StatusBadge glyph={false} tone="info">Pending</StatusBadge>}</td>
                   <td className="rp-num">{money(p.netCents)}</td>
                 </tr>
               ))}

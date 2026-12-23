@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { followPhotoAlts, isStartingAlt, startingAlt, startingView } from "./photoStartAlt";
+import { followPhotoAlts, isStartingAlt, needsDescribing, startingAlt, startingView } from "./photoStartAlt";
 
 describe("starting photo descriptions (sizes and colours plan step 13)", () => {
   it("describes a photo from the name, the colour and one tap on a view", () => {
@@ -8,6 +8,13 @@ describe("starting photo descriptions (sizes and colours plan step 13)", () => {
     expect(startingAlt("Mug", "RAL 9005")).toBe("Mug in RAL 9005");
     expect(startingAlt("", "Red")).toBe("");
     expect(startingView("Linen work shirt in red, from the back", "Linen work shirt", "Red")).toBe("back");
+  });
+  it("still asks for words when a photo only has the product's name", () => {
+    const photo = (altText: string, more = {}) => ({ url: "https://x.example/a.webp", altText, ...more });
+    expect(needsDescribing(photo("Mug"), "Mug")).toBe(true);
+    expect(needsDescribing(photo("IMG_1234"), "Mug")).toBe(true);
+    expect(needsDescribing(photo("A speckled mug held in two hands"), "Mug")).toBe(false);
+    expect(needsDescribing(photo("", { videoUrl: "https://x.example/a.mp4" }), "Mug")).toBe(false);
   });
   it("treats blanks, file names and its own words as following, never the owner's", () => {
     expect(isStartingAlt("", "Shirt")).toBe(true);

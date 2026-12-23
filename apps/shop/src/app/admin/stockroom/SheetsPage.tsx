@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { googleConnectApi, useGoogleConnect, type GoogleStatus } from "../googleConnect";
 import { DataTable, EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, Toggle, type Column } from "../riso/components";
-import { Board, BoardTile, ListCard } from "../riso/board";
+import { Board, BoardTile, ListCard, Photo, PicName } from "../riso/board";
+import { usePhotoFinder, type PhotoFinder } from "../productPhotos";
 import { TileArt } from "../riso/tileArt";
 import { friendlyError } from "../settingsLayout";
 import { RecordsGate } from "./RecordsGate";
@@ -21,8 +22,8 @@ import "./stockroom.css";
 import "./sales.css";
 
 const GOOGLE_SETTINGS = "#settings/google";
-const LATEST: Column<SheetSale>[] = [
-  { key: "title", header: "Product", lead: true, render: (l) => <>{l.title}<small className="rp-sheet-when">{[fmtD(l.date), l.where, Number(l.qty) > 1 ? `${l.qty} sold` : ""].filter(Boolean).join(" · ")}</small></> },
+const latestColumns = (photoOf: PhotoFinder): Column<SheetSale>[] => [
+  { key: "title", header: "Product", lead: true, render: (l) => <PicName pic={<Photo src={photoOf({ title: l.title })} name={l.title} size={44} />}>{l.title}<small className="rp-sheet-when">{[fmtD(l.date), l.where, Number(l.qty) > 1 ? `${l.qty} sold` : ""].filter(Boolean).join(" · ")}</small></PicName> },
   { key: "date", header: "Date", render: (l) => fmtD(l.date) },
   { key: "where", header: "Sold", render: (l) => l.where || "—" },
   { key: "qty", header: "Quantity", numeric: true, render: (l) => l.qty },
@@ -33,6 +34,7 @@ export function SheetsCard({ records, status, send = googleConnectApi.sendStockS
   records: StockroomRecords; status: GoogleStatus;
   send?: typeof googleConnectApi.sendStockSheet; loadCopy?: () => Promise<boolean>; saveCopy?: (copy: boolean) => Promise<void>; now?: () => number;
 }) {
+  const photoOf = usePhotoFinder();
   const [sheet, setSheet] = useState(status.sheet ?? null);
   const [copy, setCopy] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,7 +117,7 @@ export function SheetsCard({ records, status, send = googleConnectApi.sendStockS
       {latest.length > 0 && (
         <ListCard label="Latest sales">
           <h2 className="rp-sheet-title">Latest sales</h2>
-          <div className="rp-sheet-latest"><DataTable caption="Latest sales in the sheet" columns={LATEST} rows={latest} rowKey={(l) => l.key} stackOnPhone={false} /></div>
+          <div className="rp-sheet-latest"><DataTable caption="Latest sales in the sheet" columns={latestColumns(photoOf)} rows={latest} rowKey={(l) => l.key} stackOnPhone={false} /></div>
         </ListCard>
       )}
     </div>

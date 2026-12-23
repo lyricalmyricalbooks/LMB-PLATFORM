@@ -535,12 +535,12 @@ ${plainText(f.text, 6000) || "(empty)"}`,
     needs: f => Boolean(clip(f?.title, 200) && plainText(f?.products, 100)),
     prompt: (f, ctx) => `Write the introduction at the top of a collection page of ${ctx.siteName || shopPlace(ctx.sells)}.
 - text: 2 or 3 sentences, 40 to 70 words. Say what these things have in common, who or what they suit, and how they differ, so someone can choose.
-- Use only what is written below. Never give a price, a number of products, or say that something is new, on sale, sold out or running low.
+- Use only what is written below. Never give a price, a number of products, or say that something is new, on sale, sold out or running low, even when the words below do.
 - Plain words. Don't start with "Discover", "Explore", "Welcome" or the collection's name.
 
 Collection: ${clip(f.title, 200)}
 What is in it:
-${clip(f.products, 5000)}`,
+${withoutStockWords(clip(f.products, 5000))}`,
     schema: { type: "OBJECT", properties: { text: { type: "STRING" } }, required: ["text"] },
     clean: out => ({ text: fitWords(paragraphs(out.text, 700).replace(/\n+/g, " "), 600) }),
     ok: out => out.text.length >= 60,
@@ -678,6 +678,12 @@ const NEEDS_FIRST = {
   pageDraft: "Say what the page should be about first.", starterWords: "Write a sentence about your shop first.",
   newsletterDraft: "Say what the newsletter should be about first.", postDraft: "Give the post a title first.", pageFill: "Say what to fill in first.",
 };
+
+// An introduction stays up for months, so what an owner wrote about today's stock is left out before the AI reads it.
+const STOCK_WORDS = /[,;(\s–—-]*\b(?:(?:now|currently|nearly|almost|already)\s+)*(?:sold out|out of stock|low (?:in |on )?stock|running low|(?:only|just)\s+(?:a few|\d+)\s+(?:copies\s+|pieces\s+)?left|(?:last|final) few(?:\s+(?:copies|pieces|ones)|\s+left))\b\)?/gi;
+function withoutStockWords(text) {
+  return text.replace(STOCK_WORDS, "");
+}
 
 /** Plain paragraphs split by blank lines, with any markdown the model added taken out. */
 function paragraphs(value, max) {

@@ -90,7 +90,7 @@ export function StoreTab({ states, others, installedIds, photo, onOpen, onConnec
         return mine.length > 0 && (
           <section key={g.id} className="ap-group" aria-label={g.title}>
             <h2>{g.title}</h2>
-            <ul className="ap-grid">
+            <ul className="ap-grid" data-four={mine.length === 4 || undefined}>
               {mine.map((c) => (
                 <li key={c.id}>
                   <button type="button" className="ap-card" data-app={c.id} onClick={() => onOpen(c.id)}>

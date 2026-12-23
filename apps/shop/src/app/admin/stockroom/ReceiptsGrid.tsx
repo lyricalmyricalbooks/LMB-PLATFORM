@@ -35,6 +35,21 @@ export function receiptsModel(lines: ExpenseLine[], year: string) {
   return { inYear, filedCount: filed.length, countedCount: counted.length, needsCount: needs.length, exemptCount: exempt.length, needsWorth: needs.reduce((s, l) => s + baseOf(l), 0), pick };
 }
 
+/** Three or more of the same receipt, standing the same way (a bill paid every month), make one pile. Pure. */
+export function pileUp(lines: ExpenseLine[]): Array<ExpenseLine | { key: string; lines: ExpenseLine[] }> {
+  const keyOf = (l: ExpenseLine) => [l.scope, l.itemId, l.desc.trim().toLowerCase(), l.receipt].join("|");
+  const groups = new Map<string, ExpenseLine[]>();
+  for (const l of lines) groups.set(keyOf(l), [...(groups.get(keyOf(l)) || []), l]);
+  const done = new Set<string>();
+  return lines.flatMap((l): Array<ExpenseLine | { key: string; lines: ExpenseLine[] }> => {
+    const key = keyOf(l), group = groups.get(key)!;
+    if (!l.desc.trim() || group.length < 3) return [l];
+    if (done.has(key)) return [];
+    done.add(key);
+    return [{ key, lines: group }];
+  });
+}
+
 const TAG = { attached: ["Kept", "mint"], missing: ["Missing", "apricot"], exempt: ["Not needed", "plain"], reference: ["Reference on file", "plain"] } as const;
 
 function MissingButtons({ line, onSaved, onNote, upload }: { line: ExpenseLine; onSaved: (tc: Row) => void; onNote: (n: SaveNote) => void; upload: Upload }) {
@@ -78,6 +93,24 @@ function DropZone({ onPhoto, address }: { onPhoto: (file: File) => void; address
   );
 }
 
+function Pile({ lines, onOpen }: { lines: ExpenseLine[]; onOpen: () => void }) {
+  const [first] = lines;
+  const [word, tone] = TAG[first.receipt];
+  const days = lines.map((l) => l.date).filter(Boolean).sort();
+  const slip = <span className="rp-rc-slip"><i /><i /><i /><b>{fmt(first.amount, first.currency)}</b></span>;
+  return (
+    <li className="rp-rc-card rp-rc-pile"><div>
+      <div className="rp-rc-thumb" data-is={first.receipt} aria-hidden="true">{slip}{slip}<em>×{lines.length}</em></div>
+      <div className="rp-rc-head"><strong>{first.desc}</strong></div>
+      <div className="rp-rc-foot">
+        <span className="rp-rc-meta">{days.length ? `${lines.length} since ${receiptDate(days[0])}` : `${lines.length} of these`}</span>
+        <span className="rp-rc-tag" data-tone={tone}>{word}</span>
+      </div>
+      <span className="rp-rc-actions"><GhostButton size="sm" onClick={onOpen} aria-label={`Show all ${lines.length} for ${first.desc}`}>Show all {lines.length}</GhostButton></span>
+    </div></li>
+  );
+}
+
 export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, onPhoto, inbox = receiptInboxApi }: {
   records: StockroomRecords; year: string; onSaved?: (taxCenter: Row) => void; upload?: Upload; inbox?: Pick<ReceiptInboxApi, "status">;
   /** Opens Log expense with a receipt photo to read; no drop zone without it. */ onPhoto?: (file: File) => void;
@@ -97,13 +130,14 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
     return () => { alive = false; };
   }, [inbox, !!onPhoto]); // eslint-disable-line react-hooks/exhaustive-deps
   const cards = model.pick(filter);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   // Dropping a photo is for having it read, so without the reading help there is nothing to drop it on.
   const offerDrop = onPhoto && (aiOn || address) ? onPhoto : null;
   return (
     <div className="rp-rc">
       {/* All, Missing, Kept and Not needed: the picked one filters the cards. Nothing to filter, no filters. */}
       {model.inYear.length > 0 && <div className="rp-ftabs-bar">
-        <FilterTabs<Filter> label="Show receipts" value={filter} onChange={setFilter} tabs={[
+        <FilterTabs<Filter> label="Show receipts" value={filter} onChange={(f) => { setFilter(f); setOpened(new Set()); }} tabs={[
           { id: "all", label: "All receipts", count: model.inYear.length },
           { id: "needs", label: "Missing", count: model.needsCount },
           { id: "filed", label: "Kept", count: model.filedCount },
@@ -115,7 +149,8 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
       {cards.length ? (
         <ul className="rp-rc-grid">
           {offerDrop && <li className="rp-rc-card rp-rc-card-drop"><DropZone onPhoto={offerDrop} address={address} /></li>}
-          {cards.map((l) => {
+          {pileUp(cards).flatMap((p) => ("lines" in p && opened.has(p.key) ? p.lines : [p])).map((l) => {
+            if ("lines" in l) return <Pile key={l.key} lines={l.lines} onOpen={() => setOpened((o) => new Set(o).add(l.key))} />;
             const [word, tone] = TAG[l.receipt];
             return (
               <li key={l.key} className="rp-rc-card">

@@ -13,3 +13,4 @@
 .rp .mp-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: -10px 0 0; }
 .rp .mp-links a, .rp .mp-links button, .rp .mp-error button { display: inline-flex; align-items: center; gap: 5px; min-height: var(--rp-touch); padding: 0; border: 0; background: none; font: 600 13px/1.4 var(--rp-font-body); color: var(--rp-primary-text); text-decoration: none; cursor: pointer; }
 .rp .mp-links a:hover, .rp .mp-links button:hover { text-decoration: underline; }
+@media (max-width: 767px) { .rp .mp-photos { display: none; } }

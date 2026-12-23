@@ -4,7 +4,7 @@
 // shop (both switches, Dashboard.tsx). Every read and change goes through the server (rentalsApi.ts).
 import { TileArt } from "./riso/tileArt";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, CalendarDays, Check, Coins, CreditCard, ExternalLink, Link2, Package, PackageOpen, Pencil, Plus, ShieldCheck, Trash2, Undo2, Wrench } from "lucide-react";
+import { CalendarClock, CalendarDays, Camera, Check, Coins, CreditCard, ExternalLink, Link2, Package, PackageOpen, Pencil, Plus, ShieldCheck, Trash2, Undo2, Wrench } from "lucide-react";
 import { FormGroup } from "./riso/FormKit";
 import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
@@ -117,7 +117,8 @@ export function Rentals() {
         <ul className="rnt-items" aria-label="Items">
           {data.items.map((item, i) => (
             <li key={item.id} className="bkg-tile rnt-item" data-hidden={item.status === "draft" || undefined}>
-              <div className="rnt-item-pic" data-tone={(["apricot", "sky", "lilac"] as const)[i % 3]} aria-hidden>{item.photo ? <img src={item.photo} alt="" loading="lazy" decoding="async" /> : <TileArt name="key" />}</div>
+              <div className="rnt-item-pic" data-tone={(["apricot", "sky", "lilac"] as const)[i % 3]}>{item.photo ? <img src={item.photo} alt="" loading="lazy" decoding="async" /> : <><TileArt name={(["key", "calendar", "clock"] as const)[i % 3]} />
+                <SecondaryButton size="sm" icon={<Camera size={15} aria-hidden />} onClick={() => setEditing(item)} aria-label={`Add a photo of ${item.name}`}>Add a photo</SecondaryButton></>}</div>
               <div className="rnt-item-top">
                 <div>
                   <div className="rnt-item-name">

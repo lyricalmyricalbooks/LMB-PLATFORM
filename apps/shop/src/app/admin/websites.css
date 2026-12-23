@@ -124,7 +124,9 @@ button.rp-site-pic:focus-visible { outline: 3px solid var(--rp-focus); outline-o
   .rp-site-bar .rp-site-back { padding: 0 10px; }
   .rp-site-back span, .rp-site-use b, .rp-site-screens svg { display: none; }
   .rp-site-screens { justify-self: center; gap: 0; }
+  /* A phone stays phone-sized in a window as wide as a tablet, or the shop in it is blown up. */
   .rp-site-view[data-screen] { width: 100%; }
+  .rp-site-view[data-screen="phone"] { max-width: 390px; }
   .rp-site-over .rp-site-view { height: calc(100dvh - 60px); }
   .rp-site-about { padding: 24px 18px; }
   .rp-site-colours { gap: 8px; }

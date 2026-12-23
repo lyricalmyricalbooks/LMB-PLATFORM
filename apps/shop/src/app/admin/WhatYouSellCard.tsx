@@ -26,7 +26,8 @@ import type { FirstWeekDoc } from "./firstWeek";
 import { removeOwnType, useOwnTypes } from "./ownTypes";
 import { SERVICE_CHOICES } from "./serviceChoices";
 
-const GROUP_LOOK: Record<string, [LucideIcon, "mint" | "apricot" | "sky" | "lilac"]> = {
+/** Each kind of thing's line drawing and colour, here and on the setup page (OfferStage.tsx). */
+export const GROUP_LOOK: Record<string, [LucideIcon, "mint" | "apricot" | "sky" | "lilac"]> = {
   clothing: [Shirt, "sky"], shoes: [Footprints, "apricot"], bags: [ShoppingBag, "lilac"], jewelry: [Gem, "sky"], art: [Palette, "lilac"], books: [BookOpen, "mint"],
   music: [Disc3, "apricot"], home: [House, "mint"], beauty: [SmilePlus, "lilac"], food: [Coffee, "apricot"], kids: [ToyBrick, "sky"], plants: [Flower2, "mint"],
   craft: [Scissors, "apricot"], pets: [PawPrint, "sky"], tech: [Smartphone, "lilac"], "not-parcel": [Download, "sky"], other: [Plus, "mint"],
