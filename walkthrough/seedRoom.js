@@ -312,6 +312,26 @@ export async function seedRoom(world) {
   const dayOf = (days) => dayKey(new Date(world.clock.ms() - days * 86_400_000));
   const troubled = { 0: { websites: ["lantern-zines"] }, 1: { emails: ["kestrel"] }, 6: { checkout: ["kestrel"] }, 13: { websites: ["fieldnote"] }, 19: { backups: ["driftwood"], jobs: ["nightly-backups"] }, 24: { jobs: ["search-watch"] } };
   await world.platformState.set("thirtyDays", { days: Object.fromEntries(Array.from({ length: 28 }, (_, i) => [dayOf(27 - i), { websites: [], checkout: [], emails: [], backups: [], jobs: [], ...troubled[27 - i] }])) });
+  // Speed on phones and This morning: Kestrel's home page is slow because of three big photos, Driftwood has emails that
+  // wouldn't go, and Lantern sold every day or two until nine days ago. The look itself is the job's own (morning.js).
+  const photo = (title, bytes, tint) => ({ title, bytes, url: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 62"><rect width="44" height="62" fill="${tint}"/></svg>`)}` });
+  const timed = { kestrel: [5.8, [photo("The Quiet Field", 8_200_000, "#e86a4f"), photo("Night Buses", 6_400_000, "#23222b"), photo("Last Tram", 5_900_000, "#d9a441")]], driftwood: [2.4], fieldnote: [2.2], "lantern-zines": [2.1], "moth-press": [3.1] };
+  await world.platformState.set("phoneSpeed", { at: daysAgo(0.2), shops: Object.fromEntries(Object.entries(timed).map(([shopId, [seconds, photos = []]]) => [shopId, { site: `https://${shopId}.example`, at: daysAgo(0.2), seconds, weight: 2_100_000, photos }])) });
+  for (const [i, kind] of ["orderConfirmed", "orderConfirmed", "shipped"].entries()) await world.shopData.set("driftwood", `emailOutbox/walk-stuck-${i}`, { status: i ? "failed" : "pending", kind, attempts: i ? 8 : 5, createdAt: daysAgo(0.7 - i * 0.05), lastError: "The mailbox didn't answer." });
+  for (const [shopId, days] of [["lantern-zines", 9], ["kestrel", 0.02], ["moth-press", 0.3], ["fieldnote", 1], ["driftwood", 1.2]]) {
+    await world.shopData.set(shopId, `orders/walk-last-${shopId}`, { paymentStatus: "paid", createdAt: daysAgo(days), total: 24 });
+    await world.shopData.set(shopId, "emailLog/walk-last", { status: "sent", at: daysAgo(days) });
+  }
+  const lantern = await world.registry.getShop("lantern-zines");
+  await world.registry.updateShop("lantern-zines", { sales: { at: daysAgo(0.5), fair: {}, firstOrderOn: null, ...lantern.sales, days: Object.fromEntries([9, 10, 12, 13, 15, 16, 18, 20].map((n) => [dayOf(n), { orders: 1, cents: 2400 }])) } });
+  for (const [i, row] of (await world.registry.listShops()).entries()) {
+    const at = daysAgo(0.3 - i * 0.002);
+    await world.registry.updateShop(row.shopId, { health: { ...(row.health ?? {}), checks: { ...(row.health?.checks ?? {}), backup: { ok: true, memo: { shopAt: at, stockroomAt: at } } } } });
+  }
+  await world.morning.run();
+  // On your phone: one phone, and two troubles that were put right (services/ownerAlerts).
+  await world.platformState.set("ownerAlerts", { phones: [{ id: "walk-phone", label: "iPhone", email: "admin@example.com", addedAt: daysAgo(12), endpoint: "https://web.push.apple.com/walk", keys: {} }] });
+  await world.platformState.set("ownerAlertsLog", { open: {}, past: [{ kind: "website", name: "Kestrel Books", at: daysAgo(1), minutes: 24 }, { kind: "checkout", name: "Moth Press", at: daysAgo(6), minutes: 16 }] });
   const runs = [
     [16, "1.2.118-g41b7d02e9a51", true, [["fair-mode", "Fair mode works with no signal"]]],
     [9, "1.2.131-g7c0e55b1d3f8", true, [["gift-notes", "Shoppers can add a gift note"], ["fair-mode", "Fair mode works with no signal"]]],

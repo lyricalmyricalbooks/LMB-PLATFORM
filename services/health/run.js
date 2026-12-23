@@ -28,6 +28,10 @@ import { runNightlyBackups } from "./nightly.js";
 import { runRestoreDrill } from "./restoreDrill.js";
 import { runHealth } from "./runner.js";
 import { createJobs } from "../jobs/index.js";
+import { createOwnerAlerts } from "../ownerAlerts/index.js";
+import { watchForPhone } from "../ownerAlerts/watch.js";
+import { controlRoomAdmins } from "../../control-room/controlRoom.js";
+import { platformSettings } from "../settings.js";
 import { recordDay } from "../../control-room/thirtyDays.js";
 
 /** `projectId`: the platform project; the hosted jobs server passes its own (server/jobs.js). */
@@ -71,6 +75,9 @@ export async function realHealth({ job, env = process.env, fetch = globalThis.fe
   // An update that shops started failing right after stops by itself (releaseGuard.js).
   const guard = await guardRelease({ registry, state, notify, alertTo: env.HEALTH_ALERT_TO }).catch((error) => ({ error: error.message }));
   if (guard?.stopped) print(`Updates paused: ${guard.failing.length} of ${guard.onRelease} shops on ${guard.version} started failing after it.`);
+  // Last, so it sees everything this run wrote: what stopped or came back buzzes the owner's phone (services/ownerAlerts).
+  const alerts = createOwnerAlerts({ state, admins: controlRoomAdmins(env), fetch, subject: `mailto:${platformSettings(env).supportEmail}`, print });
+  await watchForPhone({ alerts, registry, state, sentLog }).catch((error) => print(`Phone alerts weren't checked: ${error.message}`));
   return result;
 }
 

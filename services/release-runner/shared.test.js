@@ -342,6 +342,15 @@ test("an older merge's run started again never replaces a newer version on the t
   assert.deepEqual(result, { ok: true, version: older, newer });
   assert.ok(asked.length > 0 && asked.every(([method]) => method === "GET"), "nothing was changed");
   assert.match(releaseSummary(result, { testShopOnly: true }), /already has a newer version[\s\S]*1\.2\.844/);
+
+  // A person asking to go back gets past that check; a typing mistake, or a release to real shops, never does.
+  const back = (version, testShopOnly = true) => realSharedRelease({
+    version, testShopOnly, goBack: true, fetch: async () => { throw new Error("it went on"); }, token: async () => "t", print: () => {},
+    run: async () => {}, env: { RELEASE_BUILD_ROOT: "/tmp/never", PLATFORM_URL: PLATFORM },
+  });
+  await assert.rejects(back(older), /it went on/);
+  for (const wrong of ["873", "1.2.873", "1.2.873-gnothex"]) await assert.rejects(back(wrong), /isn't an earlier version/);
+  await assert.rejects(back(older, false), /isn't an earlier version/, "real shops go back through their own button");
 });
 
 test("while the test shop can't take a card, a merge's update passes and says so, but real shops never get that version", async () => {

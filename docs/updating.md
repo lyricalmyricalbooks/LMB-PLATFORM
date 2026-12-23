@@ -40,8 +40,10 @@ Tick "Only say what it would do" for a look first, which changes nothing.
 
 ## Going back
 
-- **Test shop:** revert the pull request on GitHub (its Revert button, then merge the revert). The test shop updates
-  itself to the reverted main.
+- **Test shops, for now:** on GitHub, Actions, "Update the test shop", Run workflow, and type the earlier version in the
+  box (copy it from that merge's own run). They stay on it until the next merge. Never use Re-run on an old run.
+- **Test shops, for good:** revert the pull request on GitHub (its Revert button, then merge the revert). The test shop
+  updates itself to the reverted main.
 - **Real shops:** Behind the scenes, **Take every shop back one update**. For an older one still, run "Send the update to
   shops" on GitHub with an earlier version typed in the box (copy it from that merge's
   "Update the test shop" run). It goes through the same checks, test shop first.

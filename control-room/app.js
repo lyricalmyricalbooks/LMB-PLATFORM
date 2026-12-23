@@ -10,6 +10,8 @@ import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
 import { shopMatches, orderNumber, routeId, shopRoute } from "./shopSearch.js";
 import { findResults, GROUPS, placeOf } from "./palette.js";
+import { morningLine, renderMorning, renderPhoneSpeed, slowNote } from "./ui/morningUi.js";
+import { alertSupport, dropPhone, isPhone, renderPhoneAlerts, signUpPhone, thisPhone } from "./ui/phoneUi.js";
 import { buildTodo, firstShop, greeting, greetingLine } from "./todo.js";
 import { icon, renderFirstSteps, renderGrowth, renderReady, renderSnoozed, renderStreet, renderTodo, renderWaiting } from "./ui/todayUi.js";
 import { buildFixPanel, buildFixParts, buildNote } from "./ui/fixPanel.js";
@@ -259,6 +261,9 @@ async function load() {
     loadTeam();
     loadDomainsFleet();
     loadBackups();
+    loadPhoneAlerts();
+    loadMorning();
+    loadPhoneSpeed();
     loadDeliverability();
     loadPricingAudit();
   } catch (failure) {
@@ -2919,7 +2924,7 @@ const settingWords = (path) => PRICE_TILES.map((t) => t.fields[path]?.[0]).find(
 
 // ── History (plan 9.9): read only. ──
 const ACTIVITY_WORDS = {
-  "settings-changed": "changed the platform settings", "waitlist-invite": "invited someone from the waitlist", "payment-reminder": "sent a payment reminder", "saved-replies": "changed the saved replies", "first-sale-tips": "sent first-sale tips", "today-note": "wrote a note on Today", "switch-set": "set a switch", "time-zone-set": "changed a shop's time zone",
+  "settings-changed": "changed the platform settings", "emails-sent-again": "sent the shop's stuck emails again", "waitlist-invite": "invited someone from the waitlist", "payment-reminder": "sent a payment reminder", "saved-replies": "changed the saved replies", "first-sale-tips": "sent first-sale tips", "today-note": "wrote a note on Today", "switch-set": "set a switch", "time-zone-set": "changed a shop's time zone",
   "act-as": "opened the shop's admin as support", "two-step-reset": "turned off two-step sign-in for someone", "test-shop-reset": "reset the test shop's sample data", "test-shop-scenario": "switched the test shop's mode", "google-run-again": "ran a Google step again", "shop-closed": "closed the shop", "shop-reopened": "opened the shop again",
   "newsletter-resumed": "turned the newsletter back on", "fee-change-scheduled": "changed the fee on each order (starts in 30 days)",
   "fee-change-cancelled": "cancelled a waiting fee change", "new-shop-switch": "changed what new shops start with", "signup-retry": "tried making the shop again", "plan-change-retry": "tried the plan change again",
@@ -4117,6 +4122,73 @@ async function loadJobs() {
   } catch (failure) {
     unread(host, "The daily jobs couldn’t be read", failure, loadJobs);
   }
+}
+
+// ── Shops › This morning (morning.js): every open shop on one line, read at six, with what is wrong on top. ──
+const ownerFirst = (shopId) => (allShops.find((s) => s.shopId === shopId)?.ownerName ?? "").split(/\s+/)[0];
+async function loadMorning() {
+  const target = $("#morning-board");
+  try {
+    const view = await api("GET", "/control/morning");
+    lineOf("morning", morningLine(view));
+    setBadge("morning", new Set(view.troubles.map((t) => t.shopId)).size);
+    fill(target, renderMorning({
+      el, view: { ...view, shops: view.shops.map((s) => ({ ...s, owner: ownerFirst(s.shopId) })) },
+      onOpen: (shop) => inspectShop(shop.shopId), onWrite: (shop) => writeTo(shop), onSpeed: () => { location.hash = "phone-speed"; },
+      onSendAgain: async (shop) => {
+        try {
+          const { due } = await api("POST", "/control/morning/send-again", { shopId: shop.shopId });
+          status.textContent = `${due === 1 ? "It goes" : "They go"} out within 15 minutes.`;
+          await loadMorning();
+        } catch (failure) { status.textContent = failure.message; }
+      },
+    }));
+  } catch (failure) { unread(target, "This morning’s look couldn’t be read", failure, loadMorning); }
+}
+
+// ── What shops get › Websites › Speed on phones (phoneSpeed.js). ──
+function showPhoneSpeed(view) {
+  setBadge("phone-speed", view.shops.filter((s) => s.seconds > view.slow).length);
+  fill($("#phone-speed-board"), renderPhoneSpeed({
+    el, view: { ...view, shops: view.shops.map((s) => ({ ...s, owner: ownerFirst(s.shopId) })) },
+    onWrite: (shop) => writeTo(shop, slowNote(shop)),
+    onCheck: async (shop) => showPhoneSpeed(await api("POST", "/control/phone-speed/check", { shopId: shop.shopId })),
+  }));
+}
+async function loadPhoneSpeed() {
+  try { showPhoneSpeed(await api("GET", "/control/phone-speed")); } catch (failure) { unread($("#phone-speed-board"), "The times couldn’t be read", failure, loadPhoneSpeed); }
+}
+
+// ── Behind the scenes › On your phone (phoneAlerts.js): what buzzes it, which phones, and the quiet hours. ──
+const alertWorker = () => new URL($("#phone-alerts-board").dataset.workerSrc, location.href).href;
+async function loadPhoneAlerts() {
+  try { await showPhoneAlerts(await api("GET", "/control/phone-alerts")); } catch (failure) { unread($("#phone-alerts-board"), "Your alerts couldn’t be read", failure, loadPhoneAlerts); }
+}
+async function showPhoneAlerts(view) {
+  const mine = await thisPhone(alertWorker());
+  /** Says what happened, and draws the answer. A refusal is said too, and passed on so a switch goes back. */
+  const ask = async (step, body, said) => {
+    try {
+      const answer = await api("POST", `/control/phone-alerts/${step}`, body);
+      status.textContent = said;
+      return answer;
+    } catch (failure) { status.textContent = failure.message; throw failure; }
+  };
+  $("#phone-test").hidden = !view.phones.length;
+  $("#phone-test").onclick = () => ask("test", {}, "Sent. It should buzz in a few seconds.").catch(() => {});
+  fill($("#phone-alerts-board"), renderPhoneAlerts({
+    el, view, mine, support: alertSupport(), phone: isPhone(),
+    onChoose: (kind, on) => ask("choose", { kind, on }, "Saved."),
+    onQuiet: (quiet) => ask("choose", { quiet }, "Saved."),
+    onAdd: async () => {
+      try { await showPhoneAlerts(await ask("add", await signUpPhone(alertWorker(), view.publicKey), "Added. Send yourself a test to try it.")); } catch (failure) { status.textContent = failure.message; }
+    },
+    onRemove: async (phone) => {
+      if (!(await askYes(`Stop buzzing this ${phone.label}?`, { yes: "Remove it" }))) return;
+      if (phone.id === mine) await dropPhone(alertWorker()).catch(() => {});
+      await ask("remove", { id: phone.id }, "Removed.").then(showPhoneAlerts, () => {});
+    },
+  }));
 }
 
 // ── Messages to presses (plan 19.14): a note at the top of shop admins, until its end date. ──
