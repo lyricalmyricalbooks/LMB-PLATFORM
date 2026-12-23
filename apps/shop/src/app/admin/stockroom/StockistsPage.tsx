@@ -246,7 +246,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
   const [query, setQuery] = useState("");
   const owing = useMemo(() => view.stockists.filter((s) => s.owed.length).sort((a, b) => b.overdue.length - a.overdue.length || (b.owed[0]?.amount || 0) - (a.owed[0]?.amount || 0)), [view]);
   const late = view.stockists.filter((s) => s.overdue.length);
-  const lateNote = (s: Stockist) => s.overdue.length ? `invoice ${Math.max(...s.overdue.map((i) => i.daysLate ?? 0))} days late` : summary.pendingByStockist[s.key] ? w(summary.pendingByStockist[s.key] === 1 ? "1 copy sold" : `${summary.pendingByStockist[s.key]} copies sold`) : "";
+  const lateNote = (s: Stockist) => s.overdue.length ? `invoice ${Math.max(...s.overdue.map((i) => i.daysLate ?? 0))} days late` : summary.pendingByStockist[s.key] ? `${summary.pendingByStockist[s.key]} ${copyWord(w, summary.pendingByStockist[s.key])} sold` : "";
   const onShelves = useMemo(() => {
     const out = new Map<string, { id: string; title: string; n: number }>();
     for (const s of view.stockists) for (const t of s.titles) if (t.onShelf > 0) out.set(t.bookId, { id: t.bookId, title: t.bookTitle, n: (out.get(t.bookId)?.n || 0) + t.onShelf });

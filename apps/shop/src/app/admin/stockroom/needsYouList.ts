@@ -26,6 +26,9 @@ const day = (iso: string) => {
 };
 const join = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" · ");
 
+/** The records call a missing cost a printing cost; only a shop that sells books prints what it sells. */
+export const gapTitle = (title: string, printed: boolean) => (printed ? title : title.replace("No printing cost recorded for", "No cost to make recorded for"));
+
 export function needsYouItems(input: {
   bank: BankLine[]; receipts: ExpenseLine[]; gaps: Array<{ id: string; title: string; category: string; detail: string; estimate: number | null }>;
   checks: Array<Row>; noted: Array<{ item: Row; due: { state: string; label: string } }>; bills: MoneyDueRow[]; currency: string;
