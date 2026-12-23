@@ -39,6 +39,12 @@ export const helperData = {
   reply: (id: string, body: string) => messagesData.reply(id, body),
   /** Bills are kept in the stockroom's books, so only a shop with a stockroom has them. */
   keepsBills: () => hasStockroom(),
+  /** The costs of a file that aren't in the books yet, and the cost a receipt belongs to. */
+  async newCosts(lines: string[]): Promise<string[]> {
+    const [{ readExpenseLines, loggable }, records] = await Promise.all([import("../stockroom/taxExpenseLines"), stockroomApi.load()]);
+    return loggable(readExpenseLines(lines.join("\n"), { taxCenter: (records.taxCenter || {}) as any, base: SHOP_CURRENCY, today: "", cat: "Other" })).map((l) => l.text);
+  },
+  costWaiting: async (amount: number, day: string) => (await import("./finishMoney")).costWaiting(amount, day),
   async addBill(bill: { supplier: string; ref: string; amount: number; currency: string; date: string }, id: string) {
     const today = new Date().toISOString().slice(0, 10);
     const form = { ...blankBill(bill.currency || SHOP_CURRENCY, today), supplier: bill.supplier || "Supplier", desc: "Delivery", ref: bill.ref, amount: String(bill.amount), billDate: bill.date || today };

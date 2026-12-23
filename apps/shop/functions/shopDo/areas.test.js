@@ -196,6 +196,13 @@ describe("settings and the stockroom", () => {
     const open = (request) => actions.open(request);
     expect(EXPENSES).toEqual([...EXPENSE_CATEGORIES]);
     expect((await open({ action: "expense.log", what: "Tape", amount: "$8", category: "packaging materials" })).finish).toMatchObject({ run: "addExpense", args: { what: "Tape", amount: 8, cat: "Packaging Materials", day: "", currency: "" } });
+    expect((await open({ action: "expense.log", what: "Tape", amount: 8, file: "1/tape.png" })).finish.args.file).toBe("1/tape.png");
+    expect((await open({ action: "expense.receipt", what: "Tape", amount: 8 })).finish).toMatchObject({ run: "addReceipt", args: { find: { what: "Tape", amount: 8, day: "" } } });
+    expect(await open({ action: "file.download", what: "Orders", period: "2026-11" })).toMatchObject({ title: "Download your orders, November 2026", finish: { run: "downloadFile", args: { what: "orders", period: "2026-11" }, kinds: ["customer"] } });
+    expect((await open({ action: "file.download", what: "ledger", period: "q3" })).finish).toMatchObject({ args: { period: "2026" }, kinds: ["money"] });
+    expect((await open({ action: "file.download", what: "stock", period: "2025" })).finish).toMatchObject({ args: { period: "" }, kinds: [] });
+    await expect(open({ action: "file.download", what: "passwords" })).rejects.toThrow("which list");
+    await expect(open({ action: "file.download", what: "orders", period: "last year" })).rejects.toThrow("Give a year");
     expect((await open({ action: "expense.log", what: "Tape", amount: 8, category: "Sticky things" })).finish.args.cat).toBe("Other");
     await expect(open({ action: "expense.log", what: "Tape", amount: 8, day: "2027-03-01" })).rejects.toThrow();
     await expect(open({ action: "expense.log", what: "Tape", amount: 8, tax_paid: 9 })).rejects.toThrow("must be less");

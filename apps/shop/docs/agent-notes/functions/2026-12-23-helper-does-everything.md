@@ -80,3 +80,17 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
 - `shop.social` and `shop.limits` (settings.js) are ordinary undoable server actions.
 - Still only opened: payments, keys, connecting a company, the team, sign-in, the plan, closing the shop.
 - On a card, a row called "After" is small print. What changes goes in one row as "old → new".
+
+## Step 10: files in and out
+
+- **In.** The paperclip, a paste or a drop anywhere on the chat takes any file (`chat.ts takeFiles`). A spreadsheet is read
+  only in the browser: `admin/fileKind.ts sheetKind` names it from its headings, and no line of it goes to the AI. A photo
+  or PDF goes to `paperRead` (`functions/aiWriter.js`), which says what kind of paper it is and reads the few figures.
+- `helper/filesIn.ts` picks the card for each kind. Lists open the page's own import window with the file already in it
+  (`initialFile`), so each import has one set of checks. Bank files become one card of costs, less those already written down.
+- "Something else?" under every file changes the kind. A file nobody can name asks, and never guesses.
+- The file waits in memory (`heldFiles.ts`) and is attached to the receipt or bill only after the owner's yes.
+- **Out.** `functions/shopDo/downloads.js` (`file.download`) checks the name and dates; `helper/downloads.ts` makes the file
+  in the browser with the pages' own list makers, and says how many lines are in it before the yes. A new download gets
+  one line in each. A file with customers or money in it needs that right too (`also`).
+- The tax pack is made by `stockroom/taxPack.ts`, shared with the Reports page.

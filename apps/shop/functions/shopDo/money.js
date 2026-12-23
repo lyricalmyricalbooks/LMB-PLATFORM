@@ -30,11 +30,14 @@ const taxOf = (value) => (given(value) ? money(value, "Give the tax as an amount
 const at = (amount, currency) => `${amount.toFixed(2)}${currency ? ` ${currency}` : ""}`;
 const upper = (words) => words.replace(/^./, (c) => c.toUpperCase());
 
+/** The picture or PDF it was read from: the browser holds it under this name (admin/helper/heldFiles.ts). */
+const paper = (request) => (given(request.file) ? { file: text(request.file, 160) } : {});
+
 // ── Costs ──
 function expenseLog(ctx, request) {
   const what = need(request.what, 200, "Say what it was for."), amount = paid(request.amount), currency = code(request.currency), tax = taxOf(request.tax_paid);
   if (tax !== null && tax >= amount) refuse("The tax is part of the amount, so it must be less.");
-  const args = { what, amount, day: past(ctx, request.day), cat: kindOf(request.category), currency, tax, trip: text(request.trip, 80), big: given(request.kept_for_years) && yes(request.kept_for_years) };
+  const args = { what, amount, day: past(ctx, request.day), cat: kindOf(request.category), currency, tax, trip: text(request.trip, 80), big: given(request.kept_for_years) && yes(request.kept_for_years), ...paper(request) };
   return card("expenses", "Write down a cost", "addExpense", args, [["For", what], ["Amount", at(amount, currency)], ["Day", dayWords(args.day || shopDate(ctx.now))], ...(args.cat ? [["Kind", args.cat]] : [])]);
 }
 /** "2026-12-20, Canva, 16.99; Tape, 8": the day may be left out. */
@@ -58,6 +61,8 @@ function expenseChange(ctx, request) {
   if (!Object.keys(set).length && tax === null && noReceipt === null) refuse("Say what to change about it.");
   return card("expenses", `Change the cost "${calledIt(find)}"`, "changeExpense", { find, set, tax, noReceipt });
 }
+/** A receipt for a cost already written down. Said in words, the card asks for the picture. */
+const expenseReceipt = (_ctx, request) => { const find = which(request); return card("expenses", `Put a receipt on "${calledIt(find)}"`, "addReceipt", { find, ...paper(request) }); };
 const expenseDelete = (_ctx, request) => { const find = which(request); return card("expenses", `Delete the cost "${calledIt(find)}"`, "deleteExpense", { find }, [], ["remove"]); };
 
 // ── Costs still to come ──
@@ -101,7 +106,7 @@ const theBill = ({ who, number }) => (number ? `bill ${number}` : `the bill from
 function billAdd(ctx, request) {
   const args = {
     supplier: need(request.supplier, 120, "Say who the bill is from."), amount: paid(request.amount), due: day(request.due) || refuse("Say the day it has to be paid by."), what: text(request.what, 200),
-    number: text(request.number, 60), day: past(ctx, request.bill_day), cat: kindOf(request.category), currency: code(request.currency), note: text(request.note, 500),
+    number: text(request.number, 60), day: past(ctx, request.bill_day), cat: kindOf(request.category), currency: code(request.currency), note: text(request.note, 500), ...paper(request),
   };
   return card("expenses", `Add a bill from ${args.supplier}`, "addBill", args, [["Amount", at(args.amount, args.currency)], ["Pay by", dayWords(args.due)], ...(args.what ? [["For", args.what]] : []), ...(args.number ? [["Number", args.number]] : [])]);
 }
@@ -197,6 +202,7 @@ module.exports = {
     "expense.log": open(`what, amount, day?, currency? (only when named), category? (${KINDS}), tax_paid? (sales tax in the amount), trip?, kept_for_years? (yes for equipment): write down something the shop paid for`, expenseLog),
     "expense.log_several": open(`lines ("2026-12-20, Canva, 16.99; 2026-12-21, Tape, 8"): write down several costs at once`, expenseSeveral),
     "expense.change": open(`${COST}, then any of to_what?, to_amount?, to_day?, to_category?, to_trip?, tax_paid?, no_receipt? (yes when it needs none): change a cost already written down`, expenseChange),
+    "expense.receipt": open(`${COST}: put a receipt on a cost already written down; they add the picture or PDF in the chat`, expenseReceipt),
     "expense.delete": open(`${COST}: delete a cost already written down`, expenseDelete),
     "expense.expect": open("what, about? (amount), day?, remind? (day), category?, note?: note a cost that is coming, with no bill yet", expect),
     "expense.expected": open("what, do (came, remind, delete), amount? (when it came), day?: a cost noted earlier came, needs a reminder day, or won't come", expectChange),

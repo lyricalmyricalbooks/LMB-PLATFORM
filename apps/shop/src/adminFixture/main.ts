@@ -2463,6 +2463,13 @@ let helperShown = false;
       await new Promise((done) => setTimeout(done, 600));
       if (sample === "full") throw new Error("This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings.");
       if (body.op === "list") return { changes: past };
+      if (body.op === "open") {
+        const r = body.request as any, card = (run: string, title: string, args: object, rows: string[][] = []) => ({ open: { finish: { run, args, id: `f-${run}-${Math.random()}`, request: {} }, tab: "stockroom/expenses", title, button: "Open Expenses and receipts", prefill: {}, rows } }) as any;
+        if (r.action === "bill.add") return card("addBill", `Add the bill from ${r.supplier}`, { supplier: r.supplier, amount: r.amount, due: r.due, what: r.what, number: r.number, day: r.bill_day || "", cat: "", currency: "", note: "", file: r.file });
+        if (r.action === "expense.receipt") return card("addReceipt", `Put a receipt on "${r.what}"`, { find: { what: r.what, amount: r.amount, day: r.day || "" }, file: r.file });
+        if (r.action === "expense.log_several") return card("addExpenses", `Write down ${r.lines.length} costs`, { lines: r.lines });
+        return card("addExpense", "Write down a cost", { what: r.what, amount: r.amount, day: r.day || "", cat: "", currency: "", tax: r.tax_paid ?? null, trip: "", big: false, file: r.file }, [["For", r.what], ["Amount", String(r.amount)], ["Day", r.day || "Today"]]);
+      }
       if (body.op === "waiting") return { waiting: sample === "own" ? 2 : 1 };
       if ((body.op === "apply" || body.op === "dismiss") && /^a\d/.test(body.id)) return { change: plan("Change 1 product", { status: body.op === "apply" ? "done" : "dismissed" }) };
       const step = (on: string, status: string, over: object) => ({ on, status, note: "", changes: [], make: null, ...over });
@@ -2561,6 +2568,8 @@ let helperShown = false;
           if (/pick/i.test(body.words)) return card("setPickup", "shipping/local", "Change pick-up", "Open Shipping", { spot: "", add: false, set: { enabled: true, hours: "Fridays 3 to 6" }, address: { street: "12 Lane Street", city: "Toronto", state: "ON", zip: "M6G 3H1" } });
           return card("emailWords", "notifications", "Change the words of “Shipped”", "Open Emails", { email: "shipping_confirmation", fr: false, usual: false, set: { subject: "On its way, [customer name]", body: "Hello [customer name],\n\nYour order [order number] left the studio today. You can follow it here: [tracking link]" } });
         }
+        if (/download/i.test(body.words)) { const what = /pack/i.test(body.words) ? "tax_pack" : /customer/i.test(body.words) ? "customers" : /ledger/i.test(body.words) ? "ledger" : "orders", year = what === "tax_pack" || what === "ledger" ? "2026" : "";
+          return { open: { finish: { run: "downloadFile", args: { what, period: year }, id: "f-downloadFile", request: {} }, tab: "stockroom/bkreports", title: `Download your ${what.replace("_", " ")}${year ? `, ${year}` : ""}`, button: "Open Reports", prefill: {}, rows: [] } } as any; }
         // Step 8: the books. What to show is the page's own sample year, bills and repeating costs.
         if (/spent|profit|cash|bill|tape|repeat/i.test(body.words)) {
           const card = (run: string, tab: string, title: string, button: string, args: object, rows: string[][] = []) => ({ open: { finish: { run, args, id: `f-${run}`, request: {} }, tab: `stockroom/${tab}`, title, button, prefill: {}, rows } }) as any;
@@ -2640,6 +2649,7 @@ let helperShown = false;
       photoAlt: { alt: "A sample photo description" },
       messageReply: { reply: "Hi Priya,\n\nYes, I can send it this week. It usually takes 2 to 3 working days to reach Ottawa.\n\nThanks" },
       slipRead: { supplier: "Harbour Clay Co.", number: "PS-118", date: "2026-12-21", total: "312.00", currency: "CAD", lines: [{ name: "Round bud vase", qty: 12 }, { name: "Studio mug moss", qty: 24 }, { name: "Kiln wash 1kg", qty: 1 }] },
+      paperRead: { kind: new URLSearchParams(location.search).get("paper") || "receipt", vendor: "Paper & Co", what: "Tissue paper and labels", date: "2026-12-19", due: "2027-01-15", total: "46.20", tax: "5.31", currency: "CAD", number: "R-2207" },
       priceListRead: { prices: "cost", lines: [{ name: "Beeswax taper, pair", sku: "BT-2", price: "", description: "Hand dipped, 25 cm." }, { name: "Brass candle snuffer", sku: "BS-1", price: "", description: "" }] },
       productFromPhotos: new URLSearchParams(location.search).get("photos") === "unclear" ? { title: "" } : { title: "Round terracotta bud vase", typeId: "ceramics",
         description: "A small round vase with a narrow neck, made for a stem or two of dried grass or a single flower.\n\nThe fine lines from the wheel are left on the outside, and the surface has a soft shine.",

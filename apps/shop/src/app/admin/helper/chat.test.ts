@@ -120,14 +120,14 @@ describe("the helper's conversation", () => {
     const chat = () => { let c!: ReturnType<typeof useChat>; renderToStaticMarkup(createElement(() => { c = useChat(); return null; })); return c; };
     const sheet = new File(["Title"], "stock.csv", { type: "text/csv" });
     await readProductFile(sheet);
-    expect(chat().importing).toBe(sheet);
+    expect(chat().importing).toEqual({ file: sheet, kind: "products" });
     expect(ai).not.toHaveBeenCalled();
     importClosed(2);
     expect(chat().importing).toBeNull();
     expect(last().text).toContain("2 new products are saved as drafts");
     ai.mockResolvedValueOnce({ prices: "cost", lines: [{ name: "Taper", sku: "", price: "", description: "" }] });
     await readProductFile(new File(["x"], "list.pdf", { type: "application/pdf" }));
-    expect(chat().importing!.name).toBe("list.csv");
+    expect(chat().importing!.file.name).toBe("list.csv");
     expect(last().text).toContain("what you pay");
   });
 

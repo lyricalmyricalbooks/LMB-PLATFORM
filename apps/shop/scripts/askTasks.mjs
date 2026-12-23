@@ -314,7 +314,13 @@ export const TASKS = [
   t("I want to approve the new reviews", act("page.open", { place: "reviews" })),
   t("Make a $50 gift card for a customer", act("page.open", { place: "giftCards" })),
   t("Void the sale I rang up at the fair by mistake", act("sale.void"), act("sale.void", { where: "fair" }), act("page.open", { place: "stockroom/history" }), act("page.open", { place: "sales" }), NOTHING),
-  t("Download my sales for the year as a spreadsheet", act("page.open", { place: "stockroom/bkreports" }), act("page.open", { place: "sales" })),
+  // Any list or report as a file (step 10): made in the owner's browser.
+  t("Download my sales for the year as a spreadsheet", act("file.download", { what: "sales", period: "2026" })),
+  t("Export my customer list", act("file.download", { what: "customers" })),
+  t("Can I get all of November's orders in Excel?", act("file.download", { what: "orders", period: "2026-11" })),
+  t("Get everything ready for my taxes this year", act("file.download", { what: "tax_pack" }), act("file.download", { what: "tax_pack", period: "2026" })),
+  t("Send me a spreadsheet of what's in stock", act("file.download", { what: "stock" })),
+  t("Put the receipt on the Canva cost from last week", act("expense.receipt", { what: "Canva" })),
   t("Open the till", act("page.open", { place: "stockroom/pos" })),
   // The stockroom, stockists, invoices and quotes (step 7): checked and finished in the owner's browser.
   t("20 more mugs just came in from the potter", act("stock.received", { product: "mug", how_many: 20 }), act("stock.order_arrived", { lines: "20 x mug" })),

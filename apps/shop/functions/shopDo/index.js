@@ -39,6 +39,7 @@ const PARTS = [
   { part: "shipping", about: "shipping prices and where to, free shipping, the carrier's prices, picking up, own deliveries, how long shoppers can return things", areas: [require("./delivery")] },
   { part: "tax", about: "the sales tax the checkout charges and its rates, import tax for buyers abroad (not tax returns)", areas: [require("./taxes")] },
   { part: "emails", about: "the emails the shop sends by itself: which, when, their words, who they are from; the ones the owner gets", areas: [require("./emails")] },
+  { part: "downloads", about: "any list or report as a spreadsheet; the tax pack", areas: [require("./downloads")] },
   { part: "settings", about: "shop details, policies, social accounts, opening or pausing the shop, checkout limits, counting the stock, what is running low to reorder, opening any page of the admin", areas: [require("./settings")] },
 ];
 const AREAS = PARTS.flatMap(({ areas }) => areas);
