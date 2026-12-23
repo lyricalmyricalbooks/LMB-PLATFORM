@@ -24,6 +24,7 @@ export const SETTINGS_KEYWORDS: Record<string, string[]> = {
   ],
   "settings/google": [
     "analytics", "ga4", "search console", "merchant center", "google", "sign in", "visitors", "sitemap",
+    "in stock near you", "nearby", "google maps", "store code", "local inventory",
   ],
   "stockroom/sheets": [
     "google sheet", "spreadsheet", "export", "sales log", "sync",

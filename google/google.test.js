@@ -668,6 +668,69 @@ test("the shop can read which books Google Shopping turned down, and nothing is 
   assert.equal((await t.call("google.productProblems", {}, "wrong-key-wrong-key-wrong-key-0123456789")).status, 401);
 });
 
+test("In stock near you: the shelf file, the Maps listing and Google's check are each asked for once, and off takes out only our file", async () => {
+  const t = await setup();
+  assert.deepEqual((await t.call("google.shelf", { do: "on" })).body, { available: false }, "not connected yet");
+  assert.equal((await t.call("google.shelf", { do: "look" })).status, 400);
+  await t.signIn();
+  const [account] = [...t.google.world.merchantAccounts.keys()];
+  const sources = t.google.world.dataSources.size;
+
+  const first = (await t.call("google.shelf", { do: "on" })).body;
+  assert.deepEqual(first, { available: true, on: true, file: true, maps: "asked", check: "waiting", problem: "" });
+  assert.deepEqual([...t.google.world.dataSources.values()].at(-1), { name: [...t.google.world.dataSources.keys()].at(-1), displayName: "Shelf stock from Colophon", fileUri: "https://moth-press.web.app/google-local-inventory.xml", feedLabel: "CA" });
+  // Opening the page again asks Google for nothing new.
+  const calls = t.google.calls.length;
+  await t.call("google.shelf", { do: "on" });
+  assert.equal(t.google.calls.length, calls);
+  // Google drops an unanswered request after 7 days; it is sent again after 8.
+  t.tick(9 * DAY);
+  await t.call("google.shelf", { do: "on" });
+  assert.equal(changeNames(t).filter((n) => n === "askForMapsProfile").length, 2);
+
+  // The press accepted Google's email: the listing with places on it is linked, and the check waits for the shop code.
+  t.google.world.mapsProfiles.set(account, [{ gbpAccountId: 1, listingCount: 0 }, { gbpAccountId: 22, listingCount: 3 }]);
+  assert.equal((await t.call("google.shelf", { do: "on" })).body.maps, "linked");
+  assert.deepEqual(t.google.calls.find((c) => c[0] === "useMapsProfile"), ["useMapsProfile", account, "22"]);
+  t.google.world.shelfSettings.get(account)[0].inventoryVerification.state = "INACTIVE";
+  assert.equal((await t.call("google.shelf", { do: "on" })).body.check, "waiting");
+  assert.equal((await t.call("google.shelf", { do: "on", codeDone: true })).body.check, "checking");
+  // A failed check goes back to INACTIVE: not asked again at once (five failures make Google wait 30 days).
+  t.google.world.shelfSettings.get(account)[0].inventoryVerification.state = "INACTIVE";
+  await t.call("google.shelf", { do: "on", codeDone: true });
+  assert.equal(changeNames(t).filter((n) => n === "askForShelfCheck").length, 1);
+  t.google.world.shelfSettings.get(account)[0].inventoryVerification.state = "SUCCEEDED";
+  assert.equal((await t.call("google.shelf", { do: "on", codeDone: true })).body.check, "done");
+
+  assert.equal((await t.call("google.shelf", { do: "off" })).body.on, false);
+  assert.equal(t.google.world.dataSources.size, sources, "the product file stays");
+  // On again, then the press disconnects: our shelf file goes with the product file.
+  await t.call("google.shelf", { do: "on" });
+  await t.link.teardown.teardownOnClose(row());
+  assert.equal(t.google.world.dataSources.size, 0);
+  assert.equal((await t.shopRow()).google.shelf.on, false);
+});
+
+test("In stock near you: one part Google refuses doesn't stop the others", async () => {
+  const t = await setup({ google: { refuse: ["askForMapsProfile"] } });
+  await t.signIn();
+  const answer = (await t.call("google.shelf", { do: "on" })).body;
+  assert.equal(answer.file, true);
+  assert.equal(answer.maps, "none");
+  assert.match(answer.problem, /Google said no/);
+});
+
+test("a US shop's products are listed in the United States, and its shelf file matches", async () => {
+  const seen = [];
+  const t = await setup({ shop: { country: "US" } });
+  const make = t.google.createDataSource;
+  t.google.createDataSource = (token, account, source) => { seen.push(source); return make(token, account, source); };
+  await t.signIn();
+  assert.deepEqual([seen[0].feedLabel, seen[0].countries], ["US", ["US"]]);
+  await t.call("google.shelf", { do: "on" });
+  assert.equal([...t.google.world.dataSources.values()].at(-1).feedLabel, "US");
+});
+
 test("without the Google Shopping permission there is nothing to read", async () => {
   const t = await setup();
   await t.signIn({ scopes: SCOPES.identity.concat(SCOPES.analytics) });

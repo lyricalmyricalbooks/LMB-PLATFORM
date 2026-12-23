@@ -45,6 +45,7 @@ import { TeamSettings } from "./TeamSettings";
 import { OwnerOnlyNote } from "./OwnerOnlyNote";
 import { SecuritySettings } from "./SecuritySettings";
 import { GoogleSettings } from "./GoogleSettings";
+import { NearbyShelf } from "./NearbyShelf";
 import { AppsSettings } from "./AppsSettings";
 import { BookkeepingSettings } from "./BookkeepingSettings";
 
@@ -166,8 +167,11 @@ export function ShopSettings({
           {activeTab === "team" && <TeamSettings />}
           {activeTab === "security" && <SecuritySettings />}
           {activeTab === "google" && <OwnerOnlyNote what="the Google connection" />}
-          {activeTab === "google" && <GoogleSettings />}
-          {activeTab === "google" && <VisitorsSettings />}
+          {activeTab === "google" && subTab === "google-near" && (
+            <NearbyShelf settings={settings} onSaved={(shelf) => { for (const set of [setSettings, setOriginalSettings]) set((prev: any) => prev && ({ ...prev, shelf })); }} onBack={() => onSubTabChange?.("google")} />
+          )}
+          {activeTab === "google" && subTab !== "google-near" && <GoogleSettings />}
+          {activeTab === "google" && subTab !== "google-near" && <VisitorsSettings />}
           {/* Every app has its own address: #settings/apps/<app> (QuickBooks's old #settings/bookkeeping opens it too). */}
           {activeTab === "apps" && <OwnerOnlyNote what="which apps are connected" />}
           {activeTab === "apps" && (

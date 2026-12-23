@@ -53,6 +53,12 @@ export function createGoogleTeardown({ google, tokens, people = null, shopFireba
     async stopFeed(ctx) {
       const merchant = ctx.google.merchantCenter;
       const ads = ctx.google.ads;
+      // "In stock near you" (shelf.js) goes with the product file it adds to.
+      const shelfFile = ctx.google.shelf?.dataSource;
+      if ((ctx.google.shelf?.on || shelfFile) && (ctx.token || !shelfFile)) {
+        if (shelfFile) await quietly(() => google.deleteDataSource(ctx.token, shelfFile));
+        await recorder.updateGoogle(ctx.shopId, { shelf: { ...ctx.google.shelf, on: false, dataSource: null, offAt: iso() } });
+      }
       if (!merchant?.dataSource && !ads?.linkName) return { state: "done", detail: "No book feed to stop." };
       if (!ctx.token && ((merchant?.dataSource && !merchant.feedStoppedAt) || (ads?.linkName && !ads.stoppedAt))) {
         return { state: "failed", detail: "Colophon's access ended before the book feed was stopped. The press can delete it in Merchant Center." };

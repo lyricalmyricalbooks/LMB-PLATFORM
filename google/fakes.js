@@ -27,6 +27,8 @@ export function fakeGoogle({ failOnce = [], refuse = [] } = {}) {
     merchantAccounts: new Map(), // "accounts/n" -> { name, accountName }
     dataSources: new Map(), // name -> { name, displayName, fileUri }
     freeListings: new Set(),
+    mapsProfiles: new Map(), // "accounts/n" -> [{ gbpAccountId, listingCount }] once the press accepted Google's email
+    shelfSettings: new Map(), // "accounts/n" -> [setting]
     gmail: [],
     folders: new Map(),
     channel: { id: "UCmothpress", snippet: { title: "Moth Press" } },
@@ -185,6 +187,30 @@ export function fakeGoogle({ failOnce = [], refuse = [] } = {}) {
       const name = `${account}/dataSources/${next()}`;
       world.dataSources.set(name, { name, displayName, fileUri });
       return { name, displayName };
+    },
+    async createShelfSource(token, account, { displayName, fileUri, feedLabel }) {
+      who(token, "merchantCenter");
+      change("createShelfSource", account, fileUri);
+      const name = `${account}/dataSources/${next()}`;
+      world.dataSources.set(name, { name, displayName, fileUri, feedLabel });
+      return { name, displayName };
+    },
+    listMapsProfiles: async (token, account) => (who(token, "merchantCenter"), structuredClone(world.mapsProfiles.get(account) ?? [])),
+    async askForMapsProfile(token, account, email) { who(token, "merchantCenter"); change("askForMapsProfile", account, email); return {}; },
+    async useMapsProfile(token, account, id) { who(token, "merchantCenter"); change("useMapsProfile", account, id); return {}; },
+    listShelfSettings: async (token, account) => (who(token, "merchantCenter"), structuredClone(world.shelfSettings.get(account) ?? [])),
+    async createShelfSetting(token, account, { regionCode }) {
+      who(token, "merchantCenter");
+      change("createShelfSetting", account, regionCode);
+      const setting = { name: `${account}/omnichannelSettings/${regionCode}`, regionCode, inventoryVerification: { state: "ACTION_REQUIRED" } };
+      world.shelfSettings.set(account, [...(world.shelfSettings.get(account) ?? []), setting]);
+      return structuredClone(setting);
+    },
+    async askForShelfCheck(token, name) {
+      who(token, "merchantCenter");
+      change("askForShelfCheck", name);
+      for (const list of world.shelfSettings.values()) for (const s of list) if (s.name === name) s.inventoryVerification.state = "RUNNING";
+      return {};
     },
     async deleteDataSource(token, name) {
       who(token, "merchantCenter");

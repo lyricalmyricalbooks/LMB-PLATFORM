@@ -4,6 +4,8 @@ export function feedShopName(settings: any): string;
 export interface MerchantFeedItem {
   id: string; groupId: string; title: string; description: string; link: string; image: string; additionalImages: string[];
   price: string; salePrice: string; saleDates: string; availability: "in_stock" | "out_of_stock" | "preorder" | "backorder";
+  /** What the shelf file says; '' when the item isn't in it. */
+  shelf: "" | "in_stock" | "limited_availability" | "out_of_stock";
   availabilityDate: string; gtin: string; brand: string; condition: string; googleCategory: string; productType: string; bundle: boolean; creators: string[];
   kind: string; size?: string; color?: string; material?: string; gender?: string; ageGroup?: string;
 }
@@ -27,6 +29,11 @@ export function cut(text: string, max: number): string;
 export function merchantFeedItems(siteUrl: string, books: any[], options?: { shopName?: string; now?: Date; productBase?: "books" | "products"; currency?: string; typeCategory?: (typeId: string) => string }): { items: MerchantFeedItem[]; skipped: MerchantFeedSkip[] };
 export function merchantFeedXml(siteUrl: string, items: MerchantFeedItem[], options?: { shopName?: string }): string;
 export function wasPrice(book: any, now?: Date): number;
+export const SHELF_FILE: string;
+export interface ShelfSettings { on: boolean; code: string; codeDone: boolean; locationId: string }
+export function shelfSettings(saved: any): ShelfSettings;
+export function shelfItems(items: MerchantFeedItem[]): MerchantFeedItem[];
+export function shelfFeedXml(siteUrl: string, items: MerchantFeedItem[], saved: any, options?: { shopName?: string }): string;
 export const SOCIAL_FEED_FILE: string;
 export function socialFeedCsv(items: MerchantFeedItem[]): string;
 export function feedTimeZone(): string;

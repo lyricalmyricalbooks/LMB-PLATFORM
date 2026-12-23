@@ -5,10 +5,10 @@
 // searchConsole.js read them as before. The shop proves who it is with its service key, like the payment, email and
 // domain services. Admin-only. A shop without the link answers "not_available", and the admin keeps its older cards.
 //
-//   body { action: "googleConnect", step: "status" | "connectLink" | "tryAgain" | "disconnect" | "turnOff" | "productProblems" | "sheetSync" | "sheetRead", returnUrl?, extras?, part?, sales?, expenses?,
-//          spreadsheetId?, sheet?, gid? }
+//   body { action: "googleConnect", step: "status" | "connectLink" | "tryAgain" | "disconnect" | "turnOff" | "productProblems" | "sheetSync" | "sheetRead" | "shelf", returnUrl?, extras?, part?, sales?, expenses?,
+//          spreadsheetId?, sheet?, gid?, on?, codeDone? }
 
-const STEPS = Object.freeze({ status: "google.status", connectLink: "google.connectLink", tryAgain: "google.tryAgain", disconnect: "google.disconnect", turnOff: "google.turnOff", productProblems: "google.productProblems", sheetSync: "google.sheetSync", sheetRead: "google.sheetRead" });
+const STEPS = Object.freeze({ status: "google.status", connectLink: "google.connectLink", tryAgain: "google.tryAgain", disconnect: "google.disconnect", turnOff: "google.turnOff", productProblems: "google.productProblems", sheetSync: "google.sheetSync", sheetRead: "google.sheetRead", shelf: "google.shelf" });
 const EXTRAS = Object.freeze(["drive", "youtube", "calendar", "businessProfile", "ads"]);
 
 function argsFor(step, body) {
@@ -30,6 +30,8 @@ function argsFor(step, body) {
     const gid = Number.isInteger(body.gid) && body.gid >= 0 ? body.gid : undefined;
     return { spreadsheetId: id, ...(sheet !== undefined ? { sheet } : {}), ...(gid !== undefined ? { gid } : {}) };
   }
+  // Settings › Google › In stock near you: sent on every opening while it is on, so Google's later answers are picked up.
+  if (step === "shelf") return typeof body.on === "boolean" ? { do: body.on ? "on" : "off", codeDone: body.codeDone === true } : null;
   if (step === "tryAgain") return typeof body.part === "string" && /^[a-zA-Z]{2,30}$/.test(body.part) ? { step: body.part } : null;
   return {};
 }
@@ -66,7 +68,7 @@ const salesSheetRows = (lines) => tabRows(SALES_HEADINGS, lines);
 const expensesSheetRows = (lines) => tabRows(EXPENSES_HEADINGS, lines);
 
 // Steps that connect or disconnect Google are the owner's; staff may read the status and use the sheet.
-const OWNER_STEPS = new Set(["connectLink", "tryAgain", "disconnect", "turnOff"]);
+const OWNER_STEPS = new Set(["connectLink", "tryAgain", "disconnect", "turnOff", "shelf"]);
 
 function googleConnectActions({ url, shopId, serviceKey, requireAdmin, requireOwner = requireAdmin, readStock = async () => [], fetch = globalThis.fetch, timeoutMs = 60000 }) {
   async function handleGoogleConnect(req, res) {
