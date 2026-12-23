@@ -67,6 +67,7 @@ Rules:
 - Earlier messages, when there are any, only show what the newest words mean ("it", "those", "instead", "the other one"). When the newest words correct a change that is still waiting, give that whole change again with the new part and everything else the same. When they add something, give only what is added. "The same for" another product means the same new value: a price set to 16 there is a price of 16 here. Never repeat a change that is done, and never do an earlier request again on its own.
 - Asked to write something for the list below (a post, a newsletter), write it yourself, finished, from what the shop's own list says. Never invent an event, a price or a promise.
 - say is only for "answer": plain and short, in the language of the request. Never say a change has been made.
+- An answer with two or more figures: one short sentence, then each figure on its own line as "Name: figure" ("Blue mug: 12 sold"). The shop shows those lines as tiles.
 
 ${LOOK_RULES}`;
 

@@ -15,9 +15,9 @@ export const COPIES = [
   { from: "pressroom.css", to: ["apps/shop/src/app/admin/riso/riso.css", "apps/stockroom/src/styles/admin-look/pressroom.css", "control-room/look/pressroom.css"] },
 ];
 
-/** The platform's own pages (waitlist, sign-up, accounts, help, terms, status, walkthrough start page): each folder is
+/** The platform's own pages (sign-up, accounts, help, terms, status, walkthrough start page): each folder is
  * served on its own, so each keeps a `look/` copy of the admin look plus the platform-pages layer. */
-export const PAGE_FOLDERS = ["waitlist", "signup", "accounts", "help", "experts", "terms", "trust", "status", "walkthrough", "see-your-shop"];
+export const PAGE_FOLDERS = ["signup", "accounts", "help", "experts", "terms", "trust", "status", "walkthrough", "see-your-shop"];
 export const PAGE_FILES = ["adminThemes.css", "pressroom.css", "colophon.css", "platform-pages.css", "platform-look.js", "ask.js", "marks.js"];
 for (const from of PAGE_FILES) {
   const to = PAGE_FOLDERS.map((folder) => `${folder}/look/${from}`);

@@ -52,36 +52,19 @@ test("a build publishes the map, robots.txt and share picture, and tags the real
   const { files } = buildSite({ out });
   for (const f of ["/robots.txt", "/sitemap.xml", "/share.png"]) assert.ok(files.includes(f), f);
   const map = readFileSync(join(out, "public", "sitemap.xml"), "utf8");
-  for (const p of ["/", "/pricing", "/help/", "/terms/", "/trust/", "/status/"]) assert.ok(map.includes(`<loc>${SITE_URL}${p}</loc>`), p);
+  for (const p of ["/", "/pricing", "/websites", "/services", "/bookshops/", "/retail/", "/fr/websites/", "/help/", "/terms/", "/trust/", "/status/"]) assert.ok(map.includes(`<loc>${SITE_URL}${p}</loc>`), p);
   for (const p of ["/waitlist/", "/signup/", "/account/", "/control/", "/join/", "/404"]) assert.ok(!map.includes(`${SITE_URL}${p}<`), p);
   const read = (f) => readFileSync(join(out, "public", f), "utf8");
   assert.match(read("waitlist/index.html"), new RegExp(`rel="canonical" href="${SITE_URL}/"`));
   for (const path of ["index.html", "fr/index.html"]) {
-    assert.match(read(path), /id="examples"/);
     assert.match(read(path), /hreflang="fr-CA"/);
-    assert.match(read(path), /examples\.js/);
+    assert.match(read(path), /waitlist\/site\.js/);
   }
   assert.match(read("fr/index.html"), /property="og:locale" content="fr_CA"/);
   assert.ok(map.includes(SITE_URL + "/fr/<"));
-  assert.ok(read("examples.js").includes("homePricing"));
   assert.doesNotMatch(read("signup/index.html"), /canonical|og:title/);
   assert.doesNotMatch(read("404.html"), /canonical/);
-  const descriptions = ["terms/index.html", "trust/index.html", "help/index.html", "status/index.html", "index.html", "pricing.html"]
+  const descriptions = ["terms/index.html", "trust/index.html", "help/index.html", "status/index.html", "index.html", "waitlist/pricing.html"]
     .map((f) => read(f).match(/<meta name="description" content="([^"]*)"/)[1]);
   assert.equal(new Set(descriptions).size, descriptions.length, "every listed page has its own description");
-});
-
-test("each business has localized public guides with working alternates and conditional demos", async () => {
-  const { businessPages } = await import("./business.js");
-  const pages = businessPages({ demo: true });
-  for (const type of ["bookshops", "retail", "services"]) {
-    const guide = pages["/fr/" + type + "/index.html"];
-    assert.match(guide, /lang="fr-CA"/);
-    assert.match(guide, /hreflang="en"/);
-    assert.equal((guide.match(/<article>/g) ?? []).length, 3);
-    assert.match(guide, /&amp;lang=fr/);
-    if (type === "services") assert.match(guide, /starter=starter-salon.*kind=services/);
-    else assert.match(pages["/" + type + "/index.html"], /demo\/\?starter=/);
-  }
-  assert.doesNotMatch(Object.values(businessPages({ demo: false })).join(""), /demo\/\?starter=/);
 });

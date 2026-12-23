@@ -1,6 +1,7 @@
 // Bookings › Hours & rules › Promo texts (plan 4, 5.6, Beta): one text to a group of clients who ticked "Text me offers"
 // on a booking, such as "Openings this Friday". Sent by the server only (ops promoAudience, promoSend, promoHistory in
 // functions/bookings.js), in the daytime on the shop's clock, at most one a day, with the shop's name and how to stop.
+import { TileTitle } from "./BookingSetupTops";
 import { useEffect, useState } from "react";
 import { Send } from "lucide-react";
 import toast from "react-hot-toast";
@@ -96,7 +97,7 @@ export function PromoTextsTile({ on, services, shop, onChange }: { on: boolean; 
   const groupName = (p: Promo) => (p.group === "service" ? `Clients who booked ${serviceName(p.serviceId)}` : PROMO_GROUPS.find((g) => g.id === p.group)?.label || "");
   return (
     <section className="bkg-tile" data-promo-tile>
-      <h2 className="bkg-tile-title">Promo texts <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <TileTitle title="Promo texts" beta />
       {status && !open && <p className="bkg-texts-soon"><StatusBadge tone="info" glyph={false}>Opening soon</StatusBadge></p>}
       <div className="bkg-form">
         <Toggle label={'Offer "Text me offers" on the booking form'} checked={open && on} disabled={!open} onChange={onChange} />

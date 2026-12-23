@@ -6,6 +6,8 @@
 // instead of "your book" and "reading". The admin's Settings › Notifications shows the same defaults, and every word
 // stays editable there.
 
+import type { ProductKind } from "./productOptions";
+
 /** The sign-up answers (signup/form.js PUBLISHES.options), in the form's order. */
 export const SELLS = ["books", "zines", "comics", "prints", "mix", "mixed", "clothing", "shoes", "jewelry", "music", "other", "hair", "wellness", "lessons", "fitness", "studio", "services"] as const;
 export type Sells = (typeof SELLS)[number];
@@ -26,6 +28,17 @@ const SERVICE_ANSWERS = new Set<string>(["hair", "wellness", "lessons", "fitness
 /** True for a shop that sells services (appointments, classes, sessions) rather than products. */
 export function sellsServices(answer?: string | null): boolean {
   return typeof answer === "string" && SERVICE_ANSWERS.has(answer);
+}
+
+/** The kind a new product starts as (the product editor's Product type). */
+export function startingKind(answer?: string | null): ProductKind {
+  if (sellsBooks(answer)) return "book";
+  if (answer === "prints") return "art";
+  // A shop of books and other things starts a new product as a book; the owner picks another kind per product.
+  if (answer === "mixed") return "book";
+  // A services shop that also sells a few products (aftercare, merch) starts them as "something else".
+  if (sellsServices(answer)) return "other";
+  return answer as Exclude<Sells, "books" | "zines" | "comics" | "mix" | "mixed" | "prints" | "hair" | "wellness" | "lessons" | "fitness" | "studio" | "services">;
 }
 
 /**

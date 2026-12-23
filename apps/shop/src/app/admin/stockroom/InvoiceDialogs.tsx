@@ -257,7 +257,7 @@ export function InvoiceEditor({ records, settings, start, onClose, onSaved, onDe
             : `${form.num || Word} · for a stockist or anyone you type in`} />
       <form onSubmit={(e) => { e.preventDefault(); if (!missing) send(); }}>
         <FormPage rail={
-          <SummaryRail tone="white" title={kind === "repeat" ? `${everyWord(schedule.every)} invoice` : `${Word} ${form.num || ""}`.trim()} value={fmt(totals.total, code)}
+          <SummaryRail tone="mint" title={kind === "repeat" ? `${everyWord(schedule.every)} invoice` : `${Word} ${form.num || ""}`.trim()} value={fmt(totals.total, code)}
             sub={kind === "repeat" ? (form.date ? `Next on ${fmtD(form.date)}` : "Pick the next day")
               : kind === "quote" ? (form.dueDate ? `Good until ${fmtD(form.dueDate)}` : "No end date")
                 : form.dueDate ? (dueIn != null && dueIn >= 0 ? `Due in ${dueIn} ${dueIn === 1 ? "day" : "days"}` : `Due ${fmtD(form.dueDate)}`) : "No due date"}

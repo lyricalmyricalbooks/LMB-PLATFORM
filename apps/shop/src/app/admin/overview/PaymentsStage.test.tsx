@@ -32,7 +32,7 @@ describe("Get started, step 5: Get paid (plan 17.10)", () => {
     expect(text()).toContain("Where should your money go?");
     expect(text()).toContain("Takes about 5 minutes");
     expect(button("Continue with Stripe")).toBeTruthy();
-    await act(async () => { button("Do this later")!.click(); });
+    await act(async () => { button("Not now")!.click(); });
     await flush();
     expect(onDone).toHaveBeenCalledWith({ at: expect.any(String), skipped: true });
   });
@@ -56,13 +56,13 @@ describe("Get started, step 5: Get paid (plan 17.10)", () => {
     expect(text()).toContain("Stripe has paused card payments or payouts");
   });
 
-  it("a Stripe press whose cards and payouts work sees Continue, which records ready", async () => {
+  it("a Stripe press whose cards and payouts work sees Done, which records ready", async () => {
     const onDone = await mount("stripe", {
       provider: "stripe", detailsSubmitted: true, chargesEnabled: true, payoutsEnabled: true, needs: [], platformFee: fee,
     });
     expect(text()).toContain("Cards and payouts are working");
     expect(button("Continue with Stripe")).toBeUndefined();
-    await act(async () => { button("Continue")!.click(); });
+    await act(async () => { button("Done")!.click(); });
     await flush();
     expect(onDone).toHaveBeenCalledWith({ at: expect.any(String), ready: true });
   });
@@ -73,10 +73,10 @@ describe("Get started, step 5: Get paid (plan 17.10)", () => {
     expect(text()).not.toContain("Stripe");
   });
 
-  it("a Square press that takes cards sees Continue", async () => {
+  it("a Square press that takes cards sees Done", async () => {
     const onDone = await mount("square", { provider: "square", connected: true, chargesEnabled: true, platformFee: fee });
     expect(text()).toContain("Square is connected and taking cards.");
-    await act(async () => { button("Continue")!.click(); });
+    await act(async () => { button("Done")!.click(); });
     await flush();
     expect(onDone).toHaveBeenCalledWith({ at: expect.any(String), ready: true });
   });
@@ -89,7 +89,7 @@ describe("Get started, step 5: Get paid (plan 17.10)", () => {
     act(() => root!.render(h(PaymentsStage, { provider: "stripe", onDone })));
     await flush();
     expect(text()).toContain("Your Stripe account couldn't be checked");
-    await act(async () => { button("Do this later")!.click(); });
+    await act(async () => { button("Not now")!.click(); });
     await flush();
     expect(onDone).toHaveBeenCalledWith({ at: expect.any(String), skipped: true });
   });

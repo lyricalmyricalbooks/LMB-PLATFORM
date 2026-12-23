@@ -78,6 +78,7 @@
 .rp:not(.studio-editor) .so-card h2 { margin: 0; font: 600 20px/1.25 var(--rp-font-body); letter-spacing: -0.02em; text-transform: none; color: var(--rp-text); }
 .so .rp-fk-choice { width: 100%; }
 .so .rp-fk-choice > button { flex: 1; }
+.so-card-head { display: flex; align-items: center; gap: 12px; }
 .so-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .rp:not(.studio-editor) .so-card .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); }
 .rp:not(.studio-editor) .so-card .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-surface-inset); }

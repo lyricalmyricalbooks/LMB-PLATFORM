@@ -97,7 +97,6 @@ export function PaymentsStage({ provider, onDone, onOpen }: {
   const money = (n: number) => `${HOME_SIGN}${n.toFixed(2)}`;
   const kept = money(cents(total - cardFee - share));
   const preview = {
-    tone: "mint" as const,
     body: (
       <StagePaper title={`When someone ${services ? "books" : "buys"} ${order.name}`} total={["To your bank", kept]}
         lines={[["They pay", money(total)], ["Card fee, about", money(cardFee)], ...(share ? [["Colophon's fee", money(share)] as [string, string]] : [])]}
@@ -150,7 +149,7 @@ export function PaymentsStage({ provider, onDone, onOpen }: {
       </div>
       <WizardActions
         primary={ready
-          ? { label: busy === "save" ? "Saving…" : "Continue", disabled: !!busy, onClick: () => void finish("ready") }
+          ? { label: busy === "save" ? "Saving…" : "Done", disabled: !!busy, onClick: () => void finish("ready") }
           : { label: busy === "connect" ? "Opening…" : connectLabel, disabled: !!busy, onClick: () => void connect() }}
         later={ready ? null : { label: LATER_LABEL, disabled: !!busy, onClick: () => void finish("skipped") }}
       />

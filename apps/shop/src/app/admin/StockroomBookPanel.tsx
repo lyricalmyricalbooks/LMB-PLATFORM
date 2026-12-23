@@ -83,7 +83,7 @@ function BookFigures({ edition, id, words, onOpen }: { edition: string | null; i
     ...b.stockists.map((p) => ({ key: `store:${p.name}`, name: p.name, kind: "Stockist", qty: p.qty }))];
   return (
     <SectionCard title={title} description={`“${b.title}” · counted in the stockroom`}
-      actions={<SecondaryButton onClick={() => onOpen(id)}>Change stock in the stockroom</SecondaryButton>}>
+      actions={<SecondaryButton onClick={() => onOpen(id)}>Change stock</SecondaryButton>}>
       <div className="rp-kpi-grid">
         <MetricCard label="On hand" value={b.onHand} footer={b.author ? `${copies(b.publisher)} with you · ${copies(b.author)} with the author` : "All with you"} />
         <MetricCard label="At stockists" value={b.onConsignment} footer={b.stockists.length ? `${b.stockists.length} ${b.stockists.length === 1 ? "shop" : "shops"}` : "None out"} />

@@ -177,6 +177,15 @@ describe("draft products and codes", () => {
     expect(at(path).status).toBe("archived");
   });
 
+  it("is saved as what the shop sells, never as a book in a shop that sells other things", async () => {
+    for (const [sells, kind] of [["clothing", "clothing"], ["other", "other"], ["hair", "other"], ["books", "book"], [undefined, "book"]]) {
+      setUp({ "settings/website": { sells } });
+      const plan = await actions.propose({ action: "product.draft", title: "Wick trimmer", price: 12 });
+      await actions.apply(plan.id);
+      expect(at(`books/helper-${plan.id}`).kind).toBe(kind);
+    }
+  });
+
   it("leaves a draft the owner has since published", async () => {
     const plan = await actions.propose({ action: "product.draft", title: "Wick trimmer", price: 12 });
     await actions.apply(plan.id);

@@ -26,13 +26,17 @@ export type LiveShopView = {
   books?: any[];
   /** The owner's services to show; the starter's samples when left out. */
   services?: any[];
+  /** The design to draw as it is (Make it yours), with the starter's samples standing in for products. */
+  design?: any;
+  /** Draws the phone's or the computer's layout whatever the room; the room decides when left out. */
+  device?: "phone" | "desktop";
 };
 
 /**
  * What the shop's own pages are handed to draw this design with the owner's name (pure). With no products of the owner's
  * it is the starter's finished sample shop; with them it is what Use this would make.
  */
-export function liveShopState({ shop, starter, style, kind = shop.kind, lead = shop.lead, sells = shop.sells, books, services }: Omit<LiveShopView, "path">) {
+export function liveShopState({ shop, starter, style, kind = shop.kind, lead = shop.lead, sells = shop.sells, books, services, design: asIs }: Omit<LiveShopView, "path" | "device">) {
   const theme = starter ? starterTheme(starter, style) : null;
   const settings = shop.settings || {};
   const name = shop.name || shopNameFromSettings(settings);
@@ -43,9 +47,9 @@ export function liveShopState({ shop, starter, style, kind = shop.kind, lead = s
   const own = !!books;
   const samples = theme && sellsProducts ? starterSampleBooks(theme) : [];
   const shown = !sellsProducts ? [] : books ?? (samples.length ? samples : sampleShopBooks("other"));
-  let design: any = shaped ? applyStarter(settings.design || {}, shaped, getSectionMeta, w, starterPhotos(sells), own ? undefined : { sample: true }) : settings.design || {};
-  if (shaped) design = withStarterWords(design, sells);
-  if (shaped && own) design = menuFromShop(withOwnBanner(design, shaped, sells), shown);
+  let design: any = asIs ? asIs : shaped ? applyStarter(settings.design || {}, shaped, getSectionMeta, w, starterPhotos(sells), own ? undefined : { sample: true }) : settings.design || {};
+  if (shaped && !asIs) design = withStarterWords(design, sells);
+  if (shaped && own && !asIs) design = menuFromShop(withOwnBanner(design, shaped, sells), shown);
   design = { ...design, copy: { ...(design.copy || {}), siteName: name }, showUnderConstruction: false, ...(own ? {} : { categories: starterShelves(shown) }) };
   const bookings = !bookingsLive ? { starterServices: [], starterTeam: [] } : theme ? starterBookingSamples(theme) : {};
   return {
@@ -59,13 +63,13 @@ export function liveShopState({ shop, starter, style, kind = shop.kind, lead = s
 const DESK = 1280, PHONE = 390;
 
 /** The shop itself, in a frame scaled to fit. A picture only: nothing in it can be pressed, saved or published. */
-export function LiveShop({ path, ...view }: LiveShopView) {
+export function LiveShop({ path, device, ...view }: LiveShopView) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ready, setReady] = useState(false);
   const [drawn, setDrawn] = useState(false);
-  const key = JSON.stringify([view.starter, view.style, view.kind, view.lead, view.sells, view.books, view.services, view.shop.name]);
+  const key = JSON.stringify([view.starter, view.style, view.kind, view.lead, view.sells, view.books, view.services, view.design, view.shop.name]);
   const [settled, setSettled] = useState(key);
   // Typing settles first, so the shop isn't redrawn on every letter.
   useEffect(() => { const t = setTimeout(() => setSettled(key), 250); return () => clearTimeout(t); }, [key]);
@@ -108,12 +112,12 @@ export function LiveShop({ path, ...view }: LiveShopView) {
     return () => clearTimeout(t);
   }, [ready, state, path]);
 
-  const width = size.w && size.w < 500 ? PHONE : DESK;
+  const width = device ? (device === "phone" ? PHONE : DESK) : size.w && size.w < 500 ? PHONE : DESK;
   const scale = size.w ? size.w / width : 0;
   const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
   return (
     <div ref={box} className="rp-live-shop" data-drawn={drawn || undefined}>
-      {view.starter && path === "/" && <img src={thumbUrl(view.starter, view.style)} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
+      {view.starter && path === "/" && device !== "phone" && <img src={thumbUrl(view.starter, view.style)} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
       {scale > 0 && (
         <iframe ref={frame} src={`${window.location.origin}${base}/?preview=true`} title={`${view.shop.name}, as shoppers will see it`} tabIndex={-1} inert
           style={{ width, height: Math.ceil(size.h / scale), transform: `scale(${scale})` }} />

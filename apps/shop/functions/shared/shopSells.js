@@ -11,6 +11,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PRODUCT_BASES = exports.GOODS_EMAILS = exports.STARTING_BOOK_MENUS = exports.SELLS = void 0;
 exports.sellsBooks = sellsBooks;
 exports.sellsServices = sellsServices;
+exports.startingKind = startingKind;
 exports.unusedBookMenu = unusedBookMenu;
 exports.shopKind = shopKind;
 exports.goodsWords = goodsWords;
@@ -36,6 +37,20 @@ const SERVICE_ANSWERS = new Set(["hair", "wellness", "lessons", "fitness", "stud
 /** True for a shop that sells services (appointments, classes, sessions) rather than products. */
 function sellsServices(answer) {
     return typeof answer === "string" && SERVICE_ANSWERS.has(answer);
+}
+/** The kind a new product starts as (the product editor's Product type). */
+function startingKind(answer) {
+    if (sellsBooks(answer))
+        return "book";
+    if (answer === "prints")
+        return "art";
+    // A shop of books and other things starts a new product as a book; the owner picks another kind per product.
+    if (answer === "mixed")
+        return "book";
+    // A services shop that also sells a few products (aftercare, merch) starts them as "something else".
+    if (sellsServices(answer))
+        return "other";
+    return answer;
 }
 /**
  * A books shop's starting menu (features/site/constants.ts CATEGORIES), and the one it had before 14 November 2026

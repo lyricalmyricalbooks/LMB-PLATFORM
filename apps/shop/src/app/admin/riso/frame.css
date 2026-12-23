@@ -245,8 +245,8 @@
 .rp-card-heading-words { min-width: 0; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card-heading:has(> .rp-card-mark) .rp-card-title { font-size: 20px; letter-spacing: -0.025em; line-height: 1.2; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card-head:has(.rp-card-mark) { align-items: center; padding-top: 20px; padding-bottom: 16px; }
-.rp .rp-fk-section-head:has(> .rp-card-mark) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-content: center; align-items: center; }
-.rp .rp-fk-section-head > .rp-card-mark { grid-row: span 2; }
+.rp .rp-fk-section-head:has(> .rp-card-mark) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-content: start; align-items: start; }
+.rp .rp-fk-section-head > .rp-card-mark { grid-row: span 3; }
 .rp .rp-fk-section-head:has(> .rp-card-mark) > :not(.rp-card-mark) { grid-column: 2; }
 .rp .rp-fk-section-head:has(> .rp-card-mark) .rp-fk-section-title { font-size: 20px; letter-spacing: -0.025em; }
 

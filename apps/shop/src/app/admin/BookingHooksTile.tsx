@@ -1,10 +1,11 @@
 // Bookings › Hours & rules › Send bookings to other apps (plan 4, 5.8, Beta): web addresses from other tools (a
 // spreadsheet, a mailing list, an automation service). Each new, moved or cancelled booking is posted there by the server,
 // signed with the address's own key (op bookingHooks; functions/bookingHooks.js). Owner only.
+import { TileTitle } from "./BookingSetupTops";
 import { useEffect, useState } from "react";
 import { Copy, Link2, Send } from "lucide-react";
 import toast from "react-hot-toast";
-import { Checkbox, Dialog, GhostButton, IconButton, PrimaryButton, SecondaryButton, StatusBadge, TextField, Toggle, useConfirm } from "./riso/components";
+import { Checkbox, Dialog, GhostButton, IconButton, PrimaryButton, SecondaryButton, TextField, Toggle, useConfirm } from "./riso/components";
 import { bookingsAdmin } from "./bookingsApi";
 import { copyText } from "./clipboard";
 
@@ -88,7 +89,7 @@ export function BookingHooksTile() {
   const full = (hooks?.length || 0) >= MAX_HOOKS;
   return (
     <section className="bkg-tile" data-booking-hooks>
-      <h2 className="bkg-tile-title">Send bookings to other apps <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <TileTitle title="Send bookings to other apps" beta />
       <p className="bkg-cal-text">Each new, moved or cancelled booking goes to another app by itself, such as a spreadsheet, a mailing list or an automation service.</p>
       {failed ? <p className="bkg-cal-note">Your addresses couldn't be loaded. Refresh the page to try again.</p>
         : !hooks ? <p className="bkg-cal-note">Loading…</p>

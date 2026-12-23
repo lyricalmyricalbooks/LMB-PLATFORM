@@ -2,7 +2,7 @@
 // header; the bill form is its own page with the form kit). Paying a bill logs it as an expense in the same save, with
 // the bill's file as the receipt. Rules in bills.ts; every save goes through `updateSetting("taxCenter")` and its
 // result is shown (WRITING.md).
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { DataTable, Dialog, EmptyState, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, Tabs, TextField, useConfirm, type Column } from "../riso/components";
@@ -50,12 +50,14 @@ type Editing = { id: string; form: BillForm; isNew: boolean; fromNote?: string |
 
 /** `embedded`: a tab inside Expenses and receipts (Tax & Bookkeeping, 5 December 2026): Add a bill sits beside the
  * filters instead of in the page's header, and the tiles are left out (the page's own tiles are above). */
-export function BillsBoard({ initial, today = todayText(), upload = uploadReceipt, embedded = false }: { initial: Row | null; today?: string; upload?: (file: File, now: number, folder: string) => Promise<string>; embedded?: boolean }) {
+export function BillsBoard({ initial, today = todayText(), upload = uploadReceipt, embedded = false, onFull }: { initial: Row | null; today?: string; upload?: (file: File, now: number, folder: string) => Promise<string>; embedded?: boolean; /** Told when a bill opens as its own page. */ onFull?: (open: boolean) => void }) {
   const [taxCenter, setTaxCenter] = useState<Row | null>(initial);
   const rows = useMemo(() => sortedBills(taxCenter, today), [taxCenter, today]);
   const summary = useMemo(() => billsSummary(rows), [rows]);
   const [filter, setFilter] = useState<BillFilter>("open");
   const [editing, setEditing] = useState<Editing | null>(null);
+  const full = !!editing;
+  useEffect(() => { onFull?.(full); return () => onFull?.(false); }, [full, onFull]);
   const [paying, setPaying] = useState<{ bill: Bill; date: string } | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState(false);
@@ -192,7 +194,7 @@ function BillEditor({ start, taxCenter, today, upload, onClose, onSaved, onDelet
     <>
       <PageHead title={start.isNew ? "Add a bill" : `Bill from ${start.form.supplier}`} description="A bill you have to pay: from your printer, a supplier or anyone else." back={{ label: "Bills to pay", onClick: onClose }} />
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <FormPage rail={<SummaryRail tone="white" title={form.supplier.trim() || "New bill"} value={fmt(Number(form.amount) || 0, form.currency || base)}
+        <FormPage rail={<SummaryRail tone="apricot" title={form.supplier.trim() || "New bill"} value={fmt(Number(form.amount) || 0, form.currency || base)}
           sub={form.dueDate ? (form.dueDate < today ? `Was due ${fmtD(form.dueDate)}` : `Due ${fmtD(form.dueDate)}`) : "No due day yet"}
           rows={[{ label: "Category", value: form.cat }, ...(form.ref ? [{ label: "Bill number", value: form.ref }] : [])]} note="Not in your expenses until you mark it paid." />}>
           <FormSection title="Who and what" description="The supplier and what the bill is for.">

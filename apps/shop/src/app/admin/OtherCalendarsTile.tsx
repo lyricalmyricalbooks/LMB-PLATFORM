@@ -1,10 +1,11 @@
 // Bookings › Hours & rules › Other calendars (plan 4, 5.7, Beta): an Outlook, Apple or other calendar's private link.
 // The server reads it every 15 minutes and clients can't book the times it shows busy, for the whole shop or one person
 // (op otherCalendars in functions/bookings.js). Only busy or free is kept; the links never come back to the page.
+import { TileTitle } from "./BookingSetupTops";
 import { useEffect, useState } from "react";
 import { CalendarPlus, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
-import { Dialog, GhostButton, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { Dialog, GhostButton, PrimaryButton, SecondaryButton, SelectField, TextField, useConfirm } from "./riso/components";
 import { bookingsAdmin } from "./bookingsApi";
 import { CALENDAR_KIND_NAMES, cleanFeedUrl, MAX_FEEDS, type CalendarKind } from "../../shared/calendarFeeds";
 import type { StaffMember } from "../../shared/bookingTimes";
@@ -100,7 +101,7 @@ export function OtherCalendarsTile({ staff }: { staff: StaffMember[] }) {
   const full = (feeds?.length || 0) >= MAX_FEEDS;
   return (
     <section className="bkg-tile" data-other-calendars>
-      <h2 className="bkg-tile-title">Other calendars <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <TileTitle title="Other calendars" beta />
       <p className="bkg-cal-text">Keep using Outlook, Apple Calendar or another calendar. Clients can't take the times it shows busy. Changes show within 15 minutes.</p>
       {failed ? <p className="bkg-cal-note">Your calendars couldn't be loaded. Refresh the page to try again.</p>
         : !feeds ? <p className="bkg-cal-note">Loading…</p>

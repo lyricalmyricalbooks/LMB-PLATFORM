@@ -1736,8 +1736,6 @@ if (new URLSearchParams(location.search).get("move")) {
   (globalThis as any).__fixtureIdToken = "fixture-token";
 }
 
-// ?guide=1 (Set up your shop screenshots): a private shop that finished Get started, with books and a logo, so Home
-// shows the setup guide part way through.
 // Tax centre › Returns (`?tax=ca`, `quick`, `us` or `none`): the Sales tax answers and a few months of taxed orders,
 // so each return has figures (Sales tax plan, 5 December 2026). `notyet`: answered "not yet" (only the $30,000 watch).
 {
@@ -1766,7 +1764,7 @@ if (new URLSearchParams(location.search).get("move")) {
     if (new URLSearchParams(location.search).get("page") === "settings/taxes") (adminApi as any).getSettings = async () => structuredClone(publicSettings);
   }
 }
-// ?guide=1: Home's Setup guide for a private shop past Get started. `&sold=hair` (any sign-up answer) for another kind of
+// ?guide=1: an older shop's Home, set up before the cards (setupShop.ts has the new ones: `?setup=new|some|ready`). `&sold=hair` (any sign-up answer) for another kind of
 // shop, `&products=1` for a services shop that sells products too (`&lead=products` leads with them), `&open=1` for the
 // same shop once open (Grow your shop), `&hidden=1` with the guide put away, `&orders=none` before any order,
 // `&theme=starter-gallery` for the website chosen.
@@ -1784,35 +1782,6 @@ if (new URLSearchParams(location.search).get("guide")) {
   api.showSetupGuideAgain = async () => { delete week.hiddenAt; if (week.done) delete week.done.growHidden; };
   (window as any).__adminFixture.firstWeek = week;
   api.getSettings = async () => ({ info: { name: "Moth Press" }, design: { showUnderConstruction: !q.get("open"), logoUrl: "https://photos.example/logo.png" } });
-}
-
-// ?start=look|bring|details|shipping|final (Get started screenshots): a new private shop part way through the run, in
-// the run's order since move 4 (startRun.ts).
-// `&sold=clothing` (or any sign-up answer) makes it a shop that sells that instead of books.
-const startAt = new URLSearchParams(location.search).get("start");
-if (startAt) {
-  const at = "2026-11-01T10:00:00.000Z";
-  const order = ["look", "bring", "details", "shipping", "final"];
-  // `done`: the run is over and the shop open (move 5's first-order card); `&first=1` keeps one real order only.
-  const upTo = startAt === "done" ? order.length : Math.max(0, order.indexOf(startAt));
-  if (new URLSearchParams(location.search).get("first")) ORDERS.splice(1);
-  const marks: Record<string, any> = { details: { at }, bring: { at, skipped: true }, look: { at, theme: "aurel-editorial", firstRun: true }, shipping: { at, skipped: true }, final: { at } };
-  const week: any = { plan: "both", sellingToday: "starting", publishes: new URLSearchParams(location.search).get("sold") || "books" };
-  order.slice(0, upTo).forEach((step) => { week[step === "look" ? "welcome" : step === "final" ? "finalCheck" : step] = marks[step]; });
-  const api = adminApi as any;
-  api.getFirstWeek = async () => JSON.parse(JSON.stringify(week));
-  api.updateFirstWeek = async (change: any) => { Object.assign(week, change); };
-  api.getShippingProfiles = async () => [];
-  // `&fresh=1`: straight from sign-up. The brand name and country come from sign-up (the shop profile and the setup
-  // document), Settings are still empty, so Get started asks only for the contact email and address.
-  if (new URLSearchParams(location.search).get("fresh")) {
-    week.country = "CA";
-    (shopProfile as any).name = "Lantern Zines";
-    api.getSettings = async () => ({ design: { showUnderConstruction: true } });
-  } else {
-    api.getSettings = async () => ({ info: { name: "Moth Press", email: "hello@mothpress.example" }, design: { showUnderConstruction: startAt !== "done" },
-      location: { street: "12 Queen Street", city: "Toronto", state: "ON", zip: "M5H 2N2", country: "Canada" } });
-  }
 }
 
 // ?shipping=1 (Settings › Shipping screenshots): two profiles with zones and rates, saved only in this page.
@@ -2513,6 +2482,8 @@ let helperShown = false;
       if (body.op === "skip") return {};
       if (body.op === "miss") return {};
       if (body.op === "ask") {
+        if (/best sell/i.test(body.words)) return { say: "Your best sellers in the last 30 days:\nStoneware mug: 42 sold\nBeeswax candle, set of two: 31 sold\nTea towel: 18 sold\nBotanical print: 9 sold\nPress shirt: 4 sold\nThe mugs are close to running out.", looked: ["sales, last 30 days"] };
+        if (/how did november/i.test(body.words)) return { say: "November was your best month since June.\nSales: $1,284\nOrders: 31\nMore than October: $212, up 19.8%", looked: ["sales, November 2026 and October 2026"] };
         if (/november/i.test(body.words)) return { say: "November came to $1,284 from 31 orders. That is $212 more than October, up 19.8%.", looked: ["sales, November 2026 and October 2026"] };
         if (/clear out/i.test(body.words)) return { job: { ...jobOf("proposed", ["waiting", "waiting"]), title: "Clear out the tea towels", goal: { aim: "None left", by: "2027-01-31", start: 42, active: false }, steps: [
           step("2026-12-22", "waiting", { summary: "Put 1 product on sale, 15% off", changes: [line("Linen tea towel", "isOnSale", "On sale", false, true), line("Linen tea towel", "salePrice", "Sale price", null, 11.9)] }),
@@ -2544,6 +2515,20 @@ let helperShown = false;
           if (/invoice/i.test(body.words)) return card("makeInvoice", "invoices", `Invoice ${shop}`, "Open Invoices", { stockist: shop, person: null, lines: [{ qty: 3, what: product, price: null }, { qty: 1, what: "Gift wrap", price: 5 }], unpaid: false, due: "2027-01-15", discount: null, tax: 5, note: "", send: false }, [["Due", "January 15, 2027"]]);
           if (/supplier/i.test(body.words)) return card("sendSupplierOrder", "stock", "Order from Kiln Co", "Open Reorder", { supplier: "Kiln Co", email: "kiln@example.com", lines: [{ qty: 30, what: product, price: 6 }], dueBy: "", note: "", send: true });
           return card("addStock", "dashboard", `Add 12 of ${product} to your stock`, "Open Stock and sales", { product, qty: 12, size: "" });
+        }
+        // Step 9: settings, on the page's own sample shop.
+        if (/shipping|gst|open my shop|pause|review email|shipped email|pick up|which emails/i.test(body.words)) {
+          const card = (run: string, tab: string, title: string, button: string, args: object) => ({ open: { finish: { run, args, id: `f-${run}`, request: {} }, tab: `settings/${tab}`, title, button, prefill: {}, rows: [] } }) as any;
+          const canada = { said: "Canada", place: { country: "CA", name: "Canada" } };
+          if (/what does shipping/i.test(body.words)) return card("showShipping", "shipping/profiles", "How you ship", "Open Shipping", { at: null });
+          if (/shipping/i.test(body.words)) return card("changeRate", "shipping/profiles", "Change shipping to Canada", "Open Shipping", { group: "", at: canada, rate: "", set: { base: 12 } });
+          if (/gst/i.test(body.words)) return card("taxSetup", "taxes", "Change how you charge sales tax", "Open Sales tax", { set: { registered: true, businessNumber: "123456789RT0001", frequency: "quarterly", addProvinces: ["BC"] } });
+          if (/pause/i.test(body.words)) return card("shopDoors", "general", "Pause your checkout", "Open Your shop", { to: "paused", message: "We are moving. Back on Monday." });
+          if (/open my/i.test(body.words)) return card("shopDoors", "general", "Open your shop", "Open Your shop", { to: "open", message: "" });
+          if (/review/i.test(body.words)) return card("emailSwitch", "notifications", "Send the email “Ask for a review”", "Open Emails", { email: "review_request", on: true });
+          if (/which/i.test(body.words)) return card("showEmails", "notifications", "The emails your shop sends", "Open Emails", { email: "" });
+          if (/pick/i.test(body.words)) return card("setPickup", "shipping/local", "Change pick-up", "Open Shipping", { spot: "", add: false, set: { enabled: true, hours: "Fridays 3 to 6" }, address: { street: "12 Lane Street", city: "Toronto", state: "ON", zip: "M6G 3H1" } });
+          return card("emailWords", "notifications", "Change the words of “Shipped”", "Open Emails", { email: "shipping_confirmation", fr: false, usual: false, set: { subject: "On its way, [customer name]", body: "Hello [customer name],\n\nYour order [order number] left the studio today. You can follow it here: [tracking link]" } });
         }
         // Step 8: the books. What to show is the page's own sample year, bills and repeating costs.
         if (/spent|profit|cash|bill|tape|repeat/i.test(body.words)) {
@@ -2805,6 +2790,9 @@ if (new URLSearchParams(location.search).get("busy")) {
     bankFeedApi.status = async () => { const v = await bank(); return { ...v, waiting: [...v.waiting.filter((l) => !l.id.startsWith("y-line-")), ...years.YEARS_BANK_LINES] }; };
   }
 }
+
+// ?page=overview&setup=new|some|ready: a shop being set up, where everything saves (setupShop.ts).
+if (new URLSearchParams(location.search).get("setup")) { ORDERS.splice(0); await import("./setupShop"); }
 
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";
