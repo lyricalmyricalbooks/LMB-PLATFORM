@@ -68,6 +68,9 @@ stockroomApi.load = async (): Promise<StockroomRecords> => (EMPTY_STOCKROOM ? { 
   submissions: { "night-songs": { sales: { s1: true }, expenses: { e1: true, e2: true } } },
 });
 
+// Read before the page tidies its address: `&newsletters=none` (nothing sent yet) or `paused` (one stopped half way).
+const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters");
+
 // ── Settings › Email sender (`?page=settings/notifications`): a morning of deliveries with problems, a spam mark and one
 // email waiting for another try. `&emails=empty`: nothing sent yet; `&emails=error`: the list doesn't load; `&emails=gmail`:
 // the shop sends from its own Gmail. In memory; Retry and Stop answer at once. ──
@@ -1445,10 +1448,21 @@ const known: Record<string, (...a: any[]) => any> = {
     { id: "e3", status: "queued", outboxId: "q1", at: new Date(Date.now() - 600_000).toISOString() },
   ] : [],
   getAdminBadgeCounts: async () => ({ pendingReviews: 0, unreadMessages: 0, openPrivacyRequests: 0 }),
-  listNewsletterIssues: async () => [
-    { id: "n2", subject: "Spring list and where to find us", status: "paused", audience: 42, sent: 18, lastError: "Sending stopped after 5 failed tries in a row. Check Settings › Email sender, then press Resume.", createdAt: new Date(Date.now() - 600_000).toISOString() },
-    { id: "n1", subject: "Winter sale", status: "sent", audience: 40, sent: 40, createdAt: "2026-10-01T15:00:00Z", finishedAt: "2026-10-01T15:30:00Z" },
-  ],
+  listNewsletterIssues: async () => {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+    const kind = NEWSLETTERS;
+    const items = A11Y_BOOKS.slice(0, 3).map((b: any) => ({ id: b.id, title: b.title, photo: b.photos?.[0]?.url }));
+    if (kind === "none") return [];
+    const nine = new Date(Date.now() + 86_400_000); nine.setUTCHours(14, 0, 0, 0);
+    return [
+      { id: "n5", subject: "Three new books", body: "Mina Cole wrote Salt Hours on a ferry over one winter. We printed it in two blues.", buttonText: "Read the first pages", buttonUrl: "https://example.com/books/salt", items, to: "list", status: "scheduled", sendAt: nine.toISOString(), audience: 412, sent: 0, tracked: true, createdAt: day(-0.1) },
+      ...(kind === "paused" ? [{ id: "n4", subject: "Where to find us", status: "paused", audience: 42, sent: 18, tracked: true, lastError: "Sending stopped after 5 failed tries in a row. Check Settings › Email sender, then press Resume.", createdAt: day(-0.2) }] : []),
+      { id: "n3", subject: "Spring list is here", buttonText: "Read the first pages", buttonUrl: "https://example.com/a", items, status: "sent", audience: 412, sent: 412, tracked: true, createdAt: day(-9), startedAt: day(-9), finishedAt: day(-9),
+        results: { opened: 231, clicked: 64, bought: 21, sold: 486, items: [{ id: items[0].id, title: items[0].title, quantity: 9, amount: 216 }, { id: items[1].id, title: items[1].title, quantity: 6, amount: 150 }, { id: "gone", title: "Tote bag", quantity: 4, amount: 120 }], links: [{ label: items[0].title, count: 38 }, { label: "“Read the first pages”", count: 17 }, { label: "Fair dates", count: 9 }] } },
+      { id: "n2", subject: "The winter fair, and a box set", status: "sent", audience: 398, sent: 398, tracked: true, createdAt: day(-40), startedAt: day(-40), finishedAt: day(-40), results: { opened: 243, clicked: 48, bought: 11, sold: 312.5, items: [], links: [] } },
+      { id: "n1", subject: "Winter sale", status: "sent", audience: 40, sent: 40, createdAt: "2026-10-01T15:00:00Z", finishedAt: "2026-10-01T15:30:00Z" },
+    ];
+  },
   // Sales channels and Social posts (plan 27.5, 27.6): Facebook & Instagram and Pinterest connected, TikTok not, and a
   // post of each kind in the list.
   social: async (step: string) => {
@@ -1475,7 +1489,7 @@ const known: Record<string, (...a: any[]) => any> = {
   digitalUpdate: async (op: string) => (op === "send"
     ? { ok: true, latest: { id: "u1", status: "queued", audience: 12, sent: 0, failed: 0, createdAt: new Date().toISOString(), finishedAt: "", lastError: "" } }
     : { buyers: 12, latest: null }),
-  newsletterAdmin: async (op: string) => (op === "audience" ? { audience: 42 } : { ok: true, to: "owner@example.com", audience: 42 }),
+  newsletterAdmin: async (op: string) => (op === "audience" ? { audience: 412 } : op === "results" ? {} : { ok: true, to: "owner@example.com", audience: 42 }),
 };
 // Lists answer with an empty list and everything else with nothing, as an offline shop would.
 const quiet = (key: string) => async () => (/^(get|list)\w*(s|Orders|List)$/.test(key) || /^(getShippingProfiles|getDiscounts|getGiftCards)$/.test(key) ? [] : null);

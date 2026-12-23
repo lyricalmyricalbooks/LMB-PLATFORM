@@ -2,6 +2,7 @@ import { useState, lazy, Suspense, useEffect, useRef, type ReactNode } from "rea
 import { consentAllows } from "./lib/consent";
 import { REFERRAL_KEY, referralSourceOf } from "./lib/referralSource";
 import { rememberFriendLink } from "./lib/friendLink";
+import { noteNewsletterClick } from "./lib/newsletterClick";
 import { recordVisitSource } from "./lib/visitSource";
 import { LazyMotion, MotionConfig } from "motion/react";
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router";
@@ -142,6 +143,7 @@ export default function App() {
       // Not from the Studio preview (same test as trackingGuard's inEditorPreview).
       if (!window.location.search.includes("preview=true")) recordVisitSource();
     }
+    noteNewsletterClick(); // last: it takes its code out of the address
   }, []);
 
   const nextPage = () => {

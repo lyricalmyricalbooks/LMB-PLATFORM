@@ -16,6 +16,8 @@ function build({ user = { uid: 'u1', email: 'Ada@Example.com', email_verified: t
   const missing = { exists: false, data: () => undefined };
   const db = {
     collection: (name) => ({
+      // The newsletters sent so far: none.
+      select: () => ({ limit: () => ({ get: async () => ({ docs: [] }) }) }),
       doc: () => ({ get: async () => missing }),
       add: async (record) => { added.push({ name, record }); },
       where: () => { const q = { get: async () => ({ docs: added.filter((a) => a.name === name && a.record.status === 'open').map((a) => doc({ id: 'r', ...a.record })) }), where: () => q }; return q; },

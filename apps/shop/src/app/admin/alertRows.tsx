@@ -1,4 +1,4 @@
-// Settings › Emails › Shop alerts: one plain row per alert (name, one line about it, a switch), grouped by what it's about.
+// Settings › Emails › To you: one plain row per alert (name, one line about it, a switch), grouped by what it's about.
 import type { ReactNode } from "react";
 
 export function AlertGroup({ title, children }: { title: string; children: ReactNode }) {

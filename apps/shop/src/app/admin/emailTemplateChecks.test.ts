@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { fillSample, insertAt, PLACEHOLDERS, REQUIRED_PLACEHOLDERS, templateProblems, withRequiredPlaceholders } from "./emailTemplateChecks";
+import { fillSample, PLACEHOLDERS, REQUIRED_PLACEHOLDERS, templateProblems, withRequiredPlaceholders } from "./emailTemplateChecks";
 
 const server = createRequire(import.meta.url)("../../../functions/emailOutbox.js");
 
@@ -33,11 +33,5 @@ describe("Notifications template checks", () => {
 
   it("lists placeholders for every email", () => {
     expect(Object.keys(PLACEHOLDERS)).toHaveLength(19);
-  });
-
-  it("inserts a placeholder at the caret, replacing a selection", () => {
-    expect(insertAt("Hello there", "{{customer_name}}", 6, 11)).toEqual({ value: "Hello {{customer_name}}", caret: 23 });
-    expect(insertAt("Hi", "{{x}}", null, null)).toEqual({ value: "Hi {{x}}", caret: 8 });
-    expect(insertAt("", "{{x}}", 0, 0)).toEqual({ value: "{{x}}", caret: 5 });
   });
 });

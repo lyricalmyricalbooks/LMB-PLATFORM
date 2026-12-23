@@ -1,33 +1,45 @@
-// Customers › Newsletter: one sent (or sending) newsletter as the server stores it (functions/newsletterSend.js),
-// and the plain words the card shows for it.
+// Marketing › Newsletter: one newsletter as the server stores it (functions/newsletterSend.js), and the plain words the
+// page shows for it.
 import type { BadgeTone } from "./riso/components";
 
-export type NewsletterStatus = "queued" | "sending" | "sent" | "cancelled" | "paused";
+export type NewsletterStatus = "scheduled" | "queued" | "sending" | "sent" | "cancelled" | "paused";
+export type NewsletterItem = { id: string; title: string; photo?: string; url?: string };
+export type NewsletterResults = {
+  opened: number; clicked: number; bought: number; sold: number;
+  items: { id: string; title: string; quantity: number; amount: number }[]; links: { label: string; count: number }[]; at?: string; final?: boolean;
+};
+export type NewsletterTo = "list" | "buyers" | "everyone";
 
 export type NewsletterIssue = {
-  id: string; subject: string; body?: string; buttonText?: string; buttonUrl?: string;
+  id: string; subject: string; body?: string; buttonText?: string; buttonUrl?: string; items?: NewsletterItem[]; to?: NewsletterTo;
   status: NewsletterStatus; audience?: number; sent?: number; failed?: number; lastError?: string;
-  createdAt?: string; finishedAt?: string; createdBy?: string;
+  sendAt?: string; tracked?: boolean; results?: NewsletterResults;
+  createdAt?: string; startedAt?: string; finishedAt?: string; createdBy?: string;
 };
 
 export const NEWSLETTER_STATUS: Record<NewsletterStatus, { label: string; tone: BadgeTone }> = {
+  scheduled: { label: "Waiting", tone: "info" },
   queued: { label: "Starting soon", tone: "info" },
   sending: { label: "Sending", tone: "info" },
   sent: { label: "Sent", tone: "success" },
-  cancelled: { label: "Cancelled", tone: "neutral" },
+  cancelled: { label: "Stopped", tone: "neutral" },
   paused: { label: "Paused", tone: "warning" },
 };
 
 export const isActiveIssue = (issue: Pick<NewsletterIssue, "status">) => issue.status === "queued" || issue.status === "sending";
 
+export const peopleText = (n: number) => `${n.toLocaleString("en-CA")} ${n === 1 ? "person" : "people"}`;
+
 /** "120 of 340 people", or "340 people" once finished. */
 export function reachedText(issue: Pick<NewsletterIssue, "status" | "sent" | "audience">): string {
   const sent = Number(issue.sent) || 0;
   const audience = Number(issue.audience) || 0;
-  const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
-  if (issue.status === "sent") return people(sent);
-  return audience ? `${sent} of ${people(audience)}` : people(sent);
+  if (issue.status === "sent") return peopleText(sent);
+  return audience ? `${sent.toLocaleString("en-CA")} of ${peopleText(audience)}` : peopleText(sent);
 }
+
+/** "56 in 100", or "" when it went to nobody. */
+export const inHundred = (part: number, whole: number) => (whole > 0 ? `${Math.min(100, Math.round((part / whole) * 100))} in 100` : "");
 
 /** Why the send button is off, or "" when the draft can go. Mirrors the server's newsletterDraftProblem. */
 export function draftProblem(d: { subject: string; body: string; buttonText: string; buttonUrl: string }): string {

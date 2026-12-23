@@ -2265,13 +2265,13 @@ export const adminApi = {
     };
   },
 
-  // Customers › Newsletter (functions/newsletterSend.js): the newsletters sent, newest first, and the server action
+  // Marketing › Newsletter (functions/newsletterSend.js): the newsletters sent, newest first, and the server action
   // that counts the list, sends a test to the signed-in person, queues a send, cancels or resumes one.
   listNewsletterIssues: async () => {
     const snap = await getDocs(query(collection(db, "newsletterIssues"), orderBy("createdAt", "desc"), limit(20)));
     return snap.docs.map(d => ({ id: d.id, ...d.data() }) as import("./newsletterIssues").NewsletterIssue);
   },
-  newsletterAdmin: async (op: "audience" | "test" | "send" | "cancel" | "resume", payload: Record<string, string> = {}) => {
+  newsletterAdmin: async (op: "audience" | "test" | "send" | "cancel" | "resume" | "results", payload: Record<string, string | string[]> = {}) => {
     const idToken = await auth.currentUser?.getIdToken();
     if (!idToken) throw new Error("You must be signed in as admin.");
     const response = await functionFetch("createStripeCheckoutSession", {
@@ -2281,7 +2281,7 @@ export const adminApi = {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "The newsletter couldn't be sent. Try again in a minute.");
-    return result as { ok?: boolean; audience?: number; id?: string; to?: string };
+    return result as { ok?: boolean; audience?: number; id?: string; to?: string; results?: Record<string, import("./newsletterIssues").NewsletterResults> };
   },
 
   // Books › edit › Digital product › Tell buyers about a new version (Digital D2b): the server emails each buyer their links.
