@@ -326,9 +326,11 @@ await check("page structure lists the header, follows the pointer and opens the 
   await expectText(page, "Preview connected", 30000);
   const panel = page.locator(".studio-structure");
   const header = panel.locator("[data-studio-header-open]");
-  await panel.locator("summary small").first().waitFor({ timeout: 15000 }); // the page has been read
-  await header.hover();
   const frame = page.frameLocator("iframe").first();
+  await frame.locator("footer").first().waitFor({ timeout: 15000 }); // drawn to the bottom
+  await panel.locator(".studio-structure-row").first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1000); // the list reads the page again once it settles
+  await header.hover();
   await frame.locator("[data-studio-overlay]", { hasText: "Header" }).first().waitFor({ state: "visible", timeout: 5000 });
   await panel.locator("summary", { hasText: "Pop-ups" }).click();
   await panel.getByRole("button", { name: "Open in preview" }).first().click();
@@ -412,20 +414,19 @@ await check("Style lists the shop top to bottom, and the Where-is-it map jumps t
 await check("a row in the page list is one button that opens the part's settings, with no doubled shortcuts", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const panel = page.locator(".studio-structure");
-  await panel.locator("summary", { hasText: "Footer" }).click();
-  await panel.getByRole("button", { name: /^Footer/ }).first().waitFor({ timeout: 15000 });
+  await panel.locator("[data-studio-footer-open]").waitFor({ timeout: 15000 });
   if (await panel.getByRole("button", { name: /^(Words for|Style settings for) / }).count()) throw new Error("the list still has Words and Style buttons beside a part");
-  await panel.getByRole("button", { name: /^Footer/ }).first().click();
+  await panel.locator("[data-studio-footer-open]").click();
   await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 5000 });
 });
 
 await check("a page part opens in the inspector with its words, and an edit shows in the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   // A list part opens on its words; the header's Search has a word that shows on the page.
-  await page.locator(".studio-structure summary", { hasText: "Footer" }).click();
-  await page.locator(".studio-structure").getByRole("button", { name: /^Footer/ }).first().click();
+  await openFooterPanel(page, "small");
   const inspector = page.locator("[data-studio-element-inspector]");
-  await inspector.locator("[data-element-group=words]").waitFor({ timeout: 5000 });
+  await inspector.locator("[data-copy-key=footerCopyright]").waitFor({ timeout: 5000 });
+  await settingsBack(page).click();
   await openMore(page, "style");
   await settingsBack(page).click();
   await page.locator("[data-studio-header-open]").click();
@@ -1227,6 +1228,12 @@ async function openHeaderPanel(page, piece = "") {
   await page.locator("[data-header-layout-choice]").first().waitFor({ timeout: 10000 });
   if (piece) await page.locator(`[data-piece-row=${piece}] .studio-tree-label`).click();
 }
+/** Page › Footer, then one of its rows (or straight to the pieces). */
+async function openFooterPanel(page, piece = "") {
+  await page.locator("[data-studio-footer-open]").click();
+  await page.locator("[data-footer-layout-choice]").first().waitFor({ timeout: 10000 });
+  if (piece) await page.locator(`[data-piece-row=${piece}] .studio-tree-label`).click();
+}
 const savedDraft = async page => {
   await page.getByRole("button", { name: "Save draft" }).click();
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
@@ -1320,6 +1327,83 @@ await check("a header link with links under it can open as wide columns with a p
   await page.getByLabel("Words on the picture").fill("New this month");
   const item = (await savedDraft(page)).menus?.header?.at(-1);
   if (!item?.mega || item.featuredTitle !== "New this month" || item.children?.length !== 1) throw new Error(`mega menu not saved: ${JSON.stringify(item)}`);
+});
+
+await check("Footer: each of the six layouts redraws the footer and keeps the same links", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openFooterPanel(page);
+  const preview = page.frames().find(f => /preview=true/.test(f.url()));
+  const linksOf = () => preview.evaluate(() => [...document.querySelectorAll("footer .fm-footer-groups a, footer [data-studio-label='Footer link groups'] a")].map(e => e.textContent.trim()).filter((t, i, all) => t && all.indexOf(t) === i).join("|"));
+  await preview.waitForSelector("footer a");
+  const links = await linksOf();
+  if (!links) throw new Error("no links in the footer");
+  for (const tile of ["wordmark", "line", "centred", "contact", "card", "columns"]) {
+    await page.locator(`[data-footer-layout-choice=${tile}]`).click();
+    await page.locator(`[data-footer-layout-choice=${tile}][aria-pressed=true]`).waitFor({ timeout: 5000 });
+    await preview.waitForFunction(t => (document.querySelector("footer")?.dataset.footerDesign || "columns") === t, tile, { timeout: 10000 });
+    const now = await linksOf();
+    if (now !== links) throw new Error(`${tile} draws "${now}", it was "${links}"`);
+    if (tile === "wordmark") {
+      const [name, room] = await preview.evaluate(() => { const g = document.querySelector(".fm-footer-giant"); return [g.firstElementChild.getBoundingClientRect().width, g.clientWidth]; });
+      if (name > room + 1 || name < room * 0.9) throw new Error(`the big name is ${name} wide in ${room}`);
+    }
+  }
+  await page.locator("[data-piece-row=brand]").waitFor({ timeout: 5000 });
+});
+
+await check("Footer: opening hours are added, typed and taken out, and the sign-up moves into the footer", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openFooterPanel(page);
+  const footer = page.frameLocator("iframe").first().locator("footer");
+  await page.getByRole("button", { name: "Add a piece" }).click();
+  await page.locator("[data-add-piece=hours]").click();
+  await page.locator("[data-copy-key=footerHours] textarea").fill("Tue to Fri | 10 to 6\nSaturday | 11 to 4");
+  await footer.getByText("11 to 4").waitFor({ state: "attached", timeout: 10000 });
+  await settingsBack(page).click();
+  await page.getByRole("button", { name: "Take out Opening hours" }).click();
+  await footer.getByText("11 to 4").waitFor({ state: "detached", timeout: 10000 });
+  await page.locator("[data-piece-row=signup] .studio-tree-label").click();
+  await page.locator("[data-studio-pills=signup] [data-pill=in]").click();
+  await footer.locator(".fm-footer-signup").waitFor({ state: "attached", timeout: 10000 });
+  await settingsBack(page).click();
+  if (await page.locator("[data-piece-row=brand]").count()) throw new Error("the name is still listed while the sign-up has its place");
+});
+
+await check("Footer: a link is renamed, dragged with the keyboard, taken out and put back in a new group, and it saves", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openFooterPanel(page, "links");
+  const footer = page.frameLocator("iframe").first().locator("footer");
+  const rows = () => page.locator("[data-studio-panel='menus:links'] .studio-tree-label strong").allInnerTexts();
+  await page.locator("[data-footer-link]", { hasText: "About" }).first().locator(".studio-tree-label").click();
+  await page.locator("[data-footer-word]").fill("Our story");
+  await footer.getByText("Our story").first().waitFor({ state: "attached", timeout: 10000 });
+  await settingsBack(page).click();
+  const at = (await rows()).indexOf("Our story");
+  await page.getByRole("button", { name: "Move Our story" }).focus();
+  await page.keyboard.press("Space"); await page.waitForTimeout(250);
+  await page.keyboard.press("ArrowUp"); await page.waitForTimeout(250);
+  await page.keyboard.press("Space"); await page.waitForTimeout(400);
+  if ((await rows()).indexOf("Our story") >= at) throw new Error(`the link did not move: ${(await rows()).join(", ")}`);
+  await page.locator("[data-footer-link]", { hasText: "Our story" }).first().locator(".studio-tree-label").click();
+  await page.getByRole("button", { name: "Take it out of the footer" }).click();
+  if ((await rows()).includes("Our story")) throw new Error("the link is still in the list");
+  await page.getByRole("button", { name: "Add a group" }).click();
+  await page.locator("[data-footer-heading]").last().fill("Visit");
+  await page.getByRole("button", { name: "Add a link", exact: true }).click();
+  await page.locator("[data-add-piece]", { hasText: "Our story" }).click();
+  await footer.getByText("Visit", { exact: true }).waitFor({ state: "attached", timeout: 10000 });
+  const design = await savedDraft(page);
+  const group = design.footerGroups?.at(-1);
+  if (group?.heading !== "Visit") throw new Error(`the group was not saved: ${JSON.stringify(design.footerGroups)}`);
+  if (!design.menus?.footer?.some(i => i.label === "Our story" && i.footerGroup === group.id && !i.hidden)) throw new Error(`the link was not saved: ${JSON.stringify(design.menus?.footer)}`);
+});
+
+await check("Footer: clicking a link in the footer opens the footer's links, one step from the footer", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.frameLocator("iframe").first().locator("footer [data-studio-label^='Footer link'], footer [data-studio-label='Footer navigation groups']").first().click();
+  await page.locator("[data-studio-panel='menus:links']").waitFor({ timeout: 8000 });
+  await settingsBack(page).click();
+  await page.locator("[data-footer-layout-choice]").first().waitFor({ timeout: 5000 });
 });
 
 await check("Add section tries a section on the page while pointing at it, and adds it on click", desktop, async page => {
@@ -2749,7 +2833,8 @@ async function checkPartButtons(page, part = 0, parts = 1) {
       await landed(`${label} › ${name}`);
     }
   }
-  if (rows < 5 || clicked < 12 / parts) throw new Error(`Page listed only ${rows} parts (${clicked} buttons tried)`);
+  // The header and the footer are one button each (their own checks try their pieces), so a page lists its own sections only.
+  if (rows < 4 || clicked < 10 / parts) throw new Error(`Page listed only ${rows} parts (${clicked} buttons tried)`);
   console.log(`  checked ${clicked} buttons on ${Math.ceil((rows - part) / parts)} of ${rows} parts`);
   if (dead.length) throw new Error(`buttons that open nothing: ${dead.join(" · ")}`);
 }

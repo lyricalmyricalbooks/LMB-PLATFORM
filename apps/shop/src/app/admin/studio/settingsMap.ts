@@ -165,12 +165,12 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Sticker pills", keys: ["navPillRadius", "navPillRotate", "navPillActivePalette"] },
   ],
   footer: [
-    { title: "Footer layout", keys: ["footerDesign", "footerGiantSize", "footerSignup", "footerNavigationLayout", "footerLinksAlign", "footerBrandAlign", "footerBrandVAlign", "footerBrandCenterMobile", "showFooterBrandDivider", "footerColumns", "footerLayout", "footerBg"] },
+    { title: "Footer layout", keys: ["footerDesign", "footerGiantSize", "footerNameFit", "footerSignup", "footerNavigationLayout", "footerLinksAlign", "footerBrandAlign", "footerBrandVAlign", "footerBrandCenterMobile", "showFooterBrandDivider", "footerColumns", "footerLayout", "footerBg"] },
     { title: "Footer spacing", keys: ["footerPaddingY", "footerPaddingYMobile", "footerBarPaddingY", "footerColumnGap", "footerLinkGap"] },
     { title: "Footer text & lines", keys: ["footerTextSize", "footerTextColor", "footerHeadingColor", "footerLinkHoverColor", "showFooterDividers", "footerDividerColor"] },
     { title: "Footer accent", keys: ["showFooterAccentLine", "footerAccentLineWidth", "footerAccentColor", "footerGroupHeadingsAccent"] },
     { title: "Footer logo", keys: ["footerLogo", "footerLogoUrl", "footerLogoWidth"] },
-    { title: "What the footer shows", keys: ["showFooterExplore", "showFooterConnect", "showFooterLegalHeading", "showFooterLocation", "hideNewsletter", "hideRecentlyViewed", "showPaymentBadges", "footerPaymentIconOpacity", "footerPaymentIconHoverOpacity", "footerPaymentIconColor", "paymentIconsFullColour", "showPoweredBy", "showFooterAdminLink"] },
+    { title: "What the footer shows", keys: ["hideFooterBrand", "hideFooterLinks", "hideFooterPolicies", "hideFooterLanguage", "footerShowEmail", "showFooterHours", "showFooterExplore", "showFooterConnect", "showFooterLegalHeading", "showFooterLocation", "hideNewsletter", "hideRecentlyViewed", "showPaymentBadges", "footerPaymentIconOpacity", "footerPaymentIconHoverOpacity", "footerPaymentIconColor", "paymentIconsFullColour", "showPoweredBy", "showFooterAdminLink"] },
     { title: "Social media icons", keys: ["showSocialInFooter", "footerSocialPlace", "footerSocialIconSize", "footerSocialBoxes", "footerSocialHoverColor"] },
   ],
   products: [
@@ -442,7 +442,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Icons & buttons (read aloud)", match: /^(aria\w+|cartLabel|currencyLabel|logoAlt)$/ },
   ],
   Footer: [
-    { title: "Headings, about, copyright & seller", match: /^footer(About|ExploreHeading|ConnectHeading|NavHeading|Wordmark|LegalHeading|LocationHeading|Location|Copyright|SoldBy)$/ },
+    { title: "Headings, about, copyright & seller", match: /^footer(About|ExploreHeading|ConnectHeading|NavHeading|Wordmark|LegalHeading|LocationHeading|Location|HoursHeading|Hours|Copyright|SoldBy)$/ },
     { title: "Footer links & icons", match: /^footer(Link\w+|\w+Aria|Admin)$/ },
     { title: "Policy link titles", match: /^policyTitle/ },
     { title: "Currency picker & Back to top", match: /^(footerCurrency|backToTop)/ },

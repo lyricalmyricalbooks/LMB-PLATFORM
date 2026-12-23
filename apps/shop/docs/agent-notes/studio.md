@@ -278,8 +278,8 @@ section/block contract, and the Studio 2.0 roadmap.
 > - "Homepage → click a section with blocks (Multicolumn, Row, Pricing Table, etc.) →
 >   **Content** tab → open a block → the list field (Links/Buttons/Features)" (drag
 >   handle to reorder, "Add" button to append a row).
-> - "Menus → Header or Footer tab → sub-links and (if Mega menu is on) column links
->   now drag-reorder with the grip handle."
+> - "Page → Header and menu → Menu links, or Page → Footer → Links: links drag-reorder
+>   with the grip handle." (Until December 2026: the Menus tab.)
 > - "Just double-click text directly in the live preview pane" (inline canvas
 >   editing — dashed outline on hover, Escape to cancel; no panel involved).
 > - "Colors → scroll to **Checkout & Cart**" (accent/background/input radius +
