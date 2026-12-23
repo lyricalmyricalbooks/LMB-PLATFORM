@@ -2365,8 +2365,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const yours = useMemo(() => yoursItems({ design, live: starterLive ? published : null, words: shopWords, lookSeen }), [design, starterLive, published, shopWords, lookSeen]);
   const yoursLeft = yours.some(i => !i.done);
   // On a phone the settings take the lower half: what is being changed moves up into the half that is left.
-  const sheetOpen = narrow && mobilePanel === "settings" && !!selectedId;
-  useEffect(() => { if (!sheetOpen) return; const t = setTimeout(() => highlight(selectedId, true), 260); return () => clearTimeout(t); }, [sheetOpen, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sheetOpen = narrow && mobilePanel === "settings" && (!!selectedId || !!selectedElement);
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const t = setTimeout(() => { if (selectedElement) postPreview({ type: "SELECT_NODE", key: selectedElement.key, scroll: true }); else highlight(selectedId, true); }, 260);
+    return () => clearTimeout(t);
+  }, [sheetOpen, selectedId, blockId, selectedElement?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   // One the owner looked at and left for later goes to the back, so the prompt never keeps asking for the same thing.
   const [yoursAsked, setYoursAsked] = useState<YoursItem["id"][]>([]);
   const goYours = (item: YoursItem) => { setYoursAsked(a => [...a.filter(id => id !== item.id), item.id]); if (item.spot) goToSpot(item.spot); else { setPagesOpen(false); openLook(); } };
@@ -2833,7 +2837,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <button type="button" className="studio-text-button" onClick={() => setViewTools(false)}>Done</button>
             </>}
           </div>
-          {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
+          {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a product in All pages to see this page.</p> :
           <StudioPreviewFrame deviceWidth={canvasWidth} fill={zoom === "fit" && (narrow ? device === "mobile" : device === "desktop" && desktopWidth === 1200)} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
           </StudioPreviewFrame>}
@@ -2848,6 +2852,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       return ((piece ? part?.querySelector(`[data-fm-block="${CSS.escape(piece)}"]`) : part)?.textContent || "").replace(/\s+/g, " ").slice(0, 6000);
     } catch { return ""; }
   };
+  /** The product page's and shop page's own part, which takes small pieces (a shipping note) that no section can. */
+  const fixedPart = showGlobal ? undefined : sections.find(s => isRequiredPart(s.type));
+  const [addPiece, setAddPiece] = useState(false);
   const PartPanel = selected?.type === SHOP_PART.type ? StudioShopPart : StudioProductPart;
   const partPanel = selected && isPagePart(selected.type) && (
           <PartPanel section={selected} blockId={blockId} design={design} settings={settings} surface={productSurface}
@@ -2861,7 +2868,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
             onToggle={() => setList(l => toggleSection(l, selected.id), { label: `${selected.visible === false ? "Show" : "Hide"} ${sectionTitle(selected).label}` })}
             onBack={() => { setSelectedId(null); setBlockId(null); setMobilePanel("outline"); }} backLabel={pageName}
-            />
+            addAsked={addPiece} onAddSeen={() => setAddPiece(false)} />
   );
   const inspectorPanel = partPanel || selected && (
           <StudioInspector section={selected} blockId={blockId} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} showKey={sectionField?.key}
@@ -3180,6 +3187,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         surface={showGlobal ? globalGroup : template.id} place={addPlace} startOnAi={addWithAi}
         onPick={addSection} onPickBestPlace={addSectionBestPlace} onPickPreset={addPreset} onAddDraft={aiOn ? addDraftedSection : undefined}
         onRenamePreset={renamePresetAsk} onDeletePreset={deletePresetNow} onRenameShared={renameSharedAsk} onDeleteShared={deleteSharedNow}
+        small={fixedPart && { text: fixedPart.type === SHOP_PART.type ? "Something small above the products, such as a delivery note?" : "Something small beside the price, such as a shipping note?",
+          onOpen: () => { setAdding(null); setSelectedElement(null); setSelectedId(fixedPart.id); setBlockId(null); setMobilePanel("settings"); setAddPiece(true); } }}
         onClose={() => setAdding(null)} />}
       {/* Last, so a question asked from inside another dialog (History, Media…) opens on top of it. */}
       {confirmNode}

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "lucide-react";
 import {
   bookOptions, categoryOptions, describeLink, describeVideo, filterPickOptions, fontOptions, linkOptions, pageOptions,
   type PickOption,
+  tidyAddress,
 } from "./pickers";
 import { joinSlugList, parseSlugList } from "../../features/site/merchandising";
 import type { AppBlock } from "../../features/site/appBlocks";
@@ -124,7 +125,7 @@ export function LinkPicker({ label, value, onChange }: { label: string; value: a
       {open && <OptionSearch options={options} label={w("Find a page, category or book")} placeholder={w("Find a page, category or book…")}
         selected={href} onPick={(o) => { onChange(o.value); setOpen(false); }} onClose={() => setOpen(false)} />}
       <input id={inputId} aria-label={`${label} (address)`} value={href} placeholder="Or type an address: /page/about or https://…"
-        onChange={(e) => onChange(e.target.value)} className="studio-field-picker-input" />
+        onChange={(e) => onChange(e.target.value)} onBlur={() => { const tidy = tidyAddress(href); if (tidy !== href) onChange(tidy); }} className="studio-field-picker-input" />
     </div>
   );
 }

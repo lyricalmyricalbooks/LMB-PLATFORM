@@ -46,6 +46,8 @@ export type PartProps = {
   onCopy: (key: string, value: string | undefined) => void;
   onToggle: () => void;
   onBack: () => void; backLabel: string;
+  /** "Add a piece" asked for from the Add window: opens the pieces, then says it has. */
+  addAsked?: boolean; onAddSeen?: () => void;
 };
 
 const ADDABLE: { type: CustomBlockType | "divider" | "sizeGuide" | "shipBy"; title: string; hint: string; icon: typeof Plus }[] = [
@@ -76,6 +78,7 @@ export function StudioProductPart(p: PartProps) {
 
   const [adding, setAdding] = useState(false);
   useEffect(() => setAdding(false), [p.section.id, p.blockId]);
+  useEffect(() => { if (p.addAsked) { setAdding(true); p.onAddSeen?.(); } }, [p.addAsked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const write = (next: ProductBlock[] | undefined, label: string, coalesce?: string) => p.change(d => writePieces(d, p.surface, next), { label, coalesce });
   const { tabs, first } = useMemo(() => pieceTabs(id, p.device, p.design), [id, p.device, p.design]);

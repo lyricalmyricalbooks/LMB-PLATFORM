@@ -245,7 +245,7 @@ export function StudioFooterPart(p: FooterPartProps) {
         {word("footerLocation", "Address or town")}
       </>}
       {key === "small" && word("footerCopyright", "Copyright line", "{year} is this year and {name} is your shop’s name.")}
-      {key === "hours" && <>{word("footerHoursHeading", "Heading")}{word("footerHours", "Your hours", "One line each, with a bar before the times: Mon to Fri | 10 to 6")}</>}
+      {key === "hours" && <>{word("footerHoursHeading", "Heading")}{word("footerHours", "Your hours", "One line each, such as Mon to Fri 10 to 6")}</>}
       {key === "social" && <p className="studio-hint studio-piece-intro">{accounts.length ? `${accounts.map(l => l.name).join(", ")}. Change your accounts in Settings, under Your shop.` : "No accounts linked yet, so nothing shows. Add them in Settings, under Your shop."}</p>}
       {key === "payment" && p.paymentIcons}
       {key === "top" && word("backToTop", "Word")}

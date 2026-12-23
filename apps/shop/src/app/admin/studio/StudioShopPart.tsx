@@ -43,6 +43,7 @@ export function StudioShopPart(p: PartProps) {
 
   const [adding, setAdding] = useState(false);
   useEffect(() => setAdding(false), [p.section.id, p.blockId]);
+  useEffect(() => { if (p.addAsked) { setAdding(true); p.onAddSeen?.(); } }, [p.addAsked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const write = (next: ShopPiece[] | undefined, label: string, coalesce?: string) => { if (next !== list) p.change(d => writeShopPieces(d, next), { label, coalesce }); };
   const set = (settings: Record<string, any>, label: string) => p.change(d => Object.entries(settings).reduce((next, [key, value]) => writeDesignValue(next, key, value, "all"), d), { label });
@@ -101,12 +102,19 @@ export function StudioShopPart(p: PartProps) {
     </div>
   </div>;
 
+  // Under the page's layout and under the cards: someone who wants bigger photos clicks a photo first.
+  const inRow = productsInRow(look);
+  const perRow = shopLayout(look) !== "list" && <>
+    {pills("Products in a row", (inRow > 5 ? [2, 3, 4, 5, 6] : [2, 3, 4, 5]).map(n => ({ id: n, label: String(n) })), inRow, n => set({ productColumnsDesktop: n }, `Products in a row: ${n}`), "row")}
+    <p className="studio-hint">Fewer in a row makes the photos bigger.</p>
+  </>;
   const lead = <>
     {piece && hidden && <div className="studio-note-row"><span>Hidden on your website.</span><button type="button" className="studio-text-button" onClick={() => p.change(d => toggleShopPiece(d, piece.id), { label: `Show ${name}` })}>Show it</button></div>}
-    {!piece && <MainLead {...{ look, list, p, write, set, pills }} onAdd={() => setAdding(true)}
+    {!piece && <MainLead {...{ look, list, p, write, set, perRow }} onAdd={() => setAdding(true)}
       onReset={own ? () => { write(undefined, "Back to the standard order"); p.onNotice("The pieces are back in the standard order.", true); } : undefined} />}
     {piece?.type === "cards" && <>
       <p className="studio-hint studio-piece-intro">Changes every card on this page.</p>
+      {perRow}
       {pills("Photo shape", PHOTO_SHAPES, photoShape(look), shape => set(PHOTO_SHAPES.find(s => s.id === shape)!.settings, `Photo shape: ${PHOTO_SHAPES.find(s => s.id === shape)!.label}`), "shape")}
       {pills("Name and price", PRICE_PLACES, pricePlace(look), place => set({ cardPriceLayout: place }, `Name and price: ${PRICE_PLACES.find(x => x.id === place)!.label}`), "price")}
     </>}
@@ -129,12 +137,11 @@ export function StudioShopPart(p: PartProps) {
     lead={lead} moreGroups={moreGroups} />;
 }
 
-function MainLead({ look, list, p, write, set, pills, onAdd, onReset }: {
-  look: any; list: ShopPiece[]; p: PartProps; onAdd: () => void; onReset?: () => void;
+function MainLead({ look, list, p, write, set, perRow, onAdd, onReset }: {
+  look: any; perRow: React.ReactNode; list: ShopPiece[]; p: PartProps; onAdd: () => void; onReset?: () => void;
   write: (next: ShopPiece[], label: string) => void; set: (settings: Record<string, any>, label: string) => void;
-  pills: (label: string, options: { id: number; label: string }[], value: number | null, onPick: (id: number) => void, group: string) => React.ReactNode;
 }) {
-  const layout = shopLayout(look), inRow = productsInRow(look);
+  const layout = shopLayout(look);
   return <>
     <h3 className="studio-part-sub" id="studio-shop-layout">Layout</h3>
     <div className="studio-layout-tiles" role="group" aria-labelledby="studio-shop-layout">
@@ -143,7 +150,7 @@ function MainLead({ look, list, p, write, set, pills, onAdd, onReset }: {
         <span className="studio-shop-art" data-art={l.art} aria-hidden="true"><i /><i /><i /></span>{l.label}
       </button>)}
     </div>
-    {layout !== "list" && pills("Products in a row", (inRow > 5 ? [2, 3, 4, 5, 6] : [2, 3, 4, 5]).map(n => ({ id: n, label: String(n) })), inRow, n => set({ productColumnsDesktop: n }, `Products in a row: ${n}`), "row")}
+    {perRow}
     <h3 className="studio-part-sub">Pieces, in order</h3>
     <div className="studio-pieces" data-studio-pieces>
       <SortableList items={list} getId={b => b.id} onReorder={next => write(reorderShopPieces(list, next.map(b => b.id)), "Move a piece")}>

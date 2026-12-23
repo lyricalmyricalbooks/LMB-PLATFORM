@@ -1471,7 +1471,7 @@ await check("Footer: opening hours are added, typed and taken out, and the sign-
   const footer = page.frameLocator("iframe").first().locator("footer");
   await page.getByRole("button", { name: "Add a piece" }).click();
   await page.locator("[data-add-piece=hours]").click();
-  await page.locator("[data-copy-key=footerHours] textarea").fill("Tue to Fri | 10 to 6\nSaturday | 11 to 4");
+  await page.locator("[data-copy-key=footerHours] textarea").fill("Tue to Fri 10 to 6\nSaturday 11 to 4");
   await footer.getByText("11 to 4").waitFor({ state: "attached", timeout: 10000 });
   await settingsBack(page).click();
   await page.getByRole("button", { name: "Take out Opening hours" }).click();
@@ -1849,6 +1849,8 @@ await check("Products on the shop page: pieces move, hide and get added, cards c
   }, undefined, { timeout: 10000 }).catch(() => { throw new Error("the note did not go below the products"); });
   await settingsBack(page).click();
   await page.locator("[data-piece-row=cards] .studio-tree-label").click();
+  // Bigger photos: the choice is on the cards too, because that is what an owner clicks first.
+  await page.locator("[data-studio-pills=row] [data-pill='2'][aria-pressed=true]").waitFor({ timeout: 5000 });
   await page.locator("[data-studio-pills=price] [data-pill=below]").click();
   await page.locator("[data-studio-pills=shape] [data-pill=square]").click();
   await settingsBack(page).click();
@@ -3189,6 +3191,38 @@ await check("All pages: every page as a picture of itself, what isn't published 
   await board.locator("[data-add-page]").click();
   await page.getByText("Start from", { exact: true }).waitFor({ timeout: 5000 });
 });
+
+// The five jobs from the owners' try-out sheet (23 December 2026): the places where the first try went wrong.
+await check("Five jobs: a headline at the bottom of the first screen shows without scrolling", desktop, async page => {
+  await previewReady(page);
+  const frame = await previewFrame(page);
+  await frame.waitForFunction(() => {
+    const h = [...document.querySelectorAll("h1,h2")].find(n => n.textContent.trim() && n.getBoundingClientRect().top < innerHeight && n.getBoundingClientRect().height > 20);
+    for (let n = h; n; n = n.parentElement) if (Number(getComputedStyle(n).opacity) < 1) return false;
+    return !!h;
+  }, undefined, { timeout: 8000 }).catch(() => { throw new Error("the headline is in view but can't be seen"); });
+}, "?starter=starter-gallery&starterPages=1#designer");
+
+await check("Five jobs: a web address typed without https works in the menu", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page, "links");
+  await page.getByRole("button", { name: "Add a link" }).click();
+  await page.getByText("Your own link").first().click();
+  await page.locator("[data-menu-word]").fill("Instagram");
+  await page.locator(".studio-field-picker-input").first().fill("instagram.com/myshop");
+  await page.locator("[data-menu-word]").focus();
+  await page.frameLocator("iframe").first().locator('header a[href="https://instagram.com/myshop"]').first().waitFor({ state: "attached", timeout: 10000 });
+});
+
+await check("Five jobs: Add on a product page leads to a shipping note beside the price", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openAdd(page);
+  await page.locator("[data-library-small]").click();
+  await page.locator("[data-add-piece=text]").click();
+  await page.locator(".studio-inspector h2", { hasText: "Short note" }).waitFor({ timeout: 5000 });
+  await page.locator(".studio-inspector textarea").first().fill("Every order ships within two days.");
+  await page.frameLocator("iframe").first().getByText("Every order ships within two days.").first().waitFor({ timeout: 10000 });
+}, "#designer?t=productPage");
 
 await check("Shoppable photo: dots open a product card with Add to bag", desktop, async page => {
   await openAdd(page);

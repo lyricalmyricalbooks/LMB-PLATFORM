@@ -82,7 +82,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   document.addEventListener('pointerup',endTextPress,true);document.addEventListener('pointercancel',endTextPress,true);
   // "+ Add section" between two sections: pointing near the line where one ends and the next starts shows a pill there.
   var gapBtn=document.createElement('button');gapBtn.type='button';gapBtn.setAttribute('data-studio-overlay','');gapBtn.setAttribute('data-studio-gap-add','');
-  gapBtn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add section</span>';
+  gapBtn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add here</span>';
   gapBtn.setAttribute('aria-label','Add a section here');
   gapBtn.style.cssText='position:fixed;z-index:99998;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 14px;border:0;border-radius:999px;background:#1f1e1b;color:#fff;font:600 12px/1 Inter,ui-sans-serif,system-ui,sans-serif;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 6px 16px rgba(31,30,27,.25);cursor:pointer;transform:translate(-50%,-50%);display:none;';
   var gapLine=document.createElement('div');gapLine.setAttribute('data-studio-overlay','');gapLine.style.cssText='display:none;position:fixed;z-index:99997;height:0;border-top:2px solid #1f1e1b;box-shadow:0 0 0 1px rgba(255,255,255,.8);pointer-events:none;';
