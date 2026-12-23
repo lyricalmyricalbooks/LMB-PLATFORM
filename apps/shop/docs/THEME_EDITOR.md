@@ -62,7 +62,8 @@ The editor is **not** a blank slate. It already supports:
 
 | File | Owns |
 |------|------|
-| `src/app/admin/studio/StudioEditor.tsx` | Studio shell: top bar (page picker, device, Edit/Browse, undo/redo, saved state, Publish, Theme actions; every change saves itself as a draft), left rail (Page layout, Theme settings, Text & labels, Navigation, Pages, Media), preview iframe wiring and the single `change(fn)` edit entry point. |
+| `src/app/admin/studio/StudioEditor.tsx` | Studio shell and the single `change(fn)` edit entry point (every change saves itself as a draft). On a computer the page fills the screen and one panel (`#studio-left`) opens for what is picked or for a workspace; a phone keeps the rail. |
+| `src/app/admin/studio/StudioTopBar.tsx` / `StudioPartChoices.tsx` / `partNames.ts` | The computer's one bar (page name, Parts, Add, Look, undo, redo, shopper view, phone, Helper, more, Publish); a picked part's layouts, colours and space as pictures; the plain names of parts and layouts. |
 | `src/app/admin/studio/StudioOutline.tsx` / `StudioInspector.tsx` | Section/block outline and the section/block inspector (Content, Layout & style). |
 | `src/app/admin/studio/styleSchema.ts` / `settingsMap.ts` | Every Theme settings control (`STYLE_GROUPS`, region groups) and where each one lives. |
 | `src/app/admin/studio/previewBridge.ts` / `canvasBridge.ts` | Script injected into the preview: click-to-edit, inline text, canvas toolbar, spacing handles. |
@@ -228,7 +229,7 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
 **Phase 1 — Navigation overhaul ("one tree, one inspector")**
 - [x] 1.1 Editor frame. A vertical icon rail (`StudioRail.tsx`: Layout, Shared, Theme, Text, Menus, Pages) replaces
       the button grid; on tablets/desktops the settings panel, canvas and inspector are resizable panels
-      (`react-resizable-panels`, sizes remembered as `studio-panels-v1`) and the inspector stays docked with a
+      (gone since 23 December 2026: one panel opens when it is needed) and the inspector stays docked with a
       "Nothing selected" state, so the preview never jumps. `StudioPreviewFrame.tsx` keeps the iframe at the
       device's real width and scales it (**Zoom**: Fit to screen / 100% / 75% / 50%), so the full 1200px desktop
       fits on a laptop. One searchable **Page to edit** picker (`TemplatePicker.tsx`, `templatePicker.ts`) lists

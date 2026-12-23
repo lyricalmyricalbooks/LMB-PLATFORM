@@ -8,7 +8,7 @@ import { taxCollectionOn, uncoveredTaxRegions } from "../features/site/taxRate";
 import {
   ActionMenu, DataTable, Dialog, EmptyState, PrimaryButton, SaveBar, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, type Column,
 } from "./riso/components";
-import { cleanBookName, cleanTaxRate, taxRateProblem, type TaxRate } from "./taxRatesEdit";
+import { appliesLabel, GROUP_LABELS, KIND_LABELS, cleanBookName, cleanTaxRate, taxRateProblem, type TaxRate } from "./taxRatesEdit";
 import { TAX_BOOK_NAMES, TAX_BOOK_NAME_MAX, suggestedTaxBookName } from "../../shared/taxBooks";
 export { isTaxRegistered, taxModeOf, shouldUseStripeAutomaticTax } from "../../shared/taxMode";
 import { useSettingsDirty } from "./settingsDirty";
@@ -17,16 +17,13 @@ import { SalesTaxSetup } from "./SalesTaxSetup";
 import { SalesTaxSummary } from "./SalesTaxSummary";
 import { salesTaxSetupOf } from "../../shared/salesTaxSetup";
 import { SHOP_COUNTRY, US_SHOP } from "./moneySign";
-import { TAX_GROUPS, taxGroupKey } from "../../shared/taxByKind";
+import { TAX_GROUPS } from "../../shared/taxByKind";
 import { PRODUCT_TYPES, type TaxGroup } from "../../shared/productTypes";
 import { useShopWords } from "./shopWords";
 
 // Settings › Taxes. Edits settings.taxes.rates in place (same shape the server matches on);
 // nothing is live until Save. settings.taxes.collect === false switches all tax off (server + checkout).
 // Each rate's "name in your books" (bookName, plan 7.11) is what orders and the bookkeeping file call that tax.
-const KIND_LABELS: Record<string, string> = { book: "Printed books", ebook: "E-books", clothing: "Clothing", shoes: "Shoes", jewelry: "Jewelry", art: "Art and prints", music: "Music", other: "Other items" };
-// Tax groups come from each product's type (product types round 2): a group's rate wins over its kind's.
-const GROUP_LABELS: Record<string, string> = Object.fromEntries((Object.keys(TAX_GROUPS) as TaxGroup[]).map((g) => [taxGroupKey(g), TAX_GROUPS[g]]));
 // Tax follows the kind (products round two, step 4): the kinds each group takes, in words (shared KIND_TAX_GROUPS).
 const GROUP_KINDS_WORDS: Record<TaxGroup, string> = {
   "kids-clothing": "Kinds: baby and children's clothing, accessories and shoes, and any clothing with a children's age group.",
@@ -34,7 +31,6 @@ const GROUP_KINDS_WORDS: Record<TaxGroup, string> = {
   books: "Kinds: printed books and audiobooks.",
   digital: "Kinds: e-books, music, video and sheet music downloads, and other digital goods.",
 };
-const appliesLabel = (kind: string) => GROUP_LABELS[kind] || KIND_LABELS[kind] || kind;
 
 export function TaxesSettings({ settings, setSettings, originalSettings, hasChanges, saveSection, savingSection }: any) {
   const w = useShopWords();

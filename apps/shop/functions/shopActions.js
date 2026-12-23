@@ -23,6 +23,7 @@ const { readRules } = require("./shopRules");
 const { kindsOf } = require("./shopApprovals");
 const { hasFor } = require("./shopDo/has");
 const shopDo = require("./shopDo");
+const { startingKind } = require("./shared/shopSells");
 const { discountDocument } = require("./shopDo/marketing");
 const { Refused, refuse, MAX_PRODUCTS, text, isId, cents, same, variantsOf, money, count, period, valueAt, patchFor, lineFor, patchAt, opened, getAt, bothNames, reader } = require("./shopDo/common");
 
@@ -114,16 +115,19 @@ async function planSale(ctx, request, starting) {
   return { lines, leftOut };
 }
 
-async function planDraft(_ctx, request) {
+async function planDraft({ get, db }, request) {
   const title = text(request.title, 200);
   if (!title) refuse("Give the product's name.");
+  // A product with no kind is a printed book, so a shop that sells other things says what this is, as its own Add product does.
+  const shop = await get(db.collection("settings").doc("website"));
+  const kind = startingKind(shop.exists ? shop.data().sells : "");
   return {
     lines: [],
     make: {
       type: "product",
       data: {
         title, description: text(request.description, 10000), retailPrice: money(request.price),
-        stockLevel: request.stock === undefined ? 0 : count(request.stock), status: "draft",
+        stockLevel: request.stock === undefined ? 0 : count(request.stock), status: "draft", kind, ...(kind === "book" ? {} : { format: "" }),
       },
     },
   };

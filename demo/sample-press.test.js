@@ -168,8 +168,9 @@ test("the waitlist and sign-up pages link to the sample press once it has an add
   const waitlist = await import("../waitlist/config.js");
   const signup = await import("../signup/config.js");
   assert.equal(waitlist.SAMPLE_PRESS_URL, signup.SAMPLE_PRESS_URL);
-  for (const page of ["waitlist/index.html", "signup/index.html"]) {
-    assert.match(read(page), /<p id="sample-press" hidden>[^<]*<a href="">Try a sample press<\/a>\. Nothing you do there is saved\.<\/p>/, page);
+  const { publicPages } = await import("../site/pages/index.js");
+  for (const [name, page] of [["front page", publicPages()["/index.html"]], ["signup", read("signup/index.html")]]) {
+    assert.match(page, /<p id="sample-press" hidden>[^<]*<a href="">Try a sample (press|shop)<\/a>\. Nothing you do there is saved\.<\/p>/, name);
   }
-  for (const script of [read("waitlist/index.html"), read("signup/app.js")]) assert.match(script, /if \(SAMPLE_PRESS_URL\) \{[\s\S]{0,200}hidden = false/);
+  for (const script of [read("waitlist/site.js"), read("signup/app.js")]) assert.match(script, /if \(SAMPLE_PRESS_URL[^{]*\) \{[\s\S]{0,200}hidden = false/);
 });

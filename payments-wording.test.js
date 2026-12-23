@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const FILES = [
-  "terms/terms.js", "terms/index.html", "help/articles.js", "help/support.js", "help/index.html", "waitlist/index.html",
-  "waitlist/pricing.js", "signup/index.html", "signup/app.js", "signup/signup.js", "services/email/templates.js", "services/billing/paymentWay.js",
+  "terms/terms.js", "terms/index.html", "help/articles.js", "help/support.js", "help/index.html",
+  "site/pages/layout.js", "site/pages/front.js", "site/pages/pricing.js", "site/pages/websites.js", "site/pages/kinds.js", "site/pages/helper.js", "waitlist/site.js", "waitlist/pricing.js", "signup/index.html", "signup/app.js", "signup/signup.js", "services/email/templates.js", "services/billing/paymentWay.js",
 ];
 const read = (path) => readFileSync(new URL(`./${path}`, import.meta.url), "utf8");
 

@@ -1,7 +1,8 @@
 // The platform's live web site, built from the pages' own folders (the same folders the walkthrough serves, without its
 // pretend sign-ins and stand-ins). One Hosting site in the platform project serves it at https://lmb-platform-prod.web.app:
 //
-//   /            the front page (waitlist/), also at /waitlist/
+//   /            the public website, drawn by site/pages/ in English and French (/pricing, /websites, /services, /fr/…);
+//                its styles, script and pictures are in waitlist/, and the front page is also at /waitlist/
 //   /join/       the front door: email, code, three questions
 //   /see-your-shop/  the shop someone already has, shown in a Colophon website before they sign up
 //   /signup/ /account/ /help/ /terms/ /trust/ /status/ /control/
@@ -24,7 +25,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, extname, join, normalize, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { canonicalPath, isListed, robotsTxt, SHARE_IMAGE, sitemapXml, withSeo } from "./seo.js";
-import { businessPages } from "./business.js";
+import { publicPages } from "./pages/index.js";
+import { HELPER_OPEN } from "./pages/switches.js";
 import { renderTrust } from "../trust/page.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -59,7 +61,8 @@ export const SITE_MOUNTS = Object.freeze({
 });
 
 /** Pages that aren't a folder's index.html: address -> file under a mount. */
-export const EXTRA_PAGES = Object.freeze({ "/account/billing": "/account/billing.html", "/pricing": "/waitlist/pricing.html", "/pricing/": "/waitlist/pricing.html", "/services": "/waitlist/services.html", "/services/": "/waitlist/services.html" });
+export const EXTRA_PAGES = Object.freeze({ "/account/billing": "/account/billing.html", "/pricing": "/waitlist/pricing.html", "/pricing/": "/waitlist/pricing.html", "/services": "/waitlist/services.html", "/services/": "/waitlist/services.html", "/websites": "/waitlist/websites.html", "/websites/": "/waitlist/websites.html",
+  ...(HELPER_OPEN ? { "/helper": "/waitlist/helper.html", "/helper/": "/waitlist/helper.html" } : {}) });
 
 const STATIC = /\.(html|js|mjs|css|svg|png|ico|webp|jpg|jpeg|gif|woff2?|json|txt|webmanifest)$/i;
 
@@ -147,15 +150,21 @@ const listFiles = (dir) => readdirSync(dir).flatMap((name) => {
 
 /**
  * Every repo file the published pages need, as repo-relative paths. Starts from each mounted folder's .html pages and
- * its look/ folder, and follows references. Throws when a page reaches a file outside the mounted folders.
+ * its look/ folder, and the pages drawn by site/pages/ (`drawn`, their words), and follows references. Throws when a page
+ * reaches a file outside the mounted folders.
  */
-export function neededFiles({ root = ROOT, mounts = SITE_MOUNTS } = {}) {
+export function neededFiles({ root = ROOT, mounts = SITE_MOUNTS, drawn = Object.values(publicPages()) } = {}) {
   const folders = [...new Set(Object.values(mounts))];
   const inside = (file) => folders.some((f) => file === f || file.startsWith(`${f}/`));
   const queue = [];
   for (const folder of folders) {
     for (const name of readdirSync(join(root, folder))) if (name.endsWith(".html")) queue.push(`${folder}/${name}`);
     if (existsSync(join(root, folder, "look"))) for (const path of listFiles(join(root, folder, "look"))) queue.push(relative(root, path).split(sep).join("/"));
+  }
+  const mountOf = (ref) => Object.keys(mounts).filter((m) => m !== "/" && ref.startsWith(m)).sort((a, b) => b.length - a.length)[0];
+  for (const html of drawn) for (const ref of referencesIn(html, ".html")) {
+    const mount = mountOf(ref);
+    if (mount && STATIC.test(ref)) queue.push(`${mounts[mount]}/${ref.slice(mount.length)}`);
   }
   const seen = new Set();
   while (queue.length) {
@@ -169,7 +178,7 @@ export function neededFiles({ root = ROOT, mounts = SITE_MOUNTS } = {}) {
     if (![".html", ".js", ".mjs", ".css"].includes(kind)) continue;
     for (const ref of referencesIn(readFileSync(join(root, file), "utf8"), kind)) {
       // An address from the site's root ("/accounts/billing.js") is a file in that address's folder.
-      const mount = ref.startsWith("/") ? Object.keys(mounts).filter((m) => m !== "/" && ref.startsWith(m)).sort((a, b) => b.length - a.length)[0] : null;
+      const mount = ref.startsWith("/") ? mountOf(ref) : null;
       if (ref.startsWith("/") && !mount) continue;
       const target = (mount ? `${mounts[mount]}/${ref.slice(mount.length)}` : normalize(join(dirname(file), ref))).split(sep).join("/");
       if (target.startsWith("..")) throw new Error(`${file} loads ${ref}, which is outside the repository`);
@@ -248,18 +257,16 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
   mkdirSync(publicDir, { recursive: true });
   const files = [];
   const listed = [];
-  const guides = businessPages({ demo });
-  guides["/fr/index.html"] = readFileSync(join(root, "site/home.fr-CA.html"), "utf8");
-  guides["/fr/help/index.html"] = readFileSync(join(root, "site/help.fr-CA.html"), "utf8");
-  guides["/fr/pricing/index.html"] = readFileSync(join(root, "site/pricing.fr-CA.html"), "utf8");
-  for (const [path, html] of Object.entries(guides)) {
+  const drawn = publicPages({ demo });
+  const pages = { ...drawn, "/fr/help/index.html": readFileSync(join(root, "site/help.fr-CA.html"), "utf8") };
+  for (const [path, html] of Object.entries(pages)) {
     const target = join(publicDir, path);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, withSeo(path, html));
-    listed.push(canonicalPath(path));
+    if (isListed(path, html)) listed.push(canonicalPath(path));
     files.push(path);
   }
-  const needed = neededFiles({ root });
+  const needed = neededFiles({ root, drawn: Object.values(drawn) });
   for (const [mount, folder] of Object.entries(SITE_MOUNTS)) {
     for (const file of needed.filter((f) => f.startsWith(`${folder}/`))) {
       const published = `${mount}${file.slice(folder.length + 1)}`;
@@ -269,8 +276,6 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
       if (kind === ".js") writeFileSync(target, liveConfig(file, readFileSync(join(root, file), "utf8"), { api, app }));
       else if (kind === ".html") {
         let html = drawAhead(published, readFileSync(join(root, file), "utf8"));
-        if (demo && file === "waitlist/services.html") html = html.replace("<!-- booking-demo -->",
-          '<a class="button" href="/demo/?starter=starter-salon&amp;style=sage&amp;sells=beauty&amp;kind=services">Explore a sample booking site</a>');
         if (demo && file === "join/index.html") html = html.replace('id="starter-gallery"', 'id="starter-gallery" data-demo="true"');
         if (isListed(published, html)) listed.push(canonicalPath(published));
         writeFileSync(target, withSeo(published, html));

@@ -255,7 +255,6 @@ export function useSiteData() {
     };
   }, [attempt]);
 
-  // Site name / default title / share image (Studio › Text & labels › Site & sharing) feed every page's <head>.
   // Studio › Style › Favicon on every storefront page, not only Home.
   useEffect(() => { applyFavicon(settings.design); }, [settings.design]);
   // Studio › Style › Custom code (public pages only; see customCode.ts).
@@ -300,8 +299,6 @@ export function useSiteData() {
   setProductSells(sells);
   const started = useMemo(() => withShopStartFor(settings, shopProfile.name), [settings]);
   const wordedDesign = started.design;
-  // Site name / default title / share image (Studio › Text & labels › Site & sharing) feed every page's <head>.
-  useEffect(() => { setSiteIdentity(wordedDesign); }, [wordedDesign]);
   // The header, phone menu and footer show "Book a time" while the shop takes bookings (bookingsLive.ts).
   const bookingsLive = (settings as any)?.bookingsLive === true;
   useEffect(() => { setBookingsLive(bookingsLive); }, [bookingsLive]);
@@ -329,6 +326,10 @@ export function useSiteData() {
   // A shop whose type is Services shows none of the products it had as a product shop: a product address then reads
   // "not found" and the grids are empty, the same set the site map lists (scripts/sitemapData.mjs listedProducts).
   const listedBooks = useMemo(() => ((settings as any)?.shopKind === "services" ? [] : sellableBooks), [settings, sellableBooks]);
+  // Site name / default title / share image (Studio › Text & labels › Site & sharing) feed every page's <head>.
+  // With no share image chosen, a page without a picture of its own is shared with the first product's photo, as the home page is.
+  const sharePhoto = (listedBooks.find((b: any) => b?.photos?.[0]?.url) as any)?.photos[0].url as string | undefined;
+  useEffect(() => { setSiteIdentity(wordedDesign, sharePhoto); }, [wordedDesign, sharePhoto]);
   return { books: listedBooks, settings: { ...shown, design: resolveSurfaceDesign(shown.design, location.pathname) }, pages, loading, fresh, loadError, retry };
 }
 

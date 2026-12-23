@@ -55,7 +55,7 @@ beforeEach(() => {
 
 describe("the stockroom's cards", () => {
   it("has a page's code behind every name the chat knows, and the same word on Undo", async () => {
-    const all = { ...(await import("./finishStockroom")).STOCKROOM, ...(await import("./finishStockists")).STOCKISTS, ...(await import("./finishInvoices")).INVOICES, ...(await import("./finishMoney")).MONEY, showMoney: (await import("./showMoney")).showMoney };
+    const all = { ...(await import("./finishStockroom")).STOCKROOM, ...(await import("./finishStockists")).STOCKISTS, ...(await import("./finishInvoices")).INVOICES, ...(await import("./finishMoney")).MONEY, showMoney: (await import("./showMoney")).showMoney, ...(await import("./finishDelivery")).DELIVERY, ...(await import("./finishSettings")).SETTINGS, ...(await import("./finishEmails")).EMAILS };
     expect(Object.keys(LATER).sort()).toEqual(Object.keys(all).sort());
     for (const [name, does] of Object.entries(LATER)) expect([name, !!does.undo]).toEqual([name, !!all[name].undo]);
   });

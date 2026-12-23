@@ -26,9 +26,13 @@ type SEO = {
 // publishes the loaded design here so every page's tags follow it.
 let siteDesign: any = null;
 const listeners = new Set<() => void>();
-export function setSiteIdentity(design: any) {
-  if (design === siteDesign) return;
-  siteDesign = design;
+let siteSource: any = null;
+let sitePhoto = "";
+/** `photo`: what a page with no picture is shared with while the owner hasn't chosen a share image. */
+export function setSiteIdentity(design: any, photo = "") {
+  if (design === siteSource && photo === sitePhoto) return;
+  siteSource = design; sitePhoto = photo;
+  siteDesign = design && photo && !design.shareImageUrl ? { ...design, shareImageUrl: photo } : design;
   listeners.forEach((l) => l());
 }
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };

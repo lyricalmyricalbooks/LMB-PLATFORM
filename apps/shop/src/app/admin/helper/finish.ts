@@ -202,6 +202,9 @@ export const LATER = {
   ...later(async () => (await import("./finishMoney")).MONEY, { addExpense: back, addExpenses: back, changeExpense: back, deleteExpense: gone, expectCost: back, expectedRemind: back, deleteExpected: gone, expectedCame: back, addRepeatCost: back, changeRepeatCost: back, pauseRepeatCost: back, deleteRepeatCost: gone,
     addBill: back, billPaid: back, changeBill: back, deleteBill: gone, addTrip: back, changeTrip: {}, deleteTrip: deleting, addDrive: back, deleteDrive: gone, sortRule: back, deleteSortRule: gone, taxFiled: back, taxUnfiled: back, taxPaid: back, writeDown: back, writeOff: {}, sharePaid: back }),
   ...later(async () => ({ showMoney: (await import("./showMoney")).showMoney }), { showMoney: {} }),
+  ...later(async () => (await import("./finishDelivery")).DELIVERY, { changeRate: back, addRate: back, deleteRate: gone, addPlaces: back, removePlaces: gone, shippingRules: back, addShippingGroup: { busy: "Adding…" }, moveToShippingGroup: back, deleteShippingGroup: deleting, liveRates: back, setPickup: back, setDeliveryArea: back, deleteLocal: gone, setReturns: back, showShipping: {} }),
+  ...later(async () => (await import("./finishSettings")).SETTINGS, { shopDoors: back, taxSetup: back, taxRate: back, deleteTaxRate: gone, duties: back, showTax: {} }),
+  ...later(async () => (await import("./finishEmails")).EMAILS, { emailSwitch: back, emailWords: back, emailTiming: back, emailSender: back, ownerEmail: back, testEmail: sending, showEmails: {} }),
 };
 
 export const FINISHERS: Record<string, Finisher> = { ...LATER, refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS, ...CATALOG_FINISHERS, ...BOOKING_FINISHERS, ...WAYS_FINISHERS };
