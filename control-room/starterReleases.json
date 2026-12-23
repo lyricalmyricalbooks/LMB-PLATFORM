@@ -190,6 +190,11 @@
   ],
   "aurel-editorial": [
     {
+      "version": 20,
+      "date": "2026-12-23",
+      "note": "The sample shop grew from six products to twelve, with a satchel, small leather goods, silver jewellery and gloves, and the home page gained a jewellery row."
+    },
+    {
       "version": 19,
       "date": "2026-12-03",
       "note": "A new footer like the Figma design: one slim row on the page's own paper, your name in the serif on the left and your links on the right, instead of a dark band with your name twice."
@@ -852,9 +857,42 @@
   ],
   "starter-expedition": [
     {
+      "version": 2,
+      "date": "2026-12-23",
+      "note": "Calmer product pages: the details fold open between thin lines instead of heavy boxes, coming soon and sold out are small rounded tags in the website's own colours, and the row under the product matches the shop page's corners."
+    },
+    {
       "version": 1,
       "date": "2026-12-22",
       "note": "The first version, in Ridge, Harbour, Summit and Studio."
+    }
+  ],
+  "starter-ritual": [
+    {
+      "version": 1,
+      "date": "2026-12-22",
+      "note": "The first version, in Plum, Moss, Midnight and Apricot."
+    }
+  ],
+  "starter-residence": [
+    {
+      "version": 1,
+      "date": "2026-12-22",
+      "note": "The first version, in Fern, Clay, Slate and Evening."
+    }
+  ],
+  "starter-wardrobe": [
+    {
+      "version": 1,
+      "date": "2026-12-22",
+      "note": "The first version, in Mono, Bone, Noir and Rouge."
+    }
+  ],
+  "starter-toolroom": [
+    {
+      "version": 1,
+      "date": "2026-12-22",
+      "note": "The first version, in Amber, Daylight, Cobalt and Ember."
     }
   ],
   "starter-commission": [

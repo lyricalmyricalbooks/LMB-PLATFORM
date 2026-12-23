@@ -65,7 +65,7 @@ function footerSignupCss(d: any): string {
   const s = `${FOOTER_SCOPE}[data-footer-signup][data-footer-signup]:not(#fm-x)`;
   return `${s} .fm-footer-brand{width:100%;max-width:640px;border:0;padding-right:0;justify-self:start;margin-inline:0;align-items:flex-start;text-align:left;}`
     + `${s} .fm-footer-signup{width:100%;border-top:0;padding:0;margin:0;}`
-    + `${s} .fm-footer-signup h3{margin:0;font-family:var(--heading-font, inherit);font-size:clamp(26px, 3vw, 44px);line-height:1.05;letter-spacing:-.01em;color:inherit;}`
+    + `${s} .fm-footer-signup h3{margin:0 0 10px;font-family:var(--heading-font, inherit);font-size:clamp(26px, 3vw, 44px);line-height:1.05;letter-spacing:-.01em;color:inherit;}`
     + `${s} .fm-footer-signup p[data-empty]{display:none;}`
     + `${s} .fm-footer-signup p{color:inherit;opacity:.8;letter-spacing:0;font-size:14px;}`
     + `${s} .fm-footer-signup form{width:100%;max-width:420px;gap:0;}`

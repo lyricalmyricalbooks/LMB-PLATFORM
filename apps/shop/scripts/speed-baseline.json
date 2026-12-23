@@ -407,12 +407,44 @@
     "nodes": 225,
     "images": 0
   },
+  "starter-residence book": {
+    "nodes": 257,
+    "images": 0
+  },
+  "starter-residence home": {
+    "nodes": 229,
+    "images": 0
+  },
+  "starter-ritual book": {
+    "nodes": 260,
+    "images": 0
+  },
+  "starter-ritual home": {
+    "nodes": 223,
+    "images": 0
+  },
   "starter-salon book": {
     "nodes": 252,
     "images": 0
   },
   "starter-salon home": {
     "nodes": 220,
+    "images": 0
+  },
+  "starter-toolroom book": {
+    "nodes": 261,
+    "images": 0
+  },
+  "starter-toolroom home": {
+    "nodes": 224,
+    "images": 0
+  },
+  "starter-wardrobe book": {
+    "nodes": 244,
+    "images": 0
+  },
+  "starter-wardrobe home": {
+    "nodes": 216,
     "images": 0
   },
   "starter-warehouse book": {
