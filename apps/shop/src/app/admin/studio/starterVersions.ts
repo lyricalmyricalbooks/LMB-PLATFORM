@@ -231,31 +231,31 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 1, date: "2026-12-22", note: "The first version, in Ridge, Harbour, Summit and Studio." },
       { version: 2, date: "2026-12-23", note: "Calmer product pages: the details fold open between thin lines instead of heavy boxes, coming soon and sold out are small rounded tags in the website's own colours, and the row under the product matches the shop page's corners." },
     ],
-    looks: { ridge: "oc6fi9", harbour: "vszczs", summit: "g2utt", studio: "9ph18n" },
+    looks: { ridge: "l450e5", harbour: "15t3j6s", summit: "y62siz", studio: "n4mlab" },
   },
   "starter-ritual": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Plum, Moss, Midnight and Apricot." },
     ],
-    looks: { plum: "ywbfky", moss: "pf2xsn", midnight: "19ez14x", apricot: "1fojbeh" },
+    looks: { plum: "3atkke", moss: "mgap83", midnight: "oxo41n", apricot: "os03o5" },
   },
   "starter-residence": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Fern, Clay, Slate and Evening." },
     ],
-    looks: { fern: "oghban", clay: "b2sayd", slate: "1fa2xq", evening: "xxkdn4" },
+    looks: { fern: "1f1nmtn", clay: "3b6evl", slate: "404mca", evening: "1y4b556" },
   },
   "starter-wardrobe": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Mono, Bone, Noir and Rouge." },
     ],
-    looks: { mono: "156q2qp", bone: "ju89p3", noir: "62h3zx", rouge: "g28mwg" },
+    looks: { mono: "1ukkmot", bone: "lvul9v", noir: "xtkel3", rouge: "a2k5os" },
   },
   "starter-toolroom": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Amber, Daylight, Cobalt and Ember." },
     ],
-    looks: { amber: "1op9ceu", daylight: "1r7yqfb", cobalt: "go2pg8", ember: "13pqnq5" },
+    looks: { amber: "166q8eo", daylight: "k66iub", cobalt: "17x3578", ember: "g831z" },
   },
   "starter-commission": {
     releases: [

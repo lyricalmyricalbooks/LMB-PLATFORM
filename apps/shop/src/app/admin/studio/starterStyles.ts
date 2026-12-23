@@ -6,6 +6,7 @@
 // A style only sets keys Studio can change, so the owner can edit every part afterwards; the theme checks run on every
 // style (`STYLED_LOOKS`). Picking a style is the same one-undo step as trying a starter. The control room can hide a
 // style from shops (`platform/starters`, `hiddenStyles`).
+import { statusColours } from "./starterMaker/starterMaker";
 import { THEME_LIBRARY } from "./themeLibrary";
 
 export type StyleFeel = "calm" | "bold" | "classic";
@@ -233,6 +234,11 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
         navLinkActiveColor: "#c86d44", headingFont: "Instrument Serif", headingWeight: 400, bodyFont: "Inter" } },
   ],
 };
+
+/** The made websites' colour versions: their "saved" and "something went wrong" words follow the paper too. */
+for (const id of ["starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom"]) {
+  for (const style of STARTER_STYLES[id]) if (style.global) style.global = { ...statusColours(style.global.backgroundColor), ...style.global };
+}
 
 /** A starter's styles, its own first; empty for a look that has none. */
 export const stylesFor = (id: string | undefined): StarterStyle[] => (id && STARTER_STYLES[id]) || [];

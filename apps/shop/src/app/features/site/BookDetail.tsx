@@ -160,6 +160,8 @@ export default function BookDetail() {
 
   const [activePhoto, setActivePhoto] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  // Which photo the viewer opens on when all of them are laid out on the page (a grid or a column).
+  const [lightboxAt, setLightboxAt] = useState(0);
   // A format with its own photo shows it when chosen; picking a thumbnail afterwards wins.
   const [variantPhotoPinned, setVariantPhotoPinned] = useState(true);
   const pickPhoto = (next: number | ((p: number) => number)) => { setVariantPhotoPinned(false); setActivePhoto(next as any); };
@@ -1614,6 +1616,32 @@ export default function BookDetail() {
     }
   };
 
+  // The full-screen viewer, the same whether the photos slide or are all laid out.
+  const photoViewer = lightboxOpen && (
+    <PhotoLightbox
+      photos={photos.map((ph: any, i: number) => ({
+        url: ph.url,
+        srcSet: photoSrcSet(ph, "100vw").srcSet,
+        alt: mediaName(ph, i),
+        style: adjustStyle(ph),
+        source: ph,
+        ...(isVideoItem(ph) ? { videoUrl: ph.videoUrl } : {}),
+      }))}
+      start={productImageLayout === "slider" ? Math.max(0, shownIndex) : lightboxAt}
+      onIndex={productImageLayout === "slider" ? (i) => pickPhoto(i) : undefined}
+      onSwipe={gaPhotoSwipe}
+      onClose={() => setLightboxOpen(false)}
+      showCount={storefrontDesign.pdpViewerShowCount !== false}
+      labels={{
+        close: getCopy(settings?.design, "ariaClosePhoto"),
+        prev: getCopy(settings?.design, "ariaPrevPhoto"),
+        next: getCopy(settings?.design, "ariaNextPhoto"),
+        dialog: getCopy(settings?.design, "ariaPhotoViewer"),
+        count: getCopy(settings?.design, "pdpCaptionCount"),
+      }}
+    />
+  );
+
   return (
     <div
       data-fm-store data-studio-target="style:productPage|copy:Product page|style:labels" data-studio-label="Product page"
@@ -1922,30 +1950,7 @@ export default function BookDetail() {
                       </div>
                     )}
 
-                    {lightboxOpen && (
-                      <PhotoLightbox
-                        photos={photos.map((ph: any, i: number) => ({
-                          url: ph.url,
-                          srcSet: photoSrcSet(ph, "100vw").srcSet,
-                          alt: mediaName(ph, i),
-                          style: adjustStyle(ph),
-                          source: ph,
-                          ...(isVideoItem(ph) ? { videoUrl: ph.videoUrl } : {}),
-                        }))}
-                        start={Math.max(0, shownIndex)}
-                        onIndex={(i) => pickPhoto(i)}
-                        onSwipe={gaPhotoSwipe}
-                        onClose={() => setLightboxOpen(false)}
-                        showCount={storefrontDesign.pdpViewerShowCount !== false}
-                        labels={{
-                          close: getCopy(settings?.design, "ariaClosePhoto"),
-                          prev: getCopy(settings?.design, "ariaPrevPhoto"),
-                          next: getCopy(settings?.design, "ariaNextPhoto"),
-                          dialog: getCopy(settings?.design, "ariaPhotoViewer"),
-                          count: getCopy(settings?.design, "pdpCaptionCount"),
-                        }}
-                      />
-                    )}
+                    {photoViewer}
 
                     {pdpShowCaption && shownIndex >= 0 && (
                       <figcaption className="fm-pdp-caption fm-pdp-meta">
@@ -1959,11 +1964,24 @@ export default function BookDetail() {
                 // One below the other on a computer; a phone swipes through them, so the price stays close.
                 <div data-photos={productImageLayout} className={productImageLayout === "grid" ? "grid grid-cols-2 gap-4" : "flex gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory lg:block lg:space-y-4 lg:overflow-visible"}>
                   {photos.map((photo: any, i: number) => (
-                    <div key={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
+                    <div key={i} className={`${productImageLayout !== "grid" ? `shrink-0 snap-start lg:w-full ${photos.length > 1 ? "w-[88%]" : "w-full"}` : i === 0 || (i === photos.length - 1 && photos.length % 2 === 0) ? "col-span-2" : ""} relative fm-surface fm-pdp-frame fm-photo-frame-pdp overflow-hidden`} style={{ aspectRatio: frameFor(photo.url), borderRadius: `${productBorderRadius}px` }}>
                       {isVideoItem(photo)
                         ? <video src={photo.videoUrl} poster={photo.url} controls muted ref={muteVideo} playsInline preload="none" aria-label={mediaName(photo, i)} data-fm-video className={`w-full h-full bg-black ${productImageFitClass}`} />
                         : <img loading={i === 0 ? "eager" : "lazy"} {...(i === 0 ? { fetchpriority: "high" } : {})} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} src={photo.url} {...photoSrcSet(photo, photoSizes(photo))} alt={mediaName(photo, i)} decoding="async" className={`w-full h-full ${productImageFitClass}`} style={framingStyle(photo)} />}
                       <PhotoToneDefs photo={photo} />
+                      {/* The same switch as the slider's: Studio › Style › Product page › Click photo to enlarge */}
+                      {storefrontDesign.showPhotoLightbox !== false && !isVideoItem(photo) && (
+                        <button
+                          type="button"
+                          onClick={() => { setLightboxAt(i); setLightboxOpen(true); ga4PdpInteract("photo_enlarge"); }}
+                          aria-label={`${getCopy(settings?.design, "ariaEnlargePhoto")}${i ? ` ${i + 1}` : ""}`}
+                          aria-haspopup="dialog"
+                          data-fm-enlarge
+                          className="fm-lightbox-btn absolute top-3 right-3 z-10 w-10 h-10 bg-black/50 backdrop-blur-md rounded-full flex items-center justify-center border border-white/10 text-white hover:bg-black/80 hover:border-white/20 transition-all"
+                        >
+                          <Maximize2 size={15} />
+                        </button>
+                      )}
                       {i === 0 && isOutOfStock && !isExample && (
                         <>
                           <SoldOutVeil design={settings?.design} />
@@ -1972,6 +1990,7 @@ export default function BookDetail() {
                       )}
                     </div>
                   ))}
+                  {photoViewer}
                 </div>
               )}
             </div>

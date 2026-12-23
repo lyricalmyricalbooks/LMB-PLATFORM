@@ -17,3 +17,7 @@ Expedition. All four are in `AWAITING_YES`: shops see them only after the owner 
 - **Photos.** A sheet of four products in one picture keeps the light and backdrop the same across a range. Look at the
   photos in the dark version too: pale backdrops glow there, which suits beauty and furniture.
 - Aurel has twelve products. Its first grid stops at six (`productLimit`) so the jewellery row below never repeats it.
+- **Status colours.** The maker sets success, error and warning words from the paper (`statusColours`), and the made starters'
+  colour versions follow. Without them a dark website keeps the shop's old dark green and red. The older starters' dark
+  versions still have that fault; fixing it needs a new release of each.
+- Photos laid out as a grid or a column have the same "Enlarge photo" button as the slider (`showPhotoLightbox`).

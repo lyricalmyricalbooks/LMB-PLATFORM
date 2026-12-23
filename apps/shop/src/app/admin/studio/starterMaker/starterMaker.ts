@@ -62,6 +62,11 @@ export function recipeProblems(r: Recipe): string[] {
 export type Parts = { header: string; product: string; card: string; shop: string; footer: string; bag: string };
 const partsOf = (g: any): string[] => [g.headerLayout || "", g.pdpLayout || "", g.cardDesign || "", g.shopPageLayout || "", g.footerDesign || "", g.cartDrawerSide || "right", `${g.headingFont}/${g.bodyFont}`, String(g.backgroundColor || "").toLowerCase()];
 
+/** Words like "Order confirmed" and a form's mistake, readable on the paper they sit on: light ones on a dark website. */
+export const statusColours = (paper: string) => luminance(paper) < 0.2
+  ? { successColor: "#34d399", successTextColor: "#04150f", dangerColor: "#fb7185", warningColor: "#f5b942" }
+  : { successColor: "#1f6e4c", successTextColor: "#ffffff", dangerColor: "#b33f34", warningColor: "#80651e" };
+
 /** Every mix of the wishes, keeping those that share at most two of the eight parts with any other starter; best wishes win. */
 export function pickFrame(r: Recipe, others: { id: string; global: any }[]): Parts {
   const f = r.frame;
@@ -99,7 +104,7 @@ export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string>
       headingFont: r.fonts.heading, headingWeight: r.fonts.headingWeight, bodyFont: body, cartDrawerMetaFont: body, pdpMetaFont: body, checkoutMetaFont: body, cardPriceFont: body,
       backgroundColor: c.paper, textColor: c.ink, primaryColor: c.accent, secondaryColor: c.soft, surfaceColor: c.soft, mutedTextColor: c.muted, borderColor: c.line,
       buttonColor: c.ink, buttonTextColor: c.paper, buttonHoverBgColor: c.accent, buttonHoverTextColor: c.onAccent, buttonRadius: r.shape.corners,
-      headerBg: c.paper, headerColor: c.ink, navLinkOpacity: 0.75, footerBg: c.footer, footerTextColor: c.onFooter, footerHeadingColor: c.footerMuted,
+      ...statusColours(c.paper), headerBg: c.paper, headerColor: c.ink, navLinkOpacity: 0.75, footerBg: c.footer, footerTextColor: c.onFooter, footerHeadingColor: c.footerMuted,
       showAnnouncement: true, announcementText: r.notice, announcementBg: c.footer, announcementColor: c.onFooter,
       cartDrawerBg: c.paper, cartDrawerText: c.ink, checkoutAccentColor: c.ink, checkoutBgColor: c.paper, linkColorHover: c.accent, navLinkActiveColor: c.ink,
       badgeBgPrimary: c.accent, badgeTextPrimary: c.onAccent, badgeBgSecondary: c.soft, badgeTextSecondary: c.ink, pdpPanelBorderColor: c.line,
