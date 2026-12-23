@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../lib/firebase", () => ({ app: {}, auth: { currentUser: null }, db: {} }));
 const { stockroomBridge } = await import("./stockroomBridge");
-const { channelWords, linkedStockroomBooks, money } = await import("./StockroomBookPanel");
+const { linkedStockroomBooks, money } = await import("./StockroomBookPanel");
+const { channelWords } = await import("./channelWords");
 import type { StockroomRecords } from "./stockroom/stockroomData";
 
 const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
