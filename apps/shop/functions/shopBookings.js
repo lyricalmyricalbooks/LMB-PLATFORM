@@ -20,11 +20,12 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 
 const BOOKING_RULES = `Bookings (this shop takes them; times are the shop's own):
 - "days" is each of the next ${DAYS_AHEAD} days: bookings (how many), hoursBooked, hoursOpen (all the team's hours together), and free, when each service can still start. "9:00 am to 11:30 am" means any start between the two. No free entry for a service means no time is left for it that day. A closed day is marked closed.
-- "booked" is every booking from today, soonest first, with how many people booked it when it is more than one. status "waiting for your yes" still needs the owner's answer, and "being paid" is held while the client pays.
+- "booked" is every booking from today, soonest first, with how many people booked it when it is more than one. teamMember is who on the owner's team gives the visit, never who booked it. status "waiting for your yes" still needs the owner's answer, and "being paid" is held while the client pays.
 - "past" is the last 8 weeks: visits by weekday and by service, takings (money kept from them), no-shows and cancellations. Use it for "usually".
 - "quietestFirst" is the open days already put in order, quietest first, for this week (today to Sunday) and for the next 14 days. The first is the quietest and the last is the busiest: name that day and its hours. Days with the same share booked are equally quiet, so name them all.
-- When asked what is booked, give each one's day, time and service. If there are none, say nothing is booked. "This week" is today to Sunday. In say, write days in words, like Wednesday 23 December, never 2026-12-23.
-- You are not shown who booked. If asked for a name, say the names are in the Calendar.
+- When asked what is booked, give each one's day, time and service. If there are none, say nothing is booked. "This week" is today to Sunday. In say, write days in words, like Wednesday 23 December, never 2026-12-23, and money with its sign, like $60.
+- "week" is today to Sunday added up: bookings, hoursBooked, stillToPay (what clients still owe for them) and byTeamMember. Take a week's totals from it, never add up yourself.
+- You are not shown who booked. Asked who is coming, say what is booked then and that the client's name is in the Calendar. Never give a teamMember as the client.
 - You cannot book, move, cancel or block a time, or change opening hours: use "answer" and say it is done in the Calendar.`;
 
 const num = (value) => Math.round(value * 100) / 100;
@@ -92,7 +93,7 @@ async function bookingsForAsk(db, now = new Date()) {
       const total = (perDay[day] ||= { bookings: 0, minutes: 0 });
       total.bookings += 1;
       total.minutes += length / 60000;
-      booked.set(key, { start, day, weekday: weekday(day), time: `${clock(start)} to ${clock(start + length)}`, service: name, ...(b.staffName ? { with: String(b.staffName).slice(0, 80) } : {}),
+      booked.set(key, { start, hours: length / 3600000, day, weekday: weekday(day), time: `${clock(start)} to ${clock(start + length)}`, service: name, ...(b.staffName ? { teamMember: String(b.staffName).slice(0, 80) } : {}),
         people: 1, price: num((b.priceMinor || 0) / 100), stillToPay: num(balanceDue(b) / 100), status: b.status === "confirmed" ? "confirmed" : b.status === "requested" ? "waiting for your yes" : "being paid" });
     }
   }
@@ -109,12 +110,27 @@ async function bookingsForAsk(db, now = new Date()) {
   const quietest = (list) => list.filter((d) => !d.closed).map((d) => ({ day: d.day, weekday: d.weekday, hoursBooked: d.hoursBooked, hoursOpen: d.hoursOpen, percentBooked: Math.round((d.hoursBooked / d.hoursOpen) * 100) }))
     .sort((a, b) => a.percentBooked - b.percentBooked || a.day.localeCompare(b.day));
   const sunday = byDay.findIndex((d) => d.weekday === "Sunday");
+  // Today is no longer a quiet day to fill once the shop has closed.
+  const hours = booksByPerson(settings) ? settings.staff.filter((p) => p.active && !p.daysOff.includes(today)).flatMap((p) => personHoursOn(settings, p, today)) : hoursOnDay(settings, today);
+  const timeNow = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(nowMs);
+  const toCome = hours.some((h) => h.end > timeNow) ? 0 : 1;
+  const week = { bookings: 0, hoursBooked: 0, stillToPay: 0, byTeamMember: {} };
+  for (const b of list.filter((x) => x.day <= days[sunday])) {
+    week.bookings += 1;
+    week.hoursBooked = num(week.hoursBooked + b.hours);
+    week.stillToPay = num(week.stillToPay + b.stillToPay);
+    if (!b.teamMember) continue;
+    const who = (week.byTeamMember[b.teamMember] ||= { bookings: 0, hoursBooked: 0 });
+    who.bookings += 1;
+    who.hoursBooked = num(who.hoursBooked + b.hours);
+  }
   return {
     services: shown.map((s) => ({ name: s.name, minutes: s.minutes, price: num((s.priceMinor || 0) / 100), ...(isClass(s) ? { places: s.places } : {}) })),
     ...(services.length > shown.length ? { note: `Free times are for the first ${MAX_SERVICES} services only.` } : {}),
     days: byDay,
-    quietestFirst: { thisWeek: quietest(byDay.slice(0, sunday + 1)), next14Days: quietest(byDay) },
-    booked: list.slice(0, MAX_LISTED).map(({ start, people, ...row }) => ({ ...row, ...(people > 1 ? { people } : {}) })),
+    quietestFirst: { thisWeek: quietest(byDay.slice(toCome, sunday + 1)), next14Days: quietest(byDay.slice(toCome)) },
+    week,
+    booked: list.slice(0, MAX_LISTED).map(({ start, hours: _hours, people, ...row }) => ({ ...row, ...(people > 1 ? { people } : {}) })),
     ...(list.length > MAX_LISTED ? { more: `${list.length - MAX_LISTED} later bookings are not listed.` } : {}),
     past,
   };
