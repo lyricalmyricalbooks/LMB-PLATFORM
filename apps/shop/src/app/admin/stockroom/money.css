@@ -350,3 +350,37 @@ button.rp-pay-row { width: 100%; background: none; border: 0; border-top: 1px so
 .rp-needs-pick input { width: 18px; height: 18px; accent-color: var(--rp-inverse); margin: 0; }
 @media (max-width: 700px) { .rp-needs-row[data-pick] { grid-template-columns: 28px minmax(0, 1fr) auto 32px; } }
 .rp-dialog-root[data-variant="drawer"] .rp-needs-row[data-pick] { grid-template-columns: 24px minmax(0, 1fr) auto auto 32px; gap: 10px; }
+
+/* Receipts look like receipts: a paper slip on mint when it's kept, a dashed gap on apricot while it's missing. */
+.rp .rp-rc-grid { grid-template-columns: repeat(auto-fill, minmax(min(216px, 100%), 1fr)); }
+.rp .rp-rc-card:not(.rp-rc-card-drop) { padding: 8px 8px 14px; }
+.rp .rp-rc-card-drop > .rp-rc-drop { margin: 0; }
+.rp .rp-rc-card > :not(.rp-rc-thumb, .rp-rc-drop) { margin-inline: 8px; }
+.rp .rp-rc-thumb { position: relative; display: grid; place-items: end center; height: 148px; margin-bottom: 8px; overflow: hidden; border-radius: 16px; background: var(--rp-surface-2); }
+.rp .rp-rc-thumb[data-is="attached"] { background: var(--rp-tile-mint); }
+.rp .rp-rc-thumb[data-is="missing"] { background: var(--rp-tile-apricot); }
+.rp .rp-rc-slip { display: grid; align-content: start; gap: 7px; box-sizing: border-box; width: 108px; height: 126px; padding: 16px 13px; border-radius: 8px 8px 0 0; background: var(--rp-surface); color: var(--rp-text); box-shadow: 0 6px 20px color-mix(in srgb, var(--rp-on-tile) 14%, transparent); transition: transform .2s ease; }
+.rp .rp-rc-card:hover .rp-rc-slip { transform: translateY(-6px); }
+.rp .rp-rc-slip i { height: 5px; border-radius: 3px; background: var(--rp-surface-inset); }
+.rp .rp-rc-slip i:nth-child(2) { width: 72%; }
+.rp .rp-rc-slip i:nth-child(3) { width: 86%; }
+.rp .rp-rc-slip b { margin-top: 10px; padding-top: 11px; border-top: 1px dashed var(--rp-border-strong); font: 600 14px/1.2 var(--rp-font-body); letter-spacing: -0.02em; text-align: right; text-transform: none; font-variant-numeric: tabular-nums; }
+.rp .rp-rc-thumb[data-is="missing"] .rp-rc-slip { border: 2px dashed color-mix(in srgb, var(--rp-on-tile) 55%, transparent); border-bottom: 0; background: none; color: var(--rp-on-tile); box-shadow: none; }
+.rp .rp-rc-thumb[data-is="missing"] .rp-rc-slip i { background: color-mix(in srgb, var(--rp-on-tile) 20%, transparent); }
+.rp .rp-rc-thumb[data-is="missing"] .rp-rc-slip b { border-color: color-mix(in srgb, var(--rp-on-tile) 45%, transparent); }
+.rp .rp-rc-thumb em { position: absolute; top: 12px; right: 12px; padding: 5px 9px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); font: 600 12px/1 var(--rp-font-body); }
+.rp .rp-rc-thumb::before, .rp .rp-rc-thumb::after { content: none; }
+.rp .rp-rc-head { flex-direction: column; gap: 1px; }
+.rp .rp-rc-head .rp-rc-amount { display: none; }
+.rp .rp-rc-foot { align-items: center; }
+.rp .rp-rc-actions { margin-top: auto; padding-top: 6px; }
+.rp .rp-rc-actions > :first-child:is(button, label), .rp .rp-rc-actions > :first-child > button { background: var(--rp-surface-2); }
+.rp .rp-rc-drop { justify-items: center; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp .rp-rc-drop:is(:hover, [data-over]) { background: color-mix(in srgb, var(--rp-tile-sky) 88%, var(--rp-on-tile)); }
+.rp .rp-rc-drop span { color: inherit; }
+.rp .rp-rc-drop-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text) !important; }
+@media (max-width: 700px) { .rp .rp-rc-grid { grid-template-columns: repeat(auto-fill, minmax(min(156px, 100%), 1fr)); } .rp .rp-rc-card-drop { grid-column: 1 / -1; } }
+.rp .rp-lh-logo { position: relative; font-weight: 600; cursor: pointer; }
+.rp .rp-lh-logo b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--rp-touch); padding: 0 16px; border-radius: 999px; background: var(--rp-surface-2); font-weight: 600; }
+.rp .rp-lh-logo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.rp .rp-lh-logo:focus-within b { box-shadow: var(--rp-focus-ring); }

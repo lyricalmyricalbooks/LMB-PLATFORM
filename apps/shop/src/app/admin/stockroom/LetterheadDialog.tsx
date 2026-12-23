@@ -1,6 +1,7 @@
 // Stockroom › Invoices › Letterhead (letterhead.ts): fill in the letter, see it on the page, save it in this browser,
 // print it. The old app's rich-text toolbar is now plain paragraphs; a letter saved there with formatting keeps it
 // until its words are changed here.
+import { ImagePlus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Dialog, GhostButton, PrimaryButton, SecondaryButton, TextArea, TextField } from "../riso/components";
@@ -35,11 +36,11 @@ export function LetterheadDialog({ invoice, onClose }: { invoice: Record<string,
   }
 
   return (
-    <Dialog open onClose={onClose} size="lg" title="Letterhead" description="A letter on your press's paper."
+    <Dialog open onClose={onClose} size="lg" title="Letterhead" description="A letter with your logo and address on it."
       footer={<><SecondaryButton onClick={save}>Save</SecondaryButton><PrimaryButton onClick={print}>Print</PrimaryButton></>}>
       <div className="rp-lh">
         <div className="rp-money-form">
-          <TextField label="Press name" value={letter.name} onChange={(e) => set({ name: e.target.value })} />
+          <TextField label="Business name" value={letter.name} onChange={(e) => set({ name: e.target.value })} />
           <TextArea label="Address" rows={2} value={letter.address} onChange={(e) => set({ address: e.target.value })} />
           <div className="rp-money-form-row">
             <TextField label="Email" value={letter.email} onChange={(e) => set({ email: e.target.value })} />
@@ -48,7 +49,7 @@ export function LetterheadDialog({ invoice, onClose }: { invoice: Record<string,
           <TextField label="Website" value={letter.website} onChange={(e) => set({ website: e.target.value })} />
           <div className="rp-money-form-row">
             <TextField label="Accent colour" type="color" value={letter.accent} onChange={(e) => set({ accent: e.target.value })} />
-            <label className="rp-lh-logo">Logo<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => pickLogo(e.target.files?.[0])} /></label>
+            <label className="rp-lh-logo"><span>Logo</span><b><ImagePlus size={16} aria-hidden />{letter.logo ? "Change logo" : "Add a logo"}</b><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => pickLogo(e.target.files?.[0])} /></label>
             {letter.logo && <GhostButton size="sm" onClick={() => set({ logo: "" })}>Remove logo</GhostButton>}
           </div>
           <TextArea label="To" rows={2} value={letter.recipient} onChange={(e) => set({ recipient: e.target.value })} />

@@ -1,13 +1,13 @@
-import { ownDomain } from "./overview/publicAddress";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { SHIPPING_SECTIONS } from "./riso/nav";
 import { adminApi } from "./api";
 import { functionUrl } from "../lib/functionsBase";
 import toast from "react-hot-toast";
+import { Banknote, Landmark, ShieldCheck, Wallet } from "lucide-react";
 import { POLICY_KEYS, POLICY_TITLES, policySlug } from "../features/site/policyPages";
 import { STARTER_POLICY_NOTE, starterFacts, withStarter } from "./starterPolicies";
-import { useShopSells } from "./shopWords";
+import { useShopSells, useShopWords } from "./shopWords";
 import { sellsBooks } from "./sells";
 import { AmountField } from "./AmountField";
 import { Checkbox, ConfirmDialog, LoadingState, DestructiveButton, Dialog, EmptyState, ErrorState, PrimaryButton, SaveBar, SecondaryButton, SectionCard, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm } from "./riso/components";
@@ -45,7 +45,7 @@ import { TeamSettings } from "./TeamSettings";
 import { OwnerOnlyNote } from "./OwnerOnlyNote";
 import { SecuritySettings } from "./SecuritySettings";
 import { GoogleSettings } from "./GoogleSettings";
-import { BackupsTile, PaymentsBoard, YourShopBoard } from "./settingsBoards";
+import { BackupsTile, PaymentsBoard, PoliciesTile, PolicyCard, ShopWindow, StIcon, YourShopBoard } from "./settingsBoards";
 import { NearbyShelf } from "./NearbyShelf";
 import { AppsSettings } from "./AppsSettings";
 import { BookkeepingSettings } from "./BookkeepingSettings";
@@ -207,6 +207,8 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
   useSettingsDirty("general", dirty.length > 0);
   const sellsAnswer = useShopSells();
   const [confirmMaintenance, setConfirmMaintenance] = useState(false);
+  const [openPolicy, setOpenPolicy] = useState<string | null>(null);
+  const w = useShopWords();
   // Functional update: a set after an await (e.g. the store-status confirm) must not restore stale values.
   const set = (section: string, patch: any) => setSettings((prev: any) => ({ ...prev, [section]: { ...prev?.[section], ...patch } }));
 
@@ -325,10 +327,12 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
         <FormPage>
           <SettingsAnchor id="gs-policies">
             <FormSection title="Store policies" description="Footer links. Blank ones hide.">
+              <PoliciesTile live={POLICY_KEYS.filter((k) => String(settings.policies?.[k] || "").trim()).length} of={POLICY_KEYS.length} />
+              <div className="st-policies">
               {POLICY_KEYS.map((k) => {
                 const text: string = settings.policies?.[k] || "";
                 return (
-                  <div key={k} className="rp-fk-field">
+                  <PolicyCard key={k} id={k} title={POLICY_TITLES[k]} text={text} open={openPolicy === k} onToggle={() => setOpenPolicy(openPolicy === k ? null : k)}>
                     <FormField label={POLICY_TITLES[k]} hint={text.trim() ? `Live at /page/${policySlug(k)}` : k === "accessibility" ? "Optional. What shoppers who use screen readers or keyboards can expect. Hidden until it has text." : "Hidden until it has text."}>
                       {(a) => <textarea {...a} rows={4} maxLength={20000} value={text} onChange={(e) => set("policies", { [k]: e.target.value })} />}
                     </FormField>
@@ -339,9 +343,10 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
                         <span className="rp-fk-hint">Filled with your shop name, address and returns window.</span>
                       </div>
                     )}
-                  </div>
+                  </PolicyCard>
                 );
               })}
+              </div>
               <p className="rp-fk-hint" style={{ margin: 0 }}>Our wording is {STARTER_POLICY_NOTE.toLowerCase()} Read it through and change anything that isn't true for your shop before you save.</p>
             </FormSection>
           </SettingsAnchor>
@@ -350,7 +355,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
 
       <SettingsGroup id="gs-store" active={tab === "gs-store"}>
         <SettingsAnchor id="gs-status">
-          <SectionCard title="Store status" description="Open, paused or behind the wall.">
+          <SectionCard title="Store status" description="What people see when they visit.">
             {(() => {
               const wall = !!settings.design?.showUnderConstruction;
               const status = wall ? "construction" : maintenanceOn ? "maintenance" : "open";
@@ -364,22 +369,19 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
                 else set("maintenance", { enabled: false });
               };
               const options = [
-                { id: "open", label: "Open", hint: "Browse and buy." },
-                { id: "maintenance", label: "Maintenance — checkout paused", hint: "Browse only. Your message shows. Applies on save." },
-                { id: "construction", label: "Under construction wall", hint: "The shop hides behind the wall. Instant." },
+                { id: "open", label: "Open", hint: "People can browse and buy." },
+                { id: "maintenance", label: "Checkout paused", hint: "People can look, not buy. Your message shows. Applies on save." },
+                { id: "construction", label: "Under construction", hint: "The shop hides behind a wall. Happens straight away." },
               ];
               return (
                 <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
                   <legend className="rp-sr-only">Store status</legend>
-                  <div style={{ marginBottom: 12 }}>
-                    <StatusBadge tone={status === "open" ? "success" : "warning"}>{status === "open" ? "Website open" : status === "maintenance" ? "Checkout paused" : "Behind construction wall"}</StatusBadge>
-                    {ownDomain(settings) && <span className="rp-hint" style={{ marginLeft: 12 }}>Domain: {ownDomain(settings)}</span>}
-                  </div>
-                  <div className="rp-choices">
+                  <div className="st-doors">
                     {options.map((o) => (
-                      <label key={o.id} className="rp-choice">
+                      <label key={o.id} className="st-door" data-door={o.id}>
+                        <ShopWindow state={o.id} name={name} />
                         <input type="radio" name="store-status" value={o.id} checked={status === o.id} onChange={() => void choose(o.id)} />
-                        <span><span className="rp-choice-label">{o.label}</span><span className="rp-hint" style={{ display: "block" }}>{o.hint}</span></span>
+                        <span className="st-door-words"><strong>{o.label}</strong><small>{o.hint}</small></span>
                       </label>
                     ))}
                   </div>
@@ -395,11 +397,11 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
           </SectionCard>
         </SettingsAnchor>
         <SettingsAnchor id="gs-holds">
-          <SectionCard title="Checkout stock holds" description="Held 30 minutes at checkout. E-books never count.">
+          <SectionCard title="Checkout stock holds" description="Held 30 minutes at checkout. Downloads never count.">
             <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
               {([
-                { key: "perBook", label: "Most copies of one book", hint: "Per shopper. Default 10.", max: 99, placeholder: "10" },
-                { key: "units", label: "Most copies in total", hint: "Default 50.", max: 2000, placeholder: "50" },
+                { key: "perBook", label: w("Most copies of one book"), hint: "Per shopper. Default 10.", max: 99, placeholder: "10" },
+                { key: "units", label: w("Most copies in total"), hint: "Default 50.", max: 2000, placeholder: "50" },
                 { key: "orders", label: "Most open checkouts", hint: "Default 3.", max: 50, placeholder: "3" },
               ] as const).map((f) => (
                 <TextField key={f.key} label={f.label} type="number" min={1} max={f.max} hint={f.hint} placeholder={`${f.placeholder} (default)`}
@@ -834,11 +836,11 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
               {stripe.connected && (
                 <>
                   {secretStored && (
-                    <div style={{ padding: 16, background: "var(--rp-warning-tint)" }}>
+                    <div className="st-kept"><StIcon tone="mint"><ShieldCheck size={18} /></StIcon><span>
                       <strong>Secret key stored privately.</strong>{" "}
                       Secret keys are kept in a private place your website cannot read.
                       {stripe.keysWerePublic && " A key was once saved where your website could read it and has since been moved — rotate it in the Stripe Dashboard to be safe." /* Stripe shops only */}
-                    </div>
+                    </span></div>
                   )}
                   <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
                     <div className="rp-card" style={{ padding: 16, boxShadow: "none", opacity: testMode ? 0.75 : 1 }}>
@@ -942,7 +944,8 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
             ) : (
               <ul className="rp-list" style={{ margin: -20 }} aria-label="Manual payment methods">
                 {manualMethods.map((method: any) => (
-                  <li key={method.id} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+                  <li key={method.id} style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", justifyContent: "space-between" }}>
+                    <StIcon tone={method.type === "cod" ? "apricot" : method.type === "custom" ? "lilac" : "mint"}>{method.type === "cod" ? <Banknote size={18} /> : method.type === "custom" ? <Wallet size={18} /> : <Landmark size={18} />}</StIcon>
                     <div style={{ minWidth: 0, flex: "1 1 260px" }}>
                       <strong>{method.name}</strong> <StatusBadge tone={method.enabled ? "success" : "neutral"}>{method.enabled ? "Enabled" : "Off"}</StatusBadge>
                       <p className="rp-hint" style={{ margin: "4px 0 0", overflowWrap: "anywhere" }}>{method.instructions}</p>
@@ -972,7 +975,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
         <SettingsAnchor id="pay-icons">
           <SectionCard title="Footer payment icons" description="Studio's Payment icons win once set."
             actions={<SecondaryButton size="sm" onClick={() => { window.location.hash = studioHash({ leftTab: "style" }); }}>Open Studio</SecondaryButton>}>
-            <div style={{ display: "grid", gap: 4, gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
+            <div className="st-badges">
               {[
                 { id: "visa", label: "Visa" }, { id: "mastercard", label: "Mastercard" }, { id: "amex", label: "American Express" },
                 { id: "paypal", label: "PayPal" }, { id: "applepay", label: "Apple Pay" }, { id: "googlepay", label: "Google Pay" },

@@ -42,7 +42,7 @@ export function TillExtrasDialog({ open, onClose, extras, onSaved, currency }: {
       {!form && (
         <>
           {extras.length === 0
-            ? <p className="rp-till-none">None yet. A zine or a friend's title you sell at the table goes here.</p>
+            ? <p className="rp-till-none">None yet. Something you sell only at the table, or for a friend, goes here.</p>
             : <ul className="rp-till-extras">
               {extras.map((e) => (
                 <li key={e.id}>

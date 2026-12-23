@@ -3,7 +3,8 @@ import { createShopActions } from "../shopActions.js";
 import { createShopJobs } from "../shopJobs.js";
 import { canDo, doRules, factsFor, opens } from "./index.js";
 import { EVERYTHING } from "./has.js";
-import { EXPENSES, PAGES, PLACES } from "./settings.js";
+import { EXPENSES } from "./money.js";
+import { PAGES, PLACES } from "./settings.js";
 import { EXPENSE_CATEGORIES } from "../../src/app/admin/stockroom/taxExpense";
 import { COMBINED_MENU, NAV } from "../../src/app/admin/riso/nav";
 import { REORDER_TAB, SALES_TAB, STOCKROOM_PAGES, stockroomPage } from "../../src/app/admin/combined";
@@ -187,11 +188,25 @@ describe("settings and the stockroom", () => {
     await undo();
     expect(at("settings/website").policies.returns).toBe("14 days.");
   });
-  it("only opens the page for payments, tax and an expense", async () => {
+  it("only opens the page for payments and tax", async () => {
     expect(await actions.open({ action: "settings.open", page: "payments" })).toMatchObject({ tab: "settings/payments" });
-    expect((await actions.open({ action: "expense.log", what: "Tape", amount: "$8", category: "packaging materials" })).prefill.expense).toEqual({ desc: "Tape", cat: "Packaging Materials", date: "2026-12-22", amount: "8" });
     await expect(actions.open({ action: "settings.open", page: "__proto__" })).rejects.toThrow("can't open");
+  });
+  it("checks what is said about the books before a card shows it", async () => {
+    const open = (request) => actions.open(request);
     expect(EXPENSES).toEqual([...EXPENSE_CATEGORIES]);
+    expect((await open({ action: "expense.log", what: "Tape", amount: "$8", category: "packaging materials" })).finish).toMatchObject({ run: "addExpense", args: { what: "Tape", amount: 8, cat: "Packaging Materials", day: "", currency: "" } });
+    expect((await open({ action: "expense.log", what: "Tape", amount: 8, category: "Sticky things" })).finish.args.cat).toBe("Other");
+    await expect(open({ action: "expense.log", what: "Tape", amount: 8, day: "2027-03-01" })).rejects.toThrow();
+    await expect(open({ action: "expense.log", what: "Tape", amount: 8, tax_paid: 9 })).rejects.toThrow("must be less");
+    await expect(open({ action: "expense.log", what: "Tape", amount: 0 })).rejects.toThrow("how much");
+    await expect(open({ action: "expense.change", what: "Tape" })).rejects.toThrow("what to change");
+    await expect(open({ action: "bill.paid" })).rejects.toThrow("which bill");
+    await expect(open({ action: "money.show", about: "__proto__" })).rejects.toThrow("what to show");
+    expect((await open({ action: "money.show", about: "year", period: "q3" })).title).toBe("How your shop is doing, 2026 Q3");
+    expect((await open({ action: "tax.filed", period: "Q3 2026" })).finish.args.period).toBe("2026-Q3");
+    expect((await open({ action: "drive.add", to: "Hamilton", distance: "42 miles", both_ways: "no" })).finish.args).toMatchObject({ distance: 42, unit: "mi", both: false });
+    expect((await open({ action: "expense.delete", what: "Tape" })).finish.also).toEqual(["remove"]);
   });
   it("opens settings pages the admin has", () => {
     const pages = NAV.find((n) => n.id === "settings").children.map((c) => c.id);
@@ -274,7 +289,7 @@ describe("the owner's yes on a card their own page carries out", () => {
     for (const [name, open] of Object.entries(opens)) {
       expect(canDo({ bookings: true }).some((a) => a.action === name)).toBe(false);
       await expect(actions.propose({ action: name })).rejects.toThrow("finish that one yourself");
-      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review", "gift", "customer", "setting", "booking", "ways"].includes(open.kind)).toBe(true);
+      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review", "gift", "customer", "setting", "booking", "ways", "stock", "stockroom", "money"].includes(open.kind)).toBe(true);
     }
   });
 });
@@ -483,5 +498,23 @@ describe("bookings and the ways to sell (step 5)", () => {
     expect(canDo({ events: false }).some((a) => a.action === "booking.rules")).toBe(false);
     db.docs["firstWeek/start"].data.ways = { rentals: true };
     await shut({ action: "event.cancel", event: "e1" }, "isn't switched on");
+  });
+  it("checks what was said about the stockroom, and leaves who and how much to the owner's browser", async () => {
+    expect((await finishOf({ action: "sale.record", product: "mug", how_many: 3, price: "$18", where: "at the fair" })).args).toEqual({ product: "mug", qty: 3, price: 18, chan: "Book Fair", day: "", num: "", note: "" });
+    await shut({ action: "sale.record", product: "mug", day: "2027-05-01" }, "hasn't come yet");
+    expect((await finishOf({ action: "sale.void", where: "the fair" })).args).toEqual({ product: "", qty: null, day: "", num: "", chan: "Book Fair" });
+    expect(await finishOf({ action: "stock.order", supplier: "Kiln Co", lines: "20 x Mug at $6; 10 Bowl", email: "kiln@example.com" })).toMatchObject({ run: "sendSupplierOrder", also: ["send"], args: { lines: [{ qty: 20, what: "Mug", price: 6 }, { qty: 10, what: "Bowl", price: null }] } });
+    expect((await finishOf({ action: "stock.order", lines: "5 x Mug", email_it: "no" })).run).toBe("keepSupplierOrder");
+    await shut({ action: "stock.move_place", product: "mug", how_many: 2 }, "where they go");
+    expect((await finishOf({ action: "stockist.returned", stockist: "Corner", product: "mug", how_many: 2, damaged: "yes" })).args.good).toBe(false);
+    await shut({ action: "stockist.add", stockist: "Corner", commission: 140 }, "0 to 100");
+    await shut({ action: "invoice.make", person: "Ada", unpaid_sales: "yes" }, "Only a stockist");
+    await shut({ action: "invoice.paid" }, "which invoice");
+    expect((await finishOf({ action: "invoice.change", number: "12", add_lines: "2 x Mug" })).args).toEqual({ number: "12", who: "", set: {}, lines: [{ qty: 2, what: "Mug", price: null }] });
+    const made = await actions.open({ action: "invoice.make", person: "Ada Lovelace", email: "ada@example.com", lines: "1 x Mug", send: "yes" });
+    expect(made.finish.also).toEqual(["send"]);
+    expect(JSON.stringify([made.title, made.rows, made.hint])).not.toMatch(/Ada|example\.com/);
+    expect((await finishOf({ action: "invoice.repeat", stockist: "Corner", lines: "1 x Shelf at 40", every: "every month" })).args).toMatchObject({ every: "month", email: true, from: null });
+    await shut({ action: "invoice.repeat_change", who: "Corner", do: "maybe" }, "pause it");
   });
 });

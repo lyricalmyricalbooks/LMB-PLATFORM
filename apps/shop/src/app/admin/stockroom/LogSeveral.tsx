@@ -1,5 +1,6 @@
 // Tax centre › Log several at once (the old Tax Centre's batch entry): paste or type one expense per line, check the
 // preview, log them all in one save. Lines with a problem or already in the ledger are shown and left out.
+import type { ComponentProps } from "react";
 import { fmtD } from "@stockroom/money.js";
 import { useMemo, useRef, useState } from "react";
 
@@ -13,7 +14,9 @@ type Row = Record<string, any>;
 type Note = { tone: "ok" | "warn" | "error" | "busy"; text: string };
 const todayText = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-export function LogSeveralCard({ taxCenter, onSaved, today = todayText() }: { taxCenter: Row | null; onSaved: (taxCenter: Row) => void; today?: string }) {
+const Bare = ({ children }: ComponentProps<typeof SectionCard>) => <>{children}</>;
+
+export function LogSeveralCard({ taxCenter, onSaved, today = todayText(), bare }: { /** In its own pop-up, which already carries the name. */ bare?: boolean;  taxCenter: Row | null; onSaved: (taxCenter: Row) => void; today?: string }) {
   const base = baseCurrencyOf(taxCenter);
   const [text, setText] = useState("");
   const [cat, setCat] = useState("Other");
@@ -48,8 +51,9 @@ export function LogSeveralCard({ taxCenter, onSaved, today = todayText() }: { ta
     : l.duplicate ? <StatusBadge tone="warning">Already logged</StatusBadge>
     : <StatusBadge tone="success">Ready</StatusBadge>;
 
+  const Wrap = bare ? Bare : SectionCard;
   return (
-    <SectionCard title="Log several at once" foldKey="tax-log-several" description="One expense per line: date, what it was, amount. Paste from a spreadsheet works too.">
+    <Wrap title="Log several at once" foldKey="tax-log-several" description="One expense per line: date, what it was, amount. Paste from a spreadsheet works too.">
       <div className="rp-money-form">
         <TextArea label="Expenses" rows={6} placeholder={"2026-11-03, Canva, 16.99\n2026-11-04, Canada Post, 42.10\nPrinter ink, 38.00"}
           hint={`No date means today. Amounts are in ${base}.`} value={text} onChange={(e) => { setText(e.target.value); setNote(null); }} />
@@ -74,6 +78,6 @@ export function LogSeveralCard({ taxCenter, onSaved, today = todayText() }: { ta
         {tooMany && <p className="rp-sr-save" data-tone="error" role="alert">Up to {MAX_LINES} lines at a time.</p>}
         {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
       </div>
-    </SectionCard>
+    </Wrap>
   );
 }

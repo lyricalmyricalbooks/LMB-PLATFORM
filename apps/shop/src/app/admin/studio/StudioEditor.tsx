@@ -7,7 +7,15 @@ import { StudioRegionBrowser } from "./StudioRegionBrowser";
 import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice, regionKey, regionValue, type RegionDevice } from "../../features/site/storefrontRegions";
 import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
-import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { HelperLogo } from "../helper/HelperLogo";
+import { sampleSectionList } from "./presetContent";
+import { BeforeAfter } from "./BeforeAfter";
+import type { HelperHost } from "./StudioHelper";
+import type { SiteCtx } from "./siteFacts";
+import "../helper/helperChat.css";
+import "./studioHelper.css";
 import { Sparkles, ArrowLeft, ChevronDown, Clock, ChevronRight, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Redo2, Search, ShieldCheck, SlidersHorizontal, Smartphone, ListChecks, MousePointer2, Tablet, Undo2, Link2 } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
@@ -25,6 +33,7 @@ import {
   HISTORY_LIMIT, jumpBy, patchSectionSettings, redo, removeSection, sameDesign, setSections, toggleSection, undo, undoLabel, redoLabel, moveSection,
   resolveSharedBlocks, withPageText, type Section, type SectionTarget, type SharedBlock,
 } from "./studioModel";
+import { resolveSectionSharedBlocks } from "../../features/site/sharedBlocks";
 import { clearOldHides } from "../../features/site/pageParts";
 import { menuLinksTo, redirectsAfterRename, renamePageInMenus } from "./pageRename";
 import { STATIC_SURFACES, STYLE_GROUPS as BOOK_STYLE_GROUPS, STYLE_TARGET_FIELDS, applyGlobalStyle, readStyle, regionStyleFields, schemeFieldOptions, unmetNeed, type StyleField, type StyleGroup } from "./styleSchema";
@@ -70,7 +79,8 @@ import type { OutlineActions } from "./StudioOutline";
 import { useStudioPersistence } from "./useStudioPersistence";
 import { toastDuration } from "./toastTiming";
 import { ActionMenu, Dialog, PrimaryButton, SecondaryButton, useConfirm, usePrompt } from "../riso/components";
-import { applyInlineText, INLINE_STYLE_KEYS } from "./inlineText";
+import { applyInlineText, applyWordStyle, INLINE_STYLE_KEYS } from "./inlineText";
+import { linkKeyFor, wordStyleCss } from "../../features/site/wordStyles";
 import { filterSettingGroups } from "./studioNavigation";
 import { designChecks as buildDesignChecks, designSize } from "./studioChecks";
 import { CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, textSubsectionsFor, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged, subsectionsFor } from "./settingsMap";
@@ -256,7 +266,12 @@ const PANEL_STORAGE: LayoutStorage = {
   setItem: (key, value) => { try { window.localStorage.setItem(key, value); } catch { /* not remembered */ } },
 };
 
-export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false }: {
+// The chat, the AI's list of what is on the page and its edits load when the Helper is first opened.
+const StudioHelper = lazy(() => import("./StudioHelper").then(m => ({ default: m.StudioHelper })));
+
+export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper }: {
+  /** The shop helper's chat, where the shop has it switched on: "Ask the Helper" beside the page. */
+  helper?: HelperHost;
   appearance?: "light" | "dark";
   /**
    * The designer a press uses before its store exists (/design/studio, src/designFirst): there is no live shop, so there
@@ -391,6 +406,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Studio actions › Schedule publishing (3.5); a saved theme can be pre-selected from Themes.
   const [previewAt, setPreviewAt] = useState<number>();
   const [schedule, setSchedule] = useState<{ themeId: string | null } | null>(null);
+  // Ask the Helper: its chat beside the page. `helperDesign` is the design with its waiting changes, drawn but in no draft.
+  const [helperOpen, setHelperOpen] = useState(initialLocation?.helper === true && !!helper && !beforeShop);
+  const [helperDesign, setHelperDesign] = useState<any>(null);
+  const [helperSide, setHelperSide] = useState<"before" | "after">("after");
+  const [helperPublish, setHelperPublish] = useState(0);
   const [confirmAction, setConfirmAction] = useState<"publish" | "discard" | null>(null);
   const [checksOpen, setChecksOpen] = useState(false);
   // Flexible composition being arranged on the preview's grid (3.0 phase 3), or null.
@@ -446,6 +466,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [openPage, setOpenPage] = useState<{ slug: string; nonce: number } | null>(null);
   const [fillSeoRequest, setFillSeoRequest] = useState(0);
   const inlineEditingRef = useRef(false);
+  const afterTypingRef = useRef<(() => void) | null>(null);
+  /** A top-bar press while words are being typed keeps the words first, then does what was pressed. */
+  const afterTyping = (run: () => void) => {
+    if (!inlineEditingRef.current) { run(); return; }
+    afterTypingRef.current = run;
+    try { iframeRef.current?.contentWindow?.postMessage({ type: "FINISH_TEXT" }, window.location.origin); } catch { /* the wait below still runs it */ }
+    setTimeout(() => { if (afterTypingRef.current === run) { afterTypingRef.current = null; inlineEditingRef.current = false; setInlineEditing(null); run(); } }, 800);
+  };
   const [inlineEditing, setInlineEditing] = useState<string | null>(null);
   // What the preview actually rendered (Header · Page · Footer · Pop-overs) and the part under the pointer.
   const [structure, setStructure] = useState<PageStructure | null>(null);
@@ -619,8 +647,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, []);
 
   // Every edit is one undo step with a name ("Undo: Move Newsletter up"); typing in one field merges.
-  const change = useCallback((fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) =>
-    setHist((h) => { const next = syncSharedLists(h.present, normalizeDesign(clearOldHides(h.present, fn(h.present)), defaults)); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [defaults]);
+  const finished = useCallback((from: any, to: any) => syncSharedLists(from, normalizeDesign(clearOldHides(from, to), defaults)), [defaults]);
+  const change = useCallback((fn: (d: any) => any, meta?: { label?: string; coalesce?: string; session?: boolean }) =>
+    setHist((h) => { const next = finished(h.present, fn(h.present)); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [finished]);
   const setList = (fn: (l: Section[]) => Section[], meta?: { label?: string; coalesce?: string }) => change((d) => {
     const before = getSections(d, target), after = fn(before);
     // Added, pasted or copied while looking at a category page: it shows there too (that page shares the shop page's list).
@@ -922,7 +951,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (inlineEditingRef.current) return;
     const current = designRef.current;
     const candidateOwner = blockCandidate && blockPicker ? findSectionOwner(current, blockPicker) : null;
-    const previewDesign = historyPreview?.design || themePreview?.design || ((candidate || draftCandidate) && adding !== null
+    const previewDesign = historyPreview?.design || themePreview?.design || (helperDesign && helperSide === "after" && helperDesign) || ((candidate || draftCandidate) && adding !== null
       ? withCandidate(current, showGlobal ? globalGroup : sectionHome(template.id), getSections(current, target), adding, draftCandidate || candidateSection(candidate!))
       : candidateOwner ? withBlockCandidate(current, blockPicker!, getBlocksKey(candidateOwner.section.type), blockCandidate)
       : brandChoice ? brandKitDesign(current, brandChoice, getSectionMeta, shopWords)
@@ -943,7 +972,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         channelRef.current.postMessage({ ...tabState, studioStatus: draftStatusRef.current });
       } catch (err) { console.warn("[Studio] preview tab delivery failed", err); }
     }
-  }, [previewAt, historyPreview, themePreview, settings, bookFields, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [previewAt, historyPreview, themePreview, helperDesign, helperSide, settings, bookFields, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const sendPreviewRef = useRef(sendPreviewState);
   sendPreviewRef.current = sendPreviewState;
   useEffect(() => {
@@ -971,7 +1000,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Saving or publishing changes what the View website tab's banner says, even when the design itself didn't change.
   useEffect(() => { if (tabSeenRef.current) sendPreviewRef.current(); }, [dirtyDraft, unpublished]);
   useEffect(() => { const t = setTimeout(sendPreviewState, 100); return () => clearTimeout(t); }, [design, sendPreviewState]);
-  // Tell the preview which strings are editable copy, so double-clicking one jumps to its field.
+  // Tell the preview which strings are editable copy, so a click types in them.
   const sendCopyMap = useCallback(() => {
     const items = COPY_SCHEMA.flatMap((g) => g.fields.map((f) => ({ key: f.key, group: g.group, label: f.label, multiline: Boolean(f.multiline), editable: !/[{}]/.test(designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? ""), text: (designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? "") })));
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_COPY_MAP", items }, window.location.origin); } catch { /* ignore */ }
@@ -979,13 +1008,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const canvas: any[] = [];
     const photos: PhotoItem[] = [];
     const scanBlocks = (section: Section, blocks: any[], linked = false) => (blocks || []).forEach((block: any) => {
-      for (const field of getBlockFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: block.id, shared: linked || Boolean(block.sharedBlockId), key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(block[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(block[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(block[field.key]) ? "" : String(block[field.key] ?? "") });
+      const blockKeys = getBlockFields(section.type).map(f => f.key);
+      for (const field of getBlockFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: block.id, shared: linked || Boolean(block.sharedBlockId), key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(block[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(block[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(block[field.key]) ? "" : String(block[field.key] ?? ""), style: block.wordStyles?.[field.key], link: linkKeyFor(field.key, blockKeys) });
       canvas.push({sectionId:section.id,blockId:block.id,actions:contextCapabilities(designRef.current, section.id, block.id, getBlocksKey),gaps:[],bounds:{}});
       photos.push(...photosOf(block, getBlockFields(section.type), section.id, block.id));
       scanBlocks(section, block.children || [], linked || Boolean(block.sharedBlockId));
     });
     // Every section list the preview can render, including the header (under the header) and pop-up groups,
-    // so their canvas toolbar and double-click text work like any other section's.
+    // so their canvas toolbar and typing work like any other section's.
     const targets: SectionTarget[] = [{ kind: "global" }, { kind: "global", group: "headerSections" }, { kind: "global", group: "overlaySections" }, ...templates.map(t => ({ kind: "template", id: t.id }) as SectionTarget)];
     for (const target of targets) for (const section of getSections(designRef.current, target)) {
       // A page's built-in part: what it may do, and the same for each piece of Photos and buying.
@@ -998,7 +1028,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       }
       const gaps = getSectionFields(section.type).filter(f => GAP_KEYS.includes(f.key));
       canvas.push({sectionId:section.id,blockId:null,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)]))});
-      for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? "") });
+      const sectionKeys = getSectionFields(section.type).map(f => f.key);
+      for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? ""), style: section.settings.wordStyles?.[field.key], link: linkKeyFor(field.key, sectionKeys) });
       photos.push(...photosOf(section.settings, getSectionFields(section.type), section.id, null));
       scanBlocks(section, resolveSharedBlocks(section.settings[getBlocksKey(section.type)] || section.settings.blocks || [], designRef.current.sharedBlocks || []));
     }
@@ -1319,7 +1350,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (categoryOverlay) { postPreview({ type: "OPEN_OVERLAY", overlay: categoryOverlay }); return; }
     postPreview({ type: "OPEN_OVERLAY", overlay: "close" });
   }, [editingPopup, categoryOverlay, previewStatus, previewUrl]); // eslint-disable-line react-hooks/exhaustive-deps
-  const flashPanelRef = useRef<(selector: string) => void>(() => {});
+  const flashPanelRef = useRef<(selector: string, focusInside?: boolean) => void>(() => {});
+  const wordSchema = { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey };
+  /** The page waits for typing to end before it redraws, so the look of the words being typed is sent on its own. */
+  const wordSection = useRef<string | null>(null);
+  useEffect(() => {
+    const sectionId = wordSection.current, owner = sectionId && findSectionOwner(design, sectionId);
+    if (owner) postPreview({ type: "WORD_STYLE_CSS", sectionId, css: wordStyleCss(sectionId, resolveSectionSharedBlocks(owner.section.settings, design.sharedBlocks || [])) });
+  }, [design]);
   // preview → editor messages
   useEffect(() => {
     const h = (e: MessageEvent) => {
@@ -1350,7 +1388,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if ((d.type === "STUDIO_ELEMENT" || d.type === "ELEMENT_INFO") && typeof d.key === "string") {
         const el: ElementRef = { key: d.key, label: String(d.label || "").slice(0, 120), target: String(d.target || "").slice(0, 300),
           region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, text: String(d.text || "").slice(0, 2000) };
-        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); setMobilePanel("settings"); }
+        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); if (!d.typing) setMobilePanel("settings"); }
         else setSelectedElement(cur => cur?.key === el.key ? { ...cur, ...el, label: cur.label || el.label } : cur);
         return;
       }
@@ -1380,7 +1418,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         }
         // On a phone, tapping the page picks a part and stays on the page (its toolbar is there); the toolbar's
         // Edit (open) brings up the settings. From the other tabs, picking still opens them.
-        setMobilePanel(panel => (d.open || panel !== "preview" ? "settings" : panel));
+        if (!d.typing) setMobilePanel(panel => (d.open || panel !== "preview" ? "settings" : panel));
       }
       if (d.type === "SECTION_MOVE" && d.sectionId && d.beforeId) {
         change(current => applyCanvasAction(current, d, getBlocksKey));
@@ -1450,9 +1488,26 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (d.type === "TEXT_EDIT_START") { inlineEditingRef.current = true; setInlineEditing(typeof d.label === "string" ? d.label : "Text"); }
       if (d.type === "TEXT_EDIT_END") {
         inlineEditingRef.current = false; setInlineEditing(null);
-        setTimeout(() => sendPreviewRef.current(), 0);
+        // Escape: this visit's typing goes as if it never happened, without leaving a step in Undo.
+        if (d.cancelled && d.session) {
+          const key = `typing:${d.session}`;
+          setHist(h => h.lastKey === key && h.past.length ? { ...undo(h), future: [], futureLabels: [], lastKey: undefined } : h);
+        }
+        setTimeout(() => { sendPreviewRef.current(); const next = afterTypingRef.current; afterTypingRef.current = null; if (next) setTimeout(next, 30); }, 0);
       }
-      // Photos on the page (Studio plan phase 1): Replace, Focus point and Description, checked in canvasPhoto.ts.
+      if (d.type === "WORD_STYLE" && typeof d.sectionId === "string" && typeof d.key === "string") {
+        const block = typeof d.blockId === "string" ? d.blockId : null;
+        change(current => applyWordStyle(current, { sectionId: d.sectionId, blockId: block, key: d.key, patch: d.patch }, wordSchema), { label: "Change how words look", coalesce: `typing:${d.session}`, session: true });
+        wordSection.current = d.sectionId;
+        return;
+      }
+      if (d.type === "TEXT_LINK" && typeof d.sectionId === "string" && typeof d.key === "string") {
+        setSectionField({ sectionId: d.sectionId, key: d.key, nonce: Date.now() });
+        setMobilePanel("settings");
+        flashPanelRef.current(`[data-section-field="${CSS.escape(d.key)}"]`, true);
+        return;
+      }
+      // Photos on the page (Studio plan phase 1): Change photo, Move and Describe, checked in canvasPhoto.ts.
       if (d.type === "PHOTO_REPLACE" || d.type === "PHOTO_FOCUS" || d.type === "PHOTO_ALT") {
         const schema = { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey };
         const target = photoTarget(designRef.current, d, schema);
@@ -1493,8 +1548,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         };
         // The preview only sends changed text, so an unchanged draft means the edit was refused (the
         // part moved, or that field can't be typed here): say so instead of letting the words snap back.
-        if (applyInlineText(designRef.current, d, schema) === designRef.current) say("err", "That text couldn't be changed in the preview. Click the part and edit it in the panel on the right.");
-        else change(current => applyInlineText(current, d, schema));
+        if (applyInlineText(designRef.current, d, schema) === designRef.current) say("err", "That text couldn't be changed in the preview. Click the part and edit it in the panel on the left.");
+        else change(current => applyInlineText(current, d, schema), { label: `Edit ${typeof d.label === "string" && d.label ? shopWords(d.label) : "words"}`, coalesce: `typing:${d.session}`, session: true });
       }
       if (d.type === "INLINE_TEXT_UNAVAILABLE") {
         if (d.sectionId) {
@@ -1515,28 +1570,23 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     return () => window.removeEventListener("message", h);
   }, [templates, selectedId, sendPreviewState, sendCopyMap, highlight, change, mode, mediaLib.pickerApi, askText]);
 
-  // Done before a store exists: set while its save runs, so the design is kept before the designer closes.
-  const exitAfterSave = useRef(false);
-  const { busy, lastSaved, liveSyncPaused, saveDraft, publish, discard, recovery, recover, dismissRecovery, conflict, resolveConflict, incoming, resolveIncoming } = useStudioPersistence({
+  const { busy, failed: saveFailed, lastSaved, liveSyncPaused, saveDraft, publish, discard, recovery, recover, dismissRecovery, conflict, resolveConflict, incoming, resolveIncoming } = useStudioPersistence({
     design, savedDraft, published, setSavedDraft, setPublished, workspace,
-    onPersisted: (saved, live) => { onPersisted?.(saved, live); if (exitAfterSave.current) { exitAfterSave.current = false; onExit(); } },
+    onPersisted,
     reset: (next) => { setHist(initHistory(next)); setSelectedId(null); setBlockId(null); },
     restore: next => change(() => normalizeDesign(next, defaults)), say,
     normalize: next => normalizeDesign(next, defaults),
     readPublished,
-    quietDrafts: beforeShop,
+    // A page being written has its own Save; everything else keeps itself once the owner has changed something.
+    autoSave: !draftPage && (beforeShop || hist.past.length > 0 || hist.future.length > 0),
   });
-  // Before a store exists every edit is kept by itself, a moment after the press stops, so nothing is lost and there is
-  // no Save to remember. Exit (Done) saves what is left first.
-  useEffect(() => {
-    if (!beforeShop || !dirtyDraft || busy !== null || inlineEditing || draftPage) return;
-    const timer = setTimeout(() => { void saveDraft(); }, 1200);
-    return () => clearTimeout(timer);
-  }, [beforeShop, design, dirtyDraft, busy, inlineEditing, draftPage]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Ctrl+S, or "Save now" in Find anything: everything saves by itself, so this only hurries it along. */
+  const saveNow = () => { if (dirtyRef.current) void saveDraft(); else say("ok", "Everything is saved already."); };
   // The status pill's hover text: what it means for the shop, and when this tab last saved.
   const statusTitle = beforeShop ? (dirtyDraft ? "Saving your design in a moment." : "Saved. Your store starts with this design.") : [
-    dirtyDraft ? "Your edits are only in this browser tab until you press Save draft. The shop is unchanged."
-      : unpublished ? "Your draft is saved, but shoppers still see the older design until you press Publish."
+    saveFailed ? "We couldn't save just now and keep trying. Keep this page open. Shoppers see no change."
+      : dirtyDraft ? "Saving your changes in a moment. Only you can see them until you press Publish."
+      : unpublished ? "Saved as a private draft. Shoppers see it once you press Publish."
       : "Shoppers see exactly this design.",
     lastSaved ? `${lastSaved.kind === "publish" ? "Published" : "Draft saved"} at ${new Date(lastSaved.at).toLocaleTimeString()}.` : "",
   ].filter(Boolean).join(" ");
@@ -1558,24 +1608,44 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     void refreshPublished(() => alive);
     return () => { alive = false; };
   }, [confirmAction]); // eslint-disable-line react-hooks/exhaustive-deps
-  const exit = () => {
-    if (inlineEditingRef.current) { say("err", "Finish or cancel the preview text edit before leaving Studio."); return; }
-    if (pageBusy) { say("err", "Wait for the page save to finish before leaving Studio."); return; }
-    // Before a store exists, Done saves first and leaves only once the design is kept.
-    if (beforeShop && dirtyDraft && !draftPage) {
-      if (busy !== null) { say("err", "Still saving — press Done again in a moment."); return; }
-      exitAfterSave.current = true;
-      void saveDraft().finally(() => { exitAfterSave.current = false; });
-      return;
-    }
-    if (dirtyDraft || draftPage) {
-      void askConfirm({ title: "Leave without saving?", message: "You have unsaved edits. They stay recoverable on this device, but they are not saved as your draft.", confirmLabel: "Leave Studio" })
-        .then(ok => { if (ok) onExit(); });
-      return;
-    }
-    onExit();
+  const dirtyRef = useRef(dirtyDraft); dirtyRef.current = dirtyDraft;
+  const showHelper = (on: boolean) => {
+    setHelperOpen(on); setHelperDesign(null); setHelperSide("after");
+    if (on) { setAdding(null); setMobilePanel("preview"); setMode("edit"); }
   };
+  // The page picker's short names, said in full: "Product" beside "Shop page" reads as one product.
+  const helperPages = useMemo(() => templates.map(t => ({ ...t, label: /^home$/i.test(t.label) ? "Home page" : t.id === "productPage" ? "Product page" : t.label })), [templates]);
+  const helperCtx = useMemo<SiteCtx | null>(() => (helperOpen ? {
+    design, surface: template.id, pageName: helperPages.find(t => t.id === template.id)?.label || template.label,
+    templates: helperPages, pages, books, settings, words: shopWords, selectedId,
+  } : null), [helperOpen, design, template.id, template.label, helperPages, pages, books, settings, shopWords, selectedId]);
+  /** Leaves for another screen. The last change is kept first; it only asks when that change could not be saved. */
+  const leaveSaved = async (go: () => void) => {
+    if (pageBusy) { say("err", "Wait for the page save to finish before leaving."); return; }
+    if (draftPage) {
+      if (await askConfirm({ title: "Leave without saving this page?", message: "The page you are writing isn't saved yet. It stays recoverable on this device.", confirmLabel: "Leave" })) go();
+      return;
+    }
+    if (dirtyRef.current) {
+      const result = await saveDraft();
+      if (result === "conflict") return;
+      if (result === "failed" && !await askConfirm({ title: "Your last changes aren't saved", message: "We couldn't save them just now. They stay on this device, and you can pick them up again when you come back.", confirmLabel: "Leave anyway" })) return;
+    }
+    go();
+  };
+  const exit = () => { void leaveSaved(onExit); };
 
+  // A card in the chat can open another admin page: this page's changes are saved first, as Exit does.
+  const leaving = (go: () => void) => afterTyping(() => { void leaveSaved(go); });
+  const helperHost = helper && { help: helper.help && { ...helper.help, onOpen: (page: string) => leaving(() => helper.help!.onOpen(page)) },
+    onOpenDraft: (card: Parameters<HelperHost["onOpenDraft"]>[0]) => leaving(() => helper.onOpenDraft(card)), onOpenTab: (tab: string) => leaving(() => helper.onOpenTab(tab)) };
+  /** The chat's yes to publishing: what waits is kept first. Starter words nobody has checked go through the Publish dialog. */
+  const publishFromHelper = async (keep: null | { apply: (d: any) => any; label: string }): Promise<"done" | "no" | "look"> => {
+    if (inlineEditingRef.current) await new Promise<void>(done => afterTyping(done));
+    if (keep) flushSync(() => change(keep.apply, { label: keep.label }));
+    if (sampleSectionList(designRef.current).length) { setConfirmAction("publish"); return "look"; }
+    return await publish() === "ok" ? "done" : "no";
+  };
   // warn on tab close, keyboard shortcuts
   useEffect(() => {
     const before = (e: BeforeUnloadEvent) => { if (dirtyDraft || draftPage || pageBusy || inlineEditingRef.current) { e.preventDefault(); e.returnValue = ""; } };
@@ -1588,6 +1658,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const lastInRail = useRef<Partial<Record<LeftTab, LeftTab>>>({});
   useEffect(() => { lastInRail.current[railHome(leftTab)] = leftTab; }, [leftTab]);
   const selectRailButton = (id: LeftTab) => {
+    if (helperOpen) showHelper(false);
     if (railHome(leftTab) === id) selectRail(leftTab);
     else selectRail(lastInRail.current[id] || id);
   };
@@ -1617,18 +1688,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   const runShortcut = (action: ShortcutAction) => {
     if (busy === "discard") return;
-    if (inlineEditingRef.current && ["save", "undo", "redo", "delete", "duplicate", "moveUp", "moveDown"].includes(action)) {
-      if (action === "save") say("err", "Finish the text edit first: press Done (or Escape to cancel), then save.");
-      return;
-    }
+    if (inlineEditingRef.current && action === "save") { afterTyping(() => shortcutRef.current("save")); return; }
+    if (inlineEditingRef.current && ["undo", "redo", "delete", "duplicate", "moveUp", "moveDown"].includes(action)) return;
     const index = selected ? sections.findIndex(x => x.id === selected.id) : -1;
     switch (action) {
       case "find": setFindOpen(true); break;
       case "save":
         if (leftTab === "pages") break;
-        if (!dirtyDraft) say("ok", "No unsaved changes to save.");
-        else if (busy !== null) say("err", "Still saving — try again in a moment.");
-        else saveDraft();
+        saveNow();
         break;
       case "undo": stepHistory("undo"); break;
       case "redo": stepHistory("redo"); break;
@@ -2026,15 +2093,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   const runAction = (id: string) => {
     switch (id) {
-      case "save": if (dirtyDraft && busy === null) saveDraft(); else say("ok", "No unsaved changes to save."); break;
+      case "save": afterTyping(() => saveNow()); break;
       case "publish":
-        if (inlineEditingRef.current) say("err", "Finish or cancel the preview text edit before publishing.");
-        else if (busy !== null) say("err", "Still saving — try again in a moment.");
+        if (inlineEditingRef.current) afterTyping(() => setConfirmAction("publish"));
         else if (unpublished || dirtyDraft) setConfirmAction("publish"); else say("ok", "Nothing to publish — the live shop already matches this draft.");
         break;
       case "discard":
-        if (inlineEditingRef.current) say("err", "Finish or cancel the preview text edit before discarding.");
-        else if (busy !== null) say("err", "Still saving — try again in a moment.");
+        if (inlineEditingRef.current) afterTyping(() => setConfirmAction("discard"));
         else if (unpublished) setConfirmAction("discard"); else say("ok", "No draft changes to discard.");
         break;
       case "history": setHistoryOpen(true); loadVersions(); break;
@@ -2114,7 +2179,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (p.selectedId) setTimeout(() => highlight(p.selectedId, true, p.blockId), 350);
   };
   const goBackPlace = () => {
-    if (inlineEditingRef.current) { say("err", "Finish or cancel the preview text edit first, then go back."); return; }
+    if (inlineEditingRef.current) { afterTyping(() => goBackPlace()); return; }
     const result = goBack(placeHist, resolvePlace, Date.now());
     if (!result) {
       say("ok", placeHist.back.length ? "The places you were in before are gone, so there is nowhere to go back to." : "Nothing to go back to yet. Back returns you to where you were before your last jump.");
@@ -2690,7 +2755,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       health={<HealthFindings run={runHealth} runKey={healthRun + 1} onResult={setHealthIssues}
         pageLabel={showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label} deviceLabel={REGION_DEVICE_LABELS[device].toLowerCase()}
         designResults={workbench.open && workbench.tab === "health" ? [...designChecks(design), designSize(design)] : []} onShow={showFinding} onFix={fixFinding} site={sitePanel} />}
-      changes={{ rows: changeRows, onJump: jumpHistory, sinceLive, blocked: inlineEditing ? "Finish the text edit in the preview first" : null }}
+      changes={{ rows: changeRows, onJump: jumpHistory, sinceLive, blocked: inlineEditing ? "Finish typing on the page first" : null }}
       setup={{ items: setupItems, onGo: goSetup }} />
   );
   const canvasPanel = (
@@ -2714,6 +2779,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <StudioPreviewFrame deviceWidth={canvasWidth} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
           </StudioPreviewFrame>}
+          {helperDesign && <BeforeAfter side={helperSide} onSide={setHelperSide} />}
           {workbenchPanel}
         </main>
   );
@@ -2825,10 +2891,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     <StudioPickerProvider value={pickerData}>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
-    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel}>
+    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel} data-helper={helperOpen || undefined}>
       {/* top bar */}
       <header className="studio-topbar">
-        <button className={btn} disabled={Boolean(inlineEditing)} onClick={exit}><ArrowLeft size={14} aria-hidden="true" /> <span className="studio-topbar-label">{beforeShop ? "Done" : "Exit"}</span></button>
+        <button className={btn} onClick={() => afterTyping(exit)}><ArrowLeft size={14} aria-hidden="true" /> <span className="studio-topbar-label">{beforeShop ? "Done" : "Exit"}</span></button>
         <TemplatePicker options={pickerList} current={pickerCurrent} onPick={pickPage} />
         <button className={iconBtn} data-studio-find onClick={() => setFindOpen(true)} aria-label="Find anything (Ctrl+K)" title="Find any setting, word, page, section or action (Ctrl+K)"><Search size={15} aria-hidden="true" /></button>
         <div className="studio-device-group flex items-center gap-0.5" role="group" aria-label="Preview size">
@@ -2838,22 +2904,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           ))}
         </div>
 
-        <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.past.length} onClick={() => stepHistory("undo")} aria-label="Undo (Ctrl+Z)" title={hist.past.length ? `Undo: ${undoLabel(hist)} (Ctrl+Z)` : "Nothing to undo"}><Undo2 size={15} /></button>
-        <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.future.length} onClick={() => stepHistory("redo")} aria-label="Redo (Ctrl+Shift+Z)" title={hist.future.length ? `Redo: ${redoLabel(hist)} (Ctrl+Shift+Z or Ctrl+Y)` : "Nothing to redo"}><Redo2 size={15} /></button>
+        <button className={iconBtn} disabled={!hist.past.length} onClick={() => afterTyping(() => stepHistory("undo"))} aria-label="Undo (Ctrl+Z)" title={hist.past.length ? `Undo: ${undoLabel(hist)} (Ctrl+Z)` : "Nothing to undo"}><Undo2 size={15} /></button>
+        <button className={iconBtn} disabled={!hist.future.length} onClick={() => afterTyping(() => stepHistory("redo"))} aria-label="Redo (Ctrl+Shift+Z)" title={hist.future.length ? `Redo: ${redoLabel(hist)} (Ctrl+Shift+Z or Ctrl+Y)` : "Nothing to redo"}><Redo2 size={15} /></button>
         <div className="studio-topbar-gap flex-1" />
-        {/* Two short lines keep the bar on one row; the text still reads "Not saved yet · shop unchanged". */}
+        {/* Every change saves itself, so this says where the work is instead of offering a Save button. */}
         <span className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100" role="status" data-studio-status={dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
           title={statusTitle}>
-          {beforeShop
-            ? <strong>{dirtyDraft || busy === "draft" ? "Saving…" : "Saved"}</strong>
-            : <><strong>{dirtyDraft ? "Not saved yet" : unpublished ? "Saved as draft" : "Live"}</strong><span className="studio-status-sep"> · </span><span>{dirtyDraft || unpublished ? "shop unchanged" : "the shop shows this"}</span></>}
+          <strong>{saveFailed && dirtyDraft ? "Couldn't save" : dirtyDraft && draftPage ? "Not saved yet" : dirtyDraft || busy === "draft" ? "Saving…" : beforeShop ? "Saved" : unpublished ? "Draft saved" : "Published"}</strong>
         </span>
         {!narrow && toDos > 0 && <button type="button" className="studio-todos" data-studio-todos aria-pressed={workbench.open && workbench.tab === "setup"}
           onClick={() => workbench.open && workbench.tab === "setup" ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench("setup")} title="What is left before your shop is ready">{toDos} to-do{toDos === 1 ? "" : "s"}</button>}
-        {!beforeShop && <>
-        <button className={btn} data-studio-save disabled={Boolean(inlineEditing) || !dirtyDraft || busy !== null} onClick={saveDraft}
-          title={inlineEditing ? "Finish the text edit first" : !dirtyDraft ? "Nothing new to save" : "Save your changes without putting them on the shop"}>{busy === "draft" ? "Saving…" : "Save draft"}</button>
-        </>}
+        {helper && !beforeShop && <button type="button" className="studio-ask-helper" data-studio-ask-helper aria-pressed={helperOpen} onClick={() => afterTyping(() => showHelper(!helperOpen))}
+          title="Say what you'd like to change and see it on the page"><HelperLogo size={20} /> <span>Ask the Helper</span></button>}
         {(!narrow || mode === "browse") && <button type="button" className={btn} data-studio-mode-switch aria-pressed={mode === "browse"} onClick={() => setMode(m => m === "edit" ? "browse" : "edit")}
           title={mode === "edit" ? "Use the links and buttons like a shopper. While you edit, clicking the page picks a part to change." : "Go back to changing things. Right now links and buttons work like on your shop."}>{mode === "edit" ? "Try the links" : "Back to editing"}</button>}
         <div className="studio-tools-menu"><span>Studio actions</span><ActionMenu label="Studio actions" actions={[
@@ -2868,11 +2930,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           ...(!narrow ? [{ label: workbench.open ? "Close the Workbench" : "Open the Workbench", icon: <ListChecks size={14} />, onSelect: () => (workbench.open ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench(workbench.tab)) }] : []),
           ...(!narrow ? [{ label: "Screen width and zoom", icon: <Monitor size={14} />, onSelect: () => setViewTools(true) }] : []),
           { label: "Take the tour", onSelect: () => setTipsNonce(n => n + 1) },
-          ...(!beforeShop && unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
+          ...(!beforeShop && unpublished && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
         ]} /></div>
         {!beforeShop && <>
-        <button className={btnPrimary} data-studio-publish disabled={Boolean(inlineEditing) || (!unpublished && !dirtyDraft) || busy !== null} onClick={() => setConfirmAction("publish")}
-          title={inlineEditing ? "Finish the text edit first" : !unpublished && !dirtyDraft ? "No changes to publish yet: the shop already shows this design" : "Review and put your changes on the live shop"}>{busy === "publish" ? "Publishing…" : "Publish"}</button>
+        <button className={btnPrimary} data-studio-publish disabled={(!unpublished && !dirtyDraft && !inlineEditing && !helperDesign) || (busy !== null && busy !== "draft")} onClick={() => afterTyping(() => (helperDesign ? setHelperPublish(n => n + 1) : setConfirmAction("publish")))}
+          title={!unpublished && !dirtyDraft ? "No changes to publish yet: the shop already shows this design" : "Review and put your changes on the live shop"}>{busy === "publish" ? "Publishing…" : "Publish"}</button>
         </>}
       </header>
 
@@ -2880,7 +2942,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       {/* Read aloud when a section is added or removed; the list itself shows no count. */}
       <span className="studio-sr" role="status" data-studio-section-count>{(showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}`}</span>
       <div className="studio-mobile-tabs" role="tablist" aria-label="Studio workspace">{[["outline", "Sections"], ["preview", "Preview"], ["settings", "Edit"]].map(([panel, name]) => <button key={panel} role="tab" aria-selected={mobilePanel === panel} onClick={() => setMobilePanel(panel)}>{name}</button>)}</div>
-      {inlineEditing && <div className="studio-inline-status" role="status">Editing {inlineEditing} in the preview. Finish the text edit or release the spacing handle to keep it; Escape cancels.</div>}
       {recovery && <div className="studio-recovery" role="status"><span>Local edits from {new Date(recovery.savedAt).toLocaleString()}.{recovery.conflict ? " The server draft has changed; recovering will load your local version as unsaved edits." : " Recover your unsaved work?"}</span><SecondaryButton onClick={recover}>Recover local changes</SecondaryButton><SecondaryButton onClick={() => { void askConfirm({ title: "Discard local edits?", message: "The unsaved edits kept on this device will be deleted. This can't be undone.", confirmLabel: "Discard local edits" }).then(ok => { if (ok) dismissRecovery(); }); }}>Discard local recovery</SecondaryButton></div>}
       {liveSyncPaused && <div className="studio-recovery" role="status" data-studio-live-sync-paused><span>Live updates from other tabs are paused. Reload Studio before publishing to be safe.</span></div>}
       {themePreview && <div className="studio-recovery studio-incoming" role="status" data-studio-theme-preview>
@@ -2940,6 +3001,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             <Panel id="studio-canvas" minSize="40%" style={PANEL_STYLE}>{canvasPanel}</Panel>
           </PanelGroup>
         )}
+        {helperHost && helperCtx && <Suspense fallback={null}><StudioHelper host={helperHost} ctx={helperCtx} publishAsked={helperPublish} busy={busy !== null && busy !== "draft"}
+          onPreview={(next) => { setHelperDesign(next && finished(designRef.current, next)); if (next) setHelperSide("after"); }}
+          onPage={id => { setShowGlobal(false); setSelectedId(null); setBlockId(null); setTemplateId(id); }}
+          onShow={id => { highlight(id, true, null); setTimeout(() => highlight(selectedId), 900); }}
+          onKeep={(apply, label) => change(apply, { label })}
+          summary={next => publishSummary(published, next)} onPublish={publishFromHelper} onClose={() => showHelper(false)} /></Suspense>}
       </div>
       </FocusContext.Provider>
       </MediaPickerContext.Provider>
@@ -2986,7 +3053,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         onRestoreAll={(v) => {
           change(() => normalizeDesign(v.design, defaults), { label: `Restore “${versionName(v)}”` });
           setHistoryPreview(null); setHistoryOpen(false);
-          say("ok", `“${versionName(v)}” restored to the draft. Save or Publish when ready.`, undoAction());
+          say("ok", `“${versionName(v)}” restored to your draft. Press Publish to show it to shoppers.`, undoAction());
         }}
         onRestoreItem={(v, item: DiffItem) => {
           change(d => restoreItem(d, normalizeDesign(v.design, defaults), item), { label: `Restore ${item.label}` });
@@ -3022,7 +3089,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               : <>Studio Health checked {template.label} on {REGION_DEVICE_LABELS[device].toLowerCase()} only (other pages and sizes were not checked): {publishHealth.text}</>}
             {(publishHealth.issues > 0 || publishHealth.tips > 0 || (site.report?.totals.issues ?? 0) > 0) && <button type="button" className="studio-link-button" onClick={() => { setConfirmAction(null); openHealth(); }}>Review</button>}
           </p>}
-          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} border-red-300 text-red-700`} disabled={busy !== null || Boolean(inlineEditing) || sampleReview.blocked} title={busy !== null ? "Still saving — wait a moment" : inlineEditing ? "Finish the preview text edit first" : undefined} onClick={() => { if (sampleReview.blocked) return; const action = confirmAction; setConfirmAction(null); action === "publish" ? publish() : discard(); }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
+          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} border-red-300 text-red-700`} disabled={(busy !== null && busy !== "draft") || sampleReview.blocked} onClick={() => { if (sampleReview.blocked) return; const action = confirmAction; setConfirmAction(null); action === "publish" ? publish() : discard(); }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
         </div>
       </Dialog>
       <Dialog open={!!conflict} onClose={() => resolveConflict("cancel")} title="Saved in another tab or device"

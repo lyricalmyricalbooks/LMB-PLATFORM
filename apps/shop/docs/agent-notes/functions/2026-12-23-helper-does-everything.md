@@ -29,3 +29,34 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
 - `shopDo/people.js` finds a visit, ticket or rental by its day and time, or by a name the owner typed. If more than one fits it asks which day, never which person. The client's name is only in the finisher's rows.
 - A visit's finisher carries what the card saw (`start`, `was`) and stops if either changed. Refund amounts come from `cardTaken` and the shop's own cancelling rules, as on the page.
 - `doRequest` (shopAsk.js) takes names with an underscore (`to_day`). It used to drop them.
+
+## Step 7: stock, stockists, invoices and quotes
+
+- `functions/shopDo/stockroom.js` (part `stock`) and `stockists.js` (part `stockists`) only check what was said. The
+  stockroom's records are read in the owner's browser only, so who, which and how much is found by the finisher:
+  `admin/helper/finishStockroom.ts`, `finishStockists.ts` and `finishInvoices.ts`, over `stockroomFind.ts` (matching a
+  name, saving through `stockroomWriteApi`). Each calls the page's own save function; no rule is written twice.
+- They load when a card first needs them (`later` in `finish.ts`): the busy word and whether it can be undone are listed
+  there, and `finishStockroom.test.ts` checks that list against the code.
+- `run` and `undo` get the card's own id. It is the id of what was made (`inv-helper-<id>`, `moveId(id)` for a stockist's
+  row), so a second press files nothing twice and Undo finds it again.
+- **A card that only shows** (`showing`, `yes: ""`): stock, stockists and invoices are answered with a card the AI never
+  sees, not with words from it. A person's name or email may be in the browser's rows, never in the title or the server's
+  `rows`, which go back to the AI.
+- Unpaid sales are billed with one invoice for each product, as an invoice belongs to one product's records.
+- No Undo once an email went, or for a paid or deleted invoice. An invoice in another currency than its product is marked
+  paid on its own page, which asks for the rate.
+- `sale.void` with nothing said means the newest sale; the card shows which one before the yes.
+
+## Step 8: money
+
+- `functions/shopDo/money.js` (part `money`, right `money`) checks what was said; `admin/helper/finishMoney.ts` finds and
+  saves it with the Tax & Bookkeeping pages' own functions. `showMoney.ts` answers `money.show`: a card of the pages' own
+  figures, worked out in the owner's browser, so the AI never sees them.
+- Costs, bills, trips, drives and returns all live in the one Tax centre setting. `books(...)` runs one plan for both the
+  card and the press; `touch` names the entries it changes, and Undo puts just those back, only if nobody changed them since.
+- It writes down what happened. It never pays, files or moves money, and every card about a payment or a return says so.
+- With no period said, `tax.filed` means the oldest finished return not filed yet, and the card shows which one.
+- `share.paid` settles the whole share. If the owner said another amount, the card says what it comes to instead.
+- A trip changed or deleted, and stock written off, have no Undo: they change many entries, or the product's count too.
+- On any card, a row worked out in the browser takes the place of the server's row with the same name (`FinishCard.tsx`).

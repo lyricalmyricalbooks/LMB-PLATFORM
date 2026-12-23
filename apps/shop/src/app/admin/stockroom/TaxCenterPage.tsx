@@ -356,8 +356,8 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           {Array.isArray(loaded) && <CardFeesCard orders={loaded} year={year} taxCenter={records.taxCenter as Record<string, any> | null} onSaved={onTaxCenter} />}
         </>}
         {part === "artists" && <ArtistPayouts records={records} year={year} profit={s.netAfterPayouts} onOpenBook={onOpen ? (bookId) => onOpen("dashboard", { bookId }) : undefined} />}
-        {onTaxCenter && <Dialog open={several} onClose={() => setSeveral(false)} title="Log several at once" size="lg">
-          <CardsAsSections.Provider value={true}><LogSeveralCard taxCenter={records.taxCenter} onSaved={onTaxCenter} /></CardsAsSections.Provider>
+        {onTaxCenter && <Dialog open={several} onClose={() => setSeveral(false)} title="Log several at once" description="One expense per line: date, what it was, amount. Paste from a spreadsheet works too." size="lg">
+          <LogSeveralCard bare taxCenter={records.taxCenter} onSaved={onTaxCenter} />
         </Dialog>}
         {categoryDialog}
       </div>

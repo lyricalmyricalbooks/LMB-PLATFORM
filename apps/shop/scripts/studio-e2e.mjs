@@ -55,6 +55,11 @@ function startAt(query) {
   if (query.startsWith("#designer")) return query + (query.includes("?") ? "&" : "?") + "tab=sections";
   return query + "#designer?tab=sections";
 }
+/** Every change saves itself a moment later (there is no Save draft button): wait for it, like an owner would. */
+async function savedByItself(page) {
+  await page.waitForTimeout(250);
+  await page.locator("[data-studio-status]:not([data-studio-status=\"unsaved\"])").waitFor({ timeout: 10000 });
+}
 async function check(name, viewport, run, query = "", prepare = null) {
   // STUDIO_ONLY="words" runs only the checks whose name contains those words, "a|b" either (local iteration).
   if (process.env.STUDIO_ONLY && !process.env.STUDIO_ONLY.split("|").some(words => name.includes(words))) return;
@@ -162,7 +167,7 @@ await check("preview connects with the unsaved design", desktop, async page => {
   await frame.getByText("Night Pages").first().waitFor({ timeout: 15000 });
 });
 
-await check("add section, undo, redo, save draft", desktop, async page => {
+await check("add section, undo, redo, and the draft saves by itself", desktop, async page => {
   await openAdd(page);
   await page.getByRole("button", { name: /^Newsletter/ }).first().click();
   await expectText(page, "Home · 1 section");
@@ -170,10 +175,10 @@ await check("add section, undo, redo, save draft", desktop, async page => {
   await expectText(page, "Home · 0 sections");
   await page.keyboard.press(`${mod}+Shift+z`);
   await expectText(page, "Home · 1 section");
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const save = (await calls(page)).find(c => c.method === "saveDesign");
-  if (save.args[1]?.publish) throw new Error("Save draft published the design");
+  const save = (await calls(page)).findLast(c => c.method === "saveDesign");
+  if (save.args[1]?.publish) throw new Error("saving by itself published the design");
   if (!save.args[0].design.heroPage.sections.some(s => s.type === "NewsletterSection")) throw new Error("saved draft is missing the new section");
 });
 
@@ -291,7 +296,7 @@ await check("clicking a section in the preview opens its settings", desktop, asy
   await settingsBack(page).waitFor({ timeout: 8000 });
 });
 
-await check("clicking words on the page opens that part's own box for them, and a double click still types", desktop, async page => {
+await check("clicking words on the page opens that part's own box for them, and types", desktop, async page => {
   await previewReady(page);
   const frame = page.frameLocator("iframe").first();
   const title = frame.locator("[data-fm-section] [data-theme-field=title]").first();
@@ -305,12 +310,61 @@ await check("clicking words on the page opens that part's own box for them, and 
   const box = page.locator('[data-section-field="title"]').first();
   await box.waitFor({ timeout: 5000 });
   await page.waitForFunction(() => { const r = document.querySelector('[data-section-field="title"]')?.getBoundingClientRect(); return r && r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 5000 });
-  await title.dblclick();
+  await page.waitForTimeout(200);
   await frame.locator("[data-theme-field=title][contenteditable=true],[data-theme-field=title][contenteditable=plaintext-only]").first().waitFor({ timeout: 5000 });
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("Typed on the page");
   await frame.getByRole("button", { name: "Done", exact: true }).first().click();
   await page.waitForFunction(() => /Typed on the page/.test(document.querySelector('[data-section-field="title"]')?.querySelector("input,textarea,[contenteditable]")?.value ?? document.querySelector('[data-section-field="title"]')?.textContent ?? ""), null, { timeout: 8000 });
+}, "?starter=aurel-editorial");
+
+await check("one click types where it landed, the panel follows, the bar sets how words look, and it all saves by itself", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first();
+  const title = frame.locator("[data-fm-section] [data-theme-field=title]").first();
+  await title.scrollIntoViewIfNeeded();
+  const before = (await title.innerText()).trim();
+  const plain = await title.evaluate(el => ({ size: el.getBoundingClientRect().height, weight: getComputedStyle(el).fontWeight, color: getComputedStyle(el).color }));
+  await title.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(" today");
+  const field = () => page.evaluate(() => { const box = document.querySelector('[data-section-field="title"]'); return box?.querySelector("input,textarea")?.value ?? box?.textContent ?? ""; });
+  // The left panel follows while the caret is still in the words.
+  await page.waitForFunction(() => /today/.test(document.querySelector('[data-section-field="title"]')?.querySelector("input,textarea")?.value ?? ""), null, { timeout: 5000 });
+  const bar = frame.getByRole("toolbar", { name: "Edit preview text" });
+  const over = await bar.evaluate(el => { const b = el.getBoundingClientRect(), t = document.querySelector("[contenteditable]").getBoundingClientRect(); return b.bottom > t.top && b.top < t.bottom; });
+  if (over) throw new Error("the bar covers the words being typed");
+  await bar.getByRole("button", { name: "Bigger" }).click();
+  await bar.getByRole("button", { name: "Accent colour" }).click();
+  await page.waitForTimeout(300);
+  const styled = await title.evaluate(el => ({ zoom: getComputedStyle(el).zoom, color: getComputedStyle(el).color }));
+  if (Number(styled.zoom) <= 1 || styled.color === plain.color) throw new Error(`the look didn't show while typing: ${JSON.stringify(styled)}`);
+  await page.keyboard.type("!");
+  await bar.getByRole("button", { name: "Done" }).click();
+  await savedByItself(page);
+  if (!/today!$/.test((await title.innerText()).trim())) throw new Error(`the page shows "${await title.innerText()}"`);
+  if (!/today!$/.test((await field()).trim())) throw new Error(`the panel shows "${await field()}"`);
+  const saved = JSON.stringify((await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design);
+  if (!saved.includes('"wordStyles":{"title":{"size":"L","color":"accent"}}')) throw new Error("the look of the words wasn't saved");
+  // One visit to the words is one step back.
+  await page.getByRole("button", { name: /^Undo/ }).first().click();
+  await page.waitForTimeout(600);
+  const back = (await title.innerText()).trim();
+  if (back !== before) throw new Error(`one Undo gave "${back}", not "${before}"`);
+  // Escape leaves the words as they were.
+  await title.click();
+  await page.keyboard.type("zzz");
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  if ((await title.innerText()).trim() !== before || /zzz/.test(await field())) throw new Error("Escape kept what was typed");
+  // Pressing Publish with the caret still in the words keeps them.
+  await title.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(" now");
+  await page.locator("[data-studio-publish]").click();
+  await page.getByRole("button", { name: "Publish now" }).waitFor({ timeout: 5000 });
+  if (!/now$/.test((await field()).trim())) throw new Error("Publish lost the words being typed");
 }, "?starter=aurel-editorial");
 
 await check("a slow preview never clears what the owner selected", desktop, async page => {
@@ -458,7 +512,7 @@ await check("More choices holds a section's look, spacing and phone settings, an
   await page.getByRole("switch", { name: "Hide on tablets", exact: true }).waitFor({ timeout: 5000 });
   await openMore(page, "style");
   await page.locator("[data-section-style-key=bgColor] input:not([type=color])").fill("#112233");
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop();
   const section = saved.args[0].design.heroPage.sections.find(s => s.type === "NewsletterSection");
@@ -481,7 +535,7 @@ await check("link and book pickers save the same strings as typed links", deskto
   await page.getByRole("button", { name: /^Add a book: / }).click();
   await page.getByRole("combobox", { name: "Find a book to add" }).fill("paper");
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop();
   const sections = saved.args[0].design.heroPage.sections;
@@ -733,7 +787,7 @@ await check("Arrange on page: a Flexible composition block moves on the grid by 
   const box = frame.locator("[data-studio-grid] [data-grid-block]").first();
   await box.waitFor({ timeout: 10000 });
   const lastDesign = async () => {
-    await page.getByRole("button", { name: "Save draft" }).click();
+    await savedByItself(page);
     await page.waitForTimeout(400);
     return (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
   };
@@ -771,7 +825,7 @@ await check("Arrange on page: a Flexible composition block moves on the grid by 
 await check("Brand kit: a logo's colour becomes a palette, the canvas previews it, Apply is one undoable change", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const lastDesign = async () => {
-    await page.getByRole("button", { name: "Save draft" }).click();
+    await savedByItself(page);
     await page.waitForTimeout(400);
     return (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
   };
@@ -808,7 +862,7 @@ await check("Brand kit: a logo's colour becomes a palette, the canvas previews i
   if (!String(saved.logoUrl || "").includes("example.invalid")) throw new Error("the uploaded logo was not set");
   if ((saved.heroPage?.sections || []).length !== homeBefore) throw new Error("Keep my Home page changed Home");
   if (!(saved.colorSchemes || []).some(s => s.id === "brand-accent")) throw new Error("no Brand colour scheme");
-  await page.getByRole("button", { name: /^Undo/ }).click();
+  await page.getByRole("button", { name: /^Undo/ }).first().click();
   saved = await lastDesign();
   if (saved.backgroundColor === "#faf8f4") throw new Error("Undo did not take the brand kit back");
 });
@@ -846,7 +900,7 @@ await check("Block picker: pointing at a block tries it on the page, clicking ad
   await page.waitForFunction(() => document.querySelector("button[aria-label^='Undo']")?.getAttribute("title")?.includes("Add Picture"), null, { timeout: 5000 });
   await frame.locator("[data-fm-block='__studio-block-candidate']").waitFor({ state: "detached", timeout: 10000 });
   const lastDesign = async () => {
-    await page.getByRole("button", { name: "Save draft" }).click();
+    await savedByItself(page);
     await page.waitForTimeout(400);
     return (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
   };
@@ -886,7 +940,7 @@ await check("Copy block in one section and paste it into another section of the 
   await addComposition();
   await page.locator("[data-studio-section-blocks]").getByRole("button", { name: "Paste copied block" }).click();
   await page.waitForFunction(() => document.querySelector("button[aria-label^='Undo']")?.getAttribute("title")?.includes("Paste block"), null, { timeout: 5000 });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForTimeout(400);
   const sections = (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design.heroPage.sections.filter(s => s.type === "CompositionSection");
   if (sections.length !== 2) throw new Error(`expected two compositions, got ${sections.length}`);
@@ -1080,7 +1134,7 @@ await check("reusable list: FAQ questions saved as a list show in a second FAQ s
   await openMore(page, "reuse");
   await page.getByLabel("Show a saved list here").selectOption({ label: "Shipping questions (2)" });
   await expectText(page, "Shown in 1 other place too");
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const design = await page.evaluate(() => window.__studioFixture.calls.filter(c => c.method === "saveDesign").pop().args[0].design);
   const faqs = design.heroPage.sections.filter(s => s.type === "FAQSection");
@@ -1128,7 +1182,7 @@ await check("Design scales: a heading scale reaches the preview and a section's 
   await page.getByRole("dialog").getByRole("button", { name: /^Newsletter/ }).first().click();
   await openMore(page, "layout");
   await page.locator("[data-section-style-key=spacingStep] select").selectOption("l");
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
   if (saved.typeScale !== "perfect-fourth") throw new Error("the type scale was not saved");
@@ -1160,7 +1214,7 @@ await check("a new colour scheme reaches a section in the preview, and deleting 
     const el = document.querySelector(`[data-fm-section][data-scheme="${schemeId}"]`);
     return el && getComputedStyle(el).getPropertyValue("--bg-color").trim() === "#ffdde1";
   }, id, { timeout: 10000 });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
   if (!saved.colorSchemes?.some(s => s.id === id && s.name === "Zine pink" && s.v === 2)) throw new Error("saved draft is missing the new scheme");
@@ -1200,9 +1254,9 @@ await check("a Newsletter in the Pop-up group opens as a pop-up in the preview a
   await page.getByRole("dialog").getByRole("button", { name: /^Newsletter/ }).first().click();
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[role=dialog][data-studio-label='Pop-up'] [data-fm-section]").first().waitFor({ state: "visible", timeout: 10000 });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const save = (await calls(page)).find(c => c.method === "saveDesign");
+  const save = (await calls(page)).findLast(c => c.method === "saveDesign");
   if (!save.args[0].design.overlaySections?.some(s => s.type === "NewsletterSection")) throw new Error("the pop-up section was not saved to overlaySections");
   if (save.args[0].design.heroPage?.sections?.some(s => s.type === "NewsletterSection")) throw new Error("the pop-up section also landed on the page");
 });
@@ -1235,7 +1289,7 @@ async function openFooterPanel(page, piece = "") {
   if (piece) await page.locator(`[data-piece-row=${piece}] .studio-tree-label`).click();
 }
 const savedDraft = async page => {
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   return (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
 };
@@ -1418,9 +1472,9 @@ await check("Add section tries a section on the page while pointing at it, and a
   await library.locator("[data-library-type=PraiseQuotesSection] .studio-library-card").click();
   await expectText(page, "Home · 1 section");
   await frame.locator("[data-fm-section='__studio-candidate']").waitFor({ state: "detached", timeout: 10000 });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const save = (await calls(page)).find(c => c.method === "saveDesign");
+  const save = (await calls(page)).findLast(c => c.method === "saveDesign");
   const saved = save.args[0].design.heroPage.sections;
   if (!saved.some(s => s.type === "PraiseQuotesSection")) throw new Error("the section was not added");
   if (JSON.stringify(save.args[0].design).includes("__studio-candidate")) throw new Error("the try-on candidate leaked into the saved draft");
@@ -1437,9 +1491,9 @@ await check("Add section shows designs by kind, and a design adds its own settin
   await card.hover();
   await library.getByText("Showing Short banner on the page").waitFor({ timeout: 5000 });
   await card.click();
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const hero = (await calls(page)).find(c => c.method === "saveDesign").args[0].design.heroPage.sections.find(s => s.type === "HeroSection");
+  const hero = (await calls(page)).findLast(c => c.method === "saveDesign").args[0].design.heroPage.sections.find(s => s.type === "HeroSection");
   if (hero?.settings?.height !== "small" || hero?.settings?.align !== "left") throw new Error(`design settings not added: ${JSON.stringify(hero?.settings)}`);
 });
 
@@ -1466,9 +1520,9 @@ await check("Layout and Colours in a section's settings change it, and its bar o
   await expectText(page, "Your words and photos came along", 10000);
   await openMore(page, "style");
   await page.locator("[data-section-style-key=colorSchemeId] select").selectOption({ label: "Paper (light)" });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const sections = (await calls(page)).find(c => c.method === "saveDesign").args[0].design.heroPage.sections;
+  const sections = (await calls(page)).findLast(c => c.method === "saveDesign").args[0].design.heroPage.sections;
   const split = sections.find(s => s.type === "SplitOpeningSection");
   if (!split) throw new Error(`layout not changed: ${sections.map(s => s.type).join(", ")}`);
   if (!split.settings?.colorSchemeId) throw new Error(`colours not set: ${JSON.stringify(split.settings)}`);
@@ -1501,12 +1555,12 @@ await check("+ Add section between two sections opens Add section at that spot",
   await page.locator("[data-studio-library]").getByText(/position 2 of 3/).waitFor({ timeout: 5000 });
 });
 
-await check("a starter's photo on the page: Focus point and Description save to that photo", desktop, async page => {
+await check("a starter's photo on the page: Move and Describe save to that photo", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   const photo = frame.locator("[data-fm-section] img[src='/starters/tobin/pair.jpg']").first();
   await photo.click({ timeout: 15000 });
-  await frame.getByRole("button", { name: "Focus point" }).click({ timeout: 5000 });
+  await frame.getByRole("button", { name: "Move the photo" }).click({ timeout: 5000 });
   const layer = await frame.locator("[data-studio-focus]").boundingBox();
   await page.mouse.click(layer.x + layer.width * 0.25, layer.y + layer.height * 0.75);
   await expectText(page, "always shows", 5000);
@@ -1514,9 +1568,9 @@ await check("a starter's photo on the page: Focus point and Description save to 
   const ask = page.getByRole("dialog", { name: "Describe this photo" });
   await ask.getByRole("textbox").fill("A blue leather shoulder bag");
   await ask.getByRole("button", { name: "Save description" }).click();
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const sections = (await calls(page)).find(c => c.method === "saveDesign").args[0].design.heroPage.sections;
+  const sections = (await calls(page)).findLast(c => c.method === "saveDesign").args[0].design.heroPage.sections;
   const split = sections.find(s => s.settings?.imageUrl === "/starters/tobin/pair.jpg");
   if (split?.settings?.imageUrl__focalX !== 25 || split?.settings?.imageUrl__focalY !== 75) throw new Error(`focus not saved: ${JSON.stringify(split?.settings)}`);
   if (split.settings.imageAlt !== "A blue leather shoulder bag") throw new Error(`description not saved: ${split.settings.imageAlt}`);
@@ -1542,9 +1596,9 @@ await check("a section title on book pages connects to a custom book field", des
   await page.locator("[data-connected-field='book.custom.series']").getByText("Connected to Book › Series").waitFor({ timeout: 5000 });
   const frame = page.frameLocator("iframe").first();
   await frame.getByText("The Night Series").first().waitFor({ timeout: 10000 });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const save = (await calls(page)).find(c => c.method === "saveDesign");
+  const save = (await calls(page)).findLast(c => c.method === "saveDesign");
   const sec = save.args[0].design.productPage.sections.find(s => s.type === "TextContentSection");
   if (sec?.settings?.title?.$dyn !== "book.custom.series") throw new Error(`not connected: ${JSON.stringify(sec?.settings?.title)}`);
 }, "#designer?t=productPage");
@@ -1563,9 +1617,9 @@ await check("a new book page template gets its own sections and is listed in the
   await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
   const frame = page.frameLocator("iframe").first();
   await frame.getByText("New releases every month").first().waitFor({ timeout: 10000 });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const design = (await calls(page)).find(c => c.method === "saveDesign").args[0].design;
+  const design = (await calls(page)).findLast(c => c.method === "saveDesign").args[0].design;
   if (!design.alternateTemplates?.productPage?.some(t => t.id === "poetry")) throw new Error("template not registered");
   if (!design["productPage~poetry"]?.sections?.some(s => s.type === "PromoStripSection")) throw new Error("section not on the template");
   if (design.productPage?.sections?.some(s => s.type === "PromoStripSection")) throw new Error("section leaked onto the default template");
@@ -1601,16 +1655,16 @@ await check("a category gives every product in it a product page layout", deskto
   await dialog.locator("[data-category-product-layout]").selectOption("poetry");
   if (shots) await dialog.screenshot({ path: `${shots}/category-product-layout.png` });
   await dialog.getByRole("button", { name: "Apply category details" }).click();
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const design = (await calls(page)).find(c => c.method === "saveDesign").args[0].design;
+  const design = (await calls(page)).findLast(c => c.method === "saveDesign").args[0].design;
   if (!(design.categories || []).some(c => c && c.productTemplateId === "poetry")) throw new Error(`no category layout saved: ${JSON.stringify(design.categories)}`);
 }, "#designer?t=productPage");
 
 // Product page as parts (22 December 2026): "Photos and buying" and its pieces, with sections anywhere around it.
 const productDesign = async page => {
   await page.evaluate(() => { window.__studioFixture.calls.length = 0; });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   return (await calls(page)).filter(c => c.method === "saveDesign").at(-1).args[0].design;
 };
@@ -1827,9 +1881,9 @@ await check("a save in another tab shows a live banner, and both sets of changes
   await banner.getByRole("button", { name: "Bring in theirs, keep mine" }).click();
   await banner.waitFor({ state: "detached", timeout: 5000 });
   await expectText(page, "Home · 1 section");
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const save = (await calls(page)).find(c => c.method === "saveDesign");
+  const save = (await calls(page)).findLast(c => c.method === "saveDesign");
   if (save.args[0].design.accentColor !== "#123456") throw new Error("their accent colour was lost");
   const kept = (save.args[0].design.heroPage.sections || []).map(x => x.type);
   if (kept.length !== 1 || kept[0] !== "NewsletterSection") throw new Error(`Home sections saved as ${kept.join(", ")}`);
@@ -1857,7 +1911,7 @@ await check("a save conflict keeps both tabs' other changes, and a conflict duri
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await page.getByRole("button", { name: "Publish now" }).click();
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const publish = (await calls(page)).find(c => c.method === "saveDesign");
+  const publish = (await calls(page)).findLast(c => c.method === "saveDesign");
   if (!publish.args[1].publish) throw new Error("expected a publish");
   if (publish.args[0].design.accentColor !== "#123456") throw new Error("their accent colour was lost");
   const kept = (publish.args[0].design.heroPage.sections || []).map(x => x.type);
@@ -2035,7 +2089,7 @@ await check("Draft a section with AI: the draft shows on the page, Add to page s
   if (!(await frame.getByText("Shipping, simply").first().isVisible())) throw new Error("pointing at a block took the AI draft off the page");
   if ((await calls(page)).some(c => c.method === "saveDesign")) throw new Error("a draft was saved before Add to page");
   await draft.getByRole("button", { name: "Add to page" }).click();
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
   const faqs = (saved.heroPage?.sections || []).filter(x => x.type === "FAQSection" && x.settings.title === "Shipping, simply");
@@ -2074,7 +2128,7 @@ await check("Draft with AI: Show 3 versions offers three to pick from, and A who
   await frame.getByText("Asked often").first().waitFor({ timeout: 10000 });
   await draft.getByRole("button", { name: "Add to page" }).click();
   await expectText(page, "Added the 2 sections the AI drafted");
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
   const list = saved.heroPage?.sections || [];
@@ -2156,7 +2210,7 @@ await check("Site styles shows the starter's own colour versions, a hidden one i
   if (await page.locator("[data-site-palette]").count()) throw new Error("the separate palettes still show for a starter website");
   await colours.locator("[data-starter-style='night']").click();
   await colours.locator("[data-starter-style='night'][aria-checked=true]").waitFor({ timeout: 5000 });
-  await page.locator("[data-studio-status=\"unsaved\"]").waitFor({ timeout: 5000 });
+  await page.locator("[data-studio-status]:not([data-studio-status=\"live\"])").waitFor({ timeout: 5000 });
   const f = page.frames().find(fr => fr !== page.mainFrame() && fr.url().includes("preview=true"));
   await page.waitForTimeout(1500);
   const bg = await f.evaluate(() => getComputedStyle(document.querySelector("[data-fm-store]") || document.body).backgroundColor);
@@ -2177,7 +2231,7 @@ await check("a new version of the shop's starter: told once, previewed in the ca
   await panel.locator("[data-look-update-preview]").click();
   await page.locator("[data-studio-theme-preview]").waitFor({ timeout: 3000 });
   if (await page.getByRole("dialog", { name: "Compare with the starter" }).count()) throw new Error("the window stayed over the preview");
-  if (await page.locator("[data-studio-status=\"unsaved\"]").count()) throw new Error("previewing the new version changed the draft");
+  if (await page.locator("[data-studio-status=\"unsaved\"]").count() || (await calls(page)).some(c => c.method === "saveDesign")) throw new Error("previewing the new version changed the draft");
   await page.locator("[data-studio-theme-preview]").getByRole("button", { name: "Stop preview" }).click();
   await page.getByRole("button", { name: "Studio actions" }).click();
   await page.getByRole("menuitem", { name: "Version history" }).click();
@@ -2278,7 +2332,7 @@ await check("Schedule publishing saves a campaign in Toronto time and lists it, 
   await dialog.locator("[data-schedule-id]").first().waitFor({ timeout: 5000 });
   const add = (await calls(page)).find(c => c.method === "addThemeSchedule");
   if (add?.args[0].startAt !== "2031-03-02T14:00:00.000Z" || add?.args[0].endAt !== "2031-03-09T22:30:00.000Z") throw new Error(`saved ${JSON.stringify(add?.args[0])}`);
-  if ((await calls(page)).some(c => c.method === "saveDesign")) throw new Error("scheduling published or saved the draft");
+  if ((await calls(page)).some(c => c.method === "saveDesign" && c.args[1]?.publish)) throw new Error("scheduling published the draft");
   await dialog.locator("[data-schedule-id]").first().getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("dialog", { name: /^Cancel “/ }).getByRole("button", { name: "Cancel schedule" }).click();
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "cancelThemeSchedule"));
@@ -2637,7 +2691,7 @@ await check("Escape cancels a spacing drag even when Studio had the keyboard foc
   await page.getByRole("button", { name: "Drag the spacing on the page" }).click();
   const handle = frame.locator('[role=slider][data-spacing-key="paddingBottom"]').first();
   await handle.waitFor({ timeout: 5000 });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const saved = () => page.evaluate(() => window.__studioFixture.calls.filter(c => c.method === "saveDesign").pop().args[0].design.heroPage.sections[0].settings.paddingBottom);
   const start = await saved();
@@ -2649,7 +2703,7 @@ await check("Escape cancels a spacing drag even when Studio had the keyboard foc
   await page.keyboard.press("Escape");
   await page.mouse.up();
   await page.waitForTimeout(800);
-  if (!(await page.getByRole("button", { name: "Save draft" }).isDisabled())) throw new Error("Escape did not cancel the drag: the padding change was kept");
+  if (await page.locator("[data-studio-status=\"unsaved\"]").count()) throw new Error("Escape did not cancel the drag: the padding change was kept");
   if (await saved() !== start) throw new Error("the cancelled drag was saved");
 });
 
@@ -2771,12 +2825,12 @@ await check("View website opens the shop in a new tab with the draft and says wh
   await page.getByRole("button", { name: "Studio actions" }).click();
   const [tab] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("menuitem", { name: "View website" }).click()]);
   if (!/[?&]preview=true/.test(tab.url())) throw new Error(`View website opened ${tab.url()}`);
-  await tab.locator('[data-draft-preview-banner="unsaved"]').waitFor({ timeout: 30000 });
-  // The newsletter section exists only in the unsaved draft, so seeing it proves the tab shows the draft.
+  await tab.locator('[data-draft-preview-banner]').waitFor({ timeout: 30000 });
+  // The newsletter section exists only in the draft, so seeing it proves the tab shows the draft.
   const added = await page.evaluate(() => document.querySelector("iframe")?.contentDocument?.querySelector("[data-fm-section]")?.getAttribute("data-fm-section"));
   if (!added) throw new Error("the canvas has no section to look for");
   await tab.locator(`[data-fm-section="${added}"]`).waitFor({ timeout: 15000 });
-  await page.getByRole("button", { name: "Save draft" }).click();
+  await savedByItself(page);
   await tab.locator('[data-draft-preview-banner="draft"]').waitFor({ timeout: 15000 });
   if (shots) await tab.screenshot({ path: join(shots, "View-website-tab.png") }).catch(() => {});
   await tab.close();
@@ -3069,7 +3123,7 @@ await check("a computer opens on the computer preview", desktop, async page => {
 }, FIRST_VISIT);
 
 // On a phone the workspaces are one sideways row; the open one (Media is the last) used to sit off screen.
-await check("editing on a phone: tap picks a part and stays on the page, tap again types, Edit opens its settings", { width: 390, height: 844, touch: true }, async page => {
+await check("editing on a phone: a tap on words types in them and stays on the page, Edit opens the part's settings", { width: 390, height: 844, touch: true }, async page => {
   await previewReady(page);
   await page.getByRole("tab", { name: "Preview", exact: true }).first().click();
   if (await page.locator(".studio-zoom").isVisible()) throw new Error("the zoom picker still takes room on a phone");
@@ -3077,10 +3131,10 @@ await check("editing on a phone: tap picks a part and stays on the page, tap aga
   const title = frame.locator("[data-fm-section] [data-theme-field=title]").first();
   await title.scrollIntoViewIfNeeded();
   await title.tap();
-  await frame.locator("[role=toolbar]").first().waitFor({ timeout: 5000 });
-  if (await page.getByRole("tab", { name: "Preview", exact: true }).first().getAttribute("aria-selected") !== "true") throw new Error("the first tap left the page");
-  await title.tap();
   await frame.locator("[contenteditable=true],[contenteditable=plaintext-only]").first().waitFor({ timeout: 5000 });
+  if (await page.getByRole("tab", { name: "Preview", exact: true }).first().getAttribute("aria-selected") !== "true") throw new Error("the tap left the page");
+  const bar = await frame.getByRole("toolbar", { name: "Edit preview text" }).evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top > innerHeight / 2; });
+  if (!bar) throw new Error("the bar isn't along the bottom of the page");
   await page.keyboard.press("Escape");
   await frame.getByRole("button", { name: "Edit", exact: true }).first().tap();
   await page.waitForFunction(() => document.querySelector('[role=tab][aria-selected=true]')?.textContent?.trim() === "Edit", null, { timeout: 5000 });
@@ -3492,6 +3546,40 @@ await check("Make it yours lists what is still sample; Show me opens it and Keep
   await page.getByRole("menuitem", { name: "Keep these words and pictures" }).click();
   await sample.waitFor({ state: "detached", timeout: 3000 });
 }, "?starter=starter-larder#designer?tab=essentials&yours=1");
+
+// Ask the Helper (23 December 2026): a change said in words shows on the page at once and is in no draft until Keep it;
+// each has its own Undo, Before shows the page as it was, and one yes in the chat publishes. The answers are the fixture's.
+const helperChat = page => page.locator("[data-studio-helper]");
+const askHelper = async (page, words) => { const box = helperChat(page).locator(".hp-input"); await box.fill(words); await box.press("Enter"); };
+const pageColour = async page => (await previewFrame(page)).evaluate(() => [...document.querySelectorAll("style")].map(s => /--bg-color:\s*(#\w+)/.exec(s.textContent)?.[1]).find(Boolean));
+await check("Ask the Helper changes the page, waits for Keep it, and publishes on one yes", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const start = await pageColour(page);
+  const until = async (test, what) => { for (let i = 0; i < 40; i++) { if (test(await pageColour(page))) return; await page.waitForTimeout(150); } throw new Error(what); };
+  await page.locator("[data-studio-ask-helper]").click();
+  await askHelper(page, "Make it warmer");
+  await helperChat(page).locator("[data-helper-changes]").waitFor({ timeout: 8000 });
+  await until(c => c !== start, "the page didn't change");
+  await page.waitForTimeout(2500);
+  if ((await calls(page)).some(c => c.method === "saveDesign")) throw new Error("the waiting change was saved into the draft");
+  const compare = page.locator("[data-studio-before-after]");
+  await compare.getByRole("button", { name: "Before" }).click();
+  await until(c => c === start, "Before doesn't show the page as it was");
+  await compare.getByRole("button", { name: "After" }).click();
+  await helperChat(page).getByRole("button", { name: /^Undo:/ }).click();
+  await until(c => c === start, "Undo didn't put the page back");
+  await askHelper(page, "Make it warmer");
+  await helperChat(page).getByRole("button", { name: "Keep it" }).click();
+  await helperChat(page).locator("[data-helper-kept]").waitFor();
+  await until(c => c !== start, "keeping it lost the change");
+  await page.locator("button[aria-label^=Undo]").first().click();
+  await until(c => c === start, "the designer's own Undo didn't take it back in one step");
+  await askHelper(page, "Make it warmer and publish it");
+  await helperChat(page).locator("[data-helper-publish]").getByRole("button", { name: "Yes, publish" }).click();
+  await helperChat(page).locator("[data-helper-published]").waitFor({ timeout: 8000 });
+  const live = await page.evaluate(() => window.__studioFixture.settings.design?.backgroundColor);
+  if (live?.toLowerCase() !== "#f8e9d6") throw new Error(`shoppers don't see it (${live})`);
+}, "?helper=1#designer?tab=sections");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));

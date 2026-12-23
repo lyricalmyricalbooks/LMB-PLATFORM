@@ -8,7 +8,7 @@
 const shopDo = require("./shopDo");
 
 const KINDS = {
-  price: "Prices", sale: "Sales", code: "Discount codes", stock: "Stock counts", words: "Names, descriptions and search words", draft: "New drafts, copies and sizes",
+  price: "Prices", sale: "Sales", code: "Discount codes", stock: "Stock counts, sales by hand and supplier orders", stockroom: "Stockists, invoices and quotes", money: "Costs, bills and tax records", words: "Names, descriptions and search words", draft: "New drafts, copies and sizes",
   group: "Collections, tags and what goes together", order: "Notes on orders", customer: "Customer groups, tags and notes", booking: "Bookings, services, opening hours and your team's days", ways: "Events, rentals, donations and memberships",
   site: "Your website's draft", setting: "Shop details, policies and marketing switches",
   handle: "Holding orders, handing them over and returns", review: "Reviews and answers to them",

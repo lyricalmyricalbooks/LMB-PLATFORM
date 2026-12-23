@@ -5,6 +5,7 @@ import { change } from "./overviewInsights";
 import { SHOP_TZ } from "../../lib/shopDay";
 import { readinessProgress, readinessSummary, type ReadinessItem } from "../launchReadiness";
 import { jumpWhenShown } from "../settingsLayout";
+import { useShopWords } from "../shopWords";
 import { Banknote, Bell, BookOpen, CalendarDays, Gift, Inbox, Package, PackageOpen, ShieldCheck, ShoppingBag, Sparkles, Star, Users, Wrench, type LucideIcon } from "lucide-react";
 import type { Change } from "./overviewChanges";
 import { MONEY_SIGN } from "../moneySign";
@@ -213,7 +214,9 @@ const JOB_LOOK: Record<string, [LucideIcon, "mint" | "sky" | "lilac" | "apricot"
   Fees: [Banknote, "mint"], Waitlist: [Users, "lilac"], Calendar: [CalendarDays, "sky"], "Tidy up": [Sparkles, "sky"], Setup: [Wrench, "sky"],
 };
 function JobPicture({ kind }: { kind?: string }) {
-  const [Icon, tone] = (kind && JOB_LOOK[kind]) || [Bell, "apricot" as const];
+  const w = useShopWords();
+  const [own, tone] = (kind && JOB_LOOK[kind]) || [Bell, "apricot" as const];
+  const Icon = own === BookOpen && w("Books") !== "Books" ? ShoppingBag : own;
   return <span className="rp-home-job-pic" data-tone={tone} aria-hidden="true"><Icon size={18} strokeWidth={1.9} /></span>;
 }
 

@@ -25,12 +25,12 @@ export function DownloadChoices({ open, onClose, onDownload }: { open: boolean; 
         <PrimaryButton disabled={!!problem} onClick={() => onDownload(choice)}>Download</PrimaryButton>
       </>}>
       <div className="rp-stack" style={{ gap: 16 }} data-download-choices>
-        <fieldset className="rp-stack" style={{ gap: 8, border: 0, margin: 0, padding: 0 }}>
-          <legend className="rp-label" style={{ marginBottom: 8 }}>What to include</legend>
+        <fieldset className="dl-parts">
+          <legend className="rp-label">What to include</legend>
           {parts.map((p) => (
-            <div key={p.id}>
+            <div key={p.id} data-on={choice.parts.includes(p.id) || undefined}>
               <Checkbox label={p.label} checked={choice.parts.includes(p.id)} onChange={(e) => toggle(p.id, e.target.checked)} />
-              <p className="rp-hint" style={{ margin: "2px 0 0 28px" }}>{p.hint}</p>
+              <p className="rp-hint">{p.hint}</p>
             </div>
           ))}
         </fieldset>

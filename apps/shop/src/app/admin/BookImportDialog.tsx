@@ -1,7 +1,7 @@
 import { correctionSheet, importIssues } from "./importCorrections";
 import { fileKey, matchSession, packMatches, unpackMatches } from "./catalogueDraft";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, Globe, Upload } from "lucide-react";
 import { adminApi } from "./api";
 import { IMPORT_COLUMNS, parseCsv, type ImportField, type ImportPlan } from "./catalogImport";
 import { ImportPreviewRows, MAX_FILE_BYTES, noteWords } from "./importPreview";
@@ -226,16 +226,10 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
         {!results && <>
           {/* Once a file is chosen, the how-to and the address box step aside so the preview sits near the top. */}
           {!fileName && earlierRun && <ImportTakeBack run={earlierRun} onDone={() => onDone([])} />}
-          {!fileName && <>
-          <ul className="rp-hint" style={{ margin: 0, paddingLeft: 18 }}>
-            <li>{w("Easiest: in Books, open")} <strong>⋯ More catalog actions › Export…</strong>, edit the file in Excel, Numbers or Google Sheets and import it back here, as Excel or CSV.</li>
-            <li>{w("Books are matched by")} <strong>ID</strong>, then <strong>{keepOptions ? "barcode" : "ISBN"}</strong>, then <strong>SKU</strong>. Rows that match nothing become <strong>{w("new draft books")}</strong>.</li>
-            <li>{w("A blank cell keeps what the book has now. To end a sale, type 0 in Sale price. Stock numbers are only written when you choose “Set stock to the file's numbers”. Extra image URLs are separated with “|”.")}</li>
-            <li>{w("Import never publishes. Publish new books from the catalog afterwards; it checks each one first.")}</li>
-            <li><strong>Bring your shop with you:</strong> {w("choose the product export from your old shop as it is. Books, photos and editions come over as new drafts.")}</li>
-          </ul>
-          <p className="rp-hint" style={{ margin: 0 }}>Columns it reads: {shown.map(c => c.label).join(", ")}. Categories are separated with “;”.</p>
-          </>}
+          <div className={fileName ? undefined : "imp-ways"}>
+          <section className={fileName ? undefined : "imp-way"} data-tone="sky" aria-label="From a file">
+          {!fileName && <h3><span className="rp-card-mark" data-tone="sky" aria-hidden="true"><FileSpreadsheet size={18} /></span>From a file</h3>}
+          {!fileName && <p>{w("A spreadsheet, or the product export from your old shop just as it is.")}</p>}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <input ref={fileRef} type="file" accept={SPREADSHEET_ACCEPT} hidden aria-label="Spreadsheet file"
               onChange={e => { choose(e.target.files?.[0]); e.target.value = ""; }} />
@@ -249,12 +243,26 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
             {fileName && <span className="rp-mono" style={{ overflowWrap: "anywhere" }}>{fileName}</span>}
             {book && <SheetChoice sheets={book.sheets} sheet={book.sheet} disabled={busy} onChange={(s) => choose(book.file, readNotes, s)} />}
           </div>
-          {book && <FirstRows text={book.text} />}
+          </section>
           {/* Plan 23.11: the same address box as setup's Books page, for products found after the shop opened. */}
-          {!fileName && <div className="rp-stack" style={{ borderTop: "var(--rp-hair) solid var(--rp-border)", paddingTop: 12 }}>
-            <p className="rp-hint" style={{ margin: 0 }}>{w("Or bring your books straight from your old shop's web address: no file needed.")}</p>
+          {!fileName && <section className="imp-way" data-tone="mint" aria-label="From your old shop">
+            <h3><span className="rp-card-mark" data-tone="mint" aria-hidden="true"><Globe size={18} /></span>From your old shop</h3>
+            <p>{w("Bring your books straight from its web address. No file needed.")}</p>
             <OldShopAddressForm read={readOldShopAddress} onRead={(file, notes) => choose(file, notes)} disabled={busy} primary={false} />
-          </div>}
+          </section>}
+          </div>
+          {!fileName && <details className="imp-how">
+            <summary>How your file is read</summary>
+            <ul>
+            <li>{w("Easiest: in Books, open")} <strong>⋯ More catalog actions › Export…</strong>, edit the file in Excel, Numbers or Google Sheets and import it back here, as Excel or CSV.</li>
+            <li>{w("Books are matched by")} <strong>ID</strong>, then <strong>{keepOptions ? "barcode" : "ISBN"}</strong>, then <strong>SKU</strong>. Rows that match nothing become <strong>{w("new draft books")}</strong>.</li>
+            <li>{w("A blank cell keeps what the book has now. To end a sale, type 0 in Sale price. Stock numbers are only written when you choose “Set stock to the file's numbers”. Extra image URLs are separated with “|”.")}</li>
+            <li>{w("Import never publishes. Publish new books from the catalog afterwards; it checks each one first.")}</li>
+            <li><strong>Bring your shop with you:</strong> {w("choose the product export from your old shop as it is. Books, photos and editions come over as new drafts.")}</li>
+            <li>Columns it reads: {shown.map(c => c.label).join(", ")}. Categories are separated with “;”.</li>
+            </ul>
+          </details>}
+          {book && <FirstRows text={book.text} />}
         </>}
 
         {conflict && initialFile && !results && <SecondaryButton disabled={busy} onClick={() => {

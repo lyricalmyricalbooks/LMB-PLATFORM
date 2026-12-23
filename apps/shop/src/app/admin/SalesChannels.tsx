@@ -8,15 +8,29 @@ import {
   CHANNELS, PLACE_WORDS, connectOutcome, socialError, whenText, type NetworkStatus, type SocialNetwork, type SocialStatus,
 } from "./socialChannels";
 
-import { BoardTile, Photo } from "./riso/board";
+import { BoardTile, Photo, type BoardTone } from "./riso/board";
 import { productPhoto } from "./productPhoto";
-import { publicationState } from "./catalogList";
+import { priceInfo, publicationState } from "./catalogList";
 import { useShopWords } from "./shopWords";
 import { BrandLogo, type BrandId } from "../components/brand/BrandLogo";
 import "./marketing.css";
 
 const LOGOS: Record<SocialNetwork | "google", BrandId[]> = { meta: ["facebook", "instagram"], pinterest: ["pinterest"], tiktok: ["tiktok"], google: ["google", "youtube"] };
 const Logos = ({ of }: { of: keyof typeof LOGOS }) => <span className="sc-logos">{LOGOS[of].map((id) => <BrandLogo key={id} id={id} size="lg" />)}</span>;
+
+const LOOKS: Record<SocialNetwork | "google", BoardTone> = { meta: "sky", pinterest: "apricot", tiktok: "lilac", google: "mint" };
+
+/** How one of the shop's own products sits in that place: a post, a pin, or a Shopping listing with its price. */
+function InPlace({ of, item }: { of: keyof typeof LOGOS; item?: { name: string; src: string; price: string } }) {
+  return (
+    <span className="sc-place" data-tone={LOOKS[of]} data-of={of} aria-hidden="true">
+      <span className="sc-post">
+        {item ? <img src={item.src} alt="" loading="lazy" /> : <span className="sc-post-blank"><BrandLogo id={LOGOS[of][0]} size="lg" /></span>}
+        {of === "google" && item ? <span className="sc-post-words"><b>{item.name}</b><span>{item.price}</span></span> : <span className="sc-post-lines"><i /><i /></span>}
+      </span>
+    </span>
+  );
+}
 
 type Props = {
   /** Opens another admin page: "designer" (the website), "socialPosts", or a Settings page id. */
@@ -102,7 +116,8 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
 
   const openByHand = () => setByHand(true);
   const live = (books || []).filter((b) => publicationState(b) === "published");
-  const photos = live.map((b) => ({ id: b.id, name: b.title || "", src: productPhoto(b) })).filter((p) => p.src).slice(0, 4);
+  const photos = live.map((b) => ({ id: b.id, name: b.title || "", src: productPhoto(b), price: priceInfo(b).text })).filter((p) => p.src);
+  const itemFor = (i: number) => (photos.length ? photos[i % photos.length] : undefined);
 
   if (busy === "load" && !status) return <LoadingState label="Loading your sales channels…" />;
   if (loadError && !status) return <ErrorState title="Sales channels didn't load" description={loadError} onRetry={load} />;
@@ -129,14 +144,14 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
       <ul className="sc-list" aria-label="Where you sell">
         <li className="sc-site" data-channel="website">
           <BoardTile title="Online store" tone="mint" aside={<StatusBadge tone="success" glyph={false}>On</StatusBadge>}
-            media={photos.length ? photos.map((p) => <Photo key={p.id} src={p.src} name={p.name} />) : undefined}>
+            media={photos.length ? photos.slice(0, 4).map((p) => <Photo key={p.id} src={p.src} name={p.name} />) : undefined}>
             <p className="rp-btile-big" data-size="name">{live.length ? `${live.length} ${w(live.length === 1 ? "book" : "books")} on sale` : "Your website"}</p>
             <p className="rp-btile-line">Every other place here sends shoppers to it.</p>
             <div className="rp-btile-foot"><PrimaryButton onClick={() => onOpen("designer")}>Edit design</PrimaryButton></div>
           </BoardTile>
         </li>
 
-        {CHANNELS.map((channel) => {
+        {CHANNELS.map((channel, i) => {
           const n = status?.networks.find((x) => x.network === channel.id);
           const available = enabled && !!n?.available;
           const lost = n?.problem === "lost";
@@ -146,7 +161,8 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
             || (n?.connected ? [n.accountName ? `Connected as ${n.accountName}` : "", places.join(", "), sent].filter(Boolean).join(". ")
               : lost ? "Connection lost. Connect again to keep posting." : channel.does);
           return (
-            <li key={channel.id} className="sc" data-channel={channel.id}>
+            <li key={channel.id} className="sc" data-channel={channel.id} data-on={n?.connected || undefined}>
+              <InPlace of={channel.id} item={itemFor(i)} />
               <div className="sc-top">
                 <Logos of={channel.id} />
                 {n?.connected ? <StatusBadge tone="success" glyph={false}>Connected</StatusBadge>
@@ -176,6 +192,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
         })}
 
         <li className="sc" data-channel="google">
+          <InPlace of="google" item={itemFor(CHANNELS.length)} />
           <div className="sc-top"><Logos of="google" /></div>
           <div className="sc-low">
             <div>

@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { adminApi } from "./api";
 import { BrandLogo, isBrandId } from "../components/brand/BrandLogo";
@@ -194,9 +195,10 @@ export function CustomDomainCard({ fallback, bare }: { fallback: ReactNode; bare
         ) : (
           <>
             {main && (
-              <div className="rp-stack" style={{ gap: 4 }} data-domain-main>
-                <p style={{ margin: 0 }}>Your main address: <strong style={{ overflowWrap: "anywhere" }}>{main}</strong></p>
-                
+              <div className="st-address" data-domain-main>
+                <span className="st-address-dots" aria-hidden="true"><i /><i /><i /></span>
+                <p>Your main address: </p>
+                <strong><Lock size={20} aria-hidden />{main}</strong>
                 {own && main !== own && (
                   <div className="rp-card-actions">
                     <SecondaryButton size="sm" disabled={!!busy} busy={busy === `main:${own}`} onClick={() => makeMain(own)}>Go back to {own}</SecondaryButton>
@@ -282,7 +284,7 @@ export function CustomDomainCard({ fallback, bare }: { fallback: ReactNode; bare
                   {actions.note && <p className="rp-hint" style={{ margin: "8px 0 0" }}>{actions.note}</p>}
                   {d.free && !d.former && renaming && (
                     <form className="rp-stack" style={{ gap: 8, marginTop: 12 }} data-rename onSubmit={(e) => { e.preventDefault(); void rename(d.name); }}>
-                      <TextField label="New name" placeholder="moth-books" spellCheck={false} autoCapitalize="none" value={nameDraft}
+                      <TextField label="New name" placeholder="your-shop" spellCheck={false} autoCapitalize="none" value={nameDraft}
                         hint={freeNameOf(nameDraft) ? `${freeNameOf(nameDraft)}.${d.name.slice(d.name.indexOf(".") + 1)}` : "Letters, numbers and dashes."}
                         onChange={(e) => setNameDraft(e.target.value)} />
                       <div className="rp-card-actions">

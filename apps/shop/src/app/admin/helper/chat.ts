@@ -8,6 +8,7 @@ import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, typ
 import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
 import type { HelpEntry } from "../helpAnswers";
 import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report } from "./reports";
+import type { SiteEdit } from "../studio/helperEdits";
 import { seoItem, seoPlan, seoReport } from "./seo";
 
 // One conversation, shared by the Helper tab and the pop-up. It is kept in this browser tab, over reloads. Words go to
@@ -22,8 +23,11 @@ export type Waiting = { id: string; name: string; subject?: string; message: str
 export type WriteJob = { ask: string; draft: () => Promise<{ lines: { label: string; text: string }[]; use: () => (() => void) | null }> };
 export type WriteCard = { job: WriteJob; lines: { label: string; text: string }[]; use: () => (() => void) | null; undo?: () => void; status: "proposed" | "used" | "undone" | "dismissed" | "gone" };
 export type RememberCard = { rules: HelperRule[]; status: "proposed" | "done" | "undone" | "dismissed"; ids?: string[] };
+/** Website changes shown on the page beside the chat (studio/StudioHelper.tsx): in nobody's draft until they are kept. */
+export type SiteCard = { edits: SiteEdit[]; status: "waiting" | "kept" | "back" | "replaced" };
 export type HelperMessage = {
   id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; remember?: RememberCard; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
+  site?: SiteCard; /** The question before the design goes live. */ publish?: "asked" | "no" | "look" | "done";
   waiting?: Waiting[]; write?: WriteCard; report?: Report;
   /** A how-to question answered from the help articles, with the words asked. */
   help?: { entry: HelpEntry; words: string };
@@ -157,14 +161,41 @@ const told = (o: HelperOpen) => `${o.finish?.status ? FINISHED[o.finish.status] 
 export function beforeThis(list: HelperMessage[]) {
   const state = { proposed: "waiting for a yes", done: "done", partly: "partly done", undone: "undone", dismissed: "turned down", replaced: "replaced" } as const;
   const lines = (change: HelperChange) => (change.make ? (change.make.rows ? change.make.rows.map((r) => r.join(": ")).join("; ") : JSON.stringify(change.make.data)) : change.changes.filter((l) => !l.private).map((l) => `${l.product} (${l.productId}${l.variantId ? `, ${l.variantId}` : ""}) ${l.show ? l.label : l.field}: ${String(l.show?.to ?? l.to).slice(0, 80)}`).join("; "));
+  const seen = { waiting: "on the page, not kept yet", kept: "kept", back: "put back", replaced: "carried on below" } as const;
   return list.filter((m) => m.asked || m.change).slice(-4).map((m) => ({
     asked: m.asked || "",
-    got: m.change ? `Change, ${state[m.change.status]}: ${m.change.summary}. ${lines(m.change)}`.slice(0, 700)
+    got: m.site ? `${m.text || ""} Website, ${seen[m.site.status]}: ${m.site.edits.map((e) => e.label).join("; ")}`.slice(0, 700) : m.change ? `Change, ${state[m.change.status]}: ${m.change.summary}. ${lines(m.change)}`.slice(0, 700)
       : m.job ? `${m.job.goal ? `Goal (${m.job.goal.aim} by ${m.job.goal.by})` : "Job"}, ${m.job.status}: ${m.job.title}. ${m.job.steps.map((s) => `${s.on} ${s.summary}`).join("; ")}`.slice(0, 700)
         : m.open ? told(m.open).slice(0, 700)
         : m.remember ? `To remember, ${m.remember.status}: ${m.remember.rules.map((r) => r.text).join("; ")}`.slice(0, 700) : (m.text || "").slice(0, 700),
   }));
 }
+
+/** The same box in Studio: `work` answers when the words are about the website, and gives null when they aren't. */
+export async function sayInStudio(words: string, work: (words: string) => Promise<Omit<HelperMessage, "id" | "from">[] | null>, find?: FindHelp) {
+  const text = words.trim();
+  if (!text || thinking) return;
+  restore();
+  add({ from: "you", text });
+  thinking = true; emit();
+  try {
+    const got = await work(text);
+    thinking = false; emit();
+    if (got) { got.forEach((m) => add({ from: "helper", ...m })); return; }
+  } catch (error) { thinking = false; add({ from: "helper", error: error instanceof TypeError ? "That didn’t work, so nothing was changed. Check your connection and try again." : messageOf(error) }); return; }
+  const known = find?.(text);
+  if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
+  await ask(text, find);
+}
+/** The change waiting on the page: at most one, the newest. */
+export const siteWaiting = (list: HelperMessage[] = messages) => list.findLast((m) => m.site?.status === "waiting");
+export const beforeNow = () => beforeThis(messages);
+export const patchSite = (id: number, site: SiteCard) => patch(id, { site });
+export const patchPublish = (id: number, publish: HelperMessage["publish"]) => patch(id, { publish });
+export const addPublish = () => {
+  for (const m of messages) if (m.publish === "asked") patch(m.id, { publish: "no" });
+  add({ from: "helper", publish: "asked" });
+};
 
 /** Sends the words to the helper itself: a change, or an answer about the shop. `shown`: put them in the chat first. */
 export async function ask(text: string, find?: FindHelp, shown = false) {
@@ -204,6 +235,8 @@ export async function sendMiss(id: number, want: string) {
 
 /** Opens the pop-up and, when there are words, asks them there. */
 export function askInChat(words = "") { restore(); pending = words.trim(); wantsOpen = true; emit(); }
+/** What was asked last goes along to Studio, where the Helper beside the page does it. */
+export function askInStudio() { pending = messages.findLast((m) => m.from === "you")?.text || ""; }
 /** The words waiting to be asked, once. */
 export function takePending() { const words = pending; pending = ""; return words; }
 
@@ -248,7 +281,7 @@ export async function finishIt(id: number, at: number, seen: Extract<FinishCheck
   } catch (error) { set({ busy: undefined, status: "failed", said: `Nothing was done. ${messageOf(error)}` }); return; }
   const wrote = (status: "done" | "failed") => shopActionsApi.call({ op: "finishEnd", id: finish.id, status }).catch(() => {});
   try {
-    const said = await does.run(args);
+    const said = await does.run(args, finish.id);
     set({ busy: undefined, status: "done", said });
     await wrote("done");
   } catch (error) {
@@ -265,7 +298,7 @@ export async function finishUndo(id: number, at: number) {
   if (!finish || !undo || finish.busy || finish.status !== "done") return;
   set({ busy: "undo" });
   try {
-    const said = await undo(finish.args);
+    const said = await undo(finish.args, finish.id);
     set({ busy: undefined, status: "undone", said });
     await shopActionsApi.call({ op: "finishEnd", id: finish.id, status: "undone" }).catch(() => {});
   } catch (error) { set({ busy: undefined, said: messageOf(error) }); }

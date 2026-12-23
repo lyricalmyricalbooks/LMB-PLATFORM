@@ -13,7 +13,7 @@ import { Bars, Board, BoardTile, Meter, Photo, RankBars } from "../riso/board";
 import { channelTile } from "../salesTrend";
 import { sellsBooks } from "../../../shared/shopSells";
 import { buildSalesRows } from "./sales";
-import { useShopSells, useShopWords } from "../shopWords";
+import { copyWord, useShopSells, useShopWords } from "../shopWords";
 import { RecordsGate } from "./RecordsGate";
 import { useRatedRecords } from "./taxRates";
 import { ASK_QUESTIONS, askModel, sourcesOf, type AskId } from "./moneyReports";
@@ -33,14 +33,14 @@ function Answer({ id, data }: { id: AskId; data: Row }) {
   if (id === "sold") {
     return (
       <>
-        <div className="rp-grid-metrics">{(data.totalsByCurrency as Row[]).map((t) => <MetricCard key={t.code} label={`Sold in ${t.code}`} value={fmt(t.revenue, t.code)} footer={`${t.units} ${t.units === 1 ? "copy" : "copies"}`} />)}</div>
+        <div className="rp-grid-metrics">{(data.totalsByCurrency as Row[]).map((t) => <MetricCard key={t.code} label={`Sold in ${t.code}`} value={fmt(t.revenue, t.code)} footer={`${t.units} ${copyWord(w, t.units)}`} />)}</div>
         <SectionCard title="By place sold" flush>
           <DataTable stackOnPhone caption="Sales by place" rowKey={(c) => c.channel} rows={data.byChannel as Row[]} empty={<EmptyState inline title="No sales in this period" />}
-            columns={[{ key: "c", header: "Place", lead: true, render: (c) => c.channel }, { key: "u", header: "Copies", numeric: true, render: (c) => c.units }, { key: "r", header: "Takings", numeric: true, render: (c) => (c.currencies as string[]).map((code) => fmt(c.revenue, code)).join(" / ") }]} />
+            columns={[{ key: "c", header: "Place", lead: true, render: (c) => c.channel }, { key: "u", header: w("Copies"), numeric: true, render: (c) => c.units }, { key: "r", header: "Takings", numeric: true, render: (c) => (c.currencies as string[]).map((code) => fmt(c.revenue, code)).join(" / ") }]} />
         </SectionCard>
         <SectionCard title={w("By book")} flush>
           <DataTable stackOnPhone caption="Sales by item" rowKey={(b) => b.bookId} rows={data.byBook as Row[]} empty={<EmptyState inline title="No sales in this period" />}
-            columns={[{ key: "b", header: w("Book"), lead: true, render: (b) => b.book }, { key: "u", header: "Copies", numeric: true, render: (b) => b.units }, { key: "r", header: "Takings", numeric: true, render: (b) => fmt(b.revenue, b.currency) }]} />
+            columns={[{ key: "b", header: w("Book"), lead: true, render: (b) => b.book }, { key: "u", header: w("Copies"), numeric: true, render: (b) => b.units }, { key: "r", header: "Takings", numeric: true, render: (b) => fmt(b.revenue, b.currency) }]} />
         </SectionCard>
         <p className="rp-money-note">{data.note}</p>
       </>
