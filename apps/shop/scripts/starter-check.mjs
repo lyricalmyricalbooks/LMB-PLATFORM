@@ -420,7 +420,9 @@ async function walkKind(starter, kind) {
             await field.fill(step.text, { timeout: 5000 });
             await page.waitForTimeout(1200);
           } else if ("open" in step) {
-            await page.evaluate((overlay) => window.dispatchEvent(new CustomEvent("fm:studio-open-overlay", { detail: { overlay } })), step.open);
+            // Asked the way Studio asks (previewBridge.ts): the note it leaves is read by a pop-up that mounts, or mounts
+            // again, after the ask. Without it a slow machine lost the ask and the pop-up never showed.
+            await page.evaluate((overlay) => { window.__studioOpenOverlay = overlay; window.dispatchEvent(new CustomEvent("fm:studio-open-overlay", { detail: { overlay } })); }, step.open);
             await page.waitForTimeout(900);
           } else if ("press" in step) {
             await page.keyboard.press(step.press);
