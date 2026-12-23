@@ -243,22 +243,29 @@ export function withOpeningWords(design: any, words: { headline?: string; intro:
 
 export const hasOpening = (design: any) => openingAt(design) !== null;
 
-/** The words the homepage opens with now, as plain text ("" when the design has no opening). */
+const plain = (v: unknown) => (typeof v === "string" ? v.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "");
+
+/**
+ * The words the homepage opens with now, as plain text ("" when the design has no opening). Some openings set their last
+ * words apart in the accent colour ("Small things," then "well made."): shoppers read one line, so this is one line.
+ */
 export function openingHeadline(design: any): string {
   const at = openingAt(design);
-  const said = at ? getSections(design, { kind: "template", id: "heroPage" })[at.index]?.settings?.[at.title] : "";
-  return typeof said === "string" ? said.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
+  const settings = at ? getSections(design, { kind: "template", id: "heroPage" })[at.index]?.settings : null;
+  return settings ? [plain(settings[at!.title]), plain(settings.accentWord)].filter(Boolean).join(" ") : "";
 }
 
-/** The owner's own opening words, with the line under them left as it is. */
+/** The owner's own opening words, with the line under them left as it is. Accent words still at the end keep their look. */
 export function withHeadline(design: any, headline: string): any {
   const at = openingAt(design), said = headline.trim();
   if (!at || !said) return design;
   const target = { kind: "template" as const, id: "heroPage" };
   return setSections(design, target, getSections(design, target).map((s: any, i: number) => {
     if (i !== at.index) return s;
-    const settings = { ...(s.settings || {}), [at.title]: said };
-    if ("accentWord" in settings) settings.accentWord = "";
+    const accent = plain(s.settings?.accentWord);
+    const kept = accent && said.endsWith(` ${accent}`) ? said.slice(0, -accent.length).trim() : "";
+    const settings = { ...(s.settings || {}), [at.title]: kept || said };
+    if ("accentWord" in settings && !kept) settings.accentWord = "";
     return { ...s, settings };
   }));
 }

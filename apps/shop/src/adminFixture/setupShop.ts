@@ -1,4 +1,4 @@
-// A shop being set up, kept in memory (`?page=overview&setup=new|some|ready`): Home's cards, every page they open, Make it
+// A shop being set up, kept in memory (`?page=overview&setup=new|some|ready`, `&ask=1` before What do you sell is answered): Home's cards, every page they open, Make it
 // yours and Open your shop all work, and what is saved shows on the cards. `&kind=products|services|both`,
 // `&site=<starter>` for the website chosen, `&name=none` for a shop with no name yet.
 import { shopProfile } from "../lib/shopProfile";
@@ -27,7 +27,7 @@ const name = params.get("name") === "none" ? "" : "Juniper Goods";
 
 const week: any = {
   plan: "both", country: "CA", sellingToday: "starting", publishes: kind === "services" ? "hair" : "other", sells: kind === "services" ? "hair" : "other",
-  ...(kind === "both" ? { sellsProducts: true, leadSide: "products", publishes: "hair", sells: "hair" } : {}), offer: { at },
+  ...(kind === "both" ? { sellsProducts: true, leadSide: "products", publishes: "hair", sells: "hair" } : {}), ...(params.has("ask") ? {} : { offer: { at } }),
 };
 const settings: any = { info: { name, email: "hello@juniper-goods.example" }, location: { country: "Canada" }, design: { ...structuredClone((adminApi as any).getDefaultSettings().design), announcementText: GOODS_ANNOUNCEMENT, showUnderConstruction: true } };
 let books: any[] = past ? [{ ...samples[0], id: "own-1", title: "Speckled mug", retailPrice: 32, status: "published", isExample: false }] : [];

@@ -179,6 +179,13 @@
   object-position: top;
 }
 
+.rp-stage-tile[data-icon] {
+  justify-content: center;
+  gap: 12px;
+  min-height: 122px;
+  padding: 14px 8px;
+}
+
 .rp-stage-tile:hover {
   box-shadow: 0 0 0 1.5px var(--rp-border-strong);
 }
@@ -806,6 +813,10 @@ button.rp-stage-card:hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); }
   .rp-stage-title { margin-bottom: 8px; font-size: 33px; }
   .rp-stage-sub { margin-bottom: 18px; font-size: 16px; }
   .rp-stage-tiles { gap: 9px; }
+  .rp-stage-tile[data-icon] { flex-direction: row; justify-content: flex-start; min-height: 68px; padding: 10px 14px; text-align: left; }
+  .rp-stage-tile[data-icon] > svg { flex: none; width: 26px; height: 26px; }
+  .rp-stage-tile[data-icon] .rp-stage-tick { top: 5px; right: 5px; width: 20px; height: 20px; }
+  .rp-stage-tiles:has(> [data-icon]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-stage-tiles[data-looks] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-stage-tile { font-size: 13.5px; }
   .rp-stage-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Dumbbell, GraduationCap, Leaf, Palette, Scissors, type LucideIcon } from "lucide-react";
 import { TextField } from "../riso/components";
 import { WizardActions } from "./WizardActions";
 import { TYPE_GROUPS, type TypeGroupId } from "../../../shared/productTypes";
-import { SERVICE_CHOICES } from "../WhatYouSellCard";
+import { GROUP_LOOK, SERVICE_CHOICES } from "../WhatYouSellCard";
 import { friendlyError } from "../studio/friendlyError";
 import { OTHER_LABEL, OTHER_MAX, OTHER_SERVICE, offerChange, offerProblem, offerStart, type OfferAnswers } from "../offerStage";
 import type { FirstWeekDoc } from "../firstWeek";
@@ -12,18 +12,10 @@ import { StageError } from "./StageParts";
 import { starterForOffer } from "./stageStarters";
 import { useOpenerShop } from "./openerShop";
 
-/** The kinds of things with a photo of their own, in the order they show. The rest sit behind "N more kinds". */
-const GROUP_PHOTO: Partial<Record<TypeGroupId, string>> = {
-  art: "samples/books/botanical-print.webp", clothing: "samples/clothing/cardigan.webp", food: "samples/food/coffee.webp",
-  home: "samples/home/mug.webp", jewelry: "starters/aurel/earrings.jpg", beauty: "starters/salon/hair-oil.jpg", bags: "starters/aurel/tote.jpg",
-  plants: "starters/workshop/planter.jpg",
-};
-const PHOTO_ORDER = Object.keys(GROUP_PHOTO) as TypeGroupId[];
-const SERVICE_PHOTO: Record<string, string> = {
-  hair: "samples/beauty/cut-and-style.webp", wellness: "samples/beauty/facial.webp", lessons: "samples/studio/wheel-lesson.webp",
-  fitness: "samples/studio/group-class.webp", studio: "samples/studio/hand-building.webp",
-};
-const photo = (path: string) => `${(import.meta.env.BASE_URL || "/").replace(/\/?$/, "/")}${path}`;
+/** The kinds of things with a tile of their own, in the order they show. The rest sit behind "N more kinds". */
+const TILES: TypeGroupId[] = ["art", "clothing", "food", "home", "jewelry", "beauty", "bags", "plants"];
+/** Line drawings, as on sign-up's own question: no stock photos beside a question (Julian, 23 December 2026). */
+const SERVICE_ICON: Record<string, LucideIcon> = { hair: Scissors, wellness: Leaf, lessons: GraduationCap, fitness: Dumbbell, studio: Palette };
 
 /**
  * Get started, step 1 (shop types plan, part 1; setup pages redesign, 22 December 2026). Sign-up asked the kind of shop;
@@ -47,14 +39,14 @@ export function OfferStage({ doc, onDone }: { doc: FirstWeekDoc; onDone: (change
   };
   const sellsThings = a.kind !== "services";
   const takesBookings = a.kind !== "products";
-  const plainGroups = TYPE_GROUPS.filter((g) => !GROUP_PHOTO[g.id] && (g.id !== "books" || a.kind === "both"));
+  const plainGroups = TYPE_GROUPS.filter((g) => !TILES.includes(g.id) && (g.id !== "books" || a.kind === "both"));
   const [more, setMore] = useState(() => plainGroups.some((g) => a.groups.includes(g.id)));
 
   // Several of a list are ticked on or off (aria-pressed); one of a list is picked (aria-checked).
   const mark = (on: boolean, radio: boolean) => (radio ? { role: "radio", "aria-checked": on } : { "aria-pressed": on });
-  const tile = (on: boolean, label: string, src: string, onClick: () => void, extra: Record<string, string>, radio = false) => (
-    <button key={label} type="button" className="rp-stage-tile" {...mark(on, radio)} disabled={busy} onClick={onClick} {...extra}>
-      <img src={photo(src)} alt="" decoding="async" />
+  const tile = (on: boolean, label: string, Icon: LucideIcon, onClick: () => void, extra: Record<string, string>, radio = false) => (
+    <button key={label} type="button" className="rp-stage-tile" data-icon="" {...mark(on, radio)} disabled={busy} onClick={onClick} {...extra}>
+      <Icon size={30} strokeWidth={1.7} aria-hidden />
       {label}
       {on && <span className="rp-stage-tick" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>}
     </button>
@@ -86,7 +78,7 @@ export function OfferStage({ doc, onDone }: { doc: FirstWeekDoc; onDone: (change
           <section>
             {group("offer-does", "What do people book?", both)}
             <div className="rp-stage-tiles" role="radiogroup" aria-labelledby="offer-does">
-              {SERVICE_CHOICES.filter((c) => SERVICE_PHOTO[c.id]).map((c) => tile(a.does === c.id, c.label, SERVICE_PHOTO[c.id], () => set({ does: c.id }), { "data-offer-does": c.id }, true))}
+              {SERVICE_CHOICES.filter((c) => SERVICE_ICON[c.id]).map((c) => tile(a.does === c.id, c.label, SERVICE_ICON[c.id], () => set({ does: c.id }), { "data-offer-does": c.id }, true))}
               <span className="rp-stage-pills">{pill(a.does === OTHER_SERVICE, OTHER_LABEL, () => set({ does: OTHER_SERVICE }), { "data-offer-does": OTHER_SERVICE }, true)}</span>
             </div>
             {a.does === OTHER_SERVICE && (
@@ -99,12 +91,12 @@ export function OfferStage({ doc, onDone }: { doc: FirstWeekDoc; onDone: (change
             {group("offer-sells", "What do you sell?", both)}
             <div className="rp-stage-tiles" role="group" aria-labelledby="offer-sells">
               {/* Books turn the book tools on (authors, ISBNs, royalties); in a shop doing both, books are one more kind of thing. */}
-              {a.kind === "products" && tile(a.books, "Books, zines or comics", "samples/books/novel.webp", () => set({ books: !a.books }), { "data-offer-books": "" })}
-              {PHOTO_ORDER.slice(0, both ? 8 : 7).map((id) => tile(a.groups.includes(id), TYPE_GROUPS.find((g) => g.id === id)!.name, GROUP_PHOTO[id]!, () => toggleGroup(id), { "data-offer-group": id }))}
+              {a.kind === "products" && tile(a.books, "Books, zines or comics", GROUP_LOOK.books[0], () => set({ books: !a.books }), { "data-offer-books": "" })}
+              {TILES.slice(0, both ? 8 : 7).map((id) => tile(a.groups.includes(id), TYPE_GROUPS.find((g) => g.id === id)!.name, GROUP_LOOK[id][0], () => toggleGroup(id), { "data-offer-group": id }))}
             </div>
             <div className="rp-stage-pills">
               {more
-                ? [...(both ? [] : PHOTO_ORDER.slice(7).map((id) => TYPE_GROUPS.find((g) => g.id === id)!)), ...plainGroups].map((g) => pill(a.groups.includes(g.id), g.name, () => toggleGroup(g.id), { "data-offer-group": g.id }))
+                ? [...(both ? [] : TILES.slice(7).map((id) => TYPE_GROUPS.find((g) => g.id === id)!)), ...plainGroups].map((g) => pill(a.groups.includes(g.id), g.name, () => toggleGroup(g.id), { "data-offer-group": g.id }))
                 : <button type="button" className="rp-stage-pill" onClick={() => setMore(true)} data-offer-more="">{plainGroups.length + (both ? 0 : 1)} more kinds</button>}
               {pill(a.other, OTHER_LABEL, () => set({ other: !a.other }), { "data-offer-group": "other" })}
             </div>

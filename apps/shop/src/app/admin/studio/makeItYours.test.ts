@@ -8,7 +8,7 @@ import { stylesFor } from "./starterStyles";
 import { contrastRatio } from "../../features/site/colorSchemes";
 import {
   applyColours, applyFonts, applyHomeShape, colourChoices, currentColour, currentFonts, currentHomeShape, FONT_PAIRINGS, fontChoices,
-  homeShapes, nextFour, pageChoices, starterOf, untouchedStarterPage, withOpeningWords,
+  homeShapes, nextFour, openingHeadline, pageChoices, starterOf, untouchedStarterPage, withHeadline, withOpeningWords,
 } from "./makeItYours";
 
 const started = (id: string, sells: string | null = "clothing") => applyStarter({}, starterForShop(libraryLook(id) as any, sells), getSectionMeta as any);
@@ -104,6 +104,17 @@ describe("Make it yours: words and what's left", () => {
     const titled = withOpeningWords(started("aurel-editorial"), { headline: "Bags for every day", intro: "Leather goods, made slowly." });
     expect(home(titled)[0].settings).toMatchObject({ title: "Bags for every day", body: "Leather goods, made slowly.", accentWord: "" });
     expect(withOpeningWords(design, { intro: "  " })).toBe(design);
+  });
+
+  it("shows the opening as the one line shoppers read, and keeps its accent words when they stay", () => {
+    const design = started("juniper-catalogue");
+    const { title, accentWord } = home(design)[0].settings;
+    expect(accentWord).toBeTruthy();
+    expect(openingHeadline(design)).toBe(`${title} ${accentWord}`);
+    expect(home(withHeadline(design, `Good things, ${accentWord}`))[0].settings).toMatchObject({ title: "Good things,", accentWord });
+    const own = withHeadline(design, "Candles poured by hand");
+    expect(home(own)[0].settings).toMatchObject({ title: "Candles poured by hand", accentWord: "" });
+    expect(openingHeadline(own)).toBe("Candles poured by hand");
   });
 
   it("narrows the checklist to four things", () => {
