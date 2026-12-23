@@ -286,7 +286,7 @@ export function changedCounts(groups: StyleGroup[], design: any, defaults: any):
 export const TEXT_HEADINGS: { id: string; title: string; groups: string[] }[] = [
   { id: "everywhere", title: "Across the whole shop", groups: ["Site & sharing", "Header", "Footer", "Newsletter", "Cookie banner", "Sections"] },
   { id: "shop", title: "Shop & book pages", groups: ["Catalog & empty states", "Collection & wishlist pages", "Search & filters", "Product page", "Reviews"] },
-  { id: "buy", title: "Bag, checkout & accounts", groups: ["Cart", "Checkout", "Order tracking", "Bookings page", "Events page", "Classes page", "Support page", "Membership page", "Rentals page", "Customer account"] },
+  { id: "buy", title: "Bag, checkout & accounts", groups: ["Cart", "Checkout", "Order tracking", "Bookings page", "Events page", "Classes page", "Support page", "Membership page", "Rentals page", "Pick a set page", "Customer account"] },
   { id: "special", title: "Special pages & messages", groups: ["Custom pages & 404", "Loading screen", "Under construction", "Maintenance page"] },
 ];
 
@@ -311,6 +311,7 @@ export const TEXT_BLURBS: Record<string, string> = {
   "Support page": "The page where people give your shop a gift or a tip, and the thank-you they see after.",
   "Membership page": "The page listing your membership plans, where people join.",
   "Rentals page": "The page where people pick something to rent, choose when, and pay.",
+  "Pick a set page": "The shelf of an offer like Any three for $60, and its lines in the bag and on product pages.",
   "Customer account": "Sign-in, account pages and their messages.",
   "Custom pages & 404": "Missing-page message and custom-page helper words.",
   "Loading screen": "Words on the loading splash.",

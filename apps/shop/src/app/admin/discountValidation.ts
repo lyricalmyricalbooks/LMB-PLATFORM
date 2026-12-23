@@ -1,3 +1,4 @@
+import { setSize } from "../../shared/pickSet";
 import { today } from "./discountState";
 /**
  * `otherCodes`: codes of the shop's other discounts — two copies of one code make checkout ambiguous.
@@ -23,9 +24,14 @@ export function validateDiscountDraft(form: any, now = today(), otherCodes: stri
     else if (giftBook && giftBook.productType === "giftCard") errors.gift = "A gift card can't be the free gift.";
   }
   if (form.type === "percentage" && !(Number(form.value) > 0 && Number(form.value) <= 100)) errors.value = "Enter a percentage between 1 and 100.";
+  if (form.type === "set") {
+    if (!automatic) errors.applies = "A set is always an automatic offer.";
+    else if ((form.selectedProducts || []).length < setSize(form)) errors.applies = `Choose at least ${setSize(form)} items for the shelf.`;
+    if (!(Number(form.value) > 0)) errors.value = "Enter what the whole set costs.";
+  }
   if (form.type === "fixed" && !(Number(form.value) > 0)) errors.value = "Enter an amount greater than zero.";
   if (form.appliesTo === "categories" && !(form.selectedCategories || []).length) errors.applies = "Choose at least one category.";
-  if (form.appliesTo === "products" && !(form.selectedProducts || []).length) errors.applies = "Choose at least one book.";
+  if (form.type !== "set" && form.appliesTo === "products" && !(form.selectedProducts || []).length) errors.applies = "Choose at least one book.";
   if (form.appliesTo === "tags" && !(form.selectedTags || []).some((t: unknown) => String(t ?? "").trim())) errors.applies = "Choose at least one tag.";
   if (form.expiryDate && form.expiryDate !== savedExpiry && form.expiryDate < now) errors.expiryDate = "Choose today or a future date.";
   if (form.startDate && form.expiryDate && form.expiryDate < form.startDate) errors.expiryDate = "The end date must be on or after the start date.";

@@ -6,6 +6,7 @@
 
 // The stored discount shape lives in ./discountRecord (with the schema the Discounts screen checks saves against).
 import { coversByTag, discountCovers } from "./discountCovers";
+import { pickSets, setUnits } from "./pickSet";
 export type { DiscountType, DiscountTier, DiscountRecord } from "./discountRecord";
 
 /** Percent off the "get" items of a buy-X-get-Y offer: missing means fully free, others clamp to 0-100. */
@@ -112,6 +113,13 @@ export function computeRawDiscountAmount(discount: any, items: DiscountLine[], b
     let discountAmount = 0;
     unitPrices.slice(-discountQty).forEach((price) => { discountAmount += price * (getVal / 100); });
     return discountAmount;
+  }
+
+  // 1b. A set at one price ("Any three for $60", shared/pickSet.ts).
+  if (discount.type === "set") {
+    const pick = pickSets(discount, setUnits(discount, items, (id) => booksById[id]));
+    if (pick.missing) throw new DiscountProblem("set_missing", `Add ${pick.missing} more from this offer to get its price.`, { count: pick.missing });
+    return pick.savingCents / 100;
   }
 
   // 2. Tiered
@@ -244,6 +252,7 @@ export function discountClass(discount: any): DiscountClass {
   if (discount.type === "freeship") return "shipping";
   if (
     discount.type === "bogo" ||
+    discount.type === "set" ||
     discount.appliesTo === "products" ||
     discount.appliesTo === "categories" ||
     (Array.isArray(discount.volumeTiers) && discount.volumeTiers.length > 0)

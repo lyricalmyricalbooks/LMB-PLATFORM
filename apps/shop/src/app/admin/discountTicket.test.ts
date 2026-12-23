@@ -17,3 +17,9 @@ describe("discountTicket", () => {
     expect(discountTicket({ type: "percentage", value: 5, isActive: true, usageCount: 3, usageLimit: 3, onePerCustomer: true }, [], now)).toMatchObject({ who: "Once per customer", when: "Used up", live: false });
   });
 });
+
+it("says a pick any three offer in big letters", () => {
+  const t = discountTicket({ type: "set", method: "automatic", buyQuantity: 3, value: 60, appliesTo: "products", selectedProducts: ["a", "b", "c", "d"], isActive: true });
+  expect(t.offer).toMatch(/^Any 3 for .*60$/);
+  expect(t.who).toBe("4 books");
+});

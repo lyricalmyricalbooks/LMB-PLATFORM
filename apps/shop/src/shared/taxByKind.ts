@@ -13,6 +13,7 @@
 import { bogoPercent } from "./discountMath";
 import { typeOfProduct, type TaxGroup } from "./productTypes";
 import { discountCovers } from "./discountCovers";
+import { setSavingByLine } from "./pickSet";
 
 export type KindRate = { country?: string; region?: string; rate?: string | number; kinds?: string[] };
 /** One order line for tax: its product's kind, its tax group key (`group:<id>`, or none) and its value (any unit, only the shares matter). */
@@ -139,14 +140,14 @@ export function taxPartsByKind<R extends KindRate>(lines: TaxLine[], amount: num
 }
 
 /** One taxed order line as the discount rules read it. */
-export type DiscountedLine = { id: string; price: number; quantity: number; promoGift?: boolean };
+export type DiscountedLine = { id: string; price: number; quantity: number; promoGift?: boolean; variantId?: string | null; addOns?: { price?: number }[] };
 const centsOf = (value: unknown) => Math.round(Number(value || 0) * 100);
 
 /**
  * Each line's value after the order's discount, used as `taxPartsByKind`'s shares so each kind is taxed on what it
  * really costs. The discount comes off the lines it covers, by the rules `discountedPhysicalSubtotal`
  * (localFulfillment.ts) uses: a product or category discount only its products' lines (by value), buy-X-get-Y the
- * cheapest covered units, a free gift the gift line, any other discount every line by value. `bookOf` gives a
+ * cheapest covered units, a set the items in it, a free gift the gift line, any other discount every line by value. `bookOf` gives a
  * product's catalog record (its categories and tags; shared/discountCovers.ts).
  */
 export function discountedLineValues(lines: DiscountedLine[], discountAmount: number, discount: any, bookOf: (id: string) => any): number[] {
@@ -157,6 +158,8 @@ export function discountedLineValues(lines: DiscountedLine[], discountAmount: nu
   if (discountCents && discount?.type === "gift") {
     const gift = lines.findIndex((line) => line.promoGift === true);
     if (gift >= 0) off[gift] = Math.min(values[gift], discountCents);
+  } else if (discountCents && discount?.type === "set") {
+    setSavingByLine(discount, lines, bookOf).forEach((cents, index) => { off[index] = cents; });
   } else if (discountCents) {
     const covers = (line: DiscountedLine) => discountCovers(discount, line.id, bookOf(line.id));
     const eligible = lines.map((_line, index) => index).filter((index) => covers(lines[index]));

@@ -21,6 +21,7 @@ exports.canCombineDiscounts = canCombineDiscounts;
 exports.evaluateStackedDiscounts = evaluateStackedDiscounts;
 // The stored discount shape lives in ./discountRecord (with the schema the Discounts screen checks saves against).
 const discountCovers_1 = require("./discountCovers");
+const pickSet_1 = require("./pickSet");
 /** Percent off the "get" items of a buy-X-get-Y offer: missing means fully free, others clamp to 0-100. */
 function bogoPercent(value) {
     if (value === undefined || value === null || value === '')
@@ -122,6 +123,13 @@ function computeRawDiscountAmount(discount, items, booksById, ctx = {}) {
         let discountAmount = 0;
         unitPrices.slice(-discountQty).forEach((price) => { discountAmount += price * (getVal / 100); });
         return discountAmount;
+    }
+    // 1b. A set at one price ("Any three for $60", shared/pickSet.ts).
+    if (discount.type === "set") {
+        const pick = (0, pickSet_1.pickSets)(discount, (0, pickSet_1.setUnits)(discount, items, (id) => booksById[id]));
+        if (pick.missing)
+            throw new DiscountProblem("set_missing", `Add ${pick.missing} more from this offer to get its price.`, { count: pick.missing });
+        return pick.savingCents / 100;
     }
     // 2. Tiered
     if (discount.type === "tiered") {
@@ -257,6 +265,7 @@ function discountClass(discount) {
     if (discount.type === "freeship")
         return "shipping";
     if (discount.type === "bogo" ||
+        discount.type === "set" ||
         discount.appliesTo === "products" ||
         discount.appliesTo === "categories" ||
         (Array.isArray(discount.volumeTiers) && discount.volumeTiers.length > 0)) {

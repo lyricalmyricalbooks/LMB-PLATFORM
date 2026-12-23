@@ -67,3 +67,12 @@ describe("draftFrom", () => {
   });
 });
 
+describe("a pick any three offer", () => {
+  const set = { type: "set", method: "automatic", title: "Any three for $60", buyQuantity: 3, value: 60, appliesTo: "products", selectedProducts: ["a", "b", "c"], usageLimit: "", minOrderAmount: "", minQuantity: "" };
+  it("needs a price and a shelf that can fill it", () => {
+    expect(validateDiscountDraft(set)).toEqual({});
+    expect(validateDiscountDraft({ ...set, value: "" }).value).toBeTruthy();
+    expect(validateDiscountDraft({ ...set, selectedProducts: ["a", "b"] }).applies).toBe("Choose at least 3 items for the shelf.");
+    expect(validateDiscountDraft({ ...set, method: "code", code: "THREE" }).applies).toBeTruthy();
+  });
+});

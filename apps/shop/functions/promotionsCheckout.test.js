@@ -130,6 +130,30 @@ describe('automatic discounts', () => {
     expect(app.order.appliedDiscount).toMatchObject({ id: 'spring', automatic: true, title: 'Spring sale', code: null });
     expect(app.order.total).toBe(15);
   });
+  describe('any three for $60', () => {
+    const zine = (retailPrice, extra = {}) => ({ status: 'published', format: 'E-book', digital: true, retailPrice, ...extra });
+    const books = { a: zine(24), b: zine(25), c: zine(26), off: zine(25),
+      ed: zine(22, { variants: [{ id: 'pb', name: 'Paperback', price: 22 }, { id: 'hc', name: 'Hardcover', price: 80 }] }) };
+    const discounts = { set: { method: 'automatic', title: 'Any three for $60', type: 'set', buyQuantity: 3, value: 60, appliesTo: 'products', selectedProducts: ['a', 'b', 'c', 'ed'], code: '' } };
+    test('charges the set price once three are in, whatever the browser says', async () => {
+      const app = harness({ books, discounts, items: [line('a'), line('b'), line('c', { price: 1 })] });
+      const r = await app.call('createStripeCheckoutSession');
+      expect(r.code).toBe(200);
+      expect(app.order).toMatchObject({ discount: 15, total: 60, appliedDiscount: { id: 'set', automatic: true, title: 'Any three for $60' } });
+      expect(app.stripeCalls[0].amount).toBe(6000);
+    });
+    test('takes nothing off two, or something that is not on the shelf', async () => {
+      const app = harness({ books, discounts, items: [line('a'), line('b'), line('off')] });
+      await app.call('createStripeCheckoutSession');
+      expect(app.order.total).toBe(74);
+    });
+    test('keeps a fourth item and a dearer edition at their own price', async () => {
+      const app = harness({ books, discounts, items: [line('a', { quantity: 4 }), line('ed', { variantId: 'hc' })] });
+      await app.call('createStripeCheckoutSession');
+      // Four at 24 and the hardcover at 80: only three of the four make the set (72 becomes 60). The hardcover also pays postage.
+      expect(app.order).toMatchObject({ subtotal: 176, discount: 12 });
+    });
+  });
   test('a code the shopper enters replaces them', async () => {
     const app = harness({ discounts, items: [line('ebook')], appliedDiscount: { code: 'TEN' } });
     await app.call('createStripeCheckoutSession');

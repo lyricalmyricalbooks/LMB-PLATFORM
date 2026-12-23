@@ -6,7 +6,7 @@ import { useSiteData } from "./useSiteData";
 import { bookingsMenu } from "./bookingsMenu";
 
 /** Pages that had their own small title bar and no shop header before Studio 2.0 · 2.1. */
-export type UtilitySurface = "wishlistPage" | "accountPage" | "trackingPage" | "bookingsPage" | "eventsPage" | "classesPage" | "supportPage" | "membershipPage" | "rentalsPage" | "page404";
+export type UtilitySurface = "wishlistPage" | "accountPage" | "trackingPage" | "bookingsPage" | "eventsPage" | "classesPage" | "supportPage" | "membershipPage" | "rentalsPage" | "setsPage" | "page404";
 
 const InStoreChrome = createContext(false);
 

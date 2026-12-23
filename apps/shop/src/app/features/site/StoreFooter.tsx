@@ -163,6 +163,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
               {settings?.givingLive === true && <Link to="/support" className="block hover:text-white transition-colors"><span data-studio-copy="supportFooterLink">{getCopy(settings?.design, "supportFooterLink")}</span></Link>}
               {settings?.membershipsLive === true && <Link to="/membership" className="block hover:text-white transition-colors"><span data-studio-copy="membershipFooterLink">{getCopy(settings?.design, "membershipFooterLink")}</span></Link>}
               {settings?.rentalsLive === true && <Link to="/rentals" className="block hover:text-white transition-colors"><span data-studio-copy="rentalsFooterLink">{getCopy(settings?.design, "rentalsFooterLink")}</span></Link>}
+              {settings?.setsLive === true && <Link to="/sets" className="block hover:text-white transition-colors"><span data-studio-copy="setsFooterLink">{getCopy(settings?.design, "setsFooterLink")}</span></Link>}
               {navPages.map(page => (
                 <Link
                   key={page.id}

@@ -53,6 +53,7 @@ const ClassesPage = lazy(() => import("./features/site/ClassesPage"));
 const SupportPage = lazy(() => import("./features/site/SupportPage"));
 const MembershipPage = lazy(() => import("./features/site/MembershipPage"));
 const RentalsPage = lazy(() => import("./features/site/RentalsPage"));
+const SetsPage = lazy(() => import("./features/site/SetsPage"));
 const JournalPage = lazy(() => import("./features/site/JournalPage"));
 const JournalPostPage = lazy(() => import("./features/site/JournalPostPage"));
 // The bag drawer is closed when a page opens: its code (and the shipping estimate's country list) loads next to
@@ -226,6 +227,7 @@ export default function App() {
                   <Route path="/support" element={<SupportPage />} />
                   <Route path="/membership" element={<MembershipPage />} />
                   <Route path="/rentals" element={<RentalsPage />} />
+                  <Route path="/sets" element={<SetsPage />} />
                   <Route path="/journal" element={<JournalPage />} />
                   <Route path="/journal/tag/:tag" element={<JournalPage />} />
                   <Route path="/journal/:slug" element={<JournalPostPage />} />
