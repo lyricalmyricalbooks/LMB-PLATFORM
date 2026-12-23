@@ -74,6 +74,14 @@ describe("history", () => {
 });
 
 describe("labelled, coalesced undo history", () => {
+  it("one visit to some words is one step back, however long the pauses", () => {
+    let h = initHistory("a") as any;
+    h = commit(h, "ab", { coalesce: "typing:1", session: true, now: 0 });
+    h = commit(h, "abc", { coalesce: "typing:1", session: true, now: 60_000 });
+    h = commit(h, "abcd", { coalesce: "typing:2", session: true, now: 60_100 });
+    expect(undo(h).present).toBe("abc");
+    expect(undo(undo(h)).present).toBe("a");
+  });
   it("names each step and carries the name across undo/redo", async () => {
     const { initHistory, commit, undo, redo, undoLabel, redoLabel } = await import("./studioModel");
     let h = initHistory(0);

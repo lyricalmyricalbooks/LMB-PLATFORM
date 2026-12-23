@@ -136,7 +136,7 @@ function changedFields(a: Section, b: Section, ctx: DiffContext): string {
   const keys = [...new Set([...Object.keys(a.settings || {}), ...Object.keys(b.settings || {})])]
     .filter(k => !sameValue(a.settings?.[k], b.settings?.[k]));
   const other = Object.keys({ ...a, ...b }).filter(k => k !== "settings" && k !== "id" && !sameValue((a as any)[k], (b as any)[k]));
-  const names = [...keys.map(k => fields.find(f => f.key === k)?.label || humanise(k)), ...other.map(humanise)];
+  const names = [...keys.map(k => k === "wordStyles" ? "How the words look" : fields.find(f => f.key === k)?.label || humanise(k)), ...other.map(humanise)];
   if (!names.length) return "Settings";
   return names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3} more` : names.join(", ");
 }

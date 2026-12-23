@@ -12,7 +12,7 @@ import { displayValue } from "../../features/site/dynamicSources";
 import { getBlockFields, getBlocksKey, getSectionFields, SECTION_REGISTRY } from "../ThemeEditorExtensions";
 import { addableFooterLinks, addableFooterPieces, FOOTER_PIECE_NAMES, FOOTER_TILES, footerGroupRows, footerPieces, footerTile, type FooterLinkRow } from "./footerPanel";
 import { addableLinks, addablePieces, HEADER_TILES, headerLook, headerPieces, headerTile, menuRows, PIECE_NAMES } from "./headerPanel";
-import { detailsApart, PHOTO_LAYOUTS, photoLayout, pieceList, pieceName, pieceRows } from "./productPieces";
+import { detailsApart, PHOTO_LAYOUTS, PHOTO_WAYS, photoLayout, pieceList, pieceName, pieceRows } from "./productPieces";
 import { currentDesignId, designsToTry, sectionDesigns } from "./sectionDesigns";
 import { SHOP_LAYOUTS, shopLayout, shopLook, shopPieceHidden, shopPieceList, shopPieceName } from "./shopPagePieces";
 import { currentPairing, SITE_FONTS } from "./siteStyles";
@@ -214,6 +214,7 @@ export function siteFacts(ctx: SiteCtx, ask: string): SiteFacts {
     line(); line("Photos and buying (the main part of this page):");
     put("product", { kind: "product-page" });
     line(`product: layout now ${photoLayout(look) || "its own"}. Swap to: ${PHOTO_LAYOUTS.map((t) => `${t.id} (${t.label})`).join(", ")}`);
+    line(`product, the photos now: ${look?.productImageLayout === "stack" ? "column" : look?.productImageLayout || "slider"}. Swap to: ${PHOTO_WAYS.map((t) => `${t.id} (${t.label})`).join(", ")}`);
     for (const b of pieceRows(pieceList(design, surface), detailsApart(look))) line(`${put(`product.${b.id}`, { kind: "piece", id: b.id, type: b.type, name: pieceName(b.type) })}: ${pieceName(b.type)}${b.hidden ? ", hidden" : ""}${wordKeys(b.type).length ? `, words ${wordKeys(b.type).map((k) => `${k}=${JSON.stringify(oneLine(b.settings?.[k], SHORT))}`).join(", ")}` : ""}`);
     line(`Pieces you can add ("add", part "product"): text (Short note: bold, text), collapsible (Fold-out note: heading, body), badge (label)`);
   }

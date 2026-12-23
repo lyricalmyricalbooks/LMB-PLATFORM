@@ -2,13 +2,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { HelperOpen } from "../shopHelper";
 import { afterFinish, canUndo, FINISHERS, type FinishCheck } from "./finish";
 import { finishIt, finishLater, finishUndo } from "./chat";
-import { Rows } from "./changes";
 import { handOver } from "./handOver";
+import { Lead, Shown, Tiles, type Tone } from "./tiles";
 
 // Something only the owner may do, on one card: what will happen, and the button that does it. Without a `finish`, or
 // when it can't be done from here, the button opens the page instead, filled in.
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : "That couldn't be checked just now.");
+
+/** Stock is sky, money mint, people lilac: what a card that only shows something is about. */
+const toneOf = (tab = ""): Tone => (/expenses|taxcenter|books|artists|bkreports|invoices|payouts|settings\/taxes/.test(tab) ? "mint" : /customers|messages|bookings|members|consignment/.test(tab) ? "lilac" : "sky");
 
 /** `at`: which of the message's cards this is; -1 is the answer itself, else its place under "Then you finish these". */
 export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; open: HelperOpen; onOpenTab: (tab: string) => void }) {
@@ -43,15 +46,22 @@ export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; 
   const final = finish?.run.startsWith("delete");
   const rows: [string, string][] = [...(open.rows || []), ...(waits && ready ? ready.rows : [])];
   const shown = [...new Map(rows)];
+  const problem = status === "failed" || status === "unsure", live = !status || problem;
+  /** Asked only to see something: there is nothing to say yes to. */
+  const showsOnly = waits && !!ready && !ready.yes;
   const openButton = (kind: "primary" | "secondary") => <button type="button" className={`rp-btn rp-btn-${kind} rp-btn-sm`} disabled={!!busy} onClick={openIt}>{open.button || "Open it"}</button>;
   return (
     <div className="hp-card" data-status={status === "done" ? "done" : undefined}>
-      <p className="hp-title">{status === "done" ? "Done: " : status === "undone" ? "Put back: " : ""}{open.title}</p>
-      {status !== "done" && !!shown.length && <dl className="rp-ask-made"><Rows rows={shown} /></dl>}
+      {showsOnly ? <Shown tone={toneOf(open.tab)} title={open.title} rows={shown} />
+        : <Lead tone={!live ? (status === "done" ? "mint" : "plain") : final ? "alert" : finish && !/^show(Money|Invoices|Stock|Shipping)/.test(finish.run) ? "apricot" : toneOf(open.tab)} done={status === "done"} title={`${status === "done" ? "Done: " : status === "undone" ? "Put back: " : ""}${open.title}`}>
+            {finish?.said && !problem && <p className="hp-said" role="status">{finish.said}</p>}
+            {status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
+          </Lead>}
+      {live && !showsOnly && !!shown.length && <Tiles rows={shown} />}
       {waits && !check && !unread && <p className="rp-hint" role="status">Checking it as it is now…</p>}
       {waits && check?.stop && <p className="hp-check">{check.stop}</p>}
       {unread && waits && <p className="hp-error" role="alert">{unread} <button type="button" className="rp-link" onClick={() => setTries((n) => n + 1)}>Try again</button></p>}
-      {finish?.said && <p className={status === "failed" || status === "unsure" ? "hp-error" : "hp-said"} role={status === "failed" ? "alert" : "status"}>{finish.said}</p>}
+      {finish?.said && problem && <p className="hp-error" role={status === "failed" ? "alert" : "status"}>{finish.said}</p>}
       <div className="hp-acts" ref={acts}>
         {!finish && <>{openButton("primary")}{open.hint && <span className="rp-hint">{open.hint}</span>}</>}
         {finish?.needsOwner && !status && <>{openButton("secondary")}<span className="rp-hint">Only the owner can say yes to this.</span></>}
@@ -60,7 +70,6 @@ export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; 
         {waits && ready?.yes && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => finishLater(id, at)}>Not now</button>}
         {(status === "failed" || status === "unsure") && openButton("primary")}
         {status === "done" && canUndo(finish!) && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void finishUndo(id, at)}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
-        {status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
       </div>
     </div>
   );

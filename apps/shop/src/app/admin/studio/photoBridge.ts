@@ -1,7 +1,7 @@
 // Photos on the page (Studio plan phase 1, 2 December 2026). Runs inside previewBridge's closure, after the canvas
 // tools, so it shares their look (toolButton, icon, INK, UI) and the bridge's helpers (closest, sid, bid, send, mode).
-// Click a section's or card's own photo for a small bar: Replace, Focus point (only where the page honours it) and
-// Description. Double-click a photo to replace it. Studio checks every message against the section's fields.
+// Click a section's or card's own photo for a small bar: Change photo, Move (only where the page honours it) and
+// Describe. Double-click a photo to replace it. Studio checks every message against the section's fields.
 export const PHOTO_TOOLS_SOURCE = String.raw`
   ICONS.image='M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4M15.5 9.5h.01';ICONS.focus='M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';ICONS.alt='M5 7h14M5 12h14M5 17h9';
   var photoMap=[],photoSel=null,photoBar=null,photoRing=null,focusLayer=null;
@@ -31,9 +31,9 @@ export const PHOTO_TOOLS_SOURCE = String.raw`
     photoBar=overlay('toolbar','Photo tools');photoBar.setAttribute('data-studio-photo-bar','');
     photoBar.style.cssText='position:fixed;z-index:100000;display:flex;align-items:center;gap:2px;padding:4px;background:#fff;color:'+INK+';border-radius:14px;box-shadow:0 0 0 1px rgba(31,30,27,.12),0 8px 22px rgba(31,30,27,.2);'+UI;
     var item=photoSel.item;
-    photoBar.appendChild(primary(toolButton('Replace photo',function(){send({type:'PHOTO_REPLACE',sectionId:item.sectionId,blockId:item.blockId,key:item.key});},false,'image','Replace')));
-    if(canFocus(n))photoBar.appendChild(toolButton('Focus point',function(){startFocus();},false,'focus','Focus'));
-    if(item.altKey)photoBar.appendChild(toolButton('Photo description',function(){send({type:'PHOTO_ALT',sectionId:item.sectionId,blockId:item.blockId,key:item.key,alt:item.alt});},false,'alt',item.alt?'Description':'Add description'));
+    photoBar.appendChild(primary(toolButton('Change photo',function(){send({type:'PHOTO_REPLACE',sectionId:item.sectionId,blockId:item.blockId,key:item.key});},false,'image')));
+    if(canFocus(n))photoBar.appendChild(toolButton('Move the photo',function(){startFocus();},false,'focus','Move'));
+    if(item.altKey)photoBar.appendChild(toolButton('Photo description',function(){send({type:'PHOTO_ALT',sectionId:item.sectionId,blockId:item.blockId,key:item.key,alt:item.alt});},false,'alt','Describe'));
     var bw=photoBar.offsetWidth||220;photoBar.style.left=Math.max(8,Math.min(innerWidth-bw-8,r.left+10))+'px';photoBar.style.top=Math.max(8,Math.min(innerHeight-48,r.top+10))+'px';
     if(focusLayer)placeFocus();
   }
@@ -42,7 +42,7 @@ export const PHOTO_TOOLS_SOURCE = String.raw`
     focusLayer=overlay('application','Click the part of the photo that must always show');focusLayer.setAttribute('data-studio-focus','');focusLayer.tabIndex=-1;
     focusLayer.style.cssText='position:fixed;z-index:99995;cursor:crosshair;background:rgba(31,30,27,.28);';
     var dot=document.createElement('span');dot.style.cssText='position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px '+INK+',0 4px 12px rgba(0,0,0,.35);left:'+item.focalX+'%;top:'+item.focalY+'%;';focusLayer.appendChild(dot);
-    var tip=document.createElement('span');tip.textContent='Click what must always show';tip.style.cssText='position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:'+INK+';color:#fff;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;'+UI;focusLayer.appendChild(tip);
+    var tip=document.createElement('span');tip.textContent='Click the spot that must always show';tip.style.cssText='position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:'+INK+';color:#fff;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;'+UI;focusLayer.appendChild(tip);
     focusLayer.onmousemove=function(e){var r=focusLayer.getBoundingClientRect();dot.style.left=((e.clientX-r.left)/r.width*100)+'%';dot.style.top=((e.clientY-r.top)/r.height*100)+'%';};
     focusLayer.onclick=function(e){e.preventDefault();e.stopPropagation();var r=focusLayer.getBoundingClientRect();var x=Math.round((e.clientX-r.left)/r.width*100),y=Math.round((e.clientY-r.top)/r.height*100);
       item.focalX=x;item.focalY=y;send({type:'PHOTO_FOCUS',sectionId:item.sectionId,blockId:item.blockId,key:item.key,x:x,y:y});dropFocus();};

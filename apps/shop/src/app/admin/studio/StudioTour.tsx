@@ -13,9 +13,9 @@ export type TourStop = { target: string; title: string; body: string };
 /** The four stops, each pointing at a part of Studio by a selector that is on screen on a computer and on a phone. */
 export const TOUR_STOPS: TourStop[] = [
   { target: ".studio-rail", title: "Everything you can change", body: "Page lists what is on this page. Style changes colours, fonts and buttons on every page. Pages holds the rest." },
-  { target: ".studio-preview-frame", title: "Click your shop to edit it", body: "Click any part to open its settings. Double-click words to type over them." },
+  { target: ".studio-preview-frame", title: "Click your shop to edit it", body: "Click words to type over them. Click any other part to open its settings." },
   { target: ".studio-picker", title: "Choose the page", body: "Switch between your home page, product pages and the rest. The phone button shows it on a phone." },
-  { target: "[data-studio-publish]", title: "Save, then publish", body: "Save draft keeps your changes private. Publish puts them on your shop. Find, View website and history are under ⋯." },
+  { target: "[data-studio-publish]", title: "Publish when you like it", body: "Every change saves itself as a private draft. Publish puts it on your shop. Find, View website and history are under ⋯." },
 ];
 
 type Spot = { top: number; left: number; side: "below" | "above" | "right" };
