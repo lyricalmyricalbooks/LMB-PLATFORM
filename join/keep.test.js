@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bringProducts, keptShop, keptTicks } from "./keep.js";
+import { bringProducts, keptShop, keptWords } from "./keep.js";
 import { saveLook } from "../see-your-shop/look.js";
 
 const memory = () => { const m = new Map(); return { setItem: (k, v) => m.set(k, String(v)), getItem: (k) => m.get(k) ?? null, removeItem: (k) => m.delete(k) }; };
@@ -15,10 +15,11 @@ test("only someone who pressed Keep this shop gets it, and it lasts the tab", ()
   assert.equal(keptShop("?lang=en", local, session).name, "Hollow & Pine");
 });
 
-test("the ticks promise only what comes along", () => {
-  assert.deepEqual(keptTicks(look).map(([t]) => t), ["2 products", "The Gallery website", "14 days free"]);
-  assert.equal(keptTicks({ ...look, address: "", products: [] })[0][0], "Hollow & Pine");
-  assert.doesNotMatch(JSON.stringify(keptTicks(look, { opening: false })), /days free/);
+test("the line promises only what comes along", () => {
+  assert.equal(keptWords(look), "2 products · the Gallery website · 14 days free · no card needed");
+  assert.doesNotMatch(keptWords({ ...look, address: "", products: [] }), /product/);
+  assert.doesNotMatch(keptWords(look, { opening: false }), /days free/);
+  assert.match(keptWords(look, { french: true, trialDays: 30 }), /^2 produits · le modèle Gallery · 30 jours gratuits/);
 });
 
 test("the products are read as the owner, sent, and kept for the new shop", async () => {
