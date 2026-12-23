@@ -61,7 +61,8 @@ describe("the AI's answer as edits", () => {
     const story = home(design).find((s) => s.type === "ImageWithTextSection")!;
     const side = ask(ctx, (find) => ({ edits: [edit({ do: "option", part: find(isPart(story.id)), value: "text-left" })] }));
     expect([side.missed, home(side.after).find((s) => s.id === story.id)!.settings.layout]).toEqual([0, "text-left"]);
-    const grid = ask(ctxFor(design, { surface: "productPage" }), (find) => ({ edits: [edit({ do: "option", part: find((r) => r.kind === "product-page"), value: "grid" })] }));
+    const plain = { ...design, productImageLayout: "single" };
+    const grid = ask(ctxFor(plain, { surface: "productPage" }), (find) => ({ edits: [edit({ do: "option", part: find((r) => r.kind === "product-page"), value: "grid" })] }));
     expect([grid.missed, grid.edits.map((e) => e.label)]).toEqual([0, ["Photos in a grid"]]);
     const word = ask(ctx, (find) => ({ edits: [edit({ do: "words", part: find((r) => r.kind === "menu"), words: [{ field: "label", value: "Pottery" }] })] }));
     const links = [...word.facts.refs.values()].filter((r) => r.kind === "link").length;
