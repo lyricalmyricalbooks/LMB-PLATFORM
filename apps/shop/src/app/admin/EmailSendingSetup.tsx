@@ -13,7 +13,7 @@ const METHOD_TITLE: Record<SendMethod, string> = {
 };
 
 /**
- * Settings › Email sender › Sending setup (design handoff 1b): how sending is going, where emails come from, the name and
+ * Settings › Emails › Sender and look (design handoff 1b): how sending is going, where emails come from, the name and
  * reply address, the email look, and exactly what a shopper sees in their inbox. The "Send from" rows show the address in
  * use; the others lead to the page that sets them up (Settings › Google, Your web address).
  */

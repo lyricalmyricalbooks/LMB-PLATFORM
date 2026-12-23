@@ -21,13 +21,13 @@ export const SETTINGS_TABS = ["general", "shipping", "payments", "notifications"
 export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
   general: [["details", "gs-details"], ["address", "gs-address"], ["offer", "gs-offers"], ["policies", "gs-rules"], ["store", "gs-store"]],
   payments: [["status", "pay-status"], ["methods", "pay-methods"], ["more", "pay-more"]],
-  notifications: [["templates", "email-templates"], ["setup", "email-setup"], ["deliveries", "email-deliveries"]],
+  notifications: [["templates", "email-templates"], ["alerts", "email-alerts"], ["setup", "email-setup"], ["deliveries", "email-deliveries"]],
   shipping: [["overview", "overview"], ["profiles", "profiles"], ["carrier", "carrier"], ["local", "local"], ["returns", "returns"]],
   analytics: [["overview", "an-overview"], ["traffic", "an-traffic"], ["products", "an-products"], ["checkout", "an-checkout"]],
   searchCheck: [["fix", "search-fix"], ["searched", "search-words"]],
   apps: [["", "apps"], ["quickbooks", "quickbooks"]],
 };
-/** Old Settings page ids that open a particular sub tab (Email sender's address opens Sending setup). */
+/** Old Settings page ids that open a particular sub tab (Email sender's address opens Sender and look). */
 const ALIAS_SUB_TABS: Record<string, string> = { communications: "email-setup", bookkeeping: "quickbooks" };
 
 /** The page whose sub tabs a route names: the Settings page (aliases resolved) or the top-level tab. */

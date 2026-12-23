@@ -31,6 +31,7 @@ vi.mock('./api', () => ({
 }));
 vi.mock('./notificationApi', async (orig) => ({ ...(await orig() as any), emailFunction: async () => ({ entries: [] }) }));
 import { NotificationEditor } from './NotificationEditor';
+import { readWords } from './EmailWords';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = function () {};
 if (!window.matchMedia) (window as any).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
@@ -74,30 +75,47 @@ for (const [name, setup] of cases) {
   }
 }
 
-it('edits the French words beside the English ones, and a saved French word shows (25.9)', async () => {
+const box = (label: string) => [...container.querySelectorAll<HTMLElement>('[role="textbox"]')].find(b => document.getElementById(b.getAttribute('aria-labelledby')!)?.textContent === label)!;
+const tab = (name: string) => [...container.querySelectorAll('[role="tab"]')].find(b => b.textContent === name) as HTMLButtonElement;
+const open = (name: string) => act(async () => { ([...container.querySelectorAll('.es-open')].find(b => b.textContent?.startsWith(name)) as HTMLButtonElement).click(); });
+
+it('edits the French words beside the English ones, with details as labels and never as codes (25.9)', async () => {
   m.notifications = { order_confirmation: { subject: 'Thanks! {{order_id}}', body: 'Hi', fr: { subject: 'Merci! {{order_id}}' } } };
   const { root } = await renderEditor();
-  const subject = () => [...container.querySelectorAll('input')].find(i => /\{\{order_id\}\}/.test(i.value)) as HTMLInputElement;
-  const tab = (name: string) => [...container.querySelectorAll('[role="tab"]')].find(b => b.textContent === name) as HTMLButtonElement;
-  expect(subject().value).toBe('Thanks! {{order_id}}');
+  await open('Order paid');
+  const subject = () => readWords(box('Subject'));
+  expect(subject()).toBe('Thanks! {{order_id}}');
+  expect(box('Subject').textContent).toContain('Order number');
+  expect(box('Subject').textContent).not.toContain('{{');
   await act(async () => { tab('French').click(); });
-  expect(subject().value).toBe('Merci! {{order_id}}');
-  expect(container.textContent).toContain('Merci pour votre achat');
-  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-  await act(async () => { const input = subject(); setValue.call(input, 'Bravo {{order_id}}'); input.dispatchEvent(new Event('input', { bubbles: true })); });
-  expect(subject().value).toBe('Bravo {{order_id}}');
+  expect(subject()).toBe('Merci! {{order_id}}');
+  expect(box('Message').textContent).toContain('Merci pour votre achat');
+  await act(async () => { box('Subject').firstChild!.textContent = 'Bravo '; box('Subject').dispatchEvent(new Event('input', { bubbles: true })); });
+  expect(subject()).toBe('Bravo {{order_id}}');
   await act(async () => { tab('English').click(); });
-  expect(subject().value).toBe('Thanks! {{order_id}}');
+  expect(subject()).toBe('Thanks! {{order_id}}');
+  await act(async () => { tab('French').click(); });
+  expect(subject()).toBe('Bravo {{order_id}}');
+  await act(async () => root.unmount());
+});
+
+it('an emptied subject counts as empty, not as a space', async () => {
+  const { root } = await renderEditor();
+  await open('Order paid');
+  await act(async () => { box('Subject').innerHTML = '<br>'; box('Subject').dispatchEvent(new Event('input', { bubbles: true })); });
+  expect(container.textContent).toContain('The subject is empty');
   await act(async () => root.unmount());
 });
 
 it('warns when the English words changed but the French ones were never touched', async () => {
   m.notifications = { order_confirmation: { subject: 'Thanks! {{order_id}}', body: 'Pickup at the side door.' } };
   const { root } = await renderEditor();
+  await open('Order paid');
   expect(container.textContent).toContain('French version still has the default words');
   await act(async () => root.unmount());
   m.notifications = { order_confirmation: { subject: 'Thanks! {{order_id}}', body: 'Pickup at the side door.', fr: { body: 'Cueillette à la porte de côté.' } } };
   const again = await renderEditor();
+  await open('Order paid');
   expect(container.textContent).not.toContain('French version still has the default words');
   await act(async () => again.root.unmount());
 });
