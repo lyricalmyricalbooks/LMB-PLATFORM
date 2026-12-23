@@ -39,6 +39,13 @@ describe("withRisoNoirDefault", () => {
     for (const id of RISO_SURFACE_IDS.filter((s) => s !== "storefront")) expect(out[id]).toBeUndefined();
   });
 
+  it("keeps a private shop private, and the shop's other own switches", () => {
+    const out = withRisoNoirDefault({ showUnderConstruction: true, showUnderConstructionAdmin: false, showCookieBanner: false });
+    expect(out.themeStyle).toBe("riso");
+    expect(out).toMatchObject({ showUnderConstruction: true, showUnderConstructionAdmin: false, showCookieBanner: false });
+    expect(withRisoNoirDefault({ backgroundColor: "#fff" } as Record<string, any>).showUnderConstruction).toBe(false);
+  });
+
   it("leaves deliberate choices alone", () => {
     const explicit = { themeStyle: "default", backgroundColor: "#ffffff" };
     expect(withRisoNoirDefault(explicit)).toBe(explicit);
