@@ -123,6 +123,13 @@ describe("drafts of words", () => {
     expect((await undo()).skipped[0].reason).toContain("worked on it");
     expect(at(path).body).toBe("<p>Mine</p>");
   });
+  it("opens a product for the owner to publish, and says what is missing", async () => {
+    db.docs["books/hid"] = { data: { title: "Salt Roads", status: "draft", retailPrice: 0, description: "" }, version: 1 };
+    expect(await actions.open({ action: "product.publish", product: "hid" })).toMatchObject({ tab: "products/hid", rows: [["Product", "Salt Roads"], ["Still missing", "a price and a description"]] });
+    expect(at("books/hid").status).toBe("draft");
+    await expect(actions.open({ action: "product.publish", product: "a" })).rejects.toThrow("already in your shop");
+    await expect(actions.propose({ action: "product.publish", product: "hid" })).rejects.toThrow("finish that one yourself");
+  });
   it("fills in a newsletter for the owner to send, writing nothing", async () => {
     const before = Object.keys(db.docs).length;
     const open = await actions.open({ action: "newsletter.draft", subject: "Two candles", body: "Hello.", products: "a,b" });

@@ -14,7 +14,7 @@ const DETAILS = {
 const POLICIES = { shipping: "Shipping policy", returns: "Returns policy", privacy: "Privacy policy", terms: "Terms of service" };
 const PAGES = {
   payments: "Payments", taxes: "Sales tax", team: "Team", security: "Security", plan: "Plan and billing", shipping: "Shipping", notifications: "Emails",
-  google: "Google", apps: "Apps", data: "Your data", move: "Move your shop", close: "Close shop", general: "Your shop",
+  google: "Google", apps: "Apps", data: "Your data", move: "Move your shop", close: "Close shop",
 };
 // The same list as admin/stockroom/taxExpense.ts EXPENSE_CATEGORIES (settings.test.js compares them).
 const EXPENSES = [
@@ -79,7 +79,7 @@ module.exports = {
     "shop.policy": { kind: "setting", log: "settings", ai: `which (${Object.keys(POLICIES).join(", ")}), words (only what the owner said, written clearly; never add a promise or a rule), how? ("add" puts it after what's there, "replace" only when the owner gives the whole new policy): change a policy`, plan: policy, summary: (p) => `Change your ${p.label.toLowerCase()}` },
   },
   opens: {
-    "settings.open": { ai: `page (${Object.keys(PAGES).join(", ")}): open a settings page for what only the owner may change (payments, tax, the team, sign-in, the plan)`, plan: pageOpen },
+    "settings.open": { ai: `page (${Object.keys(PAGES).join(", ")}): open a settings page for what only the owner may change (payments, tax, the team, sign-in, the plan). Only when the owner asks for that page or setting, never as a step you added to a plan yourself`, plan: pageOpen },
     "expense.log": { ai: `what, amount, day?, currency? (only when named), category? (${EXPENSES.join("; ")}): open a new expense filled in; the owner saves it`, plan: expenseOpen },
     "stock.reorder": { ai: "products? (ids): open the reorder list, which works out what to order from suppliers and how many", plan: reorderOpen },
     "stock.count": { ai: "open a stock count, to count what is on the shelf", plan: countOpen },
