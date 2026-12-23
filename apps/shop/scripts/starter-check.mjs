@@ -323,6 +323,9 @@ async function walkKind(starter, kind) {
         await page.evaluate((t) => { history.pushState(null, "", t); dispatchEvent(new PopStateEvent("popstate")); scrollTo(0, 0); }, to);
         // A page's first visit loads its code first; until then the old page stays on screen.
         await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+        // The walk starts on the missing page (demo.html is no page of the shop). On a busy machine the page asked for can
+        // take longer than the clock below, and a menu opened in between closes when it arrives: wait until it has.
+        if (!screen.whenPage && to !== "/no-such-page") await page.locator('[data-store-region="notFoundPanel"]').waitFor({ state: "hidden", timeout: 20000 }).catch(() => {});
         // A product page shows its details once its code and the product are in; wait for them, not only the clock.
         if (/\/(products|books)\//.test(to)) await page.waitForSelector("main .fm-pdp-meta", { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(1200);
@@ -431,7 +434,10 @@ async function walkKind(starter, kind) {
         // A screen that fades in (the order-confirmed card, pop-ups) is visible while still see-through, and the
         // contrast check then reads it half-faded on slow machines: wait until it and its parents stop changing.
         if (!problem) await target(screen.shows).evaluate(async (el) => {
-          const chain = () => { const out = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); out.push(`${cs.opacity} ${cs.transform}`); } return out.join("|"); };
+          const chain = () => { const out = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); out.push(`${cs.opacity} ${cs.transform}`); }
+            // And what is in it: product cards fade in one after another inside a page that is already still.
+            for (const e of el.querySelectorAll("*")) out.push(getComputedStyle(e).opacity);
+            return out.join("|"); };
           // Only animations that end: a looping one (Warehouse's scrolling announcement bar) never finishes, and
           // Playwright's timeout here covers finding the element, not this wait. Never more than 4 seconds either way.
           const ending = document.getAnimations().filter((a) => a.effect?.getComputedTiming?.().iterations !== Infinity);

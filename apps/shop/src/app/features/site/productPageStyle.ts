@@ -368,6 +368,7 @@ export function productPageCss(design: any): string {
     css += `${S} .fm-pdp-media[data-thumbs="below"] .fm-pdp-rail{${grid}}${S} .fm-pdp-media[data-thumbs="below"] .fm-pdp-thumb{${cell}}`;
     css += `@media (max-width:${PHONE_MAX}px){${S} .fm-pdp-media[data-thumbs="side"] .fm-pdp-rail{${grid}}${S} .fm-pdp-media[data-thumbs="side"] .fm-pdp-thumb{${cell}}}`;
   }
+  if (d.pdpDetailLines === "thin") css += thinLinesCss();
   css += phoneThumbsCss(d, thumbSize, thumbGap);
   // Smallest text on phones (Style › Small print › Smallest text on phones): the book page's small labels
   // (tabs, tag, meta lines, chips, detail names, buy-now) never go below it, with tighter tracking so they still fit.
@@ -410,6 +411,23 @@ export function productPageCss(design: any): string {
   css += `${fill}[data-last-row="center"]{justify-content:center;}`;
   css += productPageLayoutCss(d);
   return css;
+}
+
+/**
+ * Style › Product details tabs › Lines and boxes (`pdpDetailLines`, 23 December 2026): "thin" folds the details as plain
+ * rows between hairlines, in sentence case with no icons, and draws the quantity box in the same thin line. "" keeps the
+ * outlined boxes. The half-and-half design puts the details beside the photo, so there they line up with the buy card.
+ */
+function thinLinesCss(): string {
+  const T = `${S}${S}`;
+  const line = "1px solid rgba(var(--border-rgb), 1)";
+  return `${T} .fm-pdp-panel{border:0;border-bottom:${line};border-radius:0;}`
+    + `${T} .fm-pdp-panel:first-of-type{border-top:${line};}`
+    + `${T} .fm-pdp-panel > button{padding-inline:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;}`
+    + `${T} .fm-pdp-panel > button svg:first-child{display:none;}`
+    + `${T} .fm-pdp-panel > div{padding-inline:0;}`
+    + `${T} .fm-pdp-qty{border:${line};}`
+    + `@media ${PDP_WIDE}{${T} [data-pdp-layout="split"] .fm-pdp-info .fm-pdp-panel{margin-inline:56px;}}`;
 }
 
 /**

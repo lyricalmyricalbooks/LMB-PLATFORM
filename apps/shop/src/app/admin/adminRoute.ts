@@ -26,6 +26,7 @@ export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
   shipping: [["overview", "overview"], ["profiles", "profiles"], ["carrier", "carrier"], ["local", "local"], ["returns", "returns"]],
   analytics: [["overview", "an-overview"], ["traffic", "an-traffic"], ["products", "an-products"], ["checkout", "an-checkout"]],
   searchCheck: [["fix", "search-fix"], ["searched", "search-words"]],
+  google: [["", "google"], ["near", "google-near"]],
   // Settings › Apps: its other two tabs, then a page for each app (`#settings/apps/klaviyo`).
   apps: [["", "apps"], ["connected", "connected"], ["activity", "activity"], ...APP_IDS.map((id): [string, string] => [id, id])],
 };

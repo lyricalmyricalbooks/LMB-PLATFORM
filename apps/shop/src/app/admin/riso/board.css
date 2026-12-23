@@ -126,6 +126,7 @@
 .rp-listtable tbody tr[data-open] { cursor: pointer; }
 .rp-listtable tbody tr[data-open]:hover td { background: var(--rp-surface-sunken); }
 .rp-listtable .rp-num { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-listtable .rp-num .rp-row-sub { font-weight: 400; }
 .rp-row-name { display: block; padding: 0; border: 0; background: none; color: var(--rp-text); font: 600 14.5px/1.35 var(--rp-font-body); letter-spacing: -0.005em; text-align: left; }
 button.rp-row-name { cursor: pointer; }
 button.rp-row-name:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -224,3 +225,17 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
   .rp-listtable :is(td, th):last-child { padding-right: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .rp-bars-plot i, .rp-bars li::after { transition: none; } }
+
+/* People in a list card: initials, who and what, then the amount and a menu (gifts, members, rentals). */
+.rp-people { display: grid; margin: 0; padding: 0; list-style: none; }
+.rp:not(.studio-editor) .rp-person { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: start; gap: 6px 14px; padding: 15px 24px; border: 0; }
+.rp-person + .rp-person { border-top: 1px solid var(--rp-divider) !important; }
+.rp:not(.studio-editor) .rp-person > :nth-child(2) { gap: 3px; }
+.rp:not(.studio-editor) .rp-person > :nth-child(2) > :first-child strong { font-size: 14.5px; line-height: 1.35; }
+.rp:not(.studio-editor) .rp-person > :nth-child(3) { display: flex; align-items: flex-start; gap: 14px; text-align: right; }
+.rp:not(.studio-editor) .rp-person > :nth-child(3) > p { font-size: 15px; line-height: 1.35; letter-spacing: -0.01em; }
+.rp:not(.studio-editor) .rp-person > :nth-child(3) > p small { margin-top: 1px; font-size: var(--rp-text-sm); }
+@media (max-width: 767px) {
+  .rp:not(.studio-editor) .rp-person { grid-template-columns: 42px minmax(0, 1fr); padding-inline: 14px; }
+  .rp:not(.studio-editor) .rp-person > :nth-child(3) { grid-column: 2; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; text-align: left; }
+}

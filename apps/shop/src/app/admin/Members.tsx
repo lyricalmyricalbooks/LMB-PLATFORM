@@ -5,7 +5,8 @@
 import { useEffect, useState } from "react";
 import { BadgeCheck, ExternalLink, Package, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
-import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge } from "./riso/components";
+import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
+import { Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { membersAdmin, type AdminMember, type AdminPlan, type MembersList } from "./membersApi";
 import { addressText, blankBoxRow, blankPlanForm, boxText, everyText, ordinal, nextText, planFormOf, planFromForm, stateBadge, type BoxRow, type PlanForm } from "./membersView";
@@ -42,6 +43,9 @@ export function Members() {
   const money = (minor: number) => moneyText(minor, currency);
   const { totals } = data;
   const current = data.members.filter((m) => m.state !== "ended");
+  const dueAt = (m: AdminMember) => (m.state === "trial" ? m.trialEnd : m.periodEnd);
+  const soon = current.filter((m) => (m.state === "active" || m.state === "trial") && !m.gift && dueAt(m)).sort((a, b) => dueAt(a).localeCompare(dueAt(b))).slice(0, 3);
+  const failed = current.filter((m) => m.state === "pastDue");
   const ended = data.members.filter((m) => m.state === "ended");
   const shown = showEnded ? data.members : current;
   const changed = (next: AdminMember) => setData((d) => d && { ...d, members: d.members.map((m) => (m.id === next.id ? next : m)) });
@@ -87,23 +91,28 @@ export function Members() {
         </div>
       ))}
 
-      <section className="bkg-bento mbr-bento" aria-label="At a glance">
-        <div className="bkg-tile bkg-tile-mint">
-          <p className="bkg-kicker">Members</p>
-          <p className="bkg-big">{totals.members}</p>
-          <p className="bkg-sub mbr-soft">{totals.members === 1 ? "person with a membership" : "people with a membership"}</p>
-        </div>
-        <div className="bkg-tile">
-          <p className="bkg-kicker">Each month</p>
-          <p className="bkg-big bkg-big-money">{money(totals.monthlyMinor)}</p>
-          <p className="bkg-sub">yearly plans counted as a twelfth</p>
-        </div>
-        <div className={totals.pastDue ? "bkg-tile bkg-tile-ink" : "bkg-tile"}>
-          <p className="bkg-kicker">Payment failed</p>
-          <p className="bkg-big">{totals.pastDue}</p>
-          <p className={totals.pastDue ? "bkg-sub mbr-soft" : "bkg-sub"}>{totals.pastDue ? "the card is tried again, and they're asked for a new one" : "every payment went through"}</p>
-        </div>
-      </section>
+      <Board label="At a glance">
+        <BoardTile title="Comes in each month" tone="mint" aside="Yearly plans counted as a twelfth">
+          <p className="rp-btile-big">{money(totals.monthlyMinor)}</p>
+          {soon.length > 0 ? <TileList label="Next payments">{soon.map((m) => <TileRow key={m.id} media={<Initials name={m.name || m.email} plain />} name={m.name || m.email} note={nextText(m)} />)}</TileList>
+            : <p className="rp-btile-note">The next payments show here once people join.</p>}
+        </BoardTile>
+        <BoardTile title="Members" tone="lilac">
+          <p className="rp-btile-big">{totals.members}</p>
+          <p className="rp-btile-note">{totals.members === 1 ? "person with a membership" : "people with a membership"}</p>
+          {totals.members > 0 && <div className="rp-btile-foot"><InitialsStack names={data.members.filter((m) => m.state !== "ended" && m.state !== "pending").map((m) => m.name || m.email)} /></div>}
+        </BoardTile>
+        {totals.pastDue ? (
+          <BoardTile title="Payment failed" tone="apricot" phone>
+            <p className="rp-btile-big" data-size={failed.length === 1 ? "name" : undefined}>{failed.length === 1 ? failed[0].name || failed[0].email : totals.pastDue}</p>
+            <p className="rp-btile-note">The card is tried again, and they're asked for a new one.</p>
+          </BoardTile>
+        ) : (
+          <BoardTile title="Payments">
+            <p className="rp-btile-big" data-size="words">Every payment went through</p>
+          </BoardTile>
+        )}
+      </Board>
 
       <div className="mbr-head">
         <h2 className="mbr-title">Plans</h2>
@@ -152,9 +161,9 @@ export function Members() {
             description="When someone joins from your Membership page, they show here with their plan and next payment." />
         </div>
       ) : (
-        <ul className="mbr-list" aria-label="Members">
+        <ListCard label="Members"><ul className="rp-people" aria-label="Members">
           {shown.map((m) => <MemberRow key={m.id} member={m} money={money} onChanged={changed} />)}
-        </ul>
+        </ul></ListCard>
       )}
 
       {editing && <PlanDrawer start={editing === "new" ? null : editing} money={money} onClose={() => setEditing(null)}
@@ -184,7 +193,8 @@ function MemberRow({ member: m, money, onChanged }: { member: AdminMember; money
   };
 
   return (
-    <li className="bkg-tile mbr-row" data-state={m.state}>
+    <li className="rp-person mbr-row" data-state={m.state}>
+      <Initials name={m.name || m.email} />
       <div className="mbr-main">
         <div className="mbr-who">
           <strong>{m.name || m.email}</strong>
@@ -202,10 +212,10 @@ function MemberRow({ member: m, money, onChanged }: { member: AdminMember; money
       </div>
       <div className="mbr-side">
         {m.plan && (m.gift ? <p className="mbr-amount">{m.gift.months}-month gift<small>{m.plan.name}{m.gift.from ? `, from ${m.gift.from}` : ""}</small></p> : <p className="mbr-amount">{money(m.plan.priceMinor)}<small>{m.plan.name}, {everyText(m.plan.interval)}</small></p>)}
-        <div className="mbr-actions">
-          <GhostButton icon={<RefreshCw size={16} aria-hidden />} onClick={() => { void check(); }} busy={busy === "check"} disabled={!!busy}>Check again</GhostButton>
-          {live && <GhostButton icon={<X size={16} aria-hidden />} onClick={() => { void endNow(); }} busy={busy === "end"} disabled={!!busy}>End now</GhostButton>}
-        </div>
+        <ActionMenu size="sm" label={`More for ${m.name || m.email}`} actions={[
+          { label: "Check again", icon: <RefreshCw size={16} aria-hidden />, onSelect: () => { if (!busy) void check(); } },
+          ...(live ? [{ label: "End now", tone: "danger" as const, icon: <X size={16} aria-hidden />, onSelect: () => { if (!busy) void endNow(); } }] : []),
+        ]} />
       </div>
       {confirmNode}
     </li>

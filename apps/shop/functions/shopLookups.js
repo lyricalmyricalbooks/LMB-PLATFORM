@@ -9,7 +9,7 @@
 const { shopDate } = require("./shared/preorder");
 const { moneyKept, visitName } = require("./shared/bookingTimes");
 
-const KINDS = ["sales", "codes", "customers", "margins", "stock_history", "reviews", "past_bookings"];
+const KINDS = ["sales", "codes", "customers", "margins", "stock_history", "reviews", "past_bookings", "results"];
 const GROUPS = ["none", "product", "day", "week", "month", "weekday", "code", "country"];
 const MAX_READ = 3000;
 const MAX_ROWS = 25;
@@ -24,6 +24,7 @@ const LOOK_RULES = `Looking things up: when a question needs figures that aren't
 - "margins": what each product costs, sells for and earns, least earned first. productId for one.
 - "stock_history": how a product's stock was changed by hand between from and to, and why. productId is needed.
 - "reviews": how many reviews each product has, their average, and how many wait for approval.
+- "results": what each sale, new price and discount code made here did: what sold since, against the same number of days before. For "did it work?". No dates needed.
 - "past_bookings": visits between from and to, money kept, no-shows and cancellations, by service and by team member.
 Don't look up what is already given (products, prices, stock, the last 7, 30 and 90 days, coming bookings). Never add, subtract or compare figures yourself: ask for the look-up that does it. A month still under way is only counted up to today, so say so when you compare it.`;
 
@@ -55,6 +56,25 @@ const isSale = (order) => isReal(order) && order.paymentStatus === "paid";
 const countryOf = (order) => { const c = String(order.customer?.address?.country || "").trim().toUpperCase(); return /^[A-Z]{2}$/.test(c) ? c : "other or not given"; };
 const codeOf = (order) => String(order.appliedDiscount?.code || "").slice(0, 40);
 
+/** Orders as figures. `only`: one product's id, or several; then money is what they were sold for, before discounts. */
+function sum(orders, only) {
+  const wanted = only?.length ? new Set([only].flat()) : null;
+  const sales = orders.filter(isSale), back = orders.filter((o) => isReal(o) && refundOf(o) > 0);
+  const items = sales.flatMap((o) => (o.items || []).filter((i) => !wanted || wanted.has(i.id)));
+  const units = items.reduce((n, i) => n + (Number(i.quantity) || 1), 0);
+  if (wanted) {
+    const mine = sales.filter((o) => (o.items || []).some((i) => wanted.has(i.id)));
+    return { orders: mine.length, itemsSold: units, moneyBeforeDiscounts: cents(items.reduce((n, i) => n + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0)) };
+  }
+  const money = cents(sales.reduce((n, o) => n + (Number(o.total) || 0) - refundOf(o), 0));
+  return {
+    orders: sales.length, money, itemsSold: units, averageOrder: sales.length ? cents(money / sales.length) : 0,
+    discountsGiven: cents(sales.reduce((n, o) => n + (Number(o.discount) || 0), 0)),
+    // Counted on the day of the order: that is the day the sale leaves.
+    refunds: { orders: back.length, money: cents(back.reduce((n, o) => n + refundOf(o), 0)) },
+  };
+}
+
 class CantLook extends Error {}
 const cant = (message) => { throw new CantLook(message); };
 
@@ -79,23 +99,6 @@ function createShopLookups({ db, now = () => new Date() }) {
   const titles = () => once("titles", async () => new Map((await db.collection("books").limit(MAX_PRODUCTS).get()).docs.map((d) => [d.id, d.data()])));
   const nameOf = (books, id) => String(books.get(id)?.title || "A product no longer in the shop").slice(0, 120);
   const cutNote = (cut) => (cut ? { note: `Counted from the latest ${MAX_READ} records in those days only.` } : {});
-
-  function sum(orders, productId) {
-    const sales = orders.filter(isSale), back = orders.filter((o) => isReal(o) && refundOf(o) > 0);
-    const items = sales.flatMap((o) => (o.items || []).filter((i) => !productId || i.id === productId));
-    const units = items.reduce((n, i) => n + (Number(i.quantity) || 1), 0);
-    if (productId) {
-      const mine = sales.filter((o) => (o.items || []).some((i) => i.id === productId));
-      return { orders: mine.length, itemsSold: units, moneyBeforeDiscounts: cents(items.reduce((n, i) => n + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0)) };
-    }
-    const money = cents(sales.reduce((n, o) => n + (Number(o.total) || 0) - refundOf(o), 0));
-    return {
-      orders: sales.length, money, itemsSold: units, averageOrder: sales.length ? cents(money / sales.length) : 0,
-      discountsGiven: cents(sales.reduce((n, o) => n + (Number(o.discount) || 0), 0)),
-      // Counted on the day of the order: that is the day the sale leaves.
-      refunds: { orders: back.length, money: cents(back.reduce((n, o) => n + refundOf(o), 0)) },
-    };
-  }
 
   async function groups(orders, by, productId) {
     if (by === "product") {
@@ -218,6 +221,11 @@ function createShopLookups({ db, now = () => new Date() }) {
       return { label: "review scores", result: { products: list.slice(0, MAX_ROWS), ...(list.length > MAX_ROWS ? { notShown: list.length - MAX_ROWS } : {}), waitingForApproval: waiting } };
     },
 
+    async results() {
+      const changes = await require("./shopResults").createShopResults({ db, now }).all();
+      return { label: "what your sales, prices and codes did", result: { changes, ...(changes.length ? {} : { note: "No sale, price or code was changed here in the last few months, or it is too soon to say." }) } };
+    },
+
     async past_bookings({ from, to }) {
       const span = dates(from, to);
       const { rows, cut } = await between("bookings", "start", span.from, span.to);
@@ -254,4 +262,4 @@ function createShopLookups({ db, now = () => new Date() }) {
   return { run };
 }
 
-module.exports = { createShopLookups, LOOK_RULES, KINDS, GROUPS };
+module.exports = { createShopLookups, sum, addDays, LOOK_RULES, KINDS, GROUPS };

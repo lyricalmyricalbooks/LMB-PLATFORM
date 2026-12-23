@@ -57,6 +57,7 @@ describe("admin route ↔ hash", () => {
     }
     // General's old Visitors and Tools tabs open the pages they moved to (simpler admin, change 7).
     expect(routeFromHash("#settings/general/visitors")).toEqual({ tab: "settings", settingsTab: "google" });
+    expect(routeFromHash("#settings/google/near")).toMatchObject({ tab: "settings", settingsTab: "google", subTab: "google-near" });
     expect(routeFromHash("#settings/general/tools")).toEqual({ tab: "settings", settingsTab: "data" });
     expect(routeFromHash("#settings/payments/methods")).toEqual({ tab: "settings", settingsTab: "payments", subTab: "pay-methods" });
     expect(routeFromHash("#settings/notifications/deliveries")).toEqual({ tab: "settings", settingsTab: "notifications", subTab: "email-deliveries" });

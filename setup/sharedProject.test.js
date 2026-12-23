@@ -12,7 +12,7 @@ function setup() {
   const google = fakeGoogle();
   // The project itself is made once by a person (site/README.md); everything after that is the steps'.
   google.world.projects.set(P, { projectId: P, state: "ACTIVE", parent: "folders/1" });
-  const steps = sharedProjectSteps({ google });
+  const steps = sharedProjectSteps({ google, photoRules: true });
   const lines = [];
   const run = (apply) => runProjectSteps({ projectId: P, steps, apply, print: (line) => lines.push(line) });
   return { google, steps, run, lines };
@@ -23,7 +23,8 @@ const turnOnGoogleSignIn = (google) => google.world.googleSignIns.set(P, { enabl
 test("the shared project's steps are numbered and complete", () => {
   const { steps } = setup();
   assert.deepEqual(stepProblems(steps), []);
-  assert.equal(steps.length, 11);
+  assert.equal(steps.length, 12);
+  assert.ok(!sharedProjectSteps({ google: fakeGoogle() }).some((s) => s.number === 12), "the real shops' project waits for the owner's yes");
 });
 
 test("a dry run only looks, and says what a real run would do", async () => {
@@ -32,7 +33,7 @@ test("a dry run only looks, and says what a real run would do", async () => {
   assert.equal(result.ok, true);
   assert.equal(result.ready, false);
   assert.deepEqual(google.calls, []);
-  assert.deepEqual(result.ran.map((r) => r.status), Array(11).fill("would-run"));
+  assert.deepEqual(result.ran.map((r) => r.status), Array(12).fill("would-run"));
   assert.match(lines[0], /1\. Add Firebase to the project: would run/);
 });
 
@@ -54,8 +55,9 @@ test("a real run readies the project for shops, and stops in plain words for the
   const second = await run(true);
   assert.equal(second.ok, true, second.error);
   assert.equal(second.ready, true);
-  assert.deepEqual(second.ran.map((r) => r.status), ["already-done", "already-done", "already-done", "already-done", "already-done", "done", "done", "done", "done", "done", "already-done"]);
+  assert.deepEqual(second.ran.map((r) => r.status), ["already-done", "already-done", "already-done", "already-done", "already-done", "done", "done", "done", "done", "done", "already-done", "done"]);
   assert.ok(google.world.backupPermission.has(P));
+  assert.ok(google.world.storageRulesPermission.has(P));
   assert.ok(google.world.backupLifecycle.has(P));
   const key = google.world.secrets.get(`${P} ${SERVICE_KEY_SECRET}`);
   assert.equal(key.length, 1);
@@ -64,7 +66,7 @@ test("a real run readies the project for shops, and stops in plain words for the
   const before = google.calls.length;
   const third = await run(true);
   assert.equal(third.ready, true);
-  assert.deepEqual(third.ran.map((r) => r.status), Array(11).fill("already-done"));
+  assert.deepEqual(third.ran.map((r) => r.status), Array(12).fill("already-done"));
   assert.equal(google.calls.length, before);
   assert.equal(google.world.secrets.get(`${P} ${SERVICE_KEY_SECRET}`).length, 1);
 });
@@ -74,13 +76,13 @@ test("the old builds' cleanup rule waits for the first deploy, then is set", asy
   turnOnGoogleSignIn(google);
   // Before the first deploy there is no build repository: nothing to set yet, and the step counts as done.
   const noRepository = { ...google, buildCleanup: { ...google.buildCleanup, has: async () => null } };
-  const early = await runProjectSteps({ projectId: P, steps: sharedProjectSteps({ google: noRepository }), apply: true });
+  const early = await runProjectSteps({ projectId: P, steps: sharedProjectSteps({ google: noRepository, photoRules: true }), apply: true });
   assert.equal(early.ready, true);
-  assert.equal(early.ran.at(-3).status, "already-done");
+  assert.equal(early.ran.at(-4).status, "already-done");
   assert.equal(google.world.buildCleanup.has(P), false);
   // Once it is there, the next run sets the rule.
   const later = await run(true);
-  assert.equal(later.ran.at(-3).status, "done");
+  assert.equal(later.ran.at(-4).status, "done");
   assert.ok(google.world.buildCleanup.has(P));
 });
 

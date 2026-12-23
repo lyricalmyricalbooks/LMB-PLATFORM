@@ -116,6 +116,17 @@ export function readStockSheet(answer: unknown): StockSheet {
   return { available: true, url, writtenAt: typeof a.writtenAt === "string" ? a.writtenAt : undefined, rows: count(a.rows), sales: count(a.sales) ?? null, expenses: count(a.expenses) ?? null, gone: a.gone === true };
 }
 
+/** In stock near you, as Google has it: is our shelf file read, is the Maps listing linked, how the shelf check goes. */
+export type ShelfStatus = { available: boolean; file: boolean; maps: "none" | "asked" | "linked"; check: "waiting" | "checking" | "done" | "paused"; problem: string };
+export function readShelfStatus(answer: unknown): ShelfStatus {
+  const a = (answer && typeof answer === "object" ? answer : {}) as Record<string, any>;
+  const one = <T extends string>(v: unknown, list: readonly T[]): T => (list.includes(v as T) ? (v as T) : list[0]);
+  return {
+    available: a.available === true, file: a.file === true, maps: one(a.maps, ["none", "asked", "linked"] as const),
+    check: one(a.check, ["waiting", "checking", "done", "paused"] as const), problem: typeof a.problem === "string" ? a.problem.slice(0, 300) : "",
+  };
+}
+
 /** What Google sent the press back with (`?google=…`), then removed from the address. */
 export type GoogleOutcome = "connected" | "denied" | "failed" | "other_account";
 const OUTCOMES: readonly string[] = ["connected", "denied", "failed", "other_account"];
@@ -188,6 +199,8 @@ export const googleConnectApi = {
     }
     return sheet;
   },
+  /** Switches In stock near you on or off at Google; asked again while on, it does whatever is still missing. */
+  shelf: async (on: boolean, codeDone = false): Promise<ShelfStatus> => readShelfStatus(await call({ step: "shelf", on, codeDone })),
   /** One tab of a Google Sheet the owner pasted the link of (plan 23.42); `available: false` until reading is allowed. */
   readSheet: async (args: { spreadsheetId: string; sheet?: string; gid?: number }) => call({ step: "sheetRead", ...args }),
   /** Test hook. */

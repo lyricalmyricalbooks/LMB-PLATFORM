@@ -86,6 +86,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 17, date: "2026-12-02", note: "Every page a shopper can reach is checked on computer and phone: a plain three-column shop page, a calm product page with a big photo, plain small words and ruled details, a simpler bag that slides in from the side, calm square checkout and order pages, and a sold-out scarf in the sample shop." },
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample wallet comes in sand and cognac with a photo of each, and the bag shows its real colour dots." },
       { version: 19, date: "2026-12-03", note: "A new footer like the Figma design: one slim row on the page's own paper, your name in the serif on the left and your links on the right, instead of a dark band with your name twice." },
+      { version: 20, date: "2026-12-23", note: "The sample shop grew from six products to twelve, with a satchel, small leather goods, silver jewellery and gloves, and the home page gained a jewellery row." },
     ],
     looks: { cobalt: "18vwwiy", sand: "a56xpd", night: "kbq7ak", oxblood: "tx741r" },
   },
@@ -228,8 +229,33 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
   "starter-expedition": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Ridge, Harbour, Summit and Studio." },
+      { version: 2, date: "2026-12-23", note: "Calmer product pages: the details fold open between thin lines instead of heavy boxes, coming soon and sold out are small rounded tags in the website's own colours, and the row under the product matches the shop page's corners." },
     ],
-    looks: { ridge: "hc65nv", harbour: "2yxk42", summit: "1c8qmrf", studio: "18v3iq9" },
+    looks: { ridge: "l450e5", harbour: "15t3j6s", summit: "y62siz", studio: "n4mlab" },
+  },
+  "starter-ritual": {
+    releases: [
+      { version: 1, date: "2026-12-22", note: "The first version, in Plum, Moss, Midnight and Apricot." },
+    ],
+    looks: { plum: "3atkke", moss: "mgap83", midnight: "oxo41n", apricot: "os03o5" },
+  },
+  "starter-residence": {
+    releases: [
+      { version: 1, date: "2026-12-22", note: "The first version, in Fern, Clay, Slate and Evening." },
+    ],
+    looks: { fern: "1f1nmtn", clay: "3b6evl", slate: "404mca", evening: "1y4b556" },
+  },
+  "starter-wardrobe": {
+    releases: [
+      { version: 1, date: "2026-12-22", note: "The first version, in Mono, Bone, Noir and Rouge." },
+    ],
+    looks: { mono: "1ukkmot", bone: "lvul9v", noir: "xtkel3", rouge: "a2k5os" },
+  },
+  "starter-toolroom": {
+    releases: [
+      { version: 1, date: "2026-12-22", note: "The first version, in Amber, Daylight, Cobalt and Ember." },
+    ],
+    looks: { amber: "166q8eo", daylight: "k66iub", cobalt: "17x3578", ember: "g831z" },
   },
   "starter-commission": {
     releases: [

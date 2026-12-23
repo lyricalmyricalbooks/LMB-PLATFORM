@@ -13,7 +13,7 @@ const FORM_WORDS = /Your (headline|big|story|first|second|third|delivery|returns
 const BRANDS = /\b(aurel|juniper)\b/i;
 
 it("every starter is covered", () => expect(STARTERS.map((t: any) => t.id).sort()).toEqual([
-  "aurel-editorial", "juniper-catalogue", "juniper-slow-season", "starter-commission", "starter-expedition", "starter-gallery", "starter-larder", "starter-salon", "starter-warehouse", "starter-workshop",
+  "aurel-editorial", "juniper-catalogue", "juniper-slow-season", "starter-commission", "starter-expedition", "starter-gallery", "starter-larder", "starter-residence", "starter-ritual", "starter-salon", "starter-toolroom", "starter-wardrobe", "starter-warehouse", "starter-workshop",
 ]));
 
 describe.each(STARTERS.map((t: any) => [t.id, t]))("starter %s is a finished sample shop", (id, look: any) => {

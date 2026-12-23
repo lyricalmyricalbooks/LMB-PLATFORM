@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createShopNotices } from "./shopNotices.js";
+import { createShopNotices, trouble } from "./shopNotices.js";
 import { createShopActions } from "./shopActions.js";
 import { fakeDb, resetClock } from "./inventoryLink.fakes.mjs";
 
@@ -56,5 +56,36 @@ describe("what the helper notices", () => {
 
   it("has nothing to say about an empty shop", async () => {
     expect(await shop({}).list()).toEqual([]);
+  });
+});
+
+describe("trouble", () => {
+  const at = NOW.getTime();
+  const weeks = (perWeek, count = 9) => Array.from({ length: count }, (_, w) => Array.from({ length: perWeek }, () => order({ createdAt: ago(w * 7 + 3) }))).flat();
+  const ids = (orders, more = {}) => trouble({ books: [], orders, ...more }, at).map((i) => i.id);
+
+  it("speaks up when a week has far fewer orders than usual", () => {
+    const [item] = trouble({ books: [], orders: [...weeks(6).filter((o) => o.createdAt < ago(7)), order()] }, at);
+    expect(item).toMatchObject({ id: "quiet-2026-12-21", why: "1 order in the last 7 days, usually about 6." });
+    expect(ids(weeks(6))).toEqual([]);
+  });
+
+  it("stays quiet about a small or young shop, where a slow week means nothing", () => {
+    expect(ids(weeks(2).filter((o) => o.createdAt < ago(7)))).toEqual([]);
+    expect(ids(weeks(9, 4).filter((o) => o.createdAt < ago(7)))).toEqual([]);
+  });
+
+  it("speaks up when refunds jump, and not at one or two", () => {
+    const refunded = (n) => weeks(6).map((o, i) => (i < n ? { ...o, paymentStatus: "refunded", refundedAt: ago(2) } : o));
+    expect(ids(refunded(4))).toEqual(["refunds-2026-12-21"]);
+    expect(ids(refunded(2))).toEqual([]);
+  });
+
+  it("finds a product selling for less than it cost, and offers to end the sale that did it", () => {
+    const books = [{ id: "mug", ...book("Mug", { isOnSale: true, salePrice: 8 }) }, { id: "fine", ...book("Fine") }];
+    const [item] = trouble({ books, orders: [], costs: { mug: 11, fine: 11 } }, at);
+    expect(item).toMatchObject({ title: "Mug sells for less than it cost", why: "It sells for $8 and cost you $11.", prepare: { action: "sale.end", productIds: ["mug"] } });
+    expect(trouble({ books: [{ ...books[1], retailPrice: 9 }], orders: [], costs: { fine: 11 } }, at)[0]).toMatchObject({ tab: "books" });
+    expect(trouble({ books: [{ ...books[0], status: "draft" }], orders: [], costs: { mug: 11 } }, at)).toEqual([]);
   });
 });

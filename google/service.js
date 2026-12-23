@@ -36,6 +36,7 @@ import { shopHosts } from "../services/payments/service.js";
 import { offeredExtras } from "./config.js";
 import { CONNECT_STEPS } from "./connect.js";
 import { SCOPES } from "./endpoints.js";
+import { createGoogleShelf } from "./shelf.js";
 import { teamCalendarPage } from "./teamCalendarPage.js";
 
 export class GoogleLinkError extends Error {
@@ -229,6 +230,8 @@ export function createGoogleService({ config, google, tokens, people = null, sta
     return { forgotten: true };
   }
 
+  const shelf = createGoogleShelf({ google, tokens, registry, now });
+
   const OPS = {
     async "google.personLink"(row, { person } = {}) {
       if (!teamOn()) return { available: false };
@@ -366,6 +369,11 @@ export function createGoogleService({ config, google, tokens, people = null, sta
       if (!grant || !SCOPES.merchantCenter.every((scope) => grant.scopes.includes(scope))) return { available: false, problems: [] };
       const problems = await google.listProductProblems(grant.token, account);
       return { available: true, checkedAt: new Date(now()).toISOString(), problems: problems.slice(0, 200) };
+    },
+    /** "In stock near you" (shelf.js): on is asked again each time its page opens. */
+    async "google.shelf"(row, { do: what, codeDone } = {}) {
+      if (!["on", "off"].includes(what)) throw bad("do must be on or off");
+      return shelf[what](row, { codeDone: codeDone === true });
     },
     "google.connectLink": (row, args) => connectLink(row, args),
     async "google.tryAgain"(row, { step } = {}) {

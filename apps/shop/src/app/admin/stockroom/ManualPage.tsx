@@ -1,10 +1,12 @@
 // Stockroom › Record a sale, drawn by the admin itself as the v4 mockup (1d) shows it: the form kit's sections, the
 // total in a rail and Record sale in the status bar. The rules and the save are the Sales records dialog's (useSaleForm in
 // SaleWriter.tsx, recordSale.ts), so a sale recorded here is the same row the stockroom has always kept.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { fmt } from "@stockroom/money.js";
 import { bookCurrencyCode } from "@stockroom/currency-migration.js";
+import { usePhotoFinder } from "../productPhotos";
+import { Photo } from "../riso/board";
 import { EmptyState, SecondaryButton } from "../riso/components";
 import { FormChoice, FormField, FormPage, FormRow, FormSection, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import { useShopWords } from "../shopWords";
@@ -15,7 +17,16 @@ import { SALE_CHANNELS, blankSale } from "./recordSale";
 import type { StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./sales.css";
+import "./boards.css";
 import { SHOP_CURRENCY } from "../moneySign";
+
+/** The products to tap: sold most recently first, then by name. The full list stays in the menu under them. */
+export function quickPicks(records: StockroomRecords, max = 6) {
+  const last = (id: string) => ((records.states[id] as { hist?: Array<{ date?: string; voided?: unknown }> } | undefined)?.hist || [])
+    .reduce((d, h) => (!h.voided && String(h.date || "") > d ? String(h.date) : d), "");
+  return records.books.map((b) => ({ id: b.id, title: String(b.title || b.id), last: last(b.id) }))
+    .sort((a, b) => b.last.localeCompare(a.last) || a.title.localeCompare(b.title)).slice(0, max);
+}
 
 export function ManualSale({ records: loaded, onOpen }: { records: StockroomRecords; onOpen?: NativePageProps["onOpen"] }) {
   const w = useShopWords();
@@ -23,6 +34,8 @@ export function ManualSale({ records: loaded, onOpen }: { records: StockroomReco
   const save = useStockroomSave((bookId, state) => setRecords((r) => ({ ...r, states: { ...r.states, [bookId]: state } })));
   const sale = useSaleForm(records, save);
   const { form, set, errors } = sale;
+  const photoOf = usePhotoFinder();
+  const picks = useMemo(() => quickPicks(records), [records]);
   const submit = async () => { if (await sale.submit()) sale.reset(); };
 
   if (!records.books.length) {
@@ -42,7 +55,7 @@ export function ManualSale({ records: loaded, onOpen }: { records: StockroomReco
     <div className="rp-sr">
       <form onSubmit={(e) => { e.preventDefault(); if (!missing) void submit(); }}>
         <FormPage rail={
-          <SummaryRail tone="mint" title="Total" value={fmt(total, code)} sub={`${qty} ${w(qty === 1 ? "copy" : "copies")} · ${channel}`}
+          <SummaryRail tone="mint" title="Total" picture={book ? <span className="sb-railpic"><Photo src={photoOf({ id: book.id, title: book.title })} name={String(book.title || "")} /></span> : undefined} value={fmt(total, code)} sub={`${qty} ${w(qty === 1 ? "copy" : "copies")} · ${channel}`}
             rows={[...(book && onHand != null ? [{ label: `${book.title} in stock`, value: `${onHand} → ${Math.max(0, onHand - qty)}` }] : []), { label: "Channel", value: channel }]}
             note="Stock drops as soon as you save." />
         }>
@@ -55,6 +68,14 @@ export function ManualSale({ records: loaded, onOpen }: { records: StockroomReco
             </FormRow>
           </FormSection>
           <FormSection title="What was sold" description="The price starts from the list price. Change it for a discount.">
+            {picks.length > 1 && (
+              <ul className="sb-picks" aria-label={w("Books sold lately")}>
+                {picks.map((p) => (
+                  <li key={p.id}><button type="button" aria-pressed={p.id === form.bookId} onClick={() => sale.pickBook(p.id)}>
+                    <Photo src={photoOf(p)} name={p.title} /><span>{p.title}</span></button></li>
+                ))}
+              </ul>
+            )}
             <FormField label={w("Book")} required empty={!form.bookId} error={errors.bookId}>
               {(a) => <select {...a} value={form.bookId} onChange={(e) => sale.pickBook(e.target.value)}>
                 <option value="">{w("Choose a book")}</option>

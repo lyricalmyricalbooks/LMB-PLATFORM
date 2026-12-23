@@ -182,14 +182,17 @@ export function createGoogleConnect({ google, tokens, shopFirebase, domainsCall,
       }
       const feedUrl = `${siteOf(ctx.row)}/${FEED_FILE}`;
       let dataSource = prev.account === account && !prev.feedStoppedAt ? prev.dataSource ?? null : null;
+      let feedLabel = prev.feedLabel ?? "CA";
       if (!dataSource) {
-        dataSource = (await google.listDataSources(ctx.token, account)).find((d) => d.displayName === FEED_NAME)?.name
-          ?? (await google.createDataSource(ctx.token, account, { displayName: FEED_NAME, fileUri: feedUrl, feedLabel: "CA", contentLanguage: "en", countries: ["CA"] })).name;
+        const found = (await google.listDataSources(ctx.token, account)).find((d) => d.displayName === FEED_NAME);
+        // A US shop's products are listed in the United States. A file made before this said Canada for everyone.
+        feedLabel = found ? found.primaryProductDataSource?.feedLabel ?? "CA" : ctx.row.country === "US" ? "US" : "CA";
+        dataSource = found?.name ?? (await google.createDataSource(ctx.token, account, { displayName: FEED_NAME, fileUri: feedUrl, feedLabel, contentLanguage: "en", countries: [feedLabel] })).name;
       }
       if (!prev.freeListingsAt || prev.account !== account) await google.enableFreeListings(ctx.token, account);
       return {
         state: "done", detail: "Your books are sent to Google Shopping each day and show in its free listings.",
-        record: { account, dataSource, feedUrl, freeListingsAt: prev.account === account && prev.freeListingsAt ? prev.freeListingsAt : iso(), feedStoppedAt: null },
+        record: { account, dataSource, feedUrl, feedLabel, freeListingsAt: prev.account === account && prev.freeListingsAt ? prev.freeListingsAt : iso(), feedStoppedAt: null },
       };
     },
 

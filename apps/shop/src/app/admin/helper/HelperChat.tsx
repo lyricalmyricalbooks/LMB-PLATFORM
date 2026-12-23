@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, CalendarClock, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
+import { ArrowUp, CalendarClock, CalendarDays, Camera, FileSpreadsheet, FileText, ImagePlus, MessageSquareReply, PackageCheck, PencilLine, Target, ShoppingBasket, Search, Tag, Ticket } from "lucide-react";
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
@@ -26,6 +26,7 @@ const SKILLS: Skill[] = [
   { icon: PackageCheck, label: "Orders that need me", does: "orders" },
   { icon: ShoppingBasket, label: "Restock list", does: "restock" },
   { icon: Tag, label: "Plan a sale", does: "sale" },
+  { icon: Target, label: "Set a goal", start: "Clear out " },
   { icon: Search, label: "Get found on Google", does: "seo" },
   { icon: ImagePlus, label: "Add a product from photos", does: "photos" },
   { icon: FileSpreadsheet, label: "Add products from a price list", does: "file" },
@@ -77,7 +78,12 @@ function JobCard({ message }: { message: HelperMessage }) {
   return (
     <div className="hp-card" data-status={job.status}>
       <p className="hp-title">{job.title}</p>
-      <ol className="hp-steps">
+      {job.goal && <dl className="rp-ask-made">
+        <div><dt>Goal</dt><dd>{job.goal.aim}</dd></div>
+        <div><dt>By</dt><dd>{dayText(job.goal.by)}</dd></div>
+        {job.goal.start !== null && <div><dt>In stock now</dt><dd>{job.goal.start}</dd></div>}
+      </dl>}
+      {job.steps.length > 0 && <ol className="hp-steps">
         {job.steps.map((step, i) => (
           <li key={i} data-status={proposed ? undefined : step.status}>
             <div className="hp-step-head">
@@ -89,15 +95,15 @@ function JobCard({ message }: { message: HelperMessage }) {
             {step.note && <p className="hp-check">{step.note}</p>}
           </li>
         ))}
-      </ol>
+      </ol>}
       {message.error && <p className="hp-error" role="alert">{message.error}</p>}
       <div className="hp-acts">
         {proposed && <>
           {job.needsOwner ? <span className="rp-hint">Only the owner can say yes to this. It’s waiting for them under Activity.</span> : <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobApply")}>{busy === "jobApply" ? "Starting…" : "Yes, do it"}</button>}
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobDismiss")}>Not now</button>
-          {!job.needsOwner && <span className="rp-hint">Each step is made on its day.</span>}
+          {!job.needsOwner && <span className="rp-hint">{job.goal ? "I’ll tell you each week how it’s going." : "Each step is made on its day."}</span>}
         </>}
-        {running && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobStop")}>{busy === "jobStop" ? "Stopping…" : "Stop"}</button>}
+        {(running || job.goal?.active) && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobStop")}>{busy === "jobStop" ? "Stopping…" : job.goal ? "Stop this goal" : "Stop"}</button>}
         {!proposed && made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobUndo")}>{busy === "jobUndo" ? "Undoing…" : running ? "Stop and undo" : "Undo"}</button>}
         {job.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
         {job.status === "stopped" && <span className="rp-hint">Nothing more will happen.</span>}
@@ -245,9 +251,9 @@ function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
       {notices.map((n) => (
         <li key={n.id}>
           <div><strong>{n.title}</strong><span>{n.why}</span></div>
-          {n.prepare || n.remember || n.report ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void prepareNotice(n)}>{n.prepareLabel || "Show me"}</button>
+          {n.prepare || n.remember || n.report || n.asks ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void prepareNotice(n)}>{n.prepareLabel || "Show me"}</button>
             : n.tab ? <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => onOpenTab(n.tab!)}>Open</button> : null}
-          <button type="button" className="hp-skip" onClick={() => skipNotice(n.id)}>Not now</button>
+          <button type="button" className="hp-skip" onClick={() => skipNotice(n.id)}>{n.done ? "Got it" : "Not now"}</button>
         </li>
       ))}
     </ul>

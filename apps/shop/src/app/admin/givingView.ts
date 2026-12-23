@@ -2,6 +2,7 @@
 import { MAX_AMOUNTS, MAX_GIFT_MINOR, MIN_GIFT_MINOR } from "../../shared/givingRules";
 import { MAX_GOAL_MINOR, MAX_REWARDS, MIN_GOAL_MINOR, MIN_REWARD_MINOR, daysLeft, goalProgress, type PublicFundraiser, type Reward, type ShipTo } from "../../shared/fundraiserRules";
 import type { AdminGift, BlockedTries, FundraiserUpdate } from "./givingApi";
+import type { Bar } from "./riso/board";
 import { charityNumber, type Charity } from "../../shared/charityReceipts";
 
 /** An amount the owner typed in dollars ("25", "12.50", "$40") as cents, or the problem in plain words. */
@@ -145,4 +146,19 @@ export function receiptText(gift: Pick<AdminGift, "receipt" | "receiptAsked" | "
   if (r) return `${r.status === "cancelled" ? "Cancelled receipt" : "Tax receipt"} ${r.number}${r.replaces ? `, replaces ${r.replaces}` : ""}`;
   if (gift.receiptAsked && gift.status === "paid") return "Asked for a tax receipt; none was issued";
   return "";
+}
+
+/**
+ * What was given in each of the last six months, for the bars. Empty until there is a gift in more than one month, and
+ * when the page holds only part of the gifts (the server lists the newest ones), because a short month would be wrong.
+ */
+export function giftMonths(gifts: AdminGift[], total: number, money: (minor: number) => string, now = new Date()): Bar[] {
+  if (gifts.length < total) return [];
+  const bars = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + i, 1))).map((m, i) => {
+    const key = m.toISOString().slice(0, 7);
+    const value = gifts.filter((g) => (g.paidAt || g.createdAt).slice(0, 7) === key).reduce((sum, g) => sum + g.amountMinor, 0);
+    const name = (month: "short" | "long") => m.toLocaleDateString("en-CA", { month, timeZone: "UTC" }).replace(".", "");
+    return { key, value, axis: name("short"), tip: `${name("long")}: ${money(value)}`, strong: i === 5 };
+  });
+  return bars.filter((b) => b.value > 0).length > 1 ? bars : [];
 }

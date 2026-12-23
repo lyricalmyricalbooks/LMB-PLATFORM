@@ -34,3 +34,21 @@
   .rp-searched-tiles > .rp-tile:first-child { grid-column: 1 / -1; }
   .rp-search-item.rp-searched-item { flex-wrap: nowrap; }
 }
+
+/* Page by page (restyle, 23 December 2026): each page with its photo. */
+.sp-head { padding: 18px 24px 12px; border-bottom: 1px solid var(--rp-divider); }
+.rp:not(.studio-editor) .sp-head h2 { margin: 0; font: 600 15px/1.35 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
+.sp-pages { margin: 0; padding: 0; list-style: none; }
+.sp-pages li { display: flex; align-items: center; gap: 14px; padding: 11px 24px; }
+.sp-pages li + li { border-top: 1px solid var(--rp-divider); }
+.sp-pages li > :last-child { flex: none; }
+.sp-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.sp-icon[data-tone="mint"] { background: var(--rp-tile-mint); }
+.sp-main { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sp-main:hover .rp-row-name { text-decoration: underline; text-underline-offset: 3px; }
+.sp-main:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 4px; border-radius: 6px; }
+.sp-more { padding: 14px 24px 8px; }
+@media (max-width: 767px) {
+  .sp-head, .sp-pages li { padding-inline: 14px; }
+  .sp-pages li[data-kind="home"] { flex-wrap: wrap; }
+}

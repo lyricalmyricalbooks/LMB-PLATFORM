@@ -1,0 +1,48 @@
+/* Settings › Google › In stock near you (NearbyShelf.tsx, ns-*). Tokens only. */
+.rp .ns-facts { margin: 0; }
+.rp .ns-facts > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; min-height: 48px; padding: 8px 0; border-bottom: var(--rp-hair) solid var(--rp-divider); }
+.rp .ns-facts > div:last-child { border-bottom: 0; }
+.rp .ns-facts dt { font: 400 14px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .ns-facts dd { margin: 0; font: 600 14px/1.4 var(--rp-font-body); color: var(--rp-text); overflow-wrap: anywhere; }
+.rp .ns-note { margin: -12px 0 0; }
+.rp .ns-facts + .gg-link { margin-top: -12px; }
+
+.rp .ns-steps { display: flex; flex-direction: column; gap: 20px; margin: 0; padding: 0; list-style: none; }
+.rp .ns-step { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; }
+.rp .ns-dot { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--rp-text-subtle); }
+.rp .ns-step[data-state="now"] .ns-dot { border-color: var(--rp-text); border-width: 7px; }
+.rp .ns-step[data-state="done"] .ns-dot { border: 0; background: var(--rp-success); color: var(--rp-surface); }
+.rp .ns-step strong { font: 600 15px/26px var(--rp-font-body); color: var(--rp-text); }
+.rp .ns-step[data-state="later"] strong { color: var(--rp-text-muted); }
+.rp .ns-step p { margin: 2px 0 0; max-width: 56ch; font: 400 14px/1.5 var(--rp-font-body); color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.rp .ns-step p b { font-weight: 600; color: var(--rp-text); }
+.rp .ns-step a:not(.gg-link) { color: var(--rp-primary-text); font-weight: 600; }
+.rp .ns-code { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-top: 12px; }
+.rp .ns-code .rp-fk-field { flex: 1 1 180px; max-width: 280px; }
+.rp .ns-code .rp-btn { min-height: var(--rp-touch); }
+.rp .ns-tick { display: flex; align-items: center; gap: 10px; min-height: var(--rp-touch); margin-top: 8px; font: 500 14px/1.4 var(--rp-font-body); color: var(--rp-text); cursor: pointer; }
+.rp .ns-tick input { width: 20px; height: 20px; accent-color: var(--rp-text); }
+.rp .ns-muted { margin: 0; font: 400 13px/1.5 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .ns-problem { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--rp-warning-tint); font: 400 14px/1.5 var(--rp-font-body); color: var(--rp-text); }
+.rp .ns-problem button { min-height: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
+
+/* The search result as a phone shows it: a drawing, so nothing in it can be pressed. */
+.rp .ns-preview { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.rp .ns-preview figcaption { text-align: center; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .ns-phone { display: flex; flex-direction: column; gap: 14px; padding: 26px 18px 22px; border: 8px solid var(--rp-text); border-radius: 38px; background: var(--rp-surface); color: var(--rp-text); }
+.rp .ns-search { padding: 10px 16px; border: 1px solid var(--rp-divider); border-radius: 999px; font: 400 14px/1.4 var(--rp-font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp .ns-near { font: 700 17px/1.3 var(--rp-font-body); }
+.rp .ns-result { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 14px; border: 1px solid var(--rp-divider); border-radius: 16px; }
+.rp .ns-result img, .rp .ns-photo { width: 76px; height: 100px; object-fit: cover; border-radius: 6px; background: var(--rp-tile-sky); }
+.rp .ns-result > div { display: flex; flex-direction: column; gap: 3px; font: 400 13px/1.4 var(--rp-font-body); min-width: 0; }
+.rp .ns-result strong { font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rp .ns-result b { font-size: 15px; }
+.rp .ns-result span { color: var(--rp-text-muted); }
+.rp .ns-result em { font-style: normal; font-weight: 700; color: var(--rp-success); }
+.rp .ns-hours { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rp .ns-map { width: 100%; height: 140px; border-radius: 16px; background: color-mix(in srgb, var(--rp-tile-mint) 45%, var(--rp-surface)); }
+.rp .ns-map path { fill: none; stroke: var(--rp-surface); stroke-width: 9; }
+.rp .ns-map circle { fill: var(--rp-danger); stroke: var(--rp-surface); stroke-width: 4; }
+.rp .ns-actions { display: flex; gap: 8px; }
+.rp .ns-actions span { padding: 9px 18px; border-radius: 999px; background: var(--rp-canvas); font: 600 14px/1.3 var(--rp-font-body); }
+.rp .ns-actions span[data-main] { background: var(--rp-text); color: var(--rp-surface); }

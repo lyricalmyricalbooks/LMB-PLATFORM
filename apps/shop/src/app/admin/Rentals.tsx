@@ -6,9 +6,10 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, ExternalLink, Pencil, Plus, Trash2, Undo2, Check, PackageOpen, CreditCard, Link2, Wrench } from "lucide-react";
 import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
+import { Board, BoardTile, Initials, ListCard, TileList, TileRow } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { rentalsAdmin, type AdminRental, type RentalsList } from "./rentalsApi";
-import { blankItem, clockText, FEE_REASONS, formFromItem, isLate, itemToSave, lengthWords, moneyLines, priceLine, recentlyBack, rentalTotals, statusOf, timelineRows, UNIT_STATES, unitStateOf, unitsLine, whenText, type ItemForm, type UnitState } from "./rentalsView";
+import { blankItem, clockText, FEE_REASONS, formFromItem, isLate, itemToSave, lengthWords, momentText, moneyLines, priceLine, recentlyBack, rentalTotals, statusOf, timelineRows, UNIT_STATES, unitStateOf, unitsLine, whenText, type ItemForm, type UnitState } from "./rentalsView";
 import { moneyText, priceMinorOf } from "./eventsView";
 import { MAX_ITEMS, type RentalItem } from "../../shared/rentalRules";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
@@ -43,6 +44,8 @@ export function Rentals() {
   const fromMs = new Date(new Date(nowMs).toDateString()).getTime();
   const toMs = fromMs + WINDOW_DAYS * DAY_MS;
   const coming = data.rentals.filter((r) => r.status !== "cancelled" && r.status !== "returned");
+  const out = data.rentals.filter((r) => r.status === "out").sort((a, b) => a.endMs - b.endMs).slice(0, 3);
+  const next = data.rentals.filter((r) => r.status === "paid" && r.startMs > nowMs && r.startMs < nowMs + 7 * DAY_MS).sort((a, b) => a.startMs - b.startMs).slice(0, 3);
   const back = recentlyBack(data.rentals, nowMs);
   const row = (r: AdminRental) => <RentalRow key={r.id} r={r} zone={data.zone} money={money} nowMs={nowMs} busy={busy} onStep={(op) => { void step(r, op); }} onAsk={(kind) => setAsking({ rental: r, kind })} />;
 
@@ -80,28 +83,21 @@ export function Rentals() {
 
       <PageBadge beta />
 
-      <section className="bkg-bento rnt-bento" aria-label="At a glance">
-        <div className="bkg-tile bkg-tile-mint">
-          <p className="bkg-kicker">Out now</p>
-          <p className="bkg-big">{totals.out}</p>
-          <p className="bkg-sub rnt-soft">{totals.out === 1 ? "rental picked up" : "rentals picked up"}</p>
-        </div>
-        <div className={totals.late ? "bkg-tile bkg-tile-ink" : "bkg-tile"}>
-          <p className="bkg-kicker">Late back</p>
-          <p className="bkg-big">{totals.late}</p>
-          <p className={totals.late ? "bkg-sub rnt-soft" : "bkg-sub"}>{totals.late ? "past their return time" : "everything is back on time"}</p>
-        </div>
-        <div className="bkg-tile">
-          <p className="bkg-kicker">Next 7 days</p>
-          <p className="bkg-big">{totals.coming}</p>
-          <p className="bkg-sub">{totals.coming === 1 ? "rental to hand out" : "rentals to hand out"}</p>
-        </div>
-        <div className="bkg-tile">
-          <p className="bkg-kicker">This month</p>
-          <p className="bkg-big bkg-big-money">{money(totals.monthMinor)}</p>
-          <p className="bkg-sub">taken for rentals</p>
-        </div>
-      </section>
+      <Board label="At a glance">
+        <BoardTile title="Out now" tone={totals.late ? "apricot" : "mint"} aside={totals.late ? `${totals.late} late back` : totals.out ? "All on time" : undefined}>
+          <p className="rp-btile-big" data-size={totals.out ? undefined : "words"}>{totals.out || "Everything is in"}</p>
+          {out.length > 0 ? <TileList label="Out now, first due back">{out.map((r) => <TileRow key={r.id} media={<Initials name={r.name} plain />} name={r.name} note={`${r.itemName}, ${isLate(r, nowMs) ? "was due" : "back"} ${momentText(r.endMs, data.zone)}`} />)}</TileList>
+            : <p className="rp-btile-note">Mark a rental picked up and it shows here until it's back.</p>}
+        </BoardTile>
+        <BoardTile title="To hand out" aside={totals.coming > 3 ? `${totals.coming} in 7 days` : "Next 7 days"} tone="sky" phone>
+          {next.length ? <TileList label="To hand out in the next 7 days">{next.map((r) => <TileRow key={r.id} media={<Initials name={r.name} plain />} name={r.name} note={`${r.itemName}, ${momentText(r.startMs, data.zone)}`} />)}</TileList>
+            : <p className="rp-btile-empty">Nothing to hand out this week.</p>}
+        </BoardTile>
+        <BoardTile title="This month">
+          <p className="rp-btile-big" data-size="money">{money(totals.monthMinor)}</p>
+          <p className="rp-btile-note">taken for rentals</p>
+        </BoardTile>
+      </Board>
 
       <div className="rnt-head">
         <h2 className="rnt-title">Items</h2>
@@ -149,7 +145,7 @@ export function Rentals() {
           <EmptyState inline icon={<CalendarClock size={24} aria-hidden />} title="No rentals coming up" description="When someone pays for a rental, it shows here with the unit to hand them." />
         </div>
       ) : (
-        <ul className="rnt-list" aria-label="Rentals">{coming.map(row)}</ul>
+        <ListCard label="Rentals"><ul className="rp-people" aria-label="Rentals">{coming.map(row)}</ul></ListCard>
       )}
 
       {back.length > 0 && (<>
@@ -157,7 +153,7 @@ export function Rentals() {
           <h2 className="rnt-title">Back in the last two weeks</h2>
           <p className="rnt-meta">Charge a late or damage fee here, or ask for a payment</p>
         </div>
-        <ul className="rnt-list" aria-label="Rentals brought back">{back.map(row)}</ul>
+        <ListCard label="Rentals brought back"><ul className="rp-people" aria-label="Rentals brought back">{back.map(row)}</ul></ListCard>
       </>)}
 
       {confirmNode}
@@ -177,7 +173,8 @@ function RentalRow({ r, zone, money, nowMs, busy, onStep, onAsk }: {
   const lines = moneyLines(r, money);
   const afterPay = r.status === "paid" || r.status === "out" || r.status === "returned";
   return (
-    <li className="bkg-tile rnt-row">
+    <li className="rp-person rnt-row">
+      <Initials name={r.name} />
       <div className="rnt-main">
         <div className="rnt-who">
           <strong>{r.name}</strong>
@@ -195,10 +192,13 @@ function RentalRow({ r, zone, money, nowMs, busy, onStep, onAsk }: {
         <p className="rnt-amount">{money(r.chargedMinor)}{r.taxMinor > 0 && <small>includes {money(r.taxMinor)} tax</small>}</p>
         <div className="rnt-actions">
           {r.status === "paid" && <SecondaryButton icon={<Check size={16} aria-hidden />} busy={busy === `pickedUp:${r.id}`} onClick={() => onStep("pickedUp")}>Picked up</SecondaryButton>}
-          {(r.status === "paid" || r.status === "out") && <SecondaryButton icon={<Undo2 size={16} aria-hidden />} busy={busy === `returned:${r.id}`} onClick={() => onStep("returned")}>Returned</SecondaryButton>}
-          {afterPay && r.card && (r.feeRoomMinor || 0) >= 50 && <GhostButton icon={<CreditCard size={16} aria-hidden />} onClick={() => onAsk("fee")}>Charge a fee</GhostButton>}
-          {afterPay && <GhostButton icon={<Link2 size={16} aria-hidden />} onClick={() => onAsk("link")}>Ask for a payment</GhostButton>}
-          {r.status === "paid" && <GhostButton busy={busy === `cancel:${r.id}`} onClick={() => onStep("cancel")}>Cancel</GhostButton>}
+          {r.status === "out" && <SecondaryButton icon={<Undo2 size={16} aria-hidden />} busy={busy === `returned:${r.id}`} onClick={() => onStep("returned")}>Returned</SecondaryButton>}
+          {afterPay && <ActionMenu size="sm" label={`More for ${r.name}'s rental`} actions={[
+            ...(r.status === "paid" ? [{ label: "Mark returned", icon: <Undo2 size={16} aria-hidden />, onSelect: () => { if (!busy) onStep("returned"); } }] : []),
+            ...(afterPay && r.card && (r.feeRoomMinor || 0) >= 50 ? [{ label: "Charge a fee", icon: <CreditCard size={16} aria-hidden />, onSelect: () => onAsk("fee") }] : []),
+            ...(afterPay ? [{ label: "Ask for a payment", icon: <Link2 size={16} aria-hidden />, onSelect: () => onAsk("link") }] : []),
+            ...(r.status === "paid" ? [{ label: "Cancel and refund", tone: "danger" as const, onSelect: () => { if (!busy) onStep("cancel"); } }] : []),
+          ]} />}
         </div>
       </div>
     </li>

@@ -34,20 +34,24 @@ import { starterReleases } from "./starterReleases.js";
 export const STARTERS = Object.freeze([
   { id: "juniper-slow-season", name: "Slow Season", version: 20, styles: [{ id: "terracotta", name: "Terracotta" }, { id: "sage", name: "Sage" }, { id: "night", name: "Night" }, { id: "ochre", name: "Ochre" }] },
   { id: "juniper-catalogue", name: "Catalogue", version: 17, styles: [{ id: "acid", name: "Acid" }, { id: "blueprint", name: "Blueprint" }, { id: "night", name: "Night" }, { id: "crimson", name: "Crimson" }] },
-  { id: "aurel-editorial", name: "Aurel", version: 19, styles: [{ id: "cobalt", name: "Cobalt" }, { id: "sand", name: "Sand" }, { id: "night", name: "Night" }, { id: "oxblood", name: "Oxblood" }] },
+  { id: "aurel-editorial", name: "Aurel", version: 20, styles: [{ id: "cobalt", name: "Cobalt" }, { id: "sand", name: "Sand" }, { id: "night", name: "Night" }, { id: "oxblood", name: "Oxblood" }] },
   { id: "starter-gallery", name: "Gallery", version: 22, styles: [{ id: "linen", name: "Linen" }, { id: "stone", name: "Stone" }, { id: "night", name: "Night" }, { id: "slate", name: "Slate" }] },
   { id: "starter-warehouse", name: "Warehouse", version: 23, styles: [{ id: "signal", name: "Signal" }, { id: "cobalt", name: "Cobalt" }, { id: "night", name: "Night" }, { id: "olive", name: "Olive" }] },
   { id: "starter-larder", name: "Larder", version: 30, styles: [{ id: "berry", name: "Berry" }, { id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },
   { id: "starter-salon", name: "Salon", version: 18, styles: [{ id: "sage", name: "Sage" }, { id: "blush", name: "Blush" }, { id: "night", name: "Night" }, { id: "dusk", name: "Dusk" }] },
   { id: "starter-workshop", name: "Workshop", version: 18, styles: [{ id: "sunny", name: "Sunny" }, { id: "mint", name: "Mint" }, { id: "night", name: "Night" }, { id: "cobalt", name: "Cobalt" }] },
   { id: "starter-commission", name: "Commission", version: 20, styles: [{ id: "walnut", name: "Walnut" }, { id: "espresso", name: "Espresso" }, { id: "chalk", name: "Chalk" }, { id: "cedar", name: "Cedar" }] },
-  { id: "starter-expedition", name: "Expedition", version: 1, styles: [{ id: "ridge", name: "Ridge" }, { id: "harbour", name: "Harbour" }, { id: "summit", name: "Summit" }, { id: "studio", name: "Studio" }] },
+  { id: "starter-expedition", name: "Expedition", version: 2, styles: [{ id: "ridge", name: "Ridge" }, { id: "harbour", name: "Harbour" }, { id: "summit", name: "Summit" }, { id: "studio", name: "Studio" }] },
+  { id: "starter-ritual", name: "Ritual", version: 1, styles: [{ id: "plum", name: "Plum" }, { id: "moss", name: "Moss" }, { id: "midnight", name: "Midnight" }, { id: "apricot", name: "Apricot" }] },
+  { id: "starter-residence", name: "Residence", version: 1, styles: [{ id: "fern", name: "Fern" }, { id: "clay", name: "Clay" }, { id: "slate", name: "Slate" }, { id: "evening", name: "Evening" }] },
+  { id: "starter-wardrobe", name: "Wardrobe", version: 1, styles: [{ id: "mono", name: "Mono" }, { id: "bone", name: "Bone" }, { id: "noir", name: "Noir" }, { id: "rouge", name: "Rouge" }] },
+  { id: "starter-toolroom", name: "Toolroom", version: 1, styles: [{ id: "amber", name: "Amber" }, { id: "daylight", name: "Daylight" }, { id: "cobalt", name: "Cobalt" }, { id: "ember", name: "Ember" }] },
 ]);
 /**
  * New starters wait for the owner's yes: with no saved record they show as
  * "waiting" here and shops don't offer them (the shop's lookGallery.ts AWAITING_YES mirrors this list).
  */
-export const AWAITING_YES = Object.freeze(["starter-expedition"]);
+export const AWAITING_YES = Object.freeze(["starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom"]);
 /** Every style that can be hidden (all but each starter's own), as `starter/style`. */
 const HIDEABLE_STYLES = STARTERS.flatMap((s) => s.styles.slice(1).map((x) => `${s.id}/${x.id}`));
 const styleList = (value) => [...new Set((Array.isArray(value) ? value : []).filter((id) => HIDEABLE_STYLES.includes(id)))];

@@ -2,5 +2,9 @@
 // before it, so an earlier starter never changes because a later one arrived.
 import type { Recipe } from "./starterMaker";
 import { TARNFELL } from "./tarnfell";
+import { ISOLDE_QUAY } from "./isoldeQuay";
+import { HALDEN_ROW } from "./haldenRow";
+import { MAREN_VOSS } from "./marenVoss";
+import { KILNFORTH } from "./kilnforth";
 
-export const RECIPES: Recipe[] = [TARNFELL];
+export const RECIPES: Recipe[] = [TARNFELL, ISOLDE_QUAY, HALDEN_ROW, MAREN_VOSS, KILNFORTH];

@@ -1,7 +1,9 @@
 /* Marketing › Tell a friend. The admin's colours are tokens; the preview takes the shop's own (themeTokens.ts). */
-.rp .tf-steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: tf; }
-.rp .tf-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; counter-increment: tf; }
-.rp .tf-steps li::before { content: counter(tf); grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--rp-text); color: var(--rp-surface); font: 700 13px/1 var(--rp-font-body); }
+.rp .tf-steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.rp .tf-steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; }
+.rp .tf-steps i { grid-row: span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp .tf-steps li[data-tone="sky"] i { background: var(--rp-tile-sky); }
+.rp .tf-steps li[data-tone="mint"] i { background: var(--rp-tile-mint); }
 .rp .tf-steps strong { font: 600 15px/1.4 var(--rp-font-body); color: var(--rp-text); }
 .rp .tf-steps span { grid-column: 2; font: 400 13px/1.5 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .tf-preview { margin: 0 0 18px; display: flex; flex-direction: column; gap: 10px; }

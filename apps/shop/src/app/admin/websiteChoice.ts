@@ -20,6 +20,10 @@ export const STARTER_BLURB: Record<string, string> = {
   "starter-salon": "A side menu, a soft blush page and your prices up front. Made for appointments.",
   "starter-workshop": "A giant headline, a photo mosaic and class times. Made for classes and workshops.",
   "starter-expedition": "A wide campaign photo and a row for each part of the range. Made for established shops.",
+  "starter-ritual": "A soft headline over a row of photos and a routine in three steps. Made for beauty and self-care.",
+  "starter-residence": "A whole room to open with and a photo shoppers can buy from. Made for furniture and home.",
+  "starter-wardrobe": "A full-height photo in black and white, and clothes shown tall. Made for fashion labels.",
+  "starter-toolroom": "A dark page with search up top and the numbers people compare. Made for tools and electronics.",
   "starter-commission": "A side menu, past work shown large and an enquiry form. Made for work made to order.",
 };
 

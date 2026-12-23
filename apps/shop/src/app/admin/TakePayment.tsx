@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, CreditCard, Mail, Plus, QrCode } from "lucide-react";
 import toast from "react-hot-toast";
 import { Dialog, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { Initials } from "./riso/board";
 import { BookingCheckoutDialog } from "./BookingCheckoutDialog";
 import { CheckInButton } from "./CheckInDialog";
 import { bookingsAdmin, followBookings, readBookingSetup, type Booking, type CardReader, type CardReaders, type ReaderPairing, type ReaderState } from "./bookingsApi";
@@ -75,7 +76,8 @@ export function TakePayment() {
       <div className="tp-grid">
         <WalkIn services={services} onReady={showQr} />
         <section className="bkg-tile">
-          <p className="bkg-kicker">Still to pay today</p>
+          <h2 className="tp-title">Still to pay today</h2>
+          {due.length > 0 && <p className="tp-total">{moneyText(due.reduce((sum, b) => { const s = deskState(b); return sum + (s.state === "waiting" ? s.dueMinor : 0); }, 0), due[0].currency)}</p>}
           {rows === null ? <LoadingState /> : due.length === 0 ? (
             <p className="tp-quiet">Nothing left to pay today.</p>
           ) : (
@@ -118,7 +120,7 @@ function WalkIn({ services, onReady }: { services: BookingService[]; onReady: (i
   if (!services.length) {
     return (
       <section className="bkg-tile bkg-tile-mint">
-        <p className="bkg-kicker">Someone at the desk</p>
+        <h2 className="tp-title">Someone at the desk</h2>
         <EmptyState inline title="Add a service first" description="Calendar › Services. Then you can take payment for it here." />
       </section>
     );
@@ -146,7 +148,7 @@ function WalkIn({ services, onReady }: { services: BookingService[]; onReady: (i
   };
   return (
     <section className="bkg-tile bkg-tile-mint">
-      <p className="bkg-kicker">Someone at the desk</p>
+      <h2 className="tp-title">Someone at the desk</h2>
       <div className="bkg-form">
         <SelectField label="Service" value={service.id} onChange={(e) => setServiceId(e.target.value)}>
           {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -181,7 +183,7 @@ function ReadersTile({ readers, error, onChange, onRetry }: { readers: CardReade
   return (
     <section className="bkg-tile tp-readers">
       <div className="tp-readers-head">
-        <p className="bkg-kicker">Card readers</p>
+        <h2 className="tp-title">Card readers</h2>
         {readers?.available && <SecondaryButton size="sm" onClick={() => setAdding(true)}><Plus size={15} aria-hidden /> Add a reader</SecondaryButton>}
       </div>
       {error && !readers ? (
@@ -311,8 +313,8 @@ function DueRow({ booking: b, onReady, onCheckout }: { booking: Booking; onReady
   const state = deskState(b);
   return (
     <li className="tp-row">
-      <span className="tp-time">{timeText(b.start, ZONE)}</span>
-      <span className="tp-who"><strong>{b.customer.name}</strong><span>{b.serviceName}</span></span>
+      <Initials name={b.customer.name} />
+      <span className="tp-who"><strong>{b.customer.name}</strong><span>{timeText(b.start, ZONE)}, {b.serviceName}</span></span>
       <span className="tp-amount">{state.state === "waiting" ? moneyText(state.dueMinor, b.currency) : ""}</span>
       <div className="tp-row-actions">
         <SecondaryButton size="sm" onClick={() => onCheckout(b)} disabled={busy}>Check out</SecondaryButton>

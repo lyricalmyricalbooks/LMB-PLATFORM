@@ -76,7 +76,7 @@ function createShopRoutines({ db, actions, notices, now = () => new Date() }) {
     await doc().set({ ranOn: today }, { merge: true });
     const items = await notices();
     const told = { ...saved.told };
-    const done = [], waiting = [];
+    const done = [], waiting = [], news = [];
     let room = MAX_CHANGES_A_DAY;
     for (const item of items) {
       if (item.routine && saved.levels?.[item.routine] === "do") {
@@ -95,15 +95,15 @@ function createShopRoutines({ db, actions, notices, now = () => new Date() }) {
       }
       // The same thing waiting isn't mailed again for a week.
       if (saved.email === true && !(at.getTime() - Date.parse(told[item.id] || "") < AGAIN_AFTER_DAYS * 86400000)) {
-        waiting.push(`${item.title}. ${item.why}`);
+        (item.done ? news : waiting).push(`${item.title}. ${item.why}`);
         told[item.id] = at.toISOString();
       }
     }
-    if (!done.length && !waiting.length) return;
+    if (!done.length && !waiting.length && !news.length) return;
     const list_ = (title, lines) => (lines.length ? `<h3 style="margin:24px 0 8px;">${title}</h3><ul style="padding-left:18px;">${lines.map((l) => `<li style="margin:6px 0;">${escape(l)}</li>`).join("")}</ul>` : "");
     await send({
-      subject: done.length ? `Your shop helper made ${done.length} change${done.length === 1 ? "" : "s"}` : `${waiting.length} thing${waiting.length === 1 ? "" : "s"} waiting for you in ${shopName}`,
-      html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;"><h2 style="margin-top:0;">From your shop helper</h2>${list_("Done for you", done)}${done.length ? "<p>Activity in the Helper tab has an Undo for each.</p>" : ""}${list_("Waiting for your yes", waiting)}<p><a href="${escape(link)}">Open the Helper &rarr;</a></p></div>`,
+      subject: done.length ? `Your shop helper made ${done.length} change${done.length === 1 ? "" : "s"}` : !waiting.length ? `How it’s going in ${shopName}` : `${waiting.length} thing${waiting.length === 1 ? "" : "s"} waiting for you in ${shopName}`,
+      html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;"><h2 style="margin-top:0;">From your shop helper</h2>${list_("Done for you", done)}${done.length ? "<p>Activity in the Helper tab has an Undo for each.</p>" : ""}${list_("Waiting for your yes", waiting)}${list_("How it’s going", news)}<p><a href="${escape(link)}">Open the Helper &rarr;</a></p></div>`,
     });
     await doc().set({ told }, { merge: true });
   }

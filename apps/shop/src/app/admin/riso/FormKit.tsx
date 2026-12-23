@@ -113,11 +113,12 @@ export function FormReadOnly({ label, value, action }: { label: string; value: R
 
 export type RailTone = "mint" | "sky" | "white";
 /** What the form adds up to: a title, one big value (optional), a short line, then a few rows and a note. */
-export function SummaryRail({ tone = "white", title, value, sub, rows, note }: {
-  tone?: RailTone; title: string; value?: ReactNode; sub?: ReactNode; rows?: { label: string; value: ReactNode }[]; note?: ReactNode;
+export function SummaryRail({ tone = "white", title, value, sub, rows, note, picture }: {
+  tone?: RailTone; /** What it is about, on top. */ picture?: ReactNode; title: string; value?: ReactNode; sub?: ReactNode; rows?: { label: string; value: ReactNode }[]; note?: ReactNode;
 }) {
   return (
     <div className="rp-fk-summary" data-tone={tone} aria-live="polite">
+      {picture}
       <div className="rp-fk-summary-title">{title}</div>
       {value != null && value !== "" && <div className="rp-fk-summary-value">{value}</div>}
       {sub && <div className="rp-fk-summary-sub">{sub}</div>}
