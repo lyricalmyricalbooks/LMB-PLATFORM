@@ -46,6 +46,32 @@ async function policy(ctx, request) {
   return { label, lines: [lineAt(PATH, data, ["policies", which], to, { on: "Your policies", label, show: { from: before ? (add ? "What's there now" : before) : "Nothing", to: add && before ? `The same, and: ${words}` : words } })] };
 }
 
+// Every other page of the admin, by its menu address (riso/nav.ts, combined.ts): the name it shows and when to use it.
+// areas.test.js fails when a page is added to the admin and not here, so the helper always knows them all.
+const PLACES = {
+  overview: ["Home"], analytics: ["Analytics", "visitors, traffic, what sells"], orders: ["Orders", "make an order, a payment link, mark paid, returns, labels, pick lists"],
+  customers: ["Customers", "store credit, points, one person's history"], inventory: ["Count"], catalog: ["Products", "a product's own page, photos, bulk changes, bringing products over"], collections: ["Collections"],
+  discounts: ["Discounts"], giftCards: ["Gift cards", "make, change or resend one"], newsletter: ["Newsletter"], tellFriend: ["Tell a friend"], bringBack: ["Bring people back"],
+  reviews: ["Reviews", "approve, hide, reply"], messages: ["Messages", "read, answer, archive"],
+  bookings: ["Bookings", "make a booking, block time, rooms, packs, waiting list"], takePayment: ["Take a payment"],
+  events: ["Events", "tickets, guest list"], classes: ["Classes", "timetable, check-in"], giving: ["Donations"], memberships: ["Members"], rentals: ["Rentals"],
+  channels: ["Sales channels", "Google, Facebook, Instagram, Pinterest, TikTok"], socialPosts: ["Social posts"], searchCheck: ["Search", "how ready the shop is for Google"], design: ["Online store", "website look, starters, Studio, menus, pages"],
+  reorder: ["Reorder"], sales: ["All sales", "every sale in one list"], alerts: ["Alerts"], help: ["Help"],
+  "settings/general": ["Your shop", "opening the shop, pausing it, languages, units, web address"],
+  "stockroom/todo": ["To-do"], "stockroom/dashboard": ["Stock and sales", "each product's copies and where they are"], "stockroom/history": ["Sales history", "change or void a sale made in person"],
+  "stockroom/manual": ["Record a sale", "a sale made somewhere else"], "stockroom/pos": ["Till", "sell at a fair or counter, end of day"], "stockroom/shipping": ["Parcels"],
+  "stockroom/consignment": ["Stockists", "send copies, returns, what a shop owes"], "stockroom/invoices": ["Invoices", "make, send, chase, mark paid"], "stockroom/quotes": ["Quotes"], "stockroom/recurring": ["Repeating invoices"],
+  "stockroom/qrcodes": ["QR codes"], "stockroom/reconcile": ["Money in and out", "bank lines, card payouts, matching"], "stockroom/payouts": ["Payments", "payouts to the bank"], "stockroom/expenses": ["Expenses and receipts", "receipts, suppliers' bills, trips, repeating costs"],
+  "stockroom/taxcenter": ["Tax centre", "sales tax to file, past returns"], "stockroom/books": ["Tax & Bookkeeping", "how the year is going"], "stockroom/artists": ["Shares and royalties", "what an author or partner is owed"], "stockroom/bkreports": ["Reports", "every download and spreadsheet"],
+  "stockroom/intel": ["Insights"], "stockroom/sheets": ["Sales spreadsheet"], "stockroom/backups": ["Backups"],
+};
+
+async function placeOpen(_ctx, request) {
+  const place = String(request.place ?? "").trim();
+  const [name] = Object.hasOwn(PLACES, place) ? PLACES[place] : refuse("I can't open that page. Use the menu.");
+  return { tab: place, title: name, button: `Open ${name}`, hint: "You do this one on its own page.", rows: [] };
+}
+
 async function pageOpen(_ctx, request) {
   const page = String(request.page ?? "").trim().toLowerCase();
   const name = Object.hasOwn(PAGES, page) ? PAGES[page] : refuse("I can't open that page. Use the menu.");
@@ -80,9 +106,12 @@ module.exports = {
   },
   opens: {
     "settings.open": { ai: `page (${Object.keys(PAGES).join(", ")}): open a settings page for what only the owner may change (payments, tax, the team, sign-in, the plan). Only when the owner asks for that page or setting, never as a step you added to a plan yourself`, plan: pageOpen },
+    "page.open": { ai: `place (one of: ${Object.entries(PLACES).map(([id, [name, holds]]) => `${id} = ${name}${holds ? ` (${holds})` : ""}`).join("; ")}): open any other page, when the owner asks to go there or asks for something real that only that page does. Never when something above does it, never for a question you can answer, and never as a step you added yourself`, plan: placeOpen },
     "expense.log": { ai: `what, amount, day?, currency? (only when named), category? (${EXPENSES.join("; ")}): open a new expense filled in; the owner saves it`, plan: expenseOpen },
     "stock.reorder": { ai: "products? (ids): open the reorder list, which works out what to order from suppliers and how many", plan: reorderOpen },
     "stock.count": { ai: "open a stock count, to count what is on the shelf", plan: countOpen },
   },
   EXPENSES,
+  PAGES,
+  PLACES,
 };

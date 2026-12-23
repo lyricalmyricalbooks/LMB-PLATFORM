@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createShopActions } from "../shopActions.js";
 import { createShopJobs } from "../shopJobs.js";
 import { canDo, doRules, opens } from "./index.js";
-import { EXPENSES } from "./settings.js";
+import { EXPENSES, PAGES, PLACES } from "./settings.js";
 import { EXPENSE_CATEGORIES } from "../../src/app/admin/stockroom/taxExpense";
-import { NAV } from "../../src/app/admin/riso/nav";
+import { COMBINED_MENU, NAV } from "../../src/app/admin/riso/nav";
+import { REORDER_TAB, SALES_TAB, STOCKROOM_PAGES, stockroomPage } from "../../src/app/admin/combined";
+import { ADMIN_TABS } from "../../src/app/admin/adminRoute";
 import { fakeDb, resetClock } from "../inventoryLink.fakes.mjs";
 
 class DeleteTransform {}
@@ -192,6 +194,35 @@ describe("settings and the stockroom", () => {
   it("opens settings pages the admin has", () => {
     const pages = NAV.find((n) => n.id === "settings").children.map((c) => c.id);
     for (const page of /page \(([^)]+)\)/.exec(opens["settings.open"].ai)[1].split(", ")) expect(pages).toContain(page);
+  });
+});
+
+describe("the latest order", () => {
+  it("is found without its number, and practice orders don't count", async () => {
+    await db.collection("orders").doc("new").set({ ...at("orders/o1"), orderId: "LM-1015", createdAt: "2026-12-22T09:00:00.000Z" });
+    await db.collection("orders").doc("try").set({ ...at("orders/o1"), orderId: "LM-1016", createdAt: "2026-12-22T10:00:00.000Z", isTest: true });
+    expect((await actions.propose({ action: "order.note", order: "latest", note: "Wrap it" })).summary).toContain("LM-1015");
+    expect(await actions.open({ action: "order.refund", order: "my last order" })).toMatchObject({ tab: "orders/new" });
+  });
+});
+
+describe("every page of the admin", () => {
+  // Opened another way, or not a place to go: the helper itself, Settings' own list, and Studio (studio/…, or Online store).
+  const NOT_PLACES = ["helper", "settings", "settings/designer"];
+  // Join Customers when they are opened (adminRoute.ts), or live inside another page (combined.ts MOVED).
+  const inside = (id) => id === "customers" || stockroomPage(id).id !== id;
+  const known = [...Object.keys(PLACES), ...Object.keys(PAGES).map((id) => `settings/${id}`)];
+  it("is known to the helper: a new page needs a line in shopDo/settings.js PLACES", () => {
+    const admin = [
+      ...NAV.flatMap((n) => [n.id, ...(n.children || []).map((c) => `settings/${c.id}`)]), ...ADMIN_TABS, REORDER_TAB, SALES_TAB,
+      ...STOCKROOM_PAGES.filter((p) => !inside(p.id)).map((p) => `stockroom/${p.id}`), ...COMBINED_MENU.flatMap((m) => m.pages),
+    ];
+    expect([...new Set(admin)].filter((id) => !known.includes(id) && !NOT_PLACES.includes(id))).toEqual([]);
+    expect(known.filter((id) => !admin.includes(id))).toEqual([]);
+  });
+  it("opens by its address, and nothing else does", async () => {
+    expect(await actions.open({ action: "page.open", place: "stockroom/consignment" })).toMatchObject({ tab: "stockroom/consignment", button: "Open Stockists" });
+    await expect(actions.open({ action: "page.open", place: "constructor" })).rejects.toThrow("can't open");
   });
 });
 

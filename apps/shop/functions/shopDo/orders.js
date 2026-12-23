@@ -14,6 +14,11 @@ const itemsOf = (order) => (Array.isArray(order.items) ? order.items : []).map((
 async function findOrder(ctx, wanted) {
   const said = text(wanted, 80).replace(/^#/, "");
   if (!said) refuse("Say which order: its number is at the top of its page.");
+  // "my last order": the newest one. The card shows its number, so the owner sees which before saying yes.
+  if (/^(the |my )?(latest|last|newest|most recent)( order| one)?$/i.test(said)) {
+    const [newest] = (await ctx.get(ctx.db.collection("orders").orderBy("createdAt", "desc").limit(20))).docs.filter((d) => d.data().isTest !== true);
+    return newest ? { id: newest.id, order: newest.data() } : refuse("There are no orders yet.");
+  }
   for (const number of [...new Set([said, said.toUpperCase()])]) {
     const found = (await ctx.get(ctx.db.collection("orders").where("orderId", "==", number).limit(2))).docs;
     if (found.length === 1) return { id: found[0].id, order: found[0].data() };
@@ -75,11 +80,11 @@ async function sendOpen(ctx, request) {
 
 module.exports = {
   actions: {
-    "order.note": { kind: "order", ai: "order (its number), note: keep a private note on an order; the customer never sees it", plan: note, summary: (p) => `Add a private note to order ${p.number}` },
+    "order.note": { kind: "order", ai: "order (its number, or \"latest\"), note: keep a private note on an order; the customer never sees it", plan: note, summary: (p) => `Add a private note to order ${p.number}` },
   },
   opens: {
-    "order.refund": { ai: "order (its number), amount? (leave out for all of it), reason?: open an order's refund filled in; the owner presses Refund", plan: refundOpen },
-    "order.send": { ai: "order (its number), carrier?, tracking?: open an order ready to pack and mark as sent; the owner finishes it", plan: sendOpen },
+    "order.refund": { ai: "order (its number, or \"latest\"), amount? (leave out for all of it), reason?: open an order's refund filled in; the owner presses Refund", plan: refundOpen },
+    "order.send": { ai: "order (its number, or \"latest\"), carrier?, tracking?: open an order ready to pack and mark as sent; the owner finishes it", plan: sendOpen },
   },
   findOrder, SENT,
 };
