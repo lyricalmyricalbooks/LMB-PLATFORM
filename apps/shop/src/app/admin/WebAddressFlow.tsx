@@ -12,7 +12,7 @@ import { copyText } from "./clipboard";
 import { friendlyError } from "./settingsLayout";
 import { shopNameFromSettings } from "../../shared/shopIdentity";
 import { shopKindOf } from "./servicesSetup";
-import { BUY_DOMAIN_URL, buyAt, cleanDomainDraft, guideMailto, handTitle, lineTitle, PADLOCK_LINES, RECHECK_MS, viewOf, wwwPartnerOf, type DomainCheck, type DomainView, type FoundName, type GuideLine } from "./customDomains";
+import { BUY_DOMAIN_URL, buyAt, cleanDomainDraft, guideMailto, handTitle, leaveForSeller, lineTitle, PADLOCK_LINES, RECHECK_MS, viewOf, wwwPartnerOf, type DomainCheck, type DomainView, type FoundName, type GuideLine } from "./customDomains";
 import type { OpenerShop } from "./overview/openerShop";
 import "./webAddress.css";
 
@@ -325,7 +325,7 @@ function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLo
   if (view === "allow") return (
     <Step {...common} title={seller ? `${seller} looks after your address` : "One press and it's connected"} sub="Sign in there, say yes, and you come straight back." side={picture(name, { soon: true })}
       foot={<>
-        <a className="rp-wa-main-btn" href={check!.allowUrl} data-allow>{sellerIcon(seller)}{seller ? `Connect with ${seller}` : "Connect my address"}</a>
+        <a className="rp-wa-main-btn" href={check!.allowUrl} data-allow onClick={() => leaveForSeller(name)}>{sellerIcon(seller)}{seller ? `Connect with ${seller}` : "Connect my address"}</a>
         <button type="button" className="rp-wa-link" onClick={onByHand}>Do it by hand</button>
       </>}>
       <div className="rp-wa-card">

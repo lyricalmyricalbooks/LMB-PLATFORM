@@ -526,14 +526,18 @@ export function createDomainService({
     const answer = { ...base, guide: guideFor({ seller: base.seller, zone, domain: entry.name, records: guideLines }) };
     if (!pending.length) return { answer: { ...answer, way: "guide" } };
     if (connect?.way !== "allow" || !domainConnect || !connect.sync) return { answer: { ...answer, way: "guide" } };
-    const fits = pending.map((p) => fitTemplate(p.purpose, p.records, entry.name));
-    if (fits.some((f) => !f)) return { answer: { ...answer, way: "guide" } };
-    const groups = fits.flatMap((f) => f.groups);
-    const vars = Object.assign({}, ...fits.map((f) => f.vars));
+    // Everything still to add goes in one press: the www address's lines too, so the link is for the bare domain.
+    const paired = partner && [entry.name, partner.name].every((n) => n === zone || n === `www.${zone}`);
+    const linkFor = paired ? zone : entry.name;
+    const mine = pending.flatMap((p) => p.records);
+    const missing = [...mine, ...(paired ? partner.lines : [])].filter((r) => r.action !== "remove" && r.status !== "in");
+    const fit = fitTemplate(missing.map((r) => normalRecord(r, zone)), linkFor);
+    if (!fit) return { answer: { ...answer, way: "guide" } };
+    const { groups, vars } = fit;
     // The same link (and `state`) while the same lines are asked for, so a sweep doesn't make a new one each time.
     const same = connect.link && sameLines(connect.link.groups, groups) && sameLines(connect.link.vars, vars);
     const link = same ? connect.link : { state: newState(), groups, vars, purposes: pending.map((p) => p.purpose), madeAt: iso() };
-    const allowUrl = allowLink({ config: domainConnect, sync: connect.sync, zone, host: hostInZone(entry.name, zone), groups, vars, state: link.state, back: { shop: shopId, domain: entry.name } });
+    const allowUrl = allowLink({ config: domainConnect, sync: connect.sync, zone, host: hostInZone(linkFor, zone), groups, vars, state: link.state, back: { shop: shopId, domain: entry.name } });
     return { link, answer: { ...answer, allowedAt: link.allowedAt ?? null, allowUrl, window: { width: connect.sync.width ?? 750, height: connect.sync.height ?? 750 } } };
   }
 
@@ -891,7 +895,8 @@ export function createDomainService({
   }
 
   /** The seller's window sent the press back. Answers where to send them: their shop's web address settings. */
-  async function allowed({ shop, domain, state, error } = {}) {
+  async function allowed({ shop, domain, state, s, error } = {}) {
+    state = s ?? state; // our own copy: not every seller sends `state` back
     const row = typeof shop === "string" && shop ? await registry.getShop(shop) : null;
     if (!row) return null;
     const shopId = row.shopId ?? shop;
@@ -1064,7 +1069,7 @@ export function createDomainService({
     /** The seller's window sends the press back here: `GET /allowed?shop=&domain=&state=` (and `error=` on No). */
     async allowedCall(query = {}) {
       try {
-        const back = await allowed({ shop: query.shop, domain: query.domain, state: query.state, error: query.error });
+        const back = await allowed({ shop: query.shop, domain: query.domain, state: query.state, s: query.s, error: query.error });
         if (!back) return { status: 404, body: { error: "There's no shop here." } };
         return { status: 302, headers: { Location: back }, body: "" };
       } catch (err) {

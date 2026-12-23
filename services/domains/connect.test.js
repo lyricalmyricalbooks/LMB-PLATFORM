@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { createDomainService } from "./domains.js";
 import { readDomainConnectConfig } from "./config.js";
-import { allowLink, colophonTemplate, fitTemplate, linkSignatureValid } from "./domainConnect.js";
+import { oneStepSetup } from "./oneStepSetup.js";
+import { allowLink, colophonTemplate, fitTemplate, linkSignatureValid, normalRecord } from "./domainConnect.js";
 import { guideFor, publicLinesClient, sellerLookupClient, sellerName } from "./sellers.js";
 import { handleDomains } from "./http.js";
 import { fakeDeploy, fakeDomainConnectSeller, fakeEnvFiles, fakeHosting, fakePlatformEmail, fakeProfileFiles, fakePublicLines, fakeSellers } from "./fakes.js";
@@ -60,26 +61,62 @@ test("settings: both parts or none, a real private key, an https way back", () =
 
 test("the template link is built for the seller's window and signed with the platform's key", () => {
   const config = readDomainConnectConfig(ENV_DC);
-  const fit = fitTemplate("hosting", [
+  const fit = fitTemplate([
     { action: "add", host: "shop.mothpress.example", type: "A", value: "199.36.158.100" },
     { action: "remove", host: "shop.mothpress.example", type: "A", value: "192.0.2.10" },
   ], "shop.mothpress.example");
-  assert.deepEqual(fit, { groups: ["hosting"], vars: { ip: "199.36.158.100" } });
+  assert.deepEqual(fit, { groups: ["shop"], vars: {} });
   const url = allowLink({ config, sync: { urlSyncUX: "https://dcc.seller.example/manage" }, zone: "mothpress.example", host: "shop", groups: fit.groups, vars: fit.vars, state: "s1", back: { shop: SHOP, domain: "shop.mothpress.example" } });
   assert.match(url, /^https:\/\/dcc\.seller\.example\/manage\/v2\/domainTemplates\/providers\/colophon\.example\/services\/shop\/apply\?/);
   const q = queryOf(url);
   assert.equal(q.get("domain"), "mothpress.example");
   assert.equal(q.get("host"), "shop");
-  assert.equal(q.get("ip"), "199.36.158.100");
-  assert.equal(q.get("groupId"), "hosting");
+  assert.equal(q.get("groupId"), "shop");
   assert.equal(q.get("state"), "s1");
-  assert.equal(q.get("redirect_uri"), `https://domains.platform.example/allowed?shop=${SHOP}&domain=shop.mothpress.example`);
+  assert.equal(q.get("redirect_uri"), `https://domains.platform.example/allowed?shop=${SHOP}&domain=shop.mothpress.example&s=s1`);
+  assert.ok(url.split("&").at(-1).startsWith("sig="), "Cloudflare wants the signature last");
   assert.equal(q.get("key"), "_dck1");
   assert.ok(linkSignatureValid(url, publicKey));
-  assert.ok(!linkSignatureValid(url.replace("199.36.158.100", "6.6.6.6"), publicKey));
+  assert.ok(!linkSignatureValid(url.replace("domain=mothpress.example", "domain=other.example"), publicKey));
   assert.ok(!url.includes("PRIVATE"));
+});
+
+test("the template: fixed places to go, no whole line left to a variable, and only lines it knows", () => {
   const template = colophonTemplate({ providerId: "colophon.example", syncRedirectDomain: "domains.platform.example" });
-  assert.deepEqual([...new Set(template.records.map((r) => r.groupId))], ["hosting", "hosting-owner", "email", "google"]);
+  assert.equal(template.syncPubKeyDomain, "colophon.example");
+  for (const r of template.records) assert.ok(!/^%\w+%$/.test(r.data ?? r.pointsTo), JSON.stringify(r));
+  const at = (type, host, value) => ({ type, host, value });
+  const both = [at("A", "@", "199.36.158.100"), at("TXT", "@", "hosting-site=moth-press"), at("CNAME", "www", "moth-press.web.app."), at("TXT", "www", "hosting-site=moth-press")];
+  assert.deepEqual(fitTemplate(both, "mothpress.example"), { groups: ["shop", "shop-owner", "www-alias", "www-owner"], vars: { site: "moth-press" } });
+  assert.equal(fitTemplate([at("A", "@", "6.6.6.6")], "mothpress.example"), null, "an address that isn't our hosting");
+  assert.equal(fitTemplate([at("TXT", "@", "hosting-site=a"), at("TXT", "www", "hosting-site=b")], "mothpress.example"), null, "one variable, two values");
+  assert.equal(fitTemplate([at("A", "www", "199.36.158.100"), at("CNAME", "www", "a.web.app")], "mothpress.example"), null, "an alias beside an address");
+  assert.equal(fitTemplate([at("MX", "send", "mail.example")], "mothpress.example"), null);
+});
+
+test("the setup file: the template to list and the public key to publish, which checks the links we sign", () => {
+  const { file, template, key } = oneStepSetup(ENV_DC);
+  assert.equal(file, "colophon.example.shop.json");
+  assert.equal(template.syncRedirectDomain, "domains.platform.example");
+  assert.equal(key.host, "_dck1.colophon.example");
+  assert.equal(key.lines.map((l) => l.split(",d=")[1]).join(""), publicKey.export({ type: "spki", format: "der" }).toString("base64"));
+  assert.ok(!JSON.stringify({ template, key }).includes("PRIVATE"));
+  assert.throws(() => oneStepSetup({}), /first/);
+});
+
+test("the bare domain and its www go in with one press, and a seller that forgets our state still brings the press back", async () => {
+  const t = await world();
+  const { body } = await t.call("domains.connect", { domain: "mothpress.example" });
+  const checked = body.partner ? body : (await t.call("domains.check", { domain: "mothpress.example" })).body;
+  assert.equal(checked.partner.name, "www.mothpress.example");
+  assert.equal(checked.way, "allow");
+  const q = queryOf(checked.allowUrl);
+  assert.equal(q.get("host"), null);
+  assert.equal(q.get("groupId"), "shop,www");
+  const back = Object.fromEntries(new URL(q.get("redirect_uri")).searchParams);
+  await comeBack(t, back);
+  assert.equal(kinds(t).filter((k) => k === "domains.allowed").length, 1);
+  assert.ok((await t.call("domains.check", { domain: "mothpress.example" })).body.allowedAt);
 });
 
 test("a domain at a seller with the template gets the Allow link, not records", async () => {
@@ -174,7 +211,7 @@ test("the guide per seller uses no technical names, and a rival seller reads as 
   }
 });
 
-test("email and Google lines wait for the press's Allow, then answer done, and can be removed twice", async () => {
+test("email and Google lines wait until they are in, then answer done, and can be removed twice", async () => {
   const t = await world();
   await t.call("domains.connect", { domain: "shop.mothpress.example" });
   const emailRecords = [
@@ -187,17 +224,17 @@ test("email and Google lines wait for the press's Allow, then answer done, and c
   const ask = (records, purpose) => call("addRecords", row, { domain: "shop.mothpress.example", records, purpose });
   assert.deepEqual(await ask(emailRecords, "email"), { waiting: true });
   const checked = await t.call("domains.check", { domain: "shop.mothpress.example" });
-  assert.equal(checked.body.way, "allow");
-  const q = queryOf(checked.body.allowUrl);
-  assert.equal(q.get("groupId"), "hosting,email");
-  assert.equal(q.get("emaildkim"), "p=MIGfMA0GCSqGSIb3DQEB");
-  assert.ok(linkSignatureValid(checked.body.allowUrl, publicKey));
-  await comeBack(t, { shop: SHOP, domain: "shop.mothpress.example", state: q.get("state") });
+  // Email lines aren't in the template, so they are added by hand: shown from outside, they are in.
+  assert.equal(checked.body.way, "guide");
+  for (const r of emailRecords) t.publicLines.show({ ...normalRecord(r, "shop.mothpress.example") });
   assert.deepEqual(await ask(emailRecords, "email"), { done: true });
   assert.deepEqual(await ask(emailRecords, "email"), { done: true });
   // Google's line, typed by hand and seen from outside, counts too.
   const google = [{ type: "TXT", host: "shop.mothpress.example", value: "google-site-verification=abc" }];
   assert.deepEqual(await ask(google, "google"), { waiting: true });
+  const allow = (await t.call("domains.check", { domain: "shop.mothpress.example" })).body;
+  assert.equal(queryOf(allow.allowUrl).get("groupId"), "shop,google");
+  assert.equal(queryOf(allow.allowUrl).get("googletoken"), "abc");
   t.publicLines.show({ type: "TXT", host: "shop.mothpress.example", value: "google-site-verification=abc" });
   assert.deepEqual(await ask(google, "google"), { done: true });
   const gone = () => call("removeRecords", row, { domain: "shop.mothpress.example", purpose: "email" });

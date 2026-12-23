@@ -20,6 +20,7 @@ export type DomainGuide = { seller: string | null; zone: string; steps: string[]
 export type DomainCheck = {
   name: string; state: DomainState; records: DnsRecord[]; paymentDomain?: "registered" | "not_yet" | "failed";
   way?: "allow" | "guide"; seller?: string | null; allowUrl?: string; guide?: DomainGuide;
+  /** When the owner said yes in the seller's window. */ allowedAt?: string | null;
   /** Where it was bought, when another company looks after it now. */ soldBy?: string;
   trouble?: DomainTrouble[];
   /** How long an old line can linger for some visitors. */ wait?: string;
@@ -127,7 +128,7 @@ const isAddress = (line: GuideLine) => line.kind === "Address" || line.kind === 
  * started isn't told something is wrong; one old line left behind, Cloudflare's cloud or a padlock lock gets a page of
  * its own with the one thing to do.
  */
-export function viewOf(check: DomainCheck | undefined): DomainView {
+export function viewOf(check: DomainCheck | undefined, now = Date.now()): DomainView {
   if (!check) return "ready";
   if (check.state === "live") return "live";
   if (check.state === "conflict") return "taken";
@@ -138,11 +139,26 @@ export function viewOf(check: DomainCheck | undefined): DomainView {
   const troubled = !!check.trouble?.length;
   if (check.state === "securing") return old.length || troubled ? "fix" : "wait";
   if (check.state !== "waiting_dns" && !lines.length) return "ready";
-  if (check.allowUrl) return "allow";
+  // After a yes the lines take a few minutes to show. An hour on without them, it is worth asking again.
+  if (check.allowUrl) return check.allowedAt && now - Date.parse(check.allowedAt) < 3_600_000 ? "ready" : "allow";
   // Behind the cloud its address line can't be seen, so only the other lines count as missing.
   if (missing.some((l) => !cloud || !isAddress(l))) return "hand";
   if (old.length || troubled) return "fix";
   return lines.length ? "wait" : "ready";
+}
+
+const ALLOWING = "colophon-web-address-allowing";
+/** Remembers which address the owner has gone to the seller for, so Settings opens on it when they come back. */
+export function leaveForSeller(name: string): void {
+  try { sessionStorage.setItem(ALLOWING, name); } catch { /* they open it from the list instead */ }
+}
+/** The address the owner has just come back from the seller for, once. */
+export function backFromSeller(): string | null {
+  try {
+    const name = sessionStorage.getItem(ALLOWING);
+    sessionStorage.removeItem(ALLOWING);
+    return name;
+  } catch { return null; }
 }
 
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];

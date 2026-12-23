@@ -45,6 +45,8 @@ describe("which page an address is on", () => {
     ["it works", checkOf([], { state: "live" }), "live"],
     ["another website has it", checkOf([], { state: "conflict" }), "taken"],
     ["one press is offered", checkOf([line("add", "needed")], { allowUrl: "https://seller.example" }), "allow"],
+    ["the owner has just said yes there", checkOf([line("add", "needed")], { allowUrl: "https://seller.example", allowedAt: new Date().toISOString() }), "ready"],
+    ["they said yes two hours ago and nothing came", checkOf([line("add", "needed")], { allowUrl: "https://seller.example", allowedAt: new Date(Date.now() - 7_200_000).toISOString() }), "allow"],
     ["lines are missing", checkOf([line("remove", "in_the_way"), line("add", "needed")]), "hand"],
     ["we couldn't look", checkOf([line("add")]), "hand"],
     ["only the old line is left", checkOf([line("remove", "in_the_way"), line("add", "in")]), "fix"],

@@ -6,7 +6,7 @@ import { Globe, Search, Store } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
-import { BUY_DOMAIN_URL, describeEntry, domainActions, freeNameOf, RECHECK_MS, type DomainCheck, type DomainEntry, type DomainList } from "./customDomains";
+import { backFromSeller, BUY_DOMAIN_URL, describeEntry, domainActions, freeNameOf, RECHECK_MS, type DomainCheck, type DomainEntry, type DomainList } from "./customDomains";
 import { ActionMenu, ErrorState, LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField, useConfirm } from "./riso/components";
 import { friendlyError } from "./settingsLayout";
 import type { FlowStart } from "./WebAddressFlow";
@@ -35,7 +35,11 @@ export function CustomDomainCard({ fallback, bare, settings }: { fallback: React
       else if (!quiet) setError(friendlyError(err, "load your web addresses"));
     } finally { if (!quiet) setBusy(null); }
   };
-  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    void load();
+    const name = backFromSeller();
+    if (name) setFlow({ at: "address", name });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const domains = list?.domains ?? [];
   const main = list?.main || list?.own || "";

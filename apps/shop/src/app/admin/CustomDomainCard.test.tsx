@@ -189,6 +189,15 @@ describe("connecting an address the owner has", () => {
     expect(flow()!.querySelector("[data-allow]")).toBeTruthy();
   });
 
+  it("opens on the address again when the owner comes back from the company", async () => {
+    connects({ way: "allow", allowUrl: "https://seller.example/allow", allowedAt: new Date().toISOString() });
+    state.domains.push({ name: OWN, state: "waiting_dns" });
+    sessionStorage.setItem("colophon-web-address-allowing", OWN);
+    await mount();
+    expect(title()).toBe(`Getting ${OWN} ready`);
+    expect(sessionStorage.length).toBe(0);
+  });
+
   it.each([
     ["one old line", { guide: { ...GUIDE, lines: [{ action: "remove", kind: "Address", pick: "A", name: "@", value: "192.0.2.10", status: "in_the_way" }] }, wait: "1 hour" }, "One old line is in the way", "192.0.2.10"],
     ["the orange cloud", { guide: { ...GUIDE, lines: [{ ...GUIDE.lines[0], status: "needed" }] }, trouble: [{ kind: "proxy", name: OWN }] }, "Turn the orange cloud grey", "199.36.158.100"],

@@ -126,8 +126,8 @@ right after. An address that is gone already answers `{ done: true, removed: nul
 Settings (platform, from the environment): `DOMAIN_CONNECT_PROVIDER_ID`, `DOMAIN_CONNECT_PRIVATE_KEY` (RSA, PEM),
 `DOMAIN_CONNECT_REDIRECT_URL` (this service's `/allowed`), optional `DOMAIN_CONNECT_SERVICE_ID` (`shop`) and
 `DOMAIN_CONNECT_KEY_HOST` (`_dck1`). Without them every press gets the guide. `domainConnect.js` `colophonTemplate()`
-builds the template file Julian registers with each seller (a one-time step), and the public key goes in a text line
-`<key host>.<provider id>` on the platform's own domain.
+is the template file, `oneStepSetup.js` prints it with the public key lines, and `docs/one-press-setup.md` has the steps
+to switch it on (Julian's yes first: the list is public).
 
 ## Files
 
@@ -138,7 +138,7 @@ builds the template file Julian registers with each seller (a one-time step), an
   `withExtraOrigins`, `withSiteUrl`) and the main address (`ownAddress`, `mainAddress`, `siteUrlOf`), shared with setup
   steps 6 and 8 so a re-run keeps the press's choice.
 - `http.js`: `handleDomains(request, { service })`, the doors (`POST /shop`, `GET /allowed`).
-- `domainConnect.js`: Colophon's template (`TEMPLATE_GROUPS`, `colophonTemplate`), fitting lines to it (`fitTemplate`)
+- `domainConnect.js`: Colophon's template (`TEMPLATE_LINES`, `colophonTemplate`), fitting lines to it (`fitTemplate`)
   and the signed Allow link (`allowLink`). `config.js`: the `DOMAIN_CONNECT_*` settings. `sellers.js`: the public seller
   lookup (`sellerLookupClient`), the lines-seen-from-outside check (`publicLinesClient`) and the guide per seller.
 - `fakes.js`: the pretend Hosting, deploy, settings files, profile files, seller lookup, outside view and platform email.
