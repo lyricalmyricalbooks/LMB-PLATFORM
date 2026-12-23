@@ -8,7 +8,7 @@ import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice
 import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Sparkles, ArrowLeft, ChevronDown, Clock, ChevronRight, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Plus, Redo2, Search, ShieldCheck, SlidersHorizontal, Smartphone, ListChecks, MousePointer2, Tablet, Trash2, Undo2, Link2 } from "lucide-react";
+import { Sparkles, ArrowLeft, ChevronDown, Clock, ChevronRight, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Redo2, Search, ShieldCheck, SlidersHorizontal, Smartphone, ListChecks, MousePointer2, Tablet, Undo2, Link2 } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
 import {
@@ -19,8 +19,7 @@ import { CATEGORIES } from "../../features/site/constants";
 import { designEqual } from "../../features/site/designEqual";
 import { buildNavItems, intoWholeOrder, normalizeCategories, parentOf, reslotPages } from "../../features/site/navItems";
 import { COPY_SCHEMA as BOOK_COPY_SCHEMA, DEFAULT_COPY, getCopy } from "../../features/site/storeCopy";
-import { automaticFooterItems, footerGroup } from "../../features/site/footerNavigation";
-import { MENU_LINK_TYPES, newMenuItem, slugify, type MenuItem } from "../../features/site/storeMenu";
+import { slugify } from "../../features/site/storeMenu";
 import {
   commit, duplicateSection, findBlock, getSections, initHistory, insertBlockAfter, insertSection, makeSection, mapBlock, newId, normalizeDesign,
   HISTORY_LIMIT, jumpBy, patchSectionSettings, redo, removeSection, sameDesign, setSections, toggleSection, undo, undoLabel, redoLabel, moveSection,
@@ -55,6 +54,8 @@ import { StudioStructure } from "./StudioStructure";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { elementTabs, type ElementRef } from "./elementCatalog";
 import { headerViewOf, LABELS_OF, type HeaderView } from "./headerPanel";
+import { FOOTER_LABELS_OF, footerViewOf, type FooterView } from "./footerPanel";
+import { StudioFooterPart } from "./StudioFooterPart";
 import { StudioHeaderPart } from "./StudioHeaderPart";
 import { buildPageStructure, primaryTarget, readStructure, structurePath, type PageStructure, type StructureItem } from "./pageStructure";
 import { StudioInspector } from "./StudioInspector";
@@ -232,102 +233,6 @@ function sectionTitle(s: Section) {
   const st = s.settings || {};
   const snippet = [st.title, st.heading, st.headline, st.text].find((v) => typeof v === "string" && v.trim());
   return { label: meta?.label || "Section", snippet: snippet ? String(snippet).slice(0, 40) : "" };
-}
-
-// ── Menu editor ────────────────────────────────────────────────────────────
-function MenuRow({ item, pages, depth, onChange, onRemove, onRemoveChild, onMove }: {
-  item: MenuItem; pages: any[]; depth: number; onChange: (n: MenuItem) => void; onRemove: () => void;
-  onRemoveChild?: (children: MenuItem[], gone: MenuItem) => void; onMove: (d: number) => void;
-}) {
-  const kids = item.children || [];
-  const setKids = (c: MenuItem[]) => onChange({ ...item, children: c });
-  return (
-    <div className={`border border-neutral-200 rounded-lg p-2 space-y-2 bg-white ${depth ? "ml-4" : ""}`}>
-      <div className="flex items-center gap-1">
-        <input value={item.label} onChange={(e) => onChange({ ...item, label: e.target.value })} placeholder="Link text" aria-label="Link text"
-          className="flex-1 min-w-0 border border-neutral-200 rounded-md px-2 h-8 text-xs" />
-        <button className={iconBtn} onClick={() => onMove(-1)} aria-label="Move up"><ChevronUp size={14} /></button>
-        <button className={iconBtn} onClick={() => onMove(1)} aria-label="Move down"><ChevronDown size={14} /></button>
-        <button className={iconBtn} onClick={onRemove} aria-label="Remove link"><Trash2 size={14} /></button>
-      </div>
-      <div className="flex gap-1">
-        <select value={item.type} onChange={(e) => onChange({ ...item, type: e.target.value as any, value: "" })}
-          aria-label="Link type" className="border border-neutral-200 rounded-md h-8 text-xs px-1">
-          {MENU_LINK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
-        {item.type === "page" ? (
-          <select value={item.value || ""} onChange={(e) => onChange({ ...item, value: e.target.value })}
-            aria-label="Page" className="flex-1 min-w-0 border border-neutral-200 rounded-md h-8 text-xs px-1">
-            <option value="">Choose page…</option>
-            {pages.map((p) => <option key={p.slug} value={p.slug}>{p.title || p.slug}</option>)}
-          </select>
-        ) : item.type !== "home" ? (
-          <input value={item.value || ""} onChange={(e) => onChange({ ...item, value: e.target.value })}
-            placeholder={item.type === "url" ? "https://… or /path" : "collection name"} aria-label="Link target"
-            className="flex-1 min-w-0 border border-neutral-200 rounded-md px-2 h-8 text-xs" />
-        ) : null}
-      </div>
-      {(() => {
-        // A link with no words or nowhere to go still shows up and quietly opens the home page: say so here.
-        const problem = !item.label?.trim() ? "Give this link some text, or remove it." :
-          item.type === "page" && item.value && !pages.some(p => p.slug === item.value) ? "That page no longer exists (or its address changed). Choose a page." :
-          item.type !== "home" && !String(item.value || "").trim() ? (item.type === "page" ? "Choose a page; until then this link opens the home page." : "Add where this link goes; until then it opens the home page.") : "";
-        return problem ? <p role="status" className="text-[11px] font-bold text-red-700">⚠ {problem}</p> : null;
-      })()}
-      {depth === 0 && <div className="flex items-center gap-2">
-        <select aria-label="Footer link group" value={footerGroup(item)} onChange={e => onChange({ ...item, footerGroup: e.target.value as any })} className="flex-1 border border-neutral-200 rounded-md h-8 text-xs px-1">
-          <option value="explore">Explore</option><option value="connect">Participate & connect</option>
-        </select>
-        <label className="text-xs flex gap-1"><input type="checkbox" checked={!item.hidden} onChange={e => onChange({ ...item, hidden: !e.target.checked })} />Show link</label>
-      </div>}
-      {depth === 0 && (
-        <>
-          {kids.map((k, i) => (
-            <MenuRow key={k.id} item={k} pages={pages} depth={1}
-              onChange={(n) => setKids(kids.map((x, j) => (j === i ? n : x)))}
-              onRemove={() => onRemoveChild ? onRemoveChild(kids.filter((_, j) => j !== i), k) : setKids(kids.filter((_, j) => j !== i))}
-              onMove={(d) => {
-                const j = i + d;
-                if (j < 0 || j >= kids.length) return;
-                const c = [...kids]; [c[i], c[j]] = [c[j], c[i]]; setKids(c);
-              }} />
-          ))}
-          <button className="text-xs font-bold text-blue-700 hover:underline" onClick={() => setKids([...kids, newMenuItem()])}>+ Add sub-link</button>
-        </>
-      )}
-    </div>
-  );
-}
-
-function MenusPanel({ design, settings, pages, onChange, onRemove }: {
-  design: any; settings: any; pages: any[]; onChange: (menus: any) => void;
-  /** Removing a link (and its sub-links) is its own undoable step, offered back in a toast. */
-  onRemove: (menus: any, label: string) => void;
-}) {
-  const menus = design.menus || {};
-  const items: MenuItem[] = menus.footer || [];
-  const set = (next: MenuItem[]) => onChange({ ...menus, footer: next });
-  const remove = (next: MenuItem[], gone: MenuItem) => onRemove({ ...menus, footer: next }, gone.label?.trim() || "the link");
-  return (
-    <div className="p-4 space-y-3" data-studio-panel="menus:links">
-      <p className="text-sm font-bold">Footer links</p>
-      <p className="text-xs text-neutral-500">Leave empty to use the automatic links built from your pages.</p>
-      {!items.length && <button className={btn} onClick={() => set(automaticFooterItems({ ...settings, design }, pages))}>Customize automatic footer links</button>}
-      {items.map((it, i) => (
-        <MenuRow key={it.id} item={it} pages={pages} depth={0}
-          onChange={(n) => set(items.map((x, j) => (j === i ? n : x)))}
-          onRemove={() => remove(items.filter((_, j) => j !== i), it)}
-          onRemoveChild={(next, gone) => remove(items.map((x, j) => (j === i ? { ...x, children: next } : x)), gone)}
-          onMove={(d) => {
-            const j = i + d;
-            if (j < 0 || j >= items.length) return;
-            const c = [...items]; [c[i], c[j]] = [c[j], c[i]]; set(c);
-          }} />
-      ))}
-      {/* An empty footer menu shows the automatic links: adding one keeps them and appends the new link. */}
-      <button className={btn} onClick={() => set([...(!items.length ? automaticFooterItems({ ...settings, design }, pages) : items), newMenuItem()])}><Plus size={14} /> Add link</button>
-    </div>
-  );
 }
 
 // ── Main editor ────────────────────────────────────────────────────────────
@@ -1156,6 +1061,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openTarget = (target: string, label = "", keepElement = false) => {
     const [kind, rest = ""] = target.split(":");
     if (kind === "menus" && rest.startsWith("header")) { setLeftTab("sections"); openHeader(rest === "header-main" ? "main" : "links", true); return; }
+    if (kind === "menus" && (rest === "links" || rest.startsWith("footer"))) { setLeftTab("sections"); openFooter(rest === "footer-main" ? "main" : "links", true); return; }
     const tab: LeftTab | null = kind === "style" ? "style" : kind === "copy" ? "text" : kind === "menus" ? "menus" : kind === "pages" ? "pages" : null;
     if (!tab) return;
     setMobilePanel("outline");
@@ -1167,7 +1073,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setStyleFocus(tab === "style" && STYLE_GROUPS.some(g => g.id === rest) ? { id: rest, label: label || (STYLE_GROUPS.find(g => g.id === rest)?.title || rest) } : null);
     if (tab === "text") { setCopyFilter(""); setTextCategory(rest); }
     setLeftTab(tab);
-    const panel = target === "menus:footer" ? "menus:links" : tab === "style" && STYLE_GROUPS.some(g => g.id === rest) ? "style-focus" : target;
+    const panel = tab === "style" && STYLE_GROUPS.some(g => g.id === rest) ? "style-focus" : target;
     setFocus(f => ({ id: target, nonce: f.nonce + 1 }));
     // The panel can mount a moment later (lazy tabs): look again before calling the button dead.
     const land = (tries: number) => setTimeout(() => {
@@ -1199,6 +1105,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const labels = LABELS_OF[view.startsWith("link:") ? "links" : view] || LABELS_OF.main;
     const part = labels.map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean) || parts.find(i => i.label === "Header");
     openElement({ key: part?.key || `t:header:${view}`, label: part?.label || "Header", target: part?.target || "copy:Header", view }, scroll);
+  };
+  /** The same for the footer: clicking its links or its sign-up opens those, one step from the footer itself. */
+  const openFooter = (view: FooterView, scroll = false) => {
+    const flat = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flat(i.children)]);
+    const parts = [...flat(structure?.footer || []), ...flat(structure?.main || []), ...flat(structure?.page || [])];
+    const labels = FOOTER_LABELS_OF[/^(link:|addLink)/.test(view) ? "links" : view] || FOOTER_LABELS_OF.main;
+    const part = labels.map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean) || parts.find(i => i.label === "Footer");
+    openElement({ key: part?.key || "r:footerPanel", label: part?.label || "Footer", target: part?.target || "copy:Footer", footerView: view }, scroll);
   };
   // ── Studio Health (3.3): audit the page the preview rendered ─────────────────────────────────
   /** Slugs that exist, so Health can spot links to missing books, pages and collections. */
@@ -2277,7 +2191,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       flashPanel(t.key ? `[data-copy-key="${CSS.escape(t.key)}"]` : `[data-studio-panel="${CSS.escape(`copy:${t.group}`)}"]`, Boolean(t.key));
       return;
     }
-    if (t.type === "menus" && t.panel.startsWith("menus:header")) { openTarget(t.panel); return; }
+    if (t.type === "menus" && /^menus:(header|footer|links)/.test(t.panel)) { openTarget(t.panel); return; }
     if (t.type === "menus") { setLeftTab("menus"); setSelectedId(null); flashPanel(`[data-studio-panel="${CSS.escape(t.panel)}"]`); return; }
     if (t.type === "template") { setSelectedId(null); setBlockId(null); setShowGlobal(false); setTemplateId(t.id); setLeftTab("sections"); return; }
     if (t.type === "section") {
@@ -2333,6 +2247,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { if (leftTab !== "essentials") setSiteStyles(false); }, [leftTab]);
   // The open page in the owner's words: "Home page", "Every page · Footer".
   const pageName = showGlobal ? `Every page · ${groupLabel(globalGroup)}` : /^home$/i.test(template.label) ? "Home page" : template.id === "productPage" ? "Product page" : template.label;
+  // Which card and wallet pictures the footer shows: ticked in Style › Payment icons and in Footer › Payment icons.
+  const paymentIconChoices = <div className="studio-tick-list">
+    {!resolveFooterBadges(design, settings).length && <p className="studio-hint">None are ticked, so none show. Tick the ones you take.</p>}
+    {PAYMENT_BADGE_OPTIONS.map(o => {
+      const cur = resolveFooterBadges(design, settings), on = cur.includes(o.id);
+      return <label key={o.id} className="flex items-center gap-2 text-xs">
+        <input type="checkbox" checked={on} onChange={() => setStyle("footerBadges", on ? cur.filter((x: string) => x !== o.id) : [...cur, o.id])} />
+        {o.label}
+      </label>;
+    })}
+    {Array.isArray(design.footerBadges) && <button type="button" className={btn} onClick={() => setStyle("footerBadges", undefined)}>Reset to Settings › Payments</button>}
+  </div>;
   const sidebarPanel = (
         <div className="studio-sidebar" aria-label="Editor panel" role="region">
           <div className="studio-panel-context" data-workspace={leftTab}>
@@ -2444,7 +2370,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               pageLabel={template.label} showGlobal={showGlobal} group={globalGroup}
               groupCounts={Object.fromEntries(SECTION_GROUP_KEYS.map(k => [k, Array.isArray(design[k]) ? design[k].length : 0]))}
               onHover={key => postPreview({ type: "HOVER_NODE", key })}
-              onOpen={openStructureItem} onHeader={() => openHeader("main", true)}
+              onOpen={openStructureItem} onHeader={() => openHeader("main", true)} onFooter={() => openFooter("main", true)}
               onOpenTarget={(target, label) => openTarget(target, label)}
               onOverlay={overlay => { if (overlay !== "close") setMode("edit"); if (overlay === "menu") setDevice("mobile"); postPreview({ type: "OPEN_OVERLAY", overlay }); }}
               hiddenOverlays={design.phoneMenuFullScreen === true ? [] : ["menu"]}
@@ -2515,19 +2441,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   </div>}
                   {styleCategory === "paymentIcons" && <div className="px-4 pb-4 space-y-4">
                     <p className="studio-hint">Checkout itself always offers the methods enabled in Settings › Payments.</p>
-
-                {PAYMENT_BADGE_OPTIONS.map((o) => {
-                  const cur = resolveFooterBadges(design, settings);
-                  const on = cur.includes(o.id);
-                  return (
-                    <label key={o.id} className="flex items-center gap-2 text-xs">
-                      <input type="checkbox" checked={on}
-                        onChange={() => setStyle("footerBadges", on ? cur.filter((x: string) => x !== o.id) : [...cur, o.id])} />
-                      {o.label}
-                    </label>
-                  );
-                })}
-                <button type="button" className={btn} onClick={() => setStyle("footerBadges", undefined)}>Reset to Settings › Payments</button>
+                    {paymentIconChoices}
                   </div>}
                   {isChangedView && <div className="studio-changed-list">
                     {!changed.total && <p className="studio-empty">Nothing changed yet. Every theme setting uses its default.</p>}
@@ -2721,11 +2635,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   <p className="text-xs text-neutral-500">Its links, their order and their words are changed in Header and menu.</p>
                   <button className={btn} onClick={() => openTarget("menus:header-links")}>Open the menu links</button>
                 </div>
-                <MenusPanel design={design} settings={settings} pages={pages} onChange={(m) => setStyle("menus", m)}
-                  onRemove={(m, label) => {
-                    change((d) => applyGlobalStyle(d, "menus", m, surfaceIds), { label: `Remove menu link “${label}”` });
-                    say("warn", `Removed “${label}” from the menu.`, undoAction());
-                  }} />
+                <div className="p-4 space-y-2">
+                  <p className="text-sm font-bold">Links at the bottom</p>
+                  <p className="text-xs text-neutral-500">The footer’s links and their groups are changed in Footer.</p>
+                  <button className={btn} onClick={() => openTarget("menus:links")}>Open the footer links</button>
+                </div>
               </>
             )}
             </div>
@@ -2868,7 +2782,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
             backLabel={pageName} onClose={closeElement} />
   );
-  const elementPanel = headerPanel || selectedElement && selectedTabs && (
+  const footerPath = selectedElement ? structurePath(structure, selectedElement.key)[0] : "";
+  // "Payment icons" and "Social media icons" also name parts of other pages: only the footer's own open here.
+  const footerView = selectedElement && !headerView && (selectedElement.footerView || footerPath === "Footer" || selectedElement.label === "Newsletter box") ? footerViewOf(selectedElement) : null;
+  const footerPanel = footerView && (
+          <StudioFooterPart view={footerView} onView={view => openFooter(view, true)} onReveal={() => { setTimeout(() => postPreview({ type: "SELECT_NODE", key: "r:footerPanel", scroll: true }), 400); }} design={design} settings={settings} pages={pages}
+            device={device} scope={styleScope} pageLabel={template.label} onScope={setStyleScope} change={change}
+            onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
+            renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)} paymentIcons={paymentIconChoices}
+            sharedCount={Array.isArray(design.globalSections) ? design.globalSections.length : 0}
+            onOpenShared={() => { closeElement(); setLeftTab("sections"); setShowGlobal(true); setGlobalGroup("globalSections"); setMobilePanel("outline"); }}
+            onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
+            backLabel={pageName} onClose={closeElement} />
+  );
+  const elementPanel = headerPanel || footerPanel || selectedElement && selectedTabs && (
           <StudioElementInspector element={selectedElement} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
             deviceLabel={REGION_DEVICE_LABELS[device]} scope={styleScope} pageLabel={template.label} onScope={setStyleScope}
             renderField={({ group, field }) => renderStyleField(group, field)}

@@ -60,7 +60,7 @@ Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architect
 
 ### Storefront contracts Studio relies on
 - A section = registry schema + identically named renderer + mapping + library entry + a kind. New card sections go in `noPhotoCards.test.tsx`.
-- `StoreHeader`/`StoreFooter` are the only header and footer (`storeChrome.parity.test.tsx`). One header on every page; the menu is read only through `headerNav` and written through `studio/headerPanel.ts`. Header layout lives in `features/site/headerLayout.ts`; presets never override an explicit header choice.
+- `StoreHeader`/`StoreFooter` are the only header and footer (`storeChrome.parity.test.tsx`). One header on every page; the menu is read only through `headerNav` and written through `studio/headerPanel.ts`; the footer's links through `footerLinkGroups` and `studio/footerPanel.ts`. Header layout lives in `features/site/headerLayout.ts`; presets never override an explicit header choice.
 - New book cards use `fm-card` + `fm-card-title`/`fm-card-price*` (`cardClasses.test.tsx`); a new buy-card piece needs a block type and a refreshed parity fixture. Fixed-bar sections go in `LAZY_EXCLUDED_TYPES`.
 
 ### Deploy

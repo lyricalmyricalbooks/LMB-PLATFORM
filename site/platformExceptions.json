@@ -47,14 +47,6 @@
     "reason": "Optional domain routing adapter",
     "disposition": "requires-integration"
   },
-  "services/klaviyo/client.js": {
-    "reason": "Optional marketing integration",
-    "disposition": "deferred"
-  },
-  "services/klaviyo/index.js": {
-    "reason": "Optional marketing integration",
-    "disposition": "deferred"
-  },
   "services/moving/contentMigrator.js": {
     "reason": "Pending guided page migration",
     "disposition": "requires-integration"

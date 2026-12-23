@@ -14,8 +14,9 @@ import { sellerWithPlace, soldByWords } from "./sellerLine";
 import { GroupedFooterNavigation } from "../../components/GroupedFooterNavigation";
 import { FooterMenu } from "../../components/StoreMenu";
 import { wordmarkSecondaryStyle } from "../../components/LogoMark";
-import { footerDesign, footerDesignCss, footerLinksAlign, footerSignup, footerStyleCss, giantNameSize } from "./footerStyle";
-import { pageInFooter } from "./footerNavigation";
+import { footerDesign, footerDesignCss, footerLinksAlign, footerSignup, footerStyleCss } from "./footerStyle";
+import { footerLinkGroups, namedGroups, pageInFooter } from "./footerNavigation";
+import { FooterGiantName, FooterHours, footerHoursOn } from "./FooterPieces";
 import { elementScheme } from "./colorSchemes";
 import { BackToTop } from "./extras/footer-back-to-top/BackToTop.tsx";
 import { FooterCurrency, footerCurrencyOn } from "./extras/footer-currency/FooterCurrency";
@@ -41,7 +42,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   // Who sells (legal protection plan, part 2): always in the bottom bar, so shoppers know the shop is the seller.
   const soldBy = soldByWords(d, "footerSoldBy", sellerWithPlace(settings, shopName(d)));
   const grouped = d.footerNavigationLayout !== "columns";
-  const policyKeys = POLICY_KEYS.filter(k => (settings?.policies as any)?.[k]?.trim());
+  const policyKeys = d.hideFooterPolicies === true ? [] : POLICY_KEYS.filter(k => (settings?.policies as any)?.[k]?.trim());
   const fourCol = d?.footerLayout === "4col";
   // "Multi-column footer" off → the columns stack into one.
   const multiColumn = d?.footerColumns !== false;
@@ -52,9 +53,13 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   const footerLogoSrc: string = footerLogoMode ? String(d.footerLogoUrl || d.logoUrl || "").trim() : "";
   const footerLogoWidth = Math.min(320, Math.max(40, Number(d.footerLogoWidth) || 120));
   const linksAlign = footerLinksAlign(d);
-  const groupedGrid = linksAlign === "spread" ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+  // The link groups: two automatic ones, or as many as the owner names (Studio › Page › Footer › Links).
+  const groups = grouped || namedGroups(d) || d.hideFooterLinks === true ? footerLinkGroups(settings, pages) : [];
+  const hours = footerHoursOn(d);
+  const columns = groups.length + (hours ? 1 : 0);
+  const groupedGrid = columns > 3 ? "md:grid-cols-[minmax(14rem,1fr)_minmax(0,auto)]" : linksAlign === "spread" ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
     : linksAlign === "start" ? "md:grid-cols-[auto_minmax(0,1fr)]" : "md:grid-cols-[minmax(0,1fr)_auto]";
-  const groupsLayout = linksAlign === "spread" ? "grid grid-cols-2"
+  const groupsLayout = linksAlign === "spread" ? `grid grid-cols-2${columns > 2 ? columns === 3 ? " sm:grid-cols-3" : " sm:grid-cols-4" : ""}`
     : `grid grid-cols-2 sm:flex sm:flex-wrap ${linksAlign === "start" ? "md:justify-self-start" : "md:justify-self-end"}`;
   // The shop's own email; a shop (or a sample starter) without one links to its Contact page instead of showing a
   // made-up address in large type (plan "Starters on par", step 1).
@@ -67,6 +72,14 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   // The newsletter sign-up in place of the name and about words: always in the Card design, and in any design with
   // Style › Footer › "Newsletter sign-up in the footer" (Warehouse's Pure White Index, 2 December 2026).
   const signupHere = footerSignup(d);
+  // The name and about words can be taken out; the column stays while something else sits in it.
+  const showNameWords = d.hideFooterBrand !== true;
+  // Email and address as a piece of their own under the name (the Contact first design shows them large instead).
+  const contactLines = d.footerShowEmail === true && design !== "contact";
+  // The Contact first design already shows the address large.
+  const showLocation = grouped && design !== "contact" && d.showFooterLocation !== false && (showNameWords || Boolean(footerLocation.trim()));
+  const socialHere = socialInBrand && socialIcons.length > 0;
+  const showBrand = signupHere || showNameWords || showLocation || (contactLines && Boolean(email)) || socialHere;
   const giantName = shopName(d);
   return (
     <footer {...regionProps("footerPanel")} data-fm-footer=""
@@ -92,11 +105,11 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
           {d.showFooterLocation !== false && footerLocation.trim() && <p className="fm-footer-contact-big"><span data-studio-copy="footerLocation">{footerLocation}</span></p>}
         </div>
       )}
-      <div className={`fm-footer-main fm-footer-text grid grid-cols-1 ${!multiColumn ? "" : grouped ? groupedGrid : fourCol ? "md:grid-cols-4" : "md:grid-cols-3"} gap-10 md:gap-x-16 text-[11px] text-white/70`}>
+      <div className={`fm-footer-main fm-footer-text grid grid-cols-1 ${!multiColumn || (grouped && (!showBrand || !columns)) ? "" : grouped ? groupedGrid : fourCol ? "md:grid-cols-4" : "md:grid-cols-3"} gap-10 md:gap-x-16 text-[11px] text-white/70`}>
         {/* Col 1: Brand */}
-        <div {...regionProps("footerBrand")} className="fm-footer-brand space-y-4 min-w-0 max-w-sm" data-studio-target="copy:Footer|style:logo|style:catalogElements" data-studio-label="Footer brand">
+        {showBrand && <div {...regionProps("footerBrand")} className="fm-footer-brand space-y-4 min-w-0 max-w-sm" data-studio-target="copy:Footer|style:logo|style:catalogElements" data-studio-label="Footer brand">
           {/* Style › Footer › Footer logo: a picture instead of (or above) the shop name; blank picture = the header logo */}
-          {footerLogoSrc && (
+          {footerLogoSrc && showNameWords && (
             <img
               loading="lazy"
               src={footerLogoSrc}
@@ -107,7 +120,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
             />
           )}
           {/* Footer design › Card: the newsletter sign-up takes the place of the name and about words. */}
-          {signupHere ? <NewsletterBox design={d} inFooter footerLook={design !== "card"} /> : <>
+          {signupHere ? <NewsletterBox design={d} inFooter footerLook={design !== "card"} /> : showNameWords && <>
           {footerLogoSrc && footerLogoMode === "image" ? null : d?.wordmarkStyle === "two-part" ? (
             <p className="fm-footer-name text-white text-xl" style={{ fontFamily: wordmarkFontFamily, fontWeight: d?.wordmarkWeight ?? 600, letterSpacing: "-0.01em" }}>
               <span data-studio-style-text="wordmarkPrimary">{d.wordmarkPrimary ?? nameWords.first}</span> <span data-studio-style-text="wordmarkSecondary" style={wordmarkSecondaryStyle(d)}>{d.wordmarkSecondary ?? nameWords.rest}</span>
@@ -120,16 +133,23 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
             <span data-studio-copy="footerAbout">{footerAbout}</span>
           </p>
           </>}
-          {grouped && d.showFooterLocation !== false && <p data-studio-target="copy:Footer|style:footer" data-studio-label="Footer location" data-empty={footerLocation.trim() ? undefined : ""}><span data-studio-copy="footerLocation">{footerLocation}</span></p>}
-          {socialInBrand && socialIcons.length > 0 && <div className="fm-footer-social flex flex-wrap items-center gap-2.5" data-studio-target="style:footer" data-studio-label="Social media icons">{socialIcons}</div>}
-        </div>
+          {showLocation && <p data-keep={contactLines ? "" : undefined} data-studio-target="copy:Footer|style:footer" data-studio-label="Footer location" data-empty={footerLocation.trim() ? undefined : ""}><span data-studio-copy="footerLocation">{footerLocation}</span></p>}
+          {contactLines && email && <p data-keep="" data-studio-target="copy:Footer|style:footer" data-studio-label="Footer contact"><a href={`mailto:${email}`} className="hover:text-white transition-colors break-words">{email}</a></p>}
+          {socialHere && <div className="fm-footer-social flex flex-wrap items-center gap-2.5" data-studio-target="style:footer" data-studio-label="Social media icons">{socialIcons}</div>}
+        </div>}
 
-        {grouped ? <div {...regionProps("footerLinks")} data-studio-target="menus:footer|copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer link groups"
+        {grouped ? columns > 0 && <div {...regionProps("footerLinks")} data-studio-target="menus:footer|copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer link groups"
           className={`fm-footer-groups min-w-0 gap-y-0 sm:gap-y-10 ${groupsLayout}`}>
-          <GroupedFooterNavigation settings={settings} pages={pages} />
+          <GroupedFooterNavigation groups={groups} />
+          {hours && <FooterHours design={d} className={groups.length > 1 ? "fm-footer-later mt-8 sm:mt-0" : ""} headingClass="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.3em] mb-5" />}
         </div> : <>
         {/* Col 2: Navigation */}
-        <div className="space-y-3" data-studio-target="menus:footer|copy:Footer|pages" data-studio-label="Footer links">
+        {namedGroups(d) ? groups.length > 0 && <div className="space-y-8" data-studio-target="menus:footer|copy:Footer|pages" data-studio-label="Footer links">
+          {groups.map(g => <div key={g.id} className="space-y-3">
+            <p className="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.4em] mb-4"><span data-studio-copy={g.copyKey}>{g.heading}</span></p>
+            <FooterMenu items={g.items} copyKeys={g.copyKeys} />
+          </div>)}
+        </div> : d.hideFooterLinks !== true && <div className="space-y-3" data-studio-target="menus:footer|copy:Footer|pages" data-studio-label="Footer links">
           <p className="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.4em] mb-4"><span data-studio-copy="footerNavHeading">{getCopy(settings?.design, "footerNavHeading")}</span></p>
           {settings?.design?.menus?.footer?.length > 0 ? (
             <FooterMenu items={settings.design.menus.footer} />
@@ -158,15 +178,16 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
                 : !navPages.some(page => page.slug === "contact") && <Link to="/page/contact" className="block hover:text-white transition-colors"><span data-studio-copy="footerLinkContact">{getCopy(settings?.design, "footerLinkContact")}</span></Link>}
             </>
           )}
-        </div>
+        </div>}
 
         {/* Col 3: Policies / Info */}
         <div className="space-y-3" data-studio-target="copy:Footer|style:footer" data-studio-label="Footer legal & location">
-          {d.showFooterLegalHeading !== false && <p className="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.4em] mb-4"><span data-studio-copy="footerLegalHeading">{getCopy(settings?.design, "footerLegalHeading")}</span></p>}
-          {POLICY_KEYS.filter((k) => (settings?.policies as any)?.[k]?.trim()).map((k) => (
+          {d.showFooterLegalHeading !== false && d.hideFooterPolicies !== true && <p className="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.4em] mb-4"><span data-studio-copy="footerLegalHeading">{getCopy(settings?.design, "footerLegalHeading")}</span></p>}
+          {policyKeys.map((k) => (
             <p key={k}><Link to={`/page/${policySlug(k)}`} className="hover:text-white transition-colors">{policyTitle(settings?.design, k)}</Link></p>
           ))}
           {!fourCol && d.showFooterLocation !== false && <p className="mt-6"><span data-studio-copy="footerLocation">{getCopy(settings?.design, "footerLocation")}</span></p>}
+          {hours && <div className="pt-4"><FooterHours design={d} headingClass="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.4em] mb-4" /></div>}
         </div>
 
         {/* Col 4: Location (4-column layout only) */}
@@ -188,7 +209,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
 
       {/* Big name: the shop's name set huge across the bottom (decoration: the name is already in the footer's links). */}
       {design === "wordmark" && (
-        <p className="fm-footer-giant text-white" aria-hidden="true" data-studio-target="style:footer|style:logo" data-studio-label="Footer big name" style={{ fontSize: giantNameSize(giantName, d.footerGiantSize), fontFamily: wordmarkFontFamily }}>{giantName}</p>
+        <FooterGiantName design={d} name={giantName} style={{ fontFamily: wordmarkFontFamily }} />
       )}
 
       {/* Bottom bar: copyright on the left; payment icons, social icons and the Admin link on the right. */}
@@ -207,7 +228,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {/* Style › Footer & social links › Currency picker in the footer (off by default). */}
           {footerCurrencyOn(d) && <FooterCurrency design={d} />}
-          {d?.bilingual === true && <LanguageSwitcher design={d} />}
+          {d?.bilingual === true && d.hideFooterLanguage !== true && <LanguageSwitcher design={d} />}
           {badges.length > 0 && (
             <div className="fm-footer-pay-icons flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0 text-white/55 select-none" data-studio-target="style:paymentIcons|style:footer" data-studio-label="Payment icons">
               {badges.map((badgeId: string) => {

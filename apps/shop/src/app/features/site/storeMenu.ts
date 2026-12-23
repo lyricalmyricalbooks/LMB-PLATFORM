@@ -17,8 +17,8 @@ export type MenuItem = {
   /** page slug, collection slug, or URL. Unused for "home". */
   value?: string;
   children?: MenuItem[];
-  /** Footer placement and optional visibility, edited in Studio. */
-  footerGroup?: "explore" | "connect";
+  /** Footer placement (`explore`, `connect` or one of `footerGroups`) and optional visibility, edited in Studio. */
+  footerGroup?: string;
   hidden?: boolean;
   /** Header-only: render children as a full mega-menu panel instead of a dropdown. */
   mega?: boolean;

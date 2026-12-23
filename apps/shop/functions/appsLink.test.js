@@ -23,6 +23,25 @@ describe("apps link", () => {
     expect(calls[0].headers).toMatchObject({ "X-Shop-Id": "moth-press", Authorization: "Bearer sk_1" });
   });
 
+  test("connecting and disconnecting a pasted app is the owner's, and nothing pasted is logged", async () => {
+    const calls = [];
+    const fetch = async (_url, init) => { calls.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => ({ ok: true }) }; };
+    const staff = appsLinkActions({ url: "https://p.example", shopId: "s", serviceKey: () => "k", requireAdmin: admin, requireOwner: async (_req, r) => { r.status(403).json({ error: "Owner only" }); return null; }, fetch });
+    for (const step of ["connect", "choose", "test", "disconnect", "phrase", "remove"]) {
+      const r = res();
+      await staff.handleApps({ body: { step, app: "klaviyo", appId: "app_0123456789ab", choice: "l1" } }, r);
+      expect(r.statusCode, step).toBe(403);
+    }
+    expect(calls).toEqual([]);
+    const { handleApps } = appsLinkActions({ url: "https://p.example", shopId: "s", serviceKey: () => "k", requireAdmin: admin, fetch });
+    await handleApps({ body: { step: "connect", app: "klaviyo", values: { key: "pk_1", "bad name": "x", other: 3 } } }, res());
+    await handleApps({ body: { step: "choose", app: "klaviyo", choice: "l1" } }, res());
+    expect(calls).toEqual([{ op: "apps.connect", args: { app: "klaviyo", values: { key: "pk_1" }, by: "ada@example.com" } }, { op: "apps.choose", args: { app: "klaviyo", choice: "l1", by: "ada@example.com" } }]);
+    const bad = res();
+    await handleApps({ body: { step: "test", app: "../x" } }, bad);
+    expect(bad.statusCode).toBe(400);
+  });
+
   test("off without the door; bad steps refused; platform errors passed on plainly", async () => {
     const off = res();
     await appsLinkActions({ url: "", shopId: "s", serviceKey: () => "k", requireAdmin: admin }).handleApps({ body: { step: "installed" } }, off);

@@ -94,7 +94,7 @@ export function order(id, data, granted) {
   const customer = data.customer ?? {};
   const address = customer.address ?? data.shippingAddress ?? null;
   const out = {
-    id, orderNumber: text(data.orderId) ?? id, createdAt: text(data.createdAt), currency: text(data.currency),
+    id, orderNumber: text(data.orderId) ?? id, createdAt: text(data.createdAt), paidAt: text(data.paidAt), shippedAt: text(data.shippedAt), refundedAt: text(data.refundedAt), currency: text(data.currency),
     paymentStatus: text(data.paymentStatus), status: text(data.status), fulfillmentStatus: text(data.fulfillmentStatus) ?? "unfulfilled",
     fulfillmentMethod: text(data.fulfillmentMethod) ?? text(data.deliveryMethod), shippingMethod: text(data.shippingMethod),
     // quantityToSend: what a shipping app should pack, after copies sent ahead or refunded and put back in stock.

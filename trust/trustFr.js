@@ -46,6 +46,11 @@ export const COMPANIES_FR = Object.freeze({
   "Plaid (only if you turn on bank feed)": ["Plaid (seulement si vous activez le flux bancaire)", "Les transactions bancaires en lecture seule que vous choisissez de relier pour la tenue de livres."],
   "Intuit QuickBooks (only if you turn on bookkeeping sync)": ["Intuit QuickBooks (seulement si vous activez la synchronisation comptable)", "Les ventes du jour, les remboursements, les frais de carte et les totaux versés."],
   "Mailchimp (only if you turn on newsletter sync)": ["Mailchimp (seulement si vous activez la synchronisation de l'infolettre)", "Les adresses courriel des abonnés et les désabonnements."],
+  "Klaviyo or MailerLite (only if you connect one)": ["Klaviyo ou MailerLite (seulement si vous en connectez un)", "Les adresses courriel des abonnés et les désabonnements. Klaviyo reçoit aussi ce que ces abonnés ont acheté."],
+  "Stallion Express (only if you connect it)": ["Stallion Express (seulement si vous le connectez)", "Le nom, l'adresse et les articles des commandes que vous expédiez."],
+  "Make, or another app you choose (only if you connect one)": ["Make, ou une autre application de votre choix (seulement si vous en connectez une)", "Vos commandes, avec le nom, les coordonnées et l'adresse du client."],
+  "Discord (only if you connect it)": ["Discord (seulement si vous le connectez)", "Le numéro, les articles et le total de chaque commande. Jamais les coordonnées de vos clients."],
+  "tawk.to (only if you add live chat)": ["tawk.to (seulement si vous ajoutez le clavardage)", "La page que regarde un visiteur et ce qu'il écrit, une fois qu'il a accepté les témoins."],
   "Meta, Pinterest or TikTok (only if you turn on social channels)": ["Meta, Pinterest ou TikTok (seulement si vous activez les réseaux sociaux)", "Votre catalogue public et les publications que vous choisissez."],
   "Zapier (only if you connect Zapier)": ["Zapier (seulement si vous reliez Zapier)", "Les mises à jour de commandes et de produits que vous choisissez d'envoyer à vos propres automatisations."],
 });

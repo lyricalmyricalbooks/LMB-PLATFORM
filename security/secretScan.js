@@ -19,6 +19,8 @@ export const RULES = [
   { name: "Twilio API key", pattern: /\bSK[0-9a-f]{32}\b/ },
   { name: "Plaid secret", pattern: /\bplaid[_-](?:secret|sandbox|production)[=: ]+[0-9a-f]{24,}\b/i },
   { name: "Intuit OAuth secret", pattern: /\bAB11[0-9A-Za-z]{36,}\b/ },
+  { name: "Klaviyo private key", pattern: /\bpk_[0-9a-f]{34}\b/ },
+  { name: "Discord channel address", pattern: /discord(?:app)?\.com\/api\/webhooks\/\d{17,20}\/[A-Za-z0-9_-]{60,}/ },
   { name: "Mailchimp API key", pattern: /\b[0-9a-f]{32}-us\d{1,2}\b/ },
   { name: "Shippo live token", pattern: /\bshippo_live_[0-9a-f]{32,}\b/ },
   { name: "Meta access token", pattern: /\bEAAG[0-9A-Za-z]{40,}\b/ },

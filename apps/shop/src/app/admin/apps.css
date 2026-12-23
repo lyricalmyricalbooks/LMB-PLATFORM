@@ -1,52 +1,159 @@
-/* Settings › Apps (AppsSettings.tsx, ap-*). Tokens only: every look colours it its own way. Category inks use the
-   look's tile colours where it has them (Bento), else its primary, info, warning and success, like Settings › Google. */
-.ap { --ap-a: var(--rp-tile-a, var(--rp-primary)); --ap-b: var(--rp-tile-b, var(--rp-info)); --ap-c: var(--rp-tile-c, var(--rp-warning)); --ap-d: var(--rp-tile-d, var(--rp-success));
-  display: flex; flex-direction: column; gap: var(--rp-space-4); min-width: 0; }
-.ap [role="tabpanel"], .ap-store { display: flex; flex-direction: column; gap: var(--rp-space-4); min-width: 0; }
-.ap-notice { margin: 0; font-size: var(--rp-text-sm); color: var(--rp-text); }
-
-.ap-tile { flex: none; display: inline-grid; place-items: center; border-radius: var(--rp-radius); --ap-ink: var(--ap-c);
-  background: color-mix(in srgb, var(--ap-ink) 18%, var(--rp-surface)); color: color-mix(in srgb, var(--ap-ink) 70%, var(--rp-text)); }
-.ap-tile[data-ink="a"] { --ap-ink: var(--ap-a); }
-.ap-tile[data-ink="b"] { --ap-ink: var(--ap-b); }
-.ap-tile[data-ink="d"] { --ap-ink: var(--ap-d); }
-
-.ap-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: var(--rp-text-md); font-weight: 700; color: var(--rp-text); overflow-wrap: anywhere; }
-.ap-tagline { margin: 0; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); }
-.ap-category { margin: 2px 0 0; font-size: var(--rp-text-xs); font-weight: 600; letter-spacing: var(--rp-label-tracking, .06em); text-transform: var(--rp-label-case, uppercase); color: var(--rp-text-subtle); }
-
-/* ── Installed: one row per app ── */
-.ap-list { display: flex; flex-direction: column; gap: var(--rp-space-3); margin: 0; padding: 0; list-style: none; }
-.ap .ap-row { display: flex; align-items: center; gap: 16px; padding: 16px 18px; min-width: 0; }
-.ap-row-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ap-row-actions { flex: none; display: flex; align-items: center; gap: 4px; }
-.ap-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
-.ap-chips li { padding: 2px 10px; border-radius: var(--rp-radius-pill); border: var(--rp-hair) solid var(--rp-divider); background: var(--rp-surface-2, var(--rp-canvas)); font-size: var(--rp-text-xs); font-weight: 600; color: var(--rp-text-muted); }
-.ap-chips li[data-personal] { border-color: var(--rp-warning); background: var(--rp-warning-tint); color: var(--rp-text); }
-@media (max-width: 560px) {
-  .ap .ap-row { flex-wrap: wrap; align-items: flex-start; }
-  .ap-row-main { flex-basis: calc(100% - 60px); }
-  .ap-row-actions { width: 100%; justify-content: flex-end; }
-}
-
-/* ── App store: a gallery of cards ── */
-.ap-grid { display: grid; gap: var(--rp-space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); margin: 0; padding: 0; list-style: none; }
-.ap .ap-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; min-width: 0; transition: box-shadow var(--rp-dur) var(--rp-ease); }
-.ap-card:hover { box-shadow: var(--rp-shadow-hover, var(--rp-shadow)); }
-.ap-card-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.ap-card-title { min-width: 0; }
-.ap-card .ap-tagline { flex: 1 1 auto; }
-.ap-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: var(--rp-hair) solid var(--rp-divider); }
-.ap-empty .rp-state { padding-block: clamp(24px, 6vw, 56px); }
-
-/* ── Permissions ── */
-.ap-perms { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.ap-perms li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-left: 22px; position: relative; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text); }
-.ap-perms li::before { content: ""; position: absolute; left: 2px; top: .45em; width: 10px; height: 10px; border-radius: var(--rp-radius-pill); border: 2px solid var(--rp-text-subtle); }
-.ap-perms li[data-change]::before { background: var(--rp-primary); border-color: var(--rp-primary); }
-
-.ap-details { display: flex; flex-direction: column; gap: 12px; }
-.ap-lead { margin: 0; font-size: var(--rp-text-md); color: var(--rp-text); }
-.ap-description { margin: 0; white-space: pre-line; font-size: var(--rp-text-sm); line-height: 1.55; color: var(--rp-text-muted); }
-.ap-subtitle { margin: 4px 0 0; font-size: var(--rp-text-sm); font-weight: 700; color: var(--rp-text); }
+/* Settings › Apps (AppsSettings.tsx and apps/, ap-*). Tokens only: the look colours it by day and by night. */
+.ap { display: flex; flex-direction: column; gap: 20px; min-width: 0; color: var(--rp-text); }
+.ap h2 { margin: 0; font: 600 17px/1.25 var(--rp-font-body); letter-spacing: -.01em; color: inherit; text-transform: none; }
+.ap p { margin: 0; }
+.ap-name { font-size: 15.5px; font-weight: 600; line-height: 1.3; letter-spacing: -.005em; color: inherit; overflow-wrap: anywhere; }
+.ap-line { font-size: 13.5px; line-height: 1.45; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+.ap-notice { padding: 14px 18px; border-radius: var(--rp-radius-lg); background: var(--rp-tile-apricot); color: var(--rp-on-tile); font-size: 14px; }
+.ap-notice button { border: 0; padding: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .ap-change { display: flex; flex-direction: column; gap: 2px; }
+
+/* A company's logo, or its letter on a tile of ours. */
+.ap-logo { flex: none; display: inline-grid; place-items: center; width: var(--ap-logo); height: var(--ap-logo); border-radius: 26%; overflow: hidden;
+  font: 700 calc(var(--ap-logo) * .44)/1 var(--rp-font-body); letter-spacing: -.03em; color: var(--rp-on-tile); background: var(--rp-surface-2); }
+.ap-logo[data-ink="mint"] { background: var(--rp-tile-mint); }
+.ap-logo[data-ink="apricot"] { background: var(--rp-tile-apricot); }
+.ap-logo[data-ink="sky"] { background: var(--rp-tile-sky); }
+.ap-logo[data-ink="lilac"] { background: var(--rp-tile-lilac); }
+.ap-logo[data-ink="black"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+/* A letter tile the same colour as the tile it sits on would vanish. */
+.ap-side[data-tone="fix"] .ap-logo[data-ink="apricot"], .ap-side[data-tone="ok"] .ap-logo[data-ink="mint"], .ap-hero .ap-logo[data-ink="lilac"] { background: var(--rp-surface); color: var(--rp-text); }
+.ap .ap-logo .brand-logo { width: 100%; height: 100%; border-radius: 26%; }
+
+/* A quiet button on a white tile is a soft grey pill, on a coloured tile a white one: never white on white. */
+.rp:not(.studio-editor) :is(.ap-list, .ap-tile-card) .rp-btn-secondary { border-color: transparent; background: var(--rp-surface-2); color: var(--rp-text); box-shadow: none; }
+.rp:not(.studio-editor) .ap-side .rp-btn-secondary { border-color: transparent; background: var(--rp-surface); color: var(--rp-text); box-shadow: none; }
+.rp:not(.studio-editor) :is(.ap-list, .ap-tile-card, .ap-side) .rp-btn-secondary:hover:not(:disabled) { background: var(--rp-text); color: var(--rp-canvas); }
+
+/* ── The store ── */
+.ap-store { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+/* The shared board (riso/board.tsx), with the suggestion twice as wide as the tile beside it. */
+.ap-store .rp-board { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.ap-store .rp-board > :nth-child(2):last-child { grid-column: auto; }
+.ap-hero, .ap-side { border-radius: var(--rp-radius-lg); padding: 26px; min-width: 0; color: var(--rp-on-tile); }
+.ap-hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 268px; background: var(--rp-tile-lilac); }
+.ap-hero-words { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; gap: 14px; flex: 1 1 260px; min-width: 0; }
+.ap-hero-pitch { margin-top: auto !important; max-width: 11em; font-size: clamp(24px, 2.3vw, 31px); font-weight: 600; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.ap-hero-more { margin: 0 0 6px !important; max-width: 30em; font-size: 14.5px; line-height: 1.45; }
+.ap-hero-art { flex: none; display: flex; align-items: center; gap: 14px; }
+.ap-hero-art img, .ap-hero-blank { width: 124px; height: 152px; border-radius: 18px; object-fit: cover; background: var(--rp-surface); }
+.ap-hero-blank { display: grid; place-items: center; color: var(--rp-text); }
+.ap-side { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.ap-side[data-tone="fix"] { background: var(--rp-tile-apricot); }
+.ap-side[data-tone="ok"] { background: var(--rp-tile-mint); }
+.ap-side .ap-line { color: inherit; }
+.ap-side > .rp-btn { margin-top: auto; }
+.ap-stack { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 2px; }
+
+.ap-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.ap-filters { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ap-filter { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--rp-text-muted); font: 600 14px/1 var(--rp-font-body); cursor: pointer; }
+.ap-filter:hover { color: var(--rp-text); background: var(--rp-tab-hover); }
+.ap-filter[aria-pressed="true"] { background: var(--rp-surface); color: var(--rp-text); }
+.ap-filter:focus-visible, .ap-card:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.ap-tools .rp-search { flex: 0 1 260px; min-width: 0; }
+.ap-tools .rp-search .rp-input { background: var(--rp-surface); }
+
+.ap-group > h2 { margin-bottom: 12px; font-size: 18px; }
+.ap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ap-grid li { display: grid; min-width: 0; }
+.ap-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 164px; padding: 20px; border: 0; border-radius: var(--rp-radius-lg);
+  background: var(--rp-surface); color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; transition: transform var(--rp-dur) var(--rp-ease); }
+.ap-card:hover { transform: translateY(-2px); }
+.ap-card .ap-name { margin-top: auto; padding-top: 16px; }
+.ap-card-state { position: absolute; top: 20px; right: 20px; }
+@media (prefers-reduced-motion: reduce) { .ap-card { transition: none; } .ap-card:hover { transform: none; } }
+
+.ap-soon { display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; padding: 18px 22px; border: 2px dashed var(--rp-border-strong); border-radius: var(--rp-radius-lg); }
+.ap-soon > div { flex: none; }
+.ap-soon ul { display: flex; flex-wrap: wrap; gap: 12px 22px; margin: 0; padding: 0; list-style: none; }
+.ap-soon li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; }
+
+/* ── Connected ── */
+.ap-empty .rp-state { padding-block: clamp(24px, 6vw, 56px); }
+.ap-list { margin: 0; padding: 6px 22px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); list-style: none; }
+.ap-list li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto 92px; align-items: center; gap: 16px; padding: 16px 0; }
+.ap-list li + li { border-top: 1px solid var(--rp-divider); }
+.ap-row-main { min-width: 0; }
+.ap-list .rp-btn { justify-self: end; }
+
+/* ── One app's page ── */
+.ap-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ap-page > .rp-back-link { align-self: flex-start; }
+.ap-page-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 350px); align-items: center; gap: 32px; padding: 30px; border-radius: var(--rp-radius-lg); background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.ap-page-hero[data-plain] { grid-template-columns: minmax(0, 1fr); }
+.ap-page-name { display: flex; align-items: center; gap: 16px; }
+.ap .ap-page-name h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: clamp(25px, 2.7vw, 34px); letter-spacing: -.035em; line-height: 1.1; }
+.ap-page-name p { margin-top: 3px; font-size: 14.5px; }
+.ap-page-lead { margin: 22px 0 0 !important; max-width: 27em; font-size: 17px; line-height: 1.45; text-wrap: pretty; }
+.ap-page-lead + .rp-badge { margin-top: 18px; }
+.ap-page-hero .rp-beta-tag { background: var(--rp-surface); color: var(--rp-text); letter-spacing: 0; }
+.ap-flow { margin: 0; padding: 6px 18px; border-radius: 18px; background: var(--rp-surface); color: var(--rp-text); list-style: none; }
+.ap-flow li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.ap-flow li + li { border-top: 1px solid var(--rp-divider); }
+
+.ap-page-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 16px; }
+.ap-column { display: grid; gap: 16px; min-width: 0; }
+.ap-tile-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 24px 26px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); font-size: 14.5px; line-height: 1.5; }
+.ap-tile-card h2 { font-size: 19px; }
+.ap-gets { gap: 20px; }
+.ap-gets h2 { font-size: 17px; }
+.ap-steps { counter-reset: step; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.ap-steps li { counter-increment: step; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; }
+.ap-steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--rp-surface-2); font-size: 13px; font-weight: 600; }
+.ap-form { display: grid; gap: 14px; margin: 0; }
+.ap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.ap-ticks { display: grid; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
+.ap-ticks li { position: relative; padding-left: 24px; }
+.ap-ticks li::before { content: "✓"; position: absolute; left: 0; font-weight: 700; color: var(--rp-success); }
+.ap-ticks[data-no] li::before { content: "✕"; color: var(--rp-text-subtle); }
+.ap-facts { display: grid; margin: 0; }
+.ap-facts > div { display: flex; justify-content: space-between; gap: 20px; padding: 11px 0; }
+.ap-facts > div + div { border-top: 1px solid var(--rp-divider); }
+.ap-facts dt { color: var(--rp-text-muted); }
+.ap-facts dd { margin: 0; min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.ap-page-words { font-size: 15px; }
+.ap-problem { color: var(--rp-danger); }
+.ap-description { white-space: pre-line; color: var(--rp-text-muted); }
+.ap-perms { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ap-perms li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+
+@media (max-width: 1100px) {
+  .ap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ap-hero-art img, .ap-hero-blank { width: 96px; height: 120px; }
+  .ap-page-hero, .ap-page-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .ap-store { gap: 22px; }
+  .ap-store .rp-board { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  /* The list is already in groups, and Connected has its own tab: on a phone the apps come sooner. */
+  .ap-filters:not([data-on]) { display: none; }
+  .ap-hero, .ap-side { padding: 20px; }
+  .ap-hero { min-height: 0; }
+  .ap-hero-words { gap: 12px; }
+  .ap-hero-pitch { margin-top: 0 !important; font-size: 25px; }
+  .ap-hero-more { margin: 0 0 6px !important; }
+  .ap-hero-art { display: none; }
+  .ap-side { gap: 12px; }
+  .ap-tools { flex-direction: column-reverse; align-items: stretch; }
+  .ap-tools .rp-search { flex: none; }
+  .ap-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ap-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; row-gap: 1px; min-height: 0; padding: 14px 16px; }
+  .ap-card .ap-logo { grid-row: 1 / 3; }
+  .ap-card .ap-name { margin: 0; padding: 0; align-self: end; }
+  .ap-card .ap-line { grid-column: 2; align-self: start; }
+  .ap-card-state { position: static; grid-column: 3; grid-row: 1 / 3; }
+  .ap-soon { flex-direction: column; align-items: stretch; }
+  .ap-list { padding: 4px 16px; }
+  .ap-list li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 12px; }
+  .ap-list .ap-logo { --ap-logo: 44px !important; grid-row: 1 / 3; align-self: start; }
+  .ap-list .rp-btn { grid-column: 3; grid-row: 1 / 3; }
+  .ap-list .rp-badge { grid-column: 2; justify-self: start; }
+  .ap-page-hero { gap: 20px; padding: 20px; }
+  .ap-page-name .ap-logo { --ap-logo: 56px !important; }
+  .ap-page-lead { margin-top: 16px !important; font-size: 16px; }
+  .ap-tile-card { padding: 20px; }
+  .ap-steps li { align-items: start; }
+  .ap-steps li > span { padding-top: 3px; }
+  .ap-steps li > a { grid-column: 2; justify-self: start; }
+}

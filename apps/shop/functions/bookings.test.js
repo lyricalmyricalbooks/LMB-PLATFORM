@@ -4962,6 +4962,21 @@ describe("calendar power upgrades (plan 5, phase 1)", () => {
     expect([...t.db.store.keys()].filter(key => key.startsWith("bookings/"))).toHaveLength(0);
   });
 
+  test("someone booked from the waitlist with a chosen person gets that person's own length and price", async () => {
+    const t = setup();
+    await t.seed();
+    const cut = (await t.adm({ op: "saveService", service: { name: "Cut", minutes: 45, gapAfter: 0, priceMinor: 6000, payment: "atShop", active: true, order: 1 } })).body.service;
+    const main = t.db.store.get("bookingSettings/main") || {};
+    t.db.store.set("bookingSettings/main", { ...main, staff: [{ id: "riya", name: "Riya", active: true, serviceIds: [], ownHours: false, hours: [], daysOff: [], rates: [{ serviceId: cut.id, minutes: 60, priceMinor: 7500 }] }] });
+    const added = await t.adm({ op: "waitlistAdd", serviceId: cut.id, day: "2026-11-20", name: "Cora" });
+    const start = at("2026-11-20", "14:00");
+    const booked = await t.adm({ op: "waitlistBook", id: added.body.id, start, staffId: "riya" });
+    expect(booked.statusCode).toBe(200);
+    const kept = t.db.store.get(`bookings/${booked.body.id}`);
+    expect(kept).toMatchObject({ staffId: "riya", minutes: 60, priceMinor: 7500 });
+    expect(Date.parse(kept.end) - Date.parse(kept.start)).toBe(60 * 60000);
+  });
+
   test("a held place is consumed without deleting an unrelated waitlist entry", async () => {
     const t = setup();
     await t.seed();
