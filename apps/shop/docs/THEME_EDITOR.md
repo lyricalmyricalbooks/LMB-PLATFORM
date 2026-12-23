@@ -62,7 +62,7 @@ The editor is **not** a blank slate. It already supports:
 
 | File | Owns |
 |------|------|
-| `src/app/admin/studio/StudioEditor.tsx` | Studio shell: top bar (page picker, device, Edit/Browse, undo/redo, Save draft, Publish, Theme actions), left rail (Page layout, Theme settings, Text & labels, Navigation, Pages, Media), preview iframe wiring and the single `change(fn)` edit entry point. |
+| `src/app/admin/studio/StudioEditor.tsx` | Studio shell: top bar (page picker, device, Edit/Browse, undo/redo, saved state, Publish, Theme actions; every change saves itself as a draft), left rail (Page layout, Theme settings, Text & labels, Navigation, Pages, Media), preview iframe wiring and the single `change(fn)` edit entry point. |
 | `src/app/admin/studio/StudioOutline.tsx` / `StudioInspector.tsx` | Section/block outline and the section/block inspector (Content, Layout & style). |
 | `src/app/admin/studio/styleSchema.ts` / `settingsMap.ts` | Every Theme settings control (`STYLE_GROUPS`, region groups) and where each one lives. |
 | `src/app/admin/studio/previewBridge.ts` / `canvasBridge.ts` | Script injected into the preview: click-to-edit, inline text, canvas toolbar, spacing handles. |
@@ -888,7 +888,7 @@ library → verify), then check it off.
       shopper-facing strings (now incl. reviews, checkout extras). Section-level text (sale label,
       form thank-you, slide arrows) is section settings.
 - [x] **Studio: preview click-to-edit for storefront text, payment-icon picker, "My themes".**
-      Double-clicking any storefront string (footer, cart drawer, account, checkout…) in the Studio
+      Clicking any storefront string (footer, cart drawer, account, checkout…) in the Studio
       preview is matched against the editable copy (`SET_COPY_MAP` → `COPY_SELECT` in
       `previewBridge.ts`) and jumps to that field in Text & labels. Footer payment icons are
       chosen in Style › Payment icons (`design.footerBadges`, falls back to Settings › Payments;
@@ -1057,7 +1057,7 @@ use readable navigation with page context. Theme settings and text browse by cat
 categories and Find anything/click-to-edit opens the owning category. The page outline searches
 section and nested-block content, expands matching sections, numbers original positions and offers
 Expand/Collapse all and explicit Move up/down actions. Section reorder is disabled while searching to preserve the complete stack.
-The toolbar keeps page/device, undo/redo, draft state, Save draft and Publish visible; Theme actions
+The toolbar keeps page/device, undo/redo, the saved state and Publish visible (drafts save by themselves); Theme actions
 holds preview, history, checks and guarded discard. Inspector device context distinguishes shared
 content from responsive layout overrides. Existing draft/publish persistence is unchanged.
 

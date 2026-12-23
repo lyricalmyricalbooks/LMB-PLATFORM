@@ -57,6 +57,8 @@ const otherTabDraft = async (patch: Record<string, any>) => {
   const { normalizeDesign } = await import("./studioModel");
   return { ...normalizeDesign(fixture.settings.draftDesign, adminApi.getDefaultSettings().design), ...patch };
 };
+/** Everything saves by itself a moment after the last change; Ctrl+S saves at once. */
+const saveNow = () => key("s");
 const homeSections = (design: any) => (design?.heroPage?.sections || []).map((s: any) => s.type);
 
 describe("Studio editor (mounted with an in-memory API)", () => {
@@ -109,7 +111,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await key("z", { shiftKey: true });
     await backToList();
     expect(host.textContent).toMatch(/Home · 1 section/);
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     const save = fixture.calls.find(c => c.method === "saveDesign");
     expect(save?.args[1]).toEqual({ publish: false });
     expect(homeSections(save?.args[0].design)).toEqual(["NewsletterSection"]);
@@ -124,7 +126,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     expect(document.body.querySelector("[data-studio-design-switch]")).not.toBeNull();
     await click(document.body.querySelector("[data-studio-design-switch] button")!);
     expect(host.textContent).toMatch(/Your words and photos came along/);
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     const saved = fixture.calls.filter(c => c.method === "saveDesign").pop();
     const [section] = saved?.args[0].design.heroPage.sections || [];
     expect(section.type).toBe("NewsletterSection");
@@ -137,17 +139,17 @@ describe("Studio editor (mounted with an in-memory API)", () => {
   it("the status pill says what each state means for the shop, and the Publish list counts its changes", async () => {
     await mount();
     const pill = () => document.body.querySelector("[data-studio-status]")?.textContent;
-    expect(pill()).toBe("Live · the shop shows this");
+    expect(pill()).toBe("Published");
     await click(buttons("Add a section")[0]);
     await click(buttons(/^Newsletter/)[0]);
-    expect(pill()).toBe("Not saved yet · shop unchanged");
-    await click(buttons("Save draft")[0]);
-    expect(pill()).toBe("Saved as draft · shop unchanged");
+    expect(pill()).toBe("Saving…");
+    await saveNow();
+    expect(pill()).toBe("Draft saved");
     expect(document.body.querySelector("[data-studio-status]")?.getAttribute("title")).toMatch(/Draft saved at /);
     await click(buttons("Publish")[0]);
     expect(document.body.querySelector("[data-publish-count]")?.textContent).toMatch(/^\d+ changes?$/);
     await click(buttons("Publish now")[0]);
-    expect(pill()).toBe("Live · the shop shows this");
+    expect(pill()).toBe("Published");
   });
 
   it("a failed save says so in plain words, keeps the draft in the editor and offers Try again", async () => {
@@ -156,15 +158,34 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(buttons("Add a section")[0]);
     await click(buttons(/^Newsletter/)[0]);
     fixture.saveError = Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     const toast = document.body.querySelector("[data-studio-toast=err]");
     expect(toast?.textContent).toMatch(/^Couldn't save the draft\. The shop didn't allow that.*Your changes are still here\./);
     expect(toast?.textContent).not.toMatch(/Missing or insufficient/);
     expect(spy).toHaveBeenCalled();
-    expect(document.body.querySelector("[data-studio-status]")?.textContent).toBe("Not saved yet · shop unchanged");
+    expect(document.body.querySelector("[data-studio-status]")?.textContent).toBe("Couldn't save");
     await click(buttons("Try again")[0]);
-    expect(document.body.querySelector("[data-studio-status]")?.textContent).toBe("Saved as draft · shop unchanged");
+    expect(document.body.querySelector("[data-studio-status]")?.textContent).toBe("Draft saved");
     spy.mockRestore();
+  });
+
+  it("saves by itself a moment after a change, once, without a message or publishing", async () => {
+    await mount();
+    expect(buttons("Save draft")).toHaveLength(0);
+    await click(buttons("Add a section")[0]);
+    await click(buttons(/^Newsletter/)[0]);
+    await act(async () => { await new Promise(r => setTimeout(r, 1500)); });
+    const saves = fixture.calls.filter(c => c.method === "saveDesign");
+    expect(saves.map(c => c.args[1])).toEqual([{ publish: false }]);
+    expect(document.body.querySelector("[data-studio-status]")?.textContent).toBe("Draft saved");
+    expect(document.body.querySelector("[data-studio-toast=ok]")?.textContent || "").not.toMatch(/saved/i);
+    expect(homeSections(fixture.settings.design)).toEqual([]);
+  });
+
+  it("opening the designer saves nothing until something is changed", async () => {
+    await mount();
+    await act(async () => { await new Promise(r => setTimeout(r, 1500)); });
+    expect(fixture.calls.some(c => c.method === "saveDesign")).toBe(false);
   });
 
   it("deleting a section keeps its Undo toast until dismissed", async () => {
@@ -186,11 +207,11 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     expect(host.textContent).toMatch(/Home · 1 section/);
     expect(document.body.querySelector("[data-studio-incoming]")).toBeNull();
     // Their saved draft is now this tab's saved draft (compared after normalising), so nothing reads as unsaved.
-    expect(host.textContent).not.toMatch(/Not saved yet/);
+    expect(host.textContent).not.toMatch(/Saving…/);
     // The next save builds on their revision instead of meeting a conflict.
     await click(buttons("Add a section")[0]);
     await click(buttons(/^Newsletter/)[0]);
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     expect(homeSections(fixture.calls.find(c => c.method === "saveDesign")?.args[0].design)).toHaveLength(2);
   });
 
@@ -205,7 +226,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     expect(document.body.querySelector("[data-studio-incoming]")).toBeNull();
     await backToList();
     expect(host.textContent).toMatch(/Home · 1 section/);
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     const save = fixture.calls.find(c => c.method === "saveDesign");
     expect(save?.args[0].design.accentColor).toBe("#123456");
     expect(homeSections(save?.args[0].design)).toEqual(["NewsletterSection"]);
@@ -218,7 +239,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await act(async () => { fixture.remoteSave!(await otherTabDraft({ accentColor: "#654321" })); await new Promise(r => setTimeout(r, 0)); });
     await click(buttons("Later")[0]);
     expect(document.body.querySelector("[data-studio-incoming]")).toBeNull();
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     const save = fixture.calls.filter(c => c.method === "saveDesign").pop();
     expect(save?.args[0].design.accentColor).toBe("#654321");
     expect(homeSections(save?.args[0].design)).toEqual(["NewsletterSection"]);
@@ -264,7 +285,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     expect(document.querySelector("[role=dialog]")?.textContent).toContain("Choose an image");
     await click(document.querySelector("[role=dialog] [data-media-id='m-riso-print']")!);
     expect(document.querySelector("[role=dialog]")).toBeNull();
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     const saved = fixture.calls.find(c => c.method === "saveDesign")?.args[0].design.heroPage.sections[0].settings;
     expect(saved.imageUrl__media).toMatchObject({ id: "m-riso-print", src: saved.imageUrl });
     expect(saved.imageUrl__media.srcset.map((v: any) => v.w)).toEqual([480, 960, 1600]);
@@ -344,7 +365,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(buttons("Add a section")[0]);
     await click(buttons(/^Newsletter/)[0]);
     await unseenRemoteSave({ ...(await otherTabDraft({ accentColor: "#123456" })), heroPage: { sections: [remoteSection] } });
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     expect(host.textContent).toContain("Saved in another tab or device");
     expect(fixture.calls.some(c => c.method === "saveDesign")).toBe(false);
     await click(buttons("Keep mine and save")[0]);
@@ -359,7 +380,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(buttons("Add a section")[0]);
     await click(buttons(/^Newsletter/)[0]);
     await unseenRemoteSave({ ...(await otherTabDraft({ accentColor: "#123456" })), heroPage: { sections: [remoteSection] } });
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     await click(buttons("Use the other version")[0]);
     expect(fixture.calls.some(c => c.method === "saveDesign")).toBe(false);
     await backToList();
@@ -367,7 +388,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     // Their version is now the saved one; a further edit saves on top of it without another conflict.
     await click(buttons("Add a section")[0]);
     await click(buttons(/^Newsletter/)[0]);
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     const save = fixture.calls.find(c => c.method === "saveDesign");
     expect(save?.args[0].design.accentColor).toBe("#123456");
     expect(save?.args[0].design.heroPage.sections[0].id).toBe("remote1");
@@ -404,7 +425,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     // The unsaved section here and the new field there are different settings: offered as a combine banner, not ignored.
     expect(document.body.querySelector("[data-studio-incoming]")).not.toBeNull();
     await click(buttons("Bring in their changes")[0]);
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     expect(fixture.calls.find(c => c.method === "saveDesign")?.args[0].design.showUnderConstruction).toBe(true);
   });
 
@@ -416,7 +437,7 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await act(async () => { await new Promise(r => setTimeout(r, 0)); });
     await click(buttons("Add a section")[0]);
     await click(buttons(/^Newsletter/)[0]);
-    await click(buttons("Save draft")[0]);
+    await saveNow();
     await click(buttons("Studio actions")[0]);
     await click(buttons(/^Discard saved draft/)[0]);
     await click(buttons("Discard draft")[0]);
@@ -479,5 +500,5 @@ it("opens a changed page at phone width from publication review without publishi
   expect(review.textContent).toContain("Draft · 1");
   await click(review.querySelector("button")!);
   expect(document.querySelector("[data-publish-preview]")).toBeNull();
-  expect(document.querySelector("[data-studio-status]")?.textContent).toContain("shop unchanged");
+  expect(document.querySelector("[data-studio-status]")?.getAttribute("data-studio-status")).not.toBe("live");
 });

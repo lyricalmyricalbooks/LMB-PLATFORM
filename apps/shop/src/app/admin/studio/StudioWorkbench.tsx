@@ -114,7 +114,7 @@ function ChangesTab({ rows, onJump, blocked, sinceLive }: Props["changes"]) {
                 </li>
               ))}
             </ol>}
-        <p className="studio-hint">Going back is the same as pressing Undo several times: nothing is saved until you choose Save draft.</p>
+        <p className="studio-hint">Going back is the same as pressing Undo several times: shoppers see nothing until you press Publish.</p>
       </section>
       <section>
         <h3>Different from the live shop</h3>
