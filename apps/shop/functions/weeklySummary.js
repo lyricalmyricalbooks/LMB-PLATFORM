@@ -103,7 +103,7 @@ function buildWeeklySummary({ orders, daily, week, firstOrderIds = new Set(), to
   const headline = cur.orders === 0
     ? "No sales last week."
     : `${money(cur.revenue)} from ${cur.orders} ${cur.orders === 1 ? "order" : "orders"} (${changeWords(cur.revenue, prev.revenue)}).`;
-  const row = (label, value, note) => `<tr><td style="padding:6px 0;color:#555;">${escapeHtml(label)}</td><td style="padding:6px 0;text-align:right;font-weight:600;">${escapeHtml(value)}</td><td style="padding:6px 0 6px 12px;color:#777;font-size:13px;">${escapeHtml(note || "")}</td></tr>`;
+  const row = (label, value, note) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eee;color:#555;">${escapeHtml(label)}</td><td style="padding:10px 0;border-bottom:1px solid #eee;text-align:right;font-weight:600;white-space:nowrap;">${escapeHtml(value)}</td><td style="padding:10px 0 10px 12px;border-bottom:1px solid #eee;color:#777;font-size:13px;">${escapeHtml(note || "")}</td></tr>`;
   const rows = [
     row("Revenue", money(cur.revenue), changeWords(cur.revenue, prev.revenue)),
     row("Orders", String(cur.orders), changeWords(cur.orders, prev.orders)),
@@ -126,7 +126,7 @@ function buildWeeklySummary({ orders, daily, week, firstOrderIds = new Set(), to
   const pdfLine = words(WEEKLY_PDF_LINE);
   const html = `
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
-      <p style="margin:0;color:#777;font-size:13px;">Week of ${escapeHtml(dayWords(week.start))} – ${escapeHtml(dayWords(week.end))}, compared with the week before</p>
+      <h4>Week of ${escapeHtml(dayWords(week.start))} – ${escapeHtml(dayWords(week.end))}, compared with the week before</h4>
       <h2 style="margin:8px 0 16px;">${escapeHtml(headline)}</h2>
       <table style="width:100%;border-collapse:collapse;">${rows}</table>
       ${top}

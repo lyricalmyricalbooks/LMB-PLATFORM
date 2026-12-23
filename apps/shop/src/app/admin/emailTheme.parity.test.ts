@@ -49,6 +49,19 @@ describe("Colophon bento email theme", () => {
   });
 });
 
+describe("the words an email opens with", () => {
+  it("takes the email's own heading, else its subject, and never shows both", () => {
+    expect(server.emailOpening("<h4>Your pack</h4><h2>Haircut</h2><p>Hi</p>", "Subject")).toEqual({ small: "Your pack", big: "Haircut", rest: "<p>Hi</p>" });
+    expect(server.emailOpening('<div class="x"><h2>Order shipped</h2><p>Hi</p></div>', "S")).toEqual({ small: "", big: "Order shipped", rest: '<div class="x"><p>Hi</p></div>' });
+    expect(server.emailOpening("<p>Hi</p>", "[TEST] [NEW ORDER] TP-1 <b>")).toEqual({ small: "Test · New order", big: "TP-1 &lt;b&gt;", rest: "<p>Hi</p>" });
+    expect(server.emailOpening("<p>Hi</p>", "[SHIPPED]")).toEqual({ small: "", big: "Shipped", rest: "<p>Hi</p>" });
+    expect(server.emailOpening("<p>Hi</p>", "").big).toBe("");
+    const html = server.risoLayout("<p>Hi</p>", { subject: "Your order is on the way", shopName: "Test Press" });
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain("Your order is on the way</h1>");
+  });
+});
+
 describe("order table placement", () => {
   it("puts the table where {{items_table}} sits, and only there", () => {
     const placed = server.placeItemsTable("Hi<br/>{{items_table}}<br/>Bye", "<table>\n<tr></tr>\n</table>");

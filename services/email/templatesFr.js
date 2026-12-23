@@ -10,7 +10,8 @@
 //   "en"     everyone else.
 // Every press-facing kind has a twin (the closing ones here, the rest in templatesFrPress.js); the platform's own alerts
 // to its staff stay in English.
-import { layout, safeLink } from "./templates.js";
+import { layout, safeLink, tileHtml } from "./templates.js";
+import { dressed } from "./look.js";
 import { PRESS_TEMPLATES_FR, frenchDay } from "./templatesFrPress.js";
 
 const sameFr = (text) => text;
@@ -79,7 +80,7 @@ export function bilingual(fr, en) {
   };
 }
 
-export const TEMPLATES_FR = {
+export const TEMPLATES_FR = dressed({
   // Every other email to a press or its people (templatesFrPress.js); only the platform's own alerts stay English.
   ...PRESS_TEMPLATES_FR,
 
@@ -195,4 +196,4 @@ export const TEMPLATES_FR = {
       footer: signOff(settings),
     });
   },
-};
+}, tileHtml);

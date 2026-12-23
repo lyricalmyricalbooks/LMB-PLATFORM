@@ -3,6 +3,7 @@
 // https. Customer-facing words: name the product (settings.platformName), never a rival.
 import { closingTemplates } from "./closingTemplates.js";
 import { pressTemplates } from "./pressTemplates.js";
+import { TILES, dressed } from "./look.js";
 
 export const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -16,7 +17,7 @@ export function safeLink(url) {
 // The Colophon bento look (shared/admin-look/colophon.css, day): a cream page, the subject on the mint tile, the words on
 // a white tile with round corners, ink pill buttons. Tables and bgcolor so Outlook keeps the colours; inline styles only,
 // since Gmail drops most <style> rules. Corners round everywhere but Outlook on Windows, which shows them square.
-const BENTO = { page: "#efede8", tile: "#ffffff", mint: "#a9e8c6", ink: "#1f1e1b", muted: "#55524b", faint: "#67635b", line: "#e4e1da" };
+const BENTO = { page: "#efede8", tile: "#ffffff", ink: "#1f1e1b", muted: "#55524b", faint: "#67635b", line: "#e4e1da" };
 const FONT = "'Archivo','Helvetica Neue',Helvetica,Arial,sans-serif";
 const MONO = "'DM Mono','Courier New',Courier,monospace";
 /** Where the identity line goes (withIdentity): just before it, at the foot of the email, outside the tiles. */
@@ -49,6 +50,20 @@ const prose = (words) => escapeHtml(words)
 const ASKS_FOR_REPLY = /reply to this email|répondez à ce courriel/i;
 
 /**
+ * The tile an email opens with: its subject, a round picture beside it and, for money, the amount in large type. The
+ * comments let `dressed` (look.js) redraw it for the email's kind. The picture's cell keeps its width with pictures off.
+ */
+export const tileHtml = (subject, { tile = TILES.mint, picture = "", figure = "" } = {}) => [
+  `<!--colophon-tile--><tr><td bgcolor="${tile}" style="background:${tile};border-radius:24px;padding:26px 28px">`,
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" style="font-family:${FONT};color:${BENTO.ink}">`,
+  `<div style="font-family:${FONT};font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;word-break:break-word;color:${BENTO.ink}">${keepCodes(subject)}</div>`,
+  figure ? `<div style="margin-top:16px;font-family:${FONT};font-size:44px;line-height:1;font-weight:700;letter-spacing:-0.03em;color:${BENTO.ink}">${escapeHtml(figure)}</div>` : "",
+  "</td>",
+  picture ? `<td valign="${figure ? "top" : "middle"}" align="right" width="64" style="width:64px"><img src="${escapeHtml(picture)}" alt="" width="48" height="48" style="display:block;border:0;width:48px;height:48px"></td>` : "",
+  "</tr></table></td></tr><!--/colophon-tile-->",
+].join("");
+
+/**
  * Builds the three parts from paragraphs of plain text and [label, url] buttons. `code` (a sign-in code already said in
  * the words) is shown again large in the HTML, so it can be read and copied at a glance. When the words already ask for
  * a reply, the footer keeps only its first sentence, so the email doesn't say "reply to this email" twice.
@@ -72,7 +87,7 @@ export function layout({ subject, greeting, paragraphs, buttons = [], footer, co
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BENTO.page}" style="background:${BENTO.page}"><tr><td align="center" style="padding:28px 12px">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;border-collapse:separate">`,
     `<tr><td style="padding:0 4px 12px"><span style="display:inline-block;padding:7px 14px;border-radius:999px;background:${BENTO.ink};color:${BENTO.page};font-family:${FONT};font-size:13px;font-weight:700;letter-spacing:0.01em">Colophon</span></td></tr>`,
-    `<tr><td bgcolor="${BENTO.mint}" style="background:${BENTO.mint};border-radius:24px;padding:26px 28px"><div style="font-family:${FONT};font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.01em;color:${BENTO.ink}">${keepCodes(subject)}</div></td></tr>`,
+    tileHtml(subject),
     `<tr><td style="height:10px;line-height:10px;font-size:0">&nbsp;</td></tr>`,
     `<tr><td bgcolor="${BENTO.tile}" style="background:${BENTO.tile};border-radius:24px;padding:28px 28px 22px">`,
     greeting ? para(greeting) : "",
@@ -111,7 +126,7 @@ export const COMMERCIAL_KINDS = Object.freeze(new Set(["waitlist-invite"]));
 
 const signOff = (settings) => `Sent by ${settings.platformName}. Reply to this email if you need a hand.`;
 
-export const TEMPLATES = {
+export const TEMPLATES = dressed({
   /** Setup step 14: the owner's first email, with the links to their new admin and stockroom. */
   "owner-welcome": ({ links = {} }, { settings, pressName }) => {
     const buttons = [];
@@ -1083,7 +1098,7 @@ export const TEMPLATES = {
 
   // From the control room to a press (code plan 19.14, 19.16): press-message, data-export-ready.
   ...pressTemplates({ layout, safeLink, signOff }),
-};
+}, tileHtml);
 
 /** Problems with a free-form email a shop asks to send (its own order and account emails), in plain words. */
 export function customProblems(message) {

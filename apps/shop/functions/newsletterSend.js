@@ -55,15 +55,14 @@ function sendAtOf(value, nowMs) {
   return Number.isFinite(at) && at > nowMs && at - nowMs <= MAX_AHEAD_MS ? new Date(at).toISOString() : null;
 }
 
-/** The headline, and the products' photos in a row, each opening its page. */
+/** The products' photos in a row, each opening its page. The subject is the headline (emailTheme.js risoLayout). */
 function newsletterTop(draft, { escapeHtml: esc, theme, link }) {
   const p = risoPalette(theme);
   const items = (draft.items || []).filter((i) => i.photo && i.url).slice(0, MAX_ITEMS);
   const width = [0, 220, 180, 150][items.length];
   const cells = items.map((i, n) => `<td align="center" valign="bottom" width="${Math.floor(100 / items.length)}%" style="padding:0 6px;"><a href="${esc(link(i.url, `p${n}`))}" style="color:${p.text};text-decoration:none;font-size:13px;line-height:1.4;">`
     + `<img src="${esc(i.photo)}" alt="${esc(i.title)}" width="${width}" style="display:block;width:100%;max-width:${width}px;height:auto;margin:0 auto 8px;border:0;border-radius:6px;" />${esc(i.title)}</a></td>`).join("");
-  return `<h1 style="margin:0 0 20px;font-size:28px;line-height:1.2;color:${p.text};">${esc(draft.subject)}</h1>`
-    + (cells ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr>${cells}</tr></table>` : "");
+  return cells ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr>${cells}</tr></table>` : "";
 }
 
 /** Why this draft can't be sent, in the owner's words, or "". Pure. */

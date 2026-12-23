@@ -26,10 +26,9 @@ function firstSaleWords({ orderRef, total, customer, escapeHtml }) {
   return {
     // Keeps the "[NEW ORDER]" tag every paid-order email carries, so an owner's mail filters still catch it.
     subject: `[NEW ORDER] Your first order! ${orderRef} · paid · ${total} · ${customer}`,
-    html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto 8px;padding:20px 24px;border-radius:16px;background:#a9e8c6;color:#1f1e1b;">
-      <p style="margin:0 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;">Your first order</p>
-      <p style="margin:0 0 10px;font-size:22px;font-weight:700;">${escapeHtml(customer)} just bought from you.</p>
-      <p style="margin:0;">What to do next: pack it, buy a label from the order, and mark it shipped. Your customer gets an email at each step. Then share your shop again: first orders bring the next ones.</p>
+    html: `<div>
+      <h4>Your first order</h4><h2>${escapeHtml(customer)} just bought from you.</h2>
+      <p style="margin:0 0 28px;">What to do next: pack it, buy a label from the order, and mark it shipped. Your customer gets an email at each step. Then share your shop again: first orders bring the next ones.</p>
     </div>`,
   };
 }
