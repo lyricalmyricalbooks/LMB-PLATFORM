@@ -3810,6 +3810,13 @@ export function ServiceDialog({ service, rooms, groups = [], onClose, onSaved }:
             ? <SecondaryButton icon={<Plus size={16} aria-hidden />} onClick={() => set("questions", [...questions, { id: `q${Date.now().toString(36)}`, label: "", long: false, required: false }])}>Add a question</SecondaryButton>
             : <p className="bkg-questions-hint">That's the most a service can ask ({MAX_QUESTIONS}).</p>}
         </fieldset>
+        <details className="bkg-questions bkg-google" open={!!(service.searchTitle || service.searchDescription)}>
+          <summary>What Google shows <span>{form.searchTitle || form.searchDescription ? "In its own words" : "Written from its name, price and description"}</span></summary>
+          <TextField label="Google title (optional)" placeholder={form.name || "Wheel lesson in Halifax"} value={form.searchTitle || ""} maxLength={120} onChange={(e) => set("searchTitle", e.target.value)}
+            hint="Google shows about 60 characters. Say what it is and where." />
+          <TextArea label="Google description (optional)" rows={2} placeholder={form.description || ""} value={form.searchDescription || ""} maxLength={320} onChange={(e) => set("searchDescription", e.target.value)}
+            hint="Google shows about 160 characters. Leave both empty and we use its name, price and what you wrote about it." />
+        </details>
         <Toggle label="Customers can book it" checked={form.active} onChange={(v) => set("active", v)} />
         {problem && <p className="bkg-error" role="alert">{problem}</p>}
       </div>
