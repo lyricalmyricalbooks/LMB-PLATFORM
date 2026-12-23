@@ -398,9 +398,9 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
     };
   };
   let events: AdminEvent[] = new URLSearchParams(window.location.search).get("events") === "new" ? [] : [
-    { ...made("evt-launch", "Autumn launch party", at(9, 23), "The shop", "live", [kind("g", "General", 1500, 60), kind("s", "Supporter", 3000, 20)], { g: 34, s: 9 }),
+    { ...made("evt-launch", "Autumn launch party", at(9, 23), "The shop", "live", [kind("g", "General", 1500, 60), kind("s", "Supporter", 3000, 20)], { g: 34, s: 9 }), photo: "/starters/larder/opening.jpg",
       extras: [{ id: "prog", name: "Printed programme", priceMinor: 500, maxPerOrder: 10 }, { id: "drink", name: "Welcome drink", priceMinor: 800, maxPerOrder: 4 }], feeMinor: 100 },
-    made("evt-workshop", "Zine-making workshop", at(16, 18), "Back room", "live", [kind("g", "Place at the table", 4500, 12)], { g: 12 }),
+    { ...made("evt-workshop", "Zine-making workshop", at(16, 18), "Back room", "live", [kind("g", "Place at the table", 4500, 12)], { g: 12 }), photo: "/starters/workshop/opening.jpg" },
     made("evt-reading", "Winter reading night", at(30, 0), "Online", "draft", [kind("g", "Free place", 0, 100)], {}),
     made("evt-market", "Summer market day", at(-40, 15), "Market hall", "live", [kind("g", "Entry", 500, 200)], { g: 143 }),
   ];
@@ -2347,7 +2347,9 @@ let helperShown = false;
     platformPlanSource.watch = (next) => {
       const kept = new Date(Date.now() + 90 * 86_400_000).toISOString();
       if (sample === "closed") { next({ state: "closed", access: "closed", plan: "both", hasCard: true, hub: HUB, shopId: "test-press", link: "https://platform.example/account/billing?shop=test-press", closing: { stage: "closed", closedAt: new Date().toISOString(), downloadUntil: kept }, headsUp }); return () => {}; }
-      next({ state: "active", access: "open", plan: "both", hasCard: true, hub: HUB, shopId: "test-press", link: "https://platform.example/account/billing?shop=test-press", cancelAtPeriodEnd: sample === "cancelled", endsAt: sample === "cancelled" ? "2026-12-12T12:00:00Z" : null, headsUp });
+      // `&test=1`: one of the platform's own test shops, with its test-shop tools.
+      else if (sample === "trial") next({ state: "trial", access: "open", plan: "both", hasCard: false, trialEnd: new Date(Date.now() + 14 * 86_400_000).toISOString(), sample: asked.get("test") === "1", hub: HUB, shopId: "test-press", link: "https://platform.example/account/billing?shop=test-press", headsUp });
+      else next({ state: "active", access: "open", plan: "both", hasCard: true, hub: HUB, shopId: "test-press", link: "https://platform.example/account/billing?shop=test-press", cancelAtPeriodEnd: sample === "cancelled", endsAt: sample === "cancelled" ? "2026-12-12T12:00:00Z" : null, headsUp });
       return () => {};
     };
     let billing: any = { plan: "both", planName: "Colophon", price: "$5.00", plusTax: true, plans: [{ plan: "both", name: "Colophon", price: "$5.00", apps: ["shop", "stockroom"] }], status: "active", access: "open", cancelAtPeriodEnd: sample === "cancelled",

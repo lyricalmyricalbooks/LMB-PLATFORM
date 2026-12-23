@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { CircleHelp, LayoutGrid, Moon, Newspaper, Sun, Tent, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { pageLook, type AreaTone } from "./riso/areas";
 
 // Phones (v3 mockups, 11 Nov 2026): a bottom menu with the side's first four items and, when the side has more than
 // five, a More pill that opens a page listing the rest, then fair mode, What's new, help and the night look (the top bar's
@@ -8,6 +10,21 @@ export interface PhoneNavItem { id: string; label: string; children?: { id: stri
 export function phoneNavSplit<T>(items: T[]): { shown: T[]; more: T[] } {
   return items.length > 5 ? { shown: items.slice(0, 4), more: items.slice(4) } : { shown: items, more: [] };
 }
+
+/** A row on the More page: its picture, its name and a line about it. */
+function MoreCard({ icon: Icon, tone, label, sub, onClick, ...rest }: {
+  icon?: LucideIcon; tone: AreaTone; label: ReactNode; sub: string; onClick: () => void; "aria-current"?: "page"; "aria-pressed"?: boolean;
+}) {
+  return (
+    <li><button type="button" className="rp-more-card" onClick={onClick} {...rest}>
+      <span className="rp-more-pic" data-tone={tone} aria-hidden>{Icon && <Icon />}</span>
+      <span className="rp-more-label">{label}</span><span className="rp-more-sub">{sub}</span>
+    </button></li>
+  );
+}
+
+/** A menu item's picture is its own page's, or its first page's when it only gathers others. */
+const lookOf = (n: PhoneNavItem) => { const own = pageLook(n.id); return own.icon || !n.children?.length ? own : pageLook(n.children[0].id); };
 
 export function PhoneNav({ items, activeId, onPick, fairMode, onFair, onHelp, night, onNight, onNews }: {
   items: PhoneNavItem[]; activeId: string | null; onPick: (id: string) => void;
@@ -30,43 +47,32 @@ export function PhoneNav({ items, activeId, onPick, fairMode, onFair, onHelp, ni
         <section className="rp-more-page" aria-label="More">
           <h2 className="rp-more-title">More</h2>
           <ul className="rp-more-list">
-            {more.map((n) => (
-              <li key={n.id}>
-                <button type="button" className="rp-more-card" aria-current={n.id === activeId ? "page" : undefined} onClick={() => pick(n.id)}>
-                  <span className="rp-more-label">{n.label}</span>
-                  <span className="rp-more-sub">{(n.children?.length || 1) === 1 ? "1 page" : `${n.children!.length} pages`}</span>
-                </button>
-              </li>
-            ))}
-            {onFair && (
-              <li><button type="button" className="rp-more-card" onClick={() => { setMoreOpen(false); onFair(); }}>
-                <span className="rp-more-label">{fairMode ? "End fair mode" : "Start fair mode"}</span>
-                <span className="rp-more-sub">{fairMode ? "Back to the whole stockroom" : "Till, QR codes and stock check only"}</span>
-              </button></li>
-            )}
-            {onNews && (
-              <li><button type="button" className="rp-more-card" onClick={() => { setMoreOpen(false); onNews(); }}>
-                <span className="rp-more-label">What's new</span><span className="rp-more-sub">The latest changes to your admin</span>
-              </button></li>
-            )}
-            <li><button type="button" className="rp-more-card" onClick={() => { setMoreOpen(false); onHelp(); }}>
-              <span className="rp-more-label">Help</span><span className="rp-more-sub">Answers, a tour and a person to ask</span>
-            </button></li>
-            <li><button type="button" className="rp-more-card" aria-pressed={night} onClick={onNight}>
-              <span className="rp-more-label">{night ? "Day look" : "Night look"}</span><span className="rp-more-sub">Change how the admin looks</span>
-            </button></li>
+            {more.map((n) => {
+              const look = lookOf(n);
+              return <MoreCard key={n.id} icon={look.icon} tone={look.tone} label={n.label} aria-current={n.id === activeId ? "page" : undefined}
+                sub={(n.children?.length || 1) === 1 ? "1 page" : `${n.children!.length} pages`} onClick={() => pick(n.id)} />;
+            })}
+            {onFair && <MoreCard icon={Tent} tone="mint" label={fairMode ? "End fair mode" : "Start fair mode"}
+              sub={fairMode ? "Back to the whole stockroom" : "Till, QR codes and stock check only"} onClick={() => { setMoreOpen(false); onFair(); }} />}
+            {onNews && <MoreCard icon={Newspaper} tone="lilac" label="What's new" sub="The latest changes to your admin" onClick={() => { setMoreOpen(false); onNews(); }} />}
+            <MoreCard icon={CircleHelp} tone="sky" label="Help" sub="Answers, a tour and a person to ask" onClick={() => { setMoreOpen(false); onHelp(); }} />
+            <MoreCard icon={night ? Sun : Moon} tone="apricot" label={night ? "Day look" : "Night look"} sub="Change how the admin looks" aria-pressed={night} onClick={onNight} />
           </ul>
         </section>
       )}
       <nav className="rp-bottom-nav" aria-label="Main menu">
-        {shown.map((n) => (
-          <button key={n.id} type="button" className="rp-bottom-pill" data-nav={n.id} aria-current={!moreOpen && n.id === activeId ? "page" : undefined} onClick={() => pick(n.id)}>
-            {n.label}{n.badge ? <span className="rp-bottom-badge" aria-label={`${n.badge} waiting`}>{n.badge}</span> : null}
-          </button>
-        ))}
+        {shown.map((n) => {
+          const { icon: Icon, tone } = lookOf(n);
+          return (
+            <button key={n.id} type="button" className="rp-bottom-pill" data-nav={n.id} data-tone={tone} aria-current={!moreOpen && n.id === activeId ? "page" : undefined} onClick={() => pick(n.id)}>
+              <span className="rp-bottom-pic" aria-hidden>{Icon && <Icon />}</span>
+              {n.label}{n.badge ? <span className="rp-bottom-badge" aria-label={`${n.badge} waiting`}>{n.badge}</span> : null}
+            </button>
+          );
+        })}
         {more.length > 0 && (
-          <button type="button" className="rp-bottom-pill" data-nav="more" aria-expanded={moreOpen} aria-current={moreOpen || moreActive ? "page" : undefined}
-            onClick={() => setMoreOpen((v) => !v)}>More</button>
+          <button type="button" className="rp-bottom-pill" data-nav="more" data-tone="sky" aria-expanded={moreOpen} aria-current={moreOpen || moreActive ? "page" : undefined}
+            onClick={() => setMoreOpen((v) => !v)}><span className="rp-bottom-pic" aria-hidden><LayoutGrid /></span>More</button>
         )}
       </nav>
     </>

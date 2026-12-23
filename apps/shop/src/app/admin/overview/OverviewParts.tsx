@@ -5,6 +5,7 @@ import { change } from "./overviewInsights";
 import { SHOP_TZ } from "../../lib/shopDay";
 import { readinessProgress, readinessSummary, type ReadinessItem } from "../launchReadiness";
 import { jumpWhenShown } from "../settingsLayout";
+import { Banknote, Bell, BookOpen, CalendarDays, Gift, Inbox, Package, PackageOpen, ShieldCheck, ShoppingBag, Sparkles, Star, Users, Wrench, type LucideIcon } from "lucide-react";
 import type { Change } from "./overviewChanges";
 import { MONEY_SIGN } from "../moneySign";
 
@@ -205,13 +206,25 @@ export function useTodoTotal(): number | null {
   return !state || state.jobs === null ? null : state.jobs + state.alerts.urgent.total + state.alerts.rest.total;
 }
 
+/** The picture beside each kind of job, on the colour that kind has everywhere: stock sky, money mint, people lilac. */
+const JOB_LOOK: Record<string, [LucideIcon, "mint" | "sky" | "lilac" | "apricot"]> = {
+  Orders: [Package, "apricot"], Sales: [ShoppingBag, "mint"], Payments: [Banknote, "mint"], Stock: [PackageOpen, "sky"], Books: [BookOpen, "sky"],
+  "Gift cards": [Gift, "lilac"], "Pre-orders": [CalendarDays, "sky"], Reviews: [Star, "lilac"], Messages: [Inbox, "lilac"], Privacy: [ShieldCheck, "lilac"],
+  Fees: [Banknote, "mint"], Waitlist: [Users, "lilac"], Calendar: [CalendarDays, "sky"], "Tidy up": [Sparkles, "sky"], Setup: [Wrench, "sky"],
+};
+function JobPicture({ kind }: { kind?: string }) {
+  const [Icon, tone] = (kind && JOB_LOOK[kind]) || [Bell, "apricot" as const];
+  return <span className="rp-home-job-pic" data-tone={tone} aria-hidden="true"><Icon size={18} strokeWidth={1.9} /></span>;
+}
+
 /** One line of Home's To do: what it is, a short detail, one button and the rare action in its ⋯. The most urgent is orange. */
-export function TodoLine({ title, detail, lead = false, alert = false, action, onAction, menu }: {
-  title: ReactNode; detail?: ReactNode; lead?: boolean; alert?: boolean; action: string; onAction: () => void;
+export function TodoLine({ title, detail, kind, lead = false, alert = false, action, onAction, menu }: {
+  title: ReactNode; detail?: ReactNode; /** The kind of job, for its picture; an alert has none and shows a bell. */ kind?: string; lead?: boolean; alert?: boolean; action: string; onAction: () => void;
   menu: { label: string; actions: MenuAction[] };
 }) {
   return (
     <li className="rp-home-job" data-lead={lead || undefined} role={alert ? "alert" : undefined}>
+      <JobPicture kind={kind} />
       <span className="rp-home-job-words">
         <strong className="rp-home-job-title">{title}</strong>
         {detail && <span className="rp-home-job-detail">{detail}</span>}
@@ -290,7 +303,7 @@ export function TodoList({ children, alerts = null, note, hideEmpty = false }: {
           const { label: many, one, title, count, detail, detailOne, onOpen, openLabel, kind } = r.props;
           const words = title ?? `${count} ${count === 1 && one ? one : many}`;
           return (
-            <TodoLine key={todoKey(kind, many)} title={words} detail={count === 1 && detailOne ? detailOne : detail} lead={i === 0 && !above.lead && urgent(r)}
+            <TodoLine key={todoKey(kind, many)} kind={kind} title={words} detail={count === 1 && detailOne ? detailOne : detail} lead={i === 0 && !above.lead && urgent(r)}
               action={openLabel} onAction={onOpen}
               menu={{ label: `More for ${words}`, actions: [{ label: "Mark done", onSelect: () => markDone(todoKey(kind, many), count ?? 0) }] }} />
           );

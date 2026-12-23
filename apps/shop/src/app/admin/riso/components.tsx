@@ -46,6 +46,8 @@ export function AppShell({ appearance = "light", sidebar, topbar, children, main
 export type NavEntry = {
   id: string; label: string; icon: React.ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
   children?: Array<{ id: string; label: string; icon?: React.ComponentType<{ size?: number; "aria-hidden"?: boolean }>; badge?: number; tag?: string }>;
+  /** The colour behind the item's picture (riso/areas.ts). */
+  tone?: EmptyTone;
   /** A short word beside the label, like "Beta". */
   tag?: string;
   /** A small group heading shown above this item (e.g. "Settings"). */
@@ -85,7 +87,7 @@ export function Sidebar({ brand, top, items, activeId, activeChildId, onSelect, 
                 {item.section && <li className="rp-nav-section-row" aria-hidden="true"><div className="rp-nav-section">{item.section}</div></li>}
                 <li data-group={item.group}>
                   <button
-                    type="button" className="rp-nav-item" data-nav={item.id}
+                    type="button" className="rp-nav-item" data-nav={item.id} data-tone={item.tone}
                     aria-current={active ? "page" : undefined}
                     aria-expanded={item.children && !flat ? active : undefined}
                     onClick={() => onSelect(item.id)}
@@ -136,7 +138,7 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
   label: string; current: string; onPick: (id: string) => void;
   /** A column of links under their headings, beside the page (Settings), instead of a row of pills. */ column?: boolean;
   groups: Array<{ label?: string; pages: Array<{ id: string; label: string; badge?: number; sub?: PageSubLinks;
-    /** Drawn before the name in the column (Settings). */ icon?: React.ComponentType<any> }> }>;
+    /** Drawn before the name (riso/areas.ts). */ icon?: React.ComponentType<any> }> }>;
   searchable?: { placeholder: string; match: (page: { id: string; label: string }, query: string) => boolean };
 }) {
   const [query, setQuery] = useState("");
@@ -179,7 +181,7 @@ export function PageTabs({ label, groups, current, onPick, column, searchable }:
             {g.pages.map((p) => (
               <a key={p.id} href={`#${p.id}`} className="rp-page-tab" aria-current={current === p.id ? "page" : undefined}
                 onClick={(e) => { e.preventDefault(); onPick(p.id); }}>
-                {column && p.icon ? <span className="rp-page-tab-name"><p.icon size={17} strokeWidth={1.75} aria-hidden="true" />{p.label}</span> : p.label}
+                {p.icon ? <span className="rp-page-tab-name"><p.icon size={17} strokeWidth={1.75} aria-hidden="true" />{p.label}</span> : p.label}
                 {!!p.badge && <span className="rp-nav-badge" aria-label={`${p.badge} need attention`}>{p.badge > 99 ? "99+" : p.badge}</span>}
               </a>
             )).flatMap((link, k) => {
@@ -225,16 +227,19 @@ export function Breadcrumbs({ trail }: { trail: Array<{ label: string; onClick?:
   );
 }
 
-export function PageHeader({ title, description, breadcrumbs, actions, onHelp, badge }: {
+export function PageHeader({ title, description, breadcrumbs, actions, onHelp, badge, icon: Mark, tone = "sky" }: {
   title: string; description?: string; breadcrumbs?: ReactNode; actions?: ReactNode;
   /** One status word beside the title (an order's "Paid"), so it reads with the number it belongs to. */
   badge?: TitleBadge;
   /** Simpler admin, change 9: a small "?" by the title opens Help with this page's answers first. */
   onHelp?: () => void;
+  /** The page's picture on its part of the admin's colour, beside the title (riso/areas.ts). */
+  icon?: React.ComponentType<any>; tone?: EmptyTone;
 }) {
   return (
-    <div className="rp-page-header">
-      <div>
+    <div className="rp-page-header" data-mark={Mark ? "" : undefined}>
+      {Mark && <span className="rp-page-pic" data-tone={tone} aria-hidden="true"><Mark size={30} strokeWidth={1.75} /></span>}
+      <div className="rp-page-words">
         {breadcrumbs}
         <div className="rp-page-titlerow">
           <h1 className="rp-page-title">{title}</h1>
@@ -762,32 +767,69 @@ function stateIcon(icon: ReactNode) {
   return typeof icon === "string" ? <Inbox size={24} strokeWidth={2} aria-hidden /> : icon;
 }
 
-/** A faint drawing of what an empty page will hold once it fills (simpler admin, change 5). Decoration only. */
+/** What an empty page will hold once it fills, drawn on a colour tile (the redesign, 23 December 2026). Decoration only. */
 export type EmptySketch = "rows" | "cards" | "calendar";
+export type EmptyTone = "mint" | "apricot" | "sky" | "lilac";
+/** Finds the shop's own product photos, so a page with nothing on it yet still looks like this shop. Asked only when a drawing shows. */
+export const ShopPhotosSlot = createContext<(() => Promise<string[]>) | null>(null);
 
-function SketchOf({ kind }: { kind: EmptySketch }) {
-  const n = kind === "calendar" ? 7 : kind === "cards" ? 3 : 3;
+const SKETCH_TONES: EmptyTone[] = ["lilac", "mint", "apricot"];
+
+function SketchOf({ kind, icon, tone }: { kind: EmptySketch; icon: ReactNode; tone: EmptyTone }) {
+  const findPhotos = useContext(ShopPhotosSlot);
+  const [photos, setPhotos] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void findPhotos?.().then((found) => { if (alive) setPhotos(found); }, () => {});
+    return () => { alive = false; };
+  }, [findPhotos]);
+  const tones = SKETCH_TONES.map((t) => (t === tone ? "sky" : t));
+  if (kind === "calendar") return (
+    <div className="rp-sketch" data-kind={kind} aria-hidden="true">
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i}><i />{i % 3 !== 2 && <b data-tone={tones[i % 3]} />}{(i === 1 || i === 4) && <b data-tone={tones[(i + 1) % 3]} />}</span>)}
+    </div>
+  );
   return (
-    <div className="rp-state-sketch" data-kind={kind} aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => <span key={i}><i /><i /></span>)}
+    <div className="rp-sketch" data-kind={kind} aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <span key={i}>
+          <b data-tone={tones[i]}>{photos[i] ? <img src={photos[i]} alt="" loading="lazy" decoding="async" /> : i === 1 || kind === "rows" ? icon : null}</b>
+          <i /><i />
+        </span>
+      ))}
     </div>
   );
 }
 
-export function EmptyState({ title, description, action, icon, inline, sketch }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode; inline?: boolean; sketch?: EmptySketch }) {
+export function EmptyState({ title, description, action, icon, inline, sketch, tone = "sky" }: {
+  title: string; description?: string; action?: ReactNode; icon?: ReactNode; inline?: boolean; sketch?: EmptySketch; tone?: EmptyTone;
+}) {
   if (inline) {
     return (
-      <div className="rp-state" data-inline="" style={{ alignItems: "flex-start", textAlign: "left", gap: 6, minHeight: 0 }}>
-        <p className="rp-state-title" style={{ fontSize: "var(--rp-text-base)", fontStyle: "normal", fontFamily: "var(--rp-font-body)", fontWeight: 700 }}>{title}</p>
-        {description && <p className="rp-state-desc">{description}</p>}
-        {action}
+      <div className="rp-state" data-inline="" data-icon={icon ? "" : undefined}>
+        {icon && <div className="rp-state-icon" aria-hidden="true">{stateIcon(icon)}</div>}
+        <div className="rp-state-words">
+          <p className="rp-state-title">{title}</p>
+          {description && <p className="rp-state-desc">{description}</p>}
+          {action}
+        </div>
       </div>
     );
   }
+  const drawn = stateIcon(icon || "📭");
+  if (sketch) return (
+    <div className="rp-first" data-tone={tone}>
+      <div className="rp-first-words">
+        <h3 className="rp-first-title">{title}</h3>
+        {description && <p className="rp-first-desc">{description}</p>}
+        {action && <div className="rp-first-do">{action}</div>}
+      </div>
+      <SketchOf kind={sketch} icon={drawn} tone={tone} />
+    </div>
+  );
   return (
-    <div className="rp-state" data-sketch={sketch || undefined}>
-      {sketch && <SketchOf kind={sketch} />}
-      <div className="rp-state-icon" aria-hidden="true">{stateIcon(icon || "📭")}</div>
+    <div className="rp-state">
+      <div className="rp-state-icon" aria-hidden="true">{drawn}</div>
       <h3 className="rp-state-title">{title}</h3>
       {description && <p className="rp-state-desc">{description}</p>}
       {action}

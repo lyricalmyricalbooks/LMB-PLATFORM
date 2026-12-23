@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Shift } from "../../shared/timeClock";
-import { expandParts, visitShares, bookingFigures, lastMonths, monthText, moneyShort, byDay, classCount, daySlots, waitingByDay, waitingText, nextUp, paymentText, weekDays, weekFigures, weekStartOf, weekText, whenFromNow, teamDay, hourLabel, NOBODY, CLOCK_ONLY, teamPay, teamPayRows, bookingShareLink, bookButtonHtml, bookButtonScript, weekGrid, tappedTime, draggedTo, draggable, blockedBands, blockWhen, blockHours, processingBand, processingText, specialHoursLine, requestsWaiting, answerWithin, bookedThrough, bookingPosterHtml } from "./bookingsView";
+import { expandParts, visitShares, bookingFigures, lastMonths, monthText, moneyShort, byDay, classCount, daySlots, waitingByDay, waitingText, nextUp, paymentText, weekDays, weekFigures, weekStartOf, weekText, weekBars, whenFromNow, teamDay, hourLabel, NOBODY, CLOCK_ONLY, teamPay, teamPayRows, bookingShareLink, bookButtonHtml, bookButtonScript, weekGrid, tappedTime, draggedTo, draggable, blockedBands, blockWhen, blockHours, processingBand, processingText, specialHoursLine, requestsWaiting, answerWithin, bookedThrough, bookingPosterHtml } from "./bookingsView";
 import { DEFAULT_BOOKING_SETTINGS, type StaffMember } from "../../shared/bookingTimes";
 import type { Booking } from "./bookingsApi";
 
@@ -716,5 +716,13 @@ describe("calendar power upgrades (plan 5, phase 1)", () => {
       ["Channel", "Visits", "Bookings", "Conversion %", "Revenue", "Average ticket"],
       ["Instagram", "40", "2", "5%", "150.00", "75.00"],
     ]);
+  });
+});
+
+describe("the week in bars", () => {
+  it("counts confirmed bookings per day on the calendar's clock and marks today", () => {
+    const bars = weekBars([b({}), b({ id: "y", start: "2026-11-18T03:30:00.000Z" }), b({ id: "z", status: "cancelled" })], "2026-11-16", "2026-11-17", ZONE);
+    expect(bars.map((x) => x.value)).toEqual([0, 2, 0, 0, 0, 0, 0]);
+    expect(bars.filter((x) => x.strong).map((x) => x.key)).toEqual(["2026-11-17"]);
   });
 });

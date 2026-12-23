@@ -86,7 +86,7 @@ export function HomeServices({ bookings, todo, extra, slim, onOpen }: {
             : (
               <ul className="rp-home-rows">
                 {day.today.slice(0, 6).map((b) => (
-                  <li key={b.id} className="rp-home-order" data-past={Date.parse(b.end) <= now || undefined}>
+                  <li key={b.id} className="rp-home-order rp-home-visit" data-past={Date.parse(b.end) <= now || undefined}>
                     <span className="rp-home-time">{timeText(b.start, ZONE)}</span>
                     <span className="rp-home-name"><a href={client(b)}><strong>{b.customer.name}</strong></a>, {b.serviceName}{b.staffName ? ` with ${b.staffName}` : ""}{b.roomName ? ` · ${b.roomName}` : ""}</span>
                     <span className="rp-home-money">{b.priceMinor > 0 ? moneyText(b.priceMinor, b.currency) : ""}</span>

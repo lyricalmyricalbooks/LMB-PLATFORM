@@ -1,0 +1,204 @@
+/* The parts every admin page shares around its own content (admin redesign, 23 December 2026): the plan strip, the test
+   shop's tools, first-use pages, and the board at half a laptop's width. Tokens only; loaded by Dashboard.tsx. */
+
+/* ── The plan strip ── */
+.rp-planstrip { display: flex; align-items: center; gap: 14px; margin: 10px 0 4px; padding: 8px 10px 8px 12px; border-radius: 999px; background: var(--rp-surface); color: var(--rp-text); }
+.rp-planstrip:is([data-tone="warning"], [data-tone="danger"]) { background: var(--rp-tile-apricot); color: var(--rp-on-tile); }
+.rp-planstrip-words { flex: 1 1 0; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; }
+.rp-planstrip-words strong { font-weight: 600; }
+.rp-planstrip-words span { opacity: 0.75; }
+.rp:not(.studio-editor) .rp-planstrip .rp-btn { flex: none; }
+.rp:not(.studio-editor) .rp-planstrip:is([data-tone="warning"], [data-tone="danger"]) .rp-btn { border-color: transparent; background: var(--rp-on-tile); color: var(--rp-tile-apricot); }
+.rp-planstrip-mark { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--rp-on-tile); color: var(--rp-tile-apricot); font: 700 15px/1 var(--rp-font-body); }
+.rp-planstrip-ring { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; }
+.rp-planstrip-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rp-planstrip-ring circle { fill: none; stroke: currentColor; stroke-width: 3.4; opacity: 0.18; }
+.rp-planstrip-ring circle + circle { opacity: 1; }
+.rp-planstrip-ring b { position: relative; font: 700 13px/1 var(--rp-font-body); font-variant-numeric: tabular-nums; }
+
+/* ── The platform's own test shops: a flask in the top bar ── */
+.rp-testshop { position: relative; flex: none; }
+.rp-testshop-btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); font: 600 13.5px/1 var(--rp-font-body); white-space: nowrap; cursor: pointer; }
+.rp-testshop-btn:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.rp-testshop-panel { position: absolute; z-index: 60; top: calc(100% + 8px); right: 0; display: grid; gap: 10px; width: 264px; padding: 16px; border-radius: 20px; background: var(--rp-surface); color: var(--rp-text); box-shadow: var(--rp-shadow-float); }
+.rp-testshop-top { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: 15px; }
+.rp-testshop-links { display: grid; }
+.rp-testshop-links a { padding: 10px 0; border-top: 1px solid var(--rp-divider); color: inherit; font-size: 14px; font-weight: 500; text-decoration: none; }
+.rp-testshop-links a:hover { text-decoration: underline; }
+@media (max-width: 1240px) {
+  .rp-testshop-btn { width: 40px; padding: 0; justify-content: center; }
+  .rp-testshop-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 767px) {
+  /* "Open" keeps its word on a phone, where the bar's other buttons are icons. */
+  .rp:not(.studio-editor) .rp-topbar-actions .rp-open-shop .rp-btn-primary { width: auto; padding: 0 16px; }
+  .rp-open-shop-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .rp-open-shop-short { display: inline; }
+  .rp-testshop-panel { position: fixed; top: 64px; right: 16px; }
+}
+@media (max-width: 559px) {
+  .rp-planstrip { gap: 10px; }
+  .rp-planstrip-words span { display: none; }
+}
+
+/* ── A page before its first record: what it's for, its first step, and a drawing of how it will look ── */
+.rp-first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 24px; min-height: 320px; padding: 36px 40px; overflow: hidden; border-radius: var(--rp-radius-lg); background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp-first[data-tone="mint"] { background: var(--rp-tile-mint); }
+.rp-first[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.rp-first[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.rp:not(.studio-editor) .rp-first-title { margin: 0; max-width: 16ch; font: 600 clamp(26px, 2.7vw, 38px)/1.08 var(--rp-font-body); letter-spacing: -0.035em; text-wrap: balance; color: inherit; }
+.rp-first-desc { margin: 12px 0 0; max-width: 40ch; font-size: 15px; line-height: 1.5; opacity: 0.85; text-wrap: pretty; }
+.rp-first-do > div:only-child { display: contents !important; }
+/* Alone in a card, the panel is the card. */
+.rp:not(.studio-editor) .rp-card:has(> .rp-card-body > .rp-first) { border-color: transparent; background: none; box-shadow: none; }
+:root[data-admin-look] .rp:not(.studio-editor) .rp-card > .rp-card-body:has(> .rp-first) { padding: 0; }
+.rp-card .rp-card-body > .rp-first { margin: 0; border-radius: var(--rp-radius-lg); }
+.rp-first-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; }
+.rp:not(.studio-editor) .rp-first .rp-btn-primary { border-color: transparent; background: var(--rp-on-tile); color: var(--rp-canvas); }
+.rp:not(.studio-editor) .rp-first :is(.rp-btn-secondary, .rp-btn-ghost) { border-color: transparent; background: var(--rp-surface); color: var(--rp-text); }
+/* Inside a white card the tile sits in the card's own padding. */
+:is(.rp-card, .rp-listcard, .nl-card) .rp-first { margin: 8px; border-radius: calc(var(--rp-radius-lg) - 8px); }
+
+.rp-sketch { --card: var(--rp-surface); position: relative; min-width: 0; }
+.rp-sketch > span { background: var(--card); box-shadow: 0 14px 34px color-mix(in srgb, var(--rp-on-tile) 14%, transparent); }
+.rp-sketch b { display: grid; place-items: center; overflow: hidden; color: var(--rp-on-tile); }
+.rp-sketch b[data-tone="mint"] { background: var(--rp-tile-mint); }
+.rp-sketch b[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.rp-sketch b[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.rp-sketch b[data-tone="sky"] { background: var(--rp-tile-sky); }
+.rp-sketch b img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rp-sketch i { display: block; height: 9px; border-radius: 999px; background: var(--rp-surface-inset); }
+
+.rp-sketch[data-kind="rows"] { display: grid; gap: 12px; }
+.rp-sketch[data-kind="rows"] > span { display: grid; grid-template-columns: 52px minmax(0, 1fr) 54px; align-items: center; gap: 16px; padding: 12px 18px 12px 12px; border-radius: 18px; }
+.rp-sketch[data-kind="rows"] > :nth-child(1) { margin-right: 9%; }
+.rp-sketch[data-kind="rows"] > :nth-child(2) { margin-left: 6%; margin-right: -3%; }
+.rp-sketch[data-kind="rows"] > :nth-child(3) { margin-right: 14%; margin-left: -2%; }
+.rp-sketch[data-kind="rows"] b { width: 52px; height: 52px; border-radius: 13px; }
+.rp-sketch[data-kind="rows"] i:first-of-type { width: 62%; }
+.rp-sketch[data-kind="rows"] > :nth-child(2) i:first-of-type { width: 84%; }
+
+.rp-sketch[data-kind="cards"] { display: flex; justify-content: center; padding: 10px 0; }
+.rp-sketch[data-kind="cards"] > span { display: grid; align-content: start; gap: 9px; flex: 0 1 178px; min-width: 0; padding: 10px 10px 18px; border-radius: 20px; }
+.rp-sketch[data-kind="cards"] > :nth-child(1) { transform: rotate(-7deg) translate(22px, 12px); }
+.rp-sketch[data-kind="cards"] > :nth-child(2) { z-index: 1; }
+.rp-sketch[data-kind="cards"] > :nth-child(3) { transform: rotate(7deg) translate(-22px, 12px); }
+.rp-sketch[data-kind="cards"] b { aspect-ratio: 1 / 1.08; margin-bottom: 5px; border-radius: 13px; }
+.rp-sketch[data-kind="cards"] b svg { width: 40px; height: 40px; stroke-width: 1.6; }
+.rp-sketch[data-kind="cards"] i { margin-left: 4px; width: 74%; }
+.rp-sketch[data-kind="cards"] i + i { width: 42%; }
+
+.rp-sketch[data-kind="calendar"] { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.rp-sketch[data-kind="calendar"] > span { display: grid; align-content: start; gap: 7px; min-height: 210px; padding: 12px 7px; border-radius: 14px; box-shadow: none; }
+.rp-sketch[data-kind="calendar"] i { width: 60%; margin: 0 auto 6px; }
+.rp-sketch[data-kind="calendar"] b { height: 54px; border-radius: 9px; }
+.rp-sketch[data-kind="calendar"] > :nth-child(2n) b { margin-top: 26px; }
+.rp-sketch[data-kind="calendar"] b + b { margin-top: 0 !important; height: 38px; }
+
+/* ── "Nothing like that" and small empties: the page's icon on a colour, no dashed box ── */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline], [data-tone], [role="status"]) { padding: 48px 24px; border: 0; background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:not([data-inline]) .rp-state-icon { display: grid; width: 60px; height: 60px; margin-bottom: 4px; border: 0; border-radius: 20px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state[data-tone="danger"]:not([data-inline]) .rp-state-icon { background: var(--rp-tile-apricot); }
+.rp:not(.studio-editor) .rp-state[data-inline] { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; text-align: left; }
+.rp-state-words { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.rp:not(.studio-editor) .rp-state[data-inline] .rp-state-title { font: 600 15px/1.35 var(--rp-font-body); letter-spacing: -0.01em; }
+.rp:not(.studio-editor) .rp-state[data-inline] .rp-state-icon { flex: none; display: grid; width: 42px; height: 42px; margin: 0; border: 0; border-radius: 13px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp-state[data-inline] .rp-state-icon svg { width: 20px; height: 20px; }
+
+/* ── Half a laptop's width (a browser beside another window): the board keeps its small tiles, two to a row ── */
+@media (min-width: 560px) and (max-width: 767px) {
+  .rp-board, .rp-board[data-wide], .rp-board[data-stack] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-board > :nth-child(n):nth-child(n) { grid-column: auto; }
+  .rp-board > :first-child:first-child:first-child { grid-column: 1 / -1; }
+  .rp-board > :last-child:nth-child(2):nth-child(2) { grid-column: 1 / -1; }
+  .rp-board > :nth-child(n + 2):not([data-phone]) { display: flex; }
+  .rp-btile { padding: 20px 22px; }
+  .rp-btile-media .rp-photo { min-height: 170px; }
+  .rp-btile-media .rp-photo + .rp-photo { display: grid; }
+}
+@media (max-width: 767px) {
+  .rp-first { grid-template-columns: minmax(0, 1fr); gap: 26px; padding: 26px 24px 30px; }
+  .rp-sketch { order: -1; }
+  .rp-sketch[data-kind="cards"] > span { flex-basis: 132px; }
+  .rp-sketch[data-kind="calendar"] > span { min-height: 130px; }
+  .rp-sketch[data-kind="calendar"] b { height: 34px; }
+}
+@media (min-width: 560px) and (max-width: 767px) {
+  .rp-first { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 270px; }
+  .rp-sketch { order: 0; }
+  .rp-sketch[data-kind="cards"] > :nth-child(1) { transform: rotate(-7deg) translate(30px, 10px); }
+  .rp-sketch[data-kind="cards"] > :nth-child(3) { transform: rotate(7deg) translate(-30px, 10px); }
+}
+
+/* ── Every page's top: its picture on its part of the admin's colour, a bigger title ── */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header { flex-wrap: wrap; align-items: center; gap: 16px 20px; margin: 14px 0 24px; padding: 0; }
+.rp-page-pic { display: grid; place-items: center; flex: none; width: 76px; height: 76px; border-radius: 24px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.rp-page-pic svg { width: 34px; height: 34px; }
+[data-tone="mint"]:is(.rp-page-pic) { background: var(--rp-tile-mint); }
+[data-tone="lilac"]:is(.rp-page-pic) { background: var(--rp-tile-lilac); }
+[data-tone="apricot"]:is(.rp-page-pic) { background: var(--rp-tile-apricot); }
+.rp-page-words { flex: 1 1 300px; min-width: 0; }
+.rp-page-words .rp-breadcrumbs { margin-bottom: 4px; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-title { font-size: 46px; line-height: 1.02; letter-spacing: -0.045em; }
+.rp:not(.studio-editor) .rp-workspace .rp-page-desc { margin: 7px 0 0; font-size: 15px; }
+.rp-page-tab-name { display: inline-flex; align-items: center; gap: 8px; }
+.rp-page-tabs:not([data-layout="column"]) .rp-page-tab { min-height: 42px; padding: 0 16px 0 13px; font-size: 14px; }
+
+/* ── The menu: a picture before every item, on its colour when it is open ── */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-nav-item { gap: 11px; min-height: 46px; padding: 0 12px 0 7px; border-radius: 14px; font-size: 14.5px; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-nav-item > svg:first-child { display: block; box-sizing: border-box; flex: none; width: 32px; height: 32px; padding: 7px; border-radius: 10px; background: var(--rp-rail-hover); color: var(--rp-on-inverse); stroke-width: 1.9; transition: background 0.15s ease, color 0.15s ease; }
+.rp:not(.studio-editor) .rp-nav-item[data-tone]:is(:hover, [aria-current="page"]) > svg:first-child:first-child { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+:root .rp:not(.studio-editor) .rp-nav-item[data-tone="mint"]:is(:hover, [aria-current="page"]) > svg:first-child:first-child { background: var(--rp-tile-mint); }
+:root .rp:not(.studio-editor) .rp-nav-item[data-tone="lilac"]:is(:hover, [aria-current="page"]) > svg:first-child:first-child { background: var(--rp-tile-lilac); }
+:root .rp:not(.studio-editor) .rp-nav-item[data-tone="apricot"]:is(:hover, [aria-current="page"]) > svg:first-child:first-child { background: var(--rp-tile-apricot); }
+@media (max-height: 760px) and (min-width: 1024px) { :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-nav-item { min-height: 40px; } }
+
+@media (max-width: 767px) {
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-header { gap: 12px 14px; margin: 10px 0 18px; }
+  .rp-page-pic { width: 56px; height: 56px; border-radius: 18px; }
+  .rp-page-pic svg { width: 26px; height: 26px; }
+  .rp-page-words { flex-basis: 220px; }
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-page-title { font-size: 34px; }
+}
+
+/* ── The shop's own mark at the top of the menu ── */
+.rp-store-mark { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 13px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font: 700 18px/1 var(--rp-font-body); letter-spacing: -0.03em; }
+.rp:not(.studio-editor) .rp-sidebar .rp-store-switch { gap: 11px; padding: 8px; color: var(--rp-on-inverse); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-store-switch .rp-wordmark { font: 600 16px/1.2 var(--rp-font-body); letter-spacing: -0.02em; text-transform: none; color: inherit; }
+.rp:not(.studio-editor) .rp-store-tag { margin-top: 4px; font: 500 12px/1.2 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-rail-text); }
+
+/* ── A page's own sections: one white track with the open one filled, so they never look like the page tabs above ── */
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-tabs[data-variant="page"] { gap: 2px; width: fit-content; max-width: 100%; padding: 5px; border-radius: 999px; background: var(--rp-surface); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-tabs[data-variant="page"] .rp-tab { min-height: 38px; background: transparent; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-tabs[data-variant="page"] .rp-tab:not([aria-selected="true"]):hover { background: var(--rp-surface-2); }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-workspace .rp-tabs[data-variant="page"] .rp-tab[aria-selected="true"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
+
+/* ── The save bar comes up when there is something to save ── */
+.rp .rp-fk-status { transition: transform 0.22s ease, opacity 0.22s ease, visibility 0.22s; }
+.rp .rp-fk-status[data-quiet] { visibility: hidden; opacity: 0; transform: translateY(24px); }
+@media (prefers-reduced-motion: reduce) { .rp .rp-fk-status { transition: none; } }
+
+/* ── The phone's menu: a picture over every name, on its colour when it is open ── */
+@media (max-width: 767px) {
+  .rp .rp-bottom-nav { padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); }
+  .rp .rp-bottom-pill { position: relative; flex: 1 1 0; flex-direction: column; gap: 4px; min-height: 48px; padding: 0 2px; border-radius: 14px; font: 600 11.5px/1 var(--rp-font-body); letter-spacing: -0.01em; }
+  .rp .rp-bottom-pill[aria-current="page"] { background: transparent; color: var(--rp-text); }
+  .rp-bottom-pic { display: grid; place-items: center; width: 52px; height: 29px; border-radius: 999px; transition: background 0.15s ease; }
+  .rp-bottom-pic svg { width: 20px; height: 20px; stroke-width: 1.9; }
+  [aria-current="page"] > .rp-bottom-pic { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+  [aria-current="page"][data-tone="mint"] > .rp-bottom-pic { background: var(--rp-tile-mint); }
+  [aria-current="page"][data-tone="lilac"] > .rp-bottom-pic { background: var(--rp-tile-lilac); }
+  [aria-current="page"][data-tone="apricot"] > .rp-bottom-pic { background: var(--rp-tile-apricot); }
+  .rp .rp-bottom-badge { position: absolute; top: -2px; left: calc(50% + 9px); min-width: 18px; border: 2px solid var(--rp-surface); box-sizing: content-box; background: var(--rp-tile-apricot); }
+  .rp .rp-more-title { font-size: 34px; letter-spacing: -0.045em; }
+  .rp .rp-more-list { grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 12px; }
+  .rp .rp-more-list li { display: grid; }
+  .rp .rp-more-card { gap: 4px; padding: 16px; border: 0; border-radius: var(--rp-radius-lg); }
+  .rp .rp-more-card[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--rp-text); }
+  .rp-more-pic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 14px; border-radius: 14px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+  .rp-more-pic svg { width: 22px; height: 22px; }
+  .rp-more-pic[data-tone="mint"] { background: var(--rp-tile-mint); }
+  .rp-more-pic[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+  .rp-more-pic[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+}
+@media (min-width: 560px) and (max-width: 767px) { ul.dt-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

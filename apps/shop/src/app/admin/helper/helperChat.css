@@ -184,3 +184,21 @@
 .hp-skills button { min-height: 44px; padding: 5px 8px; gap: 10px; border: 0; border-radius: 12px; }
 .hp-skills span { width: 28px; height: 28px; }
 .hp-skills span svg { width: 15px; height: 15px; }
+/* The empty chat (23 December 2026): the face, one question and four big cards in the shop's own colours. */
+.hp-welcome { display: grid; align-content: center; justify-items: center; gap: 14px; width: 100%; max-width: 640px; margin: auto; padding: 8px 0; text-align: center; }
+.rp:not(.studio-editor) .hp-welcome h2 { margin: 0; font: 600 clamp(24px, 2.6vw, 34px)/1.1 var(--rp-font-body); letter-spacing: -0.035em; text-transform: none; color: var(--rp-text); }
+.hp-welcome-notices { display: grid; gap: 8px; width: 100%; justify-items: center; text-align: left; }
+.hp-welcome-notices:empty { display: none; }
+.hp-welcome ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; margin: 10px 0 0; padding: 0; list-style: none; }
+.hp-welcome li { display: grid; }
+.hp-welcome li button { display: grid; align-content: start; gap: 3px; min-height: 124px; padding: 18px; border: 0; border-radius: var(--rp-radius-lg); background: var(--rp-tile-mint); color: var(--rp-on-tile); font: 400 14px/1.4 var(--rp-font-body); text-align: left; cursor: pointer; transition: transform 0.15s ease; }
+.hp-welcome li button:hover { transform: translateY(-2px); }
+.hp-welcome li button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.hp-welcome li svg { margin-bottom: 14px; }
+.hp-welcome li strong { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+.hp-welcome li span { opacity: 0.82; }
+.hp-welcome [data-tone="apricot"], .hp-skills span[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.hp-welcome [data-tone="sky"], .hp-skills span[data-tone="sky"] { background: var(--rp-tile-sky); }
+.hp-welcome [data-tone="lilac"], .hp-skills span[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+@media (max-width: 900px) { .hp-welcome { gap: 10px; } .hp-welcome ul { gap: 8px; margin-top: 4px; } .hp-welcome li button { min-height: 108px; padding: 14px; font-size: 13px; } .hp-welcome li svg { margin-bottom: 8px; } .hp-welcome li strong { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .hp-welcome li button { transition: none; } .hp-welcome li button:hover { transform: none; } }

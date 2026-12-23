@@ -282,6 +282,16 @@ export function weekFigures(rows: readonly Booking[]): { count: number; hours: n
   };
 }
 
+/** How many bookings each day of the week holds, Monday first, for the week tile's bars. */
+export function weekBars(rows: readonly Booking[], monday: string, today: string, zone: string): Array<{ key: string; value: number; axis: string; tip: string; strong: boolean }> {
+  const live = rows.filter((b) => b.status === "confirmed").map((b) => dayOf(Date.parse(b.start), zone));
+  return ["M", "T", "W", "T", "F", "S", "S"].map((axis, i) => {
+    const day = addDays(monday, i);
+    const value = live.filter((d) => d === day).length;
+    return { key: day, value, axis, tip: `${dayText(day)}: ${value} booked`, strong: day === today };
+  });
+}
+
 /** The opening hours in a line, on the calendar's own clock: "10 AM–5 PM", "9 AM–12 PM, 1:30 PM–6 PM", or "Closed". */
 export const hoursLine = (windows: { start: string; end: string }[]): string => {
   const at = (t: string) => { const [h, m] = t.split(":").map(Number); return hourLabel(h * 60 + m); };

@@ -20,6 +20,13 @@ export interface DiscountTicket {
   live: boolean;
 }
 
+/** The ticket's colour goes by what the shopper gets: money off mint, free delivery sky, buy-more offers apricot, gifts lilac. */
+export function ticketTone(type: unknown): "mint" | "sky" | "apricot" | "lilac" {
+  if (type === "freeship") return "sky";
+  if (type === "gift") return "lilac";
+  return type === "bogo" || type === "set" || type === "tiered" ? "apricot" : "mint";
+}
+
 export function discountTicket(d: any, books: any[] = [], now: string = today()): DiscountTicket {
   const titleOf = (id: string) => books.find((b) => b.id === id)?.title as string | undefined;
   const automatic = d.method === "automatic";

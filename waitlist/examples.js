@@ -13,6 +13,7 @@ const cases = [
   ["services", t("Services", "Services"), "Studio Lune", t("Pottery class · 60 min", "Cours de poterie · 60 min"), 45, 4,
     t("Reserve a place", "Réserver une place")],
 ];
+const PHOTOS = { bookshops: "book.webp", retail: "bowl.webp", services: "class.webp" };
 const element = (tag, text, className) => {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -24,9 +25,12 @@ function examples() {
   options.setAttribute("role", "group");
   options.setAttribute("aria-label", t("Business type", "Type d’entreprise"));
   const panel = element("div", "", "example-panel");
-  const about = element("div");
+  const about = element("div", "", "example-about"), aboutWords = element("div"), photo = element("img");
+  photo.alt = "";
+  photo.width = photo.height = 240;
   const name = element("h3"), item = element("p"), guide = element("a");
-  about.append(element("small", t("Sample business · CAD", "Entreprise fictive · $ CA")), name, item, guide);
+  about.append(photo, aboutWords);
+  aboutWords.append(element("small", t("Sample business · CAD", "Entreprise fictive · $ CA")), name, item, guide);
   const stats = element("div", "", "example-stats");
   stats.setAttribute("role", "status");
   stats.setAttribute("aria-atomic", "true");
@@ -39,6 +43,7 @@ function examples() {
   function render() {
     const [key, label, shop, product, price, count, action] = cases[active];
     [...options.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === active)));
+    photo.src = new URL("./pictures/" + PHOTOS[key], import.meta.url).href;
     name.textContent = shop;
     item.textContent = product + " · " + currency.format(price);
     guide.textContent = t("Explore", "Découvrir") + " · " + label + " →";
