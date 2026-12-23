@@ -914,7 +914,7 @@ ul.studio-update-notes { padding-left: 18px; }
    line and the "Editing…" notice (the Done bar says the same) stay on desktop only. */
 @media (max-width: 767px) {
   .studio-editor .studio-zoom,
-  .studio-editor .studio-preview-status:not(.is-error),
+  .studio-editor .studio-preview-status:not(.is-error) { display: none; }
 }
 
 /* Calmer section panel (Studio plan phase 2, 2 December 2026): Rewrite with AI and Connect to a detail share one
