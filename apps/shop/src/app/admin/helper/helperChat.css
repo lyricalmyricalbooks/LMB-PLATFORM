@@ -23,9 +23,18 @@
 @keyframes hp-dot { 50% { opacity: .25; transform: translateY(-3px); } }
 
 .hp-bubble.hp-error { background: var(--rp-warning-tint); }
-.hp-card { width: 100%; max-width: 560px; display: grid; gap: 12px; margin: 0; padding: 16px 18px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius-lg); background: var(--rp-surface); font-size: var(--rp-text-sm); }
-.hp-card[data-status="done"], .hp-card[data-status="partly"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); border-color: transparent; }
-.hp-jobs { gap: 0; padding-block: 4px; }
+.hp-card { width: 100%; max-width: 560px; display: grid; gap: 8px; margin: 0; padding: 8px; box-sizing: border-box; border-radius: calc(var(--rp-radius-lg) + 8px); background: var(--rp-surface-2); font-size: var(--rp-text-sm); container-type: inline-size; }
+/* A tray of tiles (tiles.css): what isn't a tile lines up with the words inside them. */
+.rp .hp-card > :is(.rp-hint, .hp-check, .hp-error, .rp-field, .hp-then, .sh-same, form) { margin-inline: 10px; }
+.hp-card > .hp-bubble { max-width: none; background: none; padding: 4px 10px 8px; }
+.hp-card .hp-acts { padding: 6px 6px 4px; }
+.hp-card .hp-acts:empty { display: none; }
+.rp .hp-card .hp-acts :is(.rp-btn-secondary, .rp-btn-danger) { padding-inline: 16px; background: var(--rp-surface); }
+.rp .hp-card .hp-acts :is(.rp-btn-secondary, .rp-btn-danger):hover { background: var(--rp-divider); }
+.rp .hp-card .hp-acts .rp-btn-primary { padding-inline: 18px; }
+.hp-card.hb-tile { padding: 14px 18px; background: var(--rp-surface-2); border-radius: var(--rp-radius-lg); }
+.hp-card.hp-jobs { gap: 0; padding-block: 4px; }
+.hp-face { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--rp-tile-lilac); color: var(--rp-on-tile); font: 600 14px var(--rp-font-body); font-style: normal; }
 .hp-jobs li { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--rp-border); }
 .hp-jobs li:first-child { border-top: 0; }
 .hp-jobs li > div { display: grid; flex: 1; min-width: 0; gap: 1px; }
@@ -53,8 +62,8 @@
 .hp-lines em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .hp-lines b { grid-column: 1 / -1; font-weight: 400; font-size: 12px; color: var(--rp-text-muted); }
 .hp-lines b:empty { display: none; }
-.hp-card blockquote { margin: 0; display: grid; gap: 2px; padding: 2px 0 2px 12px; border-left: 3px solid var(--rp-border-strong); line-height: 1.5; white-space: pre-line; }
-.hp-card blockquote span { font-size: 12px; color: var(--rp-text-muted); }
+.hp-card blockquote { margin: 0; line-height: 1.5; white-space: pre-line; }
+.hp-card blockquote span { font-size: 13px; font-weight: 600; }
 .hp-draft { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; }
 .hp-done { font-weight: 600; }
 .hp-said { margin: 0; line-height: 1.5; }
@@ -64,7 +73,6 @@
 .hp-written { display: grid; gap: 2px; }
 .hp-written span { font-size: 12px; color: var(--rp-text-muted); }
 .hp-written p { margin: 0; line-height: 1.55; white-space: pre-line; }
-.hp-card[data-status="done"] .hp-written span { color: inherit; }
 .hp-jobs li > div > .hp-clip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .hp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .hp-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 16px 12px; }
@@ -131,17 +139,19 @@
 @media (min-width: 901px) { .hp-pills[data-phone-only] { display: none; } }
 /* A how-to answer from the help articles. */
 .rp .hp-help p, .rp .hp-help ol { margin: 0; line-height: 1.55; }
-.rp .hp-help > p:not(.hp-title), .rp .hp-help ol { color: var(--rp-text-muted); }
+.hp-help-words { display: grid; gap: 10px; }
 .rp .hp-help ol { padding-left: 20px; list-style: decimal; display: grid; gap: 4px; }
-.rp .hp-help .hp-help-more { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-top: 8px; border-top: 1px solid var(--rp-divider); }
+.rp .hp-help .hp-help-more { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 4px 10px 6px; }
 .rp .hp-help-more button, .rp .hp-help-more a { min-height: 32px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--rp-text); font: 600 14px/1.4 var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 6px; }
 .rp .hp-help-more button:focus-visible, .rp .hp-help-more a:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 
 /* A job of several changes: each step with its day and where it stands. */
-.hp-steps { list-style: none; margin: 0; padding: 0; display: grid; }
-.hp-steps > li { padding: 10px 0; border-top: 1px solid var(--rp-divider); display: grid; gap: 6px; }
-.hp-step-head { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: 10px; align-items: baseline; }
-.hp-step-head b { font-size: 12px; color: var(--rp-text-muted); }
+.hp-steps { list-style: none; margin: 0; display: grid; }
+.hp-steps.hb-tile { padding-block: 4px; }
+.hp-steps > li:first-child { border-top: 0; }
+.hp-steps > li { padding: 12px 0; border-top: 1px solid var(--rp-divider); display: grid; gap: 6px; }
+.hp-step-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.hp-step-head b { justify-self: start; padding: 2px 9px; border-radius: 999px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .hp-step-head span { font-weight: 600; min-width: 0; }
 .hp-step-head em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--rp-text-muted); white-space: nowrap; }
 .hp-steps li[data-status="needs-you"] em { color: var(--rp-text); }
@@ -164,22 +174,22 @@
 @media (max-width: 600px) { .hp-away li { grid-template-columns: 1fr; } }
 
 /* A ready-made report: the week, orders that need you, the restock list. */
-.rp .hp-report { gap: 12px; }
 .rp .hp-report p { margin: 0; }
-.hp-report-intro { color: var(--rp-text-muted); }
-.rp .hp-report h4 { margin: 0 0 2px; font: 600 12px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp .hp-report h4 { margin: 0 0 4px; font: 600 14px/1.35 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text); }
 .hp-report ul { list-style: none; margin: 0; padding: 0; }
 .hp-report li { border-top: 1px solid var(--rp-divider); }
-.hp-report li > * { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; }
+.hp-report li:first-child, .hp-report li:has(> i) { border-top: 0; }
+.hp-report li > :is(button, div) { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; }
+.hp-report li:has(> i) > div { padding-bottom: 5px; }
+.hp-report li > i { display: block; height: 8px; margin-bottom: 6px; border-radius: 4px; background: var(--rp-tile-mint); }
 .hp-report li > button { min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
 .hp-report li > button:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .hp-report li > button:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 .hp-report li svg { flex: none; color: var(--rp-text-muted); }
 .hp-report-what { display: grid; flex: 1; gap: 2px; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
-.hp-report-what > span { color: var(--rp-text-muted); }
+.hp-report-what > strong { font-weight: 600; }
+.hp-report-what > span { font-size: 13px; color: var(--rp-text-muted); }
 .hp-report li b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
-/* With no black button, the next steps carry an outline so they line up with the card's edge. */
-.rp .hp-report .hp-acts:not(:has(.rp-btn-primary)) .rp-btn-secondary { border: 1px solid var(--rp-border-strong); background: var(--rp-surface); }
 /* Ten starting points in one quiet list, so the column still fits beside the chat. */
 .hp-skills { gap: 0; padding: 4px 6px; border: 1px solid var(--rp-border); border-radius: 18px; background: var(--rp-surface); }
 .hp-skills button { min-height: 44px; padding: 5px 8px; gap: 10px; border: 0; border-radius: 12px; }

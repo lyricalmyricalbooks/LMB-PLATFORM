@@ -8,7 +8,8 @@ const look = { bg: "#f6f1e8", fg: "#1c1a17", accent: "#c2410c", font: "Newsreade
 
 describe("Add section pictures", () => {
   it("read where a design puts its words and photo, and its dark or bright band", () => {
-    expect(thumbDesign({ align: "left" })).toEqual({ align: "left", photoRight: false, band: "page" });
+    expect(thumbDesign({ columnsDesktop: 2, productSource: "onSale" })).toMatchObject({ across: 2, tag: "sale" });
+    expect(thumbDesign({ align: "left" })).toMatchObject({ align: "left", photoRight: false, photoTop: false, band: "page" });
     expect(thumbDesign({ textAlign: "center", layout: "image-right" }).photoRight).toBe(true);
     expect(thumbDesign({ colorSchemeId: "scheme-inverse" }).band).toBe("dark");
     expect(thumbDesign({ colorSchemeId: "scheme-accent" }).band).toBe("bright");

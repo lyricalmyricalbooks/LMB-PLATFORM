@@ -120,7 +120,12 @@ const deviceFor = (key) => /Mobile|Phone|phone/.test(key) ? "mobile" : /Tablet/.
 let current = { route: null, overlay: null, device: "desktop" };
 async function go(route, overlay, device) {
   if (device !== current.device) {
-    await page.getByRole("button", { name: { desktop: "Computer preview", tablet: "Tablet preview", mobile: "Phone preview" }[device] }).click();
+    // The phone button switches between the phone and the computer; the tablet is in the ⋯ menu.
+    if (device === "tablet" || current.device === "tablet") {
+      await page.getByRole("button", { name: "Studio actions" }).click();
+      await page.getByRole("menuitem", { name: device === "tablet" ? "Tablet preview" : "Back to the computer size" }).click();
+    }
+    if (device === "mobile" || current.device === "mobile" && device === "desktop") await page.getByRole("button", { name: "Phone preview" }).click();
     await page.waitForTimeout(800);
   }
   if (route !== current.route || device !== current.device || overlay !== current.overlay) {

@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { addPublish, beforeNow, patchPublish, patchSite, sayInStudio, siteWaiting, useChat, type FindHelp, type HelperMessage, type ProductCard } from "../helper/chat";
 import { HelperChat, type StudioChat } from "../helper/HelperChat";
 import { HelperLogo } from "../helper/HelperLogo";
+import { Lead } from "../helper/tiles";
 import type { HelperHelp } from "../helper/HelpAnswer";
 import { shopActionsApi } from "../shopHelper";
 import { applySite, mergeEdits, readSite, working, type SiteEdit } from "./helperEdits";
@@ -88,12 +89,13 @@ export function StudioHelper(p: Props) {
     if (m.publish) return <PublishCard state={m.publish} summary={m.publish === "asked" ? changesNow() : null} busy={p.busy} onYes={() => void publish(m)} onNo={() => patchPublish(m.id, "no")} />;
     const { edits: list, status } = m.site!;
     if (status === "replaced") return null;
-    if (status === "kept") return <div className="hp-card" data-status="done" data-helper-kept><p className="hp-title">Kept in your draft: {listed(list)}</p></div>;
-    if (status === "back") return <div className="hp-card"><p className="rp-hint">Put back as it was.</p></div>;
+    if (status === "kept") return <div className="hp-card" data-status="done" data-helper-kept><Lead tone="mint" done title={`Kept in your draft: ${listed(list)}`} /></div>;
+    if (status === "back") return <div className="hp-card"><Lead tone="plain" title="Put back as it was." /></div>;
     const wrote = list.some((e) => /words|^(card|label|add|link|foot|piece|announce|out)\b/.test(e.key));
     return (
       <div className="hp-card" data-helper-changes>
-        <ul className="sh-list">
+        <Lead tone="apricot" title={list.length > 1 ? `${list.length} changes on the page` : "Changed on the page"} />
+        <ul className="sh-list hb-tile">
           {list.map((e) => (
             <li key={e.key} data-plain={!e.swatch && !e.photo || undefined}>
               {e.swatch ? <span className="sh-pic" aria-hidden><i style={{ background: e.swatch[0] }} /><i style={{ background: e.swatch[1] }} /></span> : e.photo ? <span className="sh-pic" aria-hidden><img src={e.photo} alt="" /></span> : null}
@@ -133,14 +135,14 @@ export function StudioHelper(p: Props) {
 }
 
 function PublishCard({ state, summary, busy, onYes, onNo }: { state: NonNullable<HelperMessage["publish"]>; summary: { count: number; lines: string[] } | null; busy: boolean; onYes: () => void; onNo: () => void }) {
-  if (state === "no") return <div className="hp-card"><p className="rp-hint">Not published. Shoppers see the version from before.</p></div>;
-  if (state === "look") return <div className="hp-card"><p>Some parts still have starter words or pictures. The list I opened shows them. Press Publish there when you’re happy.</p></div>;
-  if (state === "done") return <div className="hp-card" data-status="done" data-helper-published><p className="hp-title">Published. Shoppers see it now.</p></div>;
+  if (state === "no") return <div className="hp-card"><Lead tone="plain" title="Not published." note="Shoppers see the version from before." /></div>;
+  if (state === "look") return <div className="hp-card"><Lead tone="apricot" title="Some parts still have starter words or pictures." note="The list I opened shows them. Press Publish there when you’re happy." /></div>;
+  if (state === "done") return <div className="hp-card" data-status="done" data-helper-published><Lead tone="mint" done title="Published. Shoppers see it now." /></div>;
   const lines = summary?.lines.slice(0, 5) || [], more = (summary?.count || 0) - lines.length;
   return (
     <div className="hp-card" data-helper-publish>
-      <p className="hp-title">Publish these changes?</p>
-      <dl className="sh-facts">
+      <Lead tone="apricot" title="Publish these changes?" />
+      <dl className="sh-facts hb-tile">
         <div><dt>Shoppers will see</dt><dd>{lines.length ? <ul>{lines.map((l) => <li key={l}>{l}</li>)}{more > 0 && <li>and {more} more</li>}</ul> : "The design as it is now"}</dd></div>
         <div><dt>Changed your mind?</dt><dd>The version from before stays in Version history.</dd></div>
       </dl>

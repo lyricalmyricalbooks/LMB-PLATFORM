@@ -77,3 +77,17 @@ it('describes the share image, publishes product price tags and drops the static
   expect(document.querySelector('meta[property="product:availability"]')).toBeNull();
   act(() => root.unmount());
 });
+
+it("shares a page that has no picture with the shop's first product photo, until a share image is chosen", () => {
+  const root = createRoot(document.createElement('div'));
+  function Page(props: any) { useSEO(props); return null; }
+  const shared = () => document.querySelector('meta[property="og:image"]')?.getAttribute('content');
+  act(() => root.render(<MemoryRouter><Page title="Contact" /></MemoryRouter>));
+  act(() => setSiteIdentity({ copy: {} }, 'https://example.com/mug.jpg'));
+  expect(shared()).toBe('https://example.com/mug.jpg');
+  act(() => setSiteIdentity({ copy: {}, shareImageUrl: 'https://example.com/chosen.jpg' }, 'https://example.com/mug.jpg'));
+  expect(shared()).toBe('https://example.com/chosen.jpg');
+  act(() => setSiteIdentity({ copy: {} }));
+  expect(shared()).toBeUndefined();
+  act(() => root.unmount());
+});

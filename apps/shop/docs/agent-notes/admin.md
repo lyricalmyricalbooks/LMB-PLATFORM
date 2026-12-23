@@ -1651,7 +1651,7 @@ with copy) and Remove (asks first). All through op `bookingHooks` (steps list, a
 ## Live demo shops (24 November 2026, next starters plan phase 3)
 - Every starter is a sample shop at the platform site's `/demo/?starter=<id>&style=<style>&sells=<clothing|home|books|studio>`
   (`demo.html`, `src/demoShop/`, built by `vite.demo.config.ts` inside `pnpm run build:setup`, copied by `site/build.js`
-  with a `/demo/**` rewrite). The front page links to each starter ("See one live", `waitlist/index.html`).
+  with a `/demo/**` rewrite). The Websites page links to each starter ("Look around", `site/pages/websites.js`).
 - `demoDesign` applies the starter exactly as Choose your look does (`applyStarter` in the style, sample photos, the
   starter's sample products) and maps each demo kind to a sign-up answer (`DEMO_SELLS`), so the shop's words and menu
   follow it. Starter pictures are moved under the demo's folder (`underBase`).

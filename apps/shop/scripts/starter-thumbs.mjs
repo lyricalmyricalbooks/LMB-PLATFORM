@@ -9,7 +9,8 @@
 //   CHROMIUM_PATH=/path/to/chrome …                   use an installed Chromium
 //
 // Writes public/starters/thumbs/<starter>-<style>.jpg (720×900: the home page's first two screens on a computer) and
-// <starter>-<style>-phone.jpg (450×800, on a phone). websiteChoice.test.ts fails when one is missing.
+// <starter>-<style>-phone.jpg (450×800, on a phone), and
+// public/starters/phones/<starter>.jpg (390×1000, its own colours, for Home). websiteChoice.test.ts fails when one is missing.
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,7 +20,7 @@ import { STARTERS } from "../../../control-room/starterSites.js";
 import { listCovers } from "./ciCoverage.mjs";
 
 const check = process.argv.includes("--check");
-const out = fileURLToPath(new URL("../public/starters/thumbs/", import.meta.url));
+const out = fileURLToPath(new URL("../public/starters/", import.meta.url));
 const [part, parts] = (process.env.PICTURES_SHARD || "1/1").split("/").map(Number);
 const only = (process.env.STARTERS || "").split(",").filter(Boolean);
 // A picture is out of date when more than this share of it changed. Two runs of the same page differ by about 0; one
@@ -28,6 +29,8 @@ const CHANGED = Number(process.env.CHANGED || 0.003);
 const SIZES = [
   { tag: "", view: { width: 1440, height: 900 }, scale: 0.5, tall: 1800 },
   { tag: "-phone", view: { width: 390, height: 693 }, scale: 450 / 390, tall: 693 },
+  // Home's "Choose your website": the starter's own colours on a tall phone.
+  { tag: "", folder: "phones", first: true, view: { width: 390, height: 1000 }, scale: 1, tall: 1000 },
 ];
 
 const server = await createServer({ server: { port: 0, strictPort: false, hmr: false }, logLevel: "error" });
@@ -116,14 +119,13 @@ const difference = (a, b) => table.evaluate(async ([one, two]) => {
   return changed / squares;
 }, [a.toString("base64"), b.toString("base64")]);
 
-mkdirSync(out, { recursive: true });
-if (process.env.PICTURES_OUT) mkdirSync(process.env.PICTURES_OUT, { recursive: true });
-const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.flatMap((style) => SIZES.map((size) => [s.id, style.id, size])))
+if (process.env.PICTURES_OUT) for (const f of ["thumbs", "phones"]) mkdirSync(`${process.env.PICTURES_OUT}/${f}`, { recursive: true });
+const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.flatMap((style) => SIZES.filter((size) => !size.first || style === s.styles[0]).map((size) => [s.id, style.id, size])))
   .filter((_, i) => i % parts === part - 1);
 const old = [];
 await Promise.all(Array.from({ length: Number(process.env.WORKERS || 3) }, async () => {
   for (let job; (job = jobs.shift());) {
-    const [starter, style, size] = job, name = `${starter}-${style}${size.tag}.jpg`;
+    const [starter, style, size] = job, name = size.folder ? `${size.folder}/${starter}.jpg` : `thumbs/${starter}-${style}${size.tag}.jpg`;
     // A slow machine gets a second go before it counts as a failure.
     const again = () => take(starter, style, size);
     let shot = await again().catch(again);
@@ -143,7 +145,7 @@ const covered = !check || listCovers("starters", server);
 await browser.close();
 await server.close();
 if (check && old.length) {
-  const ids = STARTERS.map((s) => s.id).filter((id) => old.some((n) => n.startsWith(`${id}-`)));
+  const ids = STARTERS.map((s) => s.id).filter((id) => old.some((n) => n.includes(`/${id}-`) || n.endsWith(`/${id}.jpg`)));
   console.error(`\n${old.length} picture${old.length === 1 ? "" : "s"} no longer show the website owners get. Retake and commit them:\n  STARTERS=${ids.join(",")} node scripts/starter-thumbs.mjs`);
   process.exit(1);
 }

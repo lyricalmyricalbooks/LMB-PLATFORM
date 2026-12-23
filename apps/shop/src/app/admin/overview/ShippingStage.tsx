@@ -8,7 +8,9 @@ import {
   editedPrices, shipFromLine, shipFromProblems, shippingStarterFor, starterProfile, USUAL_DAYS, type ShippingMarker, type ShippingStarter,
 } from "../shippingStage";
 import { useShopSells, useShopWords } from "../shopWords";
+import { pressDetailsFrom, pressDetailsProblems, type PressDetails, type PressDetailsField } from "../pressDetails";
 import { friendlyError } from "../studio/friendlyError";
+import { AddressFields } from "./AddressFields";
 import { typedPrice } from "./openerProducts";
 import { sampleOrder, useOpenerShop } from "./openerShop";
 import { StageFrame, StagePaper } from "./StageFrame";
@@ -33,12 +35,10 @@ const short = (n: number) => `${HOME_SIGN}${Number.isInteger(n) ? n : n.toFixed(
  * with these prices). A shop that already has shipping and a full address has nothing to decide here, so the step records
  * itself and the run moves on; a re-run never makes a second profile. `settings` is settings/website as the Overview read it.
  */
-export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
+export function ShippingStage({ settings, onDone, onOpen }: {
   settings: any;
   onDone: (shipping: ShippingMarker) => Promise<void>;
   onOpen?: (tab: string) => void;
-  /** Goes back to the contact page, where the address is typed; Settings when the opener has no such page. */
-  onEditAddress?: () => void;
 }) {
   const sells = useShopSells();
   const w = useShopWords();
@@ -70,6 +70,21 @@ export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
       .catch(() => setLoadError(true));
   };
   useEffect(load, []);
+
+  // Where parcels leave from, asked here when the shop hasn't said yet.
+  const [from, setFrom] = useState<PressDetails>(() => pressDetailsFrom(settings, { country }));
+  const [fromErrors, setFromErrors] = useState<Partial<Record<PressDetailsField, string>>>({});
+  const [asksFrom, setAsksFrom] = useState(() => shipFromProblems(location).length > 0);
+  /** Keeps the address; false when something in it is missing. */
+  const saveFrom = async (): Promise<boolean> => {
+    if (!asksFrom) return true;
+    const { name: _name, email: _email, ...wrong } = pressDetailsProblems(from);
+    setFromErrors(wrong);
+    if (Object.keys(wrong).length) return false;
+    const { street, city, state, zip, country: land } = from;
+    await adminApi.updateSettings({ location: { ...location, street: street.trim(), city: city.trim(), state: state.trim(), zip: zip.trim(), country: land } });
+    return true;
+  };
 
   const finish = async (marker: Omit<ShippingMarker, "at">) => {
     if (busy) return;
@@ -103,15 +118,20 @@ export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
   }
   if (profiles === null || (passes && !error)) return <StageFrame title={TITLE}><LoadingState label={passes ? "Your shipping is already set up…" : "Reading your shipping…"} /></StageFrame>;
 
-  const editAddress = onEditAddress ?? (() => onOpen?.("general"));
-  const address = problems.length > 0 ? (
-    <div className="rp-stage-card" data-tone="todo">
-      <div className="rp-stage-row">
-        <span className="rp-stage-row-words" role="alert">{problems.map(p => <strong key={p}>{p}</strong>)}</span>
-        <SecondaryButton onClick={editAddress}>Add the address</SecondaryButton>
-      </div>
-    </div>
+  const address = asksFrom ? (
+    <fieldset className="rp-stage-fields" style={{ margin: 0, padding: 0, border: 0, minWidth: 0 }}>
+      <legend className="rp-setup-legend">Where do you send from?</legend>
+      <AddressFields value={from} errors={fromErrors} disabled={busy} askCountry={!country} onChange={(field, words) => { setFrom({ ...from, [field]: words }); setFromErrors({ ...fromErrors, [field]: undefined }); }} />
+    </fieldset>
   ) : null;
+  /** A shop with prices only had its address missing. */
+  const keep = async () => {
+    if (busy) return;
+    setBusy(true); setError("");
+    try { if (await saveFrom()) await onDone({ at: new Date().toISOString(), skipped: true }); }
+    catch (e) { setError(friendlyError(e, "your shipping")); }
+    finally { setBusy(false); }
+  };
 
   if (hasProfiles || choice === "blank") {
     return (
@@ -122,7 +142,7 @@ export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
           {!hasProfiles && <div className="rp-stage-pills"><button type="button" className="rp-stage-pill" disabled={busy} onClick={() => onOpen?.("shipping")}>Open Shipping</button></div>}
           {error && <StageError>{error}</StageError>}
         </div>
-        <WizardActions primary={{ label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish({ skipped: true }) }} />
+        <WizardActions primary={{ label: busy ? "Saving…" : "Save", disabled: busy, onClick: () => void keep() }} />
       </StageFrame>
     );
   }
@@ -139,11 +159,12 @@ export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
 
   // Saves the starter's one profile with these prices.
   const confirm = async () => {
-    if (busy || problems.length) return;
+    if (busy) return;
     if (bad) return setError(`Enter a price for ${bad.zone === "Rest of world" ? "everywhere else" : bad.zone}, or 0 for free.`);
     if (free && !(freeAmount > 0)) { setFreeOpen(true); return setError("Say how much an order must come to before delivery is free, such as 75."); }
     setBusy(true); setError("");
     try {
+      if (!(await saveFrom())) { setBusy(false); return; }
       if (!made.current) {
         const profile = starterProfile(choice, newId, sells, { prices, freeOver, pickup });
         if (profile) await adminApi.createShippingProfile(profile);
@@ -168,7 +189,6 @@ export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
 
   return (
     <StageFrame title={TITLE} sub={w("We filled in usual prices for books. Change any of them.")} preview={{
-      tone: "sky",
       body: (
         <StagePaper title={`Delivery to ${CITY}`} lines={[[order.name, money(order.price)], ["Delivery", isFree ? "Free" : money(homePrice)]]} total={["Total", money(order.price + pays)]}>
           <p data-box=""><span>Standard, {USUAL_DAYS.home.words}</span><b>{isFree ? "Free" : money(homePrice)}</b></p>
@@ -182,7 +202,6 @@ export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
       strip: { title: "At checkout", note: isFree ? `${CITY} pays nothing for delivery` : `${CITY} pays ${money(homePrice)}` },
     }}>
       <form className="rp-stage-fields" noValidate onSubmit={(e) => { e.preventDefault(); void confirm(); }}>
-        {address}
         <div className="rp-stage-card" data-prices="">
           {shown.map((r, i) => {
             const zone = r.restOfWorld ? "Everywhere else" : r.zone;
@@ -217,12 +236,13 @@ export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
             <p className="rp-stage-note" style={{ marginTop: 10 }}>Prices by weight, by postal code or from the carrier are in <button type="button" className="rp-link-btn" onClick={() => onOpen?.("shipping")}>Shipping</button>.</p>
           </ScrollReveal>
         )}
-        {line && <p className="rp-stage-note" aria-label="Ships from">Sent from {line}. <button type="button" className="rp-link-btn" disabled={busy} onClick={editAddress}>Change</button></p>}
+        {address}
+        {line && !asksFrom && <p className="rp-stage-note" aria-label="Ships from">Sent from {line}. <button type="button" className="rp-link-btn" disabled={busy} onClick={() => setAsksFrom(true)}>Change</button></p>}
         {error && <StageError>{error}</StageError>}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
       <WizardActions
-        primary={{ label: busy ? "Saving…" : "Use these prices", disabled: busy || problems.length > 0, onClick: () => void confirm() }}
+        primary={{ label: busy ? "Saving…" : "Save", disabled: busy, onClick: () => void confirm() }}
         later={{ label: LATER_LABEL, disabled: busy, onClick: () => void finish({ skipped: true }) }} />
     </StageFrame>
   );

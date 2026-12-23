@@ -7,8 +7,8 @@ import { shopProfile } from "../../../lib/shopProfile";
 import { inventoryApi } from "../inventoryApi";
 import { SHOP_CURRENCY } from "../moneySign";
 import type { ReorderRow } from "../reorderList";
-import { BoardTile, ListCard, Photo, TileList, TileRow } from "../riso/board";
-import { ActionMenu, Dialog, EmptyState, GhostButton, PageActions, PageHead, PrimaryButton, SecondaryButton, SelectField, TextField, useConfirm, useRisoToast } from "../riso/components";
+import { Board, BoardTile, Initials, ListCard, Meter, Photo, TileList, TileRow } from "../riso/board";
+import { ActionMenu, Dialog, EmptyState, GhostButton, PageActions, PageHead, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextField, useConfirm, useRisoToast } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import type { PhotoFinder } from "../productPhotos";
 import { blankBill, checkBill, saveBill, type BillErrors } from "./bills";
@@ -271,6 +271,7 @@ export function OrderArrived({ order: opened, records, photoOf, onDesk, onStock,
     if (!(await ask({ title: some ? "Is nothing more coming?" : "Cancel this order?", message: some ? "The order is finished with what came." : `This doesn't tell ${order.supplier}. Let them know yourself.`, confirmLabel: some ? "Finish the order" : "Cancel the order" }))) return;
     try { onDesk(await saveDesk(closeOrder(order.id, Date.now()))); onBack(); } catch (e) { setProblem(words(e)); }
   };
+  const expected = open.reduce((n, l) => n + left(l), 0);
   const missing = short.map((l) => `${l.missing} ${l.title}`);
   return (
     <div className="so so-arrived">
@@ -282,7 +283,8 @@ export function OrderArrived({ order: opened, records, photoOf, onDesk, onStock,
           {order.status === "sent" && <p className="rp-btile-line">{waitingWords(order)} still to come.</p>}
           {billed && <p className="rp-btile-line">Their bill is in Bills to pay.</p>}
         </BoardTile>
-      ) : (<>
+      ) : (<div className="so-two">
+        <div className="so-side">
         <ListCard label="What came">
           <ul className="so-lines so-came">
             {open.map((l) => {
@@ -302,7 +304,14 @@ export function OrderArrived({ order: opened, records, photoOf, onDesk, onStock,
         {short.length > 0 && total > 0 && (
           <div className="so-short" role="status"><b>{missing.slice(0, 3).join(", ")}{missing.length > 3 ? ` and ${missing.length - 3} more` : ""} didn't come</b><span>They stay on the order. You only pay for what came.</span></div>
         )}
-      </>)}
+        </div>
+        <BoardTile title={`From ${order.supplier}`} tone={short.length ? "apricot" : "mint"}>
+          <p className="rp-btile-big">{total} <small>of {expected}</small></p>
+          <Meter value={total} of={expected} label={`${total} of ${expected} came`} />
+          <p className="rp-btile-line">{short.length ? `${expected - total > 0 ? expected - total : short.length} still to come.` : "Everything you ordered is here."}</p>
+          <p className="rp-btile-note">Ordered {fmtD(dayOf(order.sentAt))}</p>
+        </BoardTile>
+      </div>)}
       {problem && <p className="so-problem" role="alert">{problem}</p>}
       <div className="so-acts">
         {shelved ? <PrimaryButton onClick={onBack}>Done</PrimaryButton> : <PrimaryButton busy={busy} onClick={() => void putAway()}>{total ? `Put ${total} on the shelf` : "Put them on the shelf"}</PrimaryButton>}
@@ -350,9 +359,25 @@ function BillDialog({ order, lines, onClose, onSaved }: { order: SupplierOrder; 
 export function PastOrders({ desk, records, onArrived, onAgain, onBack }: { desk: SupplierDesk; records: StockroomRecords | null; onArrived: (o: SupplierOrder) => void; onAgain: (o: SupplierOrder) => void; onBack: () => void }) {
   const settings = cleanInvoiceSettings(records?.invoiceSettings, shopProfile.name || "");
   const said = (o: SupplierOrder) => (o.status === "cancelled" ? "Cancelled" : o.status === "arrived" ? `Arrived ${fmtD(dayOf(o.closedAt || o.sentAt))}` : o.deliveries.length ? "Some arrived" : "On the way");
+  const coming = desk.orders.filter((o) => o.status === "sent");
   return (
     <div className="so">
       <PageHead title="Your orders" description="Everything you've ordered from your suppliers." back={{ label: "Reorder", onClick: onBack }} />
+      {desk.orders.length > 0 && <Board label="Your orders at a glance">
+        <BoardTile title="On the way" tone={coming.length ? "sky" : undefined}>
+          <p className="rp-btile-big">{coming.length} <small>{coming.length === 1 ? "order" : "orders"}</small></p>
+          <p className="rp-btile-line">{coming[0] ? `${waitingWords(coming[0])} from ${coming[0].supplier}` : "Nothing is on its way."}</p>
+          {coming[0] && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => onArrived(coming[0])}>It arrived</SecondaryButton></div>}
+        </BoardTile>
+        <BoardTile title="Arrived" tone="mint" phone>
+          <p className="rp-btile-big">{desk.orders.filter((o) => o.status === "arrived").length}</p>
+          <p className="rp-btile-note">put on your shelf</p>
+        </BoardTile>
+        <BoardTile title="Suppliers" tone="lilac" phone>
+          <p className="rp-btile-big">{new Set(desk.orders.map((o) => o.supplier)).size}</p>
+          <p className="rp-btile-note">you've ordered from</p>
+        </BoardTile>
+      </Board>}
       <ListCard label="Your orders">
         <table className="rp-listtable">
           <caption className="rp-sr-only">Orders to suppliers, newest first</caption>
@@ -361,8 +386,8 @@ export function PastOrders({ desk, records, onArrived, onAgain, onBack }: { desk
             const t = orderTotal(o.lines);
             return (
               <tr key={o.id}>
-                <td><span className="rp-row-name">{o.supplier}</span><span className="rp-row-sub">Order {o.number}, {fmtD(dayOf(o.sentAt))}</span></td>
-                <td>{said(o)}</td>
+                <td><span className="so-who"><Initials name={o.supplier} /><span><span className="rp-row-name">{o.supplier}</span><span className="rp-row-sub">Order {o.number}, {fmtD(dayOf(o.sentAt))}</span></span></span></td>
+                <td><StatusBadge tone={o.status === "sent" ? "info" : o.status === "arrived" ? "success" : "neutral"}>{said(o)}</StatusBadge></td>
                 <td className="rp-num rp-wide">{t.complete ? fmt(t.total, o.currency) : ""}</td>
                 <td className="ls-acts"><ActionMenu label={`More for order ${o.number}`} actions={[
                   ...(o.status === "sent" ? [{ label: "It arrived", onSelect: () => onArrived(o) }] : []),

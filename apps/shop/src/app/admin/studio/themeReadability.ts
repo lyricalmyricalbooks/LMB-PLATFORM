@@ -7,7 +7,7 @@
 //     colour behind it, from inline styles and the storefront's colour classes (`colorUtilityCss`), resolving the
 //     shop's colour variables and see-through layers. Text over a picture is skipped: its background is the picture.
 // `themeReadability.test.tsx` renders every section and book page block under every theme with both.
-import { contrastRatio, findScheme, resolveScheme, schemeList, schemeVars, usesAllRoles } from "../../features/site/colorSchemes";
+import { contrastRatio, findScheme, resolveScheme, schemeList, schemeVars, softScheme, usesAllRoles } from "../../features/site/colorSchemes";
 import { buildStorefrontTokenVars, colorUtilityCss } from "../../features/site/themeTokens";
 
 /** Body text needs 4.5:1 (WCAG AA); big headings and the bold capitals on buttons and tags need 3:1. */
@@ -176,7 +176,7 @@ export function markupProblems(root: Element, design: any, where: string, page?:
   const problems = new Set<string>();
   // A colour scheme band re-points the colour variables inside it (schemeCss), so its words resolve against its own.
   const walk = (el: Element, text: string | null, bg: string | null, picture: boolean, tokens: Record<string, string> = base) => {
-    const scheme = el.getAttribute("data-scheme") ? findScheme(schemes, el.getAttribute("data-scheme")) : null;
+    const scheme = el.getAttribute("data-scheme") ? findScheme([...schemes, softScheme(design)], el.getAttribute("data-scheme")) : null;
     if (scheme && usesAllRoles(scheme)) {
       const own: Record<string, string> = { ...tokens };
       for (const decl of schemeVars(scheme).split(";")) { const at = decl.indexOf(":"); if (at > 0) own[decl.slice(0, at)] = decl.slice(at + 1); }

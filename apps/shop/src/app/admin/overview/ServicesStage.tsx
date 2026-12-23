@@ -51,7 +51,7 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
     <StageFrame title={ready.length ? TITLE : "Add your first service"}
       sub={w(ready.length ? "What people can book so far. You can add more any time." : "Your calendar couldn't be read just now. You can add a service there.")}
       preview={ready.length ? {
-        tone: "mint", caption: "What clients will see", body: <ShopWindow path="/book" services={ready} />,
+        caption: "What clients will see", body: <ShopWindow path="/book" services={ready} />,
         strip: { title: "What clients see", note: `${ready.length} ${ready.length === 1 ? "service" : "services"} to book`, image },
       } : null}>
       <div className="rp-stage-fields">
@@ -67,7 +67,7 @@ export function ServicesStage({ bookings, onDone, onOpen }: {
         {error && <StageError>{error}</StageError>}
       </div>
       <WizardActions
-        primary={ready.length > 0 ? { label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish() } : { label: "Open Calendar", disabled: busy, onClick: () => onOpen?.("bookings") }}
+        primary={ready.length > 0 ? { label: busy ? "Saving…" : "Done", disabled: busy, onClick: () => void finish() } : { label: "Open Calendar", disabled: busy, onClick: () => onOpen?.("bookings") }}
         later={ready.length > 0 ? null : later} />
     </StageFrame>
   );

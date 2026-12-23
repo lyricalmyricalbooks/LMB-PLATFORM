@@ -64,7 +64,6 @@ test("with a country opened in the settings, its presses start like anyone else;
 });
 
 test("the sign-up pages say a country that isn't open yet keeps its place, without naming one country", () => {
-  assert.match(readFileSync(new URL("../waitlist/index.html", import.meta.url), "utf8"), /we're starting in Canada/);
   const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(page, /If Colophon isn't open in your country yet, we'll save your place/);
   assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), new RegExp(`later: "${LATER_WORDS.replace(/[.?]/g, "\\$&")}"`));
