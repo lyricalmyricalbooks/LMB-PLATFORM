@@ -21,11 +21,13 @@ import { byHand, ORDER_FINISHERS, orderNow, trackingLink } from "./finishOrders"
 import { REVIEW_FINISHERS } from "./finishReviews";
 import { WAYS_FINISHERS } from "./finishWays";
 
+/** `yes` empty: there is nothing to say yes to, the card only shows what was asked. */
 export type FinishCheck = { yes: string; rows: [string, string][]; stop?: undefined } | { stop: string };
 export type Finisher = {
   check: (args: any) => Promise<FinishCheck>;
-  run: (args: any) => Promise<string>;
-  undo?: (args: any) => Promise<string>;
+  /** `id`: the card's own, so what it makes can be found again to undo it, and never made twice. */
+  run: (args: any, id: string) => Promise<string>;
+  undo?: (args: any, id: string) => Promise<string>;
   /** When only some of what it does can be put back. */ undoIf?: (args: any) => boolean;
   /** On the button while it is being done. */ busy: string;
 };
@@ -185,7 +187,21 @@ const sendNewsletter: Finisher = {
   },
 };
 
-export const FINISHERS: Record<string, Finisher> = { refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS, ...CATALOG_FINISHERS, ...BOOKING_FINISHERS, ...WAYS_FINISHERS };
+// The stockroom's own rules are a lot of code, so they load when a card first needs them. `undo`: which can be put back.
+const later = (load: () => Promise<Record<string, Finisher>>, names: Record<string, { busy?: string; undo?: boolean | ((args: any) => boolean) }>): Record<string, Finisher> =>
+  Object.fromEntries(Object.entries(names).map(([name, { busy = "Saving…", undo }]) => [name, {
+    busy, check: async (args) => (await load())[name].check(args), run: async (args, id) => (await load())[name].run(args, id),
+    ...(undo ? { undo: async (args, id) => (await load())[name].undo!(args, id) } : {}), ...(typeof undo === "function" ? { undoIf: undo } : {}),
+  } satisfies Finisher]));
+const back = { undo: true }, notSent = { busy: "Making it…", undo: (args: any) => !args.send }, sending = { busy: "Sending…" }, deleting = { busy: "Deleting…" };
+export const LATER = {
+  ...later(async () => (await import("./finishStockroom")).STOCKROOM, { addStock: back, movePlace: back, closePlace: {}, authorCopies: back, showStock: {}, addStockItem: {}, changeStockItem: back, recordSale: back, voidSale: {}, sendSupplierOrder: sending, keepSupplierOrder: {}, supplierArrived: {}, closeSupplierOrder: {} }),
+  ...later(async () => (await import("./finishStockists")).STOCKISTS, { stockistSend: back, stockistSold: back, stockistReturn: back, stockistAdd: {}, stockistChange: back, stockistPageOpen: { busy: "Making it…", undo: true }, stockistPageClose: {}, stockistCount: {}, showStockists: {} }),
+  ...later(async () => (await import("./finishInvoices")).INVOICES, { makeInvoice: notSent, copyInvoice: back, changeInvoice: {}, emailInvoice: sending, invoiceSent: {}, invoicePaid: {}, deleteInvoice: deleting, invoicePromise: {}, remindInvoice: sending, invoiceCardLink: { busy: "Making it…" }, showInvoices: {},
+    makeQuote: notSent, quoteSent: {}, quoteAccept: { busy: "Making it…" }, quoteDecline: back, quoteReopen: {}, deleteQuote: deleting, emailQuote: sending, makeRepeat: back, pauseRepeat: back, resumeRepeat: {}, deleteRepeat: deleting }),
+};
+
+export const FINISHERS: Record<string, Finisher> = { ...LATER, refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS, ...CATALOG_FINISHERS, ...BOOKING_FINISHERS, ...WAYS_FINISHERS };
 
 /** Orders are kept for a minute by the screens that list them: one changed here is read again. */
 export const afterFinish = (run: string) => { if (run === "refund" || run === "send" || Object.hasOwn(ORDER_FINISHERS, run)) invalidateOrders(); };

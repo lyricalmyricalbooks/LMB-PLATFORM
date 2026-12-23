@@ -33,7 +33,9 @@ const PARTS = [
   { part: "marketing", about: "offers and codes: making, changing, stopping, deleting; social posts; stopping or carrying on a newsletter; tell a friend; emails that bring people back; photos in reviews; AI tools reading the shop", areas: [require("./marketing")] },
   { part: "gift cards", about: "making, sending, topping up, switching off gift cards; store credit for a customer", areas: [require("./giftCards")] },
   { part: "website", about: "the home page, its words, sections, colours, the announcement line at the top, new pages, sending an old web address to a new page", areas: [require("./website"), require("./redirects")] },
-  { part: "settings", about: "shop details and policies, writing down what the shop paid for, reordering and counting stock, opening any page of the admin", areas: [require("./settings")] },
+  { part: "stock", about: "copies in the stockroom: what is on hand and where, copies that came in, places, sales made in person or elsewhere, taking one back, ordering from suppliers and their deliveries", areas: [require("./stockroom")] },
+  { part: "stockists", about: "shops that sell for the owner (stockists, consignment): what they hold, sold, sent back and owe; invoices, reminders, quotes, repeating invoices", areas: [require("./stockists")] },
+  { part: "settings", about: "shop details and policies, writing down what the shop paid for, counting the stock, what is running low to reorder, opening any page of the admin", areas: [require("./settings")] },
 ];
 const AREAS = PARTS.flatMap(({ areas }) => areas);
 

@@ -281,7 +281,7 @@ export async function finishIt(id: number, at: number, seen: Extract<FinishCheck
   } catch (error) { set({ busy: undefined, status: "failed", said: `Nothing was done. ${messageOf(error)}` }); return; }
   const wrote = (status: "done" | "failed") => shopActionsApi.call({ op: "finishEnd", id: finish.id, status }).catch(() => {});
   try {
-    const said = await does.run(args);
+    const said = await does.run(args, finish.id);
     set({ busy: undefined, status: "done", said });
     await wrote("done");
   } catch (error) {
@@ -298,7 +298,7 @@ export async function finishUndo(id: number, at: number) {
   if (!finish || !undo || finish.busy || finish.status !== "done") return;
   set({ busy: "undo" });
   try {
-    const said = await undo(finish.args);
+    const said = await undo(finish.args, finish.id);
     set({ busy: undefined, status: "undone", said });
     await shopActionsApi.call({ op: "finishEnd", id: finish.id, status: "undone" }).catch(() => {});
   } catch (error) { set({ busy: undefined, said: messageOf(error) }); }

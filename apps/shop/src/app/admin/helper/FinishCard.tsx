@@ -56,9 +56,9 @@ export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; 
       <div className="hp-acts" ref={acts}>
         {!finish && <>{openButton("primary")}{open.hint && <span className="rp-hint">{open.hint}</span>}</>}
         {finish?.needsOwner && !status && <>{openButton("secondary")}<span className="rp-hint">Only the owner can say yes to this.</span></>}
-        {waits && ready && <button type="button" className={`rp-btn ${final ? "rp-btn-danger" : "rp-btn-primary"} rp-btn-sm hp-yes`} disabled={!!busy} onClick={() => { void finishIt(id, at, ready).then(() => afterFinish(finish!.run)); }}>{busy === "run" ? FINISHERS[finish!.run].busy : ready.yes}</button>}
+        {waits && ready?.yes && <button type="button" className={`rp-btn ${final ? "rp-btn-danger" : "rp-btn-primary"} rp-btn-sm hp-yes`} disabled={!!busy} onClick={() => { void finishIt(id, at, ready).then(() => afterFinish(finish!.run)); }}>{busy === "run" ? FINISHERS[finish!.run].busy : ready.yes}</button>}
         {waits && (check || unread) && openButton(ready ? "secondary" : "primary")}
-        {waits && ready && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => finishLater(id, at)}>Not now</button>}
+        {waits && ready?.yes && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => finishLater(id, at)}>Not now</button>}
         {(status === "failed" || status === "unsure") && openButton("primary")}
         {status === "done" && canUndo(finish!) && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void finishUndo(id, at)}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
         {status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
