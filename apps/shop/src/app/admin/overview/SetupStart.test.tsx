@@ -159,10 +159,12 @@ describe("What was set up before the shop existed (code plan 18.9)", () => {
 
   it("a file from setup is offered on the products page", async () => {
     api.getSetupHandover.mockResolvedValueOnce(kept);
+    api.getSetupHandoverFile.mockResolvedValueOnce("Name,Price,In stock\nBlue mug,20,3\n");
     await mount({ ...NEW, ...WEBSITE });
     await press(tile("product"));
-    expect(text()).toContain("Your file from setup is here");
-    expect(text()).toContain("my mugs.csv");
+    // Read already: nothing to choose or open again.
+    await waitFor(() => text().includes("my mugs.csv"));
+    expect(text()).toContain("1 product");
   });
 
   it("one that arrived later has its own card, until the owner chooses", async () => {

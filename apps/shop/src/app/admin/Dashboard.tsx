@@ -57,6 +57,7 @@ import { usePlatformPlan } from "./platformPlanApi";
 import { PlatformMessagesBar } from "./PlatformMessagesBar";
 import type { PhotoReview } from "./helper/photos";
 import { LocalBackupAuto } from "./LocalBackupCard";
+import { resumeMoveIfAny } from "./move/resume";
 // Automatic invoice reminders run in the owner's open combined admin (stockroom/autoRemind.ts); loaded only there.
 import { useAiWriter, useHelperOffered } from "./shopHelper";
 const AlertsPage = lazy(() => import("./AlertsPage").then(m => ({ default: m.AlertsPage })));
@@ -341,6 +342,8 @@ export function Dashboard() {
   // with no page in its address (a press at a fair lands on the stockroom, not the website's Home).
   const sideNow = activeTab === STOCKROOM_TAB || activeTab === "inventory" ? "stockroom" : "website";
   useEffect(() => { if (COMBINED && user) rememberSide(sideNow); }, [sideNow, user]);
+  // An old shop that was still coming over when the admin was closed carries on, whatever page opens.
+  useEffect(() => { if (user) resumeMoveIfAny(); }, [user]);
   const reopenedSide = useRef(false);
   useEffect(() => {
     if (!COMBINED || !user || reopenedSide.current) return;

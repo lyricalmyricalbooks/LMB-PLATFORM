@@ -1,0 +1,131 @@
+/* The bring-over page (MovePath.tsx). It stands on the setup pages' own parts (overview/stages.css); this file only adds
+   what they don't have. Colours are admin tokens only. */
+
+.mv-ic,
+.mv-pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.mv-ic { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
+.mv-ic[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.mv-ic[data-tone="mint"] { background: var(--rp-tile-mint); }
+.mv-ic[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.rp-stage-row img.mv-pic, .mv-look img.mv-pic { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; }
+.mv-nopic { background: var(--rp-surface-sunken); color: var(--rp-text-muted); }
+
+.mv-group { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: -8px; }
+.mv-group .rp-link-btn, .rp-stage-row > .rp-link-btn { flex: none; min-height: 44px; }
+
+/* A row whose whole left side is its tick, with a link of its own at the end. */
+.rp-stage-row > label { display: flex; flex: 1; align-items: center; gap: 16px; min-width: 0; cursor: pointer; }
+
+/* The files page has no preview: its card takes the whole width, so the buttons under it line up with its edge. */
+.rp-setup-cols.rp-setup-cols:has(> .rp-setup-form .mv-files) { grid-template-columns: minmax(0, 1fr); }
+.mv-files { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+/* The old shops always stand in tidy rows, never a ragged last one. */
+/* Each button takes its own word's width and the rows fill edge to edge, so no name is ever squeezed. */
+.mv-shops { display: flex; flex-wrap: wrap; gap: 8px; }
+.mv-shops > .rp-stage-pill { flex: 1 1 auto; justify-content: center; padding-inline: 14px; text-align: center; white-space: nowrap; }
+@media (min-width: 1360px) {
+  .rp-stage-page:not(.mv-settings *) .mv-shops { gap: 10px; }
+  .rp-stage-page:not(.mv-settings *) .mv-shops > .rp-stage-pill { flex: none; padding-inline: 16px; }
+}
+.mv-files-got, .mv-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.mv-clicks { margin: 0; list-style: none; }
+.mv-clicks i { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font-style: normal; font-weight: 600; }
+
+.mv-drop {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 236px;
+  padding: 24px;
+  border: 2px dashed var(--rp-border-strong);
+  border-radius: 22px;
+  text-align: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.mv-drop[data-over] { border-color: var(--rp-text); background: var(--rp-success-tint); }
+.mv-drop strong { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
+.mv-drop small { color: var(--rp-text-muted); font-size: 15px; }
+.rp .mv-drop .mv-choose { margin-top: 14px; min-height: 44px; border-radius: 999px; padding-inline: 20px; border-color: transparent; background: var(--rp-surface-inset); }
+.rp .mv-gap > .rp-btn-secondary { border-color: transparent; background: var(--rp-surface); }
+.mv-narrow { display: none; }
+
+.mv-problems { display: grid; gap: 6px; }
+.rp-stage-card.mv-agreed { padding: 14px 22px; border: 0; }
+.mv-found .rp-stage-ask { text-wrap: pretty; }
+.rp:not(.studio-editor) .rp-stage-page .rp-stage-row > .rp-select { flex: none; width: min(50%, 250px); }
+
+.mv-run .rp-stage-row { min-height: 68px; }
+.mv-run .rp-stage-row[data-state="waiting"] .rp-stage-row-words { color: var(--rp-text-muted); }
+.mv-run .rp-stage-tick { width: 32px; height: 32px; margin: 6px; }
+.mv-run .rp-stage-meter { margin: 9px 0 2px; }
+.mv-run .rp-stage-meter i { transition: width 0.4s ease; }
+.mv-count { flex: none; color: var(--rp-text-muted); font-variant-numeric: tabular-nums; }
+
+.mv-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.mv-nums > div { display: flex; flex-direction: column; padding: 14px 16px; border-radius: 18px; background: var(--rp-surface-inset); }
+.mv-nums dd { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.mv-nums dt { color: var(--rp-text-muted); font-size: 14.5px; font-weight: 500; line-height: 1.3; }
+
+.mv-price { display: flex; flex: none; align-items: center; gap: 8px; }
+.mv-price .rp-stage-inset { width: 108px; }
+.rp:not(.studio-editor) .rp-stage-page .mv-price .rp-stage-inset > .rp-input { min-height: 44px; padding-inline: 30px 10px; }
+.mv-price .rp-stage-inset > em { right: auto; left: 14px; }
+.mv-gap .rp-btn { flex: none; min-height: 44px; border-radius: 999px; }
+.mv-last .rp-link-btn { white-space: nowrap; }
+
+/* These lists run long: the shop beside them starts at the top, stays in view, and is tall enough to show products. */
+@media (min-width: 769px) {
+  .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-panel { align-content: start; overflow: clip; }
+  .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-window { position: sticky; top: 24px; }
+  .rp-setup-cols:has(:is(.mv-found, .mv-run, .mv-nums)) .rp-stage-screen { aspect-ratio: 0.82; }
+}
+
+.mv-look { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.mv-look-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.mv-look-top .rp-input { flex: 1 1 180px; max-width: 280px; }
+.mv-look .rp-stage-pill { background: var(--rp-surface-inset); }
+.mv-look .rp-stage-pill[aria-pressed="true"] { background: var(--rp-text); }
+.mv-look-list { margin: 0; padding: 0; list-style: none; }
+.mv-look-list > li:last-child > .rp-stage-row { border-bottom: 0; }
+
+@media (max-width: 1000px) {
+  .mv-files { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .rp-stage-strip:has(~ :is(.mv-found, .mv-run, .rp-stage-fields)) img { width: 66px; }
+  .mv-look-top .rp-input { max-width: none; }
+  .mv-files { gap: 18px; }
+  .mv-files-got { order: -1; }
+  .mv-drop { min-height: 0; padding: 20px 16px; }
+  .mv-wide { display: none; }
+  .mv-narrow { display: inline; }
+  .mv-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rp-stage-row > label { gap: 12px; }
+  .mv-found .rp-stage-row:has(> label):has(> .rp-link-btn) { flex-wrap: wrap; row-gap: 0; }
+  .mv-found .rp-stage-row > label { flex-basis: 100%; }
+  .mv-found .rp-stage-row > label + .rp-link-btn { margin-left: 92px; }
+  .mv-gap { flex-wrap: wrap; }
+  .mv-gap > .mv-price { flex: 1 0 100%; padding-left: 56px; }
+  .mv-price .rp-stage-inset { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-drop, .mv-run .rp-stage-meter i { transition: none; }
+}
+
+/* Settings › Move your shop: the page's own heading sits above, so the step's is quieter. */
+.mv-settings { align-content: start; }
+.rp .mv-settings .rp-stage-title { font-size: 28px; line-height: 1.12; }
+.mv-settings .rp-setup-cols { margin-top: 0; }
+.mv-settings .mv-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mv-settings > .mv-onepart { align-self: flex-start; min-height: 44px; }

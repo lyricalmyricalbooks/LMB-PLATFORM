@@ -137,7 +137,7 @@ function checkoutAdminActions({
             try { await emailGiftCard(a.id, a.card); emailed++; } catch { emailFailed++; }
           }
         }
-        return res.status(200).json({ added: added.length, newCodes: added.filter((a) => !a.kept).length, emailed, emailFailed, skipped });
+        return res.status(200).json({ added: added.length, ids: added.map((a) => a.id), newCodes: added.filter((a) => !a.kept).length, emailed, emailFailed, skipped });
       }
       const id = typeof body.id === "string" && /^[a-f0-9]{40}$/.test(body.id) ? body.id : "";
       if (!id) return res.status(400).json({ error: "Missing gift card." });

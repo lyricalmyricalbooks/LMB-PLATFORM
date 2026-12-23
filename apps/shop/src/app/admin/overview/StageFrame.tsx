@@ -42,9 +42,12 @@ export function StageFrame({ title, sub, preview, children }: { title: string; s
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const page = heading.current?.closest<HTMLElement>(".rp-setup-page");
-    if (!page) return;
+    // Inside Settings the page has a heading of its own above this one: it stays in view until the owner scrolls past it.
+    if (!page || (!titleSlot && page.getBoundingClientRect().top >= 0)) return;
     page.scrollIntoView?.({ block: "start" });
     heading.current?.focus({ preventScroll: true });
+    // Once, when this page opens.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!open) return;

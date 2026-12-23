@@ -24,11 +24,13 @@ type Payment = BookingService["payment"];
  * shop's own booking page as they type. Saved straight into the calendar, with online booking turned on unless the owner
  * turns it off here.
  */
-export function QuickFirstService({ onSaved, onCalendar, later }: {
+export function QuickFirstService({ onSaved, onCalendar, later, onBringAll }: {
   onSaved?: (service: BookingService) => void | Promise<void>;
   onCalendar: () => void;
   /** The opener's "Do this later", drawn beside the save button in its footer. */
   later?: WizardAction | null;
+  /** Opens the way to bring an old site or client list over. */
+  onBringAll?: () => void;
 }) {
   const [fr, toggle, t] = useOpenerFrench();
   const image = useLookImage();
@@ -171,6 +173,7 @@ export function QuickFirstService({ onSaved, onCalendar, later }: {
         <p className="rp-stage-links">
           {!more && <button type="button" className="rp-link-btn" disabled={busy} onClick={() => setMore(true)}>{t("Take payment when they book", "Paiement à la réservation")}</button>}
           <button type="button" className="rp-link-btn" disabled={busy} onClick={onCalendar}>{t("Add it in Calendar instead", "L’ajouter plutôt dans le calendrier")}</button>
+          {onBringAll && <button type="button" className="rp-link-btn" disabled={busy} onClick={onBringAll}>{t("Bring your old site over", "Transférer votre ancien site")}</button>}
           <button type="button" className="rp-link-btn" lang={fr ? "en" : "fr-CA"} onClick={toggle}>{fr ? "English" : "Français"}</button>
         </p>
         {error && <StageError>{error}</StageError>}
