@@ -12,8 +12,8 @@ import "./board.css";
 export type BoardTone = "mint" | "apricot" | "sky" | "lilac";
 
 /** The row of tiles: the first is twice as wide as the others. On a phone they stack, the lead tile first. */
-export function Board({ children, label }: { children: ReactNode; label: string }) {
-  return <section className="rp-board" aria-label={label}>{children}</section>;
+export function Board({ children, label, stack }: { children: ReactNode; label: string; /** The two small tiles sit one above the other. */ stack?: boolean }) {
+  return <section className="rp-board" data-stack={stack || undefined} aria-label={label}>{children}</section>;
 }
 
 export function BoardTile({ title, aside, tone, media, className, phone, children }: {

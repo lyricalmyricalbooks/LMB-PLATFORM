@@ -1272,7 +1272,11 @@ if (/page=stockroom(\/|%2F)pos/.test(window.location.search) && !EMPTY_STOCKROOM
   const writer = async () => createStockroomWriter((await ready()).device({ offline }));
   stockroomWriteApi.saveBookState = async (bookId, mutate) => (await writer()).saveBookState(bookId, mutate);
   stockroomWriteApi.commitBookState = async (pending) => createStockroomWriter((await ready()).device()).commitBookState(pending);
-  stockroomWriteApi.updateSetting = async (key, mutate) => (await writer()).updateSetting(key, mutate);
+  // The Tax centre's own record isn't in this memory until its first save, which then starts from what the page shows.
+  stockroomWriteApi.updateSetting = async (key, mutate) => {
+    const seed = key === "taxCenter" ? (await stockroomApi.load()).taxCenter : null;
+    return (await writer()).updateSetting(key, (current) => mutate(current ?? seed));
+  };
   stockroomWriteApi.saveSetting = async (key, value, opts) => (await writer()).saveSetting(key, value, opts);
 
   // Exchange rates: no rate services are asked from the fixture. A logged expense in another currency takes 1.4, and

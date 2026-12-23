@@ -25,6 +25,8 @@ import { MoneyPeriodMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./Ye
 import { narrowModel, periodKey } from "./moneyPeriod";
 import { categorySummary } from "@stockroom/tax-ledger.js";
 import { MoreMenu } from "../riso/calm";
+import { Board, BoardTile, PartBar } from "../riso/board";
+import { InOutBars, MoneyKey } from "./MoneyBars";
 import { BillsBoard } from "./BillsPage";
 import { ReceiptsGrid, receiptsModel } from "./ReceiptsGrid";
 import { EmailReceipts } from "./EmailReceipts";
@@ -79,31 +81,6 @@ const deltaText = (d: Delta, prev: string | null) => {
 
 const STATUS_TONE = { active: "success", scheduled: "info", paused: "neutral", ended: "neutral", invalid: "danger" } as const;
 const STATUS_WORD = { active: "Active", scheduled: "Scheduled", paused: "Paused", ended: "Ended", invalid: "Needs a date" } as const;
-
-/** Income against expenses for each month (or year), as bars. The table below it says the same in words. */
-function CashFlowChart({ buckets, cur, legend = true }: { buckets: Array<{ key: string; label: string; income: number; expense: number }>; cur: string; legend?: boolean }) {
-  const max = Math.max(1, ...buckets.flatMap((b) => [b.income, b.expense]));
-  const W = 640, H = 180, pad = 22, slot = (W - pad) / Math.max(1, buckets.length), bar = Math.max(3, Math.min(18, slot / 2 - 2));
-  const y = (v: number) => H - pad - (v / max) * (H - pad - 8);
-  return (
-    <div>
-      {legend && <p className="rp-money-legend"><span><i className="rp-in" style={{ background: "var(--rp-success)" }} />Money in</span><span><i style={{ background: "var(--rp-danger)" }} />Money out</span><span>Most: {fmt(max, cur)}</span></p>}
-      <svg className="rp-money-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Money in and out for each period">
-        <line x1={pad} x2={W} y1={H - pad} y2={H - pad} />
-        {buckets.map((b, i) => {
-          const x = pad + i * slot + slot / 2;
-          return (
-            <g key={b.key}>
-              <rect className="rp-in" x={x - bar - 1} y={y(b.income)} width={bar} height={Math.max(0, H - pad - y(b.income))}><title>{`${b.label}: in ${fmt(b.income, cur)}`}</title></rect>
-              <rect className="rp-out" x={x + 1} y={y(b.expense)} width={bar} height={Math.max(0, H - pad - y(b.expense))}><title>{`${b.label}: out ${fmt(b.expense, cur)}`}</title></rect>
-              <text x={x} y={H - 6} textAnchor="middle">{/^\d{4}$/.test(b.label) ? b.label : b.label.slice(0, 3)}</text>
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
 
 /**
  * The money pages (mockup, 12 November 2026): "tax" is the Tax centre, one page; "overview", "transactions",
@@ -313,8 +290,8 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
               else onOpen(which === "revenue" ? "reconcile" : which === "artists" ? "artists" : "expenses");
             } : undefined} />
           <SectionCard title="Cash flow" collapsible={false}
-            actions={<p className="rp-money-legend"><span><i style={{ background: "var(--rp-success)" }} />Money in {money(s.sales)}</span><span><i style={{ background: "var(--rp-danger)" }} />Money out {money(s.expenses)}</span></p>}>
-            <CashFlowChart buckets={model.buckets} cur={cur} legend={false} />
+            actions={<MoneyKey parts={[{ look: "in", text: `Money in ${money(s.sales)}` }, { look: "out", text: `Money out ${money(s.expenses)}` }]} />}>
+            <InOutBars buckets={model.buckets} cur={cur} />
             <p className="rp-money-note">{model.rows.length} {model.rows.length === 1 ? "entry" : "entries"} · average sale {salesCount ? money(s.sales / salesCount) : "-"}{publisher ? ` · ${w("net after artist payouts")} ${money(s.netAfterPayouts)}` : ""}</p>
           </SectionCard>
         </>}
@@ -406,7 +383,8 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
       </SectionCard>
 
       <SectionCard title="Cash flow" description={`Money in and out, month by month in ${year}.`}>
-        <CashFlowChart buckets={model.buckets} cur={cur} />
+        <MoneyKey parts={[{ look: "in", text: "Money in" }, { look: "out", text: "Money out" }]} />
+        <InOutBars buckets={model.buckets} cur={cur} />
       </SectionCard>
 
       </>}
@@ -494,7 +472,7 @@ function categoriesCsv(list: Category[]): string {
     .map((r) => r.map(cell).join(",")).join("\n");
 }
 
-/** Bookkeeping › Overview's top: four figures, the profit and loss for the year and where the money goes. */
+/** Bookkeeping › Overview's top: what the year left you, what came in and went out, the profit and loss for the year and where the money goes. */
 function BookOverview({ model, year, money, figures: f, publisher, owed, onCategory, w, onFigure }: {
   model: ReturnType<typeof taxCenterModel>; year: string; money: (n: number) => string; figures: ReturnType<typeof yearFigures>;
   publisher: boolean; owed: string; onCategory: (name: string) => void; w: (s: string) => string;
@@ -504,25 +482,40 @@ function BookOverview({ model, year, money, figures: f, publisher, owed, onCateg
   const services = f.services;
   const list = [...model.categories.list].sort((a, b) => b.spent - a.spent).slice(0, 7);
   const most = Math.max(1, ...list.map((c) => c.spent));
-  const tile = (label: string, value: number, foot: string | null, tone?: string, warn?: boolean, open?: "revenue" | "expenses" | "artists") => {
-    const body = <>
-      <p className="rp-tax-tile-label">{label}</p>
-      <p className="rp-tax-tile-value">{money(value)}</p>
-      {foot && <p className="rp-tax-tile-foot" data-warn={warn || undefined}>{foot}</p>}
-    </>;
-    return open && onFigure
-      ? <button type="button" className="rp-tax-tile" data-tone={tone} data-opens="" onClick={() => onFigure(open)}>{body}</button>
-      : <div className="rp-tax-tile" data-tone={tone}>{body}</div>;
-  };
+  // The same figures as the profit and loss below, so the page never shows two answers.
+  const spent = f.cogs + f.opex;
+  const share = f.revenue > 0 ? Math.round((f.profit / f.revenue) * 100) : null;
+  const parts = [
+    { key: "kept", name: "Yours to keep", value: Math.max(0, f.profit), look: "ink" as const },
+    { key: "costs", name: "Costs", value: Math.max(0, spent), look: "soft" as const },
+    { key: "shares", name: w("Artist shares"), value: Math.max(0, f.shares), look: "accent" as const },
+  ].filter((p) => p.value > 0);
   return (
     <>
-      <div className="rp-bk-tiles">
-        {/* The same figures as the profit and loss below, so the page never shows two answers. */}
-        {tile("Revenue", f.revenue, deltaText(s.deltas?.sales ?? null, s.prevYear), "sky", false, "revenue")}
-        {tile("Expenses", f.opex, f.missingReceiptsCount ? `${f.missingReceiptsCount} without a receipt` : null, undefined, true, "expenses")}
-        {tile("Net profit", f.profit, f.revenue ? `${Math.round((f.profit / f.revenue) * 100)}% of sales` : null)}
-        {publisher ? tile(w("Paid to artists"), s.artistPayouts, owed, "apricot", false, "artists") : tile("Gross profit", f.revenue - f.cogs, "Sales less the cost of what sold", "apricot")}
-      </div>
+      <Board stack label={`How ${year} is going`}>
+        <BoardTile title="Net profit" aside={year} tone={f.profit < 0 ? "apricot" : "mint"}>
+          <p className="rp-btile-big">{money(f.profit)}</p>
+          <p className="rp-btile-line">{share === null ? "No sales yet." : share < 0 ? "Costs are higher than sales so far." : `You keep ${share}% of what you sold.`}</p>
+          {f.revenue > 0 && f.profit >= 0 && parts.length > 0 && <div className="rp-bk-split">
+            <PartBar tall parts={parts} />
+            {parts.length > 1 && <p>{parts.map((p) => <span key={p.key}><i data-look={p.look} aria-hidden="true" />{p.name}</span>)}</p>}
+          </div>}
+          {publisher && <div className="rp-btile-foot rp-bk-artists">
+            <span>{w("Paid to artists")} <strong>{money(s.artistPayouts)}</strong> · {owed}</span>
+            {onFigure && <SecondaryButton size="sm" onClick={() => onFigure("artists")}>{w("See artists")}</SecondaryButton>}
+          </div>}
+        </BoardTile>
+        <BoardTile title="Revenue" phone>
+          <p className="rp-btile-big" data-size="money">{money(f.revenue)}</p>
+          {deltaText(s.deltas?.sales ?? null, s.prevYear) && <p className="rp-btile-note">{deltaText(s.deltas?.sales ?? null, s.prevYear)}</p>}
+          {onFigure && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => onFigure("revenue")}>See the sales</SecondaryButton></div>}
+        </BoardTile>
+        <BoardTile title="Expenses" tone={f.missingReceiptsCount ? "apricot" : undefined} phone>
+          <p className="rp-btile-big" data-size="money">{money(f.opex)}</p>
+          {f.missingReceiptsCount > 0 && <p className="rp-btile-note">{f.missingReceiptsCount} without a receipt</p>}
+          {onFigure && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => onFigure("expenses")}>{f.missingReceiptsCount ? "Add receipts" : "See the costs"}</SecondaryButton></div>}
+        </BoardTile>
+      </Board>
       <div className="rp-bk-grid">
         <SectionCard title={`Profit and loss · ${year}`} collapsible={false}>
           <table className="rp-bk-pl">

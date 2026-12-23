@@ -1626,7 +1626,7 @@ div.rp-listcard-main { cursor: default; }
 .rp:not(.studio-editor) .rp-table { font-size: 14px; }
 .rp:not(.studio-editor) .rp-table th {
   height: 40px; padding: 0 16px; background: var(--rp-surface); color: var(--rp-text-subtle); border-bottom: 1px solid var(--rp-divider);
-  font: 400 11px/1 var(--rp-font-mono); letter-spacing: 0.08em; text-transform: uppercase;
+  font: 500 12.5px/1.2 var(--rp-font-body); letter-spacing: 0; text-transform: none;
 }
 .rp:not(.studio-editor) .rp-table td { height: 56px; padding: 8px 16px; font-size: 14px; border-bottom: 1px solid var(--rp-divider); }
 .rp:not(.studio-editor) .rp-table th:first-child, .rp:not(.studio-editor) .rp-table td:first-child { padding-left: 20px; }

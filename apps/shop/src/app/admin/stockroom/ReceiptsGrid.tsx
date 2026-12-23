@@ -1,12 +1,12 @@
-// Bookkeeping › Receipts (mockup, 12 November 2026; calmer admin 4 December 2026): tiles that are the filters (need a
-// receipt, filed, over $50, all), the photo drop zone as the list's first card, and one card per expense of the year with where its receipt stands. Business expenses missing one get Attach receipt
+// Bookkeeping › Receipts (mockup, 12 November 2026; calmer admin 4 December 2026): the filters (all, missing, kept,
+// not needed) with their counts, the photo drop zone as the list's first card, and one card per expense of the year with where its receipt stands. Business expenses missing one get Attach receipt
 // and No receipt needed; a book's own costs keep theirs on the book. Figures from expensesModel (moneyReports.ts).
 import { useAiWriter } from "../shopHelper";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
 import { EmptyState, GhostButton } from "../riso/components";
-import { FilterTiles } from "../riso/calm";
+import { FilterTabs } from "../riso/board";
 import { useShopWords } from "../shopWords";
 import { expensesModel, type ExpenseLine } from "./moneyReports";
 import { setNoReceiptNeeded } from "./taxLedger";
@@ -99,14 +99,16 @@ export function ReceiptsGrid({ records, year, onSaved, upload = defaultUpload, o
   const offerDrop = onPhoto && (aiOn || address) ? onPhoto : null;
   return (
     <div className="rp-rc">
-      {/* Mockup (5 December 2026): All, Missing, Kept and Not needed; the picked tile filters the cards. */}
-      <FilterTiles<Filter> label="Show receipts" value={filter} onChange={setFilter} tiles={[
-        { id: "all", label: "All receipts", count: model.inYear.length },
-        { id: "needs", label: "Missing", count: model.needsCount, tone: model.needsCount ? "apricot" : undefined,
-          note: model.needsCount ? `Worth about ${fmt(model.needsWorth, base)}` : undefined },
-        { id: "filed", label: "Kept", count: model.filedCount, tone: model.filedCount ? "mint" : undefined },
-        { id: "exempt", label: "Not needed", count: model.exemptCount },
-      ]} />
+      {/* All, Missing, Kept and Not needed: the picked one filters the cards. Nothing to filter, no filters. */}
+      {model.inYear.length > 0 && <div className="rp-ftabs-bar">
+        <FilterTabs<Filter> label="Show receipts" value={filter} onChange={setFilter} tabs={[
+          { id: "all", label: "All receipts", count: model.inYear.length },
+          { id: "needs", label: "Missing", count: model.needsCount },
+          { id: "filed", label: "Kept", count: model.filedCount },
+          { id: "exempt", label: "Not needed", count: model.exemptCount },
+        ]} />
+        {model.needsCount > 0 && <span className="rp-rc-worth">Missing ones are worth about {fmt(model.needsWorth, base)}</span>}
+      </div>}
       {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
       {cards.length ? (
         <ul className="rp-rc-grid">
