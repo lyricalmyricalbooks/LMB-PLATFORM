@@ -9,7 +9,7 @@ import { getOrdersCached } from "./ordersCache";
 import { buildReorder, COVER_WEEKS, reorderCsv, weeksText, type ReorderRow } from "./reorderList";
 import { sellsBooks } from "../../shared/shopSells";
 import { usePhotoFinder } from "./productPhotos";
-import { Board, BoardTile, FilterTabs, ListCard, Meter, Photo, PhotoStack, TileList, TileRow } from "./riso/board";
+import { Board, BoardTile, FilterTabs, ListCard, Meter, Photo, PhotoStack, TileList, TileRow, longWord } from "./riso/board";
 import { ActionMenu, EmptyState, ErrorState, LoadingState, PageActions } from "./riso/components";
 import { useShopSells, useShopWords } from "./shopWords";
 import { stockroomApi, type StockroomRecords } from "./stockroom/stockroomData";
@@ -71,7 +71,7 @@ export function ReorderList() {
       {rows.length ? (<>
         <Board label="What to order">
           <BoardTile title={books ? "Reprint first" : "Order first"} tone="apricot" media={photoOf(first) ? <Photo src={photoOf(first)} name={first.title} /> : undefined}>
-            <p className="rp-btile-big" data-size="name">{first.title}</p>
+            <p className="rp-btile-big" data-size="name" data-long={longWord(first.title)}>{first.title}</p>
             <p className="rp-btile-line">{[first.onHand <= 0 ? "Sold out" : `${first.onHand} left`, first.sold30 ? `${first.sold30} sold in the last 30 days` : ""].filter(Boolean).join(", ")}</p>
             <div className="rp-btile-foot"><strong>{first.suggested} to {books ? "reprint" : "order"}</strong></div>
           </BoardTile>

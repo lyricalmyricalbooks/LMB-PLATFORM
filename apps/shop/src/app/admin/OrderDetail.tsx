@@ -76,7 +76,7 @@ import {
 } from "./riso/components";
 import { StatusBar } from "./riso/FormKit";
 import { orderNextStep, type OrderNextAct } from "./orderNextStep";
-import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
+import { amountText, MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
 import { HowTo } from "./settingsLayout";
 import { taxWhyWords, type TaxWhy } from "../../shared/taxShipping";
 
@@ -675,7 +675,7 @@ export function OrderDetail({
         new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
     )
     .filter((e: any) => timelineFilter === "all" || e.type === timelineFilter);
-  const money = (n?: number) => `${MONEY_SIGN}${Number(n || 0).toFixed(2)}`;
+  const money = (n?: number) => `${MONEY_SIGN}${amountText(Number(n || 0))}`;
 
   const queue = queueOf(order);
   const problem = dispatchProblem(order);

@@ -17,7 +17,8 @@
 .rp-btile .rp-btile-note { margin-top: 6px; }
 /* The tile's one big line: a figure, a name, or a short sentence (data-size="words"). */
 .rp:not(.studio-editor) .rp-btile-big { margin: 12px 0 0; font: 600 clamp(36px, 4vw, 52px)/1.02 var(--rp-font-body); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.rp:not(.studio-editor) .rp-btile-big[data-size="name"] { font-size: clamp(26px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: normal; }
+.rp:not(.studio-editor) .rp-btile-big[data-size="name"] { font-size: clamp(26px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.rp:not(.studio-editor) .rp-btile-big[data-size="name"][data-long] { font-size: clamp(20px, 1.7vw, 24px); line-height: 1.12; }
 /* An amount of money, always clear of the tile's edge however long it is. */
 .rp-btile-body:has(> .rp-btile-big[data-size="money"]) { container-type: inline-size; }
 .rp:not(.studio-editor) .rp-btile-big[data-size="money"] { font-size: clamp(20px, 13.5cqi, 38px); line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: normal; }
@@ -130,6 +131,9 @@ button.rp-row-name { cursor: pointer; }
 button.rp-row-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 4px; }
 .rp-row-sub { display: block; margin-top: 1px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+/* A very long word breaks instead of pushing the other columns off the card; the name still keeps room for a usual one. */
+.rp-row-name { overflow-wrap: anywhere; }
+.rp-listtable td:has(.rp-row-name) { min-width: 150px; }
 
 .rp-narrow, .rp-ftab[data-narrow] { display: none; }
 .rp-steps { display: inline-grid; gap: 7px; }
@@ -214,6 +218,8 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
   .rp-ftabs-bar { flex-wrap: wrap; }
   .rp-ftabs-bar > .rp-ftabs { flex: 1 0 100%; }
   .rp-ftabs-bar > .rp-search { flex: 1 1 0; margin-left: 0; }
+  .rp-listtable :is(td, th) { padding-inline: 6px 10px; }
+  .rp-listtable td:has(.rp-row-name) { min-width: 96px; }
   .rp-listtable :is(td, th):first-child { padding-left: 14px; }
   .rp-listtable :is(td, th):last-child { padding-right: 14px; }
 }
