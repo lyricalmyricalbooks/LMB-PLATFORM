@@ -1,78 +1,33 @@
-// Settings › Apps (platform plan 26.5): the press's apps in one place, like the big platforms' Apps page. Three tabs:
-//   Installed  each app with what it can see and change, Help and Remove
-//   App store  every listed app as a card, by category; Details shows the permissions before Add
-//   Activity   every change an app made or was refused, with the shop's reason (appRequests, read from this shop)
-// Installed and the store come through the platform's app store door (functions/appsLink.js); a shop without it shows
-// only Activity. Words are lean on purpose: one line per app, details on request.
-// QuickBooks is built in (Julian, 12 November 2026: it lives in the app store, not on a Settings page of its own): a
-// card in the store and, once connected, a row in Installed; Open shows its steps (BookkeepingSettings) on this page.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, Blocks, Calculator, ExternalLink, Megaphone, MessageCircle, Package, Palette, Store, Truck, type LucideIcon } from "lucide-react";
-import {
-  DataTable, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, StatusBadge, Tabs, TabPanel, useConfirm, type Column,
-} from "./riso/components";
-import { addAddress, appsApi, type ActivityRow, type AppPermission, type AppsApi, type InstalledApp, type StoreAnswer, type StoreApp } from "./appActivity";
+// Settings › Apps (Beta; redesigned 23 December 2026, plan https://claude.ai/artifact/Ev4i75Dea476eShACJqgri). Three tabs:
+//   App store   one suggestion, then every app as a card in its group (apps/StoreTab.tsx)
+//   Connected   every app that's on and how it's doing, the ones that need the owner first (apps/ConnectedTab.tsx)
+//   Activity    every change an app made or was refused, with the shop's reason (appRequests, read from this shop)
+// and a page for each app (apps/AppPage.tsx) at #settings/apps/<app>. Words and pictures: apps/catalog.ts. How each app is
+// doing: apps/states.ts. Payments, the web address and shipping rates aren't apps: they keep their own Settings pages.
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import toast from "react-hot-toast";
+import { DataTable, EmptyState, PageBadge, SecondaryButton, StatusBadge, TabPanel, Tabs, useConfirm, type Column } from "./riso/components";
+import { addAddress, appsApi, type ActivityRow, type AppsApi } from "./appActivity";
+import { adPixelsApi } from "./AdPixelsCard";
+import { clarityApi, clarityUrls, cleanClarityId } from "./clarityAdmin";
+import { cleanMetaPixelId, cleanPinterestTagId, cleanTiktokPixelId } from "../lib/adPixels";
 import { shopProfile } from "../../lib/shopProfile";
-import { BrandLogo, isBrandId } from "../components/brand/BrandLogo";
-import { ConnectionsCard } from "./ConnectionsCard";
+import { adminApi } from "./api";
+import { appEntry, type AppEntry } from "./apps/catalog";
+import { isConnected, useAppStates, type PublicIds, type QuickBooksStatus } from "./apps/states";
+import { StoreTab } from "./apps/StoreTab";
+import { ConnectedTab } from "./apps/ConnectedTab";
+import { AppPage, OtherAppPage, type AppActions } from "./apps/AppPage";
 import "./apps.css";
 
-type Tab = "installed" | "store" | "activity";
 /** The QuickBooks link, built into the store: its status (platform's bookkeeping link) and its steps. */
-type QuickBooksStatus = { enabled: boolean; connected?: boolean; companyName?: string | null };
 export type BuiltInQuickBooks = { status: () => Promise<QuickBooksStatus>; panel: ReactNode };
-type Load<T> = { state: "loading" } | { state: "ready"; value: T } | { state: "failed"; message: string; off?: boolean };
-
-/** Each category's picture and ink, so a card reads at a glance. */
-const CATEGORY_LOOK: Record<string, { icon: LucideIcon; ink: "a" | "b" | "c" | "d" }> = {
-  "orders-shipping": { icon: Truck, ink: "a" },
-  marketing: { icon: Megaphone, ink: "b" },
-  "customer-service": { icon: MessageCircle, ink: "d" },
-  accounting: { icon: Calculator, ink: "c" },
-  products: { icon: Package, ink: "a" },
-  website: { icon: Palette, ink: "b" },
-  "in-person": { icon: Store, ink: "d" },
-};
-
-/** The app's picture: the company's own logo for Colophon's apps that connect to one, else its category's. */
-export function AppTile({ category, brand, size = 48 }: { category: string; brand?: string; size?: number }) {
-  if (isBrandId(brand)) return <BrandLogo id={brand} size="lg" className="ap-logo" />;
-  const look = CATEGORY_LOOK[category] ?? { icon: Blocks, ink: "c" as const };
-  const Icon = look.icon;
-  return <span className="ap-tile" data-ink={look.ink} style={{ width: size, height: size }} aria-hidden="true"><Icon size={Math.round(size * 0.48)} /></span>;
-}
-
-/** The permissions in a few words each: "See" or "Change", and a tag on the ones with customers' personal details. */
-function PermissionList({ permissions }: { permissions: AppPermission[] }) {
-  return (
-    <ul className="ap-perms">
-      {permissions.map((p) => (
-        <li key={p.scope} data-change={p.scope.startsWith("write_") || undefined}>
-          <span>{p.words}</span>
-          {p.personal && <StatusBadge tone="warning" glyph={false}>Personal details</StatusBadge>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** A permission in two words for an installed app's row: "Changes orders", "Sees customers". */
-const SHORT: Record<string, string> = { shop: "shop details", products: "products", inventory: "stock", orders: "orders", customers: "customers", discounts: "discounts", content: "pages" };
-export const shortPermission = (scope: string) => `${scope.startsWith("write_") ? "Changes" : "Sees"} ${SHORT[scope.replace(/^(read|write)_/, "")] ?? scope}`;
-
-function PermissionChips({ permissions }: { permissions: AppPermission[] }) {
-  return (
-    <ul className="ap-chips" aria-label="What it can do">
-      {permissions.map((p) => <li key={p.scope} data-personal={p.personal || undefined} title={p.words}>{shortPermission(p.scope)}</li>)}
-    </ul>
-  );
-}
+type Tab = "apps" | "connected" | "activity";
 
 const when = (iso: string) => {
   const t = Date.parse(iso);
   return Number.isFinite(t) ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
 };
-
 const ACTIVITY_COLUMNS: Column<ActivityRow>[] = [
   { key: "app", header: "App", lead: true, render: (r) => r.app },
   { key: "what", header: "Change", render: (r) => (
@@ -86,232 +41,154 @@ const ACTIVITY_COLUMNS: Column<ActivityRow>[] = [
   { key: "when", header: "When", render: (r) => when(r.when) },
 ];
 
-function useLoad<T>(get: () => Promise<T>): [Load<T>, () => void] {
-  const [load, setLoad] = useState<Load<T>>({ state: "loading" });
-  const run = useCallback(() => {
-    setLoad({ state: "loading" });
-    get().then((value) => setLoad({ state: "ready", value }))
-      .catch((e: any) => setLoad({ state: "failed", message: e?.message || "Couldn't load this.", off: e?.code === "not_available" }));
-  }, [get]);
-  useEffect(run, [run]);
-  return [load, run];
+function Activity({ load }: { load: () => Promise<ActivityRow[]> }) {
+  const [rows, setRows] = useState<ActivityRow[] | null | "failed">(null);
+  const read = useCallback(() => { setRows(null); load().then(setRows, () => setRows("failed")); }, [load]);
+  useEffect(read, [read]);
+  if (rows === null) return <p className="rp-hint" role="status">Loading…</p>;
+  if (rows === "failed") return <EmptyState inline title="Couldn't load this" action={<SecondaryButton size="sm" onClick={read}>Try again</SecondaryButton>} />;
+  return (
+    <DataTable caption="App activity" rowKey={(r) => r.id} rows={rows} columns={ACTIVITY_COLUMNS} stackOnPhone
+      empty={<EmptyState inline title="No app activity yet" description="Changes your apps make show here." />} />
+  );
 }
 
-function Loaded<T>({ load, retry, children }: { load: Load<T>; retry: () => void; children: (value: T) => ReactNode }) {
-  if (load.state === "loading") return <p className="rp-hint" role="status">Loading…</p>;
-  if (load.state === "failed") {
-    return load.off
-      ? <EmptyState inline title="The app store opens soon" />
-      : <EmptyState inline title="Couldn't load this" description={load.message} action={<SecondaryButton size="sm" onClick={retry}>Try again</SecondaryButton>} />;
-  }
-  return <>{children(load.value)}</>;
+/** The IDs that live in the shop's own settings: how each is checked, and what to say when it isn't one. */
+const PUBLIC_ID: Record<keyof PublicIds, { clean: (v: string) => string; wrong: string }> = {
+  clarity: { clean: cleanClarityId, wrong: "That isn't a Clarity project ID. It's about 10 letters and digits." },
+  facebook: { clean: cleanMetaPixelId, wrong: "That isn't a pixel ID. It's a long number, as Meta shows it." },
+  pinterest: { clean: cleanPinterestTagId, wrong: "That isn't a tag ID. It's a long number, as Pinterest shows it." },
+  tiktok: { clean: cleanTiktokPixelId, wrong: "That isn't a pixel ID. It's capital letters and numbers, as TikTok shows it." },
+};
+const isPublicId = (id: string): id is keyof PublicIds => id in PUBLIC_ID;
+
+/** A photo of one of the shop's newest products, for the suggestion; none is fine. */
+function useProductPhoto(): string {
+  const [photo, setPhoto] = useState("");
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve().then(() => adminApi.getBooks(6)).then((books: any[]) => {
+      const url = books.map((b) => b?.photos?.[0]?.url || b?.photoUrl).find((u) => typeof u === "string" && u);
+      if (live && url) setPhoto(url);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return photo;
 }
 
-export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quickbooks, openQuickBooks = false, onQuickBooks, settings, servicesOnly = false, onOpenSettingsTab }: {
-  api?: Pick<AppsApi, "installed" | "store" | "remove" | "activity">; shopId?: string; quickbooks?: BuiltInQuickBooks;
-  /** QuickBooks open (the address says #settings/apps/quickbooks), and the page telling the address when it opens or closes. */
-  openQuickBooks?: boolean; onQuickBooks?: (open: boolean) => void;
-  settings?: Record<string, any> | null;
+export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quickbooks, open, onOpen, servicesOnly = false, onOpenSettingsTab }: {
+  api?: Pick<AppsApi, "installed" | "store" | "connections" | "remove" | "activity">; shopId?: string; quickbooks?: BuiltInQuickBooks;
+  /** The tab or app the address names (#settings/apps/<this>), and the page telling the address when it changes. */
+  open?: string; onOpen?: (id: string) => void;
   servicesOnly?: boolean;
   onOpenSettingsTab?: (tab: string, anchor?: string) => void;
 }) {
-  const [tab, setTab] = useState<Tab>("installed");
-  const [qbOpen, setQbOpenHere] = useState(openQuickBooks);
-  useEffect(() => setQbOpenHere(openQuickBooks), [openQuickBooks]);
-  const setQbOpen = (open: boolean) => { setQbOpenHere(open); onQuickBooks?.(open); };
-  const noQuickBooks = useCallback(async (): Promise<QuickBooksStatus> => ({ enabled: false }), []);
-  const [qb] = useLoad(quickbooks?.status ?? noQuickBooks);
-  const qbState = qb.state === "ready" ? qb.value : null;
-  const [installed, reloadInstalled] = useLoad(api.installed);
-  const [store, reloadStore] = useLoad(api.store);
-  const [activity, reloadActivity] = useLoad(api.activity);
-  const [details, setDetails] = useState<StoreApp | null>(null);
-  const [category, setCategory] = useState("all");
-  const [removing, setRemoving] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const [here, setHere] = useState(open || "apps");
+  useEffect(() => setHere(open || "apps"), [open]);
+  const go = (id: string) => {
+    setHere(id);
+    // Another maker's app has no address of its own.
+    if (id === "apps" || id === "connected" || id === "activity" || appEntry(id)) onOpen?.(id);
+    window.scrollTo?.({ top: 0 });
+  };
+  const { states, platform, ids, setIds, reloadPlatform, others, checking } = useAppStates({ api, quickbooks: quickbooks?.status, servicesOnly });
+  const photo = useProductPhoto();
   const [confirm, confirmDialog] = useConfirm();
 
-  const installedIds = useMemo(() => new Set(installed.state === "ready" ? installed.value.map((a) => a.appId) : []), [installed]);
-  const qbConnected = Boolean(qbState?.enabled && qbState.connected);
-  const installedCount = (installed.state === "ready" ? installed.value.length : 0) + (qbConnected ? 1 : 0);
-  const count = installedCount || undefined;
-
-  const remove = async (app: InstalledApp) => {
-    const yes = await confirm({ title: `Remove ${app.name}?`, message: "It stops working in your shop at once. You can add it again later.", confirmLabel: "Remove" });
-    if (!yes) return;
-    setRemoving(app.appId);
-    setNotice("");
-    try {
-      await api.remove(app.appId);
-      setNotice(`${app.name} was removed.`);
-      reloadInstalled();
-    } catch (e: any) {
-      setNotice(e?.message || "Couldn't remove it. Try again.");
-    } finally {
-      setRemoving(null);
-    }
+  const off = async (name: string, job: () => Promise<unknown>) => {
+    if (!await confirm({ title: `Disconnect ${name}?`, message: "It stops at once. You can connect it again any time.", confirmLabel: "Disconnect" })) return;
+    await job();
+    toast.success(`${name} is disconnected`);
   };
 
-  const addButton = (app: StoreApp, size: "sm" | "md" = "sm") => installedIds.has(app.appId)
-    ? <StatusBadge tone="success">Installed</StatusBadge>
-    : (
-      <PrimaryButton size={size} onClick={() => window.open(addAddress(app, shopId), "_blank", "noopener")} icon={<ExternalLink size={14} aria-hidden />}>
-        Add
-      </PrimaryButton>
-    );
+  const saveId = async (id: keyof PublicIds, value: string) => {
+    const now: PublicIds = ids ?? { clarity: "", ...(await adPixelsApi.load().then((a: { meta: string; pinterest: string; tiktok: string }) => ({ facebook: a.meta, pinterest: a.pinterest, tiktok: a.tiktok }))) };
+    const next = { ...now, [id]: value };
+    if (id === "clarity") await clarityApi.save(value);
+    else await adPixelsApi.save({ meta: next.facebook, pinterest: next.pinterest, tiktok: next.tiktok });
+    setIds(next);
+  };
 
-  if (quickbooks && qbOpen) {
+  const actionsOf = (entry: AppEntry): AppActions => {
+    const state = states[entry.id];
+    if (isPublicId(entry.id)) {
+      const id = entry.id;
+      return {
+        connect: async (values) => {
+          const value = PUBLIC_ID[id].clean(values.id ?? "");
+          if (!value) throw new Error(PUBLIC_ID[id].wrong);
+          await saveId(id, value);
+          toast.success(`${entry.name} is connected`);
+        },
+        disconnect: () => off(entry.name, () => saveId(id, "")),
+        ...(id === "clarity" && ids?.clarity ? { open: { label: "Open Clarity", outside: true, onClick: () => window.open(clarityUrls(ids.clarity).dashboard, "_blank", "noopener") } } : {}),
+      };
+    }
+    if (entry.id === "google") {
+      return { open: { label: isConnected(state) ? "Open Google settings" : "Continue with Google", onClick: () => onOpenSettingsTab?.("google") } };
+    }
+    if (entry.id === "googlesheets") {
+      // With Google's Drive part on, the sheet has its own page; until then that part is switched on in Google settings.
+      const ready = isConnected(state) && state?.status !== "fix";
+      return { open: { label: ready ? "Open your sheet" : "Open Google settings", onClick: () => { if (ready) window.location.hash = "#stockroom/sheets"; else onOpenSettingsTab?.("google"); } } };
+    }
+    if (entry.connect === "page") {
+      const app = state?.storeApp;
+      const installed = state?.installed;
+      return {
+        ...(app ? { open: { label: installed ? `Open ${entry.name} settings` : `Connect ${entry.name}`, outside: true, onClick: () => window.open(addAddress(app, shopId), "_blank", "noopener") } } : {}),
+        ...(installed ? { disconnect: () => off(entry.name, async () => { await api.remove(installed.appId); reloadPlatform(); }) } : {}),
+      };
+    }
+    return {};
+  };
+
+  const entry = appEntry(here);
+  if (entry) {
+    // A link to an app this shop isn't offered opens the store, never a half-empty page.
+    if (states[entry.id] || (entry.id === "quickbooks" && quickbooks)) {
+      const panel = entry.id === "quickbooks" && states.quickbooks && states.quickbooks.status !== "soon" && states.quickbooks.status !== "checking" ? quickbooks?.panel : undefined;
+      return (
+        <div className="ap">
+          <PageBadge beta />
+          <AppPage key={entry.id} entry={entry} state={states[entry.id]} actions={actionsOf(entry)} below={panel} onBack={() => go("apps")} />
+          {confirmDialog}
+        </div>
+      );
+    }
+    if (checking) return <div className="ap"><PageBadge beta /><p className="rp-hint" role="status">Loading…</p></div>;
+  }
+  const store = others.store.find((a) => a.appId === here);
+  const installed = others.installed.find((a) => a.appId === here);
+  if (store || installed) {
     return (
       <div className="ap">
-        <div><GhostButton size="sm" icon={<ArrowLeft size={14} aria-hidden />} onClick={() => setQbOpen(false)}>Apps</GhostButton></div>
-        {qbState && !qbState.enabled ? <EmptyState inline title="QuickBooks opens soon" /> : quickbooks.panel}
+        <PageBadge beta />
+        <OtherAppPage app={store ?? installed!} installed={Boolean(installed)} addAddress={store && addAddress(store, shopId)} onBack={() => go("apps")}
+          onRemove={async () => { await off((store ?? installed!).name, async () => { await api.remove(here); reloadPlatform(); }); }} />
+        {confirmDialog}
       </div>
     );
   }
 
-  /** QuickBooks's card in the store: Open when the link is on, Coming soon until then. */
-  const quickBooksCard = quickbooks && (
-    <li key="quickbooks" className="rp-card ap-card">
-      <div className="ap-card-head">
-        <AppTile category="accounting" brand="quickbooks" />
-        <div className="ap-card-title">
-          <p className="ap-name">QuickBooks</p>
-          <p className="ap-category">{store.state === "ready" ? store.value.categories.find((c) => c.id === "accounting")?.name ?? "Accounting" : "Accounting"}</p>
-        </div>
-      </div>
-      <p className="ap-tagline">Your sales, refunds and payouts go to QuickBooks each night.</p>
-      <div className="ap-card-foot">
-        {qbState?.enabled
-          ? <>{qbConnected ? <StatusBadge tone="success">Installed</StatusBadge> : <span />}<PrimaryButton size="sm" onClick={() => setQbOpen(true)}>{qbConnected ? "Manage" : "Open"}</PrimaryButton></>
-          : <StatusBadge tone="neutral" glyph={false}>{qb.state === "loading" ? "Checking…" : "Coming soon"}</StatusBadge>}
-      </div>
-    </li>
-  );
-
+  const tab: Tab = here === "connected" || here === "activity" ? here : "apps";
+  const count = Object.values(states).filter(isConnected).length + others.installed.length;
+  const failed = platform.state === "failed" && !platform.off;
   return (
     <div className="ap">
-      {onOpenSettingsTab && (
-        <ConnectionsCard
-          facts={{
-            settings,
-            installedAppIds: installedIds,
-            quickBooks: quickbooks ? (qbState ?? { enabled: false }) : null,
-            servicesOnly,
-          }}
-          onOpen={(item) => {
-            if (item.targetTab === "apps-quickbooks") setQbOpen(true);
-            else onOpenSettingsTab(item.targetTab, item.targetAnchor);
-          }}
-          onOpenStore={() => setTab("store")}
-        />
+      <PageBadge beta />
+      <Tabs variant="page" label="Apps" value={tab} onChange={(t: Tab) => go(t)}
+        tabs={[{ id: "apps", label: "App store" }, { id: "connected", label: "Connected", ...(count ? { count } : {}) }, { id: "activity", label: "Activity" }]} />
+      {failed && tab !== "activity" && (
+        <p className="ap-notice" role="alert">We couldn't check some of your apps just now. <button type="button" className="rp-link" onClick={reloadPlatform}>Try again</button></p>
       )}
-      <Tabs variant="page" label="Apps" value={tab} onChange={(t) => { setTab(t); if (t === "activity") reloadActivity(); }}
-        tabs={[{ id: "installed", label: "Installed", count }, { id: "store", label: "App store" }, { id: "activity", label: "Activity" }]} />
-      {notice && <p className="ap-notice" role="status">{notice}</p>}
-
-      <TabPanel tabId="installed" active={tab === "installed"}>
-        <Loaded load={installed} retry={reloadInstalled}>
-          {(apps) => apps.length === 0 && !qbConnected
-            ? (
-              <div className="ap-empty">
-                <EmptyState icon={<Blocks size={22} aria-hidden />} title="No apps yet" description="Apps add shipping, email and more to your shop."
-                  action={<PrimaryButton onClick={() => setTab("store")}>Browse the app store</PrimaryButton>} />
-              </div>
-            )
-            : (
-              <ul className="ap-list">
-                {qbConnected && (
-                  <li key="quickbooks" className="rp-card ap-row">
-                    <AppTile category="accounting" brand="quickbooks" />
-                    <div className="ap-row-main">
-                      <p className="ap-name">QuickBooks</p>
-                      <p className="ap-tagline">{qbState?.companyName || "Your sales go here each night."}</p>
-                    </div>
-                    <div className="ap-row-actions">
-                      <SecondaryButton size="sm" onClick={() => setQbOpen(true)}>Manage</SecondaryButton>
-                    </div>
-                  </li>
-                )}
-                {apps.map((app) => (
-                  <li key={app.appId} className="rp-card ap-row">
-                    <AppTile category={app.category} brand={app.brand} />
-                    <div className="ap-row-main">
-                      <p className="ap-name">{app.name}{app.testing && <StatusBadge tone="info" glyph={false}>Testing</StatusBadge>}</p>
-                      {app.tagline && <p className="ap-tagline">{app.tagline}</p>}
-                      <PermissionChips permissions={app.permissions} />
-                    </div>
-                    <div className="ap-row-actions">
-                      {app.supportEmail && <a className="rp-btn rp-btn-ghost rp-btn-sm" href={`mailto:${app.supportEmail}`}>Help</a>}
-                      <GhostButton size="sm" busy={removing === app.appId} onClick={() => remove(app)}>Remove</GhostButton>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-        </Loaded>
+      <TabPanel tabId="apps" active={tab === "apps"}>
+        <StoreTab states={states} others={others.store} installedIds={new Set(others.installed.map((a) => a.appId))} photo={photo} onOpen={go} onConnected={() => go("connected")} />
       </TabPanel>
-
-      <TabPanel tabId="store" active={tab === "store"}>
-        {quickBooksCard && store.state === "failed" && <ul className="ap-grid">{quickBooksCard}</ul>}
-        <Loaded load={store} retry={reloadStore}>
-          {({ apps, categories }: StoreAnswer) => {
-            const withQuickBooks = quickBooksCard && !categories.some((c) => c.id === "accounting") ? [...categories, { id: "accounting", name: "Accounting" }] : categories;
-            const used = withQuickBooks.filter((c) => apps.some((a) => a.category === c.id) || (quickBooksCard && c.id === "accounting"));
-            const shown = category === "all" ? apps : apps.filter((a) => a.category === category);
-            const showQuickBooks = quickBooksCard && (category === "all" || category === "accounting");
-            if (apps.length === 0 && !quickBooksCard) return <EmptyState inline title="No apps on the store yet" />;
-            return (
-              <div className="ap-store">
-                {used.length > 1 && (
-                  <Tabs label="Category" value={category} onChange={setCategory} tabs={[{ id: "all", label: "All" }, ...used.map((c) => ({ id: c.id, label: c.name }))]} />
-                )}
-                <ul className="ap-grid">
-                  {showQuickBooks && quickBooksCard}
-                  {shown.map((app) => (
-                    <li key={app.appId} className="rp-card ap-card">
-                      <div className="ap-card-head">
-                        <AppTile category={app.category} brand={app.brand} />
-                        <div className="ap-card-title">
-                          <p className="ap-name">{app.name}</p>
-                          <p className="ap-category">{app.categoryName}</p>
-                        </div>
-                      </div>
-                      <p className="ap-tagline">{app.tagline}</p>
-                      <div className="ap-card-foot">
-                        <SecondaryButton size="sm" onClick={() => setDetails(app)}>Details</SecondaryButton>
-                        {addButton(app)}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          }}
-        </Loaded>
+      <TabPanel tabId="connected" active={tab === "connected"}>
+        <ConnectedTab states={states} others={others.installed} checking={checking} onOpen={go} onStore={() => go("apps")} />
       </TabPanel>
-
-      <TabPanel tabId="activity" active={tab === "activity"}>
-        <Loaded load={activity} retry={reloadActivity}>
-          {(rows) => (
-            <DataTable caption="App activity" rowKey={(r) => r.id} rows={rows} columns={ACTIVITY_COLUMNS} stackOnPhone
-              empty={<EmptyState inline title="No app activity yet" description="Changes your apps make show here." />} />
-          )}
-        </Loaded>
-      </TabPanel>
-
-      <Dialog open={!!details} onClose={() => setDetails(null)} title={details?.name ?? ""} description={details?.categoryName}
-        footer={details ? <>{details.website && <a className="rp-btn rp-btn-ghost" href={details.website} target="_blank" rel="noopener noreferrer">Website</a>}{addButton(details, "md")}</> : null}>
-        {details && (
-          <div className="ap-details">
-            {details.tagline && <p className="ap-lead">{details.tagline}</p>}
-            {details.description && <p className="ap-description">{details.description}</p>}
-            <h3 className="ap-subtitle">It can</h3>
-            <PermissionList permissions={details.permissions} />
-            {details.blockName && <p className="rp-hint" data-app-offers-block="">Adds a block to your website, “{details.blockName}”: place it in Studio › Add section › Apps.</p>}
-            {details.supportEmail && <p className="rp-hint">Help: <a href={`mailto:${details.supportEmail}`}>{details.supportEmail}</a></p>}
-          </div>
-        )}
-      </Dialog>
+      <TabPanel tabId="activity" active={tab === "activity"}>{tab === "activity" && <Activity load={api.activity} />}</TabPanel>
       {confirmDialog}
     </div>
   );

@@ -22,6 +22,9 @@ const hmac = (root, label) => createHmac("sha256", String(root)).update(label, "
 
 /** The fixed id of one of Colophon's own apps (an app id like any other: app_ and 16 hex). */
 export const ownAppId = (name) => `app_${sha256(`colophon own app ${name}`).slice(0, 16)}`;
+/** Which of Colophon's own apps an id is, or null for another maker's. */
+export const ownAppNameOf = (appId) => OWN_NAMES.find((name) => ownAppId(name) === appId) ?? null;
+const OWN_NAMES = ["chitchats", "mailchimp", "klaviyo", "zapier"];
 /** Its secret, from the platform's root secret. */
 export const ownAppSecret = (root, name) => `cs_${hmac(root, `own app secret ${name}`).toString("hex")}`;
 /** The 32-byte key it seals presses' details with (services/payments/tokenSeal.js). */

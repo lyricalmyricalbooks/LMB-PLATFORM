@@ -6,24 +6,31 @@
 //   apps.installed               { apps: [{ appId, name, tagline, category, permissions, installedAt, supportEmail, website }] }
 //   apps.store  { category? }    { apps: [...store copy], categories: [{ id, name }] }
 //   apps.remove { appId, by }    { removed: true }   the app's key stops working at once; `by` is the admin's email
+//   apps.connections             { apps: { [our app]: { state, counts, count?, lastAt?, problem?, ... } } }  (services/connectors/states.js)
 //   shippo.*                     Connect Shippo (services/shippo/link.js), when `shippo` is passed in
 //
-//   createAppShopDoor({ registry, installs, makers, shippo? })  ->  shopCall(request)
+// Our own apps carry `own` (their short name) in both lists, so the shop can match them to its own pages.
+//
+//   createAppShopDoor({ registry, installs, makers, connections?, shippo? })  ->  shopCall(request)
 import { serviceKeyMatches } from "../email/http.js";
 import { SignupError } from "../../signup/signup.js";
+import { ownAppNameOf } from "./ownApps.js";
 
 const header = (headers, name) => {
   const found = Object.entries(headers ?? {}).find(([key]) => key.toLowerCase() === name);
   return typeof found?.[1] === "string" ? found[1] : "";
 };
 
-export function createAppShopDoor({ registry, installs, makers, shippo = null }) {
+export function createAppShopDoor({ registry, installs, makers, connections = null, shippo = null }) {
+  const named = (app) => { const own = ownAppNameOf(app.appId); return own ? { ...app, own } : app; };
   const OPS = {
-    "apps.installed": async (shopId) => ({ apps: await installs.installedOn(shopId) }),
+    "apps.installed": async (shopId) => ({ apps: (await installs.installedOn(shopId)).map(named) }),
+    "apps.connections": async (shopId) => ({ apps: connections ? await connections.statesFor(shopId) : {} }),
     "apps.store": async (_shopId, args) => {
       const category = typeof args.category === "string" ? args.category : undefined;
       const { categories } = makers.permissions();
-      return { ...(await makers.storeList({ category })), categories };
+      const list = await makers.storeList({ category });
+      return { ...list, apps: list.apps.map(named), categories };
     },
     "apps.remove": async (shopId, args) => {
       if (typeof args.appId !== "string" || !args.appId) throw new SignupError(400, "Pick an app.");

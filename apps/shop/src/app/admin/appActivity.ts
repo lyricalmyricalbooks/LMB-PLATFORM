@@ -46,9 +46,16 @@ export const appActivityApi = {
 // ── The store and the installed apps, through the platform's app store door (functions/appsLink.js) ──
 
 export type AppPermission = { scope: string; words: string; personal: boolean };
-export type InstalledApp = { appId: string; name: string; tagline: string; category: string; brand?: string; permissions: AppPermission[]; installedAt?: string; supportEmail: string; website: string; testing?: boolean };
-export type StoreApp = { appId: string; name: string; tagline: string; description: string; category: string; brand?: string; categoryName: string; permissions: AppPermission[]; supportEmail: string; website: string; installAddress: string; blockName?: string };
+/** `own`: the short name of one of Colophon's own apps (chitchats, mailchimp…), which apps/catalog.ts describes. */
+export type InstalledApp = { appId: string; own?: string; name: string; tagline: string; category: string; brand?: string; permissions: AppPermission[]; installedAt?: string; supportEmail: string; website: string; testing?: boolean };
+export type StoreApp = { appId: string; own?: string; name: string; tagline: string; description: string; category: string; brand?: string; categoryName: string; permissions: AppPermission[]; supportEmail: string; website: string; installAddress: string; blockName?: string };
 export type StoreAnswer = { apps: StoreApp[]; categories: Array<{ id: string; name: string }> };
+
+/** One app the platform connects for this shop, and how it's doing (services/connectors/states.js). */
+export type AppConnection = {
+  state: "off" | "choose" | "working" | "fix"; problem?: string; lastAt?: string | null; count?: number; counts?: "readers" | "orders";
+  account?: string; choice?: { id: string; name: string } | null; choices?: Array<{ id: string; name: string }>; secret?: string;
+};
 
 /** Where Add sends the press: the app's own start address with this shop, as the big platforms do. */
 export function addAddress(app: Pick<StoreApp, "installAddress" | "website">, shopId: string): string {
@@ -79,6 +86,8 @@ async function door(payload: Record<string, unknown>): Promise<any> {
 export const appsApi = {
   installed: async (): Promise<InstalledApp[]> => (await door({ step: "installed" })).apps ?? [],
   store: async (): Promise<StoreAnswer> => { const d = await door({ step: "store" }); return { apps: d.apps ?? [], categories: d.categories ?? [] }; },
+  /** Every app the platform can connect for this shop, by its short name. */
+  connections: async (): Promise<Record<string, AppConnection>> => (await door({ step: "connections" })).apps ?? {},
   remove: async (appId: string): Promise<void> => { await door({ step: "remove", appId }); },
   activity: () => appActivityApi.recent(),
 };

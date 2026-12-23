@@ -1872,7 +1872,7 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   const store = [
     { appId: "app_0000000000a1", name: "Parcel Pal", tagline: "Cheaper Canada Post labels, printed from your orders.", description: "Buy labels at business rates, print them in one go, and tracking goes on each order by itself.", category: "orders-shipping", categoryName: "Orders and shipping", supportEmail: "help@parcelpal.example", website: "https://parcelpal.example", installAddress: "https://parcelpal.example/start",
       permissions: perms([["read_shop", "See your shop's name, address and currency"], ["write_orders", "Add tracking and mark orders as sent", true]]) },
-    { appId: "app_0000000000b2", name: "Mailchimp", tagline: "Your customers and orders in Mailchimp, for newsletters.", description: "", category: "marketing", brand: "mailchimp", categoryName: "Marketing and email", supportEmail: "apps@yourpress.example", website: "https://mailchimp.com", installAddress: "https://yourpress.example/account/mailchimp.html",
+    { appId: "app_0000000000b2", own: "mailchimp", name: "Mailchimp", tagline: "Your customers and orders in Mailchimp, for newsletters.", description: "", category: "marketing", brand: "mailchimp", categoryName: "Marketing and email", supportEmail: "apps@yourpress.example", website: "https://mailchimp.com", installAddress: "https://yourpress.example/account/mailchimp.html",
       permissions: perms([["read_products", "See your products, prices and photos"], ["read_customers", "See your customers' names, emails and addresses", true]]) },
     { appId: "app_0000000000c3", name: "Zap Shelf", tagline: "Connect your shop to 6,000 other apps.", description: "", category: "other", categoryName: "Something else", supportEmail: "help@zapshelf.example", website: "https://zapshelf.example", installAddress: "",
       permissions: perms([["read_orders", "See your orders, what was in them and where they ship to", true], ["write_inventory", "Change how many of each product you have"]]) },
@@ -1880,7 +1880,15 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
       permissions: perms([["read_orders", "See your orders, what was in them and where they ship to", true]]) },
   ];
   const none = new URLSearchParams(location.search).get("apps") === "none";
-  let installed = none ? [] : [{ ...store[0], installedAt: "2026-11-02T10:00:00Z", installedBy: "owner@example.com" }, { ...store[1], installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com", testing: true }];
+  store.push({ appId: "app_0000000000e5", own: "chitchats", name: "Chit Chats", tagline: "Cheaper Canadian postage.", description: "", category: "orders-shipping", categoryName: "Orders and shipping", supportEmail: "apps@yourpress.example", website: "https://chitchats.com/", installAddress: "https://yourpress.example/account/chitchats.html", permissions: perms([["write_orders", "Add tracking and mark orders as sent", true]]) } as any);
+  // How the platform's connections are doing: ?appfix=1 has one that needs the owner.
+  const fix = new URLSearchParams(location.search).get("appfix") === "1";
+  const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+  appsApi.connections = async () => (none ? { mailchimp: { state: "off" } } : {
+    mailchimp: { state: "working", counts: "readers", count: 214, lastAt: minutesAgo(12), choice: { id: "l1", name: "Shop readers" } },
+    chitchats: fix ? { state: "fix", counts: "orders", problem: "Chit Chats didn't accept your access token. Connect it again." } : { state: "working", counts: "orders", count: 3, lastAt: minutesAgo(190) },
+  }) as any;
+  let installed = none ? [] : [{ ...store[0], installedAt: "2026-11-02T10:00:00Z", installedBy: "owner@example.com" }, { ...store[1], installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com", testing: true }, { ...store.at(-1)!, installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com" }];
   const categories = [["orders-shipping", "Orders and shipping"], ["marketing", "Marketing and email"], ["accounting", "Accounting and taxes"], ["other", "Something else"]].map(([id, name]) => ({ id, name }));
   appsApi.installed = async () => installed as any;
   appsApi.store = async () => ({ apps: store, categories });

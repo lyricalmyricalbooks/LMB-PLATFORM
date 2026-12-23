@@ -1,0 +1,154 @@
+// How every app on the Apps page is doing (23 December 2026): connected and working, needing the owner, not connected, or
+// not ready yet. Each kind of app keeps its own record: the platform's connections (`apps.connections` on the store door),
+// the Google link, the IDs in settings/website, and QuickBooks. This is the one place that reads them all, so the store
+// cards, the Connected list and an app's own page always agree.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { adPixelsApi } from "../AdPixelsCard";
+import { clarityApi } from "../clarityAdmin";
+import { useGoogleConnect, type GoogleStatus } from "../googleConnect";
+import { combinedAdmin } from "../combined";
+import { CATALOG, type AppEntry } from "./catalog";
+import type { AppId } from "./appIds";
+import type { AppConnection, AppsApi, InstalledApp, StoreApp } from "../appActivity";
+
+export type AppStatus = "checking" | "off" | "soon" | "choose" | "working" | "fix";
+export type AppState = { status: AppStatus; words?: string; connection?: AppConnection; storeApp?: StoreApp; installed?: InstalledApp };
+export type AppStates = Partial<Record<AppId, AppState>>;
+export type QuickBooksStatus = { enabled: boolean; connected?: boolean; companyName?: string | null };
+
+type Load<T> = { state: "loading" } | { state: "ready"; value: T } | { state: "failed"; off: boolean };
+export type PlatformAnswer = { store: StoreApp[]; installed: InstalledApp[]; connections: Record<string, AppConnection> };
+export type PublicIds = { clarity: string; facebook: string; pinterest: string; tiktok: string };
+
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+/** "12 minutes ago", "yesterday"; the date once it's over a week old. */
+export function ago(iso: string | null | undefined, now = Date.now()): string {
+  const t = Date.parse(iso ?? "");
+  if (!Number.isFinite(t)) return "";
+  const minutes = Math.max(0, Math.round((now - t) / 60_000));
+  if (minutes < 2) return "just now";
+  if (minutes < 60) return `${minutes} minutes ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return hours === 1 ? "an hour ago" : `${hours} hours ago`;
+  const days = Math.round(hours / 24);
+  if (days === 1) return "yesterday";
+  if (days < 8) return `${days} days ago`;
+  return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** A platform connection's own line: what it has sent and when, or what's wrong. */
+export function connectionWords(c: AppConnection): string {
+  if (c.state === "fix") return c.problem || "It stopped working. Connect it again.";
+  const last = ago(c.lastAt);
+  const readers = c.counts === "readers";
+  if (typeof c.count === "number" && c.count > 0) {
+    const what = readers ? plural(c.count, "reader", "readers") : plural(c.count, "order", "orders");
+    return last ? `${what}, last sent ${last}` : what;
+  }
+  if (c.state === "choose") return "One more step: choose where they go";
+  return readers ? "Ready for your next reader" : "Ready for your next order";
+}
+
+export function googleState(mode: string, status: GoogleStatus | null): { google: AppState | null; sheets: AppState | null } {
+  if (mode === "loading") return { google: { status: "checking" }, sheets: { status: "checking" } };
+  // A shop that isn't run by Colophon keeps its older Google cards on the Google page, with no one sign-in to read.
+  if (mode === "own") return { google: { status: "off" }, sheets: null };
+  if (mode === "error" || !status?.enabled) return { google: null, sheets: null };
+  if (!status.connected) return { google: { status: "off" }, sheets: { status: "off" } };
+  const drive = status.extrasChosen?.includes("drive");
+  const again = "Sign in again to carry on";
+  const sent = ago(status.sheet?.writtenAt);
+  return {
+    google: status.needsReconnect ? { status: "fix", words: again } : { status: "working", words: status.accountEmail || undefined },
+    sheets: !drive ? { status: "off" }
+      : status.needsReconnect ? { status: "fix", words: again }
+        : status.sheet?.url ? { status: "working", words: sent ? `Last sent ${sent}` : undefined } : { status: "off" },
+  };
+}
+
+/** Every app's state from what was read. An app with no entry isn't offered in this shop. */
+export function appStates({ platform, google, ids, quickbooks, parcels, stockroom }: {
+  platform: Load<PlatformAnswer>; google: ReturnType<typeof googleState>; ids: Load<PublicIds>; quickbooks: Load<QuickBooksStatus> | null; parcels: boolean; stockroom: boolean;
+}): AppStates {
+  const out: AppStates = {};
+  const put = (id: AppId, state: AppState | null) => { if (state) out[id] = state; };
+  put("google", google.google);
+  if (stockroom) put("googlesheets", google.sheets);
+  for (const id of ["clarity", "facebook", "pinterest", "tiktok"] as const) {
+    put(id, ids.state === "loading" ? { status: "checking" } : ids.state === "failed" ? { status: "off" } : { status: ids.value[id] ? "working" : "off" });
+  }
+  if (quickbooks) {
+    put("quickbooks", quickbooks.state === "loading" ? { status: "checking" }
+      : quickbooks.state === "ready" && quickbooks.value.enabled
+        ? quickbooks.value.connected ? { status: "working", words: quickbooks.value.companyName || undefined } : { status: "off" }
+        : { status: "soon" });
+  }
+  if (platform.state === "ready") {
+    const { store, installed, connections } = platform.value;
+    for (const entry of CATALOG) {
+      if (entry.connect === "page") {
+        const storeApp = store.find((a) => a.own === entry.id);
+        const mine = installed.find((a) => a.own === entry.id);
+        const connection = connections[entry.id];
+        const base = { ...(storeApp ? { storeApp } : {}), ...(mine ? { installed: mine } : {}), ...(connection ? { connection } : {}) };
+        if (connection && connection.state !== "off") put(entry.id, { ...base, status: statusOf(connection), words: connectionWords(connection) });
+        else if (mine) put(entry.id, { ...base, status: entry.id === "zapier" ? "working" : "fix", words: entry.id === "zapier" ? "Your Zaps can use your shop" : "One more step: finish connecting" });
+        else if (storeApp) put(entry.id, { ...base, status: "off" });
+        else if (entry.soon) put(entry.id, { status: "soon" });
+      } else if (entry.connect === "paste" && connections[entry.id]) {
+        const connection = connections[entry.id];
+        put(entry.id, { status: statusOf(connection), connection, ...(connection.state === "off" ? {} : { words: connectionWords(connection) }) });
+      }
+    }
+  } else if (platform.state === "loading") {
+    for (const entry of CATALOG) if (entry.connect === "page" && entry.soon) put(entry.id, { status: "soon" });
+  }
+  if (!parcels) for (const entry of CATALOG) if (entry.parcels) delete out[entry.id];
+  return out;
+}
+const statusOf = (c: AppConnection): AppStatus => (c.state === "off" ? "off" : c.state === "choose" ? "choose" : c.state === "fix" ? "fix" : "working");
+
+export const isConnected = (s: AppState | undefined) => s?.status === "working" || s?.status === "fix" || s?.status === "choose";
+export const needsOwner = (s: AppState | undefined) => s?.status === "fix" || s?.status === "choose";
+
+/** Another maker's apps: on the store or installed, and not one of ours. */
+export const otherApps = <T extends { own?: string }>(apps: T[]) => apps.filter((a) => !CATALOG.some((e: AppEntry) => e.id === a.own));
+
+function useRead<T>(read: () => Promise<T>): [Load<T>, () => void, (value: T) => void] {
+  const [load, setLoad] = useState<Load<T>>({ state: "loading" });
+  const run = useCallback(() => {
+    read().then((value) => setLoad({ state: "ready", value }), (e: any) => setLoad({ state: "failed", off: e?.code === "not_available" }));
+  }, [read]);
+  useEffect(run, [run]);
+  return [load, run, (value) => setLoad({ state: "ready", value })];
+}
+
+const readIds = async (): Promise<PublicIds> => {
+  const [clarity, ads] = await Promise.all([clarityApi.load(), adPixelsApi.load()]);
+  return { clarity, facebook: ads.meta, pinterest: ads.pinterest, tiktok: ads.tiktok };
+};
+
+export function useAppStates({ api, quickbooks, servicesOnly }: {
+  api: Pick<AppsApi, "installed" | "store" | "connections">; quickbooks?: () => Promise<QuickBooksStatus>; servicesOnly: boolean;
+}) {
+  const readPlatform = useCallback(async (): Promise<PlatformAnswer> => {
+    const [store, installed, connections] = await Promise.all([api.store(), api.installed(), api.connections()]);
+    return { store: store.apps, installed, connections };
+  }, [api]);
+  const noQuickBooks = useCallback(async (): Promise<QuickBooksStatus> => ({ enabled: false }), []);
+  const [platform, reloadPlatform] = useRead(readPlatform);
+  const [ids, , setIds] = useRead(readIds);
+  const [qb] = useRead(quickbooks ?? noQuickBooks);
+  const google = useGoogleConnect();
+  const hasQuickBooks = Boolean(quickbooks);
+  const states = useMemo(
+    () => appStates({ platform, google: googleState(google.mode, google.status), ids, quickbooks: hasQuickBooks ? qb : null, parcels: !servicesOnly, stockroom: combinedAdmin() }),
+    [platform, google.mode, google.status, ids, qb, hasQuickBooks, servicesOnly],
+  );
+  return {
+    states, platform, ids: ids.state === "ready" ? ids.value : null, setIds, reloadPlatform,
+    others: platform.state === "ready" ? { store: otherApps(platform.value.store), installed: otherApps(platform.value.installed) } : { store: [], installed: [] },
+    checking: platform.state === "loading" || google.mode === "loading" || ids.state === "loading",
+  };
+}

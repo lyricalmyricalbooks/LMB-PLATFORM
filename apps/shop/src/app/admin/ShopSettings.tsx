@@ -167,14 +167,13 @@ export function ShopSettings({
           {activeTab === "google" && <OwnerOnlyNote what="the Google connection" />}
           {activeTab === "google" && <GoogleSettings />}
           {activeTab === "google" && <VisitorsSettings />}
-          {/* QuickBooks is an app now: #settings/apps/quickbooks (and the old #settings/bookkeeping) opens it here. */}
+          {/* Every app has its own address: #settings/apps/<app> (QuickBooks's old #settings/bookkeeping opens it too). */}
           {activeTab === "apps" && <OwnerOnlyNote what="which apps are connected" />}
           {activeTab === "apps" && (
             <AppsSettings
-              openQuickBooks={subTab === "quickbooks"}
-              onQuickBooks={(open) => onSubTabChange?.(open ? "quickbooks" : "apps")}
+              open={subTab}
+              onOpen={(id) => onSubTabChange?.(id === "apps" ? undefined : id)}
               quickbooks={{ status: quickBooksStatus, panel: <BookkeepingSettings taxRates={settings.taxes?.rates || []} /> }}
-              settings={settings}
               servicesOnly={shopSells === "services" && !settings.sellsProducts}
               onOpenSettingsTab={(tab, anchor) => {
                 setActiveTab(tab);
@@ -182,7 +181,7 @@ export function ShopSettings({
               }}
             />
           )}
-          {activeTab === "apps" && <OwnAccountOnly><SettingsAnchor id="gs-ai"><AiWriterCard /></SettingsAnchor></OwnAccountOnly>}
+          {activeTab === "apps" && !subTab && <OwnAccountOnly><SettingsAnchor id="gs-ai"><AiWriterCard /></SettingsAnchor></OwnAccountOnly>}
           {activeTab === "data" && <YourDataSettings />}
           {(activeTab === "plan" || activeTab === "billing") && <div className="rp-stack" style={{ gap: 24 }}><PlanSettings /><BillingSettings /></div>}
           {activeTab === "move" && <MoveShopPage />}

@@ -1,0 +1,277 @@
+// The app store's own words (23 December 2026, plan https://claude.ai/artifact/Ev4i75Dea476eShACJqgri): every app that works
+// with a Colophon shop, what it does in one line, its three-step picture, how to connect it, what it gets and what it
+// never gets. Apps from other makers bring their own words through the store door and join the last group.
+//
+// An app shows only when it can really be connected: the platform names the ones it can (states.ts). `soon` apps wait in
+// the "Opening soon" strip until then.
+import type { BrandId } from "../../components/brand/BrandLogo";
+import type { AppId } from "./appIds";
+
+export type AppGroup = "email" | "orders" | "website" | "ads" | "else";
+export const GROUPS: Array<{ id: AppGroup; title: string; filter: string }> = [
+  { id: "email", title: "Email and messages", filter: "Email" },
+  { id: "orders", title: "Orders and parcels", filter: "Orders" },
+  { id: "website", title: "Your website", filter: "Website" },
+  { id: "ads", title: "Ads", filter: "Ads" },
+  { id: "else", title: "Everything else", filter: "More" },
+];
+
+/** A company whose logo we may not draw gets its first letter on one of the look's tiles. */
+export type AppLook = { brand: BrandId } | { letter: string; ink: "mint" | "apricot" | "sky" | "lilac" | "black" };
+export type FlowPicture = "shopper" | "app" | "mail" | "parcel" | "chat" | "chart" | "sheet" | "bolt";
+export type AppStep = { text: string; open?: { label: string; url: string } };
+export type AppField = { key: string; label: string; placeholder: string; secret?: boolean; hint?: string };
+
+export type AppEntry = {
+  id: AppId;
+  name: string;
+  look: AppLook;
+  group: AppGroup;
+  /** Under the name on its page. */
+  kind: string;
+  /** The card's one line. */
+  line: string;
+  /** The page's opening sentence. */
+  lead: string;
+  /** The suggestion tile's words, for the few apps it can suggest. */
+  pitch?: string;
+  flow: [FlowPicture, string, string][];
+  gets: string[];
+  never: string[];
+  cost: string;
+  /**
+   * How it connects: "paste" (a form here), "settings" (its own page elsewhere in the admin), "page" (the platform's
+   * connect page, with a permission step) or "here" (its steps are drawn on this page, QuickBooks).
+   */
+  connect: "paste" | "settings" | "page" | "here";
+  steps: AppStep[];
+  fields?: AppField[];
+  /** The second question once connected ("Which list?"). */
+  choose?: string;
+  /** "Send a test" says what it sends. */
+  test?: string;
+  /** Only for shops that send parcels. */
+  parcels?: boolean;
+  /** New, not yet tried with a real account. */
+  beta?: boolean;
+  /** Waits in Opening soon while it can't connect; the others stay hidden. */
+  soon?: boolean;
+};
+
+const NOTHING_EXTRA = "Nothing extra from Colophon.";
+
+export const CATALOG: AppEntry[] = [
+  {
+    id: "klaviyo", name: "Klaviyo", look: { letter: "K", ink: "lilac" }, group: "email", kind: "Email and newsletters", beta: true,
+    line: "Readers and what they buy, for emails that send themselves",
+    lead: "Welcome new readers, thank buyers and win people back, without writing each email.",
+    pitch: "Write to your readers with Klaviyo",
+    flow: [["shopper", "A reader buys something", "Your shop"], ["app", "Their order reaches Klaviyo", "A few minutes later"], ["mail", "Your thank-you email goes out", "Written once, by you"]],
+    gets: ["Readers who said yes to your newsletter", "What those readers bought, and when"],
+    never: ["Card details", "Buyers who didn't join your newsletter"],
+    cost: `${NOTHING_EXTRA} Klaviyo has its own plans.`,
+    connect: "paste", choose: "Which Klaviyo list should your readers join?",
+    steps: [{ text: "Open this page in Klaviyo and sign in", open: { label: "Open Klaviyo", url: "https://www.klaviyo.com/settings/account/api-keys" } }, { text: "Choose Create private, pick full access, and copy the code that starts with pk_" }, { text: "Paste it here" }],
+    fields: [{ key: "key", label: "Klaviyo private code", placeholder: "pk_…", secret: true }],
+  },
+  {
+    id: "mailerlite", name: "MailerLite", look: { letter: "M", ink: "mint" }, group: "email", kind: "Email and newsletters", beta: true,
+    line: "Your newsletter readers, kept up to date",
+    lead: "Write your newsletter in MailerLite. New readers arrive by themselves, and people who leave are left alone everywhere.",
+    pitch: "Send your newsletter with MailerLite",
+    flow: [["shopper", "Someone joins your newsletter", "Your shop"], ["app", "They appear in MailerLite", "Within half an hour"], ["mail", "Your next newsletter reaches them", "Sent by you"]],
+    gets: ["Readers who said yes to your newsletter"],
+    never: ["Card details", "Orders", "Buyers who didn't join your newsletter"],
+    cost: `${NOTHING_EXTRA} MailerLite has its own plans.`,
+    connect: "paste", choose: "Which MailerLite group should your readers join?",
+    steps: [{ text: "Open this page in MailerLite and sign in", open: { label: "Open MailerLite", url: "https://dashboard.mailerlite.com/integrations/api" } }, { text: "Generate a new token and copy it" }, { text: "Paste it here" }],
+    fields: [{ key: "key", label: "MailerLite token", placeholder: "eyJ…", secret: true }],
+  },
+  {
+    id: "mailchimp", name: "Mailchimp", look: { brand: "mailchimp" }, group: "email", kind: "Email and newsletters", soon: true,
+    line: "Your newsletter readers in your Mailchimp audience",
+    lead: "Write your newsletter in Mailchimp. New readers arrive by themselves, and people who leave are left alone everywhere.",
+    flow: [["shopper", "Someone joins your newsletter", "Your shop"], ["app", "They appear in Mailchimp", "Within half an hour"], ["mail", "Your next newsletter reaches them", "Sent by you"]],
+    gets: ["Readers who said yes to your newsletter", "Which of them bought something, as a tag"],
+    never: ["Card details", "Buyers who didn't join your newsletter"],
+    cost: `${NOTHING_EXTRA} Mailchimp has its own plans.`,
+    connect: "page", steps: [{ text: "Say yes to what it can see" }, { text: "Sign in to Mailchimp" }, { text: "Pick your audience" }],
+  },
+  {
+    id: "discord", name: "Discord", look: { brand: "discord" }, group: "email", kind: "Team messages", beta: true,
+    line: "A message in your channel for each new order",
+    lead: "Your team sees every new order the moment it comes in, in the channel you already use.",
+    flow: [["shopper", "A shopper buys something", "Your shop"], ["app", "Discord gets a short message", "A minute or so later"], ["chat", "Your team knows what to pack", "Order number, items and total"]],
+    gets: ["The order number", "What was bought and the total"],
+    never: ["Your customer's name, email or address", "Card details"],
+    cost: `${NOTHING_EXTRA} Discord is free.`,
+    connect: "paste", test: "Sends a hello to your channel.",
+    steps: [{ text: "In Discord, open your channel's settings, then Integrations", open: { label: "Open Discord", url: "https://discord.com/channels/@me" } }, { text: "Pick the first choice there, make a new one and copy its address" }, { text: "Paste it here" }],
+    fields: [{ key: "address", label: "Discord channel address", placeholder: "https://discord.com/api/webhooks/…", secret: true }],
+  },
+  {
+    id: "chitchats", name: "Chit Chats", look: { letter: "C", ink: "sky" }, group: "orders", kind: "Shipping in Canada", parcels: true,
+    line: "Cheaper Canadian postage, tracking comes back",
+    lead: "Paid orders appear in Chit Chats, ready for postage. Once a parcel is on its way, your customer gets their tracking.",
+    pitch: "Pay less for postage with Chit Chats",
+    flow: [["shopper", "An order is paid", "Your shop"], ["parcel", "You print its label", "In Chit Chats"], ["mail", "Your customer gets tracking", "By itself"]],
+    gets: ["Where each paid order ships to", "What's in the parcel and its value"],
+    never: ["Card details", "Pickup and digital orders"],
+    cost: `${NOTHING_EXTRA} You pay Chit Chats for postage.`,
+    connect: "page", steps: [{ text: "Say yes to what it can see" }, { text: "Paste your Chit Chats details" }, { text: "Set your usual parcel" }],
+  },
+  {
+    id: "stallion", name: "Stallion Express", look: { letter: "S", ink: "apricot" }, group: "orders", kind: "Shipping in Canada", parcels: true, beta: true,
+    line: "Paid orders ready to label, tracking comes back",
+    lead: "Paid orders appear in Stallion, ready for a label. Once you've bought it, your customer gets their tracking.",
+    flow: [["shopper", "An order is paid", "Your shop"], ["parcel", "You buy its label", "In Stallion"], ["mail", "Your customer gets tracking", "By itself"]],
+    gets: ["Where each paid order ships to", "What's in the parcel and its value"],
+    never: ["Card details", "Pickup and digital orders"],
+    cost: `${NOTHING_EXTRA} You pay Stallion for postage.`,
+    connect: "paste",
+    steps: [{ text: "In Stallion, open your account settings and find your access token", open: { label: "Open Stallion", url: "https://ship.stallionexpress.ca/" } }, { text: "Copy the token" }, { text: "Paste it here" }],
+    fields: [{ key: "key", label: "Stallion token", placeholder: "Your token", secret: true }],
+  },
+  {
+    id: "googlesheets", name: "Google Sheets", look: { brand: "googlesheets" }, group: "orders", kind: "Your own spreadsheet", parcels: true,
+    line: "Your stock, sales and costs in a spreadsheet",
+    lead: "Your stock, sales and costs in a sheet you own, ready to sort, share or print.",
+    pitch: "Keep every sale in your own Google Sheet",
+    flow: [["shopper", "You make a sale", "Online or in person"], ["sheet", "It's added to your sheet", "In your own Google Drive"], ["chart", "You sort, share or print it", "However you like"]],
+    gets: ["Your stock list", "Your sales and costs"],
+    never: ["Card details", "A way to change your stock"],
+    cost: `${NOTHING_EXTRA} A Google account is free.`,
+    connect: "settings", steps: [{ text: "Sign in with Google once" }, { text: "Switch on Your Google Drive" }, { text: "Press Make my sheet" }],
+  },
+  {
+    id: "tawk", name: "tawk.to", look: { letter: "t", ink: "mint" }, group: "website", kind: "Live chat", beta: true,
+    line: "Chat with shoppers while they look around",
+    lead: "Answer a shopper's question while they're still deciding, from your computer or phone.",
+    pitch: "Answer shoppers while they browse",
+    flow: [["shopper", "A shopper has a question", "On your website"], ["chat", "It pops up on your phone", "In the tawk.to app"], ["app", "You answer in the chat", "They never leave the page"]],
+    gets: ["The page a shopper is on", "What they type in the chat"],
+    never: ["Shoppers who said no to cookies", "Anything at checkout"],
+    cost: `${NOTHING_EXTRA} tawk.to is free.`,
+    connect: "paste",
+    steps: [{ text: "In tawk.to, open Administration, then Chat widget", open: { label: "Open tawk.to", url: "https://dashboard.tawk.to/" } }, { text: "Copy the direct chat link" }, { text: "Paste it here" }],
+    fields: [{ key: "link", label: "Direct chat link", placeholder: "https://tawk.to/chat/…" }],
+  },
+  {
+    id: "google", name: "Google", look: { brand: "google" }, group: "website", kind: "Search, Shopping and visitors",
+    line: "Search listings and visitor numbers",
+    lead: "Be found in Google search, list your products for free and see how many people visit.",
+    pitch: "Be found on Google",
+    flow: [["app", "Google learns about your shop", "One sign-in"], ["shopper", "People find you in search", "And in free Shopping listings"], ["chart", "You see who visited", "On your Overview"]],
+    gets: ["Your products, prices and photos", "Visits, from people who agree"],
+    never: ["Card details", "Your customers' names or addresses"],
+    cost: `${NOTHING_EXTRA} Google's listings and visitor numbers are free.`,
+    connect: "settings", steps: [{ text: "Sign in with Google" }, { text: "Say yes to what it can do" }, { text: "Come back here, it does the rest" }],
+  },
+  {
+    id: "clarity", name: "Microsoft Clarity", look: { letter: "C", ink: "sky" }, group: "website", kind: "Visitor recordings",
+    line: "Watch where shoppers click and get stuck",
+    lead: "Replays and heatmaps of real visits, so you can see where people get stuck.",
+    flow: [["shopper", "A shopper looks around", "Your website"], ["app", "Clarity records the visit", "Never your checkout"], ["chart", "You see where they got stuck", "About two hours later"]],
+    gets: ["Clicks and scrolls, from people who agree"],
+    never: ["Checkout, account and order pages"],
+    cost: `${NOTHING_EXTRA} Clarity is free.`,
+    connect: "paste",
+    steps: [{ text: "In Clarity, choose New project and give your shop's address", open: { label: "Open Clarity", url: "https://clarity.microsoft.com/" } }, { text: "Under Settings, choose Masking, then Strict" }, { text: "Copy the project ID from Settings, then Overview, and paste it here" }],
+    fields: [{ key: "id", label: "Clarity project ID", placeholder: "abc12def34" }],
+  },
+  {
+    id: "facebook", name: "Facebook and Instagram ads", look: { brand: "facebook" }, group: "ads", kind: "Ad results",
+    line: "See which ads led to a sale",
+    lead: "Find out which Facebook and Instagram ads bring buyers, so you only pay for the ones that work.",
+    flow: [["shopper", "Someone taps your ad", "Facebook or Instagram"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that ad", "In Meta Ads Manager"]],
+    gets: ["Visits and sales, from people who agree"],
+    never: ["Names, emails or addresses", "Shoppers who said no to cookies"],
+    cost: `${NOTHING_EXTRA} You pay Meta only for ads you run.`,
+    connect: "paste",
+    steps: [{ text: "In Meta Events Manager, open your pixel", open: { label: "Open Meta", url: "https://business.facebook.com/events_manager2" } }, { text: "Copy its ID, a long number" }, { text: "Paste it here" }],
+    fields: [{ key: "id", label: "Pixel ID", placeholder: "1234567890123456" }],
+  },
+  {
+    id: "pinterest", name: "Pinterest ads", look: { brand: "pinterest" }, group: "ads", kind: "Ad results",
+    line: "See which pins led to a sale",
+    lead: "Find out which pins bring buyers, so you only pay for the ones that work.",
+    flow: [["shopper", "Someone taps your pin", "Pinterest"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that pin", "In Pinterest Ads"]],
+    gets: ["Visits and sales, from people who agree"],
+    never: ["Names, emails or addresses", "Shoppers who said no to cookies"],
+    cost: `${NOTHING_EXTRA} You pay Pinterest only for ads you run.`,
+    connect: "paste",
+    steps: [{ text: "In Pinterest Ads, open Conversions, then Tag manager", open: { label: "Open Pinterest", url: "https://ads.pinterest.com/" } }, { text: "Copy the tag ID, a long number" }, { text: "Paste it here" }],
+    fields: [{ key: "id", label: "Tag ID", placeholder: "2612345678901" }],
+  },
+  {
+    id: "tiktok", name: "TikTok ads", look: { brand: "tiktok" }, group: "ads", kind: "Ad results",
+    line: "See which videos led to a sale",
+    lead: "Find out which videos bring buyers, so you only pay for the ones that work.",
+    flow: [["shopper", "Someone taps your video", "TikTok"], ["app", "They buy in your shop", "After saying yes to cookies"], ["chart", "The sale is counted for that video", "In TikTok Ads Manager"]],
+    gets: ["Visits and sales, from people who agree"],
+    never: ["Names, emails or addresses", "Shoppers who said no to cookies"],
+    cost: `${NOTHING_EXTRA} You pay TikTok only for ads you run.`,
+    connect: "paste",
+    steps: [{ text: "In TikTok Events Manager, open Web events", open: { label: "Open TikTok", url: "https://ads.tiktok.com/" } }, { text: "Copy the pixel ID, capital letters and numbers" }, { text: "Paste it here" }],
+    fields: [{ key: "id", label: "Pixel ID", placeholder: "C4ABCD1234EFGH5678IJ" }],
+  },
+  {
+    id: "make", name: "Make", look: { brand: "make" }, group: "else", kind: "Link your apps together", beta: true,
+    line: "New orders start any of your Make scenarios",
+    lead: "When an order is paid, Make can write an invoice, message your printer, or do anything else you've set up.",
+    flow: [["shopper", "An order is paid", "Your shop"], ["app", "Make starts your scenario", "A minute or so later"], ["bolt", "It does the rest", "In thousands of apps"]],
+    gets: ["Each paid order: what was bought and the total", "Your customer's name, email and address"],
+    never: ["Card details", "A way to change your shop"],
+    cost: `${NOTHING_EXTRA} Make has its own plans.`,
+    connect: "paste", test: "Sends a made-up order, so Make can learn its shape.",
+    steps: [{ text: "In Make, start a new scenario that begins when something is sent to it", open: { label: "Open Make", url: "https://www.make.com/en/login" } }, { text: "Add one and copy its address" }, { text: "Paste it here" }],
+    fields: [{ key: "address", label: "Make address", placeholder: "https://hook.eu2.make.com/…", secret: true }],
+  },
+  {
+    id: "zapier", name: "Zapier", look: { brand: "zapier" }, group: "else", kind: "Link your apps together", soon: true,
+    line: "Link your shop to thousands of other apps",
+    lead: "New orders, readers and product changes can start a Zap, with no code.",
+    flow: [["shopper", "An order is paid", "Your shop"], ["app", "Zapier starts your Zap", "A minute or so later"], ["bolt", "It does the rest", "In thousands of apps"]],
+    gets: ["The orders, readers and products your Zaps ask for"],
+    never: ["Card details"],
+    cost: `${NOTHING_EXTRA} Zapier has its own plans.`,
+    connect: "page", steps: [{ text: "Make a Zap and pick Colophon" }, { text: "Sign in to connect your shop" }, { text: "Choose what starts it" }],
+  },
+  {
+    id: "quickbooks", name: "QuickBooks", look: { brand: "quickbooks" }, group: "else", kind: "Bookkeeping", soon: true,
+    line: "Sales, refunds and payouts, sent each night",
+    lead: "Your sales, refunds and payouts go to QuickBooks each night.",
+    flow: [["shopper", "You make sales all day", "Your shop"], ["app", "QuickBooks gets the day's totals", "Each night"], ["chart", "Your books stay up to date", "No typing"]],
+    gets: ["Daily sales, refunds, fees and payouts"],
+    never: ["Card details"],
+    cost: `${NOTHING_EXTRA} QuickBooks has its own plans.`,
+    connect: "here", steps: [],
+  },
+  {
+    id: "anyapp", name: "Another app", look: { letter: "+", ink: "black" }, group: "else", kind: "Any app with a web address", beta: true,
+    line: "Send orders to any app that gives you an address",
+    lead: "If an app can give you a web address to send things to, your orders can go there.",
+    flow: [["shopper", "An order is paid, sent or refunded", "Your shop"], ["app", "Your app gets the details", "A minute or so later"], ["bolt", "It takes it from there", "However you set it up"]],
+    gets: ["Each order when it's paid, sent or refunded", "Your customer's name, email and address"],
+    never: ["Card details", "A way to change your shop"],
+    cost: NOTHING_EXTRA,
+    connect: "paste", test: "Sends a made-up order.",
+    steps: [{ text: "In the other app, find where it can receive orders or updates" }, { text: "Copy the web address it gives you" }, { text: "Paste it here" }],
+    fields: [{ key: "address", label: "Web address", placeholder: "https://…", secret: true }],
+  },
+];
+
+export const appEntry = (id: string | undefined): AppEntry | undefined => CATALOG.find((a) => a.id === id);
+
+/** Named in Opening soon with no page yet. */
+export const SOON_ONLY: Array<{ name: string; look: AppLook }> = [
+  { name: "Shippo", look: { letter: "S", ink: "sky" } },
+  { name: "Slack", look: { letter: "S", ink: "lilac" } },
+];
+
+/** Another maker's app joins the group its store category fits. */
+const CATEGORY_GROUP: Record<string, AppGroup> = { marketing: "email", "customer-service": "email", "orders-shipping": "orders", website: "website" };
+export const groupOfCategory = (category: string): AppGroup => CATEGORY_GROUP[category] ?? "else";
+
+/** The suggestion tile tries these in order and shows the first that isn't connected. */
+export const SUGGEST_ORDER: AppId[] = ["google", "klaviyo", "googlesheets", "mailerlite", "chitchats", "tawk"];

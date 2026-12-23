@@ -119,22 +119,29 @@ Product changes come next, the same way.
 
 ## 26.5 (part built): apps in the shop's admin
 
-**Settings › Apps** (`AppsSettings.tsx`, `apps.css`, `appActivity.ts`) has three tabs, like the big platforms' Apps page:
+**Settings › Apps** (Beta, redesigned 23 December 2026: `AppsSettings.tsx`, `apps/`, `apps.css`, `appActivity.ts`) has three
+tabs and a page for each app:
 
-- **Installed**: one row per app with its category picture, a chip per permission ("Changes orders", "Sees customers";
-  ones with customers' personal details are marked), Help (the app's support email) and Remove (asks first).
-- **App store**: every listed app as a card, filtered by category. Details shows the description and "It can" list;
-  Add opens the app's install address (`installAddress` when its maker gave one, with `?shop=<shopId>`, else its
-  website), which leads to the permission page.
+- **App store**: one suggestion, a tile for an app that needs the owner, then every app as a card in its group: the ones
+  on the platform's store and the tools built into the shop (Google, Google Sheets, Clarity, ads). Apps not ready to
+  connect sit in one "Opening soon" strip.
+- **Connected**: every app that's on, how it's doing and when it last sent something, problems first.
 - **Activity**: every request an app made (`appRequests`, read from the shop's own Firestore): the change in plain words,
   Done / Refused / Waiting and the shop's reason. Admins can read `appRequests`; nobody writes them from the browser.
+- **An app's page** (`#settings/apps/<app>`): what it does in three steps, how to connect it, what it gets and never gets,
+  its cost. Another maker's app shows its own words and permissions; Add opens its install address (`installAddress`
+  with `?shop=<shopId>`, else its website), which leads to the permission page.
+
+How each of our own apps is doing comes from op `apps.connections` (`services/connectors/states.js`): off, choose, working
+or fix, with a count and a plain problem, never a key. Our apps carry `own` (their short name) in the store and installed
+lists.
 
 Installed and the store come through the **shop door**: the shop's server action `apps` (`functions/appsLink.js`,
 admins only) posts `{op, args}` to `POST /api/apps/shop` (`services/apps/shopDoor.js`) with `X-Shop-Id` and the shop's
-service key, the same pattern as the email and payments doors. Ops: `apps.installed`, `apps.store` (listed apps plus
+service key, the same pattern as the email and payments doors. Ops: `apps.installed`, `apps.connections`, `apps.store` (listed apps plus
 categories), `apps.remove` (recorded as `shop admin: <email>`). The address is `PLATFORM_APPS_URL` in the shop's settings
 (`setup/later-steps.js` for a shop with its own project; `sharedServerEnv` in `services/release-runner/shared.js` for
-every shop on the shared system, since 12 November 2026); without it the two tabs say "The app store opens soon" and only Activity works.
+every shop on the shared system, since 12 November 2026); without it the page still shows the tools built into the shop.
 
 The permission page (`accounts/install.html`) uses the same category picture, names the shop (`shopName` in the preview)
 and lists the permissions with the same "Personal details" tag. An app already added shows "Added" and the button reads

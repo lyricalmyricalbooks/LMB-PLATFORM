@@ -3,9 +3,9 @@
 // who it is with its service key, like the Google and domain doors; only admins get here. A shop without the door answers
 // "not_available" and the page shows only its app activity (appRequests, read straight from this shop).
 //
-//   body { action: "apps", step: "installed" | "store" | "remove", appId?, category? }
+//   body { action: "apps", step: "installed" | "store" | "connections" | "remove", appId?, category? }
 
-const STEPS = Object.freeze({ installed: "apps.installed", store: "apps.store", remove: "apps.remove" });
+const STEPS = Object.freeze({ installed: "apps.installed", store: "apps.store", connections: "apps.connections", remove: "apps.remove" });
 const ID = /^app_[a-f0-9]{12,32}$/;
 const CATEGORY = /^[a-z-]{2,40}$/;
 
