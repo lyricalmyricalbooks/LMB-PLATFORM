@@ -83,7 +83,7 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, onBoo
     catch (e) { setError(friendlyError(e, "save this step")); setBusy(false); }
   };
   const later = { label: LATER_LABEL, disabled: busy || reading, onClick: () => void finish(true, at === "first" ? "" : answer) };
-  const importDone = came !== null ? { label: "Continue", busy, onClick: () => void finish(false) } : null;
+  const importDone = came !== null ? { label: "Done", busy, onClick: () => void finish(false) } : null;
 
   if (books === null) return <StageFrame title={w("Your books")}><LoadingState label="Opening your shop…" /></StageFrame>;
 
@@ -122,10 +122,10 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, onBoo
     <BookImportDialog books={books} initialFile={(importer ?? keptFile.file)!} onClose={() => { setImporter(null); keptFile.close(); }} onDone={(ids) => setCame(ids.length)} />
   );
   const cameLine = came !== null && (
-    <p role="status" className="rp-stage-note">{w(came === 0 ? "No new books were added to your shop." : came === 1 ? "1 new book came over as a draft." : `${came} new books came over as drafts.`)} Choose Continue when you're happy with them.</p>
+    <p role="status" className="rp-stage-note">{w(came === 0 ? "No new books were added to your shop." : came === 1 ? "1 new book came over as a draft." : `${came} new books came over as drafts.`)} Press Done when you're happy with them.</p>
   );
   const failure = (error || keptFile.error) && <StageError>{error || keptFile.error}</StageError>;
-  const emptyShelf: StagePreview = { tone: "sky", body: shelf(w("Your books will land here")), strip: { title: w("Your books will land here"), note: "Nothing changes in your old shop" }, empty: true };
+  const emptyShelf: StagePreview = { body: shelf(w("Your books will land here")), strip: { title: w("Your books will land here"), note: "Nothing changes in your old shop" }, empty: true };
 
   if (at === "first") {
     return <QuickFirstProduct sells={sells} later={later} onBringAll={() => go("start")} error={error}
@@ -136,7 +136,7 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, onBoo
     const shown = own.slice(0, FIRST_ROWS);
     return (
       <StageFrame title={w(own.length === 1 ? "Your first book is in" : own.length ? `${own.length} books in your shop` : "Your books are in")} sub="Add more now, or any time after you open."
-        preview={{ tone: "sky", caption: "Your shop so far", body: <ShopWindow books={own.length ? own : undefined} />, strip: { title: "Your shop so far", note: w(own.length === 1 ? "1 book" : `${own.length} books`), image: photoOf(own[0]) } }}>
+        preview={{ caption: "Your shop so far", body: <ShopWindow books={own.length ? own : undefined} />, strip: { title: "Your shop so far", note: w(own.length === 1 ? "1 book" : `${own.length} books`), image: photoOf(own[0]) } }}>
         <div className="rp-stage-fields">
           {shown.length > 0 && <ul className="rp-stage-card">{shown.map((b) => (
             <li key={b.id} className="rp-stage-row"><Cover url={photoOf(b)} /><span className="rp-stage-row-words"><strong>{b.title}</strong><small>{b.status === "published" ? `${Number(b.stockLevel) || 0} in stock` : "Draft"}</small></span><b>{priceText(Number(b.retailPrice))}</b></li>
@@ -147,7 +147,7 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, onBoo
           </div>
           {failure}
         </div>
-        <WizardActions primary={{ label: "Continue", busy, onClick: () => void finish(false) }} />
+        <WizardActions primary={{ label: "Done", busy, onClick: () => void finish(false) }} later={null} />
       </StageFrame>
     );
   }
@@ -175,7 +175,7 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, onBoo
     };
     return (
       <StageFrame title={w(photos.length === 1 ? "1 book, one photo" : `${photos.length} photos, ${photos.length} books`)} sub="Name each one and add its price." preview={{
-        tone: "sky", caption: "Your shelves on opening day", body: covers(photos.map((p) => ({ photo: p.url, title: p.name }))), strip: { title: w(photos.length === 1 ? "1 book" : `${photos.length} books`), note: "See them in your shop", image: photos[0]?.url },
+        caption: "Your shelves on opening day", body: covers(photos.map((p) => ({ photo: p.url, title: p.name }))), strip: { title: w(photos.length === 1 ? "1 book" : `${photos.length} books`), note: "See them in your shop", image: photos[0]?.url },
       }}>
         <div className="rp-stage-fields">
           <ul className="rp-stage-card">
@@ -228,7 +228,7 @@ export function BringShopStage({ books, onDone, kept = null, sells = null, onBoo
     const total = w(rows.length === 1 ? "1 book" : `${rows.length} books`);
     return (
       <StageFrame title={`${total} found`} sub={`We read your ${found.host ? "old shop" : "list"}. Untick anything you want to leave behind.`} preview={{
-        tone: "sky", caption: "Your shelves on opening day", body: covers(picked), strip: { title: `${total}, ${rows.filter((r) => r.photo).length} with photos`, note: "See them in your shop", image: picked[0]?.photo || undefined },
+        caption: "Your shelves on opening day", body: covers(picked), strip: { title: `${total}, ${rows.filter((r) => r.photo).length} with photos`, note: "See them in your shop", image: picked[0]?.photo || undefined },
       }}>
         <div className="rp-stage-fields">
           <div className="rp-stage-card">

@@ -74,7 +74,7 @@ describe("QuickFirstProduct", () => {
     await act(async () => { document.querySelector<HTMLButtonElement>("[data-wizard-primary]")!.click(); });
     expect(document.querySelector("[role=alert]")?.textContent).toContain("Say how many you have");
     // One main button and one way to put it off, in the opener's own bar.
-    expect([...document.querySelectorAll("[data-wizard-actions] button")].map(b => b.textContent)).toEqual(["Do this later", "Save and continue"]);
+    expect([...document.querySelectorAll("[data-wizard-actions] button")].map(b => b.textContent)).toEqual(["Do this later", "Save"]);
   });
 
   it("uploads the photo and creates a published product", async () => {

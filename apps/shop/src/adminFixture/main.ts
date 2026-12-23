@@ -1736,8 +1736,6 @@ if (new URLSearchParams(location.search).get("move")) {
   (globalThis as any).__fixtureIdToken = "fixture-token";
 }
 
-// ?guide=1 (Set up your shop screenshots): a private shop that finished Get started, with books and a logo, so Home
-// shows the setup guide part way through.
 // Tax centre › Returns (`?tax=ca`, `quick`, `us` or `none`): the Sales tax answers and a few months of taxed orders,
 // so each return has figures (Sales tax plan, 5 December 2026). `notyet`: answered "not yet" (only the $30,000 watch).
 {
@@ -1766,7 +1764,7 @@ if (new URLSearchParams(location.search).get("move")) {
     if (new URLSearchParams(location.search).get("page") === "settings/taxes") (adminApi as any).getSettings = async () => structuredClone(publicSettings);
   }
 }
-// ?guide=1: Home's Setup guide for a private shop past Get started. `&sold=hair` (any sign-up answer) for another kind of
+// ?guide=1: an older shop's Home, set up before the cards (setupShop.ts has the new ones: `?setup=new|some|ready`). `&sold=hair` (any sign-up answer) for another kind of
 // shop, `&products=1` for a services shop that sells products too (`&lead=products` leads with them), `&open=1` for the
 // same shop once open (Grow your shop), `&hidden=1` with the guide put away, `&orders=none` before any order,
 // `&theme=starter-gallery` for the website chosen.
@@ -1784,35 +1782,6 @@ if (new URLSearchParams(location.search).get("guide")) {
   api.showSetupGuideAgain = async () => { delete week.hiddenAt; if (week.done) delete week.done.growHidden; };
   (window as any).__adminFixture.firstWeek = week;
   api.getSettings = async () => ({ info: { name: "Moth Press" }, design: { showUnderConstruction: !q.get("open"), logoUrl: "https://photos.example/logo.png" } });
-}
-
-// ?start=look|bring|details|shipping|final (Get started screenshots): a new private shop part way through the run, in
-// the run's order since move 4 (startRun.ts).
-// `&sold=clothing` (or any sign-up answer) makes it a shop that sells that instead of books.
-const startAt = new URLSearchParams(location.search).get("start");
-if (startAt) {
-  const at = "2026-11-01T10:00:00.000Z";
-  const order = ["look", "bring", "details", "shipping", "final"];
-  // `done`: the run is over and the shop open (move 5's first-order card); `&first=1` keeps one real order only.
-  const upTo = startAt === "done" ? order.length : Math.max(0, order.indexOf(startAt));
-  if (new URLSearchParams(location.search).get("first")) ORDERS.splice(1);
-  const marks: Record<string, any> = { details: { at }, bring: { at, skipped: true }, look: { at, theme: "aurel-editorial", firstRun: true }, shipping: { at, skipped: true }, final: { at } };
-  const week: any = { plan: "both", sellingToday: "starting", publishes: new URLSearchParams(location.search).get("sold") || "books" };
-  order.slice(0, upTo).forEach((step) => { week[step === "look" ? "welcome" : step === "final" ? "finalCheck" : step] = marks[step]; });
-  const api = adminApi as any;
-  api.getFirstWeek = async () => JSON.parse(JSON.stringify(week));
-  api.updateFirstWeek = async (change: any) => { Object.assign(week, change); };
-  api.getShippingProfiles = async () => [];
-  // `&fresh=1`: straight from sign-up. The brand name and country come from sign-up (the shop profile and the setup
-  // document), Settings are still empty, so Get started asks only for the contact email and address.
-  if (new URLSearchParams(location.search).get("fresh")) {
-    week.country = "CA";
-    (shopProfile as any).name = "Lantern Zines";
-    api.getSettings = async () => ({ design: { showUnderConstruction: true } });
-  } else {
-    api.getSettings = async () => ({ info: { name: "Moth Press", email: "hello@mothpress.example" }, design: { showUnderConstruction: startAt !== "done" },
-      location: { street: "12 Queen Street", city: "Toronto", state: "ON", zip: "M5H 2N2", country: "Canada" } });
-  }
 }
 
 // ?shipping=1 (Settings › Shipping screenshots): two profiles with zones and rates, saved only in this page.
@@ -2793,6 +2762,9 @@ if (new URLSearchParams(location.search).get("busy")) {
     bankFeedApi.status = async () => { const v = await bank(); return { ...v, waiting: [...v.waiting.filter((l) => !l.id.startsWith("y-line-")), ...years.YEARS_BANK_LINES] }; };
   }
 }
+
+// ?page=overview&setup=new|some|ready: a shop being set up, where everything saves (setupShop.ts).
+if (new URLSearchParams(location.search).get("setup")) { ORDERS.splice(0); await import("./setupShop"); }
 
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";

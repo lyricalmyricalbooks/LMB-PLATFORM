@@ -149,7 +149,7 @@ test("instead: day 1 names the next step and how close the press is, and each la
   const w = world({ env: { START_NUDGES: "instead" }, start: STARTED });
   await w.runOn(1);
   assert.deepEqual(keysSent(w), ["start-nudge-moth-press-bring"]);
-  assert.equal(w.email.sent[0].data.subject, "4 steps from open. Next: add your first book");
+  assert.equal(w.email.sent[0].data.subject, "2 steps from open. Next: add your first book");
   assert.equal(w.email.sent[0].data.link, "https://moth-press.web.app/admin#overview");
   assert.equal(w.registry.events.get("moth-press").get("start-nudge-bring").step, "bring");
   // Still stuck on the same step: no repeat, and day 2's setup tip goes out on its own day.
@@ -158,7 +158,7 @@ test("instead: day 1 names the next step and how close the press is, and each la
   // The press adds a book: day 3 names the next step.
   w.guide.docs.set("moth-press", { ...w.guide.docs.get("moth-press"), bring: { at: "t" } });
   await w.runOn(3);
-  assert.equal(keysSent(w)[2], "start-nudge-moth-press-details");
+  assert.equal(keysSent(w)[2], "start-nudge-moth-press-final");
 });
 
 test("instead: a nudge on a tip day takes that day's slot, so the press gets one email that day", async () => {
@@ -196,7 +196,7 @@ test("a shop with no owner email is skipped with its reason, and sends nothing",
 });
 
 test("a finished run gets no nudge, and a bad START_NUDGES value is refused when the settings are read", async () => {
-  const done = { ...STARTED, details: { at: "t" }, bring: { at: "t" }, google: { at: "t" }, shipping: { at: "t" }, finalCheck: { at: "t" } };
+  const done = { ...STARTED, bring: { at: "t" }, finalCheck: { at: "t", opened: true } };
   const w = world({ env: { START_NUDGES: "instead" }, start: done });
   for (let day = 1; day <= 4; day++) await w.runOn(day);
   assert.ok(!keysSent(w).some((k) => k.startsWith("start-nudge")));
@@ -208,7 +208,7 @@ test("a shop that sells no books gets its tips and nudges in its own words; a bo
   const { START_NUDGE_WORDS } = await import("./startNudges.js");
   for (const sells of [null, "books", "zines"]) {
     assert.equal(tipWords("add-books", sells), TIPS["add-books"]);
-    assert.equal(nudgeWords("details", sells), START_NUDGE_WORDS.details);
+    assert.equal(nudgeWords("payments", sells), START_NUDGE_WORDS.payments);
   }
   const bookWords = /\b(books?|presses|press's|your press|copies|editions?)\b/i;
   for (const step of Object.keys(TIPS)) {

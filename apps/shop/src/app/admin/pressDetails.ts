@@ -5,7 +5,7 @@ import { starterFacts, withStarter } from "./starterPolicies";
 import type { PolicyKey } from "../features/site/policyPages";
 // Get started, step 1: the press's own details (plan 17.2). Pure: reads and writes the same settings fields the
 // Settings screen uses (info.name, info.email, location.*), so nothing is stored twice. Shown once, before the look,
-// in the Overview's first-visit run (overview/PressDetailsStage.tsx).
+// in the "Open your shop?" window (overview/OpenShopDialog.tsx).
 
 /** The fields the press types. They go on receipts, labels and the contact page. */
 export interface PressDetails {
