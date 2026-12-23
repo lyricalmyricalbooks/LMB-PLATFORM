@@ -1,3 +1,4 @@
+import { isVideoItem } from '../features/site/bookVideo';
 import { preorderActive, releaseDateOf } from '../features/site/preorder';
 import { comingSoonActive } from '../features/site/comingSoon';
 import type { Book } from '../features/site/types';
@@ -737,6 +738,18 @@ export function videoObjectData(options: {
     ...(options.uploadDate ? { uploadDate: options.uploadDate } : {}),
     ...(options.durationIso ? { duration: options.durationIso } : {}),
   };
+}
+
+/** Each video among a product's photos (features/site/bookVideo.ts), as Google asks for it: a still frame, the file, how
+ *  long it runs and the day it went up. One saved before that day was kept takes the product's own first day. */
+export function bookVideoData(book: Partial<Book> & Record<string, any>, shown: boolean, description?: string) {
+  if (!shown) return [];
+  return (Array.isArray(book.photos) ? book.photos : []).filter(isVideoItem).flatMap((video: any) => {
+    const seconds = Math.round(Number(video.videoDuration) || 0);
+    const day = [video.videoAddedAt, book.createdAt, book.updatedAt].map(v => String(v || '')).find(v => Number.isFinite(Date.parse(v)));
+    const data = videoObjectData({ name: String(book.title || ''), description, thumbnailUrl: video.url, contentUrl: video.videoUrl, uploadDate: day, durationIso: seconds > 0 ? `PT${seconds}S` : undefined });
+    return data && day ? [data] : [];
+  });
 }
 
 /** Event JSON-LD for book launches, readings, workshops, and classes. */

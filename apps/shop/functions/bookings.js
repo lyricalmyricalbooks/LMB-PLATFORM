@@ -2292,8 +2292,10 @@ function bookingActions({
           ...(settings.teamShown === "anyone" ? { staffPick: false } : {}),
           ...(activeLocations(settings).length >= 2 ? { locations: activeLocations(settings).map(({ id, name, address, phone }) => ({ id, name, address, ...(phone ? { phone } : {}) })) } : {}),
           ...(settings.links ? { links: settings.links } : {}),
-          services: list.map(({ id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places, holdCard, lateFeeMinor, packVisits, packPriceMinor, packDays, courseDates, joining, repeats, minPlaces, packAnyClass, introPriceMinor, priceShown, lengthAtLeast, extras, lengths, group, photo, approval, atClient, areas, meet, allowGroup, maxGroup, locationIds }, i) => ({
+          services: list.map(({ id, name, description, searchTitle, searchDescription, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places, holdCard, lateFeeMinor, packVisits, packPriceMinor, packDays, courseDates, joining, repeats, minPlaces, packAnyClass, introPriceMinor, priceShown, lengthAtLeast, extras, lengths, group, photo, approval, atClient, areas, meet, allowGroup, maxGroup, locationIds }, i) => ({
             id, name, description, minutes, priceMinor, payment, depositMinor, depositPercent, location, questions, places,
+            // The owner's own words for Google (Marketing › Search), for the service's own page.
+            ...(searchTitle ? { searchTitle } : {}), ...(searchDescription ? { searchDescription } : {}),
             ...(allowGroup ? { allowGroup: true, maxGroup: maxGroup || 4 } : {}),
             ...(locationIds?.length ? { locationIds } : {}),
             // The owner accepts each booking first (plan 4, 2.5): the page says it is a request.

@@ -285,7 +285,7 @@ const moneyIn = currency => n => `${n.toFixed(2)} ${currency === 'USD' ? 'USD' :
  * The feed's items, plus the published books left out and why (shown in the admin panel).
  * `books` = the whole catalog; only books shoppers can buy today are listed.
  */
-export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now = new Date(), productBase = 'books', currency = 'CAD', typeCategory = () => '', kindCategory = () => '' } = {}) {
+export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now = new Date(), productBase = 'books', currency = 'CAD', typeCategory = () => '', kindCategory = () => '', aiWrote = () => false } = {}) {
   // Every price is in the shop's own currency (the profile's `currency`: CAD unless the shop sells in US dollars).
   const money = moneyIn(currency);
   const base = siteUrl.replace(/\/$/, '');
@@ -304,12 +304,15 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
     const photos = [...new Set((Array.isArray(book.photos) ? book.photos : []).map(p => httpsUrl(p?.url, base + '/')).filter(Boolean))];
     if (!photos.length && book.photoUrl) { const u = httpsUrl(book.photoUrl, base + '/'); if (u) photos.push(u); }
     const description = cut(plain(book.metaDescription) || plain(book.description) || `${title}${book.subtitle ? (isBook(kind) ? ` by ${plain(book.subtitle)}` : ` – ${plain(book.subtitle)}`) : ''}`, 5000);
+    // Google asks for words an AI wrote to be marked (src/shared/aiWords.ts, which the caller passes in).
+    const aiDescription = aiWrote(book, plain(book.metaDescription) ? 'metaDescription' : 'description');
+    const aiTitle = aiWrote(book, 'title');
     const pre = preorderDate(book, now);
     const bundle = bundleParts(book).length > 0;
     const common = {
       description, link, brand: plain(book.publisher) || shopName, condition: 'new',
       kind, googleCategory: googleCategory(book.format, kind, kindCategory(book.standardKind?.id) || book.googleCategory || (book.typeId ? typeCategory(book.typeId) : '')), productType: (book.categories || book.genres || [])[0] || '',
-      bundle, creators,
+      bundle, creators, ...(aiTitle ? { aiTitle } : {}), ...(aiDescription ? { aiDescription } : {}),
     };
     // Combinations marked not made are never sent (sizes and colours plan step 15).
     const variants = Array.isArray(book.variants) ? book.variants.filter(v => v && v.id && v.notMade !== true) : [];
@@ -386,8 +389,12 @@ export function productHighlightsFor(item) {
 
 export function merchantFeedXml(siteUrl, items, { shopName = UNNAMED_SHOP } = {}) {
   const tag = (name, value) => (value === '' || value === undefined || value === null ? '' : `\n      <${name}>${xml(value)}</${name}>`);
+  // Google reads the plain one when both are there, so AI words go only in the structured one.
+  const words = (name, value, ai) => (ai && value
+    ? `\n      <g:structured_${name}><g:digital_source_type>trained_algorithmic_media</g:digital_source_type><g:content>${xml(value)}</g:content></g:structured_${name}>`
+    : tag(name, value));
   const body = items.map(item => '    <item>'
-    + tag('g:id', item.id) + tag('g:item_group_id', item.groupId) + tag('title', item.title) + tag('description', item.description)
+    + tag('g:id', item.id) + tag('g:item_group_id', item.groupId) + words('title', item.title, item.aiTitle) + words('description', item.description, item.aiDescription)
     + tag('link', item.link) + tag('g:image_link', item.image) + item.additionalImages.map(u => tag('g:additional_image_link', u)).join('')
     + (typeof item.videoLink === 'string' && /^https:\/\//i.test(item.videoLink) ? tag('g:video_link', item.videoLink) : '')
     + tag('g:availability', item.availability) + tag('g:availability_date', item.availabilityDate)

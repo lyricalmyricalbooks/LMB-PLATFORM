@@ -13,6 +13,7 @@ import { DEFAULT_COPY } from "../features/site/storeCopy";
 import { PLACEHOLDER_INSTAGRAM } from "../features/site/constants";
 import { DEFAULT_SHOP_NAME, shopName } from "../../shared/shopIdentity";
 import { DEFAULT_ANNOUNCEMENT, DEFAULT_HERO_SUBTITLE, DEFAULT_SHOP_DESCRIPTION, LEGACY_ANNOUNCEMENT, LEGACY_HERO_SUBTITLE, LEGACY_SHOP_DESCRIPTION } from "./defaultSettings";
+import { firstHomeWords, isStartingWords } from "../../shared/firstWords";
 import { sellsBooks, sellsServices, unusedBookMenu, wordsFor } from "../../shared/shopSells";
 
 // The answers and the books-shop rule live in src/shared/shopSells.ts, which the server's emails use too.
@@ -233,6 +234,17 @@ export function withShopStartFor<T extends Record<string, any>>(settings: T, sig
   }
   // The made-up Instagram account the starting design used to carry: read as none, so shoppers aren't sent to a stranger's page.
   if (design.social?.instagram === PLACEHOLDER_INSTAGRAM) design = { ...design, social: { ...design.social, instagram: "" } };
+  // Google's title and description for the home page say what the shop sells and where, until the owner writes their own.
+  // A shop in two languages keeps the plain ones, which follow the shopper's language.
+  const first = design.bilingual === true ? null : firstHomeWords({ sells, city: settings.location?.city, country: settings.location?.country, language: design.language });
+  if (first) {
+    const name = shopName(design), saved = (key: string) => String(design.copy?.[key] ?? design[key] ?? "");
+    if (isStartingWords(saved("siteDefaultTitle"), name)) design = { ...design, copy: { ...(design.copy || {}), siteDefaultTitle: first.title } };
+    if (isStartingWords(String(out.info?.description ?? ""), name) && isStartingWords(saved("siteDefaultDescription"), name)) {
+      design = { ...design, copy: { ...(design.copy || {}), siteDefaultDescription: first.description } };
+      out.info = { ...out.info, description: first.description.replace("{name}", name) };
+    }
+  }
   if (design !== baseDesign) out.design = design;
   return out as T;
 }

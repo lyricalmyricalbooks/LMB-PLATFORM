@@ -2,14 +2,19 @@ import { useSyncExternalStore } from "react";
 import { shopActionsApi, type HelperFinish, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
 import { askAi, bookAiInput, photoAiUrl, runPool } from "../aiWriter";
 import { describedAlt } from "../../features/site/photoAlt";
+import { designPhotos, pagePhotos } from "./sitePhotos";
 import { helperData } from "./data";
 import { FINISHERS, type FinishCheck } from "./finish";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
 import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
 import type { HelpEntry } from "../helpAnswers";
-import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report } from "./reports";
+import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report, type ReportDoes } from "./reports";
 import type { SiteEdit } from "../studio/helperEdits";
-import { seoItem, seoPlan, seoReport } from "./seo";
+import { linksReport, postIdeasReport, searchWeekReport, whyNotReport } from "./searchReports";
+import { forwards } from "../../../shared/missedPages";
+import { introPicks } from "../../../shared/collectionIntros";
+import { indexPages } from "../googleIndex";
+import { insideCollection, SEARCH_WORDS_CHANGED, seoItem, seoKey, seoPlan, seoReport } from "./seo";
 
 // One conversation, shared by the Helper tab and the pop-up. It is kept in this browser tab, over reloads. Words go to
 // "shopActions" (functions/shopActions.js): it answers with a few words or a change, and nothing changes until "apply".
@@ -26,7 +31,7 @@ export type RememberCard = { rules: HelperRule[]; status: "proposed" | "done" | 
 /** Website changes shown on the page beside the chat (studio/StudioHelper.tsx): in nobody's draft until they are kept. */
 export type SiteCard = { edits: SiteEdit[]; status: "waiting" | "kept" | "back" | "replaced" };
 export type HelperMessage = {
-  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; job?: HelperJob; remember?: RememberCard; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
+  id: number; from: "you" | "helper"; text?: string; photos?: string[]; change?: HelperChange; /** New Google words: the pages left out and the owner's own words (searchReview.tsx). */ review?: { off: string[]; own: Record<string, string> }; job?: HelperJob; remember?: RememberCard; product?: ProductCard; stock?: StockCard; reply?: ReplyCard;
   site?: SiteCard; /** The question before the design goes live. */ publish?: "asked" | "no" | "look" | "done";
   waiting?: Waiting[]; write?: WriteCard; report?: Report;
   /** A how-to question answered from the help articles, with the words asked. */
@@ -146,7 +151,7 @@ export async function say(words: string, find?: FindHelp) {
   if (!text || thinking) return;
   restore();
   const report = reportFor(text);
-  if (report) { await (report === "sale" ? planSale(text) : report === "seo" ? improveSeo(text) : showReport(report, text)); return; }
+  if (report) { await start(report, text); return; }
   add({ from: "you", text });
   const known = find?.(text);
   if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
@@ -241,14 +246,24 @@ export function askInStudio() { pending = messages.findLast((m) => m.from === "y
 export function takePending() { const words = pending; pending = ""; return words; }
 
 /** Yes, Not now or Undo on a change. The card follows the server's answer. */
-export async function settle(id: number, op: "apply" | "undo" | "dismiss") {
+/** `picks`: only these lines, in the owner's own words where they changed them (changes made of keyed lines). */
+export async function settle(id: number, op: "apply" | "undo" | "dismiss", picks?: { key: string; to?: string }[]) {
   const message = messages.find((m) => m.id === id);
   if (!message?.change || message.busy) return;
   patch(id, { busy: op, error: "" });
   try {
-    const reply = await shopActionsApi.call({ op, id: message.change.id });
+    const reply = await shopActionsApi.call({ op, id: message.change.id, ...(picks ? { picks } : {}) });
     patch(id, { busy: undefined, change: reply.change || message.change });
+    // Marketing › Search may be open beside the chat: it checks again.
+    if (op !== "dismiss" && message.change.action === "search.words") window.dispatchEvent(new Event(SEARCH_WORDS_CHANGED));
   } catch (error) { patch(id, { busy: undefined, error: messageOf(error) }); }
+}
+
+/** What the owner ticked or typed on a list of new Google words. */
+export function reviewWords(id: number, { off, own }: { off?: string[]; own?: Record<string, string> }) {
+  const message = messages.find((m) => m.id === id);
+  if (message?.change?.status !== "proposed" || message.busy) return;
+  patch(id, { review: { off: off || message.review?.off || [], own: { ...message.review?.own, ...own } } });
 }
 
 /** The card at `at` in a message (-1: the answer itself), and how to change its `finish`. */
@@ -370,24 +385,48 @@ export function readSlip(file: File) {
   });
 }
 
-export type ReportKind = "restock" | "orders" | "week";
-const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?" };
+export type ReportKind = "restock" | "orders" | "week" | "search" | "whyNot" | "links" | "ideas";
+const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?", search: "What should I do for Google this week?", whyNot: "Why am I not on Google?", links: "Which links lead nowhere?", ideas: "What should I write about?" };
 /** Words that plainly ask for a ready-made report. Anything more particular goes to the helper itself. */
-export function reportFor(words: string): ReportKind | "sale" | "seo" | null {
+export function reportFor(words: string): ReportDoes | null {
   const said = words.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
   if (/^(what (should|do) i (need to )?(restock|reorder|order more of)|(show me |make |make me )?(a |the |my )?(restock|reorder) list|whats (running|getting) low|what is (running|getting) low)$/.test(said)) return "restock";
   if (/^(which|what) orders need (me|attention|sending)$|^(show me )?orders that need me$/.test(said)) return "orders";
   if (/^how was (my|last|the) week$|^(show me )?(my |the )?weekly (note|report|summary)$/.test(said)) return "week";
+  if (/^(what should i do for google( this week)?|how am i doing on google|(show me )?(my )?weekly (look at google|google look))$/.test(said)) return "search";
+  if (/^(why|am|is|are|cant|does)\b.*\bgoogle$/.test(said) && !/\b(ads?|analytics|calendar|reviews?|sign|pay|shopping|maps?|drive|mail)\b/.test(said)) return "whyNot";
+  if (/^(which|what) (links|addresses|pages) (are broken|lead nowhere)$|^(show me |find |check |fix )?(my |the )?(broken|dead) links$|^(do i have|are there)( any)? (broken|dead) links$/.test(said)) return "links";
+  if (/^what (should|can|could) i (write|blog)( a (blog )?post)? about$|^((give|show) me )?(some )?(blog|post|blog post) ideas$/.test(said)) return "ideas";
+  if (/^write (an? )?(introductions?|intros?|descriptions?) for (all )?(my |the |our )?collections?$/.test(said)) return "intros";
   if (/^(improve|fix|check|optimi[sz]e|do) (my |the |our )?(seo|google search|search words)$|^(help me )?(get|be) (found|seen) on google$|^how do i get found on google$/.test(said)) return "seo";
+  if (/^(describe|write descriptions for|add descriptions to) (all )?(my |the |our )?(photos|pictures|images)$/.test(said)) return "alts";
   if (/^(plan|plan me|suggest) a sale( for me)?$|^what should i put on sale$/.test(said)) return "sale";
   return null;
 }
+
+/** One press or one plain ask, wherever it came from. */
+export const start = (does: ReportDoes, asked?: string) => (does === "sale" ? planSale(asked) : does === "seo" ? improveSeo(asked) : does === "alts" ? describePhotos(asked || "Describe my photos")
+  : does === "intros" ? writeIntros(asked) : does === "forward" ? forwardLinks(asked) : showReport(does, asked));
 
 /** A ready-made report from the shop's own records: nothing is asked of the AI, and nothing changes. */
 export function showReport(kind: ReportKind, asked = REPORT_ASKS[kind]) {
   return job({ text: asked }, async () => {
     if (kind === "orders") return { report: ordersReport(await helperData.orders()) };
     if (kind === "restock") return { report: restockReport(await helperData.reorder(), { reorderTab: helperData.reorderTab() }) };
+    if (kind === "search") {
+      const [books, pages, settings, answer, missed] = await Promise.all([helperData.books(), helperData.pages(), helperData.settings(), helperData.google(), missedPages().catch(() => [])]);
+      return { report: searchWeekReport({ books, pages, settings, places: await helperData.places(settings) }, answer, undefined, missed) };
+    }
+    if (kind === "links") return { report: linksReport(await lostLinks()) };
+    if (kind === "ideas") {
+      const [books, pages, settings, answer] = await Promise.all([helperData.books(), helperData.pages(), helperData.settings(), helperData.google()]);
+      return { report: postIdeasReport({ books, pages, settings }, answer) };
+    }
+    if (kind === "whyNot") {
+      const [books, settings] = await Promise.all([helperData.books(), helperData.settings()]);
+      const pages = indexPages(books, helperData.siteUrl()).slice(0, 12);
+      return { report: whyNotReport({ closed: settings?.design?.showUnderConstruction === true, pages, answer: await helperData.inspect(pages.map((p) => p.url)), hidden: books.filter((b) => b.status === "published" && b.seoNoindex === true).map((b) => ({ id: b.id, title: String(b.title || "Untitled") })) }) };
+    }
     const [orders, books, reorder] = await Promise.all([helperData.orders(), helperData.books(), helperData.reorder()]);
     return { report: weekReport({ orders, books, reorder }) };
   });
@@ -404,47 +443,98 @@ export function planSale(asked = "Plan a sale") {
   });
 }
 
-/** Products whose Google words were already written in this conversation, so "the next 5" moves on. */
+/** Pages whose Google words were already written in this conversation, so "the next 8" moves on. */
 let seoWritten = new Set<string>();
-/** Checks the shop as Marketing › Search does, writes Google words for the products that need them most, and shows them as one change. */
+/** The button on Marketing › Search: open the chat and start. */
+export function improveSeoInChat() { restore(); wantsOpen = true; emit(); return improveSeo(); }
+/** What each kind of page is called in the middle of a sentence. */
+const SEO_NOUN = { home: "your home page", product: "one product", collection: "one collection", service: "one service", page: "one page", post: "one blog post" } as const;
+/** Checks the shop as Marketing › Search does, writes Google words for the pages that need them most, and shows them as one change. */
 export function improveSeo(asked = "Get found on Google") {
   return job({ text: asked }, async () => {
     const [books, pages, settings, orders, searched] = await Promise.all([helperData.books(), helperData.pages(), helperData.settings(), helperData.orders(), helperData.searched()]);
-    const plan = seoPlan({ books, pages, settings, orders, searched }, seoWritten);
+    const plan = seoPlan({ books, pages, settings, orders, searched, places: await helperData.places(settings) }, seoWritten);
     const report = seoReport(plan);
     if (!plan.picks.length) return { text: report.groups.length ? "There's nothing for me to write. Here's what's left." : "Everything Google can list is ready. Good words don't need changing.", report };
-    const items: { productId: string; set: Record<string, string> }[] = [];
+    const items: NonNullable<ReturnType<typeof seoItem>>[] = [];
+    // The website adds the shop's name after every title but the home page's.
+    const titleSuffix = plan.siteName.length + 3;
     // The AI running out stops the rest; what it did write is still worth showing.
     const { firstError } = await runPool(plan.picks, 3, async (pick) => {
-      const facts = bookAiInput(pick.book);
-      const item = seoItem(pick, await askAi("bookSeo", facts, { siteName: plan.siteName }), facts);
-      seoWritten.add(String(pick.book.id));
+      const facts: Record<string, any> = pick.book ? bookAiInput(pick.book) : { what: pick.kind, title: pick.kind === "home" ? plan.siteName : pick.name, text: pick.text };
+      const out = pick.book ? await askAi("bookSeo", facts, { siteName: plan.siteName }) : await askAi("pageSeo", facts, { siteName: plan.siteName, titleSuffix: pick.kind === "home" ? 0 : titleSuffix });
+      const item = seoItem(pick, { title: out.metaTitle ?? out.seoTitle, description: out.metaDescription }, facts, plan.siteName);
+      seoWritten.add(seoKey(pick));
       if (item) items.push(item);
     }, () => true);
     if (!items.length) return firstError ? { text: `I couldn't write any words just now. ${messageOf(firstError)}`, report } : { text: "I couldn't write anything better than what's there, so I left it alone.", report };
-    const order = plan.picks.map((p) => String(p.book.id));
-    items.sort((a, b) => order.indexOf(a.productId) - order.indexOf(b.productId));
-    const reply = await shopActionsApi.call({ op: "propose", request: { action: "product.update", items } });
-    const seen = plan.picks.filter((p) => p.seen && items.some((i) => i.productId === String(p.book.id))).length;
-    return { text: `${items.length === 1 ? "I wrote new Google words for one product" : `I wrote new Google words for ${items.length} products`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}. Google usually takes a few days to pick them up.`, change: reply.change, report };
+    const order = plan.picks.map(seoKey);
+    items.sort((a, b) => order.indexOf(seoKey(a)) - order.indexOf(seoKey(b)));
+    const reply = await shopActionsApi.call({ op: "propose", request: { action: "search.words", items }, routine: "search-look" });
+    const seen = plan.picks.filter((p) => p.seen && items.some((i) => seoKey(i) === seoKey(p))).length;
+    return { text: `I wrote new Google words for ${items.length === 1 ? SEO_NOUN[items[0].kind] : `${items.length} pages`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}.`, change: reply.change, report };
+  });
+}
+
+const missedPages = async () => (await shopActionsApi.call({ op: "missed" })).missed || [];
+async function lostLinks() {
+  const [missed, books, pages, settings] = await Promise.all([missedPages(), helperData.books(), helperData.pages(), helperData.settings()]);
+  return forwards(missed, { books, pages, settings });
+}
+const FORWARDED_AT_ONCE = 20;
+/** Every address that leads nowhere with a page close enough to send it to, as one card to say yes to. */
+export function forwardLinks(asked = "Send them to the right pages") {
+  return job({ text: asked }, async () => {
+    const lost = await lostLinks(), items = lost.flatMap((l) => (l.to ? [{ from: l.path, to: l.to }] : [])).slice(0, FORWARDED_AT_ONCE);
+    if (!items.length) return lost.length ? { text: "None of these is close enough to a page of yours for me to choose. Tell me where each one should go.", report: linksReport(lost) } : { text: "Nothing leads nowhere just now." };
+    return { open: (await shopActionsApi.call({ op: "forward", items })).open };
+  });
+}
+
+/** How many introductions one round writes. */
+const INTROS_AT_ONCE = 5;
+/** Collections that open with nothing said about them get a few lines, written from the products inside. */
+export function writeIntros(asked = "Write introductions for my collections") {
+  return job({ text: asked }, async () => {
+    const [books, settings] = await Promise.all([helperData.books(), helperData.settings()]);
+    const all = introPicks({ books, settings }, insideCollection(settings)), picks = all.slice(0, INTROS_AT_ONCE);
+    if (!picks.length) return { text: "Every collection with products in it already has an introduction." };
+    const written = new Map<string, string>(), siteName = String(settings?.info?.name || "");
+    const { firstError } = await runPool(picks, 3, async (pick) => {
+      const words = String((await askAi("collectionIntro", { title: pick.name, products: pick.products }, { siteName })).text || "").trim();
+      if (words) written.set(pick.id, words);
+    }, (err: any) => [412, 429].includes(err?.status));
+    const items = picks.filter((p) => written.has(p.id)).map((p) => ({ id: p.id, description: written.get(p.id)! }));
+    if (!items.length) return { text: `I couldn't write any just now. ${firstError ? messageOf(firstError) : ""}`.trim() };
+    const reply = await shopActionsApi.call({ op: "propose", request: { action: "search.intros", items } }), left = all.length - items.length;
+    return { text: `I wrote ${items.length === 1 ? "an introduction" : `${items.length} introductions`} from what is inside. Change any words you like.${left ? ` ${left} more to go: ask again for the next ones.` : ""}`, change: reply.change };
   });
 }
 
 /** How many photos one round describes: few enough to read each line before saying yes. */
 const PHOTOS_AT_ONCE = 10;
-/** Looks at product photos that have no description, writes one for each, and shows them as one change. */
+/** Looks at the photos that have no description, on products, the website, pages and posts, and shows one for each. */
 export function describePhotos(asked: string, productIds: string[] = [], shown = true) {
   return job(shown ? { text: asked } : null, async () => {
-    const books = (await helperData.books()).filter((b) => (productIds.length ? productIds.includes(b.id) : b.status === "published"));
-    const todo = books.flatMap((book) => (book.photos || []).map((photo: any, index: number) => ({ book, photo, index })))
-      .filter(({ photo }) => photo?.id && photo.url && !describedAlt(photo.altText)).sort((a, b) => a.index - b.index);
-    if (!todo.length) return { text: productIds.length ? "Those photos already have descriptions." : "Every photo in your shop already has a description." };
-    const items: { productId: string; photoId: string; alt: string }[] = [];
-    const round = todo.slice(0, PHOTOS_AT_ONCE);
-    const { firstError } = await runPool(round, 3, async ({ book, photo, index }) => {
-      const out = await askAi("photoAlt", { ...bookAiInput(book), imageUrl: photoAiUrl(photo), photoNumber: index + 1 });
-      if (String(out.alt || "").trim()) items.push({ productId: book.id, photoId: photo.id, alt: String(out.alt) });
+    const some = productIds.length > 0;
+    const [all, settings, pages, schema] = await Promise.all([helperData.books(), some ? null : helperData.settings(), some ? [] : helperData.pages(), some ? null : helperData.photoSchema()]);
+    const books = all.filter((b) => (some ? productIds.includes(b.id) : b.status === "published"));
+    type Look = { url: string; place: Record<string, unknown>; ask: () => ReturnType<typeof askAi> };
+    const ofProducts = books.flatMap((book) => (book.photos || []).map((photo: any, index: number) => ({ book, photo, index })))
+      .filter(({ photo }) => photo?.id && photo.url && !photo.videoUrl && !describedAlt(photo.altText)).sort((a, b) => a.index - b.index)
+      .map(({ book, photo, index }) => ({ main: index === 0, look: { url: photo.url, place: { productId: book.id, photoId: photo.id }, ask: () => askAi("photoAlt", { ...bookAiInput(book), imageUrl: photoAiUrl(photo), photoNumber: index + 1 }) } as Look }));
+    const siteName = String(settings?.info?.name || "");
+    const elsewhere = some ? [] : [...designPhotos(settings?.design, schema!), ...pagePhotos(pages)].map(({ place, words, ...where }): Look =>
+      ({ url: where.url, place: where, ask: () => askAi("photoAlt", { title: where.on, place, words, imageUrl: where.url }, { siteName }) }));
+    // What shoppers meet first: each product's main photo, then the website's, then the rest.
+    const todo = [...ofProducts.filter((p) => p.main).map((p) => p.look), ...elsewhere, ...ofProducts.filter((p) => !p.main).map((p) => p.look)];
+    if (!todo.length) return { text: some ? "Those photos already have descriptions." : "Every photo in your shop already has a description." };
+    const round = todo.slice(0, PHOTOS_AT_ONCE), alts = new Map<Look, string>();
+    const { firstError } = await runPool(round, 3, async (look) => {
+      const alt = String((await look.ask()).alt || "").trim();
+      if (alt) alts.set(look, alt);
     }, (err: any) => [412, 429].includes(err?.status));
+    const items = round.filter((look) => alts.has(look)).map((look) => ({ ...look.place, alt: alts.get(look)! }));
     if (!items.length) return { text: `I couldn't describe any photos just now. ${firstError ? messageOf(firstError) : ""}`.trim() };
     const reply = await shopActionsApi.call({ op: "propose", request: { action: "photo.describe", items } });
     const left = todo.length - items.length;

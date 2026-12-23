@@ -14,6 +14,12 @@ describe("a service's words", () => {
     expect(say("2026-12-24T16:15:00.000Z")).toBe("Thu 11:15 AM");
     expect(say("2027-01-08T16:15:00.000Z")).toBe("Fri, Jan 8 11:15 AM");
   });
+  it("are the owner's own on Google where they wrote some", () => {
+    const own = serviceSearchWords({ ...cut, searchTitle: "Haircut in Halifax" }, [], "CAD", c);
+    expect(own.title).toBe("Haircut in Halifax");
+    expect(own.description).toBe(serviceSearchWords(cut, [], "CAD", c).description);
+    expect(serviceSearchWords({ ...cut, searchDescription: "A cut by the harbour." }, [], "CAD", c)).toEqual({ title: serviceSearchWords(cut, [], "CAD", c).title, description: "A cut by the harbour." });
+  });
   it("offer times on two days when they can, and never a full class", () => {
     expect(firstFreeTimes({ "2026-12-24": ["d"], "2026-12-23": ["a", "b", "c"] })).toEqual(["a", "b", "d"]);
     expect(firstFreeTimes({ "2026-12-23": ["a", "b", "c", "d"] })).toEqual(["a", "b", "c"]);
