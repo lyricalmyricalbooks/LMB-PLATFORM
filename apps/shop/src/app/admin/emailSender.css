@@ -70,6 +70,21 @@
 .rp .es-switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--rp-tile-mint); }
 .rp .es-switch:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 @media (prefers-reduced-motion: reduce) { .rp .es-switch::after { transition: none; } }
+/* Still thinking (StillThinkingSettings.tsx): when it goes, and who gets it. */
+.rp .es-still { display: grid; gap: 14px; }
+.rp .es-still .es-note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.rp .es-still-times { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.rp .es-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
+.rp .es-choice legend { margin: 0 0 6px; padding: 0; font: 600 13px/1.4 var(--rp-font-body); }
+.rp .es-choice-row { display: inline-flex; gap: 2px; max-width: 100%; padding: 4px; border-radius: 999px; background: var(--rp-surface-2); }
+.rp .es-choice label { position: relative; cursor: pointer; }
+.rp .es-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.rp .es-choice span { display: grid; place-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; font: 600 13px/1.2 var(--rp-font-body); white-space: nowrap; }
+.rp .es-choice input:checked + span { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+.rp .es-choice input:focus-visible + span { box-shadow: var(--rp-focus-ring); }
+.rp .es-still-who { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--rp-tile-mint); color: var(--rp-on-tile); font-size: 13.5px; line-height: 1.5; }
+.rp .es-still-who p { margin: 0; text-wrap: pretty; }
+@media (pointer: coarse) { .rp .es-choice span { min-height: var(--rp-touch); } }
 .rp .es-lang { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rp .es-lang .rp-tabs { margin: 0; }
 .rp .es-lang .es-hint { flex: 1 1 160px; max-width: 32ch; }

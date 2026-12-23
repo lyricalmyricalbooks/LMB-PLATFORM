@@ -23,12 +23,12 @@ async function registerReferralCode(db, email, now = new Date().toISOString()) {
   return code;
 }
 
-/** Whether this address has paid for any order but `orderId`. */
-async function boughtBefore(db, email, orderId) {
+/** Whether this address has paid for any order but `orderId`; with a `bookId`, for that product. */
+async function boughtBefore(db, email, orderId, bookId = "") {
   const addresses = [...new Set([String(email || "").trim(), lower(email)])].filter(Boolean);
   for (const address of addresses) {
     const snap = await db.collection("orders").where("customer.email", "==", address).limit(50).get();
-    if (snap.docs.some((d) => d.id !== orderId && BOUGHT.includes(d.data().paymentStatus) && d.data().isTest !== true && !d.data().sandboxPayment)) return true;
+    if (snap.docs.some((d) => d.id !== orderId && (!bookId || (d.data().items || []).some((i) => i?.id === bookId)) && BOUGHT.includes(d.data().paymentStatus) && d.data().isTest !== true && !d.data().sandboxPayment)) return true;
   }
   return false;
 }

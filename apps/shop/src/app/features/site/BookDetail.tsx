@@ -124,6 +124,7 @@ import { ThumbStrip } from "./ThumbStrip.tsx";
 import { PHONE_MAX } from "./breakpoints";
 import { productHref, productSegment, variantFromSearch, withVariant } from "../../lib/productHref";
 import { shopCurrency, homeCountryName } from "../../../lib/shopProfile";
+import { noteLook } from "../../lib/stillThinking";
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
 /** The title's inline variables: Studio's "Title size" preset and the phone cap that keeps its longest word whole. */
@@ -563,6 +564,7 @@ export default function BookDetail() {
       funnelApi.trackProductView(book.id);
       // Sold out (every edition) or coming soon: Overview › Stock › "Wanted but can't be bought".
       if (!quickAddChoice(book).inStock) funnelApi.trackUnavailableView(book.id);
+      void noteLook(book.id);
       const price = Math.round((displayPrice(book) || 0) * 100) / 100;
       ga4Once(`view_${book.id}`, "view_item", { currency: shopCurrency(), value: price, items: [{ item_id: book.id, item_name: String(book.title || "Book").slice(0, 100), price, quantity: 1 }] });
       const bookCategories = (book as any)?.categories || (book as any)?.genres || [];

@@ -66,3 +66,24 @@ export function previewItemsTable(order: any, theme?: string, language: "en" | "
     + row(say("Total"), total, true)
     + `</table></div>`;
 }
+
+export type PreviewProduct = { title: string; price: string; photo: string };
+
+/** A product from the shop as the "Still thinking" preview shows it: one with a photo first. Null in an empty shop. */
+export function previewProduct(books: any[], priceText: (book: any) => string): PreviewProduct | null {
+  const live = (books || []).filter((b) => b && b.title && (!b.status || b.status === "published") && b.comingSoon !== true);
+  const photoOf = (b: any) => (Array.isArray(b.photos) ? b.photos : []).find((p: any) => /^https:|^data:|^\//.test(String(p?.url || "")) && p.type !== "video")?.url || "";
+  const pick = live.find(photoOf) || live[0];
+  return pick ? { title: String(pick.title).slice(0, 200), price: priceText(pick), photo: photoOf(pick) } : null;
+}
+
+/** The product as the email shows it; the same markup as functions/stillThinking.js productCard (parity test). */
+export function previewProductCard({ title, price, photo }: PreviewProduct, theme?: string, url = "#"): string {
+  const p = risoPalette(theme);
+  const picture = photo
+    ? `<tr><td align="center" style="padding:24px 24px 0;"><a href="${esc(url)}"><img src="${esc(photo)}" alt="${esc(title)}" width="200" style="display:block;width:200px;max-width:100%;height:auto;border:0;border-radius:10px;" /></a></td></tr>`
+    : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${p.sunken}" style="margin:8px 0 0;background:${p.sunken};border-radius:20px;border-collapse:separate;">${picture}`
+    + `<tr><td align="center" style="padding:18px 24px 24px;"><a href="${esc(url)}" style="color:${p.text};text-decoration:none;font-size:18px;font-weight:600;line-height:1.35;">${esc(title)}</a>`
+    + `${price ? `<br/><span style="color:${p.muted};font-size:15px;">${esc(price)}</span>` : ""}</td></tr></table>`;
+}
