@@ -1,13 +1,36 @@
-// The helper's face: a little round speech bubble with two eyes, a smile and a spark (Julian picked it, 22 December
-// 2026). Tokens only, so it follows the day and night looks.
-export function HelperLogo({ size = 40 }: { size?: number }) {
+import type { ReactNode } from "react";
+
+// The helper's face: a soft lilac speech bubble with a mint tile at its corner (Julian picked it from three, 23 December
+// 2026). A mark, so it keeps its own colours day and night. The mood says how things stand: it looks up while it works,
+// laughs when something is done, and worries when something went wrong.
+export type Mood = "hello" | "thinking" | "done" | "oops";
+
+const looking = (dx: number, dy: number) => [22.5, 42.5].map((x) => <g key={x}><ellipse className="hp-logo-ink" cx={x + dx} cy={26.5 + dy} rx={4.5} ry={6.5} /><circle className="hp-logo-glint" cx={x + dx + 1.4} cy={24.1 + dy} r={1.6} /></g>);
+const EYES: Record<Mood, ReactNode> = {
+  hello: looking(0, 0),
+  thinking: looking(1.6, -1.8),
+  done: <path className="hp-logo-line" d="M17 29q5.5-8 11 0M37 29q5.5-8 11 0" />,
+  oops: <><circle className="hp-logo-ink" cx={22.5} cy={26.5} r={3.2} /><circle className="hp-logo-ink" cx={42.5} cy={26.5} r={3.2} /><path className="hp-logo-line" d="M17.5 18.5l7-2.5M47.5 18.5l-7-2.5" /></>,
+};
+const MOUTH: Record<Mood, ReactNode> = {
+  hello: <path className="hp-logo-line" d="M27 38q5.5 6.5 11 0" />,
+  thinking: <circle className="hp-logo-ink" cx={35.5} cy={41} r={2.6} />,
+  done: <><path className="hp-logo-ink" d="M25 37.5h15a7.5 7.5 0 01-15 0z" /><path className="hp-logo-blush" d="M28.5 43a4.6 3.4 0 018 0 7.5 7.5 0 01-8 0z" /></>,
+  oops: <path className="hp-logo-line" d="M27.5 42q2.5-4 5-1.5t5-1" />,
+};
+
+export function HelperLogo({ size = 40, mood = "hello" }: { size?: number; mood?: Mood }) {
   return (
-    <svg className="hp-logo" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <path className="hp-logo-body" d="M32 9c15 0 26 9.5 26 23S47 55 32 55c-3.500 0-6.800-.5-9.800-1.500L9 59l3.800-11.500C8.500 43.400 6 38 6 32 6 18.500 17 9 32 9Z" />
-      <g className="hp-logo-eyes"><ellipse cx="23.5" cy="31" rx="3.6" ry="4.8" /><ellipse cx="40.5" cy="31" rx="3.6" ry="4.8" /></g>
-      <path className="hp-logo-smile" d="M26.5 40.5c3 3.600 8 3.600 11 0" />
-      <g className="hp-logo-cheeks"><ellipse cx="16.500" cy="39" rx="3.600" ry="2.400" /><ellipse cx="47.500" cy="39" rx="3.600" ry="2.400" /></g>
-      <path className="hp-logo-spark" d="M52 1c1.200 6 3 7.800 9 9-6 1.200-7.800 3-9 9-1.200-6-3-7.800-9-9 6-1.200 7.800-3 9-9Z" />
+    <svg className="hp-logo" data-mood={mood} width={size} height={size} viewBox="0 -2 66 66" aria-hidden="true" focusable="false">
+      <path className="hp-logo-body" d="M20 5h25a17 17 0 0117 17v15a17 17 0 01-17 17H25L11.5 61.5c-2 1.1-3.9-.4-3.5-2.5l1.5-9.5A17 17 0 013 37V22A17 17 0 0120 5z" />
+      <g className="hp-logo-blush"><ellipse cx="13.5" cy="37" rx="4" ry="2.9" /><ellipse cx="51.5" cy="37" rx="4" ry="2.9" /></g>
+      <g className="hp-logo-eyes">{EYES[mood]}</g>
+      {MOUTH[mood]}
+      <rect className="hp-logo-tile" x="47" y="-2" width="18" height="18" rx="6.5" />
+      <path className="hp-logo-line" d="M56 3v8M52 7h8" />
     </svg>
   );
 }
+
+/** The face as the picture beside the Helper page's title. */
+export const HelperMark = () => <HelperLogo size={40} />;

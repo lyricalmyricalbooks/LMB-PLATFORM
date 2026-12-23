@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import { Check, CornerUpLeft, TriangleAlert } from "lucide-react";
 import type { HelperChange, HelperLine } from "../shopHelper";
 import { isLong, isNew, byProduct, madeRows, valueText } from "./changes";
-import { answerParts, barsFor, leadRow, sizeOf } from "./tileRules";
+import { answerParts, artFor, barsFor, leadRow, sizeOf } from "./tileRules";
+import { TileArt } from "../riso/tileArt";
 import "./tiles.css";
 
 export type Tone = "mint" | "apricot" | "sky" | "lilac" | "alert" | "plain";
@@ -14,6 +15,7 @@ export type Row = [string, string];
 
 /** The coloured tile on top: what this is, and its one big figure when it has one. */
 export function Lead({ tone, title, figure, note, done, children }: { tone: Tone; title: string; figure?: string; note?: string; done?: boolean; children?: ReactNode }) {
+  const art = tone !== "plain" && artFor(title);
   return (
     <div className="hb-lead" data-tone={tone} data-figure={figure ? true : undefined}>
       {done && <span className="hb-tick" aria-hidden><Check size={16} strokeWidth={2.6} /></span>}
@@ -23,6 +25,7 @@ export function Lead({ tone, title, figure, note, done, children }: { tone: Tone
         {note && <p className="hb-note">{note}</p>}
         {children}
       </div>
+      {art && <TileArt name={art} />}
     </div>
   );
 }
@@ -59,6 +62,11 @@ export function Bars({ title, rows, tone = "sky" }: { title?: string; rows: Row[
 
 /** Something only shown: its main figure in the coloured tile, and the rest under it. */
 export function Shown({ tone, title, rows }: { tone: Tone; title: string; rows: Row[] }) {
+  // People: the name is the news, and the others are a list under it.
+  if (tone === "lilac" && rows.length > 3 && rows.every(([, v]) => /\d/.test(v))) {
+    const [first, ...others] = rows;
+    return <><Lead tone={tone} title={title} figure={first[0]} note={first[1]} /><div className="hb-tile"><dl className="hb-lines hb-people">{others.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div></>;
+  }
   const lead = leadRow(rows), rest = lead ? rows.filter((r) => r !== lead) : rows, bars = rest.length > 3 && barsFor(rest.map(([, v]) => v));
   return <><Lead tone={tone} title={title} {...(lead ? { figure: lead[1], note: lead[0] } : {})} />{bars ? <Bars rows={rest} tone={tone} /> : <Tiles rows={rest} />}</>;
 }

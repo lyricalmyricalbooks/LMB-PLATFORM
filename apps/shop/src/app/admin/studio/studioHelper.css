@@ -3,9 +3,6 @@
 .studio-editor .studio-ask-helper:hover { filter: brightness(.96); }
 .studio-editor .studio-ask-helper:focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
 .studio-editor .studio-ask-helper[aria-pressed=true] { background: var(--rp-ink); color: var(--rp-on-ink); }
-.studio-ask-helper[aria-pressed=true] .hp-logo-body { fill: var(--rp-tile-mint); }
-.studio-ask-helper[aria-pressed=true] :is(.hp-logo-eyes) { fill: var(--rp-on-tile); }
-.studio-ask-helper[aria-pressed=true] .hp-logo-smile { stroke: var(--rp-on-tile); }
 
 /* The page gets the room the settings column had. */
 .studio-editor[data-helper] #studio-left { display: none !important; }

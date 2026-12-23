@@ -37,6 +37,9 @@ export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; 
   useLayoutEffect(() => {
     const box = acts.current?.closest<HTMLElement>(".hp-scroll"), card = acts.current?.parentElement;
     if (!check || !box || !card || [...box.querySelectorAll(".hp-card")].at(-1) !== card) return;
+    // Something only shown is read from the question down.
+    const asked = [...box.querySelectorAll('.hp-msg[data-from="you"]')].at(-1);
+    if ("yes" in check && !check.yes && asked) { box.scrollTop += asked.getBoundingClientRect().top - box.getBoundingClientRect().top - 12; return; }
     const below = card.getBoundingClientRect().bottom + 12 - box.getBoundingClientRect().bottom;
     if (below > 0) box.scrollTop += below;
   }, [check]);
