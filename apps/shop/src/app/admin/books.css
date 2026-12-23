@@ -84,7 +84,7 @@
 .rp:not(.studio-editor) .bk-bar .rp-search .rp-input { min-height: 38px; border-color: transparent; border-radius: 999px; background-color: var(--rp-surface-2); }
 .rp:not(.studio-editor) .bk-bar .rp-btn.rp-menu-pill:not([data-pressed]) { background: var(--rp-surface-2); }
 .bk-bar .rp-menu { max-height: min(60vh, 460px); overflow-y: auto; }
-.bk-bar-note { flex: 1; margin: 0; padding-left: 12px; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.bk-bar-note { flex: 1; margin: 0; padding-left: 12px; font: 600 14.5px/1.35 var(--rp-font-body); }
 .bk-view-switch { display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 999px; background: var(--rp-surface-2); }
 .bk-view-switch .bk-view { justify-content: center; width: 38px; min-height: 32px; padding: 0; background: transparent; color: var(--rp-text-muted); }
 .bk-view-switch .bk-view:hover { color: var(--rp-text); }
@@ -113,6 +113,7 @@
 .bk-card-name:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; border-radius: 4px; }
 .bk-card-menu { justify-self: end; margin-block: -12px; }
 .bk-card .bk-quick:not(:hover, :focus-visible) { border-color: transparent; text-decoration-color: transparent; }
+.bk-card-by { grid-column: 1 / -1; overflow: hidden; margin-bottom: 3px; font-size: var(--rp-text-sm); line-height: 1.35; color: var(--rp-text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .bk-card-price { font-size: 14.5px; font-variant-numeric: tabular-nums; }
 .bk-card-left { padding-right: 8px; font-size: var(--rp-text-sm); font-variant-numeric: tabular-nums; color: var(--rp-text-muted); }
 .bk-card-why { grid-column: 1 / -1; padding: 4px 8px 4px 0; font-size: var(--rp-text-sm); line-height: 1.35; color: var(--rp-text-muted); }

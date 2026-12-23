@@ -327,7 +327,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       </PageActions>
       {books.some(isExampleProduct) && <p className="rp-hint" role="status" style={{ margin: 0 }}>Some of these are examples so your shop isn't empty. They disappear when you add your first real product.</p>}
       <div className="bk-bar" role="search" aria-label={w("Search and filter books")}>
-        {view === "table" ? <p className="bk-bar-note">Type over any price, stock or name, then save once.</p> : <>
+        {view === "table" ? <strong className="bk-bar-note">Edit in a table</strong> : <>
           <FilterTabs label={w("Which books to show")} value={menuPick ? "" : viewFilter} onChange={pickFilter} tabs={[
             { id: "all", label: "All", count: filterCounts.all },
             { id: "published", label: "On sale online", count: filterCounts.published },
@@ -399,6 +399,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
               const left = Number.isFinite(stock.count) && stock.kind !== "soldout" ? `${stockText(b, stock.count)} left` : "";
               const why = attentionOnly ? (reasons.get(b.id) || []).join(", ") : unsoldOnly && unsold?.has(b.id) ? unsoldWhy(b.id) : "";
               const name = b.title || "Untitled";
+              const by = bookAuthor(b, authors);
               return (
                 <li key={b.id} className="bk-card" data-picked={picked.has(b.id) || undefined} onClick={() => onEdit(b)}>
                   <Photo src={productPhoto(b)} name={name} className="bk-card-photo" />
@@ -407,6 +408,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
                   <div className="bk-card-words">
                     <button type="button" className="bk-card-name" onClick={(e) => { e.stopPropagation(); onEdit(b); }}>{name}</button>
                     <span className="bk-card-menu" onClick={(e) => e.stopPropagation()}>{actionsOf(b)}</span>
+                    {by && <span className="bk-card-by">{by}</span>}
                     <span className="bk-card-price">{quickCell(b, priceInfo(b).text, "Price")}</span>
                     {left && <span className="bk-card-left">{quickCell(b, left, "Stock")}</span>}
                     {why && <span className="bk-card-why">{why}</span>}
