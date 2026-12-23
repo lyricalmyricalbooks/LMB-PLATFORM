@@ -2,7 +2,6 @@ import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { StockistsCard } from "./StockistsCard";
-import { NewsletterCard } from "./NewsletterCard";
 import { copyText } from "./clipboard";
 import { getOrdersCached } from "./ordersCache";
 import { useShopWords } from "./shopWords";
@@ -403,7 +402,6 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
             packs={packs} services={servicesShop} onBookAgain={(again) => { void startBookAgain(again); }} />
         </Dialog>
       )}
-      <NewsletterCard />
       <StockistsCard />
       {confirmNode}
     </div>

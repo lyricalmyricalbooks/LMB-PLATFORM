@@ -210,6 +210,7 @@ const LOCKED_LINES: Readonly<Record<string, string>> = Object.freeze({
   collections: "Extra groups of your products, like Staff picks, each with its own page.",
   reviews: "Reviews from your readers, checked by you before they show on your website.",
   channels: "Sell on Facebook, Instagram, Pinterest and TikTok.",
+  newsletter: "Write to people who asked for your news, now or later, and see what it sold.",
   tellFriend: "Customers share a link: their friend saves, and they earn a gift card.",
   socialPosts: "Post your books to your social accounts, now or later.",
   searchCheck: "See what Google and AI tools find on your website, and fill in what's missing.",

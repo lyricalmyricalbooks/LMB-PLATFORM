@@ -231,6 +231,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Connect", text: "Sign in once to list your books there.", at: ["Connect"] },
     ],
   },
+  newsletter: {
+    intro: "Write to people who asked for your news. Send it now or at a time you pick, then see what it sold.",
+    parts: [
+      { title: "Write a new one", text: "Your words, up to three products and a button. Then choose when it goes.", at: ["Write a new one"] },
+      { title: "Already sent", text: "Open one to see who opened it, what they clicked and what they bought.", at: ["Already sent"] },
+    ],
+  },
   tellFriend: {
     intro: "Customers share a link. Their friend saves on a first order, and the sharer earns a gift card.",
     parts: [

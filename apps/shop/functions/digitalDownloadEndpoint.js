@@ -9,7 +9,7 @@ const { mediaKind, nextPlayCount, PLAY_LINK_MINUTES } = require("./shared/digita
 
 function digitalDownloadEndpoint({
   onRequest, admin, db, crypto, catalogDigital, digitalDelivery, isPhysicalItem, preorderActive, applyCors = () => false,
-  fileUsage = () => {},
+  fileUsage = () => {}, newsletterOpen = null,
 }) {
   // Download traffic for the shop's meter (Digital D3, usageLog.js kind "file"): a file link counts its whole size once.
   // The bytes go straight from storage to the buyer, so the server never sees them; this is the meter's only record.
@@ -25,6 +25,8 @@ function digitalDownloadEndpoint({
   // ──────────────────────────────────────────────────────────────
   const downloadDigitalAsset = onRequest(
     async (req, res) => {
+      // The small picture in a newsletter (newsletterResults.js) shares this address: one more function is one more thing to run.
+      if (req.query.open && newsletterOpen) return newsletterOpen(req, res);
       const { orderId, itemId, token } = req.query; // plus optional variantId and file (which of the files, from 0)
       // `play=1` (Digital D3): a short link to play an audio or video file in the page, answered as JSON.
       const play = req.query.play === "1";

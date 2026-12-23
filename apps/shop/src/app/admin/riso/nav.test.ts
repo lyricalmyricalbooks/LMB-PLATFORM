@@ -3,7 +3,7 @@ import { MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, menuItemFor, navPages, side
 
 describe("admin navigation", () => {
   it("lists the primary modules in order", () => {
-    expect(NAV.map((n) => n.id)).toEqual(["overview", "helper", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "tellFriend", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "searchCheck", "design", "settings"]);
+    expect(NAV.map((n) => n.id)).toEqual(["overview", "helper", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "newsletter", "tellFriend", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "searchCheck", "design", "settings"]);
   });
 
   it("has unique ids across modules and settings children", () => {
@@ -45,7 +45,7 @@ describe("the five-item admin menu (plan 1.27)", () => {
 
   it("lists an item's pages under it with their own names", () => {
     const orders = items.find((i) => i.label === "Orders")!;
-    expect(orders.children?.map((c) => c.label)).toEqual(["Orders", "Bookings", "Take a payment", "Events", "Classes", "Donations", "Members", "Rentals", "Customers", "Discounts", "Gift cards", "Tell a friend", "Social posts", "Search", "Messages"]);
+    expect(orders.children?.map((c) => c.label)).toEqual(["Orders", "Bookings", "Take a payment", "Events", "Classes", "Donations", "Members", "Rentals", "Customers", "Discounts", "Gift cards", "Newsletter", "Tell a friend", "Social posts", "Search", "Messages"]);
     expect(items.find((i) => i.label === "Books")!.children?.map((c) => c.label)).toEqual(["Books", "Collections", "Inventory", "Reviews", "Sales channels"]);
     const settings = items.find((i) => i.label === "Settings")!;
     expect(settings.children?.map((c) => c.id)).toEqual(["general", "shipping", "payments", "taxes", "notifications", "google", "apps", "data", "move", "team", "security", "plan", "close"].map((id) => SETTINGS_ITEM_PREFIX + id));
