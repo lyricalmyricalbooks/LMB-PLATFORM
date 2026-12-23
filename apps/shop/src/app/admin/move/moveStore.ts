@@ -3,11 +3,10 @@
 // apart from it. A browser that keeps nothing (private windows) still moves; it just can't carry on after closing.
 import { shopProfile } from "../../../lib/shopProfile";
 import type { Found, MoveRecord } from "./moveTypes";
+import { RUNNING_FLAG } from "./resume";
 import type { MoveFile } from "./sortFiles";
 
 const DB = `lm-move-${shopProfile.shopId}`, STORE = "move";
-/** Set while a move is running or being taken back, so the admin knows to carry on without opening the database. */
-export const RUNNING_FLAG = `lm:move-running:${shopProfile.shopId}`;
 
 type Inputs = { found: Found | null; files: MoveFile[] };
 let memory: { inputs: Inputs; state: Omit<MoveRecord, "found" | "files"> } | null = null;

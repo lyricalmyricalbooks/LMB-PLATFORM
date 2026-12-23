@@ -49,6 +49,16 @@ setThemeBackend({
 
 const api = adminApi as any;
 const copy = <T,>(x: T): T => structuredClone(x);
+/** What a move from an old shop brings besides products, kept so it can be looked at and taken back. */
+const moved: Record<string, any[]> = { pages: [], posts: [], discounts: [], redirects: [], notes: [], joiners: [] };
+const failing = new Set((params.get("fail") || "").split("|").filter(Boolean));
+const kept = (list: string, get: string, make: string, drop: string) => ({
+  [get]: async () => copy(moved[list]),
+  [make]: async (x: any, options: any = {}) => { const row = { ...copy(x), id: options.id || `${list}-${moved[list].length + 1}` }; moved[list] = [...moved[list].filter((r) => r.id !== row.id), row]; return copy(row); },
+  [drop]: async (id: string) => { moved[list] = moved[list].filter((r) => r.id !== id); },
+});
+// oldShopApi asks the server with the signed-in person's token; the fixture's pretend owner has one (development only).
+(globalThis as any).__fixtureIdToken = "fixture-token";
 Object.assign(api, {
   getFirstWeek: async () => copy(week),
   updateFirstWeek: async ({ done, ...rest }: any) => { Object.assign(week, rest); if (done) week.done = { ...week.done, ...done }; },
@@ -58,7 +68,24 @@ Object.assign(api, {
   setUnderConstruction: async (on: boolean) => { settings.design.showUnderConstruction = on; },
   setReturnDays: async () => {}, getRecentEmailLog: async () => [],
   getBooks: async () => copy(books), getAllBooks: async () => copy(books),
-  createBook: async (b: any) => { const made = { ...b, id: `own-${books.length + 1}` }; books = [...books, made]; return copy(made); },
+  getBook: async (id: string) => copy(books.find((b) => b.id === id) ?? null),
+  // Slow enough to watch when `?slow=1`: the bring-over page fills up as it goes (scripts/move-check.mjs).
+  createBook: async (b: any, options: any = {}) => {
+    if (params.get("slow")) await new Promise((r) => setTimeout(r, 120));
+    if (failing.has(b.title)) { failing.delete(b.title); throw new Error("offline"); }
+    const made = { ...b, id: options.id || `own-${books.length + 1}` }; books = [...books.filter((x) => x.id !== made.id), made]; return copy(made);
+  },
+  updateBook: async (id: string, patch: any) => { books = books.map((b) => (b.id === id ? { ...b, ...copy(patch) } : b)); },
+  deleteBook: async (id: string) => { books = books.filter((b) => b.id !== id); },
+  clearExampleProducts: async () => 0, recordAuditLog: async () => {},
+  ...kept("pages", "getPages", "createPage", "deletePage"), ...kept("posts", "getPosts", "createPost", "deletePost"), ...kept("discounts", "getDiscounts", "saveDiscount", "deleteDiscount"),
+  getRedirects: async () => copy(moved.redirects), saveRedirects: async (list: any[]) => { moved.redirects = copy(list); },
+  changeCollections: async (change: any) => { settings.collections = copy(change(copy(settings.collections || []))); return copy(settings.collections); },
+  listCustomerNotes: async () => copy(moved.notes), getMarketingConsent: async () => ({ subscribed: new Set<string>(), optedOutHashes: new Set<string>() }),
+  saveCustomerNote: async (id: string, note: any) => { moved.notes = [...moved.notes.filter((n) => n.id !== id), { id, ...copy(note) }]; },
+  takeBackCustomerNote: async (id: string) => { moved.notes = moved.notes.filter((n) => n.id !== id); return true; },
+  addImportedSubscriber: async (email: string) => { moved.joiners.push(email); return true; }, removeImportedSubscriber: async (email: string) => { moved.joiners = moved.joiners.filter((e) => e !== email); },
+  giftCardAdmin: async (_op: string, body: any) => ({ added: body?.cards?.length || 0, emailed: 0, emailFailed: 0, skipped: [], ids: (body?.cards || []).map((c: any) => c.code) }),
   getShippingProfiles: async () => copy(profiles), createShippingProfile: async (p: any) => { profiles = [...profiles, copy(p)]; },
   getParcelPresets: async () => [], saveParcelPresets: async () => {},
   getOrders: async () => [], getAllOrders: async () => [], getRecentOrders: async () => [],
@@ -73,6 +100,12 @@ bookingsData.admin = (async (op: string, body: any) => {
   if (op === "saveService") services = [...services.filter((s) => s.id !== body.service.id), { ...body.service, id: body.service.id || `s${services.length + 1}` }];
   if (op === "saveSettings") calendar = { ...calendar, ...body.settings };
   if (op === "setLive") calendar = { ...calendar, live: body.live === true };
+  if (op === "deleteService") services = services.filter((s) => s.id !== body.id);
+  if (op === "importServices") {
+    const added = body.services.map((s: any, i: number) => ({ ...s, id: `s${services.length + i + 1}`, active: true }));
+    services = [...services, ...added];
+    return { added: copy(added), skipped: [] };
+  }
   return { ok: true, id: services[services.length - 1]?.id };
 }) as any;
 
@@ -87,4 +120,4 @@ if (step === "ready") {
   profiles = [starterProfile(shippingStarterFor("Canada"), () => crypto.randomUUID(), "other", { freeOver: 75 })];
   settings.location = { street: "12 Queen Street", city: "Toronto", state: "ON", zip: "M5H 2N2", country: "Canada" };
 }
-(window as any).__setupShop = { week, settings };
+(window as any).__setupShop = { week, settings, moved, books: () => copy(books), services: () => copy(services) };

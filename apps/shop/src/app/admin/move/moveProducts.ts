@@ -5,7 +5,9 @@ import { foundRows, type FoundRow } from "../overview/openerProducts";
 import { productSlug } from "./moveIds";
 import { HIDDEN_NOTE, planMoved, planShopMove, readProductExport, type MovedBook, type MovePlan, type ProductMove } from "../shopMove";
 import type { ImportOptions } from "../catalogImport";
+import { withoutBrokenPhotos } from "../photoLinks";
 import { sheetAsImport, type MoveFile } from "./sortFiles";
+import { withStock, type StockLine } from "./stockFile";
 
 export interface MoveItem extends FoundRow {
   /** The same for this product every time the same shop is read: its old address, or its name. */
@@ -74,16 +76,21 @@ export function mergeMoves(moves: ProductMove[]): ProductMove | null {
   return { shape: moves[0].shape, books: numbered, problems: [], notices: [...new Set(moves.flatMap((m) => m.notices))], blankIsUncounted: false };
 }
 
-export function planMoveProducts({ csvs, files, books, categories = [], options = {}, keepOptions = false }: {
+export function planMoveProducts({ csvs, files, stock = [], books, categories = [], options = {}, keepOptions = false, broken = [] }: {
   /** The old shop's products as its address answered them, one file for each part. */
   csvs: string[];
   /** The product files, the old shop's own and the owner's spreadsheets. */
   files: MoveFile[];
+  /** Counts from the old shop's own stock download; they win over every other. */
+  stock?: StockLine[];
   books: any[];
   categories?: string[];
   options?: ImportOptions;
   keepOptions?: boolean;
+  /** Photo addresses that no longer show anything: a product with only those needs a photo. */
+  broken?: string[];
 }): MoveProducts {
+  const gone = new Set(broken);
   const out: MoveProducts = { items: [], here: [], unread: [], notices: [], problems: [], uncounted: false };
   const own: { text: string; name: string }[] = [];
   const moves: ProductMove[] = [];
@@ -102,7 +109,8 @@ export function planMoveProducts({ csvs, files, books, categories = [], options 
 
   const taken = new Set<string>();
   const slugs = new Set(books.map((b) => String(b.slug || "")).filter(Boolean));
-  const take = (plan: MovePlan, only?: (name: string) => boolean) => {
+  const take = (read: MovePlan, only?: (name: string) => boolean) => {
+    const plan = gone.size ? { ...read, plan: withoutBrokenPhotos(read.plan, gone) } : read;
     const lines = new Map((plan.moved?.books ?? []).map((b) => [b.line, b]));
     out.problems.push(...plan.plan.problems);
     const found = new Map(foundRows(plan).map((f) => [f.row.line, f]));
@@ -127,7 +135,11 @@ export function planMoveProducts({ csvs, files, books, categories = [], options 
     }
   };
   const merged = mergeMoves(moves);
-  if (merged) { out.notices.push(...merged.notices); take(planMoved(merged, books, categories, options, { keepOptions })); }
+  if (merged) {
+    merged.books = withStock(merged.books, stock);
+    out.notices.push(...merged.notices);
+    take(planMoved(merged, books, categories, options, { keepOptions }));
+  }
   // The owner's plain spreadsheets, each on its own: a product already found above is left as it was found.
   for (const o of own) {
     const known = new Set(out.items.map((i) => i.title.trim().toLowerCase()));

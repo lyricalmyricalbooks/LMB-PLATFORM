@@ -6,7 +6,7 @@ import { friendlyError } from "../settingsLayout";
 import { shopProfile } from "../../../lib/shopProfile";
 import { forgetMove, loadMove, saveMove } from "./moveStore";
 import { newMove, type MoveRecord } from "./moveTypes";
-import { partsOf, RUN_PART } from "./runParts";
+import { partsOf, RUN_PART, tickSteps } from "./runParts";
 import { takeBack } from "./takeBack";
 
 let current: MoveRecord | null = null;
@@ -105,6 +105,7 @@ async function bring(): Promise<void> {
   const { made } = current!;
   await adminApi.recordAuditLog("catalog", `Brought the old shop over: ${made.products.filter((p) => !p.failed).length} products, ${made.collections.length} collections, ${made.pages.length} pages, ${made.notes.length} customers, ${made.orders} past orders`).catch(() => {});
   current = { ...current!, stage: "done" };
+  void tickSteps(current);
   await write();
   tell();
 }

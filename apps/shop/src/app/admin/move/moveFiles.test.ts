@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fileKind, guessColumns, isOwnSheet, setColumn, sheetAsImport, sheetColumns, type MoveFile } from "./sortFiles";
 import { mergeMoves, planMoveProducts } from "./moveProducts";
+import { readStockFile } from "./stockFile";
 import { madeId, productSlug } from "./moveIds";
 import { readProductExport } from "../shopMove";
 import { OLD_SHOPS, oldShopOf } from "./oldShops";
@@ -91,4 +92,19 @@ it("a product's id is its own for one run, and its old word stays its address", 
 it("names an old shop only when its address does", () => {
   expect([oldShopOf("https://fern.myshopify.com/"), oldShopOf("www.etsy.com/shop/Fern"), oldShopOf("fern.example")]).toEqual(["shopify", "etsy", ""]);
   expect(OLD_SHOPS.at(-1)!.name).toBe("Something else");
+});
+
+describe("a stock download", () => {
+  const products = "Handle,Title,Option1 Name,Option1 Value,Variant Price,Variant Inventory Qty,Image Src\nmug,Mug,Colour,Sand,28,,https://a.example/m.jpg\nmug,,,Moss,28,,\njam,Jam,Title,Default Title,12,,https://a.example/j.jpg\n";
+  const perPlace = "Handle,Title,Option1 Name,Option1 Value,SKU,Location,Bin name,Committed (not editable),Available (not editable),On hand (current),On hand (new)\nmug,Mug,Colour,Sand,,Shop,,1,4,5,\nmug,Mug,Colour,Sand,,Barn,,0,6,6,\nmug,Mug,Colour,Moss,,Shop,,0,2,2,\njam,Jam,Title,Default Title,,Shop,,0,Not stocked,Not stocked,\njam,Jam,Title,Default Title,,Barn,,0,7,7,\ngone,Old thing,Title,Default Title,,Shop,,0,3,3,\n";
+  const columns = "Handle,Title,Option1 Name,Option1 Value,SKU,HS Code,COO,Shop,Barn\nmug,Mug,Colour,Sand,,,,4,6\nmug,Mug,Colour,Moss,,,,2,0\njam,Jam,Title,Default Title,,,,not stocked,7\n";
+  it("is known by what is in it, adds the places together, and never adds a product", () => {
+    for (const text of [perPlace, columns]) {
+      expect(fileKind(text)).toBe("stock");
+      const made = planMoveProducts({ csvs: [products], files: [], stock: readStockFile(text)!, books: [], keepOptions: true, options: { newKind: "other" } });
+      expect(made.items.map((i) => [i.title, i.stock])).toEqual([["Mug", 12], ["Jam", 7]]);
+      expect((made.items[0].row.patch.variants as any[]).map((v) => v.stockLevel ?? v.stock)).toEqual([10, 2]);
+    }
+    expect(fileKind(products)).toBe("products");
+  });
 });

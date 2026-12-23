@@ -7,8 +7,9 @@ import { planPosts } from "../moveImports";
 import { readPastOrders } from "../pastOrders";
 import { planImport as planServices } from "../serviceImport";
 import { readCustomerExport, readProductExport } from "../shopMove";
+import { readStockFile } from "./stockFile";
 
-export type FileKind = "products" | "customers" | "orders" | "giftCards" | "discounts" | "services" | "posts" | "unknown";
+export type FileKind = "products" | "stock" | "customers" | "orders" | "giftCards" | "discounts" | "services" | "posts" | "unknown";
 
 /** What a spreadsheet's column can hold: the shop's own fields, and the choices a product is sold in. */
 export type SheetField = ImportField | "size" | "colour" | "";
@@ -29,6 +30,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function fileKind(text: string): FileKind {
   const start = text.replace(/^\uFEFF/, "").trimStart();
   if (/^[<{[]/.test(start)) return planPosts(text, []).lines.length ? "posts" : "unknown";
+  if (readStockFile(text)?.length) return "stock";
   if (readProductExport(text)) return "products";
   const table = parseCsv(text);
   if (table.length < 2) return "unknown";
@@ -52,7 +54,7 @@ export function fileKind(text: string): FileKind {
 
 /** The words for a kind, as the page's rows name it. */
 export const KIND_WORDS: Record<FileKind, string> = {
-  products: "Products", customers: "Customers", orders: "Past orders", giftCards: "Gift cards", discounts: "Discount codes", services: "Services", posts: "Blog posts", unknown: "Not sure",
+  products: "Products", stock: "Stock counts", customers: "Customers", orders: "Past orders", giftCards: "Gift cards", discounts: "Discount codes", services: "Services", posts: "Blog posts", unknown: "Not sure",
 };
 
 // ── The owner's own spreadsheet: "Is this right?" ──

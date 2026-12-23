@@ -84,6 +84,8 @@ export interface MoveRecord {
   /** Parts, and products by key, the owner left behind. */
   off: PartId[];
   left: string[];
+  /** Photo addresses the old shop no longer answers. */
+  broken: string[];
   /** "The people on my mailing list said yes to my emails." */
   consent: boolean;
   /** How many to start with where nothing says. */
@@ -104,6 +106,6 @@ export interface MoveRecord {
 export const nothingMade = (): Made => ({ products: [], here: [], collections: [], services: [], pages: [], posts: [], discounts: [], giftCards: [], notes: [], joiners: [], orders: 0, links: [], redirects: [], details: [] });
 
 export const newMove = (over: Partial<MoveRecord> = {}): MoveRecord => ({
-  v: 1, id: `run-${crypto.randomUUID()}`.slice(0, 40), stage: "where", address: "", found: null, files: [], who: "shopify", off: [], left: [], consent: false, each: 1, rates: {},
+  v: 1, id: `run-${crypto.randomUUID()}`.slice(0, 40), stage: "where", address: "", found: null, files: [], who: "shopify", off: [], left: [], broken: [], consent: false, each: 1, rates: {},
   sells: null, services: false, open: false, parts: {}, made: nothingMade(), kept: [], ...over,
 });

@@ -48,8 +48,9 @@ export async function readOld(address: string, { onProducts, stop = () => false 
       found.csvs.push(part.csv);
       found.notes.push(...part.notes);
       keepGroups(part.groups);
-      onProducts?.(found.csvs.length * 1000);
       if (!part.next || n >= MAX_PARTS || stop()) break;
+      // A part is about 1,000 products; a shop read in one go has nothing to count.
+      onProducts?.(n * 1000);
       const cursor = part.next;
       try { part = await readOldShopPart(at, cursor); }
       catch { found.notes.push("Your old shop stopped answering part way, so some products are missing. Its product file has them all."); break; }

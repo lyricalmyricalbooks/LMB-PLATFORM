@@ -7,7 +7,7 @@ import { bookingsAdmin } from "../bookingsApi";
 import { readDiscountFile } from "../discountMove";
 import { emailHash } from "../emailHash";
 import { batches, readGiftCardFile } from "../giftCardMove";
-import { recordMoveStep } from "../moveProgress";
+import { recordMoveStep, type MoveStepId } from "../moveProgress";
 import { planPosts, safePostHtml } from "../moveImports";
 import { checkOldLinks, linksInPages, pagesToSave } from "../oldLinks";
 import { importPastOrders, suggestedRates } from "../oldShopApi";
@@ -28,6 +28,7 @@ import { madeId } from "./moveIds";
 import { planMoveProducts, type MoveProducts } from "./moveProducts";
 import type { Found, MoveRecord, PartId } from "./moveTypes";
 import { copyPictures } from "./readOld";
+import { readStockFile } from "./stockFile";
 
 export interface PartRun {
   move: MoveRecord;
@@ -46,11 +47,11 @@ const clean = (p: string) => normalizePath(p).toLowerCase();
 const filesOf = (move: MoveRecord, kind: string) => move.files.filter((f) => f.kind === kind);
 
 /** Everything the page and the move work out the same way: which products come over, and as what. */
-export function productsOf(found: Found | null, files: MoveRecord["files"], shop: { books: any[]; categories: string[]; sells: string | null }): MoveProducts {
+export function productsOf(found: Found | null, files: MoveRecord["files"], shop: { books: any[]; categories: string[]; sells: string | null; broken?: string[] }): MoveProducts {
   const goods = !sellsBooks(shop.sells);
   return planMoveProducts({
-    csvs: found?.csvs ?? [], files: files.filter((f) => f.kind === "products"), books: shop.books.filter((b) => !b.isExample), categories: shop.categories,
-    options: { newKind: goods ? startingKind(shop.sells) : undefined }, keepOptions: goods,
+    csvs: found?.csvs ?? [], files: files.filter((f) => f.kind === "products"), stock: files.filter((f) => f.kind === "stock").flatMap((f) => readStockFile(f.text) || []), books: shop.books.filter((b) => !b.isExample), categories: shop.categories,
+    options: { newKind: goods ? startingKind(shop.sells) : undefined }, keepOptions: goods, broken: shop.broken,
   });
 }
 
@@ -112,7 +113,7 @@ async function products({ move, progress, save, note }: PartRun) {
   const mine = new Set(move.made.products.map((p) => p.id));
   const live = new Set<string>((all as any[]).filter((b) => mine.has(b.id)).map((b) => b.id));
   // Planned against the shop as it was before the move, so what already came over isn't mistaken for the shop's own.
-  const plan = productsOf(move.found, move.files, { books: (all as any[]).filter((b) => !mine.has(b.id)), categories: categoryNamesOf(settings), sells: move.sells });
+  const plan = productsOf(move.found, move.files, { books: (all as any[]).filter((b) => !mine.has(b.id)), categories: categoryNamesOf(settings), sells: move.sells, broken: move.broken });
   const left = new Set(move.left);
   const items = plan.items.filter((i) => !left.has(i.key));
   const idOf = (key: string) => madeId(move.id, "product", key);
@@ -134,7 +135,6 @@ async function products({ move, progress, save, note }: PartRun) {
       progress(++done, items.length);
     } catch (err) { made.get(id)!.failed = true; throw err; }
   });
-  if (done) void recordMoveStep("move-books");
   if (plan.unread.length) note(`${plan.unread.length} ${plan.unread.length === 1 ? "product" : "products"} couldn't be read: ${plan.unread.slice(0, 5).map((u) => u.title).join(", ")}${plan.unread.length > 5 ? " and more" : ""}.`);
   if (failed) throw new Error(`${failed.toLocaleString("en")} ${failed === 1 ? "product" : "products"} couldn't be saved.`);
 }
@@ -308,7 +308,6 @@ async function customers({ move, progress, save }: PartRun) {
     const { firstError } = await runPool(some, AT_ONCE, async (c) => { await adminApi.addImportedSubscriber(c.email, IMPORTED_CONSENT_TEXT); });
     if (firstError) throw firstError;
   }
-  void recordMoveStep("move-customers");
 }
 
 // ── Past orders, gift cards, discount codes ──
@@ -336,7 +335,6 @@ async function orders({ move, progress, save, note }: PartRun) {
     progress(done, ready.orders.length);
     await save();
   }
-  if (move.made.orders) void recordMoveStep("move-orders");
   if (waiting) note(`${waiting.toLocaleString("en")} past ${waiting === 1 ? "order was" : "orders were"} in a currency we have no rate for. Bring ${waiting === 1 ? "it" : "them"} from Orders, where you can type the rate.`);
 }
 
@@ -353,7 +351,6 @@ async function giftCards({ move, progress, save, note }: PartRun) {
     await save();
   }
   const fresh = files.reduce((n, f) => n + f.newCodes, 0);
-  if (cards.length) void recordMoveStep("move-giftcards");
   if (fresh) note(`${fresh.toLocaleString("en")} gift ${fresh === 1 ? "card has" : "cards have"} a new code, because your old shop hides the whole one. Send ${fresh === 1 ? "it" : "them"} from Gift cards.`);
 }
 
@@ -398,7 +395,6 @@ async function links({ move, progress, save }: PartRun) {
     await save();
     await adminApi.saveRedirects(plan.items);
   }
-  void recordMoveStep("move-links");
   progress(paths.length, paths.length);
 }
 
@@ -414,4 +410,10 @@ export function partsOf(move: MoveRecord): PartId[] {
     customers: has("customers"), orders: has("orders"), giftCards: has("giftCards"), discounts: has("discounts"), links: !!found?.links.length || !!found?.csvs.length,
   };
   return (Object.keys(there) as PartId[]).filter((p) => there[p] && !move.off.includes(p));
+}
+
+const STEP_OF: Partial<Record<PartId, MoveStepId>> = { products: "move-books", customers: "move-customers", orders: "move-orders", giftCards: "move-giftcards", links: "move-links" };
+/** Ticks Home's "Your move so far" for every part that came over. In setup that list only exists once the page is finished. */
+export async function tickSteps(move: MoveRecord): Promise<void> {
+  for (const [part, step] of Object.entries(STEP_OF)) if (move.parts[part as PartId]?.state === "done") await recordMoveStep(step);
 }
