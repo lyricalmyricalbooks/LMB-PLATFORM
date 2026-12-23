@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   getFirstWeek: vi.fn(), updateFirstWeek: vi.fn(async (_change: any) => {}), updateSettings: vi.fn(async (_change: any) => {}), setReturnDays: vi.fn(async () => {}),
   getSetupHandover: vi.fn(async () => null as any), getSetupHandoverFile: vi.fn(async (_parts: number) => ""),
   getPublicSettings: vi.fn(async () => null), getShippingProfiles: vi.fn(async () => [] as any[]), createShippingProfile: vi.fn(async (_p: any) => {}),
+  customDomains: vi.fn(async (_step: string, _name?: string): Promise<any> => ({ domains: [], max: 3 })), getBooks: vi.fn(async () => [] as any[]),
 }));
 const checks = vi.hoisted(() => ({ blockersBeforeOpening: vi.fn(async () => [] as any[] | null) }));
 const site = vi.hoisted(() => ({ publishWebsite: vi.fn(async () => {}), publishChosenWebsite: vi.fn(async () => {}) }));
@@ -128,6 +129,21 @@ describe("a card's page", () => {
     expect(api.updateFirstWeek).toHaveBeenCalledWith({ done: { address: expect.any(String) } });
     expect(tile("address").textContent).toContain("The free one");
     expect(text()).toContain("Your address is ready. What's next?");
+  });
+
+  it("an address of their own opens the same steps as Settings, and one started before carries on", async () => {
+    const list = { domains: [{ name: "juniper.example", state: "waiting_dns" }, { name: "www.juniper.example", state: "waiting_dns", sendsTo: "juniper.example" }], max: 3, finds: true };
+    api.customDomains.mockImplementation(async (step: string) => (step === "list" ? list : { name: "juniper.example", state: "securing", records: [] }));
+    await mount({ ...NEW, ...WEBSITE });
+    await press(tile("address"));
+    expect(document.querySelector("[role=radio][aria-checked=true]")?.textContent).toContain("juniper.example");
+    await press(document.querySelector("[data-wizard-primary]"));
+    await waitFor(() => !!document.querySelector("[data-web-address-flow]"));
+    await waitFor(() => text().includes("Adding the padlock now"));
+    await press(button("Close"));
+    await waitFor(() => !!tile("address"));
+    expect(api.updateFirstWeek.mock.calls.filter(([c]) => c.done), "not ticked off until it is open").toEqual([]);
+    api.customDomains.mockImplementation(async () => ({ domains: [], max: 3 }));
   });
 
   it("a shop that wasn't asked what it sells is asked first; ticking books turns the book tools on, in one save", async () => {

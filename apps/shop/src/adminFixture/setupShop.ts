@@ -62,7 +62,6 @@ Object.assign(api, {
   getShippingProfiles: async () => copy(profiles), createShippingProfile: async (p: any) => { profiles = [...profiles, copy(p)]; },
   getParcelPresets: async () => [], saveParcelPresets: async () => {},
   getOrders: async () => [], getAllOrders: async () => [], getRecentOrders: async () => [],
-  customDomains: async () => ({ domains: [] }),
   platformPayments: async (what: string) => {
     if (what !== "status") paid = true;
     return { provider: (shopProfile as any).payments.provider, connected: paid, detailsSubmitted: paid, chargesEnabled: paid, payoutsEnabled: paid, platformFee: { percent: 0, refundedWithRefunds: false }, needs: [], deadline: null };

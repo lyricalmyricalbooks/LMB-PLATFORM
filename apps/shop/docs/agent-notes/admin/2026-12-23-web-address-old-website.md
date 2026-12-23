@@ -8,4 +8,6 @@ Settings › General › Web address, full-screen flow (`WebAddressFlow.tsx`), s
 - `handTitle` counts only what is still to do, so it goes down as lines are found.
 - After "Connect with …" the address is kept in this tab (`leaveForSeller`), so coming back opens the flow on it. For an hour
   after a yes the page says it is getting ready rather than asking again.
+- Setup on Home (`overview/AddressStage.tsx`) opens the same flow for "I have my own" and "I want a new one", and carries on with an
+  address started before. The card is only done once the address is open, or the free one is kept.
 - Fixture: `admin-fixture.html?page=settings/general&domain=ask` (also `prepare`, `making`, `padlock`, `switch`).
