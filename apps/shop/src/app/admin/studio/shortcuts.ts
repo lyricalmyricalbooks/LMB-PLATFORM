@@ -28,7 +28,7 @@ export const goHint = (tab: string) => { const hit = GO_KEYS.find(g => g.tab ===
 
 export const SHORTCUTS: { action: ShortcutAction; keys: string; label: string; group: string }[] = [
   { action: "find", keys: "Ctrl/⌘ K", label: "Find any setting, word, page or action", group: "Everywhere" },
-  { action: "save", keys: "Ctrl/⌘ S", label: "Save draft (in Pages: save the page)", group: "Everywhere" },
+  { action: "save", keys: "Ctrl/⌘ S", label: "Save now (in Pages: save the page)", group: "Everywhere" },
   { action: "undo", keys: "Ctrl/⌘ Z", label: "Undo", group: "Everywhere" },
   { action: "redo", keys: "Ctrl/⌘ Shift Z  ·  Ctrl/⌘ Y", label: "Redo", group: "Everywhere" },
   { action: "back", keys: "Alt ←", label: "Go back to where you were before your last jump (Find, a click in the preview, a new page)", group: "Everywhere" },

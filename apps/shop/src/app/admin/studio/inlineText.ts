@@ -1,6 +1,7 @@
 import { sanitizeRichText } from "./richText";
 import { mapBlock, patchSectionSettings, MAX_BLOCK_DEPTH, type Section } from "./studioModel";
 import { findSectionOwner, writeSections } from "./studioWorkflow";
+import { mergeWordStyle } from "../../features/site/wordStyles";
 
 export const INLINE_STYLE_KEYS = ["announcementText", "catalogMastheadText", "logoText", "wordmarkPrimary", "wordmarkSecondary"];
 
@@ -62,4 +63,32 @@ export function patchPart(design: any, sectionId: string, blockId: string | null
     sections = patchSectionSettings(owner.sections, sectionId, { [key]: mapBlock(blocks, blockId, b => ({ ...b, ...patch })) });
   } else sections = patchSectionSettings(owner.sections, sectionId, patch);
   return writeSections(design, owner.surface, sections);
+}
+
+/** The bar above words on the page: size, bold, italic and colour, kept beside the words they belong to. */
+export function applyWordStyle(design: any, action: { sectionId: string; blockId?: string | null; key: string; patch: any },
+  schema: Pick<InlineTextSchema, "sectionFields" | "blockFields" | "blocksKey">): any {
+  const owner = findSectionOwner(design, action.sectionId);
+  if (!owner || !action.patch || typeof action.patch !== "object") return design;
+  const fields = action.blockId ? schema.blockFields(owner.section.type) : schema.sectionFields(owner.section.type);
+  if (!fields.some(f => f.key === action.key && ["text", "textarea", "html", "richtext"].includes(f.kind))) return design;
+  const holder = action.blockId ? findHolder(design, owner.section, action.blockId, schema.blocksKey) : owner.section.settings;
+  if (!holder) return design;
+  return patchPart(design, action.sectionId, action.blockId, { wordStyles: mergeWordStyle(holder.wordStyles, action.key, action.patch) }, schema.blocksKey);
+}
+
+/** The card as it is drawn (a shared block's source included), to read what it holds now. */
+function findHolder(design: any, section: Section, blockId: string, blocksKey: (type: string) => string): any {
+  const library = design.sharedBlocks || [];
+  const walk = (list: any[], depth: number): any => {
+    if (depth >= MAX_BLOCK_DEPTH) return null;
+    for (const block of list || []) {
+      const source = block.sharedBlockId ? library.find((s: any) => s.id === block.sharedBlockId)?.block : undefined;
+      if (block.id === blockId) return source ? { ...source, ...block } : block;
+      const found = walk(block.children ?? source?.children ?? [], depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(section.settings[blocksKey(section.type)] || section.settings.blocks || [], 0);
 }
