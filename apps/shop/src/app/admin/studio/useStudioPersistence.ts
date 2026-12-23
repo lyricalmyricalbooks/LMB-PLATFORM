@@ -84,14 +84,15 @@ export function useStudioPersistence(props: {
     props.restore(recovery.design); dismissRecovery();
   };
 
-  const persist = async (kind: Kind, override?: any): Promise<void> => {
+  const persist = async (kind: Kind, override?: any): Promise<boolean> => {
     if (locked.current) {
       current.current.say("err", kind === "publish" ? "Still saving — press Publish again in a moment."
         : kind === "discard" ? "Still saving — press Discard again in a moment." : "Still saving — try again in a moment.");
-      return;
+      return false;
     }
     const size = designSize(override ?? (kind === "discard" ? current.current.published : current.current.design));
-    if (size.tooBig) { current.current.say("err", size.text); return; }
+    if (size.tooBig) { current.current.say("err", size.text); return false; }
+    let done = false;
     locked.current = true; setBusy(kind);
     const p = current.current;
     let lost: ThemeConflictError | null = null;
@@ -101,7 +102,7 @@ export function useStudioPersistence(props: {
       let fresh = p.published;
       if (kind === "discard" && p.readPublished) {
         try { fresh = await p.readPublished(); p.setPublished(fresh); }
-        catch { p.say("err", "Couldn't check the live design, so your draft was not discarded. Check your connection and try again."); return; }
+        catch { p.say("err", "Couldn't check the live design, so your draft was not discarded. Check your connection and try again."); return false; }
       }
       // Designs are never mutated, so the object that was saved can stand for "saved" afterwards: later
       // comparisons then skip every part the owner hasn't touched since (Phase 4).
@@ -112,7 +113,8 @@ export function useStudioPersistence(props: {
           : kind === "publish" ? await publishDesign(ws, captured, rev.current)
           : await saveDraft(ws, captured, rev.current);
       });
-      if (!snapshot) return;
+      if (!snapshot) return false;
+      done = true;
       p.setSavedDraft(source);
       if (kind === "publish") p.setPublished(source);
       if (kind === "discard") { p.reset(source); dismissRecovery(); }
@@ -134,6 +136,7 @@ export function useStudioPersistence(props: {
     if (lost) await handleConflict(kind, lost.server);
     // A change that arrived from another tab while this one was saving is looked at now.
     if (pendingRemote.current) { const next = pendingRemote.current; pendingRemote.current = null; receive(next); }
+    return done;
   };
 
   // ── Live sync (3.2): follow saves made in other tabs and devices while Studio is open ──

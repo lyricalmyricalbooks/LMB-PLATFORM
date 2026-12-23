@@ -18,6 +18,10 @@ on:
       - apps/shop/functions/shopRules.js
       - apps/shop/scripts/askTasks.mjs
       - apps/shop/scripts/ask-test.mjs
+      - apps/shop/functions/shopWebsite.js
+      - apps/shop/scripts/siteTasks.mjs
+      - apps/shop/scripts/site-test.mjs
+      - apps/shop/src/app/admin/studio/siteFacts.ts
       - services/helper/config.js
       - services/helper/models.js
       - .github/workflows/shop-helper-test.yml
@@ -59,5 +63,40 @@ jobs:
         run: gcloud services enable aiplatform.googleapis.com --project=lmb-test-shop
       - name: Ask all 50, five times each
         run: node apps/shop/scripts/ask-test.mjs
+        env:
+          ASK_MODEL: ${{ inputs.model }}
+
+  # Changing the website by chatting, on two starters with made-up products (siteTasks.mjs), three runs each. It reads the
+  # app's own code for what is on the page, so it needs the shop's packages.
+  site:
+    if: github.repository == 'lyricalmyricalbooks/LMB-PLATFORM' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - name: Install the shop's packages
+        run: pnpm install --frozen-lockfile
+        working-directory: apps/shop
+      - name: Sign in to Google as the deploy account
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/1038369055304/locations/global/workloadIdentityPools/github/providers/lmb-platform
+          service_account: github-deploy@lmb-platform-prod.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: The test project may ask Google's AI
+        run: gcloud services enable aiplatform.googleapis.com --project=lmb-test-shop
+      - name: Ask for each change three times
+        run: node apps/shop/scripts/site-test.mjs
         env:
           ASK_MODEL: ${{ inputs.model }}

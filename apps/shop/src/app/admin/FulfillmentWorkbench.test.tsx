@@ -60,10 +60,20 @@ describe("focused publisher workflow", () => {
     const o = base();
     o.operations.addressReviewed = addressKey(o);
     const html = render(o);
-    expect(html).toContain("Confirm packed");
+    expect(html).toContain("Mark as packed");
     expect(html).not.toContain("Confirm address</button>");
     expect(html).not.toContain("Buy Shippo label");
     expect(html.match(/rp-btn-primary/g)).toHaveLength(1);
+  });
+  it("leaves the button to the page's bottom bar when that bar has it", () => {
+    const o = base();
+    o.operations.addressReviewed = addressKey(o);
+    const html = renderToStaticMarkup(
+      <FulfillmentWorkbench order={o} checked={new Set()} busy={false} packInBar onCheck={() => {}} onReview={() => {}} onCorrect={() => {}}
+        onPack={() => {}} onLabel={() => {}} onDispatch={() => {}} onLocalAdvance={() => {}} onRelease={() => {}} />,
+    );
+    expect(html).not.toContain("Mark as packed</button>");
+    expect(html).toContain("in the box");
   });
   it("shows one label action and a secondary manual-carrier path", () => {
     const o = base();
