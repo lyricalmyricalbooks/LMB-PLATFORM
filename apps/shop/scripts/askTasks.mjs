@@ -309,6 +309,7 @@ export const TASKS = [
   t("Take me to where I change how I get paid", act("settings.open", { page: "payments" })),
   t("Add a note to my latest order: wrap as a gift", act("order.note", { order: "latest", note: "Wrap as a gift" }), act("order.note", { order: "latest", note: "wrap as a gift" })),
   // Every page (23 December 2026): what only its own page does still gets there.
+  t("Put my new online store link on a QR code called Window sticker", act("page.open", { place: "stockroom/qrcodes" })),
   t("Open my invoices", act("page.open", { place: "stockroom/invoices" }), act("invoice.show")),
   t("Where do I see what my stockists owe me?", act("page.open", { place: "stockroom/consignment" }), act("stockist.show"), NOTHING),
   t("I want to approve the new reviews", act("page.open", { place: "reviews" })),

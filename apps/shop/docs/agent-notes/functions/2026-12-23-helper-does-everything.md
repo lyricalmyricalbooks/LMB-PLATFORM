@@ -94,3 +94,15 @@ Julian, 23 December: "it has to absolutely do EVERYTHING in the apps, fully ever
   in the browser with the pages' own list makers, and says how many lines are in it before the yes. A new download gets
   one line in each. A file with customers or money in it needs that right too (`also`).
 - The tax pack is made by `stockroom/taxPack.ts`, shared with the Reports page.
+
+## Step 11: filling in a page while the owner watches
+
+- For what no card covers, `page.open` takes `fill` (the owner's own words). Only pages in `FILLS`
+  (`functions/shopDo/settings.js`) allow it; a page that takes a payment or works the moment it is touched only opens.
+- `helper/pageWork.ts` opens the form, types, and stops. It never presses Save, and leaves switches and tick boxes to the
+  owner, since those can save by themselves. "Put it back" restores every box.
+- `helper/pageBoxes.ts` is the one list of what may be touched. The AI (`pageFill`) gets box names and choices, never what
+  is in them. On `people` pages it gets no choices, and no name with a capital after its first letter.
+- **`node scripts/page-work-check.mjs` proves it on the real admin**: it types in every box of every page in `FILLS`, and
+  behind every button the helper may press, and fails if anything is written. Run it after adding a page to `FILLS`, or
+  after changing which buttons count as opening something. It found two that saved at once ("Add", "Log as expense").

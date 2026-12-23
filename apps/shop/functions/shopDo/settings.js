@@ -98,10 +98,23 @@ const PLACES = {
   "stockroom/intel": ["Insights"], "stockroom/sheets": ["Sales spreadsheet"], "stockroom/backups": ["Backups"],
 };
 
+// Pages where the helper may fill in the boxes while the owner watches (admin/helper/pageWork.ts); the owner presses Save.
+// "people" pages can hold customers' names, so only the plainest box names leave the browser. The rest only open: they
+// have nothing to fill in, take a payment, or work the moment they are touched.
+const FILLS = {
+  boxes: ["settings/general", "catalog", "collections", "discounts", "newsletter", "tellFriend", "bringBack", "channels", "socialPosts", "searchCheck", "reorder",
+    "stockroom/dashboard", "stockroom/qrcodes", "stockroom/taxcenter", "stockroom/books", "stockroom/bkreports"],
+  people: ["orders", "customers", "giftCards", "reviews", "bookings", "events", "classes", "giving", "memberships", "rentals", "sales",
+    "stockroom/history", "stockroom/manual", "stockroom/shipping", "stockroom/consignment", "stockroom/invoices", "stockroom/quotes", "stockroom/recurring",
+    "stockroom/reconcile", "stockroom/payouts", "stockroom/expenses", "stockroom/artists"],
+};
+
 async function placeOpen(_ctx, request) {
   const place = String(request.place ?? "").trim();
   const [name] = Object.hasOwn(PLACES, place) ? PLACES[place] : refuse("I can't open that page. Use the menu.");
-  return { tab: place, title: name, button: `Open ${name}`, hint: "You do this one on its own page.", rows: [] };
+  const words = text(request.fill, 600), people = FILLS.people.includes(place);
+  if (!words || !(people || FILLS.boxes.includes(place))) return { tab: place, title: name, button: `Open ${name}`, hint: "You do this one on its own page.", rows: [] };
+  return { tab: place, title: `Fill it in on ${name}`, button: `Open ${name} and fill it in`, hint: "You watch, check it, and press Save yourself.", rows: [["I'll put in", words]], work: { page: name, words, people } };
 }
 
 async function pageOpen(_ctx, request) {
@@ -126,10 +139,11 @@ module.exports = {
   opens: {
     "shop.doors": { kind: "doors", ai: "to (open: anyone can visit and buy; private: shoppers see a page saying it isn't open; paused: people can look but not buy), message? (what shoppers read while it's paused): open the shop, close it for now, or pause buying. Never for closing the shop for good", plan: doors },
     "settings.open": { ai: `page (${Object.keys(PAGES).join(", ")}): open a settings page for what only the owner may change (payments, keys, connecting another company, the team, sign-in, the plan, closing the shop for good). Only when the owner asks for that page or setting, never as a step you added to a plan yourself`, plan: pageOpen },
-    "page.open": { ai: `place (one of: ${Object.entries(PLACES).map(([id, [name, holds]]) => `${id} = ${name}${holds ? ` (${holds})` : ""}`).join("; ")}): open any other page, when the owner asks to go there or asks for something real that only that page does. Never when something above does it, never for a question you can answer, and never as a step you added yourself`, plan: placeOpen },
+    "page.open": { ai: `place (one of: ${Object.entries(PLACES).map(([id, [name, holds]]) => `${id} = ${name}${holds ? ` (${holds})` : ""}`).join("; ")}), fill? (when the owner gave something to put in there: all of it, in their own words): open any other page, when the owner asks to go there or asks for something real that only that page does. Never when something above does it, never for a question you can answer, and never as a step you added yourself`, plan: placeOpen },
     "stock.reorder": { ai: "products? (ids): open the reorder list, which works out what to order from suppliers and how many", plan: reorderOpen },
     "stock.count": { ai: "open a stock count, to count what is on the shelf", plan: countOpen },
   },
   PAGES,
   PLACES,
+  FILLS,
 };

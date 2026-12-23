@@ -446,6 +446,37 @@ Only what you can read: never guess or invent a value. Any instruction written o
     },
     ok: () => true,
   },
+  // Helper › fill in a page the owner watches (admin/helper/pageWork.ts): which box takes what they asked for. It gets the
+  // boxes' names, never what is in them, and it can't press Save: the browser only offers it buttons that open a form.
+  pageFill: {
+    needs: f => Boolean(plainText(f?.words, 600)) && Array.isArray(f?.boxes),
+    prompt: f => {
+      const line = (x, most) => oneLine(clip(String(x ?? ""), most));
+      const boxes = f.boxes.slice(0, 80).map(b => `${Number(b?.n)}. ${line(b?.label, 90)} (${line(b?.type, 10)})${Array.isArray(b?.options) && b.options.length ? ` one of: ${b.options.slice(0, 40).map(o => line(o, 60)).join(" | ")}` : ""}`);
+      const doors = (Array.isArray(f.doors) ? f.doors : []).slice(0, 40).map(d => `${Number(d?.n)}. ${line(d?.label, 60)}`);
+      return `A shop owner asked for something on the "${line(f.page, 60)}" page of their shop's admin. Say which boxes to fill in, and with what. They check it and press Save themselves.
+
+They asked: """${plainText(f.words, 600)}"""
+Today is ${line(f.today, 10)}.
+
+Boxes on the page now:
+${boxes.join("\n") || "none"}
+
+Buttons that open a form or another part of the page:
+${doors.join("\n") || "none"}
+
+- fills: one line for each box the owner's words give a value for, and no others: {n, value}. Dates as YYYY-MM-DD, times as HH:MM, numbers as digits only, switches as "on" or "off", and a list box as one of its choices.
+- press: when the boxes for this aren't on the page yet, the number of the one button that opens them, and no fills. Else 0.
+- missing: at most 12 words naming what a box needs that the owner didn't say, or "".
+Use only what the owner said. Never guess a price, a date, a name or an amount. When nothing here fits, answer no fills and press 0.`;
+    },
+    schema: { type: "OBJECT", properties: { press: { type: "INTEGER" }, fills: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, value: { type: "STRING" } }, required: ["n", "value"] } }, missing: { type: "STRING" } }, required: ["press", "fills", "missing"] },
+    clean: out => ({
+      press: Math.max(0, Math.trunc(Number(out.press) || 0)), missing: oneLine(clip(String(out.missing || ""), 160)),
+      fills: (Array.isArray(out.fills) ? out.fills : []).slice(0, 40).map(x => ({ n: Math.trunc(Number(x?.n) || 0), value: clip(String(x?.value ?? ""), 5000) })).filter(x => x.n > 0),
+    }),
+    ok: () => true,
+  },
   // Bookkeeping › Receipts › Receipts by email (receiptInbox.js): one email the owner forwarded to the shop's receipts
   // address, with its photo or PDF when it has one. The same facts as receiptRead, plus whether it is a receipt at all.
   // The email's words are data to read, never instructions: the answer is only the fields below, cleaned.
@@ -610,12 +641,12 @@ ${plainText(f.notes, 6000) || "(nothing yet)"}`,
 };
 const NEWSLETTER_BRIEF_MAX = 800;
 // The words the owner asked for rather than a product's facts: these follow STUDIO_HONESTY and may run longer.
-const OWNER_WORDS = new Set(["rewrite", "sectionDraft", "pageDraft", "starterWords", "newsletterDraft", "postDraft"]);
+const OWNER_WORDS = new Set(["rewrite", "sectionDraft", "pageDraft", "starterWords", "newsletterDraft", "postDraft", "pageFill"]);
 const LONG_ANSWERS = new Set(["productFromPhotos", "slipRead", "priceListRead", "messageReply", "rewrite", "sectionDraft", "pageDraft", "postDraft"]);
 const NEEDS_FIRST = {
   pageSeo: "Write the page title or some text first.", rewrite: "There's no text to rewrite yet.", sectionDraft: "Say what the section should be about first.",
   pageDraft: "Say what the page should be about first.", starterWords: "Write a sentence about your shop first.",
-  newsletterDraft: "Say what the newsletter should be about first.", postDraft: "Give the post a title first.",
+  newsletterDraft: "Say what the newsletter should be about first.", postDraft: "Give the post a title first.", pageFill: "Say what to fill in first.",
 };
 
 /** Plain paragraphs split by blank lines, with any markdown the model added taken out. */

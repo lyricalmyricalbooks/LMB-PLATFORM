@@ -4,7 +4,7 @@ import { createShopJobs } from "../shopJobs.js";
 import { canDo, doRules, factsFor, opens } from "./index.js";
 import { EVERYTHING } from "./has.js";
 import { EXPENSES } from "./money.js";
-import { PAGES, PLACES } from "./settings.js";
+import { FILLS, PAGES, PLACES } from "./settings.js";
 import { EXPENSE_CATEGORIES } from "../../src/app/admin/stockroom/taxExpense";
 import { COMBINED_MENU, NAV } from "../../src/app/admin/riso/nav";
 import { REORDER_TAB, SALES_TAB, STOCKROOM_PAGES, stockroomPage } from "../../src/app/admin/combined";
@@ -247,6 +247,14 @@ describe("every page of the admin", () => {
   it("opens by its address, and nothing else does", async () => {
     expect(await actions.open({ action: "page.open", place: "stockroom/consignment" })).toMatchObject({ tab: "stockroom/consignment", button: "Open Stockists" });
     await expect(actions.open({ action: "page.open", place: "constructor" })).rejects.toThrow("can't open");
+  });
+  it("is filled in while the owner watches only where that is allowed", async () => {
+    expect(await actions.open({ action: "page.open", place: "stockroom/quotes", fill: "a quote for 20 mugs at $18" })).toMatchObject({ button: "Open Quotes and fill it in", work: { page: "Quotes", words: "a quote for 20 mugs at $18", people: true } });
+    expect((await actions.open({ action: "page.open", place: "takePayment", fill: "$40" })).work).toBeUndefined();
+    expect((await actions.open({ action: "page.open", place: "stockroom/pos", fill: "2 mugs" })).work).toBeUndefined();
+    const all = [...FILLS.boxes, ...FILLS.people];
+    expect(all.filter((id) => !Object.hasOwn(PLACES, id))).toEqual([]);
+    expect(new Set(all).size).toBe(all.length);
   });
 });
 

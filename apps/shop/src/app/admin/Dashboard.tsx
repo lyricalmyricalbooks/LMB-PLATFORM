@@ -136,6 +136,7 @@ const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
 const Collections = lazy(() => import("./CollectionsPage"));
 const Messages = lazy(() => import("./Messages"));
 const HelperPage = lazy(() => import("./helper/HelperPage").then((m) => ({ default: m.HelperPage })));
+const PageWorker = lazy(() => import("./helper/PageWorker").then((m) => ({ default: m.PageWorker })));
 const HelperBubble = lazy(() => import("./helper/HelperBubble").then((m) => ({ default: m.HelperBubble })));
 
 // Every shared orders load also refreshes the Orders list memory (its instant return and "Ship orders").
@@ -1393,6 +1394,8 @@ export function Dashboard() {
 
       <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}
         appearance={appearance} onGo={(page) => openMenuPage(page)} onClose={endTour} onOpenHelp={() => { void goTo("help"); }} />
+
+      {helperOn && <Suspense fallback={null}><PageWorker appearance={appearance} tab={activeTab === "settings" ? `settings/${settingsTab}` : onStockroomPage ? `stockroom/${stockroomPageId}` : activeTab} /></Suspense>}
 
       {helpForPage && <PageHelpPanel open={pageHelp?.mode === "panel"} onClose={() => setPageHelp(null)} title={helpTitle} help={helpForPage} appearance={appearance}
         onTour={(start) => setPageHelp({ mode: "tour", start })}

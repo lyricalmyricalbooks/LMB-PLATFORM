@@ -2568,6 +2568,8 @@ let helperShown = false;
           if (/pick/i.test(body.words)) return card("setPickup", "shipping/local", "Change pick-up", "Open Shipping", { spot: "", add: false, set: { enabled: true, hours: "Fridays 3 to 6" }, address: { street: "12 Lane Street", city: "Toronto", state: "ON", zip: "M6G 3H1" } });
           return card("emailWords", "notifications", "Change the words of “Shipped”", "Open Emails", { email: "shipping_confirmation", fr: false, usual: false, set: { subject: "On its way, [customer name]", body: "Hello [customer name],\n\nYour order [order number] left the studio today. You can follow it here: [tracking link]" } });
         }
+        if (/fill in/i.test(body.words)) { const event = /event/i.test(body.words), words = event ? "a workshop called Marbling night on February 12 at 18:30, 12 places, $45" : "20% off with the code WINTER20";
+          return { open: { tab: event ? "events" : "discounts", title: `Fill it in on ${event ? "Events" : "Discounts"}`, button: `Open ${event ? "Events" : "Discounts"} and fill it in`, hint: "You watch, check it, and press Save yourself.", rows: [["I'll put in", words]], work: { page: event ? "Events" : "Discounts", words, people: event } } } as any; }
         if (/download/i.test(body.words)) { const what = /pack/i.test(body.words) ? "tax_pack" : /customer/i.test(body.words) ? "customers" : /ledger/i.test(body.words) ? "ledger" : "orders", year = what === "tax_pack" || what === "ledger" ? "2026" : "";
           return { open: { finish: { run: "downloadFile", args: { what, period: year }, id: "f-downloadFile", request: {} }, tab: "stockroom/bkreports", title: `Download your ${what.replace("_", " ")}${year ? `, ${year}` : ""}`, button: "Open Reports", prefill: {}, rows: [] } } as any; }
         // Step 8: the books. What to show is the page's own sample year, bills and repeating costs.
@@ -2657,10 +2659,16 @@ let helperShown = false;
         alts: ["Round terracotta vase with two stems of dried grass on a grey background", "Close view of the vase's narrow neck and wheel lines"],
         facts: [{ key: "material", value: "Terracotta", sure: false }] },
     };
+    // Filling in a page: the form's own button first, then the boxes these words name.
+    const fillSample = ({ boxes, doors }: any) => {
+      const values: Record<string, string> = { Name: "Marbling night", Date: "2027-02-12", Starts: "18:30", Places: "12", Price: "45", Code: "WINTER20", Percent: "20" };
+      const fills = boxes.flatMap((b: any) => (values[b.label] ? [{ n: b.n, value: values[b.label] }] : []));
+      return { fills, press: fills.length ? 0 : doors.find((d: any) => /^(New|Create)/.test(d.label))?.n || 0, missing: fills.length > 3 ? "Where it takes place" : "" };
+    };
     setAiTransport(async (body) => {
       await new Promise((done) => setTimeout(done, 600));
       return sample === "full" ? { status: 429, data: { error: "This month's limit for the shop helper is used up. It starts again next month, or raise the limit under Settings." } }
-        : { status: 200, data: { result: words[String(body.task)] || {} } };
+        : { status: 200, data: { result: body.task === "pageFill" ? fillSample(body.input) : words[String(body.task)] || {} } };
     });
   }
 }
