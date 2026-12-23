@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dollarsToMinor, formatMinor, giftCardStatus, historyLabelOf, issuePayload, maskedCode, matchesGiftCard } from "./giftCardsAdmin";
+import { cardNote, dollarsToMinor, formatMinor, giftCardStatus, historyLabelOf, issuePayload, maskedCode, matchesGiftCard } from "./giftCardsAdmin";
 
 const form = { amount: "25", recipientEmail: "", recipientName: "", message: "", expiresOn: "", note: "", sendEmail: false };
 
@@ -70,5 +70,16 @@ describe("gift card history from bookings", () => {
     expect(historyLabelOf({ type: "redeemed", bookingId: "b1" })).toBe("Used on a booking");
     expect(historyLabelOf({ type: "refunded", bookingId: "b1" })).toBe("Put back (booking cancelled)");
     expect(historyLabelOf({ type: "redeemed" })).toBe("Used at checkout");
+  });
+});
+
+describe("cardNote", () => {
+  it("says how the shop came to have the card, or why it can't be spent", () => {
+    const card = { source: "order", balanceMinor: 100, createdAt: "2026-12-21T15:00:00Z" };
+    expect(cardNote(card)).toBe("Bought Dec 21, 2026");
+    expect(cardNote({ ...card, source: "manual" })).toBe("Issued Dec 21, 2026");
+    expect(cardNote({ ...card, balanceMinor: 0 })).toBe("Spent");
+    expect(cardNote({ ...card, enabled: false })).toBe("Turned off");
+    expect(cardNote({ ...card, expiresOn: "2026-01-02" })).toBe("Expired Jan 2, 2026");
   });
 });

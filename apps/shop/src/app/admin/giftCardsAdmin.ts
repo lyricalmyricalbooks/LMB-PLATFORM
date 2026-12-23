@@ -4,6 +4,7 @@ import { shopDate } from "../features/site/preorder";
 import type { GiftCardBody } from "../../shared/giftCardActions";
 import type { BadgeTone } from "./riso/components";
 import { MONEY_SIGN } from "./moneySign";
+import { shopDayLabel } from "./discountDescribe";
 
 export type GiftCardStatus = { key: "active" | "used" | "disabled" | "expired" | "test"; label: string; tone: BadgeTone };
 
@@ -18,6 +19,17 @@ export function giftCardStatus(card: any, today: string = shopDate()): GiftCardS
 
 /** CA$12.50 from 1250 cents. */
 export const formatMinor = (minor: any) => `${MONEY_SIGN}${((Number(minor) || 0) / 100).toFixed(2)}`;
+
+/** The card's last few words: why it can't be spent, or how the shop came to have it and when. */
+export function cardNote(card: any, status: GiftCardStatus = giftCardStatus(card)): string {
+  if (status.key === "used") return "Spent";
+  if (status.key === "disabled") return "Turned off";
+  if (status.key === "expired") return `Expired ${shopDayLabel(String(card.expiresOn).slice(0, 10))}`;
+  if (status.key === "test") return "Test card";
+  const made = createdTime(card);
+  const verb = card?.source === "order" ? "Bought" : card?.source === "import" ? "Brought over" : "Issued";
+  return made ? `${verb} ${shopDayLabel(shopDate(new Date(made)))}` : verb;
+}
 
 /** "••••ABCD" */
 export const maskedCode = (card: any) => `••••${String(card?.last4 || String(card?.code || "").slice(-4) || "????")}`;

@@ -9,10 +9,10 @@ import { adminApi } from "./api";
 import { copyText } from "./clipboard";
 import {
   ActionMenu, PageActions, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, LoadingState, PrimaryButton,
-  SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm,
+  SearchField, SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import {
-  createdTime, dollarsToMinor, formatMinor, giftCardStatus, historyAmount, historyLabelOf, historyTime, issuePayload, maskedCode,
+  createdTime, cardNote, dollarsToMinor, formatMinor, giftCardStatus, historyAmount, historyLabelOf, historyTime, issuePayload, maskedCode, matchesGiftCard,
 } from "./giftCardsAdmin";
 import { batches, readGiftCardFile, type GiftCardFile } from "./giftCardMove";
 import { shopDate } from "../features/site/preorder";
@@ -20,7 +20,9 @@ import { SPREADSHEET_ACCEPT, readProblem, readSpreadsheet, type SpreadsheetRead 
 import { GoogleSheetLink } from "./GoogleSheetLink";
 import { FirstRows, SheetChoice } from "./SheetChoice";
 import { MONEY_SIGN } from "./moneySign";
-import { FilterTiles, MoreMenu } from "./riso/calm";
+import { MoreMenu } from "./riso/calm";
+import { FilterTabs, Meter } from "./riso/board";
+import "./marketing.css";
 
 const LINK = { color: "inherit", textDecoration: "underline", textUnderlineOffset: 2 } as const;
 
@@ -472,7 +474,8 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   const kindOf = (key: string) => (key === "active" || key === "used" ? key : "stopped");
   const countOf = (k: string) => rows.filter((r) => kindOf(r.status.key) === k).length;
   const toSpend = rows.reduce((sum, r) => sum + (r.status.key === "active" ? Number(r.card.balanceMinor) || 0 : 0), 0);
-  const shownRows = show === "all" ? rows : rows.filter((r) => kindOf(r.status.key) === show);
+  const [query, setQuery] = useState("");
+  const shownRows = rows.filter((r) => (show === "all" || kindOf(r.status.key) === show) && matchesGiftCard(r.card, query));
 
   if (loading) return <LoadingState label="Loading gift cards…" />;
   if (failed) return <ErrorState description="Gift cards could not be loaded. Try again in a moment." onRetry={() => { setLoading(true); load(); }} />;
@@ -481,8 +484,8 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   const importButton = <SecondaryButton icon={<Upload size={16} aria-hidden />} onClick={() => setImporting(true)}>Bring gift cards over</SecondaryButton>;
 
   // The mockup: Issue gift card by the title (Bring gift cards over beside it, so a shop that already has a card can
-  // still move the rest in), then one lilac card of codes and what is left on each, newest first.
-  // A card that can't be spent says why before its amount; opening one shows its code, history and changes.
+  // still move the rest in), then the cards themselves, newest first: mint ones were bought, lilac ones issued by the shop,
+  // sky ones brought over. A card that can't be spent is white and says why. Opening one shows its code and history.
   return (
     <div className="rp-stack">
       {cards.length > 0 && <PageActions><MoreMenu actions={[{ label: "Bring gift cards over", onSelect: () => setImporting(true) }]} /><PrimaryButton onClick={() => setIssuing(true)}>Issue gift card</PrimaryButton></PageActions>}
@@ -494,26 +497,34 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
         </SectionCard>
       ) : (
         <>
-        <FilterTiles label="Which gift cards" value={show} onChange={setShow} tiles={[
-          { id: "all", label: "All", count: rows.length, note: "Sold or issued" },
-          { id: "active", label: "To spend", count: countOf("active"), tone: countOf("active") ? "mint" : undefined, note: `${formatMinor(toSpend)} left on them` },
-          { id: "used", label: "Spent", count: countOf("used"), note: "Nothing left" },
-          { id: "stopped", label: "Stopped", count: countOf("stopped"), note: "Turned off or expired" },
-        ]} />
-        {shownRows.length === 0 ? <SectionCard><EmptyState icon="🎁" title="None like that" description="Tap another tile to see your other gift cards." /></SectionCard> :
-        <ul className="rp-listcard" aria-label="Gift cards">
-          {shownRows.map(({ card, status }) => (
-            <li key={card.id}>
-              <button type="button" className="rp-listcard-main" onClick={() => setSelectedId(card.id)} aria-label={`Open gift card ending ${card.last4}`}>
-                <span className="rp-listcard-name is-code">{maskedCode(card)}</span>
-                {(card.recipientName || card.recipientEmail) && <span className="rp-listcard-sub">{card.recipientName || card.recipientEmail}</span>}
-              </button>
-              <span className="rp-listcard-side">
-                {status.key !== "active" && status.key !== "used" && <><StatusBadge tone={status.tone} glyph={false}>{status.label}</StatusBadge></>}
-                <span style={{ whiteSpace: "nowrap" }}>{formatMinor(card.balanceMinor)} left of {formatMinor(card.initialMinor)}</span>
-              </span>
-            </li>
-          ))}
+        <div className="rp-ftabs-bar">
+          <FilterTabs label="Which gift cards" value={show} onChange={setShow} tabs={[
+            { id: "all", label: "All", count: rows.length },
+            { id: "active", label: "To spend", count: countOf("active") },
+            { id: "used", label: "Spent", count: countOf("used") },
+            { id: "stopped", label: "Stopped", count: countOf("stopped") },
+          ]} />
+          {toSpend > 0 && <p className="gc-total">{formatMinor(toSpend)} still to spend</p>}
+          <SearchField label="Search gift cards" placeholder="Name or last four" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        {shownRows.length === 0 ? <SectionCard><EmptyState icon="🎁" title="None like that" description={query ? "Check the spelling, or clear the search." : "Pick another filter to see your other gift cards."} /></SectionCard> :
+        <ul className="gc-list" aria-label="Gift cards">
+          {shownRows.map(({ card, status }) => {
+            const live = status.key === "active";
+            const tone = !live ? undefined : card.source === "order" ? "mint" : card.source === "import" ? "sky" : "lilac";
+            return (
+              <li key={card.id} className="gc" data-tone={tone} onClick={() => setSelectedId(card.id)}>
+                <div className="gc-top">
+                  <button type="button" className="gc-name" onClick={(e) => { e.stopPropagation(); setSelectedId(card.id); }} aria-label={`Open gift card ending ${card.last4}`}>{card.recipientName || card.recipientEmail || "No name"}</button>
+                  <span className="gc-code">{maskedCode(card)}</span>
+                </div>
+                <p className="gc-left">{formatMinor(card.balanceMinor)}</p>
+                <Meter value={Number(card.balanceMinor) || 0} of={Number(card.initialMinor) || 0} label={`${formatMinor(card.balanceMinor)} left of ${formatMinor(card.initialMinor)}`} />
+                <div className="gc-foot"><span>left of {formatMinor(card.initialMinor)}</span><span>{cardNote(card, status)}</span></div>
+              </li>
+            );
+          })}
+          {show === "all" && !query && <li className="gc-give"><button type="button" onClick={() => setIssuing(true)}><strong>Give a gift card</strong><span>As a thank you, a prize or to put something right</span></button></li>}
         </ul>}
         </>
       )}

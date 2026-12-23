@@ -112,15 +112,16 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Every book in your shop. Add one, change its price or photos, and publish it when it's ready.",
     parts: [
       { title: "Add book", text: "Start a new book. It stays a draft only you see until you publish.", at: ["Add book"] },
-      { title: "Your books", text: "Click a row to edit it. Tick several to change them together.", at: [TABLE] },
-      { title: "Status", text: "Draft, published or hidden: what shoppers can see.", at: ["Status"] },
+      { title: "The filters", text: "See only what is running low, sold out or needs tidying up.", at: ["$.bk-bar .rp-ftabs"] },
+      { title: "Your books", text: "Click one to edit it. Point at a photo and tick it to change several together.", at: ["$.bk-cards", TABLE] },
+      { title: "Photos, list or table", text: "The table lets you type over many prices and stock counts at once.", at: ["$.bk-view-switch"] },
       { title: "Import", text: "Add many books at once from a spreadsheet or another shop system.", at: ["Import"] },
     ],
   },
   discounts: {
     intro: "Codes and offers that take money off, now or between dates you pick.",
     parts: [
-      { title: "Your discounts", text: "Each one says what it takes off and whether it's on, paused or ended.", at: ["$.rp-page-body ul", "$.rp-page-body table", "Active"] },
+      { title: "Your discounts", text: "Colour means it's working now; white means paused or ended. The right side counts how often it was used.", at: ["$.dt-list", "$.rp-page-body ul", "$.rp-page-body table", "Active"] },
       { title: "New discount", text: "Make a code, an automatic offer, or free shipping.", at: ["New discount"] },
       { title: "The ⋯ menu", text: "Pause, copy, share or delete a discount.", at: ["⋯"] },
       { title: "Bring codes over", text: "Moving from another shop? Bring your codes with you.", at: ["Bring codes over"] },
@@ -129,7 +130,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   giftCards: {
     intro: "Gift cards people bought, and ones you gave away, with what's left on each.",
     parts: [
-      { title: "Your cards", text: "The last four characters, who has it and its balance. Click one for its history.", at: ["$.rp-page-body ul", "$.rp-page-body table"] },
+      { title: "Your cards", text: "Who has it, the last four characters and what is left. Click one for its history.", at: ["$.gc-list", "$.rp-page-body ul", "$.rp-page-body table"] },
       { title: "Issue gift card", text: "Give someone a card, as a thank-you or a refund.", at: ["Issue gift card"] },
       { title: "Bring gift cards over", text: "Moving from another shop? Bring your cards and balances with you.", at: ["Bring gift cards over"] },
     ],
@@ -225,7 +226,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   channels: {
     intro: "Places your books can show up besides your website: Facebook, Instagram, Pinterest, TikTok and Google.",
     parts: [
-      { title: "Your website", text: "Always on. This is your own shop.", at: ["Your website"] },
+      { title: "Your website", text: "Always on. This is your own shop.", at: ["$.sc-site"] },
       { title: "Connected places", text: "Each one says whether it's connected and when your books were last sent.", at: ["Facebook & Instagram"] },
       { title: "Connect", text: "Sign in once to list your books there.", at: ["Connect"] },
     ],
