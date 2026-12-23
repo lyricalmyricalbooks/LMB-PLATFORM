@@ -120,10 +120,12 @@ const others = (parts, has) => {
 const HINTS = [
   [/\b(orders?|returns?|returned|refund(ed)?|parcel|tracking|delivered)\b/i, "orders"],
   [/\b(costs? (me|us)|made in|shelf|feature|running low|get(s)? down to|warn me)\b/i, "products"],
-  [/\b(bills?|rent|receipts?|expenses?|threw|thrown|write off|(put|file) .+ under|tax returns?)\b/i, "money"],
+  [/\b(bills?|rent|receipts?|my books|year end|month end|expenses?|threw|thrown|write off|(put|file) .+ under|tax returns?)\b/i, "money"],
   [/\b(bill|invoices?|owes?)\b/i, "stockists"],
   [/\b(pause|reopen|till|checkout|buy more than)\b/i, "settings"],
   [/\bmessages?\b/i, "reviews"],
+  [/\b(customers?|buyers?|who (bought|ordered|buys|has bought|are my))\b/i, "customers"],
+  [/\b(email|write to|tell) (everyone|everybody|all|people|my (customers|buyers))\b/i, "posts"],
   [/\b(while|when) (we're|we are|i'm|i am) (closed|away)\b/i, "bookings"],
   [/\b(rent(al|als|ed)?|brought .+ back)\b/i, "rentals"],
   [/\bmember(s|ship|ships)?\b/i, "members"],
@@ -313,6 +315,16 @@ function nextTime(out, today, words) {
   };
 }
 
+/** "This month" and "last month" are one month's figures: with no period, or the whole year, the card would answer another question. */
+function oneMonth(out, today, words) {
+  const said = /\b(this|last)\s+month\b/i.exec(words);
+  if (out.action !== "money.show" || !said || /\b(year|quarter)\b/i.test(words)) return out;
+  const args = (Array.isArray(out.args) ? out.args : []), period = args.find((a) => a?.name === "period")?.value;
+  if (/^\d{4}-\d{2}$/.test(period || "")) return out;
+  const [y, m] = today.split("-").map(Number), month = new Date(Date.UTC(y, m - (/last/i.test(said[1]) ? 2 : 1), 15)).toISOString().slice(0, 7);
+  return { ...out, args: [...args.filter((a) => a?.name !== "period"), { name: "period", value: month }] };
+}
+
 /** The model's answer as `{ request }`, `{ job }`, `{ rules }` (to remember), `{ open }` (a page to finish something on) or `{ say }`. Anything it got wrong is refused later, never guessed here. */
 function readAnswer(data, now = new Date(), words = "", before = []) {
   let out = null;
@@ -321,7 +333,7 @@ function readAnswer(data, now = new Date(), words = "", before = []) {
     out = JSON.parse(parts.map((p) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, ""));
   } catch { /* said below */ }
   if (!out || typeof out !== "object") return { say: UNCLEAR };
-  out = nextTime(out, shopDate(now), words);
+  out = oneMonth(nextTime(out, shopDate(now), words), shopDate(now), words);
   if (out.kind === "look") {
     const looks = (Array.isArray(out.looks) ? out.looks : []).filter((l) => LOOKS.includes(l?.what) || (l?.what === "more" && PART_NAMES.includes(text(l.find, 40)))).slice(0, MAX_LOOKS)
       .map((l) => Object.fromEntries(["what", "from", "to", "compareFrom", "compareTo", "productId", "groupBy", "find"].flatMap((name) => (text(l[name], 128) ? [[name, text(l[name], 128)]] : []))));
@@ -386,11 +398,15 @@ function unfounded(say, shown) {
   return [...new Set(numbersIn(say))].filter((n) => (n > 12 || !Number.isInteger(n)) && !known.has(n));
 }
 
+// Said in an answer, which does nothing: "I have opened your to-do list" left the owner looking for a page that never came.
+const CLAIMS = /\bI(['’]ve| have)?( now| just| already)? (opened|added|changed|set|updated|sent|saved|created|made|removed|deleted|published|scheduled|turned)\b/i;
+
 /** Why this answer needs a second opinion before anyone sees it, or "". `shown` is all the AI was told. */
 function doubt(words, read, proven, shown) {
   if (read.say === UNCLEAR) return "unread";
   // Opening a page filled in changes nothing, so it needs no second opinion.
   if (read.open) return "";
+  if (!read.request && !read.job && !read.rules && CLAIMS.test(read.say) && !/\b(did|have|has) (you|the helper)\b/i.test(words)) return "claimed";
   if (!read.request && !read.job && !read.rules) return shown && unfounded(read.say, shown).length ? "figure" : "";
   // `proven` is missing from an older platform: only a plain "no" counts.
   if (proven === false) return "unproven";

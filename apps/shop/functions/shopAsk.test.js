@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { buildAsk, pickParts, decide, readAnswer, readBefore, shopForAsk, unfounded } from "./shopAsk.js";
+import { buildAsk, pickParts, decide, readAnswer, doubt, readBefore, shopForAsk, unfounded } from "./shopAsk.js";
 import { fakeDb, resetClock } from "./inventoryLink.fakes.mjs";
 
 const answer = (body) => ({ candidates: [{ content: { parts: [{ text: typeof body === "string" ? body : JSON.stringify(body) }] } }] });
@@ -229,5 +229,24 @@ describe("telling shoppers the checkout is paused", () => {
   it("is the paused message alone, unless the owner asks for the announcement bar", () => {
     expect(read("Pause the checkout and tell people we're moving")).toMatchObject({ open: { action: "shop.doors", to: "paused" }, finish: [] });
     expect(read("Pause the checkout and put it in the announcement bar").job.steps[0].request.action).toBe("site.announcement");
+  });
+});
+
+describe("one month's figures", () => {
+  const read = (words, args) => readAnswer(answer({ kind: "do", action: "money.show", args }), new Date("2027-01-04T17:00:00Z"), words).open;
+  const year = [{ name: "about", value: "year" }];
+  it("are the month the owner named, never the whole year", () => {
+    expect(read("How much profit did I make this month?", year)).toMatchObject({ about: "year", period: "2027-01" });
+    expect(read("What was my profit last month?", [...year, { name: "period", value: "2026" }])).toMatchObject({ period: "2026-12" });
+    expect(read("How is this month against the year?", year).period).toBeUndefined();
+  });
+});
+
+describe("an answer that says it did something", () => {
+  it("is never passed on: an answer does nothing", () => {
+    expect(doubt("Close my books", { say: "I have opened your to-do list." }, true, "")).toBe("claimed");
+    expect(doubt("Close my books", { say: "I’ve updated the price." }, true, "")).toBe("claimed");
+    expect(doubt("Did you change the price?", { say: "I changed it on Monday." }, true, "")).toBe("");
+    expect(doubt("How is the mug doing?", { say: "It has sold well since it was added." }, true, "")).toBe("");
   });
 });

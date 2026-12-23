@@ -76,6 +76,18 @@ describe("orders", () => {
 });
 
 describe("customers", () => {
+  it("names what to show about them, and never a customer the owner didn't name", async () => {
+    const best = await actions.open({ action: "customer.show", about: "best" });
+    expect(best).toMatchObject({ title: "Your best customers", rows: [], finish: { run: "showCustomers", args: { about: "best" } } });
+    expect((await actions.open({ action: "customer.show", customer: "Ada" })).finish.args).toEqual({ about: "person", who: "Ada" });
+    const shown = await actions.open({ action: "order.show", order: "1010" });
+    expect(shown.finish).toMatchObject({ run: "showOrder", args: { orderId: "o1" } });
+    expect(JSON.stringify([shown.title, shown.rows])).not.toMatch(/Ada|example\.com/);
+    // From an order's number the person is known only to the card, never on a row the AI reads back.
+    const who = await actions.open({ action: "customer.show", order: "1010" });
+    expect(JSON.stringify([who.title, who.rows])).not.toMatch(/Ada|example\.com/);
+    await expect(actions.open({ action: "customer.show", about: "__proto__" })).rejects.toThrow("what to show");
+  });
   it("saves a group beside the ones there, in the page's own shape", async () => {
     const { plan, undo } = await yes({ action: "customer.group", name: "Twice this year", who: "bought twice", newsletter: "subscribed" });
     expect(plan.changes[0].show.to).toBe("Bought at least twice, On your newsletter");
@@ -218,6 +230,7 @@ describe("settings and the stockroom", () => {
     await expect(open({ action: "bill.paid" })).rejects.toThrow("which bill");
     await expect(open({ action: "money.show", about: "__proto__" })).rejects.toThrow("what to show");
     expect((await open({ action: "money.show", about: "year", period: "q3" })).title).toBe("How your shop is doing, 2026 Q3");
+    expect((await open({ action: "money.show", about: "costs", period: "2026-08" })).title).toBe("What you spent, August 2026");
     expect((await open({ action: "tax.filed", period: "Q3 2026" })).finish.args.period).toBe("2026-Q3");
     expect((await open({ action: "drive.add", to: "Hamilton", distance: "42 miles", both_ways: "no" })).finish.args).toMatchObject({ distance: 42, unit: "mi", both: false });
     expect((await open({ action: "expense.delete", what: "Tape" })).finish.also).toEqual(["remove"]);

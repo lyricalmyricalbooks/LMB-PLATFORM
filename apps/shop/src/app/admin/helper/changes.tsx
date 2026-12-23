@@ -12,7 +12,7 @@ export const dayText = (value: string) => {
   return day ? new Date(+day[1], +day[2] - 1, +day[3]).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : value;
 };
 export function valueText(field: string, value: unknown): string {
-  if (value === null || value === undefined || value === "") return field.startsWith("sale") ? "None" : "Empty";
+  if (value === null || value === undefined || value === "") return field === "isOnSale" ? "No" : field.startsWith("sale") ? "None" : "Empty";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (PRICES.includes(field)) return money(Number(value));
   return /At$|Date$/.test(field) ? dayText(String(value)) : String(value);

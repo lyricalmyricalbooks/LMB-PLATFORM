@@ -7,6 +7,8 @@ describe("money period", () => {
     expect(inMoneyPeriod("2026-05-02", "2026-Q2")).toBe(true);
     expect(inMoneyPeriod("2026-07-01", "2026-Q2")).toBe(false);
     expect(inMoneyPeriod("2025-05-02", "2026-Q2")).toBe(false);
+    expect(inMoneyPeriod("2026-05-31", "2026-05")).toBe(true);
+    expect(inMoneyPeriod("2026-06-01", "2026-05")).toBe(false);
     expect(inMoneyPeriod("", "all")).toBe(true);
     expect(periodKey("2026", "")).toBe("2026");
     expect(periodKey("2026", "Q4")).toBe("2026-Q4");

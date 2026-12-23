@@ -28,6 +28,7 @@ import { INVOICES } from "./finishInvoices";
 import { MONEY } from "./finishMoney";
 import { downloadFile } from "./downloads";
 import { showMoney } from "./showMoney";
+import { showCustomers, showOrder } from "./showPeople";
 import { DELIVERY } from "./finishDelivery";
 import { SETTINGS } from "./finishSettings";
 import { EMAILS } from "./finishEmails";
@@ -64,7 +65,7 @@ beforeEach(() => {
 
 describe("the stockroom's cards", () => {
   it("has a page's code behind every name the chat knows, and the same word on Undo", async () => {
-    const all = { ...STOCKROOM, ...STOCKISTS, ...INVOICES, ...MONEY, downloadFile: downloadFile, showMoney: showMoney, ...DELIVERY, ...SETTINGS, ...EMAILS };
+    const all = { ...STOCKROOM, ...STOCKISTS, ...INVOICES, ...MONEY, downloadFile: downloadFile, showMoney: showMoney, showCustomers, showOrder, ...DELIVERY, ...SETTINGS, ...EMAILS };
     expect(Object.keys(LATER).sort()).toEqual(Object.keys(all).sort());
     for (const [name, does] of Object.entries(LATER)) expect([name, !!does.undo]).toEqual([name, !!all[name].undo]);
   });

@@ -23,9 +23,9 @@ const { EVERYTHING } = require("./has");
 const PARTS = [
   { part: "products", about: "collections, tags, limits, what goes together, launch days, copies, sizes and colours, photos, a product's details (category, weight, codes, cost and so on), publishing one, archiving or hiding one, telling people who saved or bought it", areas: [require("./products"), require("./productMoves")] },
   { part: "posts", about: "blog posts; newsletters to write, send or plan; deleting a product, a collection or a post", areas: [require("./content")] },
-  { part: "orders", about: "one order: notes, refunds, sending, tracking, marking paid, cancelling, holding, putting away, pick-ups, local deliveries, pre-orders, sending an email again, returns", areas: [require("./orders"), require("./orderMoves")] },
+  { part: "orders", about: "one order: show it, notes, refunds, sending, tracking, marking paid, cancelling, holding, putting away, pick-ups, local deliveries, pre-orders, sending an email again, returns", areas: [require("./orders"), require("./orderMoves")] },
   { part: "reviews", about: "product reviews, and messages from customers", areas: [require("./reviews")] },
-  { part: "customers", about: "groups of customers; one customer: notes, tags, the newsletter list, downloading or deleting their details", areas: [require("./customers")] },
+  { part: "customers", about: "who they are: best, new, quiet, who bought what; groups; one customer: notes, tags, the newsletter list, their data", areas: [require("./customers")] },
   { part: "bookings", about: "the calendar and appointments: booking someone in, moving, cancelling, checking in, missed ones, fees; services and weekly classes, opening hours, days off, holidays, time kept free, the team and their shifts, booking rules, the waiting list, packs, loyalty points, texts to clients, away replies", areas: [require("./bookings"), require("./bookingMoves"), require("./bookingSetup")] },
   { part: "events", about: "events people buy tickets for: adding, changing, calling off; one guest's tickets: refunds, moving, sending again, checking in", areas: [require("./events")] },
   { part: "rentals", about: "things the shop rents out, what is out or late, repairs; one rental: handing over, taking back, cancelling, fees", areas: [require("./rentals")] },
