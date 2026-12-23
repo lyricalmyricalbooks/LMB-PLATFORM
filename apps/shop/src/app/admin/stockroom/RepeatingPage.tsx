@@ -2,15 +2,16 @@
 // or from an invoice (Repeat it). The admin makes each invoice when its day comes and, if asked, emails it; from then on
 // it is an ordinary invoice under Invoices. Rules in recurringInvoices.ts, the run in AutoReminders.tsx.
 import { useMemo, useState } from "react";
-import { fmtD } from "@stockroom/money.js";
+import { fmt, fmtD } from "@stockroom/money.js";
 
-import { DataTable, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm, type Column } from "../riso/components";
+import { Bars, Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow, type Bar } from "../riso/board";
+import { ActionMenu, EmptyState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { InvoiceEditor, invoiceSettingsOf, useShopNameForInvoices, type InvoiceNotice } from "./InvoiceDialogs";
 import { blankForm, stockistNames, todayText, type InvoiceForm } from "./invoiceMake";
 import type { NativePageProps } from "./nativePages";
 import {
-  blankSchedule, deleteRepeatChange, everyWord, formFromRepeat, pauseRepeatChange, repeatAmount, repeatList, type RepeatRow, type Schedule,
+  blankSchedule, deleteRepeatChange, everyWord, formFromRepeat, pauseRepeatChange, repeatAmount, repeatList, upcomingRepeats, type RepeatRow, type Schedule,
 } from "./recurringInvoices";
 import { RecordsGate } from "./RecordsGate";
 import type { StockroomRecords } from "./stockroomData";
@@ -23,6 +24,7 @@ import "./money.css";
 import "./sales.css";
 import "./stockroom.css";
 import "./stockists.css";
+import "./boards.css";
 
 type Rec = Record<string, any>;
 
@@ -42,6 +44,22 @@ export function monthlyValue(rows: RepeatRow[]): Owed[] {
   return out;
 }
 
+/** What the schedules bill in each of the next six months, in the currency most of them use. Empty when nothing is due. */
+export function monthsAhead(records: StockroomRecords, now = new Date()): Bar[] {
+  const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() + i, 1));
+  const end = new Date(now.getFullYear(), now.getMonth() + 6, 0);
+  const all = upcomingRepeats(records, todayText(now), `${key(end)}-${end.getDate()}`);
+  const sums = new Map<string, number>();
+  for (const u of all) sums.set(u.code, (sums.get(u.code) || 0) + u.total);
+  const code = [...sums].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!code) return [];
+  return months.map((m) => {
+    const value = Math.round(all.filter((u) => u.code === code && u.date.startsWith(key(m))).reduce((n, u) => n + u.total, 0) * 100) / 100;
+    return { key: key(m), value, axis: m.toLocaleDateString("en-CA", { month: "short" }).replace(".", ""), tip: `${m.toLocaleDateString("en-CA", { month: "long" })}: ${fmt(value, code)}` };
+  });
+}
+
 export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
   const w = useShopWords();
   const [records, setRecords] = useState(initial);
@@ -54,7 +72,6 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
   const [ask, confirmNode] = useConfirm();
   const stateSaved = (bookId: string, state: Rec) => setRecords((r) => ({ ...r, states: { ...r.states, [bookId]: state } }));
   const active = rows.filter((r) => r.status === "active");
-  const nextUp = active.filter((r) => r.nextDate).sort((a, b) => a.nextDate.localeCompare(b.nextDate))[0];
   const canMake = records.books.length > 0;
 
   const run = async (r: RepeatRow, mutate: (s: Rec) => Rec, done: string) => {
@@ -77,18 +94,11 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
   const statusCell = (r: RepeatRow) => r.problem ? <StatusBadge tone="danger">Needs a look</StatusBadge>
     : r.status === "active" ? <StatusBadge tone="success" glyph={false}>On</StatusBadge>
       : <StatusBadge tone="neutral" glyph={false}>{r.status === "paused" ? "Paused" : "Ended"}</StatusBadge>;
-  const columns: Column<RepeatRow>[] = [
-    { key: "who", header: "Customer", lead: true, render: (r) => <><button type="button" className="rp-sr-open" onClick={() => { setNotice(null); setEditing(formFromRepeat(records, r)); }} aria-label={`Edit the repeating invoice for ${r.billedTo}`}>{r.billedTo}</button><div className="rp-hint">{sendingWords(r)}</div></> },
-    { key: "every", header: "How often", render: (r) => everyWord(r.every) },
-    { key: "next", header: "Next", render: (r) => r.status === "active" && r.nextDate ? <span style={{ whiteSpace: "nowrap" }}>{fmtD(r.nextDate)}</span> : "—" },
-    { key: "amount", header: "Amount", numeric: true, render: repeatAmount },
-    { key: "last", header: "Last made", render: (r) => r.lastMade ? <><span style={{ whiteSpace: "nowrap" }}>{r.lastMade.num || "—"}</span><div className="rp-hint">{fmtD(r.lastMade.date)}</div></> : "Not yet" },
-    { key: "status", header: "Status", render: (r) => <>{statusCell(r)}{r.problem && <div className="rp-hint">{r.problem}</div>}</> },
-    { key: "action", header: "Action", render: (r) => <div style={{ display: "flex", gap: 8, flexWrap: "nowrap" }}>
-      {r.status !== "ended" && <SecondaryButton size="sm" busy={acting === r.id} disabled={!!acting} onClick={() => run(r, pauseRepeatChange(r.id, r.status === "active", todayText(), Date.now()), r.status === "active" ? `Paused. Nothing more is billed to ${r.billedTo} until you start it again.` : `Started again. The next invoice is made on ${fmtD(r.nextDate < todayText() ? todayText() : r.nextDate)}.`)}>{r.status === "active" ? "Pause" : "Start again"}</SecondaryButton>}
-      <SecondaryButton size="sm" disabled={!!acting} onClick={() => remove(r)} aria-label={`Delete the repeating invoice for ${r.billedTo}`}>Delete</SecondaryButton>
-    </div> },
-  ];
+  const edit = (r: RepeatRow) => { setNotice(null); setEditing(formFromRepeat(records, r)); };
+  const pause = (r: RepeatRow) => run(r, pauseRepeatChange(r.id, r.status === "active", todayText(), Date.now()), r.status === "active" ? `Paused. Nothing more is billed to ${r.billedTo} until you start it again.` : `Started again. The next invoice is made on ${fmtD(r.nextDate < todayText() ? todayText() : r.nextDate)}.`);
+  const soon = active.filter((r) => r.nextDate).sort((a, b) => a.nextDate.localeCompare(b.nextDate)).slice(0, 3);
+  const trouble = rows.find((r) => r.problem);
+  const ahead = useMemo(() => monthsAhead(records), [records]);
 
   if (editing) {
     return <InvoiceEditor kind="repeat" records={records} settings={settings} start={editing.form} startSchedule={editing.schedule} onClose={() => setEditing(null)}
@@ -102,17 +112,60 @@ export function RepeatingBoard({ initial }: { initial: StockroomRecords }) {
       </PageActions>
       {notice && <Note notice={notice} />}
       {rows.length ? <>
-        <ul className="rp-sk-tiles" aria-label="Repeating invoices at a glance">
-          <li className="rp-sk-tile" data-tone="mint"><span>Billed each month</span><strong>{moneyText(monthlyValue(rows)) || "Nothing"}</strong>
-            <small>{active.length === 1 ? "1 customer" : `${active.length} customers`}</small></li>
-          <li className="rp-sk-tile" data-tone="sky"><span>Next invoice</span><strong>{nextUp ? fmtD(nextUp.nextDate) : "None"}</strong>
-            <small>{nextUp ? `${nextUp.billedTo} · ${repeatAmount(nextUp)}` : "Nothing scheduled"}</small></li>
-          <li className="rp-sk-tile" data-tone={rows.some((r) => r.problem) ? "apricot" : undefined}><span>Made so far</span><strong>{rows.reduce((n, r) => n + r.madeCount, 0)}</strong>
-            <small>{rows.some((r) => r.problem) ? "One needs a look" : "All going"}</small></li>
-        </ul>
-        <section className="rp-card rp-reorder-card" aria-label="Repeating invoices">
-          <DataTable caption="Repeating invoices" columns={columns} rows={rows} rowKey={(r) => r.id} stackOnPhone />
-        </section>
+        {/* Restyle, 23 December 2026: what the schedules bring in, month by month, and who is billed next. */}
+        <Board label="Repeating invoices at a glance">
+          <BoardTile title="Billed each month" aside={ahead.length ? "The next 6 months" : undefined} tone="mint">
+            <p className="rp-btile-big">{moneyText(monthlyValue(rows)) || "Nothing"}</p>
+            {ahead.length > 0 && <Bars tone="ink" label="Billed for you, month by month" bars={ahead} />}
+          </BoardTile>
+          <BoardTile title="Next to go out">
+            {soon.length ? <TileList label="Next to go out">{soon.map((r) => <TileRow key={r.id} media={<Initials name={r.billedTo} />} name={r.billedTo} note={`${repeatAmount(r)}, ${fmtD(r.nextDate)}`} onOpen={() => edit(r)} />)}</TileList>
+              : <p className="rp-btile-empty">Nothing is scheduled. Start one again to bill it.</p>}
+          </BoardTile>
+          {trouble ? (
+            <BoardTile title="Needs a look" tone="apricot" phone>
+              <p className="rp-btile-big" data-size="name">{trouble.billedTo}</p>
+              <p className="rp-btile-note">{trouble.problem}</p>
+              <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => edit(trouble)}>Open it</SecondaryButton></div>
+            </BoardTile>
+          ) : (
+            <BoardTile title="Made for you so far">
+              <p className="rp-btile-big">{rows.reduce((n, r) => n + r.madeCount, 0)}</p>
+              <p className="rp-btile-note">Each one is under Invoices.</p>
+              <div className="rp-btile-foot"><InitialsStack names={[...new Set(rows.filter((r) => r.madeCount).map((r) => r.billedTo))]} /></div>
+            </BoardTile>
+          )}
+        </Board>
+        <ListCard label="Repeating invoices">
+          <table className="rp-listtable">
+            <caption className="rp-sr-only">Repeating invoices</caption>
+            <thead><tr>
+              <th scope="col" colSpan={2}>Customer</th>
+              <th scope="col" className="rp-wide">Next</th>
+              <th scope="col" className="rp-wide">Last made</th>
+              <th scope="col" className="rp-wide">Status</th>
+              <th scope="col" className="rp-num">Amount</th>
+              <th scope="col"><span className="rp-sr-only">What to do</span></th>
+            </tr></thead>
+            <tbody>{rows.map((r) => (
+              <tr key={r.id} data-open="" onClick={() => edit(r)}>
+                <td className="sb-pic"><Initials name={r.billedTo} /></td>
+                <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); edit(r); }} aria-label={`Edit the repeating invoice for ${r.billedTo}`}>{r.billedTo}</button>
+                  <span className="rp-row-sub">{sendingWords(r)}</span></td>
+                <td className="rp-wide">{r.status === "active" && r.nextDate ? fmtD(r.nextDate) : "—"}</td>
+                <td className="rp-wide">{r.lastMade ? <>{r.lastMade.num || "—"}<span className="rp-row-sub">{fmtD(r.lastMade.date)}</span></> : "Not yet"}</td>
+                <td className="rp-wide">{statusCell(r)}</td>
+                <td className="rp-num">{repeatAmount(r)}<span className="rp-row-sub">{everyWord(r.every)}</span></td>
+                <td className="sb-acts" onClick={(e) => e.stopPropagation()}>
+                  <ActionMenu size="sm" label={`Change the repeating invoice for ${r.billedTo}`} actions={[
+                    ...(r.status !== "ended" ? [{ label: r.status === "active" ? "Pause" : "Start again", onSelect: () => void pause(r) }] : []),
+                    { label: "Delete", onSelect: () => void remove(r) },
+                  ]} />
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </ListCard>
         <p className="rp-hint">Invoices are made when their day comes, while your admin is open on a weekday between 9 and 6. Each one then shows under Invoices, and late ones get your usual reminders.</p>
       </> : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🔁" title="No repeating invoices yet" description={w(canMake ? "Bill a stockist or a subscriber on a schedule. Each invoice is made and emailed for you." : "Add a title first, then set up repeating invoices here.")} /></section>}
       {confirmNode}

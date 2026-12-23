@@ -5,7 +5,7 @@ import { addressKey, packingKey } from "../app/admin/fulfillment";
 
 const DAY = 86_400_000;
 const at = (daysAgo: number, hour = 14) => { const d = new Date(Date.now() - daysAgo * DAY); d.setUTCHours(hour, (daysAgo * 17) % 60, 0, 0); return new Date(Math.min(d.getTime(), Date.now() - 900_000)).toISOString(); };
-const day = (daysAgo: number) => at(daysAgo).slice(0, 10);
+const day = (daysAgo: number) => (daysAgo < 0 ? new Date(Date.now() - daysAgo * DAY).toISOString() : at(daysAgo)).slice(0, 10);
 
 type P = [id: string, title: string, price: number, stock: number, photo: string, category: string, made: number];
 const PRODUCTS: P[] = [
@@ -99,6 +99,23 @@ export function busyRecords(records: any): any {
     bill("ip3", "INV-240", "Studio Lark", 540, 6, -24, { status: "sent" }), bill("ip4", "INV-241", "Dana Oduya", 128, 1, -29, { status: "draft" }),
     bill("ip5", "INV-226", "Studio Lark", 275, 52, 22, { status: "paid", paidAt: Date.parse(at(20)) }), bill("ip6", "INV-219", "Tom Wells", 64, 80, 50, { status: "paid", paidAt: Date.parse(at(62)) }),
   ];
+  // Quotes out, won and lost, and four customers billed on a schedule.
+  const quote = (id: string, storeName: string, total: number, ago: number, until: number, more: any) => ({ id, num: `Q-${day(ago).slice(0, 4)}-0${id.slice(1)}`, storeName, total, date: day(ago), validUntil: day(until), currencyCode: code, billTo: "person", items: [], ...more });
+  states["item-tea"].quotes = [
+    quote("q31", "Studio Lark", 1240, 4, -9, { status: "sent" }), quote("q30", "Maple Room Café", 486, 9, -21, { status: "sent" }), quote("q29", "Hana Ito", 220, 2, -28, { status: "draft" }),
+    quote("q28", "Tom Wells", 340, 20, -10, { status: "accepted", acceptedAt: Date.parse(at(6)), invoiceNum: "INV-242" }), quote("q27", "Priya Nair", 175, 31, 1, { status: "accepted", acceptedAt: Date.parse(at(19)), invoiceNum: "INV-239" }),
+    quote("q26", "Harbour Gifts", 610, 48, 18, { status: "sent" }), quote("q25", "Dana Oduya", 90, 60, 30, { status: "declined" }), quote("q24", "Studio Lark", 275, 70, 40, { status: "accepted", acceptedAt: Date.parse(at(54)), invoiceNum: "INV-226" }),
+  ];
+  const repeat = (id: string, storeName: string, total: number, every: string, next: number, made: number, more: any = {}) => ({ id, storeName, total, every, nextDate: day(-next), currencyCode: code, billTo: "person", storeEmail: `${storeName.split(" ")[0].toLowerCase()}@example.com`, status: "active", autoEmail: true, items: [], made: Array.from({ length: made }, (_, i) => ({ date: day((made - i) * 30 - next), num: `INV-2${30 + i}` })), ...more });
+  states["item-tea"].recurringInvoices = [repeat("r1", "Maple Room Café", 180, "month", 6, 5), repeat("r2", "Studio Lark", 320, "quarter", 19, 2), repeat("r3", "Hana Ito", 24, "week", 3, 9), repeat("r4", "Tom Wells", 60, "month", 14, 3, { status: "paused" })];
+  // Four makers with a share of what their product sells for: some owed, some paid in earlier years.
+  const makers: Array<[string, string, number]> = [["item-mug", "Wren Abara", 40], ["item-scarf", "Ines Moreau", 50], ["item-cardigan", "Theo Lindqvist", 35], ["item-napkins", "Hana Ito", 45]];
+  for (const [i, [id, author, artistPct]] of makers.entries()) {
+    const at = books.find((b) => b.id === id) as any;
+    if (!at) continue;
+    Object.assign(at, { author, productionCost: 0, profitTiers: [{ revenueUpTo: null, artistPct }] });
+    states[id].artistPayouts = (i > 2 ? [2600] : [90, 160, 130, 210].slice(i % 2)).map((n, k) => ({ id: `pay${i}${k}`, date: day(40 + (3 - k) * 365), amount: n, settlement: { heldSales: [], expenses: [], cur: code, priorPayoutIds: Array.from({ length: k }, (_, j) => `pay${i}${j}`), balance: { direction: "to-artist", amount: n } } }));
+  }
   // Paid orders still on the shelf by the door, and three that cost more to post than the buyer paid.
   const post = (item: string, num: string, who: number, ago: number, qty: number, more: any = {}) => states[`item-${item}`].hist.push({ num, chan: "Website", qty, price: product(item)[2], date: day(ago), shipName: PEOPLE[who], shipCity: PLACES[who % 5][0], shipCountry: PLACES[who % 5][2], ...more });
   post("bowls", "P-310", 4, 9, 1); post("cardigan", "P-314", 2, 7, 1); post("mug", "P-318", 6, 5, 2); post("print", "OLD-7", 9, 4, 1); post("tea", "P-322", 11, 3, 3);

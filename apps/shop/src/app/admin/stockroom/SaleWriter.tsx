@@ -100,7 +100,10 @@ export function useSaleForm(records: StockroomRecords, save: ReturnType<typeof u
   const set = (patch: Partial<SaleForm>) => setForm((f) => ({ ...f, ...patch }));
   const onHand = (bookId: string) => { const n = Number(records.states[bookId]?.stock); return Number.isFinite(n) ? n : null; };
   const book = books.find((b) => b.id === form.bookId);
-  const pickBook = (bookId: string) => { const b = books.find((x) => x.id === bookId); set({ bookId, price: form.price || priceOf(b) }); };
+  const pickBook = (bookId: string) => { const b = books.find((x) => x.id === bookId);
+    // A price still at the last product's list price moves to the new one's; a price typed by hand stays.
+    set({ bookId, price: form.price && form.price !== priceOf(book) ? form.price : priceOf(b) });
+  };
 
   async function submit(): Promise<boolean> {
     const checked = checkSale(form, books, w, book && Number.isFinite(book.maxPrint as number) ? onHand(form.bookId) : null);

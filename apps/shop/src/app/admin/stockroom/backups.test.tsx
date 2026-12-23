@@ -8,7 +8,7 @@ vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} })
 vi.mock("react-hot-toast", () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { folderRow, nightlyRow, whenWords } = await import("./backups");
+const { backupMarks, folderRow, nightlyRow, whenWords } = await import("./backups");
 const { nightlyBackupApi } = await import("../BackupsExportCard");
 const { BackupsPage, stockCountsFile } = await import("./BackupsPage");
 const { copiesIO } = await import("./stockroomCopies");
@@ -44,6 +44,21 @@ describe("backup row words", () => {
   });
 });
 
+describe("the marks on the backup tile", () => {
+  const now = new Date("2027-01-02T15:00:00Z");
+  const day = (d: string, complete: boolean | null = true) => ({ day: d, createdAt: `${d}T08:17:00Z`, documents: 10, complete, downloadable: true, hasExport: false });
+  it("shows the last 14 days across New Year, with the ones that didn't finish", () => {
+    const marks = backupMarks([day("2027-01-02"), day("2027-01-01", false), day("2026-12-31")], false, now);
+    expect(marks).toHaveLength(14);
+    expect(marks.slice(-4).map((m) => m.state)).toEqual(["none", "ok", "bad", "ok"]);
+    expect(backupMarks(null, false, now)).toEqual([]);
+  });
+  it("shows weeks in the shared system, so a weekly copy never looks like missed nights", () => {
+    const marks = backupMarks([day("2026-12-28"), day("2026-12-21"), day("2026-12-14")], true, now);
+    expect(marks.map((m) => m.state)).toEqual(["none", "none", "ok", "ok", "ok"]);
+  });
+});
+
 describe("Stockroom › Backups", () => {
   let el: HTMLDivElement | null = null;
   let root: ReturnType<typeof createRoot> | null = null;
@@ -57,8 +72,8 @@ describe("Stockroom › Backups", () => {
     el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
     await act(async () => { root!.render(<BackupsPage />); });
     const text = el.textContent || "";
-    expect(el.querySelector("h2")?.textContent).toBe("Your copies");
-    for (const line of ["Every night · kept 30 days", "Stockroom copies", "1 kept", "Download all your data", "Everything in one zip, or choose the parts", "Back up to a folder", "Spreadsheets"]) expect(text).toContain(line);
+    expect([...el.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Your shop is backed up", "Records kept safe", "On this computer", "Your copies"]);
+    for (const line of ["Every night · kept 30 days", "Stockroom copies", "1 kept", "Download all your data", "Everything in one zip, or choose the parts", "See every backup", "Spreadsheets"]) expect(text).toContain(line);
     const now = [...el.querySelectorAll("button")].find((b) => b.textContent === "Back up now")!;
     await act(async () => { now.click(); });
     expect(nightlyBackupApi.backupNow).toHaveBeenCalledTimes(1);

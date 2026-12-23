@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { BillsBoard } from "./BillsPage";
 import { QuotesBoard } from "./QuotesPage";
-import { RepeatingBoard, monthlyValue } from "./RepeatingPage";
+import { RepeatingBoard, monthlyValue, monthsAhead } from "./RepeatingPage";
 import { repeatList } from "./recurringInvoices";
 import type { StockroomRecords } from "./stockroomData";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -55,6 +55,12 @@ describe("the money document pages", () => {
     expect(page.textContent).toContain("Billed each month");
     expect(page.textContent).toContain("Emailed for you");
     expect(page.textContent).toContain("No email: waits as a draft");
+  });
+
+  it("Repeating adds up what the schedules bill in each coming month", () => {
+    const mine = { ...records, states: { a: { recurringInvoices: [{ id: "m", status: "active", every: "month", nextDate: "2026-12-05", total: 50, currencyCode: "CAD", storeName: "Corner Books", made: [] }, { id: "p", status: "paused", every: "month", nextDate: "2026-12-05", total: 999, currencyCode: "CAD", storeName: "X", made: [] }] } as any } };
+    expect(monthsAhead(mine, new Date(2026, 10, 20)).map((b) => b.value)).toEqual([0, 50, 50, 50, 50, 50]);
+    expect(monthsAhead({ ...records, states: {} }, new Date(2026, 10, 20))).toEqual([]);
   });
 
   it("Bills to pay leads with what is late, and a paid bill reads as in your expenses", async () => {

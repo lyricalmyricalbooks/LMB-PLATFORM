@@ -1,4 +1,4 @@
-// Stockroom › Backups, as the mockup shows it: "Back up now" by the title and one "Backups" list. It is the one place
+// Stockroom › Backups, the backup itself on top ("Back up now", one mark per day) and one list of copies. It is the one place
 // for backups, downloads and exports in the combined admin (Settings › General points here): the nightly copy of the
 // whole shop, the stockroom's own daily copies (StockroomCopies.tsx), Download all your data (one zip), a second copy in a folder on this computer, and the spreadsheets.
 // Each row opens a drawer with its details; the parts are the same ones Settings › General shows on a shop-only admin.
@@ -9,13 +9,16 @@ import { useShopDownload } from "../DownloadShopCard";
 import { DownloadChoices } from "../DownloadChoices";
 import { LocalBackupCard } from "../LocalBackupCard";
 import { readMeta, supported } from "../localBackup";
-import { Drawer, PageActions, PrimaryButton, SecondaryButton, StatusBadge } from "../riso/components";
-import { backupCadence, folderRow, nightlyRow } from "./backups";
+import { Boxes, Download, Sheet } from "lucide-react";
+import { Board, BoardTile, ListCard } from "../riso/board";
+import { Drawer, GhostButton, InkButton, SecondaryButton } from "../riso/components";
+import { backupCadence, backupMarks, folderRow, nightlyRow } from "./backups";
 import { weeklyOwnCopy } from "../../../lib/shopProfile";
 import { StockroomCopiesList, copiesLine, useStockroomCopies } from "./StockroomCopies.tsx";
 import { isTestBook, stockroomApi } from "./stockroomData";
 import { stockLocationsCsv } from "@stockroom/stock-locations.js";
 import "./stockroom.css";
+import "./boards.css";
 
 type Open = "" | "nightly" | "copies" | "folder" | "sheets";
 
@@ -39,61 +42,60 @@ export function BackupsPage() {
   const row = nightlyRow(nightly.record, Date.now(), weekly);
   const folder = folderRow(readMeta(), supported());
   const view = nightly.view;
+  const strip = backupMarks(nightly.days, weekly);
+  const docs = nightly.days?.find((d) => d.documents)?.documents || nightly.record?.copy?.documents || 0;
   const stockCounts = (run: ExportRun, busy: string) => (
     <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("stock-counts", () => stockCountsFile())}>{busy === "stock-counts" ? "Preparing…" : "Stock counts for another shop system (CSV)"}</SecondaryButton>
   );
 
   return (
-    <div className="rp-sr">
-      <PageActions>
-        <PrimaryButton busy={nightly.busy === "backup"} disabled={!!nightly.busy || view?.running} onClick={() => void nightly.runBackup()}>{nightly.busy === "backup" ? "Backing up…" : "Back up now"}</PrimaryButton>
-      </PageActions>
+    <div className="rp-stack">
+      {/* Restyle, 23 December 2026: is the shop safe, and every night's copy, before the list of copies. */}
+      <Board stack label="Backups at a glance">
+        <BoardTile title={view?.tone === "danger" || view?.tone === "warning" || nightly.loadFailed ? "Needs you" : "Your shop is backed up"} tone={view?.tone === "danger" || view?.tone === "warning" || nightly.loadFailed ? "apricot" : "mint"}
+          aside={strip.length ? weekly ? "The last 5 weeks" : "The last 14 days" : undefined}>
+          <p className="rp-btile-big" data-size="words">{nightly.loadFailed ? "Couldn't read the backup status" : !view ? "Checking…" : view.tone === "success" || view.tone === "neutral" ? row.name : view.label}</p>
+          <p className="rp-btile-note">{nightly.loadFailed ? "Check your connection and reload this page." : row.sub}</p>
+          {strip.length > 0 && <ul className="bk-nights" data-weekly={weekly || undefined} aria-label="Backups day by day">{strip.map((n) => <li key={n.key} data-state={n.state} title={n.tip}><span className="rp-sr-only">{n.tip}</span><i aria-hidden="true" /><b aria-hidden="true">{n.axis}</b></li>)}</ul>}
+          <div className="rp-btile-foot">
+            <InkButton busy={nightly.busy === "backup"} disabled={!!nightly.busy || view?.running} onClick={() => void nightly.runBackup()}>{nightly.busy === "backup" ? "Backing up…" : "Back up now"}</InkButton>
+            <SecondaryButton onClick={() => setOpen("nightly")}>See every backup</SecondaryButton>
+          </div>
+        </BoardTile>
+        <BoardTile title="Records kept safe">
+          <p className="rp-btile-big">{docs ? docs.toLocaleString("en-CA") : "—"}</p>
+          <p className="rp-btile-note">{docs ? "In the newest backup" : "Counted after the first backup"}</p>
+        </BoardTile>
+        <BoardTile title="On this computer" tone={folder.label === "On" ? "sky" : undefined}>
+          <p className="rp-btile-big" data-size="name">{folder.label === "On" ? "On" : folder.label === "Off" ? "Not set up" : "Not here"}</p>
+          <p className="rp-btile-note">{folder.sub}</p>
+          {folder.label !== "Not here" && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setOpen("folder")}>{folder.label === "Off" ? "Set up a folder" : "Change"}</SecondaryButton></div>}
+        </BoardTile>
+      </Board>
 
-      <section className="rp-cardbox" aria-labelledby="sr-backups">
-        <h2 id="sr-backups" className="rp-cardbox-title">Your copies</h2>
-        <ul className="rp-listcard">
+      <ListCard label="Your copies">
+        <div className="sb-listhead"><h2>Your copies</h2></div>
+        <ul className="bk-list">
           <li>
-            <button type="button" className="rp-listcard-main" onClick={() => setOpen("nightly")} aria-label="Show the nightly backups">
-              <span className="rp-listcard-name">{row.name}</span>
-              <span className="rp-listcard-sub">{row.sub}</span>
-            </button>
-            {nightly.loadFailed ? <StatusBadge tone="warning">Unknown</StatusBadge>
-              : view ? <StatusBadge tone={view.tone}>{view.running ? "Backing up…" : view.label}</StatusBadge>
-              : <span className="rp-hint">Checking…</span>}
-          </li>
-          <li>
-            <button type="button" className="rp-listcard-main" onClick={() => setOpen("copies")} aria-label="Show the stockroom copies">
-              <span className="rp-listcard-name">Stockroom copies</span>
-              <span className="rp-listcard-sub">{copiesLine(copies.list, copies.failed)}</span>
-            </button>
+            <span className="sb-jobpic" data-tone="sky" aria-hidden="true"><Boxes size={21} /></span>
+            <button type="button" className="bk-main" onClick={() => setOpen("copies")} aria-label="Show the stockroom copies"><b>Stockroom copies</b><span>{copiesLine(copies.list, copies.failed)}</span></button>
             <SecondaryButton size="sm" onClick={() => setOpen("copies")}>See copies</SecondaryButton>
           </li>
           <li>
-            <div className="rp-listcard-main">
-              <span className="rp-listcard-name">Download all your data</span>
-              <span className="rp-listcard-sub">{shop.summary ? `Saved: ${shop.summary}` : "Everything in one zip, or choose the parts"}</span>
-            </div>
-            <span className="flex flex-wrap gap-2">
-              <SecondaryButton size="sm" disabled={shop.busy} onClick={() => setChoosing(true)}>Choose parts</SecondaryButton>
+            <span className="sb-jobpic" data-tone="mint" aria-hidden="true"><Download size={21} /></span>
+            <div className="bk-main"><b>Download all your data</b><span>{shop.summary ? `Saved: ${shop.summary}` : "Everything in one zip, or choose the parts"}</span></div>
+            <span className="bk-two">
+              <GhostButton size="sm" disabled={shop.busy} onClick={() => setChoosing(true)}>Choose parts</GhostButton>
               <SecondaryButton size="sm" busy={shop.busy} onClick={() => void shop.run()}>{shop.busy ? shop.label : "Download"}</SecondaryButton>
             </span>
           </li>
           <li>
-            <button type="button" className="rp-listcard-main" onClick={() => setOpen("folder")} aria-label="Set up the folder on this computer">
-              <span className="rp-listcard-name">Back up to a folder</span>
-              <span className="rp-listcard-sub">{folder.sub}</span>
-            </button>
-            {folder.label === "Off" ? <SecondaryButton size="sm" onClick={() => setOpen("folder")}>Set up</SecondaryButton> : <StatusBadge tone={folder.tone}>{folder.label}</StatusBadge>}
-          </li>
-          <li>
-            <button type="button" className="rp-listcard-main" onClick={() => setOpen("sheets")} aria-label="Show the spreadsheet downloads">
-              <span className="rp-listcard-name">Spreadsheets</span>
-              <span className="rp-listcard-sub">Catalog, customers, orders, bookkeeping</span>
-            </button>
+            <span className="sb-jobpic" data-tone="lilac" aria-hidden="true"><Sheet size={21} /></span>
+            <button type="button" className="bk-main" onClick={() => setOpen("sheets")} aria-label="Show the spreadsheet downloads"><b>Spreadsheets</b><span>Catalog, customers, orders, bookkeeping</span></button>
             <SecondaryButton size="sm" onClick={() => setOpen("sheets")}>See files</SecondaryButton>
           </li>
         </ul>
-      </section>
+      </ListCard>
 
       <Drawer open={open === "nightly"} onClose={close} title={weekly ? "Weekly backups" : "Nightly backups"} description={backupCadence(weekly).drawer}>
         <NightlyBackupStatus nightly={nightly} />
