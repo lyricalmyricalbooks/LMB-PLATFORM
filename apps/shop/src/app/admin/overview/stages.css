@@ -1,165 +1,5 @@
-/* The opener (setup pages redesign, 22 December 2026): the whole screen, one question at a time, the owner's own shop
-   beside it. Every page is a StageFrame; its buttons sit in one footer. Colours are admin tokens only. */
-
-.rp-wizard {
-  position: fixed;
-  inset: 0;
-  z-index: 250;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 72px minmax(0, 1fr);
-  background: var(--rp-canvas);
-  color: var(--rp-text);
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-.rp-wizard-head {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 16px;
-  padding: 0 32px;
-}
-
-.rp-wizard-brand {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.rp-wizard-leave {
-  grid-column: 3;
-  justify-self: end;
-}
-
-/* The steps: one slim line. Each part is a full-size button with its name under the pointer. */
-.rp-wizard-rail ol {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rp-wizard-rail li {
-  flex: 1;
-}
-
-.rp-wizard-rail button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 50px;
-  height: 44px;
-  padding: 0 3px;
-  border: 0;
-  background: none;
-  color: var(--rp-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.rp-wizard-rail i {
-  display: block;
-  width: 100%;
-  height: 5px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--rp-text) 16%, transparent);
-  transition: background-color 0.3s ease, height 0.15s ease;
-}
-
-.rp-wizard-rail button:hover i {
-  height: 8px;
-}
-
-.rp-wizard-rail button[data-state="done"] i,
-.rp-wizard-rail button[data-reached] i {
-  background: var(--rp-text);
-}
-
-/* Left for later: half there. */
-.rp-wizard-rail button[data-state="skipped"]:not([aria-current]) i {
-  background: color-mix(in srgb, var(--rp-text) 45%, transparent);
-}
-
-.rp-wizard-rail button span {
-  position: absolute;
-  top: 38px;
-  left: 50%;
-  z-index: 3;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: var(--rp-text);
-  color: var(--rp-canvas);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.3;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translate(-50%, -4px);
-  transition: opacity 0.15s ease, transform 0.15s ease;
-  pointer-events: none;
-}
-
-.rp-wizard-rail button:hover span,
-.rp-wizard-rail button:focus-visible span {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-.rp-wizard-body {
-  display: grid;
-  grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
-  min-height: 0;
-}
-
-/* A page with nothing to show beside it keeps to the middle. */
-.rp-wizard-body:has(.rp-wizard-side:empty) {
-  grid-template-columns: minmax(0, 780px);
-  justify-content: center;
-}
-
-.rp-wizard-side:empty {
-  display: none;
-}
-
-.rp-wizard-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  min-height: 0;
-}
-
-.rp-wizard-stage {
-  min-width: 0;
-  padding: 28px 64px 24px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rp-scrollbar) transparent;
-  scroll-padding-block: 24px;
-}
-
-.rp-wizard-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 64px 28px;
-}
-
-.rp-wizard-foot > .rp-btn-ghost,
-.rp-wizard-foot .rp-btn-ghost {
-  padding-inline: 12px;
-}
-
-.rp-wizard-foot > .rp-btn-ghost {
-  margin-left: -12px;
-}
-
-.rp-wizard-foot-slot {
-  flex: 1;
-  min-width: 0;
-}
+/* What a setup page is made of (StageFrame, StageParts): fields, tiles, rows, the preview and the paper it is drawn on.
+   The page around them is SetupPage (setupHome.css). Colours are admin tokens only. */
 
 .rp-wizard-actions {
   display: flex;
@@ -167,13 +7,6 @@
   justify-content: flex-end;
   gap: 12px;
   min-width: 0;
-}
-
-.rp-wizard-foot .rp-btn-primary {
-  min-height: 52px;
-  padding-inline: 28px;
-  border-radius: 999px;
-  font-size: 16px;
 }
 
 /* ---- one page ---- */
@@ -566,8 +399,8 @@ label.rp-stage-row {
   width: 92px;
   height: 92px;
   border-radius: 10px;
-  background: var(--rp-tile-sky);
-  color: var(--rp-on-tile);
+  background: var(--rp-surface-inset);
+  color: var(--rp-text);
   object-fit: cover;
 }
 
@@ -585,23 +418,8 @@ label.rp-stage-row {
   text-underline-offset: 4px;
 }
 
-.rp-stage-read {
-  max-height: 220px;
-  margin: 0;
-  padding: 0 0 16px;
-  overflow-y: auto;
-  color: var(--rp-text-muted);
-  font-size: 15px;
-  white-space: pre-wrap;
-}
 
 /* ---- the shop beside the question ---- */
-.rp-wizard-side {
-  min-width: 0;
-  min-height: 0;
-  margin: 0 20px 20px 0;
-}
-
 .rp-stage-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -610,14 +428,13 @@ label.rp-stage-row {
   height: 100%;
   padding: 40px;
   border-radius: 28px;
-  color: var(--rp-on-tile);
+  color: var(--rp-text);
   overflow: hidden;
   transition: background-color 0.35s ease;
 }
 
-.rp-stage-panel[data-tone="mint"], .rp-stage-strip[data-tone="mint"] { background: var(--rp-tile-mint); }
-.rp-stage-panel[data-tone="apricot"], .rp-stage-strip[data-tone="apricot"] { background: var(--rp-tile-apricot); }
-.rp-stage-panel[data-tone="sky"], .rp-stage-strip[data-tone="sky"] { background: var(--rp-tile-sky); }
+/* One calm grey for every preview: mint stays the only accent while a shop is set up (Julian, 23 December 2026). */
+.rp-stage-panel, .rp-stage-strip { background: var(--rp-surface-inset); }
 
 .rp-stage-panel-close,
 .rp-stage-strip {
@@ -980,76 +797,12 @@ button.rp-stage-card:hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); }
   padding-block: 18px;
 }
 
-/* A shorter computer screen keeps its first question in view. */
-@media (min-width: 769px) and (max-height: 780px) {
-  .rp-wizard { grid-template-rows: 60px minmax(0, 1fr); }
-  .rp-wizard-stage { padding-top: 12px; }
-  .rp-wizard-foot { padding-block: 12px 18px; }
-  .rp-stage-panel { padding: 28px; }
-  .rp-stage-sub { margin-bottom: 20px; }
-}
-
 @media (max-width: 1100px) {
-  .rp-wizard-stage { padding-inline: 32px; }
-  .rp-wizard-foot { padding-inline: 32px; }
   .rp-stage-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rp-stage-panel { padding: 24px; }
 }
 
 @media (max-width: 768px) {
-  .rp-wizard {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .rp-wizard-head {
-    grid-template-columns: 1fr auto;
-    gap: 0 12px;
-    padding: 10px 20px 0;
-  }
-
-  .rp-wizard-brand { font-size: 18px; }
-
-  .rp-wizard-leave {
-    grid-column: 2;
-    margin-right: -10px;
-  }
-
-  .rp-wizard-rail {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .rp-wizard-rail button { width: 100%; height: 40px; }
-  .rp-wizard-rail li:first-child button { padding-left: 0; }
-  .rp-wizard-rail li:last-child button { padding-right: 0; }
-  .rp-wizard-rail li:first-child button span { left: 0; transform: none; }
-  .rp-wizard-rail li:last-child button span { left: auto; right: 0; transform: none; }
-
-  .rp-wizard-body,
-  .rp-wizard-body:has(.rp-wizard-side:empty) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .rp-wizard-stage { padding: 6px 20px 24px; }
-
-  .rp-wizard-foot {
-    flex-wrap: wrap;
-    gap: 0 16px;
-    padding: 12px 20px calc(10px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--rp-border);
-  }
-
-  /* The main button on its own line, full width; Back and Do this later under it. */
-  .rp-wizard-foot-slot,
-  .rp-wizard-actions { display: contents; }
-
-  .rp-wizard-foot .rp-btn-primary {
-    order: -1;
-    flex: 1 0 100%;
-  }
-
-  .rp-wizard-foot .rp-btn-ghost { min-height: 44px; }
-
   .rp-stage-title { margin-bottom: 8px; font-size: 33px; }
   .rp-stage-sub { margin-bottom: 18px; font-size: 16px; }
   .rp-stage-tiles { gap: 9px; }
@@ -1071,7 +824,7 @@ button.rp-stage-card:hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); }
     margin-bottom: 18px;
     padding: 10px;
     border-radius: 18px;
-    color: var(--rp-on-tile);
+    color: var(--rp-text);
     font-size: 15px;
     font-weight: 600;
     line-height: 1.35;
@@ -1103,13 +856,12 @@ button.rp-stage-card:hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); }
   }
 
   /* The preview waits off screen until View opens it over the page. */
-  .rp-wizard-side { margin: 0; height: 0; }
   .rp-stage-panel { display: none; }
 
   .rp-stage-panel[data-open] {
     position: fixed;
     inset: 0;
-    z-index: 5;
+    z-index: 260;
     display: grid;
     align-content: center;
     padding: 64px 16px 16px;
@@ -1136,7 +888,7 @@ button.rp-stage-card:hover { box-shadow: 0 0 0 1.5px var(--rp-border-strong); }
 
 @media (prefers-reduced-motion: reduce) {
   .rp-stage-page { animation: none; }
-  .rp-stage-tile, .rp-stage-panel, .rp-wizard-rail i, .rp-wizard-rail button span, .rp-live-shop > iframe { transition: none; }
+  .rp-stage-tile, .rp-stage-panel, .rp-live-shop > iframe { transition: none; }
 }
 
 .rp-link-btn {

@@ -1,12 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, ChevronDown, Copy, Mail, Megaphone } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "../api";
-import {
-  addedSince, firstWeekSteps, growIntro, growSteps, nextStep, openBlockers, pageLabel, progressToSave,
-  shopIsOpen, showFirstWeek, showGrow, skipDoneKey, type FirstWeekDoc, type FirstWeekFacts, type FirstWeekStep,
-} from "../firstWeek";
-import { ActionMenu, GhostButton, LoadingState, PrimaryButton, SecondaryButton, StatusBadge } from "../riso/components";
+import { growIntro, growSteps, nextStep, pageLabel, showGrow, skipDoneKey, type FirstWeekDoc, type FirstWeekFacts, type FirstWeekStep } from "../firstWeek";
+import { ActionMenu, GhostButton, LoadingState, PrimaryButton, SecondaryButton } from "../riso/components";
 import { adminMenu } from "../riso/nav";
 import { combinedAdmin } from "../combined";
 import { jumpWhenShown } from "../settingsLayout";
@@ -24,24 +21,17 @@ export function tellEmailHref(address: string, name?: string): string {
 }
 
 /**
- * Home's Setup guide (one setup path plan, 8 December 2026, laid out like Shopify's setup guide at Julian's ask). One card:
- * "N of M tasks complete" over the needed tasks only (the same number as the top bar's "Open · N to go"), then every task
- * as a row with a circle. One task is open at a time (the next one by default): why it matters and one button to its real
- * page. Optional tasks can be skipped; the web address and sales tax can be ticked by hand. Open your shop is the last row,
- * free once nothing blocks a sale. Once the shop is open the same card is Grow your shop (`growSteps`), until it is put
- * away, done, or the shop has had five orders. Dismissed from its ⋯ menu; Help › Setup guide brings it back.
- * The setup steps' progress is saved for the platform's trial emails (plan 6.10).
+ * Home's Grow your shop, once the shop is open (one setup path plan, 8 December 2026; the setup half became Home's cards,
+ * SetupHome.tsx, on 23 December 2026). One card: "N of M done", then every task as a row with a circle. One task is open at
+ * a time (the next one by default): why it matters and one button to its real page. It stays until it is put away, done,
+ * or the shop has had five orders.
  */
-export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume }: {
+export function SetupGuideCard({ doc, setDoc, facts, onOpen }: {
   doc: FirstWeekDoc;
   setDoc: (next: FirstWeekDoc) => void;
   /** Null parts are still loading. */
   facts: FirstWeekFacts;
   onOpen?: (tab: string) => void;
-  /** Takes the under-construction wall down (Dashboard's switch); true when it did. */
-  onSetWall?: (on: boolean) => Promise<boolean>;
-  /** Continue the step-by-step Get started, for a shop that paused it. */
-  onResume?: () => void;
 }) {
   const loading = !facts.books || !facts.readiness || facts.settings === undefined;
   // Buttons name pages the way this shop's menu does (Online store or Design, Bookings or Calendar).
@@ -50,35 +40,15 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
     return adminMenu(combinedAdmin(), kind === "both" ? "both" : kind === "services" ? "services" : "shop", leadSideOf(doc));
   }, [doc]);
   const withPages = useMemo<FirstWeekFacts>(() => ({ ...facts, pageName: (tab: string) => pageLabel(menu, tab) }), [facts, menu]);
-  const steps = useMemo(() => firstWeekSteps(doc, withPages), [doc, withPages]);
-  const grow = !loading && shopIsOpen(facts.settings);
-  const growList = useMemo(() => (grow ? growSteps(doc, withPages) : []), [grow, doc, withPages]);
-  const shown = grow ? growList : steps;
+  const shown = useMemo(() => (loading ? [] : growSteps(doc, withPages)), [loading, doc, withPages]);
 
   const [saving, setSaving] = useState("");
   const [collapsed, setCollapsed] = useState(false);
-  // The optional tasks stay folded until asked for: only what the shop needs to open is on the page.
-  const [extrasOpen, setExtrasOpen] = useState(false);
-  const [blocked, setBlocked] = useState<ReturnType<typeof openBlockers> | null>(null);
   // The row the owner opened; null follows the next task.
   const [picked, setPicked] = useState<string | null>(null);
-  const savedProgress = useRef("");
-  // Tasks new since the owner last saw the guide, fixed when the card first shows.
-  const [added] = useState(() => addedSince(doc, steps));
 
-  // The platform reads the progress for the trial emails: saved once the facts are in, and again only when it changes.
-  useEffect(() => {
-    if (loading) return;
-    const progress = progressToSave(doc, steps, new Date().toISOString());
-    if (!progress) return;
-    const key = `${progress.steps.join()}|${progress.done.join()}`;
-    if (savedProgress.current === key) return;
-    savedProgress.current = key;
-    adminApi.updateFirstWeek({ progress }).catch(() => { savedProgress.current = ""; });
-  }, [loading, doc, steps]);
-
-  if (loading) return <section className="rp-sg" aria-label="Setup guide"><LoadingState label="Checking your shop…" /></section>;
-  if (grow ? !showGrow(doc, growList, facts) : !showFirstWeek(doc, steps, added)) return null;
+  if (loading) return <section className="rp-sg" aria-label="Grow your shop"><LoadingState label="Checking your shop…" /></section>;
+  if (!showGrow(doc, shown, facts)) return null;
 
   const change = async (what: string, next: FirstWeekDoc, write: Parameters<typeof adminApi.updateFirstWeek>[0]) => {
     const before = doc;
@@ -94,16 +64,8 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
   };
   const dismiss = () => {
     const at = new Date().toISOString();
-    if (grow) void change("hide", { ...doc, done: { ...doc.done, growHidden: at } }, { done: { growHidden: at } });
-    else void change("hide", { ...doc, hiddenAt: at }, { hiddenAt: at });
-    toast.success("Guide put away. Help › Setup guide brings it back.");
-  };
-  const openShop = async () => {
-    const blockers = openBlockers(facts.readiness);
-    setBlocked(blockers);
-    if (blockers.length || !onSetWall) return;
-    setSaving("open");
-    try { await onSetWall(false); } finally { setSaving(""); }
+    void change("hide", { ...doc, done: { ...doc.done, growHidden: at } }, { done: { growHidden: at } });
+    toast.success("Put away. Help › Setup guide brings it back.");
   };
   // The task's own page: a Settings tab and card where it names one, else its admin page.
   const go = (s: FirstWeekStep) => {
@@ -112,13 +74,11 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
     if (s.tab) onOpen?.(s.tab);
   };
 
-  const needed = shown.filter(s => s.group === "ready" || s.group === "grow");
+  const needed = shown.filter(s => s.group === "grow");
   const total = needed.length;
   const done = needed.filter(s => s.done).length;
   const next = nextStep(shown);
   const active = picked === null ? next?.id ?? "" : picked;
-  const fresh = new Set(added.filter(id => steps.some(s => s.id === id && !s.done)));
-  const blockers = openBlockers(facts.readiness);
   const address = publicAddress(facts.settings);
   const name = facts.settings?.info?.name;
 
@@ -132,9 +92,6 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
   };
 
   const actions = (s: FirstWeekStep) => {
-    if (s.id === "open") {
-      return <PrimaryButton size="sm" busy={saving === "open"} disabled={!!saving || !onSetWall || blockers.length > 0} onClick={() => void openShop()}>Open your shop</PrimaryButton>;
-    }
     if (s.id === "tell") {
       return <>
         <PrimaryButton size="sm" onClick={() => void tell("copy")}><Copy size={14} aria-hidden /> Copy your link</PrimaryButton>
@@ -161,58 +118,30 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
         <button type="button" className="rp-sg-task-head" aria-expanded={isOpen} aria-controls={panel} onClick={() => setPicked(isOpen ? "" : s.id)}>
           <span className="rp-sg-circle" aria-hidden>{s.done && !s.skipped && <Check size={12} strokeWidth={3} />}</span>
           <span className="rp-sg-task-title">{s.title}</span>
-          {fresh.has(s.id) && <StatusBadge tone="info" glyph={false}>New</StatusBadge>}
           <span className="rp-sr-only">{s.skipped ? " (skipped)" : s.done ? " (done)" : ""}</span>
           {s.skipped && <span className="rp-sg-note" aria-hidden>Skipped</span>}
         </button>
         {isOpen && (
           <div id={panel} className="rp-sg-task-body">
-            <p>{s.id === "open" && s.done ? "Your shop is open. Anyone with your address can browse and buy." : s.why}</p>
-            {s.id === "open" && !s.done && (blocked ?? blockers).length > 0 && (
-              <div role={blocked ? "alert" : undefined} className="rp-sg-blockers">
-                <p>{(blocked ?? blockers).length === 1 ? "One thing to finish first:" : `${(blocked ?? blockers).length} things to finish first:`}</p>
-                <ul>
-                  {(blocked ?? blockers).map(b => <li key={b.id}>{onOpen && b.tab ? <button type="button" onClick={() => { onOpen(b.tab); if (b.anchor) jumpWhenShown(b.anchor); }}>{b.label}</button> : b.label}</li>)}
-                </ul>
-              </div>
-            )}
-            {!(s.id === "open" && s.done) && <div className="rp-sg-actions">{actions(s)}</div>}
+            <p>{s.why}</p>
+            <div className="rp-sg-actions">{actions(s)}</div>
           </div>
         )}
       </li>
     );
   };
 
-  const groupOf = (g: FirstWeekStep["group"]) => shown.filter(s => s.group === g);
-  const extras = groupOf("extra");
-  // A task that is new since the last visit, or the one that is next, is never hidden in the fold.
-  const showExtras = extrasOpen || extras.some(s => s.id === next?.id || fresh.has(s.id));
-  const title = grow ? "Grow your shop" : "Setup guide";
-  const list = !collapsed && (
-    <div id="setup-guide-tasks">
-      {grow ? <ol className="rp-sg-tasks">{shown.map(row)}</ol> : <>
-        <ol className="rp-sg-tasks">{groupOf("ready").map(row)}</ol>
-        <ol className="rp-sg-tasks">{groupOf("launch").map(row)}</ol>
-        {extras.length > 0 && <div className="rp-sg-extras">
-          <button type="button" className="rp-sg-extras-head" aria-expanded={showExtras} aria-controls="setup-guide-extras" onClick={() => setExtrasOpen(!showExtras)}>
-            <span><strong>When you have time</strong><small>{extras.filter(s => !s.done).length ? `${extras.filter(s => !s.done).length} optional ${extras.filter(s => !s.done).length === 1 ? "extra" : "extras"}` : "All done"}</small></span>
-            <ChevronDown size={18} aria-hidden style={{ transform: showExtras ? "rotate(180deg)" : undefined }} />
-          </button>
-          {showExtras && <ol id="setup-guide-extras" className="rp-sg-tasks">{extras.map(row)}</ol>}
-        </div>}
-      </>}
-    </div>
-  );
+  const title = "Grow your shop";
+  const list = !collapsed && <div id="setup-guide-tasks"><ol className="rp-sg-tasks">{shown.map(row)}</ol></div>;
   return (
-    <section className="rp-sg" aria-labelledby="setup-guide-title" data-mode={grow ? "grow" : "setup"}>
+    <section className="rp-sg" aria-labelledby="setup-guide-title" data-mode="grow">
       <header className="rp-sg-head">
         <div className="rp-sg-heading">
           <h2 id="setup-guide-title">{title}</h2>
-          {grow && <p>{growIntro(doc)}</p>}
+          <p>{growIntro(doc)}</p>
         </div>
         <div className="rp-sg-tools">
-          {onResume && !grow && <GhostButton size="sm" onClick={onResume}>Continue step by step</GhostButton>}
-          <ActionMenu label={`${title} options`} actions={[{ label: grow ? "Put this list away" : "Dismiss guide", onSelect: dismiss }]} />
+          <ActionMenu label={`${title} options`} actions={[{ label: "Put this list away", onSelect: dismiss }]} />
           <button type="button" className="rp-sg-collapse" aria-expanded={!collapsed} aria-controls="setup-guide-tasks"
             aria-label={collapsed ? `Show ${title.toLowerCase()}` : `Hide ${title.toLowerCase()}`} onClick={() => setCollapsed(v => !v)}>
             <ChevronDown size={18} aria-hidden style={{ transform: collapsed ? undefined : "rotate(180deg)" }} />
@@ -220,7 +149,7 @@ export function SetupGuideCard({ doc, setDoc, facts, onOpen, onSetWall, onResume
         </div>
       </header>
       <div className="rp-sg-progress">
-        <span>{done} of {total} {grow ? "done" : "tasks complete"}</span>
+        <span>{done} of {total} done</span>
         <span className="rp-sg-bar" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
           <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
         </span>

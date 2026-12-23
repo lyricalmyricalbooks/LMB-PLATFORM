@@ -76,7 +76,7 @@ export function OfferStage({ doc, onDone }: { doc: FirstWeekDoc; onDone: (change
       title={both ? "What do you offer?" : takesBookings ? "What do people book?" : "What do you sell?"}
       sub={both || sellsThings ? "Pick everything that fits. You can change this any time." : "Pick the closest one. You can change this any time."}
       preview={{
-        tone: "mint", caption: made,
+        caption: made,
         body: <ShopWindow starter={look.id} kind={a.kind} lead={a.lead} sells={look.sells} />,
         strip: { title: "Your shop so far", note: look.words ? `Made for ${look.words}` : "You choose the look next", image },
       }}

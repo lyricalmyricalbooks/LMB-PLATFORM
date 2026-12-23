@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 // Home (the menu's first item; redesign of 22 December 2026, "One list"): the greeting with one line that sums the day up,
-// the setup guide for a new shop, then the To do list beside today's figures (HomeToday, or HomeServices for a services shop). It reads only what those need: settings for the launch checks, every order, every book and the
+// the setup cards alone while a new shop isn't open yet, then the To do list beside today's figures (HomeToday, or HomeServices for a services shop). It reads only what those need: settings for the launch checks, every order, every book and the
 // server's to-do counts. The figures board, Google Analytics and the traffic counters belong to Analytics and are not
 // loaded here, so Home opens without their code or their reads (they used to come with AnalyticsDashboard).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,8 +9,7 @@ import { getOrdersCached, peekOrders } from "../ordersCache";
 import { readBookingsFacts, readSignIn, readTerms } from "../launchCheck";
 import { TERMS_AGREED_EVENT } from "../termsAgreement";
 import { launchReadiness } from "../launchReadiness";
-import { platformCardsProvider, shopProfile } from "../../../lib/shopProfile";
-import { shopIsOpen } from "../firstWeek";
+import { platformCardsProvider } from "../../../lib/shopProfile";
 import { LoadingState } from "../riso/components";
 import { mergeNewestPage } from "../ordersDesk";
 import { isOwnOrder } from "../../lib/ownerDevice";
@@ -19,7 +18,7 @@ import { useShopWords } from "../shopWords";
 import { useFairToday } from "../FairToday";
 import { stockroomBridge } from "../stockroomBridge";
 import { ConnectGoogleCard } from "../ConnectGoogleCard";
-import { SetupStart } from "./SetupStart";
+import { SetupStart, type SetupView } from "./SetupStart";
 import { firstStepNow, useSetupShowing } from "./firstStep";
 import { ClosingTile } from "./ClosingTile";
 import { HomeHead } from "./HomeHead";
@@ -59,7 +58,7 @@ export function homeTodoCounts(orders: any[] | null, books: any[] | null, now = 
   };
 }
 
-export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "", services = false, bookingsFirst = services, tourWaiting = false, alerts = null }: {
+export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = false, bookingsFirst = services, tourWaiting = false, alerts = null }: {
   /** The shop's alerts (AlertsPage `onHome`), lines of the To do list. */
   alerts?: ReactNode;
   /** The tour welcome has not been seen yet: Connect Google waits for it (change 3). */
@@ -73,12 +72,13 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
   bookingsFirst?: boolean;
   setActiveTab?: (tab: string) => void;
   onSetWall?: (on: boolean) => Promise<boolean>;
-  onStartTour?: () => void;
   /** The signed-in person's name, for the greeting. */
   ownerName?: string;
 }) {
   const w = useShopWords();
   const setupShowing = useSetupShowing();
+  // What the setup draws: one page on its own, its cards, or nothing (SetupStart.tsx).
+  const [setupView, setSetupView] = useState<SetupView>(null);
   const [reloadKey, setReloadKey] = useState(0);
   // Every source loads on its own so one failure never blanks the page.
   const [allOrders, setAllOrders] = useState<{ orders: any[] | null; error: boolean }>({ orders: null, error: false });
@@ -195,11 +195,11 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
     <RunRow key="unpaid" kind="Calendar" label="appointments to mark paid" one="appointment to mark paid" count={day ? day.unpaid.length : null} loading={homeBookings === null}
       detail="Finished, to be paid at your desk" onOpen={() => go("bookings")} openLabel="Open Calendar" />,
   ] : null;
-  // Before the shop opens and sells, Home is its setup guide: no empty sales figures, and To do only when something waits.
+  // Before the shop opens and sells, Home is its setup cards: no empty sales figures, and To do only when something waits.
   const facts = launch.parts?.settings;
-  const settingUp = setupShowing === true && !!facts && !shopIsOpen(facts) && !(allOrders.orders || []).some(isRealPaidOrder);
+  const settingUp = setupView !== null;
   // Until Home knows which of the two it is, it waits with one quiet card rather than showing figures and taking them away.
-  const deciding = setupShowing === null || (setupShowing && !facts && !launch.error);
+  const deciding = !settingUp && (setupShowing === null || (!facts && !launch.error));
   const todoList = (
     <TodoList alerts={alerts} hideEmpty={settingUp}
       note={services ? (homeBookings === "error" ? "Your calendar could not be loaded, so some counts are missing." : null) : failedNote}>
@@ -251,19 +251,19 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
   return (
     <TodoCap>
       <div className="rp-home">
-        <HomeHead ownerName={ownerName} settingUp={settingUp} waiting={deciding} shopName={facts?.info?.name || shopProfile.name}
-          taken={figures ? figures.total : null} day={bookingsFirst ? day : null} actions={newMenu} />
+        {!settingUp && <HomeHead ownerName={ownerName} waiting={deciding} taken={figures ? figures.total : null} day={bookingsFirst ? day : null} actions={newMenu} />}
         {/* A cancelled plan: the day the shop closes, with the download and Keep my plan (ClosingTile.tsx). */}
-        <ClosingTile />
-        {/* Plans 6.3 and 6.9: only a shop whose setup wrote the sign-up answers shows Choose your look, then the guide. */}
+        {setupView !== "page" && <ClosingTile />}
+        {/* Plans 6.3 and 6.9: only a shop whose setup wrote the sign-up answers shows its setup cards, then Grow your shop. */}
         <div className="rp-home-setup">
           <SetupStart books={stock.books} orders={allOrders.orders} readiness={readiness} bookings={launch.parts?.bookings}
+            shippingProfiles={launch.parts?.shippingProfiles} failed={launch.error || allOrders.error || stock.error} onView={setSetupView}
             settings={launch.parts ? launch.parts.settings : launch.error ? null : undefined} growSlot={growSlot}
-            onOpen={go} onSetWall={onSetWall} onStartTour={onStartTour} onRetrySettings={refresh} onSettingsChanged={setupSaved}
+            onOpen={go} onSetWall={onSetWall} onRetrySettings={refresh} onSettingsChanged={setupSaved}
             onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />
         </div>
         {deciding ? <div className="rp-home-card"><LoadingState label="Opening Home…" /></div>
-          : settingUp ? todoList
+          : setupView === "page" ? null : settingUp ? todoList
           : bookingsFirst ? <HomeServices bookings={homeBookings} todo={todoList} extra={<>{fundraiser}<div ref={setGrowSlot} className="rp-home-setup" /></>} slim={google} onOpen={go} />
           : <HomeToday orders={shopOrders} ordersFailed={allOrders.error} fair={fair} combined={COMBINED} photos={photos} todo={todoList}
               extra={<>{fundraiser}<div ref={setGrowSlot} className="rp-home-setup" /></>} slim={google}

@@ -80,7 +80,7 @@ import { keepAdminOffline } from "./adminOffline";
 import { AdminTour, type TourPhase } from "./walkthrough/AdminTour";
 import { PageHelpPanel, PageTour } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
-import { announceShopOpened, isTourSuppressedForVisit, resumeWizard, useRunLeft, useSetupShowing } from "./overview/firstStep";
+import { announceShopOpened, askToOpen, isTourSuppressedForVisit, useRunLeft, useSetupShowing } from "./overview/firstStep";
 import { markTourSeen, tourFor, tourSeen } from "./walkthrough/tourSteps";
 import { markTourSeenOnAccount, tourSeenOnAccount } from "./walkthrough/tourStore";
 import { stockroomBridge } from "./stockroomBridge";
@@ -204,7 +204,7 @@ export function Dashboard() {
   const [postBook, setPostBook] = useState<string | null>(boot.tab === "socialPosts" ? boot.bookId || null : null);
   const [settingsTab, setSettingsTab] = useState(boot.settingsTab || "general");
   // Choice F (calmer admin plan): a setup step the guide sends to its own page shows "Back to setup" where the path line
-  // goes, on that first page only (SETUP_LEAVE_EVENT from SetupGuideCard). "pending" until the page has changed.
+  // goes, on that first page only (SETUP_LEAVE_EVENT from SetupStart). "pending" until the page has changed.
   const [fromSetup, setFromSetup] = useState<string | null>(null);
   const pageKey = `${activeTab}|${settingsTab}`;
   useEffect(() => {
@@ -641,7 +641,7 @@ export function Dashboard() {
   // Settings sections register their unsaved edits (settingsDirty.ts); the tab can't close on them silently.
   useBeforeUnloadWhenDirty();
   /** True when the owner confirmed and the change was saved; false when cancelled or the save failed. */
-  async function toggleUnderConstruction(on: boolean, { checked = false }: { checked?: boolean } = {}): Promise<boolean> {
+  async function toggleUnderConstruction(on: boolean, { checked = false, asked = false }: { checked?: boolean; asked?: boolean } = {}): Promise<boolean> {
     // Opening runs the same last check as the setup guide, unless the caller just ran it (the guide, the final check).
     if (!on && !checked) {
       setUcSaving(true);
@@ -653,7 +653,8 @@ export function Dashboard() {
         return false;
       }
     }
-    const ok = await confirm(on
+    // `asked`: Home's own "Open your shop?" window already asked.
+    const ok = asked || await confirm(on
       ? { title: "Close the shop for now?", message: w("Shoppers will see the “under construction” wall instead of your books until you turn it off. You can keep working in the admin."), confirmLabel: "Show the wall" }
       : { title: "Open your shop to shoppers?", message: "The “under construction” page comes down, and anyone with your shop's address can browse and buy straight away. You can close it again any time from the Shop open menu at the top.", confirmLabel: "Open my shop" });
     if (!ok) return false;
@@ -1063,7 +1064,7 @@ export function Dashboard() {
     const waysButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</SecondaryButton>;
     switch (activeTab) {
       case "overview":
-        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true })} onStartTour={() => startTour(null)} />;
+        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertsView(true)} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
       case "helper": return <HelperPage help={helperHelp} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
@@ -1272,7 +1273,7 @@ export function Dashboard() {
               {hasStockroom() && !COMBINED && <AppSwitchPill />}
               {wallUp && (
                 <span className="rp-open-shop">
-                  <PrimaryButton size="sm" busy={ucSaving} onClick={() => { if (runLeft !== null) { resumeWizard(); void goTo("overview"); } else if (openSteps) setLaunchOpen(true); else void toggleUnderConstruction(false); }}>
+                  <PrimaryButton size="sm" busy={ucSaving} onClick={() => { if (runLeft !== null) { askToOpen(); void goTo("overview"); } else if (openSteps) setLaunchOpen(true); else void toggleUnderConstruction(false); }}>
                     <span className="rp-open-shop-long">{openButtonLabel(openSteps, runLeft)}</span><span className="rp-open-shop-short" aria-hidden>Open</span>
                   </PrimaryButton>
                 </span>
