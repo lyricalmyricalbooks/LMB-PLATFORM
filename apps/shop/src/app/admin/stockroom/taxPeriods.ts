@@ -3,7 +3,7 @@
 // (src/shared/bookkeeping.ts: real paid orders only, each tax by its name in the books, refunds on their own day);
 // fair, stockist and other stockroom sales come from the ledger, where no tax is recorded. Nothing is invented: a
 // figure with no source says so.
-import { bookkeepingOrderLines, type BookkeepingOrder, type BookkeepingOrderLine } from "../../../shared/bookkeeping";
+import { bookkeepingLinesBetween, type BookkeepingOrder, type BookkeepingOrderLine } from "../../../shared/bookkeeping";
 import { SHOP_TZ, shopDayKey } from "../../lib/shopDay";
 import { MEMBERSHIP_SOURCE, SERVICE_SOURCE } from "./serviceSales";
 
@@ -68,19 +68,9 @@ export function dueOf(period: TaxPeriod, now = Date.now()) {
   return { due, daysLeft, through };
 }
 
-const monthsOf = (start: string, end: string) => {
-  const out: string[] = [];
-  let y = Number(start.slice(0, 4)), m = Number(start.slice(5, 7));
-  const last = end.slice(0, 7);
-  while (`${y}-${pad(m)}` <= last) { out.push(`${y}-${pad(m)}`); m += 1; if (m > 12) { m = 1; y += 1; } }
-  return out;
-};
-
 /** The website's sale and refund lines in the period (whole cents, the shop's currency). */
 export function websiteLines(orders: BookkeepingOrder[], period: TaxPeriod, currency: string): BookkeepingOrderLine[] {
-  return monthsOf(period.start, period.end)
-    .flatMap((month) => bookkeepingOrderLines(orders, { month, currency, timeZone: SHOP_TZ }))
-    .filter((l) => l.date >= period.start && l.date <= period.end);
+  return bookkeepingLinesBetween(orders, { start: period.start, end: period.end, currency, timeZone: SHOP_TZ });
 }
 
 export type Channel = "fairs" | "stockists" | "other";

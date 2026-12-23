@@ -1162,22 +1162,22 @@ export const adminApi = {
   getAuditLog: (limitCount = 100) => auditLog.list(limitCount),
 
   // ORDERS
-  // Every order, newest first, read in pages so nothing is cut off at a fixed count.
+  // Every order, newest first, read in pages so nothing is cut off at a fixed count. Each page waits for the one before
+  // it, so pages are big: 3,000 orders are 4 trips instead of 16, for the same number of reads.
   getAllOrders: async () => {
     const orders: any[] = [];
     let cursor: any = null;
     while (true) {
-      const page = await adminApi.getOrders(200, cursor);
+      const page = await adminApi.getOrders(1000, cursor);
       orders.push(...page);
-      if (page.length < 200) break;
+      if (page.length < 1000) break;
       cursor = page[page.length - 1]._lastDoc;
     }
     return orders;
   },
 
   getFulfillmentOrders: async () => {
-    const orders = await adminApi.getAllOrders();
-    const operations = await getDocs(collection(db, "order-operations"));
+    const [orders, operations] = await Promise.all([adminApi.getAllOrders(), getDocs(collection(db, "order-operations"))]);
     const byId = new Map(operations.docs.map(d => [d.id, d.data()]));
     return orders.map(o => ({ ...o, operations: byId.get(o.id) || {} }));
   },
