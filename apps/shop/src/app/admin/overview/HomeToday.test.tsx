@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { greeting, itemsLine, todayFigures, weekLine } from "./HomeToday";
+import { greeting, itemsLine, recentBest, todayFigures, weekLine } from "./HomeToday";
 import { bookingsLine, shopLine } from "./HomeHead";
 import { feeWords } from "./HomeServices";
 import { shopDayKey } from "../../lib/shopDay";
@@ -31,6 +31,17 @@ describe("Home", () => {
     expect(weekLine(40, 40)).toContain("the same as the week before");
     expect(weekLine(40, 0)).toContain("nothing the week before");
     expect(weekLine(0, 0)).toBe("");
+  });
+
+  it("keeps something to show in a quiet stretch: the last twelve weeks, and the month's best sellers", () => {
+    const old = { ...order(40, NOON - 16 * 86_400_000), items: [{ id: "mug", title: "Mug", quantity: 2, price: 20 }] } as any;
+    const f = todayFigures([old], null, NOON);
+    expect(Math.max(...f.bars)).toBe(0);
+    expect(f.weeks).toHaveLength(12);
+    expect(f.weeks.slice(-3)).toEqual([40, 0, 0]);
+    expect(recentBest([old], NOON)).toMatchObject({ title: "Best sellers, last 30 days", rows: [{ id: "mug", units: 2 }] });
+    expect(recentBest([{ ...old, createdAt: new Date(NOON).toISOString() }], NOON).title).toBe("Best sellers this week");
+    expect(recentBest([], NOON).rows).toEqual([]);
   });
 
   it("sums the day up in one line under the greeting", () => {

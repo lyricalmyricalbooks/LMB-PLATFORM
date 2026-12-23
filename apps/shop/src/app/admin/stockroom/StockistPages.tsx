@@ -7,6 +7,7 @@ import { fmt, fmtD } from "@stockroom/money.js";
 
 import type { PhotoFinder } from "../productPhotos";
 import { Board, BoardTile, InitialsStack, Meter, Initials, ListCard, Photo, PhotoStack } from "../riso/board";
+import { TileArt } from "../riso/tileArt";
 import { ActionMenu, Dialog, EmptyState, ErrorState, LoadingState, PageHead, PrimaryButton, SecondaryButton, TextArea, TextField, useConfirm, useRisoToast } from "../riso/components";
 import { copyWord, useShopWords } from "../shopWords";
 import { fileCountLine, sendCopies } from "./stockistMoves";
@@ -179,7 +180,7 @@ export function StockistPagesView({ stockists, pages, onPages, onRetry, onBack }
       {head}
       {stockists.length ? <>
         <Board label="Their pages at a glance">
-          <BoardTile title="Shops with their own page" tone="lilac">
+          <BoardTile title="Shops with their own page" media={<TileArt name="store" />} tone="lilac">
             <p className="rp-btile-big">{withPage.length} <small>of {stockists.length}</small></p>
             <Meter value={withPage.length} of={stockists.length} label={`${withPage.length} of ${stockists.length} have a page`} />
             <p className="rp-btile-note">{withPage.length < stockists.length ? "Give the others a page and they count, pay and reorder without an email back and forth." : "Every stockist can count, pay and reorder on their own page."}</p>
@@ -188,7 +189,7 @@ export function StockistPagesView({ stockists, pages, onPages, onRetry, onBack }
             <p className="rp-btile-big">{asked.length}</p>
             {asked.length ? <div className="rp-btile-foot"><InitialsStack names={asked.map((s) => s.name)} /></div> : <p className="rp-btile-note">When a shop wants more, it shows here.</p>}
           </BoardTile>
-          <BoardTile title="Shelves counted" tone="sky">
+          <BoardTile title="Shelves counted" art="shelf" tone="sky">
             <p className="rp-btile-big">{withPage.filter((s) => pageOf(s)?.countedAt).length}</p>
             <p className="rp-btile-note">counted by the shops themselves</p>
           </BoardTile>

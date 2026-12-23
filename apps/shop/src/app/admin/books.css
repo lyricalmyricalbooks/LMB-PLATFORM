@@ -170,7 +170,7 @@
 .book-editor-riso.be-page .be-tabbar { padding: 0 0 12px; background: transparent; overflow: visible; }
 .book-editor-riso.be-page .be-subtabs { padding: 0 0 16px; }
 .book-editor-riso.be-page .be-body { grid-template-columns: minmax(0, 1fr) 320px; padding: 0; overflow: visible; gap: 24px; }
-.book-editor-riso.be-page .be-rail { top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.book-editor-riso.be-page .be-rail { top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .book-editor-riso.be-page .be-rail-card { border: 0; border-radius: 22px; padding: 18px 20px; }
 .book-editor-riso.be-page .be-rail .be-category-create { grid-template-columns: minmax(0, 1fr); }
 .book-editor-riso.be-page .be-rail .be-rail-section .rp-card { border-radius: 22px; }

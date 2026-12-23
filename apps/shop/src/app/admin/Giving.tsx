@@ -60,7 +60,7 @@ export function Giving() {
       <PageBadge beta />
 
       <Board label="At a glance">
-        <BoardTile title="Given this month" tone="mint" aside={months.length ? "The last 6 months" : undefined}>
+        <BoardTile title="Given this month" art={months.length ? undefined : "coins"} tone="mint" aside={months.length ? "The last 6 months" : undefined}>
           <p className="rp-btile-big">{money(totals.monthMinor)}</p>
           {months.length > 0 ? <Bars tone="ink" label="Given to your shop, month by month" bars={months} /> : <p className="rp-btile-note">Gifts and tips from your Support page add up here.</p>}
         </BoardTile>
@@ -70,12 +70,12 @@ export function Giving() {
           {givers.length > 0 && <div className="rp-btile-foot"><InitialsStack names={givers} /></div>}
         </BoardTile>
         {toSend ? (
-          <BoardTile title="Thank-yous to send" tone="apricot" phone>
+          <BoardTile title="Thank-yous to send" art="letter" tone="apricot" phone>
             <p className="rp-btile-big">{toSend}</p>
             <p className="rp-btile-note">Rewards people chose. Mark each one sent in the list below.</p>
           </BoardTile>
         ) : (
-          <BoardTile title="Most given at once">
+          <BoardTile title="Most given at once" chart="lilac" art="gift">
             {biggest ? <><p className="rp-btile-big" data-size="money">{money(biggest.amountMinor)}</p><p className="rp-btile-note">{giverLine(biggest)}, {dayText(biggest.paidAt || biggest.createdAt)}</p></>
               : <p className="rp-btile-empty">Your biggest gift shows here.</p>}
           </BoardTile>

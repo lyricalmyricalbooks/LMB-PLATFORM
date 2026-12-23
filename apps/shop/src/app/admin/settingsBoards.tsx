@@ -11,6 +11,7 @@ import type { PaymentIssue } from "./paymentHealth";
 import { providerName } from "../../lib/shopProfile";
 import { PrimaryButton, SecondaryButton, Toggle } from "./riso/components";
 import { Board, BoardTile, Initials, InitialsStack, Meter, RankBars, TileList, TileRow } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import type { TaxRate } from "./taxRatesEdit";
 import { jumpWhenShown } from "./settingsLayout";
 import "./settingsBoards.css";
@@ -51,13 +52,13 @@ export function YourShopBoard({ settings }: { settings: any }) {
         {settings?.info?.description && <p className="st-shop-about">{settings.info.description}</p>}
       </BoardTile>
       {left.length ? (
-        <BoardTile title="Worth filling in">
+        <BoardTile title="Worth filling in" chart="apricot">
           <TileList label="Worth filling in">
             {left.slice(0, 4).map((g) => <TileRow key={g.id} media={<StIcon><Hourglass size={15} /></StIcon>} name={g.name} onOpen={() => jumpWhenShown(g.anchor)} />)}
           </TileList>
         </BoardTile>
       ) : (
-        <BoardTile title="All filled in">
+        <BoardTile title="All filled in" chart="mint">
           <TileList label="Filled in">{gaps.map((g) => <TileRow key={g.id} media={<StIcon tone="mint"><Check size={15} /></StIcon>} name={g.name} />)}</TileList>
         </BoardTile>
       )}
@@ -149,7 +150,7 @@ export function PaymentsBoard({ issues: found, testMode, platformCards, stripeOn
     ? [{ id: "cards", label: connected ? `${providerName(platformCards!)} needs you` : `${providerName(platformCards!)} isn't connected`, detail: cardNeeds || (connected ? "Card payments aren't switched on for this account yet." : "Shoppers can't pay by card."), severity: stopped ? "blocking" : "warning" } as PaymentIssue] : [])];
   return (
     <Board label="Payments at a glance" wide>
-      <BoardTile title="Getting paid" tone={stopped ? "apricot" : waiting ? undefined : "mint"}>
+      <BoardTile title="Getting paid" media={<TileArt name="bank" />} tone={stopped ? "apricot" : waiting ? undefined : "mint"}>
         <p className="rp-btile-big" data-size="words" role="status">{head}</p>
         {!stopped && ways.length > 0 && <p className="rp-btile-line">Shoppers can pay with {ways.length > 1 ? `${ways.slice(0, -1).join(", ")} and ${ways[ways.length - 1]}` : ways[0]}.</p>}
         {notes.length > 0 && (
@@ -162,7 +163,7 @@ export function PaymentsBoard({ issues: found, testMode, platformCards, stripeOn
           {stopped ? <PrimaryButton onClick={onWays}>Set up ways to pay</PrimaryButton> : <SecondaryButton onClick={onWays}>Ways to pay</SecondaryButton>}
         </div>
       </BoardTile>
-      <BoardTile title="Test mode" tone={testMode ? "apricot" : undefined} phone>
+      <BoardTile title="Test mode" chart="sky" art="card" tone={testMode ? "apricot" : undefined} phone>
         <p className="rp-btile-big" data-size="name">{testMode ? "On" : "Off"}</p>
         <p className="rp-btile-note">{testMode ? "No real charges. Orders are marked test." : "Real cards are charged. Switch it on to rehearse."}</p>
         <div className="rp-btile-foot"><Toggle label="Test mode" checked={testMode} onChange={onTestMode} /></div>
@@ -193,7 +194,7 @@ export function TeamBoard({ people, waiting, busy, onResend }: {
   const n = people.length;
   return (
     <Board label="Team at a glance" wide>
-      <BoardTile title="Who can open your shop" tone="lilac">
+      <BoardTile title="Who can open your shop" media={<TileArt name="key" />} tone="lilac">
         <p className="rp-btile-big">{n} <small>{n === 1 ? "person" : "people"}</small></p>
         <p className="rp-btile-line">{n === 1 ? "Just you so far." : "Each signs in with their own Google account."}</p>
         <div className="rp-btile-foot"><InitialsStack names={people} size={48} />{n > 3 && <span className="st-more">+{n - 3}</span>}</div>
@@ -214,7 +215,7 @@ export function TeamBoard({ people, waiting, busy, onResend }: {
 
 export function BackupsTile({ onOpen }: { onOpen: () => void }) {
   return (
-    <BoardTile title="Backups & downloads" tone="sky" phone>
+    <BoardTile title="Backups & downloads" art="sheet" tone="sky" phone>
       <StIcon><HardDriveDownload size={20} /></StIcon>
       <p className="rp-btile-line">A copy of your whole shop, kept in the stockroom.</p>
       <div className="rp-btile-foot"><SecondaryButton onClick={onOpen}>Open Backups</SecondaryButton></div>

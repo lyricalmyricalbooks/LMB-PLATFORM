@@ -50,8 +50,8 @@
 .book-editor-riso.be-page .be-ready[data-done] { background: var(--rp-tile-mint); }
 .book-editor-riso.be-page .be-ready :is(.be-rail-head, .be-rail-sub, .be-check button, .be-check .is-ok button) { color: inherit; }
 .book-editor-riso.be-page .be-ready .be-rail-sub { margin-top: 4px; font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; border-top-color: color-mix(in srgb, currentColor 16%, transparent); }
-.book-editor-riso.be-page .be-ready .be-progress { height: 10px; overflow: hidden; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--rp-on-tile) 14%, transparent); }
-.book-editor-riso.be-page .be-ready .be-progress span { border-radius: 999px; background: var(--rp-on-tile); }
+.book-editor-riso.be-page .be-ready .be-progress { height: 10px; overflow: hidden; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--rp-chart-apricot) 22%, transparent); }
+.book-editor-riso.be-page .be-ready .be-progress span { border-radius: 999px; background: var(--rp-chart-apricot); }
 .book-editor-riso.be-page .be-ready .be-check button { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; }
 .book-editor-riso.be-page .be-ready .be-check button > span[aria-hidden] { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--rp-on-tile) 12%, transparent); font-size: 12px; font-weight: 700; }
 .book-editor-riso.be-page .be-ready .be-check .is-ok button > span[aria-hidden] { background: var(--rp-on-tile); color: var(--rp-tile-mint); }

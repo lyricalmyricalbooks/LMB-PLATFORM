@@ -7,6 +7,7 @@ import { lacksEverywhereElse } from "./zonePlaces";
 import { productPhoto } from "../productPhoto";
 import { SecondaryButton } from "../riso/components";
 import { Board, BoardTile, Meter, PhotoStack } from "../riso/board";
+import { TileArt } from "../riso/tileArt";
 import "./shippingOverview.css";
 
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -62,15 +63,15 @@ export function ShippingOverview({ profiles, books, issues, liveRates, onFix, on
       )}
 
       <Board label="Shipping at a glance">
-        <BoardTile title="Where you ship" tone="mint" aside={from === null ? undefined : from === 0 ? "from free" : `from ${money(from)}`}>
+        <BoardTile title="Where you ship" tone="mint" media={<TileArt name="globe" />} aside={from === null ? undefined : from === 0 ? "from free" : `from ${money(from)}`}>
           <p className="rp-btile-big" data-size="words">{!places.length ? "Nowhere yet" : places.join() === "everywhere else" ? "Everywhere" : placesWords(places)}</p>
           <div className="rp-btile-foot"><SecondaryButton onClick={onOpenProfiles}>Prices and places</SecondaryButton></div>
         </BoardTile>
-        <BoardTile title={w("Books with a price")} tone="sky">
+        <BoardTile title={w("Books with a price")} art="parcel" tone="sky">
           <p className="rp-btile-big">{pricedBooks} <small>of {books.length}</small></p>
           <Meter value={pricedBooks} of={books.length} label={w(`${pricedBooks} of ${books.length} books have a shipping price`)} />
         </BoardTile>
-        <BoardTile title="Live carrier rates">
+        <BoardTile title="Live carrier rates" chart="lilac" art="truck">
           <p className="rp-btile-big" data-size="name">{liveRates ? "On" : "Off"}</p>
           <p className="rp-btile-note">{liveRates ? "Shoppers see the carrier's own price." : "Shoppers pay your own prices."}</p>
           <div className="rp-btile-foot"><SecondaryButton onClick={onOpenCarrier}>Change</SecondaryButton></div>
@@ -94,7 +95,7 @@ export function ShippingOverview({ profiles, books, issues, liveRates, onFix, on
             const first = zoneRate(zones[0]);
             return (
               <button key={p.id} type="button" className="shp-card" onClick={() => onOpenProfile(p)} aria-label={`Open ${p.name || "profile"}`}>
-                {n > 0 && <PhotoStack size={52} items={books.filter((b) => profileOf(b) === p.id).slice(0, 3).map((b) => ({ src: productPhoto(b), name: b.title }))} />}
+                {n > 0 && <PhotoStack size={96} items={books.filter((b) => profileOf(b) === p.id).slice(0, 3).map((b) => ({ src: productPhoto(b), name: b.title }))} />}
                 <b>{p.name || "Untitled profile"}{warn && <i className="spw-dot" aria-label="Some customers can't buy" />}</b>
                 <small>{w(`${n} book${n === 1 ? "" : "s"}`)}{p.id === GENERAL ? " · default" : ""}</small>
                 <span>{zones.length ? zones.map((z: any) => z.name || "Zone").join(", ") : flat ? "Ships everywhere" : "Ships nowhere yet"}</span>

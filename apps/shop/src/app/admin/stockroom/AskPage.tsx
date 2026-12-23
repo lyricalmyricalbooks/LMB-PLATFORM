@@ -208,13 +208,13 @@ export function InsightsView({ records, now = new Date(), onOpen }: { records: S
             <Bars tone="ink" ends label={`${seller.title}, sold each week`} bars={weeks.map((b, i) => ({ key: b.start, value: b.qty, strong: i === topWeek, tip: `Week from ${shortDay(b.start)}: ${b.qty}`, axis: i === 0 ? shortDay(b.start) : i === weeks.length - 1 ? "This week" : undefined }))} />
           </> : <p className="rp-btile-big" data-size="words">No sales yet</p>}
         </BoardTile>
-        <BoardTile title="Best channel">
+        <BoardTile title="Best channel" chart="sky">
           {places.length ? <>
             <p className="rp-btile-big" data-size="name">{places[0][0]}</p>
             <RankBars label="Share of what sold in each place" rows={places.slice(0, 4).map(([name, qty]) => ({ key: name, name, value: qty, text: `${Math.round((qty / total) * 100)}%`, tone: channelTile(name) }))} />
           </> : nothing}
         </BoardTile>
-        <BoardTile title="Busiest day">
+        <BoardTile title="Busiest day" chart="lilac">
           {total ? <>
             <p className="rp-btile-big" data-size="name">{WEEKDAYS[topDay]}</p>
             <Bars label="Sold on each day of the week" bars={days.map((n, i) => ({ key: WEEKDAYS[i], value: n, strong: i === topDay, tip: `${WEEKDAYS[i]}: ${n} sold`, axis: WEEKDAYS[i][0] }))} />

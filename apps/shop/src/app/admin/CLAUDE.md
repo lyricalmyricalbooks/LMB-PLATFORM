@@ -26,6 +26,8 @@ another admin call takes it from its own small file the same way. `adminApiImpor
   Tile colours mean one thing: apricot needs you, mint money or working, sky stock, lilac people. When the wide tile holds
   the page's black button, the title row's button is secondary. No number shows both in a tile and a filter. Judge a page
   with `admin-fixture.html?page=…&busy=1`. Older pages build tops from `riso/calm.tsx` (`FilterTiles`, `Toolbar`, `NotesLine`, `MoreMenu`); `scripts/page-budget-check.mjs` checks every page in CI. Dialogs, side panels and menus follow the same rules.
+- **Charts use `--rp-chart` (the tile's deep colour), never ink or grey; drawings come only from `riso/tileArt.tsx`**: flat
+  bento blocks, no clip art, shading or generated pictures (Julian, 23 December 2026; `docs/agent-notes/admin/2026-12-23-colour-and-illustrations.md`).
 - **Judge speed with years of records** (`?busy=years`, `pnpm run test:admin-speed`), never the small samples. Dates per row
   use `dateFormat` (`src/shared/dateFormats.ts`); a table's last row drops its line with `--rp-row-line: 0` on the row,
   never `tr:last-child td` (`adminSpeed.test.ts`; why: `docs/agent-notes/admin/2026-12-23-admin-speed.md`).

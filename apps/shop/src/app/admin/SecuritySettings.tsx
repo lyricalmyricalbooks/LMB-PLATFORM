@@ -218,7 +218,7 @@ export function SecuritySettings({ two: givenTwo, user = securitySource.user(), 
           {error && !setup && <p role="alert" className="rp-login-error" style={{ margin: "10px 0 0" }}><span aria-hidden="true">⚠</span> {error}</p>}
         </BoardTile>
         {hasCodes && (
-          <BoardTile title="Backup codes" tone={codesLeft.left > 2 ? undefined : "apricot"} phone>
+          <BoardTile title="Backup codes" art="key" tone={codesLeft.left > 2 ? undefined : "apricot"} phone>
             <p className="rp-btile-big">{codesLeft.left} <small>{codesLeft.left === 1 ? "code left" : "codes left"}</small></p>
             <span className="st-dots" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} data-on={i < codesLeft.left || undefined} />)}</span>
             <p className="rp-btile-note">For a lost phone. Each works once.{codesLeft.left <= 2 ? " Make new ones soon." : ""}</p>

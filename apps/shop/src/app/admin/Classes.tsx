@@ -3,12 +3,14 @@
 // so this page reads what Bookings reads and changes things only through the same server calls (bookingsApi.ts): the
 // places, payments, waiting list and reminders are the booking engine's. Shown only while Classes is on for the shop
 // (Dashboard.tsx hides it otherwise). Colophon bento look: bookings.css tiles and classes.css, tokens only.
+import { ServiceArt } from "./BookingSetupTops";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, UserPlus, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { Dialog, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, PageBadge } from "./riso/components";
 import { dialogMark } from "./riso/dialogMark";
 import { Bars, Board, BoardTile, Donut, InitialsStack } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
 import { checkInBooking, followBookings, followCourseRows, readBookingSetup, type Booking } from "./bookingsApi";
 import { classCount, dayText, moneyText, paymentText, timeText, weekDays, WEEKDAYS, weekStartOf, weekText } from "./bookingsView";
 import { classFigures, classTimesText, classWeek, personTag, sessionPlace, type ClassSession } from "./classesView";
@@ -80,7 +82,7 @@ export function Classes() {
       ) : (
         <>
           <Board label="This week at a glance">
-            <BoardTile title="Next class" tone="mint">
+            <BoardTile title="Next class" media={<TileArt name="calendar" />} tone="mint">
               {figures.next ? (<>
                 <p className="rp-btile-big" data-size="name">{figures.next.name}</p>
                 <p className="rp-btile-line">{dayText(dayOf(Date.parse(figures.next.start), ZONE))}, {timeText(figures.next.start, ZONE)}{sessionPlace(figures.next) ? `, ${sessionPlace(figures.next)}` : ""}</p>
@@ -94,10 +96,10 @@ export function Classes() {
                 <p className="rp-btile-note">Look at next week with the arrows below.</p>
               </>)}
             </BoardTile>
-            <BoardTile title="Places booked">
+            <BoardTile title="Places booked" chart="sky">
               {figures.places ? <Donut share={figures.booked / figures.places} part={`${figures.booked} booked`} rest={`${Math.max(0, figures.places - figures.booked)} free`} /> : <p className="rp-btile-empty">No classes this week.</p>}
             </BoardTile>
-            <BoardTile title="People each day">
+            <BoardTile title="People each day" chart="lilac">
               {figures.booked ? <Bars label="People booked, day by day" bars={week.map(({ day: d, sessions }) => { const n = sessions.reduce((sum, s) => sum + s.people.length, 0); const name = WEEKDAYS[new Date(`${d}T12:00:00Z`).getUTCDay()]; return { key: d, value: n, axis: name.slice(0, 1), tip: `${name}: ${n} ${n === 1 ? "person" : "people"}`, strong: d === now }; })} />
                 : <p className="rp-btile-empty">Shows once someone reserves a place.</p>}
             </BoardTile>
@@ -154,14 +156,16 @@ export function Classes() {
           <section className="cls-classes" aria-label="Your classes">
             <h2 className="bkg-week-title">Your classes</h2>
             <ul className="cls-list">
-              {classes.map((s) => (
+              {classes.map((s, i) => (
                 <li key={s.id} className="bkg-tile cls-class" data-off={!s.active || undefined}>
+                  <ServiceArt service={s} tone={(["sky", "lilac", "apricot"] as const)[i % 3]} />
                   <div className="cls-class-main">
                     <h3>{s.name}{!s.active && <StatusBadge tone="neutral">Hidden</StatusBadge>}</h3>
                     <p className="cls-class-when">{classTimesText(s)}</p>
-                    <p className="cls-class-meta">{s.minutes} min · {s.places} places · {s.priceMinor > 0 ? moneyText(s.priceMinor, SHOP_CURRENCY) : "Free"}</p>
+                    <p className="cls-class-meta">{s.minutes} min · {s.places} places</p>
                   </div>
-                  <SecondaryButton size="sm" onClick={() => setEditing(s)}>Edit</SecondaryButton>
+                  <div className="cls-class-foot"><strong>{s.priceMinor > 0 ? moneyText(s.priceMinor, SHOP_CURRENCY) : "Free"}</strong>
+                    <SecondaryButton size="sm" onClick={() => setEditing(s)}>Edit</SecondaryButton></div>
                 </li>
               ))}
             </ul>

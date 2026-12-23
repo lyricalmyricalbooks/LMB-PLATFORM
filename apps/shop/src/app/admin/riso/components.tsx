@@ -13,6 +13,7 @@ import "./adminThemes.css";
 import "./riso.css";
 import "./calm.css";
 import { useFocusTrap } from "../../lib/useFocusTrap";
+import { usePageScroll, type ScreenKey } from "./pageScroll";
 import { CardMark } from "./cardMark";
 import { confirmMark, dialogMark, type DialogMark } from "./dialogMark";
 import { BrandLogo, type BrandId } from "../../components/brand/BrandLogo";
@@ -22,11 +23,13 @@ const cx = (...p: Array<string | false | null | undefined>) => p.filter(Boolean)
 
 /* ── Shell ───────────────────────────────────────────────────────────── */
 
-export function AppShell({ appearance = "light", sidebar, topbar, children, mainId = "rp-main", overlay }: {
+export function AppShell({ appearance = "light", sidebar, topbar, children, mainId = "rp-main", overlay, screen = { page: "" } }: {
   appearance?: "light" | "dark";
   sidebar: ReactNode; topbar: ReactNode; children: ReactNode; mainId?: string;
   /** Fixed-position app-level UI (e.g. SyncChip) that must inherit the shell tokens. */ overlay?: ReactNode;
+  /** Which screen is open, so each one opens at its top (riso/pageScroll.ts). */ screen?: ScreenKey;
 }) {
+  const scroll = usePageScroll(screen);
   return (
     <div className="rp" data-rp-appearance={appearance}>
       <a className="rp-skip-link" href={`#${mainId}`}>Skip to content</a>
@@ -34,7 +37,7 @@ export function AppShell({ appearance = "light", sidebar, topbar, children, main
         {sidebar}
         <div className="rp-app-body">
           {topbar}
-          <main id={mainId} tabIndex={-1} className="rp-workspace">
+          <main id={mainId} tabIndex={-1} className="rp-workspace" ref={scroll.ref} onScroll={scroll.onScroll}>
             <div className="rp-workspace-inner">{children}</div>
           </main>
         </div>
