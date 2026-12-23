@@ -23,24 +23,28 @@ is loaded from Google, at one fixed version (`config.js`), for sign-in only.
 
 `form.js` holds the questions and checks; the page and the server use the same file.
 
-**The front door's design pass (25 November 2026, `join/`).** The live page is `join/` (email, code, then About your
-brand). It asks only what the shop needs to be made: brand name (with the web address it will get, shown under the
-name), kind of shop (Bookshop, Product shop, Services, built from `SHOP_TYPES` in `form.js`), country and the terms.
-**Nothing about the shop's look is asked here** (Julian, 25 November 2026 evening): no starter picture, no "Your shop
-starts as…", no "Or design your shop first", and no "What do you sell?" chips. A product shop is saved as `sells: "other"`
-(a press that already saved its kinds keeps them), and the look step in the shop's setup guide asks what it sells and
-shows the starter websites; Settings › What you sell changes the kinds later. Only a starter deliberately picked on a
-sample shop (Use this starter) travels with the answers (`look`/`lookStyle`). A services shop still says what it does.
-On a wide screen "Your new store" shows the brand, kind and address, a three-step "What happens next" (we make your shop,
-you pick its look, add your first things and open) and the trial's facts. Under 900px the tile is left out and a strip
-above the form gives the trial's facts. One main button; Sign out is in the header. Saved answers from before are kept.
+**The front door (`join/`, rebuilt 23 December 2026, `docs/decisions/2026-12-23-new-path-to-a-shop.md`).** The live page
+asks one thing on a screen, with the shop's own Home drawn beside it (`join/home.js`, hidden on a phone):
+
+1. **Sign in**: Google, or an email and its code. The terms tick and the country (guessed from the time zone, with Change)
+   sit here; someone already signed in finds them by the name instead. Consent is never saved with the answers.
+2. **What do you sell?** Tiles, pick any (`kinds.js`): what each sets up, which ones are booked, and the two that share a
+   tick (books or prints only; a thing or a time people book). "I already sell online" reads the old shop or a product
+   file (`join/bring.js`), lists the products with ticks, and keeps the file for the new shop. Skip is an answer.
+3. **The shop's name**, or Decide later: the shop is then made as "My shop" (`form.js` `UNNAMED_SHOP`), which the admin
+   treats as no name, and asks for before opening (`pressDetails.ts` `givenShopName`, `OpenShopDialog.tsx`).
+
+Then the shop is made and the page goes in by itself. The answers travel as `kinds`, `otherSells` and `leadSide`
+(`offerOf`), and setup writes the shop's own "What you offer" answer from them (`setup/later-steps.js` `offerAnswer`),
+so it is never asked twice. The look, delivery, hours and money are all on the shop's Home. Time zone and email language
+are filled in silently and changed in Settings.
 
 **No dead ends (25 November 2026, sign-up to open shop plan, move 1).** The front page's buttons say what they do: closed,
 every start button reads "Join the waitlist"; open, they read "Start your shop" and go to `join/`, and the note says
 "N days free from today" (the trial starts when the shop is made, not when it opens). On `join/`, a country that isn't
 open yet shows a calm "Your place is saved" page (`#view-later`, with Change my country) instead of a red error, and a
-new press without an invite while sign-up is closed (`/api/press/open` answers 403 with `closed: true`) sees "You're on
-the waitlist" (`#view-invite`): `join/waitlist.js` adds the email to the front page's waitlist with the sample shop's
+new press without an invite while sign-up is closed (`/api/press/open` answers 403 with `closed: true`) sees "Your place
+is saved" (`#view-saved`): `join/waitlist.js` adds the email to the front page's waitlist with the sample shop's
 starter as the source, and the saved answers carry on when the invite comes. "Start another shop" on the account page
 goes to `join/?another=1`, which makes a second empty press record once (`accountStart.js` `another`).
 

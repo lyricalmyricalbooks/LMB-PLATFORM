@@ -36,6 +36,7 @@ import { createSignInCode } from "./signInCode.js";
 import { createAccountStart } from "./accountStart.js";
 import { LANGUAGE_CHOICES, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, SETUP_FIELDS, advanceStatus, importPathFor, setupChange } from "./pressRecord.js";
 import { validShopZone, countryFromTimeZone, COUNTRIES, PUBLISHES, SHOP_TYPES, SQUARE_COUNTRIES, cleanAlsoSells, cleanProductGroups, isEmail, isServiceSells, squareWords } from "./form.js";
+import { offerOf, validKinds } from "./kinds.js";
 import { readOldShop as readPublicShop } from "../services/moving/oldShop.js";
 import { domainProblem, normalDomain } from "../services/domains/names.js";
 import { sellerName } from "../services/domains/sellers.js";
@@ -47,12 +48,15 @@ export const START_PAGE = "join";
 // A partial answer is never a completed setup step or a record of consent.
 const DRAFT_CONFLICT = "Setup changed on another device. Reload the latest answers before continuing.";
 function draftFields(body) {
-  const { pressName, country, shopType, does, language, catalogue, timeZone, look, lookStyle } = body;
+  const { pressName, country, shopType = "", does = "", language, catalogue, timeZone, look, lookStyle, kinds, otherSells } = body;
   const id = value => typeof value === "string" && value.length <= 40 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value);
   if (look !== undefined || lookStyle !== undefined) {
     if (!(look === "" || id(look)) || !(lookStyle === "" || (look && id(lookStyle)))) {
       throw new SignupError(400, "Pick a look from the choices.");
     }
+  }
+  if (!(kinds === undefined || validKinds(kinds)) || !(otherSells === undefined || (typeof otherSells === "string" && otherSells.length <= 80))) {
+    throw new SignupError(400, "Pick from the choices.");
   }
   if (typeof pressName !== "string" || pressName.length > 120 ||
       !(country === "" || (typeof country === "string" && Object.hasOwn(COUNTRIES, country))) ||
@@ -64,6 +68,8 @@ function draftFields(body) {
     throw new SignupError(400, "Check your business name, country and type.");
   }
   return { pressName, country, shopType,
+    ...(kinds !== undefined ? { kinds } : {}),
+    ...(otherSells !== undefined ? { otherSells } : {}),
     ...(look !== undefined ? { look, lookStyle } : {}),
     ...(timeZone !== undefined ? { timeZone } : {}),
     ...(language !== undefined ? { language } : {}),
@@ -84,7 +90,7 @@ const shownRecord = (record, shopDomain = "") => ({
   // When Open my shop was pressed: setup mode says so plainly if the store is still in line long after (making.js).
   openedAt: record.openedAt ?? "",
   // Once the shop is ready (18.9): the way into its admin.
-  openUrl: record.openUrl ?? "", pressName: record.pressName, sells: record.sells, sellingToday: record.sellingToday ?? "", alsoSells: cleanAlsoSells(record.alsoSells), productGroups: cleanProductGroups(record.productGroups), sellsProducts: record.sellsProducts === true && isServiceSells(record.sells), country: record.country,
+  openUrl: record.openUrl ?? "", pressName: record.pressName, sells: record.sells, sellingToday: record.sellingToday ?? "", alsoSells: cleanAlsoSells(record.alsoSells), productGroups: cleanProductGroups(record.productGroups), sellsProducts: record.sellsProducts === true && isServiceSells(record.sells), kinds: record.kinds ?? "", otherSells: record.otherSells ?? "", country: record.country,
   look: record.look ?? "", lookStyle: record.lookStyle ?? "", adminLook: record.adminLook ?? "",
   // The website designed before the store was made (/design/studio), or null.
   design: record.design ?? null, moving: record.moving ?? "", language: record.language ?? "", timeZone: record.timeZone ?? "",
@@ -307,7 +313,7 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
         const checked = setupChange(current, change);
         if (!checked.ok) return { row: null, result: { ...checked, status: 409 } };
         const updated = { ...current, ...checked.fields, lastSeenAt: now().toISOString() };
-        if ("draftVersion" in body || ["pressName", "country", "sells", "sellsProducts", "timeZone", "language"].some(key => key in change)) {
+        if ("draftVersion" in body || ["pressName", "country", "sells", "sellsProducts", "kinds", "timeZone", "language"].some(key => key in change)) {
           updated.setupDraft = null;
           updated.draftVersion = (current.draftVersion ?? 0) + 1;
         }
@@ -500,9 +506,11 @@ export function createFrontDoor({ presses, codes, email, auth, settings, stagedF
           // "Anything else you'll sell?" (form.js ALSO_SELLS): the ways to sell the press asked for.
           ...(cleanAlsoSells(record.alsoSells).length ? { alsoSells: cleanAlsoSells(record.alsoSells) } : {}),
           // "What do you sell? Pick all that fit." (form.js PRODUCT_GROUPS): a product shop's kinds of things.
-          ...(cleanProductGroups(record.productGroups).length && !isServiceSells(record.sells) ? { productGroups: cleanProductGroups(record.productGroups) } : {}),
+          ...(cleanProductGroups(record.productGroups).length && (!isServiceSells(record.sells) || record.sellsProducts === true) ? { productGroups: cleanProductGroups(record.productGroups) } : {}),
           // Both (form.js SHOP_TYPES): a services shop that sells products too.
           ...(record.sellsProducts === true && isServiceSells(record.sells) ? { sellsProducts: true } : {}),
+          // The tiles picked at the front door, the owner's own words and which side leads (kinds.js).
+          ...offerOf(record),
           // The language chosen for the platform's emails, if any (pressRecord.js LANGUAGE_CHOICES).
           ...(record.timeZone ? { timeZone: record.timeZone } : {}),
           ...(record.language ? { language: record.language } : {}),

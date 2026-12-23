@@ -2,7 +2,7 @@
 // pretend sign-ins and stand-ins). One Hosting site in the platform project serves it at https://lmb-platform-prod.web.app:
 //
 //   /            the front page (waitlist/), also at /waitlist/
-//   /join/       the front door: email, code, three questions
+//   /join/       the front door: sign in, what you sell, the shop's name
 //   /see-your-shop/  the shop someone already has, shown in a Colophon website before they sign up
 //   /signup/ /account/ /help/ /terms/ /trust/ /status/ /control/
 //   /app/        setup mode, the shop admin before a shop exists (apps/shop, `pnpm run build:setup`), when it is built
@@ -39,6 +39,8 @@ export const DEMO_FOLDER = "apps/shop/dist-demo";
 export const TAX_RATES_FOLDER = "services/tax-rates/out";
 /** Every starter website's picture, published at /control/pictures/ for the control room's shop pictures. */
 export const PICTURES_FOLDER = "apps/shop/public/starters/thumbs";
+/** Phone pictures of the starter websites, published at /join/phones/ for the Home beside the sign-up questions. */
+export const PHONES_FOLDER = "apps/shop/public/starters/phones";
 export const REGION = "northamerica-northeast1";
 export const API_SERVICE = "platform-api";
 
@@ -271,7 +273,6 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
         let html = drawAhead(published, readFileSync(join(root, file), "utf8"));
         if (demo && file === "waitlist/services.html") html = html.replace("<!-- booking-demo -->",
           '<a class="button" href="/demo/?starter=starter-salon&amp;style=sage&amp;sells=beauty&amp;kind=services">Explore a sample booking site</a>');
-        if (demo && file === "join/index.html") html = html.replace('id="starter-gallery"', 'id="starter-gallery" data-demo="true"');
         if (isListed(published, html)) listed.push(canonicalPath(published));
         writeFileSync(target, withSeo(published, html));
       } else cpSync(join(root, file), target);
@@ -295,6 +296,11 @@ export function buildSite({ root = ROOT, out = join(ROOT, "site", "out"), api = 
   if (existsSync(join(taxRatesDir, "us", "index.json"))) {
     cpSync(taxRatesDir, join(publicDir, "tax-rates"), { recursive: true });
     files.push("/tax-rates/us/index.json");
+  }
+  const phonesDir = join(root, PHONES_FOLDER);
+  if (existsSync(phonesDir)) {
+    cpSync(phonesDir, join(publicDir, "join", "phones"), { recursive: true });
+    for (const name of readdirSync(phonesDir)) files.push(`/join/phones/${name}`);
   }
   // The control room shows each shop as its website looks (control-room/shopPicture.js).
   const picturesDir = join(root, PICTURES_FOLDER);

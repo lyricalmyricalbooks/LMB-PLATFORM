@@ -19,7 +19,8 @@ export const SIGNED_IN_VIEW = Object.freeze({
   "/account/": "#view-shops #shops > *",
   "/account/billing": "main",
   "/signup/": "#details-form",
-  "/join/": "#view-start",
+  // Its Google button waits for the terms tick; the whole path is walked in checkFrontDoor.
+  "/join/": "#view-in",
   "/see-your-shop/": "form",
   "/waitlist/": "form",
   "/help/": "main",
@@ -50,9 +51,12 @@ const viewFor = (path) => SIGNED_IN_VIEW[Object.keys(SIGNED_IN_VIEW).filter((key
  * checked for a press still in setup. Returns the problems found.
  */
 async function checkFrontDoor(browser, walk, log) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, timezoneId: "America/Toronto" });
   await context.route("**/*", (route) => (route.request().url().startsWith(walk.url) ? route.continue() : route.abort()));
   const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  // The walkthrough's own strip sits over the buttons at the foot of these screens.
+  await context.addInitScript(() => addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: "#walkthrough-note { display: none }" }))));
   const errors = [];
   page.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
   const address = "front-door@example.com";
@@ -61,6 +65,14 @@ async function checkFrontDoor(browser, walk, log) {
     try { await work(); } catch (error) { errors.push(`${what}: ${error.message.split("\n")[0]}`); }
   };
   const visible = (selector) => page.locator(selector).waitFor({ state: "visible", timeout: 10_000 });
+  // Pictures of each screen on a phone and a desktop (WALKTHROUGH_SHOTS=<folder>), and none may scroll sideways.
+  const shot = async (name) => {
+    for (const [size, viewport] of [["desktop", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]]) {
+      await page.setViewportSize(viewport);
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error(`${name} scrolls sideways (${size})`);
+      if (process.env.WALKTHROUGH_SHOTS) { await page.waitForTimeout(350); await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, `join-${name}-${size}.png`), fullPage: size === "phone" }); }
+    }
+  };
   try {
     await step("sample businesses", async () => {
       await page.goto(walk.url + "/waitlist/");
@@ -83,22 +95,25 @@ async function checkFrontDoor(browser, walk, log) {
       await page.route("**/api/plans", paused);
       try {
         await page.goto(walk.url + "/join/");
-        await visible("h1:text-is('Plan your shop')");
-        if (await page.isVisible(".fd-strip")) throw new Error("immediate trial advertised on phone");
-        await page.setViewportSize({ width: 1280, height: 850 });
-        await visible(".fd-new-top .pill:text-is('Setup only')");
-        if ((await page.innerText(".fd-next")).includes("About a minute")) throw new Error("promised immediate opening");
+        await visible("#in-sub:text-is('Save your answers now. Your free trial starts when your shop is made.')");
       } finally {
         await page.unroute("**/api/plans", paused);
-        await page.setViewportSize({ width: 390, height: 844 });
       }
     });
     await step("the email screen", async () => {
       await page.goto(`${walk.url}/join/`);
       await visible("#email-form");
+      await shot("in");
       await page.fill("#email-form input[name=email]", address);
+      // Nothing is sent before the terms are ticked, and the page says so.
+      await page.click("#email-form button[type=submit]");
+      await visible("#agree-error");
+      await page.check("#agree");
+      await page.click("#country-change");
+      await page.selectOption("#country", "CA");
       await page.click("#email-form button[type=submit]");
       await visible("#view-code");
+      await shot("code");
     });
     await step("a wrong code", async () => {
       // "Send a new code" waits half a minute after a send, with the wait shown.
@@ -111,84 +126,66 @@ async function checkFrontDoor(browser, walk, log) {
       const code = walk.world.email.list().filter((m) => m.kind === "sign-in-code" && m.to === address).at(-1)?.data?.code;
       if (!code) throw new Error("no code email in the practice inbox");
       await page.fill("#code", code);
-      await visible("#view-start");
+      await visible("#view-ask");
     });
-    await step("the questions, the terms, and the store made at once", async () => {
-      await page.fill("#start-form input[name=pressName]", "Front Door Press");
-      if ((await page.locator("#new-name").textContent()) !== "Front Door Press") throw new Error("Your new store doesn't show the brand's name");
-      if (!/^front-door-[a-z]+\.web\.app$/.test(await page.locator("#new-address").textContent())) throw new Error("Your new store doesn't show its address");
-      // The kind of shop is picked first. What a product shop sells, and the shop's look, are asked after the shop exists.
-      // Product shop, Services or Both (shop types plan): no Bookshop card; books sit under Product shop.
-      if (await page.locator("#type-choices input[value=books]").count()) throw new Error("a Bookshop card is back on the sign-up page");
-      await page.click("#type-choices label.choice:has(input[value=both])");
-      if ((await page.locator("#new-kind").textContent()) !== "Products and services") throw new Error("Your new store doesn't say Products and services");
-      if (!(await page.locator("#does-group").isVisible())) throw new Error("Both doesn't ask what people book");
-      if (process.env.WALKTHROUGH_SHOTS) {
-        await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, "join-both-phone.png"), fullPage: true });
-        const phone = page.viewportSize();
-        await page.setViewportSize({ width: 1280, height: 900 });
-        await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, "join-both.png"), fullPage: true });
-        if (phone) await page.setViewportSize(phone);
-      }
-      await page.click("#type-choices label.choice:has(input[value=products])");
-      if ((await page.locator("#new-kind").textContent()) !== "Product shop") throw new Error("Your new store doesn't say Product shop");
-      for (const asked of ["#sells-group", "#new-look", "#design-first", "#new-shot"]) if (await page.locator(asked).count()) throw new Error(`${asked} is back on the sign-up page: what it sells and its look are chosen after the shop exists`);
-      // Sign out sits in the header once signed in.
+    await step("what they sell, its name, and the shop made at once", async () => {
+      const tile = (name) => page.locator(".tile", { hasText: name });
+      if (!(await page.locator("#ask-go").isDisabled())) throw new Error("Continue works before anything is picked");
       if (!(await page.locator("header #sign-out").isVisible())) throw new Error("Sign out isn't in the header");
-      await page.selectOption("#country", "CA");
-      // Time zone, language and the rest fold under one line; the owner opens it to change them.
-      await page.click("#more-choices > summary");
-      await page.selectOption("#shop-zone", "America/Vancouver");
-      await page.selectOption("#catalogue", "books");
-      await page.selectOption("#language", "fr");
-      await page.waitForFunction(() => document.getElementById("draft-status").textContent.startsWith("Saved. "), null, { timeout: 8000 });
+      await tile("Clothing").click();
+      await tile("Books and prints").click();
+      if (!(await page.isChecked("#books-tick"))) throw new Error("Books and prints doesn't start with the book tools");
+      await tile("Something else").click();
+      await page.fill("#other", "Candles");
+      await shot("ask");
+      // An old shop's products come along; one left unticked stays behind.
+      await page.click("#to-bring");
+      await visible("#view-bring");
+      await shot("bring");
+      await page.fill("#old", "hollowandpine.example");
+      await page.click("#bring-go");
+      await visible("#view-found");
+      const rows = page.locator("#found-list label");
+      const found = await rows.count();
+      if (found < 5) throw new Error(`only ${found} products found`);
+      await rows.first().click();
+      await shot("found");
+      await page.click("#found-go");
+      await visible("#view-name");
+      if (!(await page.locator("#coming").textContent()).startsWith(`${found - 1} products`)) throw new Error("the name step doesn't say what comes along");
+      if (!(await page.locator("#name-go").isDisabled())) throw new Error("Go to my shop works with no name");
+      await page.fill("#name", "Front Door Press");
+      await shot("name");
+      await page.waitForTimeout(1500);
       // The second device has no cookies or local storage from the first one.
-      await page.check("#start-form input[name=termsAccepted]");
       const second = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       try {
         await second.route("**/*", route => route.request().url().startsWith(walk.url) ? route.continue() : route.abort());
         const desktop = await second.newPage();
         await desktop.goto(walk.url + "/join/?as=" + encodeURIComponent(address));
-        await desktop.locator("#view-start").waitFor({ timeout: 8000 });
-        if (await desktop.inputValue("[name=pressName]") !== "Front Door Press" ||
-            await desktop.inputValue("#shop-zone") !== "America/Vancouver" ||
-            await desktop.inputValue("#country") !== "CA" ||
-            await desktop.inputValue("#catalogue") !== "books" ||
-            await desktop.inputValue("#language") !== "fr" ||
-            !await desktop.isChecked("[name=shopType][value=products]")) throw new Error("Setup did not resume on the second device");
-        if (await desktop.isChecked("[name=termsAccepted]")) throw new Error("Consent travelled with the draft");
+        await desktop.locator("#view-name").waitFor({ timeout: 8000 });
+        if (await desktop.inputValue("#name") !== "Front Door Press") throw new Error("Setup did not resume on the second device");
+        if (await desktop.isChecked("#agree")) throw new Error("Consent travelled with the draft");
+        // Without the terms ticked, nothing is made.
+        await desktop.click("#name-go");
+        await desktop.locator("#agree-error").waitFor({ timeout: 5000 });
+        await desktop.locator("#view-name [data-to=ask]").click();
+        if ((await desktop.locator(".tile[aria-pressed=true]").count()) !== 3 || await desktop.inputValue("#other") !== "Candles") throw new Error("the picks did not resume on the second device");
       } finally {
         await second.close();
       }
-      await page.uncheck("#start-form input[name=termsAccepted]");
-      // Without the terms ticked, nothing is made.
-      await page.click("#start-form button[type=submit]");
-      await visible("#terms-error");
-      if (await page.locator("#making").isVisible()) throw new Error("the store started without the terms");
-      await page.check("#start-form input[name=termsAccepted]");
-      if (process.env.WALKTHROUGH_SHOTS) {
-        await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, "join-start-phone.png"), fullPage: true });
-        const phone = page.viewportSize();
-        await page.setViewportSize({ width: 1280, height: 900 });
-        await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, "join-start.png"), fullPage: true });
-        if (phone) await page.setViewportSize(phone);
-      }
-      await page.click("#start-form button[type=submit]");
-      await visible("#making");
-      if (process.env.WALKTHROUGH_SHOTS) await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, "join-making-phone.png") });
-      // The shop maker runs in the walkthrough, so the store gets made and the way in opens.
-      await page.locator("#making-go:not([aria-disabled])").waitFor({ state: "visible", timeout: 20_000 });
-      if ((await page.locator("#making-rows .pill", { hasText: "Done" }).count()) !== 3) throw new Error("not every row says Done");
-      if (process.env.WALKTHROUGH_SHOTS) {
-        await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, "join-ready-phone.png") });
-        const phone = page.viewportSize();
-        await page.setViewportSize({ width: 1280, height: 900 });
-        await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, "join-ready.png") });
-        if (phone) await page.setViewportSize(phone);
-      }
+      await page.click("#name-go");
+      await visible("#view-making");
+      await shot("making");
+      const [made] = await walk.world.frontDoorStores.presses.listByOwner(`uid-${address}`);
+      // The shop maker runs in the walkthrough: once it is made, the page goes in by itself.
+      const want = (await walk.world.stores.signups.get(made.shopId))?.openUrl || `https://${made.shopId}`;
+      await page.route(`${want}**`, (route) => route.fulfill({ contentType: "text/html", body: "<p>the admin</p>" }));
+      await page.waitForURL((url) => !url.pathname.startsWith("/join"), { timeout: 25_000 });
+      await page.unroute(`${want}**`);
       const [saved] = await walk.world.frontDoorStores.presses.listByOwner(`uid-${address}`);
-      if (saved?.status !== "open" || saved?.plan !== "both" || saved?.pressName !== "Front Door Press" || saved?.sells !== "books" || saved?.language !== "fr" || saved?.timeZone !== "America/Vancouver" || saved?.sellingToday || saved?.country !== "CA") throw new Error(`saved ${JSON.stringify(saved)}`);
-      // Nothing picks a look at sign-up: it is chosen in the new shop's setup guide (25 November 2026, Julian).
+      if (saved?.status !== "open" || saved?.plan !== "both" || saved?.pressName !== "Front Door Press" || saved?.sells !== "books" || saved?.kinds !== "clothing,books,other" || saved?.otherSells !== "Candles" || saved?.country !== "CA") throw new Error(`saved ${JSON.stringify(saved)}`);
+      // Nothing picks a look at sign-up: it is chosen on the new shop's Home (25 November 2026, Julian).
       if (saved?.look) throw new Error(`sign-up picked a look for the shop: ${saved.look}`);
       const row = await walk.world.stores.signups.get(saved.shopId);
       if (!row?.trialStartedAt || row?.plan !== "both") throw new Error(`the trial didn't start with both apps: ${JSON.stringify(row)}`);
@@ -273,27 +270,23 @@ async function checkFrontDoor(browser, walk, log) {
       await presses.create("press-second-one", { ...first, pressId: "press-second-one", status: "setup", pressName: "", sells: "", shopId: "", openUrl: "", createdAt: "2099-02-01T00:00:00.000Z" });
       await page.goto(`${walk.url}/join/`);
       await visible("#view-pick");
-      await page.locator("#pick-list button", { hasText: "Brand not named yet" }).click();
-      await visible("#view-start");
+      await shot("pick");
+      await page.locator("#pick-list button", { hasText: "Not named yet" }).click();
+      await visible("main[data-at=ask], main[data-at=name]");
     });
     await step("a country that isn't open yet keeps its place on a calm page, not an error", async () => {
-      await page.fill("#start-form input[name=pressName]", "Later Press");
-      await page.click("#type-choices label.choice:has(input[value=products])");
+      if (await page.isVisible("#view-ask")) await page.click("#ask-skip");
+      await page.fill("#name", "Later Press");
+      await page.check("#agree");
+      if (!(await page.isVisible("#country"))) await page.click("#country-change");
       await page.selectOption("#country", "GB");
-      await page.check("#start-form input[name=termsAccepted]");
-      await page.click("#start-form button[type=submit]");
+      await page.click("#name-go");
       await visible("#view-later");
       if (!(await page.locator("#later-country").textContent())?.includes("United Kingdom")) throw new Error("the page doesn't name the country");
-      if (await page.locator("#start-error").isVisible()) throw new Error("an error shows too");
-      if (process.env.WALKTHROUGH_SHOTS) {
-        await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, "join-later-phone.png"), fullPage: true });
-        const phone = page.viewportSize();
-        await page.setViewportSize({ width: 1280, height: 900 });
-        await page.screenshot({ path: join(process.env.WALKTHROUGH_SHOTS, "join-later.png"), fullPage: true });
-        if (phone) await page.setViewportSize(phone);
-      }
+      if (await page.locator("#name-error").isVisible()) throw new Error("an error shows too");
+      await shot("later");
       await page.click("#later-change");
-      await visible("#view-start");
+      await visible("#view-name");
     });
     await step("Create my shop starts the plan and queues the shop (code plan 18.8)", async () => {
       if (!existsSync(join(ROOT, SETUP_ADMIN_FOLDER, "setup.html"))) return;

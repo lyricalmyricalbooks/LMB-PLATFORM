@@ -69,4 +69,5 @@ test("the sign-up pages say a country that isn't open yet keeps its place, witho
   assert.match(page, /If Colophon isn't open in your country yet, we'll save your place/);
   assert.match(readFileSync(new URL("./app.js", import.meta.url), "utf8"), new RegExp(`later: "${LATER_WORDS.replace(/[.?]/g, "\\$&")}"`));
   assert.doesNotMatch(readFileSync(new URL("../join/index.html", import.meta.url), "utf8"), /starts in Canada/);
+  assert.match(readFileSync(new URL("../join/app.js", import.meta.url), "utf8"), /We'll save your place and email you when it is/);
 });
