@@ -10,6 +10,7 @@ import { isEmail } from "../signup/form.js";
 import { ROLES, ROLE_HINTS, ROLE_NAMES } from "./roles.js";
 import { deviceId } from "../signup/device.js";
 import { changingLines } from "./billingWords.js";
+import { ask } from "./look/ask.js";
 
 const { initializeApp } = await import(`${FIREBASE_SDK}/firebase-app.js`);
 const {
@@ -252,7 +253,7 @@ $("#account-security").addEventListener("click", () => $("#open-twostep").click(
 $("#account-recovery").addEventListener("click", () => $("#open-recovery").click());
 
 if (isSignInWithEmailLink(auth, location.href)) {
-  const email = stored(EMAIL_KEY) || window.prompt("Which email address did you use?") || "";
+  const email = stored(EMAIL_KEY) || await ask({ title: "Which email address did you use?", text: "Type the one we sent the link to.", ok: "Sign in", input: { type: "email", label: "Email" } }) || "";
   try {
     await signInWithEmailLink(auth, email, location.href);
     store(EMAIL_KEY, "");
@@ -1156,8 +1157,8 @@ function memberRow(member) {
   select.setAttribute("aria-label", `Role for ${member.email}`);
   select.addEventListener("change", () => act(select, "/accounts/role", { email: member.email, role: select.value }, `${member.email} is now ${ROLE_NAMES[select.value]}.`));
   const remove = el("button", { type: "button", className: "ghost danger", textContent: "Remove" });
-  remove.addEventListener("click", () => {
-    if (window.confirm(`Take ${member.email} off the team? They lose access straight away.`)) act(remove, "/accounts/remove", { email: member.email }, `${member.email} is off the team.`);
+  remove.addEventListener("click", async () => {
+    if (await ask({ title: `Take ${member.email} off the team?`, text: "They lose access straight away.", ok: "Remove", mark: "bin" })) act(remove, "/accounts/remove", { email: member.email }, `${member.email} is off the team.`);
   });
   return el("li", { className: "row" }, el("span", { textContent: member.email }), select, remove);
 }
@@ -1782,9 +1783,14 @@ function dataButton(shop) {
     const what = !has("shop") ? dayText("catalogue, stock, sales and settings", "catalogue, stocks, ventes et paramètres")
       : !has("stockroom") ? dayText("catalogue, orders, customers and settings", "catalogue, commandes, clientèle et paramètres")
         : dayText("catalogue, orders, customers, stockroom and settings", "catalogue, commandes, clientèle, stocks et paramètres");
-    if (!window.confirm(shop.pressName + " · " + what + "\n" + dayText(
-      "Email the owner a link valid for seven days? You can request one copy per day.",
-      "Envoyer au propriétaire un lien valide sept jours? Une demande par jour est permise."))) return;
+    if (!await ask({
+      title: dayText("Download a copy of ", "Télécharger une copie de ") + shop.pressName + (dayFrench ? " ?" : "?"),
+      text: what[0].toUpperCase() + what.slice(1) + ". " + dayText(
+        "We email the owner a link that works for seven days. You can ask once a day.",
+        "Nous envoyons au propriétaire un lien valide sept jours. Une demande par jour est permise."),
+      ok: dayText("Email the link", "Envoyer le lien"), cancel: dayText("Cancel", "Annuler"),
+    })) return;
+    if (user !== auth.currentUser || data.disabled) return;
     data.disabled = true;
     status.textContent = dayText("Gathering your data…", "Préparation de vos données…");
     try {

@@ -17,6 +17,7 @@ import {
 } from '../main.js';
 import { activeBook } from '../core/store.js';
 import { escapeHtml } from '../lib/html.js';
+import { confirmDialog } from '../lib/modal.js';
 
 let activeSimTab = 'Overview';
 
@@ -254,8 +255,8 @@ function selectSimSheetTab(tab) {
   renderMockSpreadsheet();
 }
 
-function clearSimulatedSheet() {
-  if (confirm("Are you sure you want to clear the simulated spreadsheet? This will not affect your local app database.")) {
+async function clearSimulatedSheet() {
+  if (await confirmDialog({ title: 'Clear the practice sheet?', message: 'Your real records stay as they are.', okLabel: 'Clear', danger: true })) {
     localStorage.removeItem('lm-mock-sheet-data');
     activeSimTab = 'Overview';
     renderMockSpreadsheet();

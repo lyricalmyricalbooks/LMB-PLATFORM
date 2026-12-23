@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, UserPlus, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { Dialog, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, PageBadge } from "./riso/components";
+import { dialogMark } from "./riso/dialogMark";
 import { Bars, Board, BoardTile, Donut, InitialsStack } from "./riso/board";
 import { checkInBooking, followBookings, followCourseRows, readBookingSetup, type Booking } from "./bookingsApi";
 import { classCount, dayText, moneyText, paymentText, timeText, weekDays, WEEKDAYS, weekStartOf, weekText } from "./bookingsView";
@@ -191,7 +192,7 @@ function ClassListDialog({ session: s, service, onClose }: { session: ClassSessi
   };
   if (adding && service) return <AddToClassDialog service={service} start={s.start} left={left} onClose={() => setAdding(false)} />;
   return (
-    <Dialog open onClose={onClose} title={s.name}
+    <Dialog open onClose={onClose} title={s.name} mark={dialogMark("class")}
       description={`${dayText(dayOf(Date.parse(s.start), ZONE), "long")}, ${timeText(s.start, ZONE)}${sessionPlace(s) ? ` · ${sessionPlace(s)}` : ""}`}
       footer={<>
         {service && left > 0 && !s.past && <GhostButton icon={<UserPlus size={16} aria-hidden />} onClick={() => setAdding(true)}>Add a person</GhostButton>}

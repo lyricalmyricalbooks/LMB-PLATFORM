@@ -1,4 +1,5 @@
 import { activeOffer, waitlistView } from "./waitlistView";
+import { dialogMark } from "./riso/dialogMark";
 import { bookingAmountMinor, serviceAmountMinor } from "./bookingAmount";
 // Admin › Orders › Bookings (beta, 14 November 2026; tasks/todo/2026-11-14-bookings-beta.md). The week's bookings, the
 // services customers can book and the opening hours, in the Colophon bento look (bookings.css, tokens only). Shown only
@@ -623,7 +624,7 @@ function BlockInfoDialog({ band, onClose, onRemoved }: { band: BlockedBand; onCl
     } catch (e: any) { setProblem(e?.message || "That didn't save. Please try again."); } finally { setSaving(false); }
   };
   return (
-    <Dialog open onClose={onClose} title={block.title || "Blocked time"}
+    <Dialog open onClose={onClose} title={block.title || "Blocked time"} mark={dialogMark("time")}
       footerStart={<DestructiveButton onClick={() => void remove()} busy={saving}>{block.weekly ? "Remove every week" : "Remove block"}</DestructiveButton>}
       footer={<SecondaryButton onClick={onClose}>Close</SecondaryButton>}>
       <dl className="bkg-move-facts">
@@ -755,7 +756,7 @@ function ClassDialog({ slot, held, service, onClose, onOpen, onWaiting, onJoin }
 }) {
   const left = slot.places - slot.people.length - held.length;
   return (
-    <Dialog open onClose={onClose} title={slot.serviceName} description={`${dayText(dayOf(Date.parse(slot.start), ZONE), "long")}, ${timeText(slot.start, ZONE)} · ${classCount(slot.people.length + held.length, slot.places)}`}
+    <Dialog open onClose={onClose} title={slot.serviceName} mark={dialogMark("class")} description={`${dayText(dayOf(Date.parse(slot.start), ZONE), "long")}, ${timeText(slot.start, ZONE)} · ${classCount(slot.people.length + held.length, slot.places)}`}
       footer={<><SecondaryButton onClick={onClose}>Close</SecondaryButton>
         {left > 0 && Date.parse(slot.start) > Date.now() && service && <PrimaryButton icon={<UserPlus size={16} aria-hidden />} onClick={() => onJoin(left)}>Add a person</PrimaryButton>}</>}>
       <span className="bkg-class-bar" aria-hidden><i style={{ width: `${Math.min(100, Math.round((slot.people.length / slot.places) * 100))}%` }} /></span>

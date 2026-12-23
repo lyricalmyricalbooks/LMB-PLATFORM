@@ -4,6 +4,7 @@
 // `?join=<plan>` is a guest who chose a plan on the Membership page and has now signed in. The server decides
 // everything; words are Text & labels › Customer account › Membership. A box membership (M3) also shows where the boxes go,
 // with Add or Change address (the server checks it, `membershipAddress`).
+import { AskInline } from "./AskInline";
 import { useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import { useLocation } from "react-router";
@@ -76,10 +77,10 @@ function MembershipCard({ design, user, pathname, search }: { design: any; user:
     return () => clearTimeout(t);
   }, [rows, joined]);
 
+  const [asking, setAsking] = useState<null | { id: string; action: "membershipCancel" | "membershipPause" }>(null);
   const act = async (action: "membershipCancel" | "membershipResume" | "membershipCard" | "membershipSkip" | "membershipUnskip" | "membershipPause" | "membershipUnpause", m: MyMembership) => {
     if (busy) return;
-    if (action === "membershipCancel" && !window.confirm(c("accountMemberCancelConfirm"))) return;
-    if (action === "membershipPause" && !window.confirm(c("accountMemberPauseConfirm"))) return;
+    setAsking(null);
     setBusy(action); setProblem(""); setNote("");
     try {
       const answer = await askMembership(action, { id: m.id }, user);
@@ -171,15 +172,19 @@ function MembershipCard({ design, user, pathname, search }: { design: any; user:
                   <p className="text-sm leading-6">{c(m.plan?.interval === "month" ? "accountMemberSkipLineMonthly" : "accountMemberSkipLine", { month: monthName(m.skipMonth) })}</p>
                 )}
                 {m.cardPending && <p role="status" className="text-sm fm-muted">{c("accountMemberCardPending")}</p>}
-                {(can.cancel || can.resume || can.card || can.unpause) && (
+                {asking?.id === m.id ? (
+                  <AskInline question={c(asking.action === "membershipCancel" ? "accountMemberCancelConfirm" : "accountMemberPauseConfirm")}
+                    yes={c(asking.action === "membershipCancel" ? "accountMemberCancel" : "accountMemberPause")} no={c("accountMemberResume")}
+                    onYes={() => act(asking.action, m)} onNo={() => setAsking(null)} />
+                ) : (can.cancel || can.resume || can.card || can.unpause) && (
                   <div className="fm-mbr-actions">
                     {can.unpause && <button type="button" className="fm-track-btn" disabled={!!busy} aria-busy={busy === "membershipUnpause"} onClick={() => act("membershipUnpause", m)}>{c("accountMemberUnpause")}</button>}
                     {m.box && can.skip && !m.skipMonth && <button type="button" className="fm-track-btn fm-track-btn-ghost" disabled={!!busy} aria-busy={busy === "membershipSkip"} onClick={() => act("membershipSkip", m)}>{c("accountMemberSkip")}</button>}
                     {m.box && can.skip && !!m.skipMonth && <button type="button" className="fm-track-btn fm-track-btn-ghost" disabled={!!busy} aria-busy={busy === "membershipUnskip"} onClick={() => act("membershipUnskip", m)}>{c("accountMemberUnskip")}</button>}
                     {can.card && !m.noNewCard && <button type="button" className={m.state === "pastDue" ? "fm-track-btn" : "fm-track-btn fm-track-btn-ghost"} disabled={!!busy} aria-busy={busy === "membershipCard"} onClick={() => act("membershipCard", m)}>{c("accountMemberNewCard")}</button>}
                     {can.resume && <button type="button" className="fm-track-btn" disabled={!!busy} aria-busy={busy === "membershipResume"} onClick={() => act("membershipResume", m)}>{c("accountMemberResume")}</button>}
-                    {can.pause && <button type="button" className="fm-track-btn fm-track-btn-ghost" disabled={!!busy} aria-busy={busy === "membershipPause"} onClick={() => act("membershipPause", m)}>{c("accountMemberPause")}</button>}
-                    {can.cancel && <button type="button" className="fm-track-btn fm-track-btn-ghost" disabled={!!busy} aria-busy={busy === "membershipCancel"} onClick={() => act("membershipCancel", m)}>{c("accountMemberCancel")}</button>}
+                    {can.pause && <button type="button" className="fm-track-btn fm-track-btn-ghost" disabled={!!busy} aria-busy={busy === "membershipPause"} onClick={() => setAsking({ id: m.id, action: "membershipPause" })}>{c("accountMemberPause")}</button>}
+                    {can.cancel && <button type="button" className="fm-track-btn fm-track-btn-ghost" disabled={!!busy} aria-busy={busy === "membershipCancel"} onClick={() => setAsking({ id: m.id, action: "membershipCancel" })}>{c("accountMemberCancel")}</button>}
                   </div>
                 )}
               </div>

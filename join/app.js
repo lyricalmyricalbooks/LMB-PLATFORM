@@ -12,6 +12,7 @@ import { takeHandOff } from "../waitlist/frontPage.js";
 import { starterGallery, previewPath } from "./gallery.js";
 import { bringProducts, doneKeeping, drawKept, keptShop } from "./keep.js";
 import { frenchWords, localizeJoin } from "./language.js";
+import { ask } from "../signup/look/ask.js";
 
 const french = localizeJoin(document, new URL(location.href), navigator.language);
 const word = key => french && Object.hasOwn(frenchWords, key) ? frenchWords[key] : key;
@@ -442,8 +443,12 @@ function beginDraft(record) {
   }) : null;
 }
 $("#draft-retry").onclick = () => draftSync?.flush();
-$("#draft-reload").onclick = () => {
-  if (!loadOnboardingDraft(draftStore, press.pressId) && !window.confirm(french ? "Impossible de conserver ces modifications. Recharger et les perdre?" : "This tab couldn’t keep your edits. Reload and discard them?")) return;
+$("#draft-reload").onclick = async () => {
+  if (!loadOnboardingDraft(draftStore, press.pressId) && !await ask({
+    title: french ? "Recharger et perdre vos modifications ?" : "Reload and lose your edits?",
+    text: french ? "Cet onglet n’a pas pu les conserver." : "This tab couldn’t keep them.",
+    ok: french ? "Recharger" : "Reload", mark: "reload",
+  })) return;
   draftSync?.stop();
   location.reload();
 };

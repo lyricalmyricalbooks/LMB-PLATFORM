@@ -10,6 +10,7 @@ import { downloadCsv } from "@stockroom/download.js";
 import type { Delta } from "@stockroom/tax-ledger.js";
 
 import { CardsAsSections, DataTable, Dialog, EmptyState, GhostButton, MetricCard, PageActions, PageHead, Pagination, PrimaryButton, SearchField, SecondaryButton, SectionCard, StatusBadge, TabPanel, Tabs } from "../riso/components";
+import { dialogMark } from "../riso/dialogMark";
 import { useShopSells, useShopWords } from "../shopWords";
 import { hasPublisherTools } from "../../../shared/shopSells";
 import { getOrdersCached } from "../ordersCache";
@@ -181,7 +182,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   }
 
   const categoryDialog = openCategory ? (
-        <Dialog open onClose={() => setCategory(null)} title={openCategory.name}>
+        <Dialog open onClose={() => setCategory(null)} title={openCategory.name} mark={dialogMark("expense")}>
           <p className="rp-money-note">{openCategory.count} {openCategory.count === 1 ? "entry" : "entries"}, {money(openCategory.spent)} spent, {money(openCategory.total)} you can deduct.</p>
           <DataTable stackOnPhone caption={`Entries in ${openCategory.name}`} rowKey={(r) => `${r.sourceType}:${r.sourceId || ""}:${r.itemId}:${r.date}:${r.desc}`}
             rows={[...openCategory.items].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))}

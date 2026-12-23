@@ -4,6 +4,7 @@
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE, SAMPLE_PRESS_URL, SETUP_ADMIN_URL } from "./config.js";
 import { ADDRESS_SUFFIX, COUNTRIES, PUBLISHES, QUESTION, checkAddress, checkSignup, isEmail } from "./form.js";
 import { deviceId } from "./device.js";
+import { ask } from "./look/ask.js";
 
 // Before Firebase loads, so the link shows even when it can't.
 if (SAMPLE_PRESS_URL) {
@@ -84,7 +85,7 @@ $("#check-again").addEventListener("click", () => show("signin"));
 
 // Coming back from the emailed link.
 if (isSignInWithEmailLink(auth, location.href)) {
-  const email = recalled() || window.prompt("Which email address did you use?") || "";
+  const email = recalled() || await ask({ title: "Which email address did you use?", text: "Type the one we sent the link to.", ok: "Continue", input: { type: "email", label: "Email" } }) || "";
   try {
     await signInWithEmailLink(auth, email, location.href);
     remember("");

@@ -2932,3 +2932,17 @@ div.rp-listcard-main { cursor: default; }
 /* Settings: the section's title sits above its card, so the form uses the whole width beside the settings menu. */
 .rp .rp-settings .rp-fk-section-head { flex-basis: 100%; }
 .rp .rp-settings .rp-fk-section > :not(.rp-fk-section-head) { flex: 1 1 100%; }
+
+/* The round picture above a question (confirm and "type a name" pop-ups, 23 December 2026). The words sit under it. */
+.rp-dialog-mark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 12px; border-radius: 50%; background: var(--rp-surface-2); color: var(--rp-text); }
+.rp-dialog-mark[data-tone="mint"] { background: var(--rp-tile-mint, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); }
+.rp-dialog-mark[data-tone="apricot"] { background: var(--rp-tile-apricot, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); }
+.rp-dialog-mark[data-tone="sky"] { background: var(--rp-tile-sky, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); }
+.rp-dialog-mark[data-tone="lilac"] { background: var(--rp-tile-lilac, var(--rp-surface-2)); color: var(--rp-on-tile, var(--rp-text)); }
+.rp-dialog-mark[data-tone="alert"] { background: var(--rp-danger-tint); color: var(--rp-danger); }
+.rp-dialog-face { display: block; margin-bottom: 12px; }
+/* A side panel or a big pop-up keeps its height for the work: the picture sits beside the title. */
+.rp-dialog-headline[data-mark="beside"] { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; }
+.rp-dialog-headline[data-mark="beside"] > :is(.rp-dialog-mark, .rp-dialog-face) { margin: 0; }
+.rp-dialog-headline[data-mark="beside"] .rp-card-desc { margin-top: 4px; }
+@media (max-width: 640px) { .rp-dialog-headline[data-mark="beside"]:has(.rp-card-desc) { align-items: start; } }

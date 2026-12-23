@@ -6837,6 +6837,7 @@
 <!-- Styled confirm dialog (replaces browser confirm/alert) -->
 <div class="overlay" id="m-confirm" style="display:none;z-index:1200;">
   <div class="modal" role="dialog" aria-modal="true" style="max-width:440px;">
+    <span class="ask-mark" id="m-confirm-mark" aria-hidden="true"></span>
     <div class="modal-title" role="dialog" aria-modal="true" id="m-confirm-title">Are you sure?</div>
     <div id="m-confirm-body" style="font-size:var(--text-base);color:var(--text2);line-height:1.55;white-space:pre-wrap;"></div>
     <div class="modal-footer" role="dialog" aria-modal="true">
@@ -6905,6 +6906,7 @@
 <!-- Styled text prompt (replaces browser prompt) -->
 <div class="overlay" id="m-prompt" style="display:none;z-index:1200;">
   <div class="modal" role="dialog" aria-modal="true" style="max-width:480px;">
+    <span class="ask-mark" data-tone="sky" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2 2 22l5.8-1.8zM15 5l4 4"/></svg></span>
     <div class="modal-title" role="dialog" aria-modal="true" id="m-prompt-title">Enter a value</div>
     <div id="m-prompt-body" style="font-size:var(--text-base);color:var(--text2);line-height:1.55;white-space:pre-wrap;margin-bottom:10px;"></div>
     <div class="form-group"><input type="text" id="m-prompt-input" autocomplete="off" /></div>

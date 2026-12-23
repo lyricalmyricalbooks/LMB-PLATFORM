@@ -4,7 +4,7 @@ import {
   type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from "react";
 import {
-  AlertTriangle, BookOpen, Building2, Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, Clock, CreditCard, FileText, FolderOpen,
+  AlertTriangle, BookOpen, Building2, Check, Pencil, ChevronDown, ChevronRight, CircleCheck, CircleDashed, Clock, CreditCard, FileText, FolderOpen,
   Gift, Globe, Hourglass, Inbox, Landmark, LayoutGrid, Lock, Minus, NotebookPen, Package, Percent, Receipt, Repeat, RotateCw, Search,
   ShoppingCart, Store, Tag, Truck, Users, Waves, X,
 } from "lucide-react";
@@ -13,6 +13,7 @@ import "./adminThemes.css";
 import "./riso.css";
 import "./calm.css";
 import { useFocusTrap } from "../../lib/useFocusTrap";
+import { confirmMark, dialogMark, type DialogMark } from "./dialogMark";
 import { BrandLogo, type BrandId } from "../../components/brand/BrandLogo";
 export { useFocusTrap };
 
@@ -622,9 +623,10 @@ export function TabPanel({ tabId, active, children, alone = false }: {
 
 /* ── Overlays ────────────────────────────────────────────────────────── */
 
-export function Dialog({ open, onClose, title, description, footer, footerStart, logo, children, size, variant = "dialog", appearance }: {
+export function Dialog({ open, onClose, title, description, footer, footerStart, logo, mark, children, size, variant = "dialog", appearance }: {
   open: boolean; onClose: () => void; title: string; description?: string; footer?: ReactNode;
   /** Partner companies this dialog is about: their logos sit before the title. */ logo?: BrandId | BrandId[];
+  /** The round picture above the title. Left out, it comes from the job in the title (dialogMark); null = none. */ mark?: DialogMark | null | { node: ReactNode };
   /** A destructive action, alone on the far left of the footer. */ footerStart?: ReactNode;
   children: ReactNode; size?: "sm" | "md" | "lg" | "full"; variant?: "dialog" | "drawer"; appearance?: "light" | "dark";
 }) {
@@ -633,17 +635,22 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
   const titleId = useId();
   useFocusTrap(ref, open, onClose);
   if (!open) return null;
+  const shown = mark !== undefined ? mark : logo ? null : dialogMark(title);
   return (
     <div className={appearance ? "rp rp-dialog-root" : "rp-dialog-root"} data-variant={variant} data-rp-appearance={appearance} style={appearance ? { background: "transparent" } : undefined}>
       <div className="rp-dialog-scrim" onClick={onClose} aria-hidden="true" />
       <div ref={ref} className="rp-dialog" data-size={size} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         style={size === "full" ? { width: "min(100%, 1400px)", height: "calc(100dvh - 32px)", maxHeight: "none" } : undefined}>
         <div className="rp-dialog-head">
-          <div>
+          <div className="rp-dialog-headline" data-mark={!shown ? undefined : size === "sm" && variant === "dialog" ? "above" : "beside"}>
+            {shown && ("node" in shown ? <span className="rp-dialog-face" aria-hidden="true">{shown.node}</span>
+              : <span className="rp-dialog-mark" data-tone={shown.tone} aria-hidden="true">{shown.icon}</span>)}
+            <div>
             <h2 id={titleId} className="rp-dialog-title">{logo && (
               <span className="rp-dialog-logos">{(Array.isArray(logo) ? logo : [logo]).map((id) => <BrandLogo key={id} id={id} size="md" />)}</span>
             )}{title}</h2>
             {description && <p className="rp-card-desc">{description}</p>}
+            </div>
           </div>
           <IconButton label="Close dialog" onClick={onClose}><X size={18} aria-hidden /></IconButton>
         </div>
@@ -659,7 +666,7 @@ export const Drawer = (p: Omit<Parameters<typeof Dialog>[0], "variant">) => <Dia
 /** Red only when the button loses something ("Delete", "Remove"...); a safe yes ("Mark paid", "Send it") stays black. */
 export function confirmTone(label?: string): "danger" | "plain" {
   if (!label) return "danger";
-  return /^(delete|remove|disconnect|unlink|discard|leave|cancel|end\b|stop|turn off|disable|refund|reset|replace|rewrite|close|take it back|undo|clock out|ask them not|mark as not made|switch back|show the wall|make new|get a new|issue new)/i.test(label.trim()) ? "danger" : "plain";
+  return /^(delete|remove|disconnect|unlink|discard|leave|cancel|end\b|stop|turn (it )?off|disable|refund|reset|replace|rewrite|close|take it back|undo|clock out|ask them not|mark as not made|switch back|show the wall|make new|get a new|issue new)/i.test(label.trim()) ? "danger" : "plain";
 }
 
 /** Compact confirm dialog for destructive actions. */
@@ -670,7 +677,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", o
   tone?: "danger" | "plain";
 }) {
   return (
-    <Dialog open={open} onClose={onCancel} title={title} appearance={appearance} size="sm"
+    <Dialog open={open} onClose={onCancel} title={title} appearance={appearance} size="sm" mark={confirmMark(confirmLabel, tone)}
       footer={<>
         <SecondaryButton data-autofocus onClick={onCancel}>Cancel</SecondaryButton>
         {tone === "plain"
@@ -999,7 +1006,7 @@ export function usePrompt() {
     new Promise<string | null>((resolve) => setState({ title: opts.title, label: opts.label, value: opts.defaultValue || "", confirmLabel: opts.confirmLabel, resolve })), []);
   const done = (v: string | null) => { state?.resolve(v); setState(null); };
   const node = (
-    <Dialog open={!!state} onClose={() => done(null)} title={state?.title || ""}
+    <Dialog open={!!state} onClose={() => done(null)} title={state?.title || ""} size="sm" mark={{ icon: <Pencil size={20} />, tone: "sky" }}
       footer={<>
         <SecondaryButton onClick={() => done(null)}>Cancel</SecondaryButton>
         <PrimaryButton onClick={() => done(state?.value ?? "")}>{state?.confirmLabel || "Save"}</PrimaryButton>

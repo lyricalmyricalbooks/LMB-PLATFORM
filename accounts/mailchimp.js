@@ -7,6 +7,7 @@
 // Plain browser JavaScript like the other account pages; the server (services/mailchimp/app.js) checks everything again.
 import { API_BASE, FIREBASE_SDK, PLATFORM_FIREBASE } from "../signup/config.js";
 import { deviceId } from "../signup/device.js";
+import { ask } from "./look/ask.js";
 import { mailchimp as LOGO } from "./look/brand-logos.js";
 import { MAILCHIMP_FR, localizePage } from "./pageFrench.js";
 
@@ -238,7 +239,7 @@ $("#choose-cancel").addEventListener("click", () => showConnected(current));
 
 $("#again").addEventListener("click", () => goToPermission(current.appId));
 $("#disconnect").addEventListener("click", async () => {
-  if (!window.confirm(t("Disconnect Mailchimp? New readers stop going there. Everyone already there stays."))) return;
+  if (!await ask({ title: t("Disconnect Mailchimp?"), text: t("New readers stop going there. Everyone already there stays."), ok: t("Disconnect"), mark: "plug" })) return;
   try {
     await api("/mailchimp/disconnect", { shopId });
     current = await api("/mailchimp/status", { shopId });

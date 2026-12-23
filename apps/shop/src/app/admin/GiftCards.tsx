@@ -98,7 +98,7 @@ export function IssueDialog({ onClose, onIssued, initial, credit = false }: {
     <Dialog open onClose={onClose} title={credit ? "Give store credit" : "Issue a gift card"} size="lg"
       description={credit
         ? "The customer gets a code worth this amount to spend at checkout. It doesn't refund their card."
-        : "Create a gift card yourself — for a prize, a refund as store credit or a goodwill gesture. It works at checkout like a bought one."}
+        : "For a prize, store credit or a goodwill gesture. It works at checkout like a bought one."}
       footer={<>
         <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
         <PrimaryButton onClick={issue} disabled={saving || locked}>{saving ? "Creating…" : credit ? "Give store credit" : "Create gift card"}</PrimaryButton>

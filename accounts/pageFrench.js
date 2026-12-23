@@ -142,7 +142,8 @@ export const CHITCHATS_FR = Object.freeze({
   "Checking with Chit Chats…": "Vérification auprès de Chit Chats…",
   "We'll email you when an order needs you.": "Nous vous écrirons quand une commande aura besoin de vous.",
   "No more emails about waiting orders.": "Plus de courriels sur les commandes en attente.",
-  "Disconnect Chit Chats? New orders stop going there. Orders already there stay.": "Déconnecter Chit Chats ? Les nouvelles commandes n’y seront plus envoyées. Celles qui y sont déjà restent.",
+  "Disconnect Chit Chats?": "Déconnecter Chit Chats ?",
+  "New orders stop going there. Orders already there stay.": "Les nouvelles commandes n’y seront plus envoyées. Celles qui y sont déjà restent.",
 });
 
 export const MAILCHIMP_FR = Object.freeze({
@@ -183,7 +184,8 @@ export const MAILCHIMP_FR = Object.freeze({
   "Pick an audience.": "Choisissez une audience.",
   "Saving…": "Enregistrement…",
   "Saved. Your readers are on their way.": "Enregistré. Vos abonnés sont en route.",
-  "Disconnect Mailchimp? New readers stop going there. Everyone already there stays.": "Déconnecter Mailchimp ? Les nouveaux abonnés n’y seront plus envoyés. Ceux qui y sont déjà restent.",
+  "Disconnect Mailchimp?": "Déconnecter Mailchimp ?",
+  "New readers stop going there. Everyone already there stays.": "Les nouveaux abonnés n’y seront plus envoyés. Ceux qui y sont déjà restent.",
 });
 
 /** accounts/connect-ai.html, and what services/helper/ownAi.js answers there. */

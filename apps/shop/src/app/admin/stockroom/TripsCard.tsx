@@ -5,6 +5,7 @@ import { useState } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
 import { ConfirmDialog, DataTable, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard, TextArea, TextField } from "../riso/components";
+import { dialogMark } from "../riso/dialogMark";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import { DEFAULT_SHOP_NAME } from "../../../shared/shopIdentity";
 import { shopProfile } from "../../../lib/shopProfile";
@@ -77,7 +78,7 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
       {note && <p className="rp-sr-save rp-money-pad" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
 
       {shown && (
-        <Dialog open onClose={() => setOpen(null)} title={shown.name} size="lg"
+        <Dialog open onClose={() => setOpen(null)} title={shown.name} mark={dialogMark("trip")} size="lg"
           description={[rec?.destination, rec?.startDate || rec?.endDate ? [rec?.startDate, rec?.endDate].filter(Boolean).join(" to ") : "", rec?.purpose].filter(Boolean).join(" · ") || undefined}
           footerStart={onSaved ? <GhostButton onClick={() => { setOpen(null); setDeleting(shown.name); }}>Delete trip</GhostButton> : undefined}
           footer={<>

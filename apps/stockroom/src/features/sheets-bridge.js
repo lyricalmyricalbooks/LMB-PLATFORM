@@ -343,7 +343,9 @@ async function emailArtistForPayment() {
   const book = getBook();
   const to = (book.authorEmail || '').trim();
   if (!to) { showToast('No artist email on file for this book', 'warn'); return; }
-  if (!confirm(`Send a payment-request email to ${to}?`)) return;
+  if (!await confirmDialog({ title: 'Ask for payment?', message: `We'll email ${to}.`, okLabel: 'Send email' })) return;
+  // The owner could have moved to another book while the question was open.
+  if (getBook() !== book) return;
   const title = book.title || activeBook;
   const authorName = book.author || '';
   const currency = book.currency || 'CAD';

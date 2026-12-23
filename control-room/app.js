@@ -1087,7 +1087,7 @@ $("#test-lab-reset-all")?.addEventListener("click", async (event) => {
 });
 
 function showEmailPreviewsDialog(shop, emails) {
-  const dialog = el("dialog", { className: "rp-dialog", style: "max-width: 680px; width: 92vw; border-radius: 12px; border: 1px solid var(--rp-divider); padding: 20px;" });
+  const dialog = el("dialog", { className: "rp-dialog", style: "max-width: 680px; width: 92vw; border-radius: 22px; border: 0; padding: 24px;" });
   const close = button("Close", "secondary");
   close.addEventListener("click", () => { dialog.close(); dialog.remove(); });
   dialog.append(
@@ -1095,7 +1095,7 @@ function showEmailPreviewsDialog(shop, emails) {
       el("h3", { className: "cr-title cr-grow", textContent: `Emails ${shop.pressName} would receive` }),
       close),
     el("div", { style: "display: grid; gap: 12px; max-height: 70vh; overflow: auto;" },
-      ...emails.map((mail) => el("div", { style: "border: 1px solid var(--rp-divider); border-radius: 8px; padding: 12px;" },
+      ...emails.map((mail) => el("div", { style: "border-radius: 16px; background: var(--rp-surface-2); padding: 16px;" },
         el("div", { className: "cr-row", style: "margin-bottom: 4px" },
           el("strong", { className: "cr-grow", textContent: mail.subject }),
           pill("info", mail.timing)),
@@ -3515,7 +3515,7 @@ function snoozeButton(shopId, name, days) {
       await Promise.all([loadToday(), loadAtRisk(), loadShops()]);
     } catch (failure) {
       snooze.disabled = false;
-      window.alert(failure.message);
+      status.textContent = failure.message;
     }
   });
   return snooze;
