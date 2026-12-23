@@ -13,7 +13,47 @@ const { shopCurrency } = require("./shopMoney");
 const { handleSocialCheck } = require("./socialCheck");
 const { handleOldLinksRead, handleOldPagesRead, handleOldShopRead, readOldLinks, readOldPages, readOldShop, recordScan } = require("./oldShopRead");
 
+// On the shared server one Google account reads for every shop, so a shop that typed in another shop's property
+// could read its figures. There the property and the search site come only from what Connect Google set up
+// (adminSecrets/googleLink, written by the platform and closed to every browser by firestore.rules).
+const USE_CONNECT_GOOGLE = { connected: false, code: "use_connect_google", error: "These figures come through Connect Google. Open Settings › Google and connect there." };
+/** The saved Google settings: the shop's own on its own server, Connect Google's on the shared one (null = not connected). */
+const googleSettingsFrom = (readAdminSecret) => async (field) => {
+  if (!foldersOn()) return readAdminSecret("googleAnalytics");
+  const linked = await readAdminSecret("googleLink");
+  return linked && linked[field] ? linked : null;
+};
+const projectOf = (admin) => process.env.GCLOUD_PROJECT || admin.app().options.projectId || "";
+
+/** Google's own search figures, for the admin's pages and the Helper's weekly look: `(body, allow) → { status, body }`. */
+function searchFigures({ admin, readAdminSecret }) {
+  return async (body, allow = async () => true) => {
+    const saved = await googleSettingsFrom(readAdminSecret)("searchConsoleSite");
+    if (!saved) return { status: 200, body: USE_CONNECT_GOOGLE };
+    return handleSearchConsole(body, { readSettings: async () => saved, allow, credentials: () => metadataCredentials(fetch, SEARCH_CONSOLE_SCOPE), fetchImpl: fetch, projectId: projectOf(admin) });
+  };
+}
+
+/** One piece of writing by the AI, in the shop's own voice: `(body, allow) → { status, body }`. */
+function aiWriting({ db, admin, readAdminSecret, shopHelper = null, sellsAnswer = async () => "" }) {
+  return (body, allow = async () => true) => handleAiWrite(body, {
+    readSettings: async () => {
+      const saved = await readAdminSecret("ai");
+      return { apiKey: saved.geminiKey, openrouterKey: saved.openrouterKey, openrouterModel: saved.openrouterModel, provider: saved.provider,
+        // The writing voice, and what the owner asked the helper to remember about how they like things.
+        voice: [saved.voice, ...await require("./shopRules").createShopRules({ db }).notes().catch(() => [])].filter(Boolean).join("\n") };
+    },
+    allow,
+    // A shop run by Colophon needs no pasted key: the platform's helper asks, within the owner's switch and limit.
+    helper: shopHelper,
+    readSells: sellsAnswer,
+    bucket: admin.app().options.storageBucket || `${projectOf(admin)}.firebasestorage.app`,
+  });
+}
+
 function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdmin, readAdminSecret, hitLimit, LIMITS, shopHelper = null, sellsAnswer = async () => "" }) {
+  const write = aiWriting({ db, admin, readAdminSecret, shopHelper, sellsAnswer });
+  const figures = searchFigures({ admin, readAdminSecret });
   /** Settings › General › Backups & export › the daily list (op "list") and Download (op "download", body.day). */
   async function handleBackups(req, res) {
     // Bringing data back writes over the shop's records: the owner only, never staff or a support visit.
@@ -51,19 +91,7 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
         const spend = await require("./spendingGate").allowOne(db, "ai-writing");
         if (!spend.allowed) return res.status(429).json({ error: spend.words });
       }
-      const { status, body } = await handleAiWrite(req.body || {}, {
-        readSettings: async () => {
-          const saved = await readAdminSecret("ai");
-          return { apiKey: saved.geminiKey, openrouterKey: saved.openrouterKey, openrouterModel: saved.openrouterModel, provider: saved.provider,
-            // The writing voice, and what the owner asked the helper to remember about how they like things.
-            voice: [saved.voice, ...await require("./shopRules").createShopRules({ db }).notes().catch(() => [])].filter(Boolean).join("\n") };
-        },
-        allow: () => hitLimit(db, "ai-write", req, LIMITS.aiWrite),
-        // A shop run by Colophon needs no pasted key: the platform's helper asks, within the owner's switch and limit.
-        helper: shopHelper,
-        readSells: sellsAnswer,
-        bucket: admin.app().options.storageBucket || `${process.env.GCLOUD_PROJECT || admin.app().options.projectId}.firebasestorage.app`,
-      });
+      const { status, body } = await write(req.body || {}, () => hitLimit(db, "ai-write", req, LIMITS.aiWrite));
       res.status(status).json(body);
     } catch (err) {
       console.error("aiWrite failed:", err?.message || err);
@@ -71,21 +99,12 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
     }
   }
 
-  // On the shared server one Google account reads for every shop, so a shop that typed in another shop's property
-  // could read its figures. There the property and the search site come only from what Connect Google set up
-  // (adminSecrets/googleLink, written by the platform and closed to every browser by firestore.rules).
-  const USE_CONNECT_GOOGLE = { connected: false, code: "use_connect_google", error: "These figures come through Connect Google. Open Settings › Google and connect there." };
   function sharedGoogleOff(res) {
     if (!foldersOn()) return false;
     res.status(200).json(USE_CONNECT_GOOGLE);
     return true;
   }
-  /** The saved Google settings: the shop's own on its own server, Connect Google's on the shared one (null = not connected). */
-  async function googleSettings(field) {
-    if (!foldersOn()) return readAdminSecret("googleAnalytics");
-    const linked = await readAdminSecret("googleLink");
-    return linked && linked[field] ? linked : null;
-  }
+  const googleSettings = googleSettingsFrom(readAdminSecret);
 
   // Overview › Google Analytics figures (admin): the GA4 Data API read with this function's own service account.
   async function handleGa4ReportRequest(req, res) {
@@ -113,15 +132,7 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
     const adminUser = await requireAdmin(req, res);
     if (!adminUser) return;
     try {
-      const saved = await googleSettings("searchConsoleSite");
-      if (!saved) return void res.status(200).json(USE_CONNECT_GOOGLE);
-      const { status, body } = await handleSearchConsole(req.body || {}, {
-        readSettings: async () => saved,
-        allow: () => hitLimit(db, "search-console", req, LIMITS.ga4),
-        credentials: () => metadataCredentials(fetch, SEARCH_CONSOLE_SCOPE),
-        fetchImpl: fetch,
-        projectId: process.env.GCLOUD_PROJECT || admin.app().options.projectId || "",
-      });
+      const { status, body } = await figures(req.body || {}, () => hitLimit(db, "search-console", req, LIMITS.ga4));
       res.status(status).json(body);
     } catch (err) {
       console.error("searchConsole failed:", err?.message || err);
@@ -286,4 +297,4 @@ function adminReportActions({ db, admin, requireAdmin, requireOwner = requireAdm
   };
 }
 
-module.exports = { adminReportActions };
+module.exports = { adminReportActions, searchFigures, aiWriting };

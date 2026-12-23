@@ -10,8 +10,8 @@ import { money } from "../overview/OverviewParts";
 import { shopDate } from "../../../shared/preorder";
 
 export type ReportRow = { title: string; detail?: string; figure?: string; /** A page, or `orders/<id>`. */ open?: string };
-export type ReportNext = { label: string; does: "restock" | "sale" | "orders" | "seo" | "alts" } | { label: string; open: string };
-export type Report = { /** What the coloured tile says it is about (tiles.tsx). */ tone?: "mint" | "apricot" | "sky" | "lilac"; title: string; intro?: string; groups: { heading?: string; rows: ReportRow[] }[]; /** What Copy puts on the clipboard. */ copy?: string; next?: ReportNext[] };
+export type ReportNext = { label: string; does: "restock" | "sale" | "orders" | "seo" | "alts" | "search" } | { label: string; open: string };
+export type Report = { /** What the coloured tile says it is about (tiles.tsx). */ tone?: "mint" | "apricot" | "sky" | "lilac"; title: string; intro?: string; groups: { heading?: string; rows: ReportRow[]; /** Long rows: the group takes the whole width. */ long?: boolean }[]; /** What Copy puts on the clipboard. */ copy?: string; next?: ReportNext[] };
 
 const SHOWN = 12;
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;

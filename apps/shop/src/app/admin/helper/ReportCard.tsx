@@ -5,7 +5,7 @@ import { barsFor } from "./tileRules";
 import { Lead } from "./tiles";
 
 /** A ready-made report in the chat: short lines, the page each opens, and one or two next steps. */
-export function ReportCard({ report, busy, onOpen, onDo }: { report: Report; busy: boolean; onOpen: (place: string) => void; onDo: (does: "restock" | "sale" | "orders" | "seo" | "alts") => void }) {
+export function ReportCard({ report, busy, onOpen, onDo }: { report: Report; busy: boolean; onOpen: (place: string) => void; onDo: (does: "restock" | "sale" | "orders" | "seo" | "alts" | "search") => void }) {
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
   const copy = () => navigator.clipboard.writeText(report.copy!).then(() => setCopied("yes"), () => setCopied("no"));
   // One line with a figure and no heading of its own is what the report is about: it stands large in the coloured tile.
@@ -17,7 +17,7 @@ export function ReportCard({ report, busy, onOpen, onDo }: { report: Report; bus
       {!!groups.length && <div className="hb-tiles">{groups.map((group, g) => {
         const bars = group.rows.every((r) => r.figure && !r.detail) ? barsFor(group.rows.map((r) => r.figure!)) : null;
         return (
-        <section key={g} data-size={groups.length === 1 ? "long" : "wide"} data-tone={report.tone || "mint"}>
+        <section key={g} data-size={groups.length === 1 || groups.some((g) => g.long) ? "long" : "wide"} data-tone={report.tone || "mint"}>
           {group.heading && <h4>{group.heading}</h4>}
           <ul>
             {group.rows.map((row, i) => {

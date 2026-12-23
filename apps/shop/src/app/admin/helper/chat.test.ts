@@ -110,7 +110,7 @@ describe("the helper's conversation", () => {
     ask.mockResolvedValueOnce({ change });
     await improveSeo();
     expect(ask).toHaveBeenCalledTimes(1);
-    expect(ask).toHaveBeenCalledWith({ op: "propose", request: { action: "search.words", items: [{ kind: "product", id: "a", description: metaDescription }] } });
+    expect(ask).toHaveBeenCalledWith({ op: "propose", request: { action: "search.words", items: [{ kind: "product", id: "a", description: metaDescription }] }, routine: "search-look" });
     expect(last()).toMatchObject({ change, report: { title: "1 of 2 pages ready for Google" } });
     await improveSeo();
     expect(ai).toHaveBeenCalledTimes(1);

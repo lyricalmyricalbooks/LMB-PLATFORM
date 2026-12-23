@@ -56,5 +56,24 @@ async function words(ctx, request) {
   return { lines: lines.filter((l) => !same(l.from ?? "", l.to)) };
 }
 
+/** "Put the old words back" on some pages of an earlier change, where the words it wrote are still there. */
+async function back(ctx, request) {
+  const id = text(request.changeId, 128);
+  const { exists, data: change } = isId(id) ? await ctx.read(`helperChanges/${id}`) : {};
+  if (!exists || change.action !== "search.words" || !["done", "partly"].includes(change.status)) refuse("That change isn't there any more.");
+  const wanted = new Set(Array.isArray(request.pages) ? request.pages : []);
+  const lines = [];
+  for (const [i, line] of change.lines.entries()) {
+    if (!wanted.has(line.key?.slice(0, line.key.lastIndexOf(":"))) || (change.applied && !change.applied.includes(i))) continue;
+    const { data } = await ctx.read(line.path);
+    if (same(getAt(data, line.at) ?? "", line.to)) lines.push({ ...line, from: line.to, to: line.from ?? "", edited: undefined });
+  }
+  if (!lines.length) refuse("Those words have been changed since, so there's nothing to put back.");
+  return { lines: lines.map(({ edited, ...line }) => line) };
+}
+
 const pages = (plan) => new Set(plan.lines.map((l) => l.key.slice(0, l.key.lastIndexOf(":")))).size;
-module.exports = { actions: { "search.words": { kind: "words", pick: true, log: "catalog", plan: words, summary: (p) => `Change what Google shows for ${plural(pages(p), "page")}` } } };
+module.exports = { actions: {
+  "search.words": { kind: "words", pick: true, log: "catalog", plan: words, summary: (p) => `Change what Google shows for ${plural(pages(p), "page")}` },
+  "search.back": { kind: "words", log: "catalog", plan: back, summary: (p) => `Put back the old Google words of ${plural(pages(p), "page")}` },
+} };

@@ -2239,6 +2239,7 @@ if (new URLSearchParams(location.search).get("page") === "search-check") {
       totals: { current: { clicks: 148, impressions: 4120, ctr: 3.6, position: 8.2 }, previous: { clicks: 117, impressions: 3300, ctr: 3.5, position: 9 } },
       queries: [row("handmade stoneware mug", 540, 38), row("pottery halifax", 410, 31), row("pottery class halifax", 290, 22), row("linen napkins canada", 210, 14), row("nesting bowls", 180, 6), row("beeswax pillar candle", 150, 11),
         row("speckled dinner plates", 140, 5), row("pottery shop near me", 120, 4), row("moss green mug", 96, 9), row("gift for a tea drinker", 80, 2), row("stoneware bowls canada", 71, 1), row("how is a mug made", 66, 0)],
+      inAnswers: { totals: { clicks: 9, impressions: 210 }, pages: [] },
       pages: [row("https://shop.example/", 900, 60, 4), row("https://shop.example/books/nesting-bowls", 620, 4), row("https://shop.example/books/linen-napkins", 410, 3), row("https://shop.example/page/stockists", 180, 1), row("https://shop.example/books/moss-mug", 400, 30)],
     } };
   api.getSettings = async () => ({ ...shop.settings, ...(q.get("ai") === "off" ? { aiCrawlers: false } : {}) });
@@ -2474,6 +2475,7 @@ let helperShown = false;
       if (body.op === "ruleAdd") return { rules: [rule("r1", "Never put Gift set on sale")] };
       if (body.op === "ruleRemove") return { rules: [] };
       if (body.op === "routines" || body.op === "routineSet") return { routines: { email: false, jobs: [
+        { id: "search-look", title: "Write better words for Google, once a week", level: "ask" as const, yeses: 4, needed: 10, mayDo: false },
         { id: "search-words", title: "Fill in missing search words", level: "do" as const, yeses: 12, needed: 10, mayDo: true },
         { id: "slow-stock", title: "Put products that aren't selling on sale", level: "ask" as const, yeses: 3, needed: 10, mayDo: false },
       ] } };
@@ -2487,6 +2489,11 @@ let helperShown = false;
         { id: "below-cost", title: "Studio mug sells for less than it cost", why: "It sells for $25.60 and cost you $27.", prepare: {}, prepareLabel: "See ending the sale" },
         { id: "goal-1-w2", title: "Clear out the tea towels", why: "31 left of 42, behind where it should be. 23 days to go.", prepare: { action: "sale.start" }, prepareLabel: "See a 30% sale" },
         { id: "result-1", title: "The sale on Fig leaf candle: 14 sold, against 5 before", why: "Two weeks each side. $246.40 came in, against $110.", done: true },
+      ] };
+      if (body.op === "notices" && sample === "search") return { items: [
+        { id: "search-result-1", title: "New Google words on 4 pages: opened 61 times, against 38 before", why: "Four weeks each side, from Google. The new words are staying.", done: true },
+        { id: "search-result-2", title: "New Google words for Linen napkins: opened 9 times, against 22 before", why: "Four weeks each side, from Google. It did better with the old words, though the season can play a part.", prepare: { action: "search.back" }, prepareLabel: "Put the old words back" },
+        { id: "search-2026-12-21", title: "5 things to do for Google", why: "Your home page still has its starting words on Google.", report: "search" as const, prepareLabel: "See them" },
       ] };
       if (body.op === "notices") return { items: [
         { id: "orders", title: "2 orders to ship", why: "The oldest is from yesterday.", tab: "orders" },
@@ -2609,7 +2616,17 @@ let helperShown = false;
       helperData.settings = async () => searchShop.settings;
       helperData.photoSchema = async () => ({ sectionFields: () => [], blockFields: () => [], blocksKey: () => "items" });
       helperData.places = async () => ({ collections: searchShop.settings.collections, services: searchShop.services, events: searchShop.events });
-      helperData.searched = async () => [{ key: "https://shop.example/books/nesting-bowls", clicks: 4, impressions: 620, ctr: 0.0065, position: 7 }];
+      const seen = (path: string, clicks: number, impressions: number, position = 7) => ({ key: `https://shop.example/${path}`, clicks, impressions, ctr: (clicks / impressions) * 100, position });
+      helperData.searched = async () => [seen("books/nesting-bowls", 4, 620)];
+      // "What should I do for Google this week?" and "Why am I not on Google?"; `&searched=off` before Google is connected.
+      const off = new URLSearchParams(location.search).get("searched") === "off";
+      helperData.siteUrl = () => "https://shop.example";
+      helperData.google = async () => (off ? { connected: false, code: "use_connect_google" } : { connected: true, report: {
+        totals: { current: { clicks: 148, impressions: 4120, ctr: 3.6, position: 8.2 }, previous: { clicks: 117, impressions: 3300, ctr: 3.5, position: 9 } },
+        queries: [{ key: "handmade tea mug", clicks: 6, impressions: 540, ctr: 1.1, position: 8 }], pages: [seen("books/nesting-bowls", 4, 620), seen("books/speckled-plates", 6, 160)], pagesBefore: [seen("books/speckled-plates", 31, 240)],
+        inAnswers: { totals: { clicks: 9, impressions: 210 }, pages: [] },
+      } });
+      helperData.inspect = async (urls) => (off ? { connected: false, code: "use_connect_google" } : { connected: true, results: urls.map((url, i) => ({ url, verdict: i % 3 === 2 ? "NEUTRAL" as const : "PASS" as const, coverageState: i % 2 ? "URL is unknown to Google" : "Crawled - currently not indexed" })) });
     }
     helperData.reorder = async () => { const { buildReorder } = await import("../app/admin/reorderList"); return buildReorder({ stockroom: null, shopBooks: await helperData.books(), paidOrders: await helperData.orders(), shopThreshold: 5 }); };
     helperData.reorderTab = () => "reorder";

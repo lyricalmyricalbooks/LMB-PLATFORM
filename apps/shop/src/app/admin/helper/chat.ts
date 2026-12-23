@@ -10,6 +10,8 @@ import { matchLines, stockChoices, type StockChoice, type StockLine } from "./sl
 import type { HelpEntry } from "../helpAnswers";
 import { ordersReport, priceListCsv, restockReport, salePlan, weekReport, type Report } from "./reports";
 import type { SiteEdit } from "../studio/helperEdits";
+import { searchWeekReport, whyNotReport } from "./searchReports";
+import { indexPages } from "../googleIndex";
 import { SEARCH_WORDS_CHANGED, seoItem, seoKey, seoPlan, seoReport } from "./seo";
 
 // One conversation, shared by the Helper tab and the pop-up. It is kept in this browser tab, over reloads. Words go to
@@ -381,14 +383,16 @@ export function readSlip(file: File) {
   });
 }
 
-export type ReportKind = "restock" | "orders" | "week";
-const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?" };
+export type ReportKind = "restock" | "orders" | "week" | "search" | "whyNot";
+const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?", search: "What should I do for Google this week?", whyNot: "Why am I not on Google?" };
 /** Words that plainly ask for a ready-made report. Anything more particular goes to the helper itself. */
 export function reportFor(words: string): ReportKind | "sale" | "seo" | "alts" | null {
   const said = words.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
   if (/^(what (should|do) i (need to )?(restock|reorder|order more of)|(show me |make |make me )?(a |the |my )?(restock|reorder) list|whats (running|getting) low|what is (running|getting) low)$/.test(said)) return "restock";
   if (/^(which|what) orders need (me|attention|sending)$|^(show me )?orders that need me$/.test(said)) return "orders";
   if (/^how was (my|last|the) week$|^(show me )?(my |the )?weekly (note|report|summary)$/.test(said)) return "week";
+  if (/^(what should i do for google( this week)?|how am i doing on google|(show me )?(my )?weekly (look at google|google look))$/.test(said)) return "search";
+  if (/^(why|am|is|are|cant|does)\b.*\bgoogle$/.test(said) && !/\b(ads?|analytics|calendar|reviews?|sign|pay|shopping|maps?|drive|mail)\b/.test(said)) return "whyNot";
   if (/^(improve|fix|check|optimi[sz]e|do) (my |the |our )?(seo|google search|search words)$|^(help me )?(get|be) (found|seen) on google$|^how do i get found on google$/.test(said)) return "seo";
   if (/^(describe|write descriptions for|add descriptions to) (all )?(my |the |our )?(photos|pictures|images)$/.test(said)) return "alts";
   if (/^(plan|plan me|suggest) a sale( for me)?$|^what should i put on sale$/.test(said)) return "sale";
@@ -400,6 +404,15 @@ export function showReport(kind: ReportKind, asked = REPORT_ASKS[kind]) {
   return job({ text: asked }, async () => {
     if (kind === "orders") return { report: ordersReport(await helperData.orders()) };
     if (kind === "restock") return { report: restockReport(await helperData.reorder(), { reorderTab: helperData.reorderTab() }) };
+    if (kind === "search") {
+      const [books, pages, settings, answer] = await Promise.all([helperData.books(), helperData.pages(), helperData.settings(), helperData.google()]);
+      return { report: searchWeekReport({ books, pages, settings, places: await helperData.places(settings) }, answer) };
+    }
+    if (kind === "whyNot") {
+      const [books, settings] = await Promise.all([helperData.books(), helperData.settings()]);
+      const pages = indexPages(books, helperData.siteUrl()).slice(0, 12);
+      return { report: whyNotReport({ closed: settings?.design?.showUnderConstruction === true, pages, answer: await helperData.inspect(pages.map((p) => p.url)), hidden: books.filter((b) => b.status === "published" && b.seoNoindex === true).map((b) => ({ id: b.id, title: String(b.title || "Untitled") })) }) };
+    }
     const [orders, books, reorder] = await Promise.all([helperData.orders(), helperData.books(), helperData.reorder()]);
     return { report: weekReport({ orders, books, reorder }) };
   });
@@ -443,7 +456,7 @@ export function improveSeo(asked = "Get found on Google") {
     if (!items.length) return firstError ? { text: `I couldn't write any words just now. ${messageOf(firstError)}`, report } : { text: "I couldn't write anything better than what's there, so I left it alone.", report };
     const order = plan.picks.map(seoKey);
     items.sort((a, b) => order.indexOf(seoKey(a)) - order.indexOf(seoKey(b)));
-    const reply = await shopActionsApi.call({ op: "propose", request: { action: "search.words", items } });
+    const reply = await shopActionsApi.call({ op: "propose", request: { action: "search.words", items }, routine: "search-look" });
     const seen = plan.picks.filter((p) => p.seen && items.some((i) => seoKey(i) === seoKey(p))).length;
     return { text: `I wrote new Google words for ${items.length === 1 ? SEO_NOUN[items[0].kind] : `${items.length} pages`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}.`, change: reply.change, report };
   });

@@ -4,7 +4,7 @@ import { inventoryApi } from "../inventoryApi";
 import { auth } from "../../../lib/firebase";
 import { uploadBookPhoto } from "../bookPhotoUpload";
 import { messagesData } from "../messagesApi";
-import { hasStockroom } from "../../../lib/shopProfile";
+import { hasStockroom, shopProfile } from "../../../lib/shopProfile";
 import { SHOP_CURRENCY } from "../moneySign";
 import { blankBill, saveBill } from "../stockroom/bills";
 import { saveTaxCenter } from "../stockroom/saveTaxCenter";
@@ -12,7 +12,7 @@ import { getOrdersCached } from "../ordersCache";
 import { lowStockThreshold } from "../inventoryInsights";
 import { buildReorder, type ReorderRow } from "../reorderList";
 import { stockroomApi } from "../stockroom/stockroomData";
-import { googleAnalyticsApi, type SearchRow } from "../googleAnalytics";
+import { googleAnalyticsApi, type SearchConsoleAnswer, type SearchRow } from "../googleAnalytics";
 import { searchedRange } from "../searchedWords";
 import { REORDER_TAB } from "../combined";
 import { readSearchPlaces } from "../searchPlaces";
@@ -32,6 +32,11 @@ export const helperData = {
   places: (settings: any) => readSearchPlaces(settings),
   /** The pages Google showed in the last 28 days, or null when Google isn't connected or can't answer: the rest of the check still stands. */
   searched: (): Promise<SearchRow[] | null> => googleAnalyticsApi.searchConsoleReport(searchedRange(28)).then((a) => (a.connected && a.report ? a.report.pages : null), () => null),
+  /** Everything Google says about the last 28 days against the 28 before, or null when it can't be reached. */
+  google: (): Promise<SearchConsoleAnswer | null> => googleAnalyticsApi.searchConsoleReport(searchedRange(28)).catch(() => null),
+  /** Whether Google lists each of these pages; the answer says why when it can't tell. */
+  inspect: (urls: string[]): Promise<SearchConsoleAnswer | null> => googleAnalyticsApi.searchConsoleInspect(urls).catch(() => ({ connected: false, code: "unavailable" })),
+  siteUrl: () => shopProfile.siteUrl,
   /** What is running out, worked out as the Reorder list does. A stockroom that can't be read is a failure, not an empty list. */
   async reorder(): Promise<ReorderRow[]> {
     const [stockroom, shopBooks, orders, setting] = await Promise.all([hasStockroom() ? stockroomApi.load() : null, helperData.books(), helperData.orders(), inventoryApi.lowStockSetting()]);

@@ -863,6 +863,7 @@ export function Dashboard() {
       void goTo("settings").then((went) => { if (went) { setStudioLocation({ leftTab: part as "pages", key: Date.now() }); setSettingsTab("designer"); } });
       return;
     }
+    if (place === "searchCheck/searched") { void goTo("searchCheck").then((went) => { if (went) openSubTab("search-words", "searchCheck"); }); return; }
     if (place === "studio/helper") {
       void import("./helper/chat").then((chat) => { chat.askInStudio(); return goTo("settings"); }).then((went) => { if (went) { setStudioLocation({ helper: true, key: Date.now() }); setSettingsTab("designer"); } });
       return;

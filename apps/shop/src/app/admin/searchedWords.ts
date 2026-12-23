@@ -1,7 +1,7 @@
 // Marketing › Search › What people searched (Julian's pick, 22 December 2026): turns Google Search Console's rows
 // (functions/searchConsole.js op "report") into the shop's own page names, and picks the pages Google shows often that
 // hardly anyone opens. Pure, so the rules are tested without Google.
-import type { Ga4Range, SearchRow, SearchTotals } from "./googleAnalytics";
+import type { SearchRow, SearchTotals } from "./googleAnalytics";
 
 export const SEARCHED_PERIODS = [
   { days: 7, label: "Last 7 days", before: "the 7 days before" },

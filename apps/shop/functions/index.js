@@ -2081,7 +2081,14 @@ const shopActions = require("./shopActions").createShopActions({ db, deleted: ()
 // Jobs of several of those changes, each on its day (shopJobs.js). unpaidPaymentSweep makes the due steps.
 const shopJobs = require("./shopJobs").createShopJobs({ db, actions: shopActions });
 const shopRules = require("./shopRules").createShopRules({ db });
-const shopRoutines = require("./shopRoutines").createShopRoutines({ db, actions: shopActions, notices: () => require("./shopNotices").createShopNotices({ db }).list() });
+// Its weekly look at Google (searchLook.js), and the words it may write on its own once the owner lets it.
+const searchLook = require("./searchLook").createSearchLook({
+  db, figures: require("./adminReports").searchFigures({ admin, readAdminSecret }),
+  // The same spending limit as the admin's own writing buttons.
+  write: async (body) => ((await require("./spendingGate").allowOne(db, "ai-writing")).allowed
+    ? require("./adminReports").aiWriting({ db, admin, readAdminSecret, shopHelper, sellsAnswer: () => shopSellsAnswer() })(body) : { status: 429, body: {} }),
+});
+const shopRoutines = require("./shopRoutines").createShopRoutines({ db, actions: shopActions, notices: () => require("./shopNotices").createShopNotices({ db }).list(), writers: { "search-look": searchLook.words } });
 const shopApprovals = require("./shopApprovals").createShopApprovals({ db });
 const helperOn = async () => { const status = shopHelper && await shopHelper.status(); return !!(status?.available && status.on); };
 async function handleShopActions(req, res) {
@@ -5882,6 +5889,7 @@ exports.unpaidPaymentSweep = onSchedule(
     // The helper's daily round (shopRoutines.js): from 9am, shop time.
     try {
       if (Number(new Intl.DateTimeFormat("en-CA", { timeZone: require("./shared/shopTimeZone").shopTimeZone(), hour: "2-digit", hour12: false }).format(new Date())) >= 9 && await helperOn()) {
+        await searchLook.look().catch((err) => console.error("unpaidPaymentSweep: weekly look at Google failed:", err.message));
         await shopRoutines.run(
           ({ subject, html }) => sendEmail({ to: ADMIN_TO(), kind: "helper-routine", subject, html, secret: RESEND_API_KEY.value() }),
           { link: siteLink("/admin#helper"), shopName: shopConfig.senderName },
