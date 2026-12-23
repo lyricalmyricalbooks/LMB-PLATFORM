@@ -23,7 +23,9 @@ export const EMAIL_MOMENTS: Array<{ title: string; emails: EmailLine[] }> = [
     { id: "order_picked_up", label: "Picked up", when: "When they collect it" },
   ] },
   { title: "Afterwards", emails: [
+    { id: "first_hello", label: "Hello after a first order", when: "2 days after their first order" },
     { id: "review_request", label: "Ask for a review", when: "14 days after it ships" },
+    { id: "missed_you", label: "We've missed you", when: "Once, after 3 months without an order" },
     { id: "order_refunded", label: "Refunded", when: "When you give money back" },
     { id: "order_cancelled", label: "Cancelled", when: "When an order is cancelled" },
     { id: "request_received", label: "Return or cancel request", when: "When they ask for one" },
@@ -38,9 +40,16 @@ export const EMAIL_MOMENTS: Array<{ title: string; emails: EmailLine[] }> = [
 const ALL = EMAIL_MOMENTS.flatMap((m) => m.emails);
 export const emailLine = (id: string): EmailLine => ALL.find((e) => e.id === id) || { id: id as TemplateId, label: id.replace(/_/g, " "), when: "" };
 
+/** The waits an owner can pick for the two emails that bring people back (functions/bringBack.js takes no others). */
+export const HELLO_WAITS = [{ value: 1, label: "1 day" }, { value: 2, label: "2 days" }, { value: 7, label: "1 week" }];
+export const MISSED_WAITS = [{ value: 60, label: "2 months" }, { value: 90, label: "3 months" }, { value: 180, label: "6 months" }];
+export const pickLabel = (options: { value: number; label: string }[], value: number | undefined, usual: number) => (options.find((o) => o.value === value) || options.find((o) => o.value === usual)!).label;
+
 const DELAY_WORDS: Record<number, string> = { 3: "3 hours", 24: "1 day", 72: "3 days" };
 /** The line under an email's name, with the owner's own timing where it has one. */
-export function whenLine(id: string, saved: { delayHours?: number; delayDays?: number } = {}): string {
+export function whenLine(id: string, saved: { delayHours?: number; delayDays?: number; afterDays?: number } = {}): string {
+  if (id === "first_hello") return `${pickLabel(HELLO_WAITS, saved.delayDays, 2)} after their first order`;
+  if (id === "missed_you") return `Once, after ${pickLabel(MISSED_WAITS, saved.afterDays, 90)} without an order`;
   if (id === "still_thinking") return `${DELAY_WORDS[saved.delayHours || 24] || "1 day"} after they looked at something`;
   if (id === "review_request") { const days = Number(saved.delayDays) || 14; return `${days} ${days === 1 ? "day" : "days"} after it ships`; }
   return emailLine(id).when;
@@ -56,8 +65,15 @@ const TOKEN_LABELS: Record<string, string> = {
   shop_url: "Shop link", shop_name: "Shop name",
 };
 export function tokenLabel(name: string, templateId?: string): string {
+  if (name === "items_table" && templateId === "first_hello") return "What they bought, with its photo";
+  if (name === "items_table" && templateId === "missed_you") return "Your three newest products";
   if (name === "items_table") return templateId === "still_thinking" ? "The product, with its photo and price" : "The order, with photos and prices";
   return TOKEN_LABELS[name] || name.replace(/_/g, " ");
 }
 /** Swaps the codes in a check's sentence for the words on the page. */
 export const plainTokens = (text: string, templateId?: string) => text.replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (all, name: string) => (name in TOKEN_LABELS || name === "items_table" ? `“${tokenLabel(name, templateId)}”` : all));
+
+/** "Change the words" on another page: the email Settings › Emails opens with, and the page its Back button returns to. */
+let nextEmail: { id: TemplateId; back: { label: string; hash: string } } | null = null;
+export const openEmailNext = (id: TemplateId, back: { label: string; hash: string }) => { nextEmail = { id, back }; };
+export function takeNextEmail() { const next = nextEmail; nextEmail = null; return next; }

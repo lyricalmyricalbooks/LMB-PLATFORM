@@ -32,6 +32,18 @@ export const DEFAULT_WORDS = Object.freeze({
     "buttonText": "Look again",
     "off": true
   },
+  "first_hello": {
+    "subject": "Thank you for your first order, {{customer_name}}",
+    "body": "It means a lot to have you with us. Here's what you chose, if you'd like another look at it.\n\n{{items_table}}",
+    "buttonText": "Take another look",
+    "off": true
+  },
+  "missed_you": {
+    "subject": "It's been a while, {{customer_name}}",
+    "body": "We'd love to see you again. Here's what's newest in the shop.\n\n{{items_table}}",
+    "buttonText": "See what's new",
+    "off": true
+  },
   "order_confirmation": {
     "subject": "Order confirmed: {{order_id}}",
     "body": "Hi {{customer_name}},\n\nThank you for your purchase! We've received your order and are preparing it for shipment. We will send you another email when it has shipped.",
@@ -172,6 +184,8 @@ const ROWS = [
   ["newsletter", "Newsletter", "customers", "The shop sends its newsletter", "shopper", { kinds: ["newsletter"] }],
   ["abandoned-cart", "Left something in your bag", "customers", "A shopper leaves without paying", "shopper", { template: "abandoned_cart", kinds: ["abandoned-cart"] }],
   ["still-thinking", "Still on your mind?", "customers", "A subscriber looks at a product and doesn't buy, once the shop turns it on", "shopper", { template: "still_thinking", kinds: ["still-thinking"] }],
+  ["first-hello", "Thank you for your first order", "customers", "A few days after a subscriber's first order, once the shop turns it on", "shopper", { template: "first_hello", kinds: ["first-hello"] }],
+  ["missed-you", "We've missed you", "customers", "Once, after a subscriber hasn't ordered for a while, once the shop turns it on", "shopper", { template: "missed_you", kinds: ["missed-you"] }],
   ["back-in-stock", "Back in stock", "customers", "A product a shopper waited for comes back", "shopper", { kinds: ["back-in-stock"] }],
 
   ["new-order", "New order", "team", "A shopper pays, or orders to pay later", "team", { alert: "newOrder", kinds: ["shop-new-order", "shop-pending-order"] }],

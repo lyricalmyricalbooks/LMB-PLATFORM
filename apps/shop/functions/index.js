@@ -36,7 +36,7 @@ const onDocumentWritten = shopEntry.trigger(firestoreTriggers.onDocumentWritten)
 const onRequest = shopEntry.request(require("firebase-functions/v2/https").onRequest);
 const crypto = require("crypto");
 const { browserRequestHandler } = require("./appCheck");
-const { risoButton, risoLayout, placeItemsTable } = require("./emailTheme");
+const { risoButton, risoLayout, emailHeadline, placeItemsTable } = require("./emailTheme");
 // Stripe, nodemailer and Resend load on first use, so the many functions that never pay or mail start faster.
 // `new Stripe(key)` / `new Resend(key)` work unchanged (a constructor that returns an object hands that object back).
 // The platform's walkthrough (LMB-PLATFORM demo/practicePay.js) runs the shop on the emulators with a practice card
@@ -98,6 +98,7 @@ const { findByEmail: findByEmailData, neverPaid, redactedOrderFields, redactedOp
 const { optOutId, unsubscribeToken, tokenMatches, purposeToken, purposeTokenMatches, footerAddress, normEmail: normMarketingEmail } = require("./marketingOptOut");
 const { runReviewRequests, REVIEW_REQUEST_TEMPLATE } = require("./reviewRequests");
 const { runStillThinking, stillThinkingActions, STILL_THINKING_TEMPLATE } = require("./stillThinking");
+const { runBringBack, noteCameBack, bringBackActions, FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE } = require("./bringBack");
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
 const { encodeAcquisition } = require("./acquisition");
@@ -2229,6 +2230,12 @@ const { handlePaymentLink, handleCustomerAddOn } = paymentLinkActions({ db, requ
 const { handleInvoicePay, handleInvoicePayOpen } = require("./invoicePay").invoicePayActions({
   db, requireAdmin, payments, shopTestMode: () => shopTestMode(), hitLimit, LIMITS, siteLink, shopName: () => shopConfig.senderName,
 });
+// A maker's private page (makerPages.js): their sales, what the shop owes them and what it paid, behind a secret link.
+const { handleMakerPages, handleMakerPageView } = require("./makerPages").makerPageActions({
+  db, requireOwner, hitLimit, LIMITS, siteLink, currency: () => shopCurrency(),
+  shopName: async () => pressName((await db.collection("settings").doc("website").get()).data(), shopConfig.senderName),
+  readCatalogue: () => require("./inventoryLinkStore").readMakerCatalogue(), readRecords: ids => require("./inventoryLinkStore").readMakerRecords(ids),
+});
 // Sales tax on something done or held at the shop (a service, an event's tickets): the shop's own rate for where it
 // is, from Settings › Sales tax. Null when the shop collects none.
 async function serviceTax() {
@@ -2603,6 +2610,9 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   givingAdmin: (req, res) => givingDesk.handleAdmin(req, res),
   membershipsAdmin: (req, res) => membershipDesk.handleAdmin(req, res),
   invoicePayOpen: handleInvoicePayOpen,
+  ...bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId }),
+  makerPages: handleMakerPages,
+  makerPageView: handleMakerPageView,
   addToOrder: handleCustomerAddOn,
   privacyRequest: handlePrivacyRequest,
   myDataExport: handleMyData,
@@ -3648,6 +3658,9 @@ const DEFAULT_NOTIFICATIONS = {
   review_request: REVIEW_REQUEST_TEMPLATE,
   // Off by default too: one email about the last product a subscriber looked at (functions/stillThinking.js).
   still_thinking: STILL_THINKING_TEMPLATE,
+  // Marketing › Bring people back, both off by default (functions/bringBack.js).
+  first_hello: FIRST_HELLO_TEMPLATE,
+  missed_you: MISSED_YOU_TEMPLATE,
   brand: {
     logoUrl: "",
     brandColor: "#a9e8c6",
@@ -4006,7 +4019,7 @@ function getTrackingUrl(carrier, trackingNum, customUrl) {
 
 // `language` "fr" sends the French words (emailFrench.js, code plan 25.9) where the email has them. `transform`
 // rewrites the body that is sent (both languages), for example to drop tracking lines when there is no tracking number.
-function compileEmailTemplate(templateId, settings, vars, additionalSection, { language = "en", transform = null } = {}) {
+function compileEmailTemplate(templateId, settings, vars, additionalSection, { language = "en", transform = null, headline = false } = {}) {
   const brand = settings.brand || {};
   // {{shop_name}} is known to every email; a caller's own value wins.
   const shopName = String(settings.shopName || shopConfig.senderName || "");
@@ -4025,6 +4038,9 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
   if (transform) body = transform(body);
   let buttonText = template.buttonText !== undefined ? template.buttonText : fallback.buttonText;
   let signoff = template.signoff || fallback.signoff;
+
+  // With no name to fill in, "Thank you, {{customer_name}}" loses its comma too.
+  if (vars.customer_name === "") [subject, body] = [subject, body].map(text => String(text).replace(/\s*,?\s*\{\{\s*customer_name\s*\}\}/g, ""));
 
   // Replace placeholders in subject and body
   // Values are shopper-controlled (names, messages, statuses): HTML-escaped in the
@@ -4055,8 +4071,10 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
   const itemsTableHtml = placed.after;
   const signoffHtml = signoff.replace(/\n/g, "<br/>");
 
+  // Emails that bring people back open with their subject as a headline (admin preview: customerEmail.ts).
+  const headlineHtml = headline ? emailHeadline(escapeHtml(subject)) : "";
   const html = risoLayout(`
-    <p style="margin-top:0;">${finalBody}</p>
+    ${headlineHtml}<p style="margin-top:0;">${finalBody}</p>
     ${ctaButtonHtml}
     ${itemsTableHtml}
     ${additionalSection || ""}
@@ -4301,6 +4319,10 @@ async function handleOrderUpdated(event) {
       } catch (err) {
         console.error(`Could not handle tell-a-friend for ${orderId}:`, err);
       }
+    }
+    // Marketing › Bring people back: an order soon after one of its emails counts as "bought again" (bringBack.js).
+    if (becamePaid) {
+      await noteCameBack({ db, email: after.customer.email, order: after, optOutId }).catch(err => console.warn(`Could not note a returning customer for ${orderId}:`, err.message));
     }
     if (becamePaid && (after.items || []).some(item => item && item.giftCard === true)) {
       try {
@@ -5941,6 +5963,19 @@ exports.unpaidPaymentSweep = onSchedule(
         if (result.sent || result.skipped) console.log("unpaidPaymentSweep: still thinking", result);
       }
     } catch (err) { console.error("unpaidPaymentSweep: still thinking emails failed:", err.message); }
+
+    // "Thank you for your first order" and "It's been a while", each when switched on (own try/catch).
+    try {
+      const notificationSettings = await loadNotificationSettings();
+      if (notificationSettings.first_hello?.enabled === true || notificationSettings.missed_you?.enabled === true) {
+        const result = await runBringBack({
+          db, notificationSettings, compileEmailTemplate, siteLink, escapeHtml, optOutId, footerAddress,
+          sign: shopSign, language: emailFrench.shopLanguage, unsubscribeUrl: await newsletterUnsubscribeLink(),
+          sendEmail: message => sendEmail({ ...message, secret: resendSecretValue() }),
+        });
+        if (result.sent || result.skipped) console.log("unpaidPaymentSweep: bring people back", result);
+      }
+    } catch (err) { console.error("unpaidPaymentSweep: bring people back emails failed:", err.message); }
 
     // Payment link reminders two days before a link closes (plan 21.5; own try/catch).
     try {
