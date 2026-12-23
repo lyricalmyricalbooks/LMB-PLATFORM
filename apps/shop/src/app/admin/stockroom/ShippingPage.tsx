@@ -6,7 +6,7 @@ import { fmt } from "@stockroom/money.js";
 
 import { adminApi } from "../api";
 import { InkButton, SecondaryButton, StatusBadge } from "../riso/components";
-import { Board, BoardTile, ListCard, PartBar, Photo } from "../riso/board";
+import { Board, BoardTile, ListCard, PartBar, Photo, longWord } from "../riso/board";
 import { usePhotoFinder } from "../productPhotos";
 import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
@@ -57,7 +57,7 @@ export function ShippingBoard({ view: base }: { view: ShippingView }) {
         {next ? (
           <BoardTile title={next.late ? "Post this one first" : "Next to post"} tone={next.late ? "apricot" : "sky"} aside={`Waiting ${ago(next.days)}`}
             media={photoOf({ title: next.titles[0] }) ? <Photo src={photoOf({ title: next.titles[0] })} name={next.titles[0]} /> : undefined}>
-            <p className="rp-btile-big" data-size="name">{next.customer}</p>
+            <p className="rp-btile-big" data-size="name" data-long={longWord(next.customer)}>{next.customer}</p>
             <p className="rp-btile-line">{contents(next)}</p>
             <p className="rp-btile-note">{[next.num ? hash(next.num) : "", next.destination].filter(Boolean).join(", ")}</p>
             {next.shopOrderId && <div className="rp-btile-foot"><InkButton onClick={() => setLabelFor(next)}>Buy this label</InkButton></div>}
@@ -77,7 +77,7 @@ export function ShippingBoard({ view: base }: { view: ShippingView }) {
         )}
         <BoardTile title="Lost on postage" phone={view.losses.length > 0}>
           {view.losses.length ? <>
-            <p className="rp-btile-big" data-size="name">{fmt(view.lossTotal, SHOP_CURRENCY)}</p>
+            <p className="rp-btile-big" data-size="money">{fmt(view.lossTotal, SHOP_CURRENCY)}</p>
             <p className="rp-btile-note">more than customers paid, in the last {LOSS_WITHIN_DAYS} days</p>
             <ul className="ls-losses" aria-label="Parcels that cost more to post than was paid">{[...view.losses].sort((a, b) => b.gap - a.gap).slice(0, 3).map((l) => (
               <li key={l.num}><span>{hash(l.num)}{l.destination ? <small>{l.destination}</small> : null}</span><b>{fmt(l.gap, SHOP_CURRENCY)}</b></li>

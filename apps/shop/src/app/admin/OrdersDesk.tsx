@@ -22,7 +22,7 @@ import { labelBatchOf } from "./batchLabels";
 import { BatchLabelsDialog } from "./BatchLabelsDialog";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { MoreMenu } from "./riso/calm";
-import { Bars, Board, BoardTile, FilterTabs, ListCard, Photo, PhotoStack, StepTrack, TileList, TileRow } from "./riso/board";
+import { Bars, Board, BoardTile, FilterTabs, ListCard, Photo, PhotoStack, StepTrack, TileList, TileRow, longWord } from "./riso/board";
 import { nextUp, onTheWay, orderContents, orderProgress, ordersByDay } from "./orderBoard";
 import { useShopSells, useShopWords } from "./shopWords";
 import { sellsBooks } from "../../shared/shopSells";
@@ -264,7 +264,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
       {next ? (
         <BoardTile title={next.title} aside={next.waited} tone="apricot"
           media={<>{photosOf(next.order).slice(0, 2).map((p: any, i: number) => <Photo key={i} {...p} />)}</>}>
-          <p className="rp-btile-big" data-size="name">{next.order.customer?.name || "No name"}</p>
+          <p className="rp-btile-big" data-size="name" data-long={longWord(next.order.customer?.name || "")}>{next.order.customer?.name || "No name"}</p>
           <p className="rp-btile-line">{[orderContents(next.order), shipsTo(next.order)].filter(Boolean).join(", to ").replace(", to Pickup", ", to pick up")}</p>
           <div className="rp-btile-foot">
             <PrimaryButton onClick={() => openOrder(next.order.id)}>{next.button}</PrimaryButton>{tools}

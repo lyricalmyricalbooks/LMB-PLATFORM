@@ -277,7 +277,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states }: { 
             <PhotoStack items={onShelves.map((t) => ({ src: photoOf(t), name: t.title }))} />
           </BoardTile>
           <BoardTile title="Settled this year">
-            <p className="rp-btile-big" data-size="name">{moneyText(summary.settledThisYear) || "Nothing yet"}</p>
+            <p className="rp-btile-big" data-size="money">{moneyText(summary.settledThisYear) || "Nothing yet"}</p>
             {summary.settledCount > 0 && <p className="rp-btile-note">{summary.settledCount === 1 ? "1 invoice paid" : `${summary.settledCount} invoices paid`}</p>}
           </BoardTile>
         </Board>

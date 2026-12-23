@@ -161,13 +161,13 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
                     <p className="rp-btile-note">A thank-you note or a small code after a first order brings more people back.</p>
                   </BoardTile>
                   <BoardTile title="Each customer spends">
-                    <p className="rp-btile-big" data-size="name">{shopMoney(ever.ltv.avgLtv, SHOP_CURRENCY)}</p>
+                    <p className="rp-btile-big" data-size="money">{shopMoney(ever.ltv.avgLtv, SHOP_CURRENCY)}</p>
                     <p className="rp-btile-note">on average, over all their orders</p>
                   </BoardTile>
                   {/* No product has a cost: "100% profit" would be untrue, so what was sold shows instead. */}
                   {ever.margins.totalCogs > 0 ? (
                     <BoardTile title="Profit" phone>
-                      <p className="rp-btile-big" data-size="name">{shopMoney(ever.margins.grossProfit, SHOP_CURRENCY)}</p>
+                      <p className="rp-btile-big" data-size="money">{shopMoney(ever.margins.grossProfit, SHOP_CURRENCY)}</p>
                       <p className="rp-btile-note">{Math.round(ever.margins.grossMarginPct)}% of what you sold, after what the {w("books")} cost you</p>
                       <div className="rp-btile-foot"><PartBar tall parts={[
                         { key: "kept", value: Math.max(0, ever.margins.grossMarginPct), name: "Profit", look: "ink" },
@@ -175,7 +175,7 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
                     </BoardTile>
                   ) : (
                     <BoardTile title="Sold" phone>
-                      <p className="rp-btile-big" data-size="name">{shopMoney(ever.margins.grossRevenue, SHOP_CURRENCY)}</p>
+                      <p className="rp-btile-big" data-size="money">{shopMoney(ever.margins.grossRevenue, SHOP_CURRENCY)}</p>
                       <p className="rp-btile-note">{w("Your books have no cost saved, so profit can't be worked out here.")}</p>
                     </BoardTile>
                   )}

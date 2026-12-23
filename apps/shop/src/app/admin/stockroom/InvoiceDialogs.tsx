@@ -587,18 +587,18 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
           )}
           {late.length ? (
             <BoardTile title="Not due yet">
-              <p className="rp-btile-big" data-size="name">{moneyText(sumOf(notDue)) || "Nothing"}</p>
+              <p className="rp-btile-big" data-size="money">{moneyText(sumOf(notDue)) || "Nothing"}</p>
               {notDue[0] && <p className="rp-btile-note">Next: {notDue[0].billedTo}, {dueWords(notDue[0]).toLowerCase()}</p>}
               {notDue.length > 0 && <InitialsStack names={notDue.map((r) => r.billedTo)} />}
             </BoardTile>
           ) : (
             <BoardTile title="Still to send">
-              <p className="rp-btile-big" data-size="name">{moneyText(sumOf(drafts)) || "Nothing"}</p>
+              <p className="rp-btile-big" data-size="money">{moneyText(sumOf(drafts)) || "Nothing"}</p>
               <p className="rp-btile-note">{drafts[0] ? `Newest: ${drafts[0].billedTo}` : "Drafts wait here until you send them."}</p>
             </BoardTile>
           )}
           <BoardTile title="Paid in the last 30 days" tone={late.length ? "mint" : undefined}>
-            <p className="rp-btile-big" data-size="name">{moneyText(summary.paid30) || "Nothing yet"}</p>
+            <p className="rp-btile-big" data-size="money">{moneyText(summary.paid30) || "Nothing yet"}</p>
             {paidLately[0] && <p className="rp-btile-note">Last from {[...paidLately].sort((x, y) => y.paidAt! - x.paidAt!)[0].billedTo}</p>}
             {paidLately.length > 0 && <InitialsStack names={[...new Set(paidLately.map((r) => r.billedTo))]} />}
           </BoardTile>

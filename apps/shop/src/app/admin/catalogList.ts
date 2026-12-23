@@ -8,7 +8,7 @@ import { preorderActive } from "../features/site/preorder";
 import { bundleAvailable, isBundle, isGiftCardProduct } from "../features/site/promotions";
 import { displayPrice, editionPrices, showsSale } from "../features/site/displayPrice";
 import type { BadgeTone } from "./riso/components";
-import { MONEY_SIGN } from "./moneySign";
+import { amountText, MONEY_SIGN } from "./moneySign";
 import { lowLineFor } from "../../shared/lowStock";
 import { kindOf, variantStock as shelfOf } from "./inventoryInsights";
 
@@ -146,7 +146,7 @@ export interface PriceInfo {
   text: string;
 }
 
-const cad = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
+const cad = (n: number) => `${MONEY_SIGN}${amountText(n)}`;
 
 export function priceInfo(book: any, now: Date = new Date()): PriceInfo {
   const price = displayPrice(book, false, now);
