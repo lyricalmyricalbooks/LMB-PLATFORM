@@ -28,15 +28,12 @@
 .rp-setup-cols.rp-setup-cols:has(> .rp-setup-form .mv-files) { grid-template-columns: minmax(0, 1fr); }
 .mv-files { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 /* The old shops always stand in tidy rows, never a ragged last one. */
-.mv-shops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.mv-shops > .rp-stage-pill { padding-inline: 6px; }
-.mv-shops > :last-child { grid-column: span 2; }
+/* Each button takes its own word's width and the rows fill edge to edge, so no name is ever squeezed. */
+.mv-shops { display: flex; flex-wrap: wrap; gap: 8px; }
+.mv-shops > .rp-stage-pill { flex: 1 1 auto; justify-content: center; padding-inline: 14px; text-align: center; white-space: nowrap; }
 @media (min-width: 1360px) {
-  .mv-shops { display: flex; gap: 10px; }
-  .mv-settings .mv-shops { display: grid; gap: 8px; }
-  .mv-shops > .rp-stage-pill { white-space: nowrap; }
-  .mv-shops > .rp-stage-pill { flex: none; }
-  .rp-stage-page:not(.mv-settings *) .mv-shops > .rp-stage-pill { padding-inline: 16px; }
+  .rp-stage-page:not(.mv-settings *) .mv-shops { gap: 10px; }
+  .rp-stage-page:not(.mv-settings *) .mv-shops > .rp-stage-pill { flex: none; padding-inline: 16px; }
 }
 .mv-files-got, .mv-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .mv-clicks { margin: 0; list-style: none; }
