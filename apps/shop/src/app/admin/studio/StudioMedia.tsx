@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Copy, ImageUp, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Copy, ImageUp, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react";
 import { Dialog, PrimaryButton, SecondaryButton } from "../riso/components";
 import { isMediaDenied, mediaApi } from "../mediaApi";
 import { uploadErrorMessage, uploadMediaImage } from "./mediaUpload";
@@ -195,7 +195,7 @@ export function StudioMediaPanel({ lib, design, published, pages, names, savedTh
 }
 
 /** Studio › Media › Free photos: search public-domain photographs and add one to the library (freePhotos.ts). */
-function FreePhotos({ lib, onBack, onAdded, say }: { lib: MediaLibrary; onBack: () => void; onAdded: (item: MediaItem) => void; say: (kind: "ok" | "err", text: string) => void }) {
+function FreePhotos({ lib, back = "All images", onBack, onAdded, say }: { lib: MediaLibrary; back?: string; onBack: () => void; onAdded: (item: MediaItem) => void; say: (kind: "ok" | "err", text: string) => void }) {
   const [words, setWords] = useState("");
   const [asked, setAsked] = useState("");
   const [photos, setPhotos] = useState<FreePhoto[]>([]);
@@ -236,7 +236,7 @@ function FreePhotos({ lib, onBack, onAdded, say }: { lib: MediaLibrary; onBack: 
   };
   return (
     <div className="studio-media" data-studio-panel="free-photos">
-      <button type="button" className="studio-reset" onClick={onBack}><ArrowLeft size={12} aria-hidden /> All images</button>
+      <button type="button" className="studio-reset" onClick={onBack}><ArrowLeft size={12} aria-hidden /> {back}</button>
       <h3 className="studio-media-title">Free photos</h3>
       <p className="studio-hint">Photos in the public domain: free to use anywhere on your shop, with no credit needed. Adding one puts it in your library in every size.</p>
       <form className="studio-free-search" role="search" onSubmit={e => { e.preventDefault(); void search(1); }}>
@@ -419,4 +419,50 @@ export function MediaPickerDialog({ lib }: { lib: MediaLibrary }) {
       </div>
     </Dialog>
   );
+}
+
+/**
+ * "Choose a photo" (page fills the screen, 23 December 2026): a photo clicked on the page opens this in the panel. A
+ * click puts the photo on the page at once and the panel stays, so the next one is a click away.
+ */
+export function StudioPhotoPanel({ lib, current, used, onPick, onUse, say }: {
+  lib: MediaLibrary; /** The photo's address now. */ current: string; /** Photos the website already shows, for a shop whose own library is still empty. */ used: string[];
+  onPick: (item: MediaItem) => void; onUse: (url: string) => void; say: (kind: "ok" | "err", text: string) => void;
+}) {
+  const [free, setFree] = useState(false);
+  const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const uploader = useUploader(lib);
+  const take = async (files: File[]) => {
+    const picture = files.find(f => f.type.startsWith("image/"));
+    if (!picture) { if (files.length) say("err", "That file isn't a photo. Try a JPG or a PNG."); return; }
+    const [item] = await uploader.run([picture]);
+    if (item) onPick(item);
+  };
+  if (free) return <FreePhotos lib={lib} back="Your photos" onBack={() => setFree(false)} onAdded={item => { setFree(false); onPick(item); }} say={say} />;
+  const mine = lib.items.filter(i => mainUrl(i));
+  const own = new Set(mine.flatMap(i => i.variants.map(v => v.url)));
+  const others = used.filter(url => !own.has(url));
+  const shows = (item: MediaItem) => item.variants.some(v => v.url === current);
+  return <div className="studio-photo-panel" data-studio-panel="choose-photo">
+    <header className="studio-inspector-head"><h2>Choose a photo</h2></header>
+    <div className="studio-photo-body">
+      <StatusNote status={lib.status} onRetry={lib.load} />
+      {lib.status === "ready" && <>
+        <input ref={input} type="file" accept="image/*" hidden aria-label="Choose a photo from your computer" onChange={e => { const files = [...(e.target.files || [])]; e.target.value = ""; void take(files); }} />
+        <button type="button" className="studio-drop" data-over={over || undefined} disabled={!!uploader.progress} onClick={() => input.current?.click()}
+          onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); void take([...e.dataTransfer.files]); }}>
+          <strong>{uploader.progress || "Drop a photo here"}</strong>{!uploader.progress && <span>or choose one from your computer</span>}
+        </button>
+        {uploader.error && <p role="alert" className="studio-upload-error">{uploader.error}</p>}
+        {mine.length > 0 && <><h3>Your photos</h3>
+          <div className="studio-photo-grid">{mine.map(item => <button key={item.id} type="button" aria-pressed={shows(item)} aria-label={item.alt || item.name} title={item.name} data-photo={item.id} onClick={() => onPick(item)}>
+            <img src={thumbUrl(item)} alt="" loading="lazy" decoding="async" /></button>)}</div></>}
+        {others.length > 0 && <><h3>On your website now</h3>
+          <div className="studio-photo-grid">{others.map((url, i) => <button key={url} type="button" aria-pressed={url === current} aria-label={`Photo ${i + 1} from your website`} data-photo={url} onClick={() => onUse(url)}>
+            <img src={url} alt="" loading="lazy" decoding="async" /></button>)}</div></>}
+        <button type="button" className="studio-more-toggle" onClick={() => setFree(true)}><span>Free photos</span><ChevronRight size={16} aria-hidden="true" /></button>
+      </>}
+    </div>
+  </div>;
 }

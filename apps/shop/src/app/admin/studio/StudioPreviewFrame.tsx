@@ -5,7 +5,7 @@ import { fitScale, type Zoom } from "./studioUiState";
  * Holds the preview iframe at the device's real width (so the shop picks the right phone/tablet
  * layout) and scales it to fit the space, or to a chosen zoom. 100% scrolls instead of shrinking.
  */
-export function StudioPreviewFrame({ deviceWidth, zoom, loading = false, loadingText = "", children }: { deviceWidth: number; zoom: Zoom; loading?: boolean; loadingText?: string; children: ReactNode }) {
+export function StudioPreviewFrame({ deviceWidth: asked, fill = false, zoom, loading = false, loadingText = "", children }: { deviceWidth: number; /** Use all the room there is, never less than `deviceWidth` (the page fills the screen). */ fill?: boolean; zoom: Zoom; loading?: boolean; loadingText?: string; children: ReactNode }) {
   const viewport = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   useEffect(() => {
@@ -18,7 +18,8 @@ export function StudioPreviewFrame({ deviceWidth, zoom, loading = false, loading
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const scale = zoom === "fit" ? fitScale(box.width - 2, deviceWidth) : zoom / 100;
+  const deviceWidth = fill ? Math.max(asked, Math.floor(box.width)) : asked;
+  const scale = zoom === "fit" ? fitScale(fill ? box.width : box.width - 2, deviceWidth) : zoom / 100;
   const height = Math.max(240, box.height);
   return (
     <div className="studio-preview-wrap">

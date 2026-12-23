@@ -4,8 +4,8 @@ import type { ComponentProps } from "react";
 import { StudioListCard } from "./StudioListCard";
 import { sampleBanner } from "../../features/site/sampleBanner";
 import { StudioSpacingControls } from "./StudioSpacingControls";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Plus, Shuffle, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
 import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
 import { BlockFieldEditor, BlockListFieldEditor, getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SectionFieldEditor } from "../ThemeEditorExtensions";
@@ -20,11 +20,17 @@ import { listKindOf } from "./sharedLists";
 import type { ShowOn } from "../../features/site/pageParts";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
-import { positionBlock, appliesNow, siblingsOf, HIDE_DEVICES, splitCommon, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
+import { ColourChoice, LayoutChoice, SpaceChoice } from "./StudioPartChoices";
+import { partName } from "./partNames";
+import type { SectionDesign } from "./sectionDesigns";
+import type { ThumbLook } from "./sectionThumbs";
+import { positionBlock, appliesNow, siblingsOf, HIDE_DEVICES, splitCommon, WHICH_KEYS, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
 const SHOW_ON: { id: ShowOn; label: string }[] = [{ id: "shop", label: "Shop only" }, { id: "all", label: "Categories too" }, { id: "categories", label: "Categories only" }];
 
-export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onClose, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, onMoveBlock, designs, designId, onDesign, listProps }: {
+export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onClose, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
+  /** The website being edited and its look, for the pictures of layouts and colours. */
+  design?: any; look?: ThumbLook;
   section: Section; blockId: string | null; colorSchemes: any[];
   /** Changes each time words of this section are clicked on the page, and which setting holds those words. */
   showField?: number; showKey?: string | null;
@@ -39,12 +45,10 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
   showOn?: ShowOn; onShowOn?: (where: ShowOn) => void;
   /** A category page is open: "Categories only" is offered too. */
   onCategoryPage?: boolean;
-  /** Settings open in the left panel (starters rethink, step 6): the way back to the list they replaced. */
-  backLabel?: string;
   /** Moves a block to another section (the dialog that asks which one). */
   onMoveBlock?: (sectionId: string, blockId: string) => void;
   /** Try another design: the designs of this section's kind, the one it is now, and the switch (one undoable change). */
-  designs?: { id: string; label: string }[]; designId?: string; onDesign?: (id: string) => void;
+  designs?: SectionDesign[]; designId?: string; onDesign?: (id: string) => void;
   onNotice?: (text: string) => void;
   /** A section still as the starter wrote it (`sample: true`): keep it as it is, or start it blank (plan "Starters on a real shop", part 4). */
   onKeepSample?: () => void; onBlankSample?: () => void;
@@ -87,7 +91,6 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
   const key = getBlocksKey(section.type);
   const blocks = section.settings[key] || section.settings.blocks || [];
   const supportsBlocks = Boolean(meta?.blockType && getBlockFields(section.type).length);
-  const designFieldId = useId();
   const placement = blockId ? findBlock(blocks, blockId) : undefined;
   const block = placement ? resolveSharedBlocks([placement], sharedBlocks)[0] : undefined;
   const { common, rest } = useMemo(() => {
@@ -95,11 +98,20 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
     // A block has only a few settings, so all of them show.
     return block ? { common: all, rest: [] as any[] } : splitCommon(all.filter(f => appliesNow(f, all, section.settings)));
   }, [section.type, !!block, section.settings.productSource]);
+  // Words, photos and links are changed on the page, so their boxes wait under More choices. What a part is about (which
+  // products, which address, which form) can't be pointed at, so it stays in sight. A part without layouts to try has
+  // little else, so it shows everything.
+  const pictured = !block && Boolean(onDesign && designs && designs.length > 1);
+  // A photo that isn't there yet can't be clicked either, so its box shows (and stays while this part is picked).
+  const noPhoto = useMemo(() => new Set(["imageUrl", "sideImageUrl"].filter(k => !section.settings[k])), [section.id]);
+  const inSight = (f: { key: string; kind?: string }) => (WHICH_KEYS.has(f.key) && f.kind !== "richtext") || noPhoto.has(f.key);
+  const top = pictured ? common.filter(inSight) : common, words = pictured ? common.filter(f => !inSight(f)) : [];
   // Words clicked on the page: their own box shows, opening More choices when it waits in there.
   useEffect(() => {
     if (!showField) return;
     setSearch("");
-    if (showKey && rest.some(f => f.key === showKey)) { setMoreOpen(true); setTab("details"); }
+    if (showKey && words.some(f => f.key === showKey)) { setMoreOpen(true); setTab("words"); }
+    else if (showKey && rest.some(f => f.key === showKey)) { setMoreOpen(true); setTab("details"); }
   }, [showField]);
   const patchBlock = (patch: any) => {
     if (placement?.sharedBlockId && !Object.keys(patch).some(k => k === "grid" || k === "responsive" || k === "hidden")) onPatchShared(placement.sharedBlockId, patch);
@@ -134,7 +146,8 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
     onNotice?.("This block no longer syncs: editing it no longer changes the reusable block. Undo (Ctrl+Z) links it again.");
   };
   const siblings = placement ? siblingsOf(blocks, placement.id) : null;
-  const title = block ? blockLabel(block, Math.max(0, siblings?.findIndex(b => b.id === blockId) ?? 0), meta?.blockLabel) : meta?.label || "Section";
+  const plain = (section as any).label || partName(section.type, meta?.label);
+  const title = block ? blockLabel(block, Math.max(0, siblings?.findIndex(b => b.id === blockId) ?? 0), meta?.blockLabel) : plain;
   const hidden = block ? !!block.hidden : section.visible === false;
   const fr = /^fr/i.test(document.documentElement.lang);
   const field = (f: any) => <div key={f.key} className="studio-field" data-section-field={f.key}>
@@ -225,7 +238,8 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
     (onCopyBlock || onPasteBlock) && { id: "reuse", title: "Copy and reuse", hint: "Use it again somewhere else", render: reuseCard },
     orderGroup,
   ] : [
-    rest.length > 0 && { id: "details", title: "Words and details", hint: "Small labels, switches and the rest", render: () => <>{rest.map(field)}</> },
+    words.length > 0 && { id: "words", title: "Words, photos and links", hint: "The same words you can type on the page", render: () => <>{words.map(field)}</> },
+    rest.length > 0 && { id: "details", title: words.length ? "Small details" : "Words and details", hint: "Small labels, switches and the rest", render: () => <>{rest.map(field)}</> },
     { id: "style", title: "Colours and type", hint: "This section only", render: () => <>
       {styleSet(fieldsOf("style"))}
       {onReplayMotion && <div className="studio-control-card" data-studio-panel="motion-preview">
@@ -257,15 +271,15 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
     orderGroup,
   ]).filter(Boolean) as MoreGroup[];
   const q = search.trim().toLowerCase();
-  const found = q ? rest.filter(f => `${f.label} ${f.key}`.toLowerCase().includes(q)) : [];
+  const found = q ? [...words, ...rest].filter(f => `${f.label} ${f.key}`.toLowerCase().includes(q)) : [];
   const foundStyle = q ? styleFields.filter(f => `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) : [];
 
   return <aside ref={ref} className="studio-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-label="Content settings" tabIndex={-1}>
     {promptNode}
+    {/* On a computer the panel around these settings has the way to close them; a phone shows them over the page. */}
     <div className="studio-inspector-top">
-      {(block || backLabel) && <BackPill label={block ? meta?.label || "Section" : backLabel!} onClick={block ? () => onSelectBlock(null) : onClose} />}
-      {/* A phone shows these settings over the page, so it closes them rather than going back to a list. */}
-      {!backLabel && <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>}
+      {block && <BackPill label={plain} onClick={() => onSelectBlock(null)} />}
+      {overlay && <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>}
     </div>
     <header className="studio-inspector-head">
       <h2>{title}</h2>
@@ -303,8 +317,12 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
           </ol>
         </>}
       </div>}
-      {!common.length && !supportsBlocks && <p className="studio-hint">This section has no words to edit here. Its look is under More choices.</p>}
-      {common.map(field)}
+      {!block && <>
+        {pictured && <LayoutChoice key={section.id} designs={designs!} current={designId || ""} onPick={onDesign!} look={look} />}
+        <ColourChoice settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
+        <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
+      </>}
+      {top.map(field)}
       {!block && supportsBlocks && <div className="studio-section-blocks" data-studio-section-blocks>
         <h3>{plural(meta?.blockLabel || "Block")}</h3>
         {!blocks.length && <p className="studio-hint" data-empty-blocks>This section has no {plural(meta?.blockLabel || "block").toLowerCase()} yet, so it shows nothing on the shop. Add one below.</p>}
@@ -322,21 +340,6 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
           {SHOW_ON.filter(o => o.id !== "categories" || showOn === "categories" || onCategoryPage).map(o => <button key={o.id} type="button" aria-pressed={showOn === o.id} data-pill={o.id} onClick={() => { if (showOn !== o.id) onShowOn(o.id); }}>{o.label}</button>)}
         </div>
       </div>}
-      {!block && onDesign && designs && designs.length > 1 && (() => {
-        const at = Math.max(0, designs.findIndex(d => d.id === designId));
-        return <div className="studio-field studio-design-switch" data-studio-design-switch>
-          <label className="studio-design-title" htmlFor={designFieldId}>Design</label>
-          <div className="studio-inline-actions">
-            <select id={designFieldId} className="rp-input" aria-label="Section design" value={designs[at].id} onChange={e => onDesign(e.target.value)}>
-              {designs.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
-            </select>
-            <SecondaryButton size="sm" onClick={() => onDesign(designs[(at + 1) % designs.length].id)}>
-              <Shuffle size={14} aria-hidden="true" /> Try another
-            </SecondaryButton>
-          </div>
-          <small className="studio-hint">{at + 1} of {designs.length}. Your words, photos and links stay.</small>
-        </div>;
-      })()}
       <MoreChoices label={title} groups={groups} open={moreOpen} onOpen={on => { setMoreOpen(on); if (!on) { setTab("content"); setSearch(""); } }}
         group={sectionTab === "content" ? null : sectionTab} onGroup={id => setTab((id || "content") as InspectorTab)}
         top={!block && <input className="studio-search" aria-label="Search this section's settings" placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}

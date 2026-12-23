@@ -6,9 +6,10 @@
 export const DESKTOP_WIDTHS = [1200, 1440, 1920, 2560] as const;
 export type DesktopWidth = typeof DESKTOP_WIDTHS[number];
 
+/** The narrowest choice fills whatever room the page has (StudioPreviewFrame `fill`), never less than 1200px. */
 /** Labels for the preview's Screen width picker. */
 export const DESKTOP_WIDTH_LABELS: Record<DesktopWidth, string> = {
-  1200: "Laptop (1200px)",
+  1200: "Your own screen",
   1440: "Large laptop (1440px)",
   1920: "Big monitor (1920px)",
   2560: "Extra-wide monitor (2560px)",
