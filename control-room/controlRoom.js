@@ -386,7 +386,7 @@ function accessActions(client) {
 
 export function createControlRoom({
   lastNudgeOk = () => null,
-  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, squareAccount, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null, domains = null,
+  registry, recordsFor, auditLog, profileFiles, publish, shopAccess, repairs, selfCheck, shopData, stockroomData = null, envFiles, deploy, build, email, breaches, people = {}, newsletters, activity, settings, supportStore, recoveryStore, signups, platformState, stripePublishableKeys = {}, googleSteps, googleReady, taxWatch, bills = null, feeDefaults = NO_FEE, accessRequests, admins, env = process.env, now = () => new Date(), delivery, presses = null, parcels = null, writeZone = null, statusPublisher = null, domains = null,
 }) {
   const at = () => now().toISOString();
 
@@ -429,7 +429,7 @@ export function createControlRoom({
   }
 
   const paymentsSwitch = envFiles && deploy && email
-    ? emergencyPayments({ registry, envFiles, profileFiles, deploy, build, publish, shopData, squareAccount, email, log, now })
+    ? emergencyPayments({ registry, envFiles, profileFiles, deploy, build, publish, shopData, email, log, now })
     : null;
 
   const switches = envFiles && deploy
@@ -1067,11 +1067,11 @@ export function createControlRoom({
 
     /**
      * The emergency payments switch (plan 8.5): one shop, or every live shop (`all: true`), to the press's own Stripe
-     * keys ("own"), to Square ("square"), or back to the platform's Stripe ("platform"). Each press is emailed at once.
+     * keys ("own"), or back to the platform's Stripe ("platform"). Each press is emailed at once.
      */
     async movePayments(claims, { shopId, all, to, reason } = {}) {
       const by = adminOf(claims, admins, now().getTime());
-      if (!PAYMENT_ROUTES.includes(to)) throw new ControlError(400, "Choose own keys, Square or back to the platform.");
+      if (!PAYMENT_ROUTES.includes(to)) throw new ControlError(400, "Choose own keys or back to the platform.");
       const why = reasonOf(reason);
       if (all !== true) await shopOr404(shopId);
       if (!paymentsSwitch) throw new ControlError(503, "The emergency payments switch isn't set up here, so nothing was moved.");

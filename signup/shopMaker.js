@@ -105,7 +105,8 @@ export function shopFromSignup(row, { testMode }) {
     country: row.country,
     currency: row.currency,
     ...(row.timeZone ? { timeZone: row.timeZone } : {}),
-    paymentProvider: row.paymentProvider ?? "stripe",
+    // Stripe only (docs/decisions/2026-12-23-stripe-only.md), whatever an older sign-up row picked.
+    paymentProvider: "stripe",
     // The sign-up question's answer (form.js QUESTION), or null when skipped: it shapes the first-week list (3.3).
     sellingToday: row.answer ?? null,
     // "What do you sell?" (form.js PUBLISHES, plans 6.2 and 10.1), or null when skipped: it suggests the shop's look (6.3) and starts its products as that kind.

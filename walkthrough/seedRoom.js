@@ -128,9 +128,6 @@ export async function seedRoom(world) {
   await world.registry.updateShop("kestrel", { domains: [...((await world.registry.getShop("kestrel"))?.domains ?? []),
     { name: "kestrelbooks.example", state: "waiting_dns", addedAt: daysAgo(3), connect: { seller: "GoDaddy", askedAt: daysAgo(3) }, needs: { kind: "lines", left: 2 }, reminded: { for: daysAgo(3), sent: { 1: daysAgo(2) } } }] });
 
-  // Card payments (#386): Lantern Zines takes cards through Square; the others through Stripe.
-  await world.registry.updateShop("lantern-zines", { payments: { provider: "square", mode: "test", accountId: "MLWALKTHROUGH", locationId: "LWALKTHROUGH" } });
-
   // Social channels (27.8): Kestrel posts to Facebook and Instagram; Lantern Zines' Pinterest stopped working.
   const sealed = { iv: "walkthrough", data: "pretend" };
   await world.socialConnections.set("kestrel", "meta", { sealed, accountName: "Kestrel Books", places: [{ id: "fb:1" }, { id: "ig:2" }], connectedAt: at, catalog: { feedId: "walk-feed", sentAt: at, feedUrl: "https://kestrel.example/feed.csv" } });

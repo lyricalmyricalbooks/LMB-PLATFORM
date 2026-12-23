@@ -71,7 +71,7 @@ describe("the admin in setup mode (code plan 18.6)", () => {
   it("opens on the setup guide with the press's progress", async () => {
     const el = await mount(door());
     expect(el.querySelector("h1")?.textContent).toBe("Welcome, Moth Press");
-    expect(el.textContent).toContain("1 of 7 done");
+    expect(el.textContent).toContain("1 of 6 done");
     expect(el.textContent).toContain("Bring your books over from your old shop · optional");
   });
 
@@ -487,30 +487,13 @@ describe("the front door's \"Where do you sell today?\" shapes Home", () => {
 
 });
 
-describe("Stripe or Square in setup's Settings › Payments", () => {
-  it("offers both, shows Stripe picked for the press until it chooses, and saves Square when pressed", async () => {
-    const d = door();
-    const el = await mount(d, "#settings/payments");
-    const radios = [...el.querySelectorAll<HTMLButtonElement>("[role='radiogroup'][aria-label='Card payments'] [role='radio']")];
-    expect(radios.map((r) => r.querySelector("strong")?.textContent)).toEqual(["Stripe", "Square"]);
-    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false"]);
-    await act(async () => { radios[1].click(); });
-    await flush();
-    expect(d.saved).toEqual([{ cardProvider: "square" }]);
-    const after = [...el.querySelectorAll("[role='radiogroup'][aria-label='Card payments'] [role='radio']")].map((r) => r.getAttribute("aria-checked"));
-    expect(after).toEqual(["false", "true"]);
-  });
-
-  it("an older stockroom-only record still chooses its website's card payments: every shop has the website", async () => {
-    const el = await mount(door(), "#settings/payments", { ...PRESS, plan: "stockroom" });
-    expect(el.textContent).toContain("Card payments");
-  });
-
-  it("Square can't be picked from a country where it doesn't work with checkout", async () => {
-    const el = await mount(door(), "#settings/payments", { ...PRESS, country: "GB" });
-    const square = el.querySelectorAll<HTMLButtonElement>("[role='radiogroup'][aria-label='Card payments'] [role='radio']")[1];
-    expect(square.disabled).toBe(true);
-    expect(square.textContent).toContain("Not available in your country yet.");
+describe("setup's Settings › Payments", () => {
+  it("says cards go through the shop's own Stripe account, with nothing to pick", async () => {
+    const el = await mount(door(), "#settings/payments");
+    expect(el.textContent).toContain("Paid straight into your own Stripe account.");
+    expect(el.textContent).toContain("You connect it after your shop is made.");
+    expect(el.textContent).not.toContain("Square");
+    expect(el.querySelector("[aria-label='Card payments'][role='radiogroup']")).toBeNull();
   });
 });
 
@@ -559,7 +542,7 @@ describe("your web address in setup", () => {
     expect(d.saved).toEqual([{ domainChoice: "free" }]);
     const home = await mount(door(), "", { ...PRESS, domainChoice: "free" });
     expect(home.textContent).toContain("Choose your web address");
-    expect(home.textContent).toContain("2 of 7 done");
+    expect(home.textContent).toContain("2 of 6 done");
   });
 
   it("a Canadian press is pointed at a .ca name, and every press sees the free address its shop will get", async () => {

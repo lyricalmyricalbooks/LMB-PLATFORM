@@ -8,6 +8,7 @@
 //                                                         default); a value that is not a Stripe version name stops the service
 //   PLATFORM_FEE_BASIS_POINTS / PLATFORM_FEE_REFUNDED     the platform's default per-order fee (fees.js), 0% by default
 //
+// Square is switched off (docs/decisions/2026-12-23-stripe-only.md): leave these unset and every Square call is refused.
 // Square (code plan 2.2b), each optional; without an environment's application, Square shops there are refused:
 //   SQUARE_APPLICATION_ID_LIVE / SQUARE_APPLICATION_SECRET_LIVE   the platform's production Square application
 //   SQUARE_APPLICATION_ID_TEST / SQUARE_APPLICATION_SECRET_TEST   its Sandbox application (ids start "sandbox-")

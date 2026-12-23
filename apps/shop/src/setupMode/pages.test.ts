@@ -58,24 +58,24 @@ describe("the setup guide", () => {
   it("starts with nothing done and counts every step it shows", () => {
     const steps = guideSteps(press());
     // Not yet said whether it is moving: bringing books over comes before the look (23.0).
-    expect(steps.map((s) => s.id)).toEqual(["plan", "details", "books", "look", "cards", "domain", "open"]);
-    expect(guideProgress(steps)).toEqual({ done: 0, total: 7 });
+    expect(steps.map((s) => s.id)).toEqual(["plan", "details", "books", "look", "domain", "open"]);
+    expect(guideProgress(steps)).toEqual({ done: 0, total: 6 });
     expect(setupGroups(steps).map((g) => [g.title, g.steps.map((s) => s.id), g.total])).toEqual([
-      ["Your brand", ["plan", "details"], 2], ["Your shop", ["books", "look", "cards", "domain"], 4], ["Create", ["open"], 1],
+      ["Your brand", ["plan", "details"], 2], ["Your shop", ["books", "look", "domain"], 3], ["Create", ["open"], 1],
     ]);
   });
 
   it("ticks bringing books over once a file is kept", () => {
     const kept = guideSteps(press({ stagedImport: { name: "a.csv", size: 9, rows: 3, at: "2026-11-03T09:00:00Z" } }));
     expect(kept.find((s) => s.id === "books")!.done).toBe(true);
-    expect(guideProgress(kept)).toEqual({ done: 1, total: 7 });
+    expect(guideProgress(kept)).toEqual({ done: 1, total: 6 });
   });
 
   it("ticks each step from the record; press details need all three answers", () => {
     const some = guideSteps(press({ plan: "both", pressName: "Moth Press", sells: "books" }));
     expect(some.filter((s) => s.done).map((s) => s.id)).toEqual(["plan"]);
     const all = guideSteps(press({ plan: "both", pressName: "Moth Press", sells: "books", country: "CA", look: "press-riso" }));
-    expect(guideProgress(all)).toEqual({ done: 3, total: 7 });
+    expect(guideProgress(all)).toEqual({ done: 3, total: 6 });
   });
 
   it("has no website look to pick for a stockroom on its own", () => {
@@ -113,13 +113,13 @@ describe("bringing a shop over is easy to find (23.0)", () => {
   const order = (over: Partial<SetupPress>) => guideSteps(press(over)).map((s) => s.id);
 
   it("a press moving over brings its books right after its details, before the look", () => {
-    expect(order({ moving: "yes" })).toEqual(["plan", "details", "books", "look", "cards", "domain", "open"]);
-    expect(order({ moving: "" })).toEqual(["plan", "details", "books", "look", "cards", "domain", "open"]);
+    expect(order({ moving: "yes" })).toEqual(["plan", "details", "books", "look", "domain", "open"]);
+    expect(order({ moving: "" })).toEqual(["plan", "details", "books", "look", "domain", "open"]);
   });
 
   it("a press starting fresh has it last, still optional", () => {
-    expect(order({ moving: "fresh" })).toEqual(["plan", "details", "look", "cards", "books", "domain", "open"]);
-    expect(guideProgress(guideSteps(press({ moving: "fresh" })))).toEqual({ done: 0, total: 7 });
+    expect(order({ moving: "fresh" })).toEqual(["plan", "details", "look", "books", "domain", "open"]);
+    expect(guideProgress(guideSteps(press({ moving: "fresh" })))).toEqual({ done: 0, total: 6 });
   });
 
   it("Home's card shows until a file is kept or the press starts fresh, and only in setup", () => {
