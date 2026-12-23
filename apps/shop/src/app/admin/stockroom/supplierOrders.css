@@ -46,7 +46,9 @@
 .so-problem { margin: 0; font-size: 15px; line-height: 1.45; color: var(--rp-danger); }
 .so-form { display: grid; gap: var(--rp-space-3); }
 
-.so-arrived { max-width: 680px; }
+.so-arrived { max-width: 1040px; }
+.so-who { display: flex; align-items: center; gap: 12px; }
+.so-who > :last-child { min-width: 0; }
 .so-came { padding: 6px 24px; }
 .so-came li { grid-template-columns: 56px minmax(0, 1fr) 92px 34px; }
 .so-came li:first-child { border-top: 0; }
@@ -58,6 +60,7 @@
 
 @media (max-width: 1180px) { .so-two { grid-template-columns: minmax(0, 1fr); } .so-paper { min-height: 0; } }
 @media (max-width: 640px) {
+  .so-who > :first-child { display: none; }
   .so-pad { padding: 18px 16px 20px; }
   .so-lines:not(.so-came) li { grid-template-columns: 56px minmax(0, 1fr) auto; }
   .so-lines:not(.so-came) .so-name { grid-column: 2 / -1; }
