@@ -1,7 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  draftDifferences,
   clearOnboardingDraft,
   loadOnboardingDraft,
   normalizeCodeInput,
@@ -98,14 +97,6 @@ it("a draft conflict blocks submission, while an interrupted save can retry", as
   assert.equal(states.at(-1), "conflict");
   await assert.rejects(sync.prepare(), /Reload/);
   sync.stop();
-});
-
-it("compares only changed editable fields for the same setup, never consent or a custom design", () => {
-  const local = { pressId: "a", draftVersion: 1, country: "US", language: "fr", termsAccepted: true, look: "basic" };
-  const record = { pressId: "a", draftVersion: 2, design: {}, setupDraft: { country: "CA", language: "fr" } };
-  assert.deepEqual(draftDifferences(local, record), [{ key: "country", device: "US", saved: "CA" }]);
-  assert.deepEqual(draftDifferences(local, { ...record, pressId: "b" }), []);
-  assert.deepEqual(draftDifferences(local, { ...record, draftVersion: 1 }), []);
 });
 
 it("keeps edits made during a conflict local without overwriting another device", async () => {

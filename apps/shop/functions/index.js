@@ -2081,7 +2081,14 @@ const shopActions = require("./shopActions").createShopActions({ db, deleted: ()
 // Jobs of several of those changes, each on its day (shopJobs.js). unpaidPaymentSweep makes the due steps.
 const shopJobs = require("./shopJobs").createShopJobs({ db, actions: shopActions });
 const shopRules = require("./shopRules").createShopRules({ db });
-const shopRoutines = require("./shopRoutines").createShopRoutines({ db, actions: shopActions, notices: () => require("./shopNotices").createShopNotices({ db }).list() });
+// Its weekly look at Google (searchLook.js), and the words it may write on its own once the owner lets it.
+const searchLook = require("./searchLook").createSearchLook({
+  db, figures: require("./adminReports").searchFigures({ admin, readAdminSecret }),
+  // The same spending limit as the admin's own writing buttons.
+  write: async (body) => ((await require("./spendingGate").allowOne(db, "ai-writing")).allowed
+    ? require("./adminReports").aiWriting({ db, admin, readAdminSecret, shopHelper, sellsAnswer: () => shopSellsAnswer() })(body) : { status: 429, body: {} }),
+});
+const shopRoutines = require("./shopRoutines").createShopRoutines({ db, actions: shopActions, notices: () => require("./shopNotices").createShopNotices({ db }).list(), writers: { "search-look": searchLook.words } });
 const shopApprovals = require("./shopApprovals").createShopApprovals({ db });
 const helperOn = async () => { const status = shopHelper && await shopHelper.status(); return !!(status?.available && status.on); };
 async function handleShopActions(req, res) {
@@ -2170,8 +2177,14 @@ async function handleShopActions(req, res) {
     }
     // A receipt dropped in the chat fills in the same card an ask gives, with no AI in between.
     if (op === "open") return void res.status(200).json({ open: await openOne(req.body.request) });
+    // Addresses people asked for that lead nowhere (missedPages.js), and one yes to send them on.
+    if (op === "missed") return void res.status(200).json({ missed: await require("./missedPagesStore").missedList({ db }) });
+    if (op === "forward") {
+      const open = await shopActions.open({ action: "address.forward_these", items: req.body.items });
+      return void res.status(200).json({ open: { ...open, finish: marked(open.finish) } });
+    }
     if (op === "propose") return void res.status(200).json({ change: marked(await shopActions.propose(req.body.request, by, { routine: String(req.body.routine || "").slice(0, 40) })) });
-    if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by, guard.check) });
+    if (op === "apply") return void res.status(200).json({ change: await shopActions.apply(id, by, guard.check, req.body.picks) });
     // A yes on a card the owner's own page carries out (admin/helper/finish.ts): written down before, and how it went after.
     if (op === "finishStart") return void res.status(200).json(await shopActions.finishStart(req.body, by, guard.check));
     if (op === "jobApply") return void res.status(200).json({ job: await shopJobs.apply(id, by, guard.check) });
@@ -5582,6 +5595,7 @@ exports.bookingSweep = onSchedule({ schedule: "every 5 minutes", name: "bookingS
   if (eventsOn || every15) {
     const tickets = await eventDesk.sweep().catch(err => { console.warn("bookingSweep: the ticket orders sweep failed:", err?.message || err); return {}; });
     if (tickets.confirmed || tickets.freed) console.log(`bookingSweep: ${tickets.confirmed} ticket orders confirmed, ${tickets.freed} freed`);
+    if (every15 && (await eventDesk.sweepEventPages().catch(err => { console.warn("bookingSweep: event pages failed:", err?.message || err); return {}; })).made) console.log("bookingSweep: event pages listed");
   }
   // Rentals (rentals.js): a paid hold is confirmed, an unpaid one frees its unit.
   if (rentalsOn || every15) {
@@ -5884,6 +5898,7 @@ exports.unpaidPaymentSweep = onSchedule(
     // The helper's daily round (shopRoutines.js): from 9am, shop time.
     try {
       if (Number(new Intl.DateTimeFormat("en-CA", { timeZone: require("./shared/shopTimeZone").shopTimeZone(), hour: "2-digit", hour12: false }).format(new Date())) >= 9 && await helperOn()) {
+        await searchLook.look().catch((err) => console.error("unpaidPaymentSweep: weekly look at Google failed:", err.message));
         await shopRoutines.run(
           ({ subject, html }) => sendEmail({ to: ADMIN_TO(), kind: "helper-routine", subject, html, secret: RESEND_API_KEY.value() }),
           { link: siteLink("/admin#helper"), shopName: shopConfig.senderName },
@@ -6293,6 +6308,8 @@ exports.frontDoor = require("firebase-functions/v2/https").onRequest(
     shellUrl: () => process.env.SHOP_FRONT_DOOR_SHELL_URL || `https://${process.env.GCLOUD_PROJECT}.web.app/spa.html`,
     // Pages with no drawn copy: real (blank page), missing (404) or redirected (301), read from the shop's own folder.
     routeCheck: require("./frontDoorRoutes").routeChecker({ db: () => sdk.firestore() }),
+    // An address that leads nowhere is counted for the shop's Helper to point out.
+    missed: require("./missedPagesStore").missedCounter({ db: () => sdk.firestore(), increment: (n) => admin.firestore.FieldValue.increment(n) }),
     bookingCalendar: (shop, id, key) => require("./bookings").customerBookingIcs({ db: sdk.firestore(), shopId: shop.id, id, key, shopName: shop.record?.profile?.name || "" }),
     calendarFeed: (shop, token) => require("./bookings").bookingsFeed({ db: sdk.firestore(), shopId: shop.id, token, shopName: shop.record?.profile?.name || "" }),
   }),

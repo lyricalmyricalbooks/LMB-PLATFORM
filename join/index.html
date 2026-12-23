@@ -1,380 +1,151 @@
 <!doctype html>
-<html lang="en" class="rp cp-page cl">
+<html lang="en" class="rp cl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start your free trial · Colophon</title>
-<meta name="description" content="Start a free trial of your store and stockroom. No card needed.">
+<title>Start your shop · Colophon</title>
+<meta name="description" content="Start a shop on Colophon. Free to try, no card needed.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../signup/look/adminThemes.css">
-<link rel="stylesheet" href="../signup/look/pressroom.css">
 <link rel="stylesheet" href="../signup/look/colophon.css">
-<link rel="stylesheet" href="../signup/look/platform-pages.css">
 <link rel="stylesheet" href="../signup/look/brand-logos.css">
+<link rel="stylesheet" href="./join.css">
 <script src="../signup/look/platform-look.js"></script>
-<style>
-  /* The front door (design handoff "Colophon platform", sign-up): steps, title and the form on the left, "Your new
-     store" on a white tile on the right while the brand questions show. */
-  /* Two columns on every step (25 November 2026): the questions on the left, "Your new store" on the right from the
-     email step on, so the shop being made is in view before anything is asked. One column under 900px. */
-  .fd { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
-  .fd-left { display: grid; gap: 0; min-width: 0; }
-  .fd-left h1 { font: 600 clamp(36px, 4.5vw, 52px)/1.02 var(--rp-font-display); letter-spacing: -0.04em; margin: 0 0 8px; }
-  .fd-left > .cp-lede { margin: 0 0 24px; max-width: 560px; }
-  .cp .fd-left .cp-steps { margin: 0 0 24px; }
-  .cp .fd-step { padding: clamp(24px, 3vw, 28px); align-content: start; }
-  .fd-step .cp-title { font-size: clamp(24px, 3vw, 28px); margin: 0; }
-  .fd-code { font-family: var(--rp-font-mono); font-size: 28px !important; letter-spacing: .35em; text-align: center; }
-  .fd-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-  .fd-row > .primary { flex: 1 1 auto; }
-  .fd-pick { display: grid; gap: 8px; }
-  .cp .fd-pick button.choice { display: grid; gap: 4px; justify-content: stretch; justify-items: start; text-align: left; min-height: 56px; padding: 12px 18px; border-radius: 16px; line-height: 1.3; }
-  .cp .fd-pick button.choice span { font-weight: 400; font-size: 12px; color: var(--rp-text-subtle); }
-  .fd-chips { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cp .fd-chips label.choice { min-height: 50px; padding: 0 18px; border-radius: 14px; display: flex; align-items: center; }
-  .cp .fd-chips label.choice strong { font-size: 14px; font-weight: 600; }
-  /* Bookshop or general shop: two option cards, a name and one line each. */
-  .fd-types { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Three kinds (bookshop, product shop, services) sit in one row; the tools line under each says what it gets. */
-  .fd-types[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  /* The tools line in the page's own type, so "Products · stock · shipping" fits one line instead of wrapping in spaced capitals. */
-  .cp .fd-types label.choice .fd-tools { display: block; margin-top: 8px; font: 500 12px/1.45 var(--rp-font-body); color: var(--rp-text-subtle); }
-  @media (max-width: 760px) { .fd-types[data-count="3"] { grid-template-columns: minmax(0, 1fr); } .cp .fd-types[data-count="3"] label.choice { min-height: 0; } }
-  /* Phone: the card says what it is in two lines; the tools line only makes three cards taller than the screen. */
-  @media (max-width: 480px) { .cp .fd-types label.choice .fd-tools { display: none; } }
-  .cp .fd-types label.choice { min-height: 88px; padding: 16px 18px; border-radius: 16px; align-content: start; }
-  .cp .fd-types label.choice strong { font-size: 16px; }
-  @media (max-width: 480px) { .fd-types { grid-template-columns: minmax(0, 1fr); } .cp .fd-types label.choice { min-height: 0; } }
-  @media (max-width: 640px) { .fd-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .cp .fd-kept { justify-self: start; }
-  .fd-field { gap: 6px; }
-  /* A hint sits 8px under its question, as "You can change this later" does under the shop kinds. */
-  .cp #country-note { margin-top: -8px; }
-  .fd-addr { margin: 0; font-size: 13px; }
-  .fd-addr b { font: 500 12px/1.4 var(--rp-font-mono); color: var(--rp-text); }
-  .fd-sub { margin: 0; font: 600 13px/1.3 var(--rp-font-body); }
-  .fd-code::placeholder { color: var(--rp-text-faint); }
-  .cp label.fd-terms { align-items: center; min-height: 44px; font-weight: 500; }
-  /* One main button; designing first is a quiet line under it. */
-  .cp .fd-go { width: 100%; }
-  .fd-after-go { display: grid; gap: 2px; justify-items: start; margin-top: -4px; }
-  .fd-after-go .hint { margin: 0; }
-  /* Signed in, Sign out sits in the header next to Pricing, styled like it. */
-  .cp .cp-mast nav button.ghost { min-height: 44px; padding: 0 14px; border-radius: 999px; font: 600 13px/1 var(--rp-font-body); text-decoration: none; }
-  /* Phone: the trial's facts in one strip above the form, where they help someone decide (the tile is desktop only). */
-  .fd-strip { display: none; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 16px; padding: 0; }
-  .fd-strip li { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--rp-surface); font: 600 13px/1.2 var(--rp-font-body); color: var(--rp-text); }
-  #draft-review[hidden], #start-form[hidden] { display: none !important; }
-  #draft-fields { overflow-wrap: anywhere; }
-  .fd-strip[hidden] { display: none; }
-  .fd-strip li:first-child { background: var(--cl-mint); color: var(--cl-on-tile, var(--rp-text)); }
-  /* "Your new store": the address, the brand and what it sells, then the trial's facts. */
-  .cp .fd-new { display: grid; gap: 14px; padding: 24px; position: sticky; top: 16px; margin-top: 64px; }
-  .fd-new-top { display: flex; justify-content: space-between; align-items: center; margin: 0; font: 600 18px/1.2 var(--rp-font-display); }
-  /* "What happens next": three plain steps on the tile, in place of a picture of a starter (the look is chosen after the shop exists). */
-  .fd-addr-pill { justify-self: start; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: var(--rp-surface-2); font: 400 12px/1.4 var(--rp-font-mono); color: var(--rp-text-subtle); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fd-next { display: grid; gap: 12px; padding: 16px; border-radius: 18px; background: var(--rp-surface-2); }
-  .fd-next-title { margin: 0; font: 600 13px/1.2 var(--rp-font-body); letter-spacing: .02em; color: var(--rp-text-muted); }
-  .fd-next ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-  .fd-next li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; }
-  .fd-next li > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--cl-mint); color: var(--cl-on-tile, var(--rp-text)); font: 600 13px/1 var(--rp-font-mono); }
-  .fd-next li b { display: block; font: 600 15px/1.3 var(--rp-font-body); }
-  .fd-next li small { display: block; margin-top: 2px; font: 400 13px/1.45 var(--rp-font-body); color: var(--rp-text-muted); }
-  .fd-who { display: grid; gap: 2px; margin: 0; min-width: 0; padding: 20px; border-radius: 18px; background: var(--cl-mint); color: var(--cl-on-tile); }
-  .fd-who .fd-addr-pill { margin-top: 28px; background: var(--rp-surface); color: var(--rp-text); }
-  .fd-next li:nth-child(2) > span { background: var(--cl-lilac); }
-  .fd-next li:nth-child(3) > span { background: var(--cl-sky); }
-  .fd-who b { font: 600 clamp(22px, 2.2vw, 28px)/1.1 var(--rp-font-display); letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fd-who span { font-size: 14px; }
-  .fd-new-dl { display: grid; gap: 12px; margin: 0; }
-  .fd-new-dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
-  .fd-new-dl dt { color: var(--rp-text-muted); }
-  .fd-new-dl dd { margin: 0; font-weight: 600; text-align: right; }
-  .fd-new-dl > div.fd-after { padding-top: 12px; border-top: 1px solid var(--rp-divider); }
-  .fd-new-dl > div.fd-after dt { color: var(--rp-text); font-weight: 600; }
-  .fd-new-note { margin: 0; font: 400 13px/1.5 var(--rp-font-body); color: var(--rp-text-subtle); }
-  .fd-new-note a { color: inherit; }
-  .fd-new-design { margin: 0; display: flex; justify-content: space-between; font: 500 13px/1.4 var(--rp-font-body, inherit); }
-  .fd-new-design span::before { content: "✓ "; }
-  /* The starter picked on a sample shop (Use this starter): a mint tile under the lede, on every step. */
-  .fd-starter-pick { margin: 4px 0 20px; min-height: 44px; justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 0 8px 0 18px; border-radius: 999px; background: var(--cl-mint); color: var(--cl-on-tile, inherit); font: 500 14px/1.4 var(--rp-font-body, inherit); }
-  .fd-starter-pick a { color: inherit; font-weight: 600; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; }
-  /* More choices: one quiet row that says what is filled in, and opens for anyone who wants to change it. */
-  .fd-more { border-radius: 18px; background: var(--rp-surface-2); }
-  .fd-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 18px; cursor: pointer; list-style: none; border-radius: 18px; }
-  .fd-more > summary::-webkit-details-marker { display: none; }
-  .fd-more > summary::after { content: ""; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
-  .fd-more[open] > summary::after { transform: translateY(2px) rotate(225deg); }
-  .fd-more > summary:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-  .fd-more > summary b { display: block; font: 600 15px/1.3 var(--rp-font-body); color: var(--rp-text); }
-  .fd-more > summary small { display: block; margin-top: 2px; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
-  .fd-more > .stack { padding: 6px 18px 18px; }
-  .fd-more select { background-color: var(--rp-surface); }
-  #view-code strong, .fd-email-again { overflow-wrap: anywhere; }
-  /* Setting up your store: a card over the page. */
-  .fd-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(31, 30, 27, .45); }
-  .fd-scrim[hidden] { display: none; }
-  .cp .fd-overlay { width: min(460px, 92vw); padding: 32px; border-radius: var(--cl-radius-tile); display: grid; gap: 16px; box-shadow: 0 12px 30px rgba(0, 0, 0, .2); }
-  .fd-overlay h2 { margin: 0; font: 600 26px/1.1 var(--rp-font-display); letter-spacing: -0.03em; }
-  .fd-making { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
-  .fd-making li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; font: 600 16px/1.2 var(--rp-font-body); }
-  .fd-overlay .cp-bar { margin-top: 0; }
-  .fd-overlay .cp-bar i { background: var(--rp-inverse); }
-  .fd-overlay [hidden] { display: none !important; }
-  .fd-overlay a.primary[aria-disabled="true"] { opacity: .45; pointer-events: none; }
-  @media (min-width: 901px) { .fd-addr { display: none; } }
-  @media (max-width: 900px) { .fd { grid-template-columns: minmax(0, 1fr); } .cp .fd-new { display: none; } .fd-strip { display: flex; } }
-  @media (max-width: 480px) { .cp .fd-overlay { padding: 24px 20px; } }
-  /* Keep this shop (approved design, 22 December 2026): the sign-in step for someone who saw their own shop first. */
-  .fd-kept-head, .fd-kept-ticks, .fd-kept-back, .fd-kept { display: none; }
-  .fd[data-keep][data-at="signin"] { grid-template-columns: 47fr 53fr; gap: 24px 56px; }
-  .fd[data-keep][data-at="signin"] :is(.cp-steps, .fd-strip, .fd-starter-pick, .fd-new, .fd-left > h1, .fd-left > .cp-lede, #view-email > h2, #view-email > .hint:not(#closed-note)) { display: none; }
-  .fd[data-keep][data-at="signin"] :is(.fd-kept-head, .fd-kept-back) { display: block; }
-  .fd-kept-head h1 { font-size: 44px; line-height: 1.04; margin-bottom: 12px; }
-  .fd-kept-head .cp-lede { margin: 0 0 28px; font-size: 17px; }
-  .cp .fd[data-keep][data-at="signin"] .fd-step { padding: 0; background: none; border: 0; box-shadow: none; }
-  .cp .fd[data-keep][data-at="signin"] #google { min-height: 54px; }
-  .fd[data-keep][data-at="signin"] .fd-kept-ticks { display: block; list-style: none; margin: 22px 0 0; padding: 4px 22px; border-radius: 20px; background: var(--rp-surface); }
-  .cp .fd[data-keep][data-at="signin"] .fd-step input { min-height: 54px; border: 1px solid var(--rp-border); border-radius: 14px; background: var(--rp-surface); }
-  .fd-kept-ticks li { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rp-divider); }
-  .fd-kept-ticks li:last-child { border: 0; }
-  .fd-kept-ticks li::before { content: "✓"; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--cl-mint); color: var(--cl-on-tile); font-size: 15px; }
-  .fd-kept-ticks b { display: block; font: 600 16px/1.4 var(--rp-font-body); overflow-wrap: anywhere; }
-  .fd-kept-ticks small { display: block; font: 400 14.5px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
-  .fd-kept-back { margin-top: 14px; font: 500 16px/44px var(--rp-font-body); color: var(--rp-text); }
-  .fd[data-keep][data-at="signin"] .fd-kept { grid-column: 2; grid-row: 1; place-self: stretch; width: auto; max-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 640px; padding: 40px; border-radius: 28px; background: var(--cl-sky); }
-  .fd-kept-win { border-radius: 14px; overflow: hidden; background: var(--rp-surface); box-shadow: 0 24px 60px rgba(31, 30, 27, .18); }
-  .fd-kept-bar { height: 34px; display: grid; place-items: center; font: 400 13px/1 var(--rp-font-body); color: var(--rp-text-muted); border-bottom: 1px solid var(--rp-divider); }
-  .fd-kept-view { position: relative; aspect-ratio: 1.28; overflow: hidden; }
-  .fd-kept-view iframe { position: absolute; inset: 0 auto auto 0; width: 1280px; height: 1000px; border: 0; transform-origin: 0 0; pointer-events: none; }
-  @media (max-width: 900px) {
-    .fd[data-keep][data-at="signin"] .fd-left { grid-row: 2; }
-    .fd[data-keep][data-at="signin"] { grid-template-columns: minmax(0, 1fr); }
-    .fd[data-keep][data-at="signin"] .fd-kept { grid-column: 1; min-height: 0; padding: 14px; border-radius: 20px; }
-    .fd-kept-view { aspect-ratio: 2; }
-    .fd-kept-head h1 { font-size: 33px; } .fd-kept-head .cp-lede { margin-bottom: 18px; font-size: 16px; }
-  }
-  .cp-mast nav { display:flex; flex-wrap:wrap; justify-content:flex-end; gap: 4px 12px; }
-  .cp-mast nav a { display:inline-flex; min-height:44px; align-items:center; }
-  :lang(fr-CA) .fd-new, :lang(fr-CA) .choice { overflow-wrap:anywhere; }
-  @media(max-width:600px) { .cp-mast > .cp-wrap { flex-wrap:wrap; } .cp-mast nav { justify-content:flex-start; } }
-  #starter-gallery { min-width:0; border-radius:20px; background:#f1f5ec; color:#173629; padding:16px; }
-  #starter-gallery summary { min-height:44px; cursor:pointer; font-weight:650; padding:10px 0; }
-  #starter-gallery p { font-size:.94rem; line-height:1.5; margin:6px 0 12px; }
-  #starter-gallery p:empty { display:none; }
-  #starter-gallery .sg-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,164px),1fr)); gap:10px; }
-  #starter-gallery .sg-card { padding:10px; background:#fff; border:2px solid #ccd5cc; border-radius:17px; display:flex; flex-direction:column; gap:8px; min-width:0; }
-  #starter-gallery .sg-card:has([aria-pressed=true]) { border-color:#16603c; background:#e2f8eb; }
-  #starter-gallery .sg-card strong { min-height:82px; display:grid; place-content:center; border-radius:10px; padding:8px; text-align:center; overflow-wrap:anywhere; font:bold 1.34rem/1.1 Georgia,serif; background:#f4e1d1; color:#442617; }
-  #starter-gallery .sg-card strong:is([data-style=sage],[data-style=mint],[data-style=olive],[data-style=acid]) { background:#d9ecbf; color:#243328; }
-  #starter-gallery .sg-card strong:is([data-style=night],[data-style=slate],[data-style=espresso],[data-style=walnut]) { background:#292825; color:#fcfcf2; }
-  #starter-gallery .sg-card strong:is([data-style=blueprint],[data-style=cobalt],[data-style=dusk]) { background:#203c90; color:white; }
-  #starter-gallery .sg-card strong:is([data-style=signal],[data-style=crimson],[data-style=berry],[data-style=oxblood]) { background:#8a223b; color:white; }
-  #starter-gallery .sg-card strong:is([data-style=sunny],[data-style=ochre],[data-style=harvest]) { background:#fbd581; color:#372916; }
-  #starter-gallery .sg-card small { flex:1; font-size:.86rem; line-height:1.45; }
-  #starter-gallery select, #starter-gallery button { min-width:0; max-width:100%; width:100%; min-height:44px; white-space:normal; }
-  #starter-gallery .sg-card button { background:#193d2e; color:white; border-radius:24px; }
-  #starter-gallery .sg-card button[aria-pressed=true] { background:#b1e8c9; color:#143c2c; }
-  #starter-gallery a { display:flex; min-height:44px; align-items:center; justify-content:center; color:#17492f; font-weight:600; }
-  #starter-gallery [hidden] { display:none; }
-  #starter-gallery .sg-controls { margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; }
-  #starter-gallery .sg-controls button { flex:1 1 150px; }
-  .sg-preview { background:#fffdf6; color:#173629; width:min(1420px,96vw); height:94vh; height:94dvh; max-width:96vw; max-height:94dvh; border:0; border-radius:20px; padding:14px; margin:auto; box-sizing:border-box; }
-  .sg-preview[open] { display:flex; flex-direction:column; gap:8px; }
-  .sg-preview::backdrop { background:rgba(12,29,24,.72); }
-  body:has(.sg-preview[open]) { overflow:hidden; }
-  .sg-preview > div:not(.sg-viewport) { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  .sg-preview strong { flex:1; font-size:1.05rem; }
-  .sg-preview button, .sg-preview select, .sg-preview a { width:auto; min-width:0; min-height:44px; font:inherit; font-size:.92rem; font-weight:600; border-radius:28px; padding:8px 14px; display:inline-flex; align-items:center; color:#183d2f; }
-  .sg-preview button, .sg-preview select { background:white; border:1px solid #9cae9f; cursor:pointer; }
-  .sg-preview button[aria-pressed=true] { background:#b5efcd; }
-  .sg-preview a + button { margin-left:auto; background:#153e30; color:white; }
-  .sg-preview > span:empty { display:none; }
-  .sg-viewport { background:#e5e9df; flex:1; min-height:160px; position:relative; overflow:hidden; border-radius:12px; }
-  .sg-viewport iframe { position:absolute; top:0; border:0; background:white; transform-origin:top left; max-width:none; max-height:none; }
-  @media(max-width:560px) {
-    .sg-preview { padding:10px; }
-    .sg-preview button, .sg-preview select, .sg-preview a { font-size:.84rem; padding:6px 9px; flex:1 1 auto; justify-content:center; }
-    .sg-preview strong { flex:1 1 60%; }
-  }
-</style>
 </head>
-<body class="cp">
-<a class="rp-skip-link" href="#main">Skip to content</a>
-<header class="cp-mast"><div class="cp-wrap"><a class="cp-word" href="/">Colophon<small>free trial</small></a>
-  <nav aria-label="Colophon"><a href="/pricing">Pricing</a><a id="join-language" lang="fr-CA" href="?lang=fr">Français</a><button type="button" class="ghost" id="sign-out" hidden>Sign out</button></nav></div></header>
-<div class="cp-wrap">
-<main id="main" tabindex="-1" class="cp-main fd">
-  <div class="fd-left">
-    <ol class="cp-steps" aria-label="Steps">
-      <li data-step="signin"><b>01</b> Sign in</li>
-      <li data-step="brand"><b>02</b> About your brand</li>
-    </ol>
-    <h1>Start your free trial</h1>
-    <p class="cp-lede" id="story-lede">A few quick answers. You pick your shop's look once it's made.</p>
-    <ul class="fd-strip" aria-label="Your free trial"><li id="strip-days">14 days free</li><li>No card needed</li><li id="strip-after">Then a small monthly fee</li></ul>
-    <p class="fd-starter-pick" id="starter-pick" hidden><span>Your shop starts as <b id="starter-pick-name"></b></span> <a href="" id="starter-pick-link">See it again</a></p>
-  <div class="card fd-step">
+<!-- The new path to creating a shop (approved 23 December 2026): sign in, what you sell, its name, then the shop is made.
+     One question on a screen on the left; the shop's own Home beside it on the right (home.js), filling in as they answer. -->
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="word" href="/">Colophon</a>
+  <div class="steps" role="img" aria-label="Step 1 of 3" id="steps"><i></i><i></i><i></i></div>
+  <nav aria-label="Colophon"><a id="join-language" lang="fr-CA" href="?lang=fr">Français</a><button type="button" id="to-sign-in">Sign in</button><button type="button" id="sign-out" hidden>Sign out</button></nav>
+</header>
+<main id="main" tabindex="-1">
+<div class="left">
 
-  <!-- 1. Email, or Google. New and returning presses come in the same way. -->
-  <section id="view-email" class="stack" aria-labelledby="email-title">
-    <h2 id="email-title" tabindex="-1" class="cp-title">What's your email?</h2>
+  <!-- 1. Google, or an email and its code. New and returning owners come in the same way. -->
+  <section id="view-in" aria-labelledby="in-title" hidden><div class="f mid">
+    <h1 id="in-title" tabindex="-1">Start your shop</h1>
+    <p class="sub" id="in-sub">Free for 14 days. No card needed.</p>
     <button type="button" id="google" class="gsi-button"><span class="gsi-button-g"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg></span><span class="gsi-button-text">Continue with Google</span></button>
+    <p id="browser-note" class="note" hidden role="note"></p>
     <p class="or">or</p>
-    <p id="browser-note" hidden role="note"></p>
-    <form id="email-form" class="stack" novalidate>
-      <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" required></label>
-      <p class="error" id="email-error" role="alert" hidden></p>
-      <button type="submit" class="primary">Email me a code</button>
+    <form id="email-form" novalidate>
+      <label class="fl"><span>Email</span><input class="in" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required aria-describedby="email-error"></label>
+      <p class="err" id="email-error" role="alert" hidden></p>
+      <button type="submit" class="btn w">Email me a code</button>
     </form>
-    <p class="hint">Been here before? Use the same email and you'll carry on where you left off.</p>
-    <p class="hint" id="closed-note" hidden>Sign-up is by invite for now. No invite yet? <a href="/#start">Join the waitlist</a> and we'll email you when there's room.</p>
-  </section>
-
-  <!-- 2. The six-digit code from the email. -->
-  <section id="view-code" class="stack" hidden aria-labelledby="code-title">
-    <h2 id="code-title" tabindex="-1" class="cp-title">Check your email</h2>
-    <p>We sent a six-digit code to <strong id="code-email"></strong>. It works for 10 minutes.</p>
-    <form id="code-form" class="stack" novalidate>
-      <label>Code<input name="code" id="code" class="fd-code" placeholder="000000" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" required></label>
-      <p class="error" id="code-error" role="alert" hidden></p>
-      <button type="submit" class="primary">Continue</button>
-    </form>
-    <div class="fd-row">
-      <button type="button" class="ghost" id="code-again">Send a new code</button><span class="hint" id="code-wait" hidden></span>
-      <button type="button" class="ghost" id="code-other">Use another email</button>
+    <div id="fine-in">
+      <div id="fine">
+        <label class="ln"><input type="checkbox" id="agree"><span>I agree to the <a href="../terms/" target="_blank" rel="noopener">terms, privacy policy and data agreement</a></span></label>
+        <p class="err" id="agree-error" role="alert" hidden>Tick this to carry on.</p>
+        <p class="ln" id="country-line"><span id="country-words"></span><button type="button" class="lnk" id="country-change">Change</button></p>
+        <label class="fl" id="country-field" hidden><span>Where is your shop?</span><select class="in" name="country" id="country"></select></label>
+        <p class="note" id="country-note" hidden></p>
+        <p class="err" id="country-error" role="alert" hidden>Choose where your shop is.</p>
+      </div>
     </div>
-  </section>
+  </div></section>
+
+  <!-- The code from the email, on the same page. -->
+  <section id="view-code" aria-labelledby="code-title" hidden><form id="code-form" novalidate><div class="f mid">
+    <h1 id="code-title" tabindex="-1">Check your email</h1>
+    <p class="sub">We sent a code to <strong id="code-email"></strong>.</p>
+    <input class="in big" name="code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" placeholder="6 numbers" aria-label="Code from the email" aria-describedby="code-error" data-focus required>
+    <p class="err" id="code-error" role="alert" hidden></p>
+    <p class="links"><button type="button" class="lnk" id="code-again">Send a new code</button><span class="note" id="code-wait" hidden></span><button type="button" class="lnk" id="code-other">Use another email</button></p>
+  </div><div class="ft"><button type="button" class="lk" data-to="in">Back</button><span class="sp"></span><button type="submit" class="btn">Continue</button></div></form></section>
 
   <!-- Someone with more than one shop picks which one to carry on with. -->
-  <section id="view-pick" class="stack" hidden aria-labelledby="pick-title">
-    <h2 id="pick-title" tabindex="-1" class="cp-title">Which shop?</h2>
-    <p>You have more than one shop with this email. Pick one to carry on.</p>
-    <div class="fd-pick" id="pick-list"></div>
-  </section>
+  <section id="view-pick" aria-labelledby="pick-title" hidden><div class="f mid">
+    <h1 id="pick-title" tabindex="-1">Which shop?</h1>
+    <p class="sub">You have more than one with this email.</p>
+    <div class="list" id="pick-list"></div>
+  </div></section>
 
-  <!-- 3. About your brand (design "Colophon platform", sign-up): name, the kind of shop (product shop, services or both;
-       services and both say what they do, a product shop says what it sells in its setup guide), country, and an optional last one, then the store is
-       made at once with a free trial of everything. The plan is picked later, in the store's Billing. -->
-  <section id="view-start" class="stack" hidden aria-labelledby="start-title">
-    <h2 id="start-title" tabindex="-1" class="rp-sr-only">About your brand</h2>
-    <section id="draft-review" class="card" aria-labelledby="draft-heading" hidden>
-      <h3 id="draft-heading" tabindex="-1">Compare setup answers</h3>
-      <p id="draft-explanation">Your answers differ from the saved setup. Choose which version to continue with.</p>
-      <div id="draft-fields"></div>
-      <button type="button" id="draft-saved">Use saved answers</button>
-      <button type="button" id="draft-device">Save this tab’s answers instead</button>
-    </section>
-    <form class="stack" id="start-form" novalidate>
-      <div class="stack fd-field">
-        <label>Brand name<input name="pressName" autocomplete="organization" maxlength="120" required></label>
-        <p class="hint fd-addr">Your shop's address: <b id="form-address">yourbrand.web.app</b></p>
-        <p class="error" id="pressName-error" role="alert" hidden></p></div>
-      <div role="radiogroup" aria-labelledby="type-label" class="stack" style="gap:8px"><p class="fd-sub" id="type-label">What kind of shop?</p>
-        <div class="fd-types" id="type-choices"></div>
-        <p class="hint" style="margin:0">You can change this later in your admin.</p></div>
-      <p class="error" id="shopType-error" role="alert" hidden></p>
-      <div role="radiogroup" aria-labelledby="does-label" class="stack" style="gap:8px" id="does-group" hidden><p class="fd-sub" id="does-label">What do you do?</p>
-        <div class="fd-chips" id="does-choices"></div></div>
-      <p class="error" id="does-error" role="alert" hidden></p>
-      <label>Where is your brand based?<select name="country" id="country"></select></label>
-      <p class="hint" id="country-note">Sets your shop's currency and taxes.</p>
-      <p class="error" id="country-error" role="alert" hidden></p>
-      <!-- Everything below is already filled in or can wait, so it stays folded: the form asks a name, a kind and a country. -->
-      <details class="fd-more" id="more-choices">
-        <summary><span><b>More choices</b><small id="more-now">Time zone, email language and starting design</small></span></summary>
-        <div class="stack">
-      <label id="catalogue-group" hidden>What do you sell? (optional)
-        <select name="catalogue" id="catalogue"></select>
-        <span class="hint">Choose books for a bookshop or small press. You can add other product types later.</span>
-      </label>
-      <div id="starter-gallery" hidden></div>
-      <label id="zone-label" hidden>Shop time zone
-        <select id="shop-zone" name="timeZone" aria-describedby="zone-hint"></select>
-        <span class="hint" id="zone-hint">Choose a nearby city that follows your local clock. This sets the day for orders and reports.</span>
-      </label>
-      <label>Colophon email language
-        <select name="language" id="language"><option value="">Automatic</option><option value="en">English</option><option value="fr" lang="fr-CA">Français (Canada)</option></select>
-      </label>
-        </div>
-      </details>
-      <div class="hint"><span id="draft-status" role="status"></span>
-        <button id="draft-retry" type="button" hidden>Try saving again</button>
-        <button id="draft-reload" type="button" hidden>Load latest answers</button></div>
-      <label class="tick fd-terms"><input type="checkbox" name="termsAccepted"> <span>I agree to Colophon's <a href="../terms/" target="_blank" rel="noopener">terms, privacy policy and data agreement</a>.</span></label>
-      <p class="error" id="terms-error" role="alert" hidden></p>
-      <p class="error" id="start-error" role="alert" hidden></p>
-      <button type="submit" class="primary fd-go">Start my free trial</button>
-      <div class="fd-after-go"><p class="hint" id="start-note">No card needed. We'll remind you before the trial ends.</p></div>
-      <p class="hint" id="keep-setup" hidden><a href="">Keep setting up first</a> and start the trial later.</p>
-          </form>
-  </section>
-
-  <!-- Not started yet, and the answers are kept (25 November 2026: these used to be red errors under the button). -->
-  <section id="view-later" class="stack" hidden aria-labelledby="later-title">
-    <span class="pill fd-kept" data-tone="success">Your place is saved</span>
-    <h2 id="later-title" tabindex="-1" class="cp-title">We'll email you the day we open in <span id="later-country">your country</span></h2>
-    <p>Colophon is open in <span id="later-open">Canada and the United States</span> for now. Your answers and your starting look are kept, so when shops can start where you are, you sign in with <strong class="fd-email-again"></strong> and press one button.</p>
-    <div class="fd-row"><button type="button" class="ghost" id="later-change">Change my country</button><a class="ghost button" href="/">Back to Colophon</a></div>
-  </section>
-
-  <!-- Nothing makes shops yet (3 December 2026): no trial starts and the answers are kept, instead of a store that waits for good. -->
-  <section id="view-soon" class="stack" hidden aria-labelledby="soon-title">
-    <span class="pill fd-kept" data-tone="success">Your answers are saved</span>
-    <h2 id="soon-title" tabindex="-1" class="cp-title">Shop creation is paused</h2>
-    <p id="soon-words">Shop creation is paused. Return to this page to finish opening your shop when setup resumes.</p>
-    <p class="hint">Your free trial hasn't started, so you lose no days. Sign in with <strong class="fd-email-again"></strong> to continue.</p>
-    <div class="fd-row"><a class="ghost button" href="/">Back to Colophon</a></div>
-  </section>
-
-  <section id="view-invite" class="stack" hidden aria-labelledby="invite-title">
-    <span class="pill fd-kept" data-tone="success">You're on the waitlist</span>
-    <h2 id="invite-title" tabindex="-1" class="cp-title">We'll email you an invite</h2>
-    <p>We're letting in a few shops at a time while we open. Your answers and your starting look are saved, so when your invite comes you sign in with <strong class="fd-email-again"></strong> and your store starts from right here.</p>
-    <p class="hint" id="invite-note">Nothing more to do for now. You can close this page.</p>
-    <div class="fd-row"><a class="ghost button" href="/">Back to Colophon</a></div>
-  </section>
-
-  </div>
-  </div>
-  <aside class="card fd-new" aria-label="Your new store">
-    <p class="fd-new-top"><span>Your new store</span><span class="pill" data-tone="info">Free trial</span></p>
-    <p class="fd-who"><b id="new-name">Your brand</b><span id="new-kind">Your store</span><code class="fd-addr-pill" id="new-address">yourbrand.web.app</code></p>
-    <div class="fd-next">
-      <p class="fd-next-title">What happens next</p>
-      <ol>
-        <li><span>1</span><div><b>We make your shop</b><small>About a minute. Your shop and stockroom, ready to use.</small></div></li>
-        <li><span>2</span><div><b>You pick its look</b><small>Pick a starter website inside. Change it any time.</small></div></li>
-        <li><span>3</span><div><b>Add your first things, then open</b><small>A short list takes you there, one step at a time.</small></div></li>
-      </ol>
+  <!-- 2. What do you sell? -->
+  <section id="view-ask" aria-labelledby="ask-title" hidden><form id="ask-form" novalidate><div class="f">
+    <h1 id="ask-title" tabindex="-1">What do you sell?</h1>
+    <p class="sub">Pick everything that fits. It decides what we set up for you.</p>
+    <div class="tiles" id="kinds" role="group" aria-labelledby="ask-title"></div>
+    <label class="ln" id="books-line" hidden><input type="checkbox" id="books-tick"><span>I sell books, zines or comics</span></label>
+    <div id="other-line" hidden>
+      <label class="fl"><span>What is it?</span><input class="in" id="other" maxlength="80" placeholder="Say it in a word or two" autocomplete="off"></label>
+      <label class="ln" id="booked-line"><input type="checkbox" id="booked-tick"><span>People book a time for it</span></label>
     </div>
-    <p class="fd-new-design" id="new-design" hidden><span>Your design is saved</span> <a href="">Edit</a></p>
-    <p class="fd-new-design" id="new-starter" hidden><span>Starts as <b id="new-starter-name"></b></span> <a href="" id="new-starter-link">See it</a></p>
-    <dl class="fd-new-dl">
-      <div><dt>Free trial</dt><dd id="new-days">14 days</dd></div>
-      <div><dt>Card needed</dt><dd>No</dd></div>
-      <div><dt>Includes</dt><dd id="new-includes">Shop and stockroom</dd></div>
-      <div class="fd-after"><dt>After the trial</dt><dd id="new-after">A small monthly fee + running cost</dd></div>
-      <div id="new-founding-row" hidden><dt id="new-founding-label">Founding shops</dt><dd id="new-founding"></dd></div>
-    </dl>
-    <p class="fd-new-note">Running cost is what your shop cost to run last month, at cost. <a href="/pricing">See pricing</a></p>
-  </aside>
-  <p id="status" role="status" aria-live="polite"></p>
+    <p class="links"><button type="button" class="lnk" id="to-bring">I already sell online</button></p>
+  </div><div class="ft"><span class="sp"></span><button type="button" class="lk" id="ask-skip">Skip</button><button type="submit" class="btn" id="ask-go" disabled>Continue</button></div></form></section>
+
+  <!-- An old shop's products come along. -->
+  <section id="view-bring" aria-labelledby="bring-title" hidden><form id="bring-form" novalidate><div class="f mid">
+    <h1 id="bring-title" tabindex="-1">Where do you sell now?</h1>
+    <p class="sub">We read your names, prices, photos and stock. Your old shop stays as it is.</p>
+    <input class="in big" id="old" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="yourshop.com" aria-label="Address of your shop" aria-describedby="bring-error" data-focus>
+    <div class="pills" role="group" aria-label="Or another way"><button type="button" class="pill" data-way="file" aria-pressed="false">I have a file</button><button type="button" class="pill" data-way="market" aria-pressed="false">I sell on a marketplace</button><button type="button" class="pill" data-way="other" aria-pressed="false">Something else</button></div>
+    <div id="way" hidden><p class="note" id="way-words"></p><label class="btn o" id="way-file"><span>Choose the file</span><input type="file" id="file" accept=".csv,text/csv" class="sr"></label></div>
+    <p class="err" id="bring-error" role="alert" hidden></p>
+  </div><div class="ft"><button type="button" class="lk" data-to="ask">Back</button><span class="sp"></span><button type="submit" class="btn" id="bring-go">Find my products</button></div></form></section>
+
+  <section id="view-found" aria-labelledby="found-title" hidden><form id="found-form" novalidate><div class="f">
+    <h1 id="found-title" tabindex="-1"></h1>
+    <p class="sub">Untick anything you want to leave behind.</p>
+    <div class="list rows" id="found-list"></div>
+    <p class="err" id="found-error" role="alert" hidden></p>
+  </div><div class="ft"><button type="button" class="lk" data-to="bring">Back</button><span class="sp"></span><button type="submit" class="btn" id="found-go">Bring these</button></div></form></section>
+
+  <!-- 3. Its name, or later. -->
+  <section id="view-name" aria-labelledby="name-title" hidden><form id="name-form" novalidate><div class="f mid">
+    <h1 id="name-title" tabindex="-1">What's your shop called?</h1>
+    <p class="sub">You can change it any time.</p>
+    <input class="in big" id="name" name="pressName" aria-label="Shop name" placeholder="Shop name" maxlength="80" autocomplete="organization" data-focus>
+    <p class="note" id="coming" hidden></p>
+    <div id="fine-name"></div>
+    <p class="err" id="name-error" role="alert" hidden></p>
+  </div><div class="ft"><button type="button" class="lk" data-to="ask">Back</button><span class="sp"></span><button type="button" class="lk" id="name-later">Decide later</button><button type="submit" class="btn" id="name-go" disabled>Go to my shop</button></div></form></section>
+
+  <!-- The shop is being made: about a minute, then they are inside. -->
+  <section id="view-making" aria-labelledby="making-title" hidden><div class="f mid">
+    <h1 id="making-title" tabindex="-1">Making your shop</h1>
+    <p class="sub" id="making-hint" aria-live="polite"></p>
+    <div class="bar" id="making-track" aria-hidden="true"><i id="making-bar"></i></div>
+    <ul class="made" id="making-rows"></ul>
+    <p class="err" id="making-error" role="alert" hidden></p>
+  </div><div class="ft"><span class="sp"></span><a class="lk" id="making-close" href="/" hidden>Close</a><button type="button" class="btn o" id="making-retry" hidden>Try again</button><a class="btn" id="making-go" hidden>Go to my shop</a></div></section>
+
+  <!-- New shops open in small groups: the place is saved. -->
+  <section id="view-closed" aria-labelledby="closed-title" hidden><form id="closed-form" novalidate><div class="f mid">
+    <h1 id="closed-title" tabindex="-1">We'll save your place</h1>
+    <p class="sub">New shops open in small groups. We'll email you when it's your turn.</p>
+    <label class="fl"><span>Your email</span><input class="in" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required aria-describedby="closed-error" data-focus></label>
+    <p class="err" id="closed-error" role="alert" hidden></p>
+    <p class="links"><button type="button" class="lnk" id="closed-invite">I have an invite</button></p>
+  </div><div class="ft"><span class="sp"></span><button type="submit" class="btn">Save my place</button></div></form></section>
+
+  <section id="view-saved" aria-labelledby="saved-title" hidden><div class="f mid">
+    <h1 id="saved-title" tabindex="-1">Your place is saved</h1>
+    <p class="sub" id="saved-words">We'll email you when it's your turn. You can close this page.</p>
+  </div><div class="ft"><span class="sp"></span><a class="btn" href="/">Back to Colophon</a></div></section>
+
+  <!-- Their country hasn't opened: the answers are kept and they can pick another. -->
+  <section id="view-later" aria-labelledby="later-title" hidden><div class="f mid">
+    <h1 id="later-title" tabindex="-1">Your place is saved</h1>
+    <p class="sub">We'll email you the day we open in <span id="later-country">your country</span>. For now it's <span id="later-open">Canada and the United States</span>.</p>
+  </div><div class="ft"><button type="button" class="lk" id="later-change">Change my country</button><span class="sp"></span><a class="btn" href="/">Back to Colophon</a></div></section>
+
+  <!-- Nothing makes shops yet: no trial starts and the answers are kept. -->
+  <section id="view-soon" aria-labelledby="soon-title" hidden><div class="f mid">
+    <h1 id="soon-title" tabindex="-1">Your answers are saved</h1>
+    <p class="sub">New shops can't be made right now. Your free trial hasn't started, so you lose no days.</p>
+    <p class="note">Sign in with <strong class="my-email"></strong> to carry on.</p>
+  </div><div class="ft"><a class="lk" id="soon-setup" href="" hidden>Keep setting up</a><span class="sp"></span><a class="btn" href="/">Back to Colophon</a></div></section>
+
+  <p id="status" class="note" role="status" aria-live="polite"></p>
+</div>
+<div class="beside" id="beside" aria-hidden="true"><div class="mh" id="home" lang="en" inert></div></div>
 </main>
-</div>
-<!-- 4. Setting up your store (an overlay over the questions). -->
-<div class="fd-scrim" id="making" hidden>
-  <div class="fd-overlay card" role="dialog" aria-modal="true" aria-labelledby="making-title">
-    <h2 id="making-title" tabindex="-1">Setting up your store…</h2>
-    <ul class="fd-making" id="making-rows"></ul>
-    <div class="cp-bar" aria-hidden="true"><i id="making-bar" style="width:4%"></i></div>
-    <p class="hint" id="making-hint" aria-live="polite">About a minute. You'll land in your store's setup guide.</p>
-    <p class="error" id="making-error" role="alert" hidden></p>
-    <div class="fd-row"><a class="button primary" id="making-go" aria-disabled="true">Go to my store &rarr;</a><button type="button" class="ghost" id="making-retry" hidden>Try again</button><a class="ghost button" id="making-close" href="/" hidden>Close</a></div>
-  </div>
-</div>
 <script type="module" src="./app.js"></script>
 </body>
 </html>

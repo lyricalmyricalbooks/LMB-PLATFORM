@@ -72,7 +72,7 @@ function trouble({ books, orders, costs = {} }, at) {
 }
 
 /** The items, most pressing first. Pure. */
-function notices({ books, orders, messages, settings, rules = [], changes = [], costs = {}, goals = [], results = [] }, at) {
+function notices({ books, orders, messages, settings, rules = [], changes = [], costs = {}, goals = [], results = [], search = [] }, at) {
   const found = [];
   // The weekly note, from Monday until it is read (the chat works it out: helper/reports.ts). Quiet until there has been an order.
   const real = orders.filter(paid);
@@ -85,7 +85,7 @@ function notices({ books, orders, messages, settings, rules = [], changes = [], 
   const unread = messages.filter((m) => UNREAD.includes(m.status));
   if (unread.length) found.push({ id: "messages", title: `${many(unread.length, "message")} not read`, why: "Someone is waiting to hear from you.", tab: "messages" });
 
-  found.push(...trouble({ books, orders, costs }, at), ...goals, ...results);
+  found.push(...trouble({ books, orders, costs }, at), ...goals, ...results, ...search);
 
   // "Keep at least N" is a low point of its own: low below N.
   const keep = new Map(rules.filter((r) => r.kind === "keep_stock").map((r) => [r.productId, r.keep - 1]));
@@ -151,7 +151,7 @@ function createShopNotices({ db, now = () => new Date() }) {
   const extra = (name, work) => work().catch((error) => { console.error(`shopNotices: ${name} could not be read`, error); return []; });
 
   async function list() {
-    const [books, orders, messages, settings, hidden, rules, changes, costs, results, goals] = await Promise.all([
+    const [books, orders, messages, settings, hidden, rules, changes, costs, results, goals, search] = await Promise.all([
       rows(db.collection("books").limit(1000)),
       rows(db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS)),
       rows(db.collection("contactMessages").orderBy("createdAt", "desc").limit(100)),
@@ -162,9 +162,10 @@ function createShopNotices({ db, now = () => new Date() }) {
       rows(db.collection("inventoryCosts").limit(1000)),
       extra("results", require("./shopResults").createShopResults({ db, now }).list),
       extra("goals", require("./shopGoals").createShopGoals({ db, now }).notices),
+      extra("search", require("./searchLook").createSearchLook({ db, now }).notices),
     ]);
     const at = now().getTime();
-    return notices({ books, orders, messages, settings: settings.exists ? settings.data() : {}, rules, changes, costs: Object.fromEntries(costs.map((c) => [c.id, c.costPrice])), goals, results }, at).filter((item) => !(hidden[item.id] > at));
+    return notices({ books, orders, messages, settings: settings.exists ? settings.data() : {}, rules, changes, costs: Object.fromEntries(costs.map((c) => [c.id, c.costPrice])), goals, results, search }, at).filter((item) => !(hidden[item.id] > at));
   }
 
   async function skip(id) {

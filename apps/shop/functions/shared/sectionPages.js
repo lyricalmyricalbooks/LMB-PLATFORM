@@ -6,6 +6,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.isSectionPage = exports.JOURNAL_PAGE = exports.SECTION_PAGES = void 0;
 exports.liveSectionPages = liveSectionPages;
+exports.liveEventPages = liveEventPages;
 exports.plainSectionQuery = plainSectionQuery;
 /** The page's address → the settings/website flag the server keeps in step (functions/*.js `tellWebsite`). */
 exports.SECTION_PAGES = {
@@ -26,6 +27,11 @@ function liveSectionPages(settings, nowMs) {
         const until = Date.parse(String(settings.eventsLiveUntil ?? ""));
         return !Number.isFinite(until) || until > nowMs;
     });
+}
+function liveEventPages(settings, nowMs) {
+    if (settings?.eventsLive !== true || !Array.isArray(settings.eventPages))
+        return [];
+    return settings.eventPages.filter((e) => typeof e?.id === "string" && /^[A-Za-z0-9_-]{6,40}$/.test(e.id) && Date.parse(e.until) > nowMs);
 }
 /** Query words an ad or a share link adds; they never change what a page shows. */
 const TRACKING = /^(utm_\w+|gclid|gbraid|wbraid|fbclid|msclkid|ttclid|ref|srsltid)$/;

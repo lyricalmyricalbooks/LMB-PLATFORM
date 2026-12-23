@@ -228,6 +228,8 @@ function pageDraftSchema() {
 const DRAFT_ANGLES = ["", "Take a different angle from the obvious one: lead with what makes it personal.", "Take a third, distinct angle: brief and plain-spoken, with a different title."];
 
 const PAPER_KINDS = ["receipt", "bill", "delivery", "price_list", "product", "statement", "other", "unsure"];
+/** What `pageSeo` writes for, as the Helper names it (admin/helper/seo.ts). */
+const SEO_WHAT = { page: "page", post: "blog post", collection: "page listing a group of products", service: "service people can book" };
 const TASKS = {
   // Books › edit › Search (SEO): title used exactly as written, so it carries the shop name when it fits.
   bookSeo: {
@@ -272,7 +274,11 @@ ${factLines(bookFacts(f))}`,
   // The server fetches the picture itself (photoImageUrl allows only the shop's own Storage bucket).
   photoAlt: {
     needs: f => Boolean(f.title),
-    prompt: (f, ctx) => isProduct(f) ? `Write the alt text for this photo of the product below, shown on its shop page${ctx.input?.photoNumber ? ` (photo ${Math.max(1, Math.floor(Number(ctx.input.photoNumber)) || 1)} of the product)` : ""}.
+    prompt: (f, ctx) => ctx.input?.place ? `Write the alt text for this photo on a shop's website${ctx.siteName ? ` (the shop is called ${ctx.siteName})` : ""}.
+It is shown here: ${plainText(ctx.input.place, 200)}.${ctx.input.words ? `\nThe words beside it: ${plainText(ctx.input.words, 400)}` : ""}
+- alt: 60 to 125 characters, one plain sentence or phrase describing what the photo actually shows.
+- The words beside it only help you understand the photo: never repeat them, and don't say what you can't see.
+- Don't guess a person's age, background or name, or where it was taken. Don't start with "Image of" or "Photo of".` : isProduct(f) ? `Write the alt text for this photo of the product below, shown on its shop page${ctx.input?.photoNumber ? ` (photo ${Math.max(1, Math.floor(Number(ctx.input.photoNumber)) || 1)} of the product)` : ""}.
 - alt: 60 to 125 characters, one plain sentence or phrase describing what the photo actually shows: the product, its colour and shape, and how it is shown (worn, held, on a table, close up).
 - Name the product once.
 - Describe only what you can see; if you can't tell what something is, leave it out. Don't guess a person's age, background or name. Don't start with "Image of" or "Photo of".
@@ -506,9 +512,16 @@ ${plainText(f.text, 8000) || "(no words, see the attached file)"}
   // Studio › Pages: the storefront adds the shop name around a page's search title, so the title leaves it out.
   pageSeo: {
     needs: f => Boolean(clip(f?.title, 200) || plainText(f?.text, 100)),
-    prompt: (f, ctx) => `Write the Google search listing for this page of ${ctx.siteName || shopPlace(ctx.sells)}.
-- seoTitle: at most ${Math.max(20, 60 - (ctx.titleSuffix || 0))} characters, describing the page. Do not include the shop name (it is added automatically).
-- metaDescription: 130 to 155 characters, one or two complete sentences summarising what a visitor finds on the page.
+    prompt: (f, ctx) => f.what === "home" ? `Write the Google search listing for the home page of ${ctx.siteName || shopPlace(ctx.sells)}.
+- seoTitle: at most 60 characters. Say what the shop sells or does in the plain words a customer would type, and where it is if that is given. Include the shop's name exactly as written${ctx.siteName ? `: ${ctx.siteName}` : ""}.
+- metaDescription: 130 to 155 characters, one or two complete sentences: what people can buy or book here and what sets it apart, using only what is written below.
+- Never say how long it has been open, how many things it has or anything else that isn't below.
+
+What the owner says and what is in the shop:
+${plainText(f.text, 6000) || "(nothing)"}` : `Write the Google search listing for this ${SEO_WHAT[f.what] || "page"} of ${ctx.siteName || shopPlace(ctx.sells)}.
+- seoTitle: at most ${Math.max(20, 60 - (ctx.titleSuffix || 0))} characters, describing it. Do not include the shop name (it is added automatically).
+- metaDescription: 130 to 155 characters, one or two complete sentences summarising what a visitor finds there.
+- Google shows these words for weeks: never give a price, or say that something is on sale, sold out or running low.
 
 Page title: ${clip(f.title, 200) || "(none)"}
 Page text:
@@ -516,6 +529,21 @@ ${plainText(f.text, 6000) || "(empty)"}`,
     schema: { type: "OBJECT", properties: { seoTitle: { type: "STRING" }, metaDescription: { type: "STRING" } }, required: ["seoTitle", "metaDescription"] },
     clean: (out, ctx) => ({ seoTitle: fitWords(out.seoTitle, Math.max(20, 70 - (ctx.titleSuffix || 0))), metaDescription: fitWords(out.metaDescription, 160) }),
     ok: out => Boolean(out.seoTitle && out.metaDescription),
+  },
+  // Helper › Write introductions: what a collection opens with, from the products in it.
+  collectionIntro: {
+    needs: f => Boolean(clip(f?.title, 200) && plainText(f?.products, 100)),
+    prompt: (f, ctx) => `Write the introduction at the top of a collection page of ${ctx.siteName || shopPlace(ctx.sells)}.
+- text: 2 or 3 sentences, 40 to 70 words. Say what these things have in common, who or what they suit, and how they differ, so someone can choose.
+- Use only what is written below. Never give a price, a number of products, or say that something is new, on sale, sold out or running low.
+- Plain words. Don't start with "Discover", "Explore", "Welcome" or the collection's name.
+
+Collection: ${clip(f.title, 200)}
+What is in it:
+${clip(f.products, 5000)}`,
+    schema: { type: "OBJECT", properties: { text: { type: "STRING" } }, required: ["text"] },
+    clean: out => ({ text: fitWords(paragraphs(out.text, 700).replace(/\n+/g, " "), 600) }),
+    ok: out => out.text.length >= 60,
   },
   // Studio › any text field or Text & labels entry: one rewrite of the owner's own words.
   rewrite: {

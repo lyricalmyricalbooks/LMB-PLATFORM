@@ -81,10 +81,11 @@ export interface Ga4Answer {
 /** Google Search Console (functions/searchConsole.js): searches and pages that showed the shop on Google. */
 export interface SearchRow { key: string; clicks: number; impressions: number; ctr: number; position: number }
 export interface SearchTotals { clicks: number; impressions: number; ctr: number; position: number }
+export type SeenOpened = { clicks: number; impressions: number };
 export interface SearchConsoleAnswer {
   connected: boolean; code?: string; error?: string; serviceAccount?: string; enableApiUrl?: string;
   sites?: Array<{ siteUrl: string; permissionLevel: string }>; site?: string;
-  report?: { totals: { current: SearchTotals; previous: SearchTotals }; queries: SearchRow[]; pages: SearchRow[] };
+  report?: { totals: { current: SearchTotals; previous: SearchTotals }; queries: SearchRow[]; pages: SearchRow[]; /** The same pages in the days before (missing on older servers). */ pagesBefore?: SearchRow[]; /** Shown inside Google's AI answers; null when Google has none to report. */ inAnswers?: { totals: SeenOpened; pages: ({ key: string } & SeenOpened)[] } | null };
   /** op "inspect": one answer per page asked about (Books › Google indexing). */
   results?: import("./googleIndex").Inspection[]; sitemapsUrl?: string;
 }

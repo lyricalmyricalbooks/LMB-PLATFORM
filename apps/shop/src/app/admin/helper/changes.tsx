@@ -31,7 +31,7 @@ export function madeRows(make: NonNullable<HelperChange["make"]>): [string, stri
 
 export const byProduct = (lines: HelperLine[]) => {
   const groups = new Map<string, HelperLine[]>();
-  for (const line of lines) groups.set(line.product, [...(groups.get(line.product) || []), line]);
+  for (const line of lines) if (!line.twin) groups.set(line.product, [...(groups.get(line.product) || []), line]);
   return [...groups];
 };
 

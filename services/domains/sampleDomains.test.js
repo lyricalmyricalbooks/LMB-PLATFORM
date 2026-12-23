@@ -20,12 +20,16 @@ test("sample domain lifecycle progresses waiting_dns -> securing -> live -> make
   assert.ok(added.guide);
   assert.equal(added.records.length, 2);
 
+  const look = () => handleSampleDomainAction({ action: "check", shopId: "test-press", domain: "my-shop.example", row, registry, now });
+  assert.deepEqual((await look()).guide.lines.map((l) => l.status), ["in", "needed"]);
+  assert.deepEqual((await look()).guide.lines.map((l) => l.status), ["in", "in"]);
   const check1 = await handleSampleDomainAction({ action: "check", shopId: "test-press", domain: "my-shop.example", row, registry, now });
   assert.equal(check1.state, "securing");
 
   const check2 = await handleSampleDomainAction({ action: "check", shopId: "test-press", domain: "my-shop.example", row, registry, now });
   assert.equal(check2.state, "live");
   assert.equal(check2.records.length, 0);
+  assert.equal(row.sampleMainDomain, "my-shop.example", "it becomes the main address by itself");
 
   const mainRes = await handleSampleDomainAction({ action: "makeMain", shopId: "test-press", domain: "my-shop.example", row, registry, now });
   assert.equal(mainRes.main, "my-shop.example");

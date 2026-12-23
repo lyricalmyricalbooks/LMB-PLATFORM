@@ -121,6 +121,7 @@ test("no template at the seller, no key, or an unknown seller: the guide, one li
     ["unknown seller", { table: {} }],
   ]) {
     const t = await world(opts);
+    t.publicLines.show({ type: "A", host: "shop.mothpress.example", value: "192.0.2.10" });
     const res = await t.call("domains.connect", { domain: "shop.mothpress.example" });
     assert.equal(res.body.way, "guide", label);
     assert.equal(res.body.allowUrl, undefined, label);
@@ -265,13 +266,19 @@ test("the public lookup reads the seller from the registry's answer and the zone
     return { ok: false, json: async () => ({}) };
   };
   const resolveTxt = async (host) => { if (host === "_domainconnect.mothpress.example") return [["api.seller.example"]]; throw new Error("ENODATA"); };
-  const client = sellerLookupClient({ fetch, resolveTxt, config: readDomainConnectConfig(ENV_DC), rdapBase: "https://rdap.example" });
+  const client = sellerLookupClient({ fetch, resolveTxt, config: readDomainConnectConfig(ENV_DC), rdapBase: "https://rdap.example", resolveNs: async () => ["ns11.domaincontrol.com"], onePressHosts: /\.seller\.example$/ });
   const found = await client.lookup("shop.mothpress.example");
   assert.equal(found.zone, "mothpress.example");
   assert.equal(found.registrar.name, "GoDaddy.com, LLC");
   assert.deepEqual(found.domainConnect, { providerName: "GoDaddy", urlSyncUX: "https://dcc.seller.example", width: 750, height: 600, hasTemplate: true });
   const none = await sellerLookupClient({ fetch: async () => { throw new Error("offline"); }, resolveTxt: async () => { throw new Error("offline"); } }).lookup("a.example");
-  assert.deepEqual(none, { zone: "a.example", registrar: null, domainConnect: null });
+  assert.deepEqual(none, { zone: "a.example", registrar: null, nameservers: [], domainConnect: null });
+  assert.deepEqual(found.nameservers, ["ns11.domaincontrol.com"]);
+  // Anyone can write that public line, so a company not on our list is never asked, and no button is offered.
+  const asked = [];
+  const wary = sellerLookupClient({ fetch: async (url) => { asked.push(url); return fetch(url); }, resolveTxt, config: readDomainConnectConfig(ENV_DC), rdapBase: "https://rdap.example" });
+  assert.equal((await wary.lookup("mothpress.example")).domainConnect, null);
+  assert.ok(asked.every((url) => url.startsWith("https://rdap.example/")), asked.join(" "));
   const lines = publicLinesClient({ resolver: { resolveTxt: async () => [["v=spf1 x"]], resolveMx: async () => [], resolve4: async () => ["1.2.3.4"], resolveCname: async () => { throw new Error("none"); } } });
   assert.equal(await lines.has({ type: "TXT", host: "a.example", value: "V=SPF1 x" }), true);
   assert.equal(await lines.has({ type: "A", host: "a.example", value: "9.9.9.9" }), false);
@@ -347,4 +354,34 @@ test("a live address whose shop has no owner email isn't checked again every swe
   assert.deepEqual((await t.service.checkAll()).map((r) => r.state), ["live"]);
   assert.deepEqual(await t.service.checkAll(), [], "nothing left to wait for");
   assert.equal(t.emails.list().length, 0);
+});
+
+// ── "Get your web address", step one: the truth about each line ──
+
+test("a domain bought at GoDaddy and run by Cloudflare gets Cloudflare's steps, and says where it was bought", async () => {
+  const t = await world({ table: { "mothpress.example": { registrar: { name: "GoDaddy.com, LLC" }, nameservers: ["ada.ns.cloudflare.com"] } } });
+  const { body } = await t.call("domains.connect", { domain: "mothpress.example" });
+  assert.equal(body.seller, "Cloudflare");
+  assert.equal(body.soldBy, "GoDaddy");
+  assert.match(body.guide.steps[0], /Cloudflare/);
+});
+
+test("connected from Settings: both addresses in one list, each line ticked as it shows, and the address becomes main by itself", async () => {
+  const t = await world({ table: { "mothpress.example": { registrar: { name: "Namecheap, Inc." } } } });
+  t.publicLines.show({ type: "A", host: "mothpress.example", value: "192.0.2.10" });
+  const first = (await t.call("domains.connect", { domain: "mothpress.example" })).body;
+  assert.deepEqual(first.partner, { name: "www.mothpress.example", state: "waiting_dns" });
+  const shown = (body) => body.guide.lines.map((l) => [l.action, l.name, l.status]);
+  assert.deepEqual(shown(first), [["remove", "@", "in_the_way"], ["add", "@", "needed"], ["add", "www", "needed"]]);
+  t.publicLines.hide({ type: "A", host: "mothpress.example", value: "192.0.2.10" });
+  t.publicLines.show({ type: "A", host: "mothpress.example", value: "199.36.158.100" });
+  const next = (await t.call("domains.check", { domain: "mothpress.example" })).body;
+  assert.deepEqual(shown(next), [["add", "@", "in"], ["add", "www", "needed"]]);
+  // The message for someone else asks only for what is left.
+  assert.equal(next.guide.message.body.match(/Add a line/g).length, 1);
+  t.hosting.set(SHOP, "mothpress.example", "live");
+  await t.call("domains.check", { domain: "mothpress.example" });
+  const row = await t.registry.getShop(SHOP);
+  assert.equal(row.mainDomain, "mothpress.example");
+  assert.ok(!row.domains[0].lines);
 });

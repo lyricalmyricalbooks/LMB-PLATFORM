@@ -193,3 +193,22 @@ describe("a services shop's starting words (bookings plan 4, fix 2)", () => {
     expect(out.design.announcementText).toBe(SERVICES_ANNOUNCEMENT);
   });
 });
+
+describe("the home page's first words on Google (platform search plan, stage 4)", () => {
+  const shop = (extra: Record<string, any> = {}, design: Record<string, any> = {}) => { const d = defaultSettings(); return withShopStartFor({ ...d, shopName: "Moth", ...extra, design: { ...d.design, ...design } }); };
+  const words = (s: any) => [copyOf(s.design, "siteDefaultTitle"), s.info.description];
+  it("say what the shop sells and where, and follow the town once it is typed in", () => {
+    expect(words(shop({ sells: "clothing" }))).toEqual(["Moth — Clothing", "Clothing from Moth. See what we have and order online."]);
+    expect(words(shop({ sells: "clothing", location: { city: "Halifax" } }))).toEqual(["Moth — Clothing in Halifax", "Clothing from Moth in Halifax. See what we have and order online."]);
+    expect(words(shop({ sells: "hair", location: { city: "Halifax" } }))).toEqual(["Moth — Hair and beauty in Halifax", "Hair and beauty from Moth in Halifax. See the services and book a time online."]);
+    expect(words(shop({ sells: "books", location: { city: "Halifax" } }))[0]).toBe("Moth — Books in Halifax");
+    expect(words(shop({ sells: "other", location: { city: "Halifax" } }))).toEqual(["Moth — Shop in Halifax", "Moth, a shop in Halifax. See what we have and order online."]);
+    expect(words(shop({ sells: "jewelry", location: { country: "US" } }))[0]).toBe("Moth — Jewelry");
+    expect(words(shop({ sells: "clothing", location: { city: "Québec" } }, { language: "fr" }))[0]).toBe("Moth — Vêtements à Québec");
+  });
+  it("never replace the owner's own words, nor a two-language shop's", () => {
+    const own = shop({ sells: "clothing", location: { city: "Halifax" }, info: { name: "Moth", description: "Coats cut by hand." } }, { copy: { siteDefaultTitle: "Hand-cut coats" } });
+    expect(words(own)).toEqual(["Hand-cut coats", "Coats cut by hand."]);
+    expect(words(shop({ sells: "clothing", location: { city: "Halifax" } }, { bilingual: true }))[0]).toBe("Moth — Independent shop");
+  });
+});

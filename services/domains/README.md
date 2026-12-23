@@ -21,6 +21,19 @@ test shops' project and the live one each have their own address book). What cha
   `customDomains.undelete`), and `getDomain` reads a deleted one as gone.
 - No transfer-in: the domain stays with the company the press bought it from (Julian, 4 November 2026).
 
+**Get your web address (23 December 2026).** The plan is https://claude.ai/artifact/B4KmfoG4S8tCVfFqdQcEp1.
+- `sellers.js` `whereToChange`: the company named is the one that runs the address now (its nameservers), not the one
+  that sold it; `soldBy` is set only when they differ. One-press links are followed only to `ONE_PRESS_HOSTS`.
+- `lineReport.js`: what shows from outside, line by line (`status` is `in`, `needed` or `in_the_way`), plus `trouble`:
+  `proxy` (Cloudflare's cloud is on) or `locked` (only another company's padlock is let in). A line we couldn't read
+  has no status, never a wrong one.
+- `check` answers for the address and its www partner in one guide. The first address of a shop's own becomes main when
+  it works.
+- `nameSearch.js`: free names and yearly prices, asked of the registries themselves. Unsure reads as `unknown`, never as
+  free. The prices are Cloudflare's, by hand: check them again a few times a year.
+- `watchFor` keeps one wanted name per shop (`wantedDomain`), looked for in the sweep for 30 days. That a name now has an
+  owner doesn't say who, so connecting it is always the owner's press.
+
 A press puts their shop on their own web address from the shop's settings (code plan 2.9). Plain Node 22 ES modules,
 no packages; tests use a pretend Firebase Hosting and a pretend deploy (`domains.test.js`, `fakes.js`).
 
@@ -64,6 +77,9 @@ Answers are `{ status, body }`; a refusal is `{ error: { code, message } }` with
 | `domains.list` | none | `{ domains: [{ name, state, addedAt, paymentDomainAt, main }], own, main, max }` | |
 | `domains.add` | `{ domain }` | the `domains.check` answer | `bad_domain` 400, `too_many` 409, `in_use` 409 |
 | `domains.check` | `{ domain }` | `{ name, state, records: [{ action, host, type, value }], paymentDomain }` | `unknown_domain` 404 |
+| `domains.find` | `{ query }` | `{ query, names: [{ name, state, yearly, currency, note }] }` | `not_available` 409, `too_many` 429 |
+| `domains.watchFor` | `{ domain }` | `{ name, bought }` | `bad_domain` 400 |
+| `domains.stopWatching` | none | the list | |
 | `domains.makeMain` | `{ domain }` (empty or the web.app name: back to it) | the list, plus `paymentDomain` | `unknown_domain` 404, `not_live` 409 |
 | `domains.remove` | `{ domain }` | the list, plus `removed` | `own_address` 400, `unknown_domain` 404, `is_main` 409 |
 

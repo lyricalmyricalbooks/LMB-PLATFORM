@@ -88,7 +88,7 @@ export function otherServices(info: BookingInfo, s: BookingServiceView, max = 3)
   return (info.services || []).filter((o) => o.id !== s.id).map((o, i) => ({ o, i })).sort((a, b) => score(a.o) - score(b.o) || a.i - b.i).slice(0, max).map(({ o }) => o);
 }
 
-/** What search results say about a service: "Cut and style, from $68", and its description with length, place and "Book online". */
+/** What search results say about a service: "Cut and style, from $68", and its description with length, place and "Book online". The owner's own words for Google win. */
 export function serviceSearchWords(s: BookingServiceView, people: readonly BookingPerson[], currency: string, c: Copy): { title: string; description: string } {
   const shown = cardPrice(s, people);
   const money = moneyText(shown.minor, currency).replace(/[.,]00(?!\d)/, "");
@@ -97,5 +97,5 @@ export function serviceSearchWords(s: BookingServiceView, people: readonly Booki
   const about = s.description.replace(/\s+/g, " ").trim();
   const room = 158 - facts.length - 1;
   const short = about.length <= room ? about : `${about.slice(0, room - 1).replace(/\s+\S*$/, "").replace(/[\s,;:.]+$/, "")}…`;
-  return { title: [s.name, price].filter(Boolean).join(", "), description: [short && !/[.!?…]$/.test(short) ? `${short}.` : short, facts].filter(Boolean).join(" ") };
+  return { title: s.searchTitle || [s.name, price].filter(Boolean).join(", "), description: s.searchDescription || [short && !/[.!?…]$/.test(short) ? `${short}.` : short, facts].filter(Boolean).join(" ") };
 }

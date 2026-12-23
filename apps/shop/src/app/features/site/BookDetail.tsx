@@ -8,7 +8,8 @@ import { detailFieldRows, fieldBadges, fieldShown, type FieldShown } from "./boo
 import { useBookFieldDefs } from "./useBookFieldDefs";
 import { m } from "motion/react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { shopCollections } from "./categoryMembership.mjs";
+import { bookInCategory, shopCollections } from "./categoryMembership.mjs";
+import { collectionCategoryFor } from "./collectionRules";
 import { STICKY_PHOTO_LAYOUTS, useStickyPhotos } from "./pdpStickyPhotos";
 import toast from "react-hot-toast";
 import { useParams, Link, useNavigate, useLocation } from "react-router";
@@ -43,7 +44,7 @@ import type { Book } from "./types";
 import { trackBookView } from "../../lib/recentlyViewed";
 import { useWishlist } from "../../lib/wishlist";
 import { shopOrigin } from "../../lib/canonicalUrl";
-import { bookMetadata, bookStructuredData, breadcrumbData, canonicalUrl, creatorLinks, defaultBookTitle, returnPolicyData, shippingDetailsList } from "../../lib/bookSeo";
+import { bookMetadata, bookStructuredData, bookVideoData, breadcrumbData, canonicalUrl, creatorLinks, defaultBookTitle, returnPolicyData, shippingDetailsList } from "../../lib/bookSeo";
 import { findCountry } from "./shippingZones";
 import { ExpressCheckoutBar } from "../../components/ExpressCheckoutBar";
 import { buildBuyBoxTrust } from "./buyBoxTransparency";
@@ -462,6 +463,9 @@ export default function BookDetail() {
   const safeBookCategories = Array.isArray(bk.categories) ? bk.categories : [];
   const shopCat       = shopCats.find((c: any) => safeBookCategories.some((t: string) => categoryNames(c).includes(t)));
   const categoryLabel: string | undefined = shopCat ? catName(shopCat) : undefined;
+  // The collection a product's page leads back to: its category, else the first of the owner's own collections it is in.
+  const ownCollection = book && !shopCat ? collectionList.find((c: any) => !c.hidden && c.slug && bookInCategory(book, collectionCategoryFor(c, shopCats))) : undefined;
+  const crumb = categoryLabel ? { name: categoryLabel, slug: slugify(categoryLabel) } : ownCollection ? { name: ownCollection.name, slug: ownCollection.slug } : null;
 
   // Approved reviews feed the search-result star rating; the snapshot waits for this read.
   const [seoReviews, setSeoReviews] = useState<{ bookId: string; list: any[]; summary: { count: number; average: number } | null } | null>(null);
@@ -557,9 +561,10 @@ export default function BookDetail() {
       }),
       breadcrumbData([
         { name: getCopy(settings?.design, "pdpCrumbShop"), url: siteBase },
-        ...(categoryLabel ? [{ name: categoryLabel, url: new URL(`collections/${slugify(categoryLabel)}`, siteBase).href }] : []),
+        ...(crumb ? [{ name: crumb.name, url: new URL(`collections/${crumb.slug}`, siteBase).href }] : []),
         { name: book.title, url: bookUrl },
       ]),
+      ...bookVideoData(book, storefrontDesign.showProductVideos !== false, bookMetadata(book).description),
     ],
   } : { title: getCopy(settings?.design, "seoBookLoadingTitle"), noindex: !loading });
 
@@ -1710,10 +1715,10 @@ export default function BookDetail() {
               className="fm-pdp-crumb fm-pdp-meta"
             >
               <Link to="/">{getCopy(settings?.design, "pdpCrumbShop")}</Link>
-              {categoryLabel && (
+              {crumb && (
                 <>
                   {crumbSeparator && <span aria-hidden="true">{crumbSeparator}</span>}
-                  <Link to={`/collections/${slugify(categoryLabel)}`}>{categoryLabel}</Link>
+                  <Link to={`/collections/${crumb.slug}`}>{crumb.name}</Link>
                 </>
               )}
               {crumbSeparator && <span aria-hidden="true">{crumbSeparator}</span>}

@@ -1,4 +1,5 @@
 import { validShopZone, countryFromTimeZone, ALSO_SELLS, PLAN_CHOICES, PRODUCT_GROUPS, QUESTION, SQUARE_COUNTRIES, cleanAlsoSells, cleanProductGroups, squareWords } from "./form.js";
+import { OTHER_WORDS_MAX, validKinds } from "./kinds.js";
 import { cleanHandle, handleProblem } from "../services/domains/freeAddress.js";
 
 // The setup record for one press (code plan 18.2): the only thing made for a press before it launches. One document per
@@ -24,11 +25,13 @@ export const PRESS_STATUSES = Object.freeze(["setup", "opening", "open", "expire
 // `design` is the shop website the press designed before its store was made (the designer at /design/studio, 10 November
 // 2026): Studio's whole design, kept as it is and handed to the new shop (setup/handover.js), whose admin puts it on. null
 // clears it. Only its size and shape are checked here: the shop's own designer owns what a design may hold.
+// `kinds` is the front door's "What do you sell?" (kinds.js): the tiles picked, or "skip"; `otherSells` its own words for
+// Something else, and `leadSide` ("products" or "") which side comes first in a shop doing both.
 // `sellsProducts` is the sign-up's Both (form.js SHOP_TYPES): true for a services shop that sells products too.
-export const SETUP_FIELDS = Object.freeze(["plan", "pressName", "sells", "country", "timeZone", "look", "lookStyle", "adminLook", "moving", "language", "cardProvider", "domainChoice", "freeName", "sellingToday", "alsoSells", "productGroups", "sellsProducts", "design"]);
+export const SETUP_FIELDS = Object.freeze(["plan", "pressName", "sells", "country", "timeZone", "look", "lookStyle", "adminLook", "moving", "language", "cardProvider", "domainChoice", "freeName", "sellingToday", "alsoSells", "productGroups", "sellsProducts", "kinds", "otherSells", "leadSide", "design"]);
 /** The largest design kept, as JSON in UTF-8 bytes: well under a document's 1 MiB with the rest of the record. */
 export const MAX_DESIGN_BYTES = 400_000;
-const TEXT_LIMITS = Object.freeze({ plan: 9, pressName: 120, sells: 300, country: 2, timeZone: 64, look: 40, lookStyle: 40, adminLook: 40, moving: 5, language: 2, cardProvider: 6, domainChoice: 4, freeName: 60, sellingToday: 20 });
+const TEXT_LIMITS = Object.freeze({ plan: 9, pressName: 120, sells: 300, country: 2, timeZone: 64, look: 40, lookStyle: 40, adminLook: 40, moving: 5, language: 2, cardProvider: 6, domainChoice: 4, freeName: 60, sellingToday: 20, kinds: 120, otherSells: OTHER_WORDS_MAX, leadSide: 8 });
 export const DOMAIN_CHOICES = Object.freeze(["", "own", "buy", "free"]);
 export const MOVING_CHOICES = Object.freeze(["", "yes", "fresh"]);
 // The language of the platform's emails (services/email/templatesFr.js): "" is automatic (French then English for a
@@ -112,6 +115,7 @@ export function setupChange(current, change) {
     const country = typeof change?.country === "string" ? change.country.trim() : current.country;
     if (key === "cardProvider" && text === "square" && country && !SQUARE_COUNTRIES.includes(country)) return { ok: false, message: squareWords(country) };
     if (key === "sellingToday" && text !== "" && !QUESTION.options.some((o) => o.id === text)) return { ok: false, message: "Pick one of the choices." };
+    if ((key === "kinds" && !validKinds(text)) || (key === "leadSide" && !["", "products"].includes(text))) return { ok: false, message: "Pick from the choices." };
     if (key === "domainChoice" && !DOMAIN_CHOICES.includes(text)) return { ok: false, message: "Pick one of the choices." };
     if (key === "freeName") {
       // The press's own pick for its free address (services/domains/freeAddress.js); "" goes back to its press name.

@@ -566,6 +566,8 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
   // Opening a home page, the banner's words are the page's one main heading (sectionRender `__mainHeading`).
   const Title = settings.__mainHeading ? "h1" : "h2";
   const ink = card ? "" : "text-white";
+  // Opening the page, the photo is the first thing seen (and what Google times), so it loads first instead of waiting.
+  const first = settings.__mainHeading ? { loading: "eager", fetchPriority: "high" } as const : { loading: "lazy" } as const;
   return (
     <section
       className={`relative flex overflow-hidden ${BANNER_HEIGHTS[settings.height] || BANNER_HEIGHTS.large}${card ? " fm-banner-cardmode" : ""}`}
@@ -574,11 +576,11 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
       {settings.imageUrl ? (
         <>
           <div className={`fm-banner-photo ${settings.mobileImageUrl ? "absolute inset-0 hidden md:block" : "absolute inset-0"}`}>
-            <StyledImage src={settings.imageUrl} alt={imageAlt} settings={settings} fieldKey="imageUrl" loading="lazy" decoding="async" />
+            <StyledImage src={settings.imageUrl} alt={imageAlt} settings={settings} fieldKey="imageUrl" {...first} decoding="async" />
           </div>
           {settings.mobileImageUrl && (
             <div className="fm-banner-photo absolute inset-0 md:hidden">
-              <StyledImage src={settings.mobileImageUrl} alt={imageAlt} settings={settings} fieldKey="mobileImageUrl" loading="lazy" decoding="async" />
+              <StyledImage src={settings.mobileImageUrl} alt={imageAlt} settings={settings} fieldKey="mobileImageUrl" {...first} decoding="async" />
             </div>
           )}
         </>
@@ -793,7 +795,8 @@ export function FAQSection({ settings, enableAnimations }: any) {
   const indexOf = new Map(items.map((item, idx) => [item, idx]));
   const groups = groupFaq(filterFaq(items, query));
   const ld = inStudioPreview() ? null : faqJsonLd(items);
-  const contactUrl = settings.contactUrl || (inStudioPreview() ? "#" : "");
+  // Studio shows the link with nowhere to go yet, so it can be set; a sample shop (demo.html) never does.
+  const contactUrl = settings.contactUrl || (inStudioPreview() && !(window as any).__studioPreviewOnly ? "#" : "");
   useEffect(() => {
     const id = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
     if (!id.startsWith("faq-")) return;

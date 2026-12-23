@@ -52,6 +52,7 @@ import { domainOrigins, siteUrlOf } from "../services/domains/names.js";
 import { sellsServices } from "../shared/sells/sells.js";
 import { WAY_IDS } from "../shared/ways/ways.js";
 import { cleanProductGroups } from "../signup/form.js";
+import { kindList, offerOf } from "../signup/kinds.js";
 
 export const OWNER_WELCOME = "owner-welcome";
 // Step 14 after a plan change adds an app: the link to the new app.
@@ -73,6 +74,19 @@ export const productGroups = (shop) => cleanProductGroups(shop.productGroups);
 
 /** Both (signup/form.js SHOP_TYPES): a services shop that sells products too, saved as the shop's "Sell products too". */
 export const sellsProductsToo = (shop) => shop.sellsProducts === true && sellsServices(publishes(shop));
+
+/**
+ * What the shop's own "What you offer" step would have saved (apps/shop admin/offerStage.ts), when sign-up asked it
+ * (signup/kinds.js): the shop then opens on its Home instead of asking the same question again.
+ */
+export function offerAnswer(shop, at) {
+  const { kinds, otherSells, leadSide } = offerOf(shop);
+  if (!kinds) return {};
+  const booked = sellsServices(publishes(shop));
+  // The words belong to what people book only when that is where Something else went.
+  const service = kindList(kinds).includes("booked");
+  return { offer: { at }, ...(otherSells ? { [service ? "otherService" : "otherSells"]: otherSells } : {}), ...(booked && leadSide ? { leadSide } : {}) };
+}
 
 /** Where a shop's feature switches live in its own folder (control-room/bookingsBeta.js FEATURES_DOC). */
 const FEATURES_PATH = "platform/features";
@@ -212,7 +226,7 @@ export function laterSteps({ deploy, envFiles, google, shopData, providers, emai
     // Overview › Choose your look and Set up your shop (plans 6.3, 6.9): the sign-up answers shape the theme suggestions
     // and the steps. Written once; the owner's ticks and choice stay.
     ...(appsOf(shop).includes("shop")
-      ? [{ path: "firstWeek/start", data: { sellingToday: sellingToday(shop), publishes: publishes(shop), country: countryOf(shop), plan: shop.plan, ...(alsoSells(shop).length ? { alsoSells: alsoSells(shop) } : {}), ...(productGroups(shop).length ? { productGroups: productGroups(shop) } : {}), ...(sellsProductsToo(shop) ? { sellsProducts: true } : {}) } }]
+      ? [{ path: "firstWeek/start", data: { sellingToday: sellingToday(shop), publishes: publishes(shop), country: countryOf(shop), plan: shop.plan, ...(alsoSells(shop).length ? { alsoSells: alsoSells(shop) } : {}), ...(productGroups(shop).length ? { productGroups: productGroups(shop) } : {}), ...(sellsProductsToo(shop) ? { sellsProducts: true } : {}), ...offerAnswer(shop, now().toISOString()) } }]
       : []),
     // A services shop (a salon, a studio, a tutor) is built around Bookings, so it starts with Bookings on
     // (control-room/bookingsBeta.js FEATURES_DOC). Written once: turning it off in the control room later stays off.

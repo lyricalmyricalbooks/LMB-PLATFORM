@@ -4,7 +4,8 @@
 // simply not on the list. For those the helper opens the right page filled in, and a person presses the button.
 //
 //   propose({ action, ... })  reads the shop and writes down exactly what would change. Changes nothing.
-//   apply(id)                 makes those changes, leaving out any line whose value moved since it was shown.
+//   apply(id)                 makes those changes, leaving out any line whose value moved since it was shown. With
+//                             `picks` ([{ key, to? }], actions that allow it): only those lines, in the owner's own words.
 //   undo(id)                  puts the old values back, leaving out any line changed since. A made draft is archived and
 //                             a made code is switched off, never deleted.
 //   dismiss(id), list()
@@ -23,6 +24,8 @@ const { readRules } = require("./shopRules");
 const { kindsOf } = require("./shopApprovals");
 const { hasFor } = require("./shopDo/has");
 const shopDo = require("./shopDo");
+const { startingKind } = require("./shared/shopSells");
+const { AI_WORDS_FIELDS, withAiWords } = require("./shared/aiWords");
 const { discountDocument } = require("./shopDo/marketing");
 const { Refused, refuse, MAX_PRODUCTS, text, isId, cents, same, variantsOf, money, count, period, valueAt, patchFor, lineFor, patchAt, opened, getAt, bothNames, reader } = require("./shopDo/common");
 
@@ -31,6 +34,16 @@ const DAYS_TO_ANSWER = 7;
 const LIST_LIMIT = 30;
 
 const WORDS = { title: ["Name", 200], description: ["Description", 10000], metaTitle: ["Search title", 120], metaDescription: ["Search description", 320] };
+/**
+ * The product's words in this change that an AI wrote, so Google's listing can say so (shared/aiWords.js). Words the owner
+ * typed themselves ("call it Moss mug") are theirs, and a plan no AI had a hand in marks nothing.
+ */
+const squash = (words) => String(words ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+const byAi = (record, words) => Boolean(squash(words)) && (record.action === "search.words" || Boolean(record.model && !squash(record.asked).includes(squash(words).replace(/[.!?]$/, ""))));
+function markedPatch(record, book, patch) {
+  const written = Object.fromEntries(AI_WORDS_FIELDS.filter((field) => typeof patch[field] === "string" && byAi(record, patch[field])).map((field) => [field, patch[field]]));
+  return Object.keys(written).length ? { ...patch, aiWords: withAiWords(book.aiWords, written) } : patch;
+}
 /** The stock the stockroom link looks after is changed there: the link would undo a change made here. */
 const linked = (links, productId, variantId) => typeof links?.[productId]?.[variantId || "_"] === "string";
 
@@ -114,16 +127,19 @@ async function planSale(ctx, request, starting) {
   return { lines, leftOut };
 }
 
-async function planDraft(_ctx, request) {
+async function planDraft({ get, db }, request) {
   const title = text(request.title, 200);
   if (!title) refuse("Give the product's name.");
+  // A product with no kind is a printed book, so a shop that sells other things says what this is, as its own Add product does.
+  const shop = await get(db.collection("settings").doc("website"));
+  const kind = startingKind(shop.exists ? shop.data().sells : "");
   return {
     lines: [],
     make: {
       type: "product",
       data: {
         title, description: text(request.description, 10000), retailPrice: money(request.price),
-        stockLevel: request.stock === undefined ? 0 : count(request.stock), status: "draft",
+        stockLevel: request.stock === undefined ? 0 : count(request.stock), status: "draft", kind, ...(kind === "book" ? {} : { format: "" }),
       },
     },
   };
@@ -325,7 +341,8 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
         return !reason;
       });
       if (!good.length) continue;
-      writes.push([ref, withTotal(book, patchFor(book, good.map((e) => e.line), side, deleted))]);
+      const patch = patchFor(book, good.map((e) => e.line), side, deleted);
+      writes.push([ref, withTotal(book, side === "to" ? markedPatch(record, book, patch) : patch)]);
       done.push(...good.map((e) => e.index));
     }
     for (const [path, entries] of byPath) {
@@ -346,19 +363,38 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       const patch = patchAt(path, data, good.map((e) => e.line), side, deleted);
       // An open Studio takes in a newer revision from "another tab" (admin/themeStore.ts) instead of saving over it.
       const moved = path === "themes/workspace" ? { rev: (Number(data.rev) || 0) + 1, tabId: "helper", action: "field" } : {};
-      writes.push([ref, /^books\/[^/]+$/.test(path) ? withTotal(data, patch) : { ...patch, ...moved }, path, snap.exists]);
+      writes.push([ref, /^books\/[^/]+$/.test(path) ? withTotal(data, side === "to" ? markedPatch(record, data, patch) : patch) : { ...patch, ...moved }, path, snap.exists]);
       done.push(...good.map((e) => e.index));
     }
     return { writes, done, skipped };
   }
 
+  /** Only the lines the owner ticked, each with their own words where they changed it. */
+  function picked(record, picks) {
+    if (picks === undefined) return record;
+    const action = ACTIONS[record.action];
+    if (!action.pick || !Array.isArray(picks)) refuse("Say yes to all of this one, or not now.");
+    const wanted = new Map(picks.filter((p) => p && typeof p.key === "string").map((p) => [p.key, p.to]));
+    const lines = record.lines.filter((line) => wanted.has(line.key)).map((line) => {
+      const to = wanted.get(line.key);
+      if (to === undefined) return line;
+      const own = text(to, 10000).replace(/\s+/g, " ");
+      if (!own) refuse(`${line.product}: write something, or untick it.`);
+      if (own.length > line.max) refuse(`${line.product}: keep it under ${line.max} characters.`);
+      return same(own, line.to) ? line : { ...line, to: own, edited: true };
+    }).filter((line) => !same(line.from, line.to));
+    if (!lines.length) refuse("Tick at least one.");
+    return { ...record, lines, summary: action.summary({ lines }) };
+  }
+
   /** `check(kinds)` refuses a yes this person may not give (shopApprovals.js). */
-  async function apply(id, by = "", check = () => {}) {
+  async function apply(id, by = "", check = () => {}, picks = undefined) {
     return db.runTransaction(async (tx) => {
-      const { ref, record } = await readRecord(tx, id);
-      if (record.status === "done" || record.status === "partly") return view(id, record);
-      if (record.status !== "proposed") refuse("That change was already answered.");
-      check(kindsOf(record));
+      const { ref, record: shown } = await readRecord(tx, id);
+      if (shown.status === "done" || shown.status === "partly") return view(id, shown);
+      if (shown.status !== "proposed") refuse("That change was already answered.");
+      check(kindsOf(shown));
+      const record = picked(shown, picks);
       const at = now().toISOString();
       if (at > record.expiresAt) refuse("That plan is more than a week old. Ask again.");
       let madeId = "", made = null;
@@ -369,7 +405,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
         const read = async (path) => { const snap = await tx.get(at_(path)); return snap.exists ? snap.data() : null; };
         const slug = (title) => `${slugOf(title)}-${id.slice(0, 5).toLowerCase()}`;
         const { data, also = [] } = await makeOf(record).document(record.make, { at, id: madeId, slug, read, by });
-        tx.set(db.collection(makeOf(record).collection).doc(madeId), data);
+        tx.set(db.collection(makeOf(record).collection).doc(madeId), record.make.type === "product" ? markedPatch(record, {}, data) : data);
         for (const [path, extra] of also) tx.set(at_(`${makeOf(record).collection}/${madeId}/${path}`), extra);
         if (makeOf(record).undo === "remove") made = data;
       } else {
@@ -378,7 +414,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       }
       const status = !record.make && !result.done.length ? "proposed" : result.skipped.length ? "partly" : "done";
       if (status === "proposed") refuse("Everything on this plan has changed since it was made. Ask again.");
-      const update = { status, appliedAt: at, applied: result.done, madeId, skipped: result.skipped, appliedBy: by, ...(made ? { made } : {}) };
+      const update = { status, appliedAt: at, applied: result.done, madeId, skipped: result.skipped, appliedBy: by, ...(made ? { made } : {}), ...(record === shown ? {} : { lines: record.lines, summary: record.summary }) };
       tx.update(ref, update);
       note(tx, record, `Shop helper: ${record.summary}`, at, by);
       return view(id, { ...record, ...update });

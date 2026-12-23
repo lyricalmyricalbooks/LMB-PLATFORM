@@ -324,9 +324,18 @@ describe("the website's Events link", () => {
     expect(t.db.store.has("settings/website")).toBe(false);
     await t.db.collection("settings").doc("website").set({ design: { a: 1 } });
     expect((await t.adm({ op: "hint" })).body).toEqual({ ok: true, eventsLive: true });
-    expect(await t.doc("settings", "website")).toEqual({ design: { a: 1 }, eventsLive: true, eventsLiveUntil: "2026-12-06T03:00:00.000Z" });
+    expect(await t.doc("settings", "website")).toEqual({ design: { a: 1 }, eventsLive: true, eventsLiveUntil: "2026-12-06T03:00:00.000Z", eventPages: [{ id: made.body.event.id, until: "2026-12-06T03:00:00.000Z" }] });
     await t.adm({ op: "deleteEvent", id: made.body.event.id });
-    expect(await t.doc("settings", "website")).toEqual({ design: { a: 1 }, eventsLive: false, eventsLiveUntil: null });
+    expect(await t.doc("settings", "website")).toEqual({ design: { a: 1 }, eventsLive: false, eventsLiveUntil: null, eventPages: [] });
+  });
+  test("lists each event's own address for a shop whose events were live before there was such a list, once", async () => {
+    const t = setup();
+    await t.seed();
+    const site = t.db.collection("settings").doc("website");
+    await site.set({ eventsLive: true });
+    expect(await t.desk.sweepEventPages()).toEqual({ made: true });
+    expect((await t.doc("settings", "website")).eventPages).toHaveLength(1);
+    expect(await t.desk.sweepEventPages()).toEqual({ made: false });
   });
   test("goes off when the owner switches Events off, and a past or draft event never turns it on", async () => {
     const t = setup({ owner: false });

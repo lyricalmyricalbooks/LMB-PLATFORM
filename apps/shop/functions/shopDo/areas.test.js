@@ -407,6 +407,8 @@ describe("the rest of products, customers and marketing (step 4)", () => {
     expect((await actions.open({ action: "social.stop" })).finish).toMatchObject({ run: "stopPost", args: { id: "1" } });
     expect((await actions.open({ action: "newsletter.stop", subject: "boxing" })).finish).toMatchObject({ run: "stopNewsletter", args: { id: "1", waiting: true } });
     await shut({ action: "newsletter.resume" }, "No newsletter is paused");
+    expect((await actions.open({ action: "address.forward_these", items: [{ from: "/a", to: "/b" }, { from: "c", to: "/d" }, { from: "", to: "/e" }] })).finish).toMatchObject({ run: "addRedirects", args: { items: [{ from: "/a", to: "/b" }, { from: "/c", to: "/d" }] } });
+    await expect(actions.open({ action: "address.forward_these", items: [] })).rejects.toThrow("Choose between");
     expect((await actions.open({ action: "address.forward", from: "https://old.example/story", to: "about" })).finish.args).toEqual({ from: "/story", to: "/about" });
   });
 });

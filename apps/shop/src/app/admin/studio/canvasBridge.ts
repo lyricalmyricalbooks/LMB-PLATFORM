@@ -21,7 +21,7 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
     field.addEventListener('paste',paste);
     return function(){document.removeEventListener('selectionchange',remember);field.removeEventListener('paste',paste);};
   }
-  var canvasMap=[],canvasDevice='desktop',fadeBar=function(bar){if(!bar||!bar.style)return;var more=bar.scrollLeft+bar.clientWidth<bar.scrollWidth-2,m=more?'linear-gradient(to right,#000 80%,transparent)':'none';bar.style.setProperty('mask-image',m);bar.style.setProperty('-webkit-mask-image',m);bar.title=more?'Swipe for more tools':'';},canvasBar=null,spacingOverlay=null,spacingOpen=false,spacingSession=null;
+  var canvasMap=[],canvasDevice='desktop',fadeBar=function(bar){if(!bar||!bar.style)return;var more=bar.scrollLeft+bar.clientWidth<bar.scrollWidth-2,m=more?'linear-gradient(to right,#000 80%,transparent)':'none';bar.style.setProperty('mask-image',m);bar.style.setProperty('-webkit-mask-image',m);bar.title=more?'Swipe for more tools':'';},canvasBar=null,addPills=[],spacingOverlay=null,spacingOpen=false,spacingSession=null;
   function canvasMeta(){return canvasMap.find(function(x){return x.sectionId===selected&&x.blockId===block;});}
   // Colophon look for everything Studio draws on the page (Phase 1 of the Studio plan, 2 December 2026): white rounded
   // bars with a soft shadow, pill buttons, ink for the main action, line icons. Inline styles: the page has its own CSS.
@@ -38,7 +38,7 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
   function overlay(role,label){var n=document.createElement('div');n.setAttribute('data-studio-overlay','');n.setAttribute('role',role);n.setAttribute('aria-label',label);document.body.appendChild(n);return n;}
   function drawCanvasTools(){
     var focusedKey=document.activeElement&&document.activeElement.getAttribute('data-spacing-key');
-    if(canvasBar)canvasBar.remove();canvasBar=null;
+    if(canvasBar)canvasBar.remove();canvasBar=null;addPills.forEach(function(pill){pill.remove();});addPills=[];
     if(spacingOverlay&&!spacingSession){spacingOverlay.remove();spacingOverlay=null;}
     var node=selectedNode(),meta=canvasMeta();if(mode!=='edit'||!selected||selected==='__studio-candidate'||block==='__studio-block-candidate'||!node||editing||spacingSession)return;
     if(spacingOpen&&spacingFor!==selected)spacingOpen=false;spacingFor=selected;
@@ -50,26 +50,34 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
     canvasBar.style.cssText='position:fixed;z-index:100000;display:flex;flex-wrap:wrap;align-items:center;gap:2px;max-width:calc(100vw - 16px);padding:4px;background:#fff;color:'+INK+';border-radius:16px;box-shadow:0 0 0 1px rgba(31,30,27,.12),0 10px 28px rgba(31,30,27,.18);'+UI;
     // Phone-width previews dock the bar at the bottom: one row that scrolls sideways, so it covers as little of the page as possible.
     if(innerWidth<600){canvasBar.style.flexWrap='nowrap';canvasBar.style.overflowX='auto';canvasBar.style.width='calc(100vw - 16px)';var bar=canvasBar;bar.addEventListener('scroll',function(){fadeBar(bar);},{passive:true});}
+    var above=!block&&meta&&meta.above;
     var action=function(name){send({type:'CONTEXT_ACTION',sectionId:selected,blockId:block,action:name});},phone=innerWidth<600;
     // A phone shows the settings over the page, so it needs a button for them; on a computer they are already open on the left.
     if(phone)canvasBar.appendChild(primary(toolButton('Edit',function(){if(block&&meta&&!meta.actions&&!meta.piece){var field=node.querySelector('[data-theme-field]'),target=resolveTextTarget(field);if(target&&target.editable){startTextEdit(target);return;}}send({type:'SECTION_SELECT',instanceId:selected,blockId:meta&&!meta.actions&&!meta.piece?null:block,open:true});},false,'edit')));
-    if(meta&&meta.actions){if(phone)canvasBar.appendChild(divider());
+    // The part's name says what the bar is for; a click on it opens its settings when only words were picked.
+    else if(meta&&meta.name){var nameButton=toolButton(meta.name,function(){send({type:'SECTION_SELECT',instanceId:selected,blockId:block,open:true});});nameButton.style.border='0';nameButton.style.fontWeight='700';nameButton.setAttribute('data-studio-part-name','');nameButton.title='Open its settings';canvasBar.appendChild(nameButton);}
+    if(meta&&meta.actions){if(canvasBar.childElementCount)canvasBar.appendChild(divider());
       var locked=meta.actions.locked||[],rest=[['Duplicate','copy'],['Hide','hide'],['Delete','trash']].filter(function(x){return locked.indexOf(x[0].toLowerCase())<0;});
       if(locked.indexOf('move')<0){canvasBar.appendChild(toolButton('Move up',function(){action('up');},!meta.actions.up,'up',''));canvasBar.appendChild(toolButton('Move down',function(){action('down');},!meta.actions.down,'down',''));if(rest.length)canvasBar.appendChild(divider());}
       rest.forEach(function(x){canvasBar.appendChild(toolButton(x[0],function(){action(x[0].toLowerCase());},false,x[1],''));});}
-    // A part with nothing to move or hide has just this button, on its bottom edge.
-    var wide=!block&&!phone&&!canvasBar.childElementCount;
-    // The shop's products can be a very long part: both places to add a section sit together on its top edge.
-    var above=!block&&meta&&meta.above;
-    if(above){if(canvasBar.childElementCount)canvasBar.appendChild(divider());canvasBar.appendChild(toolButton('Add a section above',function(){send({type:'INSERT_AT',sectionId:selected,position:'before'});},false,'plus',wide?'Add a section above':'Add above'));}
-    if(!block){if(canvasBar.childElementCount&&!above)canvasBar.appendChild(divider());canvasBar.appendChild(toolButton('Add a section below',function(){send({type:'INSERT_AT',sectionId:selected,position:'after'});},false,'plus',wide?'Add a section below':'Add below'));}
+    var insert=function(position){return function(){send({type:'INSERT_AT',sectionId:selected,position:position});};};
+    if(!block&&phone){if(canvasBar.childElementCount)canvasBar.appendChild(divider());if(above)canvasBar.appendChild(toolButton('Add a part above',insert('before'),false,'plus','Add above'));canvasBar.appendChild(toolButton('Add a part below',insert('after'),false,'plus','Add below'));}
+    // On a computer "Add here" sits on the part's own edge, where the new part will go: under it, and over it too for the
+    // shop's products, which can be a very long part.
+    if(!block&&!phone)(above?['before','after']:['after']).forEach(function(position){
+      var over=position==='before',pr=rectOf(node),edge=over?pr.top:pr.bottom;
+      if(edge<20||edge>innerHeight-4)return;
+      var pill=overlay('group','Add a part');pill.style.cssText='position:fixed;z-index:99999;';
+      var add=primary(toolButton(over?'Add a part above':'Add a part below',insert(position),false,'plus','Add here'));add.style.minHeight='36px';add.style.padding='0 16px';add.style.boxShadow='0 6px 18px rgba(31,30,27,.22)';pill.appendChild(add);
+      var pb=pill.getBoundingClientRect();
+      pill.style.left=(Math.max(0,pr.left)+Math.min(innerWidth,pr.right)-pb.width)/2+'px';pill.style.top=Math.max(8,Math.min(edge-pb.height/2,innerHeight-pb.height-8))+'px';
+      addPills.push(pill);});
     if(!canvasBar.childElementCount){canvasBar.remove();canvasBar=null;}
     else{
       // Inside the section's top right corner, clear of its words; a short section or a block gets it just above.
       var r=rectOf(node),bar=canvasBar.getBoundingClientRect(),inside=!block&&r.height>160;
       canvasBar.style.left=Math.max(8,Math.min(r.right-bar.width-(inside?12:0),innerWidth-bar.width-8))+'px';
       canvasBar.style.top=(phone?innerHeight-bar.height-8:Math.max(8,Math.min(inside?r.top+12:r.top-bar.height-6,innerHeight-bar.height-8)))+'px';if(phone)fadeBar(canvasBar);
-      if(wide){canvasBar.style.left=(Math.max(0,r.left)+Math.min(innerWidth,r.right)-bar.width)/2+'px';canvasBar.style.top=Math.max(8,Math.min((above?r.top:r.bottom)-bar.height/2,innerHeight-bar.height-12))+'px';}
     }
     if(spacingOpen&&!block){drawSpacing(node,meta);if(focusedKey){var focus=spacingOverlay.querySelector('[data-spacing-key="'+focusedKey+'"]');if(focus)focus.focus({preventScroll:true});}}
   }

@@ -146,6 +146,7 @@ export async function uploadBookVideo(file: File, onProgress?: (share: number) =
     videoType: contentType,
     videoBytes: file.size,
     videoDuration: poster.duration,
+    videoAddedAt: new Date(now).toISOString(),
   };
 }
 

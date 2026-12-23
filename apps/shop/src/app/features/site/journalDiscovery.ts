@@ -27,3 +27,13 @@ export function journalLinks(pathname: string, design: any) {
     back: (state: any) => index(typeof state?.journalTag === "string" ? state.journalTag : ""),
   };
 }
+
+/** Shorter names ("Bowl") are ordinary words in a post more often than the product. */
+const NAME_ENOUGH = 8;
+/** The products a post names in full, in the order it names them. */
+export function namedProducts<T extends { title?: string }>(html: string, products: T[], most = 6): T[] {
+  const flat = (value: string) => ` ${normalize(value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ")).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  const text = flat(html);
+  return products.map((product) => { const name = flat(String(product.title || "")); return { product, at: name.trim().length >= NAME_ENOUGH ? text.indexOf(name) : -1 }; })
+    .filter(({ at }) => at >= 0).sort((a, b) => a.at - b.at).slice(0, most).map(({ product }) => product);
+}

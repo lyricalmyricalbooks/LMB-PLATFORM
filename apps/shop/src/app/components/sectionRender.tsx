@@ -16,7 +16,7 @@ import * as Sections from "./SectionComponents";
 import { hexToRgbTriplet } from "../features/site/themeTokens";
 import { googleFontHref } from "../features/site/fonts";
 import { inSchedule } from "../features/site/sectionSchedule";
-import { findScheme, schemeList } from "../features/site/colorSchemes";
+import { SOFT_SCHEME_ID, findScheme, schemeList, schemeStyle, softScheme } from "../features/site/colorSchemes";
 import { resolveSectionSharedBlocks } from "../features/site/sharedBlocks";
 import { UP_TO } from "../features/site/breakpoints";
 import { SectionDesignContext, useSectionPage } from "./sectionCopy";
@@ -355,7 +355,8 @@ export function SectionList({
         const s = { ...dyn.settings, __sectionId: section.id, __sharedBlocks: sharedBlocks, ...(bannerIsHeading && index === 0 ? { __mainHeading: true } : {}) };
         // Style tab › Colour scheme. `data-scheme` picks up the scheme's variables (schemeCss, emitted by
         // StorefrontOverrides); the inline background/text is what every scheme has always painted.
-        const scheme: any = findScheme(schemes, s.colorSchemeId);
+        const soft = s.colorSchemeId === SOFT_SCHEME_ID && !findScheme(schemes, SOFT_SCHEME_ID);
+        const scheme: any = soft ? softScheme({ ...design, colorSchemes }) : findScheme(schemes, s.colorSchemeId);
         const wrapperCls =
           [
             "relative",
@@ -384,6 +385,7 @@ export function SectionList({
             data-draw-later={drawLater || undefined}
             className={wrapperCls}
             style={{
+              ...(soft && schemeStyle(scheme)),
               ...(drawLater && { contentVisibility: "auto", containIntrinsicSize: "auto 600px" }),
               paddingTop: s.paddingTop != null ? `${s.paddingTop}px` : undefined,
               paddingBottom: s.paddingBottom != null ? `${s.paddingBottom}px` : undefined,

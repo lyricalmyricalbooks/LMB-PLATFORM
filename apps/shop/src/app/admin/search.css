@@ -3,6 +3,7 @@
 .rp-search-meter { display: block; height: 8px; border-radius: 999px; background: var(--rp-divider); overflow: hidden; margin: 4px 0 2px; }
 .rp-search-meter > i { display: block; height: 100%; border-radius: 999px; background: currentColor; }
 .rp-search-item > .rp-btn, .rp-search-item > .rp-badge { flex-shrink: 0; }
+.rp .rp-search-ai { padding: 22px 24px; }
 .rp-search-ai { display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
 .rp-search-ai-text { flex: 1 1 320px; display: grid; gap: 4px; min-width: 0; }
 .rp-search-fine { margin: 0; max-width: 62ch; color: var(--rp-text-muted); font-size: var(--rp-text-sm); line-height: 1.5; }
@@ -32,11 +33,12 @@
 @media (max-width: 640px) {
   .rp-searched-tiles { grid-template-columns: 1fr 1fr; }
   .rp-searched-tiles > .rp-tile:first-child { grid-column: 1 / -1; }
+  .rp-searched-tiles:has(> :nth-child(4)) > .rp-tile:first-child { grid-column: auto; }
   .rp-search-item.rp-searched-item { flex-wrap: nowrap; }
 }
 
 /* Page by page (restyle, 23 December 2026): each page with its photo. */
-.sp-head { padding: 18px 24px 12px; border-bottom: 1px solid var(--rp-divider); }
+.sp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 66px; padding: 10px 24px; border-bottom: 1px solid var(--rp-divider); }
 .rp:not(.studio-editor) .sp-head h2 { margin: 0; font: 600 15px/1.35 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
 .sp-pages { margin: 0; padding: 0; list-style: none; }
 .sp-pages li { display: flex; align-items: center; gap: 14px; padding: 11px 24px; }
@@ -44,6 +46,9 @@
 .sp-pages li > :last-child { flex: none; }
 .sp-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--rp-tile-sky); color: var(--rp-on-tile); }
 .sp-icon[data-tone="mint"] { background: var(--rp-tile-mint); }
+.sp-icon[data-tone="lilac"] { background: var(--rp-tile-lilac); }
+.sp-icon[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.sp-kind { flex: none; margin: 0; }
 .sp-main { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sp-main:hover .rp-row-name { text-decoration: underline; text-underline-offset: 3px; }
 .sp-main:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 4px; border-radius: 6px; }
