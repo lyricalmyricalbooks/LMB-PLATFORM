@@ -62,8 +62,8 @@ describe("searchStudio", () => {
   });
 
   it("ranks a title that starts with the query above looser hits", () => {
-    const r = searchStudio(index, "save draft");
-    expect(r[0].title).toBe("Save draft");
+    const r = searchStudio(index, "save now");
+    expect(r[0].title).toBe("Save now");
   });
 
   it("caps the number of results", () => {

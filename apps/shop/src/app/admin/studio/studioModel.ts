@@ -248,10 +248,10 @@ export const COALESCE_MS = 1000;
 
 export const initHistory = <T,>(present: T): History<T> => ({ past: [], present, future: [], pastLabels: [], futureLabels: [] });
 
-export function commit<T>(h: History<T>, next: T, meta: { label?: string; coalesce?: string; now?: number } = {}): History<T> {
+export function commit<T>(h: History<T>, next: T, meta: { label?: string; coalesce?: string; now?: number; session?: boolean } = {}): History<T> {
   if (next === h.present) return h;
   const now = meta.now ?? Date.now();
-  if (meta.coalesce && h.lastKey === meta.coalesce && h.lastAt != null && now - h.lastAt < COALESCE_MS && h.past.length) {
+  if (meta.coalesce && h.lastKey === meta.coalesce && h.lastAt != null && (meta.session || now - h.lastAt < COALESCE_MS) && h.past.length) {
     return { ...h, present: next, future: [], futureLabels: [], lastAt: now };
   }
   const labels = h.pastLabels ?? h.past.map(() => "Edit");

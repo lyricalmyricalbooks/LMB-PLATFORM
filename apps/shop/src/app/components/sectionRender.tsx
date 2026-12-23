@@ -6,6 +6,7 @@ import { sectionShapeCss } from "./sectionShape";
 import { sectionSpacingCss } from "./sectionSpacing";
 import { sectionStepCss } from "../features/site/designTokens";
 import { backgroundImageCss } from "../features/site/backgroundSources";
+import { wordStyleCss } from "../features/site/wordStyles";
 import { entranceTiming, sectionMotionCss, wantsReveal } from "./sectionMotion";
 import { Component, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { arrivedPrerendered } from "../lib/prerenderedPage";
@@ -80,6 +81,11 @@ export function sectionInWindow(section: any): boolean {
 function gaListName(section: any): string {
   const heading = section?.settings?.heading ?? section?.settings?.title;
   return (typeof heading === "string" && heading.replace(/<[^>]*>/g, "").trim()) || String(section?.type || "Section");
+}
+
+/** Size, weight and colour an owner gave single words (Studio's bar above them). The preview keeps an empty sheet ready to fill. */
+function WordStyles({ sectionId, css, preview }: { sectionId: string; css: string; preview?: boolean }) {
+  return css || preview ? <style data-fm-words={sectionId}>{css}</style> : null;
 }
 
 function SectionScopedCss({ sectionId, css }: { sectionId: string; css?: string }) {
@@ -397,6 +403,7 @@ export function SectionList({
             <style>{sectionSpacingCss(section.id, s) + sectionStepCss(section.id, s.spacingStep) + sectionMotionCss(section.id, s, enableAnimations) + backgroundImageCss(section.id, s) + sectionHtmlHeadingCss(section.id, s) + sectionShapeCss(section.id, s)}</style>
             {wantsReveal(s, enableAnimations) && <MotionWatcher sectionId={section.id} />}
             {(s.mobilePaddingTop != null || s.mobilePaddingBottom != null || s.mobileFontScale != null || s.mobileColumns != null || s.mobileHeadingSize != null) && <style>{`@media${UP_TO.mobile}{${s.mobileHeadingSize != null ? `#section-${section.id} :is(h1,h2){font-size:${Math.max(12, Math.min(120, Number(s.mobileHeadingSize)))}px!important;}` : ""}#section-${section.id}{${s.mobileFontScale != null ? `font-size:${Number(s.mobileFontScale)}%;` : ""}}${s.mobileColumns != null ? `#section-${section.id} .grid{grid-template-columns:repeat(${Math.max(1, Math.min(4, Number(s.mobileColumns)))},minmax(0,1fr))!important;}` : ""}}`}</style>}
+            <WordStyles sectionId={section.id} css={wordStyleCss(section.id, s)} preview={preview} />
             <SectionScopedCss sectionId={section.id} css={s.customCss} />
             {hasGlowHover && <style>{HOVER_GLOW_CSS}</style>}
             <ShapeDivider style={s.shapeDividerTop} position="top" color={s.shapeDividerTopColor} />

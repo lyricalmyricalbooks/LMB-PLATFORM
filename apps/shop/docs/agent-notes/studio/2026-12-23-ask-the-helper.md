@@ -11,4 +11,4 @@ Julian approved steps 1 (home page) and 2 (every part of every page) of https://
 - **From the rest of the admin** the Helper offers "Open the designer" (`site.design` in `functions/shopDo/website.js`, place `studio/helper`), which opens Studio with the chat (`helper=1`) and says the same words there.
 - **Phone:** the page above, the chat as a sheet below (`studioHelper.css`). The button floats, because the top bar has no room.
 - **A new kind of setting** (a layout, a piece) needs a line in `siteFacts.ts` *and* an act in `helperEdits.ts`, plus a task in `scripts/siteTasks.mjs`. A new section type needs nothing: it comes from its registry entry. Photos are never chosen by the AI.
-- **Tests:** `helperEdits.test.ts` (all starters), `scripts/siteTasks.mjs` (real model, on main, "Shop helper test" › site), `studio-e2e.mjs` "Ask the Helper", fixture `?helper=1`.
+- **Tests:** `helperEdits.test.ts` (all starters), `scripts/siteTasks.mjs` (real model, on main: "Website helper test"), `studio-e2e.mjs` "Ask the Helper", fixture `?helper=1`.
