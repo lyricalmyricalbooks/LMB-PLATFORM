@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { NOW, SHOP, TASKS, answerOf, askFor, grade, planFor } from "./askTasks.mjs";
 
 describe("the repeat test", () => {
-  it("has 189 different requests", () => {
-    expect(new Set(TASKS.map((t) => t.words)).size).toBe(189);
+  it("has 221 different requests", () => {
+    expect(new Set(TASKS.map((t) => t.words)).size).toBe(221);
     expect(NOW.getUTCDay()).toBe(2);
     expect(Object.keys(SHOP)).toContain("discounts/spring");
   });
