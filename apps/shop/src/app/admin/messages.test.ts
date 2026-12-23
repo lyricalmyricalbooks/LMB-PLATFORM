@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../lib/firebase", () => ({ firestore: {}, db: {} }));
 vi.mock("../../lib/firebaseApp", () => ({ app: {}, db: {}, appCheck: null, authState: { loaded: true } }));
 vi.mock("../../lib/firestoreLite", () => ({ liteDb: {}, liteFirestore: {} }));
-import { filterMessages, formAnswers, restoredStatus, type ContactMessage } from "./Messages";
+import { filterMessages, formAnswers, lastSevenDays, restoredStatus, waitingLongest, type ContactMessage } from "./Messages";
 
 const m = (id: string, status: ContactMessage["status"], extra: Partial<ContactMessage> = {}): ContactMessage =>
   ({ id, name: `N${id}`, email: `${id}@x.com`, message: "hello", status, ...extra });
@@ -35,5 +35,19 @@ describe("form messages (Studio forms, 2 December 2026)", () => {
   });
   it("finds a message by its form's name", () => {
     expect(filterMessages([{ ...base, message: "x", form: "Custom order" }], "inbox", "custom").map(m => m.id)).toEqual(["f1"]);
+  });
+});
+
+describe("the board at the top of Messages", () => {
+  const now = new Date(2026, 0, 2, 12); // two days into a new year, so the week crosses it
+  const at = (month: number, day: number, year = 2025) => new Date(year, month, day, 9).toISOString();
+  it("counts the last seven days, today last, and leaves older messages out", () => {
+    const list = [m("a", "new", { createdAt: at(0, 2, 2026) }), m("b", "read", { createdAt: at(11, 31) }), m("c", "new", { createdAt: at(11, 31) }), m("old", "new", { createdAt: at(11, 20) })];
+    expect(lastSevenDays(list, now).map((d) => d.count)).toEqual([0, 0, 0, 0, 2, 0, 1]);
+  });
+  it("leads with the unread message that has waited longest", () => {
+    const list = [m("new", "new", { createdAt: at(11, 30) }), m("older", "new", { createdAt: at(11, 28) }), m("answered", "replied", { createdAt: at(11, 1) }), m("filed", "archived", { createdAt: at(11, 1) })];
+    expect(waitingLongest(list)?.id).toBe("older");
+    expect(waitingLongest([list[2], list[3]])).toBeNull();
   });
 });

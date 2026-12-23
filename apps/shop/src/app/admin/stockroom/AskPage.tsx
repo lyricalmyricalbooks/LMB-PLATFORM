@@ -4,17 +4,23 @@
 import { useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { DataTable, Drawer, EmptyState, MetricCard, PageActions, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs } from "../riso/components";
+import { DataTable, Drawer, EmptyState, GhostButton, MetricCard, PageActions, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs } from "../riso/components";
 import { lowStockThreshold } from "../inventoryInsights";
-import { buildReorder } from "../reorderList";
+import { buildReorder, COVER_WEEKS } from "../reorderList";
+import { REORDER_TAB } from "../combined";
+import { usePhotoFinder } from "../productPhotos";
+import { Bars, Board, BoardTile, Meter, Photo, RankBars } from "../riso/board";
+import { channelTile } from "../salesTrend";
+import { sellsBooks } from "../../../shared/shopSells";
 import { buildSalesRows } from "./sales";
-import { useShopWords } from "../shopWords";
+import { useShopSells, useShopWords } from "../shopWords";
 import { RecordsGate } from "./RecordsGate";
 import { useRatedRecords } from "./taxRates";
 import { ASK_QUESTIONS, askModel, sourcesOf, type AskId } from "./moneyReports";
 import { stockroomApi, type StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./money.css";
+import "./boards.css";
 import { SHOP_CURRENCY } from "../moneySign";
 
 type Row = Record<string, any>;
@@ -148,55 +154,93 @@ export function AskView({ records, now }: { records: StockroomRecords; now?: Dat
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Money › Insights (redesign): the best seller and best channel of the last 90 days, then what is worth knowing. */
-export function InsightsView({ records, now = new Date() }: { records: StockroomRecords; now?: Date }) {
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+
+/** Money › Insights: what sold best over 90 days and when, where it sold, the busiest day, then what is worth knowing. */
+export function InsightsView({ records, now = new Date(), onOpen }: { records: StockroomRecords; now?: Date; onOpen?: (page: string) => void }) {
   const w = useShopWords();
+  const books = sellsBooks(useShopSells());
+  const photoOf = usePhotoFinder();
   const [asking, setAsking] = useState(false);
-  const { seller, channel, notes } = useMemo(() => {
-    const from = new Date(now.getTime() - 90 * DAY).toISOString().slice(0, 10);
-    const sold = buildSalesRows(records).filter((r) => r.kind === "sale" && !r.voided && !r.gift && r.date >= from);
-    const top = (key: (r: (typeof sold)[number]) => string) => {
+  const { seller, weeks, places, total, days, notes } = useMemo(() => {
+    const dayAgo = (n: number) => new Date(now.getTime() - n * DAY).toISOString().slice(0, 10);
+    const from = dayAgo(90);
+    const sold = buildSalesRows(records).filter((r) => r.kind === "sale" && !r.voided && !r.gift && r.date >= from && r.date <= dayAgo(0));
+    const tally = (key: (r: (typeof sold)[number]) => string) => {
       const by = new Map<string, number>();
       sold.forEach((r) => by.set(key(r), (by.get(key(r)) || 0) + r.qty));
-      return [...by.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+      return [...by.entries()].sort((a, b) => b[1] - a[1]);
     };
-    const copies = sold.reduce((n, r) => n + r.qty, 0);
-    const ch = top((r) => r.channel);
+    const best = tally((r) => r.bookTitle)[0] || null;
+    // Thirteen weeks, the last one ending today.
+    const starts = Array.from({ length: 13 }, (_, i) => dayAgo((12 - i) * 7 + 6));
+    const perDay = WEEKDAYS.map((_, i) => sold.filter((r) => (new Date(`${r.date}T12:00:00Z`).getUTCDay() + 6) % 7 === i).reduce((n, r) => n + r.qty, 0));
     const reorder = buildReorder({ stockroom: records, shopBooks: [], paidOrders: [], shopThreshold: lowStockThreshold(null), now: now.getTime() });
     return {
-      seller: top((r) => r.bookTitle),
-      channel: ch ? { name: ch[0], share: copies ? Math.round((ch[1] / copies) * 100) : 0 } : null,
-      notes: reorder.map((r) => ({
-        key: r.key,
-        text: r.onHand <= 0 ? `${r.title} is sold out` : r.weeksLeft !== null ? `${r.title} sells out in about ${Math.max(1, Math.round(r.weeksLeft))} ${Math.max(1, Math.round(r.weeksLeft)) === 1 ? "week" : "weeks"}` : `${r.title} is running low`,
-        urgent: r.onHand <= 0 || (r.weeksLeft !== null && r.weeksLeft < 2),
-      })),
+      seller: best ? { title: best[0], qty: best[1] } : null,
+      weeks: best ? starts.map((start, i) => ({ start, qty: sold.filter((r) => r.bookTitle === best[0] && r.date >= start && (i === 12 || r.date < starts[i + 1])).reduce((n, r) => n + r.qty, 0) })) : [],
+      places: tally((r) => r.channel),
+      total: sold.reduce((n, r) => n + r.qty, 0),
+      days: perDay,
+      notes: reorder.map((r) => {
+        const left = r.weeksLeft === null ? null : Math.max(1, Math.round(r.weeksLeft));
+        return {
+          key: r.key, title: r.title, weeks: r.onHand <= 0 ? 0 : r.weeksLeft,
+          text: r.onHand <= 0 ? "Sold out" : left !== null ? `Sells out in about ${left} ${left === 1 ? "week" : "weeks"}` : "Running low",
+          urgent: r.onHand <= 0 || (r.weeksLeft !== null && r.weeksLeft < 2),
+        };
+      }),
     };
   }, [records, now]);
+  const topWeek = weeks.reduce((m, b, i, all) => (b.qty > all[m].qty ? i : m), 0);
+  const topDay = days.reduce((m, n, i, all) => (n > all[m] ? i : m), 0);
+  const sellerPhoto = seller ? photoOf(seller) : "";
+  const nothing = <p className="rp-btile-empty">No sales in the last 90 days.</p>;
   return (
     <div className="rp-money">
       <PageActions><SecondaryButton onClick={() => setAsking(true)}>Ask about your sales</SecondaryButton></PageActions>
-      <div className="rp-tiles">
-        <div className="rp-tile" data-tone="mint">
-          <span className="rp-tile-label">{w("Best seller")}, 90 days</span>
-          <span className="rp-tile-value">{seller ? seller[0] : "–"}</span>
-          <span className="rp-tile-sub">{seller ? `${seller[1]} ${seller[1] === 1 ? w("copy") : w("copies")}` : "No sales yet"}</span>
+      <Board label="The last 90 days">
+        <BoardTile title={w("Best seller")} aside="Last 90 days" tone="mint" media={sellerPhoto ? <Photo src={sellerPhoto} name={seller!.title} /> : undefined}>
+          {seller ? <>
+            <p className="rp-btile-big" data-size="name">{seller.title}</p>
+            <p className="rp-btile-line">{seller.qty} sold</p>
+            <Bars tone="ink" ends label={`${seller.title}, sold each week`} bars={weeks.map((b, i) => ({ key: b.start, value: b.qty, strong: i === topWeek, tip: `Week from ${shortDay(b.start)}: ${b.qty}`, axis: i === 0 ? shortDay(b.start) : i === weeks.length - 1 ? "This week" : undefined }))} />
+          </> : <p className="rp-btile-big" data-size="words">No sales yet</p>}
+        </BoardTile>
+        <BoardTile title="Best channel">
+          {places.length ? <>
+            <p className="rp-btile-big" data-size="name">{places[0][0]}</p>
+            <RankBars label="Share of what sold in each place" rows={places.slice(0, 4).map(([name, qty]) => ({ key: name, name, value: qty, text: `${Math.round((qty / total) * 100)}%`, tone: channelTile(name) }))} />
+          </> : nothing}
+        </BoardTile>
+        <BoardTile title="Busiest day">
+          {total ? <>
+            <p className="rp-btile-big" data-size="name">{WEEKDAYS[topDay]}</p>
+            <Bars label="Sold on each day of the week" bars={days.map((n, i) => ({ key: WEEKDAYS[i], value: n, strong: i === topDay, tip: `${WEEKDAYS[i]}: ${n} sold`, axis: WEEKDAYS[i][0] }))} />
+          </> : nothing}
+        </BoardTile>
+      </Board>
+      <section className="rp-listcard" aria-labelledby="rp-worth-title">
+        <div className="sb-listhead">
+          <h2 id="rp-worth-title">Worth knowing</h2>
+          {onOpen && notes.length > 0 && <GhostButton size="sm" onClick={() => onOpen(REORDER_TAB)}>{books ? "What to reprint" : "What to reorder"}</GhostButton>}
         </div>
-        <div className="rp-tile" data-tone="sky">
-          <span className="rp-tile-label">Best channel</span>
-          <span className="rp-tile-value">{channel ? channel.name : "–"}</span>
-          <span className="rp-tile-sub">{channel ? `${channel.share}% of sales` : "No sales yet"}</span>
-        </div>
-      </div>
-      <section className="rp-card rp-worth" aria-labelledby="rp-worth-title">
-        <h2 className="rp-card-title" id="rp-worth-title">Worth knowing</h2>
         {notes.length ? (
-          <ul className="rp-worth-list">
-            {notes.map((n) => (
-              <li key={n.key}><span>{n.text}</span><StatusBadge glyph={false} tone={n.urgent ? "danger" : "warning"}>{n.urgent ? "Reprint now" : "Reprint"}</StatusBadge></li>
-            ))}
-          </ul>
-        ) : <p className="rp-hint">{w("Nothing needs you: every book has stock for a while.")}</p>}
+          <table className="rp-listtable">
+            <caption className="rp-sr-only">What is running out, soonest first</caption>
+            <tbody>
+              {notes.map((n) => (
+                <tr key={n.key}>
+                  <td className="sb-pic"><Photo src={photoOf({ title: n.title })} name={n.title} size={48} /></td>
+                  <td><span className="rp-row-name">{n.title}</span><span className="rp-row-sub">{n.text}</span></td>
+                  <td className="rp-wide sb-weeks" data-tone={n.urgent ? "danger" : undefined}><Meter value={Math.min(COVER_WEEKS, n.weeks ?? COVER_WEEKS)} of={COVER_WEEKS} label={`${n.title}: weeks of stock left`} /></td>
+                  <td className="rp-num"><StatusBadge glyph={false} tone={n.urgent ? "danger" : "warning"}>{books ? (n.urgent ? "Reprint now" : "Reprint soon") : n.urgent ? "Order now" : "Order soon"}</StatusBadge></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <EmptyState inline icon="✓" title="Nothing needs you" description={w("Every book has stock for a while.")} />}
       </section>
       <Drawer open={asking} onClose={() => setAsking(false)} title="Ask about your sales" description="Answered from your own records.">
         {asking && <AskView records={records} now={now} />}
@@ -205,11 +249,11 @@ export function InsightsView({ records, now = new Date() }: { records: Stockroom
   );
 }
 
-export function AskPage({ load = stockroomApi.load }: { load?: () => Promise<StockroomRecords>; onOpen?: unknown; isPage?: unknown }) {
-  return <RecordsGate load={load} what="your insights">{(records) => <InsightsLive initial={records} />}</RecordsGate>;
+export function AskPage({ load = stockroomApi.load, onOpen }: { load?: () => Promise<StockroomRecords>; onOpen?: (page: string) => void; isPage?: unknown }) {
+  return <RecordsGate load={load} what="your insights">{(records) => <InsightsLive initial={records} onOpen={onOpen} />}</RecordsGate>;
 }
 
-function InsightsLive({ initial }: { initial: StockroomRecords }) {
+function InsightsLive({ initial, onOpen }: { initial: StockroomRecords; onOpen?: (page: string) => void }) {
   const [records] = useRatedRecords(initial);
-  return <InsightsView records={records} />;
+  return <InsightsView records={records} onOpen={onOpen} />;
 }

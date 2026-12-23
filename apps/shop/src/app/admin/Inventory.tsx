@@ -20,7 +20,9 @@ import {
   ToastProvider, useRisoToast, type BadgeTone, type Column,
 } from "./riso/components";
 import { MONEY_SIGN } from "./moneySign";
-import { MoreMenu, NotesLine, Toolbar } from "./riso/calm";
+import { MoreMenu, NotesLine } from "./riso/calm";
+import { Board, BoardTile, FilterTabs, ListCard, PartBar, Photo, RankBars, TileList, TileRow } from "./riso/board";
+import "./stockroom/boards.css";
 
 const TONE: Record<StockStatus, BadgeTone> = {
   out: "danger", low: "warning", reprint: "info", ok: "success", digital: "neutral", untracked: "neutral", bundle: "primary", giftCard: "neutral",
@@ -34,7 +36,9 @@ const TAB_LABELS: [Tab, string][] = [
   ["digital", "Digital"], ["untracked", "Not tracked"], ["other", "Box sets & gift cards"],
 ];
 const inTab = (r: InventoryRow, t: Tab) => t === "all" || (t === "other" ? r.status === "bundle" || r.status === "giftCard" : r.status === t);
-const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
+const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** In a tile, where cents say nothing. */
+const round = (n: number) => `${MONEY_SIGN}${Math.round(n).toLocaleString("en-US")}`;
 
 /** Non-destructive yes/no question (the Riso ConfirmDialog is styled for deleting). */
 function useAsk() {
@@ -142,6 +146,15 @@ function InventoryPage({ onEditBook }: InventoryProps) {
     return all.filter((r) => inTab(r, tab) && (!s || `${r.title} ${r.edition} ${r.shelfLocation} ${r.sku}`.toLowerCase().includes(s)))
       .sort((a, b) => order(a) - order(b) || a.stock - b.stock || a.title.localeCompare(b.title));
   }, [all, tab, q]);
+  // The top of the page counts what stands on the shelf: the rows with a number of their own.
+  const shelf = useMemo(() => all.filter((r) => r.kind === "stock"), [all]);
+  const onShelf = useMemo(() => shelf.reduce((t, r) => ({ copies: t.copies + Math.max(0, r.stock), value: t.value + (Number(r.value) || 0) }), { copies: 0, value: 0 }), [shelf]);
+  const lowest = useMemo(() => shelf.filter((r) => r.status === "out" || r.status === "low" || r.status === "reprint").sort((a, b) => a.stock - b.stock || b.sold30 - a.sold30).slice(0, 3), [shelf]);
+  const richest = useMemo(() => shelf.filter((r) => r.value > 0).sort((a, b) => b.value - a.value).slice(0, 4), [shelf]);
+  const levels = useMemo(() => {
+    const n = (...of: StockStatus[]) => shelf.filter((r) => of.includes(r.status)).length;
+    return [{ name: "In stock", n: n("ok"), look: "ink" as const }, { name: "Running low", n: n("low", "reprint"), look: "accent" as const }, { name: "None left", n: n("out"), look: "soft" as const }];
+  }, [shelf]);
   useEffect(() => setPage(1), [tab, q, threshold, showHidden]);
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const pageRows = receiving ? rows : rows.slice((Math.min(page, pageCount) - 1) * PAGE_SIZE, Math.min(page, pageCount) * PAGE_SIZE);
@@ -328,7 +341,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
 
   const columns: Column<InventoryRow>[] = [
     { key: "title", header: "Title", lead: true, render: (r) => (
-      <div style={{ overflowWrap: "anywhere", minWidth: 150 }}>
+      <div className="iv-name"><Photo src={rowCoverUrl(r)} name={r.title} size={44} /><div style={{ overflowWrap: "anywhere", minWidth: 130 }}>
         {onEditBook
           ? <button type="button" className="rp-row-link"
               onClick={() => onEditBook(r.book)} aria-label={`Edit ${r.title} in ${w("Books")}`}>{r.title}</button>
@@ -343,7 +356,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
           ].filter(Boolean);
           return parts.length ? <div className="rp-hint">{parts.map((p, i) => <Fragment key={i}>{i ? " · " : ""}{p}</Fragment>)}</div> : null;
         })()}
-      </div>
+      </div></div>
     ) },
     { key: "stock", header: "On hand", render: stockCell },
     { key: "status", header: "Status", render: (r) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={TONE[r.status]}>{STATUS_LABELS[r.status]}</StatusBadge></span> },
@@ -378,7 +391,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
         const counted = r.kind === "stock";
         return (
           <li key={r.id} className="inv-sheet-row">
-            <span className="inv-sheet-cover" aria-hidden="true">{cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : null}</span>
+            <Photo src={cover} name={r.title} size={48} />
             <span className="inv-sheet-body">
               {onEditBook
                 ? <button type="button" className="inv-sheet-title" onClick={() => onEditBook(r.book)} aria-label={`Edit ${r.title} in ${w("Books")}`}>{r.title}</button>
@@ -439,25 +452,43 @@ function InventoryPage({ onEditBook }: InventoryProps) {
             </>
           )}
       </PageActions>
-      <Toolbar label={w("Search and filter titles")}>
-        <div className="rp-grow"><SearchField label={w("Search titles")} placeholder={w("Search titles, item codes or shelf…")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <SelectField label="Show" hideLabel value={tab} onChange={(e) => setTab(e.target.value as Tab)}>
-          {TAB_LABELS.map(([id, label]) => <option key={id} value={id}>{label} ({counts[id]})</option>)}
-        </SelectField>
-        <SelectField label="Reason for changes" hideLabel title="Reason for changes" value={reason} onChange={(e) => setReason(e.target.value as AdjustReason)}>
-          {ADJUST_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
-        </SelectField>
-        {reason === "Other" && (
-          <TextField label="What happened?" hideLabel placeholder="e.g. Given away at a launch" maxLength={200} value={reasonNote}
-            data-reason-note="" onChange={(e) => setReasonNote(e.target.value)} />
-        )}
-      </Toolbar>
-      <div className="rp-card inv-list">
+      {!receiving && shelf.length > 0 && (
+        <Board label="The shelf at a glance">
+          <BoardTile title="On your shelf" tone="sky" aside={onShelf.value ? `${round(onShelf.value)} at full price` : undefined}>
+            <p className="rp-btile-big">{onShelf.copies.toLocaleString("en-US")} <small>{onShelf.copies === 1 ? (w("book") === "book" ? "copy" : "item") : w("copies")}</small></p>
+            <div className="iv-levels">
+              <PartBar tall parts={levels.map((l) => ({ key: l.name, name: l.name, value: l.n, look: l.look }))} />
+              <dl>{levels.filter((l) => l.n).map((l) => <div key={l.name} data-look={l.look}><dt>{l.name}</dt><dd>{Math.round((l.n / shelf.length) * 100)}%</dd></div>)}</dl>
+            </div>
+          </BoardTile>
+          {lowest.length ? (
+            <BoardTile title="Check these first" tone="apricot">
+              <TileList label="Running out">{lowest.map((r) => <TileRow key={r.id} media={<Photo src={rowCoverUrl(r)} name={r.title} size={48} />} name={rowName(r)} note={r.stock <= 0 ? "None left" : `${r.stock} left`} onOpen={() => setQ(r.title)} />)}</TileList>
+            </BoardTile>
+          ) : (
+            <BoardTile title="Check these first" tone="mint"><p className="rp-btile-big" data-size="words">Nothing is running out</p></BoardTile>
+          )}
+          <BoardTile title="Where your money sits">
+            {richest.length ? <RankBars label="Value on the shelf" rows={richest.map((r) => ({ key: r.id, name: rowName(r), value: r.value, text: round(r.value), tone: "sky" }))} /> : <p className="rp-btile-empty">Add prices to see what your shelf is worth.</p>}
+          </BoardTile>
+        </Board>
+      )}
+      <ListCard label="Inventory" head={<>
+        <FilterTabs<Tab> label="Show" value={tab} onChange={setTab} tabs={TAB_LABELS.filter(([id]) => id === "all" || counts[id] > 0 || id === tab).map(([id, label]) => ({ id, label, count: counts[id] }))} />
+        <SearchField label={w("Search titles")} placeholder={w("Title, item code or shelf")} value={q} onChange={(e) => setQ(e.target.value)} />
+      </>}>
         {receiving && <p className="rp-hint inv-receive-help">+12 adds, -3 removes, =40 sets. Then Save all.</p>}
         {phone && !receiving ? phoneSheet : <DataTable caption="Inventory" columns={columns} rows={pageRows} rowKey={(r) => r.id} empty={emptyList} />}
         {!receiving && rows.length > PAGE_SIZE && <Pagination page={Math.min(page, pageCount)} pageCount={pageCount} onPage={setPage} />}
-      </div>
+      </ListCard>
       <div className="rp-hint inv-threshold">
+        <SelectField label="Reason for changes" value={reason} onChange={(e) => setReason(e.target.value as AdjustReason)}>
+          {ADJUST_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+        </SelectField>
+        {reason === "Other" && (
+          <TextField label="What happened?" placeholder="e.g. Given away at a launch" maxLength={200} value={reasonNote}
+            data-reason-note="" onChange={(e) => setReasonNote(e.target.value)} />
+        )}
         <label htmlFor="inv-low-stock-line">Low stock at</label>
         <input id="inv-low-stock-line" className="rp-input rp-mono" type="number" min={0} inputMode="numeric" style={{ width: 64, textAlign: "right" }}
           value={thresholdDraft} aria-describedby="inv-low-stock-help"

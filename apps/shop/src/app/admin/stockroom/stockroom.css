@@ -1,14 +1,15 @@
 /* The stockroom pages the admin draws itself (admin/stockroom/), on the shared admin look (riso.css tokens). */
 .rp-todo { display: grid; gap: var(--rp-space-4); }
-.rp-todo-job { border-top: 1px solid var(--rp-border); }
+.rp-todo-job { border-top: 1px solid var(--rp-divider); }
 .rp-todo-job:first-child { border-top: 0; }
 .rp-todo-job > .rp-todo-row { border-top: 0; }
 .rp-todo-count { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
-.rp-todo-sub { list-style: none; margin: 0; padding: 0 0 0 var(--rp-space-5, 24px); }
+.rp-todo-sub { list-style: none; margin: 0 24px 12px; padding: 0; border-radius: 16px; background: var(--rp-surface-sunken); }
+.rp-todo-sub > .rp-todo-row { padding-inline: 16px; }
 .rp-todo-list { list-style: none; margin: 0; padding: 0; }
-.rp-todo-row { display: flex; align-items: center; justify-content: space-between; gap: var(--rp-space-3) var(--rp-space-4); padding: var(--rp-space-3) var(--rp-space-4); border-top: 1px solid var(--rp-border); }
+.rp-todo-row { display: flex; align-items: center; gap: var(--rp-space-3) var(--rp-space-4); padding: 14px 24px; border-top: 1px solid var(--rp-divider); }
 .rp-todo-row:first-child { border-top: 0; }
-.rp-todo-text { display: grid; gap: var(--rp-space-1); min-width: 0; }
+.rp-todo-text { display: grid; flex: 1; gap: 2px; min-width: 0; font-size: 14.5px; line-height: 1.4; }
 .rp-todo-label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rp-space-2); }
 .rp-todo-detail { font-size: var(--rp-text-sm); color: var(--rp-text-muted); overflow-wrap: anywhere; }
 .rp-todo-items { list-style: none; margin: var(--rp-space-1) 0 0; padding: 0; display: grid; gap: var(--rp-space-1); font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
@@ -16,8 +17,10 @@
 .rp-todo-actions { display: flex; align-items: center; gap: var(--rp-space-2); flex-shrink: 0; }
 .rp-todo-hidden { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--rp-space-2); font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 @media (max-width: 640px) {
-  .rp-todo-row { flex-direction: column; align-items: stretch; }
-  .rp-todo-actions { justify-content: flex-start; flex-wrap: wrap; }
+  .rp-todo-row { flex-wrap: wrap; align-items: flex-start; padding-inline: 14px; }
+  .rp-todo-text { flex-basis: calc(100% - 140px); }
+  .rp-todo-actions { flex-basis: 100%; padding-left: 64px; }
+  .rp-todo-sub { margin-inline: 14px; }
 }
 /* Stockroom › Shipping › Buy label: the confirm step before money is spent (ShipLabelDialog.tsx). */
 .sk-label-confirm { display: flex; flex-direction: column; gap: var(--rp-space-2); }

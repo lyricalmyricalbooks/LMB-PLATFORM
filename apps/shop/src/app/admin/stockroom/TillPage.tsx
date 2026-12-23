@@ -6,6 +6,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FAIR_UNDO_MS, fairDaySummary, readCurrentFair, registerSalesForDay, saveCurrentFair } from "@stockroom/fair-mode.js";
 import { localDay } from "@stockroom/calendar-day.js";
 
+import { ShoppingBag } from "lucide-react";
+import { usePhotoFinder } from "../productPhotos";
+import { Photo } from "../riso/board";
 import { Dialog, InkButton, PageActions, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
 import { FormChoice, FormField } from "../riso/FormKit";
 import { useShopWords } from "../shopWords";
@@ -76,7 +79,9 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
   const [checkingIn, setCheckingIn] = useState(false);
   const [extras, setExtras] = useState(records.extras || []);
   const [extrasOpen, setExtrasOpen] = useState(false);
-  const items = useMemo(() => tillItems({ ...records, states, extras }), [records, states, extras]);
+  // The stockroom's own cover, else the website's photo of the same product.
+  const photoOf = usePhotoFinder();
+  const items = useMemo(() => tillItems({ ...records, states, extras }).map((i) => (i.photo ? i : { ...i, photo: photoOf(i) })), [records, states, extras, photoOf]);
   const books = useMemo(() => new Map(records.books.map((b) => [b.id, b])), [records.books]);
   const shown = useMemo(() => findItems(items, query), [items, query]);
   const waiting = useMemo(() => waitingCopies(queue), [queue]);
@@ -237,15 +242,17 @@ export function Till({ records, now = () => Date.now() }: { records: StockroomRe
 
       <aside className="rp-till-side">
         <section className="rp-till-cart" aria-label="Cart">
-          <h2 className="rp-till-cart-title">Cart</h2>
+          <h2 className="rp-till-cart-title">Cart{lines.length > 0 && <span>{lines.reduce((n, l) => n + l.qty, 0)}</span>}</h2>
           {lines.length === 0
-            ? <p className="rp-till-none">{w("Tap a book to add it.")}</p>
+            ? <div className="rp-till-empty"><span aria-hidden="true"><ShoppingBag size={26} /></span><p>{w("Tap a book to add it.")}</p></div>
             : <ul className="rp-till-lines">
               {lines.map((l) => (
                 <li key={l.id}>
-                  <span className="rp-till-line-name">{l.title} × {l.qty}</span>
+                  <Photo src={items.find((i) => i.id === l.id)?.photo} name={l.title} size={44} />
+                  <span className="rp-till-line-name">{l.title}<span className="rp-sr-only"> × {l.qty}</span></span>
                   <span className="rp-till-step">
                     <button type="button" onClick={() => add(l.id, -1)} aria-label={`One less ${l.title}`}>−</button>
+                    <b aria-hidden="true">{l.qty}</b>
                     <button type="button" onClick={() => add(l.id, 1)} aria-label={`One more ${l.title}`}>+</button>
                   </span>
                   <span className="rp-till-line-amt">{money(l.amount, l.cur)}</span>

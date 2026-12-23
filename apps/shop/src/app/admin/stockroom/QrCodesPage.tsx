@@ -5,9 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 
 import { shopProfile } from "../../../lib/shopProfile";
 import { DestructiveButton, Dialog, Drawer, EmptyState, PageActions, PrimaryButton, SecondaryButton, TextField } from "../riso/components";
+import { usePhotoFinder } from "../productPhotos";
+import { PhotoStack } from "../riso/board";
+import { MoreMenu } from "../riso/calm";
 import { useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
-import { booksWithoutLink, newCodeProblem, newOwnCode, qrCodeList, type OwnCode, type QrCode } from "./qrCodes";
+import { booksWithoutLink, newCodeProblem, newOwnCode, paymentLinkOf, qrCodeList, type OwnCode, type QrCode } from "./qrCodes";
 import { qrCodesStore, qrPicture } from "./qrCodesStore";
 import { RecordsGate } from "./RecordsGate";
 import { TallySheetDialog } from "./TallySheetDialog";
@@ -16,6 +19,7 @@ import { SaveNoteLine, type SaveNote } from "./SaleWriter";
 import type { StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./sales.css";
+import "./boards.css";
 
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -60,6 +64,8 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
   const mine = Array.isArray(own) ? own : [];
   const codes = useMemo(() => qrCodeList({ books: records.books, siteUrl, own: mine }), [records.books, siteUrl, own]);
   const missing = booksWithoutLink(records.books);
+  const without = records.books.filter((b) => !b.isTest && !paymentLinkOf(b)).slice(0, 3);
+  const photoOf = usePhotoFinder();
 
   const keep = async (next: OwnCode[], done: string) => {
     setBusy(true);
@@ -87,8 +93,10 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
   return (
     <div className="rp-sr">
       <PageActions>
-        <SecondaryButton onClick={() => setTally(true)} disabled={!records.books.length}>Tally sheet</SecondaryButton>
-        <SecondaryButton onClick={() => setTags(true)} disabled={!records.books.length}>Hang tags</SecondaryButton>
+        <MoreMenu actions={records.books.length ? [
+          { label: "Print a tally sheet", onSelect: () => setTally(true) },
+          { label: "Print hang tags", onSelect: () => setTags(true) },
+        ] : []} />
         <PrimaryButton onClick={() => { setDraft({ name: "", url: "" }); setErrors({}); setNote(null); setAdding(true); }} disabled={own === null || own === "failed"}>New code</PrimaryButton>
       </PageActions>
       {tally && <TallySheetDialog records={records} onClose={() => setTally(false)} />}
@@ -97,24 +105,32 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
       {own === "failed" && <SaveNoteLine note={{ tone: "error", text: "Your own codes didn't load.", retry: read }} />}
 
       {codes.length ? (
-        <section className="rp-cardbox" aria-labelledby="qr-codes">
-          <h2 id="qr-codes" className="rp-cardbox-title">Codes</h2>
-          <ul className="rp-listcard">
-            {codes.map((c) => (
-              <li key={c.id}>
-                <button type="button" className="rp-listcard-main" onClick={() => setOpen(c)} aria-label={`Show the code for ${c.name}`}>
-                  <span className="rp-listcard-name">{c.name}</span>
-                  <span className="rp-listcard-sub">{c.sub}</span>
-                </button>
-                <SecondaryButton size="sm" onClick={() => void print(c)}>Print</SecondaryButton>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ul className="sb-codes" aria-label="Codes">
+          {codes.map((c) => (
+            <li key={c.id} className="sb-code">
+              <button type="button" className="sb-code-open" onClick={() => setOpen(c)} aria-label={`Show the code for ${c.name}`}>
+                <span className="sb-code-art" data-tone={c.own ? "lilac" : c.id === "shop" ? "sky" : "mint"}><span><CodePicture url={c.url} size={132} /></span></span>
+                <span className="sb-code-name">{c.name.replace(/^Card payment: /, "")}</span>
+                <span className="sb-code-sub">{c.sub}</span>
+              </button>
+              <SecondaryButton size="sm" onClick={() => void print(c)} aria-label={`Print the code for ${c.name}`}>Print</SecondaryButton>
+            </li>
+          ))}
+          {missing > 0 && (
+            <li className="sb-code" data-next="">
+              <div className="sb-code-open">
+                <span className="sb-code-art"><PhotoStack size={72} items={without.map((b) => ({ src: photoOf(b), name: b.title }))} /></span>
+                <span className="sb-code-name">{missing} {w(missing === 1 ? "book" : "books")} without a payment code</span>
+                <span className="sb-code-sub">Add a card payment link to one and its code shows here.</span>
+              </div>
+              {onOpen && <SecondaryButton size="sm" onClick={() => onOpen("dashboard")}>{w("Open Stock and sales")}</SecondaryButton>}
+            </li>
+          )}
+        </ul>
       ) : (
         <EmptyState inline icon="▦" title="No codes yet" description={w("Make one with New code, or add a card payment link to a book.")} />
       )}
-      {missing > 0 && (
+      {missing > 0 && !codes.length && (
         <p className="rp-sr-status">
           {missing} {w(missing === 1 ? "book has" : "books have")} no card payment link yet, so no payment code.
           {onOpen && <> <button type="button" className="rp-sr-open" onClick={() => onOpen("dashboard")}>{w("Open Stock and sales")}</button></>}
