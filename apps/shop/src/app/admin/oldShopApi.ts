@@ -104,7 +104,13 @@ export async function checkSocialLinks(links: Record<string, string>): Promise<R
 
 /** A category as the old shop groups its products; `products` are the products' old addresses. */
 export interface OldGroup { name: string; products: string[] }
-export interface OldShopPart { host: string; csv: string; notes: string[]; groups: OldGroup[]; stockShown: boolean; next: string }
+export interface OldShopPart {
+  host: string; csv: string; notes: string[]; groups: OldGroup[]; stockShown: boolean; next: string;
+  /** How many are in this part, and in the whole shop (0 when it doesn't say). */
+  products: number; of: number;
+  /** The currency its prices are in, or "" when it doesn't say. */
+  currency: string;
+}
 
 /** One part of the old shop's products, about 1,000; ask again with `next` until it is "". */
 export async function readOldShopPart(address: string, cursor = ""): Promise<OldShopPart> {
@@ -112,7 +118,20 @@ export async function readOldShopPart(address: string, cursor = ""): Promise<Old
   if (typeof data?.csv !== "string") throw new Error("The shop's server answered without a product list. Try again in a moment.");
   return {
     host: String(data.host || "old shop"), csv: data.csv, notes: notesOf(data), stockShown: data.stockShown === true, next: typeof data.next === "string" ? data.next : "",
+    products: Number(data.products) || 0, of: Number(data.of) || 0, currency: /^[A-Z]{3}$/.test(String(data.currency ?? "")) ? data.currency : "",
     groups: (Array.isArray(data.groups) ? data.groups : []).filter((g: any) => g?.name && Array.isArray(g.products)).map((g: any) => ({ name: String(g.name), products: g.products.map(String) })),
+  };
+}
+
+/** A page of the old shop that is really a shelf of products ("Kitchen"), with the page as it would be if none of them came. */
+export interface OldShelf extends OldPage { name: string; products: string[] }
+
+/** Up to twenty of the old shop's pages, the ones that are shelves of products apart. */
+export async function readOldPagesAndShelves(address: string, paths: string[]): Promise<{ pages: OldPage[]; shelves: OldShelf[] }> {
+  const data = await ask("readOldPages", { address, paths, shelves: true });
+  return {
+    pages: Array.isArray(data?.pages) ? data.pages : [],
+    shelves: (Array.isArray(data?.shelves) ? data.shelves : []).filter((s: any) => s?.path && s.name && Array.isArray(s.products)),
   };
 }
 

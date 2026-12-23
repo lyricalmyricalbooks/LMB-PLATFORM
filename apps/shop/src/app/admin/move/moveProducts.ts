@@ -76,7 +76,25 @@ export function mergeMoves(moves: ProductMove[]): ProductMove | null {
   return { shape: moves[0].shape, books: numbered, problems: [], notices: [...new Set(moves.flatMap((m) => m.notices))], blankIsUncounted: false };
 }
 
-export function planMoveProducts({ csvs, files, stock = [], books, categories = [], options = {}, keepOptions = false, broken = [] }: {
+/** A price in another currency at `rate`, made tidy: whole from ten up, the nearest quarter below. Never nothing. */
+export const changedPrice = (price: number, rate: number): number => {
+  if (!(price > 0) || rate === 1) return price;
+  const now = price * rate;
+  return now >= 10 ? Math.round(now) : Math.max(0.25, Math.round(now * 4) / 4);
+};
+/** A move's prices at `rate`: the product's, its sale price and every choice's. */
+function atRate(move: ProductMove, rate: number): ProductMove {
+  if (rate === 1) return move;
+  const cell = (v: string | undefined) => { const n = Number(v); return v?.trim() && Number.isFinite(n) ? String(changedPrice(n, rate)) : v ?? ""; };
+  return {
+    ...move, books: move.books.map((b) => ({
+      ...b, cells: { ...b.cells, ...("Price" in b.cells ? { Price: cell(b.cells.Price) } : {}), ...("Sale price" in b.cells ? { "Sale price": cell(b.cells["Sale price"]) } : {}) },
+      editions: b.editions.map((e) => ({ ...e, price: changedPrice(e.price, rate), ...(e.salePrice ? { salePrice: changedPrice(e.salePrice, rate) } : {}) })),
+    })),
+  };
+}
+
+export function planMoveProducts({ csvs, files, stock = [], books, categories = [], options = {}, keepOptions = false, broken = [], rate = 1 }: {
   /** The old shop's products as its address answered them, one file for each part. */
   csvs: string[];
   /** The product files, the old shop's own and the owner's spreadsheets. */
@@ -89,6 +107,8 @@ export function planMoveProducts({ csvs, files, stock = [], books, categories = 
   keepOptions?: boolean;
   /** Photo addresses that no longer show anything: a product with only those needs a photo. */
   broken?: string[];
+  /** What to multiply the old shop's prices by (its currency into this shop's). The owner's own spreadsheets are never changed. */
+  rate?: number;
 }): MoveProducts {
   const gone = new Set(broken);
   const out: MoveProducts = { items: [], here: [], unread: [], notices: [], problems: [], uncounted: false };
@@ -96,7 +116,7 @@ export function planMoveProducts({ csvs, files, stock = [], books, categories = 
   const moves: ProductMove[] = [];
   for (const f of files) {
     const move = readProductExport(f.text);
-    if (move?.books.length) { moves.push(move); continue; }
+    if (move?.books.length) { moves.push(atRate(move, rate)); continue; }
     if (move) { out.problems.push(`${f.name}: ${move.problems[0] || "there are no products in it."}`); continue; }
     const text = sheetAsImport(f);
     const shaped = readProductExport(text);
@@ -105,7 +125,7 @@ export function planMoveProducts({ csvs, files, stock = [], books, categories = 
   }
   // A big catalog comes in parts, read as one: a product can't be told apart from its twin in another part otherwise.
   const parts = csvs.map((c) => readProductExport(c)).filter((m): m is ProductMove => !!m);
-  if (parts.length) moves.push({ ...parts[0], books: parts.flatMap((p) => p.books), notices: parts.flatMap((p) => p.notices) });
+  if (parts.length) moves.push(atRate({ ...parts[0], books: parts.flatMap((p) => p.books), notices: parts.flatMap((p) => p.notices) }, rate));
 
   const taken = new Set<string>();
   const slugs = new Set(books.map((b) => String(b.slug || "")).filter(Boolean));

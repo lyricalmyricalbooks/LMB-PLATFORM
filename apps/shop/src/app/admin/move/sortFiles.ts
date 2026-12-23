@@ -52,6 +52,14 @@ export function fileKind(text: string): FileKind {
   return "products";
 }
 
+/** A bank's or a payout company's statement: dates and money, and not one thing that was sold or anyone who bought it. */
+export function isStatement(text: string): boolean {
+  if (/^[<{[]/.test(text.trimStart()) || readProductExport(text)) return false;
+  const heads = (parseCsv(text.slice(0, 20_000))[0] || []).map(norm), some = (re: RegExp) => heads.some((h) => re.test(h));
+  return some(/date/) && (some(/^(withdrawals?|deposits?|debits?|credits?|money (in|out)|paid (in|out))( |$)/) || some(/^(running |closing |account )?balance$/) || some(/^payout( |$)/))
+    && !some(/email|sku|barcode|isbn|^(title|product|item|name|price|quantity|qty|stock)( |$)|gift|card number|^code$/);
+}
+
 /** The words for a kind, as the page's rows name it. */
 export const KIND_WORDS: Record<FileKind, string> = {
   products: "Products", stock: "Stock counts", customers: "Customers", orders: "Past orders", giftCards: "Gift cards", discounts: "Discount codes", services: "Services", posts: "Blog posts", unknown: "Not sure",

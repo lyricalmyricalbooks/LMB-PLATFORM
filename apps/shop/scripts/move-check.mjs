@@ -68,6 +68,8 @@ try {
   const ticked = () => page.evaluate(() => Object.keys(window.__adminFixture.firstWeek.done || {}).sort());
   const card = page.locator("section", { has: page.getByRole("heading", { name: "Your move so far" }) });
 
+  // MOVE_ONLY=whole-shop skips to the bring-over page, for working on it.
+  if (process.env.MOVE_ONLY !== "whole-shop") {
   console.log("\n▸ A whole move, on screen");
   await open("overview");
   // The first page also waits for the dev server to build everything, which is slow on a busy machine.
@@ -226,6 +228,8 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 900 });
 
+  }
+
   // The whole shop in one go, from setup's products card (move/MovePath.tsx): its address, then its files, then take it back.
   const bring = async (width, name, whole) => {
     // A browser of its own: a move is kept in the browser it runs in.
@@ -236,6 +240,7 @@ try {
       const url = route.request().url();
       if (/createStripeCheckoutSession/.test(url)) {
         const body = JSON.parse(route.request().postData() || "{}");
+        if (body.action === "readOldShop") await new Promise((r) => setTimeout(r, 1500));
         const data = oldShopAnswer(body) ?? (body.action === "importPastOrders" ? { added: body.orders.length, skipped: [] } : body.action === "removePastOrders" ? { removed: 1, more: false } : { error: `not in this check: ${body.action}` });
         return route.fulfill({ status: data.error ? 400 : 200, contentType: "application/json", body: JSON.stringify(data) });
       }
@@ -262,9 +267,28 @@ try {
   const everything = async ({ p, press, heading, fits, take }) => {
     await p.locator("input[inputmode=url]").fill("fernandpine.example");
     await press("Look at my shop");
+    await p.getByText(new RegExp(`\\d+ of ${PRODUCTS.length}`)).first().waitFor({ timeout: 10000 });
+    await fits("reading the shop"); await take("reading");
     await heading("Fern & Pine can come over");
+    // Its prices are in US dollars and this shop sells in Canadian ones: said, with a rate that can be changed.
+    const money = p.getByRole("region", { name: "Your prices" });
+    await money.getByText(/Speckled mug: US\$28 becomes CA\$38/).waitFor({ timeout: 10000 });
+    await money.getByRole("button", { name: "Keep the same numbers" }).click();
+    await money.getByText(/Speckled mug: US\$28 becomes CA\$28/).waitFor({ timeout: 5000 });
+    await money.getByRole("button", { name: /^Change to/ }).click();
+    await money.getByRole("textbox").fill("1.5");
+    await money.getByText(/becomes CA\$42/).waitFor({ timeout: 5000 });
+    check(true, "old prices in another currency are changed at the owner's rate");
     check((await inShop(p)).products === 0, "nothing is saved before the owner says so");
     await fits("what can come over"); await take("found");
+    // One page stays behind, then comes after all.
+    await p.getByRole("button", { name: /: 3 pages/ }).click();
+    await p.getByRole("dialog").getByText("Stockists", { exact: true }).click(); await take("pages");
+    await p.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
+    await p.getByRole("button", { name: /^4 picked\s*: 3 pages/ }).waitFor({ timeout: 5000 });
+    await p.getByRole("button", { name: /: 3 pages/ }).click();
+    await p.getByRole("dialog").getByText("Stockists", { exact: true }).click();
+    await p.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
     await press("Add files");
     await p.setInputFiles('input[aria-label="Files from your old shop"]', oldFiles);
     await p.getByText("said yes to my emails").click();
@@ -273,6 +297,8 @@ try {
     await heading("Fern & Pine is here");
     const came = await inShop(p);
     check(came.products === PRODUCTS.length, "every product came over", JSON.stringify(came));
+    const mug = await p.evaluate(() => window.__setupShop.books().find((b) => b.title === "Speckled mug")?.retailPrice);
+    check(mug === 42, "at the changed price", String(mug));
     check(came.pages === 3 && came.posts === 2 && came.collections === 5 && came.joiners === 188, "pages, posts, collections and the mailing list came over", JSON.stringify(came));
     await fits("the finish page"); await take("done");
     await press("Take it all back"); await press("Yes, take it all back");
@@ -296,7 +322,7 @@ try {
 } catch (err) {
   check(false, "the move ran to the end", err?.message || String(err));
   const pages = browser.contexts().flatMap((c) => c.pages());
-  if (pages.length && shots) await pages[0].screenshot({ path: join(shots, "failed.png") }).catch(() => {});
+  if (shots) for (const [i, p] of pages.entries()) await p.screenshot({ path: join(shots, `failed-${i}.png`) }).catch(() => {});
   const shown = pages.length ? await pages[0].locator('[role="dialog"], main').first().innerText().catch(() => "") : "";
   console.log(`\n  What the screen showed:\n${shown.slice(0, 1500)}`);
 } finally {

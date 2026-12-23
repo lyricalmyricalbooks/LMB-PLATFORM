@@ -67,12 +67,12 @@ test("reading pages: only page addresses on the old shop, a few at a time, with 
     if (url.endsWith("/faq")) return "<body><nav>only a menu</nav></body>";
     if (url.endsWith("/gone")) return null;
     if (url.endsWith("/boom")) throw new Error("too large");
-    return `<body><main><h1>${url.split("/").pop()}</h1><p>Words.</p></main></body>`;
+    return `<body><main><h1>${url.split("/").pop()}</h1><p>Words enough to fill a page.</p></main></body>`;
   };
   const read = await readOldPages("mothpress.example", ["/pages/about-us", "/faq", "/gone", "/boom", "/products/moth", "//evil.example/x", "/pages/about-us"], { getPage });
   assert.deepEqual(read, {
     ok: true, host: "mothpress.example",
-    pages: [{ path: "/pages/about-us", slug: "about-us", title: "about-us", body: "<p>Words.</p>", images: 0 }],
+    pages: [{ path: "/pages/about-us", slug: "about-us", title: "about-us", body: "<p>Words enough to fill a page.</p>", images: 0 }],
     skipped: [{ path: "/faq", reason: "has no words we could bring over" }, { path: "/gone", reason: "couldn't be read" }, { path: "/boom", reason: "couldn't be read" }],
   });
   assert.ok(asked.every((u) => u.startsWith("https://mothpress.example/")));

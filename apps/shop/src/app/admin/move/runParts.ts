@@ -16,7 +16,7 @@ import { shelfRow } from "../overview/openerProducts";
 import { mergePastOrderFiles, readPastOrders, readyToSend } from "../pastOrders";
 import { sellsBooks, startingKind, typedName } from "../sells";
 import { planImport as planServices } from "../serviceImport";
-import { addRedirects, IMPORTED_CONSENT_TEXT, newsletterJoiners, optedOutBy, planCustomerNotes, readCustomerExport, type MovedCustomer } from "../shopMove";
+import { addRedirects, fileCurrency, IMPORTED_CONSENT_TEXT, newsletterJoiners, optedOutBy, planCustomerNotes, readCustomerExport, type MovedCustomer } from "../shopMove";
 import { normalizeCategories } from "../../features/site/navItems";
 import { slugOfName } from "../../features/site/categoryMembership.mjs";
 import { normalizePath } from "../../features/site/redirects";
@@ -47,13 +47,22 @@ const clean = (p: string) => normalizePath(p).toLowerCase();
 const filesOf = (move: MoveRecord, kind: string) => move.files.filter((f) => f.kind === kind);
 
 /** Everything the page and the move work out the same way: which products come over, and as what. */
-export function productsOf(found: Found | null, files: MoveRecord["files"], shop: { books: any[]; categories: string[]; sells: string | null; broken?: string[] }): MoveProducts {
+export function productsOf(found: Found | null, files: MoveRecord["files"], shop: { books: any[]; categories: string[]; sells: string | null; broken?: string[]; rate?: number }): MoveProducts {
   const goods = !sellsBooks(shop.sells);
   return planMoveProducts({
     csvs: found?.csvs ?? [], files: files.filter((f) => f.kind === "products"), stock: files.filter((f) => f.kind === "stock").flatMap((f) => readStockFile(f.text) || []), books: shop.books.filter((b) => !b.isExample), categories: shop.categories,
-    options: { newKind: goods ? startingKind(shop.sells) : undefined }, keepOptions: goods, broken: shop.broken,
+    options: { newKind: goods ? startingKind(shop.sells) : undefined }, keepOptions: goods, broken: shop.broken, rate: shop.rate,
   });
 }
+
+/** The currency the old prices are in when it isn't this shop's: what the old shop's address said, else its own listings file. */
+export function otherCurrency(found: Found | null, files: MoveRecord["files"]): string {
+  const told = found?.currency || files.filter((f) => f.kind === "products").map((f) => fileCurrency(f.text)).find(Boolean) || "";
+  return told && told !== SHOP_CURRENCY ? told : "";
+}
+/** What to multiply the old prices by: 1 when they are this shop's own already, or the owner keeps the numbers. */
+export const rateOf = (move: Pick<MoveRecord, "found" | "files" | "prices" | "priceRate">): number =>
+  (move.prices !== "keep" && (move.priceRate ?? 0) > 0 && otherCurrency(move.found, move.files) ? move.priceRate! : 1);
 
 export const categoryNamesOf = (settings: any): string[] => {
   const defined = settings?.design?.categories;
@@ -113,7 +122,7 @@ async function products({ move, progress, save, note }: PartRun) {
   const mine = new Set(move.made.products.map((p) => p.id));
   const live = new Set<string>((all as any[]).filter((b) => mine.has(b.id)).map((b) => b.id));
   // Planned against the shop as it was before the move, so what already came over isn't mistaken for the shop's own.
-  const plan = productsOf(move.found, move.files, { books: (all as any[]).filter((b) => !mine.has(b.id)), categories: categoryNamesOf(settings), sells: move.sells, broken: move.broken });
+  const plan = productsOf(move.found, move.files, { books: (all as any[]).filter((b) => !mine.has(b.id)), categories: categoryNamesOf(settings), sells: move.sells, broken: move.broken, rate: rateOf(move) });
   const left = new Set(move.left);
   const items = plan.items.filter((i) => !left.has(i.key));
   const idOf = (key: string) => madeId(move.id, "product", key);
@@ -155,6 +164,12 @@ const NOT_A_COLLECTION = /^(all|all-products|frontpage|home-?page|home|shop|prod
 export function collectionsOf(found: Found | null): { name: string; slug: string; description: string; photo: string; old: string; products: string[] }[] {
   const own = (found?.collections ?? []).map((c) => ({ name: c.name, slug: c.slug || slugOfName(c.name), description: c.description, photo: c.photo, old: c.oldPath, products: c.products }));
   const list = own.length ? own : (found?.groups ?? []).map((g) => ({ name: g.name, slug: slugOfName(g.name), description: "", photo: "", old: "", products: g.products }));
+  // A page that was really a shelf of products: the page of a collection already in the list, or one of its own.
+  for (const s of found?.shelves ?? []) {
+    const slug = s.slug || slugOfName(s.name), same = list.find((c) => c.slug === slug || c.slug === slugOfName(s.name));
+    if (same) { same.old ||= s.oldPath; same.products = [...new Set([...same.products, ...s.products])]; }
+    else list.push({ name: s.name, slug, description: "", photo: "", old: s.oldPath, products: s.products });
+  }
   const seen = new Set<string>();
   return list.filter((c) => c.name && c.slug && !NOT_A_COLLECTION.test(c.slug) && c.products.length > 0 && !seen.has(c.slug) && !!seen.add(c.slug));
 }
@@ -164,7 +179,7 @@ async function collections({ move, progress, save }: PartRun) {
   const mine = new Set(move.made.collections.map((c) => c.id));
   const taken = new Set([...((settings?.collections || []) as any[]).filter((c) => !mine.has(c.id)).map((c) => c.slug), ...categoryNamesOf(settings).map(slugOfName)]);
   const ids = productByPath(move);
-  const list = collectionsOf(move.found).map((c) => ({ ...c, id: madeId(move.id, "collection", c.slug), productIds: [...new Set(c.products.map((p) => ids.get(clean(p))).filter((x): x is string => !!x))] }))
+  const list = collectionsOf(move.found).filter((c) => !move.left.includes(leftKey("collection", c.slug))).map((c) => ({ ...c, id: madeId(move.id, "collection", c.slug), productIds: [...new Set(c.products.map((p) => ids.get(clean(p))).filter((x): x is string => !!x))] }))
     .filter((c) => c.productIds.length && !taken.has(c.slug));
   // A category the shop already has under this name: its old address leads there.
   for (const c of collectionsOf(move.found)) if (c.old && taken.has(c.slug)) addLink(move, c.old, `/collections/${c.slug}`);
@@ -218,7 +233,7 @@ async function services({ move, progress, save }: PartRun) {
 async function pages({ move, progress, save }: PartRun) {
   const have = (await adminApi.getPages()) as any[];
   const mine = new Set(move.made.pages), live = new Set(have.map((p) => p.id));
-  const plan = pagesToSave(move.found?.pages ?? [], have.filter((p) => !mine.has(p.id)));
+  const plan = pagesToSave((move.found?.pages ?? []).filter((p) => !move.left.includes(leftKey("page", p.path))), have.filter((p) => !mine.has(p.id)));
   for (const r of plan.redirects) addLink(move, r.from, r.to);
   const list = plan.create.map((p) => ({ ...p, id: madeId(move.id, "page", p.slug) }));
   move.made.pages = list.map((p) => p.id);
@@ -231,6 +246,9 @@ async function pages({ move, progress, save }: PartRun) {
     progress(++done, list.length);
   }
 }
+
+/** How a page, post or collection the owner unticked is remembered in `left`. */
+export const leftKey = (kind: "page" | "post" | "collection", at: string) => `${kind}:${at}`;
 
 /** The old shop's posts, from its address and from a blog file, as they would be saved here. */
 export function postsOf(found: Found | null, files: MoveRecord["files"], taken: string[] = []): { data: Record<string, any>; old: string }[] {
@@ -252,7 +270,7 @@ export function postsOf(found: Found | null, files: MoveRecord["files"], taken: 
 async function posts({ move, progress, save }: PartRun) {
   const have = await adminApi.getPosts();
   const mine = new Set(move.made.posts), live = new Set(have.map((p) => p.id));
-  const list = postsOf(move.found, move.files, have.filter((p) => !mine.has(p.id)).map((p) => p.slug)).map((p) => ({ ...p, id: madeId(move.id, "post", p.data.slug) }));
+  const list = postsOf(move.found, move.files, have.filter((p) => !mine.has(p.id)).map((p) => p.slug)).filter((p) => !move.left.includes(leftKey("post", p.data.slug))).map((p) => ({ ...p, id: madeId(move.id, "post", p.data.slug) }));
   for (const p of list) if (p.old) addLink(move, p.old, `/journal/${p.data.slug}`);
   move.made.posts = list.map((p) => p.id);
   let done = list.filter((p) => live.has(p.id)).length;
@@ -406,8 +424,8 @@ export function partsOf(move: MoveRecord): PartId[] {
   const { found, files } = move;
   const has = (kind: string) => files.some((f) => f.kind === kind);
   const there: Record<PartId, boolean> = {
-    details: !!found?.details, products: !!found?.csvs.length || has("products"), collections: collectionsOf(found).length > 0,
-    services: move.services && (!!found?.details?.services.length || has("services")), pages: !!found?.pages.length, posts: !!found?.posts.length || has("posts"),
+    details: !!found?.details, products: !!found?.csvs.length || has("products"), collections: collectionsOf(found).some((c) => !move.left.includes(leftKey("collection", c.slug))),
+    services: move.services && (!!found?.details?.services.length || has("services")), pages: !!found?.pages.some((p) => !move.left.includes(leftKey("page", p.path))), posts: !!found?.posts.length || has("posts"),
     customers: has("customers"), orders: has("orders"), giftCards: has("giftCards"), discounts: has("discounts"), links: !!found?.links.length || !!found?.csvs.length,
   };
   return (Object.keys(there) as PartId[]).filter((p) => there[p] && !move.off.includes(p));
