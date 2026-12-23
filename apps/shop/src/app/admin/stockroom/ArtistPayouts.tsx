@@ -8,6 +8,7 @@ import { usePhotoFinder } from "../productPhotos";
 import { Bars, Board, BoardTile, Initials, ListCard, Photo, RowBar, TileList, TileRow, type Bar } from "../riso/board";
 import { EmptyState, PrimaryButton, SecondaryButton } from "../riso/components";
 import { useShopWords } from "../shopWords";
+import { MakerPagesCard } from "./MakerPagesCard";
 import { authorMoneyPlan, pastSettlements } from "./authorMoney";
 import type { StockroomRecords } from "./stockroomData";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -113,6 +114,7 @@ export function ArtistPayouts({ records, year, profit, onOpenBook }: { records: 
           </table>
         ) : <EmptyState inline title="No artist shares yet" description={w("Set an artist's share in a book's details and what you owe them shows here.")} />}
       </ListCard>
+      <MakerPagesCard books={records.books as Row[]} />
     </div>
   );
 }

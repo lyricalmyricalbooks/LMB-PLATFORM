@@ -9,7 +9,7 @@ vi.mock("./trackingGuard", () => ({ inEditorPreview: () => false }));
 vi.mock("../features/site/themePreview", () => ({ inThemePreview: () => false }));
 vi.mock("./functionsBase", () => ({ functionFetch: async (_n: string, init: any) => { m.calls.push({ ...JSON.parse(init.body), auth: init.headers.Authorization }); return { ok: true, json: async () => m.answer }; } }));
 import { forgetReader, noteLook, rememberReader } from "./stillThinking";
-import { previewProduct, previewProductCard } from "../admin/emailPreviewData";
+import { previewProductCard, previewProducts } from "../admin/emailPreviewData";
 
 const TOKEN = "a".repeat(40);
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); Object.assign(m, { marketing: true, user: null, owner: false, calls: [], answer: { on: true } }); });
@@ -59,6 +59,6 @@ test("the admin's preview draws the product exactly as the server's email does",
     const product = { title: "Odes & <More>", price: "CA$20.00", photo };
     expect(previewProductCard(product, theme)).toBe(productCard({ ...product, url: "#", theme, escapeHtml }));
   }
-  expect(previewProduct([{ title: "Draft", status: "draft" }, { title: "Plain" }, { title: "Pictured", photos: [{ url: "https://x.example/a.jpg" }] }], () => "$1")).toEqual({ title: "Pictured", price: "$1", photo: "https://x.example/a.jpg" });
-  expect(previewProduct([], () => "")).toBeNull();
+  expect(previewProducts([{ title: "Draft", status: "draft" }, { title: "Plain" }, { title: "Pictured", photos: [{ url: "https://x.example/a.jpg" }] }], () => "$1")).toEqual([{ title: "Pictured", price: "$1", photo: "https://x.example/a.jpg" }, { title: "Plain", price: "$1", photo: "" }]);
+  expect(previewProducts([], () => "")).toEqual([]);
 });

@@ -502,6 +502,26 @@ body.cp:has(> footer) > main { flex: 1 0 auto; }
 .cp .cp-plan-apps-list span { color: var(--rp-text-subtle); font-size: 14px; }
 @media (max-width: 900px) { .cp .cp-plan-apps-list { grid-template-columns: minmax(0, 1fr); } }
 
+/* A question in the page's own pop-up (ask.js): picture, question, one line, two buttons. A sheet at the bottom on a phone. */
+.cp-ask { width: min(100% - 32px, 440px); padding: 0; border: 0; border-radius: 22px; background: var(--rp-surface); color: var(--rp-text); box-shadow: var(--rp-shadow-float); }
+.cp-ask::backdrop { background: var(--rp-overlay); }
+.cp-ask form { display: grid; gap: 8px; margin: 0; padding: 24px; }
+.cp-ask-mark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 50%; background: var(--cl-sky); color: var(--cl-on-tile); }
+.cp-ask-mark[data-tone="apricot"] { background: var(--cl-apricot); }
+.cp-ask-mark[data-tone="alert"] { background: var(--cl-alert); }
+.cp-ask-mark svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cp-ask h2 { margin: 0; font: 700 22px/1.2 var(--rp-font-body); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.cp-ask p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--rp-text-muted); }
+.cp-ask label { display: grid; gap: 6px; margin-top: 8px; font-weight: 600; }
+.cp-ask label input { width: 100%; }
+.cp-ask-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.cp .cp-ask-actions button { min-height: 44px; padding: 0 20px; }
+@media (max-width: 640px) {
+  .cp-ask { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; }
+  .cp-ask form { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .cp .cp-ask-actions button { flex: 1 1 0; min-height: 48px; }
+}
+
 /* ── Front page (waitlist/index.html, redesigned 13 November 2026 from Julian's screenshots) ─────────────────────
    A floating pill bar, a hero with a tilted drawing of the admin, a tilted dark ticker band, three colour tiles
    (storefront, in person, stockroom), three step cards and the founding/email tile. Everything sits under .cp-front
@@ -790,24 +810,4 @@ body.cp:has(> footer) > main { flex: 1 0 auto; }
   .cp-front .cp-sv-list li { padding: 16px; }
   .cp-front .cp-sv-book { grid-template-columns: minmax(0, 1fr); }
   .cp-front .cp-sv-services span:nth-child(n+4) { display: none; }
-}
-
-/* A question in the page's own pop-up (ask.js): picture, question, one line, two buttons. A sheet at the bottom on a phone. */
-.cp-ask { width: min(100% - 32px, 440px); padding: 0; border: 0; border-radius: 22px; background: var(--rp-surface); color: var(--rp-text); box-shadow: var(--rp-shadow-float); }
-.cp-ask::backdrop { background: var(--rp-overlay); }
-.cp-ask form { display: grid; gap: 8px; margin: 0; padding: 24px; }
-.cp-ask-mark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 50%; background: var(--cl-sky); color: var(--cl-on-tile); }
-.cp-ask-mark[data-tone="apricot"] { background: var(--cl-apricot); }
-.cp-ask-mark[data-tone="alert"] { background: var(--cl-alert); }
-.cp-ask-mark svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.cp-ask h2 { margin: 0; font: 700 22px/1.2 var(--rp-font-body); letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.cp-ask p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--rp-text-muted); }
-.cp-ask label { display: grid; gap: 6px; margin-top: 8px; font-weight: 600; }
-.cp-ask label input { width: 100%; }
-.cp-ask-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
-.cp .cp-ask-actions button { min-height: 44px; padding: 0 20px; }
-@media (max-width: 640px) {
-  .cp-ask { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; }
-  .cp-ask form { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-  .cp .cp-ask-actions button { flex: 1 1 0; min-height: 48px; }
 }

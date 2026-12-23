@@ -11806,6 +11806,11 @@ html:not([data-website="off"]) [data-no-website-only] { display: none !important
 .ask-mark[data-tone="apricot"] { background: var(--rp-tile-apricot, var(--surface-sunken)); }
 .ask-mark[data-tone="alert"] { background: var(--rp-danger-tint, var(--surface-sunken)); }
 
+:is(#m-confirm, #m-prompt) .modal-title { display: block; margin-bottom: 0; padding-bottom: var(--space-2); border-bottom: 0; font-weight: 600; }
+:is(#m-confirm, #m-prompt) .modal-footer { border-top: 0; }
+:is(#m-confirm, #m-prompt) .modal-title::after,
+:is(#m-confirm, #m-prompt) .modal-footer::before { content: none; }
+
 #m-confirm .modal-footer .btn,
 #m-prompt .modal-footer .btn {
   min-height: var(--target-min, 44px);

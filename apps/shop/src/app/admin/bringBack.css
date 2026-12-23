@@ -1,0 +1,41 @@
+/* Marketing › Bring people back (BringBack.tsx): the line in time, then the two emails as they arrive. */
+.rp .bb-page { gap: 28px; }
+.rp .bb-line { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 10px 0 0; padding: 0; list-style: none; }
+.rp .bb-line li { position: relative; display: grid; align-content: start; gap: 2px; padding: 34px 20px 0 0; }
+.rp .bb-line li::before { content: ""; position: absolute; top: 8px; left: 0; right: 0; height: 3px; background: var(--rp-border-strong); }
+.rp .bb-line li:last-child::before { right: auto; width: 100%; border-radius: 0 3px 3px 0; }
+.rp .bb-line li::after { content: ""; position: absolute; top: 0; left: 0; width: 19px; height: 19px; box-sizing: border-box; border: 4px solid var(--rp-text); border-radius: 50%; background: var(--rp-bg); }
+.rp .bb-line li[data-email="on"]::after { background: var(--rp-text); }
+.rp .bb-line li[data-email="off"]::after { border-color: var(--rp-border-strong); }
+.rp .bb-line strong { font: 600 16px/1.35 var(--rp-font-body); letter-spacing: -0.01em; color: var(--rp-text); }
+.rp .bb-line span { font-size: 14px; line-height: 1.45; color: var(--rp-text-muted); }
+.rp .bb-line li[data-email="off"] strong { color: var(--rp-text-muted); }
+
+.rp .bb-two { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.rp .bb-card { display: grid; grid-template-rows: auto 1fr auto; gap: 18px; min-width: 0; padding: 24px; border-radius: 26px; background: var(--rp-surface); }
+.rp .bb-card-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.rp .bb-card-head > div { min-width: 0; }
+.rp .bb-card-head h2 { margin: 0; font: 600 17px/1.35 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none; }
+.rp .bb-card-head p { margin: 6px 0 0; font-size: 14px; line-height: 2; color: var(--rp-text-muted); }
+.rp .bb-card .es-pick { min-height: 30px; padding: 0 28px 0 10px; border-radius: 8px; font-size: 14px; }
+.rp .bb-mail { min-width: 0; overflow: hidden; border-radius: 18px; background: var(--rp-surface-2); transition: opacity 0.15s ease; }
+.rp .bb-card[data-off] .bb-mail { opacity: 0.75; }
+.rp .bb-mail iframe { display: block; width: 100%; border: 0; }
+.rp .bb-card-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rp .bb-card-foot .rp-btn { padding-inline: 18px; background: var(--rp-surface-2); }
+.rp .bb-figure { margin: 0 0 0 auto; font: 600 14px/1.4 var(--rp-font-body); color: var(--rp-text); }
+
+@container es (max-width: 860px) {
+  .rp .bb-two { margin: 0; padding: 0; list-style: none; grid-template-columns: minmax(0, 1fr); }
+}
+@container es (max-width: 620px) {
+  .rp .bb-line { grid-template-columns: minmax(0, 1fr); }
+  .rp .bb-line li { min-height: 58px; padding: 0 0 14px 34px; }
+  .rp .bb-line li::before, .rp .bb-line li:last-child::before { top: 6px; bottom: -6px; left: 8px; right: auto; width: 3px; height: auto; }
+  .rp .bb-line li:last-child::before { display: none; }
+  .rp .bb-line li:last-child { min-height: 0; padding-bottom: 0; }
+  .rp .bb-card { padding: 18px 14px; }
+  .rp .bb-card-head { padding: 0 4px; }
+  .rp .bb-figure { flex-basis: 100%; margin: 4px 4px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .rp .bb-mail { transition: none; } }

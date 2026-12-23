@@ -112,6 +112,7 @@ const TakePayment = lazy(() => import("./TakePayment").then(m => ({ default: m.T
 const SalesChannels = lazy(() => import("./SalesChannels").then(m => ({ default: m.SalesChannels })));
 const SocialPosts = lazy(() => import("./SocialPosts").then(m => ({ default: m.SocialPosts })));
 const Newsletter = lazy(() => import("./Newsletter").then(m => ({ default: m.Newsletter })));
+const BringBack = lazy(() => import("./BringBack").then(m => ({ default: m.BringBack })));
 const TellFriend = lazy(() => import("./TellFriend").then(m => ({ default: m.TellFriend })));
 const SearchPage = lazy(() => import("./SearchPage").then(m => ({ default: m.SearchPage })));
 const DesignHome = lazy(() => import("./DesignHome").then(m => ({ default: m.DesignHome })));
@@ -1069,6 +1070,7 @@ export function Dashboard() {
       case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "channels": return <SalesChannels onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
       case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} />;
+      case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
         onConnectGoogle={() => { setActiveTab("settings"); setSettingsTab("google"); }} onOpenServices={() => goTo("bookings")}

@@ -69,12 +69,11 @@ export function previewItemsTable(order: any, theme?: string, language: "en" | "
 
 export type PreviewProduct = { title: string; price: string; photo: string };
 
-/** A product from the shop as the "Still thinking" preview shows it: one with a photo first. Null in an empty shop. */
-export function previewProduct(books: any[], priceText: (book: any) => string): PreviewProduct | null {
+/** Up to three products from the shop for a preview, those with a photo first, keeping the order given. Empty in an empty shop. */
+export function previewProducts(books: any[], priceText: (book: any) => string): PreviewProduct[] {
   const live = (books || []).filter((b) => b && b.title && (!b.status || b.status === "published") && b.comingSoon !== true);
   const photoOf = (b: any) => (Array.isArray(b.photos) ? b.photos : []).find((p: any) => /^https:|^data:|^\//.test(String(p?.url || "")) && p.type !== "video")?.url || "";
-  const pick = live.find(photoOf) || live[0];
-  return pick ? { title: String(pick.title).slice(0, 200), price: priceText(pick), photo: photoOf(pick) } : null;
+  return [...live.filter(photoOf), ...live.filter((b) => !photoOf(b))].slice(0, 3).map((b) => ({ title: String(b.title).slice(0, 200), price: priceText(b), photo: photoOf(b) }));
 }
 
 /** The product as the email shows it; the same markup as functions/stillThinking.js productCard (parity test). */
@@ -86,4 +85,15 @@ export function previewProductCard({ title, price, photo }: PreviewProduct, them
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${p.sunken}" style="margin:8px 0 0;background:${p.sunken};border-radius:20px;border-collapse:separate;">${picture}`
     + `<tr><td align="center" style="padding:18px 24px 24px;"><a href="${esc(url)}" style="color:${p.text};text-decoration:none;font-size:18px;font-weight:600;line-height:1.35;">${esc(title)}</a>`
     + `${price ? `<br/><span style="color:${p.muted};font-size:15px;">${esc(price)}</span>` : ""}</td></tr></table>`;
+}
+
+/** Up to three products side by side; the same markup as functions/bringBack.js productRow (parity test). */
+export function previewProductRow(products: PreviewProduct[], theme?: string, url = "#"): string {
+  const p = risoPalette(theme);
+  const width = Math.floor(100 / Math.max(1, products.length));
+  const cells = products.map(({ title, photo, price }) => `<td valign="top" align="center" width="${width}%" style="padding:16px 6px;">`
+    + `${photo ? `<a href="${esc(url)}"><img src="${esc(photo)}" alt="${esc(title)}" width="150" style="display:block;width:100%;max-width:150px;height:auto;border:0;border-radius:8px;margin:0 auto 12px;" /></a>` : ""}`
+    + `<a href="${esc(url)}" style="color:${p.text};text-decoration:none;font-size:14px;font-weight:600;line-height:1.35;">${esc(title)}</a>`
+    + `${price ? `<br/><span style="color:${p.muted};font-size:13px;">${esc(price)}</span>` : ""}</td>`).join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${p.sunken}" style="margin:8px 0 0;background:${p.sunken};border-radius:20px;border-collapse:separate;"><tr><td style="padding:6px 10px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${cells}</tr></table></td></tr></table>`;
 }

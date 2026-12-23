@@ -114,6 +114,11 @@ function risoLayout(inner, { logoUrl = "", accent = "", theme = "light", year = 
 </html>`;
 }
 
+// The big line at the top of an email that brings people back. `words` is already escaped.
+function emailHeadline(words) {
+  return `<h1 style="margin:0 0 14px;font-family:${FONT_BODY};font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-0.02em;text-wrap:balance;">${words}</h1>`;
+}
+
 // The order table goes where {{items_table}} sits in the (already line-broken) body; a body
 // without the placeholder gets the table under the button. Never both.
 function placeItemsTable(bodyHtml, tableHtml) {
@@ -123,4 +128,4 @@ function placeItemsTable(bodyHtml, tableHtml) {
   return { body: String(bodyHtml), after: table };
 }
 
-module.exports = { RISO, RISO_THEMES, risoPalette, risoAccent, onAccent, safeLogoUrl, risoButton, risoize, risoLayout, placeItemsTable };
+module.exports = { RISO, RISO_THEMES, risoPalette, risoAccent, onAccent, safeLogoUrl, risoButton, risoize, risoLayout, emailHeadline, placeItemsTable };

@@ -29,6 +29,7 @@ import { returnTime, OrderRequestBox, PrivacyRequestBox, REQUESTS_ANCHOR } from 
 import { AddToOrderBox } from "./AddToOrderBox";
 import { PaymentLinkPay } from "./PaymentLinkPay";
 import { InvoicePay } from "./InvoicePay";
+import { MakerPage } from "./MakerPage";
 import { payLinkState } from "./payLinkState";
 import { waitingPreorderLines, shipDateOf, formatReleaseDate, linePreorderNote } from "./preorder";
 
@@ -94,6 +95,8 @@ function OrderTrackingContent() {
   const [unsubscribe, setUnsubscribe] = useState<"" | "working" | "done" | "failed">("");
   const [newsConfirm, setNewsConfirm] = useState<"" | "working" | "done" | "failed">("");
   // A stockroom invoice's card pay link lands here: ?invoicePay=<link> (functions/invoicePay.js).
+  // A maker's private page lives here too: ?maker=<link> (functions/makerPages.js).
+  const [maker] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("maker") || "").trim()));
   const [invoicePay] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("invoicePay") || "").trim()));
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -297,13 +300,13 @@ function OrderTrackingContent() {
           <Link to="/" className="fm-track-link fm-track-mono">
             <ArrowLeft size={14} aria-hidden="true" /> {getCopy(settings?.design, "trackBack")}
           </Link>
-          <span className="fm-track-mono">{getCopy(settings?.design, "trackEyebrow")}</span>
+          {!maker && <span className="fm-track-mono">{getCopy(settings?.design, "trackEyebrow")}</span>}
         </div>
       </nav>
 
       <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16 relative z-10">
         <AnimatePresence mode="wait">
-          {!order ? (
+          {maker ? <MakerPage key="maker" token={maker} design={settings?.design} /> : !order ? (
             /* Look-up form */
             <m.div {...regionProps("trackingForm")} key="search-form"
               initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
