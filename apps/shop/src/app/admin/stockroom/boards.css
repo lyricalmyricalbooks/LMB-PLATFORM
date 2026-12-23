@@ -58,6 +58,7 @@
 .sb-acts { width: 1%; text-align: right !important; white-space: nowrap; }
 .sb-more { padding: 14px 24px 8px; }
 .sb-sold { min-width: 130px; }
+.sb-sold > span:only-child { margin-bottom: 0 !important; }
 .sb-sold > span:first-child { display: block; margin-bottom: 5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Record a sale: the products sold lately, to tap. */

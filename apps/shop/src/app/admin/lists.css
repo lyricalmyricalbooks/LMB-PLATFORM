@@ -19,8 +19,12 @@
 
 /* Reviews */
 .rv-stars { display: inline-flex; gap: 2px; color: var(--rp-text); }
-.rv-stars i { display: inline-flex; color: var(--rp-border-strong); }
-.rp-btile[data-tone] .rv-stars { color: inherit; }
+.rv-stars :is(i, b) { display: inline-flex; }
+.rv-stars i { position: relative; color: var(--rp-border-strong); }
+.rv-stars i > b { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--rp-text); }
+.rv-stars svg { flex: none; }
+.rp-btile[data-tone] :is(.rv-stars, .rv-stars b) { color: var(--rp-on-tile); }
+.rp-btile[data-tone] .rv-stars i { color: color-mix(in srgb, var(--rp-on-tile) 45%, transparent); }
 .rv-score { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 48px; align-items: center; margin: auto 0; }
 .rp:not(.studio-editor) .rv-score .rp-btile-big { margin: 0 0 12px; font-size: clamp(64px, 7vw, 96px); line-height: 0.9; }
 .rv-spread { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }

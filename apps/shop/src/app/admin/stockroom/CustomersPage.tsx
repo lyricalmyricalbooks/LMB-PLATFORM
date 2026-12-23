@@ -5,7 +5,7 @@ import { fmt, fmtD } from "@stockroom/money.js";
 
 import { DataTable, Drawer, EmptyState, PageActions, SearchField, SecondaryButton, type Column } from "../riso/components";
 import { saveTable } from "../xlsxWriter";
-import { useShopWords } from "../shopWords";
+import { copyWord, useShopWords } from "../shopWords";
 import { buildCustomers, filterCustomers, NO_CUSTOMER_FILTER, spendLine, type Customer, type CustomerFilters } from "./customers";
 import { RecordsGate } from "./RecordsGate";
 import type { StockroomRecords } from "./stockroomData";
@@ -40,7 +40,7 @@ function BuyerDetail({ buyer }: { buyer: Customer }) {
         {lines.map((l, i) => (
           <li key={`${l.num}-${i}`}>
             <span className="rp-sr-line-main"><strong>{l.num ? `Order ${l.num}` : l.source}</strong>{l.bookTitle ? ` · ${l.bookTitle}` : ""}</span>
-            <span className="rp-sr-line-meta">{fmtD(l.date)}{l.qty ? ` · ${l.qty} ${l.qty === 1 ? w("copy") : w("copies")}` : ""}{l.channel ? ` · ${l.channel}` : ""}</span>
+            <span className="rp-sr-line-meta">{fmtD(l.date)}{l.qty ? ` · ${l.qty} ${copyWord(w, l.qty)}` : ""}{l.channel ? ` · ${l.channel}` : ""}</span>
             <span className="rp-sr-line-amount">{l.currency && l.amount ? fmt(l.amount, l.currency) : "—"}</span>
           </li>
         ))}

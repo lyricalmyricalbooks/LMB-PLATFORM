@@ -306,7 +306,9 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 /* Every drop-down shows its arrow (mockup "▾"): the field fills set later (and the older form reset's !important one)
    wiped it, so Role, Country and the rest read as text boxes. The fill colour stays theirs. Pages that left the older
    layer (Customers, Reviews, Count and the rest) lost it again to the 36px field fill, so the arrow follows `.rp` too. */
-.admin-reso[data-admin-theme] select.rp-select, .rp:not(.studio-editor) select.rp-select { padding-right: 36px !important; background-image: linear-gradient(45deg, transparent 40%, currentColor 42% 58%, transparent 60%), linear-gradient(-45deg, transparent 40%, currentColor 42% 58%, transparent 60%) !important;
+/* The form kit's own drop-downs carry no class and showed the browser's arrow, jammed against the right edge. */
+.rp .rp-fk-control > select { appearance: none; }
+.admin-reso[data-admin-theme] select.rp-select, .rp:not(.studio-editor) select.rp-select, .rp:not(.studio-editor) .rp-fk-control > select { padding-right: 36px !important; background-image: linear-gradient(45deg, transparent 40%, currentColor 42% 58%, transparent 60%), linear-gradient(-45deg, transparent 40%, currentColor 42% 58%, transparent 60%) !important;
   background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50% !important; background-size: 5px 5px !important; background-repeat: no-repeat !important; }
 .rp-search { position: relative; }
 .rp-search .rp-input { padding-left: 40px; }
@@ -2437,7 +2439,7 @@ div.rp-listcard-main { cursor: default; }
 .rp .rp-fk-summary { display: flex; flex-direction: column; gap: 6px; padding: 22px; border-radius: 22px; background: var(--rp-surface); color: var(--rp-text); }
 .rp .rp-fk-summary[data-tone="mint"] { background: var(--rp-tile-mint); color: var(--rp-on-tile); }
 .rp .rp-fk-summary[data-tone="sky"] { background: var(--rp-tile-sky); color: var(--rp-on-tile); }
-.rp .rp-fk-summary-title { font: 400 11px/1.2 var(--rp-font-mono); text-transform: uppercase; letter-spacing: .04em; }
+.rp .rp-fk-summary-title { font: 600 15px/1.3 var(--rp-font-body); letter-spacing: -0.01em; }
 .rp .rp-fk-summary-value { font: 600 40px/1.1 var(--rp-font-body); letter-spacing: -0.04em; }
 .rp .rp-fk-summary-sub { font-size: 14px; }
 .rp .rp-fk-summary-rows { margin: 10px 0 0; }

@@ -126,7 +126,7 @@ export function planDate(iso: string | null): string {
   // Put together from parts: browsers order "en-CA" long dates differently.
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", day: "numeric", month: "long", year: "numeric" }).formatToParts(new Date(iso));
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("day")} ${part("month")} ${part("year")}`;
+  return `${part("month")} ${part("day")}, ${part("year")}`;
 }
 
 export type PlanBanner = { tone: "info" | "warning" | "danger"; kicker: string; title: string; detail: string; action: string };

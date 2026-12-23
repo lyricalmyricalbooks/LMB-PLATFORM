@@ -26,6 +26,7 @@
 .st-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 14px 0; }
 .st-row + .st-row { border-top: 1px solid var(--rp-divider); }
 .st-row-words { display: grid; gap: 2px; min-width: 0; font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.st-row-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0; }
 .st-row-words small { font-size: var(--rp-text-sm); line-height: 1.4; color: var(--rp-text-muted); }
 .st-row-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 

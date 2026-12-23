@@ -22,7 +22,7 @@
 .rp-stock-first .rp-btile-note { margin-top: 2px !important; }
 .rp-stock-table .rp-stock-photo { width: 72px; padding-right: 4px; }
 .rp-stock-table .rp-stock-parts { width: 42%; padding-inline: 20px; }
-.rp-stock-table .rp-stock-parts .rp-row-sub { margin-top: 6px; }
+.rp-stock-parts .rp-row-sub { margin-top: 6px; }
 .rp-stock-table th:nth-child(2) { padding-inline: 20px; }
 .rp-stock-legend { display: flex; gap: 18px; }
 .rp-stock-legend > span { display: inline-flex; align-items: center; gap: 7px; }

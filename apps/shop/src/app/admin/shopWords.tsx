@@ -7,6 +7,10 @@ export const ShopWordsContext = createContext<(text: string) => string>((text) =
 /** `w("Add book")` is "Add book" in a books shop and "Add product" in one that sells something else. */
 export const useShopWords = () => useContext(ShopWordsContext);
 
+/** "copy", "copies", "item" or "items" after a number. `w` turns "copies" into "items" by itself, but leaves "copy" alone
+ *  ("Copy the link"), so a shop that doesn't sell books read "1 copy" beside "2 items". */
+export const copyWord = (w: (text: string) => string, n: number) => (n === 1 ? (w("book") === "book" ? "copy" : "item") : w("copies"));
+
 /** The sign-up answer itself ("clothing", "books"…, or null), for what more than words depends on (plan 10.6). */
 /** Fired by Settings › What you sell so the admin changes its words at once. */
 export const SELLS_CHANGED_EVENT = "lm-sells-changed";

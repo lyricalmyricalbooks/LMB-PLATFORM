@@ -420,3 +420,36 @@ wording only; no button moved. (Runs from 9 to 21 December left no entry here.)
 - An order: "9:42 a.m." where other pages write "9:42 AM"; the ⋯ and arrows are bare next to pill buttons.
 - Customers: Trade accounts keeps its whole form open under an empty list; "Booked, no order yet" repeats down the table.
 - Classes: a weekday and time can split over two lines ("Thursdays 6:30 / PM").
+
+## 23 December 2026 (desktop only, the morning after the full restyle)
+
+**Screens reviewed** (shop admin fixture with busy data, desktop 1440; 60 pages also scanned for odd dates, money signs, drop-downs and
+search boxes): Stockists, Reorder, Apps, Bring people back, Tell a friend, Messages, Sales spreadsheet, QR codes,
+Payments, Backups, Discounts, Gift cards, Newsletter, Sales channels, Social posts, Reviews, Insights, Shares and
+royalties, Record a sale, Sales history, Parcels, To-do, Security, Your data, Team, Repeating invoices, Search, Customers.
+Look and wording only; no button moved.
+
+**Fixed** (one PR)
+- Drop-downs in every form page (Record a sale, Your shop) and inside sentences (Bring people back, Emails) showed the
+  browser's own arrow, jammed against the edge; they show the admin's arrow.
+- Reviews: a 4.7 average showed five full stars; the last star fills only part of the way.
+- Dates and times: Newsletter ("Monday 14 December", "9:00 am"), billing and Security ("3 November 2026"), Backups
+  ("03:17 AM") and the Tax centre ("1 January") read like every other page.
+- Newsletter: what an issue sold shows the shop's currency ("CA$486"), as other pages do.
+- Record a sale: the total's label was spaced typewriter capitals; it is the page's own type. A shop that doesn't sell
+  books read "1 copy" beside "2 items"; one place decides the word now (`copyWord`).
+- Your data: a request's two tags broke around the email address; they sit on their own line. More is the size of the
+  buttons beside it.
+- Apps: its search box was squarer and shorter than the row it sits in; it is the round one.
+- Shares and royalties: three black Pay buttons competed with Log expense; they are the quiet row button, and Items sold
+  lines up with its row.
+- Stockists: the words under each bar touched it. Parcels, Search and Security: the same gap between a figure and its word.
+- Messages and board tiles: a last word no longer sits alone on its own line where the text can share it out.
+
+**Noticed, left for later**
+- QR codes and Sales history show the Sales tabs with none of them picked, so it isn't clear where you are.
+- Tell a friend: rewards read "$5" where the admin shows "CA$" (it matches what the shopper sees).
+- Shares and royalties: the Net after payouts tile is mostly empty.
+- Stockists: three of four shops get the same mint circle.
+- Apps: its tabs are 36px where a page's tabs are 31px; other Settings pages' tabs are the same, so it needs one decision.
+- To-do: "Show all" is a bare word beside pill buttons.

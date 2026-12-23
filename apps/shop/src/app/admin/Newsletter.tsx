@@ -5,7 +5,7 @@ import { useHandOver } from "./helper/handOver";
 import { ChevronRight } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
-import { HOME_SIGN } from "./moneySign";
+import { MONEY_SIGN } from "./moneySign";
 import { inHundred, isActiveIssue, NEWSLETTER_STATUS, peopleText, reachedText, type NewsletterIssue } from "./newsletterIssues";
 import { longDay, whenWords } from "./newsletterTimes";
 import { NewsletterCovers, NewsletterWrite } from "./NewsletterWrite";
@@ -14,7 +14,7 @@ import { EmptyState, GhostButton, LoadingState, PageActions, PageHead, PrimaryBu
 import "./newsletterAiDraft.css";
 import "./newsletter.css";
 
-const money = (n: number) => `${HOME_SIGN}${n.toLocaleString("en-CA", Number.isInteger(n) ? undefined : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-CA", Number.isInteger(n) ? undefined : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const dateOf = (i: NewsletterIssue) => i.startedAt || i.finishedAt || i.createdAt || "";
 const gone = (i: NewsletterIssue) => i.status === "sent" || (i.status === "cancelled" && !!i.sent);
 

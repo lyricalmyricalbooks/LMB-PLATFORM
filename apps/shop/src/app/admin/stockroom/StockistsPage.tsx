@@ -9,7 +9,7 @@ import { fmt, fmtD } from "@stockroom/money.js";
 import { usePhotoFinder } from "../productPhotos";
 import { Board, BoardTile, FilterTabs, Initials, ListCard, PartBar, PhotoStack, TileList, TileRow } from "../riso/board";
 import { Checkbox, Dialog, Drawer, EmptyState, InkButton, PageActions, SearchField, SecondaryButton, StatusBadge, type BadgeTone } from "../riso/components";
-import { useShopWords } from "../shopWords";
+import { copyWord, useShopWords } from "../shopWords";
 import type { NativePageProps } from "./nativePages";
 import { StockistMoveDialog, type MoveKind } from "./StockistMoveDialog";
 import { StockistDetailsDialog } from "./StockistDetailsDialog";
@@ -286,7 +286,7 @@ export function StockistsList({ view, onSaved, onNewInvoice, books, states, page
           {asking[0] ? <MoreTile key={`${asking[0].key}:${asking[0].more!.at}`} shop={shopOf(asking[0].key)!} more={asking[0].more!} waiting={asking.length - 1} books={books!} states={states || {}} photoOf={photoOf} onSaved={onSaved!}
             onDone={(text) => { onPages!((list) => list.map((p) => (p.key === asking[0].key ? { ...p, more: null } : p))); said(text); }} /> : counted[0] ? owedTile : null}
           <BoardTile title="On their shelves" tone="sky" phone={canWrite && !!onPages}>
-            <p className="rp-btile-big">{summary.unitsOut} <small>{summary.unitsOut === 1 ? w("copy") : w("copies")}</small></p>
+            <p className="rp-btile-big">{summary.unitsOut} <small>{copyWord(w, summary.unitsOut)}</small></p>
             <p className="rp-btile-note">{view.stockists.length === 1 ? "at 1 shop" : `at ${view.stockists.length} shops`}</p>
             {canWrite && onPages
               ? <div className="rp-btile-foot"><SecondaryButton onClick={() => { setNotice(null); setTheirPages(true); }}>Their pages</SecondaryButton></div>

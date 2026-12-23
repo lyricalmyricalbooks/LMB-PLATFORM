@@ -5,7 +5,7 @@ import type { LocalMeta } from "../localBackup";
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 const DAY = 24 * 60 * 60 * 1000;
 const dayKey = (t: number) => new Date(t).toDateString();
-const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
 /** "Today, 10:42", "Last night, 03:17", "Yesterday, 14:05" or "12 Nov, 03:17" (this browser's time zone). */
 export function whenWords(iso: string | null | undefined, now = Date.now()): string {
