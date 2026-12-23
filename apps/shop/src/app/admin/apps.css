@@ -16,6 +16,8 @@
 .ap-logo[data-ink="sky"] { background: var(--rp-tile-sky); }
 .ap-logo[data-ink="lilac"] { background: var(--rp-tile-lilac); }
 .ap-logo[data-ink="black"] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+/* A letter tile the same colour as the tile it sits on would vanish. */
+.ap-side[data-tone="fix"] .ap-logo[data-ink="apricot"], .ap-side[data-tone="ok"] .ap-logo[data-ink="mint"], .ap-hero .ap-logo[data-ink="lilac"] { background: var(--rp-surface); color: var(--rp-text); }
 .ap .ap-logo .brand-logo { width: 100%; height: 100%; border-radius: 26%; }
 
 /* A quiet button on a white tile is a soft grey pill, on a coloured tile a white one: never white on white. */
@@ -25,13 +27,14 @@
 
 /* ── The store ── */
 .ap-store { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
-.ap-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
-.ap-top[data-one] { grid-template-columns: minmax(0, 1fr); }
+/* The shared board (riso/board.tsx), with the suggestion twice as wide as the tile beside it. */
+.ap-store .rp-board { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.ap-store .rp-board > :nth-child(2):last-child { grid-column: auto; }
 .ap-hero, .ap-side { border-radius: var(--rp-radius-lg); padding: 26px; min-width: 0; color: var(--rp-on-tile); }
 .ap-hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 268px; background: var(--rp-tile-lilac); }
-.ap-hero-words { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; flex: 1 1 260px; min-width: 0; }
+.ap-hero-words { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; gap: 14px; flex: 1 1 260px; min-width: 0; }
 .ap-hero-pitch { margin-top: auto !important; max-width: 11em; font-size: clamp(24px, 2.3vw, 31px); font-weight: 600; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
-.ap-hero-more { margin: 10px 0 20px !important; max-width: 30em; font-size: 14.5px; line-height: 1.45; }
+.ap-hero-more { margin: 0 0 6px !important; max-width: 30em; font-size: 14.5px; line-height: 1.45; }
 .ap-hero-art { flex: none; display: flex; align-items: center; gap: 14px; }
 .ap-hero-art img, .ap-hero-blank { width: 124px; height: 152px; border-radius: 18px; object-fit: cover; background: var(--rp-surface); }
 .ap-hero-blank { display: grid; place-items: center; color: var(--rp-text); }
@@ -122,7 +125,9 @@
 }
 @media (max-width: 760px) {
   .ap-store { gap: 22px; }
-  .ap-top { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ap-store .rp-board { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  /* The list is already in groups, and Connected has its own tab: on a phone the apps come sooner. */
+  .ap-filters:not([data-on]) { display: none; }
   .ap-hero, .ap-side { padding: 20px; }
   .ap-hero { min-height: 0; }
   .ap-hero-words { gap: 12px; }

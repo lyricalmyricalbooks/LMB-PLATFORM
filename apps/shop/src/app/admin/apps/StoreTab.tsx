@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, ShoppingBag } from "lucide-react";
 import { EmptyState, PrimaryButton, SearchField, SecondaryButton } from "../riso/components";
+import { Board } from "../riso/board";
 import type { StoreApp } from "../appActivity";
 import { CATALOG, GROUPS, SOON_ONLY, SUGGEST_ORDER, appEntry, groupOfCategory, type AppEntry, type AppGroup, type AppLook } from "./catalog";
 import { isConnected, needsOwner, type AppState, type AppStates } from "./states";
@@ -40,7 +41,7 @@ export function StoreTab({ states, others, installedIds, photo, onOpen, onConnec
   return (
     <div className="ap-store">
       {plain && (pick || fix.length > 0) && (
-        <div className="ap-top" data-one={!pick || (!fix.length && !working.length) || undefined}>
+        <Board label="At a glance">
           {pick && (
             <section className="ap-hero" aria-label="Suggested app">
               <div className="ap-hero-words">
@@ -57,7 +58,7 @@ export function StoreTab({ states, others, installedIds, photo, onOpen, onConnec
             </section>
           )}
           {fix.length > 0 ? (
-            <section className="ap-side" data-tone="fix" aria-label="Needs you">
+            <section className="ap-side" data-tone="fix" data-phone="" aria-label="Needs you">
               <h2>{fix.length === 1 ? "One app needs you" : `${fix.length} apps need you`}</h2>
               <AppLogo look={fix[0].look} />
               <div><p className="ap-name">{fix[0].name}</p><p className="ap-line">{states[fix[0].id]?.words}</p></div>
@@ -71,11 +72,11 @@ export function StoreTab({ states, others, installedIds, photo, onOpen, onConnec
               <SecondaryButton onClick={onConnected}>See connected</SecondaryButton>
             </section>
           )}
-        </div>
+        </Board>
       )}
 
       <div className="ap-tools">
-        <div className="ap-filters" role="group" aria-label="Show">
+        <div className="ap-filters" role="group" aria-label="Show" data-on={filter !== "all" || undefined}>
           {[{ id: "all" as const, filter: "All" }, ...GROUPS.filter((g) => cards.some((c) => c.group === g.id))].map((g) => (
             <button key={g.id} type="button" className="ap-filter" aria-pressed={filter === g.id} onClick={() => setFilter(g.id)}>{g.filter}</button>
           ))}
