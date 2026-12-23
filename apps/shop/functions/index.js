@@ -2127,6 +2127,16 @@ async function handleShopActions(req, res) {
     }
     // "Not right?": the question goes to Colophon with every customer detail taken out (shopMisses.js).
     if (op === "miss") return void res.status(200).json(await require("./shopMisses").createShopMisses({ db, send: shopHelper.miss }).report(req.body));
+    // Studio's Helper: the owner's words become edits Studio shows on the page (shopWebsite.js). Nothing is written here.
+    if (op === "website") {
+      const { decideSite, readBefore, MAX_WORDS } = require("./shopWebsite");
+      const words = String(req.body.words || "").trim(), facts = String(req.body.facts || "").trim();
+      if (!words || words.length > MAX_WORDS) return void res.status(400).json({ error: words ? "Say it in a few sentences." : "Say what you'd like changed." });
+      if (!facts) return void res.status(400).json({ error: "Open a page first." });
+      const answer = await decideSite({ ask: shopHelper.ask, words, facts, before: readBefore(req.body.before) });
+      if (answer.failed) return void res.status(["limit", "ceiling", "busy"].includes(answer.failed.code) ? 429 : 409).json({ error: answer.failed.message || "The helper couldn't answer just now, so nothing was changed. Try again in a minute." });
+      return void res.status(200).json(answer);
+    }
     // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
     if (op === "ask") {
       const { decide, pickParts, shopForAsk, readBefore, MAX_WORDS } = require("./shopAsk");
