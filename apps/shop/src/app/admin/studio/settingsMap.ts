@@ -364,6 +364,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Cancel, return & privacy requests", match: /^track(Req|Return|Privacy)/ },
     { title: "Payment link (orders you make)", match: /^trackPay(Text|Until|Now|Opening|Expired|Error)$/ },
     { title: "An author's private page", match: /^maker[A-Z]/ },
+    { title: "A stockist's page", match: /^shelf[A-Z]/ },
     { title: "Errors & email links", order: -1, match: /^track(Err|Error|Unsub)/ },
   ],
   "Events page": [

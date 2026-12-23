@@ -17,6 +17,7 @@ import { MemoryStockroom } from "../app/admin/stockroom/stockroomMemory";
 import { createStockroomWriter, stockroomWriteApi } from "../app/admin/stockroom/stockroomWrite";
 import { recomputeAfters } from "@stockroom/recompute-afters.js";
 import { stockistReceiptApi } from "../app/admin/stockroom/stockistReceipt"; // stockist-pay
+import { stockistPagesApi, type StockistPageLink } from "../app/admin/stockroom/stockistPagesApi";
 import { makerPagesApi } from "../app/admin/stockroom/makerPagesApi";
 import { makerKey } from "../app/admin/stockroom/makerView";
 import { qrCodesStore } from "../app/admin/stockroom/qrCodesStore";
@@ -1126,6 +1127,24 @@ if (/page=stockroom(\/|%2F)(tax[a-z]+|expenses|intel|books|reconcile|receipts|ar
   makerPagesApi.open = async (name) => { const page = { key: makerKey(name), url: `https://shop.example/track?maker=${"ab".repeat(24)}`, payday: "" }; open = [...open.filter((p) => p.key !== page.key), page]; return page; };
   makerPagesApi.payday = async (name, payday) => { open = open.map((p) => (p.key === makerKey(name) ? { ...p, payday } : p)); };
   makerPagesApi.close = async (name) => { open = open.filter((p) => p.key !== makerKey(name)); };
+}
+// Stockists' own pages (?page=stockroom/consignment): with &counted=1 one shop has counted and another wants more.
+{
+  const busy = new URLSearchParams(window.location.search).get("counted") === "1";
+  const link = (n: string) => `https://shop.example/track?stockist=${n.repeat(24)}`;
+  const line = (bookId: string, title: string, had: number, sold: number, price: number) => ({ bookId, title, had, sold, price, rate: 40, currency: "CAD", sales: sold * price, due: sold * price * 0.6 });
+  let pages: StockistPageLink[] = busy ? [
+    { key: "corner books", url: link("ab"), countedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(), more: null, count: { id: 1_766_000_000_000, at: new Date(Date.now() - 2 * 3_600_000).toISOString(), copies: 5, unpriced: false, paid: true, payLink: "", lines: [line("salt-hours", "Salt Hours", 6, 3, 20), line("night-songs", "Night Songs", 4, 2, 15)], totals: [{ currency: "CAD", sales: 90, keep: 36, due: 54 }] } },
+    { key: "harbour gifts", url: link("cd"), countedAt: "2026-11-02T14:00:00.000Z", count: null, more: { at: "2026-12-22T15:00:00.000Z", lines: [{ bookId: "salt-hours", title: "Salt Hours", qty: 4 }] } },
+  ] : [];
+  const edit = (name: string, change: Partial<StockistPageLink>) => { pages = pages.map((p) => (p.key === name.toLowerCase() ? { ...p, ...change } : p)); };
+  stockistPagesApi.list = async () => pages;
+  stockistPagesApi.open = async (name) => { const page = { key: name.toLowerCase(), url: link("ef"), countedAt: "", count: null, more: null }; pages = [...pages.filter((p) => p.key !== page.key), page]; return page; };
+  stockistPagesApi.close = async (name) => { pages = pages.filter((p) => p.key !== name.toLowerCase()); };
+  stockistPagesApi.take = async (name) => ({ paid: pages.find((p) => p.key === name.toLowerCase())?.count?.paid === true });
+  stockistPagesApi.done = async (name) => edit(name, { count: null });
+  stockistPagesApi.clear = async (name) => edit(name, { count: null });
+  stockistPagesApi.moreDone = async (name) => edit(name, { more: null });
 }
 // --- end of the stockroom money pages block ---
 // ── Stockroom › Stock and sales fixture (only for ?page=stockroom/dashboard): four items, one with a stale saved count,

@@ -5,6 +5,9 @@ import { consignmentPaymentRecord, consignmentSaleAmounts, expectedConsignmentPa
 import { bookCurrencyCode } from "@stockroom/currency-migration.js";
 import { deriveOnHand } from "@stockroom/inventory.js";
 import { roundCents } from "@stockroom/money.js";
+import { queueCardLinkClose } from "./cardLinkQueue";
+import type { SentCount } from "./stockistPagesApi";
+import type { CountLine } from "./stockistShelf";
 
 type Row = Record<string, any>;
 const eventId = () => `evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
@@ -37,17 +40,18 @@ export function sendCopies(book: Row, name: string, f: { qty: number; rate?: num
   };
 }
 
-export function recordStoreSale(book: Row, name: string, f: { qty: number; unitPrice: number; date: string; paid: "pending" | "paid"; notes?: string; saleCur?: string; fxRate?: number; id?: number }) {
+export function recordStoreSale(book: Row, name: string, f: { qty: number; unitPrice: number; date: string; paid: "pending" | "paid"; notes?: string; saleCur?: string; fxRate?: number; id?: number; /** Their commission when they counted; today's when left out. */ rate?: number }) {
   return (s: Row) => {
     if (filed(s, f.id)) return s;
     const st = storeIn(s, name);
+    const rate = f.rate ?? st.rate;
     const qty = whole(f.qty);
     const bookCode = bookCurrencyCode(book);
     const saleCur = f.saleCur || bookCode;
     if (qty <= 0) throw new Error("Enter a quantity greater than 0.");
     if (qty > (st.outstanding || 0)) throw new Error(`Only ${st.outstanding || 0} on their shelf.`);
     if (!(Number(f.unitPrice) > 0)) throw new Error("Enter a price greater than 0.");
-    const amounts = consignmentSaleAmounts({ qty, unitPrice: f.unitPrice, commission: st.rate, saleCur, bookCur: bookCode, fxRate: f.fxRate });
+    const amounts = consignmentSaleAmounts({ qty, unitPrice: f.unitPrice, commission: rate, saleCur, bookCur: bookCode, fxRate: f.fxRate });
     if (!amounts) throw new Error(`Enter how many ${bookCode} one ${saleCur} is worth.`);
     const pub = amounts.due;
     st.sold = (st.sold || 0) + qty; st.outstanding -= qty;
@@ -55,7 +59,7 @@ export function recordStoreSale(book: Row, name: string, f: { qty: number; unitP
     const num = "CON-" + String(st.name).replace(/\s+/g, "").slice(0, 5).toUpperCase() + "-" + Date.now().toString().slice(-4);
     const sheetsId = eventId();
     const notes = (f.notes || "").trim();
-    const entry: Row = { id: f.id ?? Date.now(), storeId: st.id, storeName: st.name, type: "Sale", date: f.date, qty, rate: st.rate, amountDue: pub, paid: f.paid, notes, status: f.paid, sheetsId, cur: bookCode };
+    const entry: Row = { id: f.id ?? Date.now(), storeId: st.id, storeName: st.name, type: "Sale", date: f.date, qty, rate, amountDue: pub, paid: f.paid, notes, status: f.paid, sheetsId, cur: bookCode };
     if (saleCur !== bookCode) st.currency = saleCur; else delete st.currency;
     if (amounts.sale) entry.sale = amounts.sale;
     if (f.paid === "paid") {
@@ -65,6 +69,19 @@ export function recordStoreSale(book: Row, name: string, f: { qty: number; unitP
     }
     (s.hist ||= []).unshift({ num, chan: "Consignment", qty, price: pub / qty, notes: st.name, date: f.date, sheetsId, consignmentLink: true, cur: bookCode });
     (s.ledger ||= []).push(entry);
+    return s;
+  };
+}
+
+/** One title of a stockist's own count (stockistPagesApi.ts), filed at the price and commission they saw. */
+export function fileCountLine(book: Row, name: string, count: SentCount, line: CountLine, paid: boolean) {
+  const price = line.price || Number(book.listPrice) || 0;
+  const record = recordStoreSale(book, name, { qty: line.sold, unitPrice: price, rate: line.rate, date: new Date(count.at).toLocaleDateString("en-CA"), paid: paid ? "paid" : "pending", notes: "Counted on their page", id: count.id });
+  return (s: Row) => {
+    if (!(price > 0)) throw new Error(`Give ${line.title} a price first, then add the count.`);
+    record(s);
+    // A card page they had open can still be paid for about an hour: the Invoices page watches the link for a day.
+    if (!paid && count.payLink && line === count.lines[0]) queueCardLinkClose(s, { num: `${name}'s count`, stripe: { url: "", token: count.payLink } }, "counted", Date.now());
     return s;
   };
 }

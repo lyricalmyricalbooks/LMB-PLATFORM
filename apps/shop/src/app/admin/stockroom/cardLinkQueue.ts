@@ -2,7 +2,7 @@
 // noting a link that must stop taking money. Kept apart so the record-changing files can use it without the sign-in code.
 type Rec = Record<string, any>;
 
-export type StaleCardLink = { token: string; num: string; why: "changed" | "deleted" | "paid" | "replaced"; at: number; closedAt?: number };
+export type StaleCardLink = { token: string; num: string; why: "changed" | "deleted" | "paid" | "replaced" | "counted"; at: number; closedAt?: number };
 
 /** The invoice's card link, if it has one this admin made (an old stockroom Stripe link has no token). */
 export const cardLinkOf = (inv: Rec | null | undefined): { url: string; token: string } | null =>
