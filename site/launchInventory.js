@@ -19,7 +19,7 @@ export function inventory() {
   const functions = JSON.parse(read("apps/shop/scripts/functionExceptions.json"));
   const servicePolicy = JSON.parse(read("site/serviceReadiness.json"));
   const published = neededFiles();
-  const modules = ["accounts", "clients", "control-room", "features", "google", "help", "join", "profile", "release-check", "server", "services", "setup", "signup", "status", "terms", "trust", "waitlist", "experts", "demo", "walkthrough", "plain-words", "shared", "security", "site"].flatMap(filesIn);
+  const modules = ["accounts", "clients", "control-room", "features", "google", "help", "join", "profile", "release-check", "server", "services", "setup", "signup", "status", "terms", "trust", "waitlist", "experts", "demo", "walkthrough", "plain-words", "shared", "security", "see-your-shop", "site"].flatMap(filesIn);
   const reached = new Set();
   const sources = new Map(modules.map(file => [file, read(file)]));
   const visit = file => {

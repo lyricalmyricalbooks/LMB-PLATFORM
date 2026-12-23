@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/examples.css">
 <script src="/look/platform-look.js"></script>
 <script type="module" src="/examples.js"></script>
+<script type="module" src="/waitlist/seeShop.js"></script>
 </head>
 <body class="cp cp-front"><a class="rp-skip-link" href="#main">Aller au contenu</a>
 <div class="cp-wrap"><header><nav class="fr-nav" aria-label="Colophon">
@@ -23,7 +24,13 @@
 <section class="fr-home"><h1>Votre boutique, en ligne et sur place.</h1>
 <p class="cp-lede">Créez votre site dans Studio. Gérez vos commandes, vos réservations et vos stocks dans Colophon. Avec Stockroom, enregistrez aussi vos ventes en personne.</p>
 <div><a href="/fr/pricing/" id="home-price">Estimer vos frais mensuels →</a></div>
-<a class="button primary" id="fr-start" href="/#start">Liste d’attente</a>
+        <form class="cp-fp-see" id="see" novalidate aria-describedby="see-note">
+          <label for="see-address">Voyez votre propre boutique sur Colophon</label>
+          <div><input id="see-address" name="a" type="text" inputmode="url" autocapitalize="none" autocomplete="url" spellcheck="false" placeholder="votreboutique.com" aria-describedby="see-error"><button type="submit">Voir</button></div>
+          <p class="error" id="see-error" role="alert" hidden></p>
+          <p id="see-note">C’est gratuit, sans inscription. <a href="/see-your-shop/?lang=fr#new">Je n’ai pas encore de site</a></p>
+        </form>
+<a id="fr-start" href="/#start">Liste d’attente</a>
 <p id="fr-note">Consultez la page d’accueil en anglais pour vous inscrire à la liste d’attente.</p>
 </section>
 <section id="examples" hidden aria-labelledby="examples-title">
