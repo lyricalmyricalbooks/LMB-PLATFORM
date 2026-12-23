@@ -1,5 +1,5 @@
 import {
-  BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift,
+  BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift, UserRoundPlus,
   SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, UserPlus, Calculator, Wallet, FileText, Store, Megaphone, PiggyBank, ShieldCheck, Plug, Blocks,
   Share2, Send, ChartLine, SearchCheck, CalendarDays, HandCoins, Ticket,
   GraduationCap, HeartHandshake, BadgeCheck, KeyRound,
@@ -25,6 +25,7 @@ export const NAV: NavEntry[] = [
   { id: "collections", label: "Collections", icon: Layers },
   { id: "discounts", label: "Discounts", icon: BadgePercent },
   { id: "giftCards", label: "Gift cards", icon: Gift },
+  { id: "tellFriend", label: "Tell a friend", icon: UserRoundPlus },
   { id: "reviews", label: "Reviews", icon: Star },
   { id: "messages", label: "Messages", icon: Inbox },
   // Bookings (beta): times customers book with the shop (Bookings.tsx); hidden until the platform turns it on.
@@ -99,7 +100,7 @@ export const MENU: Menu = [
   // Analytics sits under Home here, so the shop-only menu keeps its five items (plan 1.27).
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: Sparkles, pages: ["helper"] },
-  { label: "Orders", icon: ShoppingCart, pages: ["orders", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "socialPosts", "searchCheck", "messages"] },
+  { label: "Orders", icon: ShoppingCart, pages: ["orders", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "tellFriend", "socialPosts", "searchCheck", "messages"] },
   // Sales channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
@@ -127,7 +128,7 @@ export const WEBSITE_SIDE: Menu = [
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
   // v4 (12 Nov 2026): Marketing sits above Analytics.
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck", "channels"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "tellFriend", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design"] },
   // QuickBooks moved to the stockroom's Bookkeeping (v3).
@@ -260,7 +261,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck", "channels"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "tellFriend", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
@@ -274,13 +275,13 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Customers", icon: Users, pages: ["customers"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
-  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck", "channels"] },
+  { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "tellFriend", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
   { label: "Online store", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** The shop-only admin (no stockroom) for a shop doing both: the five items with Calendar beside Orders. */
-const ORDERS_WITHOUT_BOOKINGS = ["orders", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "socialPosts", "searchCheck", "messages"];
+const ORDERS_WITHOUT_BOOKINGS = ["orders", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "tellFriend", "socialPosts", "searchCheck", "messages"];
 export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: Sparkles, pages: ["helper"] },
@@ -396,6 +397,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   inventory: { title: "Inventory", description: "What you have on the shelf, what is running low, and quick count fixes." },
   catalog: { title: "Books", description: "Add and edit your books, their prices and their stock." },
   discounts: { title: "Discounts", description: "Codes and offers that take money off, now or on dates you pick." },
+  tellFriend: { title: "Tell a friend", description: "Customers share a link, a friend saves, and the sharer earns a gift card." },
   giftCards: { title: "Gift cards", description: "Bought and issued gift cards, with balances and history." },
   collections: { title: "Collections", description: "Extra groups of products, each with its own page on your website." },
   reviews: { title: "Reviews", description: "Check customer reviews before they show on your website." },
