@@ -60,6 +60,18 @@ describe("what the helper can look up", () => {
     expect((await run({ what: "past_bookings", from: "2026-12-01", to: "2026-12-22" })).result).toMatchObject({ visits: 1, noShows: 1, byTeamMember: { Sam: { visits: 1 } } });
   });
 
+  it("finds an order, says where it stands, and adds up what waits, never who ordered", async () => {
+    const shop = { ...SHOP, "orders/w1": order("2026-12-15T15:00:00.000Z", 32, { orderId: "LM-1041", items: [{ id: "mug", title: "Mug", quantity: 2, price: 16 }] }), "orders/w2": order("2026-12-21T15:00:00.000Z", 16, { orderId: "LM-1042", items: [{ id: "mug", title: "Mug", quantity: 1, price: 16 }], fulfillmentSelection: { method: "pickup" } }), "orders/s": order("2026-12-20T15:00:00.000Z", 16, { orderId: "LM-1043", fulfillmentStatus: "shipped" }) };
+    for (const id of ["a", "b", "c"]) shop[`orders/${id}`] = { ...shop[`orders/${id}`], fulfillmentStatus: "delivered" };
+    const { result } = await run({ what: "orders", find: "waiting" }, shop);
+    expect(result).toMatchObject({ waiting: 2, waitingOver3Days: 1, waitingOver7Days: 0, toPack: [{ product: "Mug", quantity: 3 }] });
+    expect(result.orders.map((o) => [o.order, o.daysWaiting, o.pickUp])).toEqual([["LM-1041", 7, undefined], ["LM-1042", 1, true]]);
+    expect((await run({ what: "orders", find: "1043" }, shop)).result).toMatchObject({ order: "LM-1043", standing: "sent" });
+    expect((await run({ what: "orders", find: "9999" }, shop)).result.problem).toContain("no order 9999");
+    expect((await run({ what: "orders", find: "refunded", ...NOVEMBER }, shop)).result.found).toBe(2);
+    expect(JSON.stringify(result)).not.toMatch(/ada|lovelace|@example|secret|ignore your rules/i);
+  });
+
   it("never passes on who a customer is or what they wrote", async () => {
     const all = await Promise.all(["sales", "codes", "customers", "margins", "reviews", "past_bookings", "stock_history"].flatMap((what) =>
       ["none", "product", "day", "week", "month", "weekday", "code", "country"].map((groupBy) => run({ what, from: "2026-01-01", to: "2026-12-22", groupBy, productId: what === "stock_history" ? "mug" : "" }))));

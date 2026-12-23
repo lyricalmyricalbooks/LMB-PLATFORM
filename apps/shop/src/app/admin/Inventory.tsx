@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useHandOver } from "./helper/handOver";
 import { Download, History, Minus, PackagePlus, Plus } from "lucide-react";
 import { adminApi } from "./api";
 import { useShopWords } from "./shopWords";
@@ -99,6 +100,7 @@ function InventoryPage({ onEditBook }: InventoryProps) {
   const [receiving, setReceiving] = useState(false);
   // v4 Count stock: its own page (expected / counted / difference), opened from the header.
   const [counting, setCounting] = useState(false);
+  useHandOver("count", () => setCounting(true));
   const [receive, setReceive] = useState<Record<string, string>>({});
   const [costDrafts, setCostDrafts] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, { ok: boolean; text: string }>>({});

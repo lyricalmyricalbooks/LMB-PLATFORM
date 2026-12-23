@@ -47,14 +47,16 @@ export const ownAiApi = {
 };
 
 /** One line of a plan: what it is now, and what it would become. */
-export type HelperLine = { product: string; productId: string; variantId: string; field: string; label: string; from: unknown; to: unknown };
+export type HelperLine = { product: string; productId: string; variantId: string; field: string; label: string; from: unknown; to: unknown; /** What to read when the value itself is ids or a list. */ show?: { from: string; to: string }; path?: string; /** About a customer: never sent to the AI. */ private?: boolean };
 export type HelperChange = {
   id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed" | /** Corrected by a later message. */ "replaced";
   createdAt: string; appliedAt: string; undoneAt: string; changes: HelperLine[];
-  make: null | { type: "product" | "discount"; data: Record<string, any> };
+  make: null | { type: string; data: Record<string, any>; /** What it will hold, ready to read. */ rows?: [string, string][] };
   skipped: { product: string; label: string; reason: string }[];
   /** Only the owner may say yes to this one, and that isn't you (functions/shopApprovals.js). */ needsOwner?: boolean;
 };
+/** Something the owner finishes on its own page, filled in by the helper, or a job this page does itself (functions/shopDo). */
+export type HelperOpen = { tab?: string; title: string; button?: string; hint?: string; rows?: [string, string][]; prefill?: Record<string, unknown>; run?: "photos"; productIds?: string[] };
 /** One line of the activity list (functions/shopActivity.js): what was asked, who said yes, and what became of it. */
 export type HelperActivity = {
   id: string; summary: string; asked: string; by: string; approvedBy: string; undoneBy: string; model: string; secondOpinion: boolean;
@@ -75,7 +77,7 @@ export type HelperRule = { id?: string; kind: "never_sale" | "keep_stock" | "not
 export type HelperRoutines = { email: boolean; jobs: { id: string; title: string; level: "tell" | "ask" | "do"; yeses: number; needed: number; mayDo: boolean }[] };
 /** Something that needs the owner this morning: a screen to open, or a change the helper has ready to show. */
 export type HelperNotice = { id: string; title: string; why: string; tab?: string; prepare?: unknown; prepareLabel?: string; remember?: HelperRule[]; routine?: string; /** Words to ask the helper for the owner. */ asks?: string; /** News: nothing to do but read it. */ done?: boolean; /** A ready-made report to show (helper/reports.ts). */ report?: "week" };
-export type HelperReply = { /** What it looked at for this answer, in plain words. */ looked?: string[]; /** Waiting changes this one takes over from. */ replaced?: string[]; waiting?: number; change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; /** The person asking is the shop's owner. */ owner?: boolean };
+export type HelperReply = { /** What it looked at for this answer, in plain words. */ looked?: string[]; /** Waiting changes this one takes over from. */ replaced?: string[]; waiting?: number; open?: HelperOpen; /** What the owner finishes after a job. */ finish?: HelperOpen[]; change?: HelperChange; changes?: HelperChange[]; say?: string; items?: HelperNotice[]; job?: HelperJob; jobs?: HelperJob[]; remember?: HelperRule[]; rules?: HelperRule[]; routines?: HelperRoutines; activity?: HelperActivity[]; more?: string; approvals?: HelperApproval[]; /** The person asking is the shop's owner. */ owner?: boolean };
 
 /** "Ask for something" and its record (functions/shopActions.js). The admin fixture answers with a sample instead. */
 export const shopActionsApi = {

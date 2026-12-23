@@ -63,6 +63,21 @@ describe("reading the answer", () => {
       .toEqual({ action: "discount.create", code: "TEN", type: "percentage", value: "10" });
   });
 
+  it("asks for a goal's day or number instead of planning without it", () => {
+    const goal = { kind: "goal", measure: "earn", target: "$2,000", endDate: "2027-01-31", productIds: [], steps: [] };
+    expect(readAnswer(answer(goal)).job.goal).toMatchObject({ target: "2000", by: "2027-01-31" });
+    expect(readAnswer(answer({ ...goal, endDate: "" }))).toEqual({ say: expect.stringContaining("By what day?") });
+    expect(readAnswer(answer({ ...goal, target: "" }))).toEqual({ say: expect.stringContaining("How much") });
+  });
+
+  it("leaves what the owner has to finish under the job, never as one of its steps", () => {
+    const refund = { kind: "do", action: "order.refund", args: [{ name: "order", value: "1042" }] };
+    const read = readAnswer(answer({ kind: "job", name: "Sort it out", steps: [{ date: "", kind: "sale_end", productIds: ["candle"] }, { date: "", ...refund }] }));
+    expect(read.job.steps).toHaveLength(1);
+    expect(read.finish).toEqual([{ action: "order.refund", order: "1042" }]);
+    expect(readAnswer(answer({ kind: "job", name: "Two", steps: [refund, { kind: "do", action: "stock.count", args: [] }] }))).toMatchObject({ open: { action: "order.refund" }, finish: [{ action: "stock.count" }] });
+  });
+
   it("lets a job's sale and code carry their own later start, and leaves other steps on their day", () => {
     const job = (steps) => readAnswer({ candidates: [{ content: { parts: [{ text: JSON.stringify({ kind: "job", name: "New year", steps }) }] } }] }, new Date("2026-12-22T15:00:00Z")).job.steps;
     const sale = { kind: "sale_start", productIds: ["mug"], percentOff: "15", endDate: "2027-01-07" };

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { shopActionsApi, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
-import { askAi, bookAiInput, runPool } from "../aiWriter";
+import { shopActionsApi, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
+import { askAi, bookAiInput, photoAiUrl, runPool } from "../aiWriter";
+import { describedAlt } from "../../features/site/photoAlt";
 import { helperData } from "./data";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
 import { matchLines, stockChoices, type StockChoice, type StockLine } from "./slip";
@@ -25,6 +26,10 @@ export type HelperMessage = {
   waiting?: Waiting[]; write?: WriteCard; report?: Report;
   /** A how-to question answered from the help articles, with the words asked. */
   help?: { entry: HelpEntry; words: string };
+  /** Filled in for the owner to finish on its own page. */
+  open?: HelperOpen;
+  /** What is left for the owner to finish after the change above (a project's last steps). */
+  finish?: HelperOpen[];
   /** What it looked at for the answer. */
   looked?: string[];
   /** What was asked, on an answer the AI gave: the owner can say it was wrong. */
@@ -143,11 +148,12 @@ export async function say(words: string, find?: FindHelp) {
  *  never a customer's message, a photo or a slip. */
 export function beforeThis(list: HelperMessage[]) {
   const state = { proposed: "waiting for a yes", done: "done", partly: "partly done", undone: "undone", dismissed: "turned down", replaced: "replaced" } as const;
-  const lines = (change: HelperChange) => (change.make ? JSON.stringify(change.make.data) : change.changes.map((l) => `${l.product} (${l.productId}${l.variantId ? `, ${l.variantId}` : ""}) ${l.field}: ${String(l.to).slice(0, 80)}`).join("; "));
+  const lines = (change: HelperChange) => (change.make ? (change.make.rows ? change.make.rows.map((r) => r.join(": ")).join("; ") : JSON.stringify(change.make.data)) : change.changes.filter((l) => !l.private).map((l) => `${l.product} (${l.productId}${l.variantId ? `, ${l.variantId}` : ""}) ${l.show ? l.label : l.field}: ${String(l.show?.to ?? l.to).slice(0, 80)}`).join("; "));
   return list.filter((m) => m.asked || m.change).slice(-4).map((m) => ({
     asked: m.asked || "",
     got: m.change ? `Change, ${state[m.change.status]}: ${m.change.summary}. ${lines(m.change)}`.slice(0, 700)
       : m.job ? `${m.job.goal ? `Goal (${m.job.goal.aim} by ${m.job.goal.by})` : "Job"}, ${m.job.status}: ${m.job.title}. ${m.job.steps.map((s) => `${s.on} ${s.summary}`).join("; ")}`.slice(0, 700)
+        : m.open ? `Filled in, for the owner to finish: ${m.open.title}. ${(m.open.rows || []).map((r) => r.join(": ")).join("; ")}`.slice(0, 700)
         : m.remember ? `To remember, ${m.remember.status}: ${m.remember.rules.map((r) => r.text).join("; ")}`.slice(0, 700) : (m.text || "").slice(0, 700),
   }));
 }
@@ -167,9 +173,10 @@ export async function ask(text: string, find?: FindHelp, shown = false) {
       const old = messages.find((m) => m.change?.id === id);
       if (old?.change) patch(old.id, { change: { ...old.change, status: "replaced" } });
     }
-    const known = !reply.say && !reply.change && !reply.job && !reply.remember ? find?.(text, true) : null;
+    if (reply.open?.run === "photos") { await describePhotos(text, reply.open.productIds || [], false); return; }
+    const known = !reply.say && !reply.change && !reply.job && !reply.remember && !reply.open ? find?.(text, true) : null;
     if (known) add({ from: "helper", help: { entry: known, words: text } });
-    else add({ from: "helper", asked: text, text: reply.say || (reply.change || reply.job || reply.remember ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" }, looked: reply.looked });
+    else add({ from: "helper", asked: text, text: reply.say || (reply.change || reply.job || reply.remember || reply.open ? "" : "I couldn't turn that into a change. Try naming the product and what should change."), open: reply.open, finish: reply.finish, change: reply.change, job: reply.job, remember: reply.remember && { rules: reply.remember, status: "proposed" }, looked: reply.looked });
   } catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
 }
 
@@ -234,10 +241,10 @@ export async function settleRemember(id: number, op: "apply" | "undo" | "dismiss
 }
 
 /** One job: the owner's line, the dots while it is worked out, then the answer or what went wrong. */
-async function job(you: Omit<HelperMessage, "id" | "from">, work: () => Promise<Omit<HelperMessage, "id" | "from">>) {
+async function job(you: Omit<HelperMessage, "id" | "from"> | null, work: () => Promise<Omit<HelperMessage, "id" | "from">>) {
   restore();
   if (thinking) return;
-  add({ from: "you", ...you });
+  if (you) add({ from: "you", ...you });
   thinking = true; emit();
   try { const reply = await work(); thinking = false; add({ from: "helper", ...reply }); }
   catch (error) { thinking = false; add({ from: "helper", error: messageOf(error) }); }
@@ -325,6 +332,28 @@ export function improveSeo(asked = "Get found on Google") {
     const reply = await shopActionsApi.call({ op: "propose", request: { action: "product.update", items } });
     const seen = plan.picks.filter((p) => p.seen && items.some((i) => i.productId === String(p.book.id))).length;
     return { text: `${items.length === 1 ? "I wrote new Google words for one product" : `I wrote new Google words for ${items.length} products`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}. Google usually takes a few days to pick them up.`, change: reply.change, report };
+  });
+}
+
+/** How many photos one round describes: few enough to read each line before saying yes. */
+const PHOTOS_AT_ONCE = 10;
+/** Looks at product photos that have no description, writes one for each, and shows them as one change. */
+export function describePhotos(asked: string, productIds: string[] = [], shown = true) {
+  return job(shown ? { text: asked } : null, async () => {
+    const books = (await helperData.books()).filter((b) => (productIds.length ? productIds.includes(b.id) : b.status === "published"));
+    const todo = books.flatMap((book) => (book.photos || []).map((photo: any, index: number) => ({ book, photo, index })))
+      .filter(({ photo }) => photo?.id && photo.url && !describedAlt(photo.altText)).sort((a, b) => a.index - b.index);
+    if (!todo.length) return { text: productIds.length ? "Those photos already have descriptions." : "Every photo in your shop already has a description." };
+    const items: { productId: string; photoId: string; alt: string }[] = [];
+    const round = todo.slice(0, PHOTOS_AT_ONCE);
+    const { firstError } = await runPool(round, 3, async ({ book, photo, index }) => {
+      const out = await askAi("photoAlt", { ...bookAiInput(book), imageUrl: photoAiUrl(photo), photoNumber: index + 1 });
+      if (String(out.alt || "").trim()) items.push({ productId: book.id, photoId: photo.id, alt: String(out.alt) });
+    }, (err: any) => [412, 429].includes(err?.status));
+    if (!items.length) return { text: `I couldn't describe any photos just now. ${firstError ? messageOf(firstError) : ""}`.trim() };
+    const reply = await shopActionsApi.call({ op: "propose", request: { action: "photo.describe", items } });
+    const left = todo.length - items.length;
+    return { text: `I looked at ${items.length === 1 ? "one photo" : `${items.length} photos`}.${left ? ` ${left} more to go: ask again for the next ones.` : ""}`, change: reply.change };
   });
 }
 

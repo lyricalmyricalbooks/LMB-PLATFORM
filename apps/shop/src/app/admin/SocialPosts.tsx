@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useHandOver } from "./helper/handOver";
 import { adminApi } from "./api";
 import { unitPrice } from "../features/site/merchantFeed.mjs";
 import {
@@ -49,6 +50,10 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
   useEffect(() => {
     if (startWithBook && status) { setComposing(startWithBook); onStarted?.(); }
   }, [startWithBook, status]);
+
+  // A post the helper wrote opens here with its product and words; it goes out when the owner posts it.
+  const [written, setWritten] = useState("");
+  useHandOver<{ bookId: string; caption: string }>("social", (p) => { setWritten(p.caption); setComposing(p.bookId); });
 
   const places = postablePlaces(status);
   // Needs you, then scheduled (soonest first), then what went out (newest first).
@@ -142,9 +147,9 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
         </div>
       )}
       {composing !== false && (
-        <Composer places={places} bookId={composing} onClose={() => setComposing(false)}
+        <Composer places={places} bookId={composing} written={written} onClose={() => { setComposing(false); setWritten(""); }}
           onDone={(post) => {
-            setComposing(false);
+            setComposing(false); setWritten("");
             setNotice(post.status === "scheduled" ? { tone: "success", text: `Scheduled for ${whenText(post.sendAt)}.` }
               : post.status === "posted" ? { tone: "success", text: "Posted." } : { tone: "warning", text: "Some places didn't take it. The reason is under the post." });
             load();
@@ -155,8 +160,8 @@ export function SocialPosts({ onOpen, startWithBook = null, onStarted }: Props) 
   );
 }
 
-function Composer({ places, bookId, onClose, onDone }: {
-  places: ReturnType<typeof postablePlaces>; bookId: string | null; onClose: () => void; onDone: (post: SocialPost) => void;
+function Composer({ places, bookId, written = "", onClose, onDone }: {
+  places: ReturnType<typeof postablePlaces>; bookId: string | null; written?: string; onClose: () => void; onDone: (post: SocialPost) => void;
 }) {
   const [books, setBooks] = useState<any[] | null>(null);
   const [chosen, setChosen] = useState<string>(bookId || "");
@@ -183,7 +188,7 @@ function Composer({ places, bookId, onClose, onDone }: {
     setPhoto(postPhotos(book)[0] || "");
     // Today's price, as the shop shows it (a sale price while the sale is on; the first edition's for editions).
     const first = Array.isArray(book.variants) ? book.variants.find((v: any) => v?.id) : null;
-    setCaption(starterCaption({ ...book, price: unitPrice(book, first || null) }));
+    setCaption(written && book.id === bookId ? written : starterCaption({ ...book, price: unitPrice(book, first || null) }));
   }, [book?.id]);
 
   const toggle = (id: string) => setWhere((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));

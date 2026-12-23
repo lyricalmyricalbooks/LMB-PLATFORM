@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - apps/shop/functions/shopAsk.js
+      - apps/shop/functions/shopDo/**
       - apps/shop/functions/shopBookings.js
       - apps/shop/functions/shopLookups.js
       - apps/shop/functions/shopActions.js

@@ -64,7 +64,7 @@ describe("a job over several days", () => {
   it("refuses the whole job when one step can't be made, or its day is past", async () => {
     await expect(jobs.propose({ steps: [price("", 20)] })).rejects.toThrow("Step 1: Nothing would change.");
     await expect(jobs.propose({ steps: [price("2026-12-01", 30)] })).rejects.toThrow("Step 1 needs a day");
-    await expect(jobs.propose({ steps: [{ request: { action: "order.refund" } }] })).rejects.toThrow("can't make that change");
+    await expect(jobs.propose({ steps: [{ request: { action: "order.refund" } }] })).rejects.toThrow("You finish that one yourself");
     expect(await jobs.list()).toEqual([]);
   });
 });

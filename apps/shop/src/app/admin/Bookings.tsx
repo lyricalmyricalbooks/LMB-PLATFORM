@@ -1,4 +1,5 @@
 import { activeOffer, waitlistView } from "./waitlistView";
+import { useHandOver } from "./helper/handOver";
 import { bookingAmountMinor, serviceAmountMinor } from "./bookingAmount";
 // Admin › Orders › Bookings (beta, 14 November 2026; tasks/todo/2026-11-14-bookings-beta.md). The week's bookings, the
 // services customers can book and the opening hours, in the Colophon bento look (bookings.css, tokens only). Shown only
@@ -84,6 +85,7 @@ export function Bookings({ shopName = "" }: { shopName?: string } = {}) {
   // The team's day: one column per person (shown once the shop lists people). Moving it to another week moves the week.
   const [teamDayShown, setTeamDayShown] = useState(today);
   const showDay = (d: string) => { setTeamDayShown(d); if (weekStartOf(d) !== monday) setMonday(weekStartOf(d)); };
+  useHandOver<{ day: string }>("calendar", (p) => { setTab("calendar"); setMonth(monthStartOf(p.day)); showDay(p.day); });
   const pickView = (v: CalendarView) => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* private window: not remembered */ } };
 
   const [waitState, setWaitState] = useState<"loading" | "ready" | "error">("loading");

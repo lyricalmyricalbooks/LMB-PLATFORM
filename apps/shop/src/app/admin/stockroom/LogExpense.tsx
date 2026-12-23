@@ -30,8 +30,9 @@ export type Prefill = { noteId: string | number; form: ExpenseForm };
  * `page`: the v4 New expense page (form kit: sections on the left, the amount in a rail, one status bar). Without it,
  * the card the Tax centre shows.
  */
-export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, page, onCancel, photoFile, emailReceipt, inbox = receiptInboxApi, upload = uploadReceipt }: { taxCenter: Row | null; onSaved: (taxCenter: Row) => void; prefill?: Prefill | null; onPrefillDone?: () => void; page?: boolean; onCancel?: () => void;
+export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, page, onCancel, photoFile, emailReceipt, filled, inbox = receiptInboxApi, upload = uploadReceipt }: { taxCenter: Row | null; onSaved: (taxCenter: Row) => void; prefill?: Prefill | null; onPrefillDone?: () => void; page?: boolean; onCancel?: () => void;
   /** A receipt photo dropped on Bookkeeping › Receipts: read it as soon as the form opens. */ photoFile?: File | null;
+  /** Filled in by the helper: the owner checks it and logs it. */ filled?: Partial<ExpenseForm> | null;
   /** An emailed receipt being checked (receipts by email): the form starts with what was read; adding it keeps the
    *  email's file as the receipt and clears the email. */
   emailReceipt?: WaitingReceipt | null; inbox?: Pick<ReceiptInboxApi, "file" | "done">; upload?: (file: File) => Promise<string> }) {
@@ -45,15 +46,15 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
   const bigBox = () => quick && Number(form.taxPaid) > 0
     ? <Checkbox label="Big purchase I'll keep for years (equipment, a computer)" checked={form.capital === true} onChange={(e) => set({ capital: e.target.checked })} />
     : null;
-  const [form, setForm] = useState<ExpenseForm>(() => blankExpense(base, todayText()));
+  const [form, setForm] = useState<ExpenseForm>(() => ({ ...blankExpense(base, todayText()), ...filled, ...(filled?.currency && !EXPENSE_CURRENCIES.includes(filled.currency) ? { currency: base } : {}) }));
   const [errors, setErrors] = useState<ExpenseErrors>({});
-  const [note, setNote] = useState<Note | null>(null);
+  const [note, setNote] = useState<Note | null>(filled ? { tone: "ok", text: "Filled in for you. Check it, then log it." } : null);
   const [busy, setBusy] = useState(false);
   const [dupAsked, setDupAsked] = useState(false);
   // One id per expense being typed, so a second tap or a retry cannot add it twice.
   const id = useRef(Date.now() + Math.floor(Math.random() * 1000));
   // A category picked by hand is never replaced by a sorting rule.
-  const catTouched = useRef(false);
+  const catTouched = useRef(!!filled?.cat);
   const [ruled, setRuled] = useState<string | null>(null);
   const set = (patch: Partial<ExpenseForm>) => {
     setForm((f) => {
@@ -164,7 +165,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
         }>
           <FormSection title="What for" description="A few words you’ll recognise later.">
             <FormField label="What was it for?" required empty={!form.desc.trim()} hint={errors.desc}>
-              {(a) => <input {...a} placeholder="e.g. Squarespace or Shopify" value={form.desc} onChange={(e) => set({ desc: e.target.value })} />}
+              {(a) => <input {...a} placeholder="e.g. Packing tape" value={form.desc} onChange={(e) => set({ desc: e.target.value })} />}
             </FormField>
             <FormRow>
               <FormField label="Tax category" hint={errors.cat || (ruled ? "Filed here by one of your sorting rules." : undefined)}>
@@ -231,7 +232,7 @@ export function LogExpenseCard({ taxCenter, onSaved, prefill, onPrefillDone, pag
           <SecondaryButton type="button" busy={reading} onClick={() => photo.current?.click()}>{reading ? "Reading…" : "Read a receipt photo"}</SecondaryButton>
           <input ref={photo} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void readPhoto(e.target.files?.[0])} />
         </div>}
-        <TextField label="What was it for?" placeholder="e.g. Squarespace or Shopify" value={form.desc} error={errors.desc} onChange={(e) => set({ desc: e.target.value })} />
+        <TextField label="What was it for?" placeholder="e.g. Packing tape" value={form.desc} error={errors.desc} onChange={(e) => set({ desc: e.target.value })} />
         <div className="rp-money-form-row">
           <SelectField label="Tax category" hint={ruled ? "Filed here by one of your sorting rules." : undefined} value={form.cat} error={errors.cat} onChange={(e) => set({ cat: e.target.value })}>
             {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}

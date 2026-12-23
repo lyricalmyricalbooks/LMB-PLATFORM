@@ -38,9 +38,9 @@ export function NewsletterCovers({ items = [] }: { items?: NewsletterItem[] }) {
   return <div className="nl-covers">{shown.map((i) => <img key={i.id} src={i.photo} alt={i.title} />)}</div>;
 }
 
-export function NewsletterWrite({ issue, start = "words", followUp, shopName, onClose, onDone }: {
+export function NewsletterWrite({ issue, start = "words", followUp, productIds, shopName, onClose, onDone }: {
   /** One that is still waiting to go, to change; nothing for a new one. */
-  issue?: NewsletterIssue; start?: "words" | "when"; followUp?: Partial<Draft>; shopName: string; onClose: () => void; onDone: () => void;
+  issue?: NewsletterIssue; start?: "words" | "when"; followUp?: Partial<Draft>; /** Products to show, by id: put in once they are read. */ productIds?: string[]; shopName: string; onClose: () => void; onDone: () => void;
 }) {
   const [ask, confirmNode] = useConfirm();
   const [draft, setDraft] = useState<Draft>(() => (issue ? draftOf(issue) : followUp ? { ...EMPTY, ...followUp } : keptDraft()));
@@ -57,10 +57,14 @@ export function NewsletterWrite({ issue, start = "words", followUp, shopName, on
   useEffect(() => {
     let live = true;
     adminApi.getAllBooks({ includePrivate: false }).then((all: any[]) => {
-      if (live) setBooks((all || []).filter((b) => (b.status || "published") === "published" && !b.isTest && postPhotos(b).length).sort((a, b) => String(a.title).localeCompare(String(b.title))));
+      if (!live) return;
+      const shown = (all || []).filter((b) => (b.status || "published") === "published" && !b.isTest && postPhotos(b).length).sort((a, b) => String(a.title).localeCompare(String(b.title)));
+      setBooks(shown);
+      const picked = shown.filter((b) => productIds?.includes(b.id)).slice(0, MAX_ITEMS).map((b) => ({ id: b.id, title: b.title, photo: postPhotos(b)[0] }));
+      if (picked.length) setDraft((d) => (d.items.length ? d : { ...d, items: picked }));
     }).catch(() => { /* the newsletter goes without products */ });
     return () => { live = false; };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the products picked for it are put in once
   useEffect(() => {
     let live = true;
     setReach(null);

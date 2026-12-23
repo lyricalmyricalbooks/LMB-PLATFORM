@@ -1,6 +1,7 @@
 // Marketing › Newsletter: what is waiting to go, what has gone and what it sold, and one issue's results. The server does
 // the sending (functions/newsletterSend.js) and the counting (functions/newsletterResults.js).
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useHandOver } from "./helper/handOver";
 import { ChevronRight } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
@@ -17,7 +18,7 @@ const money = (n: number) => `${HOME_SIGN}${n.toLocaleString("en-CA", Number.isI
 const dateOf = (i: NewsletterIssue) => i.startedAt || i.finishedAt || i.createdAt || "";
 const gone = (i: NewsletterIssue) => i.status === "sent" || (i.status === "cancelled" && !!i.sent);
 
-type View = { at: "list" } | { at: "write"; issue?: NewsletterIssue; start?: "words" | "when"; followUp?: Partial<Pick<NewsletterIssue, "items" | "to">> } | { at: "issue"; id: string };
+type View = { at: "list" } | { at: "write"; issue?: NewsletterIssue; start?: "words" | "when"; followUp?: Partial<Pick<NewsletterIssue, "items" | "to" | "subject" | "body">>; productIds?: string[]; opened?: number } | { at: "issue"; id: string };
 
 export function Newsletter({ shopName }: { shopName: string }) {
   const [ask, confirmNode] = useConfirm();
@@ -25,6 +26,8 @@ export function Newsletter({ shopName }: { shopName: string }) {
   const [audience, setAudience] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<View>({ at: "list" });
+  // Written in the helper's chat, to check and send here.
+  useHandOver<{ subject: string; body: string; productIds: string[] }>("newsletter", ({ productIds, ...words }) => setView({ at: "write", followUp: words, productIds, opened: Date.now() }));
 
   const load = useCallback(() => adminApi.listNewsletterIssues().then((rows) => { setIssues(rows || []); setFailed(false); }).catch(() => setFailed(true)), []);
   useEffect(() => {
@@ -61,7 +64,7 @@ export function Newsletter({ shopName }: { shopName: string }) {
   useEffect(() => { if (first.current) { first.current = false; return; } document.querySelector(".rp-page-header")?.scrollIntoView({ block: "end" }); }, [screen]);
 
   const back = () => setView({ at: "list" });
-  if (view.at === "write") return <NewsletterWrite issue={view.issue} start={view.start} followUp={view.followUp} shopName={shopName} onClose={back} onDone={() => { back(); void load(); }} />;
+  if (view.at === "write") return <NewsletterWrite key={view.opened} productIds={view.productIds} issue={view.issue} start={view.start} followUp={view.followUp} shopName={shopName} onClose={back} onDone={() => { back(); void load(); }} />;
   const open = view.at === "issue" ? issues?.find((i) => i.id === view.id) : undefined;
   if (open) return <IssueResults issue={open} others={(issues || []).filter((i) => gone(i) && i.id !== open.id).slice(0, 3)} onBack={back} onOpen={(id) => setView({ at: "issue", id })} onFollowUp={() => setView({ at: "write", followUp: { items: open.items || [], to: open.to || "list" } })} />;
 

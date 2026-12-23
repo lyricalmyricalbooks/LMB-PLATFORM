@@ -27,6 +27,9 @@
 //     Prepares one change in the shop's Helper, with the same checks as the helper's own (shopActions.js). Nothing
 //     changes: it waits under Activity for a yes from someone signed in here. Refused while 20 from outside wait.
 //     Result: { id, summary, changes, make }.
+//   helper.look  { what, from?, to?, … }   (the same AI)
+//     One of the Helper's own look-ups (shopLookups.js): figures only, never a customer. "can_do" lists what
+//     helper.propose accepts (shopDo) and the shop's collections and other lists. Reads only.
 const { externalDispatchProblem } = require("./fulfillmentGuard");
 const { optOutId, normEmail } = require("./marketingOptOut");
 
@@ -219,14 +222,25 @@ async function proposeChange(db, request, now) {
   const waiting = await db.collection("helperChanges").where("status", "==", "proposed").limit(200).get();
   const mine = waiting.docs.map((d) => d.data()).filter((r) => r.outside === true && now.toISOString() <= r.expiresAt);
   if (mine.length >= OUTSIDE_WAITING) return { status: "refused", reason: `${OUTSIDE_WAITING} changes already wait in the Helper. Answer those first.` };
+  if (require("./shopDo").actions[request.input?.action]?.inside) return { status: "refused", reason: "That one names a customer, so it can only be asked for in the shop's own Helper." };
   try {
     const actions = createShopActions({ db, deleted: () => null, now: () => now });
-    const { id, summary, changes, make } = await actions.propose(request.input || {}, from, { origin: { outside: true } });
-    return { status: "done", result: { id, summary, changes: changes.map(({ product, label, from: was, to }) => ({ product, label, from: was ?? null, to: to ?? null })), make }, reason: `Waiting for a yes in the Helper: ${summary}` };
+    const { id, summary, changes, make } = await actions.propose({ ...request.input?.details, ...request.input }, from, { origin: { outside: true } });
+    return { status: "done", result: { id, summary, changes: changes.map(({ product, label, from: was, to, show }) => ({ product, label, from: show?.from ?? was ?? null, to: show?.to ?? to ?? null })), make }, reason: `Waiting for a yes in the Helper: ${summary}` };
   } catch (error) {
     if (error instanceof Refused) return { status: "refused", reason: error.message };
     throw error;
   }
+}
+
+async function lookUp(db, request, now) {
+  const input = request.input || {};
+  if (input.what === "can_do") {
+    const { createShopActions } = require("./shopActions");
+    return { status: "done", result: await createShopActions({ db, deleted: () => null, now: () => now }).canDo(), reason: "Looked at what can be prepared." };
+  }
+  const { label, result } = await require("./shopLookups").createShopLookups({ db, now: () => now }).run(input);
+  return result.problem ? { status: "refused", reason: result.problem } : { status: "done", result, reason: `Looked at ${label}.` };
 }
 
 const OPS = {
@@ -238,6 +252,7 @@ const OPS = {
   "discount.create": createDiscount,
   "customer.tag": tagCustomer,
   "helper.propose": proposeChange,
+  "helper.look": lookUp,
 };
 
 /** Applies one request and writes the answer on its document. Answers once: a request already answered is left alone. */
