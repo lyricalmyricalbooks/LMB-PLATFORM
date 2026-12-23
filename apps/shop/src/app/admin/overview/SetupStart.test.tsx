@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement as h } from "react";
+import { act, createElement as h, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bringHelp } from "../bringShop";
@@ -254,6 +254,46 @@ const waitFor = async (check: () => boolean) => {
 // The look and the products come first since move 4: these shops have done both.
 const LOOKED = { welcome: { theme: "zine", at: "then", firstRun: true } };
 const READY_FOR_DETAILS = { plan: "both", ...LOOKED, bring: { at: "then", skipped: true } };
+
+describe("Get started, one step reads what the last one saved", () => {
+  const signedUp = { offer: { at: "then" }, publishes: "gifts", plan: "shop", country: "CA", welcome: { at: "then", firstRun: true, skipped: true }, bring: { at: "then", skipped: true }, payments: { at: "then", skipped: true } };
+  const type = (label: string, value: string) => act(() => {
+    const field = [...document.querySelectorAll<HTMLInputElement>(".rp-wizard-stage input")].find((i) => i.labels?.[0]?.textContent?.startsWith(label))!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const fillIn = () => { type("Email", "owner@example.com"); type("Street", "1 Example Street"); type("City", "Toronto"); type("Postal", "M5V 2T6"); };
+  // Home around the wizard: it reads the shop again when a step says it saved.
+  const mountHome = async (reread: () => Promise<any>) => {
+    const Home = () => {
+      const [saved, setSaved] = useState<any>(settings);
+      return h(SetupStart, { ...base, settings: saved, onSettingsChanged: async () => { setSaved(await reread()); } } as any);
+    };
+    const host = document.createElement("div"); document.body.append(host);
+    root = createRoot(host);
+    act(() => root!.render(h(Home)));
+    await flush();
+  };
+
+  it("Shipping knows the address typed on the page before it", async () => {
+    api.getFirstWeek.mockResolvedValue(signedUp);
+    await mountHome(async () => ({ ...settings, ...(api.updateSettings.mock.calls as any)[0][0] }));
+    fillIn();
+    await act(async () => { button("Save and continue")!.click(); });
+    await flush();
+    expect(text()).toContain("What should delivery cost?");
+    expect(text()).not.toContain("Add the street address your orders ship from.");
+  });
+
+  it("a reread that fails still moves on: the details are saved", async () => {
+    api.getFirstWeek.mockResolvedValue(signedUp);
+    await mountHome(async () => { throw new Error("offline"); });
+    fillIn();
+    await act(async () => { button("Save and continue")!.click(); });
+    await flush();
+    expect(text()).toContain("What should delivery cost?");
+  });
+});
 
 describe("Get started, contact details after the look and the products (plan 17.2, move 4)", () => {
   it("the wizard opens on contact details, with the look and the products ticked, the press name in and Canada as the country", async () => {
