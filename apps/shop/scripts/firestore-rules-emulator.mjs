@@ -255,6 +255,9 @@ await check("oversized share code refused", assertFails(setDoc(doc(anon, "orders
 await check("customer can't give themselves a referral reward", assertFails(setDoc(doc(anon, "orders/AB-29"), { ...order({ referralReward: { minor: 500 } }), orderId: "AB-29" })));
 await check("share codes closed", assertFails(getDoc(doc(anon, "referralCodes/REF-ABC234"))));
 await check("share codes can't be written", assertFails(setDoc(doc(user, "referralCodes/REF-ABC234"), { email: "reader@example.com" })));
+// Bring people back (functions/bringBack.js): who had which email is the server's alone.
+await check("bring back records closed", assertFails(getDoc(doc(user, "returnEmails/abc"))));
+await check("bring back records can't be written", assertFails(setDoc(doc(user, "returnEmails/abc"), { email: "reader@example.com" })));
 // Still on your mind? (functions/stillThinking.js): what a subscriber looked at is the server's alone.
 await check("product looks closed", assertFails(getDoc(doc(user, "productLooks/abc"))));
 await check("product looks can't be written", assertFails(setDoc(doc(user, "productLooks/abc"), { email: "reader@example.com", bookId: "b1" })));

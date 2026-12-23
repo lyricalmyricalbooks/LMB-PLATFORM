@@ -53,6 +53,7 @@
     "promise/no-callback-in-promise": "off"
   },
   "ignorePatterns": [
+    "functions/makerRules.js",
     "dist/**",
     "node_modules/**",
     "functions/node_modules/**",

@@ -123,5 +123,17 @@ export const FRENCH_DEFAULTS: Record<string, FrenchFields> = {
     "body": "Vous avez jeté un œil à {{item_title}}. C'est toujours ici, quand le moment vous conviendra.\n\n{{items_table}}",
     "buttonText": "Revoir",
     "signoff": "L'équipe {{shop_name}}"
+  },
+  "first_hello": {
+    "subject": "Merci pour votre première commande, {{customer_name}}",
+    "body": "C'est un plaisir de vous compter parmi nous. Voici ce que vous avez choisi, si vous voulez y jeter un autre coup d'œil.\n\n{{items_table}}",
+    "buttonText": "Revoir",
+    "signoff": "L'équipe {{shop_name}}"
+  },
+  "missed_you": {
+    "subject": "Ça fait un moment, {{customer_name}}",
+    "body": "Nous aimerions vous revoir. Voici ce qu'il y a de plus nouveau dans la boutique.\n\n{{items_table}}",
+    "buttonText": "Voir les nouveautés",
+    "signoff": "L'équipe {{shop_name}}"
   }
 };

@@ -41,7 +41,8 @@ describe("storefront recovery", () => {
   it("shows phone navigation as tabs across the top by default", () => {
     const html = render(h(MobileStorefrontNav, {design:{categories:[{id:"p",name:"Books"},{id:"c",name:"Zines",parentId:"p"}]},pages:[{id:"a",slug:"about",title:"About",status:"published"}],onSearch:()=>{}}));
     expect(html).not.toContain("<details");
-    expect(html).toContain("fm-mobile-tabs");
+    // "relative" keeps hidden labels inside the scrolling row, so a long menu never makes the page scroll sideways.
+    expect(html).toContain("fm-mobile-tabs relative");
     // "Books" has a sub-category, so it is a drop-down button (its links open in the panel).
     expect(html).toContain('aria-haspopup="true"');
     expect(html).toContain("Books");
