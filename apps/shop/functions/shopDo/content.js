@@ -3,6 +3,7 @@
 "use strict";
 const { cleanPost, postSlug } = require("../shared/journalPosts");
 const { refuse, text, several, given, listed } = require("./common");
+const { findOne } = require("./products");
 
 const escape = (words) => words.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /** Plain words with blank lines between paragraphs (and "## " before a heading) as the page editor keeps them. */
@@ -46,8 +47,52 @@ async function newsletterOpen(ctx, request) {
   };
 }
 
+const lower = (value) => text(value, 200).toLowerCase();
+
+/** The one post the owner means, by its title or a word in it, or null when that could be none or several. Blog posts are pages of their own kind; the older Journal keeps its own. */
+async function postCalled(ctx, wanted) {
+  const said = lower(wanted), found = await Promise.all(["pages", "posts"].map(async (from) => (await ctx.get(ctx.db.collection(from).limit(300))).docs.map((d) => ({ ...d.data(), id: d.id, from }))));
+  const posts = found.flat().filter((p) => p.from === "posts" || p.kind === "post");
+  const exact = posts.filter((p) => p.id === String(wanted ?? "").trim() || lower(p.title) === said);
+  const near = exact.length ? exact : posts.filter((p) => said && `${lower(p.title)} ${lower(p.excerpt)}`.includes(said));
+  return near.length === 1 ? near[0] : null;
+}
+const inJournal = (post, find = "") => ({ tab: "studio/pages", button: post ? "Open the post" : "Open your posts", prefill: { [post?.from === "pages" ? "blogPost" : "post"]: post ? { id: post.id } : { find } } });
+
+/** Publishing a post is the owner's own press. Which post it is may be unclear: then the list opens, never a new draft. */
+async function postPublishOpen(ctx, request) {
+  const post = await postCalled(ctx, request.post);
+  if (post?.status === "published") refuse(`${text(post.title, 200)} is already on your website.`);
+  return { ...inJournal(post), title: post ? `Publish ${text(post.title, 200)}` : "Publish a blog post", hint: post ? "It's on your website once you set it to Published there and save." : "Choose the post, set it to Published and save.", rows: post ? [["Post", text(post.title, 200)]] : [["Look for", text(request.post, 200) || "Your draft"]] };
+}
+
+/** Deleting can't be taken back, so it is always the owner's own press, on the thing's own page. */
+async function deleteOpen(ctx, request) {
+  const what = lower(request.what), which = text(request.which, 200);
+  const card = (name, rest) => ({ title: `Delete ${name}`, rows: [["To delete", name]], ...rest });
+  if (what === "product") {
+    const [{ book }] = await ctx.products(request.which, { max: 1 }), name = text(book.title, 200);
+    return card(name, { tab: "catalog", button: "Find it in Products", hint: "Choose Delete in its menu there.", prefill: { products: { find: name } } });
+  }
+  if (what === "collection") {
+    const { data } = await ctx.read("settings/website");
+    const found = findOne(Array.isArray(data.collections) ? data.collections : [], which, "collection");
+    return card(text(found.name, 80), { tab: "collections", button: "Open the collection", hint: "Delete is at the bottom of its page. The products in it stay.", prefill: { collection: { id: found.id } } });
+  }
+  if (what === "post") {
+    const post = await postCalled(ctx, which);
+    // The list, not the post: that is where a post is deleted.
+    return card(post ? text(post.title, 200) : which || "a post", { ...inJournal(null, post ? text(post.title, 200) : ""), hint: "Choose the bin beside it there." });
+  }
+  return refuse("Delete that one on its own page.");
+}
+
 module.exports = {
-  opens: { "newsletter.draft": { ai: "subject, body (plain words, a blank line between paragraphs, no greeting by name), products? (up to 3 ids to show): write a newsletter and open it ready to check; the owner sends it", plan: newsletterOpen } },
+  opens: {
+    "post.publish": { ai: "post (its title, or the words the owner used for it): open a blog post that is already written, ready to publish; the owner publishes it. Never write a new post for this", plan: postPublishOpen },
+    "delete.open": { ai: "what (product, collection or post), which (a product or collection id, or the post's title): open the thing the owner wants deleted; the owner deletes it. Never take it out of something else instead", plan: deleteOpen },
+ "newsletter.draft": { ai: "subject, body (plain words, a blank line between paragraphs, no greeting by name), products? (up to 3 ids to show): write a newsletter and open it ready to check; the owner sends it", plan: newsletterOpen },
+  },
   actions: {
     "post.draft": { kind: "draft", ai: "title, body (the whole post, written by you: paragraphs with a blank line between them, \"## \" before a heading), excerpt?, products? (ids it is about): a blog post draft", plan: postDraft, summary: (p) => `Draft the blog post “${p.title}”` },
   },

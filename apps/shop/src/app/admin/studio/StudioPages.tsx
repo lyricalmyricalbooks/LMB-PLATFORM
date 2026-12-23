@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, Copy, ExternalLink, LayoutTemplate, Plus, Sparkles, Trash2 } from "lucide-react";
 import { adminApi } from "../api";
+import { useHandOver } from "../helper/handOver";
 import { autoSeo, duplicatePage, missingSeo, movePage, seoHints } from "../pageInsights";
 import { dataUrlToFile, firstBodyImage, pageBodyText, pastedImageSources, replaceImageSources } from "../../features/site/pageBody";
 import { PageBodyEditor, uploadPagePicture } from "./PageBodyEditor";
@@ -94,6 +95,16 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
     kind: "post", title: "", slug: "", body: "", status: "draft", showInNav: false, showInFooter: false,
     publishedOn: shopToday(), author: "", tags: [], excerpt: "", coverImage: "", order: pages.length, seoTitle: "", metaDescription: "", seoImage: "",
   }, true);
+
+  // A blog post the helper opened for the owner to publish. It waits for the list, and never replaces unsaved words.
+  const [handed, setHanded] = useState("");
+  useHandOver<{ id: string }>("blogPost", (p) => setHanded(p.id));
+  useEffect(() => {
+    const page = handed && pages.find((p) => p.id === handed);
+    if (!page) return;
+    setHanded("");
+    if (!dirty) open(page, false);
+  });
 
   // Bumped each time a page opens, so a slow AI draft never lands on a different page.
   const openCount = useRef(0);

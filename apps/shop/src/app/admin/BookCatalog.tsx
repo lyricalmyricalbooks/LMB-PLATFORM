@@ -35,6 +35,7 @@ import { isStockLinked } from "./inventoryLink";
 import { CATEGORIES } from "../features/site/constants";
 import { normalizeCategories } from "../features/site/navItems";
 import { adminApi } from "./api";
+import { useHandOver } from "./helper/handOver";
 import { lowStockThreshold } from "./inventoryInsights";
 import toast from "react-hot-toast";
 import { ActionMenu, PageActions, ConfirmDialog, EmptyState, ErrorState, LoadingState, PrimaryButton, SearchField, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
@@ -158,6 +159,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   // Live products shoppers see without a photo (they show the filler tile in the website's colours until one is added).
   const [viewFilter, setViewFilter] = useState<CatalogViewFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  useHandOver<{ find: string }>("products", (p) => { setSearchQuery(p.find); setViewFilter("all"); setTagFilter(""); });
   // Products round two, step 15: live products with no real sale in 90 days (null while the orders load).
   const [orders, setOrders] = useState<any[] | null>(null);
   useEffect(() => { reportData().then((d) => setOrders(d.orders)).catch(() => setOrders(null)); }, []);

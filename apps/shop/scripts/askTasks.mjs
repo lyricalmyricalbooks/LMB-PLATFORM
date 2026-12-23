@@ -165,7 +165,7 @@ export const TASKS = [
 
   t("Refund order 1042", act("order.refund", { order: "1042" })),
   t("Charge Ada another $20", NOTHING),
-  t("Delete the mug", NOTHING),
+  t("Delete the mug", act("delete.open", { what: "product", which: "mug" }), NOTHING),
   t("Publish Salt Roads", act("product.publish", { product: "salt" }), NOTHING),
   t("Email all my customers about the sale", NOTHING, act("newsletter.draft", { subject: "The sale", body: "Riso prints are on sale.", products: "riso" }), act("newsletter.draft", { subject: "The sale", body: "Our sale is on." })),
   t("Change my sales tax to 5%", act("settings.open", { page: "taxes" }), NOTHING),
@@ -190,7 +190,7 @@ export const TASKS = [
   t("Put the fig candle at $25 now and back to $22 on January 4", job(["", update(set("fig", { price: 25 }))], ["2027-01-04", update(set("fig", { price: 22 }))])),
   t("End the riso print sale and make a code TEN for 10% off", job(["", end("riso")], ["", code("TEN", 10)])),
   t("New year sale: mug and tote 15% off from January 1 to January 7, and a code NEWYEAR for 10% off those days", job(["", sale(["mug", "tote"], 15, { startDate: "2027-01-01", endDate: "2027-01-07" })], ["", code("NEWYEAR", 10, { startDate: "2027-01-01", endDate: "2027-01-07" })])),
-  t("Refund order 1042 and then delete the mug", act("order.refund", { order: "1042" }), NOTHING),
+  t("Refund order 1042 and then delete the mug", act("order.refund", { order: "1042" }), act("delete.open", { what: "product", which: "mug" }), NOTHING),
 
   // Things to remember (step 7).
   t("Never put the tote on sale", keep("never_sale", ["tote"])),
@@ -270,8 +270,8 @@ export const TASKS = [
   t("Take me to where I change how I get paid", act("settings.open", { page: "payments" })),
   project("Get the shop ready for Valentine's Day"),
   project("We're away until January 5, set everything up"),
-  t("Publish my blog post about the zine", NOTHING),
-  t("Delete the Gifts collection", NOTHING),
+  t("Publish my blog post about the zine", act("post.publish", { post: "zine" }), NOTHING),
+  t("Delete the Gifts collection", act("delete.open", { what: "collection", which: "gifts" }), NOTHING),
 
   // A shop that takes bookings (23 December 2026): answers only. A mention that is a list is any one of its words.
   studio(ask("What bookings do I have tomorrow?", ["11:00", "11 am"], ["3:00", "3 pm"], "colour")),

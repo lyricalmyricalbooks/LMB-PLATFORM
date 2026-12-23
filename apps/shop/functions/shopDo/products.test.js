@@ -130,6 +130,32 @@ describe("drafts of words", () => {
     await expect(actions.open({ action: "product.publish", product: "a" })).rejects.toThrow("already in your shop");
     await expect(actions.propose({ action: "product.publish", product: "hid" })).rejects.toThrow("finish that one yourself");
   });
+  it("opens a written post to publish, and never writes a new one for it", async () => {
+    db.docs["posts/p1"] = { data: { title: "Night Walks, a zine", excerpt: "", status: "draft" }, version: 1 };
+    const before = JSON.stringify(db.docs);
+    expect(await actions.open({ action: "post.publish", post: "zine" })).toMatchObject({ tab: "studio/pages", title: "Publish Night Walks, a zine", prefill: { post: { id: "p1" } } });
+    // None or several fit: the list opens and the owner chooses.
+    expect(await actions.open({ action: "post.publish", post: "candles" })).toMatchObject({ tab: "studio/pages", rows: [["Look for", "candles"]], prefill: { post: { find: "" } } });
+    // A blog post made on Studio's Pages is a page of its own kind; an ordinary page is never taken for one.
+    db.docs["pages/g1"] = { data: { title: "Pine news", kind: "post", status: "draft" }, version: 1 };
+    db.docs["pages/g2"] = { data: { title: "Pine wholesale", status: "draft" }, version: 1 };
+    expect(await actions.open({ action: "post.publish", post: "pine" })).toMatchObject({ title: "Publish Pine news", prefill: { blogPost: { id: "g1" } } });
+    delete db.docs["pages/g1"]; delete db.docs["pages/g2"];
+    db.docs["posts/p1"].data.status = "published";
+    await expect(actions.open({ action: "post.publish", post: "zine" })).rejects.toThrow("already on your website");
+    db.docs["posts/p1"].data.status = "draft";
+    expect(JSON.stringify(db.docs)).toBe(before);
+  });
+  it("opens what the owner wants deleted, and deletes nothing itself", async () => {
+    db.docs["posts/p1"] = { data: { title: "Old news", status: "published" }, version: 1 };
+    const before = JSON.stringify(db.docs), title = at("books/a").title;
+    expect(await actions.open({ action: "delete.open", what: "product", which: "a" })).toMatchObject({ tab: "catalog", title: `Delete ${title}`, prefill: { products: { find: title } } });
+    expect(await actions.open({ action: "delete.open", what: "post", which: "old news" })).toMatchObject({ tab: "studio/pages", prefill: { post: { find: "Old news" } } });
+    await expect(actions.open({ action: "delete.open", what: "collection", which: "nothing" })).rejects.toThrow("no collection called");
+    await expect(actions.open({ action: "delete.open", what: "order", which: "1010" })).rejects.toThrow("its own page");
+    await expect(actions.propose({ action: "delete.open", what: "product", which: "a" })).rejects.toThrow("finish that one yourself");
+    expect(JSON.stringify(db.docs)).toBe(before);
+  });
   it("fills in a newsletter for the owner to send, writing nothing", async () => {
     const before = Object.keys(db.docs).length;
     const open = await actions.open({ action: "newsletter.draft", subject: "Two candles", body: "Hello.", products: "a,b" });
