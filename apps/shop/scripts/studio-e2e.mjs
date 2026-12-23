@@ -3314,6 +3314,9 @@ await check("a starter shop's Style controls count only the owner's changes, and
 await check("a control whose switch is off says so once, and Turn it on shows it", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByLabel("Search style settings").fill("announcement");
+  // Every starter opens with the bar on, so turn it off first.
+  await page.getByRole("switch", { name: "Show announcement bar" }).first().click();
+  await page.waitForTimeout(400);
   const notes = page.locator('[data-needs="showAnnouncement"]:visible');
   if (await notes.count() !== 1) throw new Error(`expected one note for the announcement bar, saw ${await notes.count()}`);
   await notes.getByRole("button", { name: "Turn on Show announcement bar" }).click();
