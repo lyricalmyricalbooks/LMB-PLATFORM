@@ -9,17 +9,29 @@ export type DomainEntry = { name: string; state: DomainState; addedAt?: string; 
  * One thing to add (or take out) by hand, in plain words: `kind` is Address, Text, Mail or Alias (plan 6.15). `pick`
  * is the exact word to choose in the domain seller's own Type box (A, TXT, CNAME), the button the press looks for there.
  */
-export type GuideLine = { action: "add" | "remove"; kind: string; pick?: string; name: string; value: string; priority?: number };
+export type GuideLine = { action: "add" | "remove"; kind: string; pick?: string; name: string; value: string; priority?: number;
+  /** What shows from outside right now; left out when it couldn't be read. */ status?: "in" | "needed" | "in_the_way";
+};
+/** `proxy`: Cloudflare's cloud stands in front of the shop. `locked`: the address only takes another company's padlock. */
+export type DomainTrouble = { kind: "proxy" | "locked"; name: string };
 /** `openUrl`: the seller's own page for a domain's lines, when it is known (the "Open GoDaddy" button). */
 export type DomainGuide = { seller: string | null; zone: string; steps: string[]; lines: GuideLine[]; message: { subject: string; body: string }; openUrl?: string };
 /** `allowUrl`: the domain seller's own sign-in-and-Allow window; `guide`: the same by hand (plan 6.15). */
 export type DomainCheck = {
   name: string; state: DomainState; records: DnsRecord[]; paymentDomain?: "registered" | "not_yet" | "failed";
   way?: "allow" | "guide"; seller?: string | null; allowUrl?: string; guide?: DomainGuide;
+  /** Where it was bought, when another company looks after it now. */ soldBy?: string;
+  trouble?: DomainTrouble[];
+  /** How long an old line can linger for some visitors. */ wait?: string;
+  /** The www address (or the one without), which sends visitors here: its lines are in the same guide. */ partner?: { name: string; state: DomainState };
 };
 /** `own` is the address the shop came with; `main` the one emails, links and Google use (plan 5.9). */
-export type DomainList = { domains: DomainEntry[]; max: number; own?: string; main?: string; removed?: string };
-export type DomainStep = "list" | "add" | "connect" | "check" | "makeMain" | "remove" | "renameFree";
+export type DomainList = { domains: DomainEntry[]; max: number; own?: string; main?: string; removed?: string;
+  /** Find a name works on this shop. */ finds?: boolean;
+  /** The name the owner is off to buy, and whether it exists yet. */ wanted?: { name: string; bought: boolean } };
+/** One name from Find a name. `yearly` is what it costs every year in US dollars, not the first-year offer. */
+export type FoundName = { name: string; state: "free" | "taken" | "unknown"; yearly: number | null; note: string };
+export type DomainStep = "list" | "add" | "connect" | "check" | "makeMain" | "remove" | "renameFree" | "find" | "watchFor" | "stopWatching";
 
 /** What the press can do with one address (plan 5.9): only a live one becomes main; the main one is never removed. */
 export function domainActions(entry: DomainEntry, main: string | undefined): { canMakeMain: boolean; canRemove: boolean; note: string } {
@@ -38,10 +50,10 @@ type Tone = "success" | "warning" | "danger" | "info" | "neutral";
 export function describeDomain(state: DomainState | undefined): { tone: Tone; label: string; text: string } {
   switch (state) {
     case "live": return { tone: "success", label: "Live", text: "Your shop opens here." };
-    case "securing": return { tone: "info", label: "Securing", text: "Connected. Making it secure, which can take up to a day." };
-    case "conflict": return { tone: "danger", label: "In use elsewhere", text: "This address is still tied to another website. Disconnect it there, then press Check again." };
-    case "missing": return { tone: "warning", label: "Setting up", text: "Still getting this address ready. Press Check again in a minute." };
-    case "waiting_dns": return { tone: "warning", label: "Waiting for you", text: "Do the steps below. We check by ourselves and email you when it works, usually within a few hours." };
+    case "securing": return { tone: "info", label: "Almost there", text: "Connected. Adding the padlock, a day at most." };
+    case "conflict": return { tone: "danger", label: "In use elsewhere", text: "This address still belongs to another website." };
+    case "missing": return { tone: "warning", label: "Setting up", text: "Getting the address ready." };
+    case "waiting_dns": return { tone: "warning", label: "Not finished", text: "Not finished yet." };
     default: return { tone: "neutral", label: "Connecting", text: "Getting the address ready." };
   }
 }
@@ -54,15 +66,6 @@ export function describeEntry(entry: Pick<DomainEntry, "free" | "former">, state
   return describeDomain(state);
 }
 
-/**
- * The three stages every address of the press's own goes through, for the small tracker on its card: which are done
- * and which one it is on now.
- */
-export function domainStages(state: DomainState | undefined): { label: string; done: boolean; current: boolean }[] {
-  const at = state === "live" ? 3 : state === "securing" ? 1 : 0;
-  return ["Connect", "Secure", "Live"].map((label, i) => ({ label, done: i < at, current: i === at }));
-}
-
 /** How often the card looks again by itself while an address isn't working yet. */
 export const RECHECK_MS = 30_000;
 
@@ -72,43 +75,10 @@ export function freeNameOf(text: string): string {
     .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
 }
 
-/**
- * Said before the press connects a domain that may still show an old shop: once they say yes, the domain opens this shop
- * instead, so the last orders should be taken there first.
- */
-export function moveWarning(name: string): { title: string; message: string; confirmLabel: string } {
-  return {
-    title: `Move ${name} to this shop now?`,
-    message: `Once you say yes, ${name} shows this shop instead of anything it shows today, within minutes to a few hours. If your old shop is still selling there, take your last orders and close its checkout first, so no order lands in the wrong place. Your shop's own address keeps working throughout.`,
-    confirmLabel: "Yes, connect it",
-  };
-}
-
-/** The Allow button's words: names the domain seller when it is known (plan 6.15). */
-export function allowLabel(seller: string | null | undefined): string {
-  return seller ? `Connect with ${seller}` : "Connect my address";
-}
-
-/** What one line of the guide asks of the press, in words. */
-export function guideLineTitle(line: GuideLine): string {
-  return line.action === "add" ? "Add" : "Take out, if it's there";
-}
-
-/** Beside a line's title: its kind in plain words, and the word to pick in the seller's Type box. */
-export function guideLineKind(line: GuideLine): string {
-  return `${line.kind} line${line.pick && line.action === "add" ? ` · in the Type box choose ${line.pick}` : ""}${line.priority !== undefined ? ` · Priority ${line.priority}` : ""}`;
-}
-
-/** Where a press with no domain yet can buy one: a search at GoDaddy, opened in a new tab. */
-export const BUY_DOMAIN_URL = "https://www.godaddy.com/domains";
-
 /** A mail link that sends the guide to the press's web person. */
 export function guideMailto(guide: DomainGuide): string {
   return `mailto:?subject=${encodeURIComponent(guide.message.subject)}&body=${encodeURIComponent(guide.message.body)}`;
 }
-
-export const EMAIL_SAFETY_NOTE =
-  "Your email keeps working — only change the lines below, and leave any Mail lines untouched.";
 
 const TLD_TYPOS: Record<string, string> = {
   con: "com",
@@ -147,32 +117,63 @@ export function wwwPartnerOf(domain: string): string | null {
   return null;
 }
 
-/** Badge tone and plain label for a single guide line's live verification state. */
-export function describeRecordStatus(status: "matched" | "missing" | "conflict"): { tone: Tone; label: string } {
-  if (status === "matched") return { tone: "success", label: "Done" };
-  if (status === "conflict") return { tone: "danger", label: "Needs removal" };
-  return { tone: "warning", label: "Still needed" };
+/** What one address needs from the owner next, which is also the page the full-screen flow shows for it. */
+export type DomainView = "live" | "wait" | "fix" | "allow" | "hand" | "taken" | "ready";
+
+const isAddress = (line: GuideLine) => line.kind === "Address" || line.kind === "Alias";
+
+/**
+ * Which page an address is on. By hand comes before problems while lines are still missing, so an owner who has just
+ * started isn't told something is wrong; one old line left behind, Cloudflare's cloud or a padlock lock gets a page of
+ * its own with the one thing to do.
+ */
+export function viewOf(check: DomainCheck | undefined): DomainView {
+  if (!check) return "ready";
+  if (check.state === "live") return "live";
+  if (check.state === "conflict") return "taken";
+  const lines = check.guide?.lines ?? [];
+  const old = lines.filter((l) => l.action === "remove");
+  const missing = lines.filter((l) => l.action === "add" && l.status !== "in");
+  const cloud = !!check.trouble?.some((t) => t.kind === "proxy");
+  const troubled = !!check.trouble?.length;
+  if (check.state === "securing") return old.length || troubled ? "fix" : "wait";
+  if (check.state !== "waiting_dns" && !lines.length) return "ready";
+  if (check.allowUrl) return "allow";
+  // Behind the cloud its address line can't be seen, so only the other lines count as missing.
+  if (missing.some((l) => !cloud || !isAddress(l))) return "hand";
+  if (old.length || troubled) return "fix";
+  return lines.length ? "wait" : "ready";
 }
 
-/** Plain-English health summary for one connected address card. */
-export function summarizeDomainHealth(
-  entry: DomainEntry,
-  check?: DomainCheck,
-  connectedNames: string[] = [],
-): { ready: boolean; padlockReady: boolean; walletsReady: boolean; partnerMissing: string | null; summary: string } {
-  const state = check?.state ?? entry.state;
-  const ready = state === "live";
-  const padlockReady = state === "live";
-  const walletsReady = ready && check?.paymentDomain !== "failed";
-  const partner = entry.free || entry.sendsTo ? null : wwwPartnerOf(entry.name);
-  const partnerMissing =
-    partner && !connectedNames.some((n) => n.trim().toLowerCase() === partner) ? partner : null;
+const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const count = (n: number, one: string) => `${NUMBERS[n] ?? n} ${one}${n === 1 ? "" : "s"}`;
 
-  const summary = ready
-    ? walletsReady
-      ? "Live with padlock and instant wallets ready."
-      : "Live with padlock; instant wallets turn on at the next check."
-    : describeEntry(entry, state).text;
+/** "Add three lines at Namecheap", from what is still to do. */
+export function handTitle(check: DomainCheck): string {
+  const lines = check.guide?.lines ?? [];
+  const add = lines.filter((l) => l.action === "add").length, take = lines.length - add;
+  const at = ` at ${check.seller || "your domain seller"}`;
+  if (!add) return `Take out ${count(take, "old line")}${at}`;
+  return take ? `Swap ${count(take, "old line")} for ${count(add, "new one")}${at}` : `Add ${count(add, "line")}${at}`;
+}
 
-  return { ready, padlockReady, walletsReady, partnerMissing, summary };
+/** What one line is for, in words: "Address, for www". */
+export function lineTitle(line: GuideLine): string {
+  const what = line.action === "remove" ? "Take out the old address" : ({ Address: "Your shop's address", Alias: "Your shop's address", Text: "Proof it's yours", Mail: "Mail" } as Record<string, string>)[line.kind] ?? line.kind;
+  return line.name === "www" ? `${what}, for www` : what;
+}
+
+/** The lines that let Google's padlock in, for an address that only takes another company's. */
+export const PADLOCK_LINES = ["pki.goog", "letsencrypt.org"];
+
+/** Where an owner with no address yet can buy one, on a shop that can't look for names itself. */
+export const BUY_DOMAIN_URL = "https://www.godaddy.com/domains";
+
+/** Where the owner buys the name they picked. Only Cloudflare sells at cost, so only its price is named. */
+export function buyAt(name: string): { id: string; title: string; url: string }[] {
+  const q = encodeURIComponent(name);
+  return [
+    { id: "cloudflare", title: "Cloudflare", url: `https://domains.cloudflare.com/?domain=${q}` },
+    { id: "godaddy", title: "GoDaddy", url: `https://www.godaddy.com/domainsearch/find?domainToCheck=${q}` },
+  ];
 }

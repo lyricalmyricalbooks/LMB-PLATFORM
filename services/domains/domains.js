@@ -58,6 +58,7 @@
 //   sellers    lookup(domain) -> { zone, registrar: { name } | null, domainConnect } (sellers.js); optional;
 //              expiry(domain) -> ISO date | null, when the domain is paid up until (the daily watch)
 //   publicLines has(record) -> boolean: the line shows from outside (sellers.js); optional
+//   registries  registryClient (nameSearch.js): whether a name is free, asked of its registry; optional (no Find a name)
 //   domainConnect  readDomainConnectConfig(env) (config.js), or null: every press gets the guide
 //   email      sendPlatform({ kind, to, data, idempotencyKey, shopId }) (services/email); optional
 //   freeAddress  readFreeAddressConfig(env) (freeAddress.js), or null: shops keep their web.app address
@@ -83,7 +84,9 @@ import { randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { serviceKeyMatches } from "../email/http.js";
 import { allowLink, fitTemplate, hostInZone, normalRecord, PURPOSES } from "./domainConnect.js";
-import { guideFor, sellerName, zoneGuess } from "./sellers.js";
+import { guideFor, whereToChange, zoneGuess } from "./sellers.js";
+import { lineReport } from "./lineReport.js";
+import { searchNames } from "./nameSearch.js";
 import { profileScript } from "../../profile/profile.js";
 import { domainOrigins, domainProblem, mainAddress, MAX_DOMAINS, normalDomain, ownAddress, siteUrlOf, withExtraOrigins, withSiteUrl } from "./names.js";
 import { cleanHandle, handleProblem, pickFreeAddress, pickedByAnotherPress } from "./freeAddress.js";
@@ -151,12 +154,16 @@ export function expiryDue(entry, nowMs) {
   const due = EXPIRY_WARNINGS.filter((days) => at - nowMs <= days * DAY).at(-1);
   return due && !sent[due] ? { before: due, daysLeft: Math.ceil((at - nowMs) / DAY), sent } : null;
 }
+const SEARCH_WINDOW_MS = 600_000;
+const SEARCHES_MOST = 40;
+/** How long we look for a name the press said it would buy. */
+export const WANTED_FOR_MS = 30 * DAY;
 const EXTRA_PURPOSES = PURPOSES.filter((p) => p !== "hosting");
 const sameLines = (a = [], b = []) => JSON.stringify(a) === JSON.stringify(b);
 
 export function createDomainService({
   registry, auditLog, hosting, envFiles, profileFiles, deploy, payments = null, platformDomain,
-  sellers = null, publicLines = null, domainConnect = null, email = null, freeAddress = null, platformZone = null, presses = null,
+  sellers = null, publicLines = null, registries = null, domainConnect = null, email = null, freeAddress = null, platformZone = null, presses = null,
   shared = null, publishSite = null, sharedOnly = false, signIn = null,
   // Optional: async (row) => whether the control room's "Own web addresses" rollout covers the shop
   // (services/featureRollout.js). Outside it, the shop's admin can't add or connect a web address bought elsewhere;
@@ -295,7 +302,7 @@ export function createDomainService({
   async function list(shopId) {
     const row = await rowOf(shopId);
     if (row.testShop === true && ((Array.isArray(row.sampleDomains) && row.sampleDomains.length > 0) || row.sampleMainDomain)) {
-      return handleSampleDomainAction({ action: "list", shopId, row, registry });
+      return { ...(await handleSampleDomainAction({ action: "list", shopId, row, registry })), ...extras(row) };
     }
     const main = mainAddress(row);
     return {
@@ -303,8 +310,11 @@ export function createDomainService({
       own: ownAddress(row),
       main,
       max: MAX_DOMAINS,
+      ...extras(row),
     };
   }
+  // `finds`: Find a name works here. `wanted`: the name the press said it would buy, until it is connected.
+  const extras = (row) => ({ ...(registries ? { finds: true } : {}), ...(row.wantedDomain?.name ? { wanted: { name: row.wantedDomain.name, bought: Boolean(row.wantedDomain.boughtAt) } } : {}) });
 
   async function check(shopId, domain) {
     const name = normalDomain(domain);
@@ -410,11 +420,34 @@ export function createDomainService({
       }
     }
     if (extraChanged) fields.extraRecords = extra;
-    const view = connectView(shopId, { ...entry, ...fields }, state, records);
+    // What shows from outside right now, line by line, so the press sees which lines are in and what is in the way.
+    let report = null;
+    if (!entry.free) {
+      report = await lookAt(entry, state, records);
+      if (report && !sameLines(report.keep, entry.lines ?? [])) fields.lines = report.keep;
+    }
+    // The www address (or the one without www) that sends visitors on to this one is part of the same job for the
+    // press: its lines are in the same list, and the address is only finished when both open the shop.
+    const mate = entry.free || entry.redirectTo ? null : domainsOf(row).find((d) => !d.free && d.redirectTo === name) ?? null;
+    let partner = null;
+    if (mate) {
+      try {
+        const seen = domainState(await hosting.getDomain(projectOf(row), mate.name));
+        partner = { name: mate.name, state: seen.state, lines: [], trouble: [] };
+        if (seen.state !== "live") {
+          const mateReport = await lookAt(mate, seen.state, seen.records);
+          partner.lines = mateReport ? mateReport.lines : seen.records;
+          partner.trouble = mateReport?.trouble ?? [];
+        }
+      } catch (err) { console.error(`Checking ${mate.name} along with ${name} failed:`, err?.message || err); }
+    }
+    const view = connectView(shopId, { ...entry, ...fields }, state, records, report, partner);
     if (view.link && !sameLines(view.link, entry.connect?.link ?? null)) fields.connect = { ...entry.connect, link: view.link };
     // An address brought in setup becomes the main one once it is live (unless the press already chose another).
     const promote = state === "live" && entry.mainWhenLive === true;
     if (promote) fields.mainWhenLive = false;
+    // Nothing left to tick off once it opens the shop.
+    if (state === "live" && entry.lines) fields.lines = null;
     if (Object.keys(fields).length) await saveEntry(shopId, name, fields);
     // The free address was standing in for this one while it was broken (standIn below): it is back, so it is main again.
     if (state === "live" && row.standInFor?.domain === name) {
@@ -449,7 +482,19 @@ export function createDomainService({
         }
       }
     }
-    return { name, state, records, paymentDomain, ...view.answer };
+    return { name, state, records, paymentDomain, ...(partner ? { partner: { name: partner.name, state: partner.state } } : {}), ...view.answer };
+  }
+
+  /** The address's lines as they show from outside against what Google asks for, or null when that can't be read. */
+  async function lookAt(entry, state, records) {
+    if (!publicLines?.look || !["waiting_dns", "securing", "conflict"].includes(state)) return null;
+    try {
+      const seen = await publicLines.look(entry.name, { zone: entry.connect?.zone ?? zoneGuess(entry.name) });
+      return lineReport({ name: entry.name, asked: records, before: entry.lines ?? [], seen, seller: entry.connect?.seller ?? null });
+    } catch (err) {
+      console.error(`Looking at ${entry.name} from outside failed:`, err?.message || err);
+      return null;
+    }
   }
 
   // Addresses the daily watch is looking at right now (its check also looks after the sign-in list).
@@ -464,7 +509,7 @@ export function createDomainService({
   // What the press sees for an address: the Allow link for the seller's window (when the seller has Colophon's
   // template and every line fits it), and always the plain-words guide for doing it by hand. Lines still needed are
   // the shop's own while it isn't live, plus any email or Google lines not in yet.
-  function connectView(shopId, entry, state, hostingRecords) {
+  function connectView(shopId, entry, state, hostingRecords, report = null, partner = null) {
     const connect = entry.connect ?? null;
     const zone = connect?.zone ?? zoneGuess(entry.name);
     const pending = [];
@@ -473,9 +518,13 @@ export function createDomainService({
       const asked = entry.extraRecords?.[purpose];
       if (asked && !asked.appliedAt) pending.push({ purpose, records: asked.records });
     }
-    const base = { way: connect?.way ?? "guide", seller: connect?.seller ?? null, allowedAt: connect?.allowedAt ?? null };
-    if (!pending.length) return { answer: connect ? base : {} };
-    const answer = { ...base, guide: guideFor({ seller: base.seller, zone, domain: entry.name, records: pending.flatMap((p) => p.records) }) };
+    const trouble = [...(report?.trouble ?? []), ...(partner?.trouble ?? [])].filter((t, i, all) => all.findIndex((o) => o.kind === t.kind) === i);
+    const base = { way: connect?.way ?? "guide", seller: connect?.seller ?? null, allowedAt: connect?.allowedAt ?? null, ...(connect?.soldBy ? { soldBy: connect.soldBy } : {}), ...(trouble.length ? { trouble } : {}), ...(report?.wait ? { wait: report.wait } : {}) };
+    // The guide shows the lines already in as well (ticked), and any old line found in the way that Google didn't name.
+    const guideLines = [...pending.flatMap((p) => (p.purpose === "hosting" && report && state !== "live" ? [] : p.records)), ...(state !== "live" && report ? (state === "securing" ? report.lines.filter((l) => l.action === "remove") : report.lines) : []), ...(partner?.lines ?? [])];
+    if (!pending.length && !guideLines.length) return { answer: connect || trouble.length ? base : {} };
+    const answer = { ...base, guide: guideFor({ seller: base.seller, zone, domain: entry.name, records: guideLines }) };
+    if (!pending.length) return { answer: { ...answer, way: "guide" } };
     if (connect?.way !== "allow" || !domainConnect || !connect.sync) return { answer: { ...answer, way: "guide" } };
     const fits = pending.map((p) => fitTemplate(p.purpose, p.records, entry.name));
     if (fits.some((f) => !f)) return { answer: { ...answer, way: "guide" } };
@@ -630,12 +679,16 @@ export function createDomainService({
     const name = first.name;
     if (main && !redirectTo) {
       if (first.state === "live") {
-        if (!(await rowOf(shopId)).mainDomain) return { ...first, ...(await makeMain(shopId, name)) };
+        const now = await rowOf(shopId);
+        const mainNow = normalDomain(now.mainDomain ?? "");
+        if (!mainNow || domainsOf(now).some((d) => d.free && d.name === mainNow)) return { ...first, ...(await makeMain(shopId, name)) };
       } else {
         await saveEntry(shopId, name, { mainWhenLive: true });
       }
     }
     if (www && !redirectTo) await connectPartner(shopId, name);
+    // Bought and on its way: nothing left to look for.
+    if (row.wantedDomain && (row.wantedDomain.name === name || row.wantedDomain.name === zoneGuess(name))) await registry.updateShop(shopId, { wantedDomain: null });
     if (first.state === "live") return first;
     const entry = domainsOf(await rowOf(shopId)).find((d) => d.name === name);
     let found = null;
@@ -649,10 +702,10 @@ export function createDomainService({
     const sync = domainConnect && dc?.hasTemplate && /^https:\/\//.test(String(dc.urlSyncUX ?? ""))
       ? { urlSyncUX: dc.urlSyncUX, width: dc.width ?? null, height: dc.height ?? null }
       : null;
-    const seller = sellerName(found?.registrar?.name) ?? sellerName(dc?.providerName);
+    const { seller, soldBy } = whereToChange(found);
     const prev = entry?.connect ?? null;
-    const next = { way: sync ? "allow" : "guide", seller, zone, sync, link: prev?.link ?? null, allowedAt: prev?.allowedAt ?? null, askedAt: prev?.askedAt ?? iso() };
-    if (!prev || prev.way !== next.way || prev.seller !== next.seller || prev.zone !== next.zone || !sameLines(prev.sync, next.sync)) {
+    const next = { way: sync ? "allow" : "guide", seller, soldBy, zone, sync, link: prev?.link ?? null, allowedAt: prev?.allowedAt ?? null, askedAt: prev?.askedAt ?? iso() };
+    if (!prev || prev.way !== next.way || prev.seller !== next.seller || (prev.soldBy ?? null) !== next.soldBy || prev.zone !== next.zone || !sameLines(prev.sync, next.sync)) {
       await saveEntry(shopId, name, { connect: next });
       await logChange(shopId, `domain-connect-${name}-${next.way}-${iso()}`, { kind: "domains.connect", domain: name, way: next.way, seller });
     }
@@ -898,6 +951,11 @@ export function createDomainService({
     const results = [];
     for (const row of await registry.listShops()) {
       if (!row?.shopId || row.status === "abandoned" || (sharedOnly && row.shared !== true)) continue;
+      // A name the press said it would buy: looked for until it exists, or for a month.
+      const wanted = row.wantedDomain;
+      if (registries && wanted?.name && !wanted.boughtAt && now() - Date.parse(wanted.at) < WANTED_FOR_MS) {
+        try { await lookForWanted(row.shopId, wanted); } catch (err) { console.error(`Looking for ${wanted.name} failed:`, err?.message || err); }
+      }
       for (const d of domainsOf(row)) {
         const waiting = d.state !== "live" || (email && row.ownerEmail && (d.connect || (d.free && !d.former)) && !d.liveEmailedAt) || EXTRA_PURPOSES.some((p) => d.extraRecords?.[p] && !d.extraRecords[p].appliedAt);
         const watchDue = !waiting && !(now() - Date.parse(d.watchedAt ?? "") < WATCH_EVERY_MS);
@@ -911,6 +969,51 @@ export function createDomainService({
       }
     }
     return results;
+  }
+
+  // Searches a shop has made lately, so one shop (or a script with its key) can't have us flood the registries.
+  const searched = new Map();
+  /** Names that are free and what each costs every year (nameSearch.js). Nothing is saved or bought. */
+  async function find(shopId, query) {
+    if (!registries) throw new DomainError(409, "not_available", "Looking for a name isn't open yet.");
+    const text = String(query ?? "").trim().slice(0, 100);
+    if (!text) throw new DomainError(400, "bad_name", "Type a name to look for.");
+    const recent = (searched.get(shopId) ?? []).filter((at) => now() - at < SEARCH_WINDOW_MS);
+    if (recent.length >= SEARCHES_MOST) throw new DomainError(429, "too_many", "That's a lot of names. Wait a few minutes, then look again.");
+    searched.set(shopId, [...recent, now()]);
+    const row = await rowOf(shopId);
+    return { query: text, names: await searchNames({ query: text, country: row.country ?? "", kind: row.sellsProducts === false ? "services" : "", registries }) };
+  }
+
+  /**
+   * The press is off to buy `domain` at a seller: we look for it (every time this is asked, and in the sweep) so it can
+   * be connected as soon as it exists. That somebody owns it now proves nothing about who: connecting still needs its
+   * lines changed at the seller, which only its owner can do.
+   */
+  async function watchFor(shopId, domain) {
+    if (!registries) throw new DomainError(409, "not_available", "Looking for a name isn't open yet.");
+    const name = normalDomain(domain);
+    const problem = domainProblem(name, { platformDomain });
+    if (problem) throw new DomainError(400, "bad_domain", problem);
+    const row = await rowOf(shopId);
+    let wanted = row.wantedDomain?.name === name ? row.wantedDomain : null;
+    if (!wanted) {
+      wanted = { name, at: iso() };
+      await registry.updateShop(shopId, { wantedDomain: wanted });
+      await logChange(shopId, `domain-wanted-${name}-${iso()}`, { kind: "domains.wanted", domain: name });
+    }
+    return { name, bought: await lookForWanted(shopId, wanted) };
+  }
+  async function lookForWanted(shopId, wanted) {
+    if (wanted.boughtAt) return true;
+    if (await registries.ask(wanted.name, { fresh: true }) !== "taken") return false;
+    await registry.updateShop(shopId, { wantedDomain: { ...wanted, boughtAt: iso() } });
+    await logChange(shopId, `domain-bought-${wanted.name}`, { kind: "domains.bought", domain: wanted.name });
+    return true;
+  }
+  async function stopWatching(shopId) {
+    if ((await rowOf(shopId)).wantedDomain) await registry.updateShop(shopId, { wantedDomain: null });
+    return list(shopId);
   }
 
   /** Whether the shop may bring a web address of its own now (the control room's rollout). */
@@ -928,8 +1031,13 @@ export function createDomainService({
     "domains.check": (shopId, args) => check(shopId, args.domain),
     "domains.makeMain": (shopId, args) => makeMain(shopId, args.domain),
     "domains.remove": (shopId, args) => remove(shopId, args.domain),
-    // From the shop's own admin: the press chooses main itself, but www comes along, as in setup.
-    "domains.connect": async (shopId, args) => (await needOwnDomains(shopId), connect(shopId, args.domain, { www: args.www !== false })),
+    // From the shop's own admin, as in setup: www comes along, and the address becomes the main one by itself once it
+    // works, unless the press already chose another of its own.
+    "domains.connect": async (shopId, args) => (await needOwnDomains(shopId), connect(shopId, args.domain, { main: args.main !== false, www: args.www !== false })),
+    // Find a name to buy, then notice when it is bought. Buying happens at the seller, never here.
+    "domains.find": async (shopId, args) => (await needOwnDomains(shopId), find(shopId, args.query)),
+    "domains.watchFor": async (shopId, args) => (await needOwnDomains(shopId), watchFor(shopId, args.domain)),
+    "domains.stopWatching": (shopId) => stopWatching(shopId),
     // A new name for the shop's free address (Settings › General); the one before keeps working.
     "domains.renameFree": (shopId, args) => renameFreeAddress(shopId, args.name),
   };
