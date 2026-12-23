@@ -3,7 +3,8 @@ import { createShopActions } from "../shopActions.js";
 import { createShopJobs } from "../shopJobs.js";
 import { canDo, doRules, factsFor, opens } from "./index.js";
 import { EVERYTHING } from "./has.js";
-import { EXPENSES, PAGES, PLACES } from "./settings.js";
+import { EXPENSES } from "./money.js";
+import { PAGES, PLACES } from "./settings.js";
 import { EXPENSE_CATEGORIES } from "../../src/app/admin/stockroom/taxExpense";
 import { COMBINED_MENU, NAV } from "../../src/app/admin/riso/nav";
 import { REORDER_TAB, SALES_TAB, STOCKROOM_PAGES, stockroomPage } from "../../src/app/admin/combined";
@@ -187,11 +188,25 @@ describe("settings and the stockroom", () => {
     await undo();
     expect(at("settings/website").policies.returns).toBe("14 days.");
   });
-  it("only opens the page for payments, tax and an expense", async () => {
+  it("only opens the page for payments and tax", async () => {
     expect(await actions.open({ action: "settings.open", page: "payments" })).toMatchObject({ tab: "settings/payments" });
-    expect((await actions.open({ action: "expense.log", what: "Tape", amount: "$8", category: "packaging materials" })).prefill.expense).toEqual({ desc: "Tape", cat: "Packaging Materials", date: "2026-12-22", amount: "8" });
     await expect(actions.open({ action: "settings.open", page: "__proto__" })).rejects.toThrow("can't open");
+  });
+  it("checks what is said about the books before a card shows it", async () => {
+    const open = (request) => actions.open(request);
     expect(EXPENSES).toEqual([...EXPENSE_CATEGORIES]);
+    expect((await open({ action: "expense.log", what: "Tape", amount: "$8", category: "packaging materials" })).finish).toMatchObject({ run: "addExpense", args: { what: "Tape", amount: 8, cat: "Packaging Materials", day: "", currency: "" } });
+    expect((await open({ action: "expense.log", what: "Tape", amount: 8, category: "Sticky things" })).finish.args.cat).toBe("Other");
+    await expect(open({ action: "expense.log", what: "Tape", amount: 8, day: "2027-03-01" })).rejects.toThrow();
+    await expect(open({ action: "expense.log", what: "Tape", amount: 8, tax_paid: 9 })).rejects.toThrow("must be less");
+    await expect(open({ action: "expense.log", what: "Tape", amount: 0 })).rejects.toThrow("how much");
+    await expect(open({ action: "expense.change", what: "Tape" })).rejects.toThrow("what to change");
+    await expect(open({ action: "bill.paid" })).rejects.toThrow("which bill");
+    await expect(open({ action: "money.show", about: "__proto__" })).rejects.toThrow("what to show");
+    expect((await open({ action: "money.show", about: "year", period: "q3" })).title).toBe("How your shop is doing, 2026 Q3");
+    expect((await open({ action: "tax.filed", period: "Q3 2026" })).finish.args.period).toBe("2026-Q3");
+    expect((await open({ action: "drive.add", to: "Hamilton", distance: "42 miles", both_ways: "no" })).finish.args).toMatchObject({ distance: 42, unit: "mi", both: false });
+    expect((await open({ action: "expense.delete", what: "Tape" })).finish.also).toEqual(["remove"]);
   });
   it("opens settings pages the admin has", () => {
     const pages = NAV.find((n) => n.id === "settings").children.map((c) => c.id);
@@ -274,7 +289,7 @@ describe("the owner's yes on a card their own page carries out", () => {
     for (const [name, open] of Object.entries(opens)) {
       expect(canDo({ bookings: true }).some((a) => a.action === name)).toBe(false);
       await expect(actions.propose({ action: name })).rejects.toThrow("finish that one yourself");
-      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review", "gift", "customer", "setting", "booking", "ways", "stock", "stockroom"].includes(open.kind)).toBe(true);
+      expect(open.kind === undefined || ["refund", "send", "publish", "remove", "handle", "review", "gift", "customer", "setting", "booking", "ways", "stock", "stockroom", "money"].includes(open.kind)).toBe(true);
     }
   });
 });

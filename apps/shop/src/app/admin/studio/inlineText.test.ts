@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyInlineText } from "./inlineText";
+import { applyInlineText, applyWordStyle } from "./inlineText";
 import { setPath } from "./studioModel";
 const schema = {
   sectionFields: () => [{key:"title",kind:"text"}, {key:"body",kind:"html"}],
@@ -49,5 +49,22 @@ describe("atomic preview text commits", () => {
     expect(applyInlineText(design,{kind:"copy",key:"footerNavHeading",value:"Explore"},schema).copy.footerNavHeading).toBe("Explore");
     expect(applyInlineText(design,{kind:"style",key:"announcementText",value:"New release"},schema).announcementText).toBe("New release");
     expect(applyInlineText(design,{kind:"style",key:"price",value:"0"},schema)).toBe(design);
+  });
+});
+
+describe("the look of words, from the bar above them", () => {
+  it("is kept beside the words, on the section or the card", () => {
+    const one = applyWordStyle(design, { sectionId: "s", key: "title", patch: { size: "L" } }, schema);
+    expect(one.heroPage.sections[0].settings.wordStyles).toEqual({ title: { size: "L" } });
+    const two = applyWordStyle(one, { sectionId: "s", blockId: "b", key: "title", patch: { bold: true } }, schema);
+    expect(two.heroPage.sections[0].settings.blocks[0].wordStyles).toEqual({ title: { bold: true } });
+    expect(two.heroPage.sections[0].settings.wordStyles).toEqual({ title: { size: "L" } });
+    const merged = applyWordStyle(two, { sectionId: "s", blockId: "b", key: "title", patch: { italic: true } }, schema);
+    expect(merged.heroPage.sections[0].settings.blocks[0].wordStyles).toEqual({ title: { bold: true, italic: true } });
+  });
+  it("ignores words, parts and shapes it doesn't know", () => {
+    expect(applyWordStyle(design, { sectionId: "s", key: "secret", patch: { size: "L" } }, schema)).toBe(design);
+    expect(applyWordStyle(design, { sectionId: "gone", key: "title", patch: { size: "L" } }, schema)).toBe(design);
+    expect(applyWordStyle(design, { sectionId: "s", key: "title", patch: null }, schema)).toBe(design);
   });
 });

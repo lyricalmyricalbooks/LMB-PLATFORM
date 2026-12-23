@@ -193,7 +193,7 @@ const ACTION_KEYS: Partial<Record<StudioActionId, ShortcutAction>> = {
 };
 
 const ACTIONS: { id: StudioActionId; title: string; keywords: string }[] = [
-  { id: "save", title: "Save draft", keywords: "keep store changes ctrl s save my work" },
+  { id: "save", title: "Save now", keywords: "save draft keep store changes ctrl s save my work" },
   { id: "publish", title: "Publish to the live shop", keywords: "go live release push shoppers make live put online save changes live customers see" },
   { id: "discard", title: "Discard draft", keywords: "throw away reset revert to live start over cancel changes" },
   { id: "history", title: "Version history", keywords: "restore previous older versions checkpoint save compare differences pin undo published go back" },

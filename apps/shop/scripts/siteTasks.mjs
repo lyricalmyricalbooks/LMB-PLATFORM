@@ -46,6 +46,8 @@ export const TASKS = [
   t("Center everything in the footer", "footer", ({ edits }) => edits.some((e) => e.act.to === "centred")),
   t("Take Track order out of the footer", "foot", ({ edits }) => edits.length === 1),
   t("On the product page, put the photos in a grid", ["photos"], ({ edits }) => edits.length === 1, { surface: "productPage" }),
+  t("On the product page, put the photo on the right", ["photos"], ({ edits }) => edits.length === 1 && edits[0].act.to === "right", { surface: "productPage" }),
+  t("Make it dark, and the footer deep red", ["colours", "look:footerBg"], ({ after }) => light(after.backgroundColor) < 90 && /^#[4-9a-f]/i.test(after.footerBg) && warmth(after.footerBg) > 40),
   t("Make the buttons outlined on every page", ["look:"], ({ after }) => after.buttonStyle === "outline"),
   t("A bit softer", "colours", ({ edits }) => edits.length === 1, { before: [{ asked: "Make it warmer", got: "Warm cream and clay (colours on every page). Waiting for the owner to keep it." }] }),
   t("Publish it", [], ({ site, edits }) => site.publish && !edits.length, { publish: true }),
