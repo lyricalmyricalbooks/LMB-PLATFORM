@@ -78,6 +78,13 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
     catch (err: any) { if (!quiet) setError(friendlyError(err, `check ${which}`)); }
     finally { if (!quiet) setBusy(false); }
   };
+  const choose = async (keep: boolean) => {
+    if (busy) return;
+    setBusy(true); setError("");
+    try { setCheck(await adminApi.customDomains(keep ? "keepOld" : "switchNow", name)); }
+    catch (err: any) { setError(friendlyError(err, "save that")); }
+    finally { setBusy(false); }
+  };
   const connect = async (which: string) => {
     if (busy) return;
     setBusy(true); setError("");
@@ -157,7 +164,7 @@ export function WebAddressFlow({ start, settings, finds, main, mainIsOwn, onClos
     </Step>
   );
   else body = <AddressPage {...common} name={name} check={check} view={view} busy={busy} isMain={name === main} takesOver={!mainIsOwn} picture={picture}
-    onLook={() => void look(name)} onByHand={() => setByHand(true)} onAllow={found === "allow" && byHand ? () => setByHand(false) : undefined} />;
+    onLook={() => void look(name)} onChoose={(keep) => void choose(keep)} onByHand={() => setByHand(true)} onAllow={found === "allow" && byHand ? () => setByHand(false) : undefined} />;
 
   const root = document.querySelector<HTMLElement>(".rp:not(.studio-editor)") ?? document.body;
   return createPortal(
@@ -309,8 +316,8 @@ function FindPage({ query, setQuery, onOwn, onPick, picture, ...common }: Common
 
 // ── An address on its way ──
 
-function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLook, onByHand, onAllow, ...common }: Common & {
-  name: string; check?: DomainCheck; view: DomainView; busy: boolean; isMain: boolean; takesOver: boolean; onLook: () => void; onByHand: () => void; onAllow?: () => void;
+function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLook, onChoose, onByHand, onAllow, ...common }: Common & {
+  name: string; check?: DomainCheck; view: DomainView; busy: boolean; isMain: boolean; takesOver: boolean; onLook: () => void; onChoose: (keep: boolean) => void; onByHand: () => void; onAllow?: () => void;
 }) {
   const seller = check?.seller || null;
   const guide = check?.guide;
@@ -321,6 +328,18 @@ function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLo
     : <Main busy={busy} onClick={onLook}>Look again now</Main>;
 
   if (view === "live") return <LivePage {...common} name={name} isMain={isMain} www={!!wwwPartnerOf(name) && check?.partner?.state === "live"} picture={picture} />;
+
+  if (view === "ask") return (
+    <Step {...common} title={`Is anyone using ${name} now?`} sub="Something opens there today. It could be your old website, or just a page the seller put up." side={picture(name, { soon: true, old: "Visitors see this" })}
+      foot={<span className="rp-wa-note">Your email stays as it is either way.</span>}>
+      <div className="rp-wa-card">
+        <Row icon={<Dot tone="mint"><Store size={20} aria-hidden /></Dot>} title="Yes, keep it open for now" note={`Your shop gets ready first, so nobody finds it closed. Two short visits${seller ? ` to ${seller}` : ""}.`}
+          end={<button type="button" className="rp-wa-pill" data-main disabled={busy} onClick={() => onChoose(true)}>Keep it<span className="rp-sr-only"> open for now</span></button>} />
+        <Row icon={<Dot tone="sky"><Globe size={20} aria-hidden /></Dot>} title="No, switch right away" note="One visit. The address may not open for a few hours."
+          end={<button type="button" className="rp-wa-pill" disabled={busy} onClick={() => onChoose(false)}>Switch<span className="rp-sr-only"> right away</span></button>} />
+      </div>
+    </Step>
+  );
 
   if (view === "allow") return (
     <Step {...common} title={seller ? `${seller} looks after your address` : "One press and it's connected"} sub="Sign in there, say yes, and you come straight back." side={picture(name, { soon: true })}
@@ -338,12 +357,15 @@ function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLo
 
   if (view === "hand" && guide) return (
     <Step {...common} onBack={onAllow} title={handTitle(check!)}
-      sub={check!.soldBy ? `You bought it at ${check!.soldBy}, but ${seller || "another company"} looks after it now, so the lines go there. We tick each one off as it arrives.` : "We tick each line off as it arrives."}
-      side={<>{picture(name, { soon: true })}<Notes /></>}
+      sub={check!.move === "prepare" ? "Your old website stays open. These lines prove the address is yours, so we can make the padlock first."
+        : check!.move === "switch" ? "The padlock is ready, so visitors go straight from your old website to your shop."
+        : check!.soldBy ? `You bought it at ${check!.soldBy}, but ${seller || "another company"} looks after it now, so the lines go there. We tick each one off as it arrives.` : "We tick each line off as it arrives."}
+      side={<>{picture(name, { soon: true, ...(check!.move ? { old: check!.move === "prepare" ? "Stays open" : "Open until you switch" } : {}) })}<Notes move={check!.move} /></>}
       foot={<>{openSeller}{share}</>}>
       <Lines lines={guide.lines} />
       <details className="rp-wa-how"><summary>{seller ? `Where to find this at ${seller}` : "Where to find this"}</summary><ol>{guide.steps.map((s, i) => <li key={i}>{s}</li>)}</ol></details>
-      <div className="rp-wa-phone"><Notes /></div>
+      {check!.move === "prepare" && <button type="button" className="rp-wa-link" disabled={busy} onClick={() => onChoose(false)}>Switch right away instead</button>}
+      <div className="rp-wa-phone"><Notes move={check!.move} /></div>
     </Step>
   );
 
@@ -383,6 +405,17 @@ function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLo
     </Step>
   );
 
+  if (check?.move === "making" || check?.move === "prepare") return (
+    <Step {...common} title={check.move === "making" ? "Getting your two lines ready" : "Making your padlock now"} sub={check.move === "making" ? "This takes a few minutes. The page moves on by itself." : "Usually a few hours. You can close this. We'll email you when it's time to switch."}
+      side={picture(name, { soon: true, old: "Stays open" })} foot={<><Main onClick={common.onClose}>Done</Main><button type="button" className="rp-wa-link" disabled={busy} onClick={() => onChoose(false)}>Switch right away instead</button></>}>
+      <div className="rp-wa-card">
+        <Row icon={<Dot tone="mint"><Check size={20} aria-hidden /></Dot>} title="Your old website is still open" note="Visitors notice nothing." />
+        <Row icon={<Dot tone="sky"><Clock size={20} aria-hidden /></Dot>} title="Making the padlock" note="So your shop is secure from its first visitor." />
+        <Row icon={<Dot tone="plain"><Store size={20} aria-hidden /></Dot>} title="You switch when you like" note="One more short visit, and your shop opens here." />
+      </div>
+    </Step>
+  );
+
   const securing = check?.state === "securing" || view === "wait";
   return (
     <Step {...common} title={securing ? "Connected. Adding the padlock now" : `Getting ${name} ready`} sub={securing ? "Usually a few hours, a day at most. You can close this. We'll email you." : "This takes a moment."}
@@ -397,11 +430,11 @@ function AddressPage({ name, check, view, busy, isMain, takesOver, picture, onLo
 }
 
 /** What to know while adding lines: beside them on a computer, under them on a phone. */
-const Notes = () => (
+const Notes = ({ move }: { move?: DomainCheck["move"] }) => (
   <ul className="rp-wa-notes">
     <li>We keep looking by ourselves. Most lines show within the hour.</li>
     <li>Leave any mail lines alone, so your email keeps working.</li>
-    <li>Any old website stops showing here once the lines are in.</li>
+    <li>{move === "prepare" ? "Leave the old website's lines too. They go last." : move === "switch" ? "Finish the old website's last orders first." : "Any old website stops showing here once the lines are in."}</li>
   </ul>
 );
 

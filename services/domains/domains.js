@@ -86,6 +86,7 @@ import { serviceKeyMatches } from "../email/http.js";
 import { allowLink, fitTemplate, hostInZone, normalRecord, PURPOSES } from "./domainConnect.js";
 import { guideFor, whereToChange, zoneGuess } from "./sellers.js";
 import { lineReport } from "./lineReport.js";
+import { asksAboutOldSite, BOUGHT_GRACE_MS, needsOf, padlockHost, prepareLines, prepareRecords, readyToSwitch, reminderDue } from "./moving.js";
 import { searchNames } from "./nameSearch.js";
 import { profileScript } from "../../profile/profile.js";
 import { domainOrigins, domainProblem, mainAddress, MAX_DOMAINS, normalDomain, ownAddress, siteUrlOf, withExtraOrigins, withSiteUrl } from "./names.js";
@@ -101,6 +102,7 @@ export class DomainError extends Error {
   }
 }
 
+const PADLOCK_MADE = ["CERT_ACTIVE", "CERT_EXPIRING_SOON", "CERT_PROPAGATING"];
 const RECORD_ACTIONS = { ADD: "add", REMOVE: "remove" };
 
 /** Where an address stands, in the press's terms, from Firebase Hosting's CustomDomain. */
@@ -135,6 +137,10 @@ export const DOMAIN_LIVE_EMAIL = "domain-live";
 export const FREE_ADDRESS_LIVE_EMAIL = "free-address-live";
 export const DOMAIN_EXPIRING_EMAIL = "domain-expiring";
 export const DOMAIN_NOT_POINTING_EMAIL = "domain-not-pointing";
+/** Reminders for an address left halfway, a name just bought, and a switch that is ready (moving.js). */
+export const DOMAIN_UNFINISHED_EMAIL = "domain-unfinished";
+export const DOMAIN_BOUGHT_EMAIL = "domain-bought";
+export const DOMAIN_SWITCH_EMAIL = "domain-ready-to-switch";
 const DAY = 86_400_000;
 /** How often a live address is watched. */
 export const WATCH_EVERY_MS = DAY;
@@ -339,7 +345,9 @@ export function createDomainService({
         console.error(`Adding ${name} again for ${shopId} failed:`, err?.message || err);
       }
     }
-    const { state, records } = domainState(found);
+    const seenNow = domainState(found);
+    const state = seenNow.state;
+    let records = seenNow.records;
     const fields = {};
     // Sign-in from the address: when it starts opening the shop, and again on the daily watch.
     if (state === "live" && !entry.redirectTo && (entry.state !== "live" || watching.has(`${shopId}/${name}`))) {
@@ -422,8 +430,16 @@ export function createDomainService({
     if (extraChanged) fields.extraRecords = extra;
     // What shows from outside right now, line by line, so the press sees which lines are in and what is in the way.
     let report = null;
+    // Keeping the old website open: the address itself waits until the padlock is ready, and then never goes back.
+    const keeps = entry.keepOldSite === true && state === "waiting_dns" && !entry.brokeAt;
+    const preparing = keeps && !entry.switchReadyAt && !readyToSwitch(found);
+    if (keeps && !preparing && !entry.switchReadyAt) {
+      fields.switchReadyAt = iso();
+      await logChange(shopId, `domain-switch-ready-${name}-${iso()}`, { kind: "domains.switch-ready", domain: name });
+    }
+    if (preparing) records = prepareRecords(found, records);
     if (!entry.free) {
-      report = await lookAt(entry, state, records);
+      report = await lookAt(entry, state, records, preparing);
       if (report && !sameLines(report.keep, entry.lines ?? [])) fields.lines = report.keep;
     }
     // The www address (or the one without www) that sends visitors on to this one is part of the same job for the
@@ -432,16 +448,29 @@ export function createDomainService({
     let partner = null;
     if (mate) {
       try {
-        const seen = domainState(await hosting.getDomain(projectOf(row), mate.name));
+        const mateFound = await hosting.getDomain(projectOf(row), mate.name);
+        const seen = domainState(mateFound);
+        if (preparing && seen.state === "waiting_dns") seen.records = prepareRecords(mateFound, seen.records);
         partner = { name: mate.name, state: seen.state, lines: [], trouble: [] };
         if (seen.state !== "live") {
-          const mateReport = await lookAt(mate, seen.state, seen.records);
+          const mateReport = await lookAt(mate, seen.state, seen.records, preparing);
           partner.lines = mateReport ? mateReport.lines : seen.records;
           partner.trouble = mateReport?.trouble ?? [];
         }
       } catch (err) { console.error(`Checking ${mate.name} along with ${name} failed:`, err?.message || err); }
     }
     const view = connectView(shopId, { ...entry, ...fields }, state, records, report, partner);
+    if (state === "waiting_dns" && !entry.free && !entry.redirectTo) {
+      if (keeps) {
+        // The padlock's proof line can take Google a few minutes to make: one trip to the seller, not two.
+        const padlock = [...records, ...(report?.lines ?? [])].some((l) => l.host === padlockHost(name));
+        view.answer.move = !preparing ? "switch" : padlock || PADLOCK_MADE.includes(found?.cert?.state) ? "prepare" : "making";
+      } else if (entry.keepOldSite === undefined && !entry.brokeAt && asksAboutOldSite(report)) view.answer.move = "ask";
+    }
+    if (!entry.free && !entry.redirectTo) {
+      const needs = view.answer.move === "making" ? { kind: "us", left: 0 } : needsOf({ state, answer: view.answer });
+      if (!isDeepStrictEqual(needs, entry.needs ?? null)) fields.needs = needs;
+    }
     if (view.link && !sameLines(view.link, entry.connect?.link ?? null)) fields.connect = { ...entry.connect, link: view.link };
     // An address brought in setup becomes the main one once it is live (unless the press already chose another).
     const promote = state === "live" && entry.mainWhenLive === true;
@@ -486,10 +515,14 @@ export function createDomainService({
   }
 
   /** The address's lines as they show from outside against what Google asks for, or null when that can't be read. */
-  async function lookAt(entry, state, records) {
+  async function lookAt(entry, state, records, preparing = false) {
     if (!publicLines?.look || !["waiting_dns", "securing", "conflict"].includes(state)) return null;
     try {
       const seen = await publicLines.look(entry.name, { zone: entry.connect?.zone ?? zoneGuess(entry.name) });
+      if (preparing) {
+        const padlock = await publicLines.look(padlockHost(entry.name));
+        return lineReport({ name: entry.name, seller: entry.connect?.seller ?? null, ...prepareLines(entry.name, records, entry.lines ?? [], seen, padlock) });
+      }
       return lineReport({ name: entry.name, asked: records, before: entry.lines ?? [], seen, seller: entry.connect?.seller ?? null });
     } catch (err) {
       console.error(`Looking at ${entry.name} from outside failed:`, err?.message || err);
@@ -958,8 +991,11 @@ export function createDomainService({
       if (!row?.shopId || row.status === "abandoned" || (sharedOnly && row.shared !== true)) continue;
       // A name the press said it would buy: looked for until it exists, or for a month.
       const wanted = row.wantedDomain;
-      if (registries && wanted?.name && !wanted.boughtAt && now() - Date.parse(wanted.at) < WANTED_FOR_MS) {
-        try { await lookForWanted(row.shopId, wanted); } catch (err) { console.error(`Looking for ${wanted.name} failed:`, err?.message || err); }
+      if (registries && wanted?.name && now() - Date.parse(wanted.at) < WANTED_FOR_MS) {
+        try {
+          if (!wanted.boughtAt) await lookForWanted(row.shopId, wanted);
+          else if (!wanted.emailedAt && email && row.ownerEmail && now() - Date.parse(wanted.boughtAt) >= BOUGHT_GRACE_MS) await tellBought(row, wanted);
+        } catch (err) { console.error(`Looking for ${wanted.name} failed:`, err?.message || err); }
       }
       for (const d of domainsOf(row)) {
         const waiting = d.state !== "live" || (email && row.ownerEmail && (d.connect || (d.free && !d.former)) && !d.liveEmailedAt) || EXTRA_PURPOSES.some((p) => d.extraRecords?.[p] && !d.extraRecords[p].appliedAt);
@@ -968,6 +1004,7 @@ export function createDomainService({
         try {
           const found = watchDue ? await watch(row.shopId, d.name) : await check(row.shopId, d.name);
           results.push({ shopId: row.shopId, domain: d.name, state: found.state });
+          if (found.state !== "live") await remind(row.shopId, d.name);
         } catch (err) {
           results.push({ shopId: row.shopId, domain: d.name, state: "failed", detail: err?.message || String(err) });
         }
@@ -1016,6 +1053,54 @@ export function createDomainService({
     await logChange(shopId, `domain-bought-${wanted.name}`, { kind: "domains.bought", domain: wanted.name });
     return true;
   }
+  const settingsLink = (row) => `https://${ownAddress(row)}/admin#settings/general/address`;
+  async function tellBought(row, wanted) {
+    await email.sendPlatform({
+      kind: DOMAIN_BOUGHT_EMAIL, to: row.ownerEmail, shopId: row.shopId, idempotencyKey: `${DOMAIN_BOUGHT_EMAIL}-${row.shopId}-${wanted.name}`,
+      data: { pressName: row.pressName || row.shopId, domain: wanted.name, link: settingsLink(row) },
+    });
+    const fresh = (await rowOf(row.shopId)).wantedDomain;
+    if (fresh?.name === wanted.name) await registry.updateShop(row.shopId, { wantedDomain: { ...fresh, emailedAt: iso() } });
+    await logChange(row.shopId, `domain-bought-emailed-${wanted.name}`, { kind: "domains.bought-emailed", domain: wanted.name });
+  }
+  /**
+   * The emails for an address left halfway, sent only by the sweep: once when a move with no gap is ready to switch, and
+   * a reminder a day and a week in while something is the owner's to do.
+   */
+  async function remind(shopId, name) {
+    const row = await rowOf(shopId);
+    const entry = domainsOf(row).find((d) => d.name === name);
+    if (!entry || !email || !row.ownerEmail) return;
+    const about = { pressName: row.pressName || shopId, domain: name, seller: entry.connect?.seller ?? null, own: ownAddress(row), link: settingsLink(row) };
+    if (entry.switchReadyAt && !entry.switchEmailedAt) {
+      await email.sendPlatform({ kind: DOMAIN_SWITCH_EMAIL, to: row.ownerEmail, shopId, idempotencyKey: `${DOMAIN_SWITCH_EMAIL}-${shopId}-${name}-${entry.switchReadyAt}`, data: about });
+      await saveEntry(shopId, name, { switchEmailedAt: iso() });
+      await logChange(shopId, `domain-switch-emailed-${name}-${entry.switchReadyAt}`, { kind: "domains.switch-emailed", domain: name });
+      return;
+    }
+    const due = reminderDue(entry, now());
+    if (!due) return;
+    await email.sendPlatform({
+      kind: DOMAIN_UNFINISHED_EMAIL, to: row.ownerEmail, shopId, idempotencyKey: `${DOMAIN_UNFINISHED_EMAIL}-${shopId}-${name}-${due.from}-${due.day}`,
+      data: { ...about, needs: entry.needs.kind, left: entry.needs.left, last: due.day === 7 },
+    });
+    await saveEntry(shopId, name, { reminded: { for: due.from, sent: { ...due.sent, [due.day]: iso() } } });
+    await logChange(shopId, `domain-reminded-${name}-${due.from}-${due.day}`, { kind: "domains.reminded", domain: name, day: due.day });
+  }
+
+  /** The owner's answer about the website at the address now: keep it open until ours is ready, or switch right away. */
+  async function keepOldSite(shopId, domain, keep) {
+    const name = normalDomain(domain);
+    const row = await rowOf(shopId);
+    const entry = domainsOf(row).find((d) => d.name === name);
+    if (!entry || entry.free || entry.redirectTo) throw new DomainError(404, "unknown_domain", "That address isn't connected to this shop.");
+    if (entry.keepOldSite !== keep) {
+      await saveEntry(shopId, name, { keepOldSite: keep });
+      await logChange(shopId, `domain-old-site-${name}-${iso()}`, { kind: keep ? "domains.keeps-old-site" : "domains.switches-now", domain: name });
+    }
+    return check(shopId, name);
+  }
+
   async function stopWatching(shopId) {
     if ((await rowOf(shopId)).wantedDomain) await registry.updateShop(shopId, { wantedDomain: null });
     return list(shopId);
@@ -1043,6 +1128,9 @@ export function createDomainService({
     "domains.find": async (shopId, args) => (await needOwnDomains(shopId), find(shopId, args.query)),
     "domains.watchFor": async (shopId, args) => (await needOwnDomains(shopId), watchFor(shopId, args.domain)),
     "domains.stopWatching": (shopId) => stopWatching(shopId),
+    // The website at the address now stays open until the padlock is ready, or goes as soon as the lines are in.
+    "domains.keepOld": (shopId, args) => keepOldSite(shopId, args.domain, true),
+    "domains.switchNow": (shopId, args) => keepOldSite(shopId, args.domain, false),
     // A new name for the shop's free address (Settings › General); the one before keeps working.
     "domains.renameFree": (shopId, args) => renameFreeAddress(shopId, args.name),
   };
@@ -1063,6 +1151,7 @@ export function createDomainService({
     applyRecords,
     removeRecords,
     removeDomain,
+    keepOldSite,
     allowed,
     checkAll,
 

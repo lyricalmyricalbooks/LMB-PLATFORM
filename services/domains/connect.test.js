@@ -90,7 +90,7 @@ test("the template: fixed places to go, no whole line left to a variable, and on
   assert.deepEqual(fitTemplate(both, "mothpress.example"), { groups: ["shop", "shop-owner", "www-alias", "www-owner"], vars: { site: "moth-press" } });
   assert.equal(fitTemplate([at("A", "@", "6.6.6.6")], "mothpress.example"), null, "an address that isn't our hosting");
   assert.equal(fitTemplate([at("TXT", "@", "hosting-site=a"), at("TXT", "www", "hosting-site=b")], "mothpress.example"), null, "one variable, two values");
-  assert.equal(fitTemplate([at("A", "www", "199.36.158.100"), at("CNAME", "www", "a.web.app")], "mothpress.example"), null, "an alias beside an address");
+  assert.equal(fitTemplate([at("A", "www", "199.36.158.100"), at("CNAME", "www", "moth-press.web.app")], "mothpress.example"), null, "an alias beside an address");
   assert.equal(fitTemplate([at("MX", "send", "mail.example")], "mothpress.example"), null);
 });
 

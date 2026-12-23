@@ -80,6 +80,7 @@ Answers are `{ status, body }`; a refusal is `{ error: { code, message } }` with
 | `domains.find` | `{ query }` | `{ query, names: [{ name, state, yearly, currency, note }] }` | `not_available` 409, `too_many` 429 |
 | `domains.watchFor` | `{ domain }` | `{ name, bought }` | `bad_domain` 400 |
 | `domains.stopWatching` | none | the list | |
+| `domains.keepOld`, `domains.switchNow` | `{ domain }` | the check | `unknown_domain` 404 |
 | `domains.makeMain` | `{ domain }` (empty or the web.app name: back to it) | the list, plus `paymentDomain` | `unknown_domain` 404, `not_live` 409 |
 | `domains.remove` | `{ domain }` | the list, plus `removed` | `own_address` 400, `unknown_domain` 404, `is_main` 409 |
 
@@ -142,6 +143,23 @@ to switch it on (Julian's yes first: the list is public).
   and the signed Allow link (`allowLink`). `config.js`: the `DOMAIN_CONNECT_*` settings. `sellers.js`: the public seller
   lookup (`sellerLookupClient`), the lines-seen-from-outside check (`publicLinesClient`) and the guide per seller.
 - `fakes.js`: the pretend Hosting, deploy, settings files, profile files, seller lookup, outside view and platform email.
+
+- `moving.js`: a move with no gap (`prepareRecords`, `readyToSwitch`), what an address waits for (`needsOf`, saved as the
+  entry's `needs`) and when a reminder is due (`reminderDue`).
+
+## A website open at the address now
+
+When something shows at the address and none of our address lines are in, the check answers `move: "ask"`. `keepOld` saves
+`keepOldSite: true`: the owner is given only the ownership line and the padlock's proof (`move: "prepare"`, or `"making"`
+until Google has made it), and once Google holds the address and has the padlock, `switchReadyAt` is saved for good and the
+usual lines show (`move: "switch"`). `switchNow` goes straight to the usual lines. An alias can't carry a text line, so www
+only gets the padlock's. The proof line changes after 7 days unused; the check always shows Google's current one.
+
+## Emails the sweep sends
+
+`domain-ready-to-switch` once; `domain-unfinished` one and seven days after the owner started (or their switch was ready),
+only while `needs` is theirs to do and never after 14 days; `domain-bought` once, an hour after a wanted name has an owner.
+The control room's Web addresses page lists the same addresses with why and for how long (`control-room/domainsFleet.js`).
 
 ## Not yet
 

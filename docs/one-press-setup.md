@@ -13,7 +13,7 @@ Checked on 23 December 2026 against the Templates repository's README and Cloudf
 3. **List the template.** A pull request to `Domain-Connect/Templates` with that one file, their form filled in, and a test
    link from their online editor. Run `dc-template-linter -merge-or-fail` first: ours passes, and those are merged fast.
    GoDaddy and IONOS read the list by themselves.
-4. **Write to Cloudflare** at `domain-connect@cloudflare.com`: the link to the file, `_dck1.colophon.example`, an SVG
+4. **Write to Cloudflare** (the address is on their "Domain Connect" page for providers): the link to the file, `_dck1.colophon.example`, an SVG
    logo, and "DNS only" for the address lines, so the padlock can be added.
 5. **Try it on a test shop** with a real address at each company before real shops see it. Nothing else to switch on: the
    button shows by itself once a company has the template.

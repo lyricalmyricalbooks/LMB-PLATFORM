@@ -153,7 +153,7 @@ describe("connecting an address the owner has", () => {
     await act(async () => { flow()!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     await settle();
     expect(api.customDomains).toHaveBeenCalledWith("connect", OWN);
-    expect(title()).toBe("Add two lines at Namecheap");
+    expect(title()).toBe("Add one line at Namecheap");
     expect(flow()!.textContent).toContain("You bought it at GoDaddy, but Namecheap looks after it now");
     const lines = [...flow()!.querySelectorAll("[data-guide-line]")];
     expect(lines.map((l) => /Found|Not yet/.exec(l.textContent!)![0])).toEqual(["Found", "Not yet"]);
@@ -184,7 +184,7 @@ describe("connecting an address the owner has", () => {
     expect(flow()!.querySelector<HTMLAnchorElement>("[data-allow]")!.textContent).toBe("Connect with GoDaddy");
     expect(flow()!.textContent).toContain("It replaces any old website there");
     await press(button("Do it by hand"));
-    expect(title()).toContain("Add two lines");
+    expect(title()).toContain("Add one line");
     await press(button("Back"));
     expect(flow()!.querySelector("[data-allow]")).toBeTruthy();
   });
