@@ -261,14 +261,13 @@ with **I've moved it by hand** ticked: the steps are in `accounts/README.md`, "R
 
 ## Emergency payments (`emergencyPayments.js`, plan 8.5)
 
-`POST /api/control/payments` `{ shopId | all: true, to: "own" | "square" | "platform", reason }`. Off unless used.
+`POST /api/control/payments` `{ shopId | all: true, to: "own" | "platform", reason }`. Off unless used.
 
 - **own**: the shop takes cards with the press's own Stripe keys (`SHOP_PAYMENT_MODE="own"`, the shop's own-key
   path; the admin then shows the key fields under Settings › Payments).
-- **square**: cards through Square on the platform (the press connects Square from the same page).
 - **platform**: back to how it was before, from what the move saved (`paymentsEmergency.before`).
 
-Each move logs, saves `paymentsEmergency` on the registry row (and `payments` for Square, which the payment service
+Each move logs, saves `paymentsEmergency` on the registry row (which the payment service
 routes by), rewrites the shop's server settings file and deploys its server code again at its release, writes the
 profile's `payments` and deploys its pages again, then emails the press (`payments-moved`) with what to do. Running it
 again finishes a move that stopped half-way and sends no second email. Every live shop at once skips a stockroom alone

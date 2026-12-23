@@ -25,7 +25,7 @@ export function pricingPage(tools) {
   const questions = [
     [t("What is running cost?", "Que sont les frais d’utilisation?"), t("Storage, visits, emails and backups for your shop that month. We pass it on at the price we pay.", "Le stockage, les visites, les courriels et les sauvegardes de votre boutique ce mois-là. Nous vous les facturons au prix que nous payons.")],
     [t("Can a bill surprise me?", "Puis-je avoir une mauvaise surprise?"), t(`We email you when a month looks set to pass ${alert}. You can change that number.`, `Nous vous écrivons quand un mois risque de dépasser ${alert}. Vous pouvez changer ce montant.`)],
-    [t("Do you take part of my sales?", "Prenez-vous une part de mes ventes?"), t("No. Stripe or Square take their own card fee from each sale.", "Non. Stripe ou Square prélèvent leurs propres frais de carte sur chaque vente.")],
+    [t("Do you take part of my sales?", "Prenez-vous une part de mes ventes?"), t("No. Stripe takes its own card fee from each sale.", "Non. Stripe prélève ses propres frais de carte sur chaque vente.")],
     ...(helper ? [[t("What does the Helper cost?", "Combien coûte l’Assistant?"), helperCost(tools)]] : []),
     [t("Which currency?", "Quelle devise?"), t("Canadian dollars in Canada, US dollars in the United States. These examples are Canadian, before tax.", "En dollars canadiens au Canada et en dollars américains aux États-Unis. Ces exemples sont en dollars canadiens, avant taxes.")],
     [t("What happens after the free days?", "Et après les jours gratuits?"), t("Add a card to keep your shop open. If you don’t, it pauses and nothing is charged.", "Ajoutez une carte pour garder votre boutique ouverte. Sinon, elle est mise en pause et rien n’est facturé.")],
