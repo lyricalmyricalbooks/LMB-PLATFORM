@@ -176,7 +176,7 @@ export function GoogleHub({ status }: { status: GoogleStatus }) {
         {services.included.map((s) => (
           <ServiceCard key={s.id} view={s} w={w}
             action={s.canRetry ? <SecondaryButton size="sm" disabled={retrying !== null} onClick={() => tryAgain(s.id)}>{retrying === s.id ? "Trying…" : "Try again"}</SecondaryButton> : null}
-            after={s.id === "merchantCenter" && s.state === "done" ? <ShoppingProblemsList /> : null} />
+            after={s.id === "merchantCenter" && s.state === "done" ? <><ShoppingProblemsList /><a className="gg-link" href="#settings/google/near">In stock near you</a></> : null} />
         ))}
       </div>
 

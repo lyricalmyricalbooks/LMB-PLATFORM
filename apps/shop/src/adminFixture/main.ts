@@ -1827,6 +1827,25 @@ if (gstate) {
   googleConnectApi.turnOff = async (extras: any) => { calls.push(["turnOff", extras]); return status; };
   googleConnectApi.shoppingProblems = async () => ({ available: true, problems: gstate === "trouble" ? [{ offerId: "b3", title: "Night Songs", issues: [{ severity: "DISAPPROVED", description: "The photo has a border.", resolution: "Upload a photo without one." }] }] : [] });
   googleConnectApi.sendStockSheet = async () => ({ available: true, url: "https://docs.google.com/spreadsheets/d/example/edit", rows: 24 });
+  // In stock near you (?page=settings/google/near&gstate=connected): `&shelf=asked` waits for the listing, `=checking` for
+  // Google's check, `=done` all finished, `=down` Google not answering; without it, not switched on yet.
+  const shelfAt = new URLSearchParams(location.search).get("shelf");
+  googleConnectApi.shelf = async (on, codeDone) => {
+    calls.push(["shelf", on, codeDone]);
+    if (shelfAt === "down") throw new Error("down");
+    const linked = shelfAt === "checking" || shelfAt === "done";
+    return { available: true, file: on, maps: linked ? "linked" : "asked", check: shelfAt === "done" ? "done" : linked ? "checking" : "waiting", problem: "" };
+  };
+  if (new URLSearchParams(location.search).get("page") === "settings/google/near") {
+    const api = adminApi as any;
+    const read = api.getSettings;
+    let shelf: any = shelfAt ? { on: true, code: "MOTH-PRESS-1", codeDone: shelfAt === "checking" || shelfAt === "done", locationId: "front" } : undefined;
+    const spots = new URLSearchParams(location.search).get("counter") === "none" ? [] : [{ id: "front", enabled: true, name: "Moth Press counter", price: 0, address: { street: "12 Example Street", city: "Toronto", state: "ON", zip: "M5V 1A1", country: "CA" }, hours: "Tue to Sat, 11 to 6" }];
+    api.getSettings = async () => ({ ...(await read()), localFulfillment: { enabled: true, pickupLocations: spots, deliveryZones: [] }, shelf });
+    const listed = api.getAllBooks;
+    if (new URLSearchParams(location.search).get("stock") !== "none") api.getAllBooks = async (o: any) => (await listed(o)).map((b: any, i: number) => ({ ...b, trackInventory: true, stockLevel: i === 3 ? 0 : 12 - i, photos: [{ url: `https://photos.example/cover-${i + 1}.jpg` }] }));
+    api.setShelf = async (s: any) => { calls.push(["setShelf", s]); return (shelf = { ...s }); };
+  }
   // A pasted Google Sheet link (plan 23.42): two tabs of books; under ?gstate=trouble reading isn't allowed yet.
   googleConnectApi.readSheet = async (args: any) => {
     calls.push(["readSheet", args]);

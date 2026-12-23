@@ -52,6 +52,14 @@ describe("Connect Google in the admin", () => {
     expect(calls.map((c) => [c.op, c.args])).toEqual([["google.turnOff", { extras: ["calendar"] }]]);
   });
 
+  test("in stock near you is switched on and off as this shop, and needs a plain yes or no", async () => {
+    const { run, calls } = make();
+    await run({ step: "shelf", on: true, codeDone: true });
+    await run({ step: "shelf", on: false });
+    expect((await run({ step: "shelf" })).statusCode).toBe(400);
+    expect(calls.map((c) => [c.op, c.args])).toEqual([["google.shelf", { do: "on", codeDone: true }], ["google.shelf", { do: "off", codeDone: false }]]);
+  });
+
   test("the books Google Shopping turned down are asked for as this shop", async () => {
     const { run, calls } = make();
     await run({ step: "productProblems" });
