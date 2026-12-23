@@ -17,6 +17,8 @@ import { MemoryStockroom } from "../app/admin/stockroom/stockroomMemory";
 import { createStockroomWriter, stockroomWriteApi } from "../app/admin/stockroom/stockroomWrite";
 import { recomputeAfters } from "@stockroom/recompute-afters.js";
 import { stockistReceiptApi } from "../app/admin/stockroom/stockistReceipt"; // stockist-pay
+import { makerPagesApi } from "../app/admin/stockroom/makerPagesApi";
+import { makerKey } from "../app/admin/stockroom/makerView";
 import { qrCodesStore } from "../app/admin/stockroom/qrCodesStore";
 import { sheetsStore } from "../app/admin/stockroom/sheetsStore";
 import { customerGroupsStore } from "../app/admin/customerGroupsStore";
@@ -1112,6 +1114,14 @@ if (/page=stockroom(\/|%2F)(tax[a-z]+|expenses|intel|books|reconcile|receipts|ar
     },
   });
 }
+// Each maker's private page (Shares and royalties): one open, the other not; kept while the page is open.
+{
+  let open = [{ key: "ada example", url: "https://shop.example/track?maker=0123456789abcdef0123456789abcdef0123456789abcdef", payday: "2027-01-15" }];
+  makerPagesApi.list = async () => open;
+  makerPagesApi.open = async (name) => { const page = { key: makerKey(name), url: `https://shop.example/track?maker=${"ab".repeat(24)}`, payday: "" }; open = [...open.filter((p) => p.key !== page.key), page]; return page; };
+  makerPagesApi.payday = async (name, payday) => { open = open.map((p) => (p.key === makerKey(name) ? { ...p, payday } : p)); };
+  makerPagesApi.close = async (name) => { open = open.filter((p) => p.key !== makerKey(name)); };
+}
 // --- end of the stockroom money pages block ---
 // ── Stockroom › Stock and sales fixture (only for ?page=stockroom/dashboard): four items, one with a stale saved count,
 // a voided sale, a store holding copies, a write-off and a held artist payment; one sold out.
@@ -2102,6 +2112,18 @@ if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
   api.getSettings = async () => ({ info: { name: "Moth Press" }, design: { primaryColor: "#f2b632", backgroundColor: "#1a2048", surfaceColor: "#232a5c", textColor: "#f6f1e4" }, referrals });
   api.setReferrals = async (p: any) => (referrals = { on: p.on, friendReward: p.friendReward, referrerCreditCents: p.rewardCents });
   api.getFriendOrders = async () => (friends ? [] : [38, 24.5, 31, 45, 22, 27, 26.5].map((total, i) => ({ id: `f${i}`, total, paymentStatus: "paid", referralReward: { minor: 500 } })));
+}
+// Marketing › Bring people back: both on with some results (`?back=off`: nothing switched on, `?back=address`: on, but no
+// postal address, `?back=error`: the settings can't be read).
+if (new URLSearchParams(location.search).get("page") === "bring-people-back") {
+  const back = new URLSearchParams(location.search).get("back");
+  const api = adminApi as any;
+  let notes: any = back === "off" ? {} : { first_hello: { enabled: true, delayDays: 2, subject: "Thank you for your first order, {{customer_name}}", body: "We are two people and a press in a garage. Rosa drew the tides by hand, one for each month.\n\n{{items_table}}", buttonText: "See how it was made" }, missed_you: { enabled: true, afterDays: 90 } };
+  const readSettings = api.getSettings;
+  api.getSettings = async () => ({ ...(await readSettings()), ...(back === "address" ? { location: {} } : { location: { street: "12 Harbour Street", city: "Halifax", country: "CA" } }) });
+  api.getNotificationSettings = async () => { if (back === "error") throw new Error("offline"); return notes; };
+  api.setBringBack = async (c: any) => { notes = { ...notes, first_hello: { ...notes.first_hello, ...c.first_hello }, missed_you: { ...notes.missed_you, ...c.missed_you } }; };
+  api.getBringBackFigures = async () => (back === "off" ? { hello: { sent: 0, back: 0 }, missed: { sent: 0, back: 0, people: 31 } } : { hello: { sent: 18, back: 4 }, missed: { sent: 0, back: 0, people: 31 } });
 }
 if (new URLSearchParams(location.search).get("page") === "search-check") {
   // Marketing › Search (search helpers plan): a shop with the usual gaps (a product with a one-line description, photos

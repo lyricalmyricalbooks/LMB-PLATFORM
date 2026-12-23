@@ -7,7 +7,7 @@
 // "the stockroom isn't set up in this shop".
 // The Admin SDK bypasses the stockroom's rules, so this file is the only code that may touch that database, and it
 // touches only the link's own documents (plus a read of the book list, reduced to safe fields by
-// projectInventoryCatalog, and, for the fair day email, a read of the sales records of books that changed today, and, for a helper's card payment, a read of the Fair till's menu). The shop's own data stays in the (default) database; this file never opens it.
+// projectInventoryCatalog, and, for the fair day email, a read of the sales records of books that changed today, and, for a helper's card payment, a read of the Fair till's menu, and, for a maker's private page, a read of that maker's own books). The shop's own data stays in the (default) database; this file never opens it.
 const admin = require("./adminSdk")(require("firebase-admin"));
 const { getFirestore } = require("firebase-admin/firestore");
 const { projectInventoryCatalog } = require("./inventoryLink");
@@ -233,6 +233,34 @@ async function readBooksSoldSince(sinceMs, { db = inventoryDb() } = {}) {
   return out;
 }
 
+/** A maker's page (makerPages.js): the whole book list with its shares, read-only; never sent to a page as it is. */
+async function readMakerCatalogue({ db = inventoryDb() } = {}) {
+  const snap = await db.collection("settings").doc("catalog").get();
+  const saved = snap.exists ? JSON.parse(String(snap.get("data") || "{}")) : {};
+  return Object.entries(saved || {}).filter(([id, book]) => !id.startsWith("_") && book && typeof book === "object")
+    .map(([id, book]) => ({ ...book, id: String(book.id || id) }));
+}
+
+/**
+ * The same page: every record of these books ({ states, missing }), read-only. A book with none saved here is new, or
+ * still in the stockroom's older store: only a book marked as moved here counts as empty, the rest are `missing`.
+ */
+async function readMakerRecords(ids, { db = inventoryDb() } = {}) {
+  const { stateFromParts } = require("./makerRules");
+  const flagsSnap = await db.collection("settings").doc("modeFlags").get();
+  const flags = flagsSnap.exists ? flagsSnap.data() : {};
+  const states = {};
+  const missing = [];
+  await Promise.all(ids.map(async (id) => {
+    const raw = {};
+    (await db.collection("books").doc(id).collection("data").get()).docs.forEach((d) => { raw[d.id] = d.data().data; });
+    const state = stateFromParts(raw);
+    if (state) states[id] = state;
+    else if (flags.fs_mode_global !== true && flags[`fs_mode_${id}`] !== true) missing.push(id);
+  }));
+  return { states, missing };
+}
+
 /**
  * The Fair till's menu for helpers (fairTill/menu: each book's id, title, price, currency, copies) and whether the
  * stockroom's plan is open (platform/plan, as its rules' planOpen()). Read-only; fairHelperPay.js prices from it.
@@ -245,6 +273,8 @@ async function readFairTill({ db = inventoryDb() } = {}) {
 
 module.exports = {
   readBooksSoldSince,
+  readMakerCatalogue,
+  readMakerRecords,
   readFairTill,
   writeSellsWords,
   STOCKROOM_DATABASE, inventoryDb, serviceAccountEmail, connectionProblem, checkConnection, heartbeat, markPastOrders,

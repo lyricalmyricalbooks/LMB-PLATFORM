@@ -851,6 +851,25 @@ export const adminApi = {
     return referrals;
   },
 
+  /** Marketing › Bring people back: the two switches and waits; the words stay with Settings › Emails (functions/bringBack.js). */
+  setBringBack: async (choices: { first_hello: Record<string, any>; missed_you: Record<string, any> }) => {
+    const { first_hello, missed_you } = choices;
+    await setDoc(doc(db, "settings", "notifications"), { first_hello, missed_you }, { merge: true });
+    await adminApi.recordAuditLog("settings", `Bring people back: hello ${first_hello.enabled ? "on" : "off"}, missed you ${missed_you.enabled ? "on" : "off"}`)
+      .catch(error => console.warn("Bring people back saved; audit log unavailable", error));
+  },
+  /** How many of each went out, who bought again, and who "We've missed you" reaches this month. */
+  getBringBackFigures: async () => {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("Sign in again to see the figures.");
+    const response = await functionFetch("createStripeCheckoutSession", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` }, body: JSON.stringify({ action: "bringBack" }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The figures couldn't be loaded.");
+    return data as { hello: { sent: number; back: number }; missed: { sent: number; back: number; people: number | null } };
+  },
+
   /** Settings › Google › In stock near you: only this writes `shelf` (merchantFeed.mjs shelfSettings reads it). */
   setShelf: async (choice: ShelfSettings) => {
     const shelf = { on: choice.on, code: choice.code, codeDone: choice.codeDone, locationId: choice.locationId };

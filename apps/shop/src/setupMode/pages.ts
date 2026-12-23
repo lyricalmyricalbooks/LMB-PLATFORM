@@ -212,6 +212,7 @@ const LOCKED_LINES: Readonly<Record<string, string>> = Object.freeze({
   channels: "Sell on Facebook, Instagram, Pinterest and TikTok.",
   newsletter: "Write to people who asked for your news, now or later, and see what it sold.",
   tellFriend: "Customers share a link: their friend saves, and they earn a gift card.",
+  bringBack: "Say hello after a first order, and write once to people you have not seen for a while.",
   socialPosts: "Post your books to your social accounts, now or later.",
   searchCheck: "See what Google and AI tools find on your website, and fill in what's missing.",
   analytics: "See who visits your shop, where they come from and what they look at.",

@@ -3,14 +3,15 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
-import { placeItemsTable, risoButton, risoLayout } from "./emailTheme";
-import { orderPreviewVars, previewItemsTable, previewProduct, previewProductCard, type PreviewProduct } from "./emailPreviewData";
-import { StillThinkingSettings, type StillThinkingTimes } from "./StillThinkingSettings";
+import { orderPreviewVars, previewProducts, type PreviewProduct } from "./emailPreviewData";
+import { compilePreviewHtml, DEFAULT_SETTINGS, FRENCH_SAMPLES, NEEDS_ADDRESS, NO_ORDER_EMAILS, OFF_UNTIL_ON, PreviewFrame, PRODUCT_EMAILS, sampleName, TEMPLATE_IDS, WORD_FIELDS, wordsFor, type NotificationSettings, type TemplateKey, type WordField } from "./customerEmail";
+import { BringBackWait } from "./BringBackWait";
+import { StillThinkingSettings } from "./StillThinkingSettings";
 import { displayPrice } from "../features/site/displayPrice";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { PhoneAlertsCard } from "./PhoneAlertsCard";
 import { ChevronRight } from "lucide-react";
-import { EMAIL_MOMENTS, emailLine, plainTokens, tokenLabel, whenLine } from "./emailMoments";
+import { EMAIL_MOMENTS, emailLine, plainTokens, takeNextEmail, tokenLabel, whenLine } from "./emailMoments";
 import { EmailWords, type EmailWordsHandle } from "./EmailWords";
 import { AlertGroup, AlertRow } from "./alertRows";
 import { useSenderStatus } from "./senderStatus";
@@ -20,10 +21,10 @@ import { deliveryStats, sendMethod } from "./emailSenderView";
 import { EmailDeliveries, type QueuedEmail } from "./EmailDeliveries";
 import { EmailSendingSetup } from "./EmailSendingSetup";
 import "./emailSender.css";
-import { fillSample, PLACEHOLDERS, problemTemplates, templateProblems, withRequiredPlaceholders, type EmailLanguage, type TemplateFields } from "./emailTemplateChecks";
+import { fillSample, PLACEHOLDERS, problemTemplates, templateProblems, type EmailLanguage, type TemplateFields } from "./emailTemplateChecks";
 import { FRENCH_DEFAULTS } from "./emailFrenchDefaults";
 import { adminApi } from "./api";
-import { DEFAULT_SHOP_NAME, pressName } from "../features/site/shopIdentity";
+import { pressName } from "../features/site/shopIdentity";
 import { useSettingsDirty } from "./settingsDirty";
 import { resendKeyProblem } from "./privateKeys";
 import { senderOf, senderProblems, withSender, type Sender } from "./senderSettings";
@@ -61,258 +62,8 @@ type EmailLogEntry = {
 
 
 
-type NotificationSettings = {
-  brand: {
-    logoUrl: string;
-    brandColor: string;
-    emailTheme?: "light" | "dark" | "market" | "index";
-    resendApiKey?: string;
-    resendApiKeyStored?: boolean;
-  };
-  order_confirmation: TemplateFields;
-  order_pending_payment: TemplateFields;
-  shipping_confirmation: TemplateFields;
-  /** Part of an order sent in its own parcel (code plan 24.5). */
-  part_shipped: TemplateFields;
-  abandoned_cart: TemplateFields;
-  order_cancelled: TemplateFields;
-  order_refunded: TemplateFields;
-  customer_welcome: TemplateFields;
-  delivery_update: TemplateFields;
-  /** A shipped parcel is out for delivery or delivered (code plan 25.5); off until switched on. */
-  carrier_delivery_update: TemplateFields;
-  /** The shopper asked to cancel or return an order (code plan 25.7). */
-  request_received: TemplateFields;
-  /** A delayed bank payment failed after checkout (code plan 25.8). */
-  payment_failed: TemplateFields;
-  /** A pickup order the owner marked collected (code plan 25.6). */
-  order_picked_up: TemplateFields;
-  /** Two days before an unpaid payment link closes (code plan 21.5). */
-  payment_link: TemplateFields;
-  payment_link_reminder: TemplateFields;
-  contact_reply: TemplateFields;
-  gift_card: TemplateFields;
-  /** Off unless switched on (server checks enabled === true); sent delayDays after shipping. */
-  review_request: TemplateFields & { delayDays?: number };
-  /** Off unless switched on; one email about the last product a subscriber looked at (functions/stillThinking.js). */
-  still_thinking: TemplateFields & StillThinkingTimes;
-  /** Older saved switch for the shop's new-order email; read only as shopAlerts.newOrder's fallback. */
-  new_order_admin?: { enabled?: boolean };
-  /** Emails to the shop itself; on unless switched off. */
-  shopAlerts: { newOrder: boolean; shipped: boolean; dailyOrderDigest?: boolean; lowStock?: boolean; salesTaxPermit?: boolean; weeklySummary?: boolean; fairDaySummary?: boolean; socialPostFailed?: boolean };
-};
-
-type TemplateKey = Exclude<keyof NotificationSettings, "brand" | "new_order_admin" | "shopAlerts">;
-
-const DEFAULT_SETTINGS: NotificationSettings = {
-  brand: {
-    logoUrl: "",
-    brandColor: "#a9e8c6",
-    emailTheme: "light",
-    resendApiKey: ""
-  },
-  order_confirmation: {
-    subject: "Order confirmed: {{order_id}}",
-    body: "Hi {{customer_name}},\n\nThank you for your purchase! We've received your order and are preparing it for shipment. We will send you another email when it has shipped.",
-    buttonText: "View your order",
-    signoff: "Thanks,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  order_pending_payment: {
-    subject: "Order received — payment needed: {{order_id}}",
-    body: "Hi {{customer_name}},\n\nThank you for your order! It is reserved for you, but it is not paid yet. Please pay {{total_price}} by {{payment_method}} using the instructions below. We'll confirm by email as soon as your payment arrives and then prepare your order.",
-    buttonText: "View your order",
-    signoff: "Thanks,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  shipping_confirmation: {
-    subject: "Your order is on the way!",
-    body: "Hi {{customer_name}},\n\nGood news! Your order {{order_id}} has shipped with {{tracking_carrier}} and is on its way.\n\nTracking number: {{tracking_number}}\n\nUse the button below to follow your parcel on the carrier's website.",
-    buttonText: "Track your shipment",
-    signoff: "Best,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  // Mirrors functions/index.js DEFAULT_NOTIFICATIONS.part_shipped.
-  part_shipped: {
-    subject: "Part of your order {{order_id}} is on the way",
-    body: "Hi {{customer_name}},\n\nPart of your order {{order_id}} has shipped with {{tracking_carrier}}:\n\n{{items_list}}\n\nTracking number: {{tracking_number}}\n\nThe rest of your order will follow in another parcel, and we'll email you when it ships.",
-    buttonText: "Track this parcel",
-    signoff: "Best,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  abandoned_cart: {
-    subject: "Did you forget something?",
-    body: "Hi {{customer_name}},\n\nWe noticed you left some items in your cart. We've saved them for you, so you can easily complete your purchase whenever you're ready!",
-    buttonText: "Resume purchase",
-    signoff: "Thanks,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  order_cancelled: {
-    subject: "Order cancelled: {{order_id}}",
-    body: "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
-    buttonText: "",
-    signoff: "Best,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  order_refunded: {
-    subject: "Order refunded: {{order_id}}",
-    body: "Hi {{customer_name}},\n\nWe have successfully refunded {{total_price}} for order {{order_id}}. The funds should return to your original payment method in 5-10 business days.",
-    buttonText: "",
-    signoff: "Best,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  customer_welcome: {
-    subject: "Welcome to {{shop_name}}!",
-    body: "Hi {{customer_name}},\n\nThank you for creating an account with {{shop_name}}! You can now log in to view your orders, save shipping addresses, and download digital library books.",
-    buttonText: "Go to your account",
-    signoff: "Warmly,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  contact_reply: {
-    subject: "We got your message",
-    body: "Hi {{customer_name}},\n\nThanks for getting in touch with {{shop_name}}! We've received your message and will reply as soon as we can.",
-    buttonText: "",
-    signoff: "Warmly,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  gift_card: {
-    subject: "You've received a {{amount}} gift card",
-    body: "Hi {{recipient_name}},\n\n{{sender_name}} sent you a {{amount}} gift card for {{shop_name}}.\n\n{{message}}\n\nYour gift card code: {{code}}\n\nEnter this code at checkout to use it. Any balance left over stays on the card for next time. {{expires}}",
-    buttonText: "Shop now",
-    signoff: "Happy reading,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  // Mirrors functions/index.js DEFAULT_NOTIFICATIONS.payment_link (Orders › order to pay › Send by email).
-  payment_link: {
-    subject: "Your order {{order_id}} from {{shop_name}} is ready to pay",
-    body: "Hi {{customer_name}},\n\nYour order from {{shop_name}} is ready. The total is {{total_price}}, and you can pay by card until {{expires_on}}.\n\n{{note}}",
-    buttonText: "Pay now",
-    signoff: "Thanks,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  // Mirrors functions/index.js DEFAULT_NOTIFICATIONS.payment_link_reminder.
-  payment_link_reminder: {
-    subject: "Reminder: your order {{order_id}} is ready to pay",
-    body: "Hi {{customer_name}},\n\nJust a reminder that your order from {{shop_name}} is waiting for payment. The total is {{total_price}}, and the payment link stays open until {{expires_on}}.",
-    buttonText: "Pay now",
-    signoff: "Thanks,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  delivery_update: {
-    subject: "Delivery Update: Your order is {{status}}",
-    body: "Hi {{customer_name}},\n\nYour package tracking status has been updated: {{status}}.\n\nCarrier: {{tracking_carrier}}\nTracking: {{tracking_number}}",
-    buttonText: "Track shipment",
-    signoff: "Best,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  // Mirrors functions/index.js DEFAULT_NOTIFICATIONS.carrier_delivery_update, request_received and payment_failed.
-  carrier_delivery_update: {
-    subject: "Your order {{order_id}} is {{status}}",
-    body: "Hi {{customer_name}},\n\nYour order {{order_id}} is {{status}}.\n\nCarrier: {{tracking_carrier}}\nTracking number: {{tracking_number}}",
-    buttonText: "Track your parcel",
-    signoff: "Best,\nThe {{shop_name}} team",
-    enabled: false
-  },
-  request_received: {
-    subject: "We got your request for order {{order_id}}",
-    body: "Hi {{customer_name}},\n\nThanks for letting us know. We received your request to {{request}} order {{order_id}}, and we'll reply by email soon with the next steps.",
-    buttonText: "View your order",
-    signoff: "Best,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  payment_failed: {
-    subject: "Your payment for order {{order_id}} didn't go through",
-    body: "Hi {{customer_name}},\n\nYour bank let us know that the {{total_price}} payment for order {{order_id}} didn't go through, so the order isn't paid yet.\n\nIf you'd still like it, reply to this email and we'll help you pay another way.",
-    buttonText: "View your order",
-    signoff: "Thanks,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  // Mirrors functions/index.js DEFAULT_NOTIFICATIONS.order_picked_up.
-  order_picked_up: {
-    subject: "Thanks for picking up order {{order_id}}",
-    body: "Hi {{customer_name}},\n\nYou've picked up order {{order_id}}. Thank you for shopping with {{shop_name}}! Keep this email as your receipt.",
-    buttonText: "View your order",
-    signoff: "Thanks,\nThe {{shop_name}} team",
-    enabled: true
-  },
-  // Mirrors functions/reviewRequests.js REVIEW_REQUEST_TEMPLATE.
-  review_request: {
-    subject: "How are you finding your book?",
-    body: "Hi {{customer_name}},\n\nWe hope your books from order {{order_id}} arrived safely. If you have a moment, we'd love to hear what you think — a short review helps other readers find their next book. Each title below opens its page, where the review form is.",
-    buttonText: "Write a review",
-    signoff: "Thanks for reading,\nThe {{shop_name}} team",
-    enabled: false,
-    delayDays: 14
-  },
-  // Mirrors functions/stillThinking.js STILL_THINKING_TEMPLATE.
-  still_thinking: {
-    subject: "Still on your mind?",
-    body: "You had a look at {{item_title}}. Here it is, whenever you're ready.\n\n{{items_table}}",
-    buttonText: "Look again",
-    signoff: "The {{shop_name}} team",
-    enabled: false,
-    delayHours: 24,
-    everyDays: 7
-  },
-  shopAlerts: { newOrder: true, shipped: true, dailyOrderDigest: true, lowStock: true, salesTaxPermit: true, weeklySummary: true, fairDaySummary: true, socialPostFailed: true }
-};
-
-const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
 /** Any customer email the list doesn't place yet still shows, at the end. */
 const MOMENTS = [...EMAIL_MOMENTS, { title: "Other", emails: TEMPLATE_IDS.filter((id) => !EMAIL_MOMENTS.some((m) => m.emails.some((e) => e.id === id))).map((id) => emailLine(id)) }].filter((m) => m.emails.length);
-
-const WORD_FIELDS = ["subject", "body", "buttonText", "signoff"] as const;
-/** Emails with no order behind them: they follow the shop's own language, not the shopper's (functions/emailFrench.js). */
-const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "still_thinking"]);
-/** Emails that stay off until the owner switches them on (the server checks `enabled === true`). */
-const OFF_UNTIL_ON = new Set<string>(["review_request", "still_thinking"]);
-type WordField = typeof WORD_FIELDS[number];
-/** Status and request words as a French email fills them (functions/emailFrench.js VALUES_FR). */
-const FRENCH_SAMPLES = { status: "en cours de livraison", request: "retourner" };
-
-/** The words shown and sent for `templateId` in `language`: the English template, or its French words over the French defaults. */
-function wordsFor(templateId: TemplateKey, data: NotificationSettings, language: EmailLanguage, defaults = DEFAULT_SETTINGS): TemplateFields {
-  const template = data[templateId] || defaults[templateId];
-  const french = FRENCH_DEFAULTS[templateId];
-  if (language !== "fr" || !french) return template;
-  const saved = template.fr || {};
-  const pick = (k: WordField) => (typeof saved[k] === "string" ? saved[k]! : french[k]);
-  return { subject: pick("subject"), body: pick("body"), buttonText: pick("buttonText"), signoff: pick("signoff"), enabled: template.enabled };
-}
-
-/** Stands in for the shop's own product until one is read, or in an empty shop. */
-const SAMPLE_PRODUCT: PreviewProduct = { title: "Visions of Toronto", price: fillSample("still_thinking", "{{item_price}}", {}), photo: "" };
-
-function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null, shopName = DEFAULT_SHOP_NAME, defaults = DEFAULT_SETTINGS, language: EmailLanguage = "en", product: PreviewProduct = SAMPLE_PRODUCT) {
-  const brand: Partial<NotificationSettings["brand"]> = data.brand || {};
-  const brandColor = brand.brandColor || "#a9e8c6";
-  const french = language === "fr" && !!FRENCH_DEFAULTS[templateId];
-  const template = wordsFor(templateId, data, language, defaults);
-  // Same rules as the server: empty fields fall back to the default, required lines come back,
-  // unknown placeholders read as blank.
-  const fallback = french ? FRENCH_DEFAULTS[templateId] : defaults[templateId];
-  const body = withRequiredPlaceholders(templateId, template.body || fallback.body, french ? "fr" : "en");
-  const values = { shop_name: shopName, item_title: product.title, item_price: product.price, ...orderPreviewVars(order), ...(french ? FRENCH_SAMPLES : {}) };
-  const buttonText = fillSample(templateId, template.buttonText || "", values);
-  const signoff = fillSample(templateId, template.signoff || fallback.signoff, values);
-  // {{items_table}} survives filling so it lands where the owner put it, as the server does.
-  const hasTable = (PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("items_table");
-  const placed = placeItemsTable(fillSample(templateId, body, hasTable ? { ...values, items_table: "{{items_table}}" } : values).replace(/\n/g, "<br/>"), hasTable ? (templateId === "still_thinking" ? previewProductCard(product, brand.emailTheme) : previewItemsTable(order, brand.emailTheme, french ? "fr" : "en")) : "");
-  const finalBody = placed.body;
-
-  const ctaButtonHtml = buttonText ? risoButton("#", buttonText, brandColor, brand.emailTheme) : "";
-
-  const itemsTableHtml = placed.after;
-
-  const signoffHtml = signoff.replace(/\n/g, "<br/>");
-
-  return risoLayout(`
-    <p style="margin-top:0;">${finalBody}</p>
-    ${ctaButtonHtml}
-    ${itemsTableHtml}
-    <p style="margin-top:30px;font-weight:600;">${signoffHtml}</p>
-  `, { logoUrl: brand.logoUrl || "", accent: brandColor, theme: brand.emailTheme, shopName });
-}
 
 export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   focus?: "sender";
@@ -375,7 +126,9 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const [queue, setQueue] = useState<QueuedEmail[]>([]);
   const [queueError, setQueueError] = useState(false);
   // Typed "Days after shipping" while editing, so clearing the box doesn't snap back to 14.
-  const [product, setProduct] = useState<PreviewProduct | null>(null);
+  const [products, setProducts] = useState<PreviewProduct[] | null>(null);
+  // The page that sent the owner here to change one email's words.
+  const [cameFrom, setCameFrom] = useState<{ label: string; hash: string } | null>(null);
   const [hasAddress, setHasAddress] = useState(true);
   const [delayDraft, setDelayDraft] = useState<string | null>(null);
   const [queueBusy, setQueueBusy] = useState("");
@@ -385,12 +138,16 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const [confirm, confirmNode] = useConfirm();
   const [resendWasPublic, setResendWasPublic] = useState(false);
   useEffect(() => { lastBox.current = "body"; setTestResult(null); setAllTokens(false); }, [activeTab, writing]);
-  // "Still thinking" is about one product, so its preview shows one of the shop's own.
+  // Emails about products show the shop's own in the preview.
   useEffect(() => {
-    if (activeTab !== "still_thinking" || product) return;
-    adminApi.getBooks(20).then((books: any[]) => setProduct(previewProduct(books, (b) => `${MONEY_SIGN}${(Number(displayPrice(b)) || 0).toFixed(2)}`)))
+    if (!PRODUCT_EMAILS.has(activeTab) || products) return;
+    adminApi.getBooks(20).then((books: any[]) => setProducts(previewProducts(books, (b) => `${MONEY_SIGN}${(Number(displayPrice(b)) || 0).toFixed(2)}`)))
       .catch(() => { /* the sample stays */ });
-  }, [activeTab, product]);
+  }, [activeTab, products]);
+  useEffect(() => {
+    const next = takeNextEmail();
+    if (next) { setActiveTab(next.id); setWriting(true); setCameFrom(next.back); }
+  }, []);
 
   useEffect(() => {
     adminApi.getPublicSettings().then((st: any) => {
@@ -651,7 +408,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const enabled = OFF_UNTIL_ON.has(activeTab) ? currentTemplate.enabled === true : currentTemplate.enabled !== false;
   // The shop name in the preview: the saved sender name, which the server reads first (loadNotificationSettings).
   const previewShopName = (senderSaved.fromName || "").trim() || shopNameDefault;
-  const subjectPreview = fillSample(activeTab, shownWords.subject || (editLanguage === "fr" ? FRENCH_DEFAULTS[activeTab].subject : shopDefaults[activeTab].subject), { shop_name: previewShopName, ...(product ? { item_title: product.title, item_price: product.price } : {}), ...orderPreviewVars((recentOrders || []).find((o) => o.id === previewOrderId)), ...(editLanguage === "fr" ? FRENCH_SAMPLES : {}) });
+  const subjectPreview = fillSample(activeTab, shownWords.subject || (editLanguage === "fr" ? FRENCH_DEFAULTS[activeTab].subject : shopDefaults[activeTab].subject), { shop_name: previewShopName, ...(products?.[0] ? { item_title: products[0].title, item_price: products[0].price } : {}), ...sampleName(activeTab), ...orderPreviewVars((recentOrders || []).find((o) => o.id === previewOrderId)), ...(editLanguage === "fr" ? FRENCH_SAMPLES : {}) });
   const badColor = !!data.brand?.brandColor && !/^#[0-9a-f]{3,8}$/i.test(data.brand.brandColor.trim());
   // The English words were changed but the French ones never were: French shoppers would miss what was added.
   const englishWords = wordsFor(activeTab, data, "en", shopDefaults);
@@ -681,7 +438,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     const field = name === "items_table" ? "body" : lastBox.current;
     boxes[field].current?.insert(name);
   };
-  const openEmail = (id: TemplateKey) => { setActiveTab(id); setSide("words"); setWriting(true); };
+  const openEmail = (id: TemplateKey) => { setActiveTab(id); setSide("words"); setCameFrom(null); setWriting(true); };
   const closeEmail = async () => {
     if (templatesDirty) {
       if (!(await confirm({ title: "Leave without saving?", message: `Your changes to “${templateLabel}” haven't been saved. Leaving discards them.`, confirmLabel: "Leave without saving" }))) return;
@@ -689,6 +446,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
       setData((prev) => ({ ...prev, [activeTab]: JSON.parse(original)[activeTab] }));
     }
     setWriting(false);
+    if (cameFrom) window.location.hash = cameFrom.hash;
   };
 
   const senderIssues = senderProblems(sender);
@@ -739,10 +497,11 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const setupSubject = fillSample("order_confirmation", wordsFor("order_confirmation", data, "en", shopDefaults).subject || shopDefaults.order_confirmation.subject, { shop_name: previewShopName, ...orderPreviewVars(null) });
   const isOn = (id: TemplateKey) => (OFF_UNTIL_ON.has(id) ? data[id]?.enabled === true : data[id]?.enabled !== false);
 
-  const waitsForAddress = !hasAddress && isOn("still_thinking");
+  const waiting = hasAddress ? [] : NEEDS_ADDRESS.filter(isOn);
+  const waitsForAddress = waiting.length > 0;
   const troubles = Math.max(stats.problems, queue.length);
   const flip = (id: TemplateKey) => saveSwitch(id, { enabled: !isOn(id) });
-  const lineFor = (id: TemplateKey) => (id === "still_thinking" && waitsForAddress ? <span className="es-line-warn">Waiting for your postal address</span>
+  const lineFor = (id: TemplateKey) => (waiting.includes(id) ? <span className="es-line-warn">Waiting for your postal address</span>
     : allProblems[id] ? <span className="es-line-warn">Check the words</span> : whenLine(id, data[id] as any));
 
   if (writing && view === "email-templates") {
@@ -750,7 +509,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     const test = <SecondaryButton onClick={() => { void sendTest(activeTab, editLanguage); }} disabled={sendingTest}>{sendingTest ? "Sending…" : "Send me a test"}</SecondaryButton>;
     return (
       <div className="es-page es-write" data-side={side}>
-        <PageHead title={templateLabel} description={activeTab === "still_thinking" || activeTab === "review_request" ? undefined : `${whenLine(activeTab)}.`} back={{ label: "Emails", onClick: () => { void closeEmail(); } }} />
+        <PageHead title={templateLabel} description={PRODUCT_EMAILS.has(activeTab) || activeTab === "review_request" ? undefined : `${whenLine(activeTab)}.`} back={{ label: cameFrom?.label || "Emails", onClick: () => { void closeEmail(); } }} />
         <PageActions>
           <span className="es-on">
             <span id="es-on-label">{enabled ? "On" : "Off"}</span>
@@ -765,14 +524,16 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         <div className="es-write-two">
           <div className="es-write-words">
             {testResult && <p className="es-note" data-tone={testResult.ok ? "good" : "problem"} role="status">{testResult.message}</p>}
-            {activeTab === "still_thinking" && !hasAddress && (
+            {NEEDS_ADDRESS.includes(activeTab) && !hasAddress && (
               <p className="es-note es-need" data-tone="warn" role="status"><strong>Waiting for your postal address.</strong> <a href="#settings/general/address">Add it</a> and this starts going out.</p>
             )}
-            {(activeTab === "still_thinking" || activeTab === "review_request") && (
+            {(PRODUCT_EMAILS.has(activeTab) || activeTab === "review_request") && (
               <section className="es-card es-when" aria-labelledby="es-when">
                 <h2 className="es-h" id="es-when">When it goes</h2>
                 {activeTab === "still_thinking" ? (
                   <StillThinkingSettings value={data.still_thinking || {}} onChange={(patch) => setData((prev) => ({ ...prev, still_thinking: { ...prev.still_thinking, ...patch } }))} />
+                ) : activeTab === "first_hello" || activeTab === "missed_you" ? (
+                  <BringBackWait id={activeTab} value={currentTemplate as any} onChange={(patch) => setData((prev) => ({ ...prev, [activeTab]: { ...prev[activeTab], ...patch } }))} />
                 ) : (
                   <p className="es-sentence">
                     Goes <input className="es-pick" type="number" min={1} max={90} aria-label="Days after shipping, 1 to 90" value={delayDraft ?? String((currentTemplate as any).delayDays ?? 14)}
@@ -846,7 +607,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                 <span className="es-avatar" aria-hidden="true">{(previewShopName || "S").trim().charAt(0).toUpperCase()}</span>
                 <p><strong>{subjectPreview}</strong><span>From {previewShopName}</span></p>
               </div>
-              <PreviewFrame html={compilePreviewHtml(activeTab, data, previewOrder, previewShopName, shopDefaults, editLanguage, product || undefined)} title={`Preview of the ${templateLabel} email`} />
+              <PreviewFrame html={compilePreviewHtml(activeTab, data, previewOrder, previewShopName, shopDefaults, editLanguage, products?.length ? products : undefined)} title={`Preview of the ${templateLabel} email`} />
             </div>
           </section>
         </div>
@@ -869,7 +630,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         <div className="es-stack">
           {waitsForAddress && (
             <section className="es-ask" aria-label="Needs you">
-              <div><h2>“Still thinking” is waiting for your postal address</h2><p>Emails that bring people back have to show it at the bottom.</p></div>
+              <div><h2>{waiting.length === 1 ? `“${emailLine(waiting[0]).label}” is waiting` : `${waiting.length} emails are waiting`} for your postal address</h2><p>Emails that bring people back have to show it at the bottom.</p></div>
               <PrimaryButton onClick={() => { window.location.hash = "settings/general/address"; }}>Add your address</PrimaryButton>
             </section>
           )}
@@ -1031,12 +792,4 @@ function WeeklySummaryNow() {
       <button type="button" className="es-pill" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me last week's summary now"}</button>
     </div>
   );
-}
-
-/** The email itself, as tall as it needs to be. No scripts run in it. */
-function PreviewFrame({ html, title }: { html: string; title: string }) {
-  const [height, setHeight] = useState(520);
-  const frame = useRef<HTMLIFrameElement>(null);
-  const measure = () => { const h = frame.current?.contentDocument?.documentElement?.scrollHeight; if (h) setHeight(Math.max(320, h)); };
-  return <iframe ref={frame} srcDoc={html} sandbox="allow-same-origin" title={title} style={{ height }} onLoad={measure} />;
 }

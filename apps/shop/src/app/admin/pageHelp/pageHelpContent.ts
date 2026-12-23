@@ -238,6 +238,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Already sent", text: "Open one to see who opened it, what they clicked and what they bought.", at: ["Already sent"] },
     ],
   },
+  bringBack: {
+    intro: "Two emails that go out by themselves, to people who said yes to email. Both are off until you turn them on.",
+    parts: [
+      { title: "A hello after the first order", text: "Goes a few days after someone buys from you for the first time, with what they bought.", at: ["A hello after the first order"] },
+      { title: "We've missed you", text: "Goes once, after a while without an order, with your three newest products.", at: ["We've missed you"] },
+      { title: "Change the words", text: "Opens the email so you can write it your way. Send me a test shows it in your own inbox.", at: ["Change the words"] },
+    ],
+  },
   tellFriend: {
     intro: "Customers share a link. Their friend saves on a first order, and the sharer earns a gift card.",
     parts: [
