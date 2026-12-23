@@ -227,6 +227,7 @@ async function publishOpen(ctx, request) {
   const missing = [...(Number(book.retailPrice) > 0 || variantsOf(book).some((v) => Number(v.price) > 0) ? [] : ["a price"]), ...(text(book.description, 10) ? [] : ["a description"])];
   return {
     tab: `products/${id}`, title: `Publish ${title}`, button: "Open the product", hint: "It's in your shop once you press Publish there.",
+    ...(missing.length ? {} : { finish: { run: "publishProduct", args: { id, was: text(book.status, 20) || "draft" } } }),
     rows: [["Product", title], ...(missing.length ? [["Still missing", listed(missing)]] : [])],
   };
 }
@@ -246,7 +247,7 @@ module.exports = {
     "photo.describe": { kind: "words", plan: photoWords, summary: (p) => `Describe ${plural(p.lines.length, "photo")}` },
   },
   opens: {
-    "product.publish": { ai: "product (id): open a product that isn't in the shop yet, ready to publish; the owner presses Publish", plan: publishOpen },
+    "product.publish": { kind: "publish", ai: "product (id): open a product that isn't in the shop yet, ready to publish; the owner presses Publish", plan: publishOpen },
     "photos.describe": { ai: "products? (ids; leave out for the whole shop): look at product photos and write the descriptions they are missing", plan: photosOpen },
   },
   facts, productFacts,

@@ -244,3 +244,35 @@ describe("a whole project", () => {
     expect(at("themes/workspace").draft).toEqual(before["themes/workspace"].draft);
   });
 });
+
+describe("the owner's yes on a card their own page carries out", () => {
+  const refund = { action: "order.refund", order: "1010", amount: 5 };
+  it("writes it down before it is done, once, and how it went after", async () => {
+    const { finish } = await actions.open(refund);
+    expect(finish).toMatchObject({ run: "refund", args: { orderId: "o1", amount: 5 }, kinds: ["refund"], request: refund });
+    const yes = { id: finish.id, request: finish.request, args: finish.args, asked: "Give back $5" };
+    await actions.finishStart(yes, "owner@example.com");
+    expect(at(`helperChanges/${finish.id}`)).toMatchObject({ status: "started", finish: true, asked: "Give back $5", appliedBy: "owner@example.com" });
+    await expect(actions.finishStart(yes, "owner@example.com")).rejects.toThrow("already said yes");
+    await actions.finishEnd({ id: finish.id, status: "done" }, "owner@example.com");
+    await expect(actions.finishEnd({ id: finish.id, status: "failed" })).rejects.toThrow("already answered");
+    await expect(actions.undo(finish.id)).rejects.toThrow("can't be undone from here");
+    // The order itself is never touched from here.
+    expect(at("orders/o1").paymentStatus).toBe("paid");
+    expect((await actions.list())[0]).toMatchObject({ summary: "Refund on order LM-1010", make: { rows: expect.any(Array) } });
+  });
+  it("refuses when what was shown isn't what would happen, and when this person may not say yes", async () => {
+    const { finish } = await actions.open(refund);
+    await expect(actions.finishStart({ ...finish, args: { ...finish.args, amount: 40 } })).rejects.toThrow("has changed");
+    await expect(actions.finishStart({ id: "x1", request: { action: "page.open", place: "orders" }, args: {} })).rejects.toThrow("its own page");
+    await expect(actions.finishStart(finish, "sam@example.com", (kinds) => { throw new Error(`no ${kinds}`); })).rejects.toThrow("no refund");
+    expect(Object.keys(db.docs).some((p) => p.startsWith("helperChanges/"))).toBe(false);
+  });
+  it("is never a step of a job, a routine or the owner's own AI: each is asked for on its own", async () => {
+    for (const [name, open] of Object.entries(opens)) {
+      expect(canDo({ bookings: true }).some((a) => a.action === name)).toBe(false);
+      await expect(actions.propose({ action: name })).rejects.toThrow("finish that one yourself");
+      expect(open.kind === undefined || ["refund", "send", "publish", "remove"].includes(open.kind)).toBe(true);
+    }
+  });
+});
