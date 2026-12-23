@@ -31,7 +31,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   // A picked piece also shows the edge of the part it sits in.
   function drawAround(){var s=block&&mode==='edit'?find(SEC,selected,sid):null;if(s&&!s.hasAttribute('data-page-part'))s=null;if(!s&&!selected&&selectedKey){var h=selectedNode(),top=h&&closest(h,'[data-fm-header]');if(top&&top!==h)s=top;}place(around,s);around.firstChild.style.display='none';}
   function nameOf(b,s){var m=canvasMap.find(function(x){return x.sectionId===sid(s)&&x.blockId===(b?bid(b):null);});return m&&m.name;}
-  function draw(){drawAround();if(hoverNode)place(hover,hoverNode.isConnected?hoverNode:null,hover.firstChild.textContent);var n=selectedNode();place(selection,n,selected==='__studio-candidate'||block==='__studio-block-candidate'?'Preview · not added yet':!selected&&selectedKey&&n?nodeLabel(n):block?'Selected block':'Selected section');drawCanvasTools();}
+  function draw(){drawAround();if(hoverNode)place(hover,hoverNode.isConnected?hoverNode:null,hover.firstChild.textContent);var n=selectedNode();place(selection,n,block==='__studio-block-candidate'?'Preview · not added yet':!selected&&selectedKey&&n?nodeLabel(n):block?'Selected block':'Selected section');drawCanvasTools();}
   var scheduled=false;
   function redraw(){if(scheduled)return;scheduled=true;requestAnimationFrame(function(){scheduled=false;draw();});}
   function route(){send({type:'STUDIO_ROUTE',href:location.pathname+location.search});send({type:'PREVIEW_READY'});scheduleScan();}

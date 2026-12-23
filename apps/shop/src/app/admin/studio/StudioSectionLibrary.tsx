@@ -1,31 +1,38 @@
-// Add section, Studio 2.6: a panel beside the preview (not a pop-up that covers it). Pointing at a card shows that
-// section on the page at the spot it would be added; clicking adds it. Saved sections and shared blocks are managed here.
-// Since step 2 of the starter websites plan the cards are section designs (sectionDesigns.ts), grouped by what they
-// are for, with a row of kinds to show one group. Callbacks get a design id; a plain design's id is its section type.
+// "What should this part do?" (designer step 3, 23 December 2026): everything that can go on a page, by what it does for a
+// shopper, each one drawn by the shop itself in its own colours, fonts and products (pageCamera.ts). The cards are section
+// designs (sectionDesigns.ts); callbacks get a design id, and a plain design's id is its section type. Parts the owner
+// saved, blocks shared between pages and AI drafts have their own place in the same list.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Pencil, Search, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
+import { IconButton, useFocusTrap } from "../riso/components";
 import { placementHint, sharedBlockUsage, type LibraryMeta } from "./sectionLibrary";
-import { designGroups, SECTION_KINDS, sectionDesigns, withAppDesigns, type SectionKind } from "./sectionDesigns";
+import { designGroups, inWantedOrder, SECTION_KINDS, sectionDesigns, withAppDesigns, type SectionKind } from "./sectionDesigns";
 import { SectionThumb, type ThumbLook } from "./sectionThumbs";
+import { layoutName, partName } from "./partNames";
+import { PagePicture } from "./PagePicture";
+import type { Snap } from "./pageCamera";
 import { googleFontHref } from "../../features/site/fonts";
 import { StudioAiDraft } from "./StudioAiDraft";
 import type { Section } from "./studioModel";
 
+type View = SectionKind | "all" | "saved" | "ai";
+/** Draws parts as the shop would (null: that part has no place of its own on a page, such as a pop-up). */
+export type DrawParts = (sections: Section[], wanted: () => boolean) => Promise<(Snap | null)[]>;
+
 export type LibraryProps = {
   registry: LibraryMeta[];
-  /** Blocks from apps added in Settings › Apps (plan phase 4.5): one card each under Apps. */
+  /** Blocks from apps added in Settings › Apps (plan phase 4.5): one card each under Use an app. */
   appBlocks?: { appId: string; appName: string; name: string }[];
-  /** The page or section group being added to ("heroPage", "headerSections"…), its name, and the insert position. */
+  /** The page or section group being added to ("heroPage", "headerSections"…) and where the part will sit, in words. */
   surface: string;
-  surfaceLabel: string;
-  at: number;
-  total: number;
+  place: string;
   design: any;
-  /** The shop's colours, heading font and sample photos, so each picture looks like the shop. */
+  /** The shop's colours, heading font and sample photos, for the drawing a card shows until its picture is ready. */
   look?: ThumbLook;
-  /** A design id (sectionDesigns.ts): the plain design of a section is its type. */
-  onPreview: (design: string | null) => void;
+  draw?: DrawParts;
+  /** The part a design adds, exactly as it will arrive (readyPart.ts). */
+  ready: (design: string) => Section;
   onPick: (design: string) => void;
   /** Adds the section where it works best (its `bestIn` group or page) instead of here. */
   onPickBestPlace: (design: string) => void;
@@ -35,15 +42,49 @@ export type LibraryProps = {
   onRenameShared: (shared: SharedBlock) => void;
   onDeleteShared: (shared: SharedBlock) => void;
   onClose: () => void;
-  /** Add section › Draft with AI (3.0 phase 8): show a drafted section on the page / add it. */
-  onDraftPreview?: (sections: Section[] | null) => void;
   onAddDraft?: (sections: Section[]) => void;
-  /** Changes when Find anything › Draft a section with AI opens the panel: the AI form starts open. */
-  draftOpen?: number;
+  /** Find anything › Draft a section with AI: opens on the AI's place. */
+  startOnAi?: boolean;
 };
 
+const defaultsOf = (registry: LibraryMeta[], type: string) => (registry.find(m => m.type === type) as any)?.defaults || {};
+
+/** Parts with nothing to see until they are filled in (a video, a map, code), or that float over the page: drawn instead. */
+const DRAWN_ONLY = new Set(["VideoSection", "MapSection", "CustomHTMLSection", "StickyAddToBagSection"]);
+
+/** Pictures for a list of parts, asked for a group at a time and kept while the sheet is open. */
+function usePictures(draw: DrawParts | undefined, groups: { key: string; parts: { id: string; section: () => Section }[] }[]) {
+  const [pictures, setPictures] = useState<Record<string, Snap | null>>({});
+  const asked = useRef(new Set<string>());
+  const live = useRef(true);
+  const now = useRef(new Set<string>());
+  now.current = new Set(groups.map(g => g.key));
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const keys = groups.map(g => `${g.key}:${g.parts.map(x => x.id).join()}`).join("|");
+  useEffect(() => {
+    if (!draw) return;
+    // A moment's wait, so typing in the search asks once.
+    const timer = window.setTimeout(() => { for (const group of groups) {
+      const parts = group.parts.filter(p => !asked.current.has(p.id));
+      if (!parts.length) continue;
+      parts.forEach(p => asked.current.add(p.id));
+      const wanted = () => live.current && now.current.has(group.key);
+      void draw(parts.map(p => p.section()), wanted).then(snaps => {
+        if (!live.current) return;
+        // Not taken because the owner moved on: asked again when they come back.
+        if (!snaps.length) { parts.forEach(p => asked.current.delete(p.id)); return; }
+        setPictures(was => ({ ...was, ...Object.fromEntries(parts.map((p, i) => [p.id, snaps[i] ?? null])) }));
+      });
+    } }, 60);
+    return () => window.clearTimeout(timer);
+  }, [draw, keys]); // eslint-disable-line react-hooks/exhaustive-deps
+  return pictures;
+}
+
 export function StudioSectionLibrary(p: LibraryProps) {
-  // The pictures' headline uses the shop's heading font: load it once into Studio's own page.
+  const ref = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
+  useFocusTrap(ref, true, p.onClose);
+  // The drawings' headline uses the shop's heading font: load it once into Studio's own page.
   useEffect(() => {
     const font = p.look?.font;
     if (!font || typeof document === "undefined") return;
@@ -53,115 +94,120 @@ export function StudioSectionLibrary(p: LibraryProps) {
     document.head.appendChild(link);
   }, [p.look?.font]);
   const [q, setQ] = useState("");
-  const [pointed, setPointed] = useState<string | null>(null);
-  const timer = useRef<number>(0);
-  const [kind, setKind] = useState<SectionKind | null>(null);
-  const designs = useMemo(() => withAppDesigns(sectionDesigns(p.registry), p.appBlocks ?? []), [p.registry, p.appBlocks]);
+  const [view, setView] = useState<View>(p.startOnAi && p.onAddDraft ? "ai" : "products");
+  const [drafted, setDrafted] = useState<{ sections: Section[]; n: number } | null>(null), draftCount = useRef(0);
+  const designs = useMemo(() => inWantedOrder(withAppDesigns(sectionDesigns(p.registry), p.appBlocks ?? [])), [p.registry, p.appBlocks]);
   const metaOf = useMemo(() => new Map(p.registry.map(m => [m.type, m])), [p.registry]);
-  const groups = useMemo(() => designGroups(designs, q, kind, d => `${metaOf.get(d.type)?.label || ""} ${metaOf.get(d.type)?.bestIn?.note || ""}`), [designs, q, kind, metaOf]);
-  const presets: any[] = (p.design.sectionPresets || []).filter((x: any) => !q || String(x.name || "").toLowerCase().includes(q.toLowerCase()));
+  const kinds = SECTION_KINDS.filter(k => designs.some(d => d.kind === k.id));
+  const presets: any[] = p.design.sectionPresets || [];
   const shared: SharedBlock[] = p.design.sharedBlocks || [];
+  const everywhere = view === "all" || Boolean(q.trim());
+  const groups = useMemo(() => view === "saved" && !q.trim() || view === "ai" && !q.trim() ? [] : designGroups(designs, q, everywhere ? null : view as SectionKind,
+    d => `${layoutName(d)} ${metaOf.get(d.type)?.label || ""} ${partName(d.type, "")} ${metaOf.get(d.type)?.bestIn?.note || ""}`), [designs, q, view, everywhere, metaOf]);
+  const foundPresets = presets.filter(x => q.trim() ? String(x.name || "").toLowerCase().includes(q.trim().toLowerCase()) : view === "saved" || view === "all");
 
-  // Point at a card → try it on the page (after a short pause, so sweeping the pointer across cards stays calm).
-  const point = (type: string | null) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => { setPointed(type); p.onPreview(type); }, type ? 160 : 0);
-  };
-  useEffect(() => () => { window.clearTimeout(timer.current); p.onPreview(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const label = pointed ? designs.find(d => d.id === pointed)?.label : null;
+  const pictures = usePictures(p.draw, [
+    ...(foundPresets.length ? [{ key: `saved:${q}`, parts: foundPresets.map(x => ({ id: `preset:${x.id}`, section: () => x.section as Section })) }] : []),
+    ...groups.map(g => ({ key: g.kind as string, parts: g.items.filter(d => !DRAWN_ONLY.has(d.type)).map(d => ({ id: d.id, section: () => p.ready(d.id) })) })),
+    ...(view === "ai" && drafted ? [{ key: "ai", parts: drafted.sections.map((section, i) => ({ id: `draft:${drafted.n}:${i}`, section: () => section })) }] : []),
+  ]);
+  const picture = (id: string, type: string, settings: any) => pictures[id]
+    ? <PagePicture snap={pictures[id]} fit="whole" />
+    : <SectionThumb type={type} settings={settings} look={p.look} />;
+  const go = (next: View) => { setQ(""); setView(next); body.current?.scrollTo?.(0, 0); };
+  const tab = (id: View, label: string) => <button key={id} type="button" aria-pressed={!q.trim() && view === id} data-library-view={id} data-autofocus={view === id ? "" : undefined} onClick={() => go(id)}>{label}</button>;
 
   return (
-    <div className="studio-library" role="dialog" aria-modal="false" aria-label="Add section" data-studio-library
-      onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); p.onClose(); } }}>
-      <div className="studio-library-head">
-        <button type="button" className="studio-structure-switch" onClick={p.onClose}><ArrowLeft size={14} aria-hidden /> Back to sections</button>
-        <h2 className="studio-library-title">Add section</h2>
-        <p className="studio-hint">
-          Adding to <strong>{p.surfaceLabel}</strong>, position {Math.min(p.at, p.total) + 1} of {p.total + 1}. Point at a section to try it on the page; click to add it.
-        </p>
-        <p className="studio-library-status" role="status">{label ? `Showing ${label} on the page — click it to add` : ""}</p>
-        <label className="studio-library-search">
-          <Search size={14} aria-hidden />
-          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search sections…" aria-label="Search sections" />
-        </label>
-        <div className="studio-library-kinds" role="group" aria-label="Kinds of section">
-          <button type="button" className="studio-library-kind" aria-pressed={kind === null} onClick={() => setKind(null)}>All</button>
-          {SECTION_KINDS.map(k => (
-            <button key={k.id} type="button" className="studio-library-kind" aria-pressed={kind === k.id} onClick={() => setKind(kind === k.id ? null : k.id)}>{k.label}</button>
-          ))}
-        </div>
-      </div>
-
-      <div className="studio-library-body" onMouseLeave={() => point(null)}>
-        {p.onDraftPreview && p.onAddDraft && !q && <StudioAiDraft key={p.draftOpen || 0} startOpen={Boolean(p.draftOpen)} onPreview={p.onDraftPreview} onAdd={p.onAddDraft} />}
-        {presets.length > 0 && (
-          <section className="studio-library-group">
-            <h3>Your saved sections</h3>
-            {presets.map(preset => (
-              <div key={preset.id} className="studio-library-saved">
-                <button type="button" className="studio-library-card" onClick={() => p.onPickPreset(preset)}>
-                  <SectionThumb type={preset.section?.type} settings={preset.section?.settings} look={p.look} />
-                  <span className="studio-library-name">{preset.name}</span>
-                  <small>Saved with Section tools › Save section for reuse</small>
-                </button>
-                <div className="studio-library-actions">
-                  <button type="button" className="studio-link-button" aria-label={`Rename ${preset.name}`} onClick={() => p.onRenamePreset(preset)}><Pencil size={13} aria-hidden /> Rename</button>
-                  <button type="button" className="studio-link-button" aria-label={`Delete ${preset.name}`} onClick={() => p.onDeletePreset(preset)}><Trash2 size={13} aria-hidden /> Delete</button>
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
-        {groups.map(group => (
-          <section key={group.kind} className="studio-library-group" data-library-kind={group.kind}>
-            <h3>{group.label}</h3>
-            <p className="studio-hint studio-library-blurb">{group.blurb}</p>
-            <div className="studio-library-grid">
-              {group.items.map(design => {
-                const meta = metaOf.get(design.type);
-                const hint = meta ? placementHint(meta, p.surface) : null;
-                const plain = design.id === design.type;
-                return (
-                  <div key={design.id} className="studio-library-item" data-library-design={design.id} data-library-type={plain ? design.type : undefined}>
-                    <button type="button" className="studio-library-card" aria-pressed={pointed === design.id}
-                      onMouseEnter={() => point(design.id)} onFocus={() => point(design.id)} onClick={() => p.onPick(design.id)}>
-                      <SectionThumb type={design.type} settings={{ ...((meta as any)?.defaults || {}), ...design.settings }} look={p.look} />
-                      <span className="studio-library-name">{design.label}</span>
-                      <small>{design.description}</small>
-                      {!plain && meta && <span className="studio-library-of">Built from {meta.label}</span>}
-                      {hint && <span className={`studio-library-hint${hint.elsewhere ? " is-elsewhere" : ""}`}>{hint.note}</span>}
+    <div className="studio-sheet-root">
+      <div className="studio-sheet-scrim" aria-hidden="true" onClick={p.onClose} />
+      <div ref={ref} className="studio-sheet studio-library" role="dialog" aria-modal="true" aria-labelledby="studio-add-title" tabIndex={-1} data-studio-library>
+        <header className="studio-sheet-head">
+          <div>
+            <h2 id="studio-add-title">What should this part do?</h2>
+            <p>Shown in your own colours, ready to fill in. <span data-library-place>{p.place}</span></p>
+          </div>
+          <label className="studio-library-search">
+            <Search size={16} aria-hidden />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Find a part" aria-label="Find a part" />
+          </label>
+          <IconButton label="Close" onClick={p.onClose}><X size={18} aria-hidden /></IconButton>
+        </header>
+        <nav className="studio-sheet-nav" aria-label="What the part does">
+          {kinds.map(k => tab(k.id, k.label))}
+          <hr aria-hidden="true" />
+          {(presets.length > 0 || shared.length > 0) && tab("saved", "Saved by you")}
+          {p.onAddDraft && tab("ai", "Draft with AI")}
+          {tab("all", "Everything")}
+        </nav>
+        <div className="studio-sheet-body" ref={body}>
+          {view === "ai" && !q.trim() && p.onAddDraft && <div className="studio-library-ai">
+            <StudioAiDraft onPreview={sections => setDrafted(sections ? { sections, n: ++draftCount.current } : null)} onAdd={p.onAddDraft} />
+            {drafted && <div className="studio-library-draft" data-library-draft aria-label="The draft, as it would look">
+              {drafted.sections.map((s, i) => <div key={`${drafted.n}-${i}`} className="studio-library-shot">{picture(`draft:${drafted.n}:${i}`, s.type, s.settings)}</div>)}
+            </div>}
+          </div>}
+          {foundPresets.length > 0 && (
+            <section className="studio-library-group">
+              {everywhere && <h3>Saved by you</h3>}
+              <div className="studio-library-grid">
+                {foundPresets.map(preset => (
+                  <div key={preset.id} className="studio-library-item studio-library-saved">
+                    <button type="button" className="studio-library-card" onClick={() => p.onPickPreset(preset)}>
+                      <div className="studio-library-shot">{picture(`preset:${preset.id}`, preset.section?.type, preset.section?.settings)}</div>
+                      <span className="studio-library-name">{preset.name}</span>
                     </button>
-                    {hint?.elsewhere && (
-                      <button type="button" className="studio-link-button studio-library-there" onClick={() => p.onPickBestPlace(design.id)}>
-                        Add it there instead
+                    <div className="studio-library-actions">
+                      <button type="button" className="studio-link-button" aria-label={`Rename ${preset.name}`} onClick={() => p.onRenamePreset(preset)}><Pencil size={13} aria-hidden /> Rename</button>
+                      <button type="button" className="studio-link-button" aria-label={`Delete ${preset.name}`} onClick={() => p.onDeletePreset(preset)}><Trash2 size={13} aria-hidden /> Delete</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          {groups.map(group => (
+            <section key={group.kind} className="studio-library-group" data-library-kind={group.kind} aria-label={group.label}>
+              {everywhere && <h3>{group.label}</h3>}
+              <div className="studio-library-grid">
+                {group.items.map(design => {
+                  const meta = metaOf.get(design.type);
+                  const hint = meta ? placementHint(meta, p.surface) : null;
+                  const plain = design.id === design.type;
+                  return (
+                    <div key={design.id} className="studio-library-item" data-library-design={design.id} data-library-type={plain ? design.type : undefined}>
+                      <button type="button" className="studio-library-card" title={design.description} onClick={() => p.onPick(design.id)}>
+                        <div className="studio-library-shot" data-picture={pictures[design.id] ? "real" : undefined}>{picture(design.id, design.type, { ...defaultsOf(p.registry, design.type), ...design.settings })}</div>
+                        <span className="studio-library-name">{layoutName(design)}</span>
+                        {hint?.elsewhere && <small className="studio-library-hint">{hint.note}</small>}
                       </button>
-                    )}
+                      {hint?.elsewhere && <button type="button" className="studio-link-button studio-library-there" onClick={() => p.onPickBestPlace(design.id)}><Plus size={13} aria-hidden /> Add it there instead</button>}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+          {q.trim() && !groups.length && !foundPresets.length && <p className="studio-hint">Nothing matches “{q.trim()}”. Try another word, or open Everything.</p>}
+
+          {shared.length > 0 && view === "saved" && !q.trim() && (
+            <section className="studio-library-group studio-library-shared">
+              <h3>Shared between pages</h3>
+              <p className="studio-hint">The words and pictures of these show everywhere they are placed. Deleting one leaves an ordinary copy in each place.</p>
+              {shared.map(item => {
+                const uses = sharedBlockUsage(p.design, item.id).length;
+                return (
+                  <div key={item.id} className="studio-library-row">
+                    <p className="studio-library-name">{item.name}<small> · {uses ? `used in ${uses} place${uses === 1 ? "" : "s"}` : "not used"}</small></p>
+                    <div className="studio-library-actions">
+                      <button type="button" className="studio-link-button" aria-label={`Rename shared block ${item.name}`} onClick={() => p.onRenameShared(item)}><Pencil size={13} aria-hidden /> Rename</button>
+                      <button type="button" className="studio-link-button" aria-label={`Delete shared block ${item.name}`} onClick={() => p.onDeleteShared(item)}><Trash2 size={13} aria-hidden /> Delete</button>
+                    </div>
                   </div>
                 );
               })}
-            </div>
-          </section>
-        ))}
-        {!groups.length && !presets.length && <p className="studio-hint">{q ? `No sections match “${q}”.` : "No sections of this kind."}</p>}
-
-        {shared.length > 0 && (
-          <details className="studio-library-group studio-library-shared">
-            <summary>Shared blocks ({shared.length})</summary>
-            <p className="studio-hint">A shared block's words and pictures show everywhere it is placed. Deleting one keeps each placement as an ordinary copy.</p>
-            {shared.map(item => {
-              const uses = sharedBlockUsage(p.design, item.id).length;
-              return (
-                <div key={item.id} className="studio-library-saved">
-                  <p className="studio-library-name">{item.name}<small> · {uses ? `used in ${uses} place${uses === 1 ? "" : "s"}` : "not used"}</small></p>
-                  <div className="studio-library-actions">
-                    <button type="button" className="studio-link-button" aria-label={`Rename shared block ${item.name}`} onClick={() => p.onRenameShared(item)}><Pencil size={13} aria-hidden /> Rename</button>
-                    <button type="button" className="studio-link-button" aria-label={`Delete shared block ${item.name}`} onClick={() => p.onDeleteShared(item)}><Trash2 size={13} aria-hidden /> Delete</button>
-                  </div>
-                </div>
-              );
-            })}
-          </details>
-        )}
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );
