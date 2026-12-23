@@ -3606,6 +3606,7 @@ await check("Ask the Helper changes the page, waits for Keep it, and publishes o
   const start = await pageColour(page);
   const until = async (test, what) => { for (let i = 0; i < 40; i++) { if (test(await pageColour(page))) return; await page.waitForTimeout(150); } throw new Error(what); };
   await page.locator("[data-studio-ask-helper]").click();
+  await page.waitForFunction(() => document.activeElement?.closest("[data-studio-helper]") && document.activeElement.matches(".hp-input"), null, { timeout: 5000 });
   await askHelper(page, "Make it warmer");
   await helperChat(page).locator("[data-helper-changes]").waitFor({ timeout: 8000 });
   await until(c => c !== start, "the page didn't change");

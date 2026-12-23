@@ -15,6 +15,7 @@ const warmth = (hex) => parseInt(hex.slice(1, 3), 16) - parseInt(hex.slice(5, 7)
 /** `only`: the edits this ask may make (their keys). `check` gets the design before and after, the sections by type, and the answer. */
 const t = (said, only, check, more = {}) => ({ words: said, only: [only].flat(), check, starter: "starter-gallery", surface: "heroPage", ...more });
 const larder = (task) => ({ ...task, starter: "starter-larder" });
+const catalogue = (task) => ({ ...task, starter: "juniper-catalogue" });
 const none = (said, check = () => true, more) => t(said, [], ({ edits, site }) => !edits.length && check(site), more);
 
 export const TASKS = [
@@ -55,6 +56,9 @@ export const TASKS = [
   larder(t("Make everything calmer and more muted", "colours", ({ edits }) => edits.length === 1)),
   larder(t("Add a question: Is there parking? Yes, behind the shop.", ["card", "add"], ({ after }) => /behind the shop/i.test(JSON.stringify(after)))),
   larder(t("Change the typing style to something more classic", "letters", ({ edits }) => edits.length === 1)),
+  // Found on Test Goods: a newsletter shared by every page sits under the last part, and the headline is in two fields.
+  catalogue(t("Move the scrolling words to the bottom", "move", ({ order, count }) => order("MarqueeSection") === count - 1)),
+  catalogue(t("Change the headline to Good things for the table", "words", ({ part }) => /^Good things for the table[.,]?$/.test([part("SplitOpeningSection").title, part("SplitOpeningSection").accentWord].filter(Boolean).join(" ").trim()))),
   // Another page: Studio opens it and asks again there.
   none("On the product page, hide the reviews", (site) => !!site.page),
   // Nothing may be made up, and what the lists don't have is said, not done another way.
@@ -95,7 +99,7 @@ export async function readyTasks(load) {
         try {
           good = task.check({
             site, edits: kept, before: ctx.design, after, part: (type) => of(now, type).settings, old: (type) => of(before, type).settings,
-            order: (type) => now.findIndex((s) => s.type === type), hidden: (type) => of(now, type)?.visible === false,
+            order: (type) => now.findIndex((s) => s.type === type), hidden: (type) => of(now, type)?.visible === false, count: now.length,
             added: now.filter((s) => !before.some((b) => b.id === s.id)), slugs: (type) => String(of(now, type).settings.manualSlugs || "").split(/,\s*/).filter(Boolean),
           });
         } catch { /* the part it looks for is gone */ }
