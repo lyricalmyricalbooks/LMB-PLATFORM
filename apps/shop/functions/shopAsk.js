@@ -59,7 +59,7 @@ Rules:
 - A weekend is Saturday and Sunday.
 - Answer questions about sales, stock and orders only from the numbers given or looked up: sold30 and sold90 are how many sold in the last 30 and 90 days. Name products and give figures in digits. If the numbers don't say and no look-up can, say so.
 - "Best seller" means the most sold in the last 30 days.
-- You cannot refund, charge, pay, mark paid, delete, publish, email anyone, or change payment, tax, team or sign-in settings. If the list under What else you can do has something that gets it ready for the owner to finish, use that. Otherwise use "answer" and say it has to be done by hand.
+- Refunding, sending, publishing, deleting and answering people only happen through the list under What else you can do: the owner is shown exactly what would happen and says yes there. If the list has it, use it. If it doesn't, use "answer" and say it has to be done by hand. You never charge or pay anyone, and never change payment, team or sign-in settings.
 - The owner counts by hand: when their number differs from the list, theirs is right. Use it.
 - Asked to write or improve a description, search title or search description without being given the words, write them yourself and put them in changes as an "update". Never ask what they should say. When the list says little about the product, keep it short.
 - Words you write must be true to what the list says about the product.
@@ -84,16 +84,49 @@ const FIELDS = {
   startDate: STRING, endDate: STRING,
   action: pick("none", ...shopDo.NAMES), args: list(object({ name: STRING, value: STRING })),
 };
-const SCHEMA = object({
+const schemaWith = (fields) => object({
   kind: pick(...CHANGE_KINDS, "job", "goal", "remember", "look", "answer"),
-  looks: list(object({ what: pick(...LOOKS), from: STRING, to: STRING, compareFrom: STRING, compareTo: STRING, productId: STRING, groupBy: pick(...GROUPS), find: STRING })),
+  looks: list(object({ what: pick(...LOOKS, "more"), from: STRING, to: STRING, compareFrom: STRING, compareTo: STRING, productId: STRING, groupBy: pick(...GROUPS), find: STRING })),
   // Before the plan, so the plan is made for them: after it, the model left the number out every time (23 December 2026).
   measure: pick("none", ...MEASURES), target: STRING,
-  ...FIELDS,
-  steps: list(object({ date: STRING, kind: pick(...CHANGE_KINDS), ...FIELDS })),
+  ...fields,
+  steps: list(object({ date: STRING, kind: pick(...CHANGE_KINDS), ...fields })),
   rule: pick("never_sale", "keep_stock", "note"),
   say: STRING,
 });
+
+const fieldsFor = (names) => ({ ...FIELDS, action: pick("none", ...names) });
+
+const PART_NAMES = shopDo.PARTS.map(({ part }) => part);
+const PICK_RULES = `A shop owner asks their shop's helper for something. Pick the parts of the shop it needs. Don't answer it.
+
+Parts:
+${shopDo.PARTS.map(({ part, about }) => `- ${part}: ${about}`).join("\n")}
+
+Leave the list empty when it only needs prices, names, descriptions, stock counts, a sale, a discount code, a new product, a goal, something to remember, or an answer about figures.
+Pick every part that could be meant: one too many does no harm. For a whole project (a season, going away, a launch, a big day) pick products, posts, marketing, website, settings and whatever else fits. Earlier messages only show what the newest words mean.`;
+
+/** The parts it wasn't given, and how to ask for one it turns out to need. */
+const others = (parts) => {
+  const left = parts ? shopDo.PARTS.filter(({ part }) => !parts.includes(part)) : [];
+  return left.length ? `\n\nYou can also do things in these parts, but their instructions aren't shown here. When the request needs one, never say it can't be done: answer "look" with what "more" and find the part's name.\n${left.map(({ part, about }) => `- ${part}: ${about}`).join("\n")}` : "";
+};
+
+/**
+ * Which parts of the shop these words are about, from the words alone: a tiny question, asked while the shop is being
+ * read. Null (every part) when it can't tell.
+ */
+async function pickParts({ ask, words, before = [] }) {
+  try {
+    const answer = await ask({
+      systemInstruction: { parts: [{ text: PICK_RULES }] },
+      contents: [{ role: "user", parts: [{ text: `${before.length ? `Earlier:\n${before.map((t) => `${t.asked}\n${text(t.got, 200)}`).join("\n")}\n\n` : ""}The owner says:\n${text(words, MAX_WORDS)}` }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 400, responseMimeType: "application/json", responseSchema: object({ parts: list(pick(...PART_NAMES)) }) },
+    });
+    const { parts } = JSON.parse((answer?.data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, ""));
+    return Array.isArray(parts) ? PART_NAMES.filter((part) => parts.includes(part)) : null;
+  } catch { return null; }
+}
 
 /** Descriptions are long, so only the products the owner seems to mean carry theirs. */
 function meant(product, words) {
@@ -187,12 +220,13 @@ function handyDates(today) {
 }
 
 /** `found`: what it looked up so far, [{ look, result }]. `last`: no more look-ups. */
-function buildAsk(words, shop, now = new Date(), before = [], { found = [], last = false } = {}) {
+function buildAsk(words, shop, now = new Date(), before = [], { found = [], last = false, parts = null } = {}) {
+  const names = parts ? shopDo.namesIn(parts) : shopDo.NAMES;
   const looked = found.length ? `\n\nYou looked these up for this request:\n${found.map((f) => `${JSON.stringify(f.look)}\n${JSON.stringify(f.result)}`).join("\n")}` : "";
   return {
-    systemInstruction: { parts: [{ text: `${RULES}\n\nWhat else you can do, with kind "do":\n${shopDo.doRules(shop.has)}` }] },
+    systemInstruction: { parts: [{ text: `${RULES}\n\nWhat else you can do, with kind "do":\n${shopDo.doRules(shop.has, parts) || "Nothing for this request."}${others(parts)}` }] },
     contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}. ${handyDates(shopDate(now))}\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${Object.entries(shop.more || {}).map(([name, value]) => `\n\nThe shop's ${name}:\n${JSON.stringify(value)}`).join("")}${shop.goals?.length ? `\n\nGoals under way:\n${JSON.stringify(shop.goals)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}${before.length ? `\n\nEarlier in this chat, oldest first:\n${before.map((turn) => `${turn.asked ? `Owner: ${turn.asked}\n` : ""}Helper: ${turn.got || "(no answer)"}`).join("\n")}` : ""}${looked}${last ? "\n\nNo more look-ups for this request: don't use \"look\". Answer from what you have, and say plainly what you couldn't find out." : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
-    generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: SCHEMA },
+    generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: schemaWith(fieldsFor(names)) },
   };
 }
 
@@ -248,7 +282,7 @@ function readAnswer(data, now = new Date(), words = "") {
   } catch { /* said below */ }
   if (!out || typeof out !== "object") return { say: UNCLEAR };
   if (out.kind === "look") {
-    const looks = (Array.isArray(out.looks) ? out.looks : []).filter((l) => LOOKS.includes(l?.what)).slice(0, MAX_LOOKS)
+    const looks = (Array.isArray(out.looks) ? out.looks : []).filter((l) => LOOKS.includes(l?.what) || (l?.what === "more" && PART_NAMES.includes(text(l.find, 40)))).slice(0, MAX_LOOKS)
       .map((l) => Object.fromEntries(["what", "from", "to", "compareFrom", "compareTo", "productId", "groupBy", "find"].flatMap((name) => (text(l[name], 128) ? [[name, text(l[name], 128)]] : []))));
     return looks.length ? { looks, say: "" } : { say: UNCLEAR };
   }
@@ -328,22 +362,24 @@ function doubt(words, read, proven, shown) {
  * An answer that is unreadable, loses the owner's number, comes from a model that hasn't passed the repeat test
  * (`proven`), or can't be planned is asked again, once, of the backup model. A change from an unproven model is never shown.
  */
-async function decide({ ask, words, shop, plan, now = new Date(), before = [], look, clock = Date.now }) {
+async function decide({ ask, words, shop, plan, parts = null, now = new Date(), before = [], look, clock = Date.now }) {
   const started = clock();
   const found = [];
   let rounds = 0;
-  let request;
+  let request, using = parts;
   /** One model's answer, after whatever it had to look up. What one looked up, the other is shown. */
   async function converse(options) {
     for (;;) {
       const last = !look || rounds >= MAX_ROUNDS || clock() - started > LOOK_TIME_MS;
-      request = buildAsk(words, shop, now, before, { found, last });
+      request = buildAsk(words, shop, now, before, { found, last, parts: await using });
       const answer = await ask(request, options);
       if (!answer?.ok) return answer;
       const { looks } = readAnswer(answer.data, now, words);
       if (!looks || last) return answer;
       rounds += 1;
-      const fresh = looks.filter((l) => !found.some((f) => same(f.look, l)));
+      const more = looks.filter((l) => l.what === "more").map((l) => l.find), given = await using;
+      if (more.length && given) using = [...new Set([...given, ...more])];
+      const fresh = looks.filter((l) => l.what !== "more").filter((l) => !found.some((f) => same(f.look, l)));
       found.push(...await Promise.all(fresh.map(async (l) => ({ look: l, ...await look(l) }))));
     }
   }
@@ -374,6 +410,8 @@ async function decide({ ask, words, shop, plan, now = new Date(), before = [], l
   if (!first?.ok) return { failed: first || {} };
   let got = await attempt(first, false);
   if (got.why && clock() - started < SECOND_TIME_MS) {
+    // The second look is given everything, in case the first was shown the wrong part of the shop.
+    using = null;
     const second = await converse({ second: true });
     // No second opinion to be had: the first one's plain words stand, and nothing was planned.
     if (second?.ok) got = await attempt(second, true);
@@ -385,4 +423,4 @@ async function decide({ ask, words, shop, plan, now = new Date(), before = [], l
   return { say: got.say, ...(looked.length || given.length ? { looked: looked.length ? looked : given } : {}) };
 }
 
-module.exports = { buildAsk, readBefore, readAnswer, shopForAsk, decide, doubt, unfounded, MAX_WORDS };
+module.exports = { pickParts, buildAsk, readBefore, readAnswer, shopForAsk, decide, doubt, unfounded, MAX_WORDS };

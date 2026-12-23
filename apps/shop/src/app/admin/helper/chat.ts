@@ -181,6 +181,7 @@ export async function ask(text: string, find?: FindHelp, shown = false) {
       const old = messages.find((m) => m.change?.id === id);
       if (old?.change) patch(old.id, { change: { ...old.change, status: "replaced" } });
     }
+    if (reply.open?.run === "reply") { await draftReply(false); return; }
     if (reply.open?.run === "photos") { await describePhotos(text, reply.open.productIds || [], false); return; }
     const known = !reply.say && !reply.change && !reply.job && !reply.remember && !reply.open ? find?.(text, true) : null;
     if (known) add({ from: "helper", help: { entry: known, words: text } });
@@ -486,8 +487,8 @@ async function answerTo(waiting: Waiting): Promise<Omit<HelperMessage, "id" | "f
 
 /** A reply to a message waiting; with several, the owner says which. The customer's words go only to the part that
  *  writes, which can change nothing. */
-export function draftReply() {
-  return job({ text: "Reply to a customer" }, async () => {
+export function draftReply(shown = true) {
+  return job(shown ? { text: "Reply to a customer" } : null, async () => {
     const waiting = (await helperData.messages()).filter((m) => m.status === "new" || m.status === "emailed" || m.status === "read")
       .map((m) => ({ id: m.id, name: m.name, subject: m.subject || "", message: m.message }));
     if (!waiting.length) return { text: "No messages are waiting for a reply." };

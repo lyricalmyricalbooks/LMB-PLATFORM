@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { HelperOpen } from "../shopHelper";
-import { afterFinish, FINISHERS, type FinishCheck } from "./finish";
+import { afterFinish, canUndo, FINISHERS, type FinishCheck } from "./finish";
 import { finishIt, finishLater, finishUndo } from "./chat";
 import { Rows } from "./changes";
 import { handOver } from "./handOver";
@@ -60,7 +60,7 @@ export function OpenCard({ id, at, open, onOpenTab }: { id: number; at: number; 
         {waits && (check || unread) && openButton(ready ? "secondary" : "primary")}
         {waits && ready && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => finishLater(id, at)}>Not now</button>}
         {(status === "failed" || status === "unsure") && openButton("primary")}
-        {status === "done" && FINISHERS[finish!.run].undo && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void finishUndo(id, at)}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
+        {status === "done" && canUndo(finish!) && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void finishUndo(id, at)}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
         {status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
       </div>
     </div>

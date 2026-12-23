@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { buildAsk, decide, readAnswer, readBefore, shopForAsk, unfounded } from "./shopAsk.js";
+import { buildAsk, pickParts, decide, readAnswer, readBefore, shopForAsk, unfounded } from "./shopAsk.js";
 import { fakeDb, resetClock } from "./inventoryLink.fakes.mjs";
 
 const answer = (body) => ({ candidates: [{ content: { parts: [{ text: typeof body === "string" ? body : JSON.stringify(body) }] } }] });
@@ -150,5 +150,37 @@ describe("looking things up", () => {
   it("lets rounding and small counts through", () => {
     expect(unfounded("About 34% from 3 of them, $1,284 in all", '{"percent":33.6,"money":1284}')).toEqual([]);
     expect(unfounded("$41.50", '{"money":41}')).toEqual([41.5]);
+  });
+});
+
+describe("only the parts of the shop a request needs", () => {
+  const shop = { products: [], codes: [], sales: {}, has: { bookings: true } };
+  const said = (body) => ({ ok: true, proven: true, data: { candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] } });
+  const rules = (ask) => ask.systemInstruction.parts[0].text;
+  it("asks which, from the words alone, and gives up quietly", async () => {
+    const seen = [];
+    const ask = async (request) => { seen.push(request); return said({ parts: ["orders", "nonsense"] }); };
+    expect(await pickParts({ ask, words: "Refund 1042", before: [{ asked: "Hi", got: "Hello" }] })).toEqual(["orders"]);
+    expect(JSON.stringify(seen[0]).length).toBeLessThan(4000);
+    expect(await pickParts({ ask: async () => ({ ok: false }), words: "Refund 1042" })).toBe(null);
+    expect(await pickParts({ ask: async () => { throw new Error("down"); }, words: "Refund 1042" })).toBe(null);
+  });
+  it("spells out those parts and names the rest", () => {
+    const some = buildAsk("Refund 1042", shop, new Date(), [], { parts: ["orders"] }), all = buildAsk("Refund 1042", shop);
+    expect(rules(some)).toContain('"order.refund"');
+    expect(rules(some)).not.toContain('"site.words"');
+    expect(rules(some)).toContain("- website:");
+    expect(some.generationConfig.responseSchema.properties.action.enum).not.toContain("site.words");
+    expect(rules(all)).toContain('"site.words"');
+  });
+  it("gives it a part it turns out to need, and everything on the second look", async () => {
+    const asked = [];
+    const answers = [said({ kind: "look", looks: [{ what: "more", find: "orders" }] }), said({ kind: "nothing" }), said({ kind: "answer", say: "Done by hand." })];
+    const ask = async (request) => { asked.push(rules(request)); return answers.shift(); };
+    await decide({ ask, words: "Refund 1042", shop, parts: Promise.resolve(["website"]), look: async () => ({}), plan: async () => ({}) });
+    expect(asked[0]).not.toContain('"order.refund"');
+    expect(asked[1]).toContain('"order.refund"');
+    expect(asked[1]).toContain('"site.words"');
+    expect(asked[2]).toContain('"booking.hours"');
   });
 });

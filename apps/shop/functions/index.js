@@ -2129,12 +2129,13 @@ async function handleShopActions(req, res) {
     if (op === "miss") return void res.status(200).json(await require("./shopMisses").createShopMisses({ db, send: shopHelper.miss }).report(req.body));
     // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
     if (op === "ask") {
-      const { decide, shopForAsk, readBefore, MAX_WORDS } = require("./shopAsk");
+      const { decide, pickParts, shopForAsk, readBefore, MAX_WORDS } = require("./shopAsk");
       const words = String(req.body.words || "").trim();
       if (!words || words.length > MAX_WORDS) return void res.status(400).json({ error: words ? "Say it in a few sentences." : "Say what you'd like changed." });
       const before = readBefore(req.body.before);
+      const parts = pickParts({ ask: shopHelper.ask, words, before });
       const answer = await decide({
-        words, before, shop: await shopForAsk(db, [words, ...before.map((turn) => turn.asked)].join(" ")), ask: shopHelper.ask,
+        words, before, parts, shop: await shopForAsk(db, [words, ...before.map((turn) => turn.asked)].join(" ")), ask: shopHelper.ask,
         look: require("./shopLookups").createShopLookups({ db }).run,
         plan: async (read, origin) => {
           const openOne = async (request) => {

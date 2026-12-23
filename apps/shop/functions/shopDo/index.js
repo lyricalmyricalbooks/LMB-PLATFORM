@@ -15,7 +15,20 @@
 //   facts(ctx)   what the AI is told about this part, by name; productFacts(book) the same for one product.
 //     undo     "remove" (only while it is exactly as made), or (data) -> { patch } or { left: why }
 "use strict";
-const AREAS = [require("./products"), require("./content"), require("./orders"), require("./customers"), require("./bookings"), require("./marketing"), require("./website"), require("./settings")];
+// Each part, and what the AI is told it is for when it picks where to look (shopAsk.js pickParts). Only the parts it
+// picks are spelled out to it, so the helper can learn more without every question costing more.
+const PARTS = [
+  { part: "products", about: "collections, tags, limits, what goes together, launch days, copies, sizes and colours, photos, publishing a product", areas: [require("./products")] },
+  { part: "posts", about: "blog posts and news; deleting a product, a collection or a post", areas: [require("./content")] },
+  { part: "orders", about: "one order: notes, refunds, sending, tracking, marking paid, cancelling, holding, putting away, pick-ups, local deliveries, pre-orders, sending an email again, returns", areas: [require("./orders"), require("./orderMoves")] },
+  { part: "reviews", about: "product reviews, and messages from customers", areas: [require("./reviews")] },
+  { part: "customers", about: "groups of customers and private notes on one", areas: [require("./customers")] },
+  { part: "bookings", about: "the calendar, appointments, services, opening hours, days off, away replies", areas: [require("./bookings")] },
+  { part: "marketing", about: "offers with no code, stopping or changing a code, newsletters", areas: [require("./marketing")] },
+  { part: "website", about: "the home page, its words, sections, colours, the announcement line at the top, new pages", areas: [require("./website")] },
+  { part: "settings", about: "shop details and policies, writing down what the shop paid for, reordering and counting stock, opening any page of the admin", areas: [require("./settings")] },
+];
+const AREAS = PARTS.flatMap(({ areas }) => areas);
 
 const actions = Object.assign({}, ...AREAS.map((area) => area.actions));
 const makes = Object.assign({}, ...AREAS.map((area) => area.makes || {}));
@@ -29,9 +42,11 @@ const factsFor = async (ctx, has = {}) => Object.assign({}, ...await Promise.all
 const productFacts = (book) => Object.assign({}, ...AREAS.map((area) => area.productFacts?.(book) || {}));
 
 /** What the AI is told it can do with "do", for a shop with these parts. */
-const doRules = (has) => offered(has).map(([name, a]) => `- "${name}": ${a.ai}.`).join("\n");
+const partOf = Object.fromEntries(PARTS.flatMap(({ part, areas }) => areas.flatMap((area) => Object.keys({ ...area.actions, ...(area.opens || {}) }).map((name) => [name, part]))));
+/** Only for these parts; without a list, everything. */
+const doRules = (has, parts) => offered(has).filter(([name]) => !parts || parts.includes(partOf[name])).map(([name, a]) => `- "${name}": ${a.ai}.`).join("\n");
 
 /** The same as data, for the owner's own AI: only what waits for a yes, not the pages a person finishes. */
 const canDo = (has) => offered(has).filter(([name, a]) => Object.hasOwn(actions, name) && !a.inside).map(([action, a]) => ({ action, details: a.ai }));
 
-module.exports = { actions, makes, opens, NAMES, doRules, canDo, factsFor, productFacts };
+module.exports = { actions, makes, opens, NAMES, PARTS: PARTS.map(({ part, about }) => ({ part, about })), namesIn: (parts) => NAMES.filter((name) => parts.includes(partOf[name])), doRules, canDo, factsFor, productFacts };

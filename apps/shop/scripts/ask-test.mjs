@@ -34,13 +34,20 @@ async function ask(body, name = model) {
   }
 }
 
-const used = { in: 0, out: 0, asks: 0, looks: 0 };
+const used = { in: 0, out: 0, asks: 0, looks: 0, unrouted: 0 };
 /** One request as a shop runs it: look-ups, then the answer, with the backup's second opinion where the shop would ask for one. */
 async function run(task) {
   let first, last, second = false;
   const look = lookIn(task.shop);
+  const counted = (data) => {
+    used.in += data.usageMetadata?.promptTokenCount || 0;
+    used.out += (data.usageMetadata?.candidatesTokenCount || 0) + (data.usageMetadata?.thoughtsTokenCount || 0);
+    return data;
+  };
+  const parts = await shopAsk.pickParts({ words: task.words, before: task.before, ask: async (request) => ({ ok: true, data: counted(await ask(cleanRequest(request).body)) }) });
+  if (!parts) used.unrouted += 1;
   await shopAsk.decide({
-    words: task.words, before: task.before, now: NOW, shop: await shopOf([task.words, ...(task.before || []).map((b) => b.asked)].join(" "), task.shop),
+    parts, words: task.words, before: task.before, now: NOW, shop: await shopOf([task.words, ...(task.before || []).map((b) => b.asked)].join(" "), task.shop),
     look: (l) => { used.looks += 1; return look(l); },
     ask: async (request, options = {}) => {
       last = await ask(cleanRequest(request).body, options.second ? backup : model);
@@ -48,8 +55,7 @@ async function run(task) {
       else {
         first = last;
         used.asks += 1;
-        used.in += last.usageMetadata?.promptTokenCount || 0;
-        used.out += (last.usageMetadata?.candidatesTokenCount || 0) + (last.usageMetadata?.thoughtsTokenCount || 0);
+        counted(last);
       }
       return { ok: true, data: last, proven: true };
     },
