@@ -1,6 +1,7 @@
 /* GENERATED from shared/admin-look/platform-pages.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
 /* GENERATED from shared/admin-look/platform-pages.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
 /* GENERATED from shared/admin-look/platform-pages.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
+/* GENERATED from shared/admin-look/platform-pages.css by shared/admin-look/sync.mjs. Edit the source, never this copy. */
 /*
  * Platform pages — the Colophon pages around the shop (waitlist, sign-up, start your shop, your shops, plan & billing,
  * help, status, terms, trust, the walkthrough start page), in the Colophon bento look (colophon.css, 9 November 2026):
@@ -535,6 +536,7 @@ body.cp:has(> footer) > main { flex: 1 0 auto; }
 .cp-front .cp-fp-see button:hover:not(:disabled) { background: var(--rp-primary-hover); }
 .cp-front .cp-fp-see p { margin: 0; font: 400 15px/1.5 var(--rp-font-body); color: var(--rp-text-muted); }
 .cp-front .cp-fp-see p a { display: inline-block; min-height: 24px; color: var(--rp-text); text-underline-offset: 3px; }
+.cp-front #fr-start { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; }
 .cp-front .cp-fp-see p.error { color: var(--rp-danger-text, var(--rp-danger)); }
 .cp-fp-more { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; font: 600 14px/1 var(--rp-font-body); color: var(--rp-text); text-decoration: none; }
 .cp-fp-more:hover { text-decoration: underline; text-underline-offset: 6px; }
