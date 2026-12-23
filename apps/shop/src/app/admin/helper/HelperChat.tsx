@@ -59,6 +59,7 @@ function ChangeCard({ message }: { message: HelperMessage }) {
         </>}
         {made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "undo")}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
         {change.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
+        {change.status === "replaced" && <span className="rp-hint">Replaced by the one below.</span>}
       </div>
     </div>
   );
@@ -312,6 +313,7 @@ export function HelperChat({ compact, start, help, onOpenDraft, onOpenTab }: { c
             <div className="hp-msg-body">
               {m.photos && <div className="hp-photos">{m.photos.map((url) => <img key={url} src={url} alt="Your photo" />)}</div>}
               {m.text && <p className="hp-bubble">{m.text}</p>}
+              {m.looked?.length ? <p className="hp-looked">Looked at {m.looked.join("; ")}</p> : null}
               {m.change && <ChangeCard message={m} />}
               {m.job && <JobCard message={m} />}
               {m.remember && <Remember message={m} />}

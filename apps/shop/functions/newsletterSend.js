@@ -1,13 +1,16 @@
-// Customers › Newsletter: the owner writes a newsletter and the shop sends it to everyone on the mailing list who
+// Marketing › Newsletter: the owner writes a newsletter and the shop sends it to everyone on the mailing list who
 // confirmed (newsletter.js `mayMail`) and hasn't unsubscribed (`marketing-optout`). Admin only.
 //
 //   newsletterIssues/{id}            subject, body, buttonText, buttonUrl, status, audience, sent, skipped, failed,
-//                                    cursor, leaseUntil, failedRuns, lastError, createdAt, createdBy, finishedAt
+//                                    cursor, leaseUntil, failedRuns, lastError, createdAt, createdBy, finishedAt,
+//                                    items (up to 3 products: id, title, url, photo), sendAt, tracked, results
 //   newsletterIssues/{id}/sent/{h}   one per address it went to (h = optOutId, a hash, never the address), created
 //                                    before sending, so a re-run or a second sweep never mails anyone twice
 //
-// Status: queued -> sending -> sent; cancelled by the owner; paused after repeated failures or when the platform
+// Status: (scheduled ->) queued -> sending -> sent; cancelled by the owner; paused after repeated failures or when the platform
 // paused this shop's newsletters (too many spam reports or bounces). A paused issue resumes from where it stopped.
+// A scheduled one waits for `sendAt`; the sweep queues it once that has passed, so it starts within 15 minutes of it.
+// What people did with it is in newsletterResults.js.
 //
 // Sending happens in the 15-minute sweep (runNewsletterIssues), a page at a time under a lease, never in the
 // browser's request, so a list of thousands can't time out and two sweeps can't send the same issue at once.
@@ -15,6 +18,8 @@
 // and go through the platform's newsletter stream (or the shop's own Resend key), with an unsubscribe link.
 
 const { mayMail } = require("./newsletter");
+const { LINK } = require("./newsletterResults");
+const { risoPalette } = require("./emailTheme");
 
 const MAX_SUBJECT = 150;
 const MAX_BODY = 20000;
@@ -24,6 +29,8 @@ const MAX_SENDS_PER_RUN = 250;
 const LEASE_MS = 10 * 60 * 1000;
 const MAX_FAILED_RUNS = 5;
 const ACTIVE = ["queued", "sending"];
+const MAX_ITEMS = 3;
+const MAX_AHEAD_MS = 366 * 86_400_000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const clean = (value, max) => String(value ?? "").replace(/\r\n?/g, "\n").trim().slice(0, max);
@@ -36,6 +43,27 @@ function newsletterDraft(input = {}) {
     buttonText: clean(input.buttonText, MAX_BUTTON_TEXT).replace(/\s+/g, " "),
     buttonUrl: clean(input.buttonUrl, 2000),
   };
+}
+
+/** The products the owner picked, by id, once each. Pure. */
+const itemIdsOf = (value) => [...new Set((Array.isArray(value) ? value : []).map(String).filter((id) => /^[A-Za-z0-9_-]{1,128}$/.test(id)))].slice(0, MAX_ITEMS);
+
+/** When a newsletter waits to go: "" for now, an ISO time, or null when it can't be that time. Pure. */
+function sendAtOf(value, nowMs) {
+  if (value == null || value === "") return "";
+  const at = Date.parse(String(value));
+  return Number.isFinite(at) && at > nowMs && at - nowMs <= MAX_AHEAD_MS ? new Date(at).toISOString() : null;
+}
+
+/** The headline, and the products' photos in a row, each opening its page. */
+function newsletterTop(draft, { escapeHtml: esc, theme, link }) {
+  const p = risoPalette(theme);
+  const items = (draft.items || []).filter((i) => i.photo && i.url).slice(0, MAX_ITEMS);
+  const width = [0, 220, 180, 150][items.length];
+  const cells = items.map((i, n) => `<td align="center" valign="bottom" width="${Math.floor(100 / items.length)}%" style="padding:0 6px;"><a href="${esc(link(i.url, `p${n}`))}" style="color:${p.text};text-decoration:none;font-size:13px;line-height:1.4;">`
+    + `<img src="${esc(i.photo)}" alt="${esc(i.title)}" width="${width}" style="display:block;width:100%;max-width:${width}px;height:auto;margin:0 auto 8px;border:0;border-radius:6px;" />${esc(i.title)}</a></td>`).join("");
+  return `<h1 style="margin:0 0 20px;font-size:28px;line-height:1.2;color:${p.text};">${esc(draft.subject)}</h1>`
+    + (cells ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;"><tr>${cells}</tr></table>` : "");
 }
 
 /** Why this draft can't be sent, in the owner's words, or "". Pure. */
@@ -51,12 +79,21 @@ function newsletterDraftProblem(draft) {
  * The email for one person. The owner's words are escaped (they are text, not HTML) and placed in the shop's
  * usual email frame by compileEmailTemplate; {{shop_name}} still works because braces survive escaping.
  */
-function newsletterEmail(draft, { compileEmailTemplate, notificationSettings = {}, escapeHtml, unsubscribeUrl, buyer = false }) {
+function newsletterEmail(draft, { compileEmailTemplate, notificationSettings = {}, escapeHtml, unsubscribeUrl, buyer = false, track = null }) {
+  const link = (url, key) => (track ? track.url(url, key) : url);
+  // Web addresses typed in the message open when tapped.
+  const text = draft.body.replace(/\{\{\s*items_table\s*\}\}/g, "");
+  let words = "", from = 0;
+  [...text.matchAll(LINK)].forEach((m, n) => {
+    words += `${escapeHtml(text.slice(from, m.index))}<a href="${escapeHtml(link(m[0], `m${n}`))}">${escapeHtml(m[0])}</a>`;
+    from = m.index + m[0].length;
+  });
+  words += escapeHtml(text.slice(from));
   const settings = {
     ...notificationSettings,
     newsletter: {
       subject: draft.subject,
-      body: escapeHtml(draft.body),
+      body: `{{items_table}}${words}`,
       buttonText: draft.buttonUrl ? escapeHtml(draft.buttonText || "Read more") : "",
       signoff: "{{shop_name}}",
     },
@@ -64,8 +101,12 @@ function newsletterEmail(draft, { compileEmailTemplate, notificationSettings = {
   // A past buyer never signed up: the reason given must be the true one.
   const why = buyer ? "You're getting this because you bought from {{shop_name}} in the last two years." : "You're getting this because you signed up for news from {{shop_name}}.";
   const footer = `<p style="margin-top:28px;font-size:11px;color:#888;">${why} `
-    + `<a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a> at any time.</p>`;
-  const compiled = compileEmailTemplate("newsletter", settings, { button_url: draft.buttonUrl }, footer);
+    + `<a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a> at any time.</p>`
+    + (track ? `<img src="${escapeHtml(track.pixel)}" alt="" width="1" height="1" style="display:block;width:1px;height:1px;border:0;" />` : "");
+  const compiled = compileEmailTemplate("newsletter", settings, {
+    button_url: draft.buttonUrl ? link(draft.buttonUrl, "b") : "",
+    items_table: newsletterTop(draft, { escapeHtml, theme: notificationSettings.brand?.emailTheme, link }),
+  }, footer);
   const shopName = escapeHtml(String(settings.shopName || "").trim());
   return { subject: compiled.subject, html: compiled.html.replace(/\{\{\s*shop_name\s*\}\}/g, shopName || "us") };
 }
@@ -79,17 +120,36 @@ function mailable(record, optedOut, optOutId) {
   return mayMail(record) && EMAIL.test(email) && !optedOut.has(optOutId(email)) ? email : "";
 }
 
+/** Queues every newsletter whose time has come, counting the list again: people join and leave while it waits. */
+async function queueDue({ db, now, countAudience }) {
+  const waiting = await db.collection("newsletterIssues").where("status", "==", "scheduled").limit(50).get();
+  let queued = 0;
+  for (const doc of waiting.docs) {
+    if (!(Date.parse(doc.data().sendAt || "") <= now)) continue;
+    const audience = countAudience ? await countAudience(audienceOf(doc.data().to)) : doc.data().audience;
+    queued += await db.runTransaction(async tx => {
+      const fresh = await tx.get(doc.ref);
+      // Moved, edited or stopped in the meantime: the owner's change wins.
+      if (!fresh.exists || fresh.data().status !== "scheduled" || !(Date.parse(fresh.data().sendAt || "") <= now)) return 0;
+      tx.update(doc.ref, { status: "queued", audience, updatedAt: new Date(now).toISOString() });
+      return 1;
+    });
+  }
+  return queued;
+}
+
 /**
  * Sends a page or more of one active issue. Called by the 15-minute sweep.
  * deps: { db, now, listSubscribers(afterId, limit) -> [{ id, data }], optedOutIds() -> Set, optOutId(email),
  *         sendEmail({ to, subject, html, bulk, kind }) (never `queue`: this run retries itself, the outbox must not), compileEmailTemplate, notificationSettings, escapeHtml,
- *         unsubscribeUrl(email), budgetMs }
+ *         unsubscribeUrl(email), countAudience?(to), track?(issueId, hash) -> { url(raw, key), pixel }, budgetMs }
  */
 async function runNewsletterIssues(deps) {
   const { db } = deps;
   const now = deps.now ? deps.now() : Date.now();
   const started = Date.now();
   const budgetMs = deps.budgetMs ?? 60000;
+  await queueDue({ db, now, countAudience: deps.countAudience });
   const snap = await db.collection("newsletterIssues").where("status", "in", ACTIVE).limit(10).get();
   const docs = snap.docs.slice().sort((a, b) => String(a.data().createdAt || "").localeCompare(String(b.data().createdAt || "")));
   if (!docs.length) return { issue: null, sent: 0 };
@@ -106,7 +166,7 @@ async function runNewsletterIssues(deps) {
   });
   if (!issue) return { issue: ref.id, sent: 0, skipped: "busy" };
 
-  const draft = newsletterDraft(issue);
+  const draft = { ...newsletterDraft(issue), items: issue.items || [] };
   const optedOut = await deps.optedOutIds();
   let cursor = String(issue.cursor || "");
   let sent = 0, skipped = 0, failed = 0, done = false, stop = "";
@@ -126,7 +186,7 @@ async function runNewsletterIssues(deps) {
         continue;
       }
       try {
-        const message = newsletterEmail(draft, { ...deps, unsubscribeUrl: deps.unsubscribeUrl(email), buyer: row.data?.status === "buyer" });
+        const message = newsletterEmail(draft, { ...deps, unsubscribeUrl: deps.unsubscribeUrl(email), buyer: row.data?.status === "buyer", track: deps.track && issue.tracked ? deps.track(ref.id, deps.optOutId(email)) : null });
         await deps.sendEmail({ to: email, subject: message.subject, html: message.html, bulk: true, kind: "newsletter" });
         sent += 1;
         cursor = row.id;
@@ -177,9 +237,10 @@ async function runNewsletterIssues(deps) {
 }
 
 /**
- * The admin action `newsletterAdmin` on createStripeCheckoutSession: op "audience" | "test" | "send" | "cancel" | "resume".
+ * The admin action `newsletterAdmin` on createStripeCheckoutSession: op "audience" | "test" | "send" | "cancel" | "resume" | "results".
+ * "send" takes `sendAt` to wait for a time, and `id` to change one that is still waiting (its words, its time, or to go now).
  * deps: { db, requireAdmin, readBody?, countAudience() -> number, sendEmail, compileEmailTemplate, loadNotificationSettings,
- *         escapeHtml, unsubscribeLink() -> Promise<(email) => url>, recordAudit?(text), now? }
+ *         loadItems(ids) -> [{ id, title, url, photo }], results({ id }), escapeHtml, unsubscribeLink() -> Promise<(email) => url>, recordAudit?(text), now? }
  */
 function newsletterAdminActions(deps) {
   const { db } = deps;
@@ -195,10 +256,17 @@ function newsletterAdminActions(deps) {
         res.status(200).json({ audience: await deps.countAudience(audienceOf(body.to)) });
         return;
       }
+      if (op === "results") {
+        const id = String(body.id || "");
+        res.status(200).json({ results: await deps.results({ id: /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : "" }) });
+        return;
+      }
       if (op === "test" || op === "send") {
         const draft = newsletterDraft(body);
         const problem = newsletterDraftProblem(draft);
         if (problem) { res.status(400).json({ error: problem }); return; }
+        const ids = itemIdsOf(body.itemIds);
+        draft.items = ids.length ? await deps.loadItems(ids) : [];
         if (op === "test") {
           const to = String(who.email || "").trim().toLowerCase();
           if (!EMAIL.test(to)) { res.status(400).json({ error: "Your sign-in has no email address to send the test to." }); return; }
@@ -207,26 +275,38 @@ function newsletterAdminActions(deps) {
           res.status(200).json({ ok: true, to });
           return;
         }
-        const busy = "A newsletter is still sending. Wait for it to finish, or cancel it, before sending another.";
+        const nowMs = deps.now ? deps.now() : Date.now();
+        const sendAt = sendAtOf(body.sendAt, nowMs);
+        if (sendAt === null) { res.status(400).json({ error: "Choose a time that is still ahead, within the next year." }); return; }
+        const changing = String(body.id || "");
+        if (changing && !/^[A-Za-z0-9_-]{1,64}$/.test(changing)) { res.status(400).json({ error: "Which newsletter?" }); return; }
+        const busy = "A newsletter is still sending. Wait for it to finish, or stop it, before sending another.";
         const activeQuery = db.collection("newsletterIssues").where("status", "in", ACTIVE).limit(1);
-        if (!(await activeQuery.get()).empty) { res.status(409).json({ error: busy }); return; }
+        if (!sendAt && !(await activeQuery.get()).empty) { res.status(409).json({ error: busy }); return; }
         const to = audienceOf(body.to);
         const audience = await deps.countAudience(to);
         if (!audience) { res.status(400).json({ error: to === "list" ? "Nobody on your mailing list has confirmed yet, so there is no one to send to." : "There is no one to send to yet." }); return; }
-        // Checked again and queued in one transaction: two Send presses at once (two tabs, a retried request) would
+        // Checked again and saved in one transaction: two Send presses at once (two tabs, a retried request) would
         // otherwise both find nothing sending and queue two issues, and everyone would get the newsletter twice.
-        const doc = db.collection("newsletterIssues").doc();
-        const queued = await db.runTransaction(async tx => {
-          if (!(await tx.get(activeQuery)).empty) return false;
+        const doc = changing ? db.collection("newsletterIssues").doc(changing) : db.collection("newsletterIssues").doc();
+        const refusal = await db.runTransaction(async tx => {
+          if (!sendAt && !(await tx.get(activeQuery)).empty) return busy;
+          const words = { ...draft, to, audience, status: sendAt ? "scheduled" : "queued", sendAt, tracked: true };
+          if (changing) {
+            const had = await tx.get(doc);
+            if (!had.exists || had.data().status !== "scheduled") return "That newsletter has already gone or was stopped, so it can't be changed.";
+            tx.update(doc, { ...words, updatedAt: nowIso() });
+            return "";
+          }
           tx.create(doc, {
-            ...draft, to, status: "queued", audience, sent: 0, skipped: 0, failed: 0, cursor: "", failedRuns: 0, lastError: "",
+            ...words, sent: 0, skipped: 0, failed: 0, cursor: "", failedRuns: 0, lastError: "",
             leaseUntil: null, createdAt: nowIso(), createdBy: String(who.email || who.uid || ""),
           });
-          return true;
+          return "";
         });
-        if (!queued) { res.status(409).json({ error: busy }); return; }
-        if (deps.recordAudit) await deps.recordAudit(`Queued newsletter "${draft.subject}" for ${audience} subscriber${audience === 1 ? "" : "s"}`).catch(() => {});
-        res.status(200).json({ ok: true, id: doc.id, audience });
+        if (refusal) { res.status(409).json({ error: refusal }); return; }
+        if (deps.recordAudit) await deps.recordAudit(`${sendAt ? "Scheduled" : "Queued"} newsletter "${draft.subject}" for ${audience} subscriber${audience === 1 ? "" : "s"}`).catch(() => {});
+        res.status(200).json({ ok: true, id: doc.id, audience, sendAt });
         return;
       }
       if (op === "cancel" || op === "resume") {
@@ -238,7 +318,7 @@ function newsletterAdminActions(deps) {
           if (!snap.exists) return { status: 404, error: "That newsletter no longer exists." };
           const status = snap.data().status;
           if (op === "cancel") {
-            if (![...ACTIVE, "paused"].includes(status)) return { status: 409, error: "That newsletter has already finished." };
+            if (![...ACTIVE, "paused", "scheduled"].includes(status)) return { status: 409, error: "That newsletter has already finished." };
             tx.update(ref, { status: "cancelled", cancelledAt: nowIso(), updatedAt: nowIso() });
           } else {
             if (status !== "paused") return { status: 409, error: "Only a paused newsletter can be resumed." };
@@ -305,6 +385,6 @@ function audienceCount(records, optedOut, optOutId) {
 }
 
 module.exports = {
-  newsletterDraft, newsletterDraftProblem, newsletterEmail, runNewsletterIssues, newsletterAdminActions, audienceCount, isPausedRefusal, pastBuyerEmails, recipientRows, audienceOf,
+  newsletterDraft, newsletterDraftProblem, newsletterEmail, runNewsletterIssues, newsletterAdminActions, audienceCount, isPausedRefusal, pastBuyerEmails, recipientRows, audienceOf, sendAtOf, itemIdsOf,
   MAX_SENDS_PER_RUN, MAX_FAILED_RUNS, PAGE,
 };

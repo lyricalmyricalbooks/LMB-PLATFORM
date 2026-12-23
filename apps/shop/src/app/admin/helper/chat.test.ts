@@ -31,6 +31,18 @@ describe("the helper's conversation", () => {
     expect(last().change!.status).toBe("done");
   });
 
+  it("sends what was just said with a follow-up, and shows that the change it corrects was replaced", async () => {
+    const line = { product: "Vase", productId: "vase", variantId: "", field: "retailPrice", label: "Price", from: 10, to: 20 };
+    ask.mockResolvedValueOnce({ change: { ...change, changes: [line] } });
+    await say("make the vase 20");
+    const { id } = last();
+    ask.mockResolvedValueOnce({ change: { ...change, id: "c2" }, replaced: ["c1"] });
+    await say("make it 18 instead");
+    expect(ask).toHaveBeenLastCalledWith({ op: "ask", words: "make it 18 instead", waiting: ["c1"], before: [{ asked: "make the vase 20", got: "Change, waiting for a yes: Change a price. Vase (vase) retailPrice: 20" }] });
+    await settle(id, "dismiss");
+    expect(last().change!.id).toBe("c2");
+  });
+
   it("tells Colophon about a wrong answer only when asked to, with what it said", async () => {
     ask.mockResolvedValueOnce({ change });
     await say("make the vase 20");

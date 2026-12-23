@@ -4,11 +4,12 @@
 // A page split into sub tabs adds a readable slug for the open one (`#settings/general/visitors`);
 // the first (default) sub tab has none, so the older addresses stay as they were.
 
+import { APP_IDS } from "./apps/appIds";
 import { DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
 
-export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "tellFriend", "reviews", "messages", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
+export const ADMIN_TABS = ["overview", "helper", "alerts", "help", "analytics", "orders", "customers", "inventory", "catalog", "collections", "discounts", "giftCards", "newsletter", "tellFriend", "reviews", "messages", "channels", "socialPosts", "searchCheck", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "design", "settings"] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
 // QuickBooks moved into Settings › Apps (12 November 2026): its old address opens Apps with QuickBooks open.
 export const SETTINGS_TAB_ALIASES: Record<string, string> = { communications: "notifications", bookkeeping: "apps", billing: "plan" };
@@ -21,13 +22,14 @@ export const SETTINGS_TABS = ["general", "shipping", "payments", "notifications"
 export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
   general: [["details", "gs-details"], ["address", "gs-address"], ["offer", "gs-offers"], ["policies", "gs-rules"], ["store", "gs-store"]],
   payments: [["status", "pay-status"], ["methods", "pay-methods"], ["more", "pay-more"]],
-  notifications: [["templates", "email-templates"], ["setup", "email-setup"], ["deliveries", "email-deliveries"]],
+  notifications: [["templates", "email-templates"], ["alerts", "email-alerts"], ["setup", "email-setup"], ["deliveries", "email-deliveries"]],
   shipping: [["overview", "overview"], ["profiles", "profiles"], ["carrier", "carrier"], ["local", "local"], ["returns", "returns"]],
   analytics: [["overview", "an-overview"], ["traffic", "an-traffic"], ["products", "an-products"], ["checkout", "an-checkout"]],
   searchCheck: [["fix", "search-fix"], ["searched", "search-words"]],
-  apps: [["", "apps"], ["quickbooks", "quickbooks"]],
+  // Settings › Apps: its other two tabs, then a page for each app (`#settings/apps/klaviyo`).
+  apps: [["", "apps"], ["connected", "connected"], ["activity", "activity"], ...APP_IDS.map((id): [string, string] => [id, id])],
 };
-/** Old Settings page ids that open a particular sub tab (Email sender's address opens Sending setup). */
+/** Old Settings page ids that open a particular sub tab (Email sender's address opens Sender and look). */
 const ALIAS_SUB_TABS: Record<string, string> = { communications: "email-setup", bookkeeping: "quickbooks" };
 
 /** The page whose sub tabs a route names: the Settings page (aliases resolved) or the top-level tab. */

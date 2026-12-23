@@ -1,5 +1,5 @@
 import { MONEY_SIGN, US_SHOP } from "./moneySign";
-import { useState, useEffect, useMemo, type SyntheticEvent } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
@@ -9,7 +9,9 @@ import { StillThinkingSettings, type StillThinkingTimes } from "./StillThinkingS
 import { displayPrice } from "../features/site/displayPrice";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { PhoneAlertsCard } from "./PhoneAlertsCard";
-import { BellRing } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { EMAIL_MOMENTS, emailLine, plainTokens, tokenLabel, whenLine } from "./emailMoments";
+import { EmailWords, type EmailWordsHandle } from "./EmailWords";
 import { AlertGroup, AlertRow } from "./alertRows";
 import { useSenderStatus } from "./senderStatus";
 import { currentRows } from "./emailLogDisplay";
@@ -18,7 +20,7 @@ import { deliveryStats, sendMethod } from "./emailSenderView";
 import { EmailDeliveries, type QueuedEmail } from "./EmailDeliveries";
 import { EmailSendingSetup } from "./EmailSendingSetup";
 import "./emailSender.css";
-import { fillSample, insertAt, PLACEHOLDERS, problemTemplates, templateProblems, withRequiredPlaceholders, type EmailLanguage, type TemplateFields } from "./emailTemplateChecks";
+import { fillSample, PLACEHOLDERS, problemTemplates, templateProblems, withRequiredPlaceholders, type EmailLanguage, type TemplateFields } from "./emailTemplateChecks";
 import { FRENCH_DEFAULTS } from "./emailFrenchDefaults";
 import { adminApi } from "./api";
 import { DEFAULT_SHOP_NAME, pressName } from "../features/site/shopIdentity";
@@ -33,10 +35,10 @@ import { combinedAdmin } from "./combined";
 import { useShopSells } from "./shopWords";
 import { emailDefaultsFor, sellsBooks, withShopEmailWords } from "../../shared/shopSells";
 import {
-  ErrorState, GhostButton, PrimaryButton, LoadingState, SaveBar, SecondaryButton, TabPanel, Tabs, TextArea, TextField, useConfirm,
+  ErrorState, GhostButton, PageActions, PageHead, PrimaryButton, LoadingState, SaveBar, SecondaryButton, TabPanel, Tabs, TextField, useConfirm,
 } from "./riso/components";
 
-type EmailView = "email-templates" | "email-setup" | "email-deliveries";
+type EmailView = "email-templates" | "email-alerts" | "email-setup" | "email-deliveries";
 
 type EmailLogEntry = {
   id: string;
@@ -255,41 +257,9 @@ const DEFAULT_SETTINGS: NotificationSettings = {
   shopAlerts: { newOrder: true, shipped: true, dailyOrderDigest: true, lowStock: true, salesTaxPermit: true, weeklySummary: true, fairDaySummary: true, socialPostFailed: true }
 };
 
-// Every customer email the editor shows. A template added to DEFAULT_SETTINGS appears
-// automatically (under its TAB_META group, else "Other").
-const TAB_META: Record<string, { label: string; group: string }> = {
-  order_confirmation: { label: "Order Paid", group: "orders" },
-  order_pending_payment: { label: "Awaiting Payment", group: "orders" },
-  shipping_confirmation: { label: "Order Shipped", group: "orders" },
-  part_shipped: { label: "Part Shipped", group: "orders" },
-  delivery_update: { label: "Delivery", group: "orders" },
-  carrier_delivery_update: { label: "Out for delivery", group: "orders" },
-  request_received: { label: "Return or cancel request", group: "orders" },
-  payment_failed: { label: "Payment didn't go through", group: "orders" },
-  order_picked_up: { label: "Picked up", group: "orders" },
-  order_cancelled: { label: "Order Cancelled", group: "orders" },
-  order_refunded: { label: "Order Refunded", group: "orders" },
-  review_request: { label: "Review request", group: "orders" },
-  payment_link: { label: "Payment link", group: "orders" },
-  payment_link_reminder: { label: "Payment link reminder", group: "orders" },
-  abandoned_cart: { label: "Abandoned Cart", group: "cart" },
-  still_thinking: { label: "Still thinking", group: "cart" },
-  customer_welcome: { label: "Welcome", group: "account" },
-  contact_reply: { label: "Message received", group: "contact" },
-  gift_card: { label: "Gift card", group: "giftCards" },
-};
-const GROUP_LABELS: Record<string, string> = { orders: "Orders", cart: "Cart", account: "Account", contact: "Contact form", giftCards: "Gift cards", other: "Other" };
 const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
-const TABS = TEMPLATE_IDS.map((id) => ({ id, label: TAB_META[id]?.label || id.replace(/_/g, " "), group: TAB_META[id]?.group || "other" }));
-const GROUP_IDS = [...Object.keys(GROUP_LABELS).filter((g) => TABS.some((t) => t.group === g)), "shopAlerts"];
-
-// The list's two main categories; the rest sit under "More".
-// The order an order's emails happen in, as the redesign lists them (anything not named goes last).
-const LIST_ORDER = ["order_confirmation", "order_pending_payment", "shipping_confirmation", "part_shipped", "order_cancelled", "order_refunded",
-  "payment_link", "payment_link_reminder", "delivery_update", "carrier_delivery_update", "request_received", "payment_failed", "order_picked_up", "review_request"];
-const listOrder = (id: string) => { const i = LIST_ORDER.indexOf(id); return i < 0 ? LIST_ORDER.length : i; };
-/** The sample order's number, as the preview fills it. */
-const SAMPLE_ORDER_ID = fillSample("order_confirmation", "{{order_id}}", {});
+/** Any customer email the list doesn't place yet still shows, at the end. */
+const MOMENTS = [...EMAIL_MOMENTS, { title: "Other", emails: TEMPLATE_IDS.filter((id) => !EMAIL_MOMENTS.some((m) => m.emails.some((e) => e.id === id))).map((id) => emailLine(id)) }].filter((m) => m.emails.length);
 
 const WORD_FIELDS = ["subject", "body", "buttonText", "signoff"] as const;
 /** Emails with no order behind them: they follow the shop's own language, not the shopper's (functions/emailFrench.js). */
@@ -378,7 +348,9 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const [shopNameDefault, setShopNameDefault] = useState(() => pressName(null));
   const [senderError, setSenderError] = useState("");
   const [savingSender, setSavingSender] = useState(false);
-  const [group, setGroup] = useState<string>("orders");
+  // The email open on its own page; none = the list.
+  const [writing, setWriting] = useState(false);
+  const [side, setSide] = useState<"words" | "look">("words");
   // The old Email sender address (focus "sender") opens on the tab holding the sender card.
   const [view, setView] = useSubTab<EmailView>(focus === "sender" ? "email-setup" : "email-templates", subTab, onSubTabChange);
   // On a platform shop the backup is the shared sender, so the shop's own Resend settings don't apply (plan 2.3b).
@@ -390,7 +362,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const [previewOrderId, setPreviewOrderId] = useState("");
   const [deliveryLimit, setDeliveryLimit] = useState(50);
   const [deliveriesMore, setDeliveriesMore] = useState(false);
-  // Emails sub page: the long placeholder list, the preview width and the "More" categories menu.
+  // The long list of details to add, and the preview width.
   const [allTokens, setAllTokens] = useState(false);
   const [previewMode, setPreviewMode] = useState<"desktop" | "phone">("desktop");
   
@@ -407,12 +379,12 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const [hasAddress, setHasAddress] = useState(true);
   const [delayDraft, setDelayDraft] = useState<string | null>(null);
   const [queueBusy, setQueueBusy] = useState("");
-  // Where a placeholder chip inserts: the field the admin last clicked or typed in, at the caret.
-  const [cursor, setCursor] = useState<{ field: "subject" | "body" | "signoff"; start: number | null; end: number | null }>({ field: "body", start: null, end: null });
+  // The box a detail is added to: the one last clicked.
+  const boxes = { subject: useRef<EmailWordsHandle>(null), body: useRef<EmailWordsHandle>(null), signoff: useRef<EmailWordsHandle>(null) };
+  const lastBox = useRef<"subject" | "body" | "signoff">("body");
   const [confirm, confirmNode] = useConfirm();
   const [resendWasPublic, setResendWasPublic] = useState(false);
-  // A caret remembered on one email must not decide where a chip lands on another.
-  useEffect(() => { setCursor({ field: "body", start: null, end: null }); }, [activeTab]);
+  useEffect(() => { lastBox.current = "body"; setTestResult(null); setAllTokens(false); }, [activeTab, writing]);
   // "Still thinking" is about one product, so its preview shows one of the shop's own.
   useEffect(() => {
     if (activeTab !== "still_thinking" || product) return;
@@ -557,6 +529,29 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     }
   }
 
+  // A switch saves by itself, on top of what was last saved: words still being written stay unsaved. Switches tapped
+  // quickly save one after the other, each on top of the one before.
+  const lastSaved = useRef("");
+  const switchQueue = useRef<Promise<void>>(Promise.resolve());
+  lastSaved.current = original;
+  function saveSwitch(key: keyof NotificationSettings, patch: Record<string, boolean>) {
+    if (loadFailed) return;
+    const put = (into: any, values: Record<string, unknown>) => ({ ...into, [key]: { ...(into[key] || {}), ...values } });
+    setData((prev) => put(prev, patch));
+    switchQueue.current = switchQueue.current.then(async () => {
+      const saved = JSON.parse(lastSaved.current);
+      try {
+        const next = put(saved, patch);
+        await adminApi.saveNotificationSettings(next);
+        lastSaved.current = JSON.stringify(next);
+        setOriginal(lastSaved.current);
+      } catch (err: any) {
+        setData((prev) => put(prev, Object.fromEntries(Object.keys(patch).map((f) => [f, saved[key]?.[f]]))));
+        toast.error(plainError(err, "That switch wasn't saved, so it's back as it was"));
+      }
+    });
+  }
+
   async function handleSave() {
     if (loadFailed) { toast.error("Your saved templates didn't load, so nothing can be saved. Reload them first."); return; }
     setSaving(true);
@@ -564,7 +559,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
       await adminApi.saveNotificationSettings(data);
       setOriginal(JSON.stringify(data));
       setResendDraft("");
-      toast.success("Notification templates saved");
+      toast.success("Saved");
     } catch (err: any) {
       console.error(err);
       toast.error(plainError(err, "Your email changes weren't saved. They are still on screen"));
@@ -587,11 +582,6 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const handleWordChange = (field: WordField, val: string) => {
     if (editLanguage !== "fr") return handleFieldChange(field, val);
     setData(prev => ({ ...prev, [activeTab]: { ...prev[activeTab], fr: { ...(prev[activeTab]?.fr || {}), [field]: val } } }));
-  };
-
-  const handleToggleActive = () => {
-    const isCurrentlyEnabled = OFF_UNTIL_ON.has(activeTab) ? currentTemplate.enabled === true : currentTemplate.enabled !== false;
-    handleFieldChange("enabled", !isCurrentlyEnabled);
   };
 
   const handleBrandChange = (field: "logoUrl" | "brandColor" | "emailTheme" | "resendApiKey", val: string) => {
@@ -639,7 +629,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   useEffect(() => {
     if (focus === "sender" && !loading) document.getElementById("email-sender")?.scrollIntoView({ block: "start" });
   }, [focus, loading]);
-  if (loading) return <LoadingState label="Loading notification templates…" />;
+  if (loading) return <LoadingState label="Loading your emails…" />;
   if (loadFailed) return <ErrorState title="Your email templates couldn't be loaded" description="Nothing has been changed. Saving is switched off until they load, so the defaults can't replace your saved emails." onRetry={() => { void loadSettings(); }} />;
 
   const currentTemplate = data[activeTab] || shopDefaults[activeTab];
@@ -648,24 +638,16 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const editLanguage: EmailLanguage = hasFrench ? language : "en";
   const shownWords = wordsFor(activeTab, data, editLanguage, shopDefaults);
   const dirty = JSON.stringify(data) !== original;
-  const groupTabs = TABS.filter((t) => t.group === group);
-  const pickGroup = (g: string) => {
-    setGroup(g);
-    const first = TABS.find((t) => t.group === g);
-    if (first) setActiveTab(first.id);
-    if (!testEmail && auth.currentUser?.email) setTestEmail(auth.currentUser.email);
-  };
   // Every template is checked, so a problem on a tab you aren't looking at still shows.
   const allProblems = problemTemplates(Object.fromEntries(TEMPLATE_IDS.map((id) => [id, data[id]])));
-  const problemLabels = Object.keys(allProblems).map((id) => TABS.find((t) => t.id === id)?.label || id);
-  const groupProblemCount = (g: string) => TABS.filter((t) => t.group === g && allProblems[t.id]).length;
+  const problemLabels = Object.keys(allProblems).map((id) => emailLine(id).label);
   const previewOrder = (recentOrders || []).find((o) => o.id === previewOrderId) || null;
   const loadRecentOrders = async () => {
     if (recentOrders) return;
     try { setRecentOrders((await adminApi.getOrders(20)) || []); } catch { setRecentOrders([]); toast.error("Couldn't load recent orders."); }
   };
   const shopAlerts: Partial<NotificationSettings["shopAlerts"]> = data.shopAlerts || {};
-  const setShopAlert = (patch: Record<string, unknown>) => setData((prev) => ({ ...prev, ...patch }));
+  const setShopAlert = (patch: Partial<NotificationSettings["shopAlerts"]>) => saveSwitch("shopAlerts", patch as Record<string, boolean>);
   const enabled = OFF_UNTIL_ON.has(activeTab) ? currentTemplate.enabled === true : currentTemplate.enabled !== false;
   // The shop name in the preview: the saved sender name, which the server reads first (loadNotificationSettings).
   const previewShopName = (senderSaved.fromName || "").trim() || shopNameDefault;
@@ -684,7 +666,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const defaults = editLanguage === "fr" ? FRENCH_DEFAULTS[activeTab] : shopDefaults[activeTab];
   const isDefault = WORD_FIELDS.every((k) => (shownWords[k] || "") === (defaults[k] || ""));
   const resetTemplate = async () => {
-    const label = TABS.find((t) => t.id === activeTab)?.label || "this email";
+    const label = emailLine(activeTab).label;
     if (!(await confirm({ title: `Reset ${label} to the default words?`, message: `Your ${editLanguage === "fr" ? "French" : "English"} words for this email go back to the default. Nothing is saved until you choose Save.`, confirmLabel: "Reset" }))) return;
     // Resetting one language leaves the other language's words as they are.
     setData((prev) => {
@@ -694,17 +676,19 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     });
     toast.success("Default words back. Save to keep them.");
   };
-  const remember = (field: "subject" | "body" | "signoff") => (e: SyntheticEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setCursor({ field, start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd });
-  const addPlaceholder = (name: string) => {
-    const token = `{{${name}}}`;
-    // The order table is HTML: it only goes in the body (at the caret if the body was last used).
-    const field = name === "items_table" ? "body" : cursor.field;
-    const at = field === cursor.field ? cursor : { start: null, end: null };
-    const next = insertAt(shownWords[field] || "", token, at.start, at.end);
-    handleWordChange(field, next.value);
-    setCursor({ field, start: next.caret, end: next.caret });
-    toast.success(`Added ${token} to the ${field === "body" ? "body copy" : field === "subject" ? "subject line" : "sign-off"}.`);
+  const addDetail = (name: string) => {
+    // The order's own table only works in the message.
+    const field = name === "items_table" ? "body" : lastBox.current;
+    boxes[field].current?.insert(name);
+  };
+  const openEmail = (id: TemplateKey) => { setActiveTab(id); setSide("words"); setWriting(true); };
+  const closeEmail = async () => {
+    if (templatesDirty) {
+      if (!(await confirm({ title: "Leave without saving?", message: `Your changes to “${templateLabel}” haven't been saved. Leaving discards them.`, confirmLabel: "Leave without saving" }))) return;
+      // Only this email goes back: a look being changed on the other tab stays.
+      setData((prev) => ({ ...prev, [activeTab]: JSON.parse(original)[activeTab] }));
+    }
+    setWriting(false);
   };
 
   const senderIssues = senderProblems(sender);
@@ -743,222 +727,207 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   }
   const resendStored = !!(data.brand?.resendApiKey || data.brand?.resendApiKeyStored);
 
-  // Sub tabs: Emails (templates and shop alerts), Sending setup, Deliveries. All stay mounted, so one Save bar covers
-  // template and branding edits whichever tab they were made on.
+  // To customers (the list, then one email on its own page), To you, Deliveries, Sender and look. All stay mounted.
   const savedData = (() => { try { return JSON.parse(original); } catch { return {}; } })();
   const brandDirty = JSON.stringify(data.brand || {}) !== JSON.stringify(savedData.brand || {});
   const templatesDirty = JSON.stringify({ ...data, brand: null }) !== JSON.stringify({ ...savedData, brand: null });
-  const waitingCount = queue.filter((q) => q.status === "pending").length;
-  const gaveUpCount = queue.length - waitingCount;
-  const pausedCount = TEMPLATE_IDS.filter((id) => (OFF_UNTIL_ON.has(id) ? data[id]?.enabled !== true : data[id]?.enabled === false)).length;
-
   const stats = deliveryStats(deliveries || []);
-  const problemCount = Object.keys(allProblems).length;
   const method = sendMethod({ shared: sharedBackup, gmailAddress: senderStatus.gmailAddress, lastKeySource: currentRows(deliveries || []).find((r) => r.status === "sent")?.keySource });
-  const groupLabel = (g: string) => GROUP_LABELS[g] || (g === "shopAlerts" ? "Shop alerts" : g);
-  const listed = [...groupTabs].sort((a, b) => listOrder(a.id) - listOrder(b.id));
-  const templateLabel = TABS.find((t) => t.id === activeTab)?.label || "Email";
+  const templateLabel = emailLine(activeTab).label;
   const tokens = PLACEHOLDERS[activeTab as keyof typeof PLACEHOLDERS] || [];
-  const shownTokens = allTokens ? tokens : tokens.slice(0, 4);
+  const shownTokens = allTokens ? tokens : tokens.slice(0, 5);
   const setupSubject = fillSample("order_confirmation", wordsFor("order_confirmation", data, "en", shopDefaults).subject || shopDefaults.order_confirmation.subject, { shop_name: previewShopName, ...orderPreviewVars(null) });
   const isOn = (id: TemplateKey) => (OFF_UNTIL_ON.has(id) ? data[id]?.enabled === true : data[id]?.enabled !== false);
 
-  return (
-    <div className="es-page">
-      <div className="es-head">
-        <Tabs<EmailView> variant="page" label="Emails" value={view} onChange={setView} tabs={[
-          { id: "email-templates", label: "Emails", unsaved: templatesDirty, ...(problemCount ? { count: problemCount } : {}) },
-          { id: "email-setup", label: "Sending setup", unsaved: brandDirty || senderDirty },
-          { id: "email-deliveries", label: "Deliveries", ...(stats.problems ? { count: stats.problems } : {}) },
-        ]} />
-        {view === "email-templates" && (
-          <div className="es-chips" aria-label="Emails at a glance" role="group">
-            {queueError ? <span className="es-chip" data-tone="warn">Couldn't check the send queue</span>
-              : queue.length ? <button type="button" className="es-chip" data-tone={gaveUpCount ? "problem" : "warn"} onClick={() => setView("email-deliveries")}>{gaveUpCount ? `${gaveUpCount} not sent` : `${waitingCount} waiting to send`}</button>
-              : <span className="es-chip" data-tone="good">Nothing waiting</span>}
-            {deliveries !== null && !deliveriesError && stats.problems > 0 && <button type="button" className="es-chip" data-tone="problem" onClick={() => setView("email-deliveries")}>{stats.problems} delivery problem{stats.problems === 1 ? "" : "s"}</button>}
-            {problemCount > 0 && <span className="es-chip" data-tone="warn">{problemCount} email{problemCount === 1 ? "" : "s"} to check</span>}
-            {pausedCount > 0 && <span className="es-chip">{pausedCount} email{pausedCount === 1 ? "" : "s"} off</span>}
-          </div>
-        )}
-      </div>
+  const waitsForAddress = !hasAddress && isOn("still_thinking");
+  const troubles = Math.max(stats.problems, queue.length);
+  const flip = (id: TemplateKey) => saveSwitch(id, { enabled: !isOn(id) });
+  const lineFor = (id: TemplateKey) => (id === "still_thinking" && waitsForAddress ? <span className="es-line-warn">Waiting for your postal address</span>
+    : allProblems[id] ? <span className="es-line-warn">Check the words</span> : whenLine(id, data[id] as any));
 
-      <TabPanel tabId="email-templates" active={view === "email-templates"}>
-        <div className="es-kinds" role="group" aria-label="Kind of email">
-          {GROUP_IDS.map((g) => (
-            <button key={g} type="button" className="es-kind" aria-pressed={group === g} onClick={() => pickGroup(g)}>
-              {g === "shopAlerts" && <BellRing size={15} aria-hidden />}{groupLabel(g)}
-              {groupProblemCount(g) ? <span className="es-count" aria-label={`${groupProblemCount(g)} to check`}> ⚠</span> : null}
-            </button>
-          ))}
+  if (writing && view === "email-templates") {
+    const save = <PrimaryButton onClick={handleSave} disabled={saving || !dirty}>{saving ? "Saving…" : dirty ? "Save" : "Saved"}</PrimaryButton>;
+    const test = <SecondaryButton onClick={() => { void sendTest(activeTab, editLanguage); }} disabled={sendingTest}>{sendingTest ? "Sending…" : "Send me a test"}</SecondaryButton>;
+    return (
+      <div className="es-page es-write" data-side={side}>
+        <PageHead title={templateLabel} description={activeTab === "still_thinking" || activeTab === "review_request" ? undefined : `${whenLine(activeTab)}.`} back={{ label: "Emails", onClick: () => { void closeEmail(); } }} />
+        <PageActions>
+          <span className="es-on">
+            <span id="es-on-label">{enabled ? "On" : "Off"}</span>
+            <button type="button" role="switch" className="es-switch" aria-checked={enabled} aria-label={`Send “${templateLabel}”`} onClick={() => flip(activeTab)} />
+          </span>
+          <span className="es-wide">{test}{save}</span>
+        </PageActions>
+        <div className="es-sides" role="group" aria-label="Show">
+          <button type="button" aria-pressed={side === "words"} onClick={() => setSide("words")}>Change it</button>
+          <button type="button" aria-pressed={side === "look"} onClick={() => setSide("look")}>See it</button>
         </div>
-        <div className="es-emails" data-alerts={group === "shopAlerts" || undefined}>
-          {group !== "shopAlerts" && (
-            <nav className="es-card es-list" aria-label="Emails your shop sends">
-              <ul className="es-rows">
-                {listed.map((t) => (
-                  <li key={t.id}>
-                    <button type="button" className="es-msg" aria-current={activeTab === t.id || undefined} onClick={() => setActiveTab(t.id)}>
-                      <span className="es-dot" data-on={isOn(t.id) || undefined} aria-hidden="true" />
-                      <span>{t.label}{!isOn(t.id) && <span className="rp-sr-only"> (off)</span>}</span>
-                      {allProblems[t.id] ? <span className="es-tag" data-tone="problem">Check</span> : !isOn(t.id) ? <span className="es-tag" aria-hidden="true">Off</span> : <span />}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-
-          {group === "shopAlerts" ? (
-            <div className="es-alerts">
-              <section className="es-card es-alert-list" aria-labelledby="es-alerts-title">
-                <div>
-                  <h2 className="es-title" id="es-alerts-title">Shop alerts</h2>
-                  <p className="es-hint">Emails to you. Customers never see them.</p>
-                </div>
-                <AlertGroup title="Orders">
-                  <AlertRow name="New order email" about="Each paid order, or one waiting for a manual payment." checked={shopAlerts.newOrder !== false}
-                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, newOrder: on } })} />
-                  <AlertRow name="Shipped copy" about="A copy of each order you mark as shipped." checked={shopAlerts.shipped !== false}
-                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, shipped: on } })} />
-                  <AlertRow name="Orders needing you" about="8am: late orders, stuck parcels, odd labels. Quiet days send nothing." checked={shopAlerts.dailyOrderDigest !== false}
-                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, dailyOrderDigest: on } })} />
-                </AlertGroup>
-                <AlertGroup title={US_SHOP ? "Stock and tax" : "Stock"}>
-                  <AlertRow name="Running low" about="In the 8am email, once per item and again if it sells out." checked={shopAlerts.lowStock !== false}
-                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, lowStock: on } })} />
-                  {US_SHOP && <AlertRow name="Sales tax permit" about="Mondays: a state where your sales pass its line." checked={shopAlerts.salesTaxPermit !== false}
-                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, salesTaxPermit: on } })} />}
-                </AlertGroup>
-                <AlertGroup title="Summaries">
-                  <AlertRow name="Monday summary" about="Last week's sales, visits and best sellers, with a PDF." checked={shopAlerts.weeklySummary !== false}
-                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, weeklySummary: on } })}>
-                    <WeeklySummaryNow />
-                  </AlertRow>
-                  {combinedAdmin() && <AlertRow name="Fair day summary" about="9pm, on a day the Till sold something: takings and what sold." checked={shopAlerts.fairDaySummary !== false}
-                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, fairDaySummary: on } })}>
-                    <FairDaySummaryNow />
-                  </AlertRow>}
-                </AlertGroup>
-                <AlertGroup title="Social">
-                  <AlertRow name="Post didn't go out" about="Facebook, Instagram, Pinterest or TikTok refused a scheduled post." checked={shopAlerts.socialPostFailed !== false}
-                    onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, socialPostFailed: on } })} />
-                </AlertGroup>
-                <div className="es-foot">
-                  <div className="es-row">
-                    <PrimaryButton onClick={handleSave} disabled={saving || !dirty}>{saving ? "Saving…" : dirty ? "Save" : "Saved"}</PrimaryButton>
-                  </div>
-                </div>
-              </section>
-              <PhoneAlertsCard />
-            </div>
-          ) : (
-            <>
-              <section className="es-card es-editor" aria-labelledby="es-editor-title">
-                <div className="es-editor-head">
-                  <h2 className="es-title" id="es-editor-title">{templateLabel}</h2>
-                  <span className="es-auto">
-                    <span id="es-auto-label">Send automatically</span>
-                    <button type="button" role="switch" className="es-switch" aria-checked={enabled} aria-labelledby="es-auto-label" onClick={() => handleToggleActive()} />
-                  </span>
-                </div>
-                {activeTab === "review_request" && (
-                  <TextField label="Days after shipping" type="number" min={1} max={90}
-                    value={delayDraft ?? String((currentTemplate as any).delayDays ?? 14)}
-                    hint="1 to 90 days."
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setDelayDraft(v);
-                      const n = Number(v);
-                      if (v.trim() !== "" && Number.isFinite(n) && n >= 1 && n <= 90) handleFieldChange("delayDays" as any, Math.round(n) as any);
-                    }}
-                    onBlur={() => {
-                      if (delayDraft !== null) {
+        <div className="es-write-two">
+          <div className="es-write-words">
+            {testResult && <p className="es-note" data-tone={testResult.ok ? "good" : "problem"} role="status">{testResult.message}</p>}
+            {activeTab === "still_thinking" && !hasAddress && (
+              <p className="es-note es-need" data-tone="warn" role="status"><strong>Waiting for your postal address.</strong> <a href="#settings/general/address">Add it</a> and this starts going out.</p>
+            )}
+            {(activeTab === "still_thinking" || activeTab === "review_request") && (
+              <section className="es-card es-when" aria-labelledby="es-when">
+                <h2 className="es-h" id="es-when">When it goes</h2>
+                {activeTab === "still_thinking" ? (
+                  <StillThinkingSettings value={data.still_thinking || {}} onChange={(patch) => setData((prev) => ({ ...prev, still_thinking: { ...prev.still_thinking, ...patch } }))} />
+                ) : (
+                  <p className="es-sentence">
+                    Goes <input className="es-pick" type="number" min={1} max={90} aria-label="Days after shipping, 1 to 90" value={delayDraft ?? String((currentTemplate as any).delayDays ?? 14)}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setDelayDraft(v);
+                        const n = Number(v);
+                        if (v.trim() !== "" && Number.isFinite(n) && n >= 1 && n <= 90) handleFieldChange("delayDays" as any, Math.round(n) as any);
+                      }}
+                      onBlur={() => {
                         const n = Number(delayDraft);
                         // Empty or invalid keeps the last good value; numbers out of range are clamped.
-                        if (delayDraft.trim() !== "" && Number.isFinite(n)) handleFieldChange("delayDays" as any, Math.min(90, Math.max(1, Math.round(n))) as any);
-                      }
-                      setDelayDraft(null);
-                    }} />
+                        if (delayDraft !== null && delayDraft.trim() !== "" && Number.isFinite(n)) handleFieldChange("delayDays" as any, Math.min(90, Math.max(1, Math.round(n))) as any);
+                        setDelayDraft(null);
+                      }} /> days after the order ships.
+                  </p>
                 )}
-                {activeTab === "still_thinking" && (
-                  <StillThinkingSettings needsAddress={!hasAddress} value={data.still_thinking || {}} onChange={(patch) => setData((prev) => ({ ...prev, still_thinking: { ...prev.still_thinking, ...patch } }))} />
-                )}
+              </section>
+            )}
+            <section className="es-card es-say" aria-labelledby="es-say">
+              <div className="es-say-head">
+                <h2 className="es-h" id="es-say">What it says</h2>
                 {hasFrench && (
-                  <div className="es-lang">
-                    <Tabs label="Language of this email" idPrefix="lang-" variant="page" value={editLanguage} onChange={(id) => setLanguage(id as EmailLanguage)}
-                      tabs={[{ id: "en", label: "English" }, { id: "fr", label: "French" }]} />
-                    <p className="es-hint">
-                      {NO_ORDER_EMAILS.has(activeTab)
-                        ? (editLanguage === "fr" ? "Used when your shop is in French." : "Sent in French when your shop is in French.")
-                        : (editLanguage === "fr" ? "For shoppers who shop in French." : "French shoppers get the French version.")}
-                    </p>
-                  </div>
+                  <Tabs label="Language of this email" idPrefix="lang-" variant="page" value={editLanguage} onChange={(id) => setLanguage(id as EmailLanguage)}
+                    tabs={[{ id: "en", label: "English" }, { id: "fr", label: "French" }]} />
                 )}
-                <TextField label="Subject" value={shownWords.subject} placeholder="Subject line" onSelect={remember("subject")} onChange={(e) => handleWordChange("subject", e.target.value)} />
-                <TextArea label="Body" rows={6} value={shownWords.body} placeholder="Write your email here…" onSelect={remember("body")} onChange={(e) => handleWordChange("body", e.target.value)} />
-                <div className="es-two">
-                  <TextField label="Button" value={shownWords.buttonText} placeholder="No button" hint="Blank hides the button." onChange={(e) => handleWordChange("buttonText", e.target.value)} />
-                  <TextArea label="Sign-off" rows={2} value={shownWords.signoff} placeholder="Thanks," style={{ minHeight: 48 }} onSelect={remember("signoff")} onChange={(e) => handleWordChange("signoff", e.target.value)} />
+              </div>
+              {editLanguage === "fr" && <p className="es-hint">{NO_ORDER_EMAILS.has(activeTab) ? "Used when your shop is in French." : "For people who shop in French."}</p>}
+              <EmailWords ref={boxes.subject} label="Subject" value={shownWords.subject} known={tokens} templateId={activeTab} placeholder="The subject line" onFocus={() => { lastBox.current = "subject"; }} onChange={(v) => handleWordChange("subject", v)} />
+              <EmailWords ref={boxes.body} label="Message" lines value={shownWords.body} known={tokens} templateId={activeTab} placeholder="Write your email here" onFocus={() => { lastBox.current = "body"; }} onChange={(v) => handleWordChange("body", v)} />
+              {tokens.length > 0 && (
+                <div className="es-insert" role="group" aria-label="Add a detail where you were typing">
+                  <span className="es-insert-label">Add</span>
+                  {shownTokens.map((name) => (
+                    <button key={name} type="button" className="es-token" onMouseDown={(e) => e.preventDefault()} onClick={() => addDetail(name)}>{tokenLabel(name, activeTab)}</button>
+                  ))}
+                  {tokens.length > 5 && (
+                    <button type="button" className="es-token" data-more aria-expanded={allTokens} onClick={() => setAllTokens((v) => !v)}>{allTokens ? "Fewer" : `${tokens.length - 5} more`}</button>
+                  )}
                 </div>
-                {tokens.length > 0 && (
-                  <div className="es-insert" role="group" aria-label="Insert a detail at your cursor">
-                    <span className="es-insert-label">Insert</span>
-                    {shownTokens.map((name) => (
-                      <button key={name} type="button" className="es-token" title={`Insert {{${name}}}`} aria-label={`Insert ${name.replace(/_/g, " ")}`}
-                        onMouseDown={(e) => e.preventDefault()} onClick={() => addPlaceholder(name)}>{name}</button>
-                    ))}
-                    {tokens.length > 4 && (
-                      <button type="button" className="es-token" data-more aria-expanded={allTokens} onClick={() => setAllTokens((v) => !v)}>
-                        {allTokens ? "Fewer" : `+${tokens.length - 4} more`}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {problems.length > 0 && (
-                  <div role="status" className="rp-stack" style={{ gap: 8 }}>
-                    {problems.map((p) => <p key={p.text} className="es-note" data-tone={p.tone === "danger" ? "problem" : "warn"}>{p.text}</p>)}
-                  </div>
-                )}
-                <div className="es-foot">
-                  <form className="es-row" onSubmit={(e) => { e.preventDefault(); void sendTest(activeTab, editLanguage); }}>
-                    <div className="es-test">
-                      <label htmlFor="es-test-to">Test to:</label>
-                      <input id="es-test-to" type="email" value={testEmail} placeholder="you@yourpress.example" onChange={(e) => setTestEmail(e.target.value)} />
-                    </div>
-                    <SecondaryButton type="submit" className="es-outline" disabled={sendingTest}>{sendingTest ? "Sending…" : "Send test"}</SecondaryButton>
-                  </form>
-                  {testResult && view === "email-templates" && <p className="es-note" data-tone={testResult.ok ? "good" : "problem"} role="status">{testResult.message}</p>}
-                  <div className="es-row">
-                    <PrimaryButton onClick={handleSave} disabled={saving || !dirty}>{saving ? "Saving…" : dirty ? "Save" : "Saved"}</PrimaryButton>
-                    {dirty && <GhostButton onClick={() => { setData(JSON.parse(original)); setResendDraft(""); }}>Discard</GhostButton>}
-                    {!isDefault && <GhostButton onClick={() => { void resetTemplate(); }}>Reset to default</GhostButton>}
-                    {problemLabels.length > 0 && <span className="es-hint">Check: {problemLabels.join(", ")}</span>}
-                  </div>
+              )}
+              <div className="es-two">
+                <TextField label="Button" value={shownWords.buttonText} placeholder="No button" onChange={(e) => handleWordChange("buttonText", e.target.value)} />
+                <EmailWords ref={boxes.signoff} label="Sign-off" lines value={shownWords.signoff} known={tokens} templateId={activeTab} placeholder="Thanks," onFocus={() => { lastBox.current = "signoff"; }} onChange={(v) => handleWordChange("signoff", v)} />
+              </div>
+              {problems.length > 0 && (
+                <div role="status" className="rp-stack" style={{ gap: 8 }}>
+                  {problems.map((p) => <p key={p.text} className="es-note" data-tone={p.tone === "danger" ? "problem" : "warn"}>{plainTokens(p.text, activeTab)}</p>)}
                 </div>
-              </section>
+              )}
+              {!isDefault && <button type="button" className="es-reset" onClick={() => { void resetTemplate(); }}>Go back to the original words</button>}
+            </section>
+          </div>
+          <section className="es-stage" aria-labelledby="es-preview-title">
+            <div className="es-stage-head">
+              <h2 className="es-stage-title" id="es-preview-title">What they see</h2>
+              {!NO_ORDER_EMAILS.has(activeTab) && activeTab !== "gift_card" && (
+                <select className="es-select" aria-label="Show it with" value={previewOrderId} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders} onChange={(e) => setPreviewOrderId(e.target.value)}>
+                  <option value="">A sample order</option>
+                  {(recentOrders || []).map((o) => <option key={o.id} value={o.id}>{o.orderId || o.id}, {o.customer?.name || o.customer?.email || "Customer"}</option>)}
+                </select>
+              )}
+              <div className="es-seg" role="radiogroup" aria-label="Preview width">
+                {(["desktop", "phone"] as const).map((m) => (
+                  <button key={m} type="button" role="radio" aria-checked={previewMode === m} onClick={() => setPreviewMode(m)}>{m === "desktop" ? "Computer" : "Phone"}</button>
+                ))}
+              </div>
+            </div>
+            <div className="es-mail" data-mode={previewMode}>
+              <div className="es-mail-top">
+                <span className="es-avatar" aria-hidden="true">{(previewShopName || "S").trim().charAt(0).toUpperCase()}</span>
+                <p><strong>{subjectPreview}</strong><span>From {previewShopName}</span></p>
+              </div>
+              <PreviewFrame html={compilePreviewHtml(activeTab, data, previewOrder, previewShopName, shopDefaults, editLanguage, product || undefined)} title={`Preview of the ${templateLabel} email`} />
+            </div>
+          </section>
+        </div>
+        <div className="es-write-foot">{test}{save}</div>
+        {confirmNode}
+      </div>
+    );
+  }
 
-              <section className="es-card es-preview" aria-labelledby="es-preview-title">
-                <div className="es-card-head" style={{ margin: 0 }}>
-                  <h3 className="es-card-title" id="es-preview-title">Live preview</h3>
-                  <div className="es-pills" role="radiogroup" aria-label="Preview width">
-                    {(["desktop", "phone"] as const).map((m) => (
-                      <button key={m} type="button" role="radio" className="es-pill" aria-checked={previewMode === m} onClick={() => setPreviewMode(m)}>{m === "desktop" ? "Desktop" : "Phone"}</button>
-                    ))}
-                  </div>
-                </div>
-                {activeTab !== "still_thinking" && <select className="es-select" aria-label="Preview with" value={previewOrderId} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders} onChange={(e) => setPreviewOrderId(e.target.value)}>
-                  <option value="">Sample order{SAMPLE_ORDER_ID ? ` · ${SAMPLE_ORDER_ID}` : ""}</option>
-                  {(recentOrders || []).map((o) => <option key={o.id} value={o.id}>{o.orderId || o.id} · {o.customer?.name || o.customer?.email || "Customer"}</option>)}
-                </select>}
-                <p className="es-subject"><span className="rp-sr-only">Subject: </span>{subjectPreview}</p>
-                <div className="es-well" data-mode={previewMode}>
-                  <iframe srcDoc={compilePreviewHtml(activeTab, data, previewOrder, previewShopName, shopDefaults, editLanguage, product || undefined)} sandbox="" title={`Preview of the ${templateLabel} email`} />
-                </div>
-                <p className="es-hint">{activeTab === "still_thinking" && product ? "One of your own products. Nothing is sent." : previewOrder ? "A real order's details. Nothing is sent." : "Sample details. Nothing is sent."}</p>
-              </section>
-            </>
+  return (
+    <div className="es-page">
+      <Tabs<EmailView> label="Emails" value={view} onChange={setView} tabs={[
+        { id: "email-templates", label: "To customers", unsaved: templatesDirty },
+        { id: "email-alerts", label: "To you" },
+        { id: "email-deliveries", label: "Deliveries", ...(troubles ? { count: troubles } : {}) },
+        { id: "email-setup", label: "Sender and look", unsaved: brandDirty || senderDirty },
+      ]} />
+
+      <TabPanel tabId="email-templates" active={view === "email-templates"}>
+        <div className="es-stack">
+          {waitsForAddress && (
+            <section className="es-ask" aria-label="Needs you">
+              <div><h2>“Still thinking” is waiting for your postal address</h2><p>Emails that bring people back have to show it at the bottom.</p></div>
+              <PrimaryButton onClick={() => { window.location.hash = "settings/general/address"; }}>Add your address</PrimaryButton>
+            </section>
           )}
+          <div className="es-moments">
+            {MOMENTS.map((m) => (
+              <section key={m.title} className="es-moment" aria-label={m.title}>
+                <h2 className="es-h">{m.title}</h2>
+                <ul>
+                  {m.emails.map((e) => {
+                    const id = e.id as TemplateKey;
+                    return (
+                      <li key={id} data-off={isOn(id) ? undefined : ""}>
+                        <button type="button" className="es-open" onClick={() => openEmail(id)}><strong>{e.label}</strong><span>{lineFor(id)}</span></button>
+                        <button type="button" role="switch" className="es-switch" aria-checked={isOn(id)} aria-label={`Send “${e.label}”`} onClick={() => flip(id)} />
+                        <ChevronRight size={18} aria-hidden />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </div>
+      </TabPanel>
+
+      <TabPanel tabId="email-alerts" active={view === "email-alerts"}>
+        <div className="es-alerts">
+          <section className="es-card es-alert-list" aria-label="Emails to you">
+            <AlertGroup title="Orders">
+              <AlertRow name="New order email" about="Each paid order, or one waiting for a manual payment." checked={shopAlerts.newOrder !== false}
+                onChange={(on) => setShopAlert({ newOrder: on })} />
+              <AlertRow name="Shipped copy" about="A copy of each order you mark as shipped." checked={shopAlerts.shipped !== false}
+                onChange={(on) => setShopAlert({ shipped: on })} />
+              <AlertRow name="Orders needing you" about="8am: late orders, stuck parcels, odd labels. Quiet days send nothing." checked={shopAlerts.dailyOrderDigest !== false}
+                onChange={(on) => setShopAlert({ dailyOrderDigest: on })} />
+            </AlertGroup>
+            <AlertGroup title={US_SHOP ? "Stock and tax" : "Stock"}>
+              <AlertRow name="Running low" about="In the 8am email, once per item and again if it sells out." checked={shopAlerts.lowStock !== false}
+                onChange={(on) => setShopAlert({ lowStock: on })} />
+              {US_SHOP && <AlertRow name="Sales tax permit" about="Mondays: a state where your sales pass its line." checked={shopAlerts.salesTaxPermit !== false}
+                onChange={(on) => setShopAlert({ salesTaxPermit: on })} />}
+            </AlertGroup>
+            <AlertGroup title="Summaries">
+              <AlertRow name="Monday summary" about="Last week's sales, visits and best sellers, with a PDF." checked={shopAlerts.weeklySummary !== false}
+                onChange={(on) => setShopAlert({ weeklySummary: on })}>
+                <WeeklySummaryNow />
+              </AlertRow>
+              {combinedAdmin() && <AlertRow name="Fair day summary" about="9pm, on a day the Till sold something: takings and what sold." checked={shopAlerts.fairDaySummary !== false}
+                onChange={(on) => setShopAlert({ fairDaySummary: on })}>
+                <FairDaySummaryNow />
+              </AlertRow>}
+            </AlertGroup>
+            <AlertGroup title="Social">
+              <AlertRow name="Post didn't go out" about="Facebook, Instagram, Pinterest or TikTok refused a scheduled post." checked={shopAlerts.socialPostFailed !== false}
+                onChange={(on) => setShopAlert({ socialPostFailed: on })} />
+            </AlertGroup>
+          </section>
+          <PhoneAlertsCard />
         </div>
       </TabPanel>
 
@@ -1007,8 +976,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
           onRefresh={() => { void loadDeliveries(); void loadQueue(); }} onOpenSetup={() => setView("email-setup")} />
       </TabPanel>
 
-      {/* The Emails page has its own Save; the bar keeps a look or alert edit from being lost on the other pages. */}
-      {view !== "email-templates" && (
+      {/* The look is saved from its own card; the bar keeps an edit from being lost on the other tabs. */}
+      {(brandDirty || templatesDirty) && (
         <SaveBar dirty={dirty} saving={saving} onSave={handleSave}
           onDiscard={() => { setData(JSON.parse(original)); setResendDraft(""); }}
           message={problemLabels.length ? `Unsaved email changes. Check: ${problemLabels.join(", ")}.` : "You have unsaved email changes."} />
@@ -1018,7 +987,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   );
 }
 
-/** Settings › Email sender › Shop alerts › Send me today's fair summary now (the evening email, on demand). */
+/** Settings › Emails › To you › Send me today's fair summary now (the evening email, on demand). */
 function FairDaySummaryNow() {
   const [sending, setSending] = useState(false);
   const send = async () => {
@@ -1043,7 +1012,7 @@ function FairDaySummaryNow() {
   );
 }
 
-/** Settings › Email sender › Shop alerts › Send me last week's summary now (the Monday email, on demand). */
+/** Settings › Emails › To you › Send me last week's summary now (the Monday email, on demand). */
 function WeeklySummaryNow() {
   const [sending, setSending] = useState(false);
   const send = async () => {
@@ -1062,4 +1031,12 @@ function WeeklySummaryNow() {
       <button type="button" className="es-pill" onClick={send} disabled={sending}>{sending ? "Sending…" : "Send me last week's summary now"}</button>
     </div>
   );
+}
+
+/** The email itself, as tall as it needs to be. No scripts run in it. */
+function PreviewFrame({ html, title }: { html: string; title: string }) {
+  const [height, setHeight] = useState(520);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const measure = () => { const h = frame.current?.contentDocument?.documentElement?.scrollHeight; if (h) setHeight(Math.max(320, h)); };
+  return <iframe ref={frame} srcDoc={html} sandbox="allow-same-origin" title={title} style={{ height }} onLoad={measure} />;
 }

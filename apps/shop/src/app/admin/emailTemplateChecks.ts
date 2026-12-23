@@ -97,29 +97,18 @@ export function templateProblems(templateId: TemplateId, fields: TemplateFields,
     for (const match of String(value ?? "").matchAll(TOKEN)) if (!known.has(match[1])) unknown.add(match[1]);
   }
   if (unknown.size) {
-    out.push({ tone: "warning", text: `${[...unknown].map(n => `{{${n}}}`).join(", ")} ${unknown.size === 1 ? "isn't a placeholder" : "aren't placeholders"} for this email, so ${unknown.size === 1 ? "it" : "they"} will be left blank. Check the spelling against the list below.` });
+    out.push({ tone: "warning", text: `${[...unknown].map(n => `{{${n}}}`).join(", ")} ${unknown.size === 1 ? "isn't a detail" : "aren't details"} this email can fill in, so ${unknown.size === 1 ? "it's" : "they're"} left blank. Take ${unknown.size === 1 ? "it" : "them"} out and use the Add buttons instead.` });
   }
   const outsideBody = [fields.subject, fields.buttonText, fields.signoff].some(v => /\{\{\s*items_table\s*\}\}/.test(String(v ?? "")));
   if (outsideBody) out.push({ tone: "warning", text: `{{items_table}} is ${templateId === "still_thinking" ? "the picture and price" : "the order table"}, so it only works in the body copy. Anywhere else it will be left blank.` });
-  if (!String(fields.subject ?? "").trim()) out.push({ tone: "danger", text: "The subject line is empty, so the default subject will be used." });
-  if (!String(fields.body ?? "").trim()) out.push({ tone: "danger", text: "The body copy is empty, so the default text will be used." });
+  if (!String(fields.subject ?? "").trim()) out.push({ tone: "danger", text: "The subject is empty, so the usual one goes out." });
+  if (!String(fields.body ?? "").trim()) out.push({ tone: "danger", text: "The message is empty, so the usual words go out." });
   for (const [token, line] of Object.entries(requiredLines(templateId, language))) {
     if (!new RegExp(`\\{\\{\\s*${token}\\s*\\}\\}`).test(fields.body || "")) {
       out.push({ tone: "warning", text: `{{${token}}} is missing from the body. The line "${line}" will be added at the end so customers still get it.` });
     }
   }
   return out;
-}
-
-/** Inserts `token` into `value` at the remembered selection (or the end), returning the new text and caret. */
-export function insertAt(value: string, token: string, start?: number | null, end?: number | null): { value: string; caret: number } {
-  const text = String(value ?? "");
-  const s = typeof start === "number" && start >= 0 && start <= text.length ? start : text.length;
-  const e = typeof end === "number" && end >= s && end <= text.length ? end : s;
-  const before = text.slice(0, s);
-  const pad = before && !/\s$/.test(before) ? " " : "";
-  const next = `${before}${pad}${token}${text.slice(e)}`;
-  return { value: next, caret: s + pad.length + token.length };
 }
 
 /** Every template with a problem, for the tab badges and the SaveBar message. */

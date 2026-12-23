@@ -1,0 +1,396 @@
+// The pasted-in apps from end to end on the real app store plumbing (installs, app connection, signed alerts), with
+// pretend companies answering as their docs say.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createAppInstalls } from "../apps/installs.js";
+import { createAppConnection, optOutId } from "../apps/connection.js";
+import { createAppAlerts } from "../apps/alerts.js";
+import { createOwnApps, ownAppId } from "../apps/ownApps.js";
+import { fakeAppAlertStores, fakeAppInstallStores, fakeAppStore, fakeConnectorStores } from "../apps/fakes.js";
+import { createConnectors } from "./connectors.js";
+import { signatureOf } from "./addresses.js";
+
+const PK = `pk_${"a1".repeat(17)}`;
+const HOOK = "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz_ABC-123456";
+const json = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status });
+
+function world() {
+  let time = Date.parse("2026-12-23T12:00:00Z");
+  const now = () => new Date(time);
+  const pass = (minutes) => { time += minutes * 60_000; };
+  const shops = { alpha: {}, beta: {} };
+  const docs = (shop, col) => (shops[shop][col] ??= {});
+  const shopData = {
+    get: async (shop, path) => { const [col, id] = path.split("/"); return structuredClone(docs(shop, col)[id] ?? null); },
+    list: async (shop, col) => Object.entries(docs(shop, col)).map(([id, data]) => ({ id, data: structuredClone(data) })),
+    find: async (shop, col, { where }) => Object.entries(docs(shop, col)).filter(([, d]) => where.every(([f, , v]) => String(d[f] ?? "") >= v)).map(([id, data]) => ({ id, data: structuredClone(data) })),
+    // The shop answers a request at once, as its own function does.
+    create: async (shop, path, data) => { const [col, id] = path.split("/"); if (docs(shop, col)[id]) throw new Error("exists"); docs(shop, col)[id] = { ...data, status: "done", result: {} }; },
+  };
+  const registry = { getShop: async (id) => ({ pressName: id }), recordEvent: async () => {} };
+  const appStore = fakeAppStore();
+  const ownApps = createOwnApps({ store: appStore, root: "a long root secret for tests", platformUrl: "https://platform.example", supportEmail: "help@platform.example", now });
+  const installStores = fakeAppInstallStores();
+  const alertStores = fakeAppAlertStores();
+  const stores = fakeConnectorStores();
+  const calls = [];
+  const company = { answer: () => json(500) };
+  const fetch = async (url, options = {}) => {
+    const call = { url: String(url), method: options.method ?? "GET", headers: options.headers ?? {}, raw: options.body, body: options.body ? JSON.parse(options.body) : null };
+    calls.push(call);
+    return company.answer(call);
+  };
+  let connectors;
+  // The alerts reach the app through its web door.
+  const doorFetch = async (url, options) => {
+    const name = /\/api\/connect\/(\w+)\/alerts$/.exec(url)[1];
+    try { await connectors.alert(name, { headers: Object.fromEntries(Object.entries(options.headers).map(([k, v]) => [k.toLowerCase(), v])), rawBody: options.body }); return json(200, {}); } catch (error) { return json(error.status ?? 500, {}); }
+  };
+  const alerts = createAppAlerts({ apps: appStore, installs: installStores.installs, outbox: alertStores.outbox, state: alertStores.state, shopData, fetch: doorFetch, now });
+  const installs = createAppInstalls({ apps: appStore, makers: {}, installs: installStores.installs, codes: installStores.codes, roleIn: async () => "owner", registry, auditLog: { ready: async () => false }, onRemoved: (i) => alerts.removed(i), now });
+  const connection = createAppConnection({ installs, shopData, registry, now, sleep: async () => {} });
+  connectors = createConnectors({ ownApps, installs, ...stores, appCall: (r) => connection(r), fetch, lookup: async (host) => [{ address: host.startsWith("inside") ? "10.0.0.5" : "93.184.216.34" }], sleep: async () => {}, now });
+  const order = (shop, id, more = {}) => { docs(shop, "orders")[id] = { orderId: `NO-${id}`, createdAt: now().toISOString(), paidAt: now().toISOString(), updatedAt: now().toISOString(), paymentStatus: "paid", currency: "CAD", total: 42, subtotal: 37, items: [{ title: "Field *Notes*", quantity: 2, price: 18.5, sku: "FN" }], customer: { name: "Sam Reader", email: "sam@example.com", address: { line1: "1 King St", city: "Toronto", state: "ON", postalCode: "M5V 2T6", country: "CA" } }, ...more }; };
+  const reader = (shop, email, more = {}) => { docs(shop, "newsletter")[email] = { email, status: "subscribed", subscribedAt: now().toISOString(), ...more }; };
+  const leave = (shop, email) => { docs(shop, "marketing-optout")[optOutId(email)] = { at: now().toISOString() }; };
+  return { now, pass, shops, docs, connectors, alerts, installs, installStores, stores, calls, company, order, reader, leave, appStore };
+}
+
+/** MailerLite as its docs describe it. */
+function mailerlite(w, { groups = [{ id: "7", name: "Readers" }] } = {}) {
+  const people = new Map();
+  w.company.answer = (call) => {
+    const u = new URL(call.url);
+    if (u.pathname.endsWith("/groups")) { if (call.method === "POST") { groups.push({ id: "9", name: call.body.name }); return json(201, { data: groups.at(-1) }); } return json(200, { data: groups }); }
+    if (u.pathname.endsWith("/subscribers") && call.method === "POST") {
+      const row = people.get(call.body.email) ?? { id: String(people.size + 1), email: call.body.email, status: "active" };
+      people.set(row.email, row);
+      return json(200, { data: row });
+    }
+    if (u.pathname.endsWith("/subscribers")) return json(200, { data: [...people.values()].filter((p) => p.status === "unsubscribed"), meta: { next_cursor: null } });
+    const row = [...people.values()].find((p) => u.pathname.endsWith(`/${p.id}`));
+    Object.assign(row, call.body);
+    return json(200, { data: row });
+  };
+  return { people, groups };
+}
+const TOKEN = "x".repeat(60);
+
+test("MailerLite: one group connects at once, readers go in once, and leaving goes both ways", async () => {
+  const w = world();
+  const ml = mailerlite(w);
+  w.reader("alpha", "old@example.com");
+  w.reader("alpha", "waiting@example.com", { status: "pending" });
+  w.pass(5);
+  const state = await w.connectors.connect("alpha", "mailerlite", { key: TOKEN }, "owner@example.com");
+  assert.equal(state.state, "working");
+  assert.deepEqual(state.choice, { id: "7", name: "Readers" });
+  w.pass(5);
+  w.reader("alpha", "new@example.com");
+  await w.connectors.sweep();
+  await w.connectors.sweep();
+  assert.deepEqual([...ml.people.keys()].sort(), ["new@example.com", "old@example.com"]);
+  assert.equal((await w.connectors.statesFor("alpha")).mailerlite.count, 2);
+  assert.equal(w.calls.filter((c) => c.method === "POST" && c.url.endsWith("/subscribers")).length, 2);
+
+  w.pass(5);
+  w.leave("alpha", "new@example.com");
+  Object.assign(ml.people.get("old@example.com"), { status: "unsubscribed", unsubscribed_at: "2026-12-23 12:14:00" });
+  ml.people.set("stranger@example.com", { id: "99", email: "stranger@example.com", status: "unsubscribed", unsubscribed_at: "2026-12-23 12:14:00" });
+  await w.connectors.sweep();
+  assert.equal(ml.people.get("new@example.com").status, "unsubscribed");
+  const asked = Object.values(w.docs("alpha", "appRequests"));
+  assert.deepEqual(asked.map((r) => [r.op, r.input.email]), [["newsletter.unsubscribe", "old@example.com"]], "a stranger in MailerLite is none of the shop's business");
+  // Nothing kept holds an address.
+  assert.doesNotMatch(JSON.stringify([...w.stores.rows.items, ...w.stores.rows.links]), /example\.com"?[^}]*subscri|old@|new@|xxxxx/);
+});
+
+test("MailerLite: no group makes one, two groups ask, and changing the group starts again", async () => {
+  const w = world();
+  const none = mailerlite(w, { groups: [] });
+  assert.equal((await w.connectors.connect("alpha", "mailerlite", { key: TOKEN }, "o")).choice.name, "Shop readers");
+  assert.equal(none.groups.length, 1);
+
+  const ml = mailerlite(w, { groups: [{ id: "1", name: "A" }, { id: "2", name: "B" }] });
+  w.reader("beta", "one@example.com");
+  assert.equal((await w.connectors.connect("beta", "mailerlite", { key: TOKEN }, "o")).state, "choose");
+  await w.connectors.sweep();
+  assert.equal(ml.people.size, 0, "nobody is sent before a list is chosen");
+  await assert.rejects(w.connectors.choose("beta", "mailerlite", "nope"), /Pick one/);
+  await w.connectors.choose("beta", "mailerlite", "2");
+  await w.connectors.sweep();
+  assert.deepEqual(w.calls.findLast((c) => c.url.endsWith("/subscribers")).body, { email: "one@example.com", groups: ["2"], status: "active" });
+  const moved = await w.connectors.choose("beta", "mailerlite", "1");
+  assert.equal(moved.count, 0);
+  await w.connectors.sweep();
+  assert.deepEqual(w.calls.findLast((c) => c.method === "POST" && c.url.endsWith("/subscribers")).body.groups, ["1"]);
+  // Connecting again with a new token keeps the group and what was sent.
+  const again = await w.connectors.connect("beta", "mailerlite", { key: `${TOKEN}y` }, "o");
+  assert.deepEqual([again.state, again.choice.id, again.count], ["working", "1", 1]);
+});
+
+test("a refused token says so at once; no answer waits before worrying the owner; working again clears it", async () => {
+  const w = world();
+  mailerlite(w);
+  await w.connectors.connect("alpha", "mailerlite", { key: TOKEN }, "o");
+  const works = w.company.answer;
+  w.company.answer = () => json(503);
+  for (let i = 0; i < 5; i += 1) { w.pass(10); await w.connectors.sweep(); }
+  assert.equal((await w.connectors.statesFor("alpha")).mailerlite.state, "working");
+  w.pass(10); await w.connectors.sweep();
+  assert.equal((await w.connectors.statesFor("alpha")).mailerlite.state, "fix");
+  w.company.answer = works;
+  w.pass(10); await w.connectors.sweep();
+  assert.equal((await w.connectors.statesFor("alpha")).mailerlite.state, "working");
+  w.company.answer = () => json(401, {});
+  w.pass(10); await w.connectors.sweep();
+  assert.match((await w.connectors.statesFor("alpha")).mailerlite.problem, /didn't accept the token/);
+  await assert.rejects(w.connectors.connect("alpha", "mailerlite", { key: TOKEN }, "o"), (e) => e.status === 400);
+  await assert.rejects(w.connectors.connect("alpha", "mailerlite", { key: "short" }, "o"), /isn't a MailerLite token/);
+});
+
+/** Klaviyo as its docs describe it. */
+function klaviyo(w) {
+  const people = new Map();
+  const log = { joined: [], left: [], events: [] };
+  w.company.answer = (call) => {
+    const u = new URL(call.url);
+    assert.equal(call.headers.Authorization, `Klaviyo-API-Key ${PK}`);
+    if (u.pathname === "/api/accounts") return json(200, { data: [{ attributes: { contact_information: { organization_name: "Alpha Press" } } }] });
+    if (u.pathname === "/api/lists") return json(200, u.searchParams.has("page[cursor]") ? { data: [{ id: "L2", attributes: { name: "Two" } }], links: { next: "https://elsewhere.example/api/lists" } } : { data: [{ id: "L1", attributes: { name: "One" } }], links: { next: "https://a.klaviyo.com/api/lists?page%5Bcursor%5D=x" } });
+    if (u.pathname === "/api/profile-import") { const { email } = call.body.data.attributes; const p = people.get(email) ?? { id: `P${people.size + 1}`, email, marketing: {} }; people.set(email, p); return json(201, { data: { id: p.id, attributes: { email, subscriptions: { email: { marketing: p.marketing } } } } }); }
+    if (u.pathname.endsWith("create-jobs")) { log.joined.push(call.body.data); return json(202); }
+    if (u.pathname.endsWith("delete-jobs")) { log.left.push(call.body.data); return json(202); }
+    if (u.pathname === "/api/events") { log.events.push(call.body.data.attributes); return json(202); }
+    if (u.pathname === "/api/profiles") return json(200, { data: u.searchParams.get("filter").includes("list_suppressions") ? [] : [...people.values()].filter((p) => p.marketing.suppression).map((p) => ({ id: p.id, attributes: { email: p.email, subscriptions: { email: { marketing: p.marketing } } } })) });
+    const p = [...people.values()].find((x) => u.pathname.endsWith(`/${x.id}`));
+    return json(200, { data: { id: p.id, attributes: { email: p.email } } });
+  };
+  return { people, log };
+}
+
+test("Klaviyo: someone who left before is never joined again, older readers join quietly, bounces don't unsubscribe", async () => {
+  const w = world();
+  const k = klaviyo(w);
+  k.people.set("left@example.com", { id: "P9", email: "left@example.com", marketing: { consent: "UNSUBSCRIBED" } });
+  w.reader("alpha", "left@example.com");
+  w.reader("alpha", "older@example.com");
+  w.pass(5);
+  const state = await w.connectors.connect("alpha", "klaviyo", { key: ` ${PK} ` }, "o");
+  assert.equal(state.state, "choose");
+  assert.equal(state.account, "Alpha Press");
+  assert.deepEqual(state.choices.map((c) => c.id), ["L1", "L2"], "a next page elsewhere isn't followed");
+  await w.connectors.choose("alpha", "klaviyo", "L1");
+  w.pass(5);
+  w.reader("alpha", "new@example.com");
+  await w.connectors.sweep();
+  const joined = Object.fromEntries(k.log.joined.map((j) => [j.attributes.profiles.data[0].attributes.email, j.attributes.historical_import ?? false]));
+  assert.deepEqual(joined, { "older@example.com": true, "new@example.com": false });
+  assert.equal(k.log.joined[0].relationships.list.data.id, "L1");
+  w.pass(10);
+  k.people.get("older@example.com").marketing = { suppression: [{ reason: "HARD_BOUNCE" }] };
+  k.people.get("new@example.com").marketing = { suppression: [{ reason: "UNSUBSCRIBE" }] };
+  await w.connectors.sweep();
+  assert.deepEqual(Object.values(w.docs("alpha", "appRequests")).map((r) => r.input.email), ["new@example.com"]);
+  w.leave("alpha", "older@example.com");
+  await w.connectors.sweep();
+  assert.equal(k.log.left[0].attributes.profiles.data[0].attributes.email, "older@example.com");
+});
+
+test("Klaviyo: only readers' orders are sent, and a buyer who joins that day is caught later", async () => {
+  const w = world();
+  const k = klaviyo(w);
+  await w.connectors.connect("alpha", "klaviyo", { key: PK }, "o");
+  await w.connectors.choose("alpha", "klaviyo", "L1");
+  w.reader("alpha", "sam@example.com");
+  await w.connectors.sweep();
+  w.pass(1);
+  w.order("alpha", "o1");
+  w.order("alpha", "o2", { customer: { name: "Ann", email: "ann@example.com" } });
+  w.order("alpha", "o3", { customer: { name: "Bo", email: "bo@example.com" } });
+  await w.alerts.sweep();
+  assert.deepEqual(k.log.events.map((e) => [e.unique_id, e.value, e.metric.data.attributes.name]), [["o1", 42, "Placed Order"]]);
+  assert.doesNotMatch(JSON.stringify([...w.stores.rows.items]), /ann@|bo@/);
+  w.reader("alpha", "ann@example.com");
+  w.pass(10);
+  await w.connectors.sweep();
+  assert.deepEqual(k.log.events.map((e) => e.unique_id), ["o1", "o2"]);
+  w.pass(25 * 60);
+  await w.connectors.sweep();
+  assert.equal([...w.stores.rows.items.values()].filter((i) => i.status === "held").length, 0);
+});
+
+test("Discord: the order's number, items and total, and nothing about the buyer; nothing from before it was connected", async () => {
+  const w = world();
+  w.order("alpha", "before");
+  w.pass(5);
+  w.company.answer = (call) => (call.method === "GET" ? json(200, { name: "New orders" }) : json(200, {}));
+  const state = await w.connectors.connect("alpha", "discord", { address: HOOK.replace("discord.com", "canary.discordapp.com") }, "o");
+  assert.equal(state.account, "New orders");
+  w.pass(1);
+  w.docs("alpha", "orders").before.updatedAt = w.now().toISOString();
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  await w.alerts.sweep();
+  const posts = w.calls.filter((c) => c.method === "POST");
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].url, `${HOOK}?wait=true`);
+  assert.deepEqual(posts[0].body.allowed_mentions, { parse: [] });
+  assert.match(posts[0].body.embeds[0].title, /NO-o1/);
+  assert.match(posts[0].body.embeds[0].description, /2 × Field \\\*Notes\\\*/);
+  assert.match(posts[0].body.embeds[0].footer.text, /42\.00 CAD/);
+  assert.doesNotMatch(posts[0].raw, /Sam|example\.com|King|M5V/);
+  await w.connectors.test("alpha", "discord");
+  assert.match(w.calls.at(-1).body.content, /Hello/);
+  for (const bad of ["https://evil.example/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz", "https://discord.com.evil.example/api/webhooks/1234567/abcdefghijklmnopqrstuvwxyz"]) {
+    await assert.rejects(w.connectors.connect("alpha", "discord", { address: bad }, "o"), /isn't a Discord channel address/);
+  }
+});
+
+test("a send that fails is tried again from the shop's own copy, and given up on after a day with the order named", async () => {
+  const w = world();
+  w.company.answer = () => json(200, {});
+  await w.connectors.connect("alpha", "discord", { address: HOOK }, "o");
+  w.pass(1);
+  w.company.answer = () => json(503);
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  assert.doesNotMatch(JSON.stringify([...w.stores.rows.items]), /Field|Sam|King/);
+  w.docs("alpha", "orders").o1.items[0].title = "Changed since";
+  w.company.answer = () => json(200, {});
+  w.pass(2); await w.connectors.sweep();
+  assert.equal((await w.connectors.statesFor("alpha")).discord.count, 0, "not before its time");
+  w.pass(5); await w.connectors.sweep();
+  assert.match(w.calls.at(-1).body.embeds[0].description, /Changed since/);
+  assert.equal((await w.connectors.statesFor("alpha")).discord.count, 1);
+
+  w.company.answer = () => json(500);
+  w.order("alpha", "o2");
+  await w.alerts.sweep();
+  for (let i = 0; i < 8; i += 1) { w.pass(1100); await w.connectors.sweep(); }
+  const state = (await w.connectors.statesFor("alpha")).discord;
+  assert.equal(state.state, "fix");
+  assert.match(state.note, /Order NO-o2 didn't go/);
+  const before = w.calls.length;
+  w.pass(1100); await w.connectors.sweep();
+  assert.equal(w.calls.length, before, "given up");
+});
+
+test("Make and Another app: a made-up order checks the address, real ones follow, and Another app's are signed", async () => {
+  const w = world();
+  w.company.answer = () => json(200, {});
+  await assert.rejects(w.connectors.connect("alpha", "make", { address: "https://example.com/hook" }, "o"), /isn't a Make address/);
+  await w.connectors.connect("alpha", "make", { address: "https://hook.eu2.make.com/abcdefghijk" }, "o");
+  assert.equal(w.calls[0].body.event, "test");
+  for (const bad of ["http://app.example.com/x", "https://localhost/x", "https://10.0.0.1/x", "https://app.example.com:8443/x", "https://metadata.google.internal/x"]) {
+    await assert.rejects(w.connectors.connect("alpha", "anyapp", { address: bad }, "o"), (e) => e.status === 400, bad);
+  }
+  const quiet = w.calls.length;
+  await assert.rejects(w.connectors.connect("alpha", "anyapp", { address: "https://inside.example.com/x" }, "o"), (e) => e.status === 400);
+  assert.equal(w.calls.length, quiet, "an address that leads inside a network is never called");
+  w.company.answer = () => json(302, {});
+  await assert.rejects(w.connectors.connect("alpha", "anyapp", { address: "https://app.example.com/x" }, "o"), /moves somewhere else/);
+  w.company.answer = () => json(200, {});
+  await w.connectors.connect("alpha", "anyapp", { address: "https://app.example.com/x" }, "o");
+  w.pass(1);
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  w.pass(1);
+  Object.assign(w.docs("alpha", "orders").o1, { fulfillmentStatus: "shipped", shippedAt: w.now().toISOString(), trackingNumber: "T1", trackingCarrier: "UPS", updatedAt: w.now().toISOString() });
+  await w.alerts.sweep();
+  Object.assign(w.docs("alpha", "orders").o1, { paymentStatus: "refunded", refundedAt: w.now().toISOString(), updatedAt: w.now().toISOString() });
+  await w.alerts.sweep();
+  const mine = w.calls.filter((c) => c.url === "https://app.example.com/x" && c.body.event !== "test");
+  assert.deepEqual(mine.map((c) => c.body.event), ["order.paid", "order.sent", "order.refunded"]);
+  assert.equal(mine[0].body.order.customer.email, "sam@example.com");
+  assert.equal(mine[1].body.order.tracking.number, "T1");
+  assert.equal(w.calls.filter((c) => c.url.includes("make.com") && c.body.event !== "test").length, 1);
+  const { phrase } = await w.connectors.phrase("alpha", "anyapp");
+  const header = mine[0].headers["X-Colophon-Order-Signature"];
+  assert.equal(header, signatureOf(phrase, mine[0].raw, Number(/^t=(\d+)/.exec(header)[1])));
+  await w.connectors.connect("beta", "anyapp", { address: "https://app.example.com/y" }, "o");
+  assert.notEqual((await w.connectors.phrase("beta", "anyapp")).phrase, phrase);
+});
+
+test("Stallion: a paid order waits there for its label, once, and its own label's tracking marks the order sent", async () => {
+  const w = world();
+  const orders = [];
+  let shipments = [];
+  w.company.answer = (call) => {
+    const u = new URL(call.url);
+    if (u.pathname.endsWith("/shipments")) return json(200, { data: u.searchParams.has("order_id") ? shipments : [] });
+    if (call.method === "POST") { orders.push({ id: 1, status: "awaiting_shipment", ...call.body }); return json(201, { data: orders.at(-1) }); }
+    return json(200, { data: u.searchParams.has("search") ? orders : [] });
+  };
+  await w.connectors.connect("alpha", "stallion", { key: "t".repeat(40) }, "o");
+  w.pass(1);
+  w.order("alpha", "o1");
+  w.order("alpha", "pick", { fulfillmentMethod: "pickup" });
+  w.order("alpha", "digital", { customer: { name: "D", email: "d@example.com" } });
+  await w.alerts.sweep();
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].display_id, "NO-o1");
+  assert.equal(orders[0].customer.postal_code, "M5V 2T6");
+  assert.equal(orders[0].value, 37);
+  assert.doesNotMatch(JSON.stringify([...w.stores.rows.items]), /Sam|King St|sam@/);
+  shipments = [{ tracking_number: "OTHER", service: "usps.x", status: "ready", created_at: w.now().toISOString(), to_address: { postal_code: "90210" } }];
+  w.pass(10); await w.connectors.sweep();
+  assert.deepEqual(w.docs("alpha", "appRequests"), {}, "another shop's parcel with the same number isn't ours");
+  shipments.push({ tracking_number: "CP123", service: "canada_post.expedited", status: "ready", created_at: w.now().toISOString(), to_address: { postal_code: "m5v2t6" } });
+  w.pass(10); await w.connectors.sweep(); await w.connectors.sweep();
+  assert.deepEqual(Object.values(w.docs("alpha", "appRequests")).map((r) => [r.op, r.input.orderId, r.input.trackingCarrier, r.input.trackingNumber]), [["order.dispatch", "o1", "Canada Post", "CP123"]]);
+});
+
+test("Stallion: no answer while an order goes in never makes it twice", async () => {
+  const w = world();
+  const orders = [];
+  let fail = true;
+  w.company.answer = (call) => {
+    const u = new URL(call.url);
+    if (call.method === "POST") { orders.push({ id: 1, status: "awaiting_shipment", ...call.body }); if (fail) throw new Error("cut off"); return json(201, { data: orders.at(-1) }); }
+    return json(200, { data: u.searchParams.has("search") ? orders : [] });
+  };
+  await w.connectors.connect("alpha", "stallion", { key: "t".repeat(40) }, "o");
+  w.pass(1);
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  fail = false;
+  w.pass(6); await w.connectors.sweep();
+  assert.equal(orders.length, 1);
+  assert.equal((await w.connectors.statesFor("alpha")).stallion.count, 1);
+});
+
+test("disconnecting forgets everything, a late goodbye doesn't undo a new connection, and shops never mix", async () => {
+  const w = world();
+  w.company.answer = () => json(200, {});
+  await w.connectors.connect("alpha", "discord", { address: HOOK }, "o");
+  await w.connectors.connect("beta", "discord", { address: HOOK }, "o");
+  w.pass(1);
+  w.order("alpha", "o1");
+  await w.alerts.sweep();
+  await w.connectors.disconnect("alpha", "discord", "o");
+  await w.connectors.disconnect("alpha", "discord", "o");
+  assert.equal(w.stores.rows.items.size, 0);
+  assert.equal((await w.connectors.statesFor("alpha")).discord.state, "off");
+  assert.equal((await w.connectors.statesFor("beta")).discord.state, "working");
+  await w.connectors.connect("alpha", "discord", { address: HOOK }, "o");
+  await w.alerts.deliver();
+  assert.equal((await w.connectors.statesFor("alpha")).discord.state, "working");
+  // Removed as any app is (Settings › Apps' own Remove): the goodbye alert forgets it.
+  await w.installs.removeForShop("alpha", ownAppId("discord"), "o");
+  await w.alerts.deliver();
+  assert.equal((await w.connectors.statesFor("alpha")).discord.state, "off");
+  await w.connectors.forgetShop("beta");
+  assert.equal(w.stores.rows.links.size, 0);
+});
+
+test("alerts must be signed, details are sealed, and the built-in apps stay off the public store", async () => {
+  const w = world();
+  w.company.answer = () => json(200, { name: "x" });
+  await w.connectors.connect("alpha", "discord", { address: HOOK }, "owner@example.com");
+  await assert.rejects(w.connectors.alert("discord", { headers: { "x-colophon-signature": "nope" }, rawBody: "{}" }), (e) => e.status === 401);
+  assert.doesNotMatch(JSON.stringify([...w.stores.rows.links, ...w.installStores.installs.rows]), /abcdefghijklmnop|cak_/);
+  assert.ok(!JSON.stringify(await w.connectors.list()).includes("sealed"));
+  assert.ok(!(await w.appStore.listOnStore()).some((a) => a.listing.details.name === "Discord"));
+  await assert.rejects(w.installs.installOwn({ shopId: "alpha", appId: ownAppId("chitchats"), by: "x" }), (e) => e.status === 404, "only the built-in ones skip the permission page");
+});

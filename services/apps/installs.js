@@ -165,6 +165,26 @@ export function createAppInstalls({
      */
     removeForShop: (shopId, appId, by) => removeInstall(shopId, appId, `shop admin: ${String(by ?? "").slice(0, 200)}`),
 
+    /**
+     * One of Colophon's own built-in apps, connected in the shop's admin by its owner (the shop door checked who it is):
+     * no permission page and no code, because the platform is both sides. Never for another maker's app.
+     */
+    async installOwn({ shopId, appId, by } = {}) {
+      const app = typeof appId === "string" && ID.test(appId) ? await apps.get(appId) : null;
+      if (!app?.ownApp || app.status !== "built-in" || !app.listing) throw new SignupError(404, "We couldn't find that app.");
+      if (typeof shopId !== "string" || !SHOP.test(shopId)) throw new SignupError(400, "Pick a shop.");
+      const accessToken = newKey();
+      const installId = installIdOf(shopId, appId);
+      const { name, scopes } = app.listing.details;
+      const installedBy = `shop admin: ${String(by ?? "").slice(0, 200)}`;
+      await installs.put(installId, {
+        installId, appId, appName: name, shopId, scopes, keyHash: hashOf(accessToken), fromCode: null, status: "active", testing: false,
+        installedAt: at(), updatedAt: at(), installedBy,
+      });
+      await log(shopId, "app-installed", { appId, appName: name, scopes, by: installedBy });
+      return { accessToken, shopId, scopes };
+    },
+
     /** The apps installed on a shop, for its own server (shop door). */
     installedOn,
 

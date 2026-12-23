@@ -33,14 +33,16 @@ import { createWebsiteBlocks } from "../services/apps/websiteBlocks.js";
 import { createChitChatsApp } from "../services/chitchats/app.js";
 import { chitChatsPublicRoutes, chitChatsRoutes } from "../services/chitchats/routes.js";
 import { createMailchimpApp } from "../services/mailchimp/app.js";
+import { connectorPublicRoutes, createConnectors } from "../services/connectors/connectors.js";
 import { mailchimpPublicRoutes, mailchimpRoutes } from "../services/mailchimp/routes.js";
 import { appInstallPublicRoutes, appInstallRoutes, appMakerRoutes, appShopDoorRoutes, appStorePublicRoutes } from "../services/apps/routes.js";
 import { createAppShopDoor } from "../services/apps/shopDoor.js";
+import { createConnectionStates } from "../services/connectors/states.js";
 import { createReceiptMail, receiptShopDoorRoutes } from "../services/receipts/index.js";
 import { fakeReceiptGmail } from "../services/receipts/fakes.js";
 import { bankFeedShopDoorRoutes, createBankFeed } from "../services/bankfeed/index.js";
 import { fakePlaid } from "../services/bankfeed/fakes.js";
-import { fakeAppAlertStores, fakeAppInstallStores, fakeAppStore, fakeChitChatsStores, fakeMailchimpStores } from "../services/apps/fakes.js";
+import { fakeAppAlertStores, fakeAppInstallStores, fakeAppStore, fakeChitChatsStores, fakeConnectorStores, fakeMailchimpStores } from "../services/apps/fakes.js";
 import { createRecovery, recoveryByHand } from "../accounts/recovery.js";
 import { recoveryRoutes } from "../accounts/recoveryRoutes.js";
 import { fakeRecoveryStore } from "../accounts/fakes.js";
@@ -318,6 +320,9 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     exchange: (args) => appInstalls.exchange(args), appCall: async () => ({ status: 503, body: { ok: false } }),
     roleIn: (person, shopId) => accounts.roleIn(person, shopId), now: clock.date, returnAddress: `${settings.platformUrl}/account/chitchats.html`,
   });
+  // The apps connected by pasting one thing: no link phrase here, so the Apps page doesn't offer them.
+  const practiceOwnApps = createOwnApps({ store: appStore, root: null, platformUrl: settings.platformUrl, supportEmail: settings.supportEmail, now: clock.date });
+  const connectors = createConnectors({ ownApps: practiceOwnApps, installs: appInstalls, ...fakeConnectorStores(), appCall: async () => ({ status: 503, body: { ok: false } }), now: clock.date });
   const recovery = createRecovery({
     store: recoveryStore, email, registry, auditLog, settings, admins: [ADMIN_EMAIL], now: clock.date,
     findAccount: async (address) => {
@@ -488,7 +493,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...chitChatsDeskRoutes(chitChatsDesk),
     ...mailchimpDeskRoutes(createMailchimpDesk({ admins, mailchimp, connections: mailchimpStores.connections, registry, now: clock.date })),
     // No root secret in the practice world, so each own app shows what it waits for.
-    ...ownAppsDeskRoutes(createOwnAppsDesk({ admins, ownApps: createOwnApps({ store: appStore, root: null, platformUrl: settings.platformUrl, supportEmail: settings.supportEmail, now: clock.date }), apps: appStore, now: clock.date })),
+    ...ownAppsDeskRoutes(createOwnAppsDesk({ admins, ownApps: practiceOwnApps, apps: appStore, connectors, registry, now: clock.date })),
     // The QuickBooks link is off in the practice world: no Intuit keys.
     ...quickbooksDeskRoutes(createQuickBooksDesk({ admins, switchedOn: "off", connections: fakeAccountingConnections(), registry, now: clock.date })),
     ...sellReadyRoutes(sellReady),
@@ -501,7 +506,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...secretsRoutes(createSecretsDesk({ admins })),
   };
   const door = createApi({
-    signup, verifyIdToken: fakeVerifyIdToken, settings, live, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp) },
+    signup, verifyIdToken: fakeVerifyIdToken, settings, live, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     // Fair-use limits (19.5) on an in-memory counter, a hundred times the real ones so a person clicking never meets them.
     limits: createLimits({ throttle: fakeThrottle(), admins, limits: generousLimits(), now: clock.date, log: () => {} }),
     log: () => {},

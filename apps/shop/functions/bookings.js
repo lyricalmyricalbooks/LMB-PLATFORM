@@ -3718,12 +3718,14 @@ function bookingActions({
         if (req.body.createdAt && req.body.createdAt !== snap.data().createdAt) return fail(res, 409, "Refresh the waitlist.", "waitlist_changed");
         const w = snap.data();
         const found = (await readServices()).find((s) => s.id === w.serviceId);
-        const listed = found && (joinableCourse(found, zone(), now().getTime()) ?? found);
-        if (!listed) return fail(res, 404, "This service is no longer available.");
+        const open = found && (joinableCourse(found, zone(), now().getTime()) ?? found);
+        if (!open) return fail(res, 404, "This service is no longer available.");
         const start = Date.parse(String(req.body?.start || w.offerStart || w.start || ""));
         if (!Number.isFinite(start)) return fail(res, 400, "Pick a time.");
         const staffId = String(req.body?.staffId || "");
-        if (staffId && !keptPerson(settings, listed.id, staffId)) return fail(res, 400, "That person doesn't do this service.", "staff");
+        if (staffId && !keptPerson(settings, open.id, staffId)) return fail(res, 400, "That person doesn't do this service.", "staff");
+        // With a person chosen, their own length and price, as in New booking.
+        const listed = forPerson(open, settings, staffId);
         const tax = await taxOn(listed, listed.priceMinor);
         const id = randomId();
         const key = randomKey();

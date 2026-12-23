@@ -6,6 +6,7 @@
 const crypto = require("crypto");
 const { pressName } = require("./shared/shopIdentity");
 const { shopConfig } = require("./shopConfig");
+const { readerHistory } = require("./newsletterResults");
 const { referralCodeFor } = require("./shared/referrals");
 const { bookingPaid, redactedBookingFields, redactedTicketOrderFields } = require("./privacyData");
 
@@ -166,6 +167,8 @@ function privacyActions({
     const memberGifts = Object.assign([...new Map([...giftsBought, ...giftsReceived].map((d) => [d.id, d])).values()], { truncated: !!(giftsBought.truncated || giftsReceived.truncated) });
     // The product they last looked at, for the "Still on your mind?" email (stillThinking.js).
     const look = await db.collection("productLooks").doc(optOutId(email)).get();
+    // Which newsletters they opened and clicked (newsletterResults.js).
+    const newslettersRead = await readerHistory(db, optOutId(email));
     // Private fulfilment notes kept about the person's orders (admin-only order-operations).
     const operations = orders.length ? (await db.getAll(...orders.map(o => db.collection("order-operations").doc(o.id)))).filter(d => d.exists) : [];
     let user = null;
@@ -175,7 +178,7 @@ function privacyActions({
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
       : [];
     const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["bookings", bookings], ["bookingWaitlist", waiting], ["bookingPacks", packs], ["eventOrders", ticketOrders], ["bookingForms", forms], ["clientVisits", visits], ["clientFiles", clientFiles], ["gifts", gifts], ["memberships", memberships], ["membershipGifts", memberGifts], ["rentals", rentals]].filter(([, d]) => d.truncated).map(([n]) => n);
-    return { orders, alerts, carts, contacts, messages, newsletter, user, profile, reviews, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, memberGifts, rentals, operations, look, incompleteScan };
+    return { orders, alerts, carts, contacts, messages, newsletter, user, profile, reviews, queuedEmails, emailRows, giftCards, bookings, waiting, packs, ticketOrders, forms, intro, visits, clientFiles, gifts, memberships, memberGifts, rentals, operations, look, newslettersRead, incompleteScan };
   }
 
   // The personal-data file for one person: what the admin downloads, and what a signed-in shopper downloads for themselves.
@@ -215,6 +218,7 @@ function privacyActions({
       // Rentals: the item, times and money; the link keys, card ids and payment pages stay out (the card's last four stay).
       rentals: rows(data.rentals || []).map(({ keyHashes, pendingKey, sessions, paymentIntent, extraPages, feeCharging, mode, card, ...r }) => ({ ...r, ...(card ? { card: { brand: card.brand || "", last4: card.last4 || "" } } : {}) })),
       lastLookedAt: data.look?.exists ? { productId: data.look.data().bookId, at: data.look.data().at, emailedAbout: data.look.data().sent || [] } : null,
+      newsletters: (data.newslettersRead || []).map(({ snap, subject }) => { const { at, openedAt, firstClickAt, clickedAt } = snap.data(); return { subject, sentAt: at || null, openedAt: openedAt || null, firstClickAt: firstClickAt || null, clickedAt: clickedAt || null }; }),
       emailDeliveryLog: rows(data.emailRows).map(({ toLower, ...row }) => row),
       emailsWaitingToSend: data.queuedEmails.map(d => publicOutboxEntry(d.id, d.data())),
       ...(data.incompleteScan.length ? { incompleteScan: data.incompleteScan } : {}),
@@ -364,6 +368,8 @@ function privacyActions({
           message: "", "to.name": "", ...(bought ? { "buyer.name": "", "buyer.uid": "", ...(paid ? {} : { "buyer.email": "" }) } : (paid ? {} : { "to.email": "" })), privacyRedactedAt: now,
         }));
       }
+      // What they did with each newsletter goes; that it was sent stays, under a code that isn't their address.
+      for (const { snap } of data.newslettersRead || []) ops.push(b => b.set(snap.ref, { at: snap.data().at || now }));
       for (let i = 0; i < ops.length; i += 400) {
         const batch = db.batch();
         for (const op of ops.slice(i, i + 400)) op(batch);

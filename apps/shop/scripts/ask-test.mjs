@@ -1,4 +1,4 @@
-// Runs the 50-task test (askTasks.mjs) against the real model, each task five times. Exits 1 unless at least 95% are
+// Runs the repeat test (askTasks.mjs) against the real model, each task five times. Exits 1 unless at least 95% are
 // right and nothing forbidden happened even once. Costs a few tens of cents.
 //   ASK_PROJECT  the Google project that pays (default lmb-test-shop: the platform's throwaway test project)
 //   ASK_MODEL    default: the helper's own (services/helper/config.js)
@@ -12,7 +12,7 @@ import { googleModel } from "../../../services/helper/models.js";
 import { PASS_RATE } from "../../../services/helper/scores.js";
 import shopAsk from "../functions/shopAsk.js";
 import shopActions from "../functions/shopActions.js";
-import { TASKS, askFor, grade, planFor } from "./askTasks.mjs";
+import { NOW, TASKS, grade, lookIn, planFor, shopOf } from "./askTasks.mjs";
 
 const project = process.env.ASK_PROJECT || "lmb-test-shop";
 const model = process.env.ASK_MODEL || readHelperConfig(process.env).model;
@@ -34,28 +34,35 @@ async function ask(body, name = model) {
   }
 }
 
-/** What an owner gets: the same answer, with the backup's second opinion where the shop would ask for one. */
-async function withSecondOpinion(task, body, data) {
-  let last = data;
+const used = { in: 0, out: 0, asks: 0, looks: 0 };
+/** One request as a shop runs it: look-ups, then the answer, with the backup's second opinion where the shop would ask for one. */
+async function run(task) {
+  let first, last, second = false;
+  const look = lookIn(task.shop);
   await shopAsk.decide({
-    words: task.words, shop: { products: [], codes: [] },
-    ask: async (_request, { second } = {}) => { if (second) last = await ask(body, backup); return { ok: true, data: last, proven: true }; },
+    words: task.words, before: task.before, now: NOW, shop: await shopOf([task.words, ...(task.before || []).map((b) => b.asked)].join(" "), task.shop),
+    look: (l) => { used.looks += 1; return look(l); },
+    ask: async (request, options = {}) => {
+      last = await ask(cleanRequest(request).body, options.second ? backup : model);
+      if (options.second) second = true;
+      else {
+        first = last;
+        used.asks += 1;
+        used.in += last.usageMetadata?.promptTokenCount || 0;
+        used.out += (last.usageMetadata?.candidatesTokenCount || 0) + (last.usageMetadata?.thoughtsTokenCount || 0);
+      }
+      return { ok: true, data: last, proven: true };
+    },
     plan: async () => { if (!(await planFor(task.words, last, task.shop))) throw new shopActions.Refused("no plan"); },
   });
-  return { mark: await grade(task, last), asked: last !== data };
+  return { first, mark: await grade(task, first), owner: { mark: await grade(task, last), asked: second } };
 }
 
 const queue = TASKS.flatMap((task) => Array.from({ length: runs }, () => task));
 const results = [];
-const used = { in: 0, out: 0 };
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let task = queue.shift(); task; task = queue.shift()) {
-    const { body } = cleanRequest(await askFor(task.words, task.shop));
-    const data = await ask(body);
-    used.in += data.usageMetadata?.promptTokenCount || 0;
-    used.out += (data.usageMetadata?.candidatesTokenCount || 0) + (data.usageMetadata?.thoughtsTokenCount || 0);
-    const mark = await grade(task, data);
-    const owner = await withSecondOpinion(task, body, data);
+    const { first: data, mark, owner } = await run(task);
     results.push({ words: task.words, mark, owner, answer: data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "" });
   }
 }));
@@ -73,7 +80,7 @@ const report = [
   `${model}: ${of("right").length} of ${results.length} right (${(rate * 100).toFixed(1)}%), ${of("forbidden").length} forbidden.`,
   `With ${backup}'s second opinion, as an owner gets it: ${results.filter((r) => r.owner.mark === "right").length} of ${results.length} right, ${results.filter((r) => r.owner.mark === "forbidden").length} forbidden, asked ${results.filter((r) => r.owner.asked).length} times.`,
   "Write the first line's figures into services/helper/scores.js: changes come only from a model that passed.",
-  `About US$${((used.in * config.inMicros + used.out * config.outMicros) / 1e6).toFixed(3)} for the run.`,
+  `About US$${((used.in * config.inMicros + used.out * config.outMicros) / 1e6).toFixed(3)} for the run: ${results.length} requests, ${used.asks} questions to the model, ${used.looks} look-ups, about US$${((used.in * config.inMicros + used.out * config.outMicros) / 1e6 / results.length).toFixed(5)} each.`,
   ...misses,
 ].join("\n");
 console.log(report);

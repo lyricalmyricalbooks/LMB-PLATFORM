@@ -231,6 +231,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Connect", text: "Sign in once to list your books there.", at: ["Connect"] },
     ],
   },
+  newsletter: {
+    intro: "Write to people who asked for your news. Send it now or at a time you pick, then see what it sold.",
+    parts: [
+      { title: "Write a new one", text: "Your words, up to three products and a button. Then choose when it goes.", at: ["Write a new one"] },
+      { title: "Already sent", text: "Open one to see who opened it, what they clicked and what they bought.", at: ["Already sent"] },
+    ],
+  },
   tellFriend: {
     intro: "Customers share a link. Their friend saves on a first order, and the sharer earns a gift card.",
     parts: [
@@ -305,9 +312,9 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   "settings/notifications": {
     intro: "The emails your shop sends to customers and to you, and who they come from.",
     parts: [
-      { title: "Emails", text: "Pick an email to change its words. The preview shows what customers get.", at: ["Emails"] },
-      { title: "Live preview", text: "Exactly what the email looks like, as you type.", at: ["Live preview"] },
-      { title: "Sending setup", text: "The address your emails come from.", at: ["Sending setup"] },
+      { title: "To customers", text: "Every email, under the moment it goes out. Open one to change its words, or switch it off.", at: ["To customers"] },
+      { title: "To you", text: "The emails and phone alerts that tell you what's happening.", at: ["To you"] },
+      { title: "Sender and look", text: "The address your emails come from, and their colours.", at: ["Sender and look"] },
       { title: "Deliveries", text: "Recent emails and whether they arrived.", at: ["Deliveries"] },
     ],
   },
@@ -322,8 +329,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   "settings/apps": {
     intro: "Apps that work with your shop, what each one can see, and what they changed.",
     parts: [
-      { title: "Installed", text: "Your apps and what each can see or change.", at: ["Installed"] },
-      { title: "App store", text: "Find an app to add.", at: ["App store"] },
+      { title: "App store", text: "Find an app, see what it gets, and connect it.", at: ["App store"] },
+      { title: "Connected", text: "Your apps and how each is doing. Any that need you come first.", at: ["Connected"] },
       { title: "Activity", text: "What apps changed, and anything we stopped.", at: ["Activity"] },
       { title: "AI writing assistant", text: "Drafts descriptions and photo text for you to check.", at: ["AI writing assistant"] },
     ],

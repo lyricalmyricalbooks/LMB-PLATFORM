@@ -55,7 +55,7 @@ const LookStage = lazy(() => import("./LookStage").then(m => ({ default: m.LookS
  * Both read the admin-only `firstWeek/start` the platform's setup writes; a shop without it shows neither.
  * `settings` is settings/website as the Overview read it: undefined while loading, null when it couldn't be read.
  */
-export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings, onBookCreated, growSlot }: {
+export function SetupStart({ books, orders, readiness, settings, bookings, onOpen, onSetWall, onRetrySettings, onSettingsChanged, onBookCreated, growSlot }: {
   /** Where Grow your shop is drawn once the shop is open (under Home's figures); null while Home hasn't drawn it, absent to draw it here. */
   growSlot?: HTMLElement | null;
   /** A services shop's services and hours (undefined while loading and for every other shop; null when unreadable). */
@@ -65,8 +65,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   readiness: ReadinessItem[] | null;
   settings: any;
   onOpen?: (tab: string) => void;
-  /** Reads the shop again after a guide step saved (kept for callers; the guide now opens real pages). */
-  onSettingsChanged?: () => void;
+  /** Reads the shop again after a step saved. The next step waits for it, so it never shows what the shop said before. */
+  onSettingsChanged?: () => void | Promise<void>;
   onSetWall?: (on: boolean) => Promise<boolean>;
   onRetrySettings?: () => void;
   onStartTour?: () => void;
@@ -167,6 +167,8 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
   // Get started's steps in order (startRun.ts): the look, your products, Get paid, contact and shipping, open your shop.
   const step: RunStep | null = inRun ? (selectedStep && steps.includes(selectedStep) ? selectedStep : runStep) : null;
   const stepIndex = step ? steps.indexOf(step) : -1;
+  // The step is already recorded: a reread that fails only means the next step shows a moment-old copy.
+  const reread = () => Promise.resolve().then(() => onSettingsChanged?.()).catch(() => {});
   const advanceAfter = (completedStep: RunStep) => {
     // If they were editing an earlier step, step forward along the rail; otherwise let nextRunStep pick the next undone step.
     if (selectedStep && completedStep === selectedStep) {
@@ -194,6 +196,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
     if (step === "details") {
       const detailsDone = async (at: string) => {
         await adminApi.updateFirstWeek({ details: { at } });
+        await reread();
         setDoc({ ...doc, details: { at } });
         advanceAfter("details");
       };
@@ -208,6 +211,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       const bringDone = async (bring: BringMarker) => {
         const offered = lateFile ? { done: { setupFile: bring.at } } : {};
         await adminApi.updateFirstWeek({ bring, ...offered });
+        await reread();
         setDoc({ ...doc, bring, ...(lateFile ? { done: { ...doc.done, setupFile: bring.at } } : {}) });
         advanceAfter("bring");
       };
@@ -221,6 +225,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       // A services shop's step 2: what clients can book. Recorded where the products step is, so it never shows twice.
       const servicesDone = async (bring: BringMarker) => {
         await adminApi.updateFirstWeek({ bring });
+        await reread();
         setDoc({ ...doc, bring });
         advanceAfter("services");
       };
@@ -231,6 +236,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       const done = async (picked: WelcomeDone) => {
         const welcome = { ...picked, firstRun: true };
         await adminApi.updateFirstWeek({ welcome });
+        await reread();
         setDoc({ ...doc, welcome });
         advanceAfter("look");
       };
@@ -253,6 +259,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       // Plan 17.10: Get paid, through the press's own card account the platform connects.
       const paymentsDone = async (payments: PaymentsMarker) => {
         await adminApi.updateFirstWeek({ payments });
+        await reread();
         setDoc({ ...doc, payments });
         advanceAfter("payments");
       };
@@ -262,6 +269,7 @@ export function SetupStart({ books, orders, readiness, settings, bookings, onOpe
       // Plan 17.11: shipping. A shop that already has shipping and a full address passes it by itself.
       const shippingDone = async (shipping: ShippingMarker) => {
         await adminApi.updateFirstWeek({ shipping });
+        await reread();
         setDoc({ ...doc, shipping });
         advanceAfter("shipping");
       };

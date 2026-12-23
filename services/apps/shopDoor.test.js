@@ -10,6 +10,7 @@ import { hashServiceKey } from "../email/http.js";
 import { fakeAppInstallStores, fakeAppStore } from "./fakes.js";
 import { createAppMakers } from "./makers.js";
 import { createAppInstalls } from "./installs.js";
+import { ownAppId } from "./ownApps.js";
 import { createAppShopDoor } from "./shopDoor.js";
 import { appInstallPublicRoutes, appInstallRoutes, appMakerRoutes, appShopDoorRoutes, appStorePublicRoutes } from "./routes.js";
 
@@ -20,7 +21,7 @@ const RETURN = "https://tools.example/installed";
 const KEY = "sk_shop_moth_press_0123456789abcdef0123456789";
 const APP = { name: "Parcel Pal", tagline: "Cheaper labels", category: "orders-shipping", supportEmail: "help@tools.example", installAddress: "https://tools.example/start", returnAddresses: [RETURN], scopes: ["write_orders"] };
 
-async function world() {
+async function world({ connectors = null } = {}) {
   const stores = { apps: fakeAppStore(), ...fakeAppInstallStores() };
   const registry = fakeRegistry();
   registry.shops.set("moth-press", { shopId: "moth-press", status: "live", serviceKeyHash: hashServiceKey(KEY) });
@@ -29,7 +30,7 @@ async function world() {
   const api = createApi({
     signup: {}, verifyIdToken: fakeVerifyIdToken, settings: platformSettings({}),
     routes: { ...appMakerRoutes(makers), ...appInstallRoutes(installs) },
-    publicRoutes: { ...appStorePublicRoutes(makers), ...appInstallPublicRoutes(installs), ...appShopDoorRoutes(createAppShopDoor({ registry, installs, makers })) },
+    publicRoutes: { ...appStorePublicRoutes(makers), ...appInstallPublicRoutes(installs), ...appShopDoorRoutes(createAppShopDoor({ registry, installs, makers, connectors })) },
   });
   const ask = (claims, path, body) => api({ method: "POST", path, body, headers: { Authorization: `Bearer ${JSON.stringify(claims)}` } });
   const { app, secret } = (await ask(MAKER, "/api/apps/maker/create", APP)).body;
@@ -59,9 +60,38 @@ test("the shop lists the store, its installed apps, and removes one", async () =
   assert.equal(w.stores.installs.rows.get(`moth-press~${w.appId}`).removedBy, "shop admin: ada@moth.example");
 });
 
+test("our own apps are named in the lists, and the door tells how each connection is doing", async () => {
+  const asked = [];
+  const rows = [{ appId: ownAppId("mailchimp"), name: "Mailchimp" }, { appId: "app_0123456789abcdef", name: "Parcel Pal" }];
+  const door = createAppShopDoor({
+    registry: { getShop: async (shopId) => ({ shopId, status: "live", serviceKeyHash: hashServiceKey(KEY) }) },
+    installs: { installedOn: async () => rows }, makers: { permissions: () => ({ categories: [] }), storeList: async () => ({ apps: rows }) },
+    connections: { statesFor: async (shopId) => { asked.push(shopId); return { mailchimp: { state: "working" } }; } },
+  });
+  const ask = (op) => door.shopCall({ headers: { "X-Shop-Id": "moth-press", Authorization: `Bearer ${KEY}` }, body: { op } });
+  for (const op of ["apps.installed", "apps.store"]) assert.deepEqual((await ask(op)).apps.map((a) => a.own), ["mailchimp", undefined]);
+  assert.deepEqual(await ask("apps.connections"), { apps: { mailchimp: { state: "working" } } });
+  assert.deepEqual(asked, ["moth-press"]);
+});
+
 test("a wrong key or unknown shop gets the same no", async () => {
   const w = await world();
   assert.equal((await w.shop({ op: "apps.installed" }, "sk_wrong_wrong_wrong_wrong_wrong_wrong_1")).status, 401);
   assert.equal((await w.shop({ op: "apps.installed" }, KEY, "other-press")).status, 401);
   assert.equal((await w.shop({ op: "apps.nope" })).status, 400);
+});
+
+test("connecting an app goes to the shop whose key it is, whatever the body says", async () => {
+  const calls = [];
+  const say = (what) => async (...args) => { calls.push([what, ...args]); return { state: "working" }; };
+  const w = await world({ connectors: { connect: say("connect"), choose: say("choose"), test: say("test"), disconnect: say("disconnect"), phrase: async (...args) => { calls.push(["phrase", ...args]); return { phrase: "p" }; } } });
+  const answer = await w.shop({ op: "apps.connect", args: { app: "discord", values: { address: "x" }, by: "ada@moth.example", shopId: "kestrel" } });
+  assert.deepEqual([answer.status, answer.body.connection], [200, { state: "working" }]);
+  await w.shop({ op: "apps.choose", args: { app: "klaviyo", choice: "l1" } });
+  await w.shop({ op: "apps.disconnect", args: { app: "discord", by: "ada@moth.example" } });
+  assert.equal((await w.shop({ op: "apps.phrase", args: { app: "anyapp" } })).body.phrase, "p");
+  assert.deepEqual(calls, [["connect", "moth-press", "discord", { address: "x" }, "ada@moth.example"], ["choose", "moth-press", "klaviyo", "l1"], ["disconnect", "moth-press", "discord", "ada@moth.example"], ["phrase", "moth-press", "anyapp"]]);
+  const before = calls.length;
+  assert.notEqual((await w.shop({ op: "apps.connect", args: { app: "discord", values: {} } }, "sk_wrong_0123456789abcdef0123456789abcdef")).status, 200);
+  assert.equal(calls.length, before);
 });

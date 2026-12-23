@@ -68,6 +68,9 @@ stockroomApi.load = async (): Promise<StockroomRecords> => (EMPTY_STOCKROOM ? { 
   submissions: { "night-songs": { sales: { s1: true }, expenses: { e1: true, e2: true } } },
 });
 
+// Read before the page tidies its address: `&newsletters=none` (nothing sent yet) or `paused` (one stopped half way).
+const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters");
+
 // ── Settings › Email sender (`?page=settings/notifications`): a morning of deliveries with problems, a spam mark and one
 // email waiting for another try. `&emails=empty`: nothing sent yet; `&emails=error`: the list doesn't load; `&emails=gmail`:
 // the shop sends from its own Gmail. In memory; Retry and Stop answer at once. ──
@@ -1445,10 +1448,21 @@ const known: Record<string, (...a: any[]) => any> = {
     { id: "e3", status: "queued", outboxId: "q1", at: new Date(Date.now() - 600_000).toISOString() },
   ] : [],
   getAdminBadgeCounts: async () => ({ pendingReviews: 0, unreadMessages: 0, openPrivacyRequests: 0 }),
-  listNewsletterIssues: async () => [
-    { id: "n2", subject: "Spring list and where to find us", status: "paused", audience: 42, sent: 18, lastError: "Sending stopped after 5 failed tries in a row. Check Settings › Email sender, then press Resume.", createdAt: new Date(Date.now() - 600_000).toISOString() },
-    { id: "n1", subject: "Winter sale", status: "sent", audience: 40, sent: 40, createdAt: "2026-10-01T15:00:00Z", finishedAt: "2026-10-01T15:30:00Z" },
-  ],
+  listNewsletterIssues: async () => {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+    const kind = NEWSLETTERS;
+    const items = A11Y_BOOKS.slice(0, 3).map((b: any) => ({ id: b.id, title: b.title, photo: b.photos?.[0]?.url }));
+    if (kind === "none") return [];
+    const nine = new Date(Date.now() + 86_400_000); nine.setUTCHours(14, 0, 0, 0);
+    return [
+      { id: "n5", subject: "Three new books", body: "Mina Cole wrote Salt Hours on a ferry over one winter. We printed it in two blues.", buttonText: "Read the first pages", buttonUrl: "https://example.com/books/salt", items, to: "list", status: "scheduled", sendAt: nine.toISOString(), audience: 412, sent: 0, tracked: true, createdAt: day(-0.1) },
+      ...(kind === "paused" ? [{ id: "n4", subject: "Where to find us", status: "paused", audience: 42, sent: 18, tracked: true, lastError: "Sending stopped after 5 failed tries in a row. Check Settings › Email sender, then press Resume.", createdAt: day(-0.2) }] : []),
+      { id: "n3", subject: "Spring list is here", buttonText: "Read the first pages", buttonUrl: "https://example.com/a", items, status: "sent", audience: 412, sent: 412, tracked: true, createdAt: day(-9), startedAt: day(-9), finishedAt: day(-9),
+        results: { opened: 231, clicked: 64, bought: 21, sold: 486, items: [{ id: items[0].id, title: items[0].title, quantity: 9, amount: 216 }, { id: items[1].id, title: items[1].title, quantity: 6, amount: 150 }, { id: "gone", title: "Tote bag", quantity: 4, amount: 120 }], links: [{ label: items[0].title, count: 38 }, { label: "“Read the first pages”", count: 17 }, { label: "Fair dates", count: 9 }] } },
+      { id: "n2", subject: "The winter fair, and a box set", status: "sent", audience: 398, sent: 398, tracked: true, createdAt: day(-40), startedAt: day(-40), finishedAt: day(-40), results: { opened: 243, clicked: 48, bought: 11, sold: 312.5, items: [], links: [] } },
+      { id: "n1", subject: "Winter sale", status: "sent", audience: 40, sent: 40, createdAt: "2026-10-01T15:00:00Z", finishedAt: "2026-10-01T15:30:00Z" },
+    ];
+  },
   // Sales channels and Social posts (plan 27.5, 27.6): Facebook & Instagram and Pinterest connected, TikTok not, and a
   // post of each kind in the list.
   social: async (step: string) => {
@@ -1475,7 +1489,7 @@ const known: Record<string, (...a: any[]) => any> = {
   digitalUpdate: async (op: string) => (op === "send"
     ? { ok: true, latest: { id: "u1", status: "queued", audience: 12, sent: 0, failed: 0, createdAt: new Date().toISOString(), finishedAt: "", lastError: "" } }
     : { buyers: 12, latest: null }),
-  newsletterAdmin: async (op: string) => (op === "audience" ? { audience: 42 } : { ok: true, to: "owner@example.com", audience: 42 }),
+  newsletterAdmin: async (op: string) => (op === "audience" ? { audience: 412 } : op === "results" ? {} : { ok: true, to: "owner@example.com", audience: 42 }),
 };
 // Lists answer with an empty list and everything else with nothing, as an offline shop would.
 const quiet = (key: string) => async () => (/^(get|list)\w*(s|Orders|List)$/.test(key) || /^(getShippingProfiles|getDiscounts|getGiftCards)$/.test(key) ? [] : null);
@@ -1876,7 +1890,7 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
   const store = [
     { appId: "app_0000000000a1", name: "Parcel Pal", tagline: "Cheaper Canada Post labels, printed from your orders.", description: "Buy labels at business rates, print them in one go, and tracking goes on each order by itself.", category: "orders-shipping", categoryName: "Orders and shipping", supportEmail: "help@parcelpal.example", website: "https://parcelpal.example", installAddress: "https://parcelpal.example/start",
       permissions: perms([["read_shop", "See your shop's name, address and currency"], ["write_orders", "Add tracking and mark orders as sent", true]]) },
-    { appId: "app_0000000000b2", name: "Mailchimp", tagline: "Your customers and orders in Mailchimp, for newsletters.", description: "", category: "marketing", brand: "mailchimp", categoryName: "Marketing and email", supportEmail: "apps@yourpress.example", website: "https://mailchimp.com", installAddress: "https://yourpress.example/account/mailchimp.html",
+    { appId: "app_0000000000b2", own: "mailchimp", name: "Mailchimp", tagline: "Your customers and orders in Mailchimp, for newsletters.", description: "", category: "marketing", brand: "mailchimp", categoryName: "Marketing and email", supportEmail: "apps@yourpress.example", website: "https://mailchimp.com", installAddress: "https://yourpress.example/account/mailchimp.html",
       permissions: perms([["read_products", "See your products, prices and photos"], ["read_customers", "See your customers' names, emails and addresses", true]]) },
     { appId: "app_0000000000c3", name: "Zap Shelf", tagline: "Connect your shop to 6,000 other apps.", description: "", category: "other", categoryName: "Something else", supportEmail: "help@zapshelf.example", website: "https://zapshelf.example", installAddress: "",
       permissions: perms([["read_orders", "See your orders, what was in them and where they ship to", true], ["write_inventory", "Change how many of each product you have"]]) },
@@ -1884,7 +1898,34 @@ if (/page=stockroom(\/|%2F)backups/.test(window.location.search)) {
       permissions: perms([["read_orders", "See your orders, what was in them and where they ship to", true]]) },
   ];
   const none = new URLSearchParams(location.search).get("apps") === "none";
-  let installed = none ? [] : [{ ...store[0], installedAt: "2026-11-02T10:00:00Z", installedBy: "owner@example.com" }, { ...store[1], installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com", testing: true }];
+  store.push({ appId: "app_0000000000e5", own: "chitchats", name: "Chit Chats", tagline: "Cheaper Canadian postage.", description: "", category: "orders-shipping", categoryName: "Orders and shipping", supportEmail: "apps@yourpress.example", website: "https://chitchats.com/", installAddress: "https://yourpress.example/account/chitchats.html", permissions: perms([["write_orders", "Add tracking and mark orders as sent", true]]) } as any);
+  // How the platform's connections are doing: ?appfix=1 has one that needs the owner.
+  const fix = new URLSearchParams(location.search).get("appfix") === "1";
+  const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+  const running = new URLSearchParams(location.search).get("pasted") === "on";
+  const pasted: Record<string, any> = Object.fromEntries(["klaviyo", "mailerlite", "discord", "stallion", "make", "anyapp"].map((id) => [id, { state: "off" }]));
+  if (running) Object.assign(pasted, {
+    klaviyo: { state: "working", counts: "readers", count: 214, lastAt: minutesAgo(12), account: "Moth Press", choice: { id: "a", name: "Newsletter" }, choices: [{ id: "a", name: "Newsletter" }, { id: "b", name: "Shop readers" }] },
+    discord: { state: "working", counts: "orders", count: 41, lastAt: minutesAgo(35) },
+    stallion: { state: "fix", counts: "orders", count: 9, lastAt: minutesAgo(2900), problem: "Stallion didn't accept your token. Connect it again." },
+    anyapp: { state: "working", counts: "orders", count: 18, lastAt: minutesAgo(50), note: "Order 1042 didn't go through after several tries." },
+  });
+  appsApi.connections = async () => (none ? { mailchimp: { state: "off" } } : {
+    mailchimp: { state: "working", counts: "readers", count: 214, lastAt: minutesAgo(12), choice: { id: "l1", name: "Shop readers" } },
+    chitchats: fix ? { state: "fix", counts: "orders", problem: "Chit Chats didn't accept your access token. Connect it again." } : { state: "working", counts: "orders", count: 3, lastAt: minutesAgo(190) },
+    ...pasted,
+  }) as any;
+  // The apps connected by pasting one thing: ?pasted=on has them running, else none is connected yet.
+  appsApi.connect = async (app) => {
+    if (app === "klaviyo" || app === "mailerlite") pasted[app] = { state: "choose", counts: "readers", account: "Moth Press", choices: [{ id: "a", name: "Newsletter" }, { id: "b", name: "Shop readers" }] };
+    else pasted[app] = { state: "working", counts: "orders", count: 0, lastAt: null };
+    return pasted[app];
+  };
+  appsApi.choose = async (app, id) => { const c = pasted[app]; return (pasted[app] = { ...c, state: "working", count: 0, choice: c.choices.find((x: any) => x.id === id) }); };
+  appsApi.test = async () => {};
+  appsApi.disconnect = async (app) => { pasted[app] = { state: "off" }; };
+  appsApi.phrase = async () => "made-up-phrase-3f9a1c7e";
+  let installed = none ? [] : [{ ...store[0], installedAt: "2026-11-02T10:00:00Z", installedBy: "owner@example.com" }, { ...store[1], installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com", testing: true }, { ...store.at(-1)!, installedAt: "2026-11-03T10:00:00Z", installedBy: "owner@example.com" }];
   const categories = [["orders-shipping", "Orders and shipping"], ["marketing", "Marketing and email"], ["accounting", "Accounting and taxes"], ["other", "Something else"]].map(([id, name]) => ({ id, name }));
   appsApi.installed = async () => installed as any;
   appsApi.store = async () => ({ apps: store, categories });
@@ -2341,6 +2382,7 @@ let helperShown = false;
       if (body.op === "skip") return {};
       if (body.op === "miss") return {};
       if (body.op === "ask") {
+        if (/november/i.test(body.words)) return { say: "November came to $1,284 from 31 orders. That is $212 more than October, up 19.8%.", looked: ["sales, November 2026 and October 2026"] };
         if (/refund/i.test(body.words)) return { say: "Refunds are done by hand: open the order and press Refund." };
         if (/never|remember/i.test(body.words)) return { remember: [{ kind: "never_sale" as const, productId: "set", text: "Never put Gift set on sale" }] };
         if (/holiday/i.test(body.words)) return { job: jobOf("proposed", ["waiting", "waiting"]) };

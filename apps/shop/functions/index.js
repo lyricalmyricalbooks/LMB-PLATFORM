@@ -2116,15 +2116,19 @@ async function handleShopActions(req, res) {
     if (op === "miss") return void res.status(200).json(await require("./shopMisses").createShopMisses({ db, send: shopHelper.miss }).report(req.body));
     // Ask for something: the owner's words become a plan (shopAsk.js). Nothing changes until "apply".
     if (op === "ask") {
-      const { decide, shopForAsk, MAX_WORDS } = require("./shopAsk");
+      const { decide, shopForAsk, readBefore, MAX_WORDS } = require("./shopAsk");
       const words = String(req.body.words || "").trim();
       if (!words || words.length > MAX_WORDS) return void res.status(400).json({ error: words ? "Say it in a few sentences." : "Say what you'd like changed." });
+      const before = readBefore(req.body.before);
       const answer = await decide({
-        words, shop: await shopForAsk(db, words), ask: shopHelper.ask,
+        words, before, shop: await shopForAsk(db, [words, ...before.map((turn) => turn.asked)].join(" ")), ask: shopHelper.ask,
+        look: require("./shopLookups").createShopLookups({ db }).run,
         plan: async (read, origin) => {
           if (read.rules) return { remember: await shopRules.check(read.rules) };
           if (read.job) return { job: marked(await shopJobs.propose(read.job, by, origin)) };
-          return { change: marked(await shopActions.propose(read.request, by, { origin })), say: "" };
+          const change = marked(await shopActions.propose(read.request, by, { origin }));
+          // "Make it 10% instead": the one it corrects no longer waits for a yes.
+          return { change, replaced: await shopActions.replace(req.body.waiting, change.id), say: "" };
         },
       });
       if (answer.failed) return void res.status(["limit", "ceiling", "busy"].includes(answer.failed.code) ? 429 : 409).json({ error: answer.failed.message || "The helper couldn't answer just now, so nothing was changed. Try again in a minute." });
@@ -2454,7 +2458,7 @@ async function handleMembershipPricing(req, res) {
   }
 }
 
-// Customers › Newsletter (newsletterSend.js): who is on the list, and sending to them a page at a time from the sweep.
+// Marketing › Newsletter (newsletterSend.js): who is on the list, and sending to them a page at a time from the sweep.
 const { runNewsletterIssues, newsletterAdminActions, audienceCount, pastBuyerEmails, recipientRows } = require("./newsletterSend");
 async function newsletterOptedOutIds() {
   const snap = await db.collection("marketing-optout").select().limit(50000).get();
@@ -2489,9 +2493,22 @@ async function newsletterUnsubscribeLink() {
   const key = await marketingUnsubscribeKey();
   return email => siteLink(`/track?unsubscribe=1&e=${encodeURIComponent(normMarketingEmail(email))}&t=${unsubscribeToken(email, key)}`);
 }
+// Marketing › Newsletter › results (newsletterResults.js): signed links and the opened picture, and the figures from them.
+const { trackerFor: newsletterTrackerFor, refreshResults: refreshNewsletterResults, newsletterReaderActions } = require("./newsletterResults");
+const newsletterTracker = async () => newsletterTrackerFor({
+  secret: await marketingUnsubscribeKey(), siteUrl: shopConfig.siteUrl, openLink: params => functionLink(shopConfig, "downloadDigitalAsset", params),
+});
+const { newsletterClick, newsletterOpen } = newsletterReaderActions({ db, hitLimit, LIMITS, secret: () => marketingUnsubscribeKey() });
+async function newsletterItems(ids) {
+  const [snaps, settings] = [await db.getAll(...ids.map(id => db.collection("books").doc(id))), await loadNotificationSettings()];
+  return snaps.filter(d => d.exists && (d.data().status || "published") === "published").map(d => ({
+    id: d.id, title: String(d.data().title || "").slice(0, 200), photo: require("./socialLink").bookPhotos(d.data())[0] || "",
+    url: siteLink(`/${productBase(settings.sells)}/${encodeURIComponent(d.data().slug || d.id)}`),
+  }));
+}
 const { handleNewsletterAdmin } = newsletterAdminActions({
   db, requireAdmin, countAudience: newsletterAudience, compileEmailTemplate, loadNotificationSettings, escapeHtml,
-  unsubscribeLink: newsletterUnsubscribeLink,
+  unsubscribeLink: newsletterUnsubscribeLink, loadItems: newsletterItems, results: ({ id }) => refreshNewsletterResults({ db, id, optOutId }),
   sendEmail: message => lateSendEmail({ ...message, secret: resendSecretValue() }),
 });
 
@@ -2540,6 +2557,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   create_guest_order: handleCreateGuestOrder,
   myReferralCode: handleMyReferralCode,
   ...stillThinkingActions({ db, hitLimit, LIMITS, loadNotificationSettings, normEmail: normMarketingEmail, optOutId, purposeTokenMatches, readAdminSecret, whoIs: orderRequestIdentity }),
+  newsletterClick,
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,
   status: handleCheckoutStatus,
@@ -3612,7 +3630,7 @@ exports.refundOrder = onBrowserRequest(
 );
 
 const downloads = digitalDownloadEndpoint({
-  onRequest, admin, db, crypto, catalogDigital, digitalDelivery, isPhysicalItem, preorderActive, applyCors,
+  onRequest, admin, db, crypto, catalogDigital, digitalDelivery, isPhysicalItem, preorderActive, applyCors, newsletterOpen,
   // Download traffic on the shop's meter (usageLog.js kind "file"); a shop on its own project has no meter.
   fileUsage: (bytes) => { const shop = currentShop(); if (shop?.id) require("./usageLog").usageLine({ shop: shop.id, kind: "file", bytes }); },
 });
@@ -5934,12 +5952,13 @@ exports.unpaidPaymentSweep = onSchedule(
       }
     } catch (err) { console.error("unpaidPaymentSweep: payment link reminders failed:", err.message); }
 
-    // Customers › Newsletter: the next page of a newsletter that is sending (own try/catch; leased, so never twice).
+    // Marketing › Newsletter: the next page of a newsletter that is sending (own try/catch; leased, so never twice).
     try {
       const result = await runNewsletterIssues({
         db, optOutId, compileEmailTemplate, escapeHtml,
         notificationSettings: await loadNotificationSettings(),
         unsubscribeUrl: await newsletterUnsubscribeLink(),
+        countAudience: newsletterAudience, track: await newsletterTracker(),
         listSubscribers: listNewsletterSubscribers, optedOutIds: newsletterOptedOutIds,
         sendEmail: message => sendEmail({ ...message, secret: resendSecretValue() }),
       });

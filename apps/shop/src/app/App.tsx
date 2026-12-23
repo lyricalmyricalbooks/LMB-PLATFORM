@@ -2,12 +2,14 @@ import { useState, lazy, Suspense, useEffect, useRef, type ReactNode } from "rea
 import { consentAllows } from "./lib/consent";
 import { REFERRAL_KEY, referralSourceOf } from "./lib/referralSource";
 import { rememberFriendLink } from "./lib/friendLink";
+import { noteNewsletterClick } from "./lib/newsletterClick";
 import { recordVisitSource } from "./lib/visitSource";
 import { LazyMotion, MotionConfig } from "motion/react";
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router";
 import { ScrollToTop } from "./lib/ScrollToTop";
 import { ga4PageView } from "./lib/ga4";
 import { clarityRoute } from "./lib/clarity";
+import { tawkRoute } from "./lib/tawkChat";
 import { adPixelsRoute } from "./lib/adPixels";
 import { ThemePreviewBanner } from "./features/site/ThemePreviewBanner";
 import { DraftPreviewBanner } from "./features/site/DraftPreviewBanner";
@@ -64,7 +66,7 @@ const CartDrawer = lazy<() => ReactNode>(() => import("./components/CartDrawer")
 function Ga4PageViews() {
   const location = useLocation();
   // Microsoft Clarity stops on checkout/account/tracking pages and starts again on public ones (lib/clarity.ts).
-  useEffect(() => { clarityRoute(); void adPixelsRoute(); }, [location.pathname]);
+  useEffect(() => { clarityRoute(); void adPixelsRoute(); tawkRoute(); }, [location.pathname]);
   useEffect(() => {
     const t = window.setTimeout(ga4PageView, 400);
     return () => window.clearTimeout(t);
@@ -141,6 +143,7 @@ export default function App() {
       // Not from the Studio preview (same test as trackingGuard's inEditorPreview).
       if (!window.location.search.includes("preview=true")) recordVisitSource();
     }
+    noteNewsletterClick(); // last: it takes its code out of the address
   }, []);
 
   const nextPage = () => {

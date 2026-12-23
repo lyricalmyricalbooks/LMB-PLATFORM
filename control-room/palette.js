@@ -84,7 +84,7 @@ export const PLACES = Object.freeze([
   { words: "Bookings", go: "bookings-beta", group: "What shops get", keywords: "appointments services calendar beta" },
   { words: "Ways to sell", go: "ways-beta", group: "What shops get", keywords: "digital downloads subscriptions bundles wholesale beta" },
   { words: "Turn features on and off", go: "flags", group: "What shops get", keywords: "flags kill switch emergency rollout canary bookings ways bank plaid sms texts receipts domains bulk email new shops toggle" },
-  { words: "Apps", go: "apps", group: "What shops get", keywords: "app store review integrations chitchats mailchimp quickbooks" },
+  { words: "Apps", go: "apps", group: "What shops get", keywords: "connected klaviyo mailerlite discord make stallion stopped app store review integrations chitchats mailchimp quickbooks" },
   { words: "Emails from Colophon", go: "emails", group: "What shops get", keywords: "automatic emails templates welcome trial bill receipt sign-in code preview test send pause tips weekly summary french" },
   { words: "Emails from shops", go: "shop-emails", group: "What shops get", keywords: "shop emails order confirmed shipped refund booking reminder notifications own words turned off retry outbox" },
   { words: "What Google sees", go: "search", group: "What shops get", keywords: "seo search robots sitemap noindex indexed found ready for google products search console" },

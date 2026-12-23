@@ -210,6 +210,46 @@ export function firestoreChitChats(firestore) {
 }
 
 /**
+ * The apps a shop connects by pasting one thing (services/connectors/connectors.js): connectorLinks/<app~shopId>, and what
+ * each is keeping track of, connectorItems/<app~shopId~key> (fingerprints and order ids, never a customer's details).
+ * Equality filters only, no extra index.
+ */
+export function firestoreConnectors(firestore) {
+  const linkPath = (id) => `connectorLinks/${encodeURIComponent(id)}`;
+  const itemPath = (id) => `connectorItems/${encodeURIComponent(id)}`;
+  const update = (path, change) => firestore.transaction(async (tx) => {
+    const next = await change(await tx.get(path));
+    if (next) tx.set(path, next);
+    return next ?? null;
+  });
+  return {
+    links: {
+      get: (id) => firestore.get(linkPath(id)),
+      put: (id, row) => firestore.set(linkPath(id), row),
+      // A link that's gone stays gone: nothing still running can bring it back.
+      update: (id, change) => update(linkPath(id), (row) => (row ? change(row) : null)),
+      remove: (id) => firestore.remove(linkPath(id)),
+      listByShop: async (shopId) => (await firestore.query("connectorLinks", { where: [["shopId", "==", shopId]], limit: 100 })).map((row) => row.data),
+      list: async () => (await firestore.query("connectorLinks", { limit: 10000 })).map((row) => row.data),
+    },
+    items: {
+      get: (id) => firestore.get(itemPath(id)),
+      put: (id, row) => firestore.set(itemPath(id), row),
+      update: (id, change) => update(itemPath(id), change),
+      remove: (id) => firestore.remove(itemPath(id)),
+      listByStatus: async (link, status) => (await firestore.query("connectorItems", { where: [["link", "==", link], ["status", "==", status]], limit: 500 })).map((row) => row.data),
+      async removeLink(link) {
+        for (;;) {
+          const rows = await firestore.query("connectorItems", { where: [["link", "==", link]], limit: 500 });
+          for (const row of rows) await firestore.remove(row.path);
+          if (rows.length < 500) return;
+        }
+      },
+    },
+  };
+}
+
+/**
  * The Mailchimp app's records (services/mailchimp/app.js): mailchimpShops/<shopId>, and per address the shop sent,
  * mailchimpMembers/<shopId~optOutId> holding only fingerprints (equality filter on shopId, no extra index).
  */

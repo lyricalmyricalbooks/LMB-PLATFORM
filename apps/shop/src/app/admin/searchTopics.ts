@@ -63,9 +63,9 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
   },
   {
     id: "topic-connections",
-    label: "Settings · Connections & Apps (Mailchimp, Chit Chats)",
+    label: "Settings · Apps (Mailchimp, Chit Chats, ads and more)",
     group: "Settings",
-    keywords: ["apps", "connections", "mailchimp", "chit chats", "chitchats", "integrations"],
+    keywords: ["apps", "connections", "mailchimp", "chit chats", "chitchats", "integrations", "app store", "clarity", "pixel", "facebook ads", "pinterest", "tiktok"],
     target: { kind: "settings", tab: "apps" },
   },
   {

@@ -119,22 +119,29 @@ Product changes come next, the same way.
 
 ## 26.5 (part built): apps in the shop's admin
 
-**Settings › Apps** (`AppsSettings.tsx`, `apps.css`, `appActivity.ts`) has three tabs, like the big platforms' Apps page:
+**Settings › Apps** (Beta, redesigned 23 December 2026: `AppsSettings.tsx`, `apps/`, `apps.css`, `appActivity.ts`) has three
+tabs and a page for each app:
 
-- **Installed**: one row per app with its category picture, a chip per permission ("Changes orders", "Sees customers";
-  ones with customers' personal details are marked), Help (the app's support email) and Remove (asks first).
-- **App store**: every listed app as a card, filtered by category. Details shows the description and "It can" list;
-  Add opens the app's install address (`installAddress` when its maker gave one, with `?shop=<shopId>`, else its
-  website), which leads to the permission page.
+- **App store**: one suggestion, a tile for an app that needs the owner, then every app as a card in its group: the ones
+  on the platform's store and the tools built into the shop (Google, Google Sheets, Clarity, ads). Apps not ready to
+  connect sit in one "Opening soon" strip.
+- **Connected**: every app that's on, how it's doing and when it last sent something, problems first.
 - **Activity**: every request an app made (`appRequests`, read from the shop's own Firestore): the change in plain words,
   Done / Refused / Waiting and the shop's reason. Admins can read `appRequests`; nobody writes them from the browser.
+- **An app's page** (`#settings/apps/<app>`): what it does in three steps, how to connect it, what it gets and never gets,
+  its cost. Another maker's app shows its own words and permissions; Add opens its install address (`installAddress`
+  with `?shop=<shopId>`, else its website), which leads to the permission page.
+
+How each of our own apps is doing comes from op `apps.connections` (`services/connectors/states.js`): off, choose, working
+or fix, with a count and a plain problem, never a key. Our apps carry `own` (their short name) in the store and installed
+lists.
 
 Installed and the store come through the **shop door**: the shop's server action `apps` (`functions/appsLink.js`,
 admins only) posts `{op, args}` to `POST /api/apps/shop` (`services/apps/shopDoor.js`) with `X-Shop-Id` and the shop's
-service key, the same pattern as the email and payments doors. Ops: `apps.installed`, `apps.store` (listed apps plus
+service key, the same pattern as the email and payments doors. Ops: `apps.installed`, `apps.connections`, `apps.store` (listed apps plus
 categories), `apps.remove` (recorded as `shop admin: <email>`). The address is `PLATFORM_APPS_URL` in the shop's settings
 (`setup/later-steps.js` for a shop with its own project; `sharedServerEnv` in `services/release-runner/shared.js` for
-every shop on the shared system, since 12 November 2026); without it the two tabs say "The app store opens soon" and only Activity works.
+every shop on the shared system, since 12 November 2026); without it the page still shows the tools built into the shop.
 
 The permission page (`accounts/install.html`) uses the same category picture, names the shop (`shopName` in the preview)
 and lists the permissions with the same "Personal details" tag. An app already added shows "Added" and the button reads
@@ -241,6 +248,36 @@ through the app connection with the key a press gives it, so it can do only what
 
 Turning it on (Julian): `services/zapier/README.md` › Putting it on Zapier.
 
+## Apps a shop connects by pasting one thing (built 23 December 2026, Beta, tried only against pretend companies)
+
+Klaviyo, MailerLite, Discord, Make, Another app and Stallion Express (`services/connectors/`, one file per company and one
+engine, `connectors.js`). The owner pastes a code or an address in Settings › Apps; there is no permission page and
+nothing to register. Each is still one of Colophon's own apps underneath, installed by `installs.installOwn` with its own
+scopes, so it reads and changes the shop only through the app connection.
+
+- The shop's server passes `connect`, `choose`, `test`, `disconnect` and `phrase` on the shop door, owner only. What was
+  pasted is checked with the company first, then sealed in `connectorLinks/<app>~<shopId>`. The shop never keeps it.
+- Order alerts arrive at `POST /api/connect/<app>/alerts`, signed. `connectorItems` holds only the order's id and number,
+  so a try-again reads the order from the shop afresh. Tries again after 5, 30, 120, 360 and 1,080 minutes, then the app's page
+  names the order. Orders paid, sent or refunded before the app was connected are ignored.
+- The `connectors` job runs every 10 minutes: newsletter readers both ways, tries again, and Stallion's tracking.
+- A refusal says so at once. No answer says so after 3 misses (orders) or 6 (readers).
+- Klaviyo and MailerLite get confirmed readers only, and never re-join someone who left. Klaviyo also gets what readers
+  bought. A buyer who isn't a reader is never sent.
+- Discord gets the number, items and total. Make and Another app get the customer's name and address too; their app pages
+  say so.
+- Addresses: https only, no private network, looked up before every send, no redirects followed.
+
+**Checking an order came from Colophon (Another app).** Each message carries `X-Colophon-Order-Signature`. It is made with
+the signing phrase on the app's page; `signatureOf` in `services/connectors/addresses.js` is the format. A repeat has the
+same `id`, so the other app can ignore it.
+
+**tawk.to** has no platform side. The chat's public address is in the shop's `settings/website.analytics.tawkChat`, and
+`apps/shop/src/app/lib/tawkChat.ts` loads it only after a shopper says yes to cookies, never at checkout, account or order
+tracking.
+
+**Control room** › What shops get › Apps lists each app with the shops using it, stopped ones first (`control-room/ownApps.js`).
+
 ## Connect Shippo (built 14 November 2026, waiting for Colophon's Shippo partner codes)
 
 Julian chose "each shop connects its own Shippo" for live carrier prices and labels: the press signs in to its own
@@ -278,7 +315,9 @@ Colophon builds these itself, as apps on the same plumbing any app maker uses. T
 
 ## Needs real accounts or people
 
-- A Zapier developer account to push the Zapier app (26.13, `services/zapier/README.md`); a Klaviyo app registration (26.12, later).
+- A Zapier developer account to push the Zapier app (26.13, `services/zapier/README.md`).
+- Klaviyo, MailerLite, Stallion Express, Discord, Make and tawk.to accounts to try the built-in connections on a test shop
+  (below). None needs Colophon to register with the company.
 - Mailchimp: register the app and add its two secrets (26.12, "Turning it on" above), then try it with a free Mailchimp
   account on the test shop.
 - A Chit Chats account (sandbox first) to try the Chit Chats app (26.11) on the test shop, and Chit Chats' permission to

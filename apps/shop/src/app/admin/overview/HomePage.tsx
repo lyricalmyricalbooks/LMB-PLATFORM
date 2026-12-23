@@ -107,8 +107,17 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
       readBookingsFacts(),
       readTerms(),
     ]).then(([settings, shippingProfiles, emailLog, platformAccount, signIn, bookings, terms]) => setLaunch({ parts: { settings, shippingProfiles, emailLog, platformAccount, signIn, bookings, terms }, error: false }))
-      .catch(() => setLaunch({ parts: null, error: true }));
+      // What was read before stays on screen: a reread that fails after a setup step must not take the step away.
+      .catch(() => setLaunch((was) => (was.parts ? was : { parts: null, error: true })));
   }, []);
+  // A setup step saved: the next step reads what it just wrote (the address Shipping needs, for one), so this waits for
+  // that. The slower facts and the products follow on their own.
+  const setupSaved = useCallback(async () => {
+    const [settings, shippingProfiles] = await Promise.all([adminApi.getSettings(), adminApi.getShippingProfiles()]);
+    setLaunch((was) => (was.parts ? { ...was, parts: { ...was.parts, settings, shippingProfiles } } : was));
+    loadLaunch();
+    adminApi.getAllBooks().then((b: any[]) => setStock({ books: b, error: false })).catch(() => {});
+  }, [loadLaunch]);
   // Agreeing to Colophon's terms (TermsAgreeDialog, opened over this page) clears its Ready to sell row at once.
   useEffect(() => {
     window.addEventListener(TERMS_AGREED_EVENT, loadLaunch);
@@ -250,7 +259,7 @@ export function HomePage({ setActiveTab, onSetWall, onStartTour, ownerName = "",
         <div className="rp-home-setup">
           <SetupStart books={stock.books} orders={allOrders.orders} readiness={readiness} bookings={launch.parts?.bookings}
             settings={launch.parts ? launch.parts.settings : launch.error ? null : undefined} growSlot={growSlot}
-            onOpen={go} onSetWall={onSetWall} onStartTour={onStartTour} onRetrySettings={refresh} onSettingsChanged={loadLaunch}
+            onOpen={go} onSetWall={onSetWall} onStartTour={onStartTour} onRetrySettings={refresh} onSettingsChanged={setupSaved}
             onBookCreated={(book) => setStock((s) => ({ books: s.books ? [book, ...s.books] : [book], error: false }))} />
         </div>
         {deciding ? <div className="rp-home-card"><LoadingState label="Opening Home…" /></div>

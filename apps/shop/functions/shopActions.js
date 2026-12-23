@@ -410,15 +410,34 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
     });
   }
 
+  /** Which of these waiting changes the new one takes over from: the same kind of change to at least the same things. */
+  async function replace(ids, newId) {
+    const things = (r) => (r.make ? [r.make.data.code || r.make.data.title] : r.lines.map((l) => (r.action.startsWith("sale.") ? l.productId : `${l.productId}|${l.variantId}|${l.field}`)));
+    const wanted = [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => typeof id === "string" && isId(id) && id !== newId).slice(-8);
+    if (!wanted.length) return [];
+    return db.runTransaction(async (tx) => {
+      const newer = await readRecord(tx, newId);
+      const now_ = new Set(things(newer.record));
+      const old = [];
+      for (const id of wanted) {
+        const snap = await tx.get(records().doc(id));
+        const record = snap.exists ? snap.data() : null;
+        if (record?.status === "proposed" && record.action === newer.record.action && things(record).every((t) => now_.has(t))) old.push({ id, ref: records().doc(id) });
+      }
+      for (const { ref } of old) tx.update(ref, { status: "replaced", replacedBy: newId });
+      return old.map(({ id }) => id);
+    });
+  }
+
   async function list() {
     const snap = await records().orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
     const at = now().toISOString();
     return snap.docs
       .map((d) => view(d.id, d.data()))
-      .filter((c) => c.status !== "dismissed" && !(c.status === "proposed" && at > c.expiresAt));
+      .filter((c) => c.status !== "dismissed" && c.status !== "replaced" && !(c.status === "proposed" && at > c.expiresAt));
   }
 
-  return { propose, preview, apply, undo, dismiss, list };
+  return { propose, preview, apply, undo, dismiss, replace, list };
 }
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "product";

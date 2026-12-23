@@ -22,7 +22,7 @@ const KINDS: [string, string][] = [
   ["payments", "Payments that didn't go through"],
 ];
 
-/** Settings › Emails › Shop alerts: a buzz on your own phone for the things that wait on you. Saves by itself. */
+/** Settings › Emails › To you: a buzz on your own phone for the things that wait on you. Saves by itself. */
 export function PhoneAlertsCard() {
   const [state, setState] = useState<AlertState | null>(null);
   const [here, setHere] = useState("");
