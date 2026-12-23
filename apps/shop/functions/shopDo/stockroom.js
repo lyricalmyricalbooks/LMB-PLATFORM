@@ -117,7 +117,7 @@ module.exports = {
     "sale.record": { kind: "stock", ai: `${COPIES}, how_many?, price? (each), where? (in person, fair, website or direct), day?, order_number?, note?: write down a sale already made and paid somewhere else. A sale by a stockist is stockist.sold`, plan: recordSale },
     "sale.void": { kind: "stock", ai: "product?, how_many?, where? (in person or fair), day?, order_number? (nothing said: the newest one): take back a sale recorded by hand or rung up by mistake; the copies come back. Website orders are refunded or cancelled instead", plan: voidSale },
     "stock.order": { kind: "stock", ai: `supplier? (who from; left out: the usual one), lines ("20 x Mug at 6; 10 x Bowl", the price only if said), email? (theirs, if said), needed_by?, note?, email_it? (no to only write it down): order more from a supplier`, plan: supplierOrder },
-    "stock.order_arrived": { kind: "stock", ai: `number? or supplier?, lines? (only when part of it came: "10 x Mug"): a supplier's order came; its copies join the stock`, plan: supplierArrived },
+    "stock.order_arrived": { kind: "stock", ai: `number? or supplier?, lines? (only when part of it came: "10 x Mug"): a supplier's order came; its copies join the stock. Only when they say it is from a supplier: an order of the shop's own customers is order.handed`, plan: supplierArrived },
     "stock.order_close": { kind: "stock", ai: "number? or supplier?: nothing more is coming on a supplier's order, or it is cancelled", plan: supplierClose },
   },
   actions: {},

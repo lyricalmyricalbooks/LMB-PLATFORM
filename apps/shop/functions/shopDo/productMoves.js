@@ -12,6 +12,14 @@ const clear = (value) => ["none", "remove", "clear"].includes(lower(value));
 // What the AI calls it: the product's own field, what the owner reads, and how it is read. `priv`: kept out of shoppers' sight.
 const words = (max) => (value) => text(value, max);
 const onOff = (value) => yes(value);
+const NAMES = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"], CODES = LETTERS.flatMap((a) => LETTERS.map((b) => a + b));
+/** A country as its two letters, from those or from its name. */
+function country(value) {
+  const said = text(value, 60);
+  if (/^[a-z]{2}$/i.test(said)) return said.toUpperCase();
+  return CODES.find((code) => lower(NAMES.of(code)) === lower(said)) || refuse("Give the country by its name or its two letters, like CA.");
+}
 const DETAILS = {
   subtitle: ["subtitle", "Line under the name", words(200)], item_code: ["sku", "Item code", words(60)], barcode: ["barcode", "Barcode", words(40)],
   isbn: ["isbn", "ISBN", (v) => { const n = text(v, 30); if (![10, 13].includes(n.replace(/[^0-9Xx]/g, "").length)) refuse("An ISBN is 10 or 13 characters long."); return n; }],
@@ -19,7 +27,7 @@ const DETAILS = {
   language: ["language", "Language", words(60)], material: ["material", "Made of", words(200)], care: ["care", "Care", words(300)], size: ["dimensions", "Measures", words(80)],
   weight: ["weight", "Weight", (v) => { const w = text(v, 20); if (!/[a-z]/i.test(w) || !(parseWeightGrams(w) > 0)) refuse("Give the weight with its unit, like 300 g."); return w; }],
   made_to_order: ["madeToOrderTime", "Made to order in", words(40)], customs: ["customsDescription", "What customs reads", words(100)], customs_code: ["hsTariffNumber", "Customs code", words(20)],
-  made_in: ["customsOriginCountry", "Made in", (v) => (/^[a-z]{2}$/i.test(text(v, 60)) ? text(v, 2).toUpperCase() : refuse("Give the country as its two letters, like CA."))],
+  made_in: ["customsOriginCountry", "Made in", country],
   featured: ["isFeatured", "Featured", onOff], count_stock: ["trackInventory", "Stock is counted", onOff], sell_when_out: ["allowBackorder", "Can be bought when it's out", onOff], tax: ["chargeTax", "Tax is charged", onOff],
   shelf: ["shelfLocation", "Where it's kept", words(60), true], cost: ["costPrice", "What it costs you", (v) => money(v), true],
 };
@@ -110,7 +118,7 @@ async function tellBuyers(ctx, request) {
 
 module.exports = {
   actions: {
-    "product.detail": { kind: "words", ai: `products (ids), detail (one of: category, ${Object.keys(DETAILS).join(", ")}), value ("none" empties it; yes or no for featured, count_stock, sell_when_out and tax; date as year-month-day): change one detail of a product. Use this action once for each detail`, plan: detail, summary: (p) => `Change ${p.label.toLowerCase() || "a detail"} on ${plural(new Set(p.lines.map((l) => l.productId || l.path)).size, "product")}` },
+    "product.detail": { kind: "words", ai: `products (ids), detail (one of: category, ${Object.keys(DETAILS).join(", ")}), value ("none" empties it; yes or no for featured, count_stock, sell_when_out and tax; date as year-month-day): change one detail of a product. Use this action once for each detail. \"Feature the mug\" is featured: yes; what it costs the owner to make is cost`, plan: detail, summary: (p) => `Change ${p.label.toLowerCase() || "a detail"} on ${plural(new Set(p.lines.map((l) => l.productId || l.path)).size, "product")}` },
     "product.photo": { kind: "words", ai: "product (id), photo (its number, 1 is the main one), do (main or remove): make a photo the main one, or take it off", plan: photo, summary: (p) => `${p.words} on ${p.title}` },
     "product.remove_choices": { kind: "draft", together: true, ai: "product (id), values (sizes, colours or editions it has): stop selling a size, colour or edition", plan: removeChoices, summary: (p) => `Stop selling ${listed(p.names)} of ${p.title}` },
   },

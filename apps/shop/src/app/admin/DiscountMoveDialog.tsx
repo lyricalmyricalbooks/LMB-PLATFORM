@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { adminApi } from "./api";
 import { today } from "./discountState";
@@ -17,7 +17,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
  * given before the move still works at checkout. A code already here is left alone, so bringing the file again adds
  * nothing.
  */
-export function DiscountMoveDialog({ existing, onClose, onDone }: { existing: string[]; onClose: () => void; onDone: () => void }) {
+export function DiscountMoveDialog({ existing, onClose, onDone, initialFile }: { existing: string[]; onClose: () => void; onDone: () => void; initialFile?: File }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [file, setFile] = useState<DiscountFile | null>(null);
@@ -33,6 +33,9 @@ export function DiscountMoveDialog({ existing, onClose, onDone }: { existing: st
     try { const read = await readSpreadsheet(picked, sheet); setBook({ file: picked, ...read }); setFile(readDiscountFile(read.text, today(), existing)); }
     catch (err) { setFile(null); setError(readProblem(err)); }
   };
+
+  // A file dropped somewhere else (the Helper’s chat) is read as soon as the window opens.
+  useEffect(() => { if (initialFile) void choose(initialFile); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bring = async () => {
     if (!file?.codes.length || busy) return;

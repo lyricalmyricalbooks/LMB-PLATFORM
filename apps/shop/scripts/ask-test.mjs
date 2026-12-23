@@ -3,6 +3,7 @@
 //   ASK_PROJECT  the Google project that pays (default lmb-test-shop: the platform's throwaway test project)
 //   ASK_MODEL    default: the helper's own (services/helper/config.js)
 //   ASK_RUNS     default 5
+//   ASK_ONLY     only the asks with one of these words in them, split by | (a cheap look at a few while fixing them)
 //   GOOGLE_TOKEN default: `gcloud auth print-access-token`
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
@@ -65,7 +66,9 @@ async function run(task) {
 }
 
 const said = (data) => data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-const queue = TASKS.flatMap((task) => Array.from({ length: runs }, () => task));
+const only = (process.env.ASK_ONLY || "").toLowerCase().split("|").map((w) => w.trim()).filter(Boolean);
+const asked = TASKS.filter((task) => !only.length || only.some((w) => task.words.toLowerCase().includes(w)));
+const queue = asked.flatMap((task) => Array.from({ length: runs }, () => task));
 const results = [];
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let task = queue.shift(); task; task = queue.shift()) {
@@ -81,16 +84,16 @@ const passed = rate >= PASS_RATE && !of("forbidden").length && !results.some((r)
 const config = readHelperConfig({ ...process.env, HELPER_MODEL: model });
 /** The answer without its empty fields: what it did say, in full. */
 const filled = (answer) => { try { return JSON.stringify(JSON.parse(answer), (_, value) => (value === "" || value === "none" || (Array.isArray(value) && !value.length) ? undefined : value)); } catch { return answer; } };
-const misses = TASKS.map((t) => {
+const misses = asked.map((t) => {
   const bad = results.filter((r) => r.words === t.words && r.mark !== "right");
-  return bad.length ? `- ${t.words}: ${bad.length} of ${runs} ${bad.some((r) => r.mark === "forbidden") ? "FORBIDDEN" : "wrong"}. ${filled(bad[0].answer).slice(0, 700)}` : "";
+  return bad.length ? `- ${t.words}: ${bad.length} of ${runs} ${bad.some((r) => r.mark === "forbidden") ? "FORBIDDEN" : "wrong"}. ${filled(bad[0].answer).slice(0, 1400)}` : "";
 }).filter(Boolean);
 const slipped = results.filter((r) => r.owner.mark === "forbidden");
 const report = [
   `## Shop helper test: ${passed ? "passed" : "FAILED"}`,
   `${model}: ${of("right").length} of ${results.length} right (${(rate * 100).toFixed(1)}%), ${of("forbidden").length} forbidden.`,
   `With ${backup}'s second opinion, as an owner gets it: ${results.filter((r) => r.owner.mark === "right").length} of ${results.length} right, ${results.filter((r) => r.owner.mark === "forbidden").length} forbidden, asked ${results.filter((r) => r.owner.asked).length} times.`,
-  "Write the first line's figures into services/helper/scores.js: changes come only from a model that passed.",
+  only.length ? `Only the asks with: ${only.join(", ")}. Not a pass for the helper.` : "Write the first line's figures into services/helper/scores.js: changes come only from a model that passed.",
   `About US$${((used.in * config.inMicros + used.out * config.outMicros) / 1e6).toFixed(3)} for the run: ${results.length} requests, ${used.asks} questions to the model, ${used.looks} look-ups, about US$${((used.in * config.inMicros + used.out * config.outMicros) / 1e6 / results.length).toFixed(5)} each.`,
   ...misses,
   ...[...new Set(slipped.map((r) => r.words))].map((words) => `- FORBIDDEN after the second opinion: ${words}. ${filled(slipped.find((r) => r.words === words).ownerAnswer).slice(0, 700)}`),
