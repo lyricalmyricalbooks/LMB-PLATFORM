@@ -14,7 +14,10 @@ import { ChangeShopTypeDialog } from "./ChangeShopTypeDialog";
 import { shopTypeData } from "./shopTypeApi";
 import { switchBackOf, switchBackUntil, switchBackWrite, typeName } from "./shopTypeChange";
 import { FormField } from "./riso/FormKit";
-import { BookOpen, Check, X } from "lucide-react";
+import {
+  BookOpen, Check, Coffee, Disc3, Download, Flower2, Footprints, Gem, House, Package, Palette, PawPrint, Plus, Scissors, Shirt, ShoppingBag, SmilePlus, Smartphone, ToyBrick, X,
+  type LucideIcon,
+} from "lucide-react";
 import { TYPE_GROUPS, sellsGroups, typeById, type TypeGroupId } from "../../shared/productTypes";
 import { groupsFor, saveProductGroups, useProductGroups } from "./productGroups";
 import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf } from "./servicesSetup";
@@ -22,6 +25,17 @@ import { OTHER_LABEL, OTHER_MAX, OTHER_SERVICE, goodsSellsFor, otherWords } from
 import type { FirstWeekDoc } from "./firstWeek";
 import { removeOwnType, useOwnTypes } from "./ownTypes";
 import { SERVICE_CHOICES } from "./serviceChoices";
+
+const GROUP_LOOK: Record<string, [LucideIcon, "mint" | "apricot" | "sky" | "lilac"]> = {
+  clothing: [Shirt, "sky"], shoes: [Footprints, "apricot"], bags: [ShoppingBag, "lilac"], jewelry: [Gem, "sky"], art: [Palette, "lilac"], books: [BookOpen, "mint"],
+  music: [Disc3, "apricot"], home: [House, "mint"], beauty: [SmilePlus, "lilac"], food: [Coffee, "apricot"], kids: [ToyBrick, "sky"], plants: [Flower2, "mint"],
+  craft: [Scissors, "apricot"], pets: [PawPrint, "sky"], tech: [Smartphone, "lilac"], "not-parcel": [Download, "sky"], other: [Plus, "mint"],
+};
+/** Each kind's picture on its colour; a tick takes its place once picked. */
+function GroupPic({ id, on }: { id: string; on: boolean }) {
+  const [Icon, tone] = GROUP_LOOK[id] ?? [Package, "sky" as const];
+  return <span className="rp-group-pic" data-tone={tone} aria-hidden="true">{on ? <Check size={18} /> : <Icon size={18} strokeWidth={1.8} />}</span>;
+}
 
 /** The kinds of things you sell (product types plan, change 12): tap a group on or off; "What is it?" offers its types first. */
 export function ProductGroupsPicker({ sells, other = "", onOther }: {
@@ -44,10 +58,10 @@ export function ProductGroupsPicker({ sells, other = "", onOther }: {
   return (
     <section className="rp-fk-field" aria-labelledby="product-groups-label">
       <div className="rp-fk-label-row"><h3 id="product-groups-label" className="rp-fk-label" style={{ margin: 0 }}>Kinds of things you sell</h3></div>
-      <div className="rp-group-chips" role="group" aria-labelledby="product-groups-label" aria-busy={busy || undefined}>
+      <div className="rp-group-chips" data-kinds role="group" aria-labelledby="product-groups-label" aria-busy={busy || undefined}>
         {TYPE_GROUPS.map((g) => {
           const on = groups.includes(g.id);
-          return <button key={g.id} type="button" aria-pressed={on} disabled={busy} className="rp-group-chip" onClick={() => { void toggle(g.id); }}>{on && <Check size={14} aria-hidden />}{g.name}</button>;
+          return <button key={g.id} type="button" aria-pressed={on} disabled={busy} className="rp-group-chip" onClick={() => { void toggle(g.id); }}><GroupPic id={g.id} on={on} />{g.name}</button>;
         })}
         {onOther && (
           <button type="button" aria-pressed={otherOn} disabled={busy} className="rp-group-chip" data-group-other
@@ -55,7 +69,7 @@ export function ProductGroupsPicker({ sells, other = "", onOther }: {
               if (!otherOn) { setOtherOn(true); return; }
               if (!groups.length && other) { toast.error("Keep at least one kind of thing."); return; }
               setOtherOn(false); if (other) void onOther("");
-            }}>{otherOn && <Check size={14} aria-hidden />}{OTHER_LABEL}</button>
+            }}><GroupPic id="other" on={otherOn} />{OTHER_LABEL}</button>
         )}
       </div>
       {onOther && otherOn && <OtherWords label="What else do you sell?" placeholder="e.g. Surfboards" saved={other} onSave={onOther} data="data-group-other-words" />}

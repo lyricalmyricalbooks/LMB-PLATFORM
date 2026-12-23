@@ -2,15 +2,16 @@
 // the sending (functions/newsletterSend.js) and the counting (functions/newsletterResults.js).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHandOver } from "./helper/handOver";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Mail } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { MONEY_SIGN } from "./moneySign";
-import { inHundred, isActiveIssue, NEWSLETTER_STATUS, peopleText, reachedText, type NewsletterIssue } from "./newsletterIssues";
+import { inHundred, isActiveIssue, newsletterSoFar, NEWSLETTER_STATUS, peopleText, reachedText, type NewsletterIssue } from "./newsletterIssues";
 import { longDay, whenWords } from "./newsletterTimes";
-import { NewsletterCovers, NewsletterWrite } from "./NewsletterWrite";
+import { NewsletterWrite } from "./NewsletterWrite";
 import { postPhotos } from "./socialChannels";
 import { EmptyState, GhostButton, LoadingState, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "./riso/components";
+import { Board, BoardTile, Donut, longWord, Meter, Photo } from "./riso/board";
 import "./newsletterAiDraft.css";
 import "./newsletter.css";
 
@@ -72,24 +73,43 @@ export function Newsletter({ shopName }: { shopName: string }) {
   const upNext = list.filter((i) => i.status === "scheduled").sort((a, b) => String(a.sendAt).localeCompare(String(b.sendAt)));
   const running = list.filter((i) => isActiveIssue(i) || i.status === "paused");
   const sent = list.filter(gone);
+  const soFar = newsletterSoFar(sent);
   return (
     <>
       <PageActions><PrimaryButton onClick={() => setView({ at: "write" })}>Write a new one</PrimaryButton></PageActions>
       {failed && !issues ? <div className="nl-card"><EmptyState title="Your newsletters couldn't be loaded" action={<SecondaryButton onClick={() => void load()}>Try again</SecondaryButton>} /></div>
         : !issues ? <LoadingState label="Loading your newsletters…" /> : (
           <div className="nl-page">
-            {upNext.map((i) => (
-              <section key={i.id} className="nl-next" aria-label={i.subject} data-plain={i.items?.some((x) => x.photo) ? undefined : ""}>
-                {i.items?.some((x) => x.photo) && <div className="nl-next-art"><NewsletterCovers items={i.items} /></div>}
-                <div className="nl-next-text">
-                  <h2>Goes {whenWords(i.sendAt || "")}</h2>
-                  <p>{i.subject}, to {peopleText(i.audience || 0)}</p>
-                  <div className="nl-next-buttons">
-                    <PrimaryButton onClick={() => setView({ at: "write", issue: i, start: "when" })}>Change the time</PrimaryButton>
-                    <SecondaryButton onClick={() => setView({ at: "write", issue: i })}>Edit</SecondaryButton>
-                    <button type="button" className="nl-stop" onClick={() => void change(i, "cancel")}>Stop it from going</button>
-                  </div>
-                </div>
+            {(upNext.length > 0 || sent.length > 0) && (
+              <Board label="At a glance">
+                {upNext[0] ? (
+                  <BoardTile title={`Goes ${whenWords(upNext[0].sendAt || "")}`} tone="sky" className="nl-next" aside={`To ${peopleText(upNext[0].audience || 0)}`}
+                    media={upNext[0].items?.some((x) => x.photo) ? upNext[0].items.filter((x) => x.photo).slice(0, 3).map((x) => <Photo key={x.id} src={x.photo} name={x.title} />) : undefined}>
+                    <p className="rp-btile-big" data-size="name" data-long={longWord(upNext[0].subject)}>{upNext[0].subject}</p>
+                    <div className="rp-btile-foot"><NextButtons issue={upNext[0]} onEdit={(issue, start) => setView({ at: "write", issue, start })} onStop={(issue) => void change(issue, "cancel")} /></div>
+                  </BoardTile>
+                ) : (
+                  <BoardTile title={`Last one, ${longDay(dateOf(sent[0]))}`} tone="sky" className="nl-next" aside={`To ${peopleText(sent[0].sent || 0)}`}
+                    media={sent[0].items?.some((x) => x.photo) ? sent[0].items.filter((x) => x.photo).slice(0, 3).map((x) => <Photo key={x.id} src={x.photo} name={x.title} />) : undefined}>
+                    <p className="rp-btile-big" data-size="name" data-long={longWord(sent[0].subject)}>{sent[0].subject}</p>
+                    <div className="rp-btile-foot"><SecondaryButton onClick={() => setView({ at: "issue", id: sent[0].id })}>See how it did</SecondaryButton></div>
+                  </BoardTile>
+                )}
+                <BoardTile title="On your list" tone="lilac" phone>
+                  <p className="rp-btile-big">{audience === null ? "…" : audience.toLocaleString("en-CA")}</p>
+                  <p className="rp-btile-note">{audience === 1 ? "person asked for your news" : "people asked for your news"}</p>
+                </BoardTile>
+                {soFar ? (
+                  <BoardTile title="Opened" aside={soFar.count === 1 ? "1 issue" : `${soFar.count} issues`}><Donut share={soFar.share} part="Opened" rest="Not opened" /></BoardTile>
+                ) : (
+                  <BoardTile title="Opened"><p className="rp-btile-empty">The share who opened shows here after your next one.</p></BoardTile>
+                )}
+              </Board>
+            )}
+            {upNext.slice(1).map((i) => (
+              <section key={i.id} className="nl-card nl-later" aria-label={i.subject}>
+                <div><h2>{i.subject}</h2><p className="nl-quiet">Goes {whenWords(i.sendAt || "")}, to {peopleText(i.audience || 0)}</p></div>
+                <div className="nl-next-buttons"><NextButtons issue={i} onEdit={(issue, start) => setView({ at: "write", issue, start })} onStop={(issue) => void change(issue, "cancel")} /></div>
               </section>
             ))}
             {running.map((i) => (
@@ -108,13 +128,14 @@ export function Newsletter({ shopName }: { shopName: string }) {
             ))}
             {sent.length > 0 ? (
               <section className="nl-card" aria-labelledby="nl-sent">
-                <div className="nl-run-head"><h2 id="nl-sent">Already sent</h2>{audience !== null && <span>{peopleText(audience)} on your list</span>}</div>
-                <ul className="nl-sent">
+                <div className="nl-run-head"><h2 id="nl-sent">Already sent</h2></div>
+                <ul className="nl-sent" data-pics="">
                   {sent.map((i) => (
                     <li key={i.id}>
                       <button type="button" onClick={() => setView({ at: "issue", id: i.id })}>
+                        {i.items?.some((x) => x.photo) ? <Photo src={i.items.find((x) => x.photo)!.photo} name={i.subject} size={54} /> : <span className="nl-sent-pic" aria-hidden><Mail /></span>}
                         <span className="nl-sent-name"><strong>{i.subject}</strong><em>{longDay(dateOf(i))}, to {peopleText(i.sent || 0)}</em></span>
-                        {i.results && <><span className="nl-sent-rate">{inHundred(i.results.opened, i.sent || 0)} opened</span><span className="nl-sent-rate">{inHundred(i.results.clicked, i.sent || 0)} clicked</span></>}
+                        {i.results && <><Rate part={i.results.opened} of={i.sent || 0} word="opened" /><Rate part={i.results.clicked} of={i.sent || 0} word="clicked" /></>}
                         <span className="nl-sent-sold">{i.results ? `${money(i.results.sold)} sold` : i.tracked ? "" : "Not counted"}</span>
                         <ChevronRight size={18} aria-hidden />
                       </button>
@@ -132,6 +153,20 @@ export function Newsletter({ shopName }: { shopName: string }) {
       {confirmNode}
     </>
   );
+}
+
+/** A share of the people who got it, in words over a bar. */
+function Rate({ part, of, word }: { part: number; of: number; word: string }) {
+  const said = `${inHundred(part, of)} ${word}`;
+  return <span className="nl-sent-rate">{said}<Meter value={part} of={of} label={said} /></span>;
+}
+
+function NextButtons({ issue, onEdit, onStop }: { issue: NewsletterIssue; onEdit: (issue: NewsletterIssue, start?: "when") => void; onStop: (issue: NewsletterIssue) => void }) {
+  return (<>
+    <PrimaryButton onClick={() => onEdit(issue, "when")}>Change the time</PrimaryButton>
+    <SecondaryButton onClick={() => onEdit(issue)}>Edit</SecondaryButton>
+    <button type="button" className="nl-stop" onClick={() => onStop(issue)}>Stop it from going</button>
+  </>);
 }
 
 function IssueResults({ issue, others, onBack, onOpen, onFollowUp }: { issue: NewsletterIssue; others: NewsletterIssue[]; onBack: () => void; onOpen: (id: string) => void; onFollowUp: () => void }) {
@@ -211,7 +246,7 @@ function IssueResults({ issue, others, onBack, onOpen, onFollowUp }: { issue: Ne
               {others.map((i) => (
                 <li key={i.id}><button type="button" onClick={() => onOpen(i.id)}>
                   <span className="nl-sent-name"><strong>{i.subject}</strong></span>
-                  {i.results && <><span className="nl-sent-rate">{inHundred(i.results.opened, i.sent || 0)} opened</span><span className="nl-sent-rate">{inHundred(i.results.clicked, i.sent || 0)} clicked</span></>}
+                  {i.results && <><Rate part={i.results.opened} of={i.sent || 0} word="opened" /><Rate part={i.results.clicked} of={i.sent || 0} word="clicked" /></>}
                   <span className="nl-sent-sold">{i.results ? money(i.results.sold) : i.tracked ? "" : "Not counted"}</span><ChevronRight size={18} aria-hidden />
                 </button></li>
               ))}

@@ -94,3 +94,5 @@
   .rp-sheet-when { display: block; margin-top: 2px; font-size: var(--rp-text-sm); font-weight: 400; color: var(--rp-text-muted); }
   .rp:not(.studio-editor) .rp-sheet-title { padding: 18px 18px 4px; }
 }
+.rp .rp-qr-detail { padding: 28px 20px; border-radius: 24px; background: var(--rp-tile-lilac); color: var(--rp-on-tile); }
+.rp .rp-qr-detail .rp-qr-link { color: inherit; }

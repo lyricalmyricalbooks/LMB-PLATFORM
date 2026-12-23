@@ -1,8 +1,8 @@
 // Each part of the admin has its colour and each page its picture (admin redesign, 23 December 2026): the mark beside a
 // page's title, its menu item and its tab all come from here, so a page looks the same wherever it is named.
 import {
-  ArrowUpDown, BookOpenCheck, Boxes, Calculator, ClipboardList, FileSpreadsheet, FileText, HardDriveDownload, History, Landmark, Lightbulb, ListChecks,
-  NotebookPen, Palette, PenLine, QrCode, ReceiptText, Repeat, Store, Truck, UsersRound, Wallet, type LucideIcon,
+  ArrowUpDown, Bell, BookOpen, BookOpenCheck, Boxes, Calculator, ClipboardList, FileSpreadsheet, FileText, HardDriveDownload, History, Landmark, Lightbulb, ListChecks,
+  NotebookPen, Palette, PenLine, QrCode, ReceiptText, Repeat, ShoppingBag, Store, Truck, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import { REORDER_TAB, SALES_TAB, STOCKROOM_ITEM_PREFIX } from "../combined";
 import type { EmptyTone } from "./components";
@@ -16,7 +16,7 @@ const TONES: Record<string, AreaTone> = {
   inventory: "sky", catalog: "sky", collections: "sky", reviews: "lilac",
   bookings: "mint", takePayment: "mint", events: "lilac", classes: "sky", giving: "lilac", memberships: "mint", rentals: "apricot",
   discounts: "mint", giftCards: "lilac", newsletter: "sky", tellFriend: "lilac", bringBack: "apricot", socialPosts: "sky", searchCheck: "mint", channels: "apricot",
-  design: "lilac", help: "sky", settings: "mint", [REORDER_TAB]: "apricot", [SALES_TAB]: "mint",
+  alerts: "apricot", design: "lilac", help: "sky", settings: "mint", [REORDER_TAB]: "apricot", [SALES_TAB]: "mint",
 };
 const SETTINGS_TONES: Record<string, AreaTone> = {
   general: "mint", shipping: "sky", payments: "mint", taxes: "apricot", designer: "lilac", notifications: "sky", google: "sky", apps: "lilac", data: "sky",
@@ -29,10 +29,13 @@ const STOCKROOM: Record<string, [LucideIcon, AreaTone]> = {
   taxcenter: [Calculator, "sky"], books: [BookOpenCheck, "mint"], receipts: [ReceiptText, "apricot"], artists: [UsersRound, "lilac"], bkreports: [FileSpreadsheet, "sky"],
   intel: [Lightbulb, "mint"], customers: [UsersRound, "lilac"], sheets: [FileSpreadsheet, "mint"], backups: [HardDriveDownload, "sky"],
 };
-const OWN: Record<string, LucideIcon> = { [REORDER_TAB]: ClipboardList, [SALES_TAB]: ReceiptText, inventory: Boxes, designer: Palette };
+const OWN: Record<string, LucideIcon> = { [REORDER_TAB]: ClipboardList, [SALES_TAB]: ReceiptText, inventory: Boxes, designer: Palette, alerts: Bell };
 
-/** The picture and colour of a page, by its id in the menu. */
-export function pageLook(id: string): { icon?: LucideIcon; tone: AreaTone } {
+/** A book only where the page is called Books; every other shop's products get a shopping bag. */
+export const productsIcon = <T,>(icon: T, label: string): T | LucideIcon => ((icon as unknown) === BookOpen && !/\bbooks?\b/i.test(label) ? ShoppingBag : icon);
+
+/** The picture and colour of a page, by its id in the menu and (for Products) the name this shop gives it. */
+export function pageLook(id: string, label = "Books"): { icon?: LucideIcon; tone: AreaTone } {
   if (id.startsWith(STOCKROOM_ITEM_PREFIX)) {
     const [icon, tone] = STOCKROOM[id.slice(STOCKROOM_ITEM_PREFIX.length)] ?? [Boxes, "sky" as const];
     return { icon, tone };
@@ -41,5 +44,5 @@ export function pageLook(id: string): { icon?: LucideIcon; tone: AreaTone } {
     const page = id.slice(SETTINGS_ITEM_PREFIX.length);
     return { icon: NAV.find((n) => n.id === "settings")?.children?.find((c) => c.id === page)?.icon as LucideIcon | undefined, tone: SETTINGS_TONES[page] ?? "mint" };
   }
-  return { icon: OWN[id] ?? (NAV.find((n) => n.id === id)?.icon as LucideIcon | undefined), tone: TONES[id] ?? "sky" };
+  return { icon: OWN[id] ?? productsIcon(NAV.find((n) => n.id === id)?.icon as LucideIcon | undefined, label), tone: TONES[id] ?? "sky" };
 }

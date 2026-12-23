@@ -131,7 +131,7 @@ function CollectionList({ list, books, categories, onOpen, onCreate, w }: {
           <SecondaryButton onClick={() => setNaming(false)}>Cancel</SecondaryButton>
           <PrimaryButton disabled={busy || !name.trim()} onClick={() => void add(name)}>{busy ? "Adding…" : "Add collection"}</PrimaryButton>
         </>}>
-        <TextField label="Name" value={name} autoFocus placeholder="Summer reads" maxLength={80}
+        <TextField label="Name" value={name} autoFocus placeholder="New this season" maxLength={80}
           onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && name.trim()) void add(name); }} />
       </Dialog>
     </div>
