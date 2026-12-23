@@ -14,7 +14,7 @@ import { getBlockFields, getBlocksKey, SECTION_REGISTRY } from "../ThemeEditorEx
 import { withContrast } from "./brandKit";
 import { addFooterLink, addableFooterLinks, editFooterLink, FOOTER_TILES, footerPieceShown, footerTile, pickFooterTile, removeFooterLink, toggleFooterPiece, footerGroupRows, type FooterPieceId } from "./footerPanel";
 import { addableLinks, addOwnLink, editOwnLink, HEADER_TILES, headerLook, headerTile, menuRows, nameLink, pickHeaderTile, pieceShown, removeLink, reorderLinks, togglePiece, type HeaderPieceId, type HeaderTile } from "./headerPanel";
-import { addPiece, applyPieceAction, detailsApart, findPiece, layoutSettings, movePieceBefore, PHOTO_LAYOUTS, photoLayout, pieceList, pieceName, pieceRows, reorderPieces, writePieces, type PhotoLayout } from "./productPieces";
+import { addPiece, applyPieceAction, detailsApart, findPiece, layoutSettings, movePieceBefore, PHOTO_LAYOUTS, PHOTO_WAYS, photoLayout, pieceList, pieceName, pieceRows, reorderPieces, writePieces, type PhotoLayout, type PhotoWay } from "./productPieces";
 import { sanitizeRichText } from "./richText";
 import { designParts, designsToTry, sectionDesigns, withDesign } from "./sectionDesigns";
 import { addShopPiece, applyShopPieceAction, reorderShopPieces, SHOP_LAYOUTS, shopLayout, shopLook, shopPieceHidden, shopPieceList, shopPieceName, toggleShopPiece, updateShopPiece, writeShopPieces } from "./shopPagePieces";
@@ -43,7 +43,7 @@ export type SiteAct =
   | { a: "linkName"; key: string; label: string } | { a: "linkOut"; key: string } | { a: "linkMove"; key: string; after: string }
   | { a: "linkAdd"; key: string } | { a: "linkOwn"; item: MenuItem }
   | { a: "footName"; id: string; label: string } | { a: "footOut"; id: string } | { a: "footAdd"; key: string } | { a: "footOwn"; item: MenuItem }
-  | { a: "photos"; surface: string; to: PhotoLayout }
+  | { a: "photos"; surface: string; to: PhotoLayout } | { a: "photoWay"; surface: string; to: PhotoWay }
   | { a: "piece"; surface: string; id: string; do: "show" | "hide" | "delete" | "words" | "move"; patch?: Record<string, string>; after?: string }
   | { a: "pieceAdd"; surface: string; type: string; patch: Record<string, string> }
   | { a: "shop"; to: string }
@@ -113,6 +113,8 @@ export function readSite(answer: SiteAnswer, facts: SiteFacts, ctx: SiteCtx): { 
   const pageWord = (where: string) => (isGroupSurface(where) ? EVERY : ctx.pageName);
 
   for (const e of answer.edits || []) {
+    // The letters said a second time as a setting: already done above.
+    if (pair && !facts.refs.has(e.part) && [e.value, ...e.words.map((x) => x.value)].includes(pair.id)) continue;
     const before = out.length;
     const ref = facts.refs.get(e.part);
     const field = (name: string) => e.words.find((x) => x.field === name)?.value;
@@ -217,8 +219,9 @@ export function readSite(answer: SiteAnswer, facts: SiteFacts, ctx: SiteCtx): { 
       if (e.do === "words" && label) out.push({ key: `foot:${ref.id}`, label: `Footer link: ${label}`, where: `Was ${quote(ref.label)}`, act: { a: "footName", id: ref.id, label } });
       else if (e.do === "remove" || e.do === "hide") out.push({ key: `foot:${ref.id}`, label: `${quote(ref.label)} taken out of the footer`, where: EVERY, act: { a: "footOut", id: ref.id } });
     } else if (ref?.kind === "product-page") {
-      const to = PHOTO_LAYOUTS.find((t) => t.id === e.value), piece = ["text", "collapsible", "badge"].includes(e.value) ? e.value : "";
+      const to = PHOTO_LAYOUTS.find((t) => t.id === e.value), way = PHOTO_WAYS.find((t) => t.id === e.value), piece = ["text", "collapsible", "badge"].includes(e.value) ? e.value : "";
       if (e.do === "swap" && to) out.push({ key: `photos:${surface}`, label: to.label, where: ctx.pageName, act: { a: "photos", surface, to: to.id } });
+      else if (e.do === "swap" && way) out.push({ key: `photos:way:${surface}`, label: way.label, where: ctx.pageName, act: { a: "photoWay", surface, to: way.id } });
       else if (e.do === "add" && piece) { const patch = pieceWords(piece, e.words); if (Object.values(patch).some(Boolean)) out.push({ key: `piece:new:${newId()}`, label: `Added: ${pieceName(piece).toLowerCase()}`, where: sayWords(patch), act: { a: "pieceAdd", surface, type: piece, patch } }); }
     } else if (ref?.kind === "shop-page") {
       const to = SHOP_LAYOUTS.find((t) => (t.id || "grid") === e.value), piece = ["text", "collapsible"].includes(e.value) ? e.value : "";
@@ -363,6 +366,7 @@ export function applyAct(design: any, act: SiteAct, ctx: Pick<SiteCtx, "pages" |
       const look = resolveProductDesign(design, act.surface);
       return photoLayout(look) === act.to ? design : Object.entries(layoutSettings(look, act.to)).reduce((d, [key, value]) => writeDesignValue(d, key, value, { surface: act.surface }), design);
     }
+    case "photoWay": return (resolveProductDesign(design, act.surface)?.productImageLayout || "slider") === act.to ? design : writeDesignValue(design, "productImageLayout", act.to, { surface: act.surface });
     case "shop": return writeDesignValue(design, "shopPageLayout", act.to || undefined, "all");
     case "piece": return act.surface === "shop" ? shopPiece(design, act) : productPiece(design, act);
     case "pieceAdd": {
