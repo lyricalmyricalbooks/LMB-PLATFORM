@@ -140,7 +140,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Parts of the shop that follow a scheme", keys: ["elementSchemes.cards", "elementSchemes.buyCard", "elementSchemes.cartDrawer", "elementSchemes.header", "elementSchemes.footer"] },
   ],
   colors: [
-    { title: "Main colours", keys: ["backgroundColor", "textColor", "primaryColor", "secondaryColor", "borderColor", "mutedTextColor"] },
+    { title: "Main colours", keys: ["backgroundColor", "textColor", "primaryColor", "secondaryColor", "blockColor", "borderColor", "mutedTextColor"] },
     { title: "Panels, links & overlays", keys: ["surfaceColor", "surfaceRaisedColor", "overlayColor", "activeControlBg", "activeControlText", "linkColorHover"] },
     { title: "Status colours", keys: ["successColor", "warningColor", "dangerColor", "favoriteColor"] },
   ],

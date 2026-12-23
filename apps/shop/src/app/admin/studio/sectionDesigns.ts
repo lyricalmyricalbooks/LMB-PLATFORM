@@ -86,6 +86,8 @@ const EXTRA: Extra[] = [
   // From the starters made with real photographs (23 December 2026).
   { type: "PhotoOpeningSection", key: "pair", label: "Two big photos", description: "Two photos side by side, with your headline and buttons under them.", settings: { layout: "pair" } },
   { type: "PhotoOpeningSection", key: "bottom", label: "Words along the bottom", description: "One wide photo with large words along its lower edge.", settings: { layout: "bottom" } },
+  { type: "PhotoOpeningSection", key: "card", label: "Words on a coloured card", description: "One wide photo with your headline and buttons on a solid block in the corner.", settings: { layout: "card", linkStyle: "buttons" } },
+  { type: "CollectionListSection", key: "names", label: "Very large names", description: "Your categories as big words, with a photo that changes as shoppers point at them.", settings: { design: "names", align: "left" } },
   { type: "CollectionListSection", key: "wide", label: "Wide photo links", description: "Large photos with the name under each, for one or two categories.", settings: { design: "wide", columns: 2, photoShape: "4:5", align: "left" } },
   { type: "FAQSection", key: "ruled", label: "Questions beside a heading", description: "The heading on the left, questions between thin lines on the right.", settings: { layout: "ruled", showSearch: false } },
   { type: "ImageCollageSection", key: "tiles", label: "Photo and colour tiles", description: "A wall of photos and solid colour tiles, each with a link.", settings: { layout: "tiles", gap: 0 } },

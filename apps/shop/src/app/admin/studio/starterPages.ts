@@ -78,14 +78,13 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-gallery": {
     words: {
-      about: page(h2("Two potters, one kiln"), p("We throw plates, bowls and cups in a small studio and fire them in batches of about two hundred pieces. Each firing goes on sale on a Friday morning."), h2("Made to be used"), p("Everything is food safe, goes in the dishwasher and is meant for every day. Small marks from the kiln are part of each piece."), h2("When a firing sells out"), p("Join the letter and we'll tell you a week before the next one opens.")),
-      contact: page(h2("Write to us"), p("Questions about a piece, an order or a custom set: we reply within two working days."), h2("Visit the studio"), p("Open on the first Saturday of each month, 10 to 4. Seconds are half price on those days."), h2("Restaurants and cafés"), p("We make sets for a few restaurants each year. Tell us how many pieces you need and when.")),
-      shipping: shipping("Delivery is free on orders over $120, and $14 below that. Every piece is wrapped twice.", "If anything breaks in the post, send a photo and we'll make you another from the next firing."),
+      about: page(p("Osler sells one person's photographs of Iceland. They were taken on five trips between 2019 and 2025, mostly by waiting in a parked car for the rain to stop."), h2("The printing"), p("We print in a small unit on Geary Avenue in Toronto. It's pigment ink on cotton paper, one print at a time, and we look at each one under daylight before it's packed."), h2("What we leave out"), p("No colours that weren't there and nothing added to the sky. We do take out dust and the odd plastic bag.")),
+      contact: page(p("Not sure about a size? Send a photo of the wall with something in it we can measure against, like a door or a chair. We'll send it back with the print drawn on."), h2("See them first"), p("There are about thirty prints on the wall at Geary Avenue. Come on a Thursday or Friday, 11 to 5.")),
+      shipping: page(h2("Delivery"), p("Prints without a frame go in a tube for $12. Framed prints go flat in a wooden crate for $35 in Canada and $60 to the United States."), h2("How long it takes"), p("We print and frame within five days. The post takes two to six more."), h2("Returns"), p("You have 30 days, even for framed prints. Send it back in the same crate and we'll refund you when it's here.")),
     },
-    about: { eyebrow: "The studio", title: "Thrown, glazed and fired by hand", body: "We make in small batches, so no two plates are quite alike. That's the point.", photo: "/starters/gallery/breakfast.jpg", alt: "A breakfast table set with handmade plates and cups", ctaText: "See the latest firing", ctaUrl: "/collections/all" },
-    contact: { title: "Send us a message", subtitle: "We reply within two working days.", buttonLabel: "Send message", map: { title: "Visit the studio", address: "Leslieville, Toronto" } },
-    // Gallery's quiet shop page (2 December 2026): the first category chip in sentence case like the rest.
-    shopWords: { catalogAllCategories: "All", cartUpsellHeading: "Goes well with it" },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/osler/held-2.jpg", alt: "A framed photograph held up against a pale wall", ctaText: "See all the prints", ctaUrl: "/collections/all" },
+    contact: { title: "Ask about a print", subtitle: "", buttonLabel: "Send", map: { title: "See them on the wall", address: "Geary Avenue, Toronto, Ontario" } },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "New photographs, twice a year", newsletterText: "", newsletterButton: "Sign up", footerAbout: "" },
   },
   "starter-warehouse": {
     words: {
@@ -184,13 +183,13 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-expedition": {
     words: {
-      about: page(h2("Made for bad weather"), p("Tarnfell makes packs, shells and layers for people who go out whatever the forecast says. We test everything on wet hills before it's sold."), h2("Fewer, better pieces"), p("We keep a range small enough to know well. A piece stays until we can make it better, and then the old one can still be repaired."), h2("Where it's made"), p("Our packs and shells are sewn by two family-run factories we've worked with since the start. Repairs are done in our own workshop.")),
-      contact: page(h2("Talk to us"), p("Ask about sizes, repairs or an order. We answer within one working day."), h2("Try it on"), p("Our shop is open every day from 10 to 6, with every size on the rail and a rucksack fitter on weekends.")),
-      shipping: page(h2("Delivery"), p("Two to four working days in Canada. Orders over $120 travel free, and smaller ones cost $9."), h2("Returns"), p("Send anything back within 60 days for free, even if you've worn it outside. Clean it first, and tell us what didn't work."), h2("Repairs"), p("Fill in the repair form, send the piece in, and we'll have it back to you in about ten days. Zips and seams are free for life.")),
+      about: page(p("Pellerin started in 2016 because our own tent leaked and nobody would mend it. We mended it, then we mended other people's, and now we make them too."), h2("Where it's made"), p("Tents and packs are sewn in Sudbury by nine people. Sleeping bags come from a factory in Québec. Boots are the one thing we buy in."), h2("How we test"), p("Someone here sleeps in every tent for ten nights, at least two of them wet. If the seams drip we start again.")),
+      contact: page(p("Ask about a size, a repair or what to bring. We answer within one working day, and faster if you're leaving on Friday."), h2("The shop"), p("Elm Street, Sudbury. Monday to Saturday, 10 to 6. There's a yard at the back where we'll pitch any tent for you.")),
+      shipping: page(h2("Delivery"), p("Two to five working days in Canada. Tents ship free, and everything else is $11 or free over $150."), h2("Returns"), p("You have 60 days. Used is fine if it's clean and dry."), h2("Repairs"), p("Send a photo first and we'll give you a price. Most tents cost between $25 and $70, plus the postage.")),
     },
-    about: { eyebrow: "The repair room", title: "We'd rather mend it", body: "Every zip, buckle and strap we use can be replaced.", photo: "/starters/tarnfell/repair.jpg", alt: "A technician mending an orange jacket at a sewing machine", ctaText: "Shop all gear", ctaUrl: "/collections/all" },
-    contact: { title: "Send us a question", subtitle: "We answer within one working day.", buttonLabel: "Send", map: { title: "Visit the shop", address: "Banff, Alberta" } },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "First to know about new gear", newsletterText: "One email a month: new pieces, repair tips and early access.", newsletterButton: "Sign up", footerAbout: "Packs, shells and layers, repaired for as long as you own them." },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/pellerin/morning.jpg", alt: "A yellow tent among trees in the morning", ctaText: "Shop all gear", ctaUrl: "/collections/all" },
+    contact: { title: "Ask us something", subtitle: "", buttonLabel: "Send", map: { title: "Visit the shop", address: "Elm Street, Sudbury, Ontario" } },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "Get told when repairs open", newsletterText: "We take 40 tents a month. The list fills in about a week.", newsletterButton: "Sign up", footerAbout: "" },
   },
   "starter-ritual": {
     words: {
@@ -224,13 +223,13 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-toolroom": {
     words: {
-      about: page(h2("Tools for people who use them"), p("Kilnforth makes and sells tools for workshops, sites and benches. Everything runs on one battery, so you buy it once."), h2("A month on our bench"), p("Every tool spends a month in our own workshop before we sell it. If it annoys us, it goes back."), h2("Made to be mended"), p("Each part has a number and can be bought on its own, for at least ten years after we stop making the tool.")),
-      contact: page(h2("Ask the workshop"), p("Need a part, a price for a team, or help choosing? Write to us and someone who uses the tools will answer, usually the same day.")),
-      shipping: page(h2("Delivery"), p("Order by 3 pm on a weekday and it leaves that afternoon. Most of Canada takes two to three days. Orders over $100 travel free, and smaller ones cost $10."), h2("Returns"), p("Send a tool back within 60 days, even if you've used it. Put it in its box and tell us what was wrong."), h2("Five years covered"), p("If a tool fails in normal use within five years, we'll mend it or send another.")),
+      about: page(p("Haddon is a small garden shop in Dundas, Ontario, run by two people who met on an allotment waiting list. We sell what we use and we stop selling it when it breaks."), h2("How we choose"), p("Everything gets one summer in our own beds first. About a third of it doesn't make it to the shop."), h2("Where the plants come from"), p("Two growers in Niagara, both less than an hour away. We collect on Friday morning, so Saturday is the day to visit.")),
+      contact: page(p("Send a photo of the plant if something's wrong with it. We answer most questions the same day, except Saturdays, when we're in the shop."), h2("The shop"), p("King Street West, Dundas. Wednesday to Friday 10 to 5, Saturday 9 to 4. Closed in January.")),
+      shipping: page(h2("Delivery"), p("Tools, pots and hats take two to four working days. It's free in Ontario over $75 and $10 below that."), h2("Returns"), p("You have 45 days for anything that isn't alive. Soil on it is fine."), h2("Sharpening"), p("Bring any secateurs in on a Saturday and we'll sharpen them for $8 while you wait.")),
     },
-    about: { eyebrow: "The workshop", title: "We use what we sell", body: "Every tool spends a month on our own bench first.", photo: "/starters/kilnforth/bench.jpg", alt: "A tidy workbench with tools on the wall", ctaText: "Ask us something", ctaUrl: "/page/contact" },
-    contact: { title: "Ask the workshop", subtitle: "We usually answer the same day.", buttonLabel: "Send" },
-    shopWords: { ...CALM_WORDS, catalogAllCategories: "All tools", footerAbout: "Tools that share a battery, and parts for all of them." },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/haddon/repot.jpg", alt: "Hands spooning soil into a coir pot", ctaText: "Shop everything", ctaUrl: "/collections/all" },
+    contact: { title: "Ask us something", subtitle: "", buttonLabel: "Send", map: { title: "Visit the shop", address: "King Street West, Dundas, Ontario" } },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "" },
   },
   "starter-commission": {
     words: {

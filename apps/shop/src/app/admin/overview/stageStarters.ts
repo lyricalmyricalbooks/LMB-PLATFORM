@@ -7,13 +7,13 @@ import { startersForKind } from "../websiteChoice";
 
 const MADE_FOR: Record<string, { id: string; words: string }> = {
   books: { id: "juniper-catalogue", words: "books and prints" },
-  art: { id: "juniper-catalogue", words: "books and prints" },
+  art: { id: "starter-gallery", words: "art and prints" },
   clothing: { id: "aurel-editorial", words: "clothing and design" },
   bags: { id: "aurel-editorial", words: "clothing and design" },
   shoes: { id: "aurel-editorial", words: "clothing and design" },
   jewelry: { id: "aurel-editorial", words: "clothing and design" },
   food: { id: "starter-larder", words: "food and drink" },
-  home: { id: "starter-gallery", words: "homeware" },
+  home: { id: "juniper-slow-season", words: "homeware" },
   beauty: { id: "juniper-slow-season", words: "calm, seasonal ranges" },
 };
 const SALON = { id: "starter-salon", words: "appointments" };

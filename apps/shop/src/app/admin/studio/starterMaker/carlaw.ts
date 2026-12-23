@@ -14,7 +14,7 @@ export const CARLAW: Recipe = {
   bestFor: ["Make-up and nails", "Bright, colourful products", "Shops with a full range"],
   colours: { paper: "#ffffff", ink: "#120a0f", soft: "#f3eff1", muted: "#66575f", line: "#ddd2d8", accent: "#c81e4f", onAccent: "#ffffff", footer: "#f78ba6", onFooter: "#120a0f", footerMuted: "#4c1526" },
   fonts: { heading: "Syne", headingWeight: 700, body: "Figtree" },
-  frame: { header: ["split", "centered", "modern"], product: ["market", "quiet", "open"], card: ["", "centred", "framed"], shop: [""], footer: ["line", "card", "wordmark"], bag: ["right", "left", "full"] },
+  frame: { header: ["split", "centered", "modern"], product: ["market", "quiet", "open"], card: ["", "centred", "framed"], shop: [""], footer: ["line", "card", "wordmark"], bag: ["left"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Free delivery in Canada over $50", shopHeading: "All make-up", shopIntro: "",
   products: [

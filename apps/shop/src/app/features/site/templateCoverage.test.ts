@@ -74,7 +74,7 @@ const tokenVars = new Set([
 const knobVars = new Set(TEMPLATE_KNOBS.map((k) => k.cssVar));
 
 // Starters that moved to the maker on 23 December 2026 no longer use these; shops that started earlier still do.
-const RETIRED = ["aurel", "warehouse", "salon", "workshop", "commission"];
+const RETIRED = ["aurel", "warehouse", "salon", "workshop", "commission", "gallery"];
 
 describe.each(TEMPLATE_STYLE_IDS.map((id) => [id]))("template %s is fully editable in Studio", (id) => {
   const css = TEMPLATE_CSS[id];

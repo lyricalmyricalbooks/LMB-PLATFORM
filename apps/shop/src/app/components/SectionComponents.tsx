@@ -1189,6 +1189,8 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   // Solid buttons instead of the underlined link (the starter maker, 22 December 2026): a shop with a wide range needs a
   // clear first click, and room for a second one.
   const buttons = settings.linkStyle === "buttons";
+  // "Coloured card" (23 December 2026): the words sit on a solid block in the photo's lower corner. CSS `.fm-po-card*`.
+  const card = settings.layout === "card";
   // "Two photos" (23 December 2026): two tall photos side by side with nothing on them, and the headline at reading size
   // in a row underneath with its links. CSS `.fm-pair*`.
   if (settings.layout === "pair") {
@@ -1218,10 +1220,10 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
     );
   }
   return (
-    <section className={`fm-po${buttons ? " fm-po-solid" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : ""}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
+    <section className={`fm-po${buttons ? " fm-po-solid" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : card ? " fm-po-card" : ""}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
       {settings.imageUrl && <div className="fm-po-img"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
-      <div className="fm-po-shade" style={{ opacity: shade }} />
-      <div className="fm-po-copy" data-studio-spacing="" style={spacingStyle(settings)}>
+      {!card && <div className="fm-po-shade" style={{ opacity: shade }} />}
+      <div className="fm-po-copy" data-studio-spacing="" style={{ ...spacingStyle(settings), ...(card && settings.cardColor ? { background: settings.cardColor } : {}) }}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.eyebrow && <p className="fm-po-eyebrow" data-theme-field="eyebrow">{settings.eyebrow}</p>}
           <h1 className="fm-po-title" style={{ ...fitChars(settings.title ?? fb("PhotoOpeningSection.title")), ...hStyle(settings) }} data-theme-field="title">{lines(settings.title ?? fb("PhotoOpeningSection.title"))}</h1>
@@ -1237,7 +1239,7 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
       {(settings.captionLeft || settings.captionRight) && (
         <div className="fm-po-caption"><span data-theme-field="captionLeft">{settings.captionLeft}</span><span data-theme-field="captionRight">{settings.captionRight}</span></div>
       )}
-      {settings.showScrollCue !== false && settings.layout !== "bottom" && <a className="fm-po-cue" href={siteHref(settings.scrollUrl) || "#main"} aria-label={settings.scrollLabel || "Scroll down"}><ArrowIcon down /></a>}
+      {settings.showScrollCue !== false && settings.layout !== "bottom" && !card && <a className="fm-po-cue" href={siteHref(settings.scrollUrl) || "#main"} aria-label={settings.scrollLabel || "Scroll down"}><ArrowIcon down /></a>}
     </section>
   );
 }
@@ -1498,7 +1500,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
             {items.map((item: any, idx: number) => (
               <li key={idx} {...blockEditAttrs(item, idx)}>
                 {item.imageUrl && (
-                  <div className="fm-mc-plain-photo">
+                  <div className="fm-mc-plain-photo" style={settings.photoShape ? { aspectRatio: aspectRatioValue(settings.photoShape, "4 / 3") } : undefined}>
                     <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 25vw, 50vw" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.imageAlt || ""} />
                   </div>
                 )}
@@ -1862,6 +1864,34 @@ function categoryCount(books: any[] | undefined, item: any): number {
   })).length;
 }
 
+/** "names" (23 December 2026): the categories as very large words, and one photo that follows the word pointed at or
+ *  reached with the keyboard. On phones each word has its own small photo. CSS `.fm-cl-names*`. */
+function CategoryNames({ settings, items }: any) {
+  const [on, setOn] = useState(0);
+  return (
+    <section className="fm-cl-names" data-studio-spacing="" style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}), ...spacingStyle(settings) }}>
+      <div>
+        {settings.title && <h2 className="fm-plain-head" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+        {settings.subtitle && <p className="fm-cl-names-sub" style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+        <ul className="fm-cl-names-list">
+          {items.map((item: any, idx: number) => (
+            <li key={idx}>
+              <a href={siteHref(item.linkUrl)} {...blockEditAttrs(item, idx)} className="fm-cl-names-link" data-on={idx === on || undefined} onMouseEnter={() => setOn(idx)} onFocus={() => setOn(idx)}>
+                {item.imageUrl && <span className="fm-cl-names-thumb"><ResponsiveImage src={item.imageUrl} sizes="72px" alt="" loading="lazy" decoding="async" /></span>}
+                <span className="fm-cl-names-name">{item.title || fb("CollectionListSection.item.title")}</span>
+                {item.subtitle && <span className="fm-cl-names-note">{item.subtitle}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="fm-cl-names-photo" aria-hidden="true">
+        {items.map((item: any, idx: number) => item.imageUrl ? <ResponsiveImage key={idx} src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="50vw" alt="" loading="lazy" decoding="async" className={idx === on ? "fm-cl-names-on" : ""} /> : null)}
+      </div>
+    </section>
+  );
+}
+
 export function CollectionListSection({ settings, books, enableAnimations }: any) {
   const items = visibleBlocks(settings.items || settings.blocks || []);
   const cols = Math.max(2, Math.min(5, settings.columns ?? 3));
@@ -1890,6 +1920,7 @@ export function CollectionListSection({ settings, books, enableAnimations }: any
       </section>
     );
   }
+  if (settings.design === "names") return <CategoryNames settings={settings} items={items} />;
   // Photos over a ruled caption bar (Warehouse's Pure White Index, 2 December 2026): the tiles run edge to edge, each
   // photo sits over a bar with the name and a count (Count words, "{count} styles"), and on phones the tiles become a
   // row of outlined buttons, the first one filled. Colours and fonts are theme tokens, CSS `.fm-cl-bar*`.
@@ -4716,7 +4747,7 @@ export function ImageCollageSection({ settings, enableAnimations }: any) {
                 {item.title && <span className="fm-tile-name" data-theme-field="title">{item.title}</span>}
               </>
             ) : (
-              <span className="fm-tile-words" style={{ background: item.tileColor || "var(--accent)", color: item.tileTextColor || "var(--on-accent, #fff)" }}>
+              <span className="fm-tile-words" style={{ background: item.tileColor || "var(--block)", color: item.tileTextColor || "var(--block-words, #fff)" }}>
                 {item.title && <Title className="fm-tile-title" data-theme-field="title">{lines(item.title)}</Title>}
                 {item.caption && <span className="fm-tile-link" data-theme-field="caption">{item.caption}</span>}
               </span>

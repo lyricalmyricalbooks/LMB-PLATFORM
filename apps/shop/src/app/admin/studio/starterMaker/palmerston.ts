@@ -13,7 +13,7 @@ export const PALMERSTON: Recipe = {
   bestFor: ["Hair and nail salons", "Beauty and wellness", "Anything booked by the hour"],
   colours: { paper: "#ffffff", ink: "#0b2a3a", soft: "#fbe9ec", muted: "#4c626e", line: "#d9dfe3", accent: "#0c4a66", onAccent: "#ffffff", footer: "#f3c3cd", onFooter: "#0b2a3a", footerMuted: "#3c3f52" },
   fonts: { heading: "Bodoni Moda", headingWeight: 500, body: "DM Sans" },
-  frame: { header: ["modern", "centered", "minimal"], product: ["quiet", "open", "split"], card: ["", "centred", "caption"], shop: [""], footer: ["line", "full", "card"], bag: ["right", "full", "left"] },
+  frame: { header: ["modern", "centered", "minimal"], product: ["quiet", "open", "split"], card: ["", "centred", "caption"], shop: [""], footer: ["line", "full", "card"], bag: ["right"] },
   shape: { corners: 0, photo: "4:5", columns: 4 },
   notice: "Now booking for January", shopHeading: "To take home", shopIntro: "",
   products: [

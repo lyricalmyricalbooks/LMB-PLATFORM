@@ -1,0 +1,994 @@
+{
+ "starter-gallery": {
+  "id": "starter-gallery",
+  "name": "Gallery",
+  "mood": "Pieces hung like a gallery wall: one wide photo with the words in three quiet columns, two products staggered then three in a row, a story beside a photo and a slim sign-up strip, in a soft serif",
+  "palettePreset": "gallery",
+  "font": "Inter",
+  "buttonStyle": "solid",
+  "productCardStyle": "minimal",
+  "productHoverEffect": "zoom",
+  "imageAspectRatio": "4:5",
+  "productColumnsDesktop": 2,
+  "productColumnsMobile": 1,
+  "cardRadius": 0,
+  "productCTA": "Add to bag",
+  "catalogLayoutStyle": "modern",
+  "showCatalogControls": true,
+  "homeLayoutTemplate": "starter-gallery",
+  "content": {
+   "starterPages": [
+    "about",
+    "shipping",
+    "contact"
+   ],
+   "sampleBrand": "Stillwater Ceramics",
+   "sections": {
+    "page:about": [
+     {
+      "type": "PageContentSection",
+      "settings": {
+       "showTitle": true,
+       "showBody": true
+      }
+     },
+     {
+      "type": "ImageWithTextSection",
+      "settings": {
+       "design": "edge",
+       "layout": "text-left",
+       "eyebrow": "The studio",
+       "title": "Thrown, glazed and fired by hand",
+       "body": "We make in small batches, so no two plates are quite alike. That's the point.",
+       "imageUrl": "/starters/gallery/breakfast.jpg",
+       "imageAlt": "A breakfast table set with handmade plates and cups",
+       "ctaText": "See the latest firing",
+       "ctaUrl": "/collections/all",
+       "colorSchemeId": "scheme-accent"
+      }
+     }
+    ],
+    "page:contact": [
+     {
+      "type": "PageContentSection",
+      "settings": {
+       "showTitle": true,
+       "showBody": true
+      }
+     },
+     {
+      "type": "ContactFormSection",
+      "settings": {
+       "title": "Ask about a print",
+       "subtitle": "",
+       "buttonLabel": "Send",
+       "showPhone": false,
+       "showSubject": true
+      }
+     },
+     {
+      "type": "MapSection",
+      "settings": {
+       "title": "See them on the wall",
+       "address": "Geary Avenue, Toronto, Ontario"
+      }
+     }
+    ],
+    "heroPage": [
+     {
+      "type": "SplitOpeningSection",
+      "settings": {
+       "layout": "image-top",
+       "eyebrow": "No. 14 · The breakfast set",
+       "title": "Made to be used every day.",
+       "accentWord": "",
+       "body": "Plates, bowls and cups thrown by hand in one small studio in Leslieville. Fired in batches and sold until they are gone.",
+       "ctaText": "See the collection",
+       "ctaUrl": "/collections/all",
+       "linkStyle": "buttons",
+       "titleSizePx": 72,
+       "titleSizePxMobile": 42,
+       "imageUrl": "/starters/gallery/opening.jpg",
+       "imageAlt": "Stoneware bowls, plates and cups on a long wooden shelf",
+       "captionNumber": "No. 14",
+       "captionText": "The breakfast set\nStoneware, oat glaze\nFired March 2026"
+      }
+     },
+     {
+      "type": "ProductShowcaseGridSection",
+      "settings": {
+       "overlayOpacity": 0,
+       "eyebrow": "",
+       "title": "On the wall this month",
+       "linkText": "View all pieces →",
+       "linkUrl": "/collections/all",
+       "productLimit": 5,
+       "productLimitMobile": 4,
+       "columnsDesktop": 3,
+       "columnsMobile": 2,
+       "stagger": true,
+       "cardNumbers": true,
+       "imageAspectRatio": "4:5",
+       "showCategoryTag": false,
+       "showQuickAdd": false,
+       "grainOpacity": 0
+      }
+     },
+     {
+      "type": "ImageWithTextSection",
+      "settings": {
+       "design": "edge",
+       "layout": "image-left",
+       "eyebrow": "From the studio",
+       "title": "Thrown, trimmed and fired in a small studio on Leslie Street.",
+       "body": "Two potters, one kiln and about two hundred pieces a month. Every firing goes on sale on a Friday morning and stays until it is gone.",
+       "fact1Title": "Monthly",
+       "fact1Text": "New firing",
+       "fact2Title": "Food safe",
+       "fact2Text": "Every glaze",
+       "fact3Title": "Dishwasher",
+       "fact3Text": "Safe to wash",
+       "ctaText": "Read our story",
+       "ctaUrl": "/page/about",
+       "imageUrl": "/starters/gallery/breakfast.jpg",
+       "imageAlt": "A breakfast table set with a stoneware mug, a side plate and linen"
+      }
+     },
+     {
+      "type": "RichTextSection",
+      "settings": {
+       "align": "center",
+       "headingSize": 32,
+       "headingWeight": 400,
+       "html": "<h2>“We fire the kiln once a month and sell what comes out of it. When a piece is gone, it’s gone.”</h2><p>The two potters at Stillwater</p>"
+      }
+     }
+    ],
+    "globalSections": [
+     {
+      "type": "NewsletterSection",
+      "settings": {
+       "layout": "split",
+       "title": "Know when the next firing opens",
+       "description": "One short note the day before each firing goes on sale.",
+       "placeholder": "Your email address",
+       "buttonLabel": "Sign up"
+      }
+     }
+    ]
+   },
+   "productBlocks": [
+    {
+     "type": "heading"
+    },
+    {
+     "type": "price"
+    },
+    {
+     "type": "formats"
+    },
+    {
+     "type": "buy"
+    },
+    {
+     "type": "details"
+    }
+   ],
+   "pageWords": {
+    "about": "<p>Osler sells one person's photographs of Iceland. They were taken on five trips between 2019 and 2025, mostly by waiting in a parked car for the rain to stop.</p><h2>The printing</h2><p>We print in a small unit on Geary Avenue in Toronto. It's pigment ink on cotton paper, one print at a time, and we look at each one under daylight before it's packed.</p><h2>What we leave out</h2><p>No colours that weren't there and nothing added to the sky. We do take out dust and the odd plastic bag.</p>",
+    "contact": "<p>Not sure about a size? Send a photo of the wall with something in it we can measure against, like a door or a chair. We'll send it back with the print drawn on.</p><h2>See them first</h2><p>There are about thirty prints on the wall at Geary Avenue. Come on a Thursday or Friday, 11 to 5.</p>",
+    "shipping": "<h2>Delivery</h2><p>Prints without a frame go in a tube for $12. Framed prints go flat in a wooden crate for $35 in Canada and $60 to the United States.</p><h2>How long it takes</h2><p>We print and frame within five days. The post takes two to six more.</p><h2>Returns</h2><p>You have 30 days, even for framed prints. Send it back in the same crate and we'll refund you when it's here.</p>"
+   },
+   "shopWords": {
+    "addToBagLabel": "Add to bag",
+    "newsletterButton": "Sign up",
+    "catalogAllCategories": "All",
+    "newsletterHeading": "New photographs, twice a year",
+    "newsletterText": "",
+    "footerAbout": ""
+   }
+  },
+  "global": {
+   "pdpSwatchSize": 30,
+   "pdpChipRadius": 0,
+   "pdpChipCase": "none",
+   "pdpChipBorderWidth": 1,
+   "cardTagStyle": "pill",
+   "themeStyle": "gallery",
+   "catalogIntro": "Cups, bowls and plates thrown by hand and fired in small batches.",
+   "showCategoryChips": true,
+   "categoryChipShowCounts": false,
+   "categoryChipsShowPages": false,
+   "catalogFilterLayout": "drawer",
+   "showCatalogCount": false,
+   "showCardHoverPhoto": true,
+   "showCardSwatches": false,
+   "showQuickView": false,
+   "transparentHeader": false,
+   "stickyHeader": true,
+   "stickyHeaderHideOnScroll": true,
+   "pdpSwatchStyle": "swatches",
+   "pdpShowDetailIcons": false,
+   "pdpStickyPhoneOnly": false,
+   "pdpMagnifierLevel": 2,
+   "cartDrawerEmptyPicks": true,
+   "navShopLink": "menu",
+   "phoneMenuFullScreen": true,
+   "sectionReveal": "fade-zoom",
+   "hideNewsletter": true,
+   "relatedHeadingStyle": "heading",
+   "showSocialInFooter": true,
+   "showPaymentBadges": true,
+   "showNotFoundSearch": true,
+   "showNotFoundProducts": true,
+   "pdpStickyBar": true,
+   "productDetailsLayoutPhone": "accordions",
+   "cartDrawerMetaFont": "Inter",
+   "pdpMetaFont": "Inter",
+   "checkoutMetaFont": "Inter",
+   "cartDrawerMetaCase": "none",
+   "cartDrawerMetaSize": 13,
+   "cartDrawerTitleCase": "none",
+   "cartDrawerTitleSize": 26,
+   "cartDrawerItemTitleSize": 15,
+   "cartDrawerShowItemNumbers": false,
+   "cartDrawerEdgeWidth": 1,
+   "cartDrawerShadowOffset": 0,
+   "cartDrawerCheckoutShadow": false,
+   "cartDrawerUpsellShadow": false,
+   "cartDrawerThumbOutline": false,
+   "cartDrawerShowUnitPrice": false,
+   "cartDrawerShippingPreviewLayout": "link",
+   "showCartTrustBadges": false,
+   "pdpThumbsPhone": "hidden",
+   "productCtaWidth": "full",
+   "pdpShowTag": false,
+   "pdpShowCaption": false,
+   "showPdpTaxNote": true,
+   "pdpDetailsPlacement": "column",
+   "logoPosition": "center",
+   "navCentred": false,
+   "navPlacement": "inline",
+   "headerActionsAsWords": true,
+   "hideHeaderAccount": true,
+   "mobileNavStyle": "icon",
+   "navLinkTransform": "none",
+   "navLinkSize": 13,
+   "navLinkWeight": 400,
+   "navLinkSpacing": 0,
+   "navLinkOpacity": 1,
+   "cartLabel": "Bag",
+   "hideCurrencySelector": true,
+   "hideThemeToggle": true,
+   "hideHeaderWishlist": true,
+   "headerLayout": "split",
+   "pdpLayout": "quiet",
+   "productDetailsLayout": "accordions",
+   "pdpShowBackLink": false,
+   "productImageLayout": "slider",
+   "showAmbientGlow": false,
+   "showBundleWidget": false,
+   "showSocialShare": false,
+   "showRelatedProducts": true,
+   "shopPageLayout": "staggered",
+   "cardDesign": "numbered",
+   "catalogCardRuleWidth": 0,
+   "showCollectionMeta": false,
+   "shopControlsStyle": "plain",
+   "addToBagLabel": "Add to bag",
+   "productImageMaxWidth": 760,
+   "productImageShadow": "none",
+   "smallPrintCase": "none",
+   "smallPrintTracking": 0,
+   "pageRuleWidth": 1,
+   "cardPriceFont": "Inter",
+   "cardPriceWeight": "400",
+   "cardTitleSize": 20,
+   "cardPriceSize": 13,
+   "footerDesign": "",
+   "footerBrandAlign": "start",
+   "footerBrandCenterMobile": false,
+   "showFooterBrandDivider": false,
+   "showFooterAccentLine": false,
+   "footerGroupHeadingsAccent": false,
+   "footerSocialBoxes": false,
+   "announcementScrolling": false,
+   "backgroundColor": "#f7f5f0",
+   "textColor": "#111111",
+   "primaryColor": "#8a6642",
+   "secondaryColor": "#eae7df",
+   "surfaceColor": "#eae7df",
+   "mutedTextColor": "#57554f",
+   "borderColor": "#d9d6cc",
+   "headingFont": "Instrument Serif",
+   "bodyFont": "Inter",
+   "headingWeight": 400,
+   "lineHeight": 1.6,
+   "buttonColor": "#111111",
+   "buttonTextColor": "#f7f5f0",
+   "buttonHoverBgColor": "#8a6642",
+   "buttonHoverTextColor": "#ffffff",
+   "buttonRadius": 0,
+   "buttonUppercase": false,
+   "headerBg": "#f7f5f0",
+   "headerColor": "#111111",
+   "footerBg": "#f7f5f0",
+   "footerTextColor": "#111111",
+   "footerHeadingColor": "#57554f",
+   "showAnnouncement": false,
+   "announcementText": "New firing on sale Friday at 10 am",
+   "announcementBg": "#111111",
+   "announcementColor": "#f7f5f0",
+   "cartDrawerBg": "#f7f5f0",
+   "cartDrawerText": "#111111",
+   "checkoutAccentColor": "#111111",
+   "checkoutBgColor": "#f7f5f0",
+   "linkColorHover": "#8a6642",
+   "navLinkActiveColor": "#111111",
+   "catalogHeading": "The collection"
+  }
+ },
+ "starter-larder": {
+  "id": "starter-larder",
+  "name": "Larder",
+  "mood": "Generous and bright for food and drink: an opening on your colour with four photos, a delivery strip, three steps to build a box, the shelf, questions beside a photo and a rounded footer card with the sign-up",
+  "palettePreset": "larder",
+  "font": "DM Sans",
+  "buttonStyle": "solid",
+  "productCardStyle": "minimal",
+  "productHoverEffect": "zoom",
+  "imageAspectRatio": "4:3",
+  "productColumnsDesktop": 4,
+  "productColumnsMobile": 2,
+  "cardRadius": 16,
+  "productCTA": "Add to bag",
+  "catalogLayoutStyle": "modern",
+  "showCatalogControls": true,
+  "homeLayoutTemplate": "starter-larder",
+  "content": {
+   "starterPages": [
+    "box",
+    "about",
+    "shipping",
+    "contact"
+   ],
+   "sampleBrand": "Rye & Salt",
+   "sections": {
+    "page:about": [
+     {
+      "type": "SplitOpeningSection",
+      "settings": {
+       "panel": "button",
+       "linkStyle": "buttons",
+       "layout": "image-left",
+       "phonePhotoFirst": true,
+       "eyebrow": "Our bakery",
+       "title": "Baked at 4 am, every morning since 2016.",
+       "accentWord": "",
+       "body": "Mira and Tomas started Rye & Salt with one oven and a sourdough starter from Mira’s grandmother. We still shape every loaf by hand before the city wakes up.",
+       "ctaText": "Build your box",
+       "ctaUrl": "/page/build-a-box",
+       "secondaryCtaText": "Visit the bakery",
+       "secondaryCtaUrl": "/page/contact",
+       "imageUrl": "/starters/larder/baker.jpg",
+       "imageAlt": "A baker shaping dough by the oven",
+       "titleSizePx": 56,
+       "titleSizePxMobile": 38,
+       "cornerRadius": "xl",
+       "outerGap": 24
+      }
+     },
+     {
+      "type": "ImageWithTextSection",
+      "settings": {
+       "layout": "text-left",
+       "eyebrow": "",
+       "title": "One oven and a sourdough starter",
+       "body": "We opened in a narrow shop with one deck oven and a jar of starter. The first week we sold forty loaves. Now we bake around four hundred a day, still by hand, still slowly: every dough rests for 36 hours.\n\nAlongside the bread we roast coffee on Mondays and stock jam, tea, oil and chocolate from small producers we visit ourselves.",
+       "imageUrl": "/starters/larder/sourdough.jpg",
+       "imageAlt": "A dark-baked sourdough loaf on a board",
+       "ctaText": "See the larder",
+       "ctaUrl": "/collections/all"
+      }
+     },
+     {
+      "type": "MulticolumnSection",
+      "settings": {
+       "title": "What we care about",
+       "cardStyle": "cards",
+       "numbered": true,
+       "columns": 3,
+       "align": "left",
+       "items": [
+        {
+         "title": "Slow bread",
+         "body": "Every loaf rests for 36 hours. It tastes better and keeps for days."
+        },
+        {
+         "title": "People we know",
+         "body": "Our flour, fruit and beans come from farms and makers we have met."
+        },
+        {
+         "title": "Paper, not plastic",
+         "body": "Boxes, bags and tape are paper, so the whole box can be recycled."
+        }
+       ]
+      }
+     },
+     {
+      "type": "GallerySection",
+      "settings": {
+       "title": "",
+       "columns": 3,
+       "items": [
+        {
+         "imageUrl": "/starters/larder/sourdough-2.jpg",
+         "alt": "A sliced sourdough loaf on a board",
+         "linkUrl": ""
+        },
+        {
+         "imageUrl": "/starters/larder/coffee-2.jpg",
+         "alt": "A cup of coffee beside roasted beans",
+         "linkUrl": ""
+        },
+        {
+         "imageUrl": "/starters/larder/jam.jpg",
+         "alt": "A jar of jam with fresh strawberries",
+         "linkUrl": ""
+        }
+       ]
+      }
+     },
+     {
+      "type": "MapSection",
+      "settings": {
+       "design": "card",
+       "title": "Come and see us",
+       "address": "Roncesvalles Avenue, Toronto",
+       "subtitle": "Tuesday to Sunday, 7 am to 3 pm",
+       "buttonText": "Get directions"
+      }
+     },
+     {
+      "type": "PageContentSection",
+      "settings": {
+       "showTitle": false,
+       "showBody": true
+      }
+     }
+    ],
+    "page:contact": [
+     {
+      "type": "PageContentSection",
+      "settings": {
+       "showTitle": true,
+       "titleOverride": "Say hello",
+       "showBody": true,
+       "bodyOverride": "Questions about an order, a cake or an allergy: we reply the same day."
+      }
+     },
+     {
+      "type": "ContactFormSection",
+      "settings": {
+       "layout": "card",
+       "title": "Send us a message",
+       "subtitle": "",
+       "buttonLabel": "Send message",
+       "showPhone": false,
+       "showSubject": true,
+       "nameLabel": "Your name",
+       "emailLabel": "Email",
+       "subjectLabel": "What is it about?",
+       "subjectChoices": "An order\nA cake or an allergy\nCafés and restaurants",
+       "otherChoice": "Other",
+       "messageLabel": "Message",
+       "namePlaceholder": "Sam Rivera",
+       "emailPlaceholder": "you@example.com",
+       "messagePlaceholder": "Tell us what you need…",
+       "note": "Usually answered within a few hours.",
+       "successMessage": "Thanks, it’s with us. We reply the same day, usually within a few hours.",
+       "visitTitle": "Visit the bakery",
+       "visitAddress": "Roncesvalles Avenue",
+       "visitHours": "Tuesday to Sunday | 7 am – 3 pm\nMonday | Closed, we bake for the week"
+      }
+     },
+     {
+      "type": "FAQSection",
+      "settings": {
+       "title": "Before you order",
+       "subtitle": "Delivery, freshness and allergies, answered.",
+       "showSearch": false,
+       "imageUrl": "/starters/larder/baker.jpg",
+       "imageAlt": "A baker shaping dough by the oven",
+       "items": [
+        {
+         "question": "Where do you deliver?",
+         "answer": "Anywhere within the city limits. Free over $40, otherwise $5."
+        },
+        {
+         "question": "How long does bread keep?",
+         "answer": "Our bread keeps four days in a paper bag, or three months in the freezer. Slice it before you freeze it."
+        },
+        {
+         "question": "Do you have gluten-free options?",
+         "answer": "Our kitchen uses wheat flour every day, so we can’t promise anything is free of gluten. The coffee, tea, jam and oil are naturally gluten-free."
+        },
+        {
+         "question": "Can I send a box as a gift?",
+         "answer": "Yes. Add the address at checkout and write a gift note: we leave prices out of the box."
+        }
+       ]
+      }
+     },
+     {
+      "type": "PageContentSection",
+      "settings": {
+       "showTitle": false,
+       "showBody": true
+      }
+     }
+    ],
+    "heroPage": [
+     {
+      "type": "SplitOpeningSection",
+      "settings": {
+       "panel": "button",
+       "linkStyle": "buttons",
+       "layout": "image-left",
+       "phonePhotoFirst": true,
+       "eyebrow": "Bread, coffee and good things",
+       "title": "Good things for the table, delivered tomorrow.",
+       "accentWord": "",
+       "body": "Build a box from our bakery and pantry by 8 pm and it’s on your step by 10 the next morning.",
+       "ctaText": "Build your box",
+       "ctaUrl": "/page/build-a-box",
+       "secondaryCtaText": "Shop everything",
+       "secondaryCtaUrl": "/collections/all",
+       "imageUrl": "/starters/larder/sourdough-2.jpg",
+       "imageAlt": "A sliced sourdough loaf on a board",
+       "photo2Url": "/starters/larder/jam.jpg",
+       "photo2Alt": "A jar of jam with fresh strawberries",
+       "photo3Url": "/starters/larder/coffee-2.jpg",
+       "photo3Alt": "A cup of coffee beside roasted beans",
+       "photo4Url": "/starters/larder/chocolate-2.jpg",
+       "photo4Alt": "Squares of dark chocolate with sea salt",
+       "titleSizePx": 64,
+       "titleSizePxMobile": 40,
+       "cornerRadius": "xl",
+       "outerGap": 24
+      }
+     },
+     {
+      "type": "MarqueeSection",
+      "settings": {
+       "still": true,
+       "uppercase": false,
+       "bold": false,
+       "fontSize": 14,
+       "separator": "•",
+       "text": "Next delivery: Tomorrow, 7–10 am  •  Order by 8 pm for the next morning  •  Free delivery: On boxes over $40  •  Delivering to: All of Toronto"
+      }
+     },
+     {
+      "type": "MulticolumnSection",
+      "settings": {
+       "title": "Build a box in three steps",
+       "cardStyle": "cards",
+       "numbered": true,
+       "columns": 3,
+       "align": "left",
+       "items": [
+        {
+         "title": "Pick your bread",
+         "body": "Sourdough, seeded rye or a babka for the weekend.",
+         "imageUrl": "/starters/larder/seeded-loaf.jpg",
+         "imageAlt": "A seeded loaf, sliced on a board"
+        },
+        {
+         "title": "Add from the pantry",
+         "body": "Coffee, tea, jam, oil and chocolate we use at home.",
+         "imageUrl": "/starters/larder/olive-oil.jpg",
+         "imageAlt": "A tin of olive oil beside a dish of oil"
+        },
+        {
+         "title": "Choose a morning",
+         "body": "Any day but Monday. Add a gift note if it’s for someone else.",
+         "imageUrl": "/starters/larder/gift-box.jpg",
+         "imageAlt": "A gift box of bread, jam and tea"
+        }
+       ]
+      }
+     },
+     {
+      "type": "ProductShowcaseGridSection",
+      "settings": {
+       "overlayOpacity": 0,
+       "eyebrow": "",
+       "title": "Most added this week",
+       "productLimit": 8,
+       "columnsDesktop": 4,
+       "columnsMobile": 2,
+       "imageAspectRatio": "4:3",
+       "showCategoryTag": false,
+       "showQuickAdd": true,
+       "showFormatLine": false,
+       "grainOpacity": 0
+      }
+     },
+     {
+      "type": "CollectionListSection",
+      "settings": {
+       "design": "cards",
+       "title": "Walk the aisles",
+       "columns": 4,
+       "align": "left",
+       "items": [
+        {
+         "title": "Bread",
+         "linkUrl": "/collections/bread",
+         "imageUrl": "/starters/larder/sourdough.jpg"
+        },
+        {
+         "title": "Pastries",
+         "linkUrl": "/collections/pastries",
+         "imageUrl": "/starters/larder/cinnamon-buns.jpg"
+        },
+        {
+         "title": "Pantry",
+         "linkUrl": "/collections/pantry",
+         "imageUrl": "/starters/larder/honey.jpg"
+        },
+        {
+         "title": "Coffee",
+         "linkUrl": "/collections/coffee",
+         "imageUrl": "/starters/larder/coffee.jpg"
+        }
+       ]
+      }
+     },
+     {
+      "type": "ProductShowcaseGridSection",
+      "settings": {
+       "overlayOpacity": 0,
+       "eyebrow": "",
+       "title": "For the pantry shelf",
+       "linkText": "See the whole pantry",
+       "linkUrl": "/collections/pantry",
+       "productSource": "category",
+       "productCategory": "Pantry",
+       "productSort": "priceLow",
+       "productLimit": 4,
+       "columnsDesktop": 4,
+       "columnsMobile": 2,
+       "imageAspectRatio": "4:3",
+       "showCategoryTag": false,
+       "showQuickAdd": true,
+       "showFormatLine": false,
+       "grainOpacity": 0
+      }
+     },
+     {
+      "type": "FAQSection",
+      "settings": {
+       "title": "Before you order",
+       "subtitle": "Delivery, freshness and allergies, answered.",
+       "showSearch": false,
+       "imageUrl": "/starters/larder/baker.jpg",
+       "imageAlt": "A baker shaping dough by the oven",
+       "items": [
+        {
+         "question": "Where do you deliver?",
+         "answer": "Anywhere within the city limits. Free over $40, otherwise $5."
+        },
+        {
+         "question": "How long does bread keep?",
+         "answer": "Our bread keeps four days in a paper bag, or three months in the freezer. Slice it before you freeze it."
+        },
+        {
+         "question": "Do you have gluten-free options?",
+         "answer": "Our kitchen uses wheat flour every day, so we can’t promise anything is free of gluten. The coffee, tea, jam and oil are naturally gluten-free."
+        },
+        {
+         "question": "Can I send a box as a gift?",
+         "answer": "Yes. Add the address at checkout and write a gift note: we leave prices out of the box."
+        }
+       ]
+      }
+     }
+    ],
+    "page:build-a-box": [
+     {
+      "type": "BuildBoxSection",
+      "settings": {
+       "title": "Build a box",
+       "body": "Three steps, and it arrives tomorrow morning. Free delivery on boxes over $40.",
+       "stepsLabel": "Steps",
+       "lastStepLabel": "Choose a morning",
+       "lastStepShort": "Morning",
+       "columns": 3,
+       "boxTitle": "Your box",
+       "imageUrl": "/starters/larder/gift-box.jpg",
+       "imageAlt": "A gift box of bread, jam and tea",
+       "emptyText": "Pick a loaf to start your box.",
+       "totalLabel": "So far",
+       "soFarText": "so far",
+       "nextText": "Next: choose a morning",
+       "note": "You choose delivery or pick-up, and the morning, at checkout.",
+       "addText": "Add to box",
+       "removeText": "Remove",
+       "inBoxText": "In your box",
+       "viewText": "Choose",
+       "soldOutText": "Sold out",
+       "failedText": "That couldn’t be added. Try again in a moment.",
+       "showPrices": true,
+       "showDescriptions": true,
+       "items": [
+        {
+         "label": "Pick your bread",
+         "shortLabel": "Bread",
+         "title": "1. Pick your bread",
+         "body": "Choose one or two loaves. Every loaf is baked the morning it leaves.",
+         "productCategory": "Bread",
+         "productSort": "",
+         "productLimit": 3
+        },
+        {
+         "label": "Add from the pantry",
+         "shortLabel": "Pantry",
+         "title": "2. Add from the pantry",
+         "body": "Jam, tea, oil and chocolate from producers we visit ourselves.",
+         "productCategory": "Pantry",
+         "productSort": "",
+         "productLimit": 4,
+         "columns": 4
+        }
+       ]
+      }
+     },
+     {
+      "type": "PageContentSection",
+      "settings": {
+       "showTitle": false,
+       "showBody": true
+      }
+     }
+    ],
+    "overlaySections": [
+     {
+      "type": "NewsletterPopupSection",
+      "settings": {
+       "imageUrl": "/starters/larder/baker.jpg",
+       "imageAlt": "A baker shaping a loaf on a floured table",
+       "eyebrow": "The Thursday list",
+       "title": "Hear what’s in the oven first",
+       "description": "One short email on Thursday morning: this week’s bakes, the jam that’s back, and when the box closes.",
+       "placeholder": "Your email address",
+       "buttonLabel": "Join the list"
+      }
+     }
+    ]
+   },
+   "productBlocks": [
+    {
+     "type": "tag"
+    },
+    {
+     "type": "heading"
+    },
+    {
+     "type": "price"
+    },
+    {
+     "type": "formats"
+    },
+    {
+     "type": "buy"
+    },
+    {
+     "type": "details"
+    }
+   ],
+   "pageWords": {
+    "about": "<h2>Delivery across the city</h2><p>Order by 8 pm and it arrives the next morning, still wrapped in paper. Prefer to collect it? Choose pick-up at checkout.</p>",
+    "contact": "<h2>Cafés and restaurants</h2><p>We bake for a few cafés nearby. Tell us what you need and how often, and we'll send a weekly list.</p>",
+    "box": "<h2>When it arrives</h2><p>Order by 8 pm and your box arrives the next morning between 7 and 10. Prefer to collect it? Choose pick-up at checkout and it's ready at the bakery from 7 am.</p>",
+    "shipping": "<h2>Delivery</h2><p>Order by 8 pm for delivery the next morning anywhere in the city. Delivery is $5, and free on orders over $40.</p><h2>Pick up</h2><p>Choose pick-up at checkout and collect from the bakery from 7 am the next day.</p><h2>Something not right?</h2><p>Write to us the same day with your order number and we'll replace it or refund it.</p>"
+   },
+   "sampleServices": [
+    {
+     "name": "Sourdough morning",
+     "minutes": 180,
+     "price": 85,
+     "description": "Mix, shape and bake your own loaf, then take it home with a jar of our starter.",
+     "group": "Classes",
+     "photo": "/starters/larder/baker.jpg",
+     "places": 8
+    },
+    {
+     "name": "Bread for beginners",
+     "minutes": 120,
+     "price": 60,
+     "description": "Three simple breads you can make on a weeknight, with coffee and something sweet.",
+     "group": "Classes",
+     "photo": "/starters/larder/sourdough-2.jpg",
+     "places": 10
+    },
+    {
+     "name": "Cake tasting",
+     "minutes": 30,
+     "price": 0,
+     "description": "Try four cakes and plan a birthday or a wedding with one of our bakers.",
+     "group": "Tastings",
+     "photo": "/starters/larder/baking-chocolate.jpg"
+    }
+   ],
+   "shopWords": {
+    "newsletterHeading": "Fresh from the oven, every Thursday",
+    "newsletterText": "One short email on Thursday morning: this week’s bakes and what’s back on the shelf.",
+    "newsletterPlaceholder": "Your email address",
+    "newsletterButton": "Join",
+    "footerExploreHeading": "Shop",
+    "coThanks": "Thank you",
+    "coOrderConfirmed": "Order confirmed",
+    "coContinue": "Keep shopping",
+    "navDropdownMoreHeading": "From the bakery",
+    "navDropdownFeatureCaption": "Fresh this week: {category}",
+    "navDropdownFeatureLink": "Shop {category}",
+    "alertHeading": "Back soon, fresh from the oven",
+    "alertButton": "Tell me",
+    "alertPlaceholder": "Your email address",
+    "alertSuccess": "Thanks. We’ll write once, the morning it’s back on the shelf."
+   }
+  },
+  "global": {
+   "pdpSwatchStyle": "swatches",
+   "pdpSwatchSize": 36,
+   "cardTagStyle": "pill",
+   "themeStyle": "larder",
+   "bookingsLayout": "tiles",
+   "catalogIntro": "Bread baked every morning, plus the coffee, tea and pantry things we use ourselves.",
+   "showCategoryChips": true,
+   "categoryChipsShowPages": false,
+   "catalogFilterLayout": "drawer",
+   "showCatalogCount": false,
+   "showCardHoverPhoto": true,
+   "showQuickView": false,
+   "navDropdownLayout": "columns",
+   "navDropdownBorderWidth": 1,
+   "headerMenuPanelRadius": 24,
+   "stickyHeader": true,
+   "pdpShowDetailIcons": true,
+   "pdpStickyPhoneOnly": false,
+   "cartDrawerDesign": "soft",
+   "utilityPagesDesign": "soft",
+   "popupBorderWidth": 0,
+   "popupMaxWidth": 760,
+   "popupBackdropOpacity": 40,
+   "popupDelaySeconds": 8,
+   "soldOutBadgeStyle": "pill",
+   "soldOutLabel": "Sold out",
+   "checkoutInputRadius": 24,
+   "cartDrawerShowOrderNote": true,
+   "cartDrawerEmptyPicks": true,
+   "cartDrawerEmptyPicksCount": 2,
+   "cartDrawerShowUpsell": false,
+   "cartDrawerShowShippingPreview": false,
+   "cartDrawerShowSummary": false,
+   "cartDrawerShowShipBy": true,
+   "cartDrawerShowCheckoutArrow": false,
+   "cartDrawerTotalSize": 22,
+   "navShopLink": "menu",
+   "phoneMenuFullScreen": true,
+   "phoneMenuFoldSubs": true,
+   "sectionReveal": "fade-zoom",
+   "hideNewsletter": false,
+   "relatedHeadingStyle": "heading",
+   "showSocialInFooter": true,
+   "showPaymentBadges": true,
+   "showNotFoundSearch": true,
+   "showNotFoundProducts": true,
+   "pdpStickyBar": true,
+   "productDetailsLayoutPhone": "accordions",
+   "cartDrawerMetaFont": "DM Sans",
+   "pdpMetaFont": "DM Sans",
+   "checkoutMetaFont": "DM Sans",
+   "cartDrawerMetaCase": "none",
+   "cartDrawerMetaSize": 13,
+   "cartDrawerTitleCase": "none",
+   "cartDrawerTitleSize": 32,
+   "cartDrawerItemTitleSize": 15,
+   "cartDrawerShowItemNumbers": false,
+   "cartDrawerEdgeWidth": 1,
+   "cartDrawerShadowOffset": 0,
+   "cartDrawerCheckoutShadow": false,
+   "cartDrawerUpsellShadow": false,
+   "cartDrawerThumbOutline": false,
+   "cartDrawerShowUnitPrice": false,
+   "cartDrawerShippingPreviewLayout": "link",
+   "showCartTrustBadges": false,
+   "cartDrawerQtyStyle": "pill",
+   "pdpThumbsPhone": "hidden",
+   "showSocialShare": false,
+   "productCtaWidth": "full",
+   "showAmbientGlow": false,
+   "pdpShowCaption": false,
+   "pdpShowBackLink": false,
+   "showPdpTaxNote": true,
+   "mobileNavStyle": "icon",
+   "logoPosition": "left",
+   "navAroundLogo": false,
+   "hideCurrencySelector": true,
+   "hideThemeToggle": true,
+   "hideHeaderWishlist": true,
+   "headerLayout": "shelf",
+   "navPlacement": "inline",
+   "navLinkTransform": "none",
+   "navLinkSize": 15,
+   "navLinkSpacing": 0,
+   "pdpLayout": "market",
+   "cardDesign": "market",
+   "footerDesign": "card",
+   "announcementScrolling": false,
+   "pdpThumbPosition": "below",
+   "pdpShowTag": true,
+   "productDetailsLayout": "accordions",
+   "pdpDetailsPlacement": "column",
+   "showPdpWishlist": false,
+   "pdpShowStock": false,
+   "showBundleWidget": false,
+   "pdpPriceFont": "DM Sans",
+   "pdpChipRadius": 999,
+   "pdpChipCase": "none",
+   "pdpShowBreadcrumb": true,
+   "showPdpShipBy": true,
+   "pdpTitleSize": 48,
+   "pdpTitleSizeMobile": 36,
+   "pdpThumbFill": false,
+   "pdpThumbSize": 112,
+   "pdpPriceSize": 24,
+   "pdpPriceSizeMobile": 22,
+   "pdpThumbPerRow": 4,
+   "productCtaSize": "medium",
+   "catalogCardRuleWidth": 0,
+   "showCollectionMeta": false,
+   "catalogPriceStyle": "plain",
+   "categoryChipShowCounts": true,
+   "showQuickAdd": true,
+   "quickAddStyle": "round",
+   "showCardWishlist": false,
+   "backgroundColor": "#fff8f4",
+   "textColor": "#2a1620",
+   "primaryColor": "#8e2b4e",
+   "secondaryColor": "#f6d5dd",
+   "surfaceColor": "#ffffff",
+   "mutedTextColor": "#735a64",
+   "borderColor": "#efd9df",
+   "headingFont": "DM Serif Display",
+   "bodyFont": "DM Sans",
+   "headingWeight": 400,
+   "lineHeight": 1.6,
+   "buttonColor": "#8e2b4e",
+   "buttonTextColor": "#ffffff",
+   "buttonHoverBgColor": "#2a1620",
+   "buttonHoverTextColor": "#fff8f4",
+   "buttonRadius": 999,
+   "buttonUppercase": false,
+   "headerBg": "#fff8f4",
+   "headerColor": "#2a1620",
+   "footerBg": "#8e2b4e",
+   "footerTextColor": "#ffffff",
+   "footerHeadingColor": "#f6d5dd",
+   "showAnnouncement": false,
+   "announcementText": "Order by 8 pm for next-day delivery",
+   "announcementBg": "#8e2b4e",
+   "announcementColor": "#ffffff",
+   "cartDrawerBg": "#fff8f4",
+   "cartDrawerText": "#2a1620",
+   "checkoutAccentColor": "#8e2b4e",
+   "checkoutBgColor": "#fff8f4",
+   "linkColorHover": "#8e2b4e",
+   "navLinkActiveColor": "#8e2b4e",
+   "catalogHeading": "The larder"
+  }
+ }
+}

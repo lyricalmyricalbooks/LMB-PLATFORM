@@ -35,17 +35,17 @@ export const STARTERS = Object.freeze([
   { id: "juniper-slow-season", name: "Slow Season", version: 20, styles: [{ id: "terracotta", name: "Terracotta" }, { id: "sage", name: "Sage" }, { id: "night", name: "Night" }, { id: "ochre", name: "Ochre" }] },
   { id: "juniper-catalogue", name: "Catalogue", version: 17, styles: [{ id: "acid", name: "Acid" }, { id: "blueprint", name: "Blueprint" }, { id: "night", name: "Night" }, { id: "crimson", name: "Crimson" }] },
   { id: "aurel-editorial", name: "Aurel", version: 21, styles: [{ id: "cobalt", name: "Amber" }, { id: "sand", name: "Pink" }, { id: "night", name: "Black" }, { id: "oxblood", name: "Blue" }] },
-  { id: "starter-gallery", name: "Gallery", version: 22, styles: [{ id: "linen", name: "Linen" }, { id: "stone", name: "Stone" }, { id: "night", name: "Night" }, { id: "slate", name: "Slate" }] },
+  { id: "starter-gallery", name: "Gallery", version: 23, styles: [{ id: "linen", name: "White" }, { id: "stone", name: "Grey" }, { id: "night", name: "Black" }, { id: "slate", name: "Moss" }] },
   { id: "starter-warehouse", name: "Warehouse", version: 24, styles: [{ id: "signal", name: "Brick" }, { id: "cobalt", name: "Blue" }, { id: "night", name: "Black" }, { id: "olive", name: "Olive" }] },
   { id: "starter-larder", name: "Larder", version: 30, styles: [{ id: "berry", name: "Berry" }, { id: "harvest", name: "Harvest" }, { id: "olive", name: "Olive" }, { id: "night", name: "Night" }] },
   { id: "starter-salon", name: "Salon", version: 19, styles: [{ id: "sage", name: "Blue" }, { id: "blush", name: "Coral" }, { id: "night", name: "Black" }, { id: "dusk", name: "Green" }] },
   { id: "starter-workshop", name: "Workshop", version: 19, styles: [{ id: "sunny", name: "Yellow" }, { id: "mint", name: "Blue" }, { id: "night", name: "Blackboard" }, { id: "cobalt", name: "Red clay" }] },
   { id: "starter-commission", name: "Commission", version: 21, styles: [{ id: "walnut", name: "Green" }, { id: "espresso", name: "Charcoal" }, { id: "chalk", name: "White" }, { id: "cedar", name: "Rust" }] },
-  { id: "starter-expedition", name: "Expedition", version: 3, styles: [{ id: "ridge", name: "Ridge" }, { id: "harbour", name: "Harbour" }, { id: "summit", name: "Summit" }, { id: "studio", name: "Studio" }] },
+  { id: "starter-expedition", name: "Expedition", version: 4, styles: [{ id: "ridge", name: "Green and yellow" }, { id: "harbour", name: "White and yellow" }, { id: "summit", name: "Black and orange" }, { id: "studio", name: "Navy and sky" }] },
   { id: "starter-ritual", name: "Ritual", version: 2, styles: [{ id: "plum", name: "Pink" }, { id: "moss", name: "Mint" }, { id: "midnight", name: "Black" }, { id: "apricot", name: "Yellow" }] },
   { id: "starter-residence", name: "Residence", version: 2, styles: [{ id: "fern", name: "Fern" }, { id: "clay", name: "Clay" }, { id: "slate", name: "Slate" }, { id: "evening", name: "Evening" }] },
   { id: "starter-wardrobe", name: "Wardrobe", version: 2, styles: [{ id: "mono", name: "Mint" }, { id: "bone", name: "Taupe" }, { id: "noir", name: "Black" }, { id: "rouge", name: "Red" }] },
-  { id: "starter-toolroom", name: "Toolroom", version: 2, styles: [{ id: "amber", name: "Amber" }, { id: "daylight", name: "Daylight" }, { id: "cobalt", name: "Cobalt" }, { id: "ember", name: "Ember" }] },
+  { id: "starter-toolroom", name: "Toolroom", version: 3, styles: [{ id: "amber", name: "Lilac" }, { id: "daylight", name: "Yellow" }, { id: "cobalt", name: "Green" }, { id: "ember", name: "Black" }] },
 ]);
 /**
  * New starters wait for the owner's yes: with no saved record they show as

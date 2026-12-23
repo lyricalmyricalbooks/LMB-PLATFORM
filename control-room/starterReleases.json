@@ -297,6 +297,11 @@
   ],
   "starter-gallery": [
     {
+      "version": 23,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: one photo across the screen, framed prints in threes, and the sizes shown in real rooms. The colour versions are now White, Grey, Black and Moss."
+    },
+    {
       "version": 22,
       "date": "2026-12-03",
       "note": "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample mug changes photos between oat and sage glazes."
@@ -877,6 +882,11 @@
   ],
   "starter-expedition": [
     {
+      "version": 4,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a dark page with one bright colour, categories in very large words, and a photo shoppers can buy from. The colour versions are now Green and yellow, White and yellow, Black and orange, and Navy and sky."
+    },
+    {
       "version": 3,
       "date": "2026-12-23",
       "note": "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left."
@@ -929,6 +939,11 @@
     }
   ],
   "starter-toolroom": [
+    {
+      "version": 3,
+      "date": "2026-12-23",
+      "note": "A new design with real photographs: a coloured card on a wide photo, a workbench where every tool can be bought, and jobs for the season. The colour versions are now Lilac, Yellow, Green and Black."
+    },
     {
       "version": 2,
       "date": "2026-12-23",

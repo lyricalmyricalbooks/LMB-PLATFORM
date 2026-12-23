@@ -97,9 +97,9 @@ describe("sample shops show sizes and colours like a real shop", () => {
     for (const name of p.notMade) expect(book.variants.find((v: any) => v.name === name)?.notMade, name).toBe(true);
   });
 
-  it("covers the five starters named in the plan, with Warehouse showing a combination not made", () => {
+  it("covers the starters whose products come in colours, with Warehouse showing a combination not made", () => {
     const withPhotos = new Set(all.filter(([, p]: any) => p.choicePhotos).map(([id]: any) => id));
-    for (const id of ["starter-warehouse", "juniper-slow-season", "starter-gallery", "juniper-catalogue", "aurel-editorial"]) expect(withPhotos.has(id), id).toBe(true);
+    for (const id of ["starter-warehouse", "juniper-slow-season", "juniper-catalogue", "aurel-editorial"]) expect(withPhotos.has(id), id).toBe(true);
     expect(all.some(([id, p]: any) => id === "starter-warehouse" && p.notMade)).toBe(true);
   });
 });

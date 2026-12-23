@@ -115,8 +115,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 20, date: "2026-12-02", note: "A new design, Limestone Plinth: one wide photo with your words in three columns under it, two products hung like pieces on a wall then three in a row, your story beside a photo, a slim sign-up strip, a light footer, and a header with your links on the left, your name in the middle and Search and Bag as words." },
       { version: 21, date: "2026-12-02", note: "The shop page, product page, bag and About page follow Limestone Plinth: plain category words with the chosen one underlined, a calm product page with ruled details, quiet bag buttons and the About story beside a photo to the edge." },
       { version: 22, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample mug changes photos between oat and sage glazes." },
+      { version: 23, date: "2026-12-23", note: "A new design with real photographs: one photo across the screen, framed prints in threes, and the sizes shown in real rooms. The colour versions are now White, Grey, Black and Moss." },
     ],
-    looks: { linen: "36nedv", stone: "esoqzi", night: "swbjs3", slate: "8s6czl" },
+    looks: { linen: "ucmd9g", stone: "1c811bv", night: "1j47hcf", slate: "fqj11i" },
   },
   "starter-warehouse": {
     releases: [
@@ -235,8 +236,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 1, date: "2026-12-22", note: "The first version, in Ridge, Harbour, Summit and Studio." },
       { version: 2, date: "2026-12-23", note: "Calmer product pages: the details fold open between thin lines instead of heavy boxes, coming soon and sold out are small rounded tags in the website's own colours, and the row under the product matches the shop page's corners." },
       { version: 3, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
+      { version: 4, date: "2026-12-23", note: "A new design with real photographs: a dark page with one bright colour, categories in very large words, and a photo shoppers can buy from. The colour versions are now Green and yellow, White and yellow, Black and orange, and Navy and sky." },
     ],
-    looks: { ridge: "1q5e5r7", harbour: "xjxsa", summit: "1u0kky9", studio: "1mzwa4p" },
+    looks: { ridge: "qrxu08", harbour: "82llow", summit: "nazyyf", studio: "61mbjn" },
   },
   "starter-ritual": {
     releases: [
@@ -263,8 +265,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Amber, Daylight, Cobalt and Ember." },
       { version: 2, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
+      { version: 3, date: "2026-12-23", note: "A new design with real photographs: a coloured card on a wide photo, a workbench where every tool can be bought, and jobs for the season. The colour versions are now Lilac, Yellow, Green and Black." },
     ],
-    looks: { amber: "1cb5sbq", daylight: "jkpbdl", cobalt: "18o6jre", ember: "10cir0t" },
+    looks: { amber: "nvedb0", daylight: "cx1kbr", cobalt: "13o7wqa", ember: "1cbok84" },
   },
   "starter-commission": {
     releases: [

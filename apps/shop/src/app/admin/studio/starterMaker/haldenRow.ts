@@ -15,7 +15,7 @@ export const HALDEN_ROW: Recipe = {
   bestFor: ["Furniture and home", "Larger pieces", "Shops with a showroom"],
   colours: { paper: "#f5f6f3", ink: "#1d221c", soft: "#e4e8df", muted: "#535c50", line: "#cdd4c7", accent: "#44603a", onAccent: "#ffffff", footer: "#dfe5d8", onFooter: "#1d221c", footerMuted: "#4c5748" },
   fonts: { heading: "Gantari", headingWeight: 500, body: "Gantari" },
-  frame: { header: ["split", "shelf", "centered"], product: ["quiet", "open"], card: ["caption", "", "framed"], shop: ["staggered", ""], footer: ["contact", "wordmark", "centred"], bag: ["right", "full"] },
+  frame: { header: ["split", "shelf", "centered"], product: ["quiet", "open"], card: ["caption", "", "framed"], shop: [""], footer: ["contact", "wordmark", "centred"], bag: ["right", "full"] },
   shape: { corners: 2, photo: "1:1", columns: 3 },
   notice: "Delivered to the room you want it in", shopHeading: "Everything for the house", shopIntro: "Sofas, tables, lights and the smaller things that finish a room. All of it is on show in our two showrooms.",
   products: [

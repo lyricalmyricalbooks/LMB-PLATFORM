@@ -17,16 +17,16 @@ export const STARTER_INFO: Record<string, { kinds: StarterKind[]; bestFor: strin
   // Catalogue opens on the same still life as Slow Season, so its card shows one of its own products instead.
   "juniper-catalogue": { kinds: ["products", "books"], bestFor: ["Books and prints", "Collections", "Small ranges"], sells: "books", cover: "/starters/catalogue/opening.jpg" },
   "aurel-editorial": { kinds: ["products", "books"], bestFor: ["Bags and accessories", "Clothing", "Homeware"], sells: "clothing" },
-  "starter-gallery": { kinds: ["products", "books"], bestFor: ["A few products", "Makers", "Art and prints"], sells: "home" },
+  "starter-gallery": { kinds: ["products", "books"], bestFor: ["Photographers and artists", "Art and prints", "A few products"], sells: "home" },
   "starter-warehouse": { kinds: ["products"], bestFor: ["Sportswear", "Clothing", "A big range"], sells: "clothing" },
   "starter-larder": { kinds: ["products"], bestFor: ["Food and drink", "Bakeries", "Coffee and tea"], sells: "home" },
   "starter-salon": { kinds: ["services"], bestFor: ["Hair and nail salons", "Beauty and wellness", "Appointments"], sells: "beauty" },
   "starter-workshop": { kinds: ["services"], bestFor: ["Classes and workshops", "Craft studios", "Teaching with a small shop"], sells: "studio" },
-  "starter-expedition": { kinds: ["products"], bestFor: ["A wide range", "Established brands", "Outdoor and sport"], sells: "clothing" },
+  "starter-expedition": { kinds: ["products"], bestFor: ["Outdoor and camping", "Sports equipment", "A wide range"], sells: "clothing" },
   "starter-ritual": { kinds: ["products"], bestFor: ["Make-up", "Beauty and skincare", "Colourful products"], sells: "home" },
   "starter-residence": { kinds: ["products"], bestFor: ["Furniture and home", "Larger pieces", "Shops with a showroom"], sells: "home" },
   "starter-wardrobe": { kinds: ["products"], bestFor: ["Clothing labels", "Small collections", "Seasonal drops"], sells: "clothing" },
-  "starter-toolroom": { kinds: ["products"], bestFor: ["Tools and equipment", "Electronics", "Ranges people compare"], sells: "home" },
+  "starter-toolroom": { kinds: ["products"], bestFor: ["Garden and hardware", "Tools and supplies", "Many small things"], sells: "home" },
   "starter-commission": { kinds: ["products", "services"], bestFor: ["Furniture makers", "Work made to order", "Quotes before you make"], sells: "home" },
 };
 

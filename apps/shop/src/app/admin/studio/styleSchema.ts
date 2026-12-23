@@ -133,6 +133,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "borderColor", label: "Borders & lines", kind: "color" },
       { key: "mutedTextColor", label: "Muted text", kind: "color" },
       { key: "secondaryColor", label: "Second accent (press blue)", kind: "color" },
+      { key: "blockColor", label: "Coloured blocks (cards on photos, tiles, bands)", kind: "color" },
       { key: "surfaceColor", label: "Panel background", kind: "color" },
       { key: "surfaceRaisedColor", label: "Raised panel background", kind: "color" },
       { key: "overlayColor", label: "Image overlay / scrim", kind: "color" },
