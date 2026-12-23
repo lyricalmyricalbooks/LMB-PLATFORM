@@ -4,6 +4,7 @@
 // marks a card order paid (only stripeWebhook does). Moved out of index.js as is (functions/CLAUDE.md › Cloud Functions
 // › Action table): index.js passes in its own db, payments module (functions/payments), pricing and stock helpers, so
 // the vm-based handler tests' fakes still apply.
+const { cleanReferralCode } = require("./shared/referrals");
 const { openedPage } = require("./paymentPages");
 const { formatAmount } = require("./shared/soldByAmount");
 const { shouldUseStripeAutomaticTax } = require("./shared/taxMode");
@@ -64,6 +65,7 @@ function checkoutPaymentActions({
         ...(typeof source.shippingMethod === 'string' && source.shippingMethod ? { shippingMethod: source.shippingMethod.slice(0, 200) } : {}),
         ...(typeof source.cartId === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(source.cartId) ? { cartId: source.cartId } : {}),
         referralSource: typeof source.referralSource === 'string' ? source.referralSource.slice(0, 120) : 'direct',
+        ...(cleanReferralCode(source.referralCode) ? { referralCode: cleanReferralCode(source.referralCode) } : {}),
         ...(encodeAcquisition(source.acquisition) ? { acquisition: encodeAcquisition(source.acquisition) } : {}),
         appliedDiscount: typeof source.appliedDiscount?.code === 'string' ? { code: source.appliedDiscount.code.slice(0, 100) } : null,
         ...(typeof source.orderNote === 'string' ? { orderNote: source.orderNote.slice(0, 500) } : {}),

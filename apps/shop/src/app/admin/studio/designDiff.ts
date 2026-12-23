@@ -47,6 +47,8 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   menus: { area: "Menus", label: "Menus" },
   categories: { area: "Menus", label: "Shop categories" },
   navOrder: { area: "Menus", label: "Header bar order" },
+  navOneList: { area: "Header and menu", label: "Menu links in one list" },
+  navLinkOverrides: { area: "Header and menu", label: "Menu links: your own words and hidden links" },
   secondaryNavKeys: { area: "Menus", label: "Publisher navigation row" },
   footerBadges: { area: "Menus", label: "Footer badges" },
   sectionPresets: { area: "Page", label: "Saved sections" },

@@ -198,13 +198,12 @@ describe("the pages", () => {
     await act(async () => empty.root.unmount());
   });
 
-  it("show the Expenses and Stock layout with zeros when there is nothing yet", async () => {
+  it("show an empty Expenses, Sales and Stock page when there is nothing yet", async () => {
     const none: StockroomRecords = { books: [], states: {}, taxCenter: null };
     const exp = await draw(<ReceiptsGrid records={none} year="2026" />);
     expect(exp.container.textContent).toContain("No expenses in 2026");
     await act(async () => exp.root.unmount());
     const sales = await draw(<SalesRecords records={none} />);
-    expect(sales.container.textContent).toContain("Money taken");
     expect(sales.container.textContent).toContain("No sales recorded yet");
     await act(async () => sales.root.unmount());
     const stock = await draw(<StockList records={none} onPick={() => {}} />);

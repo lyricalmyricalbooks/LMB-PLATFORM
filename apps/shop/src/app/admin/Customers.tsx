@@ -14,9 +14,13 @@ import {
 } from "./customerInsights";
 import {
   ActionMenu, DataTable, PageActions, Dialog, EmptyState, ErrorState, LoadingState, Pagination, PrimaryButton, SearchField,
-  SecondaryButton, SectionCard, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, useConfirm, type BadgeTone, type Column,
+  SecondaryButton, StatusBadge, TabPanel, Tabs, TextArea, TextField, useConfirm,
 } from "./riso/components";
-import { FilterTiles, MoreMenu, Toolbar } from "./riso/calm";
+import { Board, BoardTile, Donut, FilterTabs, Initials, InitialsStack, ListCard, Photo, RowBar } from "./riso/board";
+import { MoreMenu } from "./riso/calm";
+import { bestCustomers, dayWords, lastBought, namesInLine, quietCustomers } from "./customerBoard";
+import { usePhotoFinder } from "./productPhotos";
+import "./customers.css";
 import { MONEY_SIGN } from "./moneySign";
 import { combinedAdmin } from "./combined";
 import { bookingsAdmin, readBookingsBetween, useBookingsOn, type Booking, type PackRow } from "./bookingsApi";
@@ -34,14 +38,14 @@ import { emailHash } from "./emailHash";
 import { dayOf } from "../../shared/bookingTimes";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 
-const money = (n: number) => `${MONEY_SIGN}${n.toFixed(2)}`;
-const TONE: Record<CustomerSegment, BadgeTone> = { vip: "primary", "vip-lapsed": "danger", returning: "success", new: "info", "at-risk": "warning", moved: "neutral", booked: "info", "in-person": "neutral" };
-const CONSENT_TONE: Record<Consent, BadgeTone> = { subscribed: "success", "opted-out": "danger", none: "neutral" };
+const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 // Opened rarely, so it loads only when asked for (plan 3.1).
 const CustomerMoveDialog = lazy(() => import("./ShopMoveDialogs").then(m => ({ default: m.CustomerMoveDialog })));
 // Book again (services plan, phase 5): the New booking window from Bookings, loaded only when asked for.
 const BookAgainDialog = lazy(() => import("./Bookings").then(m => ({ default: m.BookAgainDialog })));
 const PAGE_SIZE = 25;
+type Sort = "spent" | "orders" | "recent" | "name";
+const SORTS: Record<Sort, string> = { spent: "Most spent", orders: "Most orders", recent: "Most recent", name: "Name A to Z" };
 type Note = { note: string; tags: string[]; phone?: string };
 type Draft = { note: string; tags: string; phone: string; loaded: boolean };
 /** Sub tabs of one customer's window. Ids are prefixed: `Tabs` renders `id="rp-tab-<id>"` and the segment tabs use plain ids. */
@@ -77,7 +81,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const [failed, setFailed] = useState(false);
   const [seg, setSeg] = useState<"all" | CustomerSegment>("all");
   const [q, setQ] = useState(() => initialQuery || hashQuery());
-  const [sort, setSort] = useState<"spent" | "orders" | "recent" | "name">("spent");
+  const [sort, setSort] = useState<Sort>("spent");
   const [consentFilter, setConsentFilter] = useState<"all" | Consent>("all");
   const [tagFilter, setTagFilter] = useState("");
   const [country, setCountry] = useState("");
@@ -168,7 +172,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const stats = useMemo(() => customerStats(all), [all]);
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: all.length, vip: 0, "vip-lapsed": 0, returning: 0, new: 0, "at-risk": 0, moved: 0, booked: 0, "in-person": 0 };
-    all.forEach((x) => { c[x.segment]++; if (x.inPerson && x.segment !== "in-person") c["in-person"]++; });
+    all.forEach((x) => { c[x.segment]++; if (x.segment !== "returning" && x.orderCount >= 2) c.returning++; if (x.inPerson && x.segment !== "in-person") c["in-person"]++; });
     return c;
   }, [all]);
 
@@ -177,8 +181,8 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
     return all
-      // The At risk tile counts lapsed VIPs too (they haven't ordered in 180+ days either).
-      .filter((c) => (seg === "all" || c.segment === seg || (seg === "at-risk" && c.segment === "vip-lapsed") || (seg === "in-person" && !!c.inPerson))
+      // Came back is everyone with two orders or more (the ring over the list counts them the same way); Drifting away has lapsed best customers too (they haven't ordered in 180+ days either).
+      .filter((c) => (seg === "all" || c.segment === seg || (seg === "returning" && c.orderCount >= 2) || (seg === "at-risk" && c.segment === "vip-lapsed") || (seg === "in-person" && !!c.inPerson))
         && (!country || c.country === country)
         && (!s || `${c.email} ${c.name} ${c.city}`.toLowerCase().includes(s))
         && (consentFilter === "all" || consentFor(c) === consentFilter)
@@ -270,29 +274,13 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     finally { setSavingNote(false); }
   };
 
-  const columns: Column<CustomerRow>[] = [
-    { key: "customer", header: "Customer", lead: true, render: (c) => (
-      <div style={{ overflowWrap: "anywhere", minWidth: 170 }}>
-        <button type="button" className="rp-row-link" onClick={() => openCustomer(c)} aria-label={`View ${c.name || c.email}`}>{c.name || c.email || "—"}</button>
-        <div className="rp-hint">{c.email}</div>
-        {(noteFor(c)?.tags || []).length > 0 && <div className="rp-hint rp-mono">{noteFor(c)!.tags.join(" · ")}</div>}
-      </div>
-    ) },
-    { key: "segment", header: "Segment", render: (c) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={TONE[c.segment]}>{segLabel(c.segment)}</StatusBadge></span> },
-    { key: "consent", header: "Marketing", render: (c) => consent ? <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={CONSENT_TONE[consentFor(c)]}>{CONSENT_LABELS[consentFor(c)]}</StatusBadge></span> : "—" },
-    { key: "location", header: "Location", render: (c) => <span style={{ whiteSpace: "nowrap" }}>{[c.city, c.country].filter(Boolean).join(", ") || "—"}</span> },
-    { key: "orders", header: "Orders", numeric: true, render: (c) => c.orderCount },
-    { key: "spent", header: "Net spent", numeric: true, render: (c) => c.orderCount ? money(c.totalSpent) : "—" },
-    { key: "aov", header: "Avg order", numeric: true, render: (c) => c.orderCount ? money(c.avgOrder) : "—" },
-    { key: "last", header: "Last order", render: (c) => !c.lastOrderAt ? "—" : <span style={{ whiteSpace: "nowrap" }}>{`${new Date(c.lastOrderAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} (${agoWords(c.daysSinceLast)})`}</span> },
-  ];
-
-  // A column with nothing in it for anyone on the list is left out, so the table has no rows of dashes.
-  const empty: Record<string, (c: CustomerRow) => boolean> = {
-    consent: () => !consent,
-    location: (c) => !c.city && !c.country,
-  };
-  const shownColumns = columns.filter((col) => !empty[col.key] || pageRows.some((c) => !empty[col.key](c)));
+  const photoOf = usePhotoFinder();
+  const best = useMemo(() => bestCustomers(all), [all]);
+  const quiet = useMemo(() => quietCustomers(all), [all]);
+  const most = useMemo(() => all.reduce((n, c) => Math.max(n, c.totalSpent), 0), [all]);
+  // The line under a name: where they are, else their email, then anything worth knowing at a glance.
+  const under = (c: CustomerRow) => [[c.city, c.country].filter(Boolean).join(", ") || (c.name ? c.email : ""), ...(noteFor(c)?.tags || [])].filter(Boolean).join(", ");
+  const boughtWords = (c: CustomerRow) => c.orderCount ? `${c.orderCount} ${c.orderCount === 1 ? "order" : "orders"}` : c.inPerson ? `${c.inPerson.sales} in person` : segLabel(c.segment);
 
   if (loading) return <LoadingState label="Loading customers…" />;
   if (failed) return <ErrorState title="Customers could not be loaded" onRetry={() => load(true)} />;
@@ -307,19 +295,40 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
           { label: w("Bring customers over"), onSelect: () => setMoveOpen(true) },
         ]} />
       </PageActions>
-      <FilterTiles<"all" | CustomerSegment> label="Customer segments" value={seg === "vip-lapsed" ? "at-risk" : seg} onChange={(v) => setSeg(v)}
-        tiles={[
-          { id: "all", label: "All", count: counts.all, note: `${stats.total} have bought · ${money(stats.avgLtv)} each` },
-          { id: "new", label: "New", count: counts.new, note: "One order so far" },
-          { id: "returning", label: "Returning", count: counts.returning, note: `Repeat rate ${Math.round(stats.repeatRate * 100)}%` },
-          { id: "vip", label: "VIP", count: counts.vip, note: "Your best customers" },
-          { id: "at-risk", label: "At risk", count: counts["at-risk"] + counts["vip-lapsed"], note: "No order in 180+ days",
-            tone: counts["at-risk"] + counts["vip-lapsed"] ? "apricot" : undefined },
-        ]} />
-      <Toolbar label="Search and filter customers">
-        <div className="rp-grow"><SearchField label="Search customers" placeholder="Search name, email or city…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      {all.length > 0 && (
+        <Board label="Your customers at a glance">
+          {best ? (
+            <BoardTile title="Your best customers" tone="lilac">
+              <p className="rp-btile-big" data-size="words">{best.words}</p>
+              <ul className="rp-cust-best">{best.people.map((c) => (
+                <li key={c.key}><button type="button" onClick={() => openCustomer(c)}><Initials name={c.name || c.email} plain size={46} /><span><strong>{c.name || c.email}</strong><span>{money(c.totalSpent)}</span></span></button></li>
+              ))}</ul>
+            </BoardTile>
+          ) : <BoardTile title="Your best customers" tone="lilac"><p className="rp-btile-big" data-size="words">No website orders yet</p><p className="rp-btile-note">Once someone buys from your website, who buys the most shows here.</p></BoardTile>}
+          <BoardTile title="First order or back again">
+            {stats.total ? <Donut share={stats.repeatRate} part="Came back" rest="First order" /> : <p className="rp-btile-empty">Fills in with your first orders.</p>}
+          </BoardTile>
+          <BoardTile title="Worth a hello" tone={quiet.length ? "apricot" : undefined}>
+            {quiet.length ? <>
+              <div className="rp-cust-quiet"><InitialsStack names={quiet.map((c) => c.name || c.email)} />
+                <div><strong>{namesInLine(quiet)}</strong><p className="rp-btile-note">{quiet.length === 1 ? `Last order ${shortDate(quiet[0].lastOrderAt)}` : "No order in six months or more"}</p></div></div>
+              <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => setSeg("at-risk")}>See who</SecondaryButton></div>
+            </> : <p className="rp-btile-empty">Everyone has ordered in the last six months.</p>}
+          </BoardTile>
+        </Board>
+      )}
+      {all.length > 0 && <ListCard label="Customers" head={<>
+        <FilterTabs<"all" | CustomerSegment> label="Which customers" value={seg === "vip-lapsed" ? "at-risk" : ["moved", "booked", "in-person"].includes(seg) ? "" : seg} onChange={setSeg}
+          tabs={[
+            { id: "all", label: "Everyone", count: counts.all },
+            { id: "new", label: "New", count: counts.new },
+            { id: "returning", label: "Came back", count: counts.returning },
+            { id: "vip", label: "Best", count: counts.vip },
+            { id: "at-risk", label: "Drifting away", count: counts["at-risk"] + counts["vip-lapsed"] },
+          ]} />
+        <SearchField label="Search customers" placeholder="Name, email or city" value={q} onChange={(e) => setQ(e.target.value)} />
         <ActionMenu label="Filter customers" text={extraFilters ? `Filter · ${extraFilters}` : "Filter"} pressed={extraFilters > 0} actions={[
-          ...(counts["vip-lapsed"] ? [{ label: `Lapsed VIPs only (${counts["vip-lapsed"]})`, checked: seg === "vip-lapsed", onSelect: () => setSeg(seg === "vip-lapsed" ? "all" : "vip-lapsed") }] : []),
+          ...(counts["vip-lapsed"] ? [{ label: `Best customers drifting away (${counts["vip-lapsed"]})`, checked: seg === "vip-lapsed", onSelect: () => setSeg(seg === "vip-lapsed" ? "all" : "vip-lapsed") }] : []),
           ...(counts.moved ? [{ label: `${segLabel("moved")} (${counts.moved})`, checked: seg === "moved", onSelect: () => setSeg(seg === "moved" ? "all" : "moved") }] : []),
           ...(counts.booked ? [{ label: `${segLabel("booked")} (${counts.booked})`, checked: seg === "booked", onSelect: () => setSeg(seg === "booked" ? "all" : "booked") }] : []),
           ...(counts["in-person"] ? [{ label: `${segLabel("in-person")} (${counts["in-person"]})`, checked: seg === "in-person", onSelect: () => setSeg(seg === "in-person" ? "all" : "in-person") }] : []),
@@ -334,13 +343,41 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
           ...(currentGroup ? [{ label: `Delete the group “${currentGroup.name}”`, tone: "danger" as const, onSelect: () => { if (!groupBusy) void deleteGroup(currentGroup); } }] : []),
           ...(filtered ? [{ label: "Clear filters", onSelect: clearFilters }] : []),
         ]} />
-        <SelectField label="Sort customers" hideLabel value={sort} onChange={(e) => setSort(e.target.value as any)}>
-          <option value="spent">Net spent</option>
-          <option value="orders">Order count</option>
-          <option value="recent">Most recent</option>
-          <option value="name">Name A–Z</option>
-        </SelectField>
-      </Toolbar>
+        <ActionMenu label="Sort customers" text={SORTS[sort]} actions={(Object.keys(SORTS) as Sort[]).map((id) => ({ label: SORTS[id], checked: sort === id, onSelect: () => setSort(id) }))} />
+      </>}>
+        {pageRows.length ? (
+          <table className="rp-listtable rp-cust-table">
+            <caption className="rp-sr-only">Customers</caption>
+            <thead className="rp-sr-only"><tr><th scope="col">Initials</th><th scope="col">Customer</th><th scope="col">Orders</th><th scope="col">Share of the most spent</th><th scope="col">Spent</th><th scope="col">Last order</th></tr></thead>
+            <tbody>
+              {pageRows.map((c) => {
+                const bought = c.lastOrderAt ? lastBought(c) : null;
+                return (
+                  <tr key={c.key} data-open="" onClick={() => openCustomer(c)}>
+                    <td className="rp-cust-who"><Initials name={c.name || c.email} /></td>
+                    <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); openCustomer(c); }} aria-label={`View ${c.name || c.email}`}>{c.name || c.email || "No name"}</button>
+                      <span className="rp-row-sub"><span className="rp-narrow">{boughtWords(c)}{under(c) ? ", " : ""}</span>{under(c)}</span></td>
+                    <td className="rp-wide rp-cust-orders">{boughtWords(c)}</td>
+                    <td className="rp-wide rp-cust-bar"><RowBar value={c.totalSpent} max={most} /></td>
+                    <td className="rp-num">{c.orderCount ? money(c.totalSpent) : ""}</td>
+                    <td className="rp-wide">{c.lastOrderAt ? <span className="rp-cust-last"><Photo src={bought ? photoOf(bought) : ""} name={bought?.title} size={42} /><span>Last order<b>{dayWords(c.lastOrderAt, c.daysSinceLast)}</b></span></span> : null}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : <EmptyState inline title="No customers match" description="Try another group, search or filter." action={<SecondaryButton onClick={clearFilters}>Show everyone</SecondaryButton>} />}
+        {rows.length > PAGE_SIZE && <Pagination page={Math.min(page, pageCount)} pageCount={pageCount} onPage={setPage} />}
+        <p className="rp-cust-foot">{`Money counts paid website orders, refunds taken off${counts.moved || counts.booked ? `. The list also has ${[counts.moved ? "customers you brought over" : "", counts.booked ? "people who booked a time" : ""].filter(Boolean).join(" and ")}` : ""}.`}</p>
+      </ListCard>}
+      {all.length === 0 && (
+        <EmptyState sketch="rows" title="No customers yet" description="Customers appear here after their first paid order."
+          action={<SecondaryButton onClick={() => {
+            const url = typeof window !== "undefined" ? window.location.origin : "";
+            if (url && navigator.clipboard?.writeText) { void navigator.clipboard.writeText(url).then(() => toast.success("Shop link copied")); }
+            else if (url) window.open(url, "_blank", "noopener");
+          }}>Copy shop link</SecondaryButton>} />
+      )}
       {naming !== null && (
         <Dialog open onClose={() => setNaming(null)} title="Save as group" description="Keeps these filters under a name, so you can pick them again from Saved groups."
           footer={<><SecondaryButton onClick={() => setNaming(null)}>Cancel</SecondaryButton><PrimaryButton disabled={groupBusy || !!nameProblem} onClick={() => void saveNamed()}>{groupBusy ? "Saving…" : "Save group"}</PrimaryButton></>}>
@@ -352,20 +389,6 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       )}
       {bookAgain && <Suspense fallback={null}><BookAgainDialog initial={bookAgain} onClose={() => setBookAgain(null)} onBooked={() => setBookingsRead((n) => n + 1)} /></Suspense>}
       {moveOpen && <Suspense fallback={null}><CustomerMoveDialog services={servicesShop} onClose={() => setMoveOpen(false)} onDone={() => { loadNotes(); adminApi.getMarketingConsent().then(setConsent).catch(() => {}); }} /></Suspense>}
-      <SectionCard flush collapsible={false} description={`${rows.length} customer${rows.length === 1 ? "" : "s"} · paid orders only, refunds taken off${counts.moved ? ", plus the customers you brought over who haven't ordered here yet" : ""}${counts.booked ? `${counts.moved ? " and" : ", plus"} people who booked a time` : ""}.`}>
-        <DataTable caption="Customers" columns={shownColumns} rows={pageRows} rowKey={(c) => c.key} onRowClick={openCustomer}
-          empty={all.length === 0
-            ? <EmptyState sketch="rows" title="No customers yet" description="Customers appear here after their first paid order."
-                action={<SecondaryButton onClick={() => {
-                  const url = typeof window !== "undefined" ? window.location.origin : "";
-                  if (url && navigator.clipboard?.writeText) { void navigator.clipboard.writeText(url).then(() => toast.success("Shop link copied")); }
-                  else if (url) window.open(url, "_blank", "noopener");
-                }}>Copy shop link</SecondaryButton>} />
-            : <EmptyState title="No customers match" description="Try another segment, search or filter."
-                action={<SecondaryButton onClick={clearFilters}>Clear filters</SecondaryButton>} />} />
-        {rows.length > PAGE_SIZE && <Pagination page={Math.min(page, pageCount)} pageCount={pageCount} onPage={setPage} />}
-      </SectionCard>
-
       <Dialog open={exportOpen} onClose={() => setExportOpen(false)} title="Export customers"
         description={`${rows.length} customer${rows.length === 1 ? "" : "s"} in the current view.`}
         footer={<><SecondaryButton onClick={() => setExportOpen(false)}>Cancel</SecondaryButton><PrimaryButton onClick={exportCsv}>Download CSV</PrimaryButton></>}>

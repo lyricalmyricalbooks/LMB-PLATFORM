@@ -325,14 +325,11 @@ await check("a slow preview never clears what the owner selected", desktop, asyn
 await check("page structure lists the header, follows the pointer and opens the bag", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const panel = page.locator(".studio-structure");
-  await panel.locator("summary", { hasText: "Header" }).click();
-  // A part with parts inside opens them from its own small arrow.
-  await panel.getByRole("button", { name: "Parts inside Header" }).first().click({ timeout: 15000 });
-  const masthead = panel.getByRole("button", { name: /^Masthead/ }).first();
-  await masthead.waitFor({ timeout: 15000 });
-  await masthead.hover();
+  const header = panel.locator("[data-studio-header-open]");
+  await panel.locator("summary small").first().waitFor({ timeout: 15000 }); // the page has been read
+  await header.hover();
   const frame = page.frameLocator("iframe").first();
-  await frame.locator("[data-studio-overlay]", { hasText: "Masthead" }).first().waitFor({ state: "visible", timeout: 5000 });
+  await frame.locator("[data-studio-overlay]", { hasText: "Header" }).first().waitFor({ state: "visible", timeout: 5000 });
   await panel.locator("summary", { hasText: "Pop-ups" }).click();
   await panel.getByRole("button", { name: "Open in preview" }).first().click();
   await frame.locator("[role=dialog][data-studio-label='Cart drawer']").waitFor({ state: "visible", timeout: 8000 });
@@ -374,7 +371,7 @@ await check("Back returns to where you were after a Find jump, and the path show
   if ((await pressed("Page")) !== "true") throw new Error("Alt+Left did not reopen Page on the rail");
 });
 
-await check("a page part opened by clicking the preview has one way back, to the page", desktop, async page => {
+await check("a page part opened by clicking the preview has one way back, up to the page", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await page.waitForTimeout(1000);
@@ -382,8 +379,10 @@ await check("a page part opened by clicking the preview has one way back, to the
   await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 8000 });
   if (await page.locator("[data-studio-breadcrumb]").isVisible()) throw new Error("a second way back shows above the part's settings");
   const back = settingsBack(page);
-  if (await back.count() !== 1 || (await back.textContent()) !== "Home page") throw new Error(`the way back reads ${await back.allTextContents()}`);
-  await back.click();
+  for (const up of ["Header and menu", "Home page"]) {
+    if (await back.count() !== 1 || (await back.textContent()) !== up) throw new Error(`the way back reads ${await back.allTextContents()}, not ${up}`);
+    await back.click();
+  }
   // Closing settings brings the list back into the left panel.
   await page.locator(".studio-sidebar .studio-panel-context").first().waitFor({ timeout: 5000 });
   if (await page.locator("[data-studio-element-inspector]").count()) throw new Error("the part's settings stayed open");
@@ -413,29 +412,31 @@ await check("Style lists the shop top to bottom, and the Where-is-it map jumps t
 await check("a row in the page list is one button that opens the part's settings, with no doubled shortcuts", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const panel = page.locator(".studio-structure");
-  await panel.locator("summary", { hasText: "Header" }).click();
-  await panel.getByRole("button", { name: /^Header/ }).first().waitFor({ timeout: 15000 });
+  await panel.locator("summary", { hasText: "Footer" }).click();
+  await panel.getByRole("button", { name: /^Footer/ }).first().waitFor({ timeout: 15000 });
   if (await panel.getByRole("button", { name: /^(Words for|Style settings for) / }).count()) throw new Error("the list still has Words and Style buttons beside a part");
-  await panel.getByRole("button", { name: /^Header/ }).first().click();
+  await panel.getByRole("button", { name: /^Footer/ }).first().click();
   await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 5000 });
 });
 
 await check("a page part opens in the inspector with its words, and an edit shows in the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const panel = page.locator(".studio-structure");
-  await panel.locator("summary", { hasText: "Header" }).click();
-  await panel.getByRole("button", { name: /^Header/ }).first().click();
+  // A list part opens on its words; the header's Search has a word that shows on the page.
+  await page.locator(".studio-structure summary", { hasText: "Footer" }).click();
+  await page.locator(".studio-structure").getByRole("button", { name: /^Footer/ }).first().click();
   const inspector = page.locator("[data-studio-element-inspector]");
-  await inspector.waitFor({ timeout: 5000 });
   await inspector.locator("[data-element-group=words]").waitFor({ timeout: 5000 });
   await openMore(page, "style");
+  await settingsBack(page).click();
+  await page.locator("[data-studio-header-open]").click();
+  await page.locator("[data-piece-row=search] .studio-tree-label").click();
   const fields = inspector.locator(".studio-copy-field input");
   let edited = null;
   for (let i = 0; i < await fields.count(); i++) {
     const value = await fields.nth(i).inputValue();
-    if (value.length >= 3 && !value.includes("{")) { edited = { i, value }; break; }
+    if (value.length >= 3 && !value.includes("{") && await page.frameLocator("iframe").first().locator("header").getByText(value, { exact: true }).count()) { edited = { i, value }; break; }
   }
-  if (!edited) throw new Error("no plain word to edit in the Header words");
+  if (!edited) throw new Error("no plain word to edit in the Search words");
   await fields.nth(edited.i).fill(edited.value + " Zq");
   const frame = page.frameLocator("iframe").first();
   await frame.getByText(edited.value + " Zq").first().waitFor({ state: "attached", timeout: 8000 });
@@ -1184,10 +1185,8 @@ await check("the wishlist page shows the one shop header and footer, listed in P
   await frame.locator("footer[data-studio-label='Footer']").waitFor({ state: "attached", timeout: 5000 });
   // The wishlist's own title bar sits under the shop header as a plain row, not a second <header>.
   if (await frame.locator("header [data-store-region=wishlistHeader], header[data-store-region=wishlistHeader]").count()) throw new Error("the wishlist bar is still a header");
-  const panel = page.locator(".studio-structure");
-  await panel.locator("summary", { hasText: "Header" }).click();
-  await panel.getByRole("button", { name: "Parts inside Header" }).first().click({ timeout: 15000 });
-  await panel.getByRole("button", { name: /^Logo/ }).first().waitFor({ timeout: 15000 });
+  await page.locator("[data-studio-header-open]").click();
+  await page.locator("[data-piece-row=logo]").waitFor({ timeout: 15000 });
 }, "#designer?t=wishlistPage");
 
 await check("a Newsletter in the Pop-up group opens as a pop-up in the preview and saves to overlaySections", desktop, async page => {
@@ -1222,19 +1221,105 @@ await check("two announcement messages take turns in the preview", desktop, asyn
   await bar.getByText("Second message").first().waitFor({ timeout: 10000 });
 });
 
-await check("a header link with sub-links can become a mega menu with a featured card", desktop, async page => {
-  await expectText(page, "Preview connected", 30000);
-  await openView(page, "Pages", "Menus");
-  const links = page.locator("[data-studio-panel='menus:links']");
-  await links.getByRole("button", { name: "Add link" }).click();
-  await links.getByRole("button", { name: "+ Add sub-link" }).last().click();
-  await links.getByLabel("Show sub-links as a mega menu (columns)").last().check();
-  await links.getByLabel("Featured card title").last().fill("New this month");
+/** Page › Header and menu, then one of its rows (or straight to the pieces). */
+async function openHeaderPanel(page, piece = "") {
+  await page.locator("[data-studio-header-open]").click();
+  await page.locator("[data-header-layout-choice]").first().waitFor({ timeout: 10000 });
+  if (piece) await page.locator(`[data-piece-row=${piece}] .studio-tree-label`).click();
+}
+const savedDraft = async page => {
   await page.getByRole("button", { name: "Save draft" }).click();
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
-  const save = (await calls(page)).find(c => c.method === "saveDesign");
-  const item = save.args[0].design.menus?.header?.at(-1);
-  if (!item?.mega || item.featuredTitle !== "New this month") throw new Error(`mega menu not saved: ${JSON.stringify(item)}`);
+  return (await calls(page)).filter(c => c.method === "saveDesign").pop().args[0].design;
+};
+
+await check("Header and menu: each of the six layouts redraws the header and keeps the same links", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page);
+  const preview = page.frames().find(f => /preview=true/.test(f.url()));
+  const linksOf = () => preview.evaluate(() => [...document.querySelectorAll("header [data-studio-label='Category bar'] a, header [data-studio-label='Category bar'] > button, header [data-studio-label='Category bar'] [aria-haspopup]")].filter(e => !e.closest("[data-hdr-fixed]")).map(e => e.textContent.trim().toLowerCase()).filter(t => t && t !== "search").join("|"));
+  let links = "";
+  for (const [tile, layout] of [["bar", "modern"], ["middle", "split"], ["rows", "centered"], ["name", "classic"], ["side", "rail"], ["button", "minimal"]]) {
+    await page.locator(`[data-header-layout-choice=${tile}]`).click();
+    await preview.waitForFunction(l => document.querySelector("[data-fm-header]")?.dataset.hdrLayout === l, layout, { timeout: 10000 });
+    await page.locator(`[data-header-layout-choice=${tile}][aria-pressed=true]`).waitFor({ timeout: 5000 });
+    if (tile === "button") continue; // its links sit behind the Menu button
+    await page.waitForTimeout(400);
+    const now = await linksOf();
+    if (tile === "bar") links = now; else if (now !== links) throw new Error(`${tile} draws "${now}", One bar drew "${links}"`);
+  }
+  if (!links) throw new Error("no links in the header");
+});
+
+await check("Header and menu: search shows as a word, an icon or a box, hides from its eye, and a piece can be added and taken out", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page);
+  const frame = page.frameLocator("iframe").first();
+  await page.locator("[data-header-layout-choice=bar]").click();
+  await page.locator("[data-piece-row=search] .studio-tree-label").click();
+  await page.locator("[data-studio-pills=search] [data-pill=box]").click();
+  await frame.locator("header .fm-hdr-searchbox").first().waitFor({ timeout: 10000 });
+  await page.locator("[data-studio-pills=search] [data-pill=word]").click();
+  await frame.locator("header [data-studio-copy=navSearch]").first().waitFor({ timeout: 10000 });
+  await settingsBack(page).click();
+  await page.getByRole("button", { name: "Hide Search" }).click();
+  await frame.locator("header [data-studio-label='Header search']").first().waitFor({ state: "detached", timeout: 10000 });
+  await page.getByRole("button", { name: "Add a piece" }).click();
+  await page.locator("[data-add-piece=button]").click();
+  await frame.locator("[data-header-button]").waitFor({ timeout: 10000 });
+  await settingsBack(page).click();
+  await page.getByRole("button", { name: "Take out Button" }).click();
+  await frame.locator("[data-header-button]").waitFor({ state: "detached", timeout: 10000 });
+});
+
+await check("Header and menu: clicking the bag in the header opens the bag's own settings, one step from the header", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await page.frameLocator("iframe").first().locator("header [data-studio-label='Header bag']").first().click();
+  await page.locator("[data-studio-element-inspector] h2", { hasText: /^Bag$/ }).waitFor({ timeout: 8000 });
+  await settingsBack(page).click();
+  await page.locator("[data-header-layout-choice]").first().waitFor({ timeout: 5000 });
+});
+
+await check("Header and menu: a menu link is renamed, moved with the keyboard, taken out and put back, and it saves", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page, "links");
+  const frame = page.frameLocator("iframe").first();
+  const rows = () => page.locator("[data-studio-panel='menus:header-links'] [data-depth='0'] .studio-tree-label strong").allInnerTexts();
+  const about = page.locator("[data-menu-link^='page:']", { hasText: "About" }).first();
+  await about.locator(".studio-tree-label").click();
+  await page.locator("[data-menu-word]").fill("Our story");
+  await frame.locator("header").getByText(/our story/i).first().waitFor({ state: "attached", timeout: 10000 });
+  await settingsBack(page).click();
+  const before = await rows();
+  const at = before.indexOf("Our story");
+  if (at < 1) throw new Error(`the list reads ${before.join(", ")}`);
+  await page.getByRole("button", { name: "Move Our story" }).focus();
+  await page.keyboard.press("Space"); await page.waitForTimeout(250);
+  await page.keyboard.press("ArrowUp"); await page.waitForTimeout(250);
+  await page.keyboard.press("Space"); await page.waitForTimeout(400);
+  if ((await rows()).indexOf("Our story") >= at) throw new Error(`the link did not move: ${(await rows()).join(", ")}`);
+  await page.locator("[data-menu-link^='page:']", { hasText: "Our story" }).first().locator(".studio-tree-label").click();
+  await page.getByRole("button", { name: "Take it out of the menu" }).click();
+  if ((await rows()).includes("Our story")) throw new Error("the link is still in the list");
+  await page.getByRole("button", { name: "Add a link" }).click();
+  await page.locator("[data-add-piece^='page:']", { hasText: /About|Our story/ }).click();
+  await settingsBack(page).click();
+  const design = await savedDraft(page);
+  if (design.navOneList !== true || !design.navOrder?.includes("shop") && design.storefront?.navShopLink !== "off" && !design.navOrder?.length) throw new Error(`the menu's list was not saved: ${JSON.stringify([design.navOneList, design.navOrder])}`);
+  if (!Object.values(design.navLinkOverrides || {}).some(o => o.label === "Our story" && !o.hidden)) throw new Error(`the new word was not saved: ${JSON.stringify(design.navLinkOverrides)}`);
+});
+
+await check("a header link with links under it can open as wide columns with a picture card", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await openHeaderPanel(page, "links");
+  await page.getByRole("button", { name: "Add a link", exact: true }).click();
+  await page.locator("[data-add-piece=own]").click();
+  await page.getByRole("button", { name: "Add a link under it" }).click();
+  await settingsBack(page).click();
+  await page.locator("[data-studio-pills=mega] [data-pill=columns]").click();
+  await page.getByLabel("Words on the picture").fill("New this month");
+  const item = (await savedDraft(page)).menus?.header?.at(-1);
+  if (!item?.mega || item.featuredTitle !== "New this month" || item.children?.length !== 1) throw new Error(`mega menu not saved: ${JSON.stringify(item)}`);
 });
 
 await check("Add section tries a section on the page while pointing at it, and adds it on click", desktop, async page => {
@@ -2349,15 +2434,12 @@ await check("full width and the shop filter bar: off until switched on, then the
   await preview().waitForFunction(() => { const h = document.querySelector(".fm-catalog-heading"); return !!h && getComputedStyle(h).textTransform === "none"; }, null, { timeout: 10000 });
 });
 
-await check("the default shop header follows the Header menu, link colour, sticker pills and the category limit", desktop, async page => {
+await check("the default shop header follows the link colour, sticker pills and the category limit", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   const bar = frame.locator("header [data-studio-label='Category bar']");
   await bar.waitFor({ timeout: 15000 });
-  // Menus › Header menu: a new link shows in the Reference header (it used to show only in Modern).
   await openView(page, "Pages", "Menus");
-  await page.locator("[data-studio-panel='menus:links']").getByRole("button", { name: "Add link" }).click();
-  await bar.locator("nav a").first().waitFor({ timeout: 10000 });
   // Shop categories says how many the Reference header shows.
   await page.locator("[data-reference-limit='1']").waitFor({ timeout: 5000 });
   const before = await bar.locator(":scope > button, :scope > a").count();
@@ -2667,7 +2749,7 @@ async function checkPartButtons(page, part = 0, parts = 1) {
       await landed(`${label} › ${name}`);
     }
   }
-  if (rows < 5 || clicked < 20 / parts) throw new Error(`Page listed only ${rows} parts (${clicked} buttons tried)`);
+  if (rows < 5 || clicked < 12 / parts) throw new Error(`Page listed only ${rows} parts (${clicked} buttons tried)`);
   console.log(`  checked ${clicked} buttons on ${Math.ceil((rows - part) / parts)} of ${rows} parts`);
   if (dead.length) throw new Error(`buttons that open nothing: ${dead.join(" · ")}`);
 }
@@ -2770,13 +2852,10 @@ await check("in night mode Publish and the chosen preview size can be read", des
 }, "?night=1");
 
 // Navigation at night: the chosen menu tab had light words on a pale tint, and Shop categories stayed a day-coloured panel.
-await check("in night mode Navigation's chosen menu tab can be read and Shop categories is a night panel", desktop, async page => {
+await check("in night mode Shop categories is a night panel", desktop, async page => {
   const bad = await page.evaluate(() => {
     const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const out = [];
-    const tab = [...document.querySelectorAll('[role="tab"][aria-selected="true"]')].find(el => /menu$/.test(el.textContent.trim()));
-    if (!tab) out.push("no chosen menu tab");
-    else { const s = getComputedStyle(tab), a = lum(s.color), b = lum(s.backgroundColor); const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); const alpha = Number((s.backgroundColor.match(/[\d.]+/g) || [])[3] ?? 1); if (ratio < 4.5 || alpha < 0.5) out.push(`chosen menu tab contrast ${ratio.toFixed(1)}, fill ${alpha}`); }
     const panel = document.querySelector(".studio-categories");
     let el = panel; while (el && getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)") el = el.parentElement;
     if (!panel || lum(getComputedStyle(el).backgroundColor) > 0.2) out.push("Shop categories is a light panel at night");

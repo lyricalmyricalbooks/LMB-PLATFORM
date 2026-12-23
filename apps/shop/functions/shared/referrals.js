@@ -3,10 +3,15 @@
 // Referral & Instant Store Credit rules shared between storefront and Cloud Functions.
 // Pure: no Firebase, no DOM, no network.
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.SHARER_REWARD_CENTS = exports.FRIEND_REWARDS = void 0;
 exports.referralCodeFor = referralCodeFor;
 exports.validateReferralClaim = validateReferralClaim;
 exports.storeCreditReturnOffer = storeCreditReturnOffer;
 exports.applyStoreCredit = applyStoreCredit;
+exports.referralProgram = referralProgram;
+exports.referralOffer = referralOffer;
+exports.cleanReferralCode = cleanReferralCode;
+exports.referralRewardEarned = referralRewardEarned;
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 unambiguous Crockford-style chars
 /** Deterministic 6-character referral code prefixed with REF- from email or UID + optional salt. */
 function referralCodeFor(emailOrUid, salt = "") {
@@ -66,4 +71,34 @@ function applyStoreCredit(input) {
         remainingOrderCents: total - appliedCents,
         remainingCreditCents: balance - appliedCents,
     };
+}
+/** What a shop can give the friend, and the sharer (Marketing › Tell a friend). */
+exports.FRIEND_REWARDS = ["percent5", "percent10", "percent15", "freeship"];
+exports.SHARER_REWARD_CENTS = [300, 500, 1000];
+/** The shop's saved choices, with anything unknown replaced by the usual ones (10% off, $5). Off unless switched on. */
+function referralProgram(saved) {
+    const friendReward = exports.FRIEND_REWARDS.find((r) => r === saved?.friendReward) || "percent10";
+    const rewardCents = exports.SHARER_REWARD_CENTS.find((c) => c === Number(saved?.referrerCreditCents)) || 500;
+    return { on: saved?.on === true, friendReward, rewardCents };
+}
+/** The friend's saving as an automatic offer, so it is priced by the same rules as the shop's own offers. */
+function referralOffer(program) {
+    const free = program.friendReward === "freeship";
+    return {
+        id: "referral",
+        method: "automatic",
+        type: free ? "freeship" : "percentage",
+        value: free ? null : Number(program.friendReward.replace("percent", "")),
+        title: "From a friend",
+    };
+}
+const CODE_RE = /^REF-[23456789A-HJ-NP-Z]{6}$/;
+/** A link's `ref` as a referral code, or "" when it isn't one. */
+function cleanReferralCode(value) {
+    const code = String(value || "").trim().toUpperCase();
+    return CODE_RE.test(code) ? code : "";
+}
+/** The friend's goods must come to at least twice the sharer's reward, so a tiny order can't be used to mint credit. */
+function referralRewardEarned(goodsCents, rewardCents) {
+    return Math.round(Number(goodsCents) || 0) >= rewardCents * 2;
 }

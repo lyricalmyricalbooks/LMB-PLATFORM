@@ -1,0 +1,291 @@
+// "Header and menu" as one part of the website (option A of the header designs, 22 December 2026): six layouts, the
+// pieces in it, and the menu links as one list. Pure: what the panel shows and what each choice writes. The panel itself
+// is StudioHeaderPart.tsx; the storefront side is headerPieces.ts, headerLayout.ts and navItems.ts (features/site).
+import { accountsEnabled } from "../../features/site/customerAccounts";
+import { layerDesign, writeDesignValue } from "../../features/site/designModel";
+import { headerSearchLook, storefrontCategories, type HeaderSearchLook } from "../../features/site/headerPieces";
+import { headerLayout, type HeaderLayout } from "../../features/site/headerLayout";
+import { catName, childCategories, headerNav, menuKey, oneListItems, pageKey, referenceNavCategories, shopLinkMode, splitNavigation, type NavItem, type NavLinkOverride } from "../../features/site/navItems";
+import { resolveLogoPosition } from "../../features/site/selectors";
+import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
+
+type Writes = Record<string, any>;
+const all = (design: any, writes: Writes) => Object.entries(writes).reduce((d, [key, value]) => writeDesignValue(d, key, value, "all"), design);
+
+/** The header is the shop pages' own on every page, so the panel reads the same layers the storefront does. */
+export const headerLook = (design: any): any => layerDesign(design, design?.storefront);
+
+// ── Layouts ──────────────────────────────────────────────────────────────────────────────────────
+export const HEADER_TILES = [
+  { id: "bar", label: "One bar" }, { id: "middle", label: "Logo in the middle" }, { id: "rows", label: "Two rows" },
+  { id: "name", label: "Big name" }, { id: "button", label: "Menu button" }, { id: "side", label: "Side menu" },
+] as const;
+export type HeaderTile = (typeof HEADER_TILES)[number]["id"];
+const TILE_OF: Record<HeaderLayout, HeaderTile> = { modern: "bar", shelf: "bar", split: "middle", centered: "rows", market: "rows", classic: "name", minimal: "button", rail: "side" };
+const LAYOUT_OF: Record<HeaderTile, HeaderLayout> = { bar: "modern", middle: "split", rows: "centered", name: "classic", button: "minimal", side: "rail" };
+
+const logoSide = (design: any) => resolveLogoPosition(design?.storefront, [design?.heroPage, design]);
+export function headerTile(design: any): HeaderTile {
+  const layout = headerLayout(headerLook(design));
+  if (layout === "modern" && headerLook(design).navPlacement === "below") return "rows";
+  return layout === "modern" && logoSide(design) === "center" ? "middle" : TILE_OF[layout];
+}
+/** Where the logo and links go in each layout, as its drawing shows; whatever already fits stays as it was. */
+function placed(design: any, tile: HeaderTile): Record<string, any> {
+  const look = headerLook(design), side = logoSide(design);
+  return {
+    ...(tile === "bar" && side === "center" ? { logoPosition: "left" } : {}),
+    ...((tile === "name" || tile === "button") && side !== "center" ? { logoPosition: "center" } : {}),
+    ...(tile === "bar" && look.navPlacement === "below" ? { navPlacement: "auto" } : {}),
+    ...(tile === "middle" && look.navAroundLogo === true ? { navAroundLogo: false } : {}),
+  };
+}
+
+/** The bar above the header shows unless switched off; the big-name header starts without one (StoreHeader.tsx). */
+export const announcementOn = (design: any): boolean => { const look = headerLook(design); return look.showAnnouncement ?? headerLayout(look) !== "classic"; };
+
+/** Another layout with the same pieces: what a layout would switch by itself (the announcement, how search shows) stays as it was. */
+export function pickHeaderTile(from: any, tile: HeaderTile, pages: any[]): any {
+  if (headerTile(from) === tile) return from;
+  // The big-name header had its own way of picking links: moving to or from it keeps the menu as it is now.
+  const design = tile === "name" || headerTile(from) === "name" ? arrangedNav(from, pages) : from;
+  const search = headerSearchLook(headerLook(design)), bar = announcementOn(design);
+  let next = all(design, { headerLayout: LAYOUT_OF[tile], ...placed(design, tile) });
+  if (headerSearchLook(headerLook(next)) !== search) next = all(next, { headerSearch: search });
+  if (announcementOn(next) !== bar) next = all(next, { showAnnouncement: bar });
+  return next;
+}
+
+// ── Pieces ───────────────────────────────────────────────────────────────────────────────────────
+export type HeaderPieceId = "announcement" | "logo" | "links" | "search" | "bag" | "button" | "bookings" | "events" | "classes" | "support" | "account" | "saved" | "currency" | "theme" | "social";
+export type HeaderPieceRow = { id: HeaderPieceId; name: string; value: string; hidden: boolean; eye: boolean; /** Added from "Add a piece", so it can be taken out again. */ optional?: boolean };
+
+export const PIECE_NAMES: Record<HeaderPieceId, string> = {
+  announcement: "Announcement", logo: "Logo", links: "Menu links", search: "Search", bag: "Bag", button: "Button", bookings: "Book a time", events: "Events",
+  classes: "Classes", support: "Support", account: "Account", saved: "Saved items", currency: "Currency", theme: "Light and dark", social: "Social icons",
+};
+/** The switch behind each piece: `on` is the value that shows it. */
+const SWITCH: Partial<Record<HeaderPieceId, { key: string; on: any; off: any }>> = {
+  announcement: { key: "showAnnouncement", on: true, off: false }, links: { key: "hideMenuLinks", on: undefined, off: true },
+  search: { key: "hideHeaderSearch", on: false, off: true }, bag: { key: "hideCartButton", on: false, off: true },
+  button: { key: "showHeaderButton", on: true, off: undefined }, bookings: { key: "hideHeaderBookings", on: false, off: true }, events: { key: "hideHeaderEvents", on: false, off: true },
+  classes: { key: "hideHeaderClasses", on: false, off: true }, support: { key: "hideHeaderSupport", on: false, off: true },
+  account: { key: "hideHeaderAccount", on: false, off: true }, saved: { key: "hideHeaderWishlist", on: false, off: true },
+  currency: { key: "hideCurrencySelector", on: false, off: true }, theme: { key: "hideThemeToggle", on: false, off: true }, social: { key: "showSocialInHeader", on: true, off: undefined },
+};
+const LIVE: Partial<Record<HeaderPieceId, string>> = { bookings: "bookingsLive", events: "eventsLive", classes: "classesLive", support: "givingLive" };
+const live = (id: HeaderPieceId, settings: any) => settings?.[LIVE[id]!] === true;
+
+export function pieceShown(design: any, settings: any, id: HeaderPieceId): boolean {
+  const look = headerLook(design);
+  if (id === "announcement") return announcementOn(design);
+  if (id === "account" && !accountsEnabled(design)) return false;
+  if (LIVE[id] && !live(id, settings)) return false;
+  const s = SWITCH[id];
+  if (!s) return true;
+  return s.on === true ? look[s.key] === true : look[s.key] !== true;
+}
+
+export function togglePiece(design: any, id: HeaderPieceId, show: boolean): any {
+  const s = SWITCH[id];
+  if (!s) return design;
+  let next = all(design, { [s.key]: show ? s.on : s.off });
+  if (id === "account" && show && !accountsEnabled(next)) next = all(next, { customerAccounts: true });
+  return next;
+}
+
+const OPTIONAL: HeaderPieceId[] = ["button", "bookings", "events", "classes", "support", "account", "saved", "currency", "theme", "social"];
+const clip = (text: string) => text.replace(/\s+/g, " ").trim();
+const SEARCH_WORDS: Record<HeaderSearchLook, string> = { word: "Word", icon: "Icon", box: "Box" };
+
+/** What is in the header now, in the order it is listed: the everyday five, then whatever the owner added. */
+export function headerPieces(design: any, settings: any, links: number): HeaderPieceRow[] {
+  const look = headerLook(design);
+  const message = (Array.isArray(look.announcements) ? look.announcements : []).map((m: any) => m?.text).find(Boolean) || look.announcementText || settings?.announcements?.[0]?.message || "";
+  const row = (id: HeaderPieceId, value: string, eye = true): HeaderPieceRow => { const hidden = !pieceShown(design, settings, id); return { id, name: PIECE_NAMES[id], value: hidden ? "Hidden" : value, hidden, eye }; };
+  return [
+    row("announcement", clip(String(message)) || "No words yet"), row("logo", look.logoUrl ? "Picture" : "Your name", false),
+    row("links", `${links} link${links === 1 ? "" : "s"}`), row("search", SEARCH_WORDS[headerSearchLook(look)]),
+    row("bag", headerLayout(look) === "classic" ? "With the total" : look.headerActionsAsWords === true ? "Word" : "Button", false),
+    ...OPTIONAL.filter(id => pieceShown(design, settings, id)).map(id => ({ ...row(id, ""), eye: false, optional: true })),
+  ];
+}
+
+/** The pieces "Add a piece" offers: the ones that aren't in the header. Ways to sell the shop doesn't use stay out, except Book a time. */
+export const addablePieces = (design: any, settings: any): HeaderPieceId[] =>
+  OPTIONAL.filter(id => !pieceShown(design, settings, id) && (!LIVE[id] || id === "bookings" || live(id, settings)));
+
+/** Search as a word, an icon or a box; the bag as a word or a button. Each leaves the other as it is. */
+export const setSearchLook = (design: any, look: HeaderSearchLook) => all(design, { headerSearch: look });
+export function setBagLook(design: any, words: boolean): any {
+  const search = headerSearchLook(headerLook(design));
+  const next = all(design, { headerActionsAsWords: words });
+  return headerSearchLook(headerLook(next)) === search ? next : all(next, { headerSearch: search });
+}
+
+// ── Menu links ───────────────────────────────────────────────────────────────────────────────────
+const cats = (design: any): any[] => storefrontCategories(design?.categories).map((c, i) => (typeof c === "string" ? { id: `cat-${i}`, name: c, description: "", showInNav: true } : c));
+export const withoutKey = (o: any, key: string) => { const { [key]: _gone, ...rest } = o || {}; return rest; };
+const tidy = (o: Record<string, NavLinkOverride>) => { const kept = Object.entries(o).filter(([, v]) => v && (v.label || v.hidden)); return kept.length ? Object.fromEntries(kept) : undefined; };
+
+/**
+ * The design with its menu as one list. Until the owner changes a link the header draws the automatic menu plus the old
+ * "Header menu" beside it; the first change writes down what is showing, in the order it shows, and hides the rest.
+ */
+export function arrangedNav(design: any, pages: any[]): any {
+  if (design?.navOneList === true) return design;
+  const look = headerLook(design), categories = cats(design);
+  const now = headerNav({ ...look, hideMenuLinks: undefined }, categories, pages, "", true);
+  const classic = headerLayout(look) === "classic";
+  const mode = shopLinkMode(look);
+  const everything = oneListItems({ ...look, navShopLink: "off", navLinkOverrides: undefined }, categories, pages, "", { drafts: true });
+  // The big-name header drew the categories first, in their own order, then the pages.
+  if (classic) {
+    const rank = (i: NavItem) => (i.kind === "category" ? categories.findIndex(c => `cat:${c.id}` === i.key) : categories.length + (i.kind === "own" ? 1 : 0));
+    everything.sort((a, b) => rank(a) - rank(b));
+  }
+  const shownCats = classic ? new Set(referenceNavCategories(categories, look).map((c: any) => `cat:${c.id}`)) : null;
+  const overrides: Record<string, NavLinkOverride> = {};
+  if (shownCats) for (const item of everything) if (item.kind === "category" && !shownCats.has(item.key)) overrides[item.key] = { hidden: true };
+  const next: any = {
+    ...design, navOneList: true, secondaryNavKeys: now.secondary.map(i => i.key),
+    navOrder: [...(mode === "off" || classic ? [] : ["shop"]), ...everything.filter(i => i.kind !== "own").map(i => i.key), ...everything.filter(i => i.kind === "own").map(i => i.key)],
+  };
+  if (Object.keys(overrides).length) next.navLinkOverrides = overrides;
+  // The big-name header never drew the Shop link, so it isn't part of what the owner sees.
+  return classic && mode !== "off" ? all(next, { navShopLink: "off" }) : next;
+}
+
+export type MenuRow = { key: string; label: string; kind: string; /** Its own small row under the header. */ small?: boolean; children: MenuRow[] };
+const ownKind = (item: MenuItem): string => {
+  const to = resolveHref(item);
+  if (to === "#" || (item.type !== "home" && !String(item.value || "").trim())) return "Nowhere yet";
+  if (/^https?:/i.test(to)) return "Another website";
+  if (/^(mailto:|tel:)/i.test(to)) return "Contact";
+  return to === "/" ? "Home page" : to.startsWith("/page/") ? "Page" : to === "/collections/all" || to.startsWith("/?") ? "Shop page" : to.startsWith("/collections/") ? "Category" : to.startsWith("/books/") || to.startsWith("/products/") ? "Product" : "Page";
+};
+const ownRow = (item: MenuItem): MenuRow => ({ key: menuKey(item), label: item.label, kind: ownKind(item), children: (item.children || []).map(ownRow) });
+
+/** The links the menu shows, as rows: what the panel lists before and after the first change. */
+export function menuRows(design: any, pages: any[], shopLabel: string): MenuRow[] {
+  const nav = arrangedNav(design, pages), look = headerLook(nav);
+  const items = oneListItems(look, cats(nav), pages, shopLabel, { drafts: true });
+  const small = new Set(splitNavigation(items, look).secondary.map(i => i.key));
+  const catRow = (c: any): MenuRow => ({ key: `cat:${c.id}`, label: c.navLabel || c.name, kind: "Category", children: [] });
+  return items.map((i: NavItem): MenuRow => i.kind === "own" ? ownRow(i.item)
+    : { key: i.key, label: i.label, kind: i.kind === "link" ? "Shop page" : i.kind === "page" ? (i.page?.status === "draft" ? "Draft page" : "Page") : "Category", small: small.has(i.key) || undefined, children: i.kind === "page" ? [] : i.children.map(catRow) });
+}
+export const findRow = (rows: MenuRow[], key: string): MenuRow | undefined => { for (const r of rows) { const hit = r.key === key ? r : findRow(r.children, key); if (hit) return hit; } return undefined; };
+
+const mapOwn = (items: MenuItem[], key: string, fn: (item: MenuItem) => MenuItem | null): MenuItem[] => items.flatMap(item => {
+  if (menuKey(item) === key) { const next = fn(item); return next ? [next] : []; }
+  return [item.children ? { ...item, children: mapOwn(item.children, key, fn) } : item];
+});
+export const findOwn = (items: MenuItem[] | undefined, key: string): MenuItem | undefined => { for (const i of items || []) { const hit = menuKey(i) === key ? i : findOwn(i.children, key); if (hit) return hit; } return undefined; };
+const withMenu = (design: any, header: MenuItem[]) => ({ ...design, menus: { ...(design.menus || {}), header } });
+
+export function editOwnLink(design: any, pages: any[], key: string, patch: Partial<MenuItem>): any {
+  const d = arrangedNav(design, pages);
+  return withMenu(d, mapOwn(d.menus?.header || [], key, item => {
+    const next: any = { ...item, ...patch };
+    for (const k of ["featuredImage", "featuredTitle", "featuredLink", "mega"]) if (!next[k]) delete next[k];
+    return next;
+  }));
+}
+
+/** Another word for a page or a category in the menu (its own name stays); empty = its own name again. */
+export function nameLink(design: any, pages: any[], key: string, label: string): any {
+  const d = arrangedNav(design, pages);
+  return writeDesignValue(d, "navLinkOverrides", tidy({ ...(d.navLinkOverrides || {}), [key]: { ...(d.navLinkOverrides?.[key] || {}), label } }), "all");
+}
+const hide = (d: any, keys: string[], hidden: boolean) => writeDesignValue(d, "navLinkOverrides", tidy({
+  ...(d.navLinkOverrides || {}), ...Object.fromEntries(keys.map(k => [k, { ...(d.navLinkOverrides?.[k] || {}), hidden: hidden || undefined }])),
+}), "all");
+
+/** Takes a link out of the menu. A page or category stays where it is and can be put back with "Add a link". */
+export function removeLink(design: any, pages: any[], key: string): any {
+  const d = arrangedNav(design, pages);
+  if (key === "shop") return all(d, { navShopLink: "off" });
+  if (key.startsWith("menu:")) return { ...withMenu(d, mapOwn(d.menus?.header || [], key, () => null)), navOrder: (d.navOrder || []).filter((k: string) => k !== key) };
+  return hide(d, [key], true);
+}
+
+const reorderIn = <T,>(list: T[], id: (x: T) => string, order: string[]): T[] => {
+  const moved = order.map(k => list.find(x => id(x) === k)).filter(Boolean) as T[];
+  let n = 0;
+  return list.map(x => (order.includes(id(x)) ? moved[n++] : x));
+};
+/** Moves links among their neighbours: the whole bar (`parent` null), or the links under one of them. */
+export function reorderLinks(design: any, pages: any[], parent: string | null, order: string[]): any {
+  const d = arrangedNav(design, pages);
+  if (parent === null) return { ...d, navOrder: [...order, ...(d.navOrder || []).filter((k: string) => !order.includes(k))] };
+  if (parent.startsWith("menu:")) return withMenu(d, mapOwn(d.menus?.header || [], parent, item => ({ ...item, children: reorderIn(item.children || [], menuKey, order) })));
+  return { ...d, categories: reorderIn(cats(d), (c: any) => `cat:${c.id}`, order) };
+}
+
+/** What sits under Shop: the categories, or nothing (they leave the menu; each can be put back on its own). */
+export function setUnderShop(design: any, pages: any[], categories: boolean): any {
+  const d = arrangedNav(design, pages);
+  const top = oneListItems({ ...headerLook(d), navShopLink: "off" }, cats(d), pages, "", { hidden: true, drafts: true }).filter(i => i.kind === "category").map(i => i.key);
+  return all(hide(d, top, !categories), { navShopLink: categories ? "menu" : "link" });
+}
+export const setSmallRow = (design: any, pages: any[], key: string, small: boolean): any => {
+  const d = arrangedNav(design, pages), keys = (d.secondaryNavKeys || []).filter((k: string) => k !== key);
+  return { ...d, secondaryNavKeys: small ? [...keys, key] : keys };
+};
+
+export type AddableLink = { key: string; label: string; kind: string; add: (design: any) => any; opens: string };
+/** What "Add a link" offers first: the shop page, and every page and category that isn't in the menu. */
+export function addableLinks(design: any, pages: any[], shopLabel: string): AddableLink[] {
+  const d = arrangedNav(design, pages), look = headerLook(d), categories = cats(d), over = d.navLinkOverrides || {};
+  const linked = new Set((function walk(items: MenuItem[]): string[] { return items.flatMap(i => [resolveHref(i), ...walk(i.children || [])]); })(d.menus?.header || []));
+  const own = (label: string, link: Partial<MenuItem>): Pick<AddableLink, "add" | "opens"> => {
+    const item = newMenuItem({ label, ...link });
+    return { opens: menuKey(item), add: x => addOwnLink(x, pages, null, item) };
+  };
+  const out: AddableLink[] = [];
+  if (shopLinkMode(look) === "off") out.push({ key: "shop", label: shopLabel, kind: "Shop page", opens: "shop", add: x => { const n = arrangedNav(x, pages); return all({ ...n, navOrder: ["shop", ...(n.navOrder || []).filter((k: string) => k !== "shop")] }, { navShopLink: "link" }); } });
+  for (const p of pages) {
+    const key = pageKey(p), to = `/page/${p.slug}`;
+    if (p.showInNav && over[key]?.hidden) out.push({ key, label: p.title || p.slug, kind: "Page", opens: key, add: x => hide(arrangedNav(x, pages), [key], false) });
+    else if (!p.showInNav && p.status === "published" && !linked.has(to)) out.push({ key, label: p.title || p.slug, kind: "Page", ...own(p.title || p.slug, { type: "page", value: p.slug }) });
+  }
+  for (const c of categories) {
+    const key = `cat:${c.id}`, name = catName(c), parent = categories.find((x: any) => x.id !== c.id && childCategories(x, categories).some((k: any) => k.id === c.id));
+    if (c.showInNav !== false && over[key]?.hidden) out.push({ key, label: name, kind: parent ? `Category, under ${catName(parent)}` : "Category", opens: key, add: x => hide(arrangedNav(x, pages), [key], false) });
+    else if (c.showInNav === false && !linked.has(resolveHref({ id: "", label: "", type: "collection", value: name }))) out.push({ key, label: name, kind: "Category", ...own(name, { type: "collection", value: name }) });
+  }
+  return out;
+}
+
+/** The owner's own link, at the end of the menu or under one of their links. */
+export function addOwnLink(design: any, pages: any[], parent: string | null, item: MenuItem = newMenuItem({ type: "url", value: "" })): any {
+  const d = arrangedNav(design, pages), header: MenuItem[] = d.menus?.header || [];
+  if (parent) return withMenu(d, mapOwn(header, parent, p => ({ ...p, children: [...(p.children || []), item] })));
+  return { ...withMenu(d, [...header, item]), navOrder: [...(d.navOrder || []), menuKey(item)] };
+}
+
+// ── Which part of the panel a click on the page opens ────────────────────────────────────────────
+/** "main", "add", "addLink", a piece, or "link:<key>". */
+export type HeaderView = string;
+const VIEW_OF: Record<string, HeaderView> = {
+  Header: "main", "Header icons & cart": "main", Logo: "logo", Masthead: "logo", "Category bar": "links", "Category drop-down": "links", "Header menu drop-down": "links",
+  "Publisher navigation": "links", "Mobile navigation": "links", "Search box": "search", "Header search": "search", "Header bag": "bag", "Header account": "account",
+  "Header saved items": "saved", "Announcement bar": "announcement", "Announcement close button": "announcement", "Header button": "button", "Header social icons": "social",
+};
+export const headerViewOf = (el: { label: string; view?: string } | null | undefined): HeaderView | null => (el ? el.view || VIEW_OF[el.label] || null : null);
+/** The labels a view's outline can sit on, best first. */
+export const LABELS_OF: Record<string, string[]> = {
+  main: ["Header"], add: ["Header"], announcement: ["Announcement bar"], logo: ["Logo", "Masthead"], links: ["Category bar", "Mobile navigation"], addLink: ["Category bar", "Mobile navigation"],
+  search: ["Search box", "Header search"], bag: ["Header bag"], button: ["Header button"], account: ["Header account"], saved: ["Header saved items"], social: ["Header social icons"],
+};
+/** Where the way back goes: a link to its list (or the link above it), everything else to the header itself. */
+export function parentView(view: HeaderView, rows: MenuRow[]): HeaderView | null {
+  if (view === "main") return null;
+  if (view === "addLink") return "links";
+  if (!view.startsWith("link:")) return "main";
+  const key = view.slice(5);
+  const above = (list: MenuRow[], over: MenuRow | null): MenuRow | null | undefined => { for (const r of list) { if (r.key === key) return over; const hit = above(r.children, r); if (hit !== undefined) return hit; } return undefined; };
+  const up = above(rows, null);
+  return up && up.key.startsWith("menu:") ? `link:${up.key}` : "links";
+}

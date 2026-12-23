@@ -9,6 +9,7 @@ import type { StarterKind } from "../studio/starterDesign";
 import { Colours, firstColour } from "../StarterCards";
 import { coloursOf, startersForKind, starterTheme, thumbUrl, type ShowAs } from "../websiteChoice";
 import { ShopWindow, StageFrame } from "./StageFrame";
+import { StageError } from "./StageParts";
 import { useOpenerShop } from "./openerShop";
 import { LATER_LABEL, WizardActions } from "./WizardActions";
 
@@ -141,9 +142,8 @@ export function LookStage({ publishes, settings, onDone, onRetrySettings, chosen
         {on && <Colours id={on} value={styleOf(on)} onPick={(s) => setStyles((was) => ({ ...was, [on]: s }))} choice={starters} label={`Colours of ${name}`} />}
         {!theme && <p className="rp-stage-note">No websites are offered right now. Your shop keeps its plain starting design, and you can choose one later on Online store.</p>}
         {failed && (
-          <div role="alert" data-testid="website-pick-failed" className="rp-stage-fields">
-            <p className="rp-stage-error">{failed.message}</p>
-            <div><SecondaryButton disabled={busy} onClick={failed.retry}>Try again</SecondaryButton></div>
+          <div data-testid="website-pick-failed">
+            <StageError action={<SecondaryButton disabled={busy} onClick={failed.retry}>Try again</SecondaryButton>}>{failed.message}</StageError>
           </div>
         )}
       </div>

@@ -4,13 +4,16 @@
 import { useMemo, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { ActionMenu, Drawer, DataTable, EmptyState, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge, type BadgeTone, type Column } from "../riso/components";
-import { MoreMenu, Toolbar } from "../riso/calm";
+import { ActionMenu, Drawer, EmptyState, PageActions, PrimaryButton, SearchField, SecondaryButton, StatusBadge } from "../riso/components";
+import { FilterTabs, ListCard, Photo } from "../riso/board";
+import { PlaceTag, SalesBoard } from "../SalesBoard";
+import { MoreMenu } from "../riso/calm";
+import { usePhotoFinder } from "../productPhotos";
 import { saveTable } from "../xlsxWriter";
 import { useShopWords } from "../shopWords";
 import { RecordsGate } from "./RecordsGate";
 import { RecordSaleDialog, SaveNoteLine, useStockroomSave, VoidSaleAction } from "./SaleWriter";
-import { buildSalesRows, filterSales, NO_FILTER, salesTotals, type SaleRow, type SalesFilter } from "./sales";
+import { buildSalesRows, filterSales, NO_FILTER, salesTotals, trendSales, type SaleRow, type SalesFilter } from "./sales";
 import type { StockroomRecords } from "./stockroomData";
 import "./stockroom.css";
 import "./sales.css";
@@ -23,11 +26,6 @@ function MoneyLines({ by }: { by: Record<string, number> }) {
   if (!sums.length) return <>—</>;
   return <span className="rp-sr-amounts" data-many={sums.length > 1 || undefined}>{sums.map(([code, n]) => <span key={code}>{fmt(n, code)}</span>)}</span>;
 }
-/** Channel chips take a tile colour each, as in the mockup: website mint, fairs lilac, stockists sky, the rest apricot. */
-const channelTone = (c: string): BadgeTone => {
-  const k = c.toLowerCase();
-  return k.includes("web") ? "success" : k.includes("fair") ? "primary" : k.includes("stockist") || k.includes("consign") ? "info" : "warning";
-};
 const csvCell = (v: unknown) => {
   let t = v == null ? "" : String(v);
   if (/^[=+\-@]/.test(t)) t = `'${t}`;
@@ -100,24 +98,23 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
 
   const filtered = filter.search.trim() || filter.channel || filter.bookId || filter.from || filter.to || filter.hideVoided;
   const clear = () => { setFilter(NO_FILTER); setLimit(PAGE); };
-  // The channel that sold the most copies in this view (voided sales left out).
-  const best = useMemo(() => {
+  const photoOf = usePhotoFinder();
+  const sold = useMemo(() => trendSales(rows), [rows]);
+  // The filters along the list count what each would show with the search and dates as they are.
+  const perChannel = useMemo(() => {
+    const open = filterSales(all, { ...filter, channel: "" }).rows;
     const by = new Map<string, number>();
-    rows.forEach((r) => { if (r.kind === "sale" && !r.voided) by.set(r.channel, (by.get(r.channel) || 0) + r.qty); });
-    return [...by.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "–";
-  }, [rows]);
+    open.forEach((r) => by.set(r.channel, (by.get(r.channel) || 0) + 1));
+    return { all: open.length, by };
+  }, [all, filter]);
+  const tabs = channels.slice().sort((a, b) => (perChannel.by.get(b) || 0) - (perChannel.by.get(a) || 0) || a.localeCompare(b));
+  // Four places fit beside the search; the rest are in a menu.
+  const moreTabs = tabs.length > 4 ? tabs.slice(3) : [];
   const download = () => {
     const head = ["Date", "Order", w("Book"), "Channel", w("Copies"), "Total", "Currency", "Voided"];
     const lines = rows.map((r) => [r.date, r.num || "", r.bookTitle, r.channel, r.qty, r.gift ? 0 : r.total ?? "", r.currency, r.voided ? "yes" : ""]);
     saveTable(`sales-${new Date().toISOString().slice(0, 10)}`, [head, ...lines].map((l) => l.map(csvCell).join(",")).join("\n"), "csv", "Sales");
   };
-  const columns: Column<SaleRow>[] = [
-    { key: "date", header: "Date", lead: true, render: (r) => <button type="button" className="rp-sr-open rp-sr-date" onClick={() => setOpen(r)} aria-label={`${label(r)}, ${fmtD(r.date)}`}>{fmtD(r.date)}</button> },
-    { key: "book", header: w("Book"), render: (r) => <>{r.bookTitle}{r.voided && <> <StatusBadge glyph={false} tone="danger">Voided</StatusBadge></>}{r.pendingArtist && <> <StatusBadge glyph={false} tone="warning">Pending</StatusBadge></>}</> },
-    { key: "channel", header: "Channel", render: (r) => r.kind === "consign" ? r.movement : <StatusBadge glyph={false} tone={channelTone(r.channel)}>{r.gift ? "Gift" : r.channel}</StatusBadge> },
-    { key: "qty", header: w("Copies"), numeric: true, render: (r) => `× ${r.qty}` },
-    { key: "total", header: "Total", numeric: true, render: (r) => <strong>{r.gift ? "Gift" : money(r.total, r.currency)}</strong> },
-  ];
   return (
     <div className="rp-sr">
       <PageActions>
@@ -126,46 +123,50 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
       </PageActions>
       <SaveNoteLine note={recording ? null : save.note} />
       {dialog}
-      <div className="rp-tiles">
-        <div className="rp-tile" data-tone="mint">
-          <span className="rp-tile-label">Money taken</span>
-          <span className="rp-tile-value"><MoneyLines by={totals.revenue} /></span>
-          <span className="rp-tile-sub">{totals.sales} sales{totals.voided ? ` · ${totals.voided} voided, not counted` : ""}</span>
-        </div>
-        <div className="rp-tile">
-          <span className="rp-tile-label">{w("Copies sold")}</span>
-          <span className="rp-tile-value">{totals.copies}</span>
-          {totals.gifts ? <span className="rp-tile-sub">Plus {totals.gifts} given away</span> : null}
-        </div>
-        <div className="rp-tile">
-          <span className="rp-tile-label">Best channel</span>
-          <span className="rp-tile-value">{best}</span>
-        </div>
-      </div>
-      {(all.length > PAGE || channels.length > 1) && (
-        <Toolbar>
-          {all.length > PAGE && <div className="rp-grow"><SearchField label="Search sales" placeholder={w("Order number, book, note or who entered it")} value={filter.search} onChange={(e) => set({ search: e.target.value })} /></div>}
-          {channels.length > 1 && (
-            <ActionMenu label="Channel" text={filter.channel || "All channels"} pressed={!!filter.channel}
-              actions={[{ id: "", label: "All channels" }, ...channels.map((c) => ({ id: c, label: c }))].map((c) => ({ label: c.label, checked: filter.channel === c.id, onSelect: () => set({ channel: c.id }) }))} />
-          )}
+      {all.length > 0 && (
+        <SalesBoard title={`Takings, ${(PERIODS.find((p) => p.id === period)?.label || "All time").toLowerCase()}`} aside={totals.sales === 1 ? "1 sale" : `${totals.sales.toLocaleString()} sales`}
+          taken={<MoneyLines by={totals.revenue} />} note={[totals.gifts ? `${totals.gifts} given away` : "", totals.voided ? `${totals.voided} voided, not counted` : ""].filter(Boolean).join(", ")}
+          sales={sold} today={isoDay(new Date())} from={filter.from} money={(n, code) => fmt(n, code)} photoOf={photoOf} />
+      )}
+      {all.length ? (
+        <ListCard label="Sales" head={<>
+          {channels.length > 1 && <FilterTabs<string> label="Where it sold" value={filter.channel} onChange={(channel) => set({ channel })}
+            tabs={[{ id: "", label: "All", count: perChannel.all }, ...tabs.map((c) => ({ id: c, label: c, count: perChannel.by.get(c) || 0, narrow: moreTabs.includes(c) }))]} />}
+          {all.length > PAGE && <SearchField label="Search sales" placeholder={w("Order, book or note")} value={filter.search} onChange={(e) => set({ search: e.target.value })} />}
+          {moreTabs.length > 0 && <span className="rp-wide-only"><ActionMenu label="More places" text={moreTabs.includes(filter.channel) ? filter.channel : "More places"} pressed={moreTabs.includes(filter.channel)}
+            actions={moreTabs.map((c) => ({ label: c, hint: String(perChannel.by.get(c) || 0), checked: filter.channel === c, onSelect: () => set({ channel: c }) }))} /></span>}
           <ActionMenu label="When" text={PERIODS.find((p) => p.id === period)?.label ?? "All time"} pressed={period !== "all"}
             actions={PERIODS.map((p) => ({ label: p.label, checked: period === p.id, onSelect: () => set(periodRange(p.id)) }))} />
-        </Toolbar>
-      )}
+        </>}>
       {rows.length ? (
         <>
-          <DataTable caption="Sales records" columns={columns} rows={rows.slice(0, limit)} rowKey={(r) => r.key} stackOnPhone onRowClick={setOpen}
-            rowProps={(r) => (r.voided ? { className: "rp-sr-voided" } : undefined)} />
+          <table className="rp-listtable rp-sr-table">
+            <caption className="rp-sr-only">Sales records</caption>
+            <thead className="rp-sr-only"><tr><th scope="col">Photo</th><th scope="col">{w("Book")}</th><th scope="col">Channel</th><th scope="col">{w("Copies")}</th><th scope="col">Total</th></tr></thead>
+            <tbody>
+              {rows.slice(0, limit).map((r) => (
+                <tr key={r.key} data-open="" className={r.voided ? "rp-sr-voided" : undefined} onClick={() => setOpen(r)}>
+                  <td className="rp-sr-photo"><Photo src={photoOf({ id: r.bookId, title: r.bookTitle })} name={r.bookTitle} size={48} /></td>
+                  <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); setOpen(r); }}>{r.bookTitle}<span className="rp-sr-only">, {label(r)}, {fmtD(r.date)}</span></button>
+                    <span className="rp-row-sub">{[r.kind === "consign" ? r.movement : r.num ? `Order ${r.num}` : "", fmtD(r.date)].filter(Boolean).join(", ")}{r.voided && <> <StatusBadge glyph={false} tone="danger">Voided</StatusBadge></>}{r.pendingArtist && <> <StatusBadge glyph={false} tone="warning">Pending</StatusBadge></>}</span></td>
+                  <td className="rp-wide"><PlaceTag channel={r.gift ? "Gift" : r.channel} /></td>
+                  <td className="rp-wide rp-sr-quiet">{r.kind === "consign" || r.gift || r.qty === 1 ? r.qty : `${r.qty} at ${money(r.unit, r.currency)}`}</td>
+                  <td className="rp-num">{r.kind === "consign" ? <span className="rp-sr-quiet">No sale</span> : r.gift ? "Gift" : money(r.total, r.currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           {rows.length > limit && (
             <p className="rp-sr-more"><SecondaryButton onClick={() => setLimit((n) => n + PAGE)}>Show {Math.min(PAGE, rows.length - limit)} more</SecondaryButton> <span>Showing {limit} of {rows.length}</span></p>
           )}
         </>
-      ) : !all.length ? (
-        <EmptyState inline icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here.")} action={recordButton || undefined} />
       ) : (
-        <EmptyState icon="🔍" title="No sales match" description={`${inScope ? `${inScope} in this view` : "Nothing in this view"}. ${described.active ? described.detail : ""}`}
+        <EmptyState inline icon="🔍" title="No sales match" description={`${inScope ? `${inScope} in this view` : "Nothing in this view"}. ${described.active ? described.detail : ""}`}
           action={filtered ? <SecondaryButton onClick={clear}>Show every sale</SecondaryButton> : undefined} />
+      )}
+        </ListCard>
+      ) : (
+        <EmptyState inline icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here.")} action={recordButton || undefined} />
       )}
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? label(open) : "Sale"} description={open ? `${open.bookTitle} · ${fmtD(open.date)}` : undefined}>

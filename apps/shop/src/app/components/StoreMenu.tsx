@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ChevronDown } from "lucide-react";
 import { resolveHref, isExternal, type MenuItem } from "../features/site/storeMenu";
@@ -52,11 +52,11 @@ function FeaturedLink({ href, className, style, children }: { href: string; clas
 
 /** Mega menu panel: child items become link-group columns (their own children are
  *  the group links), plus an optional featured image card on the right. */
-function MegaMenuPanel({ item, design }: { item: MenuItem; design?: any }) {
+function MegaMenuPanel({ item, design, left }: { item: MenuItem; design?: any; /** Where the panel starts beside its link; unset = lined up with the link's right end. */ left?: number }) {
   const groups = item.children || [];
   const linkStyle = panelLinkStyle(design);
   return (
-    <div className="absolute right-0 top-full pt-3 z-50">
+    <div className={`absolute ${left == null ? "right-0 " : ""}top-full pt-3 z-50`} style={left == null ? undefined : { left }}>
       <div {...PANEL_TARGET} style={headerMenuPanelStyle(design)} className="w-[min(760px,calc(100vw-3rem))] bg-black/95 backdrop-blur-2xl border border-white/10 rounded-3xl p-8 shadow-2xl">
         <div className="flex gap-10">
           <div
@@ -107,6 +107,30 @@ function MegaMenuPanel({ item, design }: { item: MenuItem; design?: any }) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A link of the header's one list whose sub-links open as columns: hover, click or keyboard; the panel stays on the screen. */
+export function MegaMenuItem({ item, design, linkStyle, className = "" }: { item: MenuItem; design?: any; linkStyle: CSSProperties; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const [left, setLeft] = useState(0);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const show = () => {
+    const at = wrap.current?.getBoundingClientRect();
+    const width = Math.min(760, window.innerWidth - 48);
+    if (at) setLeft(Math.max(24, Math.min(at.left, window.innerWidth - width - 24)) - at.left);
+    setOpen(true);
+  };
+  return (
+    <div ref={wrap} className="relative shrink-0" onMouseEnter={show} onMouseLeave={() => setOpen(false)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}
+      onKeyDown={(e) => { if (e.key === "Escape" && open) { setOpen(false); button.current?.focus(); } }}>
+      <button ref={button} type="button" aria-haspopup="true" aria-expanded={open} onClick={show} style={linkStyle} className={`inline-flex items-center gap-1.5 ${className}`}>
+        {item.label}<ChevronDown size="1.2em" strokeWidth={3} aria-hidden="true" />
+      </button>
+      {open && <MegaMenuPanel item={item} design={design} left={left} />}
     </div>
   );
 }

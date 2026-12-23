@@ -29,7 +29,7 @@ export const BUDGET = { buttons: 1, rows: 3, notes: 1, repeats: 0 };
 export const SLACK = { buttons: 0, rows: 1, notes: 0, repeats: 0 };
 export const PAGES = [
   "overview", "orders", "orders/o1", "sales", "messages", "catalog", "collections", "reviews", "customers", "bookings",
-  "takePayment", "discounts", "giftCards", "channels", "socialPosts", "searchCheck", "analytics", "design",
+  "takePayment", "discounts", "giftCards", "tellFriend", "channels", "socialPosts", "searchCheck", "analytics", "design",
   "events", "classes", "giving", "memberships", "rentals",
   "inventory", "reorder", "stockroom/dashboard", "stockroom/history", "stockroom/customers", "stockroom/consignment",
   "stockroom/invoices", "stockroom/quotes", "stockroom/bills", "stockroom/recurring", "stockroom/taxcenter",
@@ -51,15 +51,17 @@ export function measureTop() {
   const header = main.querySelector(".rp-page-header");
   const headerBottom = header ? top(header) + header.getBoundingClientRect().height : top(main);
   const lists = [...main.querySelectorAll("table, [role=table], [role=grid], [role=list], ul, ol, form, .rp-empty, .rp-card, .rp-section-card, .rp-fk-section, .rp-fk-card, .rp-settings-body, .rp-home-todo")]
-    .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, [role=tablist], [role=group], nav") && e.getBoundingClientRect().height > 100);
+    .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, [role=tablist], [role=group], nav, .rp-board") && e.getBoundingClientRect().height > 100);
   const listTop = lists.length ? Math.min(...lists.map(top)) : Infinity;
   const above = (el) => { const t = top(el); return t >= headerBottom - 1 && t < listTop; };
   // Title row: buttons beside the title, a menu trigger counts as free.
   const actions = header ? [...header.querySelectorAll(".rp-page-actions button, .rp-page-actions a")].filter(shown) : [];
   const buttons = actions.filter((b) => !b.closest(".rp-menu-wrap, .rp-menu") && !b.classList.contains("rp-page-help")).length;
   // Rows of controls between the title and the list (tab rows, tiles, pills, the toolbar), grouped by the line they sit on.
-  const controls = [...main.querySelectorAll("button, a.rp-btn, a.rp-page-tab, [role=tab], select, input:not([type=hidden]), textarea, .rp-tile, .bk-tile, .rp-metric")]
+  const controls = [...main.querySelectorAll("button, a.rp-btn, a.rp-page-tab, [role=tab], select, input:not([type=hidden]), textarea, .rp-tile, .bk-tile, .rp-metric, .rp-board")]
     .filter(shown).filter((e) => !e.closest(".rp-page-header, .rp-menu, table, [role=table], [role=grid]"))
+    // A board of tiles (riso/board.tsx) is one row, whatever its tiles hold.
+    .filter((e) => !e.parentElement?.closest(".rp-board"))
     // A side column of section links (Settings) sits beside the form, not above it.
     // On a laptop the Settings column is a .rp-page-tabs nav standing as a column: beside the page too, not a row above it.
     .filter((e) => !e.closest("nav:not(.rp-page-tabs), aside"))
@@ -70,7 +72,7 @@ export function measureTop() {
   // Sentences between the title and the list (a hint, a beta line, an explainer), not the words inside a control or tile.
   const NOTE = "p, .rp-hint, [role=status], [role=note], .rp-notice, .rp-banner";
   const notes = [...main.querySelectorAll(NOTE)]
-    .filter(shown).filter(above).filter((e) => !e.closest(".rp-page-header, button, [role=tab], label, .rp-menu, .rp-tile, .rp-tax-tile, .bk-tile, .rp-metric"))
+    .filter(shown).filter(above).filter((e) => !e.closest(".rp-page-header, button, [role=tab], label, .rp-menu, .rp-tile, .rp-tax-tile, .bk-tile, .rp-metric, .rp-board"))
     .filter((e) => !e.parentElement?.closest(NOTE))
     .filter((e) => (e.innerText || "").trim().split(/\s+/).length >= 4);
   // A count shown twice above the list: a tile and a pill or tab with the same name and the same number.
@@ -79,12 +81,12 @@ export function measureTop() {
     const m = text.match(/(^|\s|\()(\d[\d,]*)(\)|\s|$)/);
     return m ? { n: m[2], word: text.replace(m[0], " ").trim().split(" ")[0].toLowerCase() } : null;
   };
-  const tiles = [...main.querySelectorAll(".rp-tile, .bk-tile, .rp-metric")].filter(shown).filter(above).map((e) => {
-    const value = e.querySelector("strong, .rp-tile-value, .rp-metric-value");
-    const label = e.querySelector(".rp-tile-label, .rp-metric-label, span");
+  const tiles = [...main.querySelectorAll(".rp-tile, .bk-tile, .rp-metric, .rp-btile")].filter(shown).filter(above).map((e) => {
+    const value = e.querySelector("strong, .rp-tile-value, .rp-metric-value, .rp-btile-big");
+    const label = e.querySelector(".rp-tile-label, .rp-metric-label, .rp-btile h2, span");
     return value && label ? { n: (value.innerText || "").trim(), word: (label.innerText || "").trim().split(/\s+/)[0].toLowerCase() } : null;
   }).filter(Boolean);
-  const pills = [...main.querySelectorAll("[role=tab], .rp-tab, a.rp-page-tab, .rp-pill, .rp-chip")].filter(shown).filter(above).map(named).filter(Boolean);
+  const pills = [...main.querySelectorAll("[role=tab], .rp-tab, a.rp-page-tab, .rp-pill, .rp-chip, .rp-ftab")].filter(shown).filter(above).map(named).filter(Boolean);
   const repeats = pills.filter((p) => tiles.some((t) => t.n === p.n && t.word === p.word)).length;
   return { buttons, rows: lines.length, notes: notes.length, repeats };
 }

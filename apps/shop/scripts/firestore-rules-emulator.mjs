@@ -246,10 +246,15 @@ await check("normal guest order", assertSucceeds(setDoc(doc(anon, "orders/AB-1")
 // heaviest guest order must stay under the rules engine's 1000-expression limit, or every such order is refused.
 await check("fullest guest order ok", assertSucceeds(setDoc(doc(anon, "orders/AB-2"), { ...order({
   customer: { name: "Reader", email: "reader@example.com", phone: "555-0100", address: { name: "Sam Reader", street: "1 Main", unit: "2", city: "Toronto", state: "ON", zip: "M1M", country: "Canada" }, billingAddress: { state: "ON", country: "Canada" } },
-  orderNote: "Please gift wrap", giftCards: ["ABCD-1234"], appliedDiscount: { code: "WELCOME10", type: "percentage", value: 10 }, tipMinor: 300,
+  orderNote: "Please gift wrap", giftCards: ["ABCD-1234"], appliedDiscount: { code: "WELCOME10", type: "percentage", value: 10 }, tipMinor: 300, referralCode: "REF-ABC234",
 }), orderId: "AB-2" })));
 // a tip at checkout (Donations & tips): whole cents up to 1,000.00; priceOrder checks the rest
 await check("order with a tip ok", assertSucceeds(setDoc(doc(anon, "orders/AB-24"), { ...order({ tipMinor: 500 }), orderId: "AB-24" })));
+// Tell a friend (functions/tellFriend.js): a share code goes on the order; the list of codes is the server's alone.
+await check("oversized share code refused", assertFails(setDoc(doc(anon, "orders/AB-28"), { ...order({ referralCode: "x".repeat(50) }), orderId: "AB-28" })));
+await check("customer can't give themselves a referral reward", assertFails(setDoc(doc(anon, "orders/AB-29"), { ...order({ referralReward: { minor: 500 } }), orderId: "AB-29" })));
+await check("share codes closed", assertFails(getDoc(doc(anon, "referralCodes/REF-ABC234"))));
+await check("share codes can't be written", assertFails(setDoc(doc(user, "referralCodes/REF-ABC234"), { email: "reader@example.com" })));
 await check("negative tip refused", assertFails(setDoc(doc(anon, "orders/AB-25"), { ...order({ tipMinor: -500 }), orderId: "AB-25" })));
 await check("huge tip refused", assertFails(setDoc(doc(anon, "orders/AB-26"), { ...order({ tipMinor: 100001 }), orderId: "AB-26" })));
 await check("fractional tip refused", assertFails(setDoc(doc(anon, "orders/AB-27"), { ...order({ tipMinor: 1.5 }), orderId: "AB-27" })));
@@ -379,6 +384,10 @@ await check("anon can't read opt-outs", assertFails(getDoc(doc(anon, "marketing-
   await check("welcome with an unknown admin look refused", assertFails(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "press-zine", at: "now", adminLook: "neon" } }, { merge: true })));
   await check("Get started's look step records the welcome (firstRun)", assertSucceeds(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "catalogue", at: "now", firstRun: true } }, { merge: true })));
   await check("welcome with a firstRun that isn't yes/no refused", assertFails(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "catalogue", at: "now", firstRun: "yes" } }, { merge: true })));
+  await check("Get started's website step records its colour version", assertSucceeds(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "slow-season", style: "slow-season-terracotta", at: "now", firstRun: true } }, { merge: true })));
+  await check("welcome with a colour version that isn't words refused", assertFails(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "slow-season", style: 5, at: "now" } }, { merge: true })));
+  await check("welcome with a colour version over 80 characters refused", assertFails(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "slow-season", style: "x".repeat(81), at: "now" } }, { merge: true })));
+  await check("this shop's owner can't record a website for another shop", assertFails(setDoc(doc(signedIn("admin", { email: "owner@example.com", email_verified: true }, { shop: "s2" }), "firstWeek/start"), { welcome: { theme: "slow-season", style: "slow-season-terracotta", at: "now" } }, { merge: true })));
   await check("welcome with an extra key refused", assertFails(setDoc(doc(admin, "firstWeek/start"), { welcome: { theme: "x", at: "now", junk: 1 } }, { merge: true })));
   await check("admin changes what the shop sells", assertSucceeds(setDoc(doc(admin, "firstWeek/start"), { sells: "mixed" }, { merge: true })));
   await check("admin changes the kinds of things the shop sells", assertSucceeds(setDoc(doc(admin, "firstWeek/start"), { productGroups: ["home", "beauty"] }, { merge: true })));

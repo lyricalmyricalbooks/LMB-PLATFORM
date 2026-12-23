@@ -38,6 +38,8 @@ type Props = {
   moreGroups?: MoreGroup[];
   /** A piece inside a part: its way back shows on phones too, beside the close button. */
   inside?: boolean;
+  /** The part is one and the same on every page (the header), so there is no "this page only". */
+  everyPage?: boolean;
 };
 
 /** The groups under More choices, in plain words. */
@@ -63,6 +65,11 @@ export function StudioElementInspector(p: Props) {
   useEffect(() => { setGroup(null); setMore(false); setSearch(""); }, [p.element.key]);
   const [overlay, setOverlay] = useState(() => !!window.matchMedia?.("(max-width: 767px)").matches);
   const ref = useRef<HTMLElement>(null);
+  // The next thing opens from its top, also where the panel is a sheet that scrolls as a whole (phones).
+  useEffect(() => {
+    const box = ref.current;
+    for (const el of [box, box?.querySelector(".studio-inspector-body"), box?.parentElement]) if (el) el.scrollTop = 0;
+  }, [p.element.key]);
   useEffect(() => {
     const media = window.matchMedia?.("(max-width: 767px)");
     if (!media) return;
@@ -114,7 +121,7 @@ export function StudioElementInspector(p: Props) {
       {none && <p className="studio-empty">No settings match “{search}”.</p>}
       <MoreChoices label={p.element.label || "this part"} groups={[
         ...rest.filter(id => id === "words" || settings(id).length > 0).map(id => ({ id, ...GROUP_WORDS[id], render: () => body(id) })), ...(p.moreGroups || [])]}
-        top={first === "words" || p.lead !== undefined && rest.some(id => id !== "words") ? scope : undefined} open={more} onOpen={on => { setMore(on); if (!on) setGroup(null); }} group={group} onGroup={setGroup} />
+        top={first === "words" || !p.everyPage && p.lead !== undefined && rest.some(id => id !== "words") ? scope : undefined} open={more} onOpen={on => { setMore(on); if (!on) setGroup(null); }} group={group} onGroup={setGroup} />
       {p.lead === undefined && <div className="studio-element-links">
         {/* A whole-page part spans several categories (colours, fonts, spacing): one button each, so "Space between sections" opens Layout & spacing. */}
         {p.tabs.styleGroups.length > 1 && !p.element.region

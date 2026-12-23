@@ -339,7 +339,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['customer', 'cartId', 'customerId', 'referralSource', 'acquisition', 'orderNote',
             'addressVerified', 'addressError', 'items', 'subtotal', 'discount', 'shipping', 'shippingMethod',
             'fulfillmentSelection', 'tax', 'total', 'status', 'paymentStatus', 'paymentMethod', 'paymentInstructions',
-            'testMode', 'appliedDiscount', 'metadata', 'trackingKey', 'orderId', 'createdAt', 'updatedAt', 'activity', 'giftCards', 'tipMinor'])
+            'testMode', 'appliedDiscount', 'metadata', 'trackingKey', 'orderId', 'createdAt', 'updatedAt', 'activity', 'giftCards', 'tipMinor', 'referralCode'])
           // Gift card codes the shopper typed; the server prices and holds them (functions/giftCards.js).
           && (!('giftCards' in request.resource.data) || (request.resource.data.giftCards is list && request.resource.data.giftCards.size() <= 5))
           && (request.resource.data.paymentMethod == "Stripe" || request.resource.data.paymentMethod == "PayPal" || request.resource.data.paymentMethod == "Free")
@@ -352,6 +352,8 @@ service cloud.firestore {
             && request.resource.data.metadata.get('userAgent', '') is string && request.resource.data.metadata.get('userAgent', '').size() <= 1000
             && request.resource.data.metadata.get('platform', '') is string && request.resource.data.metadata.get('platform', '').size() <= 40))
           && (!('referralSource' in request.resource.data) || (request.resource.data.referralSource is string && request.resource.data.referralSource.size() <= 200))
+          // A friend's share code; the server decides what it is worth (functions/tellFriend.js).
+          && request.resource.data.get('referralCode', '') is string && request.resource.data.get('referralCode', '').size() <= 12
           // How the shopper found the shop (src/app/lib/visitSource.ts), as one JSON string: a per-key check of a map
           // pushed this rule past the rules engine's expression budget and refused every order that carried it.
           && (!('acquisition' in request.resource.data) || (request.resource.data.acquisition is string && request.resource.data.acquisition.size() <= 2000))
@@ -502,7 +504,9 @@ service cloud.firestore {
             && (!("ready" in request.resource.data.payments) || request.resource.data.payments.ready is bool)
             && (!("skipped" in request.resource.data.payments) || request.resource.data.payments.skipped is bool)))
           && (!("welcome" in request.resource.data) || (request.resource.data.welcome is map
-            && request.resource.data.welcome.keys().hasOnly(["theme", "at", "skipped", "adminLook", "firstRun"])
+            && request.resource.data.welcome.keys().hasOnly(["theme", "style", "at", "skipped", "adminLook", "firstRun"])
+            // `style`: the website's colour version (LookStage).
+            && (!("style" in request.resource.data.welcome) || (request.resource.data.welcome.style is string && request.resource.data.welcome.style.size() <= 80))
             // `firstRun`: the look was chosen in Get started's run (startRun.ts), not an older shop's welcome.
             && (!("firstRun" in request.resource.data.welcome) || request.resource.data.welcome.firstRun is bool)
             && (!("adminLook" in request.resource.data.welcome) || (request.resource.data.welcome.adminLook is string && request.resource.data.welcome.adminLook in ["riso", "paper", "ledger", "pop", "desk", "bento"]))

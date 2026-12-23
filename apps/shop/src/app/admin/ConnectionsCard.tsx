@@ -1,3 +1,4 @@
+import { ownDomain } from "./overview/publicAddress";
 import { Blocks, Calculator, CreditCard, Globe, Mail, Search, Truck } from "lucide-react";
 import { SecondaryButton, SectionCard, StatusBadge, type BadgeTone } from "./riso/components";
 import { paymentHealth } from "./paymentHealth";
@@ -74,7 +75,7 @@ export function buildConnectionItems({
     targetTab: "payments",
   };
 
-  const domainHost = String(s.domain?.custom || s.domain?.host || s.customDomain || "").trim();
+  const domainHost = String(ownDomain(s) || s.domain?.host || s.customDomain || "").trim();
   const domainItem: ConnectionItem = {
     id: "domain",
     label: "Web address",

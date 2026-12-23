@@ -7,7 +7,7 @@ import { SelectField, TextField } from "../riso/components";
 import { dayName, firstWindow, hoursSentence, WEEK, weekOf, type DayWindows } from "./openerHours";
 import { useOpenerFrench } from "./openerShop";
 import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
-import { StagePhoto, StageSwitch } from "./StageParts";
+import { StageError, StagePhoto, StageSwitch } from "./StageParts";
 import { WizardActions, type WizardAction } from "./WizardActions";
 
 function amount(value: string) {
@@ -172,7 +172,7 @@ export function QuickFirstService({ onSaved, onCalendar, later }: {
           <button type="button" className="rp-link-btn" disabled={busy} onClick={onCalendar}>{t("Add it in Calendar instead", "L’ajouter plutôt dans le calendrier")}</button>
           <button type="button" className="rp-link-btn" lang={fr ? "en" : "fr-CA"} onClick={toggle}>{fr ? "English" : "Français"}</button>
         </p>
-        {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        {error && <StageError>{error}</StageError>}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
       <WizardActions primary={{ label: busy ? t("Saving…", "Enregistrement…") : t("Save and continue", "Enregistrer et continuer"), busy, onClick: () => void add() }}

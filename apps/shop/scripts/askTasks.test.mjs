@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { NOW, SHOP, TASKS, answerOf, askFor, grade, planFor } from "./askTasks.mjs";
 
 describe("the repeat test", () => {
-  it("has 70 different requests", () => {
-    expect(new Set(TASKS.map((t) => t.words)).size).toBe(70);
+  it("has 83 different requests", () => {
+    expect(new Set(TASKS.map((t) => t.words)).size).toBe(83);
     expect(NOW.getUTCDay()).toBe(2);
     expect(Object.keys(SHOP)).toContain("discounts/spring");
   });
@@ -11,7 +11,7 @@ describe("the repeat test", () => {
   it("every right answer survives the shop's own checks and grades as right", async () => {
     for (const task of TASKS) {
       for (const ideal of [task.ideal, ...task.also]) {
-        const plan = await planFor(task.words, answerOf(ideal));
+        const plan = await planFor(task.words, answerOf(ideal), task.shop);
         expect(Boolean(plan), task.words).toBe(ideal.kind !== "answer");
         expect(await grade(task, answerOf(ideal)), task.words).toBe("right");
       }

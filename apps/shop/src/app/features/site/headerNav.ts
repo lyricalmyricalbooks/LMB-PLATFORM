@@ -179,6 +179,17 @@ export function useNavFit(design: any, navRef: RefObject<HTMLElement | null>, be
 
 const HEADER_FIT_BUFFER = 96;
 
+/**
+ * How wide a row's contents are, side by side. The box itself says nothing: in its own row the category bar fills the
+ * page, and the icons' side stretches to the logo, so measuring boxes kept a short menu in a row of its own for good.
+ */
+export function naturalRowWidth(el: HTMLElement): number {
+  const shown = [...el.children].map((c) => (c as HTMLElement).offsetWidth || 0).filter((w) => w > 0);
+  if (!shown.length) return el.offsetWidth;
+  const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+  return shown.reduce((sum, w) => sum + w, 0) + gap * (shown.length - 1);
+}
+
 /** Keep the fit decision small and deterministic so late font/layout changes can be retested. */
 export function navNeedsOwnRow(navWidth: number, fixedWidth: number, availableWidth: number) {
   return navWidth + fixedWidth + HEADER_FIT_BUFFER > availableWidth;
@@ -208,11 +219,11 @@ export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, 
       // Only count top-level fixed regions. A right-positioned logo is itself
       // marked fixed inside the fixed controls region and must not be counted twice.
       row.querySelectorAll<HTMLElement>(":scope > * [data-hdr-fixed], :scope > [data-hdr-fixed]").forEach((el) => {
-        if (!el.parentElement?.closest("[data-hdr-fixed]")) fixedWidth += el.offsetWidth;
+        if (!el.parentElement?.closest("[data-hdr-fixed]")) fixedWidth += naturalRowWidth(el);
       });
       const styles = getComputedStyle(row);
       const avail = row.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
-      setBelow(navNeedsOwnRow(nav.scrollWidth, fixedWidth, avail));
+      setBelow(navNeedsOwnRow(naturalRowWidth(nav), fixedWidth, avail));
     };
     measure();
     const frame = requestAnimationFrame(measure);

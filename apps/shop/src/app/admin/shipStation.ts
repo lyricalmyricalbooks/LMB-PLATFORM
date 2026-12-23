@@ -108,10 +108,10 @@ export function paymentChip(o: any): { tone: Tone; text: string } {
 }
 
 /** The Orders list's pills (redesign to the mockup, 11 November 2026). */
-export type ListFilter = "all" | "unfulfilled" | "unpaid" | "shipped" | "refunded";
+export type ListFilter = "all" | "unfulfilled" | "unpaid" | "shipped" | "transit" | "done" | "refunded";
 export const LIST_FILTERS: Array<{ id: ListFilter; label: string }> = [
   { id: "all", label: "All" }, { id: "unfulfilled", label: "To ship" }, { id: "unpaid", label: "Unpaid" },
-  { id: "shipped", label: "Shipped" }, { id: "refunded", label: "Refunded" },
+  { id: "shipped", label: "Shipped" }, { id: "transit", label: "On the way" }, { id: "done", label: "Done" }, { id: "refunded", label: "Refunded" },
 ];
 const TO_SEND = ["Needs attention", "Ready to pack", "Ready to ship", "Ready for pickup", "Ready for local delivery", "Awaiting release"];
 
@@ -126,6 +126,8 @@ export function inListFilter(o: any, filter: ListFilter): boolean {
     case "unfulfilled": return o?.paymentStatus === "paid" && TO_SEND.includes(q) && !isArchived(o);
     case "unpaid": return q === "Unpaid" && o?.paymentStatus === "pending" && !isArchived(o);
     case "shipped": return (q === "In transit" || q === "Completed") && o?.paymentStatus !== "refunded";
+    case "transit": return q === "In transit" && !terminal(o) && !isArchived(o);
+    case "done": return q === "Completed" && !terminal(o);
     case "refunded": return o?.paymentStatus === "refunded" || o?.paymentStatus === "refund_pending" || !!o?.partiallyRefunded;
   }
 }

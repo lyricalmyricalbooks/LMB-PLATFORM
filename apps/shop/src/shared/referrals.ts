@@ -5,6 +5,8 @@ const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 unambiguous Crockford
 
 export type ReferralSettings = {
   on?: boolean;
+  /** What the friend gets: one of FRIEND_REWARDS. */
+  friendReward?: string;
   friendDiscountAmount?: number;
   referrerCreditCents?: number;
   minOrderAmount?: number;
@@ -87,4 +89,43 @@ export function applyStoreCredit(input: {
     remainingOrderCents: total - appliedCents,
     remainingCreditCents: balance - appliedCents,
   };
+}
+
+/** What a shop can give the friend, and the sharer (Marketing › Tell a friend). */
+export const FRIEND_REWARDS = ["percent5", "percent10", "percent15", "freeship"] as const;
+export const SHARER_REWARD_CENTS = [300, 500, 1000] as const;
+export type FriendReward = (typeof FRIEND_REWARDS)[number];
+
+export type ReferralProgram = { on: boolean; friendReward: FriendReward; rewardCents: number };
+
+/** The shop's saved choices, with anything unknown replaced by the usual ones (10% off, $5). Off unless switched on. */
+export function referralProgram(saved?: ReferralSettings | null): ReferralProgram {
+  const friendReward = FRIEND_REWARDS.find((r) => r === saved?.friendReward) || "percent10";
+  const rewardCents = SHARER_REWARD_CENTS.find((c) => c === Number(saved?.referrerCreditCents)) || 500;
+  return { on: saved?.on === true, friendReward, rewardCents };
+}
+
+/** The friend's saving as an automatic offer, so it is priced by the same rules as the shop's own offers. */
+export function referralOffer(program: ReferralProgram) {
+  const free = program.friendReward === "freeship";
+  return {
+    id: "referral",
+    method: "automatic",
+    type: free ? "freeship" : "percentage",
+    value: free ? null : Number(program.friendReward.replace("percent", "")),
+    title: "From a friend",
+  };
+}
+
+const CODE_RE = /^REF-[23456789A-HJ-NP-Z]{6}$/;
+
+/** A link's `ref` as a referral code, or "" when it isn't one. */
+export function cleanReferralCode(value: unknown): string {
+  const code = String(value || "").trim().toUpperCase();
+  return CODE_RE.test(code) ? code : "";
+}
+
+/** The friend's goods must come to at least twice the sharer's reward, so a tiny order can't be used to mint credit. */
+export function referralRewardEarned(goodsCents: number, rewardCents: number): boolean {
+  return Math.round(Number(goodsCents) || 0) >= rewardCents * 2;
 }

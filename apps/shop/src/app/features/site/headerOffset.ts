@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect } from "react";
+import { type RefObject, useLayoutEffect, useState } from "react";
 
 /** The CSS variable holding how far down the stuck header reaches (0px when it scrolls away). */
 export const HEADER_OFFSET_VAR = "--fm-header-offset";
@@ -39,4 +39,19 @@ export function useHeaderOffset(ref: RefObject<HTMLElement | null>, layoutKey: s
       root.style.removeProperty(HEADER_OFFSET_VAR);
     };
   }, [ref, layoutKey]);
+}
+
+/** An element's height, kept up to date while it is `shown` (the announcement bar the header sticks under); 0 until it is measured. */
+export function useHeight(ref: RefObject<HTMLElement | null>, shown: boolean): number {
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = shown ? ref.current : null;
+    if (!el) { setHeight(0); return; }
+    const measure = () => setHeight(Math.floor(el.getBoundingClientRect().height));
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  }, [ref, shown]);
+  return height;
 }

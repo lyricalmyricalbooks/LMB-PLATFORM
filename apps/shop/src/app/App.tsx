@@ -1,6 +1,7 @@
 import { useState, lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { consentAllows } from "./lib/consent";
 import { REFERRAL_KEY, referralSourceOf } from "./lib/referralSource";
+import { rememberFriendLink } from "./lib/friendLink";
 import { recordVisitSource } from "./lib/visitSource";
 import { LazyMotion, MotionConfig } from "motion/react";
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router";
@@ -121,13 +122,17 @@ export default function App() {
     }
   }, []);
 
+  // A friend's share link: keep its code, so the saving is there at checkout. Before the tracking below, and not part of it.
+  useEffect(() => { rememberFriendLink(window.location.search); }, []);
+
   // Capture referral traffic source if present in query parameters or HTTP referrer
   useEffect(() => {
     if (typeof window !== "undefined" && consentAllows("analytics")) {
       const params = new URLSearchParams(window.location.search);
       const ref = params.get("ref");
       if (ref) {
-        window.sessionStorage.setItem("referral_source", ref.toLowerCase());
+        // Every share link has its own code: they all count as one source.
+        window.sessionStorage.setItem("referral_source", rememberFriendLink(window.location.search) ? "friend" : ref.toLowerCase());
       } else if (!window.sessionStorage.getItem(REFERRAL_KEY) && document.referrer) {
         const source = referralSourceOf(document.referrer, window.location.hostname);
         if (source) window.sessionStorage.setItem(REFERRAL_KEY, source);

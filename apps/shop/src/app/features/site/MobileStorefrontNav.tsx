@@ -11,7 +11,10 @@ import { bookingsLinkShown, useBookingsLive } from "./bookingsLive";
 import { eventsLinkShown, useEventsLive } from "./eventsLive";
 import { classesLinkShown, useClassesLive } from "./classesLive";
 import { supportLinkShown, useGivingLive } from "./supportLive";
-import { splitNavigation, buildNavItems, withShopLink, type NavItem } from "./navItems";
+import { headerButtonTo } from "./headerPieces";
+import { SmartLink } from "./SmartLink";
+import { catName, headerNav, navWord, type NavItem } from "./navItems";
+import { resolveHref, type MenuItem } from "./storeMenu";
 import { getCopy } from "./storeCopy";
 import { useStudioOverlay } from "./studioOverlay";
 import { ThemeToggle } from "../../components/theme/ThemeToggle";
@@ -39,8 +42,8 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
   const close = () => { if (ref.current) ref.current.open = false; };
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
   if (d.showMobileNavigation === false && !everywhere) return null;
-  const groups = splitNavigation(buildNavItems(d.categories || [], pages, d.navOrder), d);
-  const primary = withShopLink(groups.primary, d, getCopy(design, "navShopLabel"));
+  const groups = headerNav(d, d.categories || [], pages, getCopy(design, "navShopLabel"));
+  const primary = groups.primary;
   const linkClass = "block min-h-11 px-6 py-3 hover:opacity-70";
   // The link for the page on screen wears Style › Navigation links › "Current page link color".
   const here = (to: string): { "aria-current"?: "page"; style?: CSSProperties } => pathname.endsWith(to) ? { "aria-current": "page", style: { color: navActiveColor(d) } } : {};
@@ -54,8 +57,8 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
   const links = (close: () => void, big?: { className: string; style: CSSProperties }) => <>
     {primary.map(item => {
       const to = itemPath(item, slug); const own = here(to);
-      const main = <Link className={big?.className || linkClass} onClick={close} to={to} {...own} style={{ ...big?.style, ...own.style }}>{item.label}</Link>;
-      const subs = item.kind !== "page" ? item.children.filter(c => c.showInNav !== false).map(c => <Link key={c.id} className={`${linkClass} pl-10`} onClick={close} to={`/collections/${slug(c.name)}`} {...here(`/collections/${slug(c.name)}`)}>{c.name}</Link>) : [];
+      const main = <SmartLink newTab className={big?.className || linkClass} onClick={close} to={to} {...own} style={{ ...big?.style, ...own.style }}>{item.label}</SmartLink>;
+      const subs = subLinks(item, slug).map(c => <SmartLink newTab key={c.key} className={`${linkClass} pl-10`} onClick={close} to={c.to} {...here(c.to)}>{c.label}</SmartLink>);
       // Style › Header & announcement bar › "Phone menu: sub-categories fold under a +": the category's own link, and a + that shows its sub-categories.
       if (d.phoneMenuFoldSubs === true && subs.length > 0) return <FoldItem key={item.key} design={design} label={item.label} main={main} subs={subs} startOpen={subs.some(s => s.props["aria-current"])} />;
       return <div key={item.key}>{main}{subs}</div>;
@@ -71,6 +74,7 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
     {eventsLinkShown(events, d) && <Link className={linkClass} onClick={close} to="/events" {...here("/events")}>{getCopy(design, "eventsNavLink")}</Link>}
     {classesLinkShown(classes, d) && <Link className={linkClass} onClick={close} to="/classes" {...here("/classes")}>{getCopy(design, "classesNavLink")}</Link>}
     {supportLinkShown(giving, d) && <Link className={linkClass} onClick={close} to="/support" {...here("/support")}>{getCopy(design, "supportNavLink")}</Link>}
+    {headerButtonTo(d) && <SmartLink className={big?.className || linkClass} style={big?.style} onClick={close} to={headerButtonTo(d)}>{getCopy(design, "headerButtonLabel")}</SmartLink>}
     {!d.hideHeaderWishlist && <Link className={linkClass} onClick={close} to="/wishlist">{getCopy(design, "ariaWishlist")}</Link>}
     {!d.hideHeaderAccount && accountsEnabled(design) && <Link className={linkClass} onClick={close} to="/account">{getCopy(design, "ariaAccount")}</Link>}
     {!d.hideCurrencySelector && <div className="px-6 py-3 [&_select]:-my-3 [&_select]:py-3"><CurrencySelector label={getCopy(design, "currencyLabel")} ariaLabel={getCopy(design, "ariaCurrency")} /></div>}
@@ -164,21 +168,31 @@ function FoldItem({ design, label, main, subs, startOpen }: { design: any; label
 
 /** Where a bar item goes: its page, its category's listing, or the Shop link's own address. */
 const itemPath = (item: NavItem, slug: (s: string) => string) =>
-  item.kind === "page" ? `/page/${item.page.slug}` : item.kind === "link" ? item.to : `/collections/${slug(item.label)}`;
+  item.kind === "page" ? `/page/${item.page.slug}` : item.kind === "link" || item.kind === "own" ? item.to : `/collections/${slug(catName(item.category))}`;
+
+/** The links under a bar item: its sub-categories, or an own link's sub-links (and theirs, one after another). */
+const subLinks = (item: NavItem, slug: (s: string) => string): { key: string; to: string; label: string }[] => {
+  if (item.kind === "page") return [];
+  if (item.kind !== "own") return item.children.filter(c => c.showInNav !== false).map(c => ({ key: `cat:${c.id}`, to: `/collections/${slug(c.name)}`, label: navWord(c) }));
+  const flat = (list: MenuItem[]): { key: string; to: string; label: string }[] => list.flatMap(c => [{ key: `menu:${c.id}`, to: resolveHref(c), label: c.label }, ...flat(c.children || [])]);
+  return flat(item.children);
+};
 
 /** Style › Header layout › "Social media icons in the phone menu": the shop's accounts as a row at the menu's foot. */
 function MenuSocial({ design, links }: { design: any; links: SocialLink[] }) {
   return <SocialIconRow design={design} links={links} className="fm-menu-social mt-2 flex flex-wrap items-center gap-1 border-t border-current/20 px-4 pt-3" />;
 }
 
-function SocialIconRow({ design, links, className }: { design: any; links: SocialLink[]; className: string }) {
+/** The shop's accounts as a row of icons: in the phone menu, and in the header on computers (`header`). */
+export function SocialIconRow({ design, links, className, color, header = false }: { design: any; links: SocialLink[]; className: string; color?: string; header?: boolean }) {
   const label = (name: string) => String(getCopy(design, "footerSocialAria") ?? "").replace("{network}", name) || name;
-  return <div className={className} data-studio-target="style:header" data-studio-label="Phone menu social icons">
-    {links.map((l) => <a key={l.key} href={l.url} target="_blank" rel="noopener noreferrer me" aria-label={label(l.name)} title={l.name} data-social={l.key}
-      className="inline-flex h-11 w-11 items-center justify-center opacity-75 transition-opacity hover:opacity-100">
-      <svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d={l.path} /></svg>
-    </a>)}
-  </div>;
+  const icons = links.map((l) => <a key={l.key} href={l.url} target="_blank" rel="noopener noreferrer me" aria-label={label(l.name)} title={l.name} data-social={l.key}
+    className={`inline-flex items-center justify-center opacity-75 transition-opacity hover:opacity-100 ${header ? "h-9 w-9" : "h-11 w-11"}`}>
+    <svg width={header ? 15 : 18} height={header ? 15 : 18} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d={l.path} /></svg>
+  </a>);
+  return header
+    ? <div className={className} style={color ? { color } : undefined} data-studio-target="style:header" data-studio-label="Header social icons">{icons}</div>
+    : <div className={className} data-studio-target="style:header" data-studio-label="Phone menu social icons">{icons}</div>;
 }
 
 /** "tabs" (a sideways-scrolling row of links) unless Studio picked the drop-down "menu" or the "icon" menu button
@@ -193,14 +207,16 @@ export function PhoneHeaderMenu(props: { design: any; pages: any[]; onSearch: ()
   return <div className="flex shrink-0 md:hidden"><MobileStorefrontNav {...props} everywhere /></div>;
 }
 
-function MobileNavTabs({ design, d, groups, bookings, showThemeToggle, pathname, slug, social }: { design: any; d: any; groups: ReturnType<typeof splitNavigation>; bookings: boolean; showThemeToggle: boolean; pathname: string; slug: (s: string) => string; social: SocialLink[] }) {
+type Tab = { key: string; to: string; label: string; children?: { key: string; to: string; label: string }[]; own?: boolean };
+
+function MobileNavTabs({ design, d, groups, bookings, showThemeToggle, pathname, slug, social }: { design: any; d: any; groups: ReturnType<typeof headerNav>; bookings: boolean; showThemeToggle: boolean; pathname: string; slug: (s: string) => string; social: SocialLink[] }) {
   const rowRef = useRef<HTMLDivElement>(null);
   // A category with sub-categories opens a drop-down (All + each sub-category), like the desktop header.
-  const tabs: { key: string; to: string; label: string; children?: { key: string; to: string; label: string }[] }[] = [];
-  for (const item of withShopLink(groups.primary, d, getCopy(design, "navShopLabel"))) {
+  const tabs: Tab[] = [];
+  for (const item of groups.primary) {
     if (item.kind === "page") { tabs.push({ key: item.key, to: `/page/${item.page.slug}`, label: item.label }); continue; }
-    const children = item.children.filter(c => c.showInNav !== false).map(c => ({ key: `cat:${c.id}`, to: `/collections/${slug(c.name)}`, label: c.name }));
-    tabs.push({ key: item.key, to: itemPath(item, slug), label: item.label, children: children.length ? children : undefined });
+    const children = subLinks(item, slug);
+    tabs.push({ key: item.key, to: itemPath(item, slug), label: item.label, children: children.length ? children : undefined, own: item.kind === "own" });
   }
   const secondary: typeof tabs = [];
   if (d.showSecondaryNavigation !== false) for (const item of groups.secondary) if (item.kind === "page") secondary.push({ key: item.key, to: `/page/${item.page.slug}`, label: item.label });
@@ -208,6 +224,7 @@ function MobileNavTabs({ design, d, groups, bookings, showThemeToggle, pathname,
   const classes = useClassesLive();
   const giving = useGivingLive();
   const extras: typeof tabs = [];
+  if (headerButtonTo(d)) extras.push({ key: "header-button", to: headerButtonTo(d), label: getCopy(design, "headerButtonLabel") });
   if (bookingsLinkShown(bookings, d)) extras.push({ key: "bookings", to: "/book", label: getCopy(design, "bookTimeNavLink") });
   if (eventsLinkShown(events, d)) extras.push({ key: "events", to: "/events", label: getCopy(design, "eventsNavLink") });
   if (classesLinkShown(classes, d)) extras.push({ key: "classes", to: "/classes", label: getCopy(design, "classesNavLink") });
@@ -221,19 +238,19 @@ function MobileNavTabs({ design, d, groups, bookings, showThemeToggle, pathname,
     const el = row?.querySelector<HTMLElement>('[aria-current="page"]');
     if (row && el && (el.offsetLeft + el.offsetWidth > row.scrollLeft + row.clientWidth || el.offsetLeft < row.scrollLeft)) row.scrollLeft = Math.max(0, el.offsetLeft - 24);
   }, [activeKey]);
-  const tab = (t: { key: string; to: string; label: string; children?: { key: string; to: string; label: string }[] }) => {
+  const tab = (t: Tab) => {
     if (t.children) {
       const on = t.key === activeKey || t.children.some(c => c.key === activeKey);
       return <NavDropdown key={t.key} design={d} copyDesign={design} label={t.label}
         className={`min-h-11 shrink-0 border-b-2 font-semibold ${on ? "" : "border-transparent opacity-80"}`}
         linkStyle={on ? { color: navActiveColor(d), borderColor: "currentColor" } : { color: d.navLinkColor || (elementScheme(d, "header") ? "currentColor" : d.headerColor) || "var(--text)" }}
-        all={{ key: `${t.key}:all`, label: t.label, to: t.to, active: t.key === activeKey }}
+        hideAll={t.own || undefined} all={{ key: `${t.key}:all`, label: t.label, to: t.to, active: t.key === activeKey }}
         entries={t.children.map(c => ({ ...c, active: c.key === activeKey }))} />;
     }
     const on = t.key === activeKey;
-    return <Link key={t.key} to={t.to} aria-current={on ? "page" : undefined}
+    return <SmartLink newTab={t.own} key={t.key} to={t.to} aria-current={on ? "page" : undefined}
       className={`flex min-h-11 shrink-0 items-center border-b-2 font-semibold ${on ? "" : "border-transparent opacity-80 hover:opacity-100"}`}
-      style={on ? { color: navActiveColor(d), borderColor: "currentColor" } : undefined}>{t.label}</Link>;
+      style={on ? { color: navActiveColor(d), borderColor: "currentColor" } : undefined}>{t.label}</SmartLink>;
   };
   const size = Number(d.mobileNavTabSize) > 0 ? Number(d.mobileNavTabSize) : 14;
   return <nav aria-label={getCopy(design, "ariaMainNavigation")} className="md:hidden border-t border-current/20" data-ga-menu="phone" data-studio-target="style:header|menus:categories|copy:Header" data-studio-label="Mobile navigation">

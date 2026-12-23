@@ -12,7 +12,7 @@ import { friendlyError } from "../studio/friendlyError";
 import { typedPrice } from "./openerProducts";
 import { sampleOrder, useOpenerShop } from "./openerShop";
 import { StageFrame, StagePaper } from "./StageFrame";
-import { ScrollReveal, StageSwitch } from "./StageParts";
+import { ScrollReveal, StageError, StageSwitch } from "./StageParts";
 import { LATER_LABEL, WizardActions } from "./WizardActions";
 
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -120,7 +120,7 @@ export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
         <div className="rp-stage-fields">
           {address}
           {!hasProfiles && <div className="rp-stage-pills"><button type="button" className="rp-stage-pill" disabled={busy} onClick={() => onOpen?.("shipping")}>Open Shipping</button></div>}
-          {error && <p role="alert" className="rp-stage-error">{error}</p>}
+          {error && <StageError>{error}</StageError>}
         </div>
         <WizardActions primary={{ label: busy ? "Saving…" : "Continue", disabled: busy, onClick: () => void finish({ skipped: true }) }} />
       </StageFrame>
@@ -218,7 +218,7 @@ export function ShippingStage({ settings, onDone, onOpen, onEditAddress }: {
           </ScrollReveal>
         )}
         {line && <p className="rp-stage-note" aria-label="Ships from">Sent from {line}. <button type="button" className="rp-link-btn" disabled={busy} onClick={editAddress}>Change</button></p>}
-        {error && <p role="alert" className="rp-stage-error">{error}</p>}
+        {error && <StageError>{error}</StageError>}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
       <WizardActions
