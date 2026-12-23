@@ -17,3 +17,7 @@ like Shopify". Design he approved: https://claude.ai/artifact/JXVaDURHry8NF57wbQ
   and fails when more than 0.3% of one changed (one missing heading is 0.5%; letters drawn up to two points apart don't
   count). The run keeps what it drew under Artifacts, and prints the command to retake them. Never widen the limit to get past it.
 - Fixture: `admin-fixture.html?page=design&mix=1&site=starter-gallery&style=stone`, `&draft=0` for nothing waiting.
+- **Typefaces.** The picture taker waits for every typeface the page asks for and stops with its name if one never arrives.
+  That found a real fault: the storefront skipped loading Inter, so shoppers without it installed saw a stand-in
+  (`interFontLoads.test.ts`). A picture that differs only on GitHub is probably a typeface installed on your computer:
+  hide it with a `FONTCONFIG_FILE` that rejects it and run the check again.

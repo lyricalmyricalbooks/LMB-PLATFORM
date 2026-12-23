@@ -52,10 +52,10 @@ import { ProductPartsContext, hasPart } from "./productParts";
 // MainSite module. Keep them in sync if the MainSite typography behavior changes.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Loads a Google font stylesheet on demand (no-op for the default Inter). */
+/** Loads a Google font stylesheet on demand. Inter too: index.html does not bring it, so skipping it gave shoppers a stand-in. */
 function GoogleFontLoader({ font }: { font: string }) {
   useEffect(() => {
-    if (!font || font === "Inter") return;
+    if (!font) return;
     const linkId = `google-font-${font.replace(/\s+/g, "-").toLowerCase()}`;
     if (document.getElementById(linkId)) return;
     const link = document.createElement("link");

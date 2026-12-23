@@ -56,6 +56,16 @@ async function take(starter, style, size) {
     await page.waitForSelector("[data-fm-store] section", { timeout: 60000 });
     await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
     // Photos load and parts appear as a shopper scrolls to them: walk down slowly, then back to the top.
+    // The page shows a stand-in typeface until Google's arrives: wait for each one it asks for, never picture the stand-in.
+    const typefaces = () => page.evaluate(async () => {
+      const asked = new Set([...document.querySelectorAll("[data-fm-store] *")].map((el) => { const c = getComputedStyle(el); return `${c.fontStyle} ${c.fontWeight} 16px ${c.fontFamily.split(",")[0]}`; }));
+      for (const font of [...asked]) if (/16px (system-ui|-apple-system|ui-|serif|sans-serif|monospace|inherit)/.test(font) || (await document.fonts.load(font).catch(() => [])).length) asked.delete(font);
+      await document.fonts.ready;
+      return [...asked];
+    });
+    let missing = [];
+    for (let i = 0; i < 40 && (missing = await typefaces()).length; i++) await page.waitForTimeout(500);
+    if (missing.length) throw new Error(`${starter} ${style}: these typefaces never arrived: ${missing.join("; ")}`);
     // Walk again while a part hasn't arrived: a busy machine can skip past one.
     const walk = () => page.evaluate(async (tall) => {
       const wait = (ms) => new Promise((done) => setTimeout(done, ms));
