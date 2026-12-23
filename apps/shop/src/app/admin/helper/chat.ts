@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { shopActionsApi, type HelperFinish, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
+import { shopActionsApi, type HelperFinish, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperLine, type HelperNotice, type HelperRule } from "../shopHelper";
 import { askAi, bookAiInput, photoAiUrl, runPool } from "../aiWriter";
 import { describedAlt } from "../../features/site/photoAlt";
 import { designPhotos, pagePhotos } from "./sitePhotos";
@@ -388,8 +388,8 @@ export function reportFor(words: string): ReportDoes | null {
   if (/^(what should i do for google( this week)?|how am i doing on google|(show me )?(my )?weekly (look at google|google look))$/.test(said)) return "search";
   if (/^(why|am|is|are|cant|does)\b.*\bgoogle$/.test(said) && !/\b(ads?|analytics|calendar|reviews?|sign|pay|shopping|maps?|drive|mail)\b/.test(said)) return "whyNot";
   if (/^(which|what) (links|addresses|pages) (are broken|lead nowhere)$|^(show me |find |check |fix )?(my |the )?(broken|dead) links$|^(do i have|are there)( any)? (broken|dead) links$/.test(said)) return "links";
-  if (/^what (should|can|could) i (write|blog)( a (blog )?post)? about$|^((give|show) me )?(some )?(blog|post|blog post) ideas$/.test(said)) return "ideas";
-  if (/^write (an? )?(introductions?|intros?|descriptions?) for (all )?(my |the |our )?collections?$/.test(said)) return "intros";
+  if (/^what (should|can|could) i (write|blog)( a (blog )?post)? about$|^((give|show) me |i need |suggest )?(some |a few )?(((blog|post|blog post) )?ideas( for (a |my |the )?(blog|posts?|blog posts?))?|topics for my blog)$/.test(said) && /blog|post|write/.test(said)) return "ideas";
+  if (/^(write|add) (an? )?(introductions?|intros?|descriptions?) (for|to) (all |each of )?(my |the |our )?collections?$/.test(said)) return "intros";
   if (/^(improve|fix|check|optimi[sz]e|do) (my |the |our )?(seo|google search|search words)$|^(help me )?(get|be) (found|seen) on google$|^how do i get found on google$/.test(said)) return "seo";
   if (/^(describe|write descriptions for|add descriptions to) (all )?(my |the |our )?(photos|pictures|images)$/.test(said)) return "alts";
   if (/^(plan|plan me|suggest) a sale( for me)?$|^what should i put on sale$/.test(said)) return "sale";
@@ -463,8 +463,11 @@ export function improveSeo(asked = "Get found on Google") {
     const order = plan.picks.map(seoKey);
     items.sort((a, b) => order.indexOf(seoKey(a)) - order.indexOf(seoKey(b)));
     const reply = await shopActionsApi.call({ op: "propose", request: { action: "search.words", items }, routine: "search-look" });
+    // The home page keeps "{name}" in its words, or none at all while it starts out: show what Google really gets.
+    const home = plan.picks.find((p) => p.kind === "home")?.now;
+    const change = home && reply.change ? { ...reply.change, changes: reply.change.changes.map((l: HelperLine) => (l.key?.startsWith("home:") ? { ...l, show: { from: home[l.key.endsWith(":title") ? "title" : "description"].split("{name}").join(plan.siteName), to: String(l.to ?? "") } } : l)) } : reply.change;
     const seen = plan.picks.filter((p) => p.seen && items.some((i) => seoKey(i) === seoKey(p))).length;
-    return { text: `I wrote new Google words for ${items.length === 1 ? SEO_NOUN[items[0].kind] : `${items.length} pages`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}.`, change: reply.change, report };
+    return { text: `I wrote new Google words for ${items.length === 1 ? SEO_NOUN[items[0].kind] : `${items.length} pages`}${seen ? `. Google already shows ${seen === items.length ? (seen === 1 ? "it" : "them") : `${seen} of them`} and hardly anyone opens ${seen === 1 ? "it" : "them"}` : ""}.`, change, report };
   });
 }
 
@@ -490,7 +493,7 @@ export function writeIntros(asked = "Write introductions for my collections") {
   return job({ text: asked }, async () => {
     const [books, settings] = await Promise.all([helperData.books(), helperData.settings()]);
     const all = introPicks({ books, settings }, insideCollection(settings)), picks = all.slice(0, INTROS_AT_ONCE);
-    if (!picks.length) return { text: "Every collection with products in it already has an introduction." };
+    if (!picks.length) return { text: settings?.collections?.length ? "Every collection with products in it already has an introduction." : "You have no collections yet. Make one on the Collections page, put a few products in it, and I can write its introduction." };
     const written = new Map<string, string>(), siteName = String(settings?.info?.name || "");
     const { firstError } = await runPool(picks, 3, async (pick) => {
       const words = String((await askAi("collectionIntro", { title: pick.name, products: pick.products }, { siteName })).text || "").trim();
@@ -520,7 +523,7 @@ export function describePhotos(asked: string, productIds: string[] = [], shown =
       ({ url: where.url, place: where, ask: () => askAi("photoAlt", { title: where.on, place, words, imageUrl: where.url }, { siteName }) }));
     // What shoppers meet first: each product's main photo, then the website's, then the rest.
     const todo = [...ofProducts.filter((p) => p.main).map((p) => p.look), ...elsewhere, ...ofProducts.filter((p) => !p.main).map((p) => p.look)];
-    if (!todo.length) return { text: some ? "Those photos already have descriptions." : "Every photo in your shop already has a description." };
+    if (!todo.length) return { text: some ? "Those photos already have descriptions." : books.some((b) => b.photos?.some((p: any) => p?.url)) ? "Every photo in your shop already has a description." : "Your products have no photos yet. Add some and I can describe them for Google and screen readers." };
     const round = todo.slice(0, PHOTOS_AT_ONCE), alts = new Map<Look, string>();
     const { firstError } = await runPool(round, 3, async (look) => {
       const alt = String((await look.ask()).alt || "").trim();

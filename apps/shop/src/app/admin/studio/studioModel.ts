@@ -14,8 +14,8 @@ export { MAX_BLOCK_DEPTH, normalizeBlocks, resolveSharedBlocks, type SharedBlock
 /** `sample`: words and pictures a starter website put there (Studio shows a Sample badge until the owner edits it). */
 export type Section = { id: string; type: string; label?: string; visible?: boolean; sample?: boolean; settings: Record<string, any> };
 
-/** The section once the owner has changed it: no longer the starter's sample. */
-const edited = ({ sample: _sample, ...s }: Section): Section => s;
+/** The section once the owner has changed it: no longer the starter's sample. `false` (they chose to keep it) stays. */
+const edited = (section: Section): Section => { const { sample, ...s } = section; return sample === false ? section : s; };
 
 /** Where a list of sections lives inside `design`. */
 /** A page's own sections, or a section group shown on every page (`group` defaults to the footer group). */
