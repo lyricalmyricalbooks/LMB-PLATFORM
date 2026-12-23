@@ -1504,7 +1504,7 @@ await check("+ Add section between two sections opens Add section at that spot",
 await check("a starter's photo on the page: Focus point and Description save to that photo", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
-  const photo = frame.locator("[data-fm-section] img[src='/starters/aurel/arc-bag.jpg']").first();
+  const photo = frame.locator("[data-fm-section] img[src='/starters/tobin/pair.jpg']").first();
   await photo.click({ timeout: 15000 });
   await frame.getByRole("button", { name: "Focus point" }).click({ timeout: 5000 });
   const layer = await frame.locator("[data-studio-focus]").boundingBox();
@@ -1517,7 +1517,7 @@ await check("a starter's photo on the page: Focus point and Description save to 
   await page.getByRole("button", { name: "Save draft" }).click();
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
   const sections = (await calls(page)).find(c => c.method === "saveDesign").args[0].design.heroPage.sections;
-  const split = sections.find(s => s.settings?.imageUrl === "/starters/aurel/arc-bag.jpg");
+  const split = sections.find(s => s.settings?.imageUrl === "/starters/tobin/pair.jpg");
   if (split?.settings?.imageUrl__focalX !== 25 || split?.settings?.imageUrl__focalY !== 75) throw new Error(`focus not saved: ${JSON.stringify(split?.settings)}`);
   if (split.settings.imageAlt !== "A blue leather shoulder bag") throw new Error(`description not saved: ${split.settings.imageAlt}`);
 }, "?starter=aurel-editorial");
@@ -2152,7 +2152,7 @@ await check("Site styles shows the starter's own colour versions, a hidden one i
   await page.locator("[data-studio-site-styles]").waitFor();
   const colours = page.locator("[data-studio-site-styles] [role=radiogroup]").first();
   const ids = await colours.locator("[data-starter-style]").evaluateAll(els => els.map(e => e.getAttribute("data-starter-style")));
-  if (ids.join() !== "cobalt,night,oxblood") throw new Error(`the colours offered are ${ids.join()} (Sand is hidden)`);
+  if (ids.join() !== "cobalt,night,oxblood") throw new Error(`the colours offered are ${ids.join()} (Pink is hidden)`);
   if (await page.locator("[data-site-palette]").count()) throw new Error("the separate palettes still show for a starter website");
   await colours.locator("[data-starter-style='night']").click();
   await colours.locator("[data-starter-style='night'][aria-checked=true]").waitFor({ timeout: 5000 });
@@ -2160,7 +2160,7 @@ await check("Site styles shows the starter's own colour versions, a hidden one i
   const f = page.frames().find(fr => fr !== page.mainFrame() && fr.url().includes("preview=true"));
   await page.waitForTimeout(1500);
   const bg = await f.evaluate(() => getComputedStyle(document.querySelector("[data-fm-store]") || document.body).backgroundColor);
-  if (bg !== "rgb(18, 23, 34)") throw new Error(`the preview isn't in the Night colours (${bg})`);
+  if (bg !== "rgb(20, 19, 17)") throw new Error(`the preview isn't in the Black colours (${bg})`);
 }, "?starter=aurel-editorial&hiddenStyles=aurel-editorial/sand#designer?tab=essentials");
 
 await check("a new version of the shop's starter: told once, previewed in the canvas only, and Update keeps the owner's change", desktop, async page => {
@@ -2171,7 +2171,7 @@ await check("a new version of the shop's starter: told once, previewed in the ca
   await page.getByRole("dialog", { name: "Compare with the starter" }).waitFor({ timeout: 5000 });
   const panel = page.locator("[data-look-update]");
   await panel.waitFor({ timeout: 5000 });
-  if (!(await panel.textContent()).includes("A new version of Aurel Sand is ready")) throw new Error("the update doesn't name the starter in its style");
+  if (!(await panel.textContent()).includes("A new version of Aurel Pink is ready")) throw new Error("the update doesn't name the starter in its style");
   if (await page.locator("[data-studio-look-update]").count()) throw new Error("the message stayed up after opening Compare with the starter");
   // Preview it closes the window so the canvas shows the new version; the draft doesn't change.
   await panel.locator("[data-look-update-preview]").click();
@@ -2182,8 +2182,8 @@ await check("a new version of the shop's starter: told once, previewed in the ca
   await page.getByRole("button", { name: "Studio actions" }).click();
   await page.getByRole("menuitem", { name: "Version history" }).click();
   await page.locator("[data-history-starter]").click();
-  await panel.getByRole("button", { name: "Update Aurel Sand" }).click();
-  await expectText(page, "“Aurel Sand” updated in the draft; your 1 change stayed on top");
+  await panel.getByRole("button", { name: "Update Aurel Pink" }).click();
+  await expectText(page, "“Aurel Pink” updated in the draft; your 1 change stayed on top");
   if (await page.locator("[data-look-update]").count()) throw new Error("the update is still offered after taking it");
   // That the corners themselves stay is checked in starterVersions.test.ts.
 }, "?olderStarter=aurel-editorial/sand#designer");
@@ -3453,8 +3453,8 @@ await check("Make it yours: four steps after the pick change the real preview, e
   const f = page.frames().find(fr => fr !== page.mainFrame() && fr.url().includes("preview=true"));
   await page.waitForTimeout(1500);
   const bg = await f.evaluate(() => getComputedStyle(document.querySelector("[data-fm-store]") || document.body).backgroundColor);
-  if (bg !== "rgb(18, 23, 34)") throw new Error(`the preview isn't in the Night colours (${bg})`);
-  if ((await panel.locator("[data-make-colour=night]").getAttribute("aria-checked")) !== "true") throw new Error("Night isn't marked as chosen");
+  if (bg !== "rgb(20, 19, 17)") throw new Error(`the preview isn't in the Black colours (${bg})`);
+  if ((await panel.locator("[data-make-colour=night]").getAttribute("aria-checked")) !== "true") throw new Error("Black isn't marked as chosen");
   await panel.getByRole("button", { name: "Next", exact: true }).click();
   await panel.locator("[data-make-fonts=clean]").click();
   await page.waitForTimeout(1200);

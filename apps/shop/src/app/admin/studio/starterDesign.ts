@@ -128,18 +128,18 @@ const toBooking = (section: any) => retarget(section, "/collections/all", "/book
  * when the shop hasn't said, and the words of the row the other half brings. A starter not listed leads with products.
  */
 const BOTH: Record<string, { lead: LeadSide; services?: { eyebrow?: string; title: string }; products?: { eyebrow?: string; title: string }; time?: boolean }> = {
-  "aurel-editorial": { lead: "products", services: { eyebrow: "Book", title: "Your services" } },
+  "aurel-editorial": { lead: "products", services: { eyebrow: "", title: "Book a time" } },
   "juniper-slow-season": { lead: "products", services: { eyebrow: "Visit us", title: "Book a class" }, time: true },
   "juniper-catalogue": { lead: "products", services: { eyebrow: "Index, part two", title: "Services and classes" } },
   "starter-gallery": { lead: "products", services: { eyebrow: "Sessions", title: "Book a session" } },
-  "starter-warehouse": { lead: "products", services: { eyebrow: "Services", title: "The price list" } },
+  "starter-warehouse": { lead: "products", services: { eyebrow: "", title: "Classes and training" } },
   "starter-larder": { lead: "products", services: { eyebrow: "At the table", title: "Book a tasting" }, time: true },
   "starter-salon": { lead: "services", products: { eyebrow: "At home", title: "Shop the aftercare" } },
   "starter-workshop": { lead: "services", products: { eyebrow: "Kits and materials", title: "Take it home" } },
   "starter-expedition": { lead: "products", services: { eyebrow: "In store", title: "Book a fitting" } },
-  "starter-ritual": { lead: "products", services: { eyebrow: "In the treatment room", title: "Book a facial" } },
+  "starter-ritual": { lead: "products", services: { eyebrow: "", title: "Book a make-up session" } },
   "starter-residence": { lead: "products", services: { eyebrow: "At the showroom", title: "Book a visit" } },
-  "starter-wardrobe": { lead: "products", services: { eyebrow: "By appointment", title: "Try it on" } },
+  "starter-wardrobe": { lead: "products", services: { eyebrow: "", title: "Book a fitting" } },
   "starter-toolroom": { lead: "products", services: { eyebrow: "The workshop", title: "Book a repair" } },
   "starter-commission": { lead: "products", services: { eyebrow: "How it works", title: "Book a consult" } },
 };

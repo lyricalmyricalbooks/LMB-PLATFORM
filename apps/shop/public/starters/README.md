@@ -7,20 +7,22 @@ website" pictures (`scripts/starter-thumbs.mjs`).
 
 | Folder | Starter | Made |
 | --- | --- | --- |
-| aurel/ | Aurel (Atelier Ondine) | 24 November 2026 |
+| tobin/ | Aurel (Tobin) | 23 December 2026, real photographs, see below |
+| aurel/ | Aurel before 23 December 2026 (Atelier Ondine), kept for shops still showing it | 24 November 2026 |
 | slow-season/ | Slow Season (Fallow House) | 24 November 2026 |
 | catalogue/ | Catalogue (Margin Editions) | 26 November 2026 |
 | gallery/ | Gallery (Stillwater Ceramics) | 26 November 2026 |
-| warehouse/ | Warehouse (Northline Supply) | 26 November 2026 |
+| northline/ | Warehouse (Northline) | 23 December 2026, real photographs, see below |
+| warehouse/ | Warehouse before 23 December 2026 (Northline Supply), kept for shops still showing it | 26 November 2026 |
 | larder/ | Larder (Rye & Salt) | 26 November 2026 |
 | commission/ | Commission (Hollis & Pine Joinery) | 26 November 2026 |
 | salon/ | Salon (Rosewater Studio) opening, services & products | 27–28 November 2026 |
 | workshop/ | Workshop (Clayhouse Studio) studio, classes & products | 27–28 November 2026 |
 | commission/ | Commission (Hollis & Pine Joinery) workshop & furniture | 26–28 November 2026 |
 | tarnfell/ | Expedition (Tarnfell) | 22 December 2026 |
-| isolde-quay/ | Ritual (Isolde Quay) | 22 December 2026 |
+| carlaw/ | Ritual (Carlaw) | 23 December 2026, real photographs, see below |
 | halden-row/ | Residence (Halden Row) | 22 December 2026 |
-| maren-voss/ | Wardrobe (Maren Voss) | 22 December 2026 |
+| dovercourt/ | Wardrobe (Dovercourt) | 23 December 2026, real photographs, see below |
 | kilnforth/ | Toolroom (Kilnforth) | 22 December 2026 |
 
 Two pictures in `tarnfell/` show real people outdoors, so they are photos, not made-up pictures. `opening.jpg` (photo
@@ -30,13 +32,23 @@ License (free for commercial use, no credit needed), with makers' marks on the p
 Warehouse's tee, hoodie, beanie and scarf and Larder's croissants, buns, honey and granola were added on 22 December 2026,
 made with Canva's AI image generation. They show made-up products only, with no real brand or person.
 
-Wardrobe's opening and look photos show real people, so they are photos from Pexels under the Pexels License (free for
-commercial use, no credit needed).
-Its workroom photo and Ritual's `texture.jpg` come from there too. Photo numbers: `opening.jpg` 20817754 (backdrop widened and darkened on the left),
-`look.jpg` 17474229, `workroom.jpg` 37471995, `texture.jpg` 6689397. Everything else in
-the four folders above was made in Figma and shows made-up products only.
-
 Aurel's crossbody, card holder, leather fob (`key-loop.jpg`), pendant, signet ring and gloves were added on 23 December 2026, made in Figma.
 
 Every sample product has a second photo, `<name>-2.jpg` (a close-up or the product in use, made 26 November 2026 in the
 same light as its first), listed as `morePhotos`; `sampleShops.test.ts` checks every file exists. Keep each product photo under about 150 KB (an opening photo under about 260 KB). All starters use their own bespoke photography in `public/starters/`.
+
+## Real photographs (from 23 December 2026)
+
+Starters are being moved from made-up pictures to real photographs, one shoot for each shop. These come from Pexels under
+the Pexels License (free for commercial use, no credit needed). They are cropped and made smaller, never altered.
+
+- `dovercourt/`, all by Sasha Kim: 8483325, 8483330, 8483331, 8483337, 8483353, 8483355, 8483360, 8483367, 8483368, 8483668 to
+  8483671, 8483674, 8483676, 8483684, 8483828, 8483842, 8484054, 8484067, 8484068, 8484079, 8484087, 8484090, 8484100,
+  8484102 to 8484105, 8484107, 8484112, 8484114, 8484116, 8484118.
+- `carlaw/`: 7256062, 7256066, 7256067, 7256068, 7256071, 7256073, 7256075, 7256081, 7256082, 7256085, 7256088, 7256089, 7256090, 7256091, 7256093, 7256096, 7256097, 7256098, 7256104, 7256105, 7256106, 7256107, 7256108, 7256109, 7256110, 7256112, 7256114, 7256115, 7256116, 7256117, 7256118, 7256120, 7256121, 7256129.
+- `tobin/`: 8801040, 8801041, 8801056, 8801059, 8801061, 8801063, 8801067, 8801076, 8801077, 8801079, 8801080, 8801081, 8801082, 8801084, 8801086, 8801088, 8801091, 8801103, 8801110, 8801114, 8801116, 8801126, 8801127, 8801129, 8801131, 8801132, 8801146, 8801159, 8801161, 8801169, 8801176, 8801183, 8801190.
+- `northline/`: 5319489, 5319495 to 5319498, 5319500, 5319501, 5319503, 5319505 to 5319507, 5319510, 5319511, 5319517, 5319518, 5319569,
+  5319577, 5319578, 5319581, 5319585, 5319586, 5319589 to 5319591, 5319593, 5319594, 5319596, 5319597.
+
+To find a set: photo numbers that follow each other are usually one shoot by one photographer, so once one picture fits,
+look at the numbers around it.

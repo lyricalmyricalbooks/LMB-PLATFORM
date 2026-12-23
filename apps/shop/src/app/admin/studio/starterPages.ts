@@ -40,6 +40,9 @@ const shipping = (free: string, extra: string) => page(
   h2("Damaged or missing parcels"), p("Write to us through the Contact page with your order number and a photo, and we'll send a replacement or a refund straight away."),
 );
 
+/** The few shop words that ship in capitals, typed calmly for the starter maker's websites. */
+const CALM_WORDS = { addToBagLabel: "Add to bag", newsletterButton: "Sign up" };
+
 export const STARTER_PAGES: Record<string, StarterPageSet> = {
   "juniper-slow-season": {
     words: {
@@ -65,12 +68,13 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "aurel-editorial": {
     words: {
-      about: page(h2("Cut and stitched by hand"), p("It started at a kitchen table in 2014 with one bag and a borrowed sewing machine. Today four of us make every piece in a studio on Rue Bernard in Montréal."), h2("Our leather"), p("Vegetable-tanned hides from one tannery in Italy, chosen for how they age. Thread, buckles and lining are the best we can find, because they wear out first."), h2("Repaired for life"), p("Send any piece back, however old, and we'll repair it. Straps, zips and corners are free; anything bigger we quote first.")),
-      contact: page(h2("Write to us"), p("Questions about a bag, a repair or an order: we reply within one working day."), h2("Visit the studio"), p("We open the studio on Saturdays from 11 to 4. Come and see the bags being made."), h2("Repairs"), p("Tell us what needs fixing and send a photo. We'll reply with a label and a date.")),
-      shipping: shipping("Shipping is free on orders over $150, and $12 below that.", "Monogrammed pieces can't be returned, but they can always be repaired."),
+      about: page(p("Tobin is a shop on Queen Street East in Toronto. We make the bags in the back, and we buy the clothes and the pottery from people within an hour's drive."), h2("Why by colour"), p("People kept coming in and asking for 'something orange'. So we put the orange things together, and then the rest."), h2("How things are made"), p("The bags are cut and stitched by two of us. The knits and tees come from Montréal, and the mugs and vases from a pottery in Hamilton."), h2("Visit"), p("We're open Tuesday to Saturday, 11 to 6. The shelves change when something sells out.")),
+      contact: page(p("We answer within one working day. For a repair, send a photo of the damage and we'll tell you what it costs before you post it."), h2("Come in"), p("Queen Street East, Toronto. Tuesday to Saturday, 11 to 6.")),
+      shipping: page(h2("Delivery"), p("Two to four working days in Canada and five to eight in the United States. It's free in Canada over $120 and $12 below that."), h2("Returns"), p("You have 30 days. Send it back unworn and we'll refund you the day it arrives."), h2("Repairs"), p("We mend our own bags. New stitching is free, and new hardware is $20.")),
     },
-    about: { eyebrow: "The studio", title: "Four of us, one long table", body: "Every bag is cut, stitched and edged by one person from start to finish, then signed inside.", photo: "/starters/aurel/atelier.jpg", alt: "The leather studio with tools on a long table", ctaText: "See the collection", ctaUrl: "/collections/all" },
-    contact: { title: "Send us a message", subtitle: "About a bag, a repair or an order. We reply within one working day.", buttonLabel: "Send message", map: { title: "The studio", address: "Rue Bernard, Montréal" } },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/tobin/mini-bag-2.jpg", alt: "A hand lifting a small orange leather bag by its handle", ctaText: "Shop bags", ctaUrl: "/collections/bags" },
+    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send" },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "One email a month", newsletterText: "What's new, by colour. Unsubscribe whenever you like.", footerAbout: "" },
   },
   "starter-gallery": {
     words: {
@@ -85,14 +89,13 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
   },
   "starter-warehouse": {
     words: {
-      about: page(h2("Knitwear, made in one run"), p("We make sweaters, cardigans and tees in a single run each season and never discount them later. Fewer pieces, better wool and fair pay at the mill."), h2("Where it's made"), p("Our knits come from one family mill in Portugal that we've worked with since we started. The tees are cut and sewn in Montréal."), h2("Sizing"), p("Every product page has its measurements laid flat. If you're between sizes, write to us and we'll help you choose.")),
-      contact: page(h2("Write to us"), p("Questions about fit, an order or a return: someone on the team answers within a day, seven days a week."), h2("Wholesale"), p("We sell to a few shops in each city. Tell us about yours and we'll send the line sheet.")),
-      shipping: shipping("Order by 2 pm on a weekday and it leaves the same day. Delivery is free over $75, and $8 below that.", "There's a prepaid return label in every box, so returns cost you nothing."),
+      about: page(p("Northline makes plain sportswear in Hamilton, Ontario. We started because we wanted a hoodie without a name across the front, and couldn't find a good one."), h2("One factory"), p("Everything is sewn in one building on Barton Street by eighteen people. The cotton is knitted in Québec and the stretch cloth comes from Italy."), h2("What we don't do"), p("No logos on the outside, no sales, and no new colour every month. When a style works we keep making it."), h2("Try it on"), p("There's a small shop at the front of the factory, open Thursday to Saturday, 10 to 5.")),
+      contact: page(p("Questions about a size or an order: we answer within one working day. For team orders of ten or more, tell us the sizes and the date you need them."), h2("The factory shop"), p("Barton Street East, Hamilton. Thursday to Saturday, 10 to 5.")),
+      shipping: page(h2("Delivery"), p("Orders placed before 2 pm on a weekday leave the same day. It's free in Canada over $100 and $9 below that."), h2("Returns"), p("There's a prepaid label in the box. You have 60 days, as long as you haven't trained in it."), h2("Exchanges"), p("Email us the size you want and we'll send it before the first one comes back.")),
     },
-    about: { eyebrow: "Our knits", title: "Better wool, fewer pieces", body: "One run a season, folded and shipped from our own warehouse the day you order.", photo: "/starters/warehouse/shelves.jpg", alt: "Shelves of folded sweaters in neat stacks", ctaText: "Shop everything", ctaUrl: "/collections/all" },
-    contact: { title: "Send us a message", subtitle: "We answer within a day, seven days a week.", buttonLabel: "Send message" },
-    // Pure White Index (2 December 2026): the footer's sign-up reads like Figma's.
-    shopWords: { newsletterHeading: "New in every Thursday", newsletterText: "", newsletterPlaceholder: "Your email address", newsletterButton: "Sign up" },
+    about: { eyebrow: "", title: "", body: "", photo: "/starters/northline/legs.jpg", alt: "Five people from the waist down in joggers, track pants and shorts", ctaText: "Shop everything", ctaUrl: "/collections/all" },
+    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send" },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "Hear when sizes are back", newsletterText: "Two or three emails a month. Unsubscribe whenever you like.", footerAbout: "" },
   },
   "starter-larder": {
     words: {
@@ -182,17 +185,17 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "The repair room", title: "We'd rather mend it", body: "Every zip, buckle and strap we use can be replaced.", photo: "/starters/tarnfell/repair.jpg", alt: "A technician mending an orange jacket at a sewing machine", ctaText: "Shop all gear", ctaUrl: "/collections/all" },
     contact: { title: "Send us a question", subtitle: "We answer within one working day.", buttonLabel: "Send", map: { title: "Visit the shop", address: "Banff, Alberta" } },
-    shopWords: { catalogAllCategories: "All", newsletterHeading: "First to know about new gear", newsletterText: "One email a month: new pieces, repair tips and early access.", newsletterButton: "Sign up", footerAbout: "Packs, shells and layers, repaired for as long as you own them." },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "First to know about new gear", newsletterText: "One email a month: new pieces, repair tips and early access.", newsletterButton: "Sign up", footerAbout: "Packs, shells and layers, repaired for as long as you own them." },
   },
   "starter-ritual": {
     words: {
-      about: page(h2("Twelve things, made slowly"), p("Isolde Quay started at a kitchen table with one cleanser. We now make twelve products, and we'd rather improve one than add a thirteenth."), h2("What goes in"), p("Plant oils, butters, clays and a few well-understood ingredients from the lab. Every page lists all of them, in plain words."), h2("Glass, and refills"), p("Our bottles and jars are glass. Body wash comes as a refill, and more will follow as we work out how to post them safely.")),
-      contact: page(h2("Ask us anything"), p("Tell us what your skin is like and what you use now, and we'll suggest where to start. We answer within one working day.")),
-      shipping: page(h2("Delivery"), p("Two to five working days in Canada. Orders over $75 travel free, and smaller ones cost $8."), h2("Returns"), p("If something doesn't suit you, send it back within 30 days, even opened. We'll refund it or help you choose something else."), h2("Broken in the post"), p("Glass sometimes breaks. Send us a photo within a week and we'll post another the same day.")),
+      about: page(p("Carlaw is a make-up shop on Carlaw Avenue in Toronto. Three of us choose the shades, a lab in Markham makes them, and we pack every order in the back room."), h2("Short range, on purpose"), p("We sell fifteen things. When a shade stops selling we stop making it, and we say so on the product page a month before."), h2("What's in it"), p("Every product page lists the ingredients in full. Nothing is tested on animals, and nothing for the face has added fragrance."), h2("Visit"), p("The shop is open Wednesday to Sunday, 11 to 6. You can try everything, and we'll match your foundation by the window.")),
+      contact: page(p("For a shade match, send a photo taken by a window with no make-up on. We answer within one working day."), h2("Visit"), p("Carlaw Avenue, Toronto. Wednesday to Sunday, 11 to 6.")),
+      shipping: page(h2("Delivery"), p("Two to four working days in Canada and five to eight in the United States. It's free in Canada over $50 and $8 below that."), h2("Returns"), p("You have 30 days, and you can return something you've opened once. Email us and we'll send a label."), h2("Broken in the post"), p("Powders sometimes crack. Send a photo within a week and we'll post another the same day.")),
     },
-    about: { eyebrow: "Small batches", title: "Made on Mondays", body: "A few hundred of each at a time, with the date stamped on the base.", photo: "/starters/isolde-quay/shelf.jpg", alt: "Bottles and jars on a bathroom shelf", ctaText: "Shop everything", ctaUrl: "/collections/all" },
-    contact: { title: "Ask about your skin", subtitle: "We answer within one working day.", buttonLabel: "Send" },
-    shopWords: { catalogAllCategories: "All", newsletterHeading: "One letter a month", newsletterText: "New batches, how to use them, and early access when something is nearly gone.", newsletterButton: "Sign up", footerAbout: "Twelve things for face and body, made in small batches." },
+    about: { eyebrow: "", title: "Shop by what it's for", body: "", photo: "/starters/carlaw/shades.jpg", alt: "Broken powders, blushes and eyeshadows scattered on peach paper", ctaText: "Shop everything", ctaUrl: "/collections/all" },
+    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send" },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", newsletterHeading: "New shades first", newsletterText: "About once a month. Unsubscribe whenever you like.", footerAbout: "" },
   },
   "starter-residence": {
     words: {
@@ -202,17 +205,17 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "The showrooms", title: "Come and sit on it", body: "Two showrooms, open every day.", photo: "/starters/halden-row/showroom.jpg", alt: "A bright showroom with furniture in small groups", ctaText: "Find a showroom", ctaUrl: "/page/contact" },
     contact: { title: "Tell us about the room", subtitle: "Rough sizes and a photo help. We answer within one working day.", buttonLabel: "Send", map: { title: "The Toronto showroom", address: "Toronto, Ontario" } },
-    shopWords: { catalogAllCategories: "Everything", footerAbout: "Furniture, lights and textiles for rooms that get used." },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "Everything", footerAbout: "Furniture, lights and textiles for rooms that get used." },
   },
   "starter-wardrobe": {
     words: {
-      about: page(h2("Twelve pieces a season"), p("Maren Voss makes one small collection at a time. Every piece is cut to be worn with the others, and none of them comes back."), h2("Where it's made"), p("The patterns are drawn, cut and sewn on one floor. The wool and silk come from mills we've visited."), h2("Made to last"), p("We mend anything we've made, at any age, for the cost of the post.")),
-      contact: page(h2("Ask about a size"), p("Send us your measurements and the piece you like. We'll tell you which size to take and how it will sit."), h2("Come and try it on"), p("The workroom is open by appointment, Tuesday to Saturday.")),
-      shipping: page(h2("Delivery"), p("Two to four working days in Canada, free on every order."), h2("Returns"), p("Send a piece back within 30 days, unworn and with its label. It costs you nothing."), h2("Mending"), p("Post the piece to the workroom with a note. We'll have it back to you in about three weeks.")),
+      about: page(h2("Who we are"), p("Dovercourt is five people in a second-floor studio above a hardware shop in Toronto. We started in 2017 with one blazer and still make it."), h2("Where the clothes are made"), p("Tailoring is sewn in Toronto. The seamless pieces are knitted in Granby, Quebec, and the cotton knits in Porto."), h2("Repairs"), p("Bring or post anything back to us with a hole or a lost button. We'll fix it for the cost of the postage.")),
+      contact: page(h2("Questions about an order"), p("Have your order number ready, it's in your confirmation email. We answer on weekdays, usually the same day."), h2("Visit the studio"), p("You can try everything on. We're open Thursday to Saturday, 11 to 6.")),
+      shipping: page(h2("Delivery"), p("Canada: two to four working days, free over $150, $12 below. United States: five to eight working days, $18."), h2("Returns"), p("30 days from the day it arrives, unworn, with the tag on. Print the label from your order email and drop it at any post office."), h2("Refunds"), p("We refund the card you paid with within three days of getting the parcel back.")),
     },
-    about: { eyebrow: "The workroom", title: "Made where we can see it", body: "The patterns are drawn, cut and sewn on one floor.", photo: "/starters/maren-voss/workroom.jpg", alt: "Paper patterns and shears on a cutting table", ctaText: "Arrange a visit", ctaUrl: "/page/contact" },
-    contact: { title: "Write to the workroom", subtitle: "We answer within one working day.", buttonLabel: "Send" },
-    shopWords: { catalogAllCategories: "All", footerAbout: "Small collections, made once." },
+    about: { eyebrow: "", title: "Try it on", body: "The studio is open Thursday to Saturday, 11 to 6.", photo: "/starters/dovercourt/suits-front.jpg", alt: "A woman standing in a white suit with another sitting in front of her in a mint green suit", ctaText: "Contact and address", ctaUrl: "/page/contact" },
+    contact: { title: "Send us a message", subtitle: "", buttonLabel: "Send" },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All", footerAbout: "Clothing made in Toronto, Granby and Porto.", newsletterHeading: "Hear about new clothes first", newsletterText: "About twice a month. Unsubscribe whenever you like." },
   },
   "starter-toolroom": {
     words: {
@@ -222,7 +225,7 @@ export const STARTER_PAGES: Record<string, StarterPageSet> = {
     },
     about: { eyebrow: "The workshop", title: "We use what we sell", body: "Every tool spends a month on our own bench first.", photo: "/starters/kilnforth/bench.jpg", alt: "A tidy workbench with tools on the wall", ctaText: "Ask us something", ctaUrl: "/page/contact" },
     contact: { title: "Ask the workshop", subtitle: "We usually answer the same day.", buttonLabel: "Send" },
-    shopWords: { catalogAllCategories: "All tools", footerAbout: "Tools that share a battery, and parts for all of them." },
+    shopWords: { ...CALM_WORDS, catalogAllCategories: "All tools", footerAbout: "Tools that share a battery, and parts for all of them." },
   },
   "starter-commission": {
     words: {
@@ -255,7 +258,7 @@ export function starterPageSections(id: string, asTyped = false): Record<string,
     ],
     "page:contact": [
       { type: "PageContentSection", settings: { showTitle: true, showBody: true } },
-      { type: "ContactFormSection", settings: { title: c.title, subtitle: c.subtitle, buttonLabel: c.buttonLabel, showPhone: false, showSubject: true } },
+      { type: "ContactFormSection", settings: { title: c.title, subtitle: c.subtitle, buttonLabel: c.buttonLabel, showPhone: false, showSubject: true, ...(asTyped ? { layout: "left" } : {}) } },
       ...(c.map ? [{ type: "MapSection", settings: { title: c.map.title, address: c.map.address } }] : []),
     ],
   };
@@ -272,13 +275,15 @@ export function withStarterPages<T extends readonly any[]>(library: T): T {
     const set = STARTER_PAGES[look.id];
     if (!set) return look;
     const content = look.content || {};
+    // The starter maker's websites never use capitals.
+    const calm = look.global?.templateHeadingCase === "none";
     return {
       ...look,
       content: {
         ...content,
         pageWords: set.words,
         // A starter's own page sections (Larder's bakery and contact pages) win over the shared About and Contact ones.
-        sections: { ...starterPageSections(look.id, look.global?.templateHeadingCase === "none"), ...(content.sections || {}) },
+        sections: { ...starterPageSections(look.id, calm), ...(content.sections || {}) },
         ...(set.services ? { sampleServices: set.services } : {}),
         ...(set.team ? { sampleTeam: set.team } : {}),
         ...(set.shopWords ? { shopWords: set.shopWords } : {}),

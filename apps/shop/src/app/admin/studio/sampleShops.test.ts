@@ -67,7 +67,7 @@ describe("a real shop never goes live with a sample brand's promise", () => {
     const { withOwnBanner, startingBanner } = await import("../sells");
     const aurel: any = THEME_LIBRARY.find((t: any) => t.id === "aurel-editorial");
     const sample = aurel.global.announcementText;
-    expect(sample).toMatch(/Free shipping/);
+    expect(sample).toMatch(/Free delivery/);
     expect(withOwnBanner({ announcementText: sample }, aurel, "other").announcementText).toBe(startingBanner("other"));
     expect(withOwnBanner({ announcementText: "Open late on Fridays" }, aurel, "other").announcementText).toBe("Open late on Fridays");
   });

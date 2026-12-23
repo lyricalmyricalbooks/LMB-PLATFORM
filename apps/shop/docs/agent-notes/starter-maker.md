@@ -10,8 +10,8 @@ in `templateStyles.ts`).
    a sold-out one, and a detail (`details`) for the shop page's filter. The id never contains the brand's name.
 2. Give `frame` wishes, best first. The maker takes the best mix no other starter has. Add it at the **end** of
    `recipes.ts`: order matters, each is kept different from those before it.
-3. Photos in `public/starters/<brand>/`: made-up pictures for products only, real photos (free licence) for people. List
-   both in `public/starters/README.md`. Paint out makers' marks. About 150 KB each, 260 KB for the opening.
+3. Photos in `public/starters/<brand>/`: one real shoot (free licence) for the whole range, never made-up pictures
+   (`studio/2026-12-23-starters-with-real-photos.md`). List the photo numbers in `public/starters/README.md`. Paint out makers' marks. About 150 KB each, 260 KB for the opening.
 4. Its pages and words (`starterPages.ts`), four styles (`starterStyles.ts`), strengths, blurb (`websiteChoice.ts`),
    `STARTER_INFO`, release 1 (`starterVersions.ts`, then `node control-room/starterReleases.js`), French
    (`src/demoShop/french/`), and the id in `STARTER_SITES`, `BOTH`, both `AWAITING_YES` lists and the control room's

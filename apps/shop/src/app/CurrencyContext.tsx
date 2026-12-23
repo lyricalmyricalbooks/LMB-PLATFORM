@@ -139,7 +139,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const sampleFormat = demoCurrency ? new Intl.NumberFormat(
     sample.settings?.design?.language === "fr" ? "fr-CA" : demoCurrency === "USD" ? "en-US" : "en-CA",
-    { style: "currency", currency, currencyDisplay: "code" },
+    { style: "currency", currency, currencyDisplay: "narrowSymbol", trailingZeroDisplay: "stripIfInteger" } as Intl.NumberFormatOptions,
   ) : null;
   const display = (amount: number) => sampleFormat ? sampleFormat.format(amount)
     : CURRENCY_SYMBOLS[currency] + formatCurrencyAmount(amount, currency);

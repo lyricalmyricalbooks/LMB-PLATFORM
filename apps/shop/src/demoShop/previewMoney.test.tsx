@@ -17,8 +17,9 @@ describe("sample shop display currency", () => {
       vi.stubGlobal("__studioPreviewState", { demoCurrency: currency, settings: { design: { language } } });
       const output = renderToStaticMarkup(<CurrencyProvider><Price /></CurrencyProvider>);
       expect(output).toContain(currency + "|");
-      expect(output.split(language === "fr" ? "24,00" : "24.00")).toHaveLength(3);
-      expect(output.split(currency)).toHaveLength(4);
+      // The way shops write a price: "$24", never "CAD 24.00".
+      expect(output.replace(/\u00a0/g, " ").split(language === "fr" ? "24 $" : "$24")).toHaveLength(3);
+      expect(output.split(currency)).toHaveLength(2);
     });
   }
 });

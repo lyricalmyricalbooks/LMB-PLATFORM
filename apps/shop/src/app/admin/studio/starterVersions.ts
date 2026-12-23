@@ -87,8 +87,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample wallet comes in sand and cognac with a photo of each, and the bag shows its real colour dots." },
       { version: 19, date: "2026-12-03", note: "A new footer like the Figma design: one slim row on the page's own paper, your name in the serif on the left and your links on the right, instead of a dark band with your name twice." },
       { version: 20, date: "2026-12-23", note: "The sample shop grew from six products to twelve, with a satchel, small leather goods, silver jewellery and gloves, and the home page gained a jewellery row." },
+      { version: 21, date: "2026-12-23", note: "A new design: bright colour photos, shop by colour, clean rows of products on one plain background and plain headings. The colour versions are now Amber, Pink, Black and Blue." },
     ],
-    looks: { cobalt: "18vwwiy", sand: "a56xpd", night: "kbq7ak", oxblood: "tx741r" },
+    looks: { cobalt: "zj0eoj", sand: "8xr6x4", night: "17qqapf", oxblood: "5dpfgi" },
   },
   "starter-gallery": {
     releases: [
@@ -142,8 +143,9 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 21, date: "2026-12-02", note: "A new design, Pure White Index: a huge wide headline beside one photo with a round New in sticker, your categories over ruled name bars, new arrivals in a ruled grid with colours and sizes, your story on a bright panel, three numbered promises, and a black footer with the sign-up and your name across the bottom. The shop page is a ruled grid, the product page opens up with no box, and About carries the same bright panel." },
       { version: 22, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio. The sample merino sweater changes photos with each colour and isn't made in Navy XL, and the knits show their real colour dots." },
       { version: 23, date: "2026-12-22", note: "The sample shop grows to twelve pieces in five categories, with a row of everyday sweaters and a section of questions about fit, care and returns." },
+      { version: 24, date: "2026-12-23", note: "A new design: your name in huge letters over one wide photo, rows of products that run off the edge, a size guide and quick view. The colour versions are now Brick, Blue, Black and Olive." },
     ],
-    looks: { signal: "1fj0d9z", cobalt: "ww21jr", night: "1cp06y1", olive: "5f3pgr" },
+    looks: { signal: "1qu26y7", cobalt: "88bjq", night: "10n109t", olive: "nakxgc" },
   },
   "starter-larder": {
     releases: [
@@ -230,32 +232,37 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Ridge, Harbour, Summit and Studio." },
       { version: 2, date: "2026-12-23", note: "Calmer product pages: the details fold open between thin lines instead of heavy boxes, coming soon and sold out are small rounded tags in the website's own colours, and the row under the product matches the shop page's corners." },
+      { version: 3, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
     ],
-    looks: { ridge: "l450e5", harbour: "15t3j6s", summit: "y62siz", studio: "n4mlab" },
+    looks: { ridge: "1q5e5r7", harbour: "xjxsa", summit: "1u0kky9", studio: "1mzwa4p" },
   },
   "starter-ritual": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Plum, Moss, Midnight and Apricot." },
+      { version: 2, date: "2026-12-23", note: "A new design: a wall of photos and bright colour blocks, products you pick from a photo, and questions answered on the home page. The colour versions are now Pink, Mint, Black and Yellow." },
     ],
-    looks: { plum: "3atkke", moss: "mgap83", midnight: "oxo41n", apricot: "os03o5" },
+    looks: { plum: "1wf5d2", moss: "1mq2hp5", midnight: "1tdzopx", apricot: "xmop15" },
   },
   "starter-residence": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Fern, Clay, Slate and Evening." },
+      { version: 2, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
     ],
-    looks: { fern: "1f1nmtn", clay: "3b6evl", slate: "404mca", evening: "1y4b556" },
+    looks: { fern: "syto0o", clay: "1lcmj7i", slate: "1tpmk7b", evening: "13q0z5j" },
   },
   "starter-wardrobe": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Mono, Bone, Noir and Rouge." },
+      { version: 2, date: "2026-12-23", note: "A new design: two big photos side by side, six pieces across shown on people, and plain headings. The colour versions are now Mint, Taupe, Black and Red." },
     ],
-    looks: { mono: "1ukkmot", bone: "lvul9v", noir: "xtkel3", rouge: "a2k5os" },
+    looks: { mono: "2uxoxr", bone: "awv6um", noir: "1k6wbir", rouge: "14kfl1z" },
   },
   "starter-toolroom": {
     releases: [
       { version: 1, date: "2026-12-22", note: "The first version, in Amber, Daylight, Cobalt and Ember." },
+      { version: 2, date: "2026-12-23", note: "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left." },
     ],
-    looks: { amber: "166q8eo", daylight: "k66iub", cobalt: "17x3578", ember: "g831z" },
+    looks: { amber: "1cb5sbq", daylight: "jkpbdl", cobalt: "18o6jre", ember: "10cir0t" },
   },
   "starter-commission": {
     releases: [

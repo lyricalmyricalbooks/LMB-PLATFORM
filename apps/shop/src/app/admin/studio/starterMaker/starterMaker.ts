@@ -18,6 +18,8 @@ export type Recipe = {
   shape: { corners: number; photo: string; columns: number };
   /** Lines about the business. A real shop never inherits these as promises (withOwnBanner). */
   notice: string; shopHeading: string; shopIntro: string;
+  /** One size guide, shown on every product that comes in sizes. */
+  sizeGuide?: string;
   products: Record<string, unknown>[];
   pages: Record<string, { type: string; settings: Record<string, unknown>; own?: boolean }[]>;
   starterPages: string[];
@@ -68,13 +70,14 @@ export const statusColours = (paper: string) => luminance(paper) < 0.2
   : { successColor: "#1f6e4c", successTextColor: "#ffffff", dangerColor: "#b33f34", warningColor: "#80651e" };
 
 /** Every mix of the wishes, keeping those that share at most two of the eight parts with any other starter; best wishes win. */
+/** The ordinary shop page (a plain grid of products) isn't a look of its own, so sharing it doesn't count. */
 export function pickFrame(r: Recipe, others: { id: string; global: any }[]): Parts {
   const f = r.frame;
   const found: { frame: Parts; cost: number }[] = [];
   f.header.forEach((header, a) => f.product.forEach((product, b) => f.card.forEach((card, c) => f.shop.forEach((shop, d) => f.footer.forEach((footer, e) => f.bag.forEach((bag, g) => {
     if ([product, card, shop, footer].filter(Boolean).length + (bag !== "right" ? 1 : 0) < 2) return;
     const mine = [header, product, card, shop, footer, bag, `${r.fonts.heading}/${r.fonts.body}`, r.colours.paper];
-    if (others.some((o) => partsOf(o.global).filter((v, i) => v === mine[i]).length > 2)) return;
+    if (others.some((o) => partsOf(o.global).filter((v, i) => v === mine[i] && (i !== 3 || v)).length > 2)) return;
     found.push({ frame: { header, product, card, shop, footer, bag }, cost: a + b + c + d + e + g });
   }))))));
   if (!found.length) throw new Error(`${r.name}: no mix of parts is different enough from the finished starters`);
@@ -97,9 +100,9 @@ export function themeFrom(r: Recipe, frame: Parts, roles: Record<string, string>
     id: r.id, name: r.name, mood: r.mood, palettePreset: "warehouse", font: body, buttonStyle: "solid", productCardStyle: "minimal",
     productHoverEffect: "zoom", imageAspectRatio: r.shape.photo, productColumnsDesktop: r.shape.columns, productColumnsMobile: 2, cardRadius: r.shape.corners,
     productCTA: "Add to bag", catalogLayoutStyle: "modern", showCatalogControls: true, homeLayoutTemplate: "starter-warehouse",
-    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
+    content: { starterPages: r.starterPages, sampleBrand: r.brand, sampleProducts: r.products, ...(r.sizeGuide ? { sizeGuide: r.sizeGuide } : {}), sections: Object.fromEntries(Object.entries(r.pages).map(([page, list]) => [page, list.map((x) => ({ type: x.type, settings: { textTransform: "none", ...x.settings }, ...(x.own ? { own: true } : {}) }))])), productBlocks: [{ type: "tag" }, { type: "heading" }, { type: "price" }, { type: "formats" }, { type: "buy" }, { type: "details" }] },
     global: {
-      ...roles, ...HOUSE, smallPrintCase: "none", catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
+      ...roles, ...HOUSE, sectionReveal: "", smallPrintCase: "none", smallPrintTracking: 0, smallPrintMinSize: 13, pdpMetaSize: 14, cartLabel: "Bag", soldOutLabel: "Sold out", buttonIcons: false, announcementCase: "none", announcementTracking: 0, announcementWeight: 500, announcementFontSize: 14, catalogTitleTransform: "none", catalogHeadingCase: "none", templateHeadingCase: "none",
       headerLayout: frame.header, pdpLayout: frame.product, cardDesign: frame.card, shopPageLayout: frame.shop, footerDesign: frame.footer, cartDrawerSide: frame.bag,
       headingFont: r.fonts.heading, headingWeight: r.fonts.headingWeight, bodyFont: body, cartDrawerMetaFont: body, pdpMetaFont: body, checkoutMetaFont: body, cardPriceFont: body,
       backgroundColor: c.paper, textColor: c.ink, primaryColor: c.accent, secondaryColor: c.soft, surfaceColor: c.soft, mutedTextColor: c.muted, borderColor: c.line,

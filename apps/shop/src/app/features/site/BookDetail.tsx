@@ -1462,7 +1462,7 @@ export default function BookDetail() {
                       ) : added ? (
                         <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
                       ) : (
-                        <><ShoppingBag size={14} /> {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>
+                        <>{storefrontDesign.buttonIcons !== false && <ShoppingBag size={14} />} {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>
                       )}
                     </m.button>
 
@@ -2082,7 +2082,7 @@ export default function BookDetail() {
                 <h2
                   className={relatedAsHeading ? "fm-related-title" : "text-[10px] font-black tracking-[0.5em] text-white/30 uppercase"}
                   style={relatedAsHeading
-                    ? { fontFamily: "var(--heading-font)", fontSize: "clamp(22px, 2.4vw, 30px)", lineHeight: 1.2, letterSpacing: "normal", textTransform: "none", color: "var(--text-color)" }
+                    ? { fontFamily: "var(--heading-font)", fontWeight: "var(--rp-heading-weight, 600)" as any, fontSize: "clamp(22px, 2.4vw, 30px)", lineHeight: 1.2, letterSpacing: "normal", textTransform: "none", color: "var(--text-color)" }
                     : { fontFamily: "var(--body-font)" }}
                 >
                   {related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}
@@ -2222,7 +2222,7 @@ export default function BookDetail() {
               >
                 {reviewChoices ? getCopy(settings?.design, "quickAddChoose") : added
                   ? <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
-                  : <><ShoppingBag size={14} /> {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>}
+                  : <>{storefrontDesign.buttonIcons !== false && <ShoppingBag size={14} />} {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>}
               </button>
             </div>
           </div>

@@ -100,13 +100,13 @@ describe("Choose your website, then Set up your shop (plans 6.3, 6.9)", () => {
     api.getFirstWeek.mockResolvedValue({ offer: { at: "then" }, sellingToday: "starting", publishes: "clothing", plan: "shop", details: { at: "then" }, bring: { at: "then", skipped: true }, shipping: { at: "then", skipped: true }, finalCheck: { at: "then", opened: false } });
     await mount({});
     const use = useOn("aurel-editorial");
-    const night = [...document.querySelectorAll<HTMLButtonElement>("[aria-label^='Colours of'] [role=radio]")].find((b) => /Night/.test(b.textContent || ""))!;
+    const night = [...document.querySelectorAll<HTMLButtonElement>("[aria-label^='Colours of'] [role=radio]")].find((b) => /Black/.test(b.textContent || ""))!;
     await act(async () => { night.click(); });
     await act(async () => { use.click(); });
     await settleChoice();
     const [, draft] = store.saveDraft.mock.calls[0] as any[];
-    expect(draft.themeBase).toMatchObject({ id: "aurel-editorial", style: "night", name: "Aurel Night" });
-    expect(draft.backgroundColor).toBe("#121722");
+    expect(draft.themeBase).toMatchObject({ id: "aurel-editorial", style: "night", name: "Aurel Black" });
+    expect(draft.backgroundColor).toBe("#141311");
   });
 
   it("Skip takes the first of the list and says so", async () => {

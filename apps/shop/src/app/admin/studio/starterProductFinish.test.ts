@@ -11,7 +11,7 @@ describe("starter product pages", () => {
     expect(look.global.pdpStickyBar).toBe(true);
     expect(look.global.productDetailsLayoutPhone).toBe("accordions");
   });
-  it("Northline Supply's sized products carry its size guide, and nothing else does", () => {
+  it("Northline's sized products carry its size guide, and nothing else does", () => {
     const books = starterSampleBooks(THEME_LIBRARY.find((t: any) => t.id === "starter-warehouse"));
     for (const b of books) expect(Boolean(b.sizeChart), b.title).toBe((b.options || []).some((o: any) => o.name === "Size"));
     expect(books.some((b) => b.sizeChart)).toBe(true);

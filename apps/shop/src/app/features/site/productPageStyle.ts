@@ -321,7 +321,7 @@ export function productPageCss(design: any): string {
   css += `${S} .fm-pdp-sticky-text{display:flex;flex-direction:column;min-width:0;}`;
   css += `${S} .fm-pdp-sticky-title{font-family:${titleFont};font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgb(var(--fg-rgb));}`;
   css += `${S} .fm-pdp-sticky-price{font-family:${priceFont};color:${color(d, "pdpPriceColor", "rgb(var(--fg-rgb))")};}`;
-  css += `${S} .fm-pdp-sticky-btn{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 20px;font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;}`;
+  css += `${S} .fm-pdp-sticky-btn{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 20px;font-size:11px;${d.buttonUppercase === false ? "font-weight:600;letter-spacing:0;text-transform:none;font-size:14px;" : "font-weight:900;letter-spacing:.2em;text-transform:uppercase;"}}`;
   css += `${S} .fm-pdp-sticky-inner{flex-wrap:wrap;gap:8px;}${S} .fm-pdp-sticky-inner>div:first-child{flex:1 1 9rem;}${S} .fm-pdp-sticky-btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;justify-content:center;}${S} .fm-pdp-sticky .fm-pdp-meta{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}`;
   css += `@media (max-width:520px){${S} .fm-pdp-sticky-inner:has(.fm-pdp-qty)>div:first-child{flex-basis:100%;}${S} .fm-pdp-sticky-btn{flex:1 1 7rem;padding:6px 10px;letter-spacing:.08em;}${S} .fm-pdp-sticky .fm-pdp-qty{height:48px;}}`;
   css += `@media (min-width:${PHONE_MAX + 1}px){${S} .fm-pdp-sticky-phone{display:none;}}`;

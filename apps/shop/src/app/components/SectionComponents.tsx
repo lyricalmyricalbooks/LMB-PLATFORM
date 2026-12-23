@@ -802,14 +802,16 @@ export function FAQSection({ settings, enableAnimations }: any) {
   }, []);
   // A side photo (Larder's Berry Market design): the title and photo on the left, the questions on the right.
   const side = Boolean(settings.imageUrl);
+  // "Ruled" (23 December 2026): the heading on the left at reading size, the questions between thin lines on the right.
+  const ruledFaq = settings.layout === "ruled";
   return (
-    <section style={bgStyle(settings)}>
+    <section className={ruledFaq ? "fm-faq-ruled" : undefined} style={bgStyle(settings)}>
       <div className={`py-24 px-6 mx-auto ${mw(settings, side ? "max-w-6xl" : "max-w-4xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
-          <div className={side ? "fm-faq-side" : undefined}>
+          <div className={side ? "fm-faq-side" : ruledFaq ? "fm-faq-cols" : undefined}>
           <div className={side ? "fm-faq-aside" : undefined}>
           <div className="mb-8">
-            <h2 className="text-3xl font-bold tracking-tight uppercase leading-tight text-white" style={hStyle(settings)} data-theme-field="title">
+            <h2 className={ruledFaq ? "fm-plain-head" : "text-3xl font-bold tracking-tight uppercase leading-tight text-white"} style={hStyle(settings)} data-theme-field="title">
               {settings.title ?? fb("FAQSection.title")}
             </h2>
             {settings.subtitle && (
@@ -838,16 +840,16 @@ export function FAQSection({ settings, enableAnimations }: any) {
               />
             </div>
           )}
-          <div className="space-y-8" aria-live="polite">
+          <div className={ruledFaq ? undefined : "space-y-8"} aria-live="polite">
             {groups.map((group) => (
-              <div key={group.group || "_"} className="space-y-3">
+              <div key={group.group || "_"} className={ruledFaq ? undefined : "space-y-3"}>
                 {group.group && <h3 className="text-lg font-bold text-white" style={hStyle(settings)}>{group.group}</h3>}
                 {group.items.map((item: any) => {
                   const idx = indexOf.get(item) ?? 0;
                   return (
-                    <details key={anchorOf.get(item)} id={anchorOf.get(item)} {...blockEditAttrs(item, idx)} className="bg-white/[0.03] border border-white/10 rounded-xl p-4">
-                      <summary className="text-sm font-bold text-white cursor-pointer" style={bStyle(settings)} data-theme-field="question">{item.question}</summary>
-                      <p className="text-white/60 text-sm mt-3" style={bStyle(settings)} data-theme-field="answer">{item.answer}</p>
+                    <details key={anchorOf.get(item)} id={anchorOf.get(item)} {...blockEditAttrs(item, idx)} className={ruledFaq ? "fm-faq-line" : "bg-white/[0.03] border border-white/10 rounded-xl p-4"}>
+                      <summary className={`fm-faq-q cursor-pointer ${ruledFaq ? "" : "text-sm font-bold text-white"}`} style={bStyle(settings)} data-theme-field="question">{item.question}</summary>
+                      <p className={ruledFaq ? "fm-faq-a" : "text-white/60 text-sm mt-3"} style={bStyle(settings)} data-theme-field="answer">{item.answer}</p>
                     </details>
                   );
                 })}
@@ -1187,8 +1189,36 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   // Solid buttons instead of the underlined link (the starter maker, 22 December 2026): a shop with a wide range needs a
   // clear first click, and room for a second one.
   const buttons = settings.linkStyle === "buttons";
+  // "Two photos" (23 December 2026): two tall photos side by side with nothing on them, and the headline at reading size
+  // in a row underneath with its links. CSS `.fm-pair*`.
+  if (settings.layout === "pair") {
+    const photos = [["imageUrl", "imageAlt", settings.ctaUrl], ["secondImageUrl", "secondImageAlt", settings.secondaryCtaUrl || settings.ctaUrl]].filter(([key]) => settings[key]);
+    return (
+      <section className="fm-pair" style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
+        <div className={`fm-pair-photos${photos.length === 1 ? " fm-pair-photos-one" : ""}`}>
+          {photos.map(([key, alt, url]) => {
+            const photo = <StyledImage src={settings[key]} settings={settings} fieldKey={key} loading="eager" decoding="async" fetchPriority="high" sizes="(min-width: 768px) 50vw, 100vw" alt={settings[alt] || ""} />;
+            return url ? <a key={key} href={siteHref(url)} className="fm-pair-photo">{photo}</a> : <div key={key} className="fm-pair-photo">{photo}</div>;
+          })}
+        </div>
+        <div className="fm-pair-words" data-studio-spacing="" style={spacingStyle(settings)}>
+          <div>
+            {settings.eyebrow && <p className="fm-pair-small" data-theme-field="eyebrow">{settings.eyebrow}</p>}
+            <h1 className="fm-pair-title" style={hStyle(settings)} data-theme-field="title">{lines(settings.title ?? fb("PhotoOpeningSection.title"))}</h1>
+          </div>
+          {settings.body && <p className="fm-pair-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
+          {(settings.ctaText || settings.secondaryCtaText) && (
+            <div className="fm-pair-links">
+              {settings.ctaText && <a href={siteHref(settings.ctaUrl)}><span data-theme-field="ctaText">{settings.ctaText}</span></a>}
+              {settings.secondaryCtaText && <a href={siteHref(settings.secondaryCtaUrl)}><span data-theme-field="secondaryCtaText">{settings.secondaryCtaText}</span></a>}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
   return (
-    <section className={`fm-po${buttons ? " fm-po-solid" : ""}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
+    <section className={`fm-po${buttons ? " fm-po-solid" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : ""}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
       {settings.imageUrl && <div className="fm-po-img"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       <div className="fm-po-shade" style={{ opacity: shade }} />
       <div className="fm-po-copy" data-studio-spacing="" style={spacingStyle(settings)}>
@@ -1207,7 +1237,7 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
       {(settings.captionLeft || settings.captionRight) && (
         <div className="fm-po-caption"><span data-theme-field="captionLeft">{settings.captionLeft}</span><span data-theme-field="captionRight">{settings.captionRight}</span></div>
       )}
-      {settings.showScrollCue !== false && <a className="fm-po-cue" href={siteHref(settings.scrollUrl) || "#main"} aria-label={settings.scrollLabel || "Scroll down"}><ArrowIcon down /></a>}
+      {settings.showScrollCue !== false && settings.layout !== "bottom" && <a className="fm-po-cue" href={siteHref(settings.scrollUrl) || "#main"} aria-label={settings.scrollLabel || "Scroll down"}><ArrowIcon down /></a>}
     </section>
   );
 }
@@ -1812,6 +1842,30 @@ export function CollectionListSection({ settings, books, enableAnimations }: any
   const items = visibleBlocks(settings.items || settings.blocks || []);
   const cols = Math.max(2, Math.min(5, settings.columns ?? 3));
   const textAlign = aClass(settings);
+  // "wide" (23 December 2026): photos nearly edge to edge in the shape the owner picks, one to five across, with the name
+  // and a line in plain words under each. CSS `.fm-cl-wide*`.
+  if (settings.design === "wide") {
+    const across = Math.max(1, Math.min(5, settings.columns ?? 2));
+    return (
+      <section className="fm-cl-wide" data-studio-spacing="" style={{ ...bgStyle(settings), ...spacingStyle(settings) }}>
+        {settings.title && <h2 className={`fm-plain-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+        {settings.subtitle && <p className={`fm-cl-wide-sub ${textAlign}`} style={bStyle(settings)} data-theme-field="subtitle">{settings.subtitle}</p>}
+        <ul className={`fm-cl-wide-grid${across > 2 ? " fm-cl-wide-many" : ""}`} style={{ "--fm-cl-cols": across, "--fm-cl-shape": aspectRatioValue(settings.photoShape, across === 1 ? "16 / 9" : "4 / 5") } as any}>
+          {items.map((item: any, idx: number) => (
+            <li key={idx}>
+              <a href={siteHref(item.linkUrl)} {...blockEditAttrs(item, idx)} className="fm-cl-wide-link">
+                <span className="fm-cl-wide-photo">
+                  {item.imageUrl && <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes={`(min-width: 768px) ${Math.round(100 / across)}vw, 100vw`} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />}
+                </span>
+                <span className="fm-cl-wide-name" style={hStyle(settings)}>{item.title || fb("CollectionListSection.item.title")}</span>
+                {item.subtitle && <span className="fm-cl-wide-note">{item.subtitle}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
   // Photos over a ruled caption bar (Warehouse's Pure White Index, 2 December 2026): the tiles run edge to edge, each
   // photo sits over a bar with the name and a count (Count words, "{count} styles"), and on phones the tiles become a
   // row of outlined buttons, the first one filled. Colours and fonts are theme tokens, CSS `.fm-cl-bar*`.
@@ -2214,7 +2268,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   const { addToCart } = useCart();
   const [quickViewBook, setQuickViewBook] = useState<any>(null);
   const items = useSectionBooks(books, settings).slice(0, Math.max(1, Math.min(24, settings.productLimit ?? 12)));
-  const cols = Math.max(1, Math.min(4, settings.columnsDesktop ?? 3));
+  const cols = Math.max(1, Math.min(6, settings.columnsDesktop ?? 3));
   const mobileCols = Math.max(1, Math.min(2, settings.columnsMobile ?? 1));
   const aspect = aspectRatioValue(settings.imageAspectRatio, "4 / 5");
   const overlayColor = settings.overlayColor || "";
@@ -2228,21 +2282,30 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
   const stagger = settings.stagger === true && items.length > 1;
   const numbered = settings.cardNumbers === true;
   const phoneLimit = Math.max(0, Math.min(24, Number(settings.productLimitMobile) || 0));
-  const span = 12 / ([1, 2, 3, 4].includes(cols) ? cols : 3);
+  const span = 12 / ([1, 2, 3, 4, 6].includes(cols) ? cols : 3);
   // Warehouse's Pure White Index (2 December 2026): "Ruled" cards share hairlines like a table (photo flush, the name and
   // price in a row under it), and each card can list its sizes beside the colour dots.
   const ruled = settings.gridStyle === "ruled";
   const showSizes = settings.showSizes === true;
 
+  // "Plain" (23 December 2026): no gap round the page, a heading at reading size, and cards that touch the edges. A big
+  // photo can take the space of four cards on either side. CSS `.fm-showcase-plain`, `.fm-showcase-lead`.
+  const plain = settings.gridStyle === "plain";
+  const lead = settings.leadImageUrl && cols >= 3 ? (
+    <a href={siteHref(settings.leadLinkUrl || settings.linkUrl || "/collections/all")} className={`fm-showcase-lead${settings.leadSide === "right" ? " fm-showcase-lead-right" : ""}`}>
+      <StyledImage src={settings.leadImageUrl} settings={settings} fieldKey="leadImageUrl" loading="lazy" decoding="async" sizes="(min-width: 1024px) 50vw, 100vw" alt={settings.leadImageAlt || ""} />
+    </a>
+  ) : null;
+
   const openBook = (book: any) => onProductClick?.(book);
 
   return (
-    <section style={bgStyle(settings)}>
+    <section className={plain ? "fm-showcase-plain" : undefined} style={bgStyle(settings)}>
       <style>{`
         .${gridId} { grid-template-columns: repeat(${mobileCols}, minmax(0, 1fr)); }
         @media (min-width: 1024px) { .${gridId} { grid-template-columns: repeat(${cols}, minmax(0, 1fr)); } }${stagger ? `
         @media (min-width: 1024px) { .${gridId}.fm-showcase-stagger { grid-template-columns: repeat(12, minmax(0, 1fr)); } .${gridId}.fm-showcase-stagger > * { grid-column: span ${span}; } }` : ""}${phoneLimit ? `
-        @media (max-width: 1023px) { .${gridId} > :nth-child(n + ${phoneLimit + 1}) { display: none; } }` : ""}
+        @media (max-width: 1023px) { .${gridId} > :nth-child(n + ${phoneLimit + (settings.leadImageUrl && cols >= 3 ? 2 : 1)}) { display: none; } }` : ""}
       `}</style>
       <div className={`py-16 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
@@ -2255,7 +2318,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
                   </p>
                 )}
                 {settings.title && (
-                  <h2 className="text-3xl md:text-4xl tracking-tight" style={hStyle(settings)} data-theme-field="title">
+                  <h2 className={plain ? "fm-plain-head" : "text-3xl md:text-4xl tracking-tight"} style={hStyle(settings)} data-theme-field="title">
                     {settings.title}
                   </h2>
                 )}
@@ -2269,6 +2332,7 @@ export function ProductShowcaseGridSection({ settings, books, onProductClick, en
           )}
         </AnimationContainer>
         <div className={`${gridId} grid gap-6${stagger ? " fm-showcase-stagger" : ""}${numbered ? " fm-showcase-numbered" : ""}${ruled ? " fm-showcase-ruled" : ""}`}>
+          {lead}
           {items.map((book: any, idx: number) => {
             const onSale = showsSale(book);
             // Books sold in editions are added as an in-stock edition (see buyable.ts).
@@ -2784,6 +2848,7 @@ export function CountdownSection({ settings, books, enableAnimations }: any) {
 // ──────────────────────────────
 
 export function ContactFormSection({ settings, enableAnimations }: any) {
+  const pageStyle = useContext(CurrentPageContext)?.pageStyle;
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", message: "", website: "" });
   const set = (k: keyof typeof form) => (e: any) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -2813,11 +2878,14 @@ export function ContactFormSection({ settings, enableAnimations }: any) {
     }
   };
   if (settings.layout === "card") return <ContactCard settings={settings} enableAnimations={enableAnimations} form={form} set={set} status={status} submit={submit} />;
+  // "On the left": the form starts where the page's own words do (PageContentSection's column).
+  const left = settings.layout === "left";
+  const column = pageStyle?.headerWidth === "full" ? "100%" : pageStyle?.headerWidth || 1200;
   return (
     <section style={bgStyle(settings)}>
-      <div className={`py-24 px-6 mx-auto ${mw(settings, "max-w-2xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
+      <div className={left ? "fm-contact-left mx-auto px-6 pb-20" : `py-24 px-6 mx-auto ${mw(settings, "max-w-2xl")}`} data-studio-spacing="" style={{ ...(left ? { maxWidth: column } : {}), ...spacingStyle(settings) }}>
         <AnimationContainer enabled={enableAnimations}>
-          <div className="text-center mb-10">
+          <div className={left ? "mb-8" : "text-center mb-10"}>
             {settings.eyebrow && (
               <p className="text-[10px] font-bold tracking-[0.3em] uppercase text-white/50 mb-3" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>
             )}
@@ -2829,7 +2897,7 @@ export function ContactFormSection({ settings, enableAnimations }: any) {
             )}
           </div>
           {status === "sent" ? (
-            <div className="text-center text-white/80 py-12" role="status" data-theme-field="successMessage">{settings.successMessage ?? fb("ContactFormSection.successMessage")}</div>
+            <div className={left ? "text-white/80 py-4" : "text-center text-white/80 py-12"} role="status" data-theme-field="successMessage">{settings.successMessage ?? fb("ContactFormSection.successMessage")}</div>
           ) : (
             <form className="space-y-3" onSubmit={submit}>
               {/* Honeypot: hidden from people, filled in by spam bots. */}
@@ -4491,12 +4559,42 @@ export function StockistsSection({ settings, enableAnimations }: any) {
 // IMAGE COLLAGE — mosaic (first picture large), staggered row or even strip.
 export function ImageCollageSection({ settings, enableAnimations }: any) {
   const sc = useSectionCopy();
-  const items = sampleInPreview(visibleBlocks(settings.items || settings.blocks || []), [{ imageUrl: "", caption: "Add pictures as blocks" }, { imageUrl: "" }, { imageUrl: "" }]).slice(0, 6);
+  const items = sampleInPreview(visibleBlocks(settings.items || settings.blocks || []), [{ imageUrl: "", caption: "Add pictures as blocks" }, { imageUrl: "" }, { imageUrl: "" }]).slice(0, settings.layout === "tiles" ? 12 : 6);
   const layout = settings.layout || "mosaic";
   const gap = Math.max(0, Math.min(48, settings.gap ?? 12));
   const id = `collage-${settings.__sectionId || "section"}`;
   if (!items.length) return null;
   const cell = (idx: number) => layout === "mosaic" && idx === 0 ? "md:col-span-2 md:row-span-2" : "";
+  // "Tiles" (23 December 2026): photos and plain colour tiles with big words, edge to edge with no gaps, the whole tile a
+  // link. A tile with a photo shows its name on a small label; one without shows its words large. CSS `.fm-tiles*`.
+  if (layout === "tiles") {
+    const lead = items.findIndex((item: any) => !item.imageUrl && item.title);
+    return (
+      <section className={`fm-tiles-wrap${settings.pageTop ? " fm-tiles-top" : ""}`} style={bgStyle(settings)}>
+        {settings.title && <h2 className="fm-plain-head fm-tiles-head" style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
+        <div className="fm-tiles" data-studio-spacing="" style={{ gap, ...spacingStyle(settings) }}>
+          {items.map((item: any, idx: number) => {
+            const Title: any = settings.pageTop && idx === lead ? "h1" : settings.title ? "h3" : "h2";
+            const inside = item.imageUrl ? (
+              <>
+                <StyledImage src={item.imageUrl} alt={item.alt || ""} settings={item} fieldKey="imageUrl" sizes={item.size === "big" || item.size === "wide" ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw"} loading={settings.pageTop ? "eager" : "lazy"} decoding="async" />
+                {item.title && <span className="fm-tile-name" data-theme-field="title">{item.title}</span>}
+              </>
+            ) : (
+              <span className="fm-tile-words" style={{ background: item.tileColor || "var(--accent)", color: item.tileTextColor || "var(--on-accent, #fff)" }}>
+                {item.title && <Title className="fm-tile-title" data-theme-field="title">{lines(item.title)}</Title>}
+                {item.caption && <span className="fm-tile-link" data-theme-field="caption">{item.caption}</span>}
+              </span>
+            );
+            const cls = `fm-tile fm-tile-${["big", "wide", "tall"].includes(item.size) ? item.size : "one"}`;
+            return item.linkUrl
+              ? <a key={item.id || idx} {...blockEditAttrs(item, idx)} href={siteHref(item.linkUrl)} className={cls}>{inside}</a>
+              : <div key={item.id || idx} {...blockEditAttrs(item, idx)} className={cls}>{inside}</div>;
+          })}
+        </div>
+      </section>
+    );
+  }
   // "Opening" (Commission's Walnut Portfolio, 2 December 2026): the small line, a large centred headline and up to two
   // buttons, over a row of photos that sit on one line at different heights (every second one taller). On phones only
   // the first tall photo shows, above the words. CSS `.fm-cl-open*`.

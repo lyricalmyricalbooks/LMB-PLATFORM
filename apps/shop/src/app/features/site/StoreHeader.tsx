@@ -286,6 +286,7 @@ function announceText(design: any) {
     fontSize: design?.announcementFontSize ?? 10,
     fontWeight: design?.announcementWeight ?? 700,
     letterSpacing: `${design?.announcementTracking ?? 0.3}em`,
+    textTransform: design?.announcementCase === "none" ? "none" as const : "uppercase" as const,
   };
 }
 
@@ -327,7 +328,7 @@ function AnnouncementBar({ barRef, design, copyDesign, show, fallback }: { barRe
     return (
       <div ref={barRef} data-section="announcements" data-studio-target="style:header" data-studio-label="Announcement bar" className="fm-announce overflow-hidden py-2.5 sticky top-0 z-[60]" style={colors}>
         <div
-          className="flex w-max animate-marquee font-bold uppercase"
+          className="flex w-max animate-marquee font-bold"
           style={{
             ["--marquee-duration" as any]: `${Math.max(5, Math.min(120, design?.announcementSpeed ?? 24))}s`,
             ...announceText(design),
@@ -351,7 +352,7 @@ function AnnouncementBar({ barRef, design, copyDesign, show, fallback }: { barRe
     );
   }
   return (
-    <div ref={barRef} data-section="announcements" data-studio-target="style:header" data-studio-label="Announcement bar" className={`fm-announce text-center py-2.5 ${dismissible ? "px-10" : "px-6"} uppercase sticky top-0 z-[60]`} style={{ ...colors, ...announceText(design) }} {...pause}>
+    <div ref={barRef} data-section="announcements" data-studio-target="style:header" data-studio-label="Announcement bar" className={`fm-announce text-center py-2.5 ${dismissible ? "px-10" : "px-6"} sticky top-0 z-[60]`} style={{ ...colors, ...announceText(design) }} {...pause}>
       <AnnouncementMessage key={index} text={current.text} link={current.link} editable={single} countdown={countdownOf(current)} />
       {dismissible && <AnnouncementClose copyDesign={copyDesign} onClose={onClose} />}
     </div>

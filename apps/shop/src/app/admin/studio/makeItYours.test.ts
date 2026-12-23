@@ -21,7 +21,7 @@ describe("Make it yours: colours", () => {
     expect(colourChoices(design).map((c) => c.id)).toEqual(stylesFor("aurel-editorial").map((s) => s.id));
     const withLogo = colourChoices(design, ["#1a9e3f", "#ffffff"]);
     expect(withLogo).toHaveLength(8);
-    expect(withLogo.filter((c) => c.yours).map((c) => c.name)).toEqual(["Cobalt in your colour", "Sand in your colour", "Night in your colour", "Oxblood in your colour"]);
+    expect(withLogo.filter((c) => c.yours).map((c) => c.name)).toEqual(["Amber in your colour", "Pink in your colour", "Black in your colour", "Blue in your colour"]);
     expect(colourChoices({})).toEqual([]);
   });
 
@@ -102,7 +102,7 @@ describe("Make it yours: words and what's left", () => {
     const next = withOpeningWords(design, { intro: "Small-batch ceramics from our river studio." });
     expect(home(next)[0].settings.body).toBe("Small-batch ceramics from our river studio.");
     const titled = withOpeningWords(started("aurel-editorial"), { headline: "Bags for every day", intro: "Leather goods, made slowly." });
-    expect(home(titled)[0].settings).toMatchObject({ title: "Bags for every day", body: "Leather goods, made slowly.", accentWord: "" });
+    expect(home(titled)[0].settings).toMatchObject({ title: "Bags for every day", body: "Leather goods, made slowly." });
     expect(withOpeningWords(design, { intro: "  " })).toBe(design);
   });
 

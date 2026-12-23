@@ -11,18 +11,18 @@ import type { SavedTheme } from "./studio/savedThemes";
 
 /** One line per starter, what it is like and who it suits, in plain words. */
 export const STARTER_BLURB: Record<string, string> = {
-  "aurel-editorial": "A big serif headline, a staggered shop and your name huge in the footer. Made for clothing and design objects.",
+  "aurel-editorial": "Bright photos, shopping by colour and clean rows of products. Made for bags, clothing and homeware.",
   "juniper-slow-season": "A full photo in bold capitals, then calm colour bands. Made for seasonal collections.",
   "juniper-catalogue": "A numbered catalogue, a list shop page and a Menu button. Made for books, prints and small ranges.",
   "starter-gallery": "A photo that fills the screen and products shown large. Made for makers with a few pieces.",
-  "starter-warehouse": "A search bar up top, a huge headline and framed products in a dense grid. Made for a big range.",
+  "starter-warehouse": "Your name in huge letters over one wide photo, then rows of products. Made for sportswear and a big range.",
   "starter-larder": "Four photos on your colour, three steps to order and a rounded footer card. Made for food and drink.",
   "starter-salon": "A side menu, a soft blush page and your prices up front. Made for appointments.",
   "starter-workshop": "A giant headline, a photo mosaic and class times. Made for classes and workshops.",
   "starter-expedition": "A wide campaign photo and a row for each part of the range. Made for established shops.",
-  "starter-ritual": "A soft headline over a row of photos and a routine in three steps. Made for beauty and self-care.",
+  "starter-ritual": "A wall of photos and bright colour blocks, and products you pick from a photo. Made for make-up and beauty.",
   "starter-residence": "A whole room to open with and a photo shoppers can buy from. Made for furniture and home.",
-  "starter-wardrobe": "A full-height photo in black and white, and clothes shown tall. Made for fashion labels.",
+  "starter-wardrobe": "Two big photos side by side, then six pieces across. Made for fashion labels.",
   "starter-toolroom": "A dark page with search up top and the numbers people compare. Made for tools and electronics.",
   "starter-commission": "A side menu, past work shown large and an enquiry form. Made for work made to order.",
 };

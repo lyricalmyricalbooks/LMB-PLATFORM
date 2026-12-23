@@ -36,7 +36,7 @@ export function NewsletterBox({ design, inFooter = false, footerLook = false }: 
 
   return (
     <div {...regionProps("newsletterPanel")} data-studio-target="style:catalogElements|copy:Newsletter" data-studio-label="Newsletter box" className={inFooter ? "fm-footer-signup space-y-5 text-left" : "py-16 border-t border-white/10 text-center space-y-6"}>
-      <div className="space-y-2">
+      <div className="space-y-3">
         <h3 {...regionProps("newsletterHeading")} className="text-lg font-bold tracking-tight">{getCopy(design, "newsletterHeading")}</h3>
         <p {...regionProps("newsletterText")} className={`text-white/40 text-xs tracking-widest max-w-sm ${inFooter ? "" : "mx-auto"}`} data-empty={String(getCopy(design, "newsletterText") ?? "").trim() ? undefined : ""}>
           {getCopy(design, "newsletterText")}
@@ -58,12 +58,13 @@ export function NewsletterBox({ design, inFooter = false, footerLook = false }: 
             onChange={(e) => setEmail(e.target.value)}
             placeholder={getCopy(design, "newsletterPlaceholder")}
             required
-            className="flex-1 bg-white/5 border border-white/10 rounded-full px-5 py-3 text-xs text-white placeholder-white/30 outline-none focus:border-white/30 transition-all"
+            style={{ borderRadius: buttonRadius }}
+            className="min-w-0 flex-1 bg-white/5 border border-white/10 px-5 py-3 text-xs text-white placeholder-white/30 outline-none focus:border-white/30 transition-all"
           />
           <button {...regionProps("newsletterButton")}
             type="submit"
             disabled={status === "loading"}
-            className={`fm-newsletter-btn px-5 py-3 text-[10px] font-bold tracking-widest transition-all disabled:opacity-50 flex items-center gap-2 hover:scale-[1.02] ${
+            className={`fm-newsletter-btn px-5 py-3 text-[10px] font-bold tracking-widest transition-all disabled:opacity-50 flex shrink-0 items-center gap-2 whitespace-nowrap hover:scale-[1.02] ${
               buttonShadow ? "shadow-xl" : ""
             } ${buttonUppercase ? "uppercase" : ""}`}
             style={footerLook ? undefined : {
@@ -73,7 +74,7 @@ export function NewsletterBox({ design, inFooter = false, footerLook = false }: 
               borderRadius: buttonRadius,
             }}
           >
-            <Send size={12} />
+            {design?.buttonIcons !== false && <Send size={12} />}
             {getCopy(design, status === "loading" ? "newsletterLoading" : "newsletterButton")}
           </button>
         </form>

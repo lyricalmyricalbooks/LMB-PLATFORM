@@ -17,7 +17,7 @@ test("every starter and every style has a picture and a colour, its own style fi
 });
 
 test("a shop's picture: its starter in its style, the starter's own style when none is kept, none for another look", () => {
-  assert.deepEqual(pictureOf({ starter: "aurel-editorial", style: "night" }), { src: "/control/pictures/aurel-editorial-night.jpg", paper: "#131621", ink: "#ffffff" });
+  assert.deepEqual(pictureOf({ starter: "aurel-editorial", style: "night" }), { src: "/control/pictures/aurel-editorial-night.jpg", paper: "#141311", ink: "#ffffff" });
   assert.equal(pictureOf({ starter: "aurel-editorial", style: null }).src, "/control/pictures/aurel-editorial-cobalt.jpg");
   assert.equal(pictureOf({ starter: "aurel-editorial", style: "constructor" }).src, "/control/pictures/aurel-editorial-cobalt.jpg");
   for (const website of [null, undefined, {}, { starter: "my-own" }, { starter: "constructor" }]) assert.equal(pictureOf(website), null);

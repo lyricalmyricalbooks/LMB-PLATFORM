@@ -83,6 +83,12 @@ const EXTRA: Extra[] = [
   { type: "FAQSection", key: "plain", label: "Simple questions", description: "Questions and answers without a search box.", settings: { showSearch: false } },
   { type: "BlogPostsSection", key: "two", label: "Two big stories", description: "Your news as two wide cards.", settings: { columns: 2 } },
   { type: "ImageCollageSection", key: "stagger", label: "Staggered photos", description: "Photos set at different heights.", settings: { layout: "stagger" } },
+  // From the starters made with real photographs (23 December 2026).
+  { type: "PhotoOpeningSection", key: "pair", label: "Two big photos", description: "Two photos side by side, with your headline and buttons under them.", settings: { layout: "pair" } },
+  { type: "PhotoOpeningSection", key: "bottom", label: "Words along the bottom", description: "One wide photo with large words along its lower edge.", settings: { layout: "bottom" } },
+  { type: "CollectionListSection", key: "wide", label: "Wide photo links", description: "Large photos with the name under each, for one or two categories.", settings: { design: "wide", columns: 2, photoShape: "4:5", align: "left" } },
+  { type: "FAQSection", key: "ruled", label: "Questions beside a heading", description: "The heading on the left, questions between thin lines on the right.", settings: { layout: "ruled", showSearch: false } },
+  { type: "ImageCollageSection", key: "tiles", label: "Photo and colour tiles", description: "A wall of photos and solid colour tiles, each with a link.", settings: { layout: "tiles", gap: 0 } },
   { type: "ImageCollageSection", key: "strip", label: "Photos edge to edge", description: "A row of photos with no gaps between them.", settings: { layout: "strip", gap: 0 } },
   { type: "GallerySection", key: "two", label: "Two large photos", description: "Big photos, two to a row.", settings: { columns: 2 } },
   { type: "PraiseQuotesSection", key: "big", label: "One big quote", description: "A single quote in large letters.", settings: { quoteSize: "lg", align: "center" } },

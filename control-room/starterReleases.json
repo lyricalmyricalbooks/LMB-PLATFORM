@@ -190,6 +190,11 @@
   ],
   "aurel-editorial": [
     {
+      "version": 21,
+      "date": "2026-12-23",
+      "note": "A new design: bright colour photos, shop by colour, clean rows of products on one plain background and plain headings. The colour versions are now Amber, Pink, Black and Blue."
+    },
+    {
       "version": 20,
       "date": "2026-12-23",
       "note": "The sample shop grew from six products to twelve, with a satchel, small leather goods, silver jewellery and gloves, and the home page gained a jewellery row."
@@ -403,6 +408,11 @@
     }
   ],
   "starter-warehouse": [
+    {
+      "version": 24,
+      "date": "2026-12-23",
+      "note": "A new design: your name in huge letters over one wide photo, rows of products that run off the edge, a size guide and quick view. The colour versions are now Brick, Blue, Black and Olive."
+    },
     {
       "version": 23,
       "date": "2026-12-22",
@@ -857,6 +867,11 @@
   ],
   "starter-expedition": [
     {
+      "version": 3,
+      "date": "2026-12-23",
+      "note": "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left."
+    },
+    {
       "version": 2,
       "date": "2026-12-23",
       "note": "Calmer product pages: the details fold open between thin lines instead of heavy boxes, coming soon and sold out are small rounded tags in the website's own colours, and the row under the product matches the shop page's corners."
@@ -869,12 +884,22 @@
   ],
   "starter-ritual": [
     {
+      "version": 2,
+      "date": "2026-12-23",
+      "note": "A new design: a wall of photos and bright colour blocks, products you pick from a photo, and questions answered on the home page. The colour versions are now Pink, Mint, Black and Yellow."
+    },
+    {
       "version": 1,
       "date": "2026-12-22",
       "note": "The first version, in Plum, Moss, Midnight and Apricot."
     }
   ],
   "starter-residence": [
+    {
+      "version": 2,
+      "date": "2026-12-23",
+      "note": "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left."
+    },
     {
       "version": 1,
       "date": "2026-12-22",
@@ -883,12 +908,22 @@
   ],
   "starter-wardrobe": [
     {
+      "version": 2,
+      "date": "2026-12-23",
+      "note": "A new design: two big photos side by side, six pieces across shown on people, and plain headings. The colour versions are now Mint, Taupe, Black and Red."
+    },
+    {
       "version": 1,
       "date": "2026-12-22",
       "note": "The first version, in Mono, Bone, Noir and Rouge."
     }
   ],
   "starter-toolroom": [
+    {
+      "version": 2,
+      "date": "2026-12-23",
+      "note": "Easier to read: small labels are larger and no longer in capitals, and product names and prices line up on the left."
+    },
     {
       "version": 1,
       "date": "2026-12-22",
