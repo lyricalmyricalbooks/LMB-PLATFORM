@@ -5,7 +5,7 @@ import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
 import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
-import { dayText, PlanLines, Skipped } from "./changes";
+import { dayText, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
 import { OpenCard } from "./FinishCard";
@@ -18,6 +18,7 @@ import { helperData } from "./data";
 import { useBookingsOn } from "../bookingsApi";
 import { SPREADSHEET_ACCEPT } from "../spreadsheetFile";
 import { SearchReview } from "./searchReview";
+import { Answer, Lead, PlanRows, PlanTiles, Tiles } from "./tiles";
 import "./helperChat.css";
 
 /** Starting points. Some open the camera or draft a reply; the others fill in the box for the owner to finish. */
@@ -64,8 +65,12 @@ function ChangeCard({ message }: { message: HelperMessage }) {
   const inStudio = change.action.startsWith("site.");
   return (
     <div className="hp-card" data-status={change.status}>
-      <p className="hp-title">{made ? "Done: " : change.status === "undone" ? "Put back: " : ""}{change.summary}</p>
-      {change.status === "proposed" && <PlanLines change={change} />}
+      <Lead tone={made ? "mint" : change.status === "proposed" ? "apricot" : "plain"} done={made} title={`${made ? "Done: " : change.status === "undone" ? "Put back: " : ""}${change.summary}`}>
+        {made && inStudio && <span className="rp-hint">It’s in your draft. Shoppers see it when you publish.</span>}
+        {change.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
+        {change.status === "replaced" && <span className="rp-hint">Replaced by the one below.</span>}
+      </Lead>
+      {change.status === "proposed" && <PlanTiles change={change} />}
       <Skipped change={change} />
       {message.error && <p className="hp-error" role="alert">{message.error}</p>}
       <div className="hp-acts">
@@ -75,9 +80,6 @@ function ChangeCard({ message }: { message: HelperMessage }) {
         </>}
         {made && inStudio && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in Studio</button>}
         {made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settle(message.id, "undo")}>{busy === "undo" ? "Undoing…" : "Undo"}</button>}
-        {made && inStudio && <span className="rp-hint">It’s in your draft. Shoppers see it when you publish.</span>}
-        {change.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
-        {change.status === "replaced" && <span className="rp-hint">Replaced by the one below.</span>}
       </div>
     </div>
   );
@@ -88,7 +90,7 @@ function SiteDone({ site }: { site: NonNullable<HelperMessage["site"]> }) {
   if (site.status === "replaced" || !site.edits.length) return null;
   return (
     <div className="hp-card" data-status={site.status === "kept" ? "done" : undefined}>
-      <p className="hp-title">{site.status === "kept" ? "Kept in your draft: " : site.status === "back" ? "Put back: " : "Waiting for you: "}{site.edits.map((e) => e.label).join(", ")}</p>
+      <Lead tone={site.status === "kept" ? "mint" : site.status === "back" ? "plain" : "apricot"} done={site.status === "kept"} title={`${site.status === "kept" ? "Kept in your draft: " : site.status === "back" ? "Put back: " : "Waiting for you: "}${site.edits.map((e) => e.label).join(", ")}`} />
       {site.status !== "back" && <div className="hp-acts"><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => { window.location.hash = studioHash({}); }}>Look at it in Studio</button></div>}
     </div>
   );
@@ -105,13 +107,12 @@ function JobCard({ message }: { message: HelperMessage }) {
   const today = shopDate(new Date());
   return (
     <div className="hp-card" data-status={job.status}>
-      <p className="hp-title">{job.title}</p>
-      {job.goal && <dl className="rp-ask-made">
-        <div><dt>Goal</dt><dd>{job.goal.aim}</dd></div>
-        <div><dt>By</dt><dd>{dayText(job.goal.by)}</dd></div>
-        {job.goal.start !== null && <div><dt>In stock now</dt><dd>{job.goal.start}</dd></div>}
-      </dl>}
-      {job.steps.length > 0 && <ol className="hp-steps">
+      <Lead tone={job.status === "done" ? "mint" : proposed || running ? "lilac" : "plain"} done={job.status === "done"} title={job.title}>
+        {job.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
+        {job.status === "stopped" && <span className="rp-hint">Nothing more will happen.</span>}
+      </Lead>
+      {job.goal && <Tiles rows={[["Goal", job.goal.aim], ["By", dayText(job.goal.by)], ...(job.goal.start !== null ? [["In stock now", String(job.goal.start)] as [string, string]] : [])]} />}
+      {job.steps.length > 0 && <ol className="hp-steps hb-tile">
         {job.steps.map((step, i) => (
           <li key={i} data-status={proposed ? undefined : step.status}>
             <div className="hp-step-head">
@@ -119,7 +120,7 @@ function JobCard({ message }: { message: HelperMessage }) {
               <span>{step.summary}</span>
               {!proposed && job.status !== "dismissed" && <em>{STEP_WORDS[step.status]}</em>}
             </div>
-            {proposed && <PlanLines change={step} />}
+            {proposed && <PlanRows change={step} />}
             {step.note && <p className="hp-check">{step.note}</p>}
           </li>
         ))}
@@ -133,8 +134,6 @@ function JobCard({ message }: { message: HelperMessage }) {
         </>}
         {(running || job.goal?.active) && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobStop")}>{busy === "jobStop" ? "Stopping…" : job.goal ? "Stop this goal" : "Stop"}</button>}
         {!proposed && made && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={!!busy} onClick={() => void settleJob(message.id, "jobUndo")}>{busy === "jobUndo" ? "Undoing…" : running ? "Stop and undo" : "Undo"}</button>}
-        {job.status === "dismissed" && <span className="rp-hint">Nothing changed.</span>}
-        {job.status === "stopped" && <span className="rp-hint">Nothing more will happen.</span>}
       </div>
     </div>
   );
@@ -145,8 +144,9 @@ function Remember({ message }: { message: HelperMessage }) {
   const busy = message.busy;
   return (
     <div className="hp-card" data-status={card.status}>
-      <p className="hp-title">{card.status === "done" ? "I'll remember" : "Should I remember this?"}</p>
-      <ul className="hp-rules">{card.rules.map((r) => <li key={`${r.kind}-${r.productId || r.text}`}>{r.text}</li>)}</ul>
+      <Lead tone={card.status === "done" ? "mint" : card.status === "proposed" ? "lilac" : "plain"} done={card.status === "done"} title={card.status === "done" ? "I'll remember" : "Should I remember this?"}>
+        <ul className="hp-rules">{card.rules.map((r) => <li key={`${r.kind}-${r.productId || r.text}`}>{r.text}</li>)}</ul>
+      </Lead>
       {message.error && <p className="hp-error" role="alert">{message.error}</p>}
       <div className="hp-acts">
         {card.status === "proposed" && <>
@@ -165,7 +165,7 @@ function ProductDraft({ card, onOpen }: { card: ProductCard; onOpen: (card: Prod
   const { prefill, review } = card;
   return (
     <div className="hp-card">
-      <div className="hp-product">
+      <div className="hp-product hb-tile">
         <img src={prefill.photos?.[0]?.url} alt={prefill.photos?.[0]?.altText || ""} />
         <div><strong>{prefill.title}</strong><span>Price: you tell me</span><p>{prefill.description}</p></div>
       </div>
@@ -180,8 +180,8 @@ function StockDelivery({ message }: { message: HelperMessage }) {
   const found = card.lines.filter((l) => l.bookId);
   return (
     <div className="hp-card" data-status={card.status}>
-      <p className="hp-title">Delivery{card.supplier ? ` from ${card.supplier}` : ""}</p>
-      <ul className="hp-lines">
+      <Lead tone={card.status === "done" ? "mint" : card.status === "proposed" ? "sky" : "plain"} done={card.status === "done"} title={`Delivery${card.supplier ? ` from ${card.supplier}` : ""}`} />
+      <ul className="hp-lines hb-tile">
         {card.lines.map((l, i) => (
           <li key={i}>
             <span>{l.title ? `${l.title}${l.edition ? `, ${l.edition}` : ""}` : l.name}</span>
@@ -218,7 +218,7 @@ function Reply({ message }: { message: HelperMessage }) {
   const body = card.draft;
   return (
     <div className="hp-card">
-      <blockquote><span>{card.name} wrote</span>{card.theirs}</blockquote>
+      <blockquote className="hb-lead" data-tone="lilac"><div><span>{card.name} wrote</span>{card.theirs}</div></blockquote>
       <textarea className="rp-input hp-draft" aria-label={`Your reply to ${card.name}`} value={body} readOnly={card.sent} rows={6} onChange={(e) => editReply(message.id, e.target.value)} />
       {message.error && <p className="hp-error" role="alert">{message.error}</p>}
       <div className="hp-acts">
@@ -238,7 +238,7 @@ function NotRight({ message }: { message: HelperMessage }) {
   if (!message.miss) return <button type="button" className="hp-skip hp-miss" onClick={() => openMiss(message.id, true)}>Not right?</button>;
   const sending = message.miss === "sending";
   return (
-    <form className="hp-card" onSubmit={(e) => { e.preventDefault(); void sendMiss(message.id, want); }}>
+    <form className="hp-card hb-tile" onSubmit={(e) => { e.preventDefault(); void sendMiss(message.id, want); }}>
       <label className="hp-title" htmlFor={`miss-${message.id}`}>What should it have done?</label>
       <input id={`miss-${message.id}`} className="rp-input" autoFocus value={want} maxLength={400} disabled={sending} onChange={(e) => setWant(e.target.value)} />
       <p className="rp-hint">Colophon gets this, your question and the answer. Customers’ names and contact details are taken out first.</p>
@@ -255,7 +255,7 @@ function Written({ message }: { message: HelperMessage }) {
   const card = message.write!;
   return (
     <div className="hp-card" data-status={card.status === "used" ? "done" : card.status}>
-      {card.lines.map((l, i) => <div className="hp-written" key={i}><span>{l.label}</span><p>{l.text}</p></div>)}
+      {card.lines.map((l, i) => <div className="hp-written hb-tile" key={i}><span>{l.label}</span><p>{l.text}</p></div>)}
       <div className="hp-acts">
         {card.status === "proposed" && <>
           <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => settleWrite(message.id, "use")}>Use this</button>
@@ -275,7 +275,7 @@ function Notices({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
   const { notices } = useChat();
   if (!notices.length) return null;
   return (
-    <ul className="hp-card hp-jobs" aria-label="What needs you">
+    <ul className="hp-card hp-jobs hb-tile" aria-label="What needs you">
       {notices.map((n) => (
         <li key={n.id}>
           <div><strong>{n.title}</strong><span>{n.why}</span></div>
@@ -364,7 +364,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
             {m.from === "helper" && <HelperLogo size={28} />}
             <div className="hp-msg-body">
               {m.photos && <div className="hp-photos">{m.photos.map((url) => <img key={url} src={url} alt="Your photo" />)}</div>}
-              {m.text && <p className="hp-bubble">{m.text}</p>}
+              {m.text && (m.from === "helper" ? <Answer text={m.text} /> : <p className="hp-bubble">{m.text}</p>)}
               {m.looked?.length ? <p className="hp-looked">Looked at {m.looked.join("; ")}</p> : null}
               {m.open && <OpenCard id={m.id} at={-1} open={m.open} onOpenTab={onOpenTab} />}
               {m.change && <ChangeCard message={m} />}
@@ -379,9 +379,10 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
               {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void (does === "sale" ? planSale() : does === "seo" ? improveSeo() : showReport(does))} />}
               {m.help && help && <HelpAnswer entry={m.help.entry} help={help} busy={thinking} onStart={(label) => { const skill = SKILLS.find((s) => s.label === label); if (skill) begin(skill); }} onElse={() => void ask(m.help!.words, find)} />}
               {m.waiting && (
-                <ul className="hp-card hp-jobs" aria-label="Messages waiting">
+                <ul className="hp-card hp-jobs hb-tile" aria-label="Messages waiting">
                   {m.waiting.map((v) => (
                     <li key={v.id}>
+                      <i className="hp-face" aria-hidden>{v.name.trim().charAt(0).toUpperCase() || "?"}</i>
                       <div><strong>{v.name}</strong><span className="hp-clip">{v.subject || v.message}</span></div>
                       <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={thinking} onClick={() => void replyTo(v)}>Draft a reply</button>
                     </li>

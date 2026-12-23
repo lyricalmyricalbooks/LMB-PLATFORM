@@ -2,6 +2,7 @@
 // a person. "Not what I meant" sends the same words to the helper itself.
 import { askWith, wherePage, type HelpEntry } from "../helpAnswers";
 import { useShopWords } from "../shopWords";
+import { Lead } from "./tiles";
 
 export type HelperHelp = {
   combined: boolean; sells: string | null; kind: "products" | "services" | "both" | null;
@@ -18,9 +19,11 @@ export function HelpAnswer({ entry, help, busy, onStart, onElse }: { entry: Help
   const job = JOBS[entry.id];
   return (
     <div className="hp-card hp-help">
-      <p className="hp-title">{entry.question}</p>
-      {entry.answer.map((line) => <p key={line}>{line}</p>)}
-      {entry.steps?.length ? <ol>{entry.steps.map((s) => <li key={s}>{s}</li>)}</ol> : null}
+      <Lead tone="sky" title={entry.question} />
+      <div className="hb-tile hp-help-words">
+        {entry.answer.map((line) => <p key={line}>{line}</p>)}
+        {entry.steps?.length ? <ol>{entry.steps.map((s) => <li key={s}>{s}</li>)}</ol> : null}
+      </div>
       <div className="hp-acts">
         {page?.page && <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" onClick={() => help.onOpen(page.page!)}>Go to {page.path}</button>}
         {job && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={busy} onClick={() => onStart(job)}>{w(job)}</button>}

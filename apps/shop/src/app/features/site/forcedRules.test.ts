@@ -27,6 +27,8 @@ const CEILING: Record<string, number> = {
   "supportStyle.ts": 3,
   "templateStyles.ts": 141,
   "themeTokens.ts": 12,
+  // The owner's own pick for these words (size, bold, italic, colour). It has to beat the forced rules above, or the bar over the words does nothing.
+  "wordStyles.ts": 1,
 };
 
 const here = join(process.cwd(), "src/app/features/site");
