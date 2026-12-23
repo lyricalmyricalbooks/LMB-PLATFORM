@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { placeCounts } from "@stockroom/stock-places.js";
 import { Dialog, GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, TextField } from "../riso/components";
+import { useShopWords } from "../shopWords";
 import { closePlace, moveCopies } from "./stockPlaces";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
 
@@ -11,6 +12,7 @@ type Row = Record<string, any>;
 const NEW = "__new";
 
 export function PlacesCard({ bookId, book, state, onSaved }: { bookId: string; book: Row | null; state: Row; onSaved: () => void }) {
+  const w = useShopWords();
   const counts = placeCounts(state, book);
   const [moving, setMoving] = useState(false);
   const [from, setFrom] = useState("Main");
@@ -38,8 +40,8 @@ export function PlacesCard({ bookId, book, state, onSaved }: { bookId: string; b
   const submit = () => void save(moveCopies(book, { from, to: target, qty: Number(qty), note }), () => setMoving(false));
 
   return (
-    <SectionCard title="Places" description="Where your own copies are kept."
-      actions={<SecondaryButton size="sm" disabled={busy} onClick={() => { setMsg(null); setMoving(true); }}>Move copies</SecondaryButton>}>
+    <SectionCard title="Places" description={w("Where your own copies are kept.")}
+      actions={<SecondaryButton size="sm" disabled={busy} onClick={() => { setMsg(null); setMoving(true); }}>{w("Move copies")}</SecondaryButton>}>
       <ul className="rp-stock-places">
         {counts.map((p) => (
           <li key={p.name}>
@@ -50,7 +52,7 @@ export function PlacesCard({ bookId, book, state, onSaved }: { bookId: string; b
       </ul>
       {msg && !moving && <p className="rp-sr-save" data-tone={msg.tone} role={msg.tone === "error" ? "alert" : "status"}>{msg.text}</p>}
       {moving && (
-        <Dialog open onClose={() => setMoving(false)} title="Move copies"
+        <Dialog open onClose={() => setMoving(false)} title={w("Move copies")}
           footer={<><SecondaryButton onClick={() => setMoving(false)}>Cancel</SecondaryButton><PrimaryButton busy={busy} disabled={busy || !target.trim()} onClick={submit}>Move</PrimaryButton></>}>
           <SelectField label="From" value={from} onChange={(e) => setFrom(e.target.value)}>
             {counts.map((p) => <option key={p.name} value={p.name}>{p.name} ({p.qty})</option>)}
@@ -60,7 +62,7 @@ export function PlacesCard({ bookId, book, state, onSaved }: { bookId: string; b
             <option value={NEW}>A new place…</option>
           </SelectField>
           {to === NEW && <TextField label="New place" placeholder="Market stall" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />}
-          <TextField label="Copies" type="number" min={1} value={qty} onChange={(e) => setQty(e.target.value)} />
+          <TextField label={w("Copies")} type="number" min={1} value={qty} onChange={(e) => setQty(e.target.value)} />
           <TextField label="Note" hint="Optional" value={note} onChange={(e) => setNote(e.target.value)} />
           {msg && <p className="rp-sr-save" data-tone={msg.tone} role={msg.tone === "error" ? "alert" : "status"}>{msg.text}</p>}
         </Dialog>

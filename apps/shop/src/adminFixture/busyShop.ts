@@ -36,7 +36,7 @@ export const BUSY_PRODUCTS = PRODUCTS.map(([id, title, price, stock, photo, cate
   createdAt: at(120 - i * 5), updatedAt: at(i),
 }));
 
-const PEOPLE = ["Priya Nair", "Tom Wells", "Dana Oduya", "Jules Martin", "Ada Moreau", "Ben Okafor", "Cleo Tran", "Dee Walsh", "Dev Shah", "Cy Romano", "Flo Beck", "Gus Lind", "Hana Ito", "Ivo Marsh", "Jo Pike", "Kit Alder"];
+const PEOPLE = ["Priya Nair", "Tom Wells", "Dana Oduya", "Jules Martin", "Ada Moreau", "Ben Okafor", "Cleo Tran", "Dee Walsh", "Dev Shah", "Cy Romano", "Flo Beck", "Gus Lind", "Hana Ito", "Ivo Marsh", "Jo Pike", "Kit Alder", "Lena Voss", "Marc Dubois", "Noor Haddad"];
 const PLACES = [["Toronto", "ON", "Canada", "M5V 1A1"], ["Montréal", "QC", "Canada", "H2T 2V5"], ["Vancouver", "BC", "Canada", "V6B 1A1"], ["Halifax", "NS", "Canada", "B3H 1A1"], ["Portland", "ME", "United States", "04101"]];
 type Row = [person: number, items: Array<[string, number]>, daysAgo: number, state: "pack" | "label" | "transit" | "late" | "done" | "unpaid" | "address" | "refunded"];
 const RECENT: Row[] = [
@@ -46,9 +46,12 @@ const RECENT: Row[] = [
   [12, [["towels", 1]], 5, "refunded"], [13, [["mug", 1]], 5, "done"], [14, [["candle", 2]], 6, "done"], [15, [["stool", 1]], 6, "done"],
 ];
 const pool = PRODUCTS.map((p) => p[0]);
-const OLDER: Row[] = Array.from({ length: 46 }, (_, i) => [(i * i + 3) % PEOPLE.length, [[pool[(i * 5) % pool.length], 1 + (i % 3 === 0 ? 1 : 0)], ...(i % 4 === 0 ? [[pool[(i * 5 + 4) % pool.length], 1] as [string, number]] : [])], 8 + i * 3, "done"]);
+const OLDER: Row[] = Array.from({ length: 46 }, (_, i) => [(i * i + 3) % 16, [[pool[(i * 5) % pool.length], 1 + (i % 3 === 0 ? 1 : 0)], ...(i % 4 === 0 ? [[pool[(i * 5 + 4) % pool.length], 1] as [string, number]] : [])], 8 + i * 3, "done"]);
 
-export const BUSY_ORDERS = [...RECENT, ...OLDER].sort((a, b) => a[2] - b[2]).map(([who, lines, ago, state], i, all) => {
+// Three who bought in the spring and not since: the "Worth a hello" tile on Customers.
+const QUIET: Row[] = [[16, [["bowls", 1], ["print", 2]], 205, "done"], [17, [["scarf", 1]], 221, "done"], [18, [["tins", 1]], 248, "done"]];
+
+export const BUSY_ORDERS = [...RECENT, ...OLDER, ...QUIET].sort((a, b) => a[2] - b[2]).map(([who, lines, ago, state], i, all) => {
   const name = PEOPLE[who];
   const [city, st, country, zip] = PLACES[who % PLACES.length];
   const items = lines.map(([id, quantity]) => ({ id, title: product(id)[1], quantity, price: product(id)[2] }));

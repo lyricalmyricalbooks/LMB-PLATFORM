@@ -165,3 +165,28 @@ export function Meter({ value, of, label }: { value: number; of: number; label: 
   const pct = of > 0 ? Math.min(100, Math.max(0, (value / of) * 100)) : 0;
   return <span className="rp-meter" role="img" aria-label={label}><i style={{ width: `${pct}%` }} /></span>;
 }
+
+/** One share of a whole as a ring, its percentage in the middle and both parts named under it. */
+export function Donut({ share, part, rest }: { share: number; part: string; rest: string }) {
+  const pct = Math.round(Math.min(1, Math.max(0, share)) * 100);
+  const round = 2 * Math.PI * 40;
+  return (
+    <div className="rp-donut">
+      <div className="rp-donut-ring">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" /><circle cx="50" cy="50" r="40" data-part="" strokeDasharray={`${(pct / 100) * round} ${round}`} transform="rotate(-90 50 50)" /></svg>
+        <strong>{pct}%</strong>
+      </div>
+      <p><span data-part="">{part}</span><span>{rest}</span></p>
+    </div>
+  );
+}
+
+/** Several people overlapping: who a tile is about. */
+export function InitialsStack({ names, size = 46 }: { names: string[]; size?: number }) {
+  return <span className="rp-initialstack" aria-hidden="true">{names.slice(0, 3).map((n, i) => <Initials key={i} name={n} plain size={size} />)}</span>;
+}
+
+/** One value in proportion to the biggest on the list, for a table's column. */
+export function RowBar({ value, max, tone = "lilac" }: { value: number; max: number; tone?: BoardTone }) {
+  return <span className="rp-rowbar" aria-hidden="true">{value > 0 ? <i data-tone={tone} style={{ width: `${Math.max(3, (value / (max || 1)) * 100)}%` }} /> : null}</span>;
+}
