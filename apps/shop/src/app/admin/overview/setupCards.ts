@@ -6,7 +6,7 @@ import { HOME_SIGN } from "../moneySign";
 import { bookable, hasHours, leadSideOf, shopKindOf } from "../servicesSetup";
 import { currentSells } from "../sells";
 import { wordsFor } from "../../../shared/shopSells";
-import { isRealPaidOrder } from "./overviewInsights";
+import { isFirstOrderCandidate } from "./firstOrder";
 import { ownDomain } from "./publicAddress";
 
 export type SetupTileId = "website" | "product" | "service" | "pay" | "delivery" | "hours" | "address";
@@ -43,9 +43,10 @@ export function deliveryFact(profiles: any[] | null | undefined): string {
   return `From ${money(least)}${Number.isFinite(free) ? `, free over ${money(free)}` : ""}`;
 }
 
-/** Whether the board is this shop's Home: a private shop with setup answers, not put away, with no real order yet. */
+/** Whether the board is this shop's Home: a private shop with setup answers, not put away, with no real order of its own yet.
+ * Past orders brought over from an old shop and sandbox payments are not a first sale, so they never take the cards away. */
 export function setupBoardShows(doc: FirstWeekDoc | null, settings: any, orders: any[] | null | undefined): boolean {
-  return !!doc && doc.plan !== "stockroom" && !doc.hiddenAt && !!settings && !shopIsOpen(settings) && !(orders || []).some(isRealPaidOrder);
+  return !!doc && doc.plan !== "stockroom" && !doc.hiddenAt && !!settings && !shopIsOpen(settings) && !(orders || []).some(isFirstOrderCandidate);
 }
 
 /** Every card, in the order they are suggested. */
