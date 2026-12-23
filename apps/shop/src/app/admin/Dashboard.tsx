@@ -70,7 +70,7 @@ import { adminWordsFor, currentSells } from "./sells";
 import { SELLS_CHANGED_EVENT, SELLS_PRODUCTS_CHANGED_EVENT, ShopSellsContext, ShopWordsContext } from "./shopWords";
 import { hasPublisherTools } from "../../shared/shopSells";
 import { LEAD_SIDE_CHANGED_EVENT, leadSideOf, shopKindOf, type LeadSide } from "./servicesSetup";
-import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, sidebarItems, type MenuKind } from "./riso/nav";
+import { FAIR_MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, adminMenu, itemSections, menuItemFor, menuWithout, sideMenu, sideOf, settingsIcon, sidebarItems, type MenuKind } from "./riso/nav";
 import { FairCard, SideSwitch, rememberFair, rememberSide, rememberedFair, rememberedSide } from "./SideSwitch";
 import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
@@ -1160,8 +1160,8 @@ export function Dashboard() {
   const pageTabs = !showEditor && activeItem?.children && activeItem.children.length > 1 ? (
     <PageTabs label={`${activeItem.label} pages`} column={!!sections} current={activePageId} onPick={(page) => { void openMenuPage(page); }}
       // The open page's own tab carries no count: the page's tiles show it (calmer admin, never the same number twice).
-      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, badge: p.badge || pageCounts[p.id] || 0 } : {
-        ...p, badge: 0,
+      groups={(sections ?? [{ pages: activeItem.children }]).map((g) => ({ ...g, pages: g.pages.map((p) => (p.id !== activePageId ? { ...p, icon: settingsIcon(p.id), badge: p.badge || pageCounts[p.id] || 0 } : {
+        ...p, icon: settingsIcon(p.id), badge: 0,
         // Shipping's sections sit under it in the column on a laptop (calmer admin plan), not as a second tab row.
       })) }))}
       searchable={activeItemId === SETTINGS_ITEM_PREFIX + "general" ? { placeholder: "Find a setting…", match: matchesSettingsQuery } : undefined} />
