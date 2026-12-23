@@ -158,7 +158,7 @@ test("a site that ignores the page number brings each product over once, not onc
   assert.equal(read.products, 100);
   assert.equal(new Set(read.csv.trim().split("\n").slice(1).map((l) => l.split(",")[0])).size, 100);
   // It stops at the first page that brings nothing new.
-  assert.equal(asked.length, 2);
+  assert.equal(asked.filter((u) => u.includes("/products.json")).length, 2);
 });
 
 test("a store list that repeats its last page stops there", async () => {

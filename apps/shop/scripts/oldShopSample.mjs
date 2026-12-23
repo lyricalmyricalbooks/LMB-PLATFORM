@@ -13,7 +13,9 @@ const KINDS = [
 export const PRODUCTS = KINDS.flatMap(([group, things, looks]) => things.flatMap(([title, pic, price]) => looks.map((look, i) => ({ title: look ? `${title}, ${look.toLowerCase()}` : title, photo: photo(pic), price: price + i * 4, group })))).slice(0, 48)
   .map((p, i) => (i === 5 ? { ...p, photo: "" } : i === 12 ? { ...p, photo: "" } : i === 20 ? { ...p, price: 0 } : p));
 const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-export const PRODUCT_CSV = ["Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Variant Price,Variant Inventory Qty,Image Src,Status", ...PRODUCTS.map((p) =>
+/** As the shop answers it: a part at a time, in US dollars. */
+const PART = 20;
+const csvOf = (list) => ["Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Variant Price,Variant Inventory Qty,Image Src,Status", ...list.map((p) =>
   [slug(p.title), p.title, `<p>${p.title}, made in small batches.</p>`, "Fern & Pine", p.group, "home", "true", p.price || "", "", p.photo, "active"].map(cell).join(","))].join("\n");
 
 const path = (p) => `/products/${slug(p.title)}`;
@@ -29,7 +31,11 @@ export function oldShopAnswer(body, { salon = false } = {}) {
   switch (body.action) {
     case "readOldDetails": return { host: HOST, name: salon ? "Willow Hair" : "Fern & Pine", about: "", logo: "", email: "hello@fernandpine.example", phone: "", social: { instagram: "https://www.instagram.com/fernandpine" }, feeds: [], services: salon ? SERVICES : [] };
     case "readOldLinks": return { host: HOST, notes: [], paths: ["/", ...(salon ? ["/about"] : [...PRODUCTS.map(path), ...COLLECTIONS.map((c) => c.oldPath), ...PAGES.map((p) => p.path), ...POSTS.map((p) => p.oldPath)])] };
-    case "readOldShop": return salon ? { error: "There are no products at that address." } : { host: HOST, csv: PRODUCT_CSV, notes: [], groups: [], stockShown: false, next: "" };
+    case "readOldShop": return salon ? { error: "There are no products at that address." } : (() => {
+      const from = Number(body.cursor) || 0, list = PRODUCTS.slice(from, from + PART), next = from + PART;
+      return { host: HOST, csv: csvOf(list), notes: [], groups: [], stockShown: false, products: list.length, of: PRODUCTS.length, currency: "USD", next: next < PRODUCTS.length ? String(next) : "" };
+    })();
+    case "exchangeRates": return { rates: { USD: 1.3712 }, from: body.from, to: body.to };
     case "readOldCollections": return { collections: salon ? [] : COLLECTIONS };
     case "readOldPages": return { host: HOST, pages: salon ? [{ ...PAGES[0], path: "/about" }] : PAGES.filter((p) => body.paths.includes(p.path)), skipped: [] };
     case "readOldPosts": return { posts: salon ? [] : POSTS };

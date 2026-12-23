@@ -6,10 +6,14 @@
 // write as the product file. Nothing from the page is trusted: only plain values are taken (names, prices, words,
 // photo addresses), and the description is plain text. Press-facing words never name another shop system.
 
+import { carriedProduct } from "./pageData.mjs";
+import { decode, largePhoto, plainText } from "./words.mjs";
+
+export { plainText };
 export const MAX_PAGE_PRODUCTS = 300;
 /** The whole read stops here, so an answer always reaches the press's browser inside the server's time limit. */
 export const PAGE_BUDGET_MS = 35_000;
-const AT_ONCE = 6;
+const AT_ONCE = 8;
 /** Pages tried when the site map shows no product-looking address: enough to tell whether its pages are products. */
 const SAMPLE = 24;
 
@@ -25,12 +29,6 @@ export function productPaths(paths) {
   return likely.length ? likely : plain.filter((p) => p.split("/").length >= 2).slice(0, SAMPLE);
 }
 
-const decode = (s) => String(s ?? "").replace(/&#(\d{1,7});/g, (_, n) => safeChar(Number(n))).replace(/&#x([0-9a-f]{1,6});/gi, (_, n) => safeChar(parseInt(n, 16)))
-  .replace(/&nbsp;/gi, " ").replace(/&quot;/gi, '"').replace(/&apos;|&#39;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&amp;/gi, "&");
-const safeChar = (n) => (n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "");
-/** Plain text from HTML or text: tags out, entities decoded, spaces folded. */
-export const plainText = (s) => decode(String(s ?? "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\n").replace(/<[^>]*>/g, " "))
-  .replace(/[ \t\f\v]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
 const textOf = (v) => (typeof v === "string" ? decode(v).trim() : typeof v === "number" ? String(v) : "");
 const list = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
 const isType = (node, type) => list(node?.["@type"]).some((t) => String(t).replace(/^https?:\/\/schema\.org\//i, "") === type);
@@ -57,7 +55,7 @@ export function nodes(value, out = [], depth = 0) {
 const photoUrl = (v, pageUrl) => {
   const raw = typeof v === "string" ? v : textOf(v?.contentUrl) || textOf(v?.url);
   if (!raw) return "";
-  try { const u = new URL(raw.startsWith("//") ? `https:${raw}` : raw, pageUrl); return /^https?:$/.test(u.protocol) ? `https://${u.host}${u.pathname}${u.search}` : ""; } catch { return ""; }
+  try { const u = new URL(raw.startsWith("//") ? `https:${raw}` : raw, pageUrl); return /^https?:$/.test(u.protocol) ? largePhoto(`https://${u.host}${u.pathname}${u.search}`) : ""; } catch { return ""; }
 };
 
 /** One offer's { price, was, soldOut } (a range offer gives its lowest price). */
@@ -72,6 +70,9 @@ function offerOf(offers) {
   const availability = textOf(o.availability);
   return { price, was: Number(was) > Number(price) ? was : "", soldOut: /OutOfStock|SoldOut|Discontinued/i.test(availability) };
 }
+
+/** The currency its first price is in, or "". */
+const currencyOf = (product) => nodes([...list(product.offers), ...list(product.hasVariant).flatMap((v) => list(v?.offers))]).flatMap((o) => [o, ...list(o.priceSpecification)]).map((o) => textOf(o?.priceCurrency)).find(Boolean) || "";
 
 const slugOf = (path) => {
   const last = String(path || "").split("/").filter(Boolean).pop() || "";
@@ -90,7 +91,8 @@ function meta(html, key) {
 
 /**
  * The product a page describes, in the shop's words ({ handle, title, html, type, tags, options, versions, photos,
- * oldPath }), or null when the page isn't one product. Structured data first; else the product tags shared links read.
+ * oldPath }), or null when the page isn't one product. The product data the page carries for itself first (pageData.js),
+ * then its structured data; else the product tags shared links read.
  */
 export function productFromPage(html, path, pageUrl) {
   const found = dataBlocks(html).flatMap((b) => nodes(b));
@@ -98,6 +100,8 @@ export function productFromPage(html, path, pageUrl) {
   const product = group || found.find((n) => isType(n, "Product") && textOf(n.name));
   const handle = slugOf(path);
   if (!handle) return null;
+  const carried = carriedProduct(html, path, handle);
+  if (carried) return carried;
   if (product) {
     const variants = group ? list(group.hasVariant).filter((v) => v && typeof v === "object" && isType(v, "Product")) : [];
     const varies = list(group?.variesBy).map((v) => textOf(v).replace(/^https?:\/\/schema\.org\//i, "")).filter(Boolean);
@@ -116,7 +120,7 @@ export function productFromPage(html, path, pageUrl) {
     const description = plainText(textOf(product.description) || meta(html, "og:description"));
     return {
       handle, title: plainText(textOf(product.name)), html: description ? `<p>${description.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n+/g, "</p><p>")}</p>` : "",
-      type: category, tags: [], options: variants.length > 1 ? [varies.length === 1 ? varies[0] : "Option"] : [], versions, photos, oldPath: path,
+      type: category, tags: [], options: variants.length > 1 ? [varies.length === 1 ? varies[0] : "Option"] : [], versions, photos, oldPath: path, currency: currencyOf(product),
     };
   }
   // No structured data: a page that tells shared links it is a product, with its price.
@@ -130,6 +134,7 @@ export function productFromPage(html, path, pageUrl) {
   return {
     handle, title, html: description ? `<p>${description.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>` : "", type: "", tags: [], options: [],
     versions: [{ picks: [], sku: "", grams: "", stock: soldOut ? "0" : "", price, was: "" }], photos: photo ? [photo] : [], oldPath: path,
+    currency: meta(html, "product:price:currency") || meta(html, "og:price:currency"),
   };
 }
 
@@ -147,7 +152,7 @@ export async function readProductPages(origin, paths, getPage, { now = () => Dat
   let tried = 0;
   while (queue.length && products.length < MAX_PAGE_PRODUCTS && now() - start < budgetMs) {
     if (tried >= SAMPLE && !products.length) break;
-    const batch = queue.splice(0, AT_ONCE);
+    const batch = queue.splice(0, Math.min(AT_ONCE, MAX_PAGE_PRODUCTS - products.length));
     tried += batch.length;
     const read = await Promise.all(batch.map(async (path) => {
       const url = `${origin}${path.split("/").map((part) => encodeURIComponent(safeDecode(part))).join("/")}`;

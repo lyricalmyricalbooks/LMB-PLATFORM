@@ -9,7 +9,7 @@ import { rememberedColumns } from "../columnMemory";
 import { planImport as planServices } from "../serviceImport";
 import { readCustomerExport, readProductExport } from "../shopMove";
 import { readProblem, readSpreadsheet } from "../spreadsheetFile";
-import { fileKind, guessColumns, isOwnSheet, sheetAsImport, type FileKind, type MoveFile } from "./sortFiles";
+import { fileKind, guessColumns, isOwnSheet, isStatement, sheetAsImport, type FileKind, type MoveFile } from "./sortFiles";
 import { readStockFile, stockProducts } from "./stockFile";
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -33,6 +33,7 @@ export async function readDropped(list: File[]): Promise<{ files: MoveFile[]; pr
     try {
       if (TEXT_FILE.test(f.name)) { files.push(asMoveFile(f.name, await f.text())); continue; }
       const book = await readSpreadsheet(f);
+      if (isStatement(book.text)) { problems.push(`${f.name} looks like a bank or payout statement, so there is nothing in it to bring over.`); continue; }
       files.push(asMoveFile(f.name, book.text));
       // A workbook with a sheet for each thing: the others join when they are plainly something we know.
       for (const sheet of book.sheets.filter((s) => s !== book.sheet).slice(0, 8)) {

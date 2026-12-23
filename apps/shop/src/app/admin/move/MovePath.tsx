@@ -14,15 +14,16 @@ import { WizardActions } from "../overview/WizardActions";
 import { brokenPhotos } from "../photoLinks";
 import { Dialog, GhostButton, LoadingState, PrimaryButton, SecondaryButton } from "../riso/components";
 import { useShopWords } from "../shopWords";
+import { suggestedRates } from "../oldShopApi";
 import { friendlyError } from "../settingsLayout";
 import { addPhotos, gapsOf, putOnSale, setPrice } from "./finishMove";
-import { Done, DropArea, ExactSteps, FileRows, Group, LookThrough, PartIcon, Pic, plural } from "./MoveParts";
-import type { MadeProduct, MoveRecord, PartId } from "./moveTypes";
+import { Done, DropArea, ExactSteps, FileRows, Group, LookThrough, PartIcon, Pic, PickList, plural, PriceAsk, ReadingCard, type PickItem } from "./MoveParts";
+import type { Found, MadeProduct, MoveRecord, PartId } from "./moveTypes";
 import { oldShopOf } from "./oldShops";
 import { asMoveFile, fileWords, matchPhotos, needsLook, readDropped } from "./readFiles";
-import { readOld, NO_PRODUCTS } from "./readOld";
+import { readOld, NO_PRODUCTS, type SoFar } from "./readOld";
 import { changeMove, openMove, startAgain, startMove, startTakeBack, takeBackFailed, useMove } from "./runMove";
-import { blankDetails, categoryNamesOf, collectionsOf, partsOf, postsOf, productsOf, servicesOf } from "./runParts";
+import { blankDetails, categoryNamesOf, collectionsOf, leftKey, otherCurrency, partsOf, postsOf, productsOf, rateOf, servicesOf } from "./runParts";
 import { isOwnSheet, setColumn, sheetChoices, sheetColumns, type MoveFile, type SheetField } from "./sortFiles";
 import "./move.css";
 
@@ -63,21 +64,38 @@ export function MovePath(props: MovePathProps) {
 function Path({ books, settings, sells, services, servicesOnly = false, onFinish, onPhotos, onByHand, file, fileError, onChanged, move }: MovePathProps & { books: any[]; move: MoveRecord }) {
   const w = useShopWords();
   const [reading, setReading] = useState(false);
-  const [soFar, setSoFar] = useState(0);
+  const [soFar, setSoFar] = useState<SoFar | null>(null);
+  const [enough, setEnough] = useState(false);
   const [error, setError] = useState("");
   const [problems, setProblems] = useState<string[]>([]);
   const [sheetFirst, setSheetFirst] = useState(false);
-  const [looking, setLooking] = useState(false);
+  const [looking, setLooking] = useState<PartId | null>(null);
   const [each, setEach] = useState(String(move.each));
   const [leaving, setLeaving] = useState(false);
-  const stop = useRef(false);
-  useEffect(() => () => { stop.current = true; }, []);
+  // The reading going on now; a stopped one never answers into the page.
+  const run = useRef({ stop: false, enough: false });
+  useEffect(() => () => { run.current.stop = true; }, []);
   const { stage, found, files } = move;
 
   // Worked out once for each thing found or dropped in: a big catalog takes a moment.
   const waiting = stage === "where" || stage === "found" || stage === "files";
   const categories = useMemo(() => categoryNamesOf(settings), [settings]);
-  const plan = useMemo(() => (waiting ? productsOf(found, files, { books, categories, sells, broken: move.broken }) : null), [waiting, found, files, books, categories, sells, move.broken]);
+  const foreign = useMemo(() => (waiting ? otherCurrency(found, files) : ""), [waiting, found, files]);
+  const rate = waiting ? rateOf(move) : 1;
+  const plan = useMemo(() => (waiting ? productsOf(found, files, { books, categories, sells, broken: move.broken, rate }) : null), [waiting, found, files, books, categories, sells, move.broken, rate]);
+  const [typedRate, setTypedRate] = useState(move.priceRate ? String(move.priceRate) : "");
+  // A sensible rate to start from: the average of the last month. The owner can type another, or it stays empty.
+  useEffect(() => {
+    if (!foreign || move.priceRate) return;
+    let live = true;
+    const day = (ago: number) => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
+    void suggestedRates([foreign], day(30), day(0)).then((r) => { if (live && r[foreign]) { setTypedRate(String(r[foreign])); changeMove({ priceRate: r[foreign] }, true); } }).catch(() => {});
+    return () => { live = false; };
+    // Asked once for each shop read; typing an empty rate never asks again.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [foreign, found]);
+  // One product at its old price, to show what the rate does to it.
+  const priced = useMemo(() => (foreign ? productsOf(found, files, { books, categories, sells }).items.find((i) => i.price > 0) : undefined), [foreign, found, files, books, categories, sells]);
   const left = useMemo(() => new Set(move.left), [move.left]);
   const picked = plan ? plan.items.filter((i) => !left.has(i.key)) : [];
 
@@ -111,13 +129,17 @@ function Path({ books, settings, sells, services, servicesOnly = false, onFinish
     if (reading || !at) return;
     const who = oldShopOf(at);
     if (who === "etsy") { changeMove({ who, found: null, stage: "files" }, true); return; }
-    setReading(true); setError(""); setSoFar(0); stop.current = false;
+    setReading(true); setError(""); setSoFar({}); setEnough(false);
+    const mine = run.current = { stop: false, enough: false };
     try {
-      const got = await readOld(at, { onProducts: setSoFar, stop: () => stop.current });
-      if (!stop.current) changeMove({ found: got, stage: "found", off: [], left: [], broken: [], ...(who ? { who } : {}) }, true);
-    } catch { setError("We couldn't open that address. Check the spelling, or bring files instead. They work even if your old shop is closed."); }
-    finally { setReading(false); }
+      const got = await readOld(at, { onFound: (so) => { if (!mine.stop) setSoFar(so); }, stop: () => mine.stop, enough: () => mine.enough });
+      if (mine.stop) return;
+      setTypedRate("");
+      changeMove({ found: got, stage: "found", off: [], left: [], broken: [], prices: undefined, priceRate: 0, ...(who ? { who } : {}) }, true);
+    } catch { if (!mine.stop) setError("We couldn't open that address. Check the spelling, or bring files instead. They work even if your old shop is closed."); }
+    finally { if (!mine.stop) { setReading(false); setSoFar(null); } }
   };
+  const giveUp = () => { run.current.stop = true; setReading(false); setSoFar(null); };
 
   const setFile = (id: string, patch: Partial<MoveFile>) => changeMove({ files: files.map((f) => (f.id === id ? { ...f, ...patch } : f)) }, true);
   const fileRows = files.length > 0 && <FileRows files={files} disabled={reading} onRemove={(id) => changeMove({ files: files.filter((f) => f.id !== id) }, true)}
@@ -126,6 +148,8 @@ function Path({ books, settings, sells, services, servicesOnly = false, onFinish
   const trouble = wrong.length > 0 && <div role="alert" className="mv-problems">{wrong.map((p) => <p key={p} className="rp-stage-error">{p}</p>)}</div>;
 
   const treats = useMemo(() => (services ? servicesOf(found, files).map((s, i) => ({ ...s, id: `s${i}`, location: "" })) : []), [services, found, files]);
+  // The first products, on the shelves of the new shop while the rest is still being read.
+  const early = useMemo(() => (soFar?.csv ? productsOf({ csvs: [soFar.csv] } as Found, [], { books: [], categories, sells }).items.slice(0, 60) : []), [soFar?.csv, categories, sells]);
   const bookLike = (i: { title: string; photo: string; price?: number; key?: string; id?: string }) => ({ id: i.key ?? i.id, title: i.title, retailPrice: i.price || 0, coverImage: i.photo, photos: i.photo ? [{ url: i.photo }] : [], status: "published", stockLevel: 5, trackInventory: false });
   const preview = (caption: string, list: Parameters<typeof bookLike>[0][] = [], strip: [string, string] = ["Your new shop", "With your own things"]): StagePreview => {
     const pictured = list.filter((i) => i.photo), shown = (pictured.length ? pictured : list).slice(0, 24);
@@ -139,7 +163,7 @@ function Path({ books, settings, sells, services, servicesOnly = false, onFinish
       changeMove({ files: next, ...(sheetFirst && !next.some(needsLook) ? { stage: "found" as const } : {}) }, true); setSheetFirst(false); }} />;
 
   if (stage === "where") {
-    return <WherePage move={move} reading={reading} soFar={soFar} error={error} trouble={trouble} preview={preview("Your new shop")} onLook={look} onFiles={add}
+    return <WherePage move={move} reading={reading} soFar={soFar} enough={enough} onEnough={() => { run.current.enough = true; setEnough(true); }} onStop={giveUp} error={error} trouble={trouble} preview={early.length ? preview("Your new shop, filling up", early) : { ...preview("Your new shop"), empty: true, strip: { title: "Your things will land here", note: "Nothing changes in your old shop" } }} onLook={look} onFiles={add}
       onOnly={(who) => changeMove({ stage: "files", found: null, ...(who ? { who } : {}) }, true)} onSheet={() => setSheetFirst(true)} onPhotos={onPhotos} onByHand={onByHand} later={!!onFinish} />;
   }
 
@@ -166,24 +190,32 @@ function Path({ books, settings, sells, services, servicesOnly = false, onFinish
     const off = new Set(move.off);
     const blank = blankDetails(settings, found), open = shopIsOpen(settings);
     const details = [blank.name && "name", blank.logo && !open && "logo", blank.email && "email", Object.keys(blank.social).length > 0 && "social links"].filter((x): x is string => !!x);
-    const groups = collectionsOf(found).length,  posts = postsOf(found, []).length, pages = found?.pages.length ?? 0;
+    const picks: Partial<Record<PartId, PickItem[]>> = {
+      collections: collectionsOf(found).map((c) => ({ key: leftKey("collection", c.slug), title: c.name, note: c.products.length ? w(plural(c.products.length, "book")) : "" })),
+      pages: [...(found?.pages ?? []).map((p) => ({ key: leftKey("page", p.path), title: p.title, note: p.path })), ...postsOf(found, []).map((p) => ({ key: leftKey("post", p.data.slug), title: String(p.data.title), note: "Journal post" }))],
+    };
+    const groups = picks.collections!.length, pages = found?.pages.length ?? 0, posts = picks.pages!.length - pages;
+    /** How many of a row's things are still ticked, and out of how many. */
+    const kept = (part: PartId): [number, number] => { if (part === "products") return [picked.length, plan!.items.length]; const list = picks[part === "posts" ? "pages" : part]; return list ? [list.filter((i) => !left.has(i.key)).length, list.length] : [1, 1]; };
     const total = plan!.items.length, here = plan!.here.length;
     const needing = plan!.items.filter((i) => i.noPhoto || i.noPrice).length;
     const rows: { part: PartId; title: string; note: string; also?: PartId; more?: boolean }[] = [];
     if (details.length) rows.push({ part: "details", title: servicesOnly ? "Business details" : "Shop details", note: `${upper(joined(details))}, where yours are still blank` });
     if (treats.length) rows.push({ part: "services", title: plural(treats.length, "service"), note: "Lengths, prices and descriptions" });
     if (total) rows.push({ part: "products", title: w(plural(total, "book")), note: needing ? `${needing.toLocaleString("en")} ${needing === 1 ? "waits" : "wait"} as ${needing === 1 ? "a draft" : "drafts"} for a photo or price` : "Photos, prices, sizes and search words", more: true });
-    if (groups) rows.push({ part: "collections", title: plural(groups, "collection"), note: w("With their books inside") });
-    if (pages || posts) rows.push({ part: pages ? "pages" : "posts", also: "posts", title: [pages && plural(pages, "page"), posts && plural(posts, "post")].filter(Boolean).join(" and "), note: joined([...(found?.pages ?? []).slice(0, 3).map((p) => p.title), ...(posts ? ["your journal"] : [])]) });
+    if (groups) rows.push({ part: "collections", title: plural(groups, "collection"), note: w("With their books inside"), more: true });
+    if (pages || posts) rows.push({ part: pages ? "pages" : "posts", also: "posts", title: [pages && plural(pages, "page"), posts && plural(posts, "post")].filter(Boolean).join(" and "), note: joined([...(found?.pages ?? []).slice(0, 3).map((p) => p.title), ...(posts ? ["your journal"] : [])]), more: true });
     if (found?.links.length) rows.push({ part: "links", title: plural(found.links.length, "old link"), note: "They keep working when your address moves" });
     const others = files.filter((f) => f.kind !== "products" && f.kind !== "services" && f.kind !== "stock" && f.kind !== "unknown");
     const agreed = files.reduce((n, f) => n + fileWords(f).agreed, 0);
     const set = (r: (typeof rows)[number]) => { const next = new Set(move.off); for (const p of [r.part, r.also].filter((x): x is PartId => !!x)) if (off.has(r.part)) next.delete(p); else next.add(p); changeMove({ off: [...next] }, true); };
-    const going = rows.filter((r) => !off.has(r.part) && (r.part !== "products" || picked.length)).length + others.filter((f) => fileWords(f).count).length;
+    const going = rows.filter((r) => !off.has(r.part) && kept(r.part)[0] > 0).length + others.filter((f) => fileWords(f).count).length;
     const uncounted = !off.has("products") && picked.some((i) => i.stock === null);
+    const asking = !!foreign && !off.has("products") && picked.some((i) => i.price > 0);
     const bring = () => {
+      if (asking && move.prices !== "keep" && !(Number(typedRate) > 0)) return setError("Say what your old prices are worth here, or keep the same numbers.");
       if (uncounted && !/^\d{1,6}$/.test(each.trim())) return setError("Say how many you have of each, such as 1.");
-      setError(""); setLooking(false);
+      setError(""); setLooking(null);
       changeMove({ each: Number(each) || 0, sells, services, open });
       void startMove().then(() => onChanged?.());
     };
@@ -202,10 +234,12 @@ function Path({ books, settings, sells, services, servicesOnly = false, onFinish
                   {r.part === "products" && picked[0]?.photo ? <Pic url={picked[0].photo} /> : <PartIcon part={r.part} />}
                   <span className="rp-stage-row-words"><strong>{r.title}</strong><small>{r.note}</small></span>
                 </label>
-                {r.more && <button type="button" className="rp-link-btn" onClick={() => setLooking(true)}>{left.size ? `${picked.length.toLocaleString("en")} picked` : "Look through"}</button>}
+                {r.more && <button type="button" className="rp-link-btn" onClick={() => setLooking(r.part)}>{kept(r.part)[0] < kept(r.part)[1] ? `${kept(r.part)[0].toLocaleString("en")} picked` : "Look through"}<span className="rp-sr-only">: {r.title}</span></button>}
               </li>
             ))}
           </ul>}
+          {asking && <PriceAsk from={foreign} change={move.prices !== "keep"} rate={typedRate} sample={priced && { title: priced.title, price: priced.price }}
+            onChange={(change) => { setError(""); changeMove({ prices: change ? "change" : "keep" }, true); }} onRate={(v) => { setError(""); setTypedRate(v); const n = Number(v); changeMove({ priceRate: n > 0 && n < 100000 ? n : 0 }); }} />}
           {uncounted && <EachAsk value={each} onChange={(v) => { setEach(v); setError(""); }} shop={!!found} />}
           <Group title={files.length ? "From your files" : "Only you can download these"}><button type="button" className="rp-link-btn" onClick={() => { setProblems([]); changeMove({ stage: "files" }, true); }}>{files.length ? "Add more" : "Add files"}</button></Group>
           {files.length ? fileRows : <div className="rp-stage-card"><div className="rp-stage-row">
@@ -218,7 +252,8 @@ function Path({ books, settings, sells, services, servicesOnly = false, onFinish
           {error && <StageError>{error}</StageError>}
         </div>
         <WizardActions primary={{ label: files.length ? "Bring it all over" : "Bring these over", disabled: !going, onClick: bring }} later={{ label: "Back", onClick: () => { setError(""); changeMove({ stage: found ? "where" : "files" }, true); } }} />
-        {looking && <LookThrough items={plan!.items} left={left} onLeft={(next) => changeMove({ left: [...next] })} onClose={() => setLooking(false)} />}
+        {looking === "products" ? <LookThrough items={plan!.items} left={left} onLeft={(next) => changeMove({ left: [...next] })} onClose={() => setLooking(null)} />
+          : looking && <PickList title={rows.find((r) => r.part === looking)?.title ?? ""} items={picks[looking === "posts" ? "pages" : looking] ?? []} left={left} onLeft={(next) => changeMove({ left: [...next] }, true)} onClose={() => setLooking(null)} />}
       </StageFrame>
     );
   }
@@ -285,36 +320,34 @@ function EachAsk({ value, onChange, shop }: { value: string; onChange: (v: strin
   return <label className="rp-stage-ask" htmlFor={id}>Your {shop ? "old shop" : "list"} doesn't say how many you have. Start each with<input id={id} className="rp-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} /></label>;
 }
 
-function WherePage({ move, reading, soFar, error, trouble, preview, onLook, onFiles, onOnly, onSheet, onPhotos, onByHand, later }: {
-  move: MoveRecord; reading: boolean; soFar: number; error: string; trouble: React.ReactNode; preview: StagePreview;
+function WherePage({ move, reading, soFar, enough, onEnough, onStop, error, trouble, preview, onLook, onFiles, onOnly, onSheet, onPhotos, onByHand, later }: {
+  move: MoveRecord; reading: boolean; soFar: SoFar | null; enough: boolean; onEnough: () => void; onStop: () => void; error: string; trouble: React.ReactNode; preview: StagePreview;
   onLook: (e?: FormEvent) => void; onFiles: (files: File[]) => void; onOnly: (who?: "other") => void; onSheet: () => void; onPhotos?: (files: File[]) => void; onByHand?: () => void; later: boolean;
 }) {
   const w = useShopWords();
   const id = useId();
   const sheet = <FileButton className="rp-stage-pill" accept=".csv,.tsv,.xlsx,.xlsm,.xls,.ods" disabled={reading} label="Your spreadsheet" onFiles={(f) => { onSheet(); onFiles(f); }}>A spreadsheet</FileButton>;
   return (
-    <StageFrame key="where" title="Where is your shop now?" sub="We read it and show you what can come over. Your old shop stays exactly as it is." preview={{ ...preview, empty: true, strip: { title: "Your things will land here", note: "Nothing changes in your old shop" } }}>
+    <StageFrame key="where" title={soFar ? (soFar.name ? `Reading ${soFar.name}` : "Reading your shop") : "Where is your shop now?"} sub={soFar ? "A big shop can take a few minutes. Keep this page open." : "We read it and show you what can come over. Your old shop stays exactly as it is."} preview={preview}>
       <form className="rp-stage-fields" onSubmit={onLook}>
         <div className="rp-field">
           <label className="rp-label" htmlFor={id}>Its web address</label>
           <input id={id} className="rp-input" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} placeholder="yourshop.com" value={move.address} disabled={reading}
             aria-invalid={!!error || undefined} aria-describedby={`${id}-note`} onChange={(e) => changeMove({ address: e.target.value })} />
-          <p id={`${id}-note`} role={error ? "alert" : "status"} className={error ? "rp-stage-error" : "rp-stage-note"} hidden={!error && !reading}>
-            {error || (soFar ? w(`${soFar.toLocaleString("en")} books so far…`) : "Reading your shop. A big one can take a few minutes.")}
-          </p>
+          <p id={`${id}-note`} role="alert" className="rp-stage-error" hidden={!error}>{error}</p>
         </div>
-        <div className="rp-stage-pills">
+        {soFar ? <ReadingCard so={soFar} enough={enough} onEnough={onEnough} /> : <div className="rp-stage-pills">
           <button type="button" className="rp-stage-pill" disabled={reading} onClick={() => onOnly()}>{error ? "Bring files instead" : "I only have files"}</button>
           {sheet}
           {!error && <button type="button" className="rp-stage-pill" disabled={reading} onClick={() => onOnly("other")}>Something else</button>}
-        </div>
+        </div>}
         {trouble}
-        {(onPhotos || onByHand) && <p className="rp-stage-links">
+        {!soFar && (onPhotos || onByHand) && <p className="rp-stage-links">
           {onPhotos && <FileButton className="rp-link-btn" accept="image/*" multiple disabled={reading} label="Photos of your products" onFiles={onPhotos}>Start from a few photos</FileButton>}
           {onByHand && <button type="button" className="rp-link-btn" disabled={reading} onClick={onByHand}>{w("Add one book by hand")}</button>}
         </p>}
       </form>
-      <WizardActions primary={{ label: error ? "Try again" : "Look at my shop", busy: reading, disabled: !move.address.trim(), onClick: () => onLook() }} later={later ? undefined : null} />
+      <WizardActions primary={{ label: error ? "Try again" : "Look at my shop", busy: reading, disabled: !move.address.trim(), onClick: () => onLook() }} later={soFar ? { label: "Stop", onClick: onStop } : later ? undefined : null} />
     </StageFrame>
   );
 }

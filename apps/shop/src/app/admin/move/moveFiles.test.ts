@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { fileKind, guessColumns, isOwnSheet, setColumn, sheetAsImport, sheetColumns, type MoveFile } from "./sortFiles";
+import { fileKind, guessColumns, isOwnSheet, setColumn, sheetAsImport, sheetColumns, type MoveFile, isStatement } from "./sortFiles";
 import { mergeMoves, planMoveProducts } from "./moveProducts";
 import { readStockFile } from "./stockFile";
 import { madeId, productSlug } from "./moveIds";
@@ -107,4 +107,11 @@ describe("a stock download", () => {
     }
     expect(fileKind(products)).toBe("products");
   });
+});
+
+it("a bank or payout statement is never taken for a list of products", () => {
+  const yes = ["Date,Description,Withdrawals,Deposits,Balance\n2026-01-02,COFFEE,4.50,,100", "Transaction Date,Description,Amount,Balance\n2026-01-02,PAY,9,100", "Payout Date,Status,Charges,Fees,Total\n2026-01-02,paid,4,1,3"];
+  const no = ["Name,Price,Date added\nVase,20,2026-01-02", "Code,Balance,Date issued\nABCD,20,2026-01-02", "Handle,Title,Variant Price\nvase,Vase,20", "Email,Date joined,Credit\na@example.com,2026-01-02,3"];
+  expect(yes.map(isStatement)).toEqual(yes.map(() => true));
+  expect(no.map(isStatement)).toEqual(no.map(() => false));
 });

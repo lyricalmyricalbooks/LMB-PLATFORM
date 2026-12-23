@@ -5,7 +5,9 @@
 import { getPublicPage } from "./safeFetch.js";
 import { onSite } from "./oldLinks.js";
 import { MARKETPLACE, NOT_AN_ADDRESS, UNREACHABLE, isMarketplace, shopOrigin } from "./oldShop.js";
-import { dataBlocks, nodes, plainText } from "./productPages.js";
+import { dataBlocks, nodes } from "./productPages.js";
+import { siteStoreLogo } from "./siteStore.js";
+import { largePhoto, plainText } from "./words.js";
 
 export const MAX_SERVICES = 100;
 /** Pages read after the front one, at most: a contact page for the email, and the pages that list services. */
@@ -31,26 +33,55 @@ export function nameFromHost(host) {
   return parts[0].split(/[-_]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 }
 
-/** The shop's own name from its front page: what it tells sharing sites, else search engines, else its tab's title. */
+const letters = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+/** The same name, give or take "and" and the words a company adds to its account name. */
+const sameName = (a, b) => { const bare = (s) => letters(s).replace(/and/g, "").replace(/(llc|inc|ltd|limited|shop|store|official|online|website|site)$/, ""); return !!bare(a) && bare(a) === bare(b); };
+/** How well a name is written: with its spaces and capitals, not as one run of letters from an account. */
+const written = (s) => (/\s/.test(s) ? 2 : 0) + (/[A-Z\u00c0-\u00de]/.test(s) ? 1 : 0) - (/[-_]/.test(s) && !/\s/.test(s) ? 1 : 0);
+
+/** `run` ("fernandmoss") as the page's own words write it ("Fern & Moss"), most often first, or "". */
+function asWritten(run, words) {
+  const l = letters(run);
+  if (l.length < 5 || l.length > 40) return "";
+  const apart = "[\\s'\u2019&.,+-]{0,3}";
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${[...l.replace(/and/g, "~")].map((c) => (c === "~" ? "(?:and|&|\\+)" : c)).join(apart)}(?![\\p{L}\\p{N}@]|\\.[a-z])`, "giu");
+  const seen = new Map();
+  for (const [m] of words.matchAll(re)) { const w = m.replace(/\s+/g, " ").trim(); seen.set(w, (seen.get(w) ?? 0) + 1); }
+  return [...seen].filter(([w]) => written(w) > written(run)).sort((a, b) => written(b[0]) - written(a[0]) || b[1] - a[1])[0]?.[0] ?? "";
+}
+
+/**
+ * The shop's own name from its front page: what it tells sharing sites, else search engines, else its tab's title. Many
+ * builders fill that in with the account's name ("fernandmoss"), so the same name written properly anywhere on the page wins.
+ */
 export function nameFromPage(html, host) {
-  const told = cut(meta(html, "og:site_name"), 60);
-  if (told) return told;
   const blocks = dataBlocks(html).flatMap((b) => (Array.isArray(b) ? b : [b, ...(Array.isArray(b?.["@graph"]) ? b["@graph"] : [])]));
+  const told = [cut(meta(html, "og:site_name"), 90)];
   for (const type of ["Organization", "Store", "LocalBusiness", "WebSite"]) {
     const found = blocks.find((b) => [b?.["@type"]].flat().includes(type) && typeof b.name === "string" && b.name.trim());
-    if (found) return cut(found.name, 60);
+    if (found) told.push(cut(found.name, 90));
   }
-  // A tab's title is often "Handmade furniture | Hollow & Pine": the part that looks like the address is the name.
-  const letters = (s) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
-  const wanted = letters(nameFromHost(host));
+  const fromHost = nameFromHost(host);
   const title = plainText(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(String(html))?.[1] ?? "").replace(/\s+/g, " ");
-  const part = title.split(/\s+[|–—·•:-]\s+|\s*[|–—·•]\s*/).find((p) => { const l = letters(p); return l && (l === wanted || l.replace(/and/g, "") === wanted.replace(/and/g, "")); });
-  return part ? cut(part, 60) : nameFromHost(host);
+  const partsOf = (s) => s.split(/\s+[|\u2013\u2014\u2022\u00b7:~-]\s+|\s*[|\u2013\u2014\u2022]\s*/).map((p) => p.trim()).filter(Boolean);
+  // "Hollow & Pine | Handmade furniture": the part that looks like the address is the name, else the first part.
+  const bestPart = (s) => { const parts = partsOf(s); return parts.length < 2 ? s : parts.find((p) => sameName(p, fromHost)) ?? parts[0]; };
+  let name = told.filter(Boolean).map(bestPart)[0] || "";
+  const titled = partsOf(title).find((p) => sameName(p, name || fromHost) || sameName(p, fromHost));
+  // An unnamed site is called its builder's own word for one: the address says more.
+  if (/^(my site|mysite.*|home|homepage|my store|untitled|website|site title|your site title)$/i.test(name)) name = "";
+  if (!name) return cut(titled || asWritten(fromHost, plainText(html)) || fromHost, 60);
+  if (written(name) < 3) {
+    const better = [titled, ...told.slice(1).map(bestPart).filter((t) => sameName(t, name)), written(name) < 2 ? asWritten(name, `${title} ${meta(html, "description")} ${plainText(html)}`) : ""].filter(Boolean).sort((a, b) => written(b) - written(a))[0];
+    if (better && written(better) > written(name)) name = better;
+  }
+  if (/^[a-z0-9]+([-_][a-z0-9]+)+$/.test(name)) name = nameFromHost(name);
+  return cut(name, 60);
 }
 
 const all = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
 const isType = (node, type) => all(node?.["@type"]).some((t) => String(t).replace(/^https?:\/\/schema\.org\//i, "") === type);
-const picture = (raw, pageUrl) => { try { const u = new URL(String(raw).replace(/^\/\//, "https://"), pageUrl); return u.protocol === "https:" && u.href.length <= 2000 ? u.href : ""; } catch { return ""; } };
+const picture = (raw, pageUrl) => { try { const u = new URL(String(raw).replace(/^\/\//, "https://"), pageUrl); return u.protocol === "https:" && u.href.length <= 2000 ? largePhoto(u.href) : ""; } catch { return ""; } };
 
 /** The shop's logo: the one it gives search engines, else a picture its header calls a logo. A tab icon is never used. */
 export function logoFrom(html, pageUrl) {
@@ -69,13 +100,15 @@ export function logoFrom(html, pageUrl) {
 }
 
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
+/** Addresses a theme or a builder came with, never the shop's own. */
+const NOT_THEIRS = /@(example|domain|yourdomain|email|website|mysite|yoursite|sentry[a-z0-9.-]*)\.|@.*\.(png|jpe?g|gif|webp|svg)$|^(your(name|email)?|name|user|email)@/i;
 const links = (html) => [...String(html).matchAll(/<a\b[^>]*>/gi)].map(([tag]) => attr(tag, "href")).filter(Boolean);
 
 /** The address the shop shows for writing to it (a mail link, else what it tells search engines), or "". */
 export function emailFrom(html) {
   const mail = links(html).filter((h) => /^mailto:/i.test(h)).map((h) => { try { return decodeURIComponent(h.slice(7).split("?")[0]).trim(); } catch { return ""; } });
   const told = dataBlocks(html).flatMap((b) => nodes(b)).map((n) => String(n.email ?? "").replace(/^mailto:/i, "").trim());
-  return [...mail, ...told].map((e) => e.toLowerCase()).find((e) => EMAIL.test(e) && e.length <= 254 && !/^(no-?reply|sentry|example)/.test(e)) ?? "";
+  return [...mail, ...told].map((e) => e.toLowerCase()).find((e) => EMAIL.test(e) && e.length <= 254 && !/^(no-?reply|sentry|example)/.test(e) && !NOT_THEIRS.test(e)) ?? "";
 }
 
 function phoneFrom(html) {
@@ -96,6 +129,9 @@ const NETWORKS = [
 /** A share button, a post or the network's own front page: never the shop's account. */
 const NOT_AN_ACCOUNT = /^\/?$|\/(sharer|share|intent|dialog|pin\/create|hashtag|explore|watch|reel|p|status|login|home|tr)(\/|\.php|\?|$)/i;
 
+/** Accounts a website theme or builder shows until the owner puts their own in. */
+const THEME_ACCOUNT = /^\/(edge-?themes|qode|elated|mikado|select-?themes|thememove|wix(studio)?|squarespace|shopify|bigcartel|weebly|wordpress|woocommerce|elementor|godaddy|your-?(page|name|handle|username|profile|account)|user-?name|example|#)([-/.]|$)/i;
+
 /** The shop's own accounts: { instagram: "https://…" }, each network once. */
 export function socialFrom(html) {
   const told = dataBlocks(html).flatMap((b) => nodes(b)).flatMap((n) => all(n.sameAs)).filter((v) => typeof v === "string");
@@ -105,7 +141,7 @@ export function socialFrom(html) {
     try { u = new URL(raw.replace(/^\/\//, "https://")); } catch { continue; }
     if (!/^https?:$/.test(u.protocol)) continue;
     const network = NETWORKS.find(([, host]) => host.test(u.hostname.toLowerCase()))?.[0];
-    if (!network || out[network] || NOT_AN_ACCOUNT.test(u.pathname)) continue;
+    if (!network || out[network] || NOT_AN_ACCOUNT.test(u.pathname) || THEME_ACCOUNT.test(u.pathname)) continue;
     out[network] = `https://${u.hostname.toLowerCase()}${u.pathname.replace(/\/+$/, "")}`;
   }
   return out;
@@ -187,6 +223,6 @@ export async function readOldDetails(input, { getPage = (url) => getPublicPage(u
   for (const s of [html, ...more].flatMap(servicesFrom)) if (services.length < MAX_SERVICES && !services.some((had) => had.name.toLowerCase() === s.name.toLowerCase())) services.push(s);
   return {
     ok: true, host, name: nameFromPage(html, host), about: cut(meta(html, "description") || meta(html, "og:description"), 300),
-    logo: logoFrom(html, `${origin}/`), email: first(emailFrom), phone: first(phoneFrom), social: socialFrom(html), feeds: feedsFrom(html, `${origin}/`), services,
+    logo: logoFrom(html, `${origin}/`) || siteStoreLogo(html, origin), email: first(emailFrom), phone: first(phoneFrom), social: socialFrom(html), feeds: feedsFrom(html, `${origin}/`), services,
   };
 }

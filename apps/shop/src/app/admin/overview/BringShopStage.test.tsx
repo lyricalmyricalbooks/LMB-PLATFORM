@@ -13,7 +13,7 @@ const api = vi.hoisted(() => ({
   recordAuditLog: async () => {}, getPublicSettings: async () => ({}), getSettings: async () => ({}), getFirstWeek: async () => null,
   getRedirects: async () => shop.redirects, saveRedirects: async (r: any[]) => { shop.redirects = r; },
 }));
-const old = vi.hoisted(() => ({ readOldShopPart: vi.fn(), readOldDetails: vi.fn(), readOldLinks: vi.fn(), readOldCollections: vi.fn(), readOldPages: vi.fn(), readOldPosts: vi.fn(), copyOldPictures: vi.fn(async () => ({})) }));
+const old = vi.hoisted(() => ({ readOldShopPart: vi.fn(), readOldDetails: vi.fn(), readOldLinks: vi.fn(), readOldCollections: vi.fn(), readOldPagesAndShelves: vi.fn(), readOldPosts: vi.fn(), copyOldPictures: vi.fn(async () => ({})) }));
 vi.mock("../api", () => ({ adminApi: api }));
 vi.mock("../oldShopApi", () => old);
 vi.mock("../photoLinks", async (load) => ({ ...(await load<object>()), brokenPhotos: async () => new Set() }));
@@ -26,10 +26,10 @@ const CSV = "Handle,Title,Variant Price,Variant Inventory Qty,Image Src,Status\n
 let root: Root | null = null;
 beforeEach(async () => {
   shop.books.clear(); shop.fail.clear(); shop.redirects = [];
-  old.readOldShopPart.mockResolvedValue({ host: "moth.example", csv: CSV, notes: [], groups: [], next: "" });
+  old.readOldShopPart.mockResolvedValue({ host: "moth.example", csv: CSV, notes: [], groups: [], next: "", products: 3, of: 3, currency: "" });
   old.readOldDetails.mockResolvedValue({ host: "moth.example", name: "Moth", about: "", logo: "", email: "", phone: "", social: {}, feeds: [], services: [] });
   old.readOldLinks.mockResolvedValue({ host: "moth.example", paths: ["/"], notes: [] });
-  old.readOldCollections.mockResolvedValue([]); old.readOldPosts.mockResolvedValue([]); old.readOldPages.mockResolvedValue({ host: "", pages: [], skipped: [] });
+  old.readOldCollections.mockResolvedValue([]); old.readOldPosts.mockResolvedValue([]); old.readOldPagesAndShelves.mockResolvedValue({ pages: [], shelves: [] });
   await openMove(); await startAgain();
 });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; vi.clearAllMocks(); });
@@ -61,7 +61,7 @@ describe("Bring your whole shop from its address", () => {
     await until(() => text().includes("Moth can come over"));
     expect(text()).toContain("3 books");
     expect(api.createBook).not.toHaveBeenCalled();
-    await press("Look through");
+    await press("Look through: 3 books");
     await act(async () => { [...document.querySelectorAll<HTMLLabelElement>("[role=dialog] label")].find((l) => l.textContent?.includes("Loud Zine"))!.querySelector("input")!.click(); });
     await press("Done");
     await press("Bring these over");

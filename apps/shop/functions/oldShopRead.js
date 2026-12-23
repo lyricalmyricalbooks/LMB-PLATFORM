@@ -49,7 +49,7 @@ async function oneRead(body, { allow, read, record = null, now = () => new Date(
  * Books › Import: `read(address)` is the copied readOldShop; `allow()` the rate limit. The bring-over page asks in parts
  * (`parts`, then `cursor` with the last answer's `next`), and only its first part is kept for the control room.
  */
-const handleOldShopRead = (body, deps) => oneRead(body, body?.cursor ? { ...deps, record: null } : deps, ["host", "csv", "products", "forSale", "stockShown", "notes", "groups", "next"], "We couldn't read the products at that address.");
+const handleOldShopRead = (body, deps) => oneRead(body, body?.cursor ? { ...deps, record: null } : deps, ["host", "csv", "products", "forSale", "stockShown", "notes", "groups", "next", "currency", "of"], "We couldn't read the products at that address.");
 
 /** The bring-over page (23 December 2026): the shop's own details, its collections and its posts. Shares the rate limit. */
 const handleOldDetailsRead = (body, deps) => oneRead(body, deps, ["host", "name", "about", "logo", "email", "phone", "social", "feeds", "services"], "We couldn't read that shop's details.");
@@ -71,7 +71,7 @@ const handleOldPagesRead = (body, deps) => {
   if (!Array.isArray(body?.paths) || !body.paths.length || body.paths.length > 50 || !body.paths.every((p) => typeof p === "string" && p.length <= 500)) {
     return Promise.resolve({ status: 400, body: { error: "Choose which old pages to bring over." } });
   }
-  return oneRead(body, deps, ["host", "pages", "skipped"], "We couldn't read your old shop's pages.");
+  return oneRead(body, deps, ["host", "pages", "shelves", "skipped"], "We couldn't read your old shop's pages.");
 };
 
 /** How many pictures one ask copies. */
@@ -101,6 +101,6 @@ const readOldDetails = async (address) => (await import("./moving/oldDetails.mjs
 const readOldCollections = async (address) => (await import("./moving/oldCollections.mjs")).readOldCollections(address);
 const readOldPosts = async (address, body) => (await import("./moving/oldPosts.mjs")).readOldPosts(address, { blogs: body?.blogs, feeds: body?.feeds });
 const readOldLinks = async (address) => (await import("./moving/oldLinks.mjs")).readOldLinks(address);
-const readOldPages = async (address, body) => (await import("./moving/oldPages.mjs")).readOldPages(address, body?.paths);
+const readOldPages = async (address, body) => (await import("./moving/oldPages.mjs")).readOldPages(address, body?.paths, body?.shelves === true ? { shelves: true } : {});
 
 module.exports = { handlePictureCopies, scanEntry, recordScan, KEPT_SCANS, handleOldShopRead, handleOldLinksRead, handleOldPagesRead, handleOldDetailsRead, handleOldCollectionsRead, handleOldPostsRead, readOldDetails, readOldCollections, readOldPosts, readOldShop, readOldLinks, readOldPages };
