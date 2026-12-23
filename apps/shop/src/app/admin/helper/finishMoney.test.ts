@@ -178,6 +178,16 @@ describe("the cards for the books", () => {
     await c.undo(); expect((await ask("share.paid", { who: "night zine" })).saw.stop).toBeUndefined();
     world.sells = "clothing"; expect((await ask("share.paid", { who: "ada" })).saw.stop).toContain("sells books");
   });
+  it("sets what someone gets of each sale, and puts the old share back", async () => {
+    const c = await ask("share.set", { product: "night zine", percent: "12.5%", who: "Bo Diaz" });
+    expect(c.saw.yes).toBe("Set the share"); expect(c.row("Of the sale price")).toMatch(/→ 12\.5%$/); expect(c.row("Who")).toContain("Bo Diaz");
+    const book = () => (JSON.parse(mem.settings.get("catalog")!) as any).zine, was = structuredClone(book());
+    await c.yes(); expect(book()).toMatchObject({ author: "Bo Diaz", profitTiers: [{ revenueUpTo: null, artistPct: 12.5 }] });
+    expect((await ask("share.set", { product: "night zine", percent: 12.5 })).saw.stop).toContain("already");
+    await c.undo(); expect(book()).toEqual({ ...was, author: was.author ?? "", profitTiers: was.profitTiers ?? [] });
+    await expect(ask("share.set", { product: "night zine" })).rejects.toThrow("percentage");
+    world.sells = "clothing"; expect((await ask("share.set", { product: "night zine", percent: 10, who: "Bo" })).saw.stop).toContain("sells books");
+  });
   it("shows every view the chat can ask for, with nothing to say yes to", async () => {
     expect(Object.keys(VIEWS)).toEqual(money.VIEWS);
     await (await ask("bill.add", { supplier: "Printer Co", amount: 300, due: "2026-12-10" })).yes();

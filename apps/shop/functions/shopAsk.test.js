@@ -161,6 +161,14 @@ describe("only the parts of the shop a request needs", () => {
   const shop = { products: [], codes: [], sales: {}, has: { bookings: true } };
   const said = (body) => ({ ok: true, proven: true, data: { candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] } });
   const rules = (ask) => ask.systemInstruction.parts[0].text;
+  it("says which ways to sell are switched off, and hands over the switch when one is wanted", async () => {
+    const asked = [], off = { ...shop, has: { bookings: true, off: ["events"] }, more: { "shipping and returns": { shipsTo: "x" } } };
+    const run = (words) => decide({ words, shop: off, parts: Promise.resolve(["orders"]), plan: async () => ({}), ask: async (request) => { asked.push(request); return said({ kind: "answer", say: "Yes." }); } });
+    await run("Sell tickets to a reading"); await run("What is late?");
+    expect(rules(asked[0])).toContain('"way.switch"'); expect(rules(asked[0])).toContain("Switched off in this shop: events");
+    expect(rules(asked.at(-1))).not.toContain('- "way.switch"');
+    expect(asked[0].contents[0].parts[0].text).toContain("shipping and returns"); expect(asked.at(-1).contents[0].parts[0].text).not.toContain("shipping and returns");
+  });
   it("asks which, from the words alone, and gives up quietly", async () => {
     const seen = [];
     const ask = async (request) => { seen.push(request); return said({ parts: ["orders", "nonsense"] }); };

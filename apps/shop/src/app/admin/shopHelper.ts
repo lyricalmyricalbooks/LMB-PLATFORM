@@ -53,7 +53,7 @@ export type HelperLine = { product: string; productId: string; variantId: string
 export type HelperChange = {
   id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed" | /** Corrected by a later message. */ "replaced";
   createdAt: string; appliedAt: string; undoneAt: string; changes: HelperLine[];
-  make: null | { type: string; data: Record<string, any>; /** What it will hold, ready to read. */ rows?: [string, string][] };
+  make: null | { type: string; data: Record<string, any>; /** What it will hold, ready to read. */ rows?: [string, string][]; /** What else a new product starts with. */ details?: [string, string][] };
   skipped: { product: string; label: string; reason: string }[];
   /** Only the owner may say yes to this one, and that isn't you (functions/shopApprovals.js). */ needsOwner?: boolean;
 };

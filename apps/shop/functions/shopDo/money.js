@@ -196,11 +196,19 @@ function show(ctx, request) {
   return card(tab, `${title}${words && about === "costs" ? ` on ${words}` : cat ? ` on ${cat}` : ""}${dated ? `, ${periodWords(period)}` : ""}`, "showMoney", { about, period, words, cat });
 }
 
+/** What an author, artist or partner gets of each sale. */
+function share(_ctx, request) {
+  const args = { product: need(request.product, 200, "Say which product it's for."), percent: given(request.percent) ? Number(String(request.percent).replace("%", "")) : NaN, maker: text(request.who, 200) };
+  if (!(args.percent >= 0 && args.percent <= 100)) refuse("Give their share as a percentage, from 0 to 100.");
+  return card("artists", args.percent ? `Give ${args.maker || "the maker"} ${args.percent}% of ${args.product}` : `End the share on ${args.product}`, "setShare", args);
+}
+
 const KINDS = EXPENSES.join("; "), COST = "what (words from it), amount?, day? (as it is now, to find it)";
 const open = (ai, plan) => ({ kind: "money", ai, plan });
 module.exports = {
   opens: {
-    "money.show": { ai: `about (year = sales, costs and profit; costs = what was spent, with words? or category?; worth = what the shop owns and owes; ahead = money in and out in the next 90 days; due = unpaid invoices and bills; repeating; trips = trips and drives; tax = sales tax returns; shares = what authors or partners are owed; sort_out = missing receipts and loose ends; stock = what the stock is worth), period? (2026, 2026-Q3, or one month as 2026-08): show the owner these figures. For any question about profit, spending, bills, tax or what is owed: you don't see them yourself`, plan: show },
+    "money.show": { ai: `about (year = sales, costs and profit; costs = what was spent, with words? or category?; worth = what the shop owns and owes; ahead = money in and out in the next 90 days; due = unpaid invoices and bills; repeating; trips = trips and drives; tax = sales tax returns; shares = what authors or partners are owed; sort_out = missing receipts and loose ends; stock = what the stock is worth), period? (2026, 2026-Q3, or one month as 2026-08): show the owner these figures. Closing a month or a year starts here too: year, with its period. For any question about profit, spending, bills, tax or what is owed: you don't see them yourself`, plan: show },
+    "share.set": open("product (its name as the owner said it), percent (of the sale price; 0 ends it), who? (the author, artist or partner): set royalties, or the share of each sale someone gets", share),
     "expense.log": open(`what, amount, day?, currency? (only when named), category? (${KINDS}), tax_paid? (sales tax in the amount), trip?, kept_for_years? (yes for equipment): write down something the shop paid for`, expenseLog),
     "expense.log_several": open(`lines ("2026-12-20, Canva, 16.99; 2026-12-21, Tape, 8"): write down several costs at once`, expenseSeveral),
     "expense.change": open(`${COST}, then any of to_what?, to_amount?, to_day?, to_category?, to_trip?, tax_paid?, no_receipt? (yes when it needs none): change a cost already written down`, expenseChange),

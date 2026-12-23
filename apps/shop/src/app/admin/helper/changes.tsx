@@ -24,7 +24,7 @@ export function madeRows(make: NonNullable<HelperChange["make"]>): [string, stri
   if (make.rows) return make.rows;
   const d = make.data;
   if (make.type === "product") {
-    return [["Name", d.title], ["Price", money(d.retailPrice)], ["Stock", String(d.stockLevel)], ...(d.description ? [["Description", d.description] as [string, string]] : []), ["Shown in your shop", "Not until you publish it"]];
+    return [["Name", d.title], ["Price", money(d.retailPrice)], ["Stock", String(d.stockLevel)], ...(make.details || []), ...(d.description ? [["Description", d.description] as [string, string]] : []), ["Shown in your shop", "Not until you publish it"]];
   }
   return [["Code", d.code], ["Takes off", d.type === "percentage" ? `${d.value}%` : money(d.value)], ["Starts", d.startDate ? dayText(d.startDate) : "Right away"], ["Ends", d.expiryDate ? dayText(d.expiryDate) : "No end date"], ...(d.usageLimit ? [["Uses", `${d.usageLimit} in all`] as [string, string]] : [])];
 }

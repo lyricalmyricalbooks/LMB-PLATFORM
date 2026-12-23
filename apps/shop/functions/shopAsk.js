@@ -16,6 +16,7 @@ const { bookingsForAsk, BOOKING_RULES } = require("./shopBookings");
 const { hasFor } = require("./shopDo/has");
 const shopDo = require("./shopDo");
 const { reader } = require("./shopDo/common");
+const { NEW_DETAILS } = require("./shopDo/productMoves");
 const { LOOK_RULES, KINDS: LOOKS, GROUPS } = require("./shopLookups");
 
 const MAX_WORDS = 600;
@@ -42,7 +43,7 @@ Fill every field. A field that doesn't belong to this kind is "" (or an empty li
 
 Kinds:
 - "update": change a product's name, description, search title, search description, price or stock count. One entry in changes for each field of each product (or size, colour or edition): productId, variantId ("" for the product itself), field, and value, the new value. For stock, a plain number is the new total ("only 5 left" is 5, sold out is 0), and a number with a sign is how many to add or take away ("3 more arrived" is +3, "2 broke" is -2): never add it up yourself.
-- "draft": add a new product, hidden until the owner publishes it. name and price are needed; stock and description may be "".
+- "draft": add a new product, hidden until the owner publishes it. name and price are needed; stock and description may be "". Anything else said about it goes in args, one entry each: ${NEW_DETAILS.join(", ")} (author is also for an artist, maker or brand). "200 printed" or "made 40" is stock.
 - "sale_start": put products on sale. productIds and percentOff are needed (half price is 50). startDate and endDate only when the owner says when.
 - "sale_end": end the sale on productIds.
 - "code": make a discount code: code, codeType ("percentage" or "fixed"), amount, and uses, startDate, endDate only when the owner says so.
@@ -67,7 +68,7 @@ Rules:
 - Asked to write or improve a description, search title or search description without being given the words, write them yourself and put them in changes as an "update". Never ask what they should say. When the list says little about the product, keep it short.
 - Words you write must be true to what the list says about the product.
 - Earlier messages, when there are any, only show what the newest words mean ("it", "those", "instead", "the other one"). When the newest words correct a change that is still waiting, give that whole change again with the new part and everything else the same. When they add something, give only what is added. "The same for" another product means the same new value: a price set to 16 there is a price of 16 here. Never repeat a change that is done, and never do an earlier request again on its own.
-- Asked to write something for the list below (a post, a newsletter), write it yourself, finished, from what the shop's own list says. Never invent an event, a price or a promise.
+- Asked to write something for the list below (a post, a newsletter), write it yourself, finished, from what the shop's own list says. Never invent an event, a price or a promise. How long shipping takes, what it costs, where to and for how long things can be returned: only as the shop's own shipping and returns say. What they leave open, put as a gap for the owner to fill, like "[how long shipping takes]".
 - say is only for "answer": plain and short, in the language of the request. Never say a change has been made.
 - An answer with two or more figures: one short sentence, then each figure on its own line as "Name: figure" ("Blue mug: 12 sold"). The shop shows those lines as tiles.
 
@@ -113,8 +114,12 @@ Pick every part that could be meant: one too many does no harm. For a whole proj
 /** The parts it wasn't given, and how to ask for one it turns out to need. */
 const others = (parts, has) => {
   const left = parts ? shopDo.partsFor(has).filter(({ part }) => !parts.includes(part)) : [];
-  return left.length ? `\n\nYou can also do things in these parts, but their instructions aren't shown here. When the request needs one, never say it can't be done: answer "look" with what "more" and find the part's name.\n${left.map(({ part, about }) => `- ${part}: ${about}`).join("\n")}` : "";
+  const off = (has?.off || []).length ? `\n\nSwitched off in this shop: ${has.off.join(", ")} (giving is donations and tips). When the owner wants one of these (an event with tickets, members who pay every month, something to rent out), use "do" with "way.switch" and nothing else: never make a product, a class or an offer of it.` : "";
+  return off + (left.length ? `\n\nYou can also do things in these parts, but their instructions aren't shown here. When the request needs one, never say it can't be done: answer "look" with what "more" and find the part's name.\n${left.map(({ part, about }) => `- ${part}: ${about}`).join("\n")}` : "");
 };
+// Read with the rest of the shop, but told only where the words may promise it.
+const FACTS_FOR = { "shipping and returns": ["website", "posts", "shipping", "emails", "settings", "reviews"] };
+const toldTo = (parts) => ([name]) => !parts || !FACTS_FOR[name] || FACTS_FOR[name].some((part) => parts.includes(part));
 
 // Words that settle it: the small model leaves these parts out now and then, and one too many does no harm.
 const HINTS = [
@@ -128,10 +133,19 @@ const HINTS = [
   [/\b(email|write to|tell) (everyone|everybody|all|people|my (customers|buyers))\b/i, "posts"],
   [/\b(while|when) (we're|we are|i'm|i am) (closed|away)\b/i, "bookings"],
   [/\b(rent(al|als|ed)?|brought .+ back)\b/i, "rentals"],
+  [/\b(tickets?|seats|guest list|workshop|launch party|book launch|reading night)\b/i, "events"],
+  [/\b(donat\w*|tips?|tip jar|fundrais\w*)\b/i, "donations"],
+  [/\b(visit(s|ors?|ed)?|traffic)\b/i, "settings"],
+  [/\b(royalt(y|ies)|close (my|the) (books|month|year)|close (january|february|march|april|may|june|july|august|september|october|november|december))\b/i, "money"],
+  [/\b(missing|no photos?|(need|needs|lack|lacks|without|have no|has no) (an? )?(isbn|photos?|description|weight|barcode|price))\b/i, "products"],
+  [/\breviews?\b/i, "reviews"],
   [/\bmember(s|ship|ships)?\b/i, "members"],
   [/\b(missed you|win .+ back|(stop|cancel) .*\bpost)\b/i, "marketing"],
 ];
 const withHints = (parts, words) => PART_NAMES.filter((part) => parts.includes(part) || HINTS.some(([said, named]) => named === part && said.test(words)));
+const WAY_WORDS = { events: /\b(tickets?|events?|seats|launch|reading night)\b/i, classes: /\b(class(es)?|workshops?|course)\b/i, digital: /\b(downloads?|digital|e-?books?|pdfs?)\b/i, giving: /\b(donat\w*|tips?|tip jar|fundrais\w*)\b/i, memberships: /\b(member(s|ship|ships)?|subscri\w*)\b/i, rentals: /\brent(al|als|s|ed|ing)?\b/i };
+/** A way to sell this shop has switched off: switching it on lives with the settings. */
+const withOff = (parts, words, shop) => (parts && !parts.includes("settings") && (shop.has?.off || []).some((way) => WAY_WORDS[way]?.test(words)) ? [...parts, "settings"] : parts);
 /** A shop's own services by name ("a cut is $65 now"): the picker is asked before the shop has been read. */
 const withServices = (parts, words, shop) => (parts && !parts.includes("bookings") && (shop.bookings?.services || []).some((s) => s.name && ` ${lower(words).replace(/[^\p{L}\p{N}]+/gu, " ")} `.includes(` ${lower(s.name)} `)) ? [...parts, "bookings"] : parts);
 
@@ -248,7 +262,7 @@ function buildAsk(words, shop, now = new Date(), before = [], { found = [], last
   const looked = found.length ? `\n\nYou looked these up for this request:\n${found.map((f) => `${JSON.stringify(f.look)}\n${JSON.stringify(f.result)}`).join("\n")}` : "";
   return {
     systemInstruction: { parts: [{ text: `${RULES}\n\nWhat else you can do, with kind "do":\n${shopDo.doRules(shop.has, parts) || "Nothing for this request."}${others(parts, shop.has)}` }] },
-    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}. ${handyDates(shopDate(now))}\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${Object.entries(shop.more || {}).map(([name, value]) => `\n\nThe shop's ${name}:\n${JSON.stringify(value)}`).join("")}${shop.goals?.length ? `\n\nGoals under way:\n${JSON.stringify(shop.goals)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}${before.length ? `\n\nEarlier in this chat, oldest first:\n${before.map((turn) => `${turn.asked ? `Owner: ${turn.asked}\n` : ""}Helper: ${turn.got || "(no answer)"}`).join("\n")}` : ""}${looked}${last ? "\n\nNo more look-ups for this request: don't use \"look\". Answer from what you have, and say plainly what you couldn't find out." : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
+    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}. ${handyDates(shopDate(now))}\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${Object.entries(shop.more || {}).filter(toldTo(parts)).map(([name, value]) => `\n\nThe shop's ${name}:\n${JSON.stringify(value)}`).join("")}${shop.goals?.length ? `\n\nGoals under way:\n${JSON.stringify(shop.goals)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}${before.length ? `\n\nEarlier in this chat, oldest first:\n${before.map((turn) => `${turn.asked ? `Owner: ${turn.asked}\n` : ""}Helper: ${turn.got || "(no answer)"}`).join("\n")}` : ""}${looked}${last ? "\n\nNo more look-ups for this request: don't use \"look\". Answer from what you have, and say plainly what you couldn't find out." : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: schemaWith(fieldsFor(names)) },
   };
 }
@@ -264,10 +278,11 @@ const only = (source, names) => Object.fromEntries(Object.entries(names).flatMap
   return value ? [[to, value]] : [];
 }));
 
+const argsOf = (out) => (Array.isArray(out?.args) ? out.args : []).map((a) => [String(a?.name || "").trim(), a?.value]).filter(([name, value]) => /^[a-zA-Z_]{1,30}$/.test(name) && name !== "action" && String(value ?? "").trim());
 /** Something from shopDo, with its details by name. Ids the model put in productIds instead still count. */
 function doRequest(out) {
   if (!shopDo.NAMES.includes(out.action)) return null;
-  const args = Object.fromEntries((Array.isArray(out.args) ? out.args : []).map((a) => [String(a?.name || "").trim(), a?.value]).filter(([name, value]) => /^[a-zA-Z_]{1,30}$/.test(name) && name !== "action" && String(value ?? "").trim()));
+  const args = Object.fromEntries(argsOf(out));
   if (!args.products && !args.product && Array.isArray(out.productIds) && out.productIds.length) args.products = out.productIds;
   return { ...args, action: out.action };
 }
@@ -289,7 +304,7 @@ function requestFrom(out) {
       }
       return items.size && { action: "product.update", items: [...items.values()] };
     },
-    draft: () => ({ action: "product.draft", ...only(out, { name: "title", description: "description", price: "price", stock: "stock" }) }),
+    draft: () => ({ action: "product.draft", ...only(out, { name: "title", description: "description", price: "price", stock: "stock" }), ...(argsOf(out).length ? { details: Object.fromEntries(argsOf(out)) } : {}) }),
     sale_start: () => productIds.length && { action: "sale.start", productIds, ...only(out, { percentOff: "percentOff", startDate: "startsAt", endDate: "endsAt" }) },
     sale_end: () => productIds.length && { action: "sale.end", productIds },
     code: () => ({ action: "discount.create", ...only(out.code !== undefined ? out : {}, { code: "code", codeType: "type", amount: "value", startDate: "startDate", endDate: "expiryDate", uses: "usageLimit" }) }),
@@ -436,7 +451,7 @@ async function decide({ ask, words, shop, plan, parts = null, now = new Date(), 
   const started = clock();
   const found = [];
   let rounds = 0;
-  let request, using = Promise.resolve(parts).then((picked) => withServices(picked, words, shop));
+  let request, using = Promise.resolve(parts).then((picked) => withOff(withServices(picked, words, shop), words, shop));
   /** One model's answer, after whatever it had to look up. What one looked up, the other is shown. */
   async function converse(options) {
     for (;;) {
