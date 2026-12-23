@@ -83,6 +83,7 @@ import { studioHash } from "../lib/studioLocation";
 import { BookSeoPane } from "./BookSeoPane";
 import { ProductReportCard } from "./ProductReportCard";
 import { lowLineFor } from "../../shared/lowStock";
+import { withAiWords } from "../../shared/aiWords";
 import { askAi, bookAiInput, photoAiUrl, runPool, DESCRIBE_AT_ONCE } from "./aiWriter";
 import { aiWriterPlace, useAiWriter, useHelperChat } from "./shopHelper";
 import { writeInChat } from "./helper/chat";
@@ -1165,6 +1166,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
       const before = String(now.description || "");
       setDescBeforeAi(before);
       set("description", description);
+      set("aiWords", withAiWords(now.aiWords, { description }));
       return () => { if (stillHere()) { set("description", before); setDescBeforeAi(null); } };
     } };
   } });
@@ -1182,6 +1184,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
       const { description } = await askAi("bookDescription", bookAiInput(formData));
       setDescBeforeAi(current);
       set("description", description);
+      set("aiWords", withAiWords(formData.aiWords, { description }));
       toast.success(w("Description drafted with AI. Check every fact, then save the book."));
     } catch (err: any) {
       toast.error(err?.message || "The AI assistant couldn't answer.");

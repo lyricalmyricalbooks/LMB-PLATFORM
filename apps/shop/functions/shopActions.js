@@ -25,6 +25,7 @@ const { kindsOf } = require("./shopApprovals");
 const { hasFor } = require("./shopDo/has");
 const shopDo = require("./shopDo");
 const { startingKind } = require("./shared/shopSells");
+const { AI_WORDS_FIELDS, withAiWords } = require("./shared/aiWords");
 const { discountDocument } = require("./shopDo/marketing");
 const { Refused, refuse, MAX_PRODUCTS, text, isId, cents, same, variantsOf, money, count, period, valueAt, patchFor, lineFor, patchAt, opened, getAt, bothNames, reader } = require("./shopDo/common");
 
@@ -33,6 +34,16 @@ const DAYS_TO_ANSWER = 7;
 const LIST_LIMIT = 30;
 
 const WORDS = { title: ["Name", 200], description: ["Description", 10000], metaTitle: ["Search title", 120], metaDescription: ["Search description", 320] };
+/**
+ * The product's words in this change that an AI wrote, so Google's listing can say so (shared/aiWords.js). Words the owner
+ * typed themselves ("call it Moss mug") are theirs, and a plan no AI had a hand in marks nothing.
+ */
+const squash = (words) => String(words ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+const byAi = (record, words) => Boolean(squash(words)) && (record.action === "search.words" || Boolean(record.model && !squash(record.asked).includes(squash(words).replace(/[.!?]$/, ""))));
+function markedPatch(record, book, patch) {
+  const written = Object.fromEntries(AI_WORDS_FIELDS.filter((field) => typeof patch[field] === "string" && byAi(record, patch[field])).map((field) => [field, patch[field]]));
+  return Object.keys(written).length ? { ...patch, aiWords: withAiWords(book.aiWords, written) } : patch;
+}
 /** The stock the stockroom link looks after is changed there: the link would undo a change made here. */
 const linked = (links, productId, variantId) => typeof links?.[productId]?.[variantId || "_"] === "string";
 
@@ -330,7 +341,8 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
         return !reason;
       });
       if (!good.length) continue;
-      writes.push([ref, withTotal(book, patchFor(book, good.map((e) => e.line), side, deleted))]);
+      const patch = patchFor(book, good.map((e) => e.line), side, deleted);
+      writes.push([ref, withTotal(book, side === "to" ? markedPatch(record, book, patch) : patch)]);
       done.push(...good.map((e) => e.index));
     }
     for (const [path, entries] of byPath) {
@@ -351,7 +363,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
       const patch = patchAt(path, data, good.map((e) => e.line), side, deleted);
       // An open Studio takes in a newer revision from "another tab" (admin/themeStore.ts) instead of saving over it.
       const moved = path === "themes/workspace" ? { rev: (Number(data.rev) || 0) + 1, tabId: "helper", action: "field" } : {};
-      writes.push([ref, /^books\/[^/]+$/.test(path) ? withTotal(data, patch) : { ...patch, ...moved }, path, snap.exists]);
+      writes.push([ref, /^books\/[^/]+$/.test(path) ? withTotal(data, side === "to" ? markedPatch(record, data, patch) : patch) : { ...patch, ...moved }, path, snap.exists]);
       done.push(...good.map((e) => e.index));
     }
     return { writes, done, skipped };
@@ -393,7 +405,7 @@ function createShopActions({ db, deleted, now = () => new Date() }) {
         const read = async (path) => { const snap = await tx.get(at_(path)); return snap.exists ? snap.data() : null; };
         const slug = (title) => `${slugOf(title)}-${id.slice(0, 5).toLowerCase()}`;
         const { data, also = [] } = await makeOf(record).document(record.make, { at, id: madeId, slug, read, by });
-        tx.set(db.collection(makeOf(record).collection).doc(madeId), data);
+        tx.set(db.collection(makeOf(record).collection).doc(madeId), record.make.type === "product" ? markedPatch(record, {}, data) : data);
         for (const [path, extra] of also) tx.set(at_(`${makeOf(record).collection}/${madeId}/${path}`), extra);
         if (makeOf(record).undo === "remove") made = data;
       } else {
