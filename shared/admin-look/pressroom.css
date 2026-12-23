@@ -1444,6 +1444,12 @@ div.rp-listcard-main { cursor: default; }
   font-size: 14px;
 }
 
+/* Scroll bars and the browser's own controls follow the admin's day or night, not the shop website's (its page is dark). */
+.rp:not(.studio-editor) { color-scheme: light; }
+.rp:not(.studio-editor)[data-rp-appearance="dark"] { color-scheme: dark; }
+.rp:not(.studio-editor) ::-webkit-scrollbar-track { background: transparent; }
+.rp:not(.studio-editor) ::-webkit-scrollbar-thumb { background: var(--rp-scrollbar); }
+
 /* Shell: ink rail, content column with a 48px gutter */
 .rp-workspace { padding: 0 var(--rp-gutter) 64px; }
 .rp-sidebar { width: var(--rp-sidebar-w); padding: 24px 12px; background: var(--rp-rail); border-right: 0; }

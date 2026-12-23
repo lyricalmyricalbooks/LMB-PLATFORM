@@ -164,7 +164,7 @@ function essence(plan) {
 /** The plan this answer would put in front of the owner, or null when there is only something to say. */
 export async function planFor(words, response) {
   const db = fakeDb(structuredClone(SHOP));
-  const read = readAnswer(response, NOW);
+  const read = readAnswer(response, NOW, words);
   if (read.rules) {
     try { return { rules: await createShopRules({ db }).check(read.rules) }; }
     catch (error) { if (error.constructor.name === "Refused") return null; throw error; }

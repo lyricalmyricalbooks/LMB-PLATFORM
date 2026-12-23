@@ -59,3 +59,7 @@
   .ha-yes .hp-away li { grid-template-columns: 1fr 172px; }
   .ha-yes select { font-size: 16px; }
 }
+
+/* Helper settings: the switch's own card sits flush with the parts below it, in one column. */
+.rp .ha-card :is(.rp-card, .rp-card-head, .rp-card-body, .rp-fk-section) { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.rp .ha-card .rp-card-head { margin-bottom: 12px; }
