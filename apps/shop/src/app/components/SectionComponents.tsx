@@ -3121,7 +3121,7 @@ function ServiceMenuColumns({ settings, services, info, currency, book }: any) {
               <ul className="fm-bk-lines">
                 {inGroup.map((s: any) => (
                   <li key={s.id}>
-                    <a className="fm-bk-line" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${book}: ${s.name}`}>
+                    <a className="fm-bk-line" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)}>
                       <span className="fm-bk-line-name" style={bStyle(settings)}>{s.name}</span>
                       <span className="fm-bk-line-price" translate="no" style={bStyle(settings)}><ServicePrice service={s} info={info} currency={currency} /></span>
                       {settings.showDescription !== false && s.description && <span className="fm-bk-line-note" style={bStyle(settings)}>{s.description}</span>}
@@ -3150,7 +3150,7 @@ function BookTimePhotos({ settings, services, info, currency, more }: any) {
         <ul className="fm-bk-cards" style={{ "--fm-bk-cols": services.length > 4 ? 3 : services.length } as any}>
           {services.map((s: any) => (
             <li key={s.id}>
-              <a className="fm-bk-card" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)} aria-label={`${book}: ${s.name}`}>
+              <a className="fm-bk-card" href={siteHref(`/book?service=${encodeURIComponent(s.id)}`)}>
                 {s.photo && <span className="fm-bk-photo"><img src={s.photo} alt="" loading="lazy" decoding="async" /></span>}
                 <span className="fm-bk-card-top">
                   <span className="fm-bk-card-name" style={hStyle(settings)}>{s.name}</span>

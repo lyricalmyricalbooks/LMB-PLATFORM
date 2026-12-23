@@ -89,7 +89,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 20, date: "2026-12-23", note: "The sample shop grew from six products to twelve, with a satchel, small leather goods, silver jewellery and gloves, and the home page gained a jewellery row." },
       { version: 21, date: "2026-12-23", note: "A new design: bright colour photos, shop by colour, clean rows of products on one plain background and plain headings. The colour versions are now Amber, Pink, Black and Blue." },
     ],
-    looks: { cobalt: "zj0eoj", sand: "8xr6x4", night: "17qqapf", oxblood: "5dpfgi" },
+    looks: { cobalt: "kcljeh", sand: "170w0ku", night: "kxxnfd", oxblood: "11jhh1k" },
   },
   "starter-gallery": {
     releases: [
@@ -145,7 +145,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 23, date: "2026-12-22", note: "The sample shop grows to twelve pieces in five categories, with a row of everyday sweaters and a section of questions about fit, care and returns." },
       { version: 24, date: "2026-12-23", note: "A new design: your name in huge letters over one wide photo, rows of products that run off the edge, a size guide and quick view. The colour versions are now Brick, Blue, Black and Olive." },
     ],
-    looks: { signal: "1qu26y7", cobalt: "88bjq", night: "10n109t", olive: "nakxgc" },
+    looks: { signal: "y0bo9h", cobalt: "12dpvuk", night: "1bdgm4n", olive: "o1a0o2" },
   },
   "starter-larder": {
     releases: [
@@ -204,7 +204,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
       { version: 19, date: "2026-12-23", note: "A new design with real photographs: a big opening in blue, your full price list in columns, portraits of the team, and hours with a map. The colour versions are now Blue, Coral, Black and Green." },
     ],
-    looks: { sage: "cgsi45", blush: "14g2gvo", night: "tagurg", dusk: "1sxqx39" },
+    looks: { sage: "psmgbf", blush: "eev1dm", night: "190yjj6", dusk: "bvhytn" },
   },
   "starter-workshop": {
     releases: [
@@ -228,7 +228,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 18, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
       { version: 19, date: "2026-12-23", note: "A new design with real photographs: one wide photo, your classes as big pictures with prices, what's included in large words, and a shelf of things for sale. The colour versions are now Yellow, Blue, Blackboard and Red clay." },
     ],
-    looks: { sunny: "asedoc", mint: "1lltreq", night: "1uzv20y", cobalt: "dzpmpe" },
+    looks: { sunny: "d2ekua", mint: "xheojs", night: "150zoco", cobalt: "1qd6f3s" },
   },
   "starter-expedition": {
     releases: [
@@ -243,7 +243,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 1, date: "2026-12-22", note: "The first version, in Plum, Moss, Midnight and Apricot." },
       { version: 2, date: "2026-12-23", note: "A new design: a wall of photos and bright colour blocks, products you pick from a photo, and questions answered on the home page. The colour versions are now Pink, Mint, Black and Yellow." },
     ],
-    looks: { plum: "1wf5d2", moss: "1mq2hp5", midnight: "1tdzopx", apricot: "xmop15" },
+    looks: { plum: "1fum5v0", moss: "180f3j3", midnight: "1ub9qiz", apricot: "t2onjz" },
   },
   "starter-residence": {
     releases: [
@@ -257,7 +257,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 1, date: "2026-12-22", note: "The first version, in Mono, Bone, Noir and Rouge." },
       { version: 2, date: "2026-12-23", note: "A new design: two big photos side by side, six pieces across shown on people, and plain headings. The colour versions are now Mint, Taupe, Black and Red." },
     ],
-    looks: { mono: "2uxoxr", bone: "awv6um", noir: "1k6wbir", rouge: "14kfl1z" },
+    looks: { mono: "1f8ukhx", bone: "brckd0", noir: "1ictluh", rouge: "158cx3x" },
   },
   "starter-toolroom": {
     releases: [
@@ -290,7 +290,7 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
       { version: 20, date: "2026-12-03", note: "Size buttons and colour dots in this design's own style (shape, size and lettering), changeable in Studio." },
       { version: 21, date: "2026-12-23", note: "A new design with real photographs: furniture standing on one plain grey, the maker at the bench, how an order works in four photos and an enquiry form. The colour versions are now Green, Charcoal, White and Rust." },
     ],
-    looks: { walnut: "9ntqx6", espresso: "yiwhx", chalk: "14nmwp0", cedar: "pyhqyv" },
+    looks: { walnut: "82orm8", espresso: "wafo8b", chalk: "p8db7u", cedar: "1jlhpu5" },
   },
 };
 
