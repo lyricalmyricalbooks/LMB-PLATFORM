@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { places: vi.fn(), products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", pages: vi.fn(), settings: vi.fn(), searched: vi.fn(), who: () => "owner-1" } }));
+const { ask, ai, data } = vi.hoisted(() => ({ ask: vi.fn(), ai: vi.fn(), data: { photoSchema: vi.fn(), places: vi.fn(), products: vi.fn(), upload: vi.fn(), adjust: vi.fn(), messages: vi.fn(), reply: vi.fn(), keepsBills: () => true, addBill: vi.fn(), orders: vi.fn(), books: vi.fn(), reorder: vi.fn(), reorderTab: () => "reorder", pages: vi.fn(), settings: vi.fn(), searched: vi.fn(), who: () => "owner-1" } }));
 vi.mock("../shopHelper", () => ({ shopActionsApi: { call: (...a: unknown[]) => ask(...a) } }));
 vi.mock("../aiWriter", async (real) => ({ ...(await real<typeof import("../aiWriter")>()), askAi: (...a: unknown[]) => ai(...a) }));
 vi.mock("./data", () => ({ helperData: data }));
@@ -244,5 +244,26 @@ describe("changing the website by chatting", () => {
     expect(last().publish).toBe("asked");
     askInStudio();
     expect(takePending()).toBe("publish it");
+  });
+});
+
+describe("photos with no description", () => {
+  beforeEach(() => { resetChat(); vi.clearAllMocks(); });
+  it("describes photos on products, the website and in posts, main photos first, as one change", async () => {
+    const up = (name: string) => `https://firebasestorage.googleapis.com/v0/b/x/o/${name}`;
+    data.books.mockResolvedValue([{ id: "a", title: "Mug", status: "published", photos: [{ id: "p1", url: up("a") }, { id: "p2", url: up("b") }] }, { id: "d", title: "Draft", status: "draft", photos: [{ id: "p", url: up("c") }] }]);
+    data.pages.mockResolvedValue([]);
+    data.settings.mockResolvedValue({ info: { name: "Kiln" }, design: { heroPage: { sections: [{ id: "s", type: "Banner", settings: { title: "Our studio", imageUrl: up("k") } }] } } });
+    data.photoSchema.mockResolvedValue({ sectionFields: () => [{ key: "imageUrl", kind: "image", label: "Photo" }, { key: "imageAlt", kind: "text" }], blockFields: () => [], blocksKey: () => "items" });
+    for (let i = 0; i < 3; i++) ai.mockImplementationOnce(async (_task: string, input: any) => ({ alt: `Words for ${input.imageUrl.slice(-1)}` }));
+    ask.mockResolvedValueOnce({ change: { ...change, action: "photo.describe" } });
+    await say("Describe my photos");
+    expect(ai).toHaveBeenCalledWith("photoAlt", { title: "Our studio", place: "Photo in the part “Our studio”", words: "Our studio", imageUrl: up("k") }, { siteName: "Kiln" });
+    expect(ask).toHaveBeenLastCalledWith({ op: "propose", request: { action: "photo.describe", items: [
+      { productId: "a", photoId: "p1", alt: "Words for a" },
+      { at: ["heroPage", "sections", "#s", "settings"], photo: "imageUrl", box: "imageAlt", url: up("k"), on: "Our studio", label: "Photo", alt: "Words for k" },
+      { productId: "a", photoId: "p2", alt: "Words for b" },
+    ] } });
+    expect(last()).toMatchObject({ text: "I looked at 3 photos.", change: { action: "photo.describe" } });
   });
 });

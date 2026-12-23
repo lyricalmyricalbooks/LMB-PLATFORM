@@ -48,7 +48,7 @@ export const ownAiApi = {
 };
 
 /** One line of a plan: what it is now, and what it would become. */
-export type HelperLine = { product: string; productId: string; variantId: string; field: string; label: string; from: unknown; to: unknown; /** What to read when the value itself is ids or a list. */ show?: { from: string; to: string }; path?: string; /** One line the owner can leave out or reword (functions/shopActions.js `picks`), its kind of page and how long it may be. */ key?: string; kind?: string; max?: number; /** The same change kept in a second place: made with the first, never shown. */ twin?: boolean; /** About a customer: never sent to the AI. */ private?: boolean };
+export type HelperLine = { product: string; productId: string; variantId: string; field: string; label: string; from: unknown; to: unknown; /** What to read when the value itself is ids or a list. */ show?: { from: string; to: string }; path?: string; /** One line the owner can leave out or reword (functions/shopActions.js `picks`), its kind of page and how long it may be. */ key?: string; kind?: string; max?: number; /** The picture these words describe. */ photo?: string; /** The same change kept in a second place: made with the first, never shown. */ twin?: boolean; /** About a customer: never sent to the AI. */ private?: boolean };
 export type HelperChange = {
   id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed" | /** Corrected by a later message. */ "replaced";
   createdAt: string; appliedAt: string; undoneAt: string; changes: HelperLine[];

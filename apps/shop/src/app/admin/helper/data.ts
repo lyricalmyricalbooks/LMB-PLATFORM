@@ -26,6 +26,8 @@ export const helperData = {
   books: () => adminApi.getAllBooks() as Promise<any[]>,
   pages: () => adminApi.getPages() as Promise<any[]>,
   settings: () => adminApi.getSettings() as Promise<any>,
+  /** What each website part can hold, for finding its photos. The designer's own list, so it loads only when asked. */
+  photoSchema: () => import("../ThemeEditorExtensions").then((m) => ({ sectionFields: m.getSectionFields, blockFields: m.getBlockFields, blocksKey: m.getBlocksKey })),
   /** Collections, services and events, for the search check. */
   places: (settings: any) => readSearchPlaces(settings),
   /** The pages Google showed in the last 28 days, or null when Google isn't connected or can't answer: the rest of the check still stands. */

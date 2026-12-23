@@ -2494,6 +2494,7 @@ let helperShown = false;
         { id: "week", title: "Your week", why: "What sold, what stalled and what to do next.", report: "week" as const, prepareLabel: "Read it" },
       ] };
       if (body.op === "propose" && (body.request as any)?.action === "search.words") return { change: (current = (await import("./searchSample")).searchWordsChange(searchShop, (body.request as any).items) as any) };
+      if (body.op === "propose" && (body.request as any)?.action === "photo.describe") return { change: (current = (await import("./searchSample")).photoWordsChange(searchShop, (body.request as any).items) as any) };
       if (body.op === "propose" && (body.request as any)?.action === "sale.start") return { change: (current = plan("Put 2 products on sale at 30% off", { changes: [line("Linen tea towel", "salePrice", "Sale price", null, 9.8), line("Winter print, A3", "salePrice", "Sale price", null, 31.5)] })) };
       if (body.op === "propose" && (body.request as any)?.action === "product.update") return { change: (current = plan("Change the Google words of 2 products", { changes: [
         line("Round bud vase", "metaTitle", "Search title", "", "Round bud vase in hand-thrown terracotta"), line("Round bud vase", "metaDescription", "Search description", "", "A small terracotta vase with a narrow neck, thrown by hand for a stem or two of dried grass or a single flower."),
@@ -2606,6 +2607,7 @@ let helperShown = false;
       helperData.books = async () => searchShop.books;
       helperData.pages = async () => searchShop.pages;
       helperData.settings = async () => searchShop.settings;
+      helperData.photoSchema = async () => ({ sectionFields: () => [], blockFields: () => [], blocksKey: () => "items" });
       helperData.places = async () => ({ collections: searchShop.settings.collections, services: searchShop.services, events: searchShop.events });
       helperData.searched = async () => [{ key: "https://shop.example/books/nesting-bowls", clicks: 4, impressions: 620, ctr: 0.0065, position: 7 }];
     }

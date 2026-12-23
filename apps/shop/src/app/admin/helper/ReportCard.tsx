@@ -5,7 +5,7 @@ import { barsFor } from "./tileRules";
 import { Lead } from "./tiles";
 
 /** A ready-made report in the chat: short lines, the page each opens, and one or two next steps. */
-export function ReportCard({ report, busy, onOpen, onDo }: { report: Report; busy: boolean; onOpen: (place: string) => void; onDo: (does: "restock" | "sale" | "orders" | "seo") => void }) {
+export function ReportCard({ report, busy, onOpen, onDo }: { report: Report; busy: boolean; onOpen: (place: string) => void; onDo: (does: "restock" | "sale" | "orders" | "seo" | "alts") => void }) {
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
   const copy = () => navigator.clipboard.writeText(report.copy!).then(() => setCopied("yes"), () => setCopied("no"));
   // One line with a figure and no heading of its own is what the report is about: it stands large in the coloured tile.

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { shopActionsApi, type HelperFinish, type HelperOpen, type HelperChange, type HelperJob, type HelperJobOp, type HelperNotice, type HelperRule } from "../shopHelper";
 import { askAi, bookAiInput, photoAiUrl, runPool } from "../aiWriter";
 import { describedAlt } from "../../features/site/photoAlt";
+import { designPhotos, pagePhotos } from "./sitePhotos";
 import { helperData } from "./data";
 import { FINISHERS, type FinishCheck } from "./finish";
 import { fileData, MAX_PHOTOS, PRODUCT_TYPES_FOR_AI, photoStart, smallImage, type PhotoRead, type PhotoReview } from "./photos";
@@ -146,7 +147,7 @@ export async function say(words: string, find?: FindHelp) {
   if (!text || thinking) return;
   restore();
   const report = reportFor(text);
-  if (report) { await (report === "sale" ? planSale(text) : report === "seo" ? improveSeo(text) : showReport(report, text)); return; }
+  if (report) { await (report === "sale" ? planSale(text) : report === "seo" ? improveSeo(text) : report === "alts" ? describePhotos(text) : showReport(report, text)); return; }
   add({ from: "you", text });
   const known = find?.(text);
   if (known) { add({ from: "helper", help: { entry: known, words: text } }); return; }
@@ -383,12 +384,13 @@ export function readSlip(file: File) {
 export type ReportKind = "restock" | "orders" | "week";
 const REPORT_ASKS: Record<ReportKind, string> = { restock: "What should I restock?", orders: "Which orders need me?", week: "How was my week?" };
 /** Words that plainly ask for a ready-made report. Anything more particular goes to the helper itself. */
-export function reportFor(words: string): ReportKind | "sale" | "seo" | null {
+export function reportFor(words: string): ReportKind | "sale" | "seo" | "alts" | null {
   const said = words.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
   if (/^(what (should|do) i (need to )?(restock|reorder|order more of)|(show me |make |make me )?(a |the |my )?(restock|reorder) list|whats (running|getting) low|what is (running|getting) low)$/.test(said)) return "restock";
   if (/^(which|what) orders need (me|attention|sending)$|^(show me )?orders that need me$/.test(said)) return "orders";
   if (/^how was (my|last|the) week$|^(show me )?(my |the )?weekly (note|report|summary)$/.test(said)) return "week";
   if (/^(improve|fix|check|optimi[sz]e|do) (my |the |our )?(seo|google search|search words)$|^(help me )?(get|be) (found|seen) on google$|^how do i get found on google$/.test(said)) return "seo";
+  if (/^(describe|write descriptions for|add descriptions to) (all )?(my |the |our )?(photos|pictures|images)$/.test(said)) return "alts";
   if (/^(plan|plan me|suggest) a sale( for me)?$|^what should i put on sale$/.test(said)) return "sale";
   return null;
 }
@@ -449,19 +451,28 @@ export function improveSeo(asked = "Get found on Google") {
 
 /** How many photos one round describes: few enough to read each line before saying yes. */
 const PHOTOS_AT_ONCE = 10;
-/** Looks at product photos that have no description, writes one for each, and shows them as one change. */
+/** Looks at the photos that have no description, on products, the website, pages and posts, and shows one for each. */
 export function describePhotos(asked: string, productIds: string[] = [], shown = true) {
   return job(shown ? { text: asked } : null, async () => {
-    const books = (await helperData.books()).filter((b) => (productIds.length ? productIds.includes(b.id) : b.status === "published"));
-    const todo = books.flatMap((book) => (book.photos || []).map((photo: any, index: number) => ({ book, photo, index })))
-      .filter(({ photo }) => photo?.id && photo.url && !describedAlt(photo.altText)).sort((a, b) => a.index - b.index);
-    if (!todo.length) return { text: productIds.length ? "Those photos already have descriptions." : "Every photo in your shop already has a description." };
-    const items: { productId: string; photoId: string; alt: string }[] = [];
-    const round = todo.slice(0, PHOTOS_AT_ONCE);
-    const { firstError } = await runPool(round, 3, async ({ book, photo, index }) => {
-      const out = await askAi("photoAlt", { ...bookAiInput(book), imageUrl: photoAiUrl(photo), photoNumber: index + 1 });
-      if (String(out.alt || "").trim()) items.push({ productId: book.id, photoId: photo.id, alt: String(out.alt) });
+    const some = productIds.length > 0;
+    const [all, settings, pages, schema] = await Promise.all([helperData.books(), some ? null : helperData.settings(), some ? [] : helperData.pages(), some ? null : helperData.photoSchema()]);
+    const books = all.filter((b) => (some ? productIds.includes(b.id) : b.status === "published"));
+    type Look = { url: string; place: Record<string, unknown>; ask: () => ReturnType<typeof askAi> };
+    const ofProducts = books.flatMap((book) => (book.photos || []).map((photo: any, index: number) => ({ book, photo, index })))
+      .filter(({ photo }) => photo?.id && photo.url && !photo.videoUrl && !describedAlt(photo.altText)).sort((a, b) => a.index - b.index)
+      .map(({ book, photo, index }) => ({ main: index === 0, look: { url: photo.url, place: { productId: book.id, photoId: photo.id }, ask: () => askAi("photoAlt", { ...bookAiInput(book), imageUrl: photoAiUrl(photo), photoNumber: index + 1 }) } as Look }));
+    const siteName = String(settings?.info?.name || "");
+    const elsewhere = some ? [] : [...designPhotos(settings?.design, schema!), ...pagePhotos(pages)].map(({ place, words, ...where }): Look =>
+      ({ url: where.url, place: where, ask: () => askAi("photoAlt", { title: where.on, place, words, imageUrl: where.url }, { siteName }) }));
+    // What shoppers meet first: each product's main photo, then the website's, then the rest.
+    const todo = [...ofProducts.filter((p) => p.main).map((p) => p.look), ...elsewhere, ...ofProducts.filter((p) => !p.main).map((p) => p.look)];
+    if (!todo.length) return { text: some ? "Those photos already have descriptions." : "Every photo in your shop already has a description." };
+    const round = todo.slice(0, PHOTOS_AT_ONCE), alts = new Map<Look, string>();
+    const { firstError } = await runPool(round, 3, async (look) => {
+      const alt = String((await look.ask()).alt || "").trim();
+      if (alt) alts.set(look, alt);
     }, (err: any) => [412, 429].includes(err?.status));
+    const items = round.filter((look) => alts.has(look)).map((look) => ({ ...look.place, alt: alts.get(look)! }));
     if (!items.length) return { text: `I couldn't describe any photos just now. ${firstError ? messageOf(firstError) : ""}`.trim() };
     const reply = await shopActionsApi.call({ op: "propose", request: { action: "photo.describe", items } });
     const left = todo.length - items.length;

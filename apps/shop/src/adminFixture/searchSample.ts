@@ -75,3 +75,15 @@ export function searchWordsChange(shop: ReturnType<typeof searchSample>, items: 
   })); });
   return { id: "csearch", action: "search.words", summary: `Change what Google shows for ${items.length} pages`, status: "proposed", createdAt: "2026-12-23T15:00:00Z", appliedAt: "", undoneAt: "", changes, make: null, skipped: [] };
 }
+
+/** The change for photos with no description (functions/shopDo/products.js), with a banner and a post's photo beside the products'. */
+export function photoWordsChange(shop: ReturnType<typeof searchSample>, items: any[]) {
+  const said: Record<string, string> = { s1: "Two stoneware mugs with a moss green glaze on a wooden table by a window", s3: "A stack of folded linen napkins in clay, sand and rose colours" };
+  const at = (i: number, product: string, label: string, photo: string, from: string, to: string) => ({ product, productId: "", variantId: "", field: `alt${i}`, label, from, to, key: `photo:${i}`, max: 250, photo });
+  const changes = [
+    ...items.map((it, i) => { const b = shop.books.find((x) => x.id === it.productId); return at(i, b?.title || "", "Main photo", b?.photos[0]?.url || "", b?.photos[0]?.altText || "", said[it.productId] || it.alt); }),
+    at(20, "Learn to throw", "Banner photo", "/samples/studio/wheel-lesson.webp", "", "Hands shaping a bowl from wet clay on a spinning pottery wheel"),
+    at(21, "How a mug is made", "Photo", "/samples/studio/glazing.webp", "", "A potter brushing pale glaze onto a row of unfired pots at a workbench"),
+  ];
+  return { id: "cphotos", action: "photo.describe", summary: `Describe ${changes.length} photos`, status: "proposed", createdAt: "2026-12-23T15:00:00Z", appliedAt: "", undoneAt: "", changes, make: null, skipped: [] };
+}

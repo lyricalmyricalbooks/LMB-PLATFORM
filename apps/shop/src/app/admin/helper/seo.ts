@@ -127,11 +127,10 @@ export function seoReport({ check, more, thin }: SeoPlan): Report {
     ...noPhoto.slice(0, LISTED).map((i) => row(i, "Add a photo.")),
     ...words.slice(0, LISTED).map((i) => row(i, i.kind === "home" ? "Say what your shop is about in Settings, then I can write this." : i.kind === "event" ? "Say what happens at it: that is what Google shows." : "Say a little more about it, then I can write its Google words.")),
     ...(rest ? [{ title: `${rest} more`, detail: "They need a photo or a few words too.", open: "searchCheck" }] : []),
-    ...(check.counts.photoAlt ? [{ title: `${check.counts.photoAlt} ${check.counts.photoAlt === 1 ? "photo has" : "photos have"} no description`, detail: "Search can fill these in from your own words, free.", open: "searchCheck" }] : []),
   ];
   return {
     title: `${check.ready} of ${check.checked} ${check.checked === 1 ? "page" : "pages"} ready for Google`,
     groups: rows.length ? [{ heading: "Only you can do these", rows }] : [],
-    next: [...(more ? [{ label: `Write ${more === 1 ? "the last one" : `the next ${Math.min(more, SEO_AT_ONCE)}`}`, does: "seo" as const }] : []), { label: "Open Search", open: "searchCheck" }],
+    next: [...(more ? [{ label: `Write ${more === 1 ? "the last one" : `the next ${Math.min(more, SEO_AT_ONCE)}`}`, does: "seo" as const }] : []), ...(check.counts.photoAlt ? [{ label: `Describe ${check.counts.photoAlt === 1 ? "the photo" : `${check.counts.photoAlt} photos`} with no words`, does: "alts" as const }] : []), { label: "Open Search", open: "searchCheck" }],
   };
 }

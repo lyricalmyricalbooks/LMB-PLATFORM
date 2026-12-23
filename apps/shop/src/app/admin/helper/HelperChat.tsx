@@ -4,7 +4,7 @@ import { ArrowUp, CalendarClock, CalendarDays, Camera, FileSpreadsheet, FileText
 import { money } from "../overview/OverviewParts";
 import { useShopWords } from "../shopWords";
 import { HelperLogo } from "./HelperLogo";
-import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, planSale, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
+import { addPhotos, draftReply, prepareNotice, readNotices, skipNotice, readSlip, say, sendReply, settle, settleJob, settleRemember, settleStock, settleWrite, pickLine, replyTo, editReply, writeInChat, useChat, ask, takePending, showReport, planSale, describePhotos, improveSeo, readProductFile, importClosed, openMiss, sendMiss, type ReportKind, type FindHelp, type HelperMessage, type ProductCard } from "./chat";
 import { dayText, Skipped } from "./changes";
 import { shopDate } from "../../../shared/preorder";
 import type { HelperStep } from "../shopHelper";
@@ -61,7 +61,7 @@ function ChangeCard({ message }: { message: HelperMessage }) {
   const change = message.change!;
   const made = change.status === "done" || change.status === "partly";
   const busy = message.busy;
-  if (change.action === "search.words" && change.status === "proposed") return <SearchReview message={message} />;
+  if (["search.words", "photo.describe"].includes(change.action) && change.status === "proposed") return <SearchReview message={message} />;
   const inStudio = change.action.startsWith("site.");
   return (
     <div className="hp-card" data-status={change.status}>
@@ -376,7 +376,7 @@ export function HelperChat({ compact, start, help, studio, onOpenDraft, onOpenTa
               {m.stock && <StockDelivery message={m} />}
               {m.reply && <Reply message={m} />}
               {m.write && <Written message={m} />}
-              {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void (does === "sale" ? planSale() : does === "seo" ? improveSeo() : showReport(does))} />}
+              {m.report && <ReportCard report={m.report} busy={thinking} onOpen={onOpenTab} onDo={(does) => void (does === "sale" ? planSale() : does === "seo" ? improveSeo() : does === "alts" ? describePhotos("Describe my photos") : showReport(does))} />}
               {m.help && help && <HelpAnswer entry={m.help.entry} help={help} busy={thinking} onStart={(label) => { const skill = SKILLS.find((s) => s.label === label); if (skill) begin(skill); }} onElse={() => void ask(m.help!.words, find)} />}
               {m.waiting && (
                 <ul className="hp-card hp-jobs hb-tile" aria-label="Messages waiting">

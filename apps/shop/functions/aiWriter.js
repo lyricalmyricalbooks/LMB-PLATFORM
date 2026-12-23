@@ -273,7 +273,11 @@ ${factLines(bookFacts(f))}`,
   // The server fetches the picture itself (photoImageUrl allows only the shop's own Storage bucket).
   photoAlt: {
     needs: f => Boolean(f.title),
-    prompt: (f, ctx) => isProduct(f) ? `Write the alt text for this photo of the product below, shown on its shop page${ctx.input?.photoNumber ? ` (photo ${Math.max(1, Math.floor(Number(ctx.input.photoNumber)) || 1)} of the product)` : ""}.
+    prompt: (f, ctx) => ctx.input?.place ? `Write the alt text for this photo on a shop's website${ctx.siteName ? ` (the shop is called ${ctx.siteName})` : ""}.
+It is shown here: ${plainText(ctx.input.place, 200)}.${ctx.input.words ? `\nThe words beside it: ${plainText(ctx.input.words, 400)}` : ""}
+- alt: 60 to 125 characters, one plain sentence or phrase describing what the photo actually shows.
+- The words beside it only help you understand the photo: never repeat them, and don't say what you can't see.
+- Don't guess a person's age, background or name, or where it was taken. Don't start with "Image of" or "Photo of".` : isProduct(f) ? `Write the alt text for this photo of the product below, shown on its shop page${ctx.input?.photoNumber ? ` (photo ${Math.max(1, Math.floor(Number(ctx.input.photoNumber)) || 1)} of the product)` : ""}.
 - alt: 60 to 125 characters, one plain sentence or phrase describing what the photo actually shows: the product, its colour and shape, and how it is shown (worn, held, on a table, close up).
 - Name the product once.
 - Describe only what you can see; if you can't tell what something is, leave it out. Don't guess a person's age, background or name. Don't start with "Image of" or "Photo of".
