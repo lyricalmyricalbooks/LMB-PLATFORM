@@ -10,7 +10,7 @@
 //
 // The starter library (/demo/starters/ and /demo/starters/<id>, round three phase 2b) is served by the same page: it
 // draws itself (libraryPage.ts) and opens sample shops in frames, which leave out the sample bar (`frame=1`).
-import { demoDesign, demoChoice, demoShopName, demoShipping, DEMO_KEY, underBase } from "./demoShop";
+import { demoDesign, demoChoice, demoShopName, demoSnapshot, DEMO_KEY, underBase } from "./demoShop";
 import { frenchSample } from "./sampleFrench";
 import { libraryRoute } from "./starterLibrary";
 import { ownShopState, readOwnLook } from "./ownShop";
@@ -33,10 +33,13 @@ async function showShop() {
   const country = (params.get("country") ?? (!fresh ? saved?.country : null)) === "US" ? "US" : "CA";
   if (fresh) saved = null;
   const choice = demoChoice({ starter: params.get("starter") || saved?.starter, style: params.get("style") || saved?.style, sells: params.get("sells") || saved?.sells, kind: params.get("kind") || saved?.kind, lead: params.get("lead") || saved?.lead });
-  if (!embedded) try { sessionStorage.setItem(DEMO_KEY, JSON.stringify({ ...choice, country, lang: french ? "fr" : "en" })); } catch { /* the starter is still shown */ }
+  // An owner opening a sample shop from their own admin already has a shop: no "Use this starter" bar, on a reload too.
+  const quiet = params.get("frame") === "1" || saved?.quiet === "1";
+  if (!embedded) try { sessionStorage.setItem(DEMO_KEY, JSON.stringify({ ...choice, country, lang: french ? "fr" : "en", ...(quiet ? { quiet: "1" } : {}) })); } catch { /* the starter is still shown */ }
 
   const sample = demoDesign(choice, import.meta.env.BASE_URL, shopName, french);
-  const { design, books, pages, name, sells, shopName: shownName, bookingSamples, collections } = french ? frenchSample(sample) : sample;
+  const shown = french ? frenchSample(sample) : sample;
+  const { design, name } = shown;
   // "See your own shop" (see-your-shop/): the visitor's own name, products and photos in this starter, never a sample.
   let own = null;
   try { own = params.get("own") === "1" ? readOwnLook(localStorage) : null; } catch { own = null; }
@@ -50,10 +53,7 @@ async function showShop() {
   // status is set, so the shop shows no "your live shop" banner: there is no Studio behind a demo.
   // The snapshot is the whole shop: nothing is read from a database (features/site/useSiteData.ts readSiteData).
   win.__studioPreviewOnly = true;
-  // A shop with services takes bookings, so its header, phone menu and footer show "Book a time" as a live one's do: a
-  // booking starter, or any starter shown as Services or Both (its Book a time page shows the sample services).
-  const takesBookings = choice.kind !== "products" && (bookingSamples.starterServices.length > 0 || choice.kind === "services" || choice.kind === "both");
-  win.__studioPreviewState = ownShop?.state ?? { demoCurrency: country === "US" ? "USD" : "CAD", settings: { design, sells, collections, ...(choice.kind === "both" ? { sellsProducts: true, shopKind: "both", shopLead: choice.lead ?? "services" } : choice.kind ? { shopKind: choice.kind } : {}), ...(takesBookings ? { bookingsLive: true } : {}), info: { name: shownName } }, books, pages, ...bookingSamples, shippingProfiles: demoShipping(books) };
+  win.__studioPreviewState = ownShop?.state ?? { demoCurrency: country === "US" ? "USD" : "CAD", ...demoSnapshot(choice, shown) };
 
   if (params.get("preview") !== "true") {
     const url = new URL(location.href);
@@ -62,7 +62,7 @@ async function showShop() {
     history.replaceState(null, "", url);
   }
   await import("../main");
-  if (!embedded && params.get("frame") !== "1" && window.top === window) showSampleBar(name, choice, french, country);
+  if (!embedded && !quiet && window.top === window) showSampleBar(name, choice, french, country);
 }
 
 /**

@@ -1,62 +1,60 @@
-// Online store's website picker (plan "One website picker", 26 November 2026): the shop's website with its colour
-// versions, the other starters shown as this kind of shop, a full-screen Preview, Use this, and Switch back for 30 days.
+// Online store's "Choose a website" (plan "Choose a website, the way a theme store does it", approved 23 December 2026):
+// every website as a tall picture with its colours, Mix your own last. A picture opens the website's own page
+// (WebsitePage.tsx), and Use this website puts it in the draft that waits under the live one (DesignHome.tsx).
 // The rules (which starters, in what order, what switching back keeps) live in websiteChoice.ts.
 import "./mixYourOwn.css";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { adminApi } from "./api";
-import { openWorkspace } from "./themeStore";
+import type { Workspace } from "./themeStore";
 import { usePlatformStarters } from "./platformStarters";
 import { newStarters } from "./lookGallery";
 import { leadSideOf, shopKindOf } from "./servicesSetup";
-import { Dialog, PrimaryButton, SecondaryButton, StatusBadge, useRisoToast } from "./riso/components";
-import { Colours, firstColour, Shot, StarterCard } from "./StarterCards";
+import { Dialog, LoadingState, PrimaryButton, SecondaryButton, useRisoToast } from "./riso/components";
+import { firstColour, WebsiteCard } from "./StarterCards";
 import type { SavedTheme } from "./studio/savedThemes";
-import { styledName } from "./studio/starterStyles";
-import { starterUpdate, type StarterUpdate } from "./studio/themeSwitch";
 import type { StarterKind } from "./studio/starterDesign";
-import type { StudioLocation } from "../lib/studioLocation";
 import {
-  currentWebsite, keptMixes, KIND_WORDS, MAX_KEPT_MIXES, ownSavedDesigns, startersForKind, STARTER_BLURB, starterTheme, switchBackOffer,
-  switchBackUntil, type CurrentWebsite, type ShowAs, type KeptMix, type SwitchBack,
+  currentWebsite, keptMixes, MAX_KEPT_MIXES, ownSavedDesigns, startersForKind, starterTheme, websiteTitle, type ShowAs, type KeptMix,
 } from "./websiteChoice";
 
-// The full-screen preview carries the section list and the storefront hand-over: it loads on the first Preview.
-const StarterPreview = lazy(() => import("./StarterPreview").then((m) => ({ default: m.StarterPreview })));
+// The website's own page carries the section list and the sample shop: it loads on the first look.
+const WebsitePage = lazy(() => import("./WebsitePage").then((m) => ({ default: m.WebsitePage })));
 const MixYourOwn = lazy(() => import("./MixYourOwn").then((m) => ({ default: m.MixYourOwn })));
 const actions = () => import("./chooseLook");
 
-type Props = { settings: any; onOpenStudio: (at?: StudioLocation) => void };
+type Props = {
+  /** The shop's settings, with the design that is live now. */
+  settings: any;
+  ws: Workspace | null;
+  /** Reads the draft and the saved designs again. */
+  onReload: () => Promise<void>;
+  /** A new website is in the draft. */
+  onDrafted: (name: string) => void;
+  /** A website's own page is open, so the rest of Online store steps aside. */
+  onLooking: (looking: boolean) => void;
+};
 
-export function WebsitePicker({ settings, onOpenStudio }: Props) {
+/** How many of three columns Mix your own fills, so the last row is always full. */
+export const mixSpan = (websites: number) => 3 - (websites % 3);
+
+export function WebsitePicker({ settings, ws, onReload, onDrafted, onLooking }: Props) {
   const toast = useRisoToast();
   const choice = usePlatformStarters();
   const live = currentWebsite(settings?.design);
-  const [draft, setDraft] = useState<CurrentWebsite | null>(null);
-  const [update, setUpdate] = useState<StarterUpdate | null>(null);
-  const [switchBack, setSwitchBack] = useState<SwitchBack | null>(null);
-  const [saved, setSaved] = useState<SavedTheme[]>([]);
   const [savedOpen, setSavedOpen] = useState(false);
   const [kind, setKind] = useState<StarterKind>("products");
   const [lead, setLead] = useState<ShowAs["lead"]>();
   const [sells, setSells] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
-  const [preview, setPreview] = useState<{ id: string; style: string | null; mix?: any } | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [mixed, setMixed] = useState<{ theme: any; state: any } | null>(null);
   const [mixing, setMixing] = useState<false | "new" | "kept">(false);
-  const [kept, setKept] = useState<KeptMix[]>([]);
-  const [draftDesign, setDraftDesign] = useState<any>(null);
   const [busy, setBusy] = useState<string | null>(null);
-
-  const load = () => openWorkspace(settings).then((ws) => {
-    setDraft(currentWebsite(ws.draft));
-    setDraftDesign(ws.draft || null);
-    setUpdate(ws.draft ? starterUpdate(ws.draft) : null);
-    setSwitchBack(switchBackOffer(ws.savedThemes));
-    setSaved(ownSavedDesigns(ws.savedThemes));
-    setKept(keptMixes(ws.savedThemes));
-  }).catch(() => {});
+  const saved = useMemo(() => ownSavedDesigns(ws?.savedThemes), [ws]);
+  const [kept, setKept] = useState<KeptMix[]>([]);
+  useEffect(() => { setKept(keptMixes(ws?.savedThemes)); }, [ws]);
   useEffect(() => {
-    void load();
-    // What the shop sells sets the kind its starters are shown as (sign-up's answer, shop types plan).
+    // What the shop sells sets which websites come first (sign-up's answer, shop types plan).
     adminApi.getFirstWeek().then((doc: any) => {
       if (!doc) return;
       setSells(doc.sells || doc.publishes || null);
@@ -66,53 +64,53 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
     }).catch(() => {});
   }, []);
 
-  // Mix your own keeps the words the owner has written, published or not.
-  const mixSettings = useMemo(() => (draftDesign ? { ...settings, design: draftDesign } : settings), [settings, draftDesign]);
-  // The website the owner is working on: the draft's when it differs from the live one.
-  const mine = draft && draft.id !== live.id ? draft : live;
-  const pending = !!draft && (draft.id !== live.id || draft.style !== live.style);
-  const mineStyle = picked[mine.id || ""] ?? mine.style;
-  const fresh = newStarters(choice);
-  const others = startersForKind(kind, choice).filter((id) => id !== mine.id);
-  const showAs: ShowAs = { kind, ...(lead ? { lead } : {}) };
+  // The browser's Back button leaves a website's page as its own Back does. The step is added under the same address, so
+  // the admin stays on this page.
+  const last = useRef<string | null>(null);
+  const look = (id: string) => { last.current = id; setOpen(id); onLooking(true); history.pushState({ ...history.state, website: id }, ""); };
+  const shut = (after?: "top") => {
+    setOpen(null);
+    onLooking(false);
+    if (after === "top") last.current = null;
+  };
+  const leave = (after?: "top") => { shut(after); if (history.state?.website) history.back(); };
+  useEffect(() => {
+    if (!open) return;
+    const onPop = () => shut();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Back on the list, at the website that was open.
+  useEffect(() => {
+    if (open || !last.current) return;
+    const card = document.querySelector<HTMLElement>(`[data-open-website="${last.current}"]`);
+    card?.scrollIntoView?.({ block: "center" });
+    card?.focus({ preventScroll: true });
+    last.current = null;
+  }, [open]);
 
-  const use = async (id: string, style: string | null, as: ShowAs = showAs, mix?: any) => {
+  // Mix your own keeps the words the owner has written, published or not.
+  const mixSettings = useMemo(() => (ws?.draft ? { ...settings, design: ws.draft } : settings), [settings, ws]);
+  // The website the owner is working on has its own card above, so it isn't offered again.
+  const draft = ws?.draft ? currentWebsite(ws.draft) : live;
+  const fresh = newStarters(choice);
+  const others = startersForKind(kind, choice).filter((id) => id !== draft.id);
+  const showAs: ShowAs = { kind, ...(lead ? { lead } : {}) };
+  const styleOf = (id: string) => picked[id] ?? firstColour(id, choice);
+
+  const use = async (id: string, style: string | null, mix?: any) => {
     const theme = mix || starterTheme(id, style);
     if (!theme || busy) return;
     setBusy(id);
     try {
-      await (await actions()).applyChosenLook(theme, settings, sells, { kind: as.kind, lead: as.lead, keepBefore: true });
-      setPreview(null);
+      await (await actions()).applyChosenLook(theme, settings, sells, { kind, lead, keepBefore: true });
+      await onReload();
+      setMixed(null);
       setMixing(false);
-      toast?.(`${styledName(theme)} is in your draft. Look it over in Studio, then Publish when you're happy.`, { tone: "ok" });
-      onOpenStudio({ templateId: "heroPage" });
+      if (open) leave("top");
+      onDrafted(mix ? theme.name : websiteTitle({ id, style, name: theme.name }));
     } catch {
       toast?.("That website couldn't be put in your draft. Nothing changed. Try again in a moment.", { tone: "err" });
-    } finally { setBusy(null); }
-  };
-  const recolour = async (style: string) => {
-    if (!mine.id || busy) return;
-    setPicked((p) => ({ ...p, [mine.id!]: style }));
-    const theme = starterTheme(mine.id, style);
-    setBusy("colours");
-    try {
-      await (await actions()).applyColours(theme, settings);
-      await load();
-      toast?.(`${styledName(theme)} colours are in your draft. Publish in Studio to make them live.`, { tone: "ok" });
-    } catch {
-      setPicked((p) => ({ ...p, [mine.id!]: mine.style || "" }));
-      toast?.("The colours couldn't be changed. Nothing changed. Try again in a moment.", { tone: "err" });
-    } finally { setBusy(null); }
-  };
-  const goBack = async () => {
-    if (busy) return;
-    setBusy("back");
-    try {
-      const name = await (await actions()).switchBackWebsite(settings);
-      await load();
-      toast?.(name ? `${name} is back in your draft. Publish in Studio to make it live.` : "There's nothing to switch back to any more.", { tone: name ? "ok" : "warn" });
-    } catch {
-      toast?.("Couldn't switch back just now. Nothing changed. Try again in a moment.", { tone: "err" });
     } finally { setBusy(null); }
   };
 
@@ -146,9 +144,9 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
     setBusy(`saved:${t.id}`);
     try {
       await (await actions()).bringBackSaved(t, settings);
-      await load();
+      await onReload();
       setSavedOpen(false);
-      toast?.(`${t.name} is back in your draft. Look it over in Studio, then Publish when you're happy.`, { tone: "ok" });
+      toast?.(`${t.name} is in your draft. Your live shop hasn't changed.`, { tone: "ok" });
     } catch {
       toast?.("That design couldn't be put in your draft. Nothing changed. Try again in a moment.", { tone: "err" });
     } finally { setBusy(null); }
@@ -160,98 +158,60 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
     setBusy(`remove:${t.id}`);
     try {
       await (await actions()).removeSaved(t.id, settings);
-      await load();
+      await onReload();
       toast?.(`${t.name} was removed.`, { tone: "ok" });
     } catch {
       toast?.("That design couldn't be removed. Try again in a moment.", { tone: "err" });
     } finally { setBusy(null); setRemoving(null); }
   };
-  const savedCount = saved.length;
+  if (open) {
+    return (
+      <Suspense fallback={<LoadingState label="Opening the website…" />}>
+        <WebsitePage id={open} style={styleOf(open)} onStyle={(st) => setPicked((p) => ({ ...p, [open]: st }))} choice={choice}
+          busy={busy === open} onUse={() => void use(open, styleOf(open))} onClose={leave} />
+      </Suspense>
+    );
+  }
 
   return (
     <>
-      {/* A shop on its own design: no card that only repeats its name (Open Studio sits by the page title). */}
-      {(mine.id || switchBack || update) && (
-      <section className="rp-cardbox rp-website-mine" aria-labelledby="website-mine" data-testid="your-website">
-        {switchBack && (
-          <div className="rp-website-back" role="status">
-            <span>You changed to {switchBack.to}. You can switch back to {switchBack.from} until {switchBackUntil(switchBack)}.</span>
-            <SecondaryButton size="sm" onClick={goBack} disabled={!!busy}>{busy === "back" ? "Switching back…" : `Switch back to ${switchBack.from}`}</SecondaryButton>
-          </div>
-        )}
-        {update && (
-          <div className="rp-website-back" role="status" data-testid="website-update">
-            <span>A new version of {update.name} is ready. {update.releases[0]?.note} Your own changes stay on top.</span>
-            <SecondaryButton size="sm" onClick={() => onOpenStudio({ starter: true })}>See what's new</SecondaryButton>
-          </div>
-        )}
-        <div className="rp-website-mine-grid" data-own={!mine.id || undefined}>
-          {mine.id && <Shot id={mine.id} style={mineStyle} name={mine.name} big />}
-          <div className="rp-website-mine-words">
-            <span className="rp-website-label">Your website</span>
-            <h2 id="website-mine" className="rp-website-name">{mine.name}</h2>
-            {pending && <StatusBadge tone="warning" glyph={false}>In your draft, not live yet</StatusBadge>}
-            <p className="rp-hint">{mine.id ? STARTER_BLURB[mine.id] : "Your shop keeps the design it has. Choose a website below to start from one of ours."}</p>
-            {mine.id && (
-              <div className="rp-website-colours">
-                <span className="rp-website-sub">Colours</span>
-                <Colours id={mine.id} value={mineStyle} onPick={recolour} choice={choice} label={`Colours of ${mine.name}`} />
-              </div>
-            )}
-            {mine.id && (
-              <div className="rp-website-actions">
-                <SecondaryButton onClick={() => setPreview({ id: mine.id!, style: mineStyle })}>Preview</SecondaryButton>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-      )}
-
-      <section className="rp-cardbox" aria-labelledby="website-change" data-testid="change-website">
-        <div className="rp-website-change-head">
-          <div>
-            <h2 id="website-change" className="rp-cardbox-title">Change your website</h2>
-          </div>
-        </div>
-        <div className="rp-mix-card" data-testid="mix-card-open">
-          <div>
-            <h3>Mix your own</h3>
-            <p>Pick a feel and some colours. You get three websites made with your own products, and you choose one. It's free.</p>
-            <div className="rp-mix-card-acts">
+      <section className="rp-cardbox rp-site-choose" aria-labelledby="website-change" data-testid="change-website">
+        <h2 id="website-change" className="rp-cardbox-title">Choose a website</h2>
+        <ul className="rp-site-grid">
+          {others.map((id) => (
+            <WebsiteCard key={id} id={id} style={styleOf(id)} onStyle={(st) => setPicked((p) => ({ ...p, [id]: st }))} choice={choice}
+              isNew={fresh.includes(id)} onOpen={() => look(id)} />
+          ))}
+          <li className="rp-site-mix" data-span={mixSpan(others.length)} data-testid="mix-card-open">
+            <div>
+              <h3>Mix your own</h3>
+              <p>Pick a feel and some colours. You get three websites made with your own products.</p>
+            </div>
+            <div className="rp-site-acts">
               <PrimaryButton onClick={() => setMixing("new")}>Start mixing</PrimaryButton>
               {kept.length > 0 && <SecondaryButton onClick={() => setMixing("kept")}>{kept.length === 1 ? "See the one you kept" : `See the ${kept.length} you kept`}</SecondaryButton>}
             </div>
-          </div>
-          <div className="rp-mix-card-pictures" aria-hidden="true">
-            {["four", "beside"].map((p) => <img key={p} src={`${(import.meta.env.BASE_URL || "/").replace(/\/?$/, "/")}starters/thumbs/mix-${p}.jpg`} alt="" loading="lazy" decoding="async" />)}
-          </div>
-        </div>
-        <ul className="rp-website-grid">
-          {others.map((id) => {
-            const style = picked[id] ?? firstColour(id, choice);
-            return <StarterCard key={id} id={id} style={style} onStyle={(st) => setPicked((p) => ({ ...p, [id]: st }))} choice={choice}
-              isNew={fresh.includes(id)} busy={busy} onUse={(st) => use(id, st)} onPreview={(st) => setPreview({ id, style: st })} />;
-          })}
+            <div className="rp-site-mix-pictures" aria-hidden="true">
+              {["four", "beside"].map((p) => <img key={p} src={`${(import.meta.env.BASE_URL || "/").replace(/\/?$/, "/")}starters/thumbs/mix-${p}.jpg`} alt="" loading="lazy" decoding="async" />)}
+            </div>
+          </li>
         </ul>
-        {/* Under the websites, so the page keeps one sentence above them (page-budget-check.mjs). */}
-        <p className="rp-hint rp-website-saved">Shown here for {KIND_WORDS[kind].toLowerCase()}. Your products, words, logo and pages stay, and nothing changes for shoppers until you publish.</p>
-        {savedCount > 0 && (
-          <p className="rp-hint rp-website-saved">
-            You have {savedCount} saved design{savedCount === 1 ? "" : "s"}. <button type="button" className="rp-link" onClick={() => setSavedOpen(true)}>Bring one back</button>
+        {saved.length > 0 && (
+          <p className="rp-hint rp-site-saved">
+            You have {saved.length} saved design{saved.length === 1 ? "" : "s"}. <button type="button" className="rp-link" onClick={() => setSavedOpen(true)}>Bring one back</button>
           </p>
         )}
       </section>
 
       <Dialog open={savedOpen} onClose={() => setSavedOpen(false)} title="Your saved designs"
         description="Designs you saved before. Use this puts one in your draft, and you can switch back for 30 days.">
-        {savedOpen && !savedCount && <p className="rp-hint">No saved designs left.</p>}
-        {savedOpen && savedCount > 0 && <ul className="rp-listcard" data-testid="saved-designs">
+        {savedOpen && !saved.length && <p className="rp-hint">No saved designs left.</p>}
+        {savedOpen && saved.length > 0 && <ul className="rp-listcard" data-testid="saved-designs">
           {saved.map((t) => (
             <li key={t.id}>
               <span className="rp-listcard-main"><span className="rp-listcard-name">{t.name}</span>
                 <span className="rp-hint">Saved {new Date(t.savedAt).toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" })}</span></span>
-              <span className="rp-website-actions">
+              <span className="rp-site-acts">
                 <SecondaryButton size="sm" onClick={() => remove(t)} disabled={!!busy}>{busy === `remove:${t.id}` ? "Removing…" : removing === t.id ? "Remove for good" : "Remove"}</SecondaryButton>
                 <PrimaryButton size="sm" onClick={() => bringBack(t)} disabled={!!busy}>{busy === `saved:${t.id}` ? "Putting it in your draft…" : "Use this"}</PrimaryButton>
               </span>
@@ -261,17 +221,16 @@ export function WebsitePicker({ settings, onOpenStudio }: Props) {
       </Dialog>
 
       {mixing && (
-        <Suspense fallback={<div className="rp rp-starter-preview" role="status"><p className="rp-starter-preview-loading">Opening Mix your own…</p></div>}>
-          <MixYourOwn settings={mixSettings} sells={sells} showAs={showAs} busy={!!busy} covered={!!preview} kept={kept} startOnKept={mixing === "kept"} onKeep={keep} onLetGo={letGo}
+        <Suspense fallback={<div className="rp rp-site-over rp-site-opening"><LoadingState label="Opening Mix your own…" /></div>}>
+          <MixYourOwn settings={mixSettings} sells={sells} showAs={showAs} busy={!!busy} covered={!!mixed} kept={kept} startOnKept={mixing === "kept"} onKeep={keep} onLetGo={letGo}
             onAddPhotos={() => { setMixing(false); window.location.hash = "catalog"; }}
-            onUse={(theme) => use(theme.id, null, showAs, theme)} onPreview={(theme) => setPreview({ id: theme.id, style: null, mix: theme })} onClose={() => setMixing(false)} />
+            onUse={(theme) => use(theme.id, null, theme)} onOpen={(theme, state) => setMixed({ theme, state })} onClose={() => setMixing(false)} />
         </Suspense>
       )}
-
-      {preview && (
-        <Suspense fallback={<div className="rp rp-starter-preview" role="status"><p className="rp-starter-preview-loading">Opening the preview…</p></div>}>
-          <StarterPreview id={preview.id} mix={preview.mix} style={preview.style} showAs={showAs} settings={settings} sells={sells} choice={choice}
-            current={preview.id === mine.id} onUse={(style, as) => use(preview.id, style, as, preview.mix)} onClose={() => setPreview(null)} />
+      {mixed && (
+        <Suspense fallback={<div className="rp rp-site-over rp-site-opening"><LoadingState label="Opening the website…" /></div>}>
+          <WebsitePage overlay id={mixed.theme.id} style={null} mix={{ name: mixed.theme.name, state: mixed.state }} backLabel="Back to your mix"
+            busy={!!busy} onUse={() => void use(mixed.theme.id, null, mixed.theme)} onClose={() => setMixed(null)} />
         </Suspense>
       )}
     </>

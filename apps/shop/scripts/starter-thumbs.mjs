@@ -1,34 +1,126 @@
-// Pictures of every starter in each of its colours, for the website cards on Online store and in the setup guide
-// (admin/websitePicker). Real screenshots of the demo shop, never a drawing. Run after changing a starter:
-//   npx vite --port 5199 --strictPort  (in another terminal), then  node scripts/starter-thumbs.mjs
-// Writes public/starters/thumbs/<starter>-<style>.jpg (720×450). websitePicker.test.ts fails when one is missing.
+// Pictures of every starter in each of its colours, for the website cards (Online store, setup, the control room). Real
+// screenshots of the sample shop owners open from the card, never a drawing, so a card always shows what they get.
+//
+//   node scripts/starter-thumbs.mjs                   retake them all; a picture that still matches is left alone
+//   STARTERS=aurel-editorial,starter-salon …          only these
+//   node scripts/starter-thumbs.mjs --check           retake them all, write nothing, and fail on one that no longer
+//                                                     matches (CI job `starter-pictures`; PICTURES_OUT=dir keeps the new ones)
+//   CHROMIUM_PATH=/path/to/chrome …                   use an installed Chromium
+//
+// Writes public/starters/thumbs/<starter>-<style>.jpg (720×900: the home page's first two screens on a computer) and
+// <starter>-<style>-phone.jpg (450×800, on a phone). websiteChoice.test.ts fails when one is missing.
 import { chromium } from "playwright";
-import { mkdirSync } from "node:fs";
+import { createServer } from "vite";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 // The control room keeps every starter with its colours (its list is checked against the shop's in starterSites.test.js).
 import { STARTERS } from "../../../control-room/starterSites.js";
 
-const base = process.env.DEMO_URL || "http://localhost:5199";
+const check = process.argv.includes("--check");
 const out = fileURLToPath(new URL("../public/starters/thumbs/", import.meta.url));
-mkdirSync(out, { recursive: true });
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 0.5, reducedMotion: "reduce" });
-// STARTERS=id,id … only these.
 const only = (process.env.STARTERS || "").split(",").filter(Boolean);
-const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.map((style) => [s.id, style.id]));
-for (let i = 0; i < jobs.length; i += 3) {
-  await Promise.all(jobs.slice(i, i + 3).map(async ([starter, style]) => {
-    const page = await context.newPage();
+// A picture is out of date when more than this share of it changed. Two runs of the same page differ by about 0; letters
+// drawn a hair differently on another machine stay under it.
+const CHANGED = Number(process.env.CHANGED || 0.01);
+const SIZES = [
+  { tag: "", view: { width: 1440, height: 900 }, scale: 0.5, tall: 1800 },
+  { tag: "-phone", view: { width: 390, height: 693 }, scale: 450 / 390, tall: 693 },
+];
+
+const server = await createServer({ server: { port: 0, strictPort: false, hmr: false }, logLevel: "error" });
+await server.listen();
+const base = server.resolvedUrls.local[0].replace(/\/$/, "");
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const contexts = await Promise.all(SIZES.map((s) => browser.newContext({ viewport: s.view, deviceScaleFactor: s.scale, reducedMotion: "reduce" })));
+const table = await (await browser.newContext()).newPage();
+
+async function take(starter, style, size) {
+  const page = await contexts[SIZES.indexOf(size)].newPage();
+  try {
+    // Class times and "new this week" read today's date: a fixed one, so a picture never goes out of date by itself. Only
+    // the date: Playwright's own clock also stops the animations that bring the words in.
+    await page.addInitScript((now) => {
+      const Real = Date;
+      globalThis.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } static now0() { return Real.now(); } };
+    }, Date.parse("2026-06-03T15:00:00Z"));
     await page.goto(`${base}/demo.html?starter=${starter}&style=${style}&frame=1`);
-    await page.waitForSelector("[data-fm-store]", { timeout: 20000 });
+    await page.waitForSelector("[data-fm-store]", { timeout: 60000 });
     // The demo's router reads the address it was opened at: send it home.
-    await page.evaluate(() => { history.pushState(null, "", "/"); dispatchEvent(new PopStateEvent("popstate")); });
-    await page.waitForSelector("[data-fm-store] section", { timeout: 20000 });
-    await page.evaluate(() => document.fonts?.ready);
-    await page.waitForTimeout(1200);
-    await page.screenshot({ path: `${out}${starter}-${style}.jpg`, type: "jpeg", quality: 72 });
-    await page.close();
-    console.log(starter, style);
-  }));
+    await page.evaluate(() => { history.pushState(null, "", "/?preview=true"); dispatchEvent(new PopStateEvent("popstate")); });
+    await page.waitForSelector("[data-fm-store] section", { timeout: 60000 });
+    await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
+    // Photos load and parts appear as a shopper scrolls to them: walk down slowly, then back to the top.
+    await page.evaluate(async (tall) => {
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      for (let y = 0; y <= tall; y += 200) { scrollTo(0, y); await wait(150); }
+      scrollTo(0, 0);
+      await document.fonts?.ready;
+      const near = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top + scrollY < tall; };
+      for (const end = Date.now0() + 4000; Date.now0() < end; await wait(200)) {
+        const photos = [...document.images].filter(near).every((i) => i.complete);
+        // The parts that slide in carry their own opacity until they have arrived.
+        const arrived = ![...document.querySelectorAll('[style*="opacity"]')].some((el) => near(el) && el.style.opacity !== "" && Number(el.style.opacity) < 1 && el.style.pointerEvents !== "none");
+        if (photos && arrived) break;
+      }
+      await Promise.all([...document.images].filter(near).map((i) => i.decode().catch(() => {})));
+    }, size.tall);
+    // The picture is taken when two in a row are the same.
+    const click = () => page.screenshot({ type: "jpeg", quality: 74, fullPage: true, clip: { x: 0, y: 0, width: size.view.width, height: size.tall } });
+    let shot = await click();
+    for (let i = 0; i < 8; i++) {
+      await page.waitForTimeout(400);
+      const next = await click();
+      if (next.equals(shot)) break;
+      shot = next;
+    }
+    return shot;
+  } finally { await page.close(); }
 }
+
+/** The share of the picture that changed, square by square (18 × 18 points), so one new word counts and grain doesn't. */
+const difference = (a, b) => table.evaluate(async ([one, two]) => {
+  const read = async (data) => {
+    const img = new Image(); img.src = `data:image/jpeg;base64,${data}`; await img.decode();
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    return g.getImageData(0, 0, c.width, c.height);
+  };
+  const [p, q] = [await read(one), await read(two)];
+  if (p.width !== q.width || p.height !== q.height) return 1;
+  const S = 18; let changed = 0, squares = 0;
+  for (let y = 0; y + S <= p.height; y += S) for (let x = 0; x + S <= p.width; x += S) {
+    const sum = [0, 0, 0];
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const at = ((y + j) * p.width + x + i) * 4; for (let k = 0; k < 3; k++) sum[k] += p.data[at + k] - q.data[at + k]; }
+    squares++;
+    if (Math.max(...sum.map(Math.abs)) / (S * S) > 12) changed++;
+  }
+  return changed / squares;
+}, [a.toString("base64"), b.toString("base64")]);
+
+mkdirSync(out, { recursive: true });
+if (process.env.PICTURES_OUT) mkdirSync(process.env.PICTURES_OUT, { recursive: true });
+const jobs = STARTERS.filter((s) => !only.length || only.includes(s.id)).flatMap((s) => s.styles.flatMap((style) => SIZES.map((size) => [s.id, style.id, size])));
+const old = [];
+await Promise.all(Array.from({ length: Number(process.env.WORKERS || 3) }, async () => {
+  for (let job; (job = jobs.shift());) {
+    const [starter, style, size] = job, name = `${starter}-${style}${size.tag}.jpg`;
+    // A slow machine gets a second go before it counts as a failure.
+    const shot = await take(starter, style, size).catch(() => take(starter, style, size));
+    const changed = existsSync(out + name) ? await difference(readFileSync(out + name), shot) : 1;
+    if (process.env.PICTURES_VERBOSE) console.log(name, changed.toFixed(4));
+    if (changed <= CHANGED) continue;
+    old.push(name);
+    if (!check) writeFileSync(out + name, shot);
+    else if (process.env.PICTURES_OUT) writeFileSync(`${process.env.PICTURES_OUT}/${name}`, shot);
+    console.log(check ? "no longer matches" : "new picture", name, `${Math.round(changed * 100)}%`);
+  }
+}));
 await browser.close();
+await server.close();
+if (check && old.length) {
+  const ids = STARTERS.map((s) => s.id).filter((id) => old.some((n) => n.startsWith(`${id}-`)));
+  console.error(`\n${old.length} picture${old.length === 1 ? "" : "s"} no longer show the website owners get. Retake and commit them:\n  STARTERS=${ids.join(",")} node scripts/starter-thumbs.mjs`);
+  process.exit(1);
+}
+console.log(old.length ? `${old.length} new pictures.` : "Every picture matches its website.");
+process.exit(0);
