@@ -536,8 +536,8 @@ body.cp:has(> footer) > main { flex: 1 0 auto; }
 .cp-front .cp-fp-see button { flex: none; min-height: 50px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--rp-primary); color: var(--rp-on-primary); font: 600 16px/1 var(--rp-font-body); }
 .cp-front .cp-fp-see button:hover:not(:disabled) { background: var(--rp-primary-hover); }
 .cp-front .cp-fp-see p { margin: 0; font: 400 15px/1.5 var(--rp-font-body); color: var(--rp-text-muted); }
-.cp-front .cp-fp-see p a { display: inline-block; min-height: 24px; color: var(--rp-text); text-underline-offset: 3px; }
-.cp-front #fr-start { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; }
+.cp-front .cp-fp-see p a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; color: var(--rp-text); text-underline-offset: 3px; }
+.cp-front #fr-start { display: inline-flex; align-items: center; min-height: 44px; margin-top: 14px; }
 .cp-front .cp-fp-see p.error { color: var(--rp-danger-text, var(--rp-danger)); }
 .cp-fp-more { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; font: 600 14px/1 var(--rp-font-body); color: var(--rp-text); text-decoration: none; }
 .cp-fp-more:hover { text-decoration: underline; text-underline-offset: 6px; }
