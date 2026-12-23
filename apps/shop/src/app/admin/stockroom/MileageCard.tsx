@@ -99,9 +99,9 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
           { key: "x", header: "Deduction", numeric: true, render: (d) => (d.rate ? money(d.deduction) : "No rate") },
           ...(onSaved ? [{ key: "a", header: "", render: (d: PricedDrive) => <GhostButton size="sm" onClick={() => setEditing({ id: String(d.id), form: driveToForm(taxCenter, String(d.id), todayText()) })}>Edit</GhostButton> }] : []),
         ]} />
-      <div className="rp-money-pad">
-        <SecondaryButton size="sm" disabled={!y.drives.length} onClick={() => { const f = drivesCsv(y.drives, year, baseCurrency); downloadCsv(f.text, f.name); }}>Download drive log</SecondaryButton>
-      </div>
+      {y.drives.length > 0 && <div className="rp-money-pad">
+        <SecondaryButton size="sm" onClick={() => { const f = drivesCsv(y.drives, year, baseCurrency); downloadCsv(f.text, f.name); }}>Download drive log</SecondaryButton>
+      </div>}
       {note && <p className="rp-sr-save rp-money-pad" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
 
       {editing && (

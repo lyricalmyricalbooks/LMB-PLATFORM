@@ -1,10 +1,12 @@
 // Tax centre › Trips and events: the period's trips with their spend, and the old stockroom's trip tools: create a trip,
 // open one (its details, spend by category, expenses and budget), edit or rename it, delete it, download its spreadsheet.
 import { fmtD } from "@stockroom/money.js";
+import { MapPin } from "lucide-react";
 import { useState } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
 import { ConfirmDialog, DataTable, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard, TextArea, TextField } from "../riso/components";
+import { PicName, RowPic } from "../riso/board";
 import { dialogMark } from "../riso/dialogMark";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
 import { DEFAULT_SHOP_NAME } from "../../../shared/shopIdentity";
@@ -68,8 +70,8 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
       <DataTable stackOnPhone caption="Trips" rowKey={(t) => t.name} rows={trips}
         empty={<EmptyState inline title="No trips in this period" />}
         columns={[
-          { key: "t", header: "Trip", lead: true, render: (t) => <GhostButton size="sm" onClick={() => setOpen(t.name)}>{t.name}</GhostButton> },
-          { key: "d", header: "Dates", render: (t) => (t.minDate && t.maxDate ? (t.minDate === t.maxDate ? t.minDate : `${t.minDate} to ${t.maxDate}`) : "-") },
+          { key: "t", header: "Trip", lead: true, render: (t) => <PicName pic={<RowPic icon={MapPin} tone="lilac" />}><button type="button" className="rp-sr-open" onClick={() => setOpen(t.name)}>{t.name}</button></PicName> },
+          { key: "d", header: "Dates", render: (t) => (t.minDate && t.maxDate ? (t.minDate === t.maxDate ? fmtD(t.minDate) : `${fmtD(t.minDate)} to ${fmtD(t.maxDate)}`) : "-") },
           { key: "n", header: "Expenses", numeric: true, render: (t) => t.count },
           { key: "s", header: "Spent", numeric: true, render: (t) => money(t.total) },
           ...(anyBudget ? [{ key: "b", header: "Budget", numeric: true, render: (t: TripRow) => (budgets[t.name] > 0 ? money(budgets[t.name]) : "-") }] : []),

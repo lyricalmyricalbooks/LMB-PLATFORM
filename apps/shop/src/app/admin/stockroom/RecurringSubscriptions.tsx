@@ -2,9 +2,11 @@
 // page opens (the stockroom's own schedule rules, idempotent through the posted-month marker).
 import { useEffect, useRef, useState } from "react";
 import { currentAmount, frequencyLabel, nextRecurringDate, normalizeRecurring, recurringStatus, relativeDayLabel, summarizeRecurring } from "@stockroom/recurring.js";
-import { fmt } from "@stockroom/money.js";
+import { fmt, fmtD } from "@stockroom/money.js";
 
 import { ConfirmDialog, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField } from "../riso/components";
+import { RowPic } from "../riso/board";
+import { costIcon } from "./costIcon";
 import { baseCurrencyOf, EXPENSE_CATEGORIES, EXPENSE_CURRENCIES } from "./taxExpense";
 import { blankSub, checkSub, isDuplicateSub, postDueCharges, recurringList, RECURRING_FREQUENCIES, removeSub, saveSub, subToForm, togglePause, type SubErrors, type SubForm } from "./taxRecurring";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
@@ -77,12 +79,13 @@ export function RecurringSubscriptionsCard({ taxCenter, onSaved, autoPost = true
               const status = recurringStatus(raw, at) as keyof typeof TONE;
               const next = nextRecurringDate(raw, at);
               return (
-                <li key={s.id || s.desc}>
+                <li key={s.id || s.desc} data-pic="">
+                  <RowPic icon={costIcon(s.cat)} tone="sky" />
                   <div className="rp-money-pending-main">
-                    <strong>{s.desc}</strong> <StatusBadge tone={TONE[status]}>{WORD[status]}</StatusBadge>
-                    <p className="rp-money-sub">{[s.vendor, s.cat, next && status !== "ended" ? `next ${relativeDayLabel(next, at).toLowerCase()} (${next})` : ""].filter(Boolean).join(" · ")}</p>
+                    <strong>{s.desc}</strong>{status !== "active" && <> <StatusBadge tone={TONE[status]}>{WORD[status]}</StatusBadge></>}
+                    <p className="rp-money-sub">{[s.vendor, s.cat, next && status !== "ended" ? `next ${relativeDayLabel(next, at).toLowerCase()} (${fmtD(next)})` : ""].filter(Boolean).join(" · ")}</p>
                   </div>
-                  <span className="rp-money-pending-amt">{fmt(currentAmount(raw, at), s.currency)} {frequencyLabel(s.frequency).toLowerCase()}</span>
+                  <span className="rp-money-pending-amt"><strong>{fmt(currentAmount(raw, at), s.currency)}</strong> {frequencyLabel(s.frequency).toLowerCase()}</span>
                   <div className="rp-money-pending-acts">
                     <SecondaryButton size="sm" onClick={() => save((tc) => togglePause(tc, String(s.id)), s.paused ? "Resumed." : "Paused.")} disabled={busy}>{s.paused ? "Resume" : "Pause"}</SecondaryButton>
                     <GhostButton size="sm" onClick={() => open(raw)} disabled={busy}>Edit</GhostButton>
