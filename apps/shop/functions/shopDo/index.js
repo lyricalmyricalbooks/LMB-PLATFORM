@@ -11,10 +11,12 @@
 //   opens[name] = { ai, kind?, needs?, plan(ctx, request) } for what a person has to finish: { tab, title, button, rows, prefill }
 //                With `finish: { run, args }` the card can do it there: the owner's own yes runs the admin's own function
 //                in the owner's browser (admin/helper/finish.ts), one at a time. The helper never holds that power itself.
+//                `also` in it: other kinds this one needs a yes for too, like "refund" when money goes back.
 //                or { run } for a job the page does itself. It changes nothing.
 //   facts(ctx)   what the AI is told about this part, by name; productFacts(book) the same for one product.
 //     undo     "remove" (only while it is exactly as made), or (data) -> { patch } or { left: why }
 "use strict";
+const { EVERYTHING } = require("./has");
 // Each part, and what the AI is told it is for when it picks where to look (shopAsk.js pickParts). Only the parts it
 // picks are spelled out to it, so the helper can learn more without every question costing more.
 const PARTS = [
@@ -23,7 +25,11 @@ const PARTS = [
   { part: "orders", about: "one order: notes, refunds, sending, tracking, marking paid, cancelling, holding, putting away, pick-ups, local deliveries, pre-orders, sending an email again, returns", areas: [require("./orders"), require("./orderMoves")] },
   { part: "reviews", about: "product reviews, and messages from customers", areas: [require("./reviews")] },
   { part: "customers", about: "groups of customers; one customer: notes, tags, the newsletter list, downloading or deleting their details", areas: [require("./customers")] },
-  { part: "bookings", about: "the calendar, appointments, services, opening hours, days off, away replies", areas: [require("./bookings")] },
+  { part: "bookings", about: "the calendar and appointments: booking someone in, moving, cancelling, checking in, missed ones, fees; services and weekly classes, opening hours, days off, holidays, time kept free, the team and their shifts, booking rules, the waiting list, packs, loyalty points, texts to clients, away replies", areas: [require("./bookings"), require("./bookingMoves"), require("./bookingSetup")] },
+  { part: "events", about: "events people buy tickets for: adding, changing, calling off; one guest's tickets: refunds, moving, sending again, checking in", areas: [require("./events")] },
+  { part: "rentals", about: "things the shop rents out, what is out or late, repairs; one rental: handing over, taking back, cancelling, fees", areas: [require("./rentals")] },
+  { part: "donations", about: "donations, fundraisers, updates to givers, thank-yous, monthly gifts, tips at the checkout", areas: [require("./giving")] },
+  { part: "members", about: "memberships people join, their perks, ending one, posts only members see", areas: [require("./memberships")] },
   { part: "marketing", about: "offers and codes: making, changing, stopping, deleting; social posts; stopping or carrying on a newsletter; tell a friend; emails that bring people back; photos in reviews; AI tools reading the shop", areas: [require("./marketing")] },
   { part: "gift cards", about: "making, sending, topping up, switching off gift cards; store credit for a customer", areas: [require("./giftCards")] },
   { part: "website", about: "the home page, its words, sections, colours, the announcement line at the top, new pages, sending an old web address to a new page", areas: [require("./website"), require("./redirects")] },
@@ -36,7 +42,7 @@ const makes = Object.assign({}, ...AREAS.map((area) => area.makes || {}));
 const opens = Object.assign({}, ...AREAS.map((area) => area.opens || {}));
 const offered = (has = {}) => Object.entries({ ...actions, ...opens }).filter(([, a]) => a.ai && (!a.needs || has[a.needs]));
 
-const NAMES = offered({ bookings: true }).map(([name]) => name);
+const NAMES = offered(EVERYTHING).map(([name]) => name);
 /** Every area's facts. One that can't be read is left out: the rest can still be answered. */
 const factsFor = async (ctx, has = {}) => Object.assign({}, ...await Promise.all(AREAS.filter((area) => area.facts && (!area.needs || has[area.needs]))
   .map((area) => area.facts(ctx).catch((error) => { console.error("The helper could not read part of the shop", error); return {}; }))));
