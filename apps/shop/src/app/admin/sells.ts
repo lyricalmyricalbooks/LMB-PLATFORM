@@ -9,31 +9,19 @@
 //   wrote are kept, and every starter word stays editable in Studio › Text & labels.
 // Pure, so the welcome, the product editor and the tests share it.
 
-import type { ProductKind } from "../../shared/productOptions";
 import { DEFAULT_COPY } from "../features/site/storeCopy";
 import { PLACEHOLDER_INSTAGRAM } from "../features/site/constants";
 import { DEFAULT_SHOP_NAME, shopName } from "../../shared/shopIdentity";
 import { DEFAULT_ANNOUNCEMENT, DEFAULT_HERO_SUBTITLE, DEFAULT_SHOP_DESCRIPTION, LEGACY_ANNOUNCEMENT, LEGACY_HERO_SUBTITLE, LEGACY_SHOP_DESCRIPTION } from "./defaultSettings";
-import { sellsBooks, sellsServices, unusedBookMenu, wordsFor, type Sells } from "../../shared/shopSells";
+import { sellsBooks, sellsServices, unusedBookMenu, wordsFor } from "../../shared/shopSells";
 
 // The answers and the books-shop rule live in src/shared/shopSells.ts, which the server's emails use too.
-export { SELLS, sellsBooks } from "../../shared/shopSells";
+export { SELLS, sellsBooks, startingKind } from "../../shared/shopSells";
 export type { Sells } from "../../shared/shopSells";
 
 /** What the shop sells now: the owner's own choice in Settings (`sells`) first, else the sign-up answer (`publishes`). */
 export function currentSells(doc?: { sells?: string | null; publishes?: string | null } | null): string | null {
   return doc?.sells || doc?.publishes || null;
-}
-
-/** The kind a new product starts as (the product editor's Product type). */
-export function startingKind(answer?: string | null): ProductKind {
-  if (sellsBooks(answer)) return "book";
-  if (answer === "prints") return "art";
-  // A shop of books and other things starts a new product as a book; the owner picks another kind per product.
-  if (answer === "mixed") return "book";
-  // A services shop that also sells a few products (aftercare, merch) starts them as "something else".
-  if (sellsServices(answer)) return "other";
-  return answer as Exclude<Sells, "books" | "zines" | "comics" | "mix" | "mixed" | "prints" | "hair" | "wellness" | "lessons" | "fitness" | "studio" | "services">;
 }
 
 /** Text & labels keys that only show for books (book details, e-books, formats), so they keep their book words. */
