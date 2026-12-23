@@ -66,7 +66,7 @@ export async function handleSampleDomainAction({ action, shopId, domain = "", ro
         name,
         state: "waiting_dns",
         seller: "GoDaddy",
-        addedAt: now().toISOString(),
+        addedAt: new Date(now()).toISOString(),
         checks: 0,
         records: sampleRecords(name),
       };

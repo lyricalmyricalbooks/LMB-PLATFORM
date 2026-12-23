@@ -8,6 +8,14 @@ test("isSampleDomain is true only for testShop + .example", () => {
   assert.equal(isSampleDomain({ testShop: true }, "moth-press.com"), false);
 });
 
+test("a practice address works with the hosted server's clock, which counts milliseconds", async () => {
+  let saved = null;
+  const row = { shopId: "test-press", projectId: "lmb-test-shop", testShop: true };
+  const answer = await handleSampleDomainAction({ action: "connect", shopId: "test-press", domain: "my-shop.example", row, registry: { updateShop: async (_id, fields) => { saved = fields; } }, now: () => Date.parse("2026-12-06T12:00:00Z") });
+  assert.equal(answer.state, "waiting_dns");
+  assert.equal(saved.sampleDomains[0].addedAt, "2026-12-06T12:00:00.000Z");
+});
+
 test("sample domain lifecycle progresses waiting_dns -> securing -> live -> makeMain -> remove", async () => {
   let row = { shopId: "test-press", projectId: "lmb-test-shop", testShop: true, freeAddress: "lmb-test-shop.web.app" };
   const registry = {
