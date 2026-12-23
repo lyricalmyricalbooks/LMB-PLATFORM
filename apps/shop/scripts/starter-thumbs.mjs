@@ -36,7 +36,8 @@ const SIZES = [
 const server = await createServer({ server: { port: 0, strictPort: false, hmr: false }, logLevel: "error" });
 await server.listen();
 const base = server.resolvedUrls.local[0].replace(/\/$/, "");
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+// Letter widths rounded to whole points differ between machines, enough to move a word to the next line: don't round them.
+const browser = await chromium.launch({ args: ["--font-render-hinting=none", "--enable-font-subpixel-positioning"], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
 const contexts = await Promise.all(SIZES.map((s) => browser.newContext({ viewport: s.view, deviceScaleFactor: s.scale, reducedMotion: "reduce" })));
 const table = await (await browser.newContext()).newPage();
 
@@ -55,7 +56,6 @@ async function take(starter, style, size) {
     await page.evaluate(() => { history.pushState(null, "", "/?preview=true"); dispatchEvent(new PopStateEvent("popstate")); });
     await page.waitForSelector("[data-fm-store] section", { timeout: 60000 });
     await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
-    // Photos load and parts appear as a shopper scrolls to them: walk down slowly, then back to the top.
     // The page shows a stand-in typeface until Google's arrives: wait for each one it asks for, never picture the stand-in.
     const typefaces = () => page.evaluate(async () => {
       const asked = new Set([...document.querySelectorAll("[data-fm-store] *")].map((el) => { const c = getComputedStyle(el); return `${c.fontStyle} ${c.fontWeight} 16px ${c.fontFamily.split(",")[0]}`; }));
@@ -66,6 +66,7 @@ async function take(starter, style, size) {
     let missing = [];
     for (let i = 0; i < 40 && (missing = await typefaces()).length; i++) await page.waitForTimeout(500);
     if (missing.length) throw new Error(`${starter} ${style}: these typefaces never arrived: ${missing.join("; ")}`);
+    // Photos load and parts appear as a shopper scrolls to them: walk down slowly, then back to the top.
     // Walk again while a part hasn't arrived: a busy machine can skip past one.
     const walk = () => page.evaluate(async (tall) => {
       const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -100,8 +101,7 @@ async function take(starter, style, size) {
   } finally { await page.close(); }
 }
 
-/** The share of the picture that changed, square by square (18 × 18 points), so one new word counts and grain doesn't.
- * Machines draw the same letters up to two points apart, so a square also matches when it has only moved that far. */
+/** The share of the picture that changed, square by square (18 × 18 points), so one new word counts and grain doesn't. */
 const difference = (a, b) => table.evaluate(async ([one, two]) => {
   const read = async (data) => {
     const img = new Image(); img.src = `data:image/jpeg;base64,${data}`; await img.decode();
@@ -112,19 +112,17 @@ const difference = (a, b) => table.evaluate(async ([one, two]) => {
   const [p, q] = [await read(one), await read(two)];
   if (p.width !== q.width || p.height !== q.height) return 1;
   const S = 18; let changed = 0, squares = 0;
-  const same = (x, y, dx, dy) => {
-    if (x + dx < 0 || y + dy < 0 || x + dx + S > p.width || y + dy + S > p.height) return false;
+  const same = (x, y) => {
     const sum = [0, 0, 0];
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-      const at = ((y + j) * p.width + x + i) * 4, to = ((y + dy + j) * p.width + x + dx + i) * 4;
-      for (let k = 0; k < 3; k++) sum[k] += p.data[at + k] - q.data[to + k];
+      const at = ((y + j) * p.width + x + i) * 4;
+      for (let k = 0; k < 3; k++) sum[k] += p.data[at + k] - q.data[at + k];
     }
     return Math.max(...sum.map(Math.abs)) / (S * S) <= 12;
   };
-  const steps = [0, -1, 1, -2, 2];
   for (let y = 0; y + S <= p.height; y += S) for (let x = 0; x + S <= p.width; x += S) {
     squares++;
-    if (!steps.some((dy) => steps.some((dx) => same(x, y, dx, dy)))) changed++;
+    if (!same(x, y)) changed++;
   }
   return changed / squares;
 }, [a.toString("base64"), b.toString("base64")]);

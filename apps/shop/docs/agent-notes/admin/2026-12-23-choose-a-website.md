@@ -14,10 +14,11 @@ like Shopify". Design he approved: https://claude.ai/artifact/JXVaDURHry8NF57wbQ
   no shop, so its frame is the public sample shop (`/demo/?starter=…&style=…&frame=1`).
 - Styles are in `websites.css`; the dark stage's colours are the `--rp-show*` tokens.
 - **Pictures**: `scripts/starter-thumbs.mjs`, 720×900 and 450×800 for each colour. CI's `starter-pictures` takes them again
-  and fails when more than 0.3% of one changed (one missing heading is 0.5%; letters drawn up to two points apart don't
-  count). The run keeps what it drew under Artifacts, and prints the command to retake them. Never widen the limit to get past it.
+  and fails when more than 0.3% of one changed (one missing heading is 0.5%). The run keeps what it drew under Artifacts, and prints the command to retake them. Never widen the limit to get past it.
 - Fixture: `admin-fixture.html?page=design&mix=1&site=starter-gallery&style=stone`, `&draft=0` for nothing waiting.
 - **Typefaces.** The picture taker waits for every typeface the page asks for and stops with its name if one never arrives.
   That found a real fault: the storefront skipped loading Inter, so shoppers without it installed saw a stand-in
   (`interFontLoads.test.ts`). A picture that differs only on GitHub is probably a typeface installed on your computer:
   hide it with a `FONTCONFIG_FILE` that rejects it and run the check again.
+  The browser is told not to round letter widths (`--font-render-hinting=none`), or a word can move to the next line on
+  GitHub only. To see what GitHub sees, set `CHROMIUM_PATH` to the headless shell, not to full Chromium.
