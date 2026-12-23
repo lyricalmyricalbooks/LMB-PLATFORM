@@ -41,7 +41,7 @@ const PARTS = [
   { part: "tax", about: "the sales tax the checkout charges and its rates, import tax for buyers abroad (not tax returns)", areas: [require("./taxes")] },
   { part: "emails", about: "the emails the shop sends by itself: which, when, their words, who they are from; the ones the owner gets", areas: [require("./emails")] },
   { part: "downloads", about: "any list or report as a spreadsheet; the tax pack", areas: [require("./downloads")] },
-  { part: "settings", about: "shop details, policies, social accounts, opening or pausing the shop, what is left to do, checkout limits, counting the stock, what is running low to reorder, visitors, switching a way to sell on, opening any page", areas: [require("./settings"), require("./ways")] },
+  { part: "settings", about: "shop details, policies, social accounts, opening or pausing the shop, what is left, checkout limits, counting the stock, what is running low to reorder, visitors, switching a way to sell on, opening any page", areas: [require("./settings"), require("./ways")] },
 ];
 const AREAS = PARTS.flatMap(({ areas }) => areas);
 
