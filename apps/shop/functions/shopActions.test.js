@@ -52,6 +52,19 @@ describe("product words, prices and stock", () => {
     expect("metaTitle" in at("books/candle")).toBe(false);
   });
 
+  it("marks the words an AI wrote, and never the ones the owner typed", async () => {
+    const say = async (set, origin) => {
+      setUp();
+      await actions.apply((await actions.propose(update({ productId: "candle", set }), "", origin ? { origin } : {})).id);
+      return Object.keys(at("books/candle").aiWords || {});
+    };
+    const ai = (asked) => ({ asked, model: "a-model" });
+    expect(await say({ description: "Cedar and smoke, poured by hand." }, ai("write a better description for the candle"))).toEqual(["description"]);
+    expect(await say({ title: "Smoky cedar candle" }, ai("Rename it to smoky cedar candle."))).toEqual([]);
+    expect(await say({ metaDescription: "The owner's own first lines." })).toEqual([]);
+    expect(await say({ price: 22 }, ai("make it 22"))).toEqual([]);
+  });
+
   it("leaves out a line whose value moved since it was shown, and says so", async () => {
     const plan = await actions.propose(update({ productId: "candle", set: { price: 22, stock: 10 } }));
     await edit("books/candle", { stockLevel: 7 });

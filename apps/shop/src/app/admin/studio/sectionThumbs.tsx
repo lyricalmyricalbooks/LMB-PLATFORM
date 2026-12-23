@@ -6,7 +6,7 @@ const KIND: Record<string, string> = {
   HeroSection: "hero", ImageBannerSection: "hero", VideoHeroSection: "hero", SlideshowSection: "hero",
   ProductGridHeaderSection: "books", ProductShowcaseGridSection: "books", FeaturedCollectionSection: "books", CollectionListSection: "books",
   ProductCoverCarouselSection: "carousel",
-  FeaturedProductSection: "spotlight", BookSpotlightSection: "spotlight", ImageWithTextSection: "spotlight", SplitOpeningSection: "hero", PhotoOpeningSection: "hero", BigIntroSection: "spotlight", FeatureDuoSection: "spotlight", StoryOrbitSection: "spotlight",
+  FeaturedProductSection: "spotlight", BookSpotlightSection: "spotlight", ImageWithTextSection: "spotlight", SplitOpeningSection: "split", PhotoOpeningSection: "hero", BigIntroSection: "spotlight", FeatureDuoSection: "spotlight", StoryOrbitSection: "spotlight",
   FeatureGridSection: "columns", MulticolumnSection: "columns", StatsCounterSection: "columns", PricingTableSection: "columns", LogoListSection: "logos", FollowUsSection: "logos", BlogPostsSection: "columns",
   AppBlockSection: "code", TestimonialsSection: "quotes", PraiseQuotesSection: "quotes", TeamSection: "columns", StockistsSection: "list",
   TextContentSection: "text", RichTextSection: "text", PageContentSection: "text", CustomHTMLSection: "code",
@@ -24,14 +24,17 @@ export const thumbKind = (type: string) => KIND[type] || "text";
 /** The shop's own look for the pictures: page colours, accent, heading font and sample photos (starters and Studio rethink, step 6). */
 export type ThumbLook = { bg?: string; fg?: string; accent?: string; font?: string; photos?: string[] };
 /** How a design changes its picture: where the words sit, which side the photo is on, a dark or bright band. */
-export type ThumbDesign = { align: "left" | "center" | "right"; photoRight: boolean; band: "page" | "dark" | "bright" };
+export type ThumbDesign = { align: "left" | "center" | "right"; photoRight: boolean; photoTop: boolean; band: "page" | "dark" | "bright"; across: number; tag?: "new" | "sale" | "add" };
 
 export function thumbDesign(settings: Record<string, any> = {}): ThumbDesign {
   const align = String(settings.align || settings.textAlign || settings.contentPosition || "");
   const side = [settings.layout, settings.imagePosition, settings.contentPosition].map(v => String(v || "")).join(" ");
   return {
     align: /left|start/.test(align) ? "left" : /right|end/.test(align) ? "right" : "center",
-    photoRight: /right|reverse/.test(side),
+    photoRight: /right|reverse|text-left/.test(side),
+    photoTop: /image-top/.test(side),
+    across: Math.min(4, Math.max(2, Number(settings.columnsDesktop) || 3)),
+    tag: settings.productSource === "newest" ? "new" : settings.productSource === "onSale" ? "sale" : settings.showQuickAdd ? "add" : undefined,
     band: settings.colorSchemeId === "scheme-inverse" ? "dark" : settings.colorSchemeId === "scheme-accent" ? "bright" : "page",
   };
 }
@@ -68,7 +71,22 @@ function shapes(kind: string, o: Draw) {
         button(placed(14, 92, 26, d), 48, 26, o),
       ];
     }
-    case "books": return [line(placed(6, 108, 40, d), 8, 40, true), ...[0, 1, 2, 3].flatMap(i => [b(6 + i * 28, 18, 22, 30, true, `b${i}`), line(6 + i * 28, 52, 18, false, `t${i}`), line(6 + i * 28, 58, 10, false, `p${i}`)])];
+    case "split": {
+      if (d.photoTop) return [b(4, 4, 112, 40, true, "photo"), headline(14, 92, 57, { ...o, d: { ...d, align: "center" } }, 10), line(36, 62, 48)];
+      return [b(d.photoRight ? 62 : 4, 4, 54, 64, true, "photo"), headline(d.photoRight ? 8 : 66, 46, 28, { ...o, d: { ...d, align: "left" } }, 10),
+        line(d.photoRight ? 8 : 66, 35, 42), line(d.photoRight ? 8 : 66, 41, 34), button(d.photoRight ? 8 : 66, 49, 24, o)];
+    }
+    case "books": {
+      // As many products across as the layout has, so a two-across and a four-across never look the same.
+      const gap = 6, w = (108 - gap * (d.across - 1)) / d.across, h = d.across === 2 ? 40 : d.across === 3 ? 34 : 30;
+      return [line(placed(6, 108, 40, d), 6, 40, true), ...Array.from({ length: d.across }, (_, i) => i).flatMap(i => {
+        const x = 6 + i * (w + gap), under = 15 + h + 4;
+        return [b(x, 15, w, h, true, `b${i}`),
+          d.tag === "new" || d.tag === "sale" ? <rect key={`g${i}`} x={x + 2} y="17" width={d.tag === "new" ? 9 : 12} height="5" rx={d.tag === "new" ? 2.5 : 0} fill={o.accent} /> : null,
+          line(x, under, w * 0.8, false, `t${i}`),
+          d.tag === "add" ? button(x, under + 5, w, o, `a${i}`) : line(x, under + 6, w * 0.45, false, `p${i}`)];
+      })];
+    }
     case "carousel": return [b(34, 10, 52, 52, true), b(8, 18, 20, 36, true), b(92, 18, 20, 36, true)];
     case "spotlight": {
       const photoX = d.photoRight ? 66 : 8, textX = d.photoRight ? 10 : 62;

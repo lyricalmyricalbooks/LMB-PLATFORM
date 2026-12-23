@@ -10,12 +10,13 @@ const remember = () => { try { window.localStorage.setItem(TOUR_KEY, "1"); } cat
 
 export type TourStop = { target: string; title: string; body: string };
 
-/** The four stops, each pointing at a part of Studio by a selector that is on screen on a computer and on a phone. */
+/** The stops, each pointing at a part of Studio that may be on screen: the first is a computer's, the second a phone's. */
 export const TOUR_STOPS: TourStop[] = [
+  { target: "[data-studio-nav]", title: "Parts, Add and Look", body: "Parts lists what is on this page. Add puts something new on it. Look changes the colours and fonts of the whole website." },
   { target: ".studio-rail", title: "Everything you can change", body: "Page lists what is on this page. Style changes colours, fonts and buttons on every page. Pages holds the rest." },
-  { target: ".studio-preview-frame", title: "Click your shop to edit it", body: "Click words to type over them. Click any other part to open its settings." },
+  { target: ".studio-preview-frame", title: "Click your shop to edit it", body: "Click words to type over them. Click a photo to change it. Click anything else to change how that part looks." },
   { target: ".studio-picker", title: "Choose the page", body: "Switch between your home page, product pages and the rest. The phone button shows it on a phone." },
-  { target: "[data-studio-publish]", title: "Publish when you like it", body: "Every change saves itself as a private draft. Publish puts it on your shop. Find, View website and history are under ⋯." },
+  { target: "[data-studio-publish]", title: "Publish when you like it", body: "Every change saves itself as a private draft. Publish puts it on your shop. Everything else is under ⋯." },
 ];
 
 type Spot = { top: number; left: number; side: "below" | "above" | "right" };

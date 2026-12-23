@@ -9,7 +9,8 @@
 //            from the sitemap doesn't open.
 //   warning  no robots file; the home page has no description of its own (missing, or the neutral starting one);
 //            product pages that show Google only the shop's name until they load (no title of their own and no product
-//            details for Google in the page as sent).
+//            details for Google in the page as sent); the home page still says what every new shop's says (stage 4 of the
+//            platform search plan, 23 December 2026); a third fewer visits from Google than in the 28 days before.
 //
 // Step 4 adds, per website (choices C and D):
 //   searchConsole  whether Connect Google put the shop on Google search (the registry row's `google.searchConsole`), and
@@ -64,9 +65,9 @@ export function speedOf(answer) {
   return { rating, ...values };
 }
 
-/** The 28 days Search Console reads, as Google's dates. */
-export function consoleDays(nowMs) {
-  const end = new Date(nowMs - CONSOLE_LAG_DAYS * DAY);
+/** The 28 days Search Console reads, as Google's dates; `back` 28 for the 28 days before those. */
+export function consoleDays(nowMs, back = 0) {
+  const end = new Date(nowMs - (CONSOLE_LAG_DAYS + back) * DAY);
   const start = new Date(end.getTime() - 27 * DAY);
   return { startDate: start.toISOString().slice(0, 10), endDate: end.toISOString().slice(0, 10) };
 }
@@ -142,6 +143,18 @@ export function productPages(locs, limit = PRODUCT_PAGES) {
 /** The neutral home description every shop starts with (apps/shop index.html), which says nothing of the shop. */
 const startingDescription = (description, pressName) => !description || description === `Shop online at ${pressName}.`;
 
+/** What new shops' home pages are called before their owner writes a title: the shop's own copy keeps the same words
+ *  (apps/shop/src/shared/firstWords.ts; searchWatch.test.js checks the two agree). */
+const FIRST_TITLES = /^(independent publishing house|independent shop|book online|maison d'édition indépendante|(books|zines|comics|art and prints|books, zines and comics|books and more|clothing|shoes|jewell?e?ry|music|hair and beauty|health and wellness|lessons|fitness classes|studio|shop)( in .{1,40})?|book online in .{1,40}|(livres|zines|studio|bandes dessinées|art et estampes|livres, zines et bandes dessinées|livres et plus|vêtements|chaussures|bijoux|musique|coiffure et beauté|santé et bien-être|cours|cours de mise en forme|réservation en ligne|boutique)( à .{1,40})?)$/i;
+export function onFirstWords(title, pressName) {
+  const [name, rest] = String(title ?? "").split(/ — (.*)/s);
+  return rest !== undefined && name.trim().toLowerCase() === String(pressName ?? "").trim().toLowerCase() && FIRST_TITLES.test(rest.trim());
+}
+
+/** A third fewer visits than in the 28 days before, from enough of them to mean something. */
+const FEW_VISITS = 20;
+export const losingVisits = (sc) => sc?.clicks != null && sc.clicksBefore >= FEW_VISITS && sc.clicks <= sc.clicksBefore * (2 / 3);
+
 /**
  * What one night's reads found, as problems. `reads` holds each read: { status, text, noindexHeader }; a read that failed
  * has status 0.
@@ -159,6 +172,7 @@ export function problemsOf({ pressName, home, robots, sitemap, products }) {
   if (!pages) add("sitemap", "error", ok(sitemap) ? "The sitemap lists no pages." : "There is no sitemap, so Google has no list of the website's pages.");
   if (head && !head.title) add("title", "error", "The home page has no title.");
   if (head && startingDescription(head.description, pressName)) add("description", "warning", "The home page has no description of its own, so Google writes its own.");
+  if (head && onFirstWords(head.title, pressName)) add("first-words", "warning", "The home page still has its starting words on Google.");
   const checked = products.length;
   const open = products.filter(ok);
   const ready = open.filter((p) => {
@@ -184,6 +198,9 @@ export function totalsOf(all) {
     unreachable: shops.filter((s) => s.problems.some((p) => p.key === "down")).length,
     // Connect Google put these on Google search, and their clicks from Google over 28 days where read.
     onConsole: shops.filter((s) => s.searchConsole?.connected).length,
+    notConnected: shops.filter((s) => !s.searchConsole?.connected).length,
+    firstWords: shops.filter((s) => s.problems.some((p) => p.key === "first-words")).length,
+    losing: shops.filter((s) => s.problems.some((p) => p.key === "visits")).length,
     clicks: shops.reduce((n, s) => n + (s.searchConsole?.clicks ?? 0), 0),
   };
 }
@@ -216,15 +233,18 @@ export function createSearchWatch({ admins, registry, settingsStore, fetch = glo
     try {
       const grant = await googleTokens.fresh(row.shopId);
       if (!grant?.token) return { connected: true, site, reconnect: true };
-      const answer = await fetch(`${SEARCH_CONSOLE}/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
+      const days = (back) => fetch(`${SEARCH_CONSOLE}/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
         method: "POST",
         headers: { authorization: `Bearer ${grant.token}`, "content-type": "application/json" },
-        body: JSON.stringify({ ...consoleDays(now().getTime()), dataState: "final" }),
+        body: JSON.stringify({ ...consoleDays(now().getTime(), back), dataState: "final" }),
       });
+      const answer = await days(0);
       const body = await answer.json().catch(() => null);
       if (!answer.ok) return { connected: true, site, error: String(body?.error?.message ?? `Google answered ${answer.status}`).slice(0, 200) };
       const total = body?.rows?.[0] ?? {};
-      return { connected: true, site, clicks: Math.round(Number(total.clicks) || 0), shown: Math.round(Number(total.impressions) || 0) };
+      // The 28 days before, only to say when visits fall: without them the figures still stand.
+      const earlier = await days(28).then(async (a) => (a.ok ? Math.round(Number((await a.json())?.rows?.[0]?.clicks) || 0) : null)).catch(() => null);
+      return { connected: true, site, ...(earlier === null ? {} : { clicksBefore: earlier }), clicks: Math.round(Number(total.clicks) || 0), shown: Math.round(Number(total.impressions) || 0) };
     } catch (failure) {
       return { connected: true, site, error: String(failure?.message ?? failure).slice(0, 200) };
     }
@@ -261,6 +281,7 @@ export function createSearchWatch({ admins, registry, settingsStore, fetch = glo
     for (const url of productPages(sitemap.locs)) products.push(await read(url));
     const found = problemsOf({ pressName: row.pressName ?? row.shopId, home, robots, sitemap, products });
     const [searchConsole, speed] = await Promise.all([own ? null : searchConsoleOf(row), visitorSpeed(site)]);
+    if (losingVisits(searchConsole)) found.problems.push({ key: "visits", level: "warning", words: `Google brought ${searchConsole.clicks} visits in 28 days, ${searchConsole.clicksBefore} in the 28 before.` });
     const before = new Map((previous?.problems ?? []).map((p) => [p.key, p.since]));
     return {
       shopId: row.shopId,

@@ -200,11 +200,13 @@ function eventActions({
       const coming = (await featureOn()) ? comingLive(await readEvents(), now().getTime()) : [];
       const live = coming.length > 0;
       // When the last of them is over, so the pages take the link down by themselves with no scheduled job.
+      // Each one's own address, for the list Google gets (shared/sectionPages.js liveEventPages).
+      const eventPages = coming.slice(0, 200).map((e) => ({ id: e.id, until: new Date(endMs(e)).toISOString() }));
       const until = live ? new Date(Math.max(...coming.map(endMs))).toISOString() : null;
       const ref = db.collection("settings").doc("website");
       const snap = await ref.get();
       const had = snap.exists ? snap.data() : null;
-      if (had && ((had.eventsLive === true) !== live || (had.eventsLiveUntil || null) !== until)) await ref.set({ eventsLive: live, eventsLiveUntil: until }, { merge: true });
+      if (had && ((had.eventsLive === true) !== live || (had.eventsLiveUntil || null) !== until || JSON.stringify(had.eventPages || []) !== JSON.stringify(eventPages))) await ref.set({ eventsLive: live, eventsLiveUntil: until, eventPages }, { merge: true });
       if (live) await markPagesChanged(db);
       return live;
     } catch (err) {
@@ -451,6 +453,16 @@ function eventActions({
       freed += 1;
     }
     return { confirmed, freed };
+  }
+
+  /** Gives a shop whose events were live before each had a place in Google's list that list, without waiting for its next
+   *  change. Asked once an hour; one read once the list is there. */
+  async function sweepEventPages() {
+    if (now().getUTCMinutes() >= 15 || !(await featureOn())) return { made: false };
+    const snap = await db.collection("settings").doc("website").get();
+    if (!snap.exists || snap.data()?.eventsLive !== true || Array.isArray(snap.data()?.eventPages)) return { made: false };
+    await tellWebsite();
+    return { made: true };
   }
 
   // ── Customers (validateDiscountCode actions; no sign-in) ───────────────────────────────────────────────────────
@@ -878,7 +890,7 @@ function eventActions({
     }
   }
 
-  return { handlePublic, handleAdmin, sweep, featureOn };
+  return { handlePublic, handleAdmin, sweep, sweepEventPages, featureOn };
 }
 
 module.exports = { eventActions, PUBLIC_EVENT_ACTIONS, HOLD_MINUTES, publicEvent, publicOrder };

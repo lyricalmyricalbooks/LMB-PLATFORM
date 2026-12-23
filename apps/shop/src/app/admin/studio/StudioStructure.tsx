@@ -107,11 +107,10 @@ export function StudioStructure(p: Props) {
   const pagePart = (i: StructureItem) => headerViewOf(i) !== "announcement" && i.label !== "Newsletter box";
   const pageParts = s?.page.filter(pagePart), mainParts = s?.main.filter(pagePart) ?? [];
   return <div className="studio-structure">
-    <p className="studio-structure-sub">On every page</p>
     <div className="studio-structure-group">
       <button type="button" className="studio-structure-part" data-studio-header-open onClick={p.onHeader}
         onMouseEnter={() => p.onHover(headerKey)} onMouseLeave={() => p.onHover(null)} onFocus={() => p.onHover(headerKey)} onBlur={() => p.onHover(null)}>
-        <PanelTop size={16} aria-hidden="true" /><span>Header and menu</span><ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
+        <span className="studio-row-photo" aria-hidden="true"><PanelTop size={16} /></span><span>Header and menu</span><ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
       </button>
       {/* Checkout and other pages with a top of their own list its parts here. */}
       {s?.header.filter(i => !headerViewOf(i)).map(i => row(i))}
@@ -119,30 +118,30 @@ export function StudioStructure(p: Props) {
     </div>
 
     <section className="studio-structure-page" aria-label={p.showGlobal ? `Every page · ${groupLabel(p.group)}` : "On this page"}>
-      <p className="studio-structure-sub">{p.showGlobal ? `Every page · ${groupLabel(p.group)}` : "On this page"}</p>
+      {p.showGlobal && <p className="studio-structure-sub">{`Every page · ${groupLabel(p.group)}`}</p>}
       {p.showGlobal
         ? <button className="studio-structure-switch" onClick={p.onPage}>← Back to {p.pageLabel}</button>
         : <>
-          {!p.partsInList && pageParts?.map(i => row(i))}
           {s && mainParts.length > 0 && <div className="studio-structure-builtin">
             {mainParts.map(i => row(i))}
           </div>}
         </>}
       {p.children}
-      <button type="button" className="studio-add-section" onClick={p.onAddSection}><Plus size={16} aria-hidden="true" /> Add a section</button>
+      <button type="button" className="studio-add-section" onClick={p.onAddSection}><span className="studio-row-photo" aria-hidden="true"><Plus size={16} /></span> Add a part</button>
     </section>
 
-    <p className="studio-structure-sub">On every page</p>
     <div className="studio-structure-group">
       <button type="button" className="studio-structure-part" data-studio-footer-open onClick={p.onFooter}
         onMouseEnter={() => p.onHover(footerKey)} onMouseLeave={() => p.onHover(null)} onFocus={() => p.onHover(footerKey)} onBlur={() => p.onHover(null)}>
-        <PanelBottom size={16} aria-hidden="true" /><span>Footer</span><ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
+        <span className="studio-row-photo" aria-hidden="true"><PanelBottom size={16} /></span><span>Footer</span><ChevronRight className="studio-row-go" size={16} aria-hidden="true" />
       </button>
       {/* Checkout and other pages with a bottom of their own list its parts here. */}
       {s?.footer.filter(i => !footerViewOf(i)).map(i => row(i))}
       {(p.groupCounts.globalSections || 0) > 0 && groupButton("globalSections", "Shared sections above the footer")}
     </div>
 
+    {/* The page as a whole is a setting, not a place on it: after the parts. */}
+    {!p.showGlobal && !p.partsInList && pageParts && pageParts.length > 0 && <div className="studio-structure-group studio-structure-whole">{pageParts.map(i => row(i))}</div>}
     <details className="studio-structure-group">
       {name(<MessageSquare size={16} aria-hidden="true" />, "Pop-ups")}
       <p className="studio-hint">Open one in the preview to see and style it.</p>

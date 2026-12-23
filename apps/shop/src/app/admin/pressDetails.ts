@@ -36,13 +36,18 @@ export interface SignupFacts {
   email?: string | null;
 }
 
+/** The names a shop is made with when its owner chose "Decide later" at sign-up (signup/form.js UNNAMED_SHOP). */
+const UNNAMED = new Set(["My shop", "Ma boutique"]);
+/** The shop's name, or "" while the owner hasn't given it one. */
+export const givenShopName = (name: unknown): string => (typeof name === "string" && !UNNAMED.has(name.trim()) ? name : "");
+
 /** What the form starts with: whatever the shop already has, then the sign-up answers, so nothing is typed twice. */
 export function pressDetailsFrom(settings: any, known: SignupFacts = {}): PressDetails {
   const info = settings?.info || {};
   const loc = settings?.location || {};
   const knownCountry = known.country && countryCode(known.country) ? countryName(known.country) : "";
   return {
-    name: String(info.name || known.name || "").slice(0, NAME_MAX),
+    name: (givenShopName(info.name) || givenShopName(known.name)).slice(0, NAME_MAX),
     email: String(info.email || known.email || ""),
     street: String(loc.street || ""),
     city: String(loc.city || ""),

@@ -50,6 +50,44 @@ export function sellerName(registered) {
   return text.replace(/,?\s+(inc|llc|ltd|limited|corp|corporation|gmbh|sas|s\.a\.|se|ag|bv|b\.v\.|pty)\.?$/i, "").trim() || null;
 }
 
+// Whose servers answer for a domain, by the names of its nameservers. This, not who sold it, is where its lines are
+// changed: a domain bought at GoDaddy and moved to Cloudflare is changed at Cloudflare, and a line added at GoDaddy
+// does nothing.
+const RUN_BY = Object.freeze([
+  ["GoDaddy", /(^|\.)domaincontrol\.com$/], ["Cloudflare", /(^|\.)ns\.cloudflare\.com$/],
+  ["Namecheap", /(^|\.)(registrar-servers\.com|namecheaphosting\.com)$/], ["Porkbun", /(^|\.)porkbun\.com$/],
+  ["Hover", /(^|\.)hover\.com$/], ["Gandi", /(^|\.)(gandi\.net|gandi-ns\.fr)$/], ["IONOS", /(^|\.)ui-dns\.(com|org|biz|de)$/],
+  ["Name.com", /(^|\.)name\.com$/], ["Dynadot", /(^|\.)(dynadot\.com|dyna-ns\.net)$/], ["WHC.ca", /(^|\.)whc\.ca$/],
+  ["Rebel.ca", /(^|\.)rebel\.(com|ca)$/], ["CanSpace", /(^|\.)canspace\.ca$/], ["OVHcloud", /(^|\.)(ovh\.(net|ca)|anycast\.me)$/],
+  ["123-reg", /(^|\.)123-reg\.co\.uk$/], ["DreamHost", /(^|\.)dreamhost\.com$/], ["NameSilo", /(^|\.)(dnsowl|namesilo)\.com$/],
+  ["Amazon Route 53", /(^|\.)awsdns-\d+\.(com|net|org|co\.uk)$/],
+]);
+
+/**
+ * Where a domain's lines are changed, from the public lookup's answer: `seller` is the company to open (null: not one
+ * we know by name), and `soldBy` the company it was bought from when that is a different one, so the press can be told
+ * "bought at GoDaddy, run by Cloudflare". Without nameservers (the lookup failed) the company that sold it is the
+ * best guess.
+ */
+export function whereToChange(found) {
+  const sold = sellerName(found?.registrar?.name);
+  const servers = (found?.nameservers ?? []).map((n) => String(n).toLowerCase().replace(/\.$/, "")).filter(Boolean);
+  const offered = sellerName(found?.domainConnect?.providerName);
+  if (!servers.length) return { seller: sold ?? offered, soldBy: null };
+  const seller = RUN_BY.find(([, match]) => servers.some((n) => match.test(n)))?.[0] ?? offered;
+  return { seller, soldBy: sold && sold !== seller ? sold : null };
+}
+
+// The companies whose one-press settings we read. The address comes from a public line anyone can write, so it is
+// only followed to a company on this list; a new one is added here once it takes Colophon's template.
+const ONE_PRESS_HOSTS = /(^|\.)(godaddy\.com|secureserver\.net|cloudflare\.com|ionos\.(com|de|co\.uk|fr|es|it|ca|mx)|1and1\.(com|org|de)|namesilo\.com|squarespace\.com|vercel\.com|plesk\.com)$/i;
+const onePressUrl = (value, hosts) => {
+  try {
+    const url = new URL(String(value));
+    return url.protocol === "https:" && !url.port && !url.username && hosts.test(url.hostname) ? url.href.replace(/\/+$/, "") : null;
+  } catch { return null; }
+};
+
 const KINDS = { A: "Address", AAAA: "Address", TXT: "Text", MX: "Mail", CNAME: "Alias" };
 
 /**
@@ -67,6 +105,7 @@ export function guideFor({ seller = null, zone, domain, records = [] }) {
     if (!kind || !r.value) continue;
     const line = { action: r.action, kind, pick: r.type, name: relativeHost(r.host, zone), value: r.value };
     if (r.priority !== undefined) line.priority = r.priority;
+    if (raw.status) line.status = raw.status;
     if (!lines.some((l) => l.action === line.action && l.kind === line.kind && l.name === line.name && l.value === line.value)) lines.push(line);
   }
   const where = seller ?? "your domain seller";
@@ -78,7 +117,7 @@ export function guideFor({ seller = null, zone, domain, records = [] }) {
     subject: `Please connect ${domain} to our shop`,
     body: [
       `Hello,\n\nCould you add these lines for ${zone} at ${where}? They open our shop at ${domain}.`,
-      ...lines.map(describe),
+      ...lines.filter((l) => l.status !== "in").map(describe),
       "Thank you!",
     ].join("\n\n"),
   };
@@ -96,15 +135,15 @@ export const zoneGuess = (domain) => {
 };
 
 /**
- * The public lookup: `lookup(domain) -> { zone, registrar: { name } | null, domainConnect }`, where `domainConnect`
+ * The public lookup: `lookup(domain) -> { zone, registrar: { name } | null, nameservers, domainConnect }`, where `domainConnect`
  * is the seller's settings plus `hasTemplate` (Colophon's template is registered there) or null. Any failure reads as
  * "not known", so the press gets the generic guide rather than an error. `expiry(domain)` reads when the domain is paid up
  * until from the same public answer (the daily watch in domains.js checkAll).
  */
-export function sellerLookupClient({ fetch, resolveTxt, config = null, rdapBase = "https://rdap.org", timeoutMs = 8000 }) {
-  const get = async (url) => {
+export function sellerLookupClient({ fetch, resolveTxt, resolveNs = null, config = null, rdapBase = "https://rdap.org", timeoutMs = 8000, onePressHosts = ONE_PRESS_HOSTS }) {
+  const get = async (url, options = {}) => {
     try {
-      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs) });
+      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs), ...options });
       return response.ok ? await response.json().catch(() => null) : null;
     } catch { return null; }
   };
@@ -138,21 +177,26 @@ export function sellerLookupClient({ fetch, resolveTxt, config = null, rdapBase 
       const found = await rdapOf(domain);
       const registrar = registrarOf(found.rdap);
       const zone = found.zone ?? zoneGuess(domain);
+      let nameservers = [];
+      try { nameservers = (await resolveNs?.(zone)) ?? []; } catch { nameservers = []; }
       let domainConnect = null;
       try {
         const host = String((await resolveTxt(`_domainconnect.${zone}`))?.[0]?.join("") ?? "").trim();
-        if (/^[a-z0-9.-]+(\/[\w./-]*)?$/i.test(host)) {
-          const settings = await get(`https://${host.replace(/\/+$/, "")}/v2/${encodeURIComponent(zone)}/settings`);
-          if (settings?.urlSyncUX) {
+        const base = /^[a-z0-9.-]+(\/[\w./-]*)?$/i.test(host) ? onePressUrl(`https://${host}`, onePressHosts) : null;
+        if (base) {
+          const settings = await get(`${base}/v2/${encodeURIComponent(zone)}/settings`, { redirect: "error" });
+          // The window the press is sent to must be that company's too.
+          if (onePressUrl(settings?.urlSyncUX, onePressHosts)) {
             let hasTemplate = false;
-            if (config && settings.urlAPI) {
-              hasTemplate = Boolean(await get(`${String(settings.urlAPI).replace(/\/+$/, "")}/v2/domainTemplates/providers/${encodeURIComponent(config.providerId)}/services/${encodeURIComponent(config.serviceId)}`));
+            const api = onePressUrl(settings.urlAPI, onePressHosts);
+            if (config && api) {
+              hasTemplate = Boolean(await get(`${api}/v2/domainTemplates/providers/${encodeURIComponent(config.providerId)}/services/${encodeURIComponent(config.serviceId)}`, { redirect: "error" }));
             }
             domainConnect = { providerName: settings.providerDisplayName ?? settings.providerName ?? null, urlSyncUX: settings.urlSyncUX, width: settings.width ?? null, height: settings.height ?? null, hasTemplate };
           }
         }
       } catch { domainConnect = null; }
-      return { zone, registrar, domainConnect };
+      return { zone, registrar, nameservers, domainConnect };
     },
   };
 }
@@ -161,9 +205,36 @@ export function sellerLookupClient({ fetch, resolveTxt, config = null, rdapBase 
  * Public lines seen from outside (`has(record) -> boolean`), so lines a press typed by hand count as in. Node's
  * resolver; tests pass a pretend one.
  */
-export function publicLinesClient({ resolver }) {
+export function publicLinesClient({ resolver, timeoutMs = 4000 }) {
   const read = { TXT: async (h) => (await resolver.resolveTxt(h)).map((parts) => parts.join("")), MX: async (h) => (await resolver.resolveMx(h)).map((m) => m.exchange), A: (h) => resolver.resolve4(h), CNAME: (h) => resolver.resolveCname(h) };
+  // "There is no such line" is an answer; anything else (a slow or broken server) is not, and never reads as "missing".
+  const ask = async (type, reading) => {
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error("slow"), { code: "ETIMEOUT" })), timeoutMs); });
+    try { return { type, found: await Promise.race([reading, late]) }; } catch (err) {
+      return { type, found: ["ENODATA", "ENOTFOUND"].includes(err?.code) ? [] : null };
+    } finally { clearTimeout(timer); }
+  };
   return {
+    /**
+     * Everything that shows from outside for one address: `{ records, unknown, ttl }`. `unknown` lists the types that
+     * couldn't be read; `ttl` is how long (seconds) others may keep the address lines they already have.
+     */
+    async look(host, { zone = host } = {}) {
+      const alias = await ask("CNAME", resolver.resolveCname(host));
+      const answers = [alias, await ask("TXT", resolver.resolveTxt(host))];
+      // An alias answers with the addresses of the place it points to, so those aren't lines of this domain.
+      if (!alias.found?.length) answers.push(...await Promise.all([ask("A", resolver.resolve4(host, { ttl: true })), ask("AAAA", resolver.resolve6(host))]));
+      const locks = resolver.resolveCaa ? await Promise.all([...new Set([host, zone])].map((h) => ask("CAA", resolver.resolveCaa(h)))) : [];
+      const records = [];
+      let ttl = null;
+      for (const { type, found } of [...answers, ...locks]) for (const one of found ?? []) {
+        if (type === "CAA") { if (one?.issue !== undefined) records.push({ host, type, value: String(one.issue) }); continue; }
+        if (type === "A" && Number.isFinite(one?.ttl)) ttl = Math.max(ttl ?? 0, one.ttl);
+        records.push({ host, type, value: type === "TXT" ? [].concat(one).join("") : String(one?.address ?? one).replace(/\.$/, "") });
+      }
+      return { records, unknown: answers.filter((a) => a.found === null).map((a) => a.type), ttl };
+    },
     async has(record) {
       const reader = read[record.type];
       if (!reader) return false;

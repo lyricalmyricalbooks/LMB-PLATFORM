@@ -1,4 +1,4 @@
-import { journalLinks } from "./journalDiscovery";
+import { journalLinks, namedProducts } from "./journalDiscovery";
 import { JournalFailure } from "./JournalFailure";
 import { SHOP_TZ } from "./shopTime";
 import { useEffect, useMemo, useState } from "react";
@@ -63,9 +63,10 @@ export function JournalPostPage() {
 
   const featuredBooks = useMemo(() => {
     const ids = new Set(post?.featuredProductIds || []);
-    if (!ids.size || !Array.isArray(books)) return [];
-    return (books as Book[]).filter((b) => ids.has(b.id) && b.status === "published");
-  }, [post, books]);
+    const live = (Array.isArray(books) ? books as Book[] : []).filter((b) => b.status === "published");
+    // None picked: the ones the post names, so a post always leads to what it talks about.
+    return ids.size ? live.filter((b) => ids.has(b.id)) : namedProducts(`${title} ${body}`, live);
+  }, [post, books, title, body]);
 
   const articleLd = useMemo(() => {
     if (!post) return undefined;

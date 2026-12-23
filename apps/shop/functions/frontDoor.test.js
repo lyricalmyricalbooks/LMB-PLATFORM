@@ -22,7 +22,7 @@ const FILES = {
   "shops/press-a/site/google0123456789abcdef.html": "google-site-verification: google0123456789abcdef.html",
 };
 
-function door({ files = FILES, usage = () => {}, shell = "<html>blank app</html>", routeCheck = null } = {}) {
+function door({ files = FILES, usage = () => {}, shell = "<html>blank app</html>", routeCheck = null, missed = null } = {}) {
   const reads = { addresses: 0, files: [], shell: 0 };
   const rootDb = () => ({
     collection: name => ({
@@ -45,7 +45,7 @@ function door({ files = FILES, usage = () => {}, shell = "<html>blank app</html>
     }),
   });
   const fetch = async url => { reads.shell++; expect(url).toBe("https://lmb-test-shop.web.app/spa.html"); return { ok: true, text: async () => shell }; };
-  const answer = frontDoor({ rootDb, bucket, loadShop: async id => SHOPS[id] ?? null, shellUrl: () => "https://lmb-test-shop.web.app/spa.html", fetch, log: { error() {} }, usage, routeCheck });
+  const answer = frontDoor({ rootDb, bucket, loadShop: async id => SHOPS[id] ?? null, shellUrl: () => "https://lmb-test-shop.web.app/spa.html", fetch, log: { error() {} }, usage, routeCheck, missed });
   const ask = async (host, path, method = "GET", { url, headers = {} } = {}) => {
     const out = { headers: {} };
     const res = {
@@ -459,5 +459,16 @@ describe("the runtime lets robots.txt reach the front door", () => {
   it("keeps the shared settings file free of secrets", () => {
     const keys = env.split("\n").filter(line => line.trim() && !line.startsWith("#")).map(line => line.split("=")[0]);
     expect(keys).toEqual(["IGNORED_ROUTES"]);
+  });
+});
+
+describe("addresses that lead nowhere", () => {
+  it("are told to the counter, with where the visitor came from; a page that exists or was sent on isn't", async () => {
+    const told = [];
+    const missed = async (m) => { told.push(m); };
+    const { ask } = door({ missed, routeCheck: async (_shop, path) => (path === "/books/old" ? { state: "missing", to: "/books/new" } : { state: path === "/books/gone" ? "missing" : "ok" }) });
+    expect((await ask("press-a.example", "/books/gone", "GET", { headers: { referer: "https://blog.example/a" } })).status).toBe(404);
+    await ask("press-a.example", "/books/old"); await ask("press-a.example", "/books/here"); await ask("press-a.example", "/books/gone", "HEAD");
+    expect(told).toEqual([{ shop: "press-a", path: "/books/gone", referrer: "https://blog.example/a", host: "press-a.example" }]);
   });
 });

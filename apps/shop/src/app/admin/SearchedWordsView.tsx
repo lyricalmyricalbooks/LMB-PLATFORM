@@ -70,6 +70,7 @@ export function SearchedWords({ tabs, shop, onImprove, onConnect, onFix }: {
   }
 
   const { current, previous } = report.totals;
+  const answers = report.inAnswers?.totals;
   const words = wordsTyped(report.queries);
   const rare = rarelyOpened(report.pages, shop);
   const bar = (
@@ -111,6 +112,11 @@ export function SearchedWords({ tabs, shop, onImprove, onConnect, onFix }: {
           <span className="rp-tile-value">{placeText(current.position) || "—"}</span>
           <span className="rp-tile-sub">in the results</span>
         </div>
+        {!!answers?.impressions && <div className="rp-tile" data-testid="searched-answers">
+          <span className="rp-tile-label">In Google&rsquo;s AI answers</span>
+          <span className="rp-tile-value">{fmt(answers.impressions)}</span>
+          <span className="rp-tile-sub">{answers.clicks ? `seen, opened ${fmt(answers.clicks)}` : "seen, not opened yet"}</span>
+        </div>}
       </div>
       <div className="rp-searched-two">
         <section className="rp-tablecard rp-searched-words" aria-labelledby="searched-words">

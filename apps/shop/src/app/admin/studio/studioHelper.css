@@ -8,8 +8,8 @@
 .studio-ask-helper[aria-pressed=true] .hp-logo-smile { stroke: var(--rp-on-tile); }
 
 /* The page gets the room the settings column had. */
-.studio-editor[data-helper] :is(#studio-left, .studio-resize-handle) { display: none !important; }
-.studio-editor[data-helper] .studio-panels { flex: 1 1 0 !important; width: auto !important; min-width: 0; }
+.studio-editor[data-helper] #studio-left { display: none !important; }
+.studio-editor[data-helper] .studio-panels { flex: 1 1 0; min-width: 0; }
 .sh-panel { flex: 0 0 400px; display: flex; flex-direction: column; min-height: 0; background: var(--rp-surface); color: var(--rp-text); border-left: 1px solid var(--rp-border); }
 .sh-panel > header { display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px 18px; border-bottom: 1px solid var(--rp-border); }
 .sh-panel > header div { display: grid; flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; }

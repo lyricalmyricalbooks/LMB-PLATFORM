@@ -2,6 +2,7 @@
 // starting values and the list of things for the owner to check. Nothing is saved here.
 import { PRODUCT_TYPES_FOR_AI, typeById, typeStart } from "./productKindsForAi";
 import { withFact } from "../typeFacts";
+import { withAiWords } from "../../../shared/aiWords";
 
 export const MAX_PHOTOS = 4;
 
@@ -14,6 +15,7 @@ export function photoStart(read: PhotoRead, urls: string[]): { prefill: Record<s
   const type = typeById(read.typeId);
   let form: Record<string, any> = {
     ...(type ? typeStart(type) : {}), title: read.title, description: read.description, metaTitle: read.metaTitle || "", metaDescription: read.metaDescription || "",
+    aiWords: withAiWords(null, read),
     photos: urls.map((url, i) => ({ id: `ph${i}`, url, altText: read.alts?.[i] || "" })),
   };
   const check: PhotoReview["check"] = [];

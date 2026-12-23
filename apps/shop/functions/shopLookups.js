@@ -24,7 +24,7 @@ const LOOK_RULES = `Looking things up: when a question needs figures that aren't
 - "margins": what each product costs, sells for and earns, least earned first. productId for one.
 - "stock_history": how a product's stock was changed by hand between from and to, and why. productId is needed.
 - "reviews": how many reviews each product has, their average, and how many wait for approval.
-- "results": what each sale, new price and discount code made here did: what sold since, against the same number of days before. For "did it work?". No dates needed.
+- "results": what each sale, new price and discount code made here did: what sold since, against the same number of days before; and what new words on Google brought. For "did it work?". No dates needed.
 - "past_bookings": visits between from and to, money kept, no-shows and cancellations, by service and by team member.
 - "orders": one order or the ones still to send, never who ordered. find is an order's number ("LM-1042", or its last digits), "waiting" (paid and not sent yet, longest first, with everything to pack added up), "refunded" or "latest". from and to are only needed with "refunded" and "latest".
 Don't look up what is already given (products, prices, stock, the last 7, 30 and 90 days, coming bookings). Never add, subtract or compare figures yourself: ask for the look-up that does it. A month still under way is only counted up to today, so say so when you compare it.`;
@@ -254,8 +254,9 @@ function createShopLookups({ db, now = () => new Date() }) {
     },
 
     async results() {
-      const changes = await require("./shopResults").createShopResults({ db, now }).all();
-      return { label: "what your sales, prices and codes did", result: { changes, ...(changes.length ? {} : { note: "No sale, price or code was changed here in the last few months, or it is too soon to say." }) } };
+      const [made, words] = await Promise.all([require("./shopResults").createShopResults({ db, now }).all(), require("./searchLook").createSearchLook({ db, now }).all()]);
+      const changes = [...made, ...words];
+      return { label: "what your sales, prices, codes and Google words did", result: { changes, ...(changes.length ? {} : { note: "No sale, price, code or Google words were changed here in the last few months, or it is too soon to say." }) } };
     },
 
     async past_bookings({ from, to }) {

@@ -105,7 +105,7 @@ export function StudioElementInspector(p: Props) {
   return <aside ref={ref as any} className="studio-inspector studio-element-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined}
     aria-label={`${p.element.label} settings`} tabIndex={-1} data-studio-element-inspector>
     <div className="studio-inspector-top">
-      {p.onBack && (!overlay || p.inside) && <BackPill label={p.backLabel || "The page"} onClick={p.onBack} />}
+      {p.onBack && p.inside && <BackPill label={p.backLabel || "The page"} onClick={p.onBack} />}
       {overlay && <IconButton label="Close settings" onClick={p.onClose}><X size={17} /></IconButton>}
     </div>
     <header className="studio-inspector-head">

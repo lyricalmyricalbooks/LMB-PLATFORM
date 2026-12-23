@@ -3,8 +3,8 @@
 import type { StudioBlock } from "./studioModel";
 
 /** Which group of settings is open: "content" = only the common ones; the rest are the groups under More choices. */
-export type InspectorTab = "content" | "details" | "style" | "layout" | "phones" | "visibility" | "order" | "reuse";
-const TABS: InspectorTab[] = ["content", "details", "style", "layout", "phones", "visibility", "order", "reuse"];
+export type InspectorTab = "content" | "words" | "details" | "style" | "layout" | "phones" | "visibility" | "order" | "reuse";
+const TABS: InspectorTab[] = ["content", "words", "details", "style", "layout", "phones", "visibility", "order", "reuse"];
 
 /** The settings owners change most, shown as soon as a section is picked. Everything else is under More choices. */
 const COMMON_KEYS = new Set([
@@ -15,6 +15,8 @@ const COMMON_KEYS = new Set([
   "source", "productSource", "manualSlugs", "productCategory", "productSlug", "productLimit", "columns", "columnsDesktop",
   "appId", "address", "countTo", "targetDate", "formName", "layout",
 ]);
+/** What a part is about. The page can't be clicked for these, so they never wait under More choices. */
+export const WHICH_KEYS = new Set(["source", "productSource", "manualSlugs", "productCategory", "productSlug", "appId", "address", "countTo", "targetDate", "formName", "html", "videoUrl"]);
 /** At or under this many settings, a section shows them all: hiding two of five would only add a click. */
 const SHOW_ALL_UP_TO = 5;
 

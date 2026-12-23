@@ -5,7 +5,7 @@
 const { productOptions, variantsForOptions, adoptEditions, optionProblems } = require("../shared/productOptions");
 const { zonedTime } = require("../shared/bookingTimes");
 const { shopTimeZone } = require("../shared/shopTimeZone");
-const { refuse, text, same, variantsOf, given, listed, plural, money, count, day, yes, several, idFrom, dayWords, lineFor, lineAt } = require("./common");
+const { refuse, text, isId, same, getAt, variantsOf, given, listed, plural, money, count, day, yes, several, idFrom, dayWords, lineFor, lineAt } = require("./common");
 
 const WEBSITE = "settings/website";
 const lower = (value) => String(value ?? "").trim().toLowerCase();
@@ -185,16 +185,47 @@ function addEditions(book, id, own, values, request) {
 }
 
 /** Descriptions the AI wrote after looking at each photo (helper/photos.ts asks for them): [{ productId, photoId, alt }]. */
+/** Where a website part keeps a photo's description: the photo's own box, or the part's only one (studio/canvasPhoto.ts). */
+const wordsBox = (photo, box) => [`${photo}Alt`, `${photo}AltText`, "alt", "imageAlt", "imageAltText"].includes(box);
+/** A photo on the website, in the published design and in Studio's own draft where it shows the same photo. */
+async function sitePhoto(ctx, item, alt, extra) {
+  const at = Array.isArray(item.at) ? item.at.map((k) => String(k)) : [], photo = text(item.photo, 60), box = text(item.box, 60);
+  const lines = [];
+  for (const [path, root] of [[WEBSITE, "design"], ["themes/workspace", "draft"]]) {
+    const { data } = await ctx.read(path);
+    const part = at.length && at.length < 24 && wordsBox(photo, box) ? getAt(data, [root, ...at]) : null;
+    if (!part || typeof part !== "object" || part[photo] !== item.url) continue;
+    const line = lineAt(path, data, [root, ...at, box], alt, { on: text(item.on, 120) || "Website", label: text(item.label, 80) || "Photo", ...extra });
+    if (!lines.length) lines.push(line); else if (same(line.from ?? "", lines[0].from ?? "")) lines.push({ ...line, twin: true });
+  }
+  if (!lines.length) refuse("One of those photos isn't on your website any more. Ask me again.");
+  return lines;
+}
+/** A photo inside a page's or post's words. */
+async function pagePhoto(ctx, item, alt, extra) {
+  const id = text(item.pageId, 128), { exists, data } = isId(id) ? await ctx.read(`pages/${id}`) : {};
+  const at = ["body", `img:${item.url}`];
+  if (!exists || getAt(data, at) === false || typeof data.body !== "string") refuse("One of those photos isn't on its page any more. Ask me again.");
+  return [lineAt(`pages/${id}`, data, at, alt, { on: text(data.title, 200) || "A page", label: "Photo", ...extra })];
+}
+
 async function photoWords(ctx, request) {
   const items = (Array.isArray(request.items) ? request.items : []).slice(0, 40);
   if (!items.length) refuse("There's no photo to describe.");
   const lines = [];
-  for (const item of items) {
+  for (const [i, item] of items.entries()) {
+    const url = text(item?.url, 2000), alt = text(item?.alt, 250);
+    // Each has a key and its picture, so the owner sees the photo, ticks it and may put their own words (shopActions `picks`).
+    const extra = { key: `photo:${i}`, max: 250, ...(/^https:\/\//.test(url) ? { photo: url } : {}) };
+    if (item?.at || item?.pageId) {
+      lines.push(...(alt ? await (item.at ? sitePhoto : pagePhoto)(ctx, item, alt, extra) : []).filter((l) => !same(l.from ?? "", l.to)));
+      continue;
+    }
     const book = await ctx.product(text(item?.productId, 128));
     const photos = Array.isArray(book.photos) ? book.photos : [];
     const index = photos.findIndex((p) => p?.id && p.id === item.photoId);
     if (index < 0) refuse(`That photo isn't on ${text(book.title, 200)} any more.`);
-    const line = lineAt(`books/${item.productId}`, book, ["photos", `#${item.photoId}`, "altText"], text(item.alt, 250), { on: text(book.title, 200), label: index === 0 ? "Main photo" : `Photo ${index + 1}` });
+    const line = lineAt(`books/${item.productId}`, book, ["photos", `#${item.photoId}`, "altText"], text(item.alt, 250), { on: text(book.title, 200), label: index === 0 ? "Main photo" : `Photo ${index + 1}`, ...extra, photo: text(photos[index].url, 2000) });
     if (line.to && !same(line.from, line.to)) lines.push(line);
   }
   return { lines };
@@ -244,11 +275,11 @@ module.exports = {
     "product.launch": { kind: "sale", together: true, ai: "products (ids), date (or none), time? (24-hour, like 09:00): show as coming soon, on sale from that moment", plan: launch, summary: (p) => p.words },
     "product.copy": { kind: "draft", ai: "product (id), name?, price?: a hidden copy of a product to finish", plan: copy, summary: (p) => `Copy ${p.title}` },
     "product.add_choices": { kind: "draft", together: true, ai: "product (id), option (like Size or Color), values (the new ones), price?, stock?: add sizes, colours or editions to a product", plan: addChoices, summary: (p) => `Add ${listed(p.values)} to ${p.title}` },
-    "photo.describe": { kind: "words", plan: photoWords, summary: (p) => `Describe ${plural(p.lines.length, "photo")}` },
+    "photo.describe": { kind: "words", pick: true, plan: photoWords, summary: (p) => `Describe ${plural(p.lines.filter((l) => !l.twin).length, "photo")}` },
   },
   opens: {
     "product.publish": { kind: "publish", ai: "product (id): open a product that isn't in the shop yet, ready to publish; the owner presses Publish", plan: publishOpen },
-    "photos.describe": { ai: "products? (ids; leave out for the whole shop): look at product photos and write the descriptions they are missing", plan: photosOpen },
+    "photos.describe": { ai: "products? (ids; leave out for the whole shop): look at photos (products, the website, pages and posts) and write the descriptions they are missing", plan: photosOpen },
   },
   facts, productFacts,
   makes: {

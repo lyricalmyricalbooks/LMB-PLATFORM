@@ -79,4 +79,11 @@ describe("what a card finishes on products, gift cards, customers and marketing"
     await FINISHERS.addRedirect.run({ from: "/Old", to: "/new" });
     expect(calls.at(-1)).toEqual(["saveRedirects", [{ from: "/a", to: "/b" }, { from: "/old", to: "/new" }]]);
   });
+  it("adds several at once, and stops at the first that can't be", async () => {
+    const items = [{ from: "/Old", to: "/new" }, { from: "/older", to: "/newer" }];
+    expect((await check("addRedirects", { items })).yes).toBe("Send all 2");
+    expect((await check("addRedirects", { items: [...items, { from: "/a", to: "/c" }] })).stop).toMatch(/^\/a: .*already/);
+    await FINISHERS.addRedirects.run({ items });
+    expect(calls.at(-1)).toEqual(["saveRedirects", [{ from: "/a", to: "/b" }, { from: "/old", to: "/new" }, { from: "/older", to: "/newer" }]]);
+  });
 });
