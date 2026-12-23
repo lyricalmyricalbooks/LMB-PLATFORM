@@ -46,6 +46,8 @@ type Props = {
   onReview: () => void;
   onCorrect: () => void;
   onPack: () => void;
+  /** The order page's bottom bar shows "Mark as packed", so the packing step doesn't repeat it. */
+  packInBar?: boolean;
   /** Opens a label purchase elsewhere. Unused when `labelStep` is given. */
   onLabel?: () => void;
   /** Ship station: the parcel, rates and Buy label, drawn inside step 3 instead of the Buy label button. */
@@ -80,6 +82,7 @@ export function FulfillmentWorkbench({
   onReview,
   onCorrect,
   onPack,
+  packInBar,
   onLabel,
   onDispatch,
   onShipPart,
@@ -453,16 +456,19 @@ export function FulfillmentWorkbench({
         )}
         {packingActive && (
           <div className="fw-actions">
-            <PrimaryButton
-              disabled={busy || (packLines.length > 1 && ticked !== packLines.length)}
-              onClick={onPack}
-            >
-              Confirm packed
-            </PrimaryButton>
+            {/* The page's bar at the bottom has "Mark as packed" already; orders without that bar (pickup, a test) keep it here. */}
+            {!packInBar && (
+              <PrimaryButton
+                disabled={busy || (packLines.length > 1 && ticked !== packLines.length)}
+                onClick={onPack}
+              >
+                Mark as packed
+              </PrimaryButton>
+            )}
             <span className="rp-hint">
               {packLines.length > 1
                 ? `${ticked} of ${packLines.length} lines checked`
-                : "One line — confirm once it's in the box"}
+                : "Mark it packed once it's in the box"}
             </span>
           </div>
         )}
