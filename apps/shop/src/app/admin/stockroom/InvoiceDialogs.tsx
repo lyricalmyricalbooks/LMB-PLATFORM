@@ -7,10 +7,12 @@ import { US_SHOP } from "../moneySign";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt, fmtD } from "@stockroom/money.js";
 
-import { FilterTiles, MoreMenu } from "../riso/calm";
-import { ActionMenu, DataTable, Dialog, EmptyState, IconButton, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm, type Column } from "../riso/components";
+import { MoreMenu } from "../riso/calm";
+import { Board, BoardTile, FilterTabs, Initials, InitialsStack, ListCard, TileList, TileRow } from "../riso/board";
+import { ActionMenu, Dialog, EmptyState, IconButton, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, TextArea, TextField, useConfirm } from "../riso/components";
 import { FormChoice, FormField, FormPage, FormReadOnly, FormRow, FormSection, FormToggle, StatusBar, SummaryRail, formStatus } from "../riso/FormKit";
 import "./sales.css";
+import "../lists.css";
 import { useShopWords } from "../shopWords";
 import { invoiceReminderState } from "@stockroom/payment-reminders.js";
 import { logReminder, promiseUntil, reminderMail, remindQuestion, remindRefusal } from "./invoiceRemind";
@@ -28,7 +30,7 @@ import { deleteQuoteChange, newQuoteId, quoteProblem, saveQuoteChange } from "./
 import { blankSchedule, deleteRepeatChange, EVERY_CHOICES, everyWord, newRepeatId, repeatFromInvoice, saveRepeatChange, scheduleProblem, type Every, type Schedule } from "./recurringInvoices";
 import { attachCardLinkChange, cardLinkOf, cardLinkRefusal, closeStaleCardLinks, invoiceCardPayApi, recordCardPayments, strayPaymentLine } from "./invoiceCardPay";
 import { RemindersDialog } from "./RemindersDialog";
-import { markInvoicePaid, moneyText } from "./stockists";
+import { addMoney, markInvoicePaid, moneyText, type Owed } from "./stockists";
 import { LetterheadDialog } from "./LetterheadDialog";
 import type { StockroomRecords } from "./stockroomData";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
@@ -465,8 +467,18 @@ export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, 
 
 // ── The list ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const statusBadge = (r: InvoiceRow) => r.overdue ? <StatusBadge tone="danger">Overdue</StatusBadge>
+const statusBadge = (r: InvoiceRow) => r.overdue ? <StatusBadge tone="danger" glyph={false}>Late</StatusBadge>
   : <StatusBadge tone={r.status === "paid" ? "success" : r.status === "sent" ? "info" : "neutral"} glyph={false}>{r.status[0].toUpperCase() + r.status.slice(1)}</StatusBadge>;
+
+const sumOf = (rows: InvoiceRow[]) => { const out: Owed[] = []; rows.forEach((r) => addMoney(out, r.code, r.total)); return out; };
+/** "12 days late" / "Due in 5 days" for a sent invoice; nothing for the rest. */
+function dueWords(r: InvoiceRow): string {
+  if (r.status !== "sent" || !r.dueDate) return "";
+  const days = Math.round((Date.parse(r.dueDate.slice(0, 10)) - Date.parse(todayText())) / 86_400_000);
+  if (!Number.isFinite(days)) return "";
+  const n = Math.abs(days);
+  return days === 0 ? "Due today" : days < 0 ? `${n} ${n === 1 ? "day" : "days"} late` : `Due in ${n} ${n === 1 ? "day" : "days"}`;
+}
 
 type Open = { kind: "settings" } | { kind: "reminders" } | { kind: "letterhead" } | { kind: "edit"; form: InvoiceForm } | { kind: "view"; id: string }
   | { kind: "repeat"; form: InvoiceForm; schedule: Schedule };
@@ -528,18 +540,15 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
     if (!res.ok) { setNotice(res.notice); return; }
     onBookSaved?.(r.ownerBookId, res.state); setNotice(res.notice);
   };
-  const columns: Column<InvoiceRow>[] = [
-    { key: "num", header: "Invoice", lead: true, render: (r) => <button type="button" className="rp-sr-open" onClick={() => openRow(r)} aria-label={`Open ${r.num || "invoice"} for ${r.billedTo}`}>{r.num || "Invoice"}</button> },
-    { key: "who", header: "Customer", render: (r) => r.person ? <>{r.billedTo}<div className="rp-hint">Not a stockist</div></> : r.billedTo },
-    { key: "date", header: "Issued", render: (r) => r.date ? fmtD(r.date) : "—" },
-    { key: "due", header: "Due", render: (r) => r.dueDate ? fmtD(r.dueDate) : "—" },
-    { key: "total", header: "Amount", numeric: true, render: (r) => fmt(r.total, r.code) },
-    { key: "status", header: "Status", render: statusBadge },
-    { key: "action", header: "Action", render: (r) => !writable || r.status === "paid" || r.status === "cancelled" ? <span className="rp-sk-uptodate">—</span>
-      : r.status === "draft"
-        ? <SecondaryButton size="sm" onClick={() => act(r, false)} busy={acting === r.id} disabled={!!acting} aria-label={`Mark ${r.num || "invoice"} sent`}>Mark sent</SecondaryButton>
-        : <SecondaryButton size="sm" onClick={() => act(r, true)} busy={acting === r.id} disabled={!!acting} aria-label={`Mark ${r.num || "invoice"} paid`}>Mark paid</SecondaryButton> },
-  ];
+  const action = (r: InvoiceRow) => !writable || r.status === "paid" || r.status === "cancelled" ? null
+    : r.status === "draft"
+      ? <SecondaryButton size="sm" onClick={() => act(r, false)} busy={acting === r.id} disabled={!!acting} aria-label={`Mark ${r.num || "invoice"} sent`}>Mark sent</SecondaryButton>
+      : <SecondaryButton size="sm" onClick={() => act(r, true)} busy={acting === r.id} disabled={!!acting} aria-label={`Mark ${r.num || "invoice"} paid`}>Mark paid</SecondaryButton>;
+  const late = rows.filter((r) => r.overdue).sort((x, y) => x.dueDate.localeCompare(y.dueDate));
+  const notDue = rows.filter((r) => inFilter(r, "sent")).sort((x, y) => (x.dueDate || "9").localeCompare(y.dueDate || "9"));
+  const drafts = rows.filter((r) => r.status === "draft");
+  const paidLately = rows.filter((r) => r.paidAt != null && r.paidAt >= Date.now() - 30 * 86_400_000);
+  const tileRow = (r: InvoiceRow, note: string) => <TileRow key={r.id} media={<Initials name={r.billedTo} plain />} name={r.billedTo} note={`${fmt(r.total, r.code)}, ${note}`} onOpen={() => openRow(r)} />;
   const canMake = records.books.length > 0;
   // v4: New invoice and editing one are their own page (Back returns to the list).
   if (open?.kind === "edit") return <InvoiceEditor records={records} settings={settings} start={open.form} onClose={() => setOpen(null)} onSaved={saved} />;
@@ -558,21 +567,75 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
       </PageActions>}
       {notice && <Note notice={notice} />}
       {rows.length ? (<>
-        {/* The tiles are the filters: each count once, the money under it. */}
-        <FilterTiles<InvoiceFilter> label="Show invoices" value={filter} onChange={(f) => { setFilter(f); setShown(10); }} tiles={[
-          { id: "overdue", label: "Overdue", count: summary.counts.overdue, note: summary.overdueCount ? `${moneyText(summary.overdue)} to chase` : "None to chase", tone: summary.overdueCount ? "apricot" : undefined },
-          { id: "sent", label: "Sent", count: summary.counts.sent, note: "Waiting to be paid" },
-          { id: "draft", label: "Drafts", count: summary.counts.draft, note: "Not sent yet" },
-          { id: "paid", label: "Paid", count: summary.counts.paid, note: summary.paid30Count ? `${moneyText(summary.paid30)} in the last 30 days` : "None in the last 30 days" },
-          { id: "all", label: "All", count: summary.counts.all, note: summary.outstandingCount ? `${moneyText(summary.outstanding)} owed` : "Nothing owed" },
-        ]} />
-        <section className="rp-card rp-reorder-card" aria-label="Invoices">
+        {/* Full restyle, 23 December 2026: who to chase first, then the money still to come and the money that came. */}
+        <Board label="Invoices at a glance">
+          {late.length ? (
+            <BoardTile title="Late" tone="apricot">
+              <p className="rp-btile-big">{moneyText(summary.overdue)}</p>
+              <TileList label="Late invoices, oldest first">{late.slice(0, 3).map((r) => tileRow(r, dueWords(r).toLowerCase()))}</TileList>
+            </BoardTile>
+          ) : notDue.length ? (
+            <BoardTile title="On its way to you" tone="mint">
+              <p className="rp-btile-big">{moneyText(summary.outstanding)}</p>
+              <TileList label="Due next">{notDue.slice(0, 3).map((r) => tileRow(r, dueWords(r).toLowerCase()))}</TileList>
+            </BoardTile>
+          ) : (
+            <BoardTile title="Owed to you" tone="mint">
+              <p className="rp-btile-big" data-size="words">Everyone has paid</p>
+              <p className="rp-btile-note">When you send an invoice, what it brings in shows here.</p>
+            </BoardTile>
+          )}
+          {late.length ? (
+            <BoardTile title="Not due yet">
+              <p className="rp-btile-big" data-size="name">{moneyText(sumOf(notDue)) || "Nothing"}</p>
+              {notDue[0] && <p className="rp-btile-note">Next: {notDue[0].billedTo}, {dueWords(notDue[0]).toLowerCase()}</p>}
+              {notDue.length > 0 && <InitialsStack names={notDue.map((r) => r.billedTo)} />}
+            </BoardTile>
+          ) : (
+            <BoardTile title="Still to send">
+              <p className="rp-btile-big" data-size="name">{moneyText(sumOf(drafts)) || "Nothing"}</p>
+              <p className="rp-btile-note">{drafts[0] ? `Newest: ${drafts[0].billedTo}` : "Drafts wait here until you send them."}</p>
+            </BoardTile>
+          )}
+          <BoardTile title="Paid in the last 30 days" tone={late.length ? "mint" : undefined}>
+            <p className="rp-btile-big" data-size="name">{moneyText(summary.paid30) || "Nothing yet"}</p>
+            {paidLately[0] && <p className="rp-btile-note">Last from {[...paidLately].sort((x, y) => y.paidAt! - x.paidAt!)[0].billedTo}</p>}
+            {paidLately.length > 0 && <InitialsStack names={[...new Set(paidLately.map((r) => r.billedTo))]} />}
+          </BoardTile>
+        </Board>
+        <ListCard label="Invoices" head={<FilterTabs<InvoiceFilter> label="Show invoices" value={filter} onChange={(f) => { setFilter(f); setShown(10); }} tabs={[
+          { id: "all", label: "All", count: summary.counts.all },
+          ...(late.length || filter === "overdue" ? [{ id: "overdue" as const, label: "Late", count: summary.counts.overdue }] : []),
+          { id: "sent", label: "Sent", count: summary.counts.sent },
+          { id: "draft", label: "Drafts", count: summary.counts.draft },
+          { id: "paid", label: "Paid", count: summary.counts.paid },
+        ]} />}>
           {listed.length ? <>
-            <DataTable caption="Invoices" columns={columns} rows={listed.slice(0, shown)} rowKey={(r) => r.id} stackOnPhone onRowClick={openRow} />
-            {listed.length > shown && <SecondaryButton size="sm" onClick={() => setShown((n) => n + 20)}>Show more ({listed.length - shown} left)</SecondaryButton>}
-          </> : <EmptyState inline icon="🧾" title="Nothing here" description="No invoices with this status." />}
-        </section>
-      </>) : <section className="rp-card rp-reorder-card"><EmptyState sketch="rows" icon="🧾" title="No invoices yet" description={w(canMake ? "Bill a stockist for what they sold, or anyone else for copies they bought." : "Add a title first, then bill stockists and buyers from here.")} /></section>}
+            <table className="rp-listtable">
+              <caption className="rp-sr-only">Invoices</caption>
+              <thead><tr>
+                <th scope="col" colSpan={2}>Billed to</th>
+                <th scope="col" className="rp-wide">Date</th>
+                <th scope="col" className="rp-wide">Status</th>
+                <th scope="col" className="rp-num">Amount</th>
+                {writable && <th scope="col" className="rp-wide"><span className="rp-sr-only">What to do</span></th>}
+              </tr></thead>
+              <tbody>{listed.slice(0, shown).map((r) => (
+                <tr key={r.id} data-open="" onClick={() => openRow(r)}>
+                  <td className="ls-pic"><Initials name={r.billedTo} /></td>
+                  <td><button type="button" className="rp-row-name" onClick={(e) => { e.stopPropagation(); openRow(r); }} aria-label={`Open ${r.num || "invoice"} for ${r.billedTo}`}>{r.billedTo}</button>
+                    <span className="rp-row-sub">{r.num || "Invoice"}{r.person && <span className="rp-wide-only">, not a stockist</span>}</span></td>
+                  <td className="rp-wide">{r.date ? fmtD(r.date) : "—"}</td>
+                  <td className="rp-wide">{statusBadge(r)}{dueWords(r) && <span className="rp-row-sub">{dueWords(r)}</span>}</td>
+                  <td className="rp-num">{fmt(r.total, r.code)}<span className="rp-narrow"><span className="rp-row-sub">{r.status === "sent" ? dueWords(r) || "Sent" : r.status[0].toUpperCase() + r.status.slice(1)}</span></span></td>
+                  {writable && <td className="rp-wide ls-acts" onClick={(e) => e.stopPropagation()}>{action(r)}</td>}
+                </tr>
+              ))}</tbody>
+            </table>
+            {listed.length > shown && <div className="rv-more"><SecondaryButton size="sm" onClick={() => setShown((n) => n + 20)}>Show more ({listed.length - shown} left)</SecondaryButton></div>}
+          </> : <EmptyState inline title="Nothing here" description="No invoices with this status." action={<SecondaryButton onClick={() => setFilter("all")}>Show every invoice</SecondaryButton>} />}
+        </ListCard>
+      </>) : <EmptyState sketch="rows" icon="🧾" title="No invoices yet" description={w(canMake ? "Bill a stockist for what they sold, or anyone else for copies they bought." : "Add a title first, then bill stockists and buyers from here.")} />}
       {confirmNode}
 
       {open?.kind === "settings" && <InvoiceSettingsDialog settings={settings} onClose={() => setOpen(null)} onSaved={(value, n) => { onSettingsSaved?.(value); setNotice(n); setOpen(null); }} />}

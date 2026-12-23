@@ -2505,9 +2505,11 @@ if (new URLSearchParams(location.search).get("busy")) {
   api.getFirstWeek = async () => ({ ...(await week?.()), publishes: "mixed" });
   (shopProfile as any).sells = "mixed";
   for (const name of ["getOrders", "getAllOrders", "getFulfillmentOrders", "getRecentFulfillmentOrders"]) api[name] = async () => busy.BUSY_ORDERS;
-  api.getOrderById = async (id: string) => busy.BUSY_ORDERS.find((o) => o.id === id) || null;
+  api.getOrderById = async (id: string) => busy.BUSY_ORDERS.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
   api.getBooks = async () => busy.BUSY_PRODUCTS;
   api.getAllBooks = async () => busy.BUSY_PRODUCTS;
+  const visits = api.getDailyAnalyticsBetween;
+  api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any) => ({ ...r, bookViews: busy.busyViews(r.visits), searches: { mug: 2, scarf: 1 }, noResults: {} }));
   api.getDiscounts = async () => busy.BUSY_DISCOUNTS;
   api.getGiftCards = async () => busy.BUSY_GIFT_CARDS;
   const cols = api.getCollections;

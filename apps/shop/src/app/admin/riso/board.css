@@ -44,6 +44,8 @@
 
 /* Upright bars. The pointer's words sit above the bar, inside the tile. */
 .rp-bars { display: flex; flex: 1; gap: 6px; min-height: 120px; margin: 0; padding: 26px 0 0; list-style: none; }
+.rp-bars[data-many] { gap: 2px; }
+.rp-bars[data-many] .rp-bars-plot i { border-radius: 2px 2px 0 0; }
 .rp-bars li { position: relative; display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
 .rp-bars-plot { display: flex; flex: 1; align-items: flex-end; justify-content: center; }
 .rp-bars-plot i { position: relative; display: block; width: 100%; max-width: 48px; border-radius: 4px 4px 0 0; background: var(--rp-surface-inset); transition: background-color 0.15s ease; }
@@ -160,6 +162,9 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
 .rp-donut p span[data-part]::before { background: var(--rp-text); }
 .rp-initialstack { display: flex; }
 .rp-btile[data-tone="apricot"] .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-tile-apricot); }
+.rp-btile[data-tone="mint"] .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-tile-mint); }
+.rp-btile:not([data-tone]) .rp-initials[data-tone="plain"] { background: var(--rp-surface-inset); }
+.rp-btile:not([data-tone]) .rp-initialstack .rp-initials { box-shadow: 0 0 0 2px var(--rp-surface); }
 .rp-initialstack .rp-initials + .rp-initials { margin-left: -10px; }
 .rp-rowbar { display: block; width: 100%; height: 10px; }
 .rp-rowbar i { display: block; height: 100%; border-radius: 4px; background: var(--rp-tile-lilac); }

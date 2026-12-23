@@ -1,46 +1,40 @@
-/* Analytics page (11 November 2026): period row, visitor bars, table cards, path to a purchase. Tokens only. */
+/* Analytics page (11 November 2026): period row, small table cards, path to a purchase; the boards are riso/board.css. Tokens only. */
 .rp-an-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
 .rp-an-bar .rp-notes-line { flex: 1 1 280px; min-width: 0; }
 .rp-an-bar .rp-notes-line strong { color: var(--rp-text); }
 .rp-an-link { padding: 0; border: 0; background: none; color: var(--rp-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rp-an-link:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
-.rp-an-h2 { margin: 14px 0 6px; font-size: var(--rp-text-base); font-weight: 600; }
-.rp-an-empty { margin: 4px 0 16px; }
+.rp:not(.studio-editor) .rp-an-h2 { margin: 0; font: 600 15px/1.35 var(--rp-font-body); letter-spacing: -0.01em; color: var(--rp-text); }
+.rp-an-ever { display: grid; gap: 12px; margin-top: 12px; }
+.rp:not(.studio-editor) .rp-an-ever > .rp-an-h2 { font-size: 18px; }
+.rp-an-back .rp-btile-media { flex: 0 1 44%; }
+.rp-an-best { margin-top: 14px; }
+.rp-an-barcol { width: 30%; }
+
+/* Two columns that each fill up, so a short card never leaves a hole beside a tall one. */
+.rp-an-grid { columns: 2; column-gap: 16px; }
+.rp-an-grid > .rp-an-card { break-inside: avoid; margin-bottom: 16px; }
+.rp-an-card { min-width: 0; padding: 22px 24px; border-radius: var(--rp-radius-lg); background: var(--rp-surface); }
+.rp-an-card table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px; line-height: 1.4; }
+.rp-an-card :is(td, th) { padding: 9px 0 9px 16px; text-align: left; vertical-align: top; }
+.rp-an-card :is(td, th):first-child { padding-left: 0; }
+.rp-an-card th { padding-block: 0 4px; font: 500 12.5px/1.2 var(--rp-font-body); color: var(--rp-text-muted); }
+.rp-an-card .rp-an-end { width: 1%; min-width: 64px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-an-card td.rp-an-end { font-weight: 600; }
+.rp-an-card td.rp-an-end:nth-child(3) { font-weight: 400; }
+.rp-an-card .rp-rowbar { height: 8px; margin-top: 6px; }
+.rp-an-name { font-weight: 600; }
 .rp-an-path { overflow-wrap: anywhere; }
-.rp-an-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.rp-an-card table { margin-bottom: 6px; }
+.rp-an-empty { margin: 10px 0 0; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); }
+.rp-an-note { margin: 14px 0 0; }
 
-.rp-an-chart { padding-bottom: 14px; }
-.rp-an-bars { list-style: none; margin: 8px 0 0; padding: 0; display: flex; align-items: flex-end; gap: 3px; height: 180px; border-bottom: 1px solid var(--rp-border); }
-.rp-an-bars[data-count="1"] { justify-content: center; }
-.rp-an-bars li { position: relative; flex: 1 1 0; min-width: 2px; max-width: 48px; height: 100%; display: flex; align-items: flex-end; }
-.rp-an-barfill { display: block; width: 100%; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--rp-tile-mint, var(--rp-primary)); }
-.rp-an-bars li:hover .rp-an-barfill { background: var(--rp-text); }
-.rp-an-dot { display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: var(--rp-text); }
-.rp-an-bars .rp-an-dot { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); }
-.rp-an-axis { display: flex; justify-content: space-between; margin-top: 14px; font: 500 var(--rp-text-xs)/1 var(--rp-font-body); color: var(--rp-text-muted); }
-.rp-an-legend { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; }
+.rp-an-funnel { display: grid; gap: 18px; margin: 20px 0 0; padding: 0; list-style: none; }
+.rp-an-funnel li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 12px; font-size: 15px; line-height: 1.3; }
+.rp-an-step { font-weight: 600; }
+.rp-an-funnel strong { font-size: 20px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rp-an-track { grid-column: 1 / -1; display: block; height: 22px; }
+.rp-an-track i { display: block; height: 100%; border-radius: 6px; background: var(--rp-on-tile); }
+.rp-an-of { grid-column: 1 / -1; font-size: var(--rp-text-sm); opacity: 0.82; }
 
-.rp-an-funnel { list-style: none; margin: 4px 0 14px; padding: 0; display: grid; gap: 12px; }
-.rp-an-funnel li { display: grid; grid-template-columns: 170px minmax(0, 1fr) 5ch; align-items: center; gap: 12px; font-size: var(--rp-text-sm); }
-.rp-an-funnel strong { font-variant-numeric: tabular-nums; text-align: right; }
-.rp-an-track { height: 10px; border-radius: 999px; background: var(--rp-surface-2, var(--rp-border)); overflow: hidden; }
-.rp-an-track > span { display: block; height: 100%; border-radius: inherit; background: var(--rp-text); }
-
-@media (max-width: 1100px) { .rp-an-grid { grid-template-columns: 1fr; } }
-@media (max-width: 767px) {
-  .rp-an .rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .rp-an .rp-tile { padding: 14px; }
-  .rp-an .rp-tile-value { font-size: 26px; }
-  .rp-an .rp-tile-sub { font-size: var(--rp-text-xs); }
-}
-@media (max-width: 560px) {
-  .rp-an-bars { height: 140px; gap: 2px; }
-  .rp-an-funnel li { grid-template-columns: 1fr 5ch; }
-  .rp-an-funnel .rp-an-track { grid-column: 1 / -1; grid-row: 2; }
-}
-.rp-an-note { margin-top: 12px; }
-
-/* Customers and profit: tiles inside a table card need the chart card's padding and title size (22 December 2026 polish). */
-.rp-an-customers { padding-block: 22px; }
-.rp-an-customers .rp-tablecard-title { font: 600 14px/1.3 var(--rp-font-body); }
+@media (max-width: 1100px) { .rp-an-grid { columns: 1; } }
+@media (max-width: 767px) { .rp-an-card { padding: 18px; } }

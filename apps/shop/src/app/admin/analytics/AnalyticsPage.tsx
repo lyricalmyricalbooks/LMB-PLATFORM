@@ -1,22 +1,25 @@
 // Analytics (11 November 2026, Julian): store traffic for a period you pick. Visitors, visits, page views, where people
 // came from, what they looked at, their devices and countries, the path to a purchase and what they searched for.
 // Google Analytics when it is connected and recorded visitors, otherwise the shop's own counter (analyticsModel.ts).
-// Built from the shared .rp-tiles / .rp-tile / .rp-tablecard classes; colours from tokens only (analytics.css).
+// Built from the boards every page opens on (riso/board.tsx); colours from tokens only (analytics.css).
 // v4 (12 November 2026): four pages as pills, Overview · Traffic · Products · Checkout (`#analytics/<slug>`, SUB_TABS).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { forgetReports, googleAnalyticsApi, type Ga4Answer } from "../googleAnalytics";
 import { resolveRange, trafficShift, trafficWindow, type Preset } from "../overview/overviewRange";
-import { ActionMenu, ErrorState, LoadingState, PageActions, PageTabs, SecondaryButton } from "../riso/components";
+import { ActionMenu, EmptyState, ErrorState, LoadingState, PageActions, PageTabs, SecondaryButton } from "../riso/components";
 import { MoreMenu, NotesLine } from "../riso/calm";
-import { analyticsModel, change, type Bar, type Pair, type Row } from "./analyticsModel";
+import { Bars, Board, BoardTile, Donut, ListCard, PartBar, Photo, RowBar, TileList, TileRow, type BoardTone } from "../riso/board";
+import { usePhotoFinder } from "../productPhotos";
+import { analyticsModel, change, type AnalyticsModel, type Bar, type Pair, type Row } from "./analyticsModel";
 import { buildRetentionCohorts, cohortsToCsv, computeLtvMetrics, computeMarginAnalytics, marginsToCsv } from "./analyticsCohorts";
 import { useShopWords } from "../shopWords";
 import { SHOP_CURRENCY } from "../moneySign";
 import { shopMoney } from "../../../shared/shopCurrency";
 import { liveNow, liveSlot } from "../../lib/liveVisitors";
 import { useSubTab } from "../settingsLayout";
+import "../lists.css";
 import "./analytics.css";
 
 const PERIODS: Array<{ id: Preset; label: string }> = [
@@ -103,10 +106,20 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
   const google = model?.source === "google";
   const before = range.before;
   const openGoogle = () => setActiveTab?.("google");
+  // Every order the shop has taken, whatever the period: who comes back and what is left after costs.
+  const ever = useMemo(() => (Array.isArray(orders)
+    ? { cohorts: buildRetentionCohorts(orders), ltv: computeLtvMetrics(orders), margins: computeMarginAnalytics(orders, Object.fromEntries((books || []).map((b: any) => [b.id, b]))) }
+    : null), [orders, books]);
 
   return (
     <div className="rp-stack rp-an" data-testid="analytics-page">
-      <PageActions><MoreMenu actions={[{ label: "Refresh the figures", onSelect: refresh }]} /></PageActions>
+      <PageActions><MoreMenu actions={[
+        { label: "Refresh the figures", onSelect: refresh },
+        ...(ever ? [
+          { label: "Download who came back", onSelect: () => downloadCsv("cohorts.csv", cohortsToCsv(ever.cohorts)) },
+          { label: "Download profit by product", onSelect: () => downloadCsv("margins.csv", marginsToCsv(ever.margins)) },
+        ] : []),
+      ]} /></PageActions>
       <PageTabs label="Analytics pages" current={page} onPick={(id) => setPage(id as AnPage)}
         groups={[{ pages: AN_PAGES.map((p) => ({ id: p.id, label: p.id === "an-products" ? w("Books") : p.label })) }]} />
       {/* Calmer admin plan, part 2: the period is one menu, and every note about where the figures come from is one line. */}
@@ -137,57 +150,45 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
           )}
 
           {on("an-overview") && <>
-          <div className="rp-tiles">
-            <Tile tone="mint" label="Visitors" pair={model.visitors} before={before} />
-            {model.sessions
-              ? <Tile tone="sky" label="Visits" pair={model.sessions} before={before} />
-              : <Tile tone="sky" label={model.views?.what === "products" ? `${w("Book")} pages opened` : "Page views"} pair={model.views} before={before} />}
-            <Tile tone="lilac" label="Bought something" value={pct(model.conversion.cur)} sub={model.conversion.cur === null ? "No visitors yet" : `${fmt(model.orders.cur)} ${model.orders.cur === 1 ? "order" : "orders"} from ${fmt(model.visitors?.cur ?? 0)} visitors`} />
-            {model.sessions && model.views
-              ? <Tile tone="apricot" label="Page views" pair={model.views} before={before} />
-              : <Tile tone="apricot" label="Orders" pair={model.orders} before={before} />}
-          </div>
-
-          <VisitorBars bars={model.bars} grain={model.grain} recorded={!!model.visitors && model.visitors.cur > 0} />
-
-          {Array.isArray(orders) && (() => {
-            const cohorts = buildRetentionCohorts(orders);
-            const ltv = computeLtvMetrics(orders);
-            const booksById = Object.fromEntries((books || []).map((b: any) => [b.id, b]));
-            const margins = computeMarginAnalytics(orders, booksById);
-            const downloadCsv = (filename: string, content: string) => {
-              const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = filename;
-              a.click();
-              URL.revokeObjectURL(url);
-            };
-            return (
-              <div className="rp-tablecard rp-an-customers" data-testid="analytics-cohorts-panel">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <h3 className="rp-tablecard-title">Customers and profit</h3>
-                  <div className="flex gap-2">
-                    <SecondaryButton size="sm" onClick={() => downloadCsv("cohorts.csv", cohortsToCsv(cohorts))}>Download who came back</SecondaryButton>
-                    <SecondaryButton size="sm" onClick={() => downloadCsv("margins.csv", marginsToCsv(margins))}>Download profit by product</SecondaryButton>
-                  </div>
-                </div>
-                <div className="rp-tiles">
-                  <Tile tone="mint" label="Average spend per customer" value={shopMoney(ltv.avgLtv, SHOP_CURRENCY)} sub={`${fmt(ltv.uniqueCustomers)} ${ltv.uniqueCustomers === 1 ? "customer" : "customers"}`} />
-                  <Tile tone="sky" label="Came back" value={`${ltv.repeatRatePct}%`} sub={`${ltv.repeatCustomers} bought again`} />
-                  <Tile tone="lilac" label="Profit margin" value={`${margins.grossMarginPct}%`} sub={`Profit ${shopMoney(margins.grossProfit, SHOP_CURRENCY)}`} />
-                </div>
-              </div>
-            );
-          })()}
+            <Overview model={model} before={before} productPages={`${w("book")} pages opened`} />
+            {ever && ever.ltv.uniqueCustomers > 0 && (
+              <section className="rp-an-ever" data-testid="analytics-cohorts-panel" aria-labelledby="an-ever">
+                <h2 className="rp-an-h2" id="an-ever">Since you opened</h2>
+                <Board label="Customers and profit since you opened">
+                  <BoardTile title="Customers who came back" className="rp-an-back"
+                    media={<Donut share={ever.ltv.repeatRatePct / 100} part={`${fmt(ever.ltv.repeatCustomers)} came back`} rest={`${fmt(ever.ltv.uniqueCustomers - ever.ltv.repeatCustomers)} bought once`} />}>
+                    <p className="rp-btile-big" data-size="words">{backWords(ever.ltv.repeatRatePct)}</p>
+                    <p className="rp-btile-note">A thank-you note or a small code after a first order brings more people back.</p>
+                  </BoardTile>
+                  <BoardTile title="Each customer spends">
+                    <p className="rp-btile-big" data-size="name">{shopMoney(ever.ltv.avgLtv, SHOP_CURRENCY)}</p>
+                    <p className="rp-btile-note">on average, over all their orders</p>
+                  </BoardTile>
+                  {/* No product has a cost: "100% profit" would be untrue, so what was sold shows instead. */}
+                  {ever.margins.totalCogs > 0 ? (
+                    <BoardTile title="Profit" phone>
+                      <p className="rp-btile-big" data-size="name">{shopMoney(ever.margins.grossProfit, SHOP_CURRENCY)}</p>
+                      <p className="rp-btile-note">{Math.round(ever.margins.grossMarginPct)}% of what you sold, after what the {w("books")} cost you</p>
+                      <div className="rp-btile-foot"><PartBar tall parts={[
+                        { key: "kept", value: Math.max(0, ever.margins.grossMarginPct), name: "Profit", look: "ink" },
+                        { key: "cost", value: Math.min(100, 100 - ever.margins.grossMarginPct), name: "Costs", look: "soft" }]} /></div>
+                    </BoardTile>
+                  ) : (
+                    <BoardTile title="Sold" phone>
+                      <p className="rp-btile-big" data-size="name">{shopMoney(ever.margins.grossRevenue, SHOP_CURRENCY)}</p>
+                      <p className="rp-btile-note">{w("Your books have no cost saved, so profit can't be worked out here.")}</p>
+                    </BoardTile>
+                  )}
+                </Board>
+              </section>
+            )}
           </>}
 
           {on("an-traffic") && <div className="rp-an-grid">
             <TableCard title="Where visitors came from" head={google ? ["Channel", "Visits", "Share"] : ["Source", "Visitors", "Bought"]} rows={model.sources}
               empty={google ? "No visits yet" : "Not recorded yet"}
               note={model.ai ? `From AI tools: ${fmt(model.ai.visits)} ${model.ai.visits === 1 ? "visit" : "visits"} · ${fmt(model.ai.orders)} ${model.ai.orders === 1 ? "order" : "orders"}` : undefined} />
-            <TableCard title="Sales from ads and campaigns" head={["Where", "Orders", "Sales"]} rows={model.campaigns} empty="" />
+            <TableCard tone="mint" title="Sales from ads and campaigns" head={["Where", "Orders", "Sales"]} rows={model.campaigns} empty="" />
             {google && <TableCard title="Top pages" head={["Page", "Views"]} rows={model.pages} mono empty="No page views yet" />}
             {model.missing.length > 0 && <TableCard title="Pages people couldn't find" head={["Address", "Times"]} rows={model.missing} mono empty="" />}
             <TableCard title="Devices" head={["Device", "Visitors", "Share"]} rows={model.devices} empty="Not recorded yet" />
@@ -197,70 +198,132 @@ export function AnalyticsPage({ setActiveTab, subTab, onSubTabChange }: { setAct
             {!google && <TableCard title="Top pages and countries" head={[]} rows={null} empty="These come with Google Analytics." action={{ label: "Connect Google", run: openGoogle }} />}
           </div>}
 
-          {on("an-products") && <TableCard title={`Most viewed ${w("books")}`} head={[w("Book"), "Views", "Bought"]} rows={model.products} empty="Not recorded yet" />}
+          {on("an-products") && <Products rows={model.products} />}
 
-          {on("an-checkout") && <FunnelCard steps={model.funnel?.map(s => ({ ...s, label: w(s.label) })) ?? null} />}
+          {on("an-checkout") && <Checkout steps={model.funnel?.map(s => ({ ...s, label: w(s.label) })) ?? null} />}
         </>
       )}
     </div>
   );
 }
 
-function Tile({ tone, label, pair, value, sub, before }: { tone: string; label: string; pair?: Pair | null; value?: string; sub?: string; before?: string }) {
-  const shown = value ?? (pair ? fmt(pair.cur) : "—");
-  const diff = pair ? change(pair) : null;
-  const note = sub ?? (pair ? (diff ? `${diff} vs ${before}` : `None ${before} either`) : "Not recorded yet");
+function downloadCsv(filename: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const against = (pair: Pair, before: string) => { const d = change(pair); return d ? `${d} vs ${before}` : `None ${before} either`; };
+function backWords(pctBack: number) {
+  if (pctBack <= 0) return "Nobody has bought twice yet";
+  if (pctBack >= 45 && pctBack <= 55) return "About half your customers buy again";
+  const oneIn = Math.round(100 / pctBack);
+  return pctBack > 55 ? "Most of your customers buy again" : `About 1 in ${oneIn} customers buys again`;
+}
+
+/** Visitors with their bars, the orders they made, and how many of them bought. */
+function Overview({ model, before, productPages }: { model: AnalyticsModel; before: string; productPages: string }) {
+  const per = model.grain;
+  const seen = !!model.visitors && model.visitors.cur > 0;
+  const bars = (pick: (b: Bar) => number, what: (n: number) => string) => model.bars.map((b, i, all) => ({
+    key: b.key, value: pick(b), tip: `${b.label}: ${what(pick(b))}`, axis: i === 0 || i === all.length - 1 ? b.label : undefined,
+  }));
+  const extra = [
+    model.sessions && `${fmt(model.sessions.cur)} visits`,
+    model.views && `${fmt(model.views.cur)} ${model.views.what === "products" ? productPages : "page views"}`,
+  ].filter(Boolean).join(", ");
   return (
-    <div className="rp-tile" data-tone={tone}>
-      <span className="rp-tile-label">{label}</span>
-      <span className="rp-tile-value">{shown}</span>
-      <span className="rp-tile-sub">{note}</span>
-    </div>
+    <Board label="Your visitors at a glance">
+      <BoardTile title="Visitors" tone="lilac" aside={model.visitors ? against(model.visitors, before) : undefined}>
+        <p className="rp-btile-big">{model.visitors ? fmt(model.visitors.cur) : "—"}</p>
+        {seen && extra && <p className="rp-btile-note">{extra}</p>}
+        {seen ? <Bars tone="ink" ends label={`Visitors per ${per}`} bars={bars((b) => b.visitors, (n) => `${fmt(n)} ${n === 1 ? "visitor" : "visitors"}`)} />
+          : <p className="rp-btile-empty">{model.visitors ? "Nobody has come by in this period yet." : "Not recorded yet"}</p>}
+      </BoardTile>
+      <BoardTile title="Orders" tone="mint" phone>
+        <p className="rp-btile-big">{fmt(model.orders.cur)}</p>
+        <p className="rp-btile-note">{against(model.orders, before)}</p>
+        {model.orders.cur > 0 && <Bars tone="ink" ends label={`Orders per ${per}`} bars={bars((b) => b.orders, (n) => `${fmt(n)} ${n === 1 ? "order" : "orders"}`)} />}
+      </BoardTile>
+      <BoardTile title="Bought something" phone>
+        <p className="rp-btile-big">{pct(model.conversion.cur)}</p>
+        <p className="rp-btile-note">{model.conversion.cur === null ? "No visitors yet" : model.conversion.cur > 0 ? `About 1 visitor in ${fmt(Math.max(1, Math.round(100 / model.conversion.cur)))}` : "Nobody has bought in this period yet"}</p>
+        {model.conversion.prev !== null && <p className="rp-btile-foot rp-btile-note">It was {pct(model.conversion.prev)} {before}</p>}
+      </BoardTile>
+    </Board>
   );
 }
 
-function VisitorBars({ bars, grain, recorded }: { bars: Bar[]; grain: string; recorded: boolean }) {
-  const top = Math.max(1, ...bars.map(b => b.visitors));
-  const per = grain === "day" ? "day" : grain === "week" ? "week" : "month";
+/** What people look at, with its photo, and what they look at without buying. */
+function Products({ rows }: { rows: Row[] | null }) {
+  const w = useShopWords();
+  const photoOf = usePhotoFinder();
+  if (!rows || !rows.length) return <EmptyState sketch="rows" title={rows ? "Nobody has looked yet" : "Not recorded yet"} description={w("Which books people open shows here once your shop has visitors.")} />;
+  const photo = (r: Row) => photoOf({ id: r.key, title: r.label });
+  const [top] = rows;
+  const best = [...rows].filter((r) => r.sold).sort((a, b) => b.sold! / b.value - a.sold! / a.value)[0];
+  const unsold = rows.filter((r) => !r.sold).slice(0, 3);
+  const max = Math.max(...rows.map((r) => r.value));
   return (
-    <section className="rp-tablecard rp-an-chart" aria-labelledby="an-chart">
-      <h2 className="rp-an-h2" id="an-chart">Visitors per {per}</h2>
-      {!recorded ? <p className="rp-hint">Not recorded yet</p> : (
-        <>
-          <ol className="rp-an-bars" data-count={bars.length}>
-            {bars.map(b => (
-              <li key={b.key} title={`${b.label}: ${fmt(b.visitors)} visitors, ${fmt(b.orders)} ${b.orders === 1 ? "order" : "orders"}`}>
-                <span className="rp-an-barfill" style={{ height: `${(b.visitors / top) * 100}%` }} />
-                {b.orders > 0 && <span className="rp-an-dot" aria-hidden="true" />}
-                <span className="rp-sr-only">{b.label}: {fmt(b.visitors)} visitors, {fmt(b.orders)} orders</span>
-              </li>
-            ))}
-          </ol>
-          <div className="rp-an-axis" aria-hidden="true"><span>{bars[0]?.label}</span><span>{bars[bars.length - 1]?.label}</span></div>
-          <p className="rp-hint rp-an-legend"><span className="rp-an-dot" aria-hidden="true" /> a {per} with an order</p>
-        </>
-      )}
-    </section>
+    <>
+      <Board label={w("Books people look at")}>
+        <BoardTile title="Most looked at" tone="lilac" media={photo(top) ? <Photo src={photo(top)} name={top.label} /> : undefined}>
+          <p className="rp-btile-big" data-size="name">{w(top.label)}</p>
+          <p className="rp-btile-line">{fmt(top.value)} {top.value === 1 ? "view" : "views"}</p>
+          <p className="rp-btile-note">{top.sold ? `${fmt(top.sold)} bought in the same days` : "Nobody has bought it in these days"}</p>
+        </BoardTile>
+        <BoardTile title="Looked at, then bought">
+          {best ? <>
+            <Photo src={photo(best)} name={best.label} size={72} className="rp-an-best" />
+            <p className="rp-btile-big" data-size="name">{best.extra ?? "—"}</p>
+            <p className="rp-btile-note">{w(best.label)}, the best of these</p>
+          </> : <p className="rp-btile-empty">Nothing here has sold in this period yet.</p>}
+        </BoardTile>
+        <BoardTile title="Looked at, not bought">
+          {unsold.length ? <TileList label="Looked at, not bought">{unsold.map((r) => <TileRow key={r.key} media={<Photo src={photo(r)} name={r.label} size={40} />} name={w(r.label)} note={`${fmt(r.value)} ${r.value === 1 ? "view" : "views"}`} />)}</TileList>
+            : <p className="rp-btile-empty">Everything people looked at also sold.</p>}
+        </BoardTile>
+      </Board>
+      <ListCard label={`Most viewed ${w("books")}`}>
+        <table className="rp-listtable">
+          <caption className="rp-sr-only">Most viewed {w("books")}</caption>
+          <thead><tr><th scope="col" colSpan={2}>{w("Book")}</th><th scope="col" className="rp-an-barcol rp-wide"><span className="rp-sr-only">Share of the most viewed</span></th><th scope="col" className="rp-num">Views</th><th scope="col" className="rp-num">Bought</th></tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={r.key}>
+              <td className="ls-pic"><Photo src={photo(r)} name={r.label} /></td>
+              <td><span className="rp-row-name">{w(r.label)}</span>{r.extra && <span className="rp-row-sub">{r.extra} of views ended in a sale</span>}</td>
+              <td className="rp-wide"><RowBar value={r.value} max={max} /></td>
+              <td className="rp-num">{fmt(r.value)}</td>
+              <td className="rp-num">{r.sold ? fmt(r.sold) : <span className="ls-quiet">None</span>}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </ListCard>
+    </>
   );
 }
 
-function TableCard({ title, head, rows, empty, mono, action, note }: {
-  title: string; head: string[]; rows: Row[] | null; empty: string; mono?: boolean; action?: { label: string; run: () => void }; note?: string;
+function TableCard({ title, head, rows, empty, mono, action, note, tone = "lilac" }: {
+  title: string; head: string[]; rows: Row[] | null; empty: string; mono?: boolean; action?: { label: string; run: () => void }; note?: string; tone?: BoardTone;
 }) {
+  const max = Math.max(1, ...(rows || []).map((r) => r.value));
   return (
-    <section className="rp-tablecard rp-an-card" aria-label={title}>
+    <section className="rp-an-card" aria-label={title}>
       <h2 className="rp-an-h2">{title}</h2>
       {!rows || rows.length === 0 ? (
-        <p className="rp-hint rp-an-empty">{rows ? "Nobody yet in this period" : empty}{action && <> <button type="button" className="rp-an-link" onClick={action.run}>{action.label}</button></>}</p>
+        <p className="rp-an-empty">{rows ? "None in this period" : empty}{action && <> <button type="button" className="rp-an-link" onClick={action.run}>{action.label}</button></>}</p>
       ) : (
         <table>
-          <thead><tr>{head.map((h, i) => <th key={h} scope="col" className={i > 0 ? "rp-tc-end" : undefined}>{h}</th>)}</tr></thead>
+          <thead><tr>{head.map((h, i) => <th key={h} scope="col" className={i > 0 ? "rp-an-end" : undefined}>{h}</th>)}</tr></thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.key}>
-                <td><span className={mono ? "rp-mono rp-an-path" : undefined}>{r.label}</span>{r.sub && <span className="rp-tc-sub">{r.sub}</span>}</td>
-                <td className="rp-tc-end">{fmt(r.value)}</td>
-                {head.length > 2 && <td className="rp-tc-end">{r.extra ?? "—"}</td>}
+                <td><span className={mono ? "rp-mono rp-an-path" : "rp-an-name"}>{r.label}</span>{r.sub && <span className="rp-row-sub">{r.sub}</span>}<RowBar value={r.value} max={max} tone={tone} /></td>
+                <td className="rp-an-end">{fmt(r.value)}</td>
+                {head.length > 2 && <td className="rp-an-end">{r.extra ?? "—"}</td>}
               </tr>
             ))}
           </tbody>
@@ -271,22 +334,37 @@ function TableCard({ title, head, rows, empty, mono, action, note }: {
   );
 }
 
-function FunnelCard({ steps }: { steps: Array<{ key: string; label: string; count: number; ofPrevious: number | null }> | null }) {
-  const top = steps ? Math.max(1, steps[0]?.count || 0) : 1;
+const STOP_WORDS: Record<string, string> = { add_to_cart: "Before adding to the bag", checkout_start: "Before starting checkout", purchase: "Before paying" };
+/** The path to a purchase as four steps getting shorter, and the step that loses the most people. */
+function Checkout({ steps }: { steps: Array<{ key: string; label: string; count: number; ofPrevious: number | null }> | null }) {
+  if (!steps || steps.every(s => s.count === 0)) return <EmptyState sketch="rows" title={steps ? "Nobody yet in this period" : "Not recorded yet"} description="How far people get on the way to paying shows here once your shop has visitors." />;
+  const top = Math.max(1, ...steps.map((s) => s.count));
+  const drops = steps.map((s, i) => ({ from: steps[i - 1], to: s, lost: i ? steps[i - 1].count - s.count : 0 })).filter((d) => d.from && d.lost > 0).sort((a, b) => b.lost / b.from.count - a.lost / a.from.count);
+  const worst = drops[0];
+  const last = steps[steps.length - 1];
   return (
-    <section className="rp-tablecard rp-an-card" aria-label="Path to a purchase">
-      <h2 className="rp-an-h2">Path to a purchase</h2>
-      {!steps || steps.every(s => s.count === 0) ? <p className="rp-hint rp-an-empty">{steps ? "Nobody yet in this period" : "Not recorded yet"}</p> : (
+    <Board label="Path to a purchase">
+      <BoardTile title="Path to a purchase" tone="lilac" className="rp-an-pathtile">
         <ol className="rp-an-funnel">
           {steps.map(s => (
             <li key={s.key}>
-              <span className="rp-an-step">{s.label}{s.ofPrevious !== null && <span className="rp-tc-sub">{pct(s.ofPrevious)} of the step before</span>}</span>
-              <span className="rp-an-track"><span style={{ width: `${(s.count / top) * 100}%` }} /></span>
-              <strong>{fmt(s.count)}</strong>
+              <span className="rp-an-step">{s.label}</span><strong>{fmt(s.count)}</strong>
+              <span className="rp-an-track" aria-hidden="true"><i style={{ width: `${Math.max(1, (s.count / top) * 100)}%` }} /></span>
+              {s.ofPrevious !== null && <span className="rp-an-of">{pct(s.ofPrevious)} of the step before</span>}
             </li>
           ))}
         </ol>
-      )}
-    </section>
+      </BoardTile>
+      <BoardTile title="Where most people stop" phone>
+        {worst ? <>
+          <p className="rp-btile-big" data-size="words">{STOP_WORDS[worst.to.key] || `Before “${worst.to.label.toLowerCase()}”`}</p>
+          <p className="rp-btile-note">{fmt(worst.lost)} of {fmt(worst.from.count)} people went no further.</p>
+        </> : <p className="rp-btile-empty">Nobody has dropped out on the way.</p>}
+      </BoardTile>
+      <BoardTile title="Made it to the end" tone="mint" phone>
+        <p className="rp-btile-big">{pct((last.count / Math.max(1, steps[0].count)) * 100)}</p>
+        <p className="rp-btile-note">of the people who started</p>
+      </BoardTile>
+    </Board>
   );
 }

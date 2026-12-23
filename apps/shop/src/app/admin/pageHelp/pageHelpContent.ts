@@ -57,9 +57,9 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "How your shop is doing: visitors, sales and what people look at, for the dates you pick.",
     parts: [
       { title: "Pages", text: "Overview, Traffic, Books and Checkout each look at one side of your shop.", at: ["$.rp-page-tabs", "Overview"] },
-      { title: "Dates", text: "Pick today, a week, a month or a year. Every figure follows.", at: ["Today", "7 days"] },
-      { title: "Visitors per day", text: "The chart shows how many people came each day.", at: ["Visitors per day"] },
-      { title: "Refresh", text: "Fetch the latest figures without leaving the page.", at: ["Refresh"] },
+      { title: "Dates", text: "Pick today, a week, a month or a year. Every figure follows.", at: ["$.rp-an-bar"] },
+      { title: "The tiles", text: "Point at a bar to see that day. Since you opened counts every order you have ever had.", at: ["$.rp-board"] },
+      { title: "More", text: "Fetch the latest figures, or download who came back and profit by product.", at: ["More"] },
     ],
   },
   orders: {
@@ -425,10 +425,11 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "stockroom/shipping": {
-    intro: "Postage and labels for parcels that aren't website orders, such as copies for stockists.",
+    intro: "Paid orders that have waited three days or more to be posted, and parcels that cost more to send than the customer paid.",
     parts: [
-      { title: "Parcels", text: "Each parcel, who it's to and whether it's gone.", at: [TABLE] },
-      { title: "Buy label", text: "Print a label for a parcel that's ready.", at: ["Buy label"] },
+      { title: "First to post", text: "The order that has waited longest, with its label one press away.", at: ["$.rp-board"] },
+      { title: "Lost on postage", text: "How much more you paid than your customers did. If it keeps growing, raise that rate in Settings › Shipping.", at: ["Lost on postage"] },
+      { title: "Buy label", text: "Print a label for any parcel on the list.", at: ["$.rp-listcard"] },
     ],
   },
   "stockroom/consignment": {
@@ -444,8 +445,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   "stockroom/invoices": {
     intro: "Invoices for stockists and buyers: make them, send them, chase them and mark them paid.",
     parts: [
-      { title: "Totals", text: "What's owed, what's late and what came in this month.", at: ["Outstanding", "Overdue"] },
-      { title: "Filters", text: "Drafts, sent, overdue or paid.", at: ["All"] },
+      { title: "Totals", text: "Who is late, what isn't due yet and what came in this month.", at: ["$.rp-board"] },
+      { title: "Filters", text: "Late, sent, drafts or paid.", at: ["$.rp-ftabs"] },
       { title: "Create invoice", text: "Make a new invoice from your books and prices.", at: ["Create invoice"] },
       { title: "Reminders", text: "Gentle emails for invoices that are late.", at: ["Reminders"] },
       { title: "Letterhead", text: "Your logo and details on every invoice.", at: ["Letterhead"] },

@@ -12,6 +12,11 @@
 .ls-acts { white-space: nowrap; text-align: right !important; }
 .ls-quiet { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 
+.ls-losses { display: grid; gap: 8px; margin: auto 0 0; padding: 16px 0 0; list-style: none; font-size: 14px; line-height: 1.35; }
+.ls-losses li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ls-losses small { display: block; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+.ls-losses b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
 /* Reviews */
 .rv-stars { display: inline-flex; gap: 2px; color: var(--rp-text); }
 .rv-stars i { display: inline-flex; color: var(--rp-border-strong); }
