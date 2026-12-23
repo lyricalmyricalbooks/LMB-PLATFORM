@@ -61,6 +61,15 @@ export function useWishlist() {
   return { ids, toggle, remove, addMany, has, count: ids.length };
 }
 
+/** Calls back with the saved list a moment after the visit starts and after each change; an empty list only after a change. */
+export function onSavedList(tell: (ids: string[]) => void, wait = 3000): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const later = () => { clearTimeout(timer); timer = setTimeout(() => tell(read()), wait); };
+  if (read().length) later();
+  window.addEventListener(EVENT, later);
+  return () => { clearTimeout(timer); window.removeEventListener(EVENT, later); };
+}
+
 /**
  * How many saved books a shopper can still open: the same rule as the Wishlist page
  * (a book later unpublished, scheduled or deleted drops off). Before the catalog has

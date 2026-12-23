@@ -355,6 +355,8 @@ function shopEmails({
 
         const stillThinking = templateId === "still_thinking"
           ? await require("./stillThinking").sampleValues(db, { notificationSettings, siteLink, sign: shopSign, escapeHtml: escContact, french }) : null;
+        const priceDrop = templateId === "price_drop"
+          ? await require("./priceDrop").sampleValues(db, { notificationSettings, siteLink, sign: shopSign, escapeHtml: escContact, french }) : null;
         const bringsBack = templateId === "first_hello" || templateId === "missed_you";
         const bringBack = bringsBack
           ? await require("./bringBack").sampleValues(db, templateId, { notificationSettings, siteLink, sign: shopSign, escapeHtml: escContact, french }) : null;
@@ -432,7 +434,7 @@ function shopEmails({
           `;
         }
 
-        const compiled = compileEmailTemplate(templateId, notificationSettings, { ...mockVars, ...(french ? { expires_on: "5 novembre 2026" } : {}), ...(stillThinking || {}), ...(bringBack || {}) }, sampleDownloadSection, { language: french ? "fr" : "en", headline: bringsBack });
+        const compiled = compileEmailTemplate(templateId, notificationSettings, { ...mockVars, ...(french ? { expires_on: "5 novembre 2026" } : {}), ...(stillThinking || {}), ...(priceDrop || {}), ...(bringBack || {}) }, sampleDownloadSection, { language: french ? "fr" : "en", headline: bringsBack || !!priceDrop });
 
         await sendEmail({
           to: email,

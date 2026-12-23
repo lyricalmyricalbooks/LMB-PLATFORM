@@ -6,8 +6,28 @@ import { WhatsNew } from './WhatsNew';
 import { APP_UPDATES } from './appUpdates';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
+// The notes arrive on their own a moment after the page (or at once when the window opens).
+const notesIn = () => act(async () => { await import('./appUpdates'); await new Promise((r) => setTimeout(r, 0)); });
+
 let container: HTMLDivElement;
 beforeEach(() => { container = document.createElement('div'); document.body.replaceChildren(container); try { localStorage.clear(); } catch {} });
+
+it('leaves the notes out of the first download, then brings them once the page is up', async () => {
+  vi.useFakeTimers();
+  try {
+    const root = createRoot(container);
+    await act(async () => root.render(<WhatsNew appearance="light" onNavigate={() => {}} onHistoryOpen={() => {}} />));
+    const button = container.querySelector<HTMLButtonElement>('button.rp-news-bell')!;
+    expect(button.getAttribute('aria-label')).toBe("What's new");
+    expect(container.querySelector('.rp-news-dot')).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(1600); });
+    vi.useRealTimers();
+    await notesIn();
+    expect(button.getAttribute('aria-label')).toContain(APP_UPDATES[0].title);
+    expect(container.querySelector('.rp-news-dot')).not.toBeNull();
+    await act(async () => root.unmount());
+  } finally { vi.useRealTimers(); }
+});
 
 it('is a bell that opens every note in a pop-up and clears its new-update dot', async () => {
   const onHistoryOpen = vi.fn();
@@ -28,6 +48,7 @@ it('opens from outside too (the phone More page) and reports closing', async () 
   const onOpenChange = vi.fn();
   const root = createRoot(container);
   await act(async () => root.render(<WhatsNew appearance="light" onNavigate={() => {}} onHistoryOpen={() => {}} open onOpenChange={onOpenChange} />));
+  await notesIn();
   expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(APP_UPDATES[0].summary);
   expect(container.querySelector('.rp-news-dot')).toBeNull();
   await act(async () => root.unmount());

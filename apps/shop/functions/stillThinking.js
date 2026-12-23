@@ -91,15 +91,16 @@ async function noteLook({ db, email, bookId, template, optOutId, now = Date.now(
   return { on: true };
 }
 
-/** The product as the email shows it: its photo, name and price, centred, each opening its page. */
-function productCard({ title, url, photo, price, theme, escapeHtml: esc }) {
+/** The product as the email shows it: its photo, name and price, centred, each opening its page. `was` strikes out an older price. */
+function productCard({ title, url, photo, price, was = "", note = "", theme, escapeHtml: esc }) {
   const p = risoPalette(theme);
   const picture = photo
     ? `<tr><td align="center" style="padding:24px 24px 0;"><a href="${esc(url)}"><img src="${esc(photo)}" alt="${esc(title)}" width="200" style="display:block;width:200px;max-width:100%;height:auto;border:0;border-radius:10px;" /></a></td></tr>`
     : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${p.sunken}" style="margin:8px 0 0;background:${p.sunken};border-radius:20px;border-collapse:separate;">${picture}`
     + `<tr><td align="center" style="padding:18px 24px 24px;"><a href="${esc(url)}" style="color:${p.text};text-decoration:none;font-size:18px;font-weight:600;line-height:1.35;">${esc(title)}</a>`
-    + `${price ? `<br/><span style="color:${p.muted};font-size:15px;">${esc(price)}</span>` : ""}</td></tr></table>`;
+    + `${was ? `<br/><span style="font-size:20px;line-height:1.7;"><s style="color:${p.muted};font-size:15px;">${esc(was)}</s>&nbsp; <strong style="color:${p.text};">${esc(price)}</strong></span>` : price ? `<br/><span style="color:${p.muted};font-size:15px;">${esc(price)}</span>` : ""}`
+    + `${note ? `<br/><span style="color:${p.muted};font-size:13px;">${esc(note)}</span>` : ""}</td></tr></table>`;
 }
 
 /** What fills the email for one product. */
@@ -186,21 +187,27 @@ async function runStillThinking(deps) {
   return { scanned: snap.docs.length, sent };
 }
 
+/** The shopper's address when they have proven it: signed in, or the token from their own newsletter confirmation. Else "". */
+function readerProof({ normEmail, purposeTokenMatches, readAdminSecret, whoIs }) {
+  return async (req) => {
+    const who = await whoIs(req);
+    if (who?.email && who.email_verified === true) return normEmail(who.email);
+    const claimed = normEmail(req.body?.email);
+    const key = (await readAdminSecret("marketing")).unsubscribeKey;
+    return claimed && !claimed.includes("/") && purposeTokenMatches(claimed, String(req.body?.token || ""), key, PURPOSE) ? claimed : "";
+  };
+}
+
 /** The request a product page makes. Only a proven address counts; the answer never says more than on or off. */
-function stillThinkingActions({ db, hitLimit, LIMITS, loadNotificationSettings, normEmail, optOutId, purposeTokenMatches, readAdminSecret, whoIs }) {
+function stillThinkingActions({ db, hitLimit, LIMITS, loadNotificationSettings, optOutId, ...proof }) {
+  const provenReader = readerProof(proof);
   return {
     async noteLook(req, res) {
       if (!(await hitLimit(db, "look", req, LIMITS.look))) return res.status(429).json({ error: "too_many" });
       try {
         const template = (await loadNotificationSettings()).still_thinking;
         if (template?.enabled !== true) return res.status(200).json({ on: false });
-        const who = await whoIs(req);
-        let email = who?.email && who.email_verified === true ? normEmail(who.email) : "";
-        if (!email) {
-          const claimed = normEmail(req.body?.email);
-          const key = (await readAdminSecret("marketing")).unsubscribeKey;
-          if (claimed && !claimed.includes("/") && purposeTokenMatches(claimed, String(req.body?.token || ""), key, PURPOSE)) email = claimed;
-        }
+        const email = await provenReader(req);
         return res.status(200).json(await noteLook({ db, email, bookId: req.body?.bookId, template, optOutId }));
       } catch (err) {
         console.warn("noteLook failed:", err.message);
@@ -211,6 +218,6 @@ function stillThinkingActions({ db, hitLimit, LIMITS, loadNotificationSettings, 
 }
 
 module.exports = {
-  runStillThinking, noteLook, stillThinkingActions, canBuy, priceOf, productCard, emailValues, sampleValues, delayHoursOf, everyDaysOf,
+  runStillThinking, noteLook, stillThinkingActions, readerProof, canBuy, priceOf, productCard, emailValues, sampleValues, delayHoursOf, everyDaysOf,
   STILL_THINKING_TEMPLATE, COLLECTION, PURPOSE, MAX_ATTEMPTS,
 };

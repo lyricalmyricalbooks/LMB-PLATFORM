@@ -127,7 +127,7 @@ export function GoogleHub({ status }: { status: GoogleStatus }) {
 
   return (
     <div className="gg">
-      <section className="gg-hero rp-card" aria-labelledby="gg-title">
+      <section className="gg-hero rp-card" data-tone={status.needsReconnect || summary.needsYou ? "apricot" : status.connected ? "mint" : "sky"} aria-labelledby="gg-title">
         <div className="gg-hero-main">
           <div className="gg-hero-text">
             <BrandLogo id="google" size="lg" className="gg-mark" />

@@ -139,6 +139,12 @@ const DEFAULT_NOTIFICATIONS_FR = Object.freeze({
     buttonText: "Revoir",
     signoff: "L'équipe {{shop_name}}",
   },
+  price_drop: {
+    subject: "Votre coup de cœur coûte {{price_off}} de moins",
+    body: "Vous aviez gardé {{item_title}}. Prix actuel : {{item_price}}.\n\n{{items_table}}",
+    buttonText: "En profiter",
+    signoff: "L'équipe {{shop_name}}",
+  },
   first_hello: {
     subject: "Merci pour votre première commande, {{customer_name}}",
     body: "C'est un plaisir de vous compter parmi nous. Voici ce que vous avez choisi, si vous voulez y jeter un autre coup d'œil.\n\n{{items_table}}",

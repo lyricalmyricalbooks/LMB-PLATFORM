@@ -3,7 +3,8 @@
 // functions/index.js.
 import { useRef, useState } from "react";
 import { emailHeadline, placeItemsTable, risoButton, risoLayout } from "./emailTheme";
-import { orderPreviewVars, previewItemsTable, previewProductCard, previewProductRow, type PreviewProduct } from "./emailPreviewData";
+import { orderPreviewVars, previewItemsTable, previewProductCard, previewProductRow, sampleDrop, type PreviewProduct } from "./emailPreviewData";
+import type { PriceDropRules } from "./PriceDropSettings";
 import type { StillThinkingTimes } from "./StillThinkingSettings";
 import { fillSample, PLACEHOLDERS, withRequiredPlaceholders, type EmailLanguage, type TemplateFields } from "./emailTemplateChecks";
 import { FRENCH_DEFAULTS } from "./emailFrenchDefaults";
@@ -44,6 +45,8 @@ export type NotificationSettings = {
   review_request: TemplateFields & { delayDays?: number };
   /** Off unless switched on; one email about the last product a subscriber looked at (functions/stillThinking.js). */
   still_thinking: TemplateFields & StillThinkingTimes;
+  /** Off unless switched on; the owner lowers a price and tells the people who saved it (functions/priceDrop.js). */
+  price_drop: TemplateFields & PriceDropRules;
   /** Marketing › Bring people back (functions/bringBack.js), both off unless switched on. */
   first_hello: TemplateFields & { delayDays?: number };
   missed_you: TemplateFields & { afterDays?: number };
@@ -205,6 +208,16 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
     delayHours: 24,
     everyDays: 7
   },
+  // Mirrors functions/priceDrop.js PRICE_DROP_TEMPLATE.
+  price_drop: {
+    subject: "The one you saved is {{price_off}} less",
+    body: "You saved {{item_title}}. It's now {{item_price}}.\n\n{{items_table}}",
+    buttonText: "Get it now",
+    signoff: "The {{shop_name}} team",
+    enabled: false,
+    dropPercent: 10,
+    everyDays: 30
+  },
   // These two mirror functions/bringBack.js.
   first_hello: {
     subject: "Thank you for your first order, {{customer_name}}",
@@ -228,13 +241,13 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
 export const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
 export const WORD_FIELDS = ["subject", "body", "buttonText", "signoff"] as const;
 /** Emails with no order behind them: they follow the shop's own language, not the shopper's (functions/emailFrench.js). */
-export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "still_thinking", "first_hello", "missed_you"]);
+export const NO_ORDER_EMAILS = new Set<string>(["customer_welcome", "contact_reply", "abandoned_cart", "still_thinking", "price_drop", "first_hello", "missed_you"]);
 /** Emails that stay off until the owner switches them on (the server checks `enabled === true`). */
-export const OFF_UNTIL_ON = new Set<string>(["review_request", "still_thinking", "first_hello", "missed_you"]);
+export const OFF_UNTIL_ON = new Set<string>(["review_request", "still_thinking", "price_drop", "first_hello", "missed_you"]);
 /** Emails that open with their subject as a headline and greet by first name. */
-export const HEADLINE_EMAILS = new Set<string>(["first_hello", "missed_you"]);
+export const HEADLINE_EMAILS = new Set<string>(["price_drop", "first_hello", "missed_you"]);
 /** Emails that bring people back: they wait until the shop has a postal address to show. */
-export const NEEDS_ADDRESS: TemplateKey[] = ["still_thinking", "first_hello", "missed_you"];
+export const NEEDS_ADDRESS: TemplateKey[] = ["still_thinking", "price_drop", "first_hello", "missed_you"];
 /** Emails about products rather than an order, so the preview shows the shop's own. */
 export const PRODUCT_EMAILS = new Set<string>(NEEDS_ADDRESS);
 /** The greeting name in a sample. */
@@ -259,10 +272,11 @@ export const SAMPLE_PRODUCT: PreviewProduct = { title: "Visions of Toronto", pri
 /** The products in an email that brings people back: the newest three side by side, or the one they looked at or bought. */
 function productsTable(templateId: TemplateKey, products: PreviewProduct[], theme?: string) {
   if (templateId === "missed_you") return previewProductRow(products.slice(0, 3), theme);
+  if (templateId === "price_drop") return previewProductCard({ was: sampleDrop(products[0]).was, ...products[0] }, theme);
   return previewProductCard(templateId === "first_hello" ? { ...products[0], price: "" } : products[0], theme);
 }
 
-export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null, shopName = DEFAULT_SHOP_NAME, defaults = DEFAULT_SETTINGS, language: EmailLanguage = "en", products: PreviewProduct[] = [SAMPLE_PRODUCT]) {
+export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null, shopName = DEFAULT_SHOP_NAME, defaults = DEFAULT_SETTINGS, language: EmailLanguage = "en", products: PreviewProduct[] = [SAMPLE_PRODUCT], more: Record<string, string> = {}) {
   const brand: Partial<NotificationSettings["brand"]> = data.brand || {};
   const product = products[0] || SAMPLE_PRODUCT;
   const brandColor = brand.brandColor || "#a9e8c6";
@@ -272,7 +286,7 @@ export function compilePreviewHtml(templateId: TemplateKey, data: NotificationSe
   // unknown placeholders read as blank.
   const fallback = french ? FRENCH_DEFAULTS[templateId] : defaults[templateId];
   const body = withRequiredPlaceholders(templateId, template.body || fallback.body, french ? "fr" : "en");
-  const values = { shop_name: shopName, item_title: product.title, item_price: product.price, ...sampleName(templateId), ...orderPreviewVars(order), ...(french ? FRENCH_SAMPLES : {}) };
+  const values = { shop_name: shopName, item_title: product.title, item_price: product.price, price_off: sampleDrop(product).off, ...sampleName(templateId), ...orderPreviewVars(order), ...(french ? FRENCH_SAMPLES : {}), ...more };
   const buttonText = fillSample(templateId, template.buttonText || "", values);
   const signoff = fillSample(templateId, template.signoff || fallback.signoff, values);
   // {{items_table}} survives filling so it lands where the owner put it, as the server does.

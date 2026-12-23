@@ -101,3 +101,11 @@
 :root[data-admin-look="bento"] .rp:not(.studio-editor) .gg .gg-hero { padding: clamp(18px, 3vw, 32px); }
 :root[data-admin-look="bento"] .rp:not(.studio-editor) .gg .gg-card { padding: 20px; }
 :root[data-admin-look="bento"] .rp:not(.studio-editor) .gg .gg-trust { padding: 20px 22px; }
+
+/* The page's lead tile takes the shared board's colours (23 December 2026): mint working, apricot needs you, sky to connect. */
+.rp:not(.studio-editor) .gg .gg-hero[data-tone] { border: 0; color: var(--rp-on-tile); }
+.rp:not(.studio-editor) .gg .gg-hero[data-tone="mint"] { background: var(--rp-tile-mint); }
+.rp:not(.studio-editor) .gg .gg-hero[data-tone="apricot"] { background: var(--rp-tile-apricot); }
+.rp:not(.studio-editor) .gg .gg-hero[data-tone="sky"] { background: var(--rp-tile-sky); }
+.gg-hero[data-tone] :is(.gg-title, .gg-lead, .gg-account, .gg-account strong) { color: inherit; }
+.gg-hero[data-tone] .gg-meter { background: var(--rp-surface); color: var(--rp-text); }

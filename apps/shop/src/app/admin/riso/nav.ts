@@ -8,6 +8,7 @@ import {
   Sparkles,
   DoorClosed,
   ArrowDownToLine,
+  FileSpreadsheet,
 } from "lucide-react";
 import type { NavEntry } from "./components";
 import { COMBINED_PAGES, REORDER_TAB, SALES_TAB, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES } from "../combined";
@@ -337,6 +338,10 @@ export function navPages(nav: NavEntry[]): { id: string; label: string }[] {
     ? entry.children.map((child) => ({ id: SETTINGS_ITEM_PREFIX + child.id, label: child.label }))
     : [{ id: entry.id, label: entry.label }]);
 }
+
+/** The icon beside a page in the Settings column; undefined for every other page. */
+export const settingsIcon = (id: string) => (id === S("sheets") ? FileSpreadsheet : id.startsWith(SETTINGS_ITEM_PREFIX)
+  ? NAV.find((n) => n.id === "settings")?.children?.find((c) => SETTINGS_ITEM_PREFIX + c.id === id)?.icon : undefined);
 
 /** Pages still in beta: the menu shows a small "Beta" beside them (ways to sell, Julian, 14 November 2026). */
 export const BETA_PAGES: ReadonlySet<string> = new Set(["events", "classes", "giving", "memberships", "rentals"]);

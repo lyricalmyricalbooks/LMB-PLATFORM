@@ -1,3 +1,4 @@
+import { TeamBoard } from "./settingsBoards";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { UserPlus } from "lucide-react";
@@ -176,6 +177,11 @@ export function TeamSettings() {
         {members && !hasAccountant && <MoreMenu actions={[{ label: "Invite your accountant", onSelect: () => openInvite("bookkeeper") }]} />}
         <PrimaryButton icon={<UserPlus size={16} aria-hidden />} onClick={() => openInvite()}>Invite person</PrimaryButton>
       </PageActions>
+      {members && !loadError && (
+        <TeamBoard people={[...(owner ? [owner] : []), ...list.filter(m => m.email !== owner).map(m => m.name || m.email)]} busy={!!busy}
+          waiting={list.filter(m => !m.joinedAt).map(m => ({ email: m.email, name: m.name || m.email, role: roles[m.role].label }))}
+          onResend={(id) => void run(id, () => teamApi.resendInvite(id), `Invite sent to ${id} again.`)} />
+      )}
       <SectionCard title="People" description="Each person signs in with Google, using the email shown." collapsible={false}>
         {loadError
           ? <EmptyState inline title="Team not loaded" description={loadError} action={<PrimaryButton size="sm" onClick={() => void load()}>Try again</PrimaryButton>} />

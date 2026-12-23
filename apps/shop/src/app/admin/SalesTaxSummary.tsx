@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { PrimaryButton, SecondaryButton } from "./riso/components";
+import { Board, BoardTile } from "./riso/board";
+import { TaxBars, topRates } from "./settingsBoards";
 import {
   FREQUENCY_WORDS, RATES_CHECKED, applySalesTaxSetup, salesTaxSetupOf, setupRatesOutOfDate, taxOffices, type SalesTaxSetup,
 } from "../../shared/salesTaxSetup";
@@ -40,35 +42,35 @@ export function SalesTaxSummary({ settings, onOpen, onUpdate }: { settings: any;
     try { await onUpdate(applySalesTaxSetup(settings.taxes, setup)); } finally { setBusy(false); }
   };
 
+  const rates = settings?.taxes?.rates || [];
   if (!setup) {
     return (
-      <SectionCard title="Sales tax" description="Answer a few questions and we fill in the right rates.">
-        <div className="tx-summary-head">
-          {collecting ? <StatusBadge tone="success">Collecting tax</StatusBadge> : <StatusBadge tone="neutral">Not collecting tax</StatusBadge>}
-          <PrimaryButton onClick={onOpen}>Set up sales tax</PrimaryButton>
-        </div>
-      </SectionCard>
+      <Board label="Sales tax at a glance" wide>
+        <BoardTile title="Sales tax" tone={collecting ? "mint" : "apricot"}>
+          <p className="rp-btile-big" data-size="words">{collecting ? "Collecting tax" : "Not collecting tax"}</p>
+          <p className="rp-btile-line">Answer a few questions and we fill in the right rates.</p>
+          <div className="rp-btile-foot"><PrimaryButton onClick={onOpen}>Set up sales tax</PrimaryButton></div>
+        </BoardTile>
+        {topRates(rates).length > 0 && <BoardTile title="Highest rates"><TaxBars rates={rates} /></BoardTile>}
+      </Board>
     );
   }
   const rows = summaryRows(setup);
+  const old = setupRatesOutOfDate(setup);
   return (
-    <SectionCard title="Sales tax" description="Your answers set every rate below.">
-      <div className="tx-summary-head">
-        {setup.registered ? <StatusBadge tone="success">Collecting tax</StatusBadge> : <StatusBadge tone="neutral">Not collecting tax</StatusBadge>}
-        <SecondaryButton onClick={onOpen}>Change answers</SecondaryButton>
-      </div>
-      {rows.length > 0 && (
-        <dl className="tx-review">
-          {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-        </dl>
-      )}
-      {!setup.registered && <p className="tx-why">Your Tax centre tells you when your sales get close to the point where you need to register.</p>}
-      {setupRatesOutOfDate(setup) ? (
-        <div className="tx-update" role="status">
-          <span>Rates changed since you answered. Your own rates stay as they are.</span>
-          <PrimaryButton size="sm" busy={busy} onClick={() => void update()}>Use the new rates</PrimaryButton>
+    <Board label="Sales tax at a glance" wide>
+      <BoardTile title="Sales tax" tone={old ? "apricot" : setup.registered ? "mint" : undefined}>
+        <p className="rp-btile-big" data-size="words">{setup.registered ? "Collecting tax" : "Not collecting tax"}</p>
+        {rows.length > 0 && <dl className="st-dl tx-review-tile">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        {!setup.registered && <p className="rp-btile-line">Your Tax centre tells you when your sales get close to the point where you need to register.</p>}
+        {old && <p className="rp-btile-line" role="status">Rates changed since you answered. Your own rates stay as they are.</p>}
+        <div className="rp-btile-foot">
+          {old && <PrimaryButton busy={busy} onClick={() => void update()}>Use the new rates</PrimaryButton>}
+          <SecondaryButton onClick={onOpen}>Change answers</SecondaryButton>
+          {!old && setup.registered && <span className="rp-btile-note">Rates checked {day(RATES_CHECKED)}.</span>}
         </div>
-      ) : setup.registered && <p className="tx-why">Rates checked {day(RATES_CHECKED)}.</p>}
-    </SectionCard>
+      </BoardTile>
+      {setup.registered && topRates(rates).length > 0 && <BoardTile title="Highest rates"><TaxBars rates={rates} /></BoardTile>}
+    </Board>
   );
 }
