@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import "../../../../styles/index.css";
 import "../../../../styles/adminCompat.css";
 import { adminApi } from "../../api";
+import { auditLog } from "../../auditLog";
 import { StudioEditor } from "../StudioEditor";
 import { TOUR_KEY } from "../StudioTour";
 import { createStudioFixture, installFakeStudioApi } from "./fakeStudioApi";
@@ -15,6 +16,7 @@ import { applyAdminLook } from "../../riso/adminLook";
 import { startersData } from "../../platformStarters";
 import { THEME_LIBRARY } from "../themeLibrary";
 import { applyStarter } from "../starterDesign";
+import { shopActionsApi } from "../../shopHelper";
 import { getSectionMeta } from "../../ThemeEditorExtensions";
 import { STARTER_SITES } from "../../lookGallery";
 import { ShopSellsContext, ShopWordsContext } from "../../shopWords";
@@ -151,6 +153,8 @@ if (new URLSearchParams(location.search).has("apps")) {
 const sellsAnswer = new URLSearchParams(location.search).get("sells");
 if (sellsAnswer) fixture.settings.sells = sellsAnswer;
 installFakeStudioApi(adminApi as any, fixture);
+// The activity log is a real database write: without this a publish here waits for an answer that never comes.
+auditLog.record = async () => {};
 (window as any).__studioFixture = fixture;
 // AI writing (3.0 phase 8): browser checks set `__studioFixture.aiAnswer(body) → { status, data }`; without it the
 // shop behaves as if no AI key was saved. Every request is recorded like a save.
@@ -178,6 +182,28 @@ setFreePhotoTransport(async body => {
   return { status: 200, data: { photos, more: false } };
 });
 
+// `?helper=1`: Ask the Helper, as a shop with the helper on has it. `__studioFixture.siteAnswer(body)` answers a check's own
+// way; without it a few asks are understood ("warmer", "softer", "mugs first", "publish"). Every ask is recorded.
+const helperOn = new URLSearchParams(location.search).has("helper");
+if (helperOn) shopActionsApi.call = async (body: any) => {
+  fixture.calls.push({ method: "shopActions", args: [body] } as any);
+  await new Promise(r => setTimeout(r, 300));
+  if (body.op === "ask") return { say: "You sold 12 products this week." };
+  if (body.op !== "website") return {};
+  const own = (fixture as any).siteAnswer?.(body);
+  if (own) return { site: own };
+  const said = body.words.toLowerCase(), soft = said.includes("soft");
+  if (!/warm|soft|first|publish|live/.test(said)) return { site: { about: "other" } };
+  const part = [...body.facts.matchAll(/^(s\d+): (?:(?!^s\d+:)[\s\S])*?products shown, in order/gm)][0]?.[1];
+  const mugs = [...body.facts.matchAll(/(p\d+) = [^;\n]*mug[^;\n]*/gi)].map((m: any) => m[1]);
+  return { site: {
+    about: "website", page: "", letters: "", publish: /publish|live/.test(said),
+    say: soft ? "Softer now, with the same clay on your buttons." : /warm/.test(said) ? "Here it is. The colours are shared, so your other pages turn warmer too." : /first/.test(said) ? "Here they are, at the front." : "",
+    colours: soft ? { name: "A softer cream and clay", page: "#f9f0e4", words: "#3b2c23", accent: "#9a4a32", band: "#eee0cb" } : /warm/.test(said) ? { name: "Warm cream and clay", page: "#f8e9d6", words: "#38261b", accent: "#a4482c", band: "#ecd6b8" } : null,
+    edits: part && mugs.length && said.includes("mugs") ? [{ do: "products", part, place: "", value: "", items: mugs, words: [] }] : [],
+  } };
+};
+
 // `?sells=clothing` shows Studio as a shop that doesn't sell books sees it (the admin's words, shopWords.tsx).
 const sells = new URLSearchParams(location.search).get("sells");
 const words = wordsFor(sells);
@@ -189,7 +215,7 @@ createRoot(document.getElementById("root")!).render(
   <ShopWordsContext.Provider value={words}>
   <div className={`${night ? "" : "admin-light"} admin-reso`} data-admin-theme={night ? "dark" : "reso"} style={{ background: "transparent" }}>
     <div className="fixed inset-0 z-[200] bg-black">
-      <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} onExit={() => { (window as any).__studioExited = true; }} />
+      <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} helper={helperOn ? { onOpenDraft: () => {}, onOpenTab: (tab) => { (window as any).__studioOpened = tab; } } : undefined} onExit={() => { (window as any).__studioExited = true; }} />
     </div>
   </div>
   </ShopWordsContext.Provider>

@@ -275,18 +275,28 @@ function FundraiserCard({ f, money, busy, latest, onEdit, onEnd, onUpdate }: {
           ]} />
         </div>
       </div>
-      <p className="gvg-fund-raised"><span>{money(f.raisedMinor)}</span> raised of {money(f.goalMinor)}</p>
-      <div className="gvg-bar" role="progressbar" aria-label="Toward the goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={bar}><span style={{ width: `${bar}%` }} /></div>
-      <p className="gvg-meta">{[lines.percent, f.supporters === 1 ? "1 supporter" : `${f.supporters} supporters`, lines.when].join(" · ")}</p>
-      {f.rewards.length > 0 && (
-        <ul className="gvg-fund-rewards" aria-label="Thank-you rewards">
-          {f.rewards.map((r) => (
-            <li key={r.id} data-gone={r.limit > 0 && r.taken >= r.limit ? true : undefined}>
-              <Gift size={14} aria-hidden /><strong>{r.title}</strong><span>{rewardLine(r, money)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="gvg-fund-body">
+        <div className="gvg-fund-goal">
+          <p className="gvg-fund-raised"><span>{money(f.raisedMinor)}</span> raised of {money(f.goalMinor)}</p>
+          <div className="gvg-bar" role="progressbar" aria-label="Toward the goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={bar}><span style={{ width: `${bar}%` }} /></div>
+          <ul className="gvg-fund-facts">
+            {[lines.percent, f.supporters === 1 ? "1 supporter" : `${f.supporters} supporters`, lines.when].filter(Boolean).map((t) => <li key={t}>{t}</li>)}
+          </ul>
+        </div>
+        {f.rewards.length > 0 && (
+          <div className="gvg-fund-thanks">
+            <h3>Thank-you rewards</h3>
+            <ul className="gvg-fund-rewards" aria-label="Thank-you rewards">
+              {f.rewards.map((r) => (
+                <li key={r.id} data-gone={r.limit > 0 && r.taken >= r.limit ? true : undefined}>
+                  <span className="gvg-reward-pic" aria-hidden><Gift /></span><strong>{r.title}</strong><span>{rewardLine(r, money)}</span>
+                  {r.limit > 0 && <i aria-hidden><b style={{ width: `${Math.min(100, (r.taken / r.limit) * 100)}%` }} /></i>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
       {latest && (
         <button type="button" className="gvg-fund-update" onClick={onUpdate}>
           <Megaphone size={14} aria-hidden /><span>Last update: <strong>{latest.subject}</strong></span>

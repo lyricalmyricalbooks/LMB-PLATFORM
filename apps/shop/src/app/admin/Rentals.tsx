@@ -3,7 +3,8 @@
 // in the Colophon bento look (bookings.css tiles + rentals.css, tokens only). Shown only when Rentals is on for the
 // shop (both switches, Dashboard.tsx). Every read and change goes through the server (rentalsApi.ts).
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, ExternalLink, Pencil, Plus, Trash2, Undo2, Check, PackageOpen, CreditCard, Link2, Wrench } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, Coins, CreditCard, ExternalLink, Link2, Package, PackageOpen, Pencil, Plus, ShieldCheck, Trash2, Undo2, Wrench } from "lucide-react";
+import { FormGroup } from "./riso/FormKit";
 import toast from "react-hot-toast";
 import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { Board, BoardTile, Initials, ListCard, TileList, TileRow } from "./riso/board";
@@ -113,10 +114,14 @@ export function Rentals() {
         <ul className="rnt-items" aria-label="Items">
           {data.items.map((item) => (
             <li key={item.id} className="bkg-tile rnt-item" data-hidden={item.status === "draft" || undefined}>
+              <div className="rnt-item-pic" aria-hidden>{item.photo ? <img src={item.photo} alt="" loading="lazy" decoding="async" /> : <PackageOpen />}</div>
               <div className="rnt-item-top">
-                <div className="rnt-item-name">
-                  <h3>{item.name}</h3>
-                  {item.status === "draft" && <StatusBadge tone="neutral" glyph={false}>Hidden</StatusBadge>}
+                <div>
+                  <div className="rnt-item-name">
+                    <h3>{item.name}</h3>
+                    {item.status === "draft" && <StatusBadge tone="neutral" glyph={false}>Hidden</StatusBadge>}
+                  </div>
+                  <p className="rnt-price">{priceLine(item, money)}</p>
                 </div>
                 <div className="rnt-actions">
                   <GhostButton icon={<Pencil size={16} aria-hidden />} onClick={() => setEditing(item)}>Edit</GhostButton>
@@ -127,7 +132,7 @@ export function Rentals() {
                 </div>
               </div>
               <p className="rnt-meta">
-                {priceLine(item, money)} · {unitsLine(item)}
+                {unitsLine(item)}
                 {item.cleanMinutes > 0 ? ` · ${item.cleanMinutes} min to clean` : ""} · open {clockText(item.opens)} to {clockText(item.closes)}
               </p>
               <Timeline item={item} rentals={data.rentals} fromMs={fromMs} toMs={toMs} nowMs={nowMs} zone={data.zone} />
@@ -263,7 +268,7 @@ function Timeline({ item, rentals, fromMs, toMs, nowMs, zone }: { item: RentalIt
       </div>
       {rows.map((row) => (
         <div key={row.unit} className="rnt-tl-row" role="row" data-repair={row.repair || row.gone || undefined}>
-          <span className="rnt-tl-unit" role="rowheader">{row.unit}{row.gone ? " · gone" : row.repair ? " · repair" : ""}</span>
+          <span className="rnt-tl-unit" role="rowheader">{row.unit}</span>
           <div className="rnt-tl-track" role="cell">
             {row.bars.map((b) => (
               <span key={b.rental.id} className="rnt-tl-bar" data-status={b.rental.status} data-late={b.late || undefined} style={{ left: `${b.left}%`, width: `${b.width}%` }}
@@ -377,6 +382,7 @@ function ItemDrawer({ start, onClose, onSaved }: { start: RentalItem | null; onC
     <Drawer open onClose={onClose} title={start ? `Edit ${start.name}` : "New rental item"}
       footer={<><GhostButton onClick={onClose} disabled={busy}>Cancel</GhostButton><PrimaryButton onClick={() => { void save(); }} busy={busy}>Save</PrimaryButton></>}>
       <div className="rnt-form">
+        <FormGroup title="What it is" icon={<Package size={18} />} tone="sky">
         <TextField label="Name" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={100} placeholder="Camera kit" />
         <TextArea label="Description" value={form.description} onChange={(e) => set("description", e.target.value)} rows={3} maxLength={4000} hint="What's included, and anything people should know before they pick it up." />
         <div className="rnt-two">
@@ -386,6 +392,8 @@ function ItemDrawer({ start, onClose, onSaved }: { start: RentalItem | null; onC
           </SelectField>
           <TextField label="How many you have" inputMode="numeric" value={form.units} onChange={(e) => set("units", e.target.value)} hint="Each one can be rented at the same time." />
         </div>
+        </FormGroup>
+        <FormGroup title="What it costs" icon={<Coins size={18} />} tone="mint">
         <div className="rnt-two">
           {hourly
             ? <TextField label={`Price an hour (${MONEY_SIGN})`} inputMode="decimal" value={form.hour} onChange={(e) => set("hour", e.target.value)} />
@@ -394,6 +402,8 @@ function ItemDrawer({ start, onClose, onSaved }: { start: RentalItem | null; onC
             ? <TextField label={`Most for one day (${MONEY_SIGN})`} inputMode="decimal" value={form.day} onChange={(e) => set("day", e.target.value)} hint="Optional. A long rental never costs more than this." />
             : <TextField label={`Price a week (${MONEY_SIGN})`} inputMode="decimal" value={form.week} onChange={(e) => set("week", e.target.value)} hint="Optional. Used when it's cheaper than daily." />}
         </div>
+        </FormGroup>
+        <FormGroup title="When it goes out" icon={<CalendarDays size={18} />} tone="lilac">
         <div className="rnt-two">
           <TextField label={`Shortest, in ${unitWord}`} inputMode="numeric" value={form.minLength} onChange={(e) => set("minLength", e.target.value)} />
           <TextField label={`Longest, in ${unitWord}`} inputMode="numeric" value={form.maxLength} onChange={(e) => set("maxLength", e.target.value)} />
@@ -406,10 +416,13 @@ function ItemDrawer({ start, onClose, onSaved }: { start: RentalItem | null; onC
           <TextField label="Cleaning time, in minutes" inputMode="numeric" value={form.cleanMinutes} onChange={(e) => set("cleanMinutes", e.target.value)} hint="Kept free after each rental to check it over." />
           <TextField label="How far ahead people can rent it, in days" inputMode="numeric" value={form.daysAhead} onChange={(e) => set("daysAhead", e.target.value)} />
         </div>
+        </FormGroup>
+        <FormGroup title="If it comes back late or broken" icon={<ShieldCheck size={18} />} tone="apricot">
         <div className="rnt-two">
           <TextField label={`Deposit (${MONEY_SIGN})`} inputMode="decimal" value={form.deposit} onChange={(e) => set("deposit", e.target.value)} hint="Optional. The card they pay with is kept for up to this much, for lateness or damage. Nothing is charged unless you do it." />
           <TextField label={`Late fee per ${hourly ? "hour" : "day"} (${MONEY_SIGN})`} inputMode="decimal" value={form.lateFee} onChange={(e) => set("lateFee", e.target.value)} hint="Optional. Suggested when it comes back late; needs a deposit." />
         </div>
+        </FormGroup>
         <Toggle label="Add sales tax" checked={form.chargeTax} onChange={(v) => set("chargeTax", v)} />
         <Toggle label="Show on your Rentals page" checked={form.status === "live"} onChange={(v) => set("status", v ? "live" : "draft")} />
         {problem && <p className="rnt-problem" role="alert">{problem}</p>}

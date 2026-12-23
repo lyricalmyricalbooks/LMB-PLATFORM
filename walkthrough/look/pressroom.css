@@ -1998,9 +1998,10 @@ div.rp-listcard-main { cursor: default; }
   :root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-kpi-grid, .rp-ov-figures) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
 /* Top bar trial pill (Colophon handoff): "Free trial · N days left", opens Billing. */
-.admin-reso .rp-trial-pill { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--rp-surface); border: 1px solid var(--rp-hair); color: var(--rp-text); font-size: var(--rp-text-sm); font-weight: 600; white-space: nowrap; text-decoration: none; }
-.admin-reso .rp-trial-pill:hover { text-decoration: underline; }
-@media (max-width: 640px) { .admin-reso .rp-trial-pill { display: none; } }
+.rp .rp-trial-pill { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--rp-surface); border: 1px solid var(--rp-hair); color: var(--rp-text); font-size: var(--rp-text-sm); font-weight: 600; white-space: nowrap; text-decoration: none; }
+.rp .rp-trial-pill:hover { text-decoration: underline; }
+/* On a small laptop it would squeeze the search away; the shop's name in the side menu says "Free trial" there too. */
+@media (max-width: 1320px) { .rp .rp-trial-pill { display: none; } }
 
 /* Store switcher in the rail brand (platform shops): name + chevron, a mono "Free trial" tag, a white menu. */
 .rp-store-switcher { position: relative; flex: 1; width: 100%; min-width: 0; }
@@ -2012,9 +2013,9 @@ div.rp-listcard-main { cursor: default; }
 .rp-store-menu { left: 0; right: 0; min-width: 0; width: auto; border-radius: 18px; }
 .rp-store-menu a.rp-menu-item { text-decoration: none; }
 
-/* Top bar "Open to shoppers · N steps" while the shop is private: a word on a phone, where other top-bar buttons are icons. */
+/* Top bar "Open to shoppers · N steps" while the shop is private: one word where the bar is tight. */
 .rp-open-shop-short { display: none; }
-@media (max-width: 640px) {
+@media (max-width: 1100px) {
   .rp-topbar-actions .rp-open-shop .rp-btn-primary { width: auto; padding: 0 14px; }
   .rp-open-shop-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .rp-open-shop-short { display: inline; }
@@ -2216,7 +2217,7 @@ div.rp-listcard-main { cursor: default; }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-metric:has(> .rp-metric-value[data-tone="warn"]) { background: var(--rp-warning-tint); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-metric:has(> .rp-metric-value[data-tone="danger"]) { background: var(--rp-danger-tint); }
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-metric:has(> .rp-metric-value[data-tone]) :is(.rp-metric-label, .rp-metric-value, .rp-metric-foot) { color: var(--rp-on-tile); }
-:root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card .rp-state:not([data-inline]) { border: 0; padding: 28px 24px; }
+:root[data-admin-look="colophon"] .rp:not(.studio-editor) :is(.rp-card, .rp-listcard) .rp-state:not([data-inline]) { border: 0; padding: 28px 24px; }
 /* A page that is loading or couldn't load is not empty: a plain white card, not the dashed "nothing here yet" box, so
    its Try again shows as the cream pill instead of bare words on the cream page. */
 :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-state:is([data-tone="danger"], [role="status"]):not([data-inline]) { border-color: transparent; border-style: solid; background: var(--rp-surface); }
@@ -2345,10 +2346,10 @@ div.rp-listcard-main { cursor: default; }
   background-image: linear-gradient(45deg, transparent 40%, currentColor 42% 58%, transparent 60%), linear-gradient(-45deg, transparent 40%, currentColor 42% 58%, transparent 60%);
   background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 /* The admin's older form reset squares every select with !important; the role pill keeps its round shape and caret. */
-.admin-reso[data-admin-theme] select.rp-team-pick { border: 1px solid transparent !important; border-radius: 999px !important;
+:is(.rp, .admin-reso) select.rp-team-pick { border: 1px solid transparent !important; border-radius: 999px !important;
   background: var(--rp-canvas) !important; background-image: linear-gradient(45deg, transparent 40%, currentColor 42% 58%, transparent 60%), linear-gradient(-45deg, transparent 40%, currentColor 42% 58%, transparent 60%) !important;
   background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50% !important; background-size: 5px 5px !important; background-repeat: no-repeat !important; }
-.admin-reso[data-admin-theme] select.rp-team-pick:hover { border-color: var(--rp-divider) !important; }
+:is(.rp, .admin-reso) select.rp-team-pick:hover { border-color: var(--rp-divider) !important; }
 .rp-team-pick:hover { border-color: var(--rp-divider); }
 .rp-team-pick:focus-visible { outline: 2px solid var(--rp-focus, var(--rp-primary)); outline-offset: 2px; }
 .rp-team-pick:disabled { opacity: .6; cursor: wait; }

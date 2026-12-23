@@ -1,3 +1,4 @@
+import { Sheet } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import toast from "react-hot-toast";
@@ -195,45 +196,45 @@ export function ExportDownloads({ extra }: { extra?: (run: ExportRun, busy: stri
   const customersElsewhere = async () => customerFileFor(await realOrders());
   return (
     <>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("books-csv", async () => {
+      <div className="xp-files">
+        <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("books-csv", async () => {
           const books = await adminApi.getAllBooks();
           return books.length ? [`catalog-${today()}.csv`, catalogToCsv(books), "text/csv;charset=utf-8"] : null;
         })}>{busy === "books-csv" ? "Preparing…" : "Catalog (CSV)"}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("books-json", async () => {
+        <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("books-json", async () => {
           const books = await adminApi.getAllBooks();
           return books.length ? [`catalog-${today()}.json`, JSON.stringify(books.map(({ _lastDoc, ...b }: any) => b), null, 2), "application/json"] : null;
         })}>{busy === "books-json" ? "Preparing…" : "Catalog (JSON)"}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("customers", async () => {
+        <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("customers", async () => {
           const rows = buildCustomers(await realOrders());
           return rows.length ? [`customers-${today()}.csv`, customersToCsv(rows), "text/csv;charset=utf-8"] : null;
         })}>{busy === "customers" ? "Preparing…" : "Customers (CSV)"}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("orders", async () => {
+        <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("orders", async () => {
           const orders = await realOrders();
           return orders.length ? [`orders-${today()}.csv`, exportOrdersCsv(orders, { paidOnly: false }), "text/csv;charset=utf-8"] : null;
         })}>{busy === "orders" ? "Preparing…" : "Orders (CSV)"}</SecondaryButton>
         {extra?.(run, busy)}
       </div>
       <p className="rp-hint" style={{ margin: "12px 0 0" }}>No test orders. Unpaid and cancelled included.</p>
-      <h3 className="rp-label" style={{ margin: "16px 0 8px" }}>Download for your bookkeeper</h3>
+      <h3 className="xp-head">Download for your bookkeeper</h3>
       <p className="rp-hint" style={{ margin: "0 0 8px" }}>One month of paid orders: a sheet per day, per order and per payout.</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>
+      <div className="xp-files">
         <SelectField label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
           {months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
         </SelectField>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => bookkeeping("days", bookkeepingDaysCsv)}>{busy === "book-days" ? "Preparing…" : "Days sheet"}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => bookkeeping("orders", bookkeepingOrdersCsv)}>{busy === "book-orders" ? "Preparing…" : "Orders sheet"}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => bookkeeping("payouts", bookkeepingPayoutsCsv)}>{busy === "book-payouts" ? "Preparing…" : "Payouts sheet"}</SecondaryButton>
+        <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => bookkeeping("days", bookkeepingDaysCsv)}>{busy === "book-days" ? "Preparing…" : "Days sheet"}</SecondaryButton>
+        <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => bookkeeping("orders", bookkeepingOrdersCsv)}>{busy === "book-orders" ? "Preparing…" : "Orders sheet"}</SecondaryButton>
+        <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => bookkeeping("payouts", bookkeepingPayoutsCsv)}>{busy === "book-payouts" ? "Preparing…" : "Payouts sheet"}</SecondaryButton>
       </div>
-      <h3 className="rp-label" style={{ margin: "16px 0 8px" }}>Download for another shop system</h3>
+      <h3 className="xp-head">Download for another shop system</h3>
       <p className="rp-hint" style={{ margin: "0 0 8px" }}>In the layouts most shop systems read.</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("books-elsewhere", async () => {
+      <div className="xp-files">
+        <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("books-elsewhere", async () => {
           const books = await adminApi.getAllBooks();
           const settings = await adminApi.getPublicSettings().catch(() => null);
           return books.length ? [`books-for-another-shop-${today()}.csv`, productsForAnotherShop(books, { vendor: shopNameFromSettings(settings) }), "text/csv;charset=utf-8"] : null;
         })}>{busy === "books-elsewhere" ? "Preparing…" : w("Books for another shop system (CSV)")}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("customers-elsewhere", async () => {
+        <SecondaryButton icon={<Sheet size={16} aria-hidden />} disabled={!!busy} onClick={() => run("customers-elsewhere", async () => {
           const csv = await customersElsewhere();
           return csv.split("\n").length > 2 ? [`customers-for-another-shop-${today()}.csv`, csv, "text/csv;charset=utf-8"] : null;
         })}>{busy === "customers-elsewhere" ? "Preparing…" : "Customers for another shop system (CSV)"}</SecondaryButton>

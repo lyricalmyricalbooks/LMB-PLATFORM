@@ -75,7 +75,7 @@ export function TakePayment() {
       <PageActions><CheckInButton primary onTakePayment={(id) => void payFor(id)} /></PageActions>
       <div className="tp-grid">
         <WalkIn services={services} onReady={showQr} />
-        <section className="bkg-tile">
+        <section className={`bkg-tile${due.length ? " bkg-tile-apricot" : ""}`}>
           <h2 className="tp-title">Still to pay today</h2>
           {due.length > 0 && <p className="tp-total">{moneyText(due.reduce((sum, b) => { const s = deskState(b); return sum + (s.state === "waiting" ? s.dueMinor : 0); }, 0), due[0].currency)}</p>}
           {rows === null ? <LoadingState /> : due.length === 0 ? (
@@ -150,14 +150,20 @@ function WalkIn({ services, onReady }: { services: BookingService[]; onReady: (i
     <section className="bkg-tile bkg-tile-mint">
       <h2 className="tp-title">Someone at the desk</h2>
       <div className="bkg-form">
+        <label className="tp-till">
+          <span>Amount</span>
+          <span className="tp-till-sum"><i aria-hidden="true">{SHOP_CURRENCY}</i>
+            <input inputMode="decimal" aria-label={`Amount (${SHOP_CURRENCY})`} placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /></span>
+        </label>
         <SelectField label="Service" value={service.id} onChange={(e) => setServiceId(e.target.value)}>
           {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </SelectField>
+        <div className="tp-two">
         <TextField label="Client's name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         <TextField label="Email (optional)" hint="For their receipt." type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
-        <TextField label={`Amount (${SHOP_CURRENCY})`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
         {error && <p className="bkg-error" role="alert">{error}</p>}
-        <PrimaryButton onClick={() => void start()} busy={busy}><QrCode size={16} aria-hidden /> Show QR code</PrimaryButton>
+        <PrimaryButton className="tp-go" onClick={() => void start()} busy={busy}><QrCode size={18} aria-hidden /> Show QR code</PrimaryButton>
       </div>
     </section>
   );
@@ -181,7 +187,7 @@ function ReadersTile({ readers, error, onChange, onRetry }: { readers: CardReade
     }
   };
   return (
-    <section className="bkg-tile tp-readers">
+    <section className="bkg-tile tp-readers" data-none={readers?.available && !readers.readers.length ? "" : undefined}>
       <div className="tp-readers-head">
         <h2 className="tp-title">Card readers</h2>
         {readers?.available && <SecondaryButton size="sm" onClick={() => setAdding(true)}><Plus size={15} aria-hidden /> Add a reader</SecondaryButton>}
@@ -196,7 +202,7 @@ function ReadersTile({ readers, error, onChange, onRetry }: { readers: CardReade
         <ul className="tp-reader-list">
           {readers.readers.map((r) => (
             <li key={r.id} className="tp-reader">
-              <span className="tp-reader-icon" aria-hidden><CreditCard size={18} /></span>
+              <span className="tp-device" data-on={r.online || undefined} aria-hidden><i /></span>
               <span className="tp-who"><strong>{r.label}</strong>{r.device && <span>{r.device}</span>}</span>
               {r.online === null ? <span aria-hidden /> : <StatusBadge tone={r.online ? "success" : "neutral"}>{r.online ? "Online" : "Offline"}</StatusBadge>}
               <SecondaryButton size="sm" onClick={() => void remove(r)} busy={removing === r.id} disabled={!!removing}>Remove</SecondaryButton>

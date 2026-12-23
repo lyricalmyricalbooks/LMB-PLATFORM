@@ -1,6 +1,7 @@
 import "./taxes.css";
 import { useMemo, useState } from "react";
 import { Checkbox, Drawer, PrimaryButton, SecondaryButton, SelectField, TextField } from "./riso/components";
+import { StepTrack } from "./riso/board";
 import { FormChoice } from "./riso/FormKit";
 import { US_LOCAL_COVERED, US_NO_LOCAL } from "../../shared/usLocalTax";
 import { regionsFor } from "../../shared/postalRegion";
@@ -105,6 +106,7 @@ function SalesTaxQuestions({ settings, onSave, onDone, frame }: { settings: any;
   return (
     <>{frame({ description: step === "review" ? "Check what your checkout will charge." : `Question ${at + 1} of ${questions}`, footer, body: (
       <div className="tx-setup">
+        <StepTrack step={step === "review" ? questions : at + 1} of={questions} text={step === "review" ? "Ready to save" : ""} />
         {step === "registered" && (
           <Question title={country === "CA" ? "Are you registered for GST/HST?" : "Do you collect sales tax?"}
             why={country === "CA"

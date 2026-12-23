@@ -128,7 +128,7 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
           )}
         </ul>
       ) : (
-        <EmptyState inline icon="▦" title="No codes yet" description={w("Make one with New code, or add a card payment link to a book.")} />
+        <EmptyState sketch="cards" tone="lilac" icon="▦" title="No codes yet" description={w("Make one with New code, or add a card payment link to a book.")} />
       )}
       {missing > 0 && !codes.length && (
         <p className="rp-sr-status">
@@ -148,7 +148,7 @@ export function QrCodes({ records, onOpen, load = qrCodesStore.load, save = qrCo
         )}
       </Drawer>
 
-      <Dialog open={adding} onClose={busy ? () => {} : () => setAdding(false)} title="New code" description="A code that opens any link: a sign-up form, a poster, your reading list."
+      <Dialog open={adding} onClose={busy ? () => {} : () => setAdding(false)} title="New code" description="A code that opens any link: a sign-up form, a poster, a price list."
         footer={<><SecondaryButton onClick={() => setAdding(false)} disabled={busy}>Cancel</SecondaryButton><PrimaryButton onClick={add} busy={busy}>Make code</PrimaryButton></>}>
         <form className="rp-sr-form" onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <TextField label="Name" value={draft.name} error={errors.name} placeholder="Join the mailing list" onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />

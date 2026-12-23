@@ -14,7 +14,7 @@ import type { Delta } from "@stockroom/tax-ledger.js";
 import { CardsAsSections, DataTable, Dialog, EmptyState, GhostButton, MetricCard, PageActions, PageHead, Pagination, PrimaryButton, SearchField, SecondaryButton, SectionCard, StatusBadge, TabPanel, Tabs } from "../riso/components";
 import { dialogMark } from "../riso/dialogMark";
 import { useShopSells, useShopWords } from "../shopWords";
-import { hasPublisherTools } from "../../../shared/shopSells";
+import { hasPublisherTools, sellsBooks } from "../../../shared/shopSells";
 import { getOrdersCached } from "../ordersCache";
 import { TaxTop } from "./TaxTop";
 import { SalesTaxReturnsCard } from "./TaxReturnsCard";
@@ -62,6 +62,7 @@ import { buildStockists } from "./stockists";
 import { isEditableLine } from "./taxLedger";
 import type { SaveNote } from "./saveTaxCenter";
 import { GapsCard } from "./GapsCard";
+import { gapTitle } from "./needsYouList";
 import { BookkeeperQuestions, NeedsYou } from "./NeedsYou";
 import { openBills } from "./moneyDue";
 import { confirmPrefill } from "./taxPending";
@@ -264,7 +265,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
       return [...salesTaxNeeds(returns, watch, cents), ...resale];
     }
     const needsInput = {
-      receipts: receiptCounts.inYear.filter((l) => l.receipt === "missing"), gaps: model.gaps.gaps,
+      receipts: receiptCounts.inYear.filter((l) => l.receipt === "missing"), gaps: model.gaps.gaps.map((g) => ({ ...g, title: gapTitle(g.title, sellsBooks(sells)) })),
       checks: openMismatches({ books: sources.books, states: sources.states, taxCenter: tcRec }, today).open,
       noted: sortedPending(tcRec, today), bills: openBills(records, today), currency: cur,
       salesTax: salesTaxRows(),
@@ -355,8 +356,8 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           {Array.isArray(loaded) && <CardFeesCard orders={loaded} year={year} taxCenter={records.taxCenter as Record<string, any> | null} onSaved={onTaxCenter} />}
         </>}
         {part === "artists" && <ArtistPayouts records={records} year={year} profit={s.netAfterPayouts} onOpenBook={onOpen ? (bookId) => onOpen("dashboard", { bookId }) : undefined} />}
-        {onTaxCenter && <Dialog open={several} onClose={() => setSeveral(false)} title="Log several at once" size="lg">
-          <CardsAsSections.Provider value={true}><LogSeveralCard taxCenter={records.taxCenter} onSaved={onTaxCenter} /></CardsAsSections.Provider>
+        {onTaxCenter && <Dialog open={several} onClose={() => setSeveral(false)} title="Log several at once" description="One expense per line: date, what it was, amount. Paste from a spreadsheet works too." size="lg">
+          <LogSeveralCard bare taxCenter={records.taxCenter} onSaved={onTaxCenter} />
         </Dialog>}
         {categoryDialog}
       </div>

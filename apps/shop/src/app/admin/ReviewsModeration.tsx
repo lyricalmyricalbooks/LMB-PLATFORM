@@ -293,7 +293,7 @@ function Queue() {
                 <li key={r.id}>
                   <Checkbox label="" aria-label={`Select review by ${r.authorName}`} checked={selected.has(r.id)}
                     onChange={(e) => setSelected((s) => { const n = new Set(s); e.target.checked ? n.add(r.id) : n.delete(r.id); return n; })} />
-                  <Photo src={photoOf({ id: r.bookId })} name={titles[r.bookId] || r.serviceName || r.authorName} size={64} />
+                  <Photo src={photoOf({ id: r.bookId })} name={titles[r.bookId] || r.serviceName || r.authorName} size={96} />
                   <div>
                     <div className="rv-top">
                       <Stars rating={r.rating} />

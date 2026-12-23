@@ -166,7 +166,7 @@ export function SalesRecords({ records: loaded }: { records: StockroomRecords })
       )}
         </ListCard>
       ) : (
-        <EmptyState inline icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here.")} action={recordButton || undefined} />
+        <EmptyState sketch="rows" tone="mint" icon="🧾" title="No sales recorded yet" description={w("Sales the stockroom records, at a book fair, from your website or by hand, appear here.")} action={recordButton || undefined} />
       )}
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? label(open) : "Sale"} description={open ? `${open.bookTitle} · ${fmtD(open.date)}` : undefined}>

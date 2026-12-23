@@ -83,6 +83,7 @@ describe("What a shop sells (plan 10.1)", () => {
     expect(w("A reader asked")).toBe("A shopper asked");
     // Look-alikes stay: screen readers, page and SEO titles, and "copy" on its own.
     expect(w("Named for screen readers. A screen reader, page titles, SEO titles. Copy the link")).toBe("Named for screen readers. A screen reader, page titles, SEO titles. Copy the link");
+    expect(w("On a card reader. Card readers")).toBe("On a card reader. Card readers");
     expect(adminWordsFor("books")("3 copies sold to readers")).toBe("3 copies sold to readers");
   });
 

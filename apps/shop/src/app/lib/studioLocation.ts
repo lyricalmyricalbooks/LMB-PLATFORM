@@ -10,6 +10,8 @@ export type StudioLocation = {
   starter?: boolean;
   /** Open Text & labels on Site & sharing, the home page's own words for Google (`words=site`). */
   siteWords?: boolean;
+  /** Open with the Helper beside the page (`helper=1`); what to ask it waits in the chat itself, never in the address. */
+  helper?: boolean;
 };
 
 const TABS = new Set(["essentials", "sections", "style", "text", "menus", "pages", "media"]);
@@ -33,6 +35,7 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   const d = q.get("d"); if (d && DEVICES.has(d)) loc.device = d as StudioLocation["device"];
   if (q.get("yours") === "1") loc.yours = true;
   if (q.get("starter") === "1") loc.starter = true;
+  if (q.get("helper") === "1") loc.helper = true;
   if (q.get("words") === "site") { loc.siteWords = true; loc.leftTab = "text"; }
   return loc;
 }
@@ -47,6 +50,7 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.device) q.set("d", loc.device);
   if (loc.yours) q.set("yours", "1");
   if (loc.starter) q.set("starter", "1");
+  if (loc.helper) q.set("helper", "1");
   if (loc.siteWords) q.set("words", "site");
   const query = q.toString();
   return `#designer${query ? "?" + query : ""}`;

@@ -43,7 +43,8 @@ import { qrPicture } from "./stockroom/qrCodesStore";
 import { saveFile } from "./xlsxWriter";
 import { PhotoField } from "./PhotoField";
 import { ServiceImportDialog } from "./ServiceImportDialog";
-import { Bars, Initials, InitialsStack } from "./riso/board";
+import { Bars, FilterTabs, Initials, InitialsStack, Meter } from "./riso/board";
+import { FormGroup } from "./riso/FormKit";
 import { MoreMenu, NotesLine } from "./riso/calm";
 import "./bookings.css";
 
@@ -972,7 +973,6 @@ function WaitlistDrawer({ services, settings, rows, state, onChanged, onClose }:
     return () => window.clearInterval(timer);
   }, []);
   const visible = waitlistView(rows, query, filter, today(), now);
-  const dates = new Intl.DateTimeFormat(fr ? "fr-CA" : "en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: ZONE });
   const activeServices = services.filter((s) => s.active);
   const [adding, setAdding] = useState(false);
   const [serviceId, setServiceId] = useState(() => activeServices[0]?.id || "");
@@ -1013,7 +1013,7 @@ function WaitlistDrawer({ services, settings, rows, state, onChanged, onClose }:
   const bookService = bookingEntry ? services.find((s) => s.id === bookingEntry.serviceId) : null;
 
   return (
-    <Drawer open onClose={onClose} title={t("Waitlist", "Liste d’attente")} description={t("Next 30 days", "30 prochains jours") + " · " + ZONE + (state === "ready" ? " · " + visible.length + " / " + rows.length : "")}
+    <Drawer open onClose={onClose} title={t("Waitlist", "Liste d’attente")} description={t("Next 30 days", "30 prochains jours") + (state !== "ready" ? "" : visible.length === rows.length ? ` · ${rows.length} ${t("waiting", "en attente")}` : ` · ${visible.length} / ${rows.length}`)}
       footer={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setAdding((v) => !v)}>{adding ? t("Close form", "Fermer") : t("Add to waitlist", "Ajouter à la liste")}</PrimaryButton>}>
       <div className="bkg-waitlist-drawer">
         {adding && (
@@ -1053,12 +1053,13 @@ function WaitlistDrawer({ services, settings, rows, state, onChanged, onClose }:
           <ul className="bkg-waitlist-list">
             {visible.map((w) => (
               <li key={w.id} className="bkg-waitlist-item">
+                <Initials name={w.name} size={40} />
                 <div className="bkg-waitlist-meta">
                   <strong>{w.name}</strong>
-                  <span>{w.serviceName} · {w.start ? dates.format(new Date(w.start)) : w.day}</span>
+                  <span>{w.serviceName} · {shortDay(w.start ? dayOf(Date.parse(w.start), ZONE) : w.day, fr)}{w.start ? `, ${heldText(w.start, fr, true)}` : ""}</span>
                   {(w.phone || w.email) && <small>{[w.phone, w.email].filter(Boolean).join(" · ")}</small>}
                   {w.note && <small className="bkg-waitlist-note">“{w.note}”</small>}
-                  {activeOffer(w, now) && <StatusBadge tone="warning">{t("Held until", "Réservée jusqu’au")} {dates.format(new Date(w.heldUntil!))}</StatusBadge>}
+                  {activeOffer(w, now) && <StatusBadge tone="warning">{t("Held until", "Réservée jusqu’au")} {heldText(w.heldUntil!, fr)}</StatusBadge>}
                 </div>
                 <div className="bkg-waitlist-actions">
                   <PrimaryButton onClick={() => { setStaffId(""); setBookingEntry(w); }} disabled={!!busy || !activeServices.some(s => s.id === w.serviceId)}>{t("Book", "Réserver")}</PrimaryButton>
@@ -1191,34 +1192,32 @@ function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Book
   const count = groups.reduce((n, g) => n + g.people.length, 0);
   const title = fr ? "Liste du jour · " + day : `Who's coming · ${dayText(day, "long")}`;
   return (
-    <Dialog open onClose={onClose} title={title} description={`${count} · ${ZONE} · ${fr ? "Seuls les résultats affichés seront inclus." : "Only displayed results will be included."}`}
+    <Dialog open onClose={onClose} title={title} description={fr ? `${count} ${count === 1 ? "personne" : "personnes"}. L’impression et la feuille suivent cette liste.` : `${count} ${count === 1 ? "person" : "people"}. Print and Spreadsheet take the list as you see it.`}
       footer={<>
         <SecondaryButton icon={<Download size={16} aria-hidden />} disabled={!count} onClick={() => saveFile(`bookings-${day}-${details ? "details" : "attendance"}.csv`, `\uFEFF${toCsv(dayListRows(groups, !details, fr))}`, "text/csv;charset=utf-8")}>{fr ? "Feuille de calcul" : "Spreadsheet"}</SecondaryButton>
         <PrimaryButton icon={<Printer size={16} aria-hidden />} disabled={!count} onClick={() => printDaySheet(daySheetHtml(groups, { title: title + " · " + filters[filter] + " · " + ZONE, attendance: !details, fr }))}>{fr ? "Imprimer" : "Print"}</PrimaryButton>
       </>}>
       <div className="rp-stack">
+        <div className="bkg-door" role="status" aria-label={`${fr ? "Présences confirmées" : "Checked in"} · ${totals.here} / ${totals.confirmed}`}>
+          <p><strong>{totals.here}<span> / {totals.confirmed}</span></strong>{fr ? "sur place" : "checked in"}</p>
+          <Meter value={totals.here} of={totals.confirmed} label={fr ? "Présences confirmées" : "Checked in"} />
+        </div>
         <SearchField label={fr ? "Rechercher" : "Search"} placeholder={fr ? "Nom, service, lieu ou code complet" : "Name, service, location or full check-in code"} value={query} onChange={e => setQuery(e.target.value)} />
-        {receipt && <p role="status">{receipt}</p>}
-        <label>{fr ? "Présences du jour" : "Day attendance"}
-          <select value={filter} onChange={event => setFilter(event.target.value as ArrivalFilter)} style={{ width: "100%", minHeight: 44 }}>
-            {(Object.keys(filters) as ArrivalFilter[]).map(key =>
-              <option key={key} value={key}>{filters[key]} · {totals[key]}</option>)}
-          </select>
-        </label>
-        <div role="status">{fr ? "Présences confirmées" : "Checked in"} · {totals.here} / {totals.confirmed}</div>
-        {(query || filter !== "all") && <SecondaryButton onClick={() => { setQuery(""); setFilter("all"); }}>
-          {fr ? "Effacer les filtres" : "Reset filters"}
-        </SecondaryButton>}
+        <FilterTabs label={fr ? "Présences du jour" : "Day attendance"} value={filter} onChange={setFilter}
+          tabs={(Object.keys(filters) as ArrivalFilter[]).filter(key => key === "all" || key === filter || totals[key] > 0).map(key => ({ id: key, label: filters[key], count: totals[key] }))} />
+        {receipt && <p className="bkg-door-said" role="status">{receipt}</p>}
         <Toggle label={fr ? "Afficher et exporter les coordonnées, paiements, notes et réponses" : "Show and export contact details, payments, notes and answers"} checked={details} onChange={setDetails} />
       </div>
-      {groups.length === 0 ? <p className="bkg-day-empty">{fr ? "Aucune réservation trouvée." : "No matching bookings."}</p> : (
+      {groups.length === 0 ? <EmptyState inline sketch="rows" tone="lilac" title={fr ? "Aucune réservation trouvée." : "No matching bookings."}
+        action={query || filter !== "all" ? <SecondaryButton onClick={() => { setQuery(""); setFilter("all"); }}>{fr ? "Effacer les filtres" : "Reset filters"}</SecondaryButton> : undefined} /> : (
         <div className="bkg-daylist">
           {groups.map((g) => (
             <section key={g.key}>
               <h3><span>{g.time}</span>{g.serviceName}{g.people.length > 1 && <em>{g.people.length} {fr ? "personnes" : "people"}</em>}</h3>
               <ul>
                 {g.people.map((p) => (
-                  <li key={p.id}>
+                  <li key={p.id} data-here={p.arrived || undefined}>
+                    <Initials name={p.name} size={38} />
                     <button type="button" className="bkg-daylist-name" onClick={() => { const b = list.find((x) => x.id === p.id); if (b) onOpen(b); }}>{p.name}</button>
                     {p.tag && <StatusBadge tone={p.arrived ? "success" : "warning"}>{p.tag}</StatusBadge>}
                     {day === today() && confirmedVisits.has(p.id) && <ArrivalAction key={JSON.stringify([p.id, confirmedVisits.get(p.id)?.checkedInAt, g.key])}
@@ -1240,6 +1239,16 @@ function DayListDialog({ day, list, onClose, onOpen }: { day: string; list: Book
   );
 }
 
+/** "Thu, Dec 24". */
+const shortDay = (day: string, fr: boolean) => new Date(`${day}T12:00:00Z`).toLocaleDateString(fr ? "fr-CA" : "en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+
+/** "10:43 AM" today, "Dec 24, 10:43 AM" on another day. */
+function heldText(iso: string, fr: boolean, timeOnly = false): string {
+  const day = dayOf(Date.parse(iso), ZONE);
+  const time = fr ? new Date(iso).toLocaleTimeString("fr-CA", { timeZone: ZONE, hour: "numeric", minute: "2-digit" }) : timeText(iso, ZONE);
+  return timeOnly || day === today() ? time : `${shortDay(day, fr)}, ${time}`;
+}
+
 /** Who asked to hear when a day or a full class has room again. They are emailed by the shop itself, once. */
 function WaitingDialog({ day, list, onClose, onRemoved }: { day: string; list: Waiting[]; onClose: () => void; onRemoved: (id: string) => void }) {
   const fr = /^fr/i.test(document.documentElement.lang);
@@ -1256,16 +1265,17 @@ function WaitingDialog({ day, list, onClose, onRemoved }: { day: string; list: W
     <Dialog open onClose={onClose} title={fr ? "Liste d’attente · " + day : `Waiting list · ${dayText(day, "long")}`} description={fr ? "Lorsqu’une place se libère, elle est proposée à la première personne de la liste pour une durée limitée." : "When a place opens, it is held for the first person in line and emailed to them. If they don't book it in time, it goes to the next. Set how long under Hours & rules."}
       footer={<SecondaryButton onClick={onClose}>{fr ? "Terminé" : "Done"}</SecondaryButton>}>
       {confirmNode}
-      {list.length === 0 ? <p className="bkg-day-empty">{fr ? "Liste vide" : "Nobody is waiting now."}</p> : (
+      {list.length === 0 ? <EmptyState inline sketch="rows" tone="lilac" title={fr ? "Liste vide" : "Nobody is waiting now."} /> : (
         <ul className="bkg-waitlist">
-          {list.map((w) => (
-            <li key={w.id}>
+          {list.map((w, i) => (
+            <li key={w.id} data-held={activeOffer(w, Date.now()) || undefined}>
+              <span className="bkg-line-no" aria-hidden>{i + 1}</span>
               <div>
                 <strong>{w.name}</strong>
                 {w.email && <a href={`mailto:${w.email}`}>{w.email}</a>}
                 {w.phone && <span>{w.phone}</span>}
                 <span>{w.serviceName} · {w.start ? timeText(w.start, ZONE) : fr ? "heure flexible" : "any time"}</span>
-                {activeOffer(w, Date.now()) && <StatusBadge tone="warning">{fr ? "Réservée jusqu’au" : "Held until"} {new Date(w.heldUntil!).toLocaleString(fr ? "fr-CA" : "en-CA", { timeZone: ZONE })}</StatusBadge>}
+                {activeOffer(w, Date.now()) && <StatusBadge tone="warning">{fr ? "Réservée jusqu’au" : "Held until"} {heldText(w.heldUntil!, fr)}</StatusBadge>}
               </div>
               <IconButton label={(fr ? "Retirer " : "Remove ") + w.name} disabled={!!removing} onClick={() => void remove(w)}><X size={16} aria-hidden /></IconButton>
             </li>
@@ -3149,6 +3159,7 @@ function NewBookingDialog({ services, settings, onClose, initial, onBooked, star
         onBooked?.();
         onClose();
       }}>
+      <FormGroup title="What they want" icon={<ClipboardList size={16} />} tone="mint">
       <SelectField label="Service" value={service.id} onChange={(e) => { setServiceId(e.target.value); setPicked([]); setLengthId(""); if (!staffFor(settings, e.target.value).some((p) => p.id === staffId)) setStaffId(""); }}>
         {services.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.minutes} min</option>)}
       </SelectField>
@@ -3168,6 +3179,8 @@ function NewBookingDialog({ services, settings, onClose, initial, onBooked, star
       )}
       <PersonPick settings={settings} serviceId={service.id} value={staffId} onChange={setStaffId} />
       {ownRate && !extras.length && <p className="bkg-questions-hint">Their own: {personal.minutes} minutes{personal.priceMinor ? `, ${moneyText(personal.priceMinor, SHOP_CURRENCY)}` : ""}.</p>}
+      </FormGroup>
+      <FormGroup title="Who it's for" icon={<UserRound size={16} />} tone="lilac">
       <div className="bkg-two">
         <TextField label="Name" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} autoComplete="off" />
         <TextField label="Email" type="email" value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} autoComplete="off" />
@@ -3176,6 +3189,8 @@ function NewBookingDialog({ services, settings, onClose, initial, onBooked, star
         <TextField label="Phone (optional)" type="tel" value={who.phone} onChange={(e) => setWho({ ...who, phone: e.target.value })} autoComplete="off" />
         <TextField label="Note (optional)" value={who.note} onChange={(e) => setWho({ ...who, note: e.target.value })} />
       </div>
+      <Toggle label="Email them the booking" checked={sendEmail} onChange={setSendEmail} />
+      </FormGroup>
       {repeatable && (
         <div className="bkg-two">
           <SelectField label="Repeat" value={String(everyWeeks)} onChange={(e) => { const w = Number(e.target.value); setEveryWeeks(w); if (w && (visits - 1) * w * 7 > MAX_RUN_DAYS) setVisits(Math.floor(MAX_RUN_DAYS / (w * 7)) + 1); }}>
@@ -3190,7 +3205,6 @@ function NewBookingDialog({ services, settings, onClose, initial, onBooked, star
         </div>
       )}
       {run && <p className="bkg-questions-hint">{service.priceMinor > 0 ? "Each visit is paid at the visit, gets its own reminder and can be moved on its own." : "Each visit gets its own reminder and can be moved on its own."}</p>}
-      <Toggle label="Email them the booking" checked={sendEmail} onChange={setSendEmail} />
       {onBlockInstead && (
         <p className="bkg-block-instead">Not a booking? <button type="button" className="rp-link" onClick={onBlockInstead}>Block this time instead</button></p>
       )}

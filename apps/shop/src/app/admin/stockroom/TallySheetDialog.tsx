@@ -8,6 +8,7 @@ import { loadStPresets, removeStPreset, saveStPresets, stPresetMissingBooks, stP
 import { Checkbox, Dialog, GhostButton, PrimaryButton, SecondaryButton, SelectField, TextField } from "../riso/components";
 import { useShopWords } from "../shopWords";
 import { todayText } from "./invoiceMake";
+import { PickList } from "./PickList";
 import type { StockroomRecords } from "./stockroomData";
 import { tallySheetHtml } from "./tallySheet";
 import { SHOP_CURRENCY } from "../moneySign";
@@ -56,7 +57,6 @@ export function TallySheetDialog({ records, onClose }: { records: StockroomRecor
     onClose();
   }
 
-  const all = books.every((b) => picked[b.id]);
   return (
     <Dialog open onClose={onClose} title="Tally sheet" description="A paper sheet for a fair: tick a box for each sale, add them up at the end."
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton onClick={print}>Print</PrimaryButton></>}>
@@ -66,17 +66,16 @@ export function TallySheetDialog({ records, onClose }: { records: StockroomRecor
           {lists.map((l) => <option key={l.id} value={l.id}>{l.name} · {stPresetSummary(l)}</option>)}
         </SelectField>
       )}
-      <TextField label="Event" hint="Optional" value={event} onChange={(e) => setEvent(e.target.value)} />
+      <div className="sr-two">
+      <TextField label="Event (optional)" value={event} onChange={(e) => setEvent(e.target.value)} />
       <TextField label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       <TextField label="Boxes per row" type="number" min={1} max={30} value={cols} onChange={(e) => setCols(e.target.value)} />
+      </div>
       <Checkbox label="Add a row to write each price paid" checked={notes} onChange={(e) => setNotes(e.target.checked)} />
-      <Checkbox label={w("All books")} checked={all} onChange={(e) => setPicked(Object.fromEntries(books.map((b) => [b.id, e.target.checked])))} />
-      <ul className="rp-sr-list">{books.map((b) => (
-        <li key={b.id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <Checkbox label={String(b.title || "Untitled")} checked={!!picked[b.id]} onChange={(e) => setPicked((p) => ({ ...p, [b.id]: e.target.checked }))} />
-          <TextField label="Packed" hideLabel placeholder="Packed" type="number" min={0} value={packed[b.id] || ""} disabled={!picked[b.id]}
-            onChange={(e) => setPacked((p) => ({ ...p, [b.id]: e.target.value }))} style={{ width: 90 }} />
-        </li>))}</ul>
+      <PickList books={books} picked={picked} onChange={setPicked} extra={(b) => (
+        <TextField label={`Packed: ${b.title || "Untitled"}`} hideLabel placeholder="Packed" type="number" min={0} value={packed[b.id] || ""} disabled={!picked[b.id]}
+          onChange={(e) => setPacked((all) => ({ ...all, [b.id]: e.target.value }))} style={{ width: 96 }} />
+      )} />
       <div className="rp-money-form-row">
         <TextField label="Save as a packing list" hint="Kept on this device for the next fair" placeholder="e.g. Summer market" value={listName} onChange={(e) => setListName(e.target.value)} />
         <SecondaryButton onClick={saveList}>Save list</SecondaryButton>

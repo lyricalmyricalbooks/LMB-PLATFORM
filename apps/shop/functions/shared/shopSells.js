@@ -69,7 +69,7 @@ const GOODS_SWAPS = [
     // Variants (11 November 2026): a book's "editions" are a product's variants (one per size, colour or both).
     [/\ban edition\b/g, "a variant"], [/\bAn edition\b/g, "A variant"],
     [/\beditions\b/g, "variants"], [/\bEditions\b/g, "Variants"], [/\bedition\b/g, "variant"], [/\bEdition\b/g, "Variant"],
-    [/(?<![Ss]creen )\breaders\b/g, "shoppers"], [/(?<![Ss]creen )\breader\b/g, "shopper"], [/\bReaders\b/g, "Shoppers"], [/\bReader\b/g, "Shopper"],
+    [/(?<![Ss]creen |[Cc]ard )\breaders\b/g, "shoppers"], [/(?<![Ss]creen |[Cc]ard )\breader\b/g, "shopper"], [/\bReaders\b/g, "Shoppers"], [/\bReader\b/g, "Shopper"],
 ];
 /** Words for a shop or product that isn't books: book → product, author → maker. */
 function goodsWords(text) {

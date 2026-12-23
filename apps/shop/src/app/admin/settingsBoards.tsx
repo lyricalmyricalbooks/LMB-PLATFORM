@@ -3,14 +3,14 @@
  * the fields. Built from the shared board (riso/board.tsx): apricot needs you, mint is money or working, lilac is people.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, HardDriveDownload, Hourglass, Landmark, Store } from "lucide-react";
+import { Accessibility, Check, ChevronDown, FileText, HardDriveDownload, Hourglass, Landmark, ShieldCheck, Store, Truck, Undo2, type LucideIcon } from "lucide-react";
 import { BrandLogo, type BrandId } from "../components/brand/BrandLogo";
 import { adminApi } from "./api";
 import { accountConnected, needsLine, type PlatformPaymentsAnswer } from "./platformPayments";
 import type { PaymentIssue } from "./paymentHealth";
 import { providerName } from "../../lib/shopProfile";
 import { PrimaryButton, SecondaryButton, Toggle } from "./riso/components";
-import { Board, BoardTile, Initials, InitialsStack, RankBars, TileList, TileRow } from "./riso/board";
+import { Board, BoardTile, Initials, InitialsStack, Meter, RankBars, TileList, TileRow } from "./riso/board";
 import type { TaxRate } from "./taxRatesEdit";
 import { jumpWhenShown } from "./settingsLayout";
 import "./settingsBoards.css";
@@ -62,6 +62,49 @@ export function YourShopBoard({ settings }: { settings: any }) {
         </BoardTile>
       )}
     </Board>
+  );
+}
+
+// ── Policies and whether the shop is open ─────────────────────────────────────────────────────────────────────────────
+
+const POLICY_LOOK: Record<string, [LucideIcon, "mint" | "apricot" | "sky" | "lilac"]> = {
+  shipping: [Truck, "sky"], returns: [Undo2, "apricot"], privacy: [ShieldCheck, "lilac"], terms: [FileText, "mint"], accessibility: [Accessibility, "sky"],
+};
+
+export function PoliciesTile({ live, of }: { live: number; of: number }) {
+  return (
+    <div className="st-policy-tile">
+      <div><strong>{live} of {of}</strong><span>{live === of ? "All on your website, in the footer." : "on your website. Shoppers read returns and shipping before they buy."}</span></div>
+      <Meter value={live} of={of} label={`${live} of ${of} policies written`} />
+    </div>
+  );
+}
+
+/** One policy: its picture, whether shoppers can read it and its first lines; the box to write in opens under it. */
+export function PolicyCard({ id, title, text, open, onToggle, children }: { id: string; title: string; text: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const [Icon, tone] = POLICY_LOOK[id] ?? [FileText, "sky" as const];
+  const written = !!text.trim();
+  return (
+    <section className="st-policy" data-open={open || undefined} data-policy={id}>
+      <button type="button" className="st-policy-head" aria-expanded={open} aria-controls={`policy-${id}`} onClick={onToggle}>
+        <StIcon tone={tone}><Icon size={18} /></StIcon>
+        <span className="st-policy-words"><strong>{title}</strong>{!open && <small>{written ? text.trim().slice(0, 140) : "Not written yet, so shoppers don't see it."}</small>}</span>
+        <span className="st-policy-state" data-on={written || undefined}>{written ? "On your website" : "Hidden"}</span>
+        <ChevronDown size={18} aria-hidden className="st-policy-chevron" />
+      </button>
+      <div id={`policy-${id}`} className="st-policy-body" hidden={!open}>{children}</div>
+    </section>
+  );
+}
+
+/** The shop as a visitor finds it, drawn small: open, open but not selling, or behind the wall. */
+export function ShopWindow({ state, name }: { state: string; name: string }) {
+  return (
+    <span className="st-window" data-state={state} aria-hidden="true">
+      <span className="st-window-bar"><b>{name || "Your shop"}</b>{state === "open" && <i>Bag 1</i>}</span>
+      {state === "construction" ? <span className="st-window-wall"><em>Opening soon</em></span>
+        : <><span className="st-window-goods"><i /><i /><i /></span><span className="st-window-buy">{state === "open" ? "Buy now" : "Back soon"}</span></>}
+    </span>
   );
 }
 
