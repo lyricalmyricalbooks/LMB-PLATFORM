@@ -38,11 +38,11 @@ export const VIP_SPEND = 250;
 export const AT_RISK_DAYS = 180;
 
 export const SEGMENT_LABELS: Record<CustomerSegment, string> = {
-  vip: "VIP", "vip-lapsed": "VIP · lapsed", returning: "Returning", new: "New", "at-risk": "At risk", moved: "Not ordered here yet", booked: "Booked, no order yet",
+  vip: "Best customer", "vip-lapsed": "Best customer, drifting away", returning: "Came back", new: "New", "at-risk": "Drifting away", moved: "Not ordered here yet", booked: "Booked, no order yet",
   "in-person": "Bought in person",
 };
 
-/** Lapsed big spenders are flagged ("VIP · lapsed") rather than hidden under VIP. */
+/** Lapsed big spenders are flagged ("Best customer, drifting away") rather than hidden under Best. */
 export function segmentOf(orderCount: number, totalSpent: number, daysSinceLast: number): CustomerSegment {
   const vip = totalSpent >= VIP_SPEND || orderCount >= 5;
   const lapsed = daysSinceLast > AT_RISK_DAYS;

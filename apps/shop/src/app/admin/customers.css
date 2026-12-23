@@ -1,0 +1,21 @@
+/* Customers (Customers.tsx), on the board kit (riso/board.css). Tokens only. */
+.rp-cust-best { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 10px 16px; margin: auto 0 0; padding: 22px 0 0; list-style: none; }
+.rp-cust-best button { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; border-radius: 26px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rp-cust-best button:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.rp-cust-best button:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 4px; }
+.rp-cust-best strong { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.rp-cust-best span > span { font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.rp-cust-quiet { display: grid; gap: 14px; margin-top: 16px; }
+.rp-cust-quiet strong { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.rp-cust-table .rp-cust-who { width: 66px; padding-right: 0; }
+.rp-cust-table .rp-cust-orders { white-space: nowrap; }
+.rp-cust-table .rp-cust-bar { width: 26%; }
+.rp-cust-last { display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: var(--rp-text-sm); line-height: 1.35; color: var(--rp-text-muted); }
+.rp-cust-last b { display: block; font-weight: 500; color: var(--rp-text); }
+.rp-cust-foot { margin: 0; padding: 14px 24px 8px; font-size: var(--rp-text-sm); line-height: 1.45; color: var(--rp-text-muted); }
+@media (max-width: 767px) {
+  .rp-cust-best { grid-template-columns: repeat(2, auto); justify-content: start; gap: 10px 22px; padding-top: 18px; }
+  .rp-cust-best li:nth-child(n + 3) { display: none; }
+  .rp-cust-table .rp-cust-who { width: 56px; }
+  .rp-cust-foot { padding-inline: 14px; }
+}

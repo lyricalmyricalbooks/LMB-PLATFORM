@@ -92,8 +92,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
   customers: {
     intro: "Everyone who buys from you: what they spent, when they last ordered, and who to win back.",
     parts: [
-      { title: "Figures", text: "How many customers you have, how many come back and what each is worth.", at: ["Repeat rate", "Avg lifetime value"] },
-      { title: "Groups", text: "VIPs, new, returning and at risk. Tap one to see just them.", at: ["VIP", TABS] },
+      { title: "At the top", text: "Who buys the most, how many come back, and who has gone quiet.", at: ["Your best customers", "First order or back again"] },
+      { title: "Groups", text: "New, came back, best and drifting away. Tap one to see just them.", at: ["Drifting away", TABS] },
       { title: "Search and sort", text: "Find someone by name or email, or sort by what they spent.", at: ["$input[type=search]", "Search customers"] },
       { title: "Bring customers over", text: "Moving from another shop system? Bring your customer list with you.", at: ["Bring customers over"] },
     ],
@@ -390,7 +390,8 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Each book's copies on hand, sales everywhere, and where its copies are.",
     books: "Each title's copies on hand, sales everywhere, and where its copies are.",
     parts: [
-      { title: "Figures", text: "Copies on hand, sold, out at stores and needing a restock.", at: ["On hand", "Need restocking"] },
+      { title: "On your shelf", text: "Copies on hand, at stockists and sold so far.", at: ["On your shelf"] },
+      { title: "Restock first", text: "What is sold out or running low, the fastest seller first.", at: ["Restock first"] },
       { title: "Website orders", text: "Whether website sales have reached the stockroom.", at: ["Website orders"] },
       { title: "Every book", text: "Click a row for its full history.", at: [TABLE] },
       { title: "Add book", text: "Add a book to the stockroom.", at: ["Add book"] },

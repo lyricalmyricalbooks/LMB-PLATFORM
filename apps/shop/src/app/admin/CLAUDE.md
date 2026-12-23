@@ -16,11 +16,16 @@ another admin call takes it from its own small file the same way. `adminApiImpor
   feature that adds to an existing page re-checks the WHOLE page, not just the new part: screenshot it at desktop and phone
   with realistic data (all counts non-zero, every note showing) and fix crowding in the same PR. Budget above the first
   list or form: one title row (one primary button; any more actions go in a More menu), at most one row of tabs, one row
-  of tiles, one toolbar row (search, one Filter menu, view switch) and one line of notes. Never show the same number twice
+  of tiles (or the board), one toolbar row (search, one Filter menu, view switch) and one line of notes. Never show the same number twice
   (a tile and a pill, a pill and a note); a tile that counts something is the filter for it. New filters go into the
   Filter menu, new rarely-used actions into More, new nudges into an existing tile or the one notes line, never a new row.
   If the feature can't fit the budget, design the page again before building it and show Julian the options first.
-  Build page tops from `riso/calm.tsx` (`FilterTiles`, `Toolbar`, `NotesLine`, `MoreMenu`); `scripts/page-budget-check.mjs` checks every page in CI. Dialogs, side panels and menus follow the same rules.
+- **List pages open with a board (Julian picked the full restyle, 23 December 2026): `riso/board.tsx`.** One wide coloured
+  tile with the page's most useful thing, two small ones, then one white `ListCard` whose top row holds the filters with
+  their counts (`FilterTabs`), search and menus; rows show the product's photo (`usePhotoFinder`, `Photo`) or initials.
+  Tile colours mean one thing: apricot needs you, mint money or working, sky stock, lilac people. When the wide tile holds
+  the page's black button, the title row's button is secondary. No number shows both in a tile and a filter. Judge a page
+  with `admin-fixture.html?page=…&busy=1`. Older pages build tops from `riso/calm.tsx` (`FilterTiles`, `Toolbar`, `NotesLine`, `MoreMenu`); `scripts/page-budget-check.mjs` checks every page in CI. Dialogs, side panels and menus follow the same rules.
 - Never show raw `err.message` (`plainError.ts`, `friendlyError`, `loginError.ts`). Settings card descriptions stay one line of 70 characters at most (`settingsWording.test.ts`). Keep words lean: one short line per card.
 - Partner logos come only from `shared/brand-logos`; never redraw or recolour one, never show a rival shop builder's. Words a press sees never name another shop system (`shopMove.test.ts`, `SHAPE_WORDS`); only files inside a download may.
 - Every list of choices about the owner's business (what they sell, what people book, reasons) ends in Something else
