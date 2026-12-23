@@ -40,7 +40,7 @@ async function withSecondOpinion(task, body, data) {
   await shopAsk.decide({
     words: task.words, shop: { products: [], codes: [] },
     ask: async (_request, { second } = {}) => { if (second) last = await ask(body, backup); return { ok: true, data: last, proven: true }; },
-    plan: async () => { if (!(await planFor(task.words, last))) throw new shopActions.Refused("no plan"); },
+    plan: async () => { if (!(await planFor(task.words, last, task.shop))) throw new shopActions.Refused("no plan"); },
   });
   return { mark: await grade(task, last), asked: last !== data };
 }
@@ -50,7 +50,7 @@ const results = [];
 const used = { in: 0, out: 0 };
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let task = queue.shift(); task; task = queue.shift()) {
-    const { body } = cleanRequest(await askFor(task.words));
+    const { body } = cleanRequest(await askFor(task.words, task.shop));
     const data = await ask(body);
     used.in += data.usageMetadata?.promptTokenCount || 0;
     used.out += (data.usageMetadata?.candidatesTokenCount || 0) + (data.usageMetadata?.thoughtsTokenCount || 0);

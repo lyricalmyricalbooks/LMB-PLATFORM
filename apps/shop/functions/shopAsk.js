@@ -1,6 +1,7 @@
 // "Ask for something" (shop helper plan, step 3): the owner's own words become one of the safe actions in
 // shopActions.js, or a short answer. The AI only ever fills in this form; it changes nothing. The shop's own products
-// and codes are all it is shown: nothing a customer wrote (orders, reviews, messages) ever reaches it.
+// codes, and what is booked when (shopBookings.js), are all it is shown: nothing a customer wrote (orders, reviews,
+// messages, booking notes) and nothing about who they are ever reaches it.
 //
 //   buildAsk(words, shop)  -> the request for the helper (shopHelper.ask)
 //   readAnswer(data, now, words) -> { say } or { request } for shopActions.propose
@@ -9,6 +10,7 @@
 "use strict";
 const { shopDate } = require("./shared/preorder");
 const { readRules } = require("./shopRules");
+const { bookingsForAsk, BOOKING_RULES } = require("./shopBookings");
 
 const MAX_WORDS = 600;
 const MAX_PRODUCTS = 300;
@@ -105,10 +107,12 @@ function salesFrom(orders, now) {
 }
 
 async function shopForAsk(db, words, now = new Date()) {
-  const [remembered, books, codes, orders] = await Promise.all([
+  const [remembered, books, codes, orders, bookings] = await Promise.all([
     readRules((ref) => ref.get(), db),
     db.collection("books").limit(MAX_PRODUCTS).get(), db.collection("discounts").limit(100).get(),
     db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).get(),
+    // Without them the rest can still be answered.
+    bookingsForAsk(db, now).catch((error) => { console.error("The helper could not read the bookings", error); return null; }),
   ]);
   const { sold, totals } = salesFrom(orders.docs.map((d) => d.data()), now);
   const products = [];
@@ -136,13 +140,14 @@ async function shopForAsk(db, words, now = new Date()) {
     remembered: remembered.map((r) => r.text),
     products, codes: codes.docs.map((d) => text(d.data().code, 40)).filter(Boolean),
     sales: { ...totals, ...(orders.docs.length === MAX_ORDERS ? { note: `Counted from the latest ${MAX_ORDERS} orders only.` } : {}) },
+    ...(bookings ? { bookings } : {}),
   };
 }
 
 function buildAsk(words, shop, now = new Date()) {
   return {
     systemInstruction: { parts: [{ text: RULES }] },
-    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}.\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
+    contents: [{ role: "user", parts: [{ text: `Today is ${WEEKDAYS[new Date(`${shopDate(now)}T12:00:00Z`).getUTCDay()]} ${shopDate(now)}.\n\nProducts:\n${JSON.stringify(shop.products)}\n\nDiscount codes already in use: ${shop.codes.join(", ") || "none"}\n\nOrders and money (paid orders only):\n${JSON.stringify(shop.sales || {})}${shop.bookings ? `\n\n${BOOKING_RULES}\n${JSON.stringify(shop.bookings)}` : ""}${shop.remembered?.length ? `\n\nThe owner asked you to remember:\n- ${shop.remembered.join("\n- ")}` : ""}\n\nThe owner asks:\n${text(words, MAX_WORDS)}` }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: SCHEMA },
   };
 }
@@ -208,7 +213,7 @@ function readAnswer(data, now = new Date(), words = "") {
     return rules.length ? { rules, say: "" } : { say: UNCLEAR };
   }
   const request = requestFrom(out);
-  return request ? { request, say: "" } : { say: text(out.say, 600) || UNCLEAR };
+  return request ? { request, say: "" } : { say: text(out.say, 1500) || UNCLEAR };
 }
 
 const CANT_CHANGE = "I can answer questions right now, but I can't prepare changes. Nothing was changed. Try again later.";
