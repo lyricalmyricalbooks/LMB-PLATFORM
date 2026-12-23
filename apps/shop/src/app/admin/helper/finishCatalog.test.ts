@@ -64,7 +64,7 @@ describe("what a card finishes on products, gift cards, customers and marketing"
   it("won't post where nothing is connected, and names how often a code was used before deleting it", async () => {
     expect((await check("socialPost", { bookId: "mug", where: [], sendAt: "" })).stop).toContain("Sales channels");
     expect((await check("deleteDiscount", { id: "d", name: "SPRING" })).rows[0]).toEqual(["Used so far", "3 times"]);
-    expect(canUndo("deleteDiscount", {})).toBe(false);
+    expect(canUndo({ run: "deleteDiscount", args: {} })).toBe(false);
   });
   it("plans, sends and tests a newsletter as asked", async () => {
     const letter = { subject: "Hi", body: "<p>x</p>", itemIds: [] };

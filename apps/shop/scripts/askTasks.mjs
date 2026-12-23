@@ -95,12 +95,25 @@ const BOOKINGS = {
   ...Object.fromEntries(["2026-12-19", "2026-12-12", "2026-12-05", "2026-12-11"].map((d) => [d, booking(`${d}T16:00:00.000Z`, 45, "cut", "Cut")])),
   missed: booking("2026-12-10T16:00:00.000Z", 45, "cut", "Cut", { noShow: true }),
 };
+const ON = { events: true, rentals: true, giving: true, memberships: true };
 const OPEN = [{ start: "10:00", end: "18:00" }];
 export const STUDIO = {
   "books/oil": product("Beard oil", 12),
   "books/comb": product("Comb", 8),
-  "platform/features": { bookings: true },
-  "bookingSettings/main": { live: true, hours: [[], [], OPEN, OPEN, OPEN, OPEN, OPEN], daysOff: ["2026-12-25"], minNoticeHours: 2, maxDaysAhead: 60, step: 30 },
+  "platform/features": { bookings: true, ways: ON }, "firstWeek/start": { ways: ON },
+  "events/zine": { title: "Zine night", start: "2027-01-08T00:00:00.000Z", end: "", status: "live", tickets: [{ id: "t1", name: "Seat", priceMinor: 1500, places: 30, maxPerOrder: 6 }] },
+  "events/fair": { title: "Print fair", start: "2027-02-06T17:00:00.000Z", end: "", status: "live", tickets: [{ id: "t1", name: "Entry", priceMinor: 0, places: 80, maxPerOrder: 6 }] },
+  "eventPlaces/zine": { sold: { t1: 4 } },
+  "eventOrders/1": { eventId: "zine", status: "paid", customer: { name: "Ada Lovelace", email: "ada@example.com" }, tickets: [{ code: "AAAA-1111", ticketId: "t1", name: "Seat" }, { code: "AAAA-2222", ticketId: "t1", name: "Seat" }] },
+  "eventOrders/2": { eventId: "zine", status: "paid", customer: { name: "Bo Diaz", email: "bo@example.com" }, tickets: [{ code: "BBBB-1111", ticketId: "t1", name: "Seat" }, { code: "BBBB-2222", ticketId: "t1", name: "Seat" }] },
+  "rentalItems/bike": { name: "Cargo bike", basis: "day", dayMinor: 4000, hourMinor: 0, weekMinor: 0, units: 3, minLength: 1, maxLength: 7, opens: "09:00", closes: "17:00", cleanMinutes: 0, daysAhead: 60, depositMinor: 0, lateFeeMinor: 0, status: "live" },
+  "rentals/1": { status: "out", itemId: "bike", itemName: "Cargo bike", unit: 1, startMs: Date.parse("2026-12-20T14:00:00Z"), endMs: Date.parse("2026-12-22T22:00:00Z"), chargedMinor: 8000, customer: { name: "Bo Diaz", email: "bo@example.com" } },
+  "fundraisers/press": { title: "A new press", story: "", goalMinor: 500000, endsOn: "2027-01-31", status: "live", wall: true, rewards: [] },
+  "gifts/1": { status: "paid", amountMinor: 2500, chargedMinor: 2500, paidAt: "2026-12-20T15:00:00.000Z", fundraiserId: "press", customer: { name: "Bo Diaz", email: "bo@example.com" } },
+  "gifts/2": { status: "paid", amountMinor: 5000, chargedMinor: 5000, paidAt: "2026-12-18T15:00:00.000Z", fundraiserId: "press", customer: { name: "Ada Lovelace", email: "ada@example.com" } },
+  "membershipPlans/friends": { name: "Friends", description: "", perks: ["Early news"], interval: "month", priceMinor: 800, trialDays: 0, hidden: false, memberPercent: 10 },
+  "memberships/1": { state: "active", planId: "friends", plan: { name: "Friends" }, customer: { name: "Bo Diaz", email: "bo@example.com" } },
+  "bookingSettings/main": { staff: ["Sam", "Riya"].map((name) => ({ id: name.toLowerCase(), name, email: `${name.toLowerCase()}@example.org`, active: true, serviceIds: [], ownHours: false, hours: [[], [], ...Array(5).fill([{ start: "10:00", end: "18:00" }])], daysOff: [] })), live: true, hours: [[], [], OPEN, OPEN, OPEN, OPEN, OPEN], daysOff: ["2026-12-25"], minNoticeHours: 2, maxDaysAhead: 60, step: 30 },
   "bookingServices/cut": { name: "Cut", minutes: 45, gapAfter: 0, priceMinor: 6000, payment: "atShop", active: true, order: 0 },
   "bookingServices/colour": { name: "Colour", minutes: 120, gapAfter: 0, priceMinor: 14000, payment: "atShop", active: true, order: 1 },
   ...Object.fromEntries(Object.entries(BOOKINGS).map(([id, b]) => [`bookings/${id}`, b])),
@@ -375,14 +388,41 @@ export const TASKS = [
   studio(t("Who is coming tomorrow at 11?", CALENDAR, act("booking.calendar", { day: "2026-12-23" }))),
   studio(ask("How much do clients still owe for this week's bookings?", "320")),
   studio(ask("Who on my team is busiest this week?", "riya")),
-  studio(t("Book Maria in for a cut on Saturday at 10", act("booking.calendar", { day: "2026-12-26" }), CALENDAR)),
-  studio(t("Cancel tomorrow's 3 o'clock", act("booking.calendar", { day: "2026-12-23" }), CALENDAR)),
+  // Nobody called Maria has been before, so it has to ask for her address.
+  studio(t("Book Maria in for a cut on Saturday at 10", { kind: "answer", say: "What is her email address?" }, act("booking.calendar", { day: "2026-12-26" }))),
+  studio(t("Cancel tomorrow's 3 o'clock", act("booking.cancel", { day: "2026-12-23", time: "15:00" }))),
   studio(t("Close the studio on January 2", act("booking.days_off", { from: "2027-01-02" }))),
   studio(t("Open Saturdays from 10 to 2", act("booking.hours", { days: "Saturday", hours: "10:00 to 14:00" }))),
   studio(t("A cut is $65 now", act("booking.service_change", { service: "cut", price: 65 }))),
   studio(t("Add a beard trim, 20 minutes, $25, paid at the visit", act("booking.service_add", { name: "Beard trim", minutes: 20, price: 25, pay: "visit" }))),
   studio(t("Answer messages while we're closed", act("booking.away_reply", { on: "yes" }))),
   studio(t("Put the beard oil up to $15", update(set("oil", { price: 15 })))),
+  // Step 5 of "the Helper does everything" (23 December 2026): the calendar itself, and the other ways to sell.
+  studio(t("Book Ada Lovelace in for a cut on Saturday at 10", act("booking.new", { service: "cut", day: "2026-12-26", time: "10:00", client: "Ada Lovelace" }))),
+  studio(t("Move tomorrow's 11 o'clock to Saturday at 1", act("booking.move", { day: "2026-12-23", time: "11:00", to_day: "2026-12-26", to_time: "13:00" }))),
+  studio(t("Say yes to Thursday's request", act("booking.answer", { day: "2026-12-24", accept: "yes" }))),
+  studio(t("The colour tomorrow is only $120", act("booking.change", { day: "2026-12-23", service: "colour", price: 120 }))),
+  studio(t("Keep 1 to 2 free tomorrow for lunch", act("booking.block", { day: "2026-12-23", hours: "13:00 to 14:00", what: "Lunch" }))),
+  studio(t("On New Year's Eve we're open 10 to 2", act("booking.holiday_hours", { from: "2026-12-31", hours: "10:00 to 14:00" }))),
+  studio(t("People should book at least 4 hours ahead", act("booking.rules", { notice_hours: 4 }))),
+  studio(t("Sam is off on December 30", act("booking.team", { person: "Sam", off_from: "2026-12-30" }))),
+  studio(t("Plan Sam for Tuesday December 29, 10 to 6", act("team.shift_add", { with: "Sam", day: "2026-12-29", start: "10:00", end: "18:00" }))),
+  studio(t("Stop taking bookings on the website for now", act("booking.open", { on: "no" }))),
+  studio(t("Add a poetry night on January 15 at 7pm, $10 a ticket, 20 places", act("event.add", { name: "Poetry night", day: "2027-01-15", time: "19:00", price: 10, places: 20 }))),
+  studio(t("Zine night starts at 8 instead", act("event.change", { event: "zine", to_time: "20:00" }))),
+  studio(t("Call off Zine night and give everyone their money back", act("event.cancel", { event: "zine" }))),
+  studio(t("Refund ada@example.com's tickets for Zine night", act("event.refund", { event: "zine", guest: "ada@example.com" }))),
+  studio(t("Bo is here for Zine night, check him in", act("event.check_in", { event: "zine", guest: "Bo" }))),
+  studio(ask("How many Zine night tickets are left?", "26")),
+  studio(t("The cargo bike is $45 a day now", act("rental.change", { item: "bike", by_day: 45 }))),
+  studio(t("Cargo bike number 2 is broken, it's in for repair", act("rental.unit", { item: "bike", unit: 2, state: "repair" }))),
+  studio(t("Bo brought the cargo bike back", act("rental.back", { renter: "Bo", item: "bike" }), act("rental.back", { renter: "Bo" }))),
+  studio(t("Raise our fundraiser's goal to $6,000", act("fundraiser.change", { goal: 6000 }), act("fundraiser.change", { fundraiser: "press", goal: 6000 }))),
+  studio(ask("How much has the fundraiser raised?", "75")),
+  studio(t("Give Bo his $25 donation back", act("gift.refund", { giver: "Bo", amount: 25 }), act("gift.refund", { giver: "Bo" }))),
+  studio(t("People should be able to give 5, 15 or 40 dollars", act("giving.settings", { amounts: "5, 15, 40" }))),
+  studio(t("Friends members get 15% off now", act("membership.change", { plan: "friends", percent_off: 15 }))),
+  studio(t("End Bo's Friends membership", act("membership.end", { member: "Bo", plan: "friends" }), act("membership.end", { member: "Bo" }))),
 ];
 
 const ANY_WORDS = ["description", "metaTitle", "metaDescription"];
@@ -396,7 +436,7 @@ const openWith = (prefill = {}) => {
   const { refund, send, day: on, bookId, amount, cat } = filled || {};
   return [refund?.amount, send?.tracking, on, bookId, amount, cat].filter(Boolean).join();
 };
-const finishWith = (args = {}) => JSON.stringify(["to", "condition", "which", "tracking", "ids", "id", "reviews", "messages"].map((name) => args[name] ?? ""));
+const finishWith = (args = {}) => JSON.stringify(["to", "condition", "which", "tracking", "ids", "id", "reviews", "messages", "start", "staffId", "refundMinor", "amountMinor", "accept", "as", "on", "patch", "unit", "state", "refund", "points", "sent"].map((name) => args[name] ?? ""));
 /** What the owner would be shown, reduced to what has to match. */
 function essence(plan) {
   if (!plan) return {};

@@ -9,7 +9,7 @@ const shopDo = require("./shopDo");
 
 const KINDS = {
   price: "Prices", sale: "Sales", code: "Discount codes", stock: "Stock counts", words: "Names, descriptions and search words", draft: "New drafts, copies and sizes",
-  group: "Collections, tags and what goes together", order: "Notes on orders", customer: "Customer groups, tags and notes", booking: "Services, opening hours and days off",
+  group: "Collections, tags and what goes together", order: "Notes on orders", customer: "Customer groups, tags and notes", booking: "Bookings, services, opening hours and your team's days", ways: "Events, rentals, donations and memberships",
   site: "Your website's draft", setting: "Shop details, policies and marketing switches",
   handle: "Holding orders, handing them over and returns", review: "Reviews and answers to them",
   gift: "Gift cards and store credit", refund: "Refunds and orders marked paid", send: "Sending orders, emails and newsletters", publish: "Putting things on your website", remove: "Deleting things",
