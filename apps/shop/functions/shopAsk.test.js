@@ -161,7 +161,7 @@ describe("only the parts of the shop a request needs", () => {
     const seen = [];
     const ask = async (request) => { seen.push(request); return said({ parts: ["orders", "nonsense"] }); };
     expect(await pickParts({ ask, words: "Refund 1042", before: [{ asked: "Hi", got: "Hello" }] })).toEqual(["orders"]);
-    expect(JSON.stringify(seen[0]).length).toBeLessThan(4000);
+    expect(JSON.stringify(seen[0]).length).toBeLessThan(4300);
     expect(await pickParts({ ask: async () => ({ ok: false }), words: "Refund 1042" })).toBe(null);
     expect(await pickParts({ ask: async () => { throw new Error("down"); }, words: "Refund 1042" })).toBe(null);
   });

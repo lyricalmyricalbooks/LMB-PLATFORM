@@ -4,6 +4,9 @@
 // beforeunload guard uses it too. Pure apart from the module-level map; tested.
 import { useEffect, useRef } from "react";
 
+/** Sent on the window when a card in the Helper saved a setting, so the open pages read the settings again (Dashboard.tsx). */
+export const SETTINGS_SAVED = "shop-settings-saved";
+
 const checks = new Map<string, () => boolean>();
 
 /** Register (or replace) a check. Returns the unregister function. */

@@ -36,7 +36,10 @@ const PARTS = [
   { part: "stock", about: "copies in the stockroom: what is on hand and where, copies that came in, places, sales made in person or elsewhere, taking one back, ordering from suppliers and their deliveries", areas: [require("./stockroom")] },
   { part: "stockists", about: "shops that sell for the owner (stockists, consignment): what they hold, sold, sent back and owe; invoices, reminders, quotes, repeating invoices", areas: [require("./stockists")] },
   { part: "money", about: "the books: what the shop paid for, bills to pay, repeating costs, trips and drives, sales tax returns, what authors or partners are owed, and any question about profit, spending, cash, what is owed or what the stock is worth", areas: [require("./money")] },
-  { part: "settings", about: "shop details and policies, counting the stock, what is running low to reorder, opening any page of the admin", areas: [require("./settings")] },
+  { part: "shipping", about: "shipping prices and where to, free shipping, the carrier's prices, picking up, own deliveries, how long shoppers can return things", areas: [require("./delivery")] },
+  { part: "tax", about: "the sales tax the checkout charges and its rates, import tax for buyers abroad (not tax returns)", areas: [require("./taxes")] },
+  { part: "emails", about: "the emails the shop sends by itself: which, when, their words, who they are from; the ones the owner gets", areas: [require("./emails")] },
+  { part: "settings", about: "shop details, policies, social accounts, opening or pausing the shop, checkout limits, counting the stock, what is running low to reorder, opening any page of the admin", areas: [require("./settings")] },
 ];
 const AREAS = PARTS.flatMap(({ areas }) => areas);
 

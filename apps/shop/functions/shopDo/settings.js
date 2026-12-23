@@ -1,13 +1,18 @@
 // The helper and everyday settings, and the stockroom's pages (overnight round, steps 15 and 16, 23 December 2026).
-// Shop details and policies change with a yes. Payments, tax, the team, sign-in and the plan stay the owner's: the
-// helper only opens the page. The stockroom's books live with the stockroom, so a count or the reorder list
+// Shop details, policies, limits, and opening or pausing the shop change with a yes. Payments, keys, the team, sign-in,
+// the plan and closing the shop stay the owner's: the helper only opens the page. Shipping, sales tax and emails have
+// files of their own (delivery.js, taxes.js, emails.js). The stockroom's books live with the stockroom, so a count or the reorder list
 // opens and the owner saves it there.
 "use strict";
-const { refuse, text, given, listed, lineAt } = require("./common");
+const { SOCIAL_NETWORKS, readSocialInput, savedSocialAccounts } = require("../shared/socialLinks");
+const { digitalCountries, EVERY_OTHER_COUNTRY } = require("../shared/digitalFiles");
+const { findCountry } = require("../shared/shippingZones");
+const { refuse, text, given, count, several, same, listed, lineAt } = require("./common");
 
 const PATH = "settings/website";
 const DETAILS = {
   name: [["info", "name"], "Shop name", 100], description: [["info", "description"], "About line", 150], email: [["info", "email"], "Contact email", 254],
+  legal_name: [["info", "legalName"], "Legal name", 120], phone: [["location", "phone"], "Phone", 40],
   street: [["location", "street"], "Street", 200], city: [["location", "city"], "City", 100], region: [["location", "state"], "Province or state", 100], postcode: [["location", "zip"], "Postal code", 20],
 };
 const POLICIES = { shipping: "Shipping policy", returns: "Returns policy", privacy: "Privacy policy", terms: "Terms of service" };
@@ -26,6 +31,40 @@ async function details(ctx, request) {
     if (line.from !== to) lines.push(line);
   }
   return { lines };
+}
+
+const ACCOUNTS = Object.fromEntries(SOCIAL_NETWORKS.flatMap((n) => [[n.key, n], [n.name.toLowerCase(), n]]));
+async function social(ctx, request) {
+  const said = String(request.where ?? "").trim().toLowerCase(), network = Object.hasOwn(ACCOUNTS, said) ? ACCOUNTS[said] : refuse(`Say which one: ${listed(SOCIAL_NETWORKS.map((n) => n.name), 20)}.`);
+  const off = /^(none|remove|no|off)$/i.test(text(request.account, 300)), { url, problem } = off ? { url: "" } : readSocialInput(network.key, text(request.account, 300));
+  if (problem || (!off && !url)) refuse(problem || `Say your ${network.name} name, or give its link.`);
+  const { data } = await ctx.read(PATH), was = savedSocialAccounts(data), from = String(was[network.key] || "");
+  return { name: network.name, lines: from === url ? [] : [lineAt(PATH, data, ["social"], { ...was, [network.key]: url }, { on: "Your accounts", label: network.name, show: { from: from || "None", to: url || "None" } })] };
+}
+
+const LIMITS = { copies_each: ["perBook", "Most copies of one product, per shopper", 99, 10], copies_in_all: ["units", "Most copies in total, per shopper", 2000, 50], open_checkouts: ["orders", "Most open checkouts, per shopper", 50, 3] };
+const countryWords = (list) => (list.length ? listed(list.map((c) => (c === EVERY_OTHER_COUNTRY ? "every other country" : findCountry(c)?.name || c)), 12) : "Nowhere");
+async function limits(ctx, request) {
+  const { data } = await ctx.read(PATH), lines = [];
+  const line = (at, label, max, usual, value) => {
+    const to = count(value, `Give ${label.toLowerCase()} as a whole number.`), from = Number(data[at[0]]?.[at[1]]) || usual;
+    if (to < 1 || to > max) refuse(`${label}: from 1 to ${max}.`);
+    if (from !== to) lines.push(lineAt(PATH, data, at, to, { on: "Your checkout", label, show: { from: String(from), to: String(to) } }));
+  };
+  for (const [name, [key, label, max, usual]] of Object.entries(LIMITS)) if (given(request[name])) line(["stockHolds", key], label, max, usual, request[name]);
+  if (given(request.downloads)) line(["digitalDownloads", "limit"], "Downloads of each file bought", 100, 10, request.downloads);
+  if (given(request.download_countries)) {
+    const to = [...new Set(several(request.download_countries, 60).map((said) => (/^(everywhere|every other country|everywhere else|\*)$/i.test(said) ? EVERY_OTHER_COUNTRY : ["CA", "US"].find((c) => c === findCountry(said)?.code) || refuse("Downloads can be for Canada, the United States and every other country."))))], from = digitalCountries(data);
+    if (!same([...from].sort(), [...to].sort())) lines.push(lineAt(PATH, data, ["digitalDownloads", "countries"], to, { on: "Your checkout", label: "Where buyers of downloads can be", show: { from: countryWords(from), to: countryWords(to) } }));
+  }
+  return { lines };
+}
+
+const DOORS = { open: "Open your shop", private: "Close your shop to shoppers for now", paused: "Pause your checkout" };
+/** Opening, hiding or pausing: the owner's browser runs the page's own last check first (admin/helper/finishSettings.ts). */
+function doors(_ctx, request) {
+  const to = String(request.to ?? "").trim().toLowerCase(), title = Object.hasOwn(DOORS, to) ? DOORS[to] : refuse("Say whether to open the shop, make it private, or pause the checkout.");
+  return { tab: "settings/general", title, button: "Open Your shop", prefill: {}, rows: [], finish: { run: "shopDoors", args: { to, message: text(request.message, 200) } } };
 }
 
 async function policy(ctx, request) {
@@ -80,10 +119,13 @@ const countOpen = async () => ({ tab: "inventory", title: "Count your stock", bu
 module.exports = {
   actions: {
     "shop.details": { kind: "setting", log: "settings", ai: `any of ${Object.keys(DETAILS).map((k) => `${k}?`).join(", ")}: change the shop's own details (exactly what the owner gives)`, plan: details, summary: (p) => `Change ${p.lines.length === 1 ? "one of your shop's details" : "your shop's details"}` },
+    "shop.social": { kind: "setting", log: "settings", ai: `where (${SOCIAL_NETWORKS.map((n) => n.name).join(", ")}), account (a name or a link, or none): the shop's own accounts, shown on its website and emails`, plan: social, summary: (p) => `Change your ${p.name} account` },
+    "shop.limits": { kind: "setting", log: "settings", ai: `any of ${Object.keys(LIMITS).map((k) => `${k}?`).join(", ")} (the most one shopper can hold while checking out), downloads? (times each bought file can be downloaded), download_countries? (the whole list: Canada, United States, everywhere)`, plan: limits, summary: () => "Change your checkout's limits" },
     "shop.policy": { kind: "setting", log: "settings", ai: `which (${Object.keys(POLICIES).join(", ")}), words (only what the owner said, written clearly; never add a promise or a rule), how? ("add" puts it after what's there, "replace" only when the owner gives the whole new policy): change a policy`, plan: policy, summary: (p) => `Change your ${p.label.toLowerCase()}` },
   },
   opens: {
-    "settings.open": { ai: `page (${Object.keys(PAGES).join(", ")}): open a settings page for what only the owner may change (payments, tax, the team, sign-in, the plan). Only when the owner asks for that page or setting, never as a step you added to a plan yourself`, plan: pageOpen },
+    "shop.doors": { kind: "doors", ai: "to (open: anyone can visit and buy; private: shoppers see a page saying it isn't open; paused: people can look but not buy), message? (what shoppers read while it's paused): open the shop, close it for now, or pause buying. Never for closing the shop for good", plan: doors },
+    "settings.open": { ai: `page (${Object.keys(PAGES).join(", ")}): open a settings page for what only the owner may change (payments, keys, connecting another company, the team, sign-in, the plan, closing the shop for good). Only when the owner asks for that page or setting, never as a step you added to a plan yourself`, plan: pageOpen },
     "page.open": { ai: `place (one of: ${Object.entries(PLACES).map(([id, [name, holds]]) => `${id} = ${name}${holds ? ` (${holds})` : ""}`).join("; ")}): open any other page, when the owner asks to go there or asks for something real that only that page does. Never when something above does it, never for a question you can answer, and never as a step you added yourself`, plan: placeOpen },
     "stock.reorder": { ai: "products? (ids): open the reorder list, which works out what to order from suppliers and how many", plan: reorderOpen },
     "stock.count": { ai: "open a stock count, to count what is on the shelf", plan: countOpen },

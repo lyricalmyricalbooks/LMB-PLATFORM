@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { adminApi } from './api';
 import type { LocalFulfillmentConfig } from '../features/site/types';
 import { quoteLocalFulfillment, validateLocalFulfillment } from '../features/site/localFulfillment';
+import { readLocalFulfillment } from './localFulfillmentDraft';
 import { SecondaryButton, DestructiveButton, SectionCard, TextField, TextArea, Toggle, SelectField, SaveBar, useConfirm } from './riso/components';
 import { LocalBoard } from './shippingBoards';
 import { useSettingsDirty } from './settingsDirty';
@@ -75,9 +76,7 @@ export function useLocalFulfillmentDraft(load = true) {
       if (!active) return;
       const raw = settings.localFulfillment ?? { enabled: false, pickupLocations: [], deliveryZones: [] };
       const text = (value: unknown) => typeof value === 'string' ? value : '';
-      const records = (value: unknown) => Array.isArray(value) ? value : [];
-      const common = (record: any) => ({ ...record, id: text(record?.id) || crypto.randomUUID(), enabled: record?.enabled === true, name: text(record?.name), price: typeof record?.price === 'number' ? record.price : NaN, instructions: text(record?.instructions), estimate: text(record?.estimate) });
-      const next: LocalFulfillmentConfig = { enabled: raw.enabled === true, pickupLocations: records(raw.pickupLocations).map(record => ({ ...common(record), hours: text(record?.hours), postalPrefixes: records(record?.postalPrefixes).map(text), address: Object.fromEntries(['street', 'city', 'state', 'zip', 'country'].map(field => [field, text(record?.address?.[field])])) as any })), deliveryZones: records(raw.deliveryZones).map(record => ({ ...common(record), minimumSubtotal: typeof record?.minimumSubtotal === 'number' ? (record as any).minimumSubtotal : NaN, postalPrefixes: records(record?.postalPrefixes).map(text), postalCodes: records(record?.postalCodes).map(text) })) };
+      const next = readLocalFulfillment(raw);
       setConfig(next);
       setSaved(next);
       setHome({ city: text(settings.location?.city), state: text(settings.location?.state) });
