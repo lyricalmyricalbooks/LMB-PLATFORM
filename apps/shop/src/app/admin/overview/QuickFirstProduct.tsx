@@ -74,7 +74,7 @@ export function QuickFirstProduct({ sells, onCreated, later, onBringAll, error: 
 
   return (
     <StageFrame title={w("Add your first book")} sub={w("A photo, a name and a price are enough to start.")} preview={{
-      tone: "sky", caption: "What shoppers will see",
+      caption: "What shoppers will see",
       body: started ? <ShopWindow path="/books/preview" books={[shown]} /> : <ShopWindow />,
       strip: { title: "What shoppers see", note: title.trim() && amount > 0 ? `${title.trim()}, ${HOME_SIGN}${amount.toFixed(2)}` : "Fills in as you type", image: photoUrl || image },
     }}>
@@ -117,7 +117,7 @@ export function QuickFirstProduct({ sells, onCreated, later, onBringAll, error: 
         {/* Enter still saves from any field: the visible button lives in the opener's footer, outside this form. */}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
-      <WizardActions primary={{ label: busy ? "Saving…" : "Save and continue", busy, onClick: () => void save() }} later={later ? { ...later, disabled: later.disabled || busy } : null} />
+      <WizardActions primary={{ label: busy ? "Saving…" : "Save", busy, onClick: () => void save() }} later={later ? { ...later, disabled: later.disabled || busy } : null} />
     </StageFrame>
   );
 }

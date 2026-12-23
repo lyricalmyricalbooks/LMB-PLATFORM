@@ -45,6 +45,7 @@ import { PhotoField } from "./PhotoField";
 import { ServiceImportDialog } from "./ServiceImportDialog";
 import { Bars, FilterTabs, Initials, InitialsStack, Meter } from "./riso/board";
 import { FormGroup } from "./riso/FormKit";
+import { DayBar, HoursTop, PacksTop, PayTop, ServiceArt, ServicesTop, ServiceTime, SetupPart, TeamTop, TileTitle, WeekDots } from "./BookingSetupTops";
 import { MoreMenu, NotesLine } from "./riso/calm";
 import "./bookings.css";
 
@@ -1324,28 +1325,26 @@ function PacksPanel() {
   useEffect(() => { void load(); }, []);
   const now = today();
   const list = useMemo(() => packList(rows || [], { query, today: now, filter }), [rows, query, now, filter]);
-  const openCount = (rows || []).filter((p) => packState(p, now).tone !== "neutral").length;
-  const visitsLeft = (rows || []).filter((p) => packState(p, now).tone !== "neutral").reduce((n, p) => n + Math.max(0, p.left), 0);
+  const countOf = (f: typeof filter) => packList(rows || [], { today: now, filter: f }).length;
   if (error && !rows) return <ErrorState title="Packs couldn't be opened" description={error} onRetry={() => void load()} />;
   if (!rows) return <div className="bkg-skeleton" aria-hidden />;
   if (!rows.length) return <EmptyState title="No packs sold yet" description="Packs show here once a customer buys one from your bookings page." />;
   return (
     <div className="bkg-list bkg-packs">
-      <p className="bkg-list-count">{openCount} open {openCount === 1 ? "pack" : "packs"} · {visitsLeft} {visitsLeft === 1 ? "visit" : "visits"} still to book</p>
-      <FilterBar>
+      <PacksTop rows={rows} today={now} />
+      <div className="bkg-packs-card">
+      <div className="bkg-packs-head">
+        <FilterTabs label={fr ? "État du forfait" : "Pack status"} value={filter} onChange={setFilter} tabs={[
+          { id: "all", label: fr ? "Tous" : "All", count: rows.length }, { id: "open", label: fr ? "Actifs" : "Open", count: countOf("open") },
+          { id: "soon", label: fr ? "Fin proche" : "Ends soon", count: countOf("soon") }, { id: "inactive", label: fr ? "Inactifs" : "Finished", count: countOf("inactive") },
+        ]} />
         <div className="rp-grow"><SearchField label={fr ? "Rechercher un forfait" : "Find a pack"} placeholder={fr ? "Nom, courriel, service ou fin du code" : "Name, email, service or last four"} value={query} onChange={e => setQuery(e.target.value)} /></div>
-        <SelectField label={fr ? "État du forfait" : "Pack status"} hideLabel value={filter} onChange={e => setFilter(e.target.value as typeof filter)}>
-          <option value="all">{fr ? "Tous les forfaits" : "All packs"}</option>
-          <option value="open">{fr ? "Actifs" : "Open"}</option>
-          <option value="soon">{fr ? "Expiration dans les 14 jours" : "Expiring within 14 days"}</option>
-          <option value="inactive">{fr ? "Inactifs" : "Inactive"}</option>
-        </SelectField>
-        {(query || filter !== "all") && <GhostButton onClick={() => { setFilter("all"); setQuery(""); }}>{fr ? "Effacer les filtres" : "Clear filters"}</GhostButton>}
-      </FilterBar>
-      {list.length === 0 ? <EmptyState inline title={fr ? "Aucun forfait trouvé" : "No packs match"} description={fr ? "Modifiez ou effacez les filtres." : "Change or clear the filters."} /> : (
-        <ul className="bkg-list-day bkg-pack-rows">
+      </div>
+      {list.length === 0 ? <EmptyState inline title={fr ? "Aucun forfait trouvé" : "No packs match"} description={fr ? "Modifiez ou effacez les filtres." : "Change or clear the filters."} action={<SecondaryButton onClick={() => { setFilter("all"); setQuery(""); }}>{fr ? "Effacer les filtres" : "Clear filters"}</SecondaryButton>} /> : (
+        <ul className="bkg-pack-rows">
           {list.map((p) => { const state = packState(p, now); return (
             <li key={p.id} className="bkg-pack-row" data-ended={state.tone === "neutral" || undefined}>
+              <Initials name={p.name || p.email} />
               <span className="bkg-list-who">{p.name || p.email}<small>{p.email} · ending {p.last4}</small></span>
               <span className="bkg-list-what">{p.serviceName}<small>{moneyText(p.priceMinor, p.currency)}{p.refundMinor ? `, ${moneyText(p.refundMinor, p.currency)} refunded` : ""}</small></span>
               <span className="bkg-pack-left">
@@ -1360,6 +1359,7 @@ function PacksPanel() {
           ); })}
         </ul>
       )}
+      </div>
       {closing && <ClosePackDialog pack={closing} onClose={() => setClosing(null)} onClosed={() => { setClosing(null); void load(); }} />}
     </div>
   );
@@ -1464,7 +1464,7 @@ function ChannelRoiPanel() {
     <section className="bkg-tile bkg-ahead" aria-labelledby="bkg-channel-roi">
       <div className="bkg-ahead-head">
         <div>
-          <h2 id="bkg-channel-roi" className="bkg-tile-title">Where bookings came from <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+          <TileTitle id="bkg-channel-roi" title="Where bookings came from" beta />
           <p className="bkg-cal-text">Visits, bookings, and conversion rate from your Link-in-bio and tracked links.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1566,7 +1566,7 @@ function NoShowsPanel() {
     <section className="bkg-tile bkg-perf" aria-labelledby="bkg-noshows">
       <div className="bkg-ahead-head">
         <div>
-          <h2 id="bkg-noshows" className="bkg-figs-title">No-shows <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+          <TileTitle id="bkg-noshows" title="No-shows" beta />
           <p className="bkg-figs-lead">Booked visits nobody came to, what they cost you and who misses most.</p>
         </div>
         <Tabs<PerformanceSpan> label="Which stretch" idPrefix="bkg-noshows-" value={span} onChange={setSpan} tabs={PERFORMANCE_SPANS.map((id) => ({ id, label: SPAN_NAMES[id] }))} />
@@ -1642,7 +1642,7 @@ function TeamPerformancePanel({ staff }: { staff: StaffMember[] }) {
     <section className="bkg-tile bkg-perf" aria-labelledby="bkg-perf">
       <div className="bkg-ahead-head">
         <div>
-          <h2 id="bkg-perf" className="bkg-figs-title">How your team did <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+          <TileTitle id="bkg-perf" title="How your team did" beta />
           <p className="bkg-figs-lead">Visits that happened, what each person took, and how many clients booked again.</p>
         </div>
         <Tabs<PerformanceSpan> label="Which stretch" idPrefix="bkg-perf-" value={span} onChange={setSpan} tabs={PERFORMANCE_SPANS.map((id) => ({ id, label: SPAN_NAMES[id] }))} />
@@ -1690,7 +1690,7 @@ function ComingUp() {
   const head = (
     <div className="bkg-ahead-head">
       <div>
-        <h2 id="bkg-ahead" className="bkg-figs-title">Coming up <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+        <TileTitle id="bkg-ahead" title="Coming up" beta />
         <p className="bkg-figs-lead">Bookings still to come and the money they bring in.</p>
       </div>
       <Tabs<string> label="How far ahead" idPrefix="bkg-ahead-" value={String(days)} onChange={(v) => setDays(Number(v) as FutureDays)}
@@ -1786,7 +1786,7 @@ function PastFigures() {
       </div>
 
       <section className="bkg-tile bkg-figs-months" aria-labelledby="bkg-figs-months">
-        <h2 id="bkg-figs-months" className="bkg-figs-title">Month by month</h2>
+        <TileTitle id="bkg-figs-months" title="Month by month" />
         <ol className="bkg-months">
           {figures.months.map((m) => (
             <li key={m.month} aria-label={`${monthText(m.month, "long")}: ${m.count} ${m.count === 1 ? "booking" : "bookings"}, ${moneyText(m.takenMinor, SHOP_CURRENCY)}`}>
@@ -1800,7 +1800,7 @@ function PastFigures() {
       </section>
 
       <section className="bkg-tile bkg-tile-mint bkg-figs-days" aria-labelledby="bkg-figs-days">
-        <h2 id="bkg-figs-days" className="bkg-figs-title">Busiest days</h2>
+        <TileTitle id="bkg-figs-days" title="Busiest days" />
         <p className="bkg-figs-lead">{busiest.count ? `${busiest.day}s are your busiest.` : "No bookings yet."}</p>
         <ul className="bkg-bars">
           {figures.weekdays.map((w) => (
@@ -1814,7 +1814,7 @@ function PastFigures() {
       </section>
 
       <section className="bkg-tile bkg-figs-services" aria-labelledby="bkg-figs-services">
-        <h2 id="bkg-figs-services" className="bkg-figs-title">Most booked</h2>
+        <TileTitle id="bkg-figs-services" title="Most booked" />
         <ul className="bkg-bars bkg-bars-wide">
           {figures.services.map((s) => (
             <li key={s.name}>
@@ -1827,7 +1827,7 @@ function PastFigures() {
       </section>
 
       <section className="bkg-tile bkg-figs-channels" aria-labelledby="bkg-figs-channels">
-        <h2 id="bkg-figs-channels" className="bkg-figs-title">Where bookings came from <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+        <TileTitle id="bkg-figs-channels" title="Where bookings came from" beta />
         <p className="bkg-figs-lead">{figures.channels.some((ch) => !["Your website", "By you", "At the desk"].includes(ch.name))
           ? "Counted from the links in Share."
           : "Put the links from Share on Instagram, Facebook, Google and your QR code, and each one counts here."}</p>
@@ -2035,7 +2035,7 @@ function PayPanel({ staff, services, onEditTeam }: { staff: StaffMember[]; servi
   const noPercent = staff.filter((p) => p.active && !p.commissionPercent && !p.hourlyMinor).length;
   const money = (minor: number) => moneyText(minor, SHOP_CURRENCY);
   const columns = [
-    { key: "name", header: "Person", lead: true, render: (l: PayLine) => <span className={l.id ? undefined : "bkg-pay-nobody"}>{l.name}</span> },
+    { key: "name", header: "Person", lead: true, render: (l: PayLine) => <span className={l.id ? "bkg-pay-who" : "bkg-pay-nobody"}>{l.id ? <Initials name={l.name} size={34} /> : null}{l.name}</span> },
     { key: "visits", header: "Visits", numeric: true, render: (l: PayLine) => l.visits },
     { key: "taken", header: "Taken before tax", numeric: true, render: (l: PayLine) => money(l.takenMinor) },
     ...(used ? [{ key: "used", header: "Product used", numeric: true, render: (l: PayLine) => (l.costMinor ? `−${money(l.costMinor)}` : "") }] : []),
@@ -2047,10 +2047,7 @@ function PayPanel({ staff, services, onEditTeam }: { staff: StaffMember[]; servi
   return (
     <div className="bkg-pay">
       <div className="bkg-pay-head">
-        <div>
-          <h2 className="bkg-figs-title">Team pay <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
-          <p className="bkg-figs-lead">Each person's commission, tips and hours for the month, to pay them by. Nothing is paid from here.</p>
-        </div>
+        <p className="bkg-figs-lead">Each person's commission, tips and hours for the month, to pay them by. Nothing is paid from here.</p>
         <div className="bkg-pay-actions">
           <SelectField label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
             {months.map((m) => <option key={m} value={m}>{monthText(m, "long")}</option>)}
@@ -2069,12 +2066,7 @@ function PayPanel({ staff, services, onEditTeam }: { staff: StaffMember[]; servi
         : !pay ? <LoadingState label="Adding up the month…" />
         : !pay.people.length ? <EmptyState title={`No bookings in ${monthText(month, "long")}`} description="Pick another month, or come back once your team has had visits." />
         : (<>
-          <div className="bkg-pay-tiles">
-            <div className="bkg-tile bkg-figure"><p className="bkg-kicker">Taken before tax</p><p className="bkg-big bkg-big-money">{money(pay.takenMinor)}</p><p className="bkg-sub">after refunds</p></div>
-            <div className="bkg-tile bkg-figure"><p className="bkg-kicker">Commission</p><p className="bkg-big bkg-big-money">{money(pay.commissionMinor)}</p><p className="bkg-sub">{used ? `after ${money(pay.costMinor)} of product used` : "at each person's share"}</p></div>
-            <div className="bkg-tile bkg-tile-mint bkg-figure"><p className="bkg-kicker">Tips</p><p className="bkg-big bkg-big-money">{money(pay.tipsMinor)}</p><p className="bkg-sub">all goes to the person</p></div>
-            {clocked && <div className="bkg-tile bkg-figure"><p className="bkg-kicker">Hours on the clock</p><p className="bkg-big">{hoursText(pay.minutes)}</p><p className="bkg-sub">{pay.wagesMinor ? `${money(pay.wagesMinor)} at hourly rates` : "breaks taken off"}</p></div>}
-          </div>
+          <PayTop pay={pay} month={monthText(month, "long")} />
           <DataTable caption={`Team pay for ${monthText(month, "long")}`} columns={columns} rows={pay.people} rowKey={(l) => l.id || "nobody"} stackOnPhone />
           <p className="bkg-questions-hint">Counts visits that happened, not no-shows. A kept fee counts as takings; refunds come off.</p>
         </>)}
@@ -2567,7 +2559,7 @@ function TipsTile({ tips, percents, onChange }: { tips: boolean; percents: numbe
   const problem = typed.length === 0 || typed.length > 4 || typed.some((n) => n < 1 || n > 50) ? "Type one to four numbers from 1 to 50, like 15, 18, 20." : "";
   return (
     <section className="bkg-tile">
-      <h2 className="bkg-tile-title">Tips</h2>
+      <TileTitle title="Tips" />
       <div className="bkg-form">
         <Toggle label="Ask clients for a tip" checked={tips} onChange={(v) => onChange(v, percents)} />
         <p className="bkg-cal-text">{tips ? "Clients can add a tip when they pay what's left. After a paid visit, they get a short email with an Add a tip button. Tips go to your card account with the rest." : "Clients aren't asked for tips."}</p>
@@ -2597,7 +2589,7 @@ function TextsTile({ on, reminders, replies, onChange, onReplies }: { on: boolea
   const answersOpen = open && status?.replies === true;
   return (
     <section className="bkg-tile" data-texts-tile>
-      <h2 className="bkg-tile-title">Text reminders</h2>
+      <TileTitle title="Text reminders" />
       {status && !open && <p className="bkg-texts-soon"><StatusBadge tone="info" glyph={false}>Opening soon</StatusBadge></p>}
       <div className="bkg-form">
         <Toggle label="Send reminders by text too" checked={open && on} disabled={!open} onChange={onChange} />
@@ -2653,7 +2645,7 @@ function FormsTile({ forms, services, onChange }: { forms: IntakeForm[]; service
   const servicesText = (f: IntakeForm) => (!f.serviceIds.length ? "Every service" : services.filter((s) => f.serviceIds.includes(s.id)).map((s) => s.name).join(", ") || "No service yet");
   return (
     <section className="bkg-tile" data-form-tile>
-      <h2 className="bkg-tile-title">Forms before a visit <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <TileTitle title="Forms before a visit" beta />
       <p className="bkg-cal-text">{forms.length
         ? "Clients sign each one on their booking page with their typed name and a tick. The confirmation and reminders ask until they do, and you see them on the booking and the client card."
         : "Like a health form, a waiver or an agreement. Clients sign it on their booking page before they come."}</p>
@@ -2739,7 +2731,7 @@ function ThanksTile({ form, onChange }: { form: BookingSettings; onChange: (patc
   const problem = text.trim() && !reviewLink(text) ? "Paste the full address, starting with https://" : "";
   return (
     <section className="bkg-tile" data-thanks-tile>
-      <h2 className="bkg-tile-title">After the visit</h2>
+      <TileTitle title="After the visit" />
       <div className="bkg-form">
         <Toggle label="Send a thank-you email" checked={form.thankYou} onChange={(v) => onChange({ thankYou: v })} />
         <p className="bkg-cal-text">{form.thankYou ? "A couple of hours after each visit, clients get a short thank-you with a Book again button. If you ask for tips, the tip email says thank you instead, so nobody gets two." : "Clients get no email after their visit."}</p>
@@ -2760,7 +2752,7 @@ function KeepInTouchTile({ form, onChange }: { form: BookingSettings; onChange: 
   const weeks = form.missYouWeeks || 0;
   return (
     <section className="bkg-tile" data-keep-tile>
-      <h2 className="bkg-tile-title">Keep in touch <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <TileTitle title="Keep in touch" beta />
       <div className="bkg-form">
         <Toggle label="Welcome new clients" checked={form.welcomeEmail === true} onChange={(v) => onChange({ welcomeEmail: v })} />
         <p className="bkg-cal-text">{form.welcomeEmail ? "The day after a client's first visit, they get a short welcome with a button to book again." : "First-time clients get no welcome email."}</p>
@@ -2780,7 +2772,7 @@ function KeepInTouchTile({ form, onChange }: { form: BookingSettings; onChange: 
 function PickupTile({ form, onChange }: { form: BookingSettings; onChange: (patch: Partial<BookingSettings>) => void }) {
   return (
     <section className="bkg-tile" data-pickup-tile>
-      <h2 className="bkg-tile-title">Pickup times</h2>
+      <TileTitle title="Pickup times" />
       <div className="bkg-form">
         <Toggle label="Let shoppers choose a pickup time" checked={form.pickupTimes} onChange={(v) => onChange({ pickupTimes: v })} />
         <p className="bkg-cal-text">{form.pickupTimes ? "At checkout, shoppers who pick up choose a time from your opening hours and days off. The time shows on the order, in your emails and on their order page." : "Shoppers who pick up don't choose a time. They come when the order is ready."}</p>
@@ -2824,7 +2816,7 @@ function CalendarTile({ google, onGoogle }: { google: boolean; onGoogle: (on: bo
   const webcal = url.replace(/^https?:/, "webcal:");
   return (
     <section className="bkg-tile">
-      <h2 className="bkg-tile-title">Your calendar</h2>
+      <TileTitle title="Your calendar" />
       <p className="bkg-cal-text">See every booking in Google Calendar or Apple Calendar. New and changed bookings show up there by themselves.</p>
       {!url ? (
         <PrimaryButton onClick={() => void fetchLink(false)} busy={busy === "get"}><CalendarPlus size={16} aria-hidden /> Connect a calendar</PrimaryButton>
@@ -3273,23 +3265,22 @@ function ServicesPanel({ services, rooms, onChanged, startAdding = false, onStar
   const groupNames = grouped.map((g) => g.group).filter(Boolean);
   return (
     <div className="bkg-services">
-      <div className="bkg-services-bar">
-        <SecondaryButton size="sm" icon={<FileSpreadsheet size={16} aria-hidden />} onClick={() => setImporting(true)}>Bring your services from a spreadsheet</SecondaryButton>
-        <StatusBadge tone="info" glyph={false}>Beta</StatusBadge>
-      </div>
+      <ServicesTop services={services} onImport={() => setImporting(true)} onAdd={() => setEditing({ ...EMPTY_SERVICE, order: services.length })} />
       {sections.map(({ group, services: inGroup }, i) => (
         <section key={group || "-"} className="bkg-service-group" aria-label={heads ? group || "No group" : undefined}>
           {heads && <h3 className="bkg-service-group-name">{group || "No group"} <span>{inGroup.length}</span></h3>}
           <div className="bkg-services-grid">
             {inGroup.map((s) => (
               <article key={s.id} className="bkg-tile bkg-service" data-off={!s.active || undefined}>
+                <ServiceArt service={s} />
                 <div className="bkg-service-top">
-                  {s.photo && <img className="bkg-service-photo" src={s.photo} alt="" loading="lazy" />}
                   <h3>{s.name}</h3>
                   {!s.active && <StatusBadge tone="neutral">Hidden</StatusBadge>}
                 </div>
+                <ServiceTime service={s} />
                 <p className="bkg-service-meta">{s.gapBefore ? `${s.gapBefore} min before + ` : ""}{(s.lengths || []).length >= 2 ? (s.lengths || []).map((l) => lengthName(l)).join(" / ") : `${s.minutes} min`}{s.lengthAtLeast ? "+" : ""}{s.gapAfter ? ` + ${s.gapAfter} min rest` : ""}{processingStretch(s, 0) ? ` · ${s.processMinutes} min processing` : ""}{s.places > 1 ? ` · class of ${s.places}` : ""}{rooms.find((r) => r.id === s.roomId) ? ` · ${rooms.find((r) => r.id === s.roomId)!.name}` : ""}</p>
-                <p className="bkg-service-price">{s.priceShown === "varies" && s.priceMinor > 0 && s.payment !== "full" ? "Price varies" : ((s.lengths || []).length >= 2 || s.priceShown === "from") && s.priceMinor > 0 ? `From ${moneyText(Math.min(s.priceMinor, ...(s.lengths || []).map((l) => l.priceMinor)), SHOP_CURRENCY)}` : s.priceMinor > 0 ? moneyText(s.priceMinor, SHOP_CURRENCY) : "Free"}{s.payment === "deposit" ? <span className="bkg-service-pay">{moneyText(depositOf(s), SHOP_CURRENCY)} deposit</span> : s.payment === "atShop" ? <span className="bkg-service-pay">Paid at the visit</span> : null}{s.holdCard ? <span className="bkg-service-pay">Card on file · {moneyText(s.lateFeeMinor, SHOP_CURRENCY)} if missed</span> : null}{s.chargeTax && s.priceMinor > 0 ? <span className="bkg-service-pay">Plus tax</span> : null}{s.meet && s.places <= 1 ? <span className="bkg-service-pay">Video call</span> : null}{s.atClient ? <span className="bkg-service-pay">At the client's place</span> : null}{offersPack(s) ? <span className="bkg-service-pay">Pack of {s.packVisits} · {moneyText(s.packPriceMinor, SHOP_CURRENCY)}</span> : null}{s.rebookWeeks ? <span className="bkg-service-pay">Rebook reminder · {rebookSpan(s.rebookWeeks)}</span> : null}</p>
+                <p className="bkg-service-price">{s.priceShown === "varies" && s.priceMinor > 0 && s.payment !== "full" ? "Price varies" : ((s.lengths || []).length >= 2 || s.priceShown === "from") && s.priceMinor > 0 ? `From ${moneyText(Math.min(s.priceMinor, ...(s.lengths || []).map((l) => l.priceMinor)), SHOP_CURRENCY)}` : s.priceMinor > 0 ? moneyText(s.priceMinor, SHOP_CURRENCY) : "Free"}</p>
+                <p className="bkg-service-facts">{s.payment === "deposit" ? <span className="bkg-service-pay">{moneyText(depositOf(s), SHOP_CURRENCY)} deposit</span> : s.payment === "atShop" ? <span className="bkg-service-pay">Paid at the visit</span> : null}{s.holdCard ? <span className="bkg-service-pay">Card on file · {moneyText(s.lateFeeMinor, SHOP_CURRENCY)} if missed</span> : null}{s.chargeTax && s.priceMinor > 0 ? <span className="bkg-service-pay">Plus tax</span> : null}{s.meet && s.places <= 1 ? <span className="bkg-service-pay">Video call</span> : null}{s.atClient ? <span className="bkg-service-pay">At the client's place</span> : null}{offersPack(s) ? <span className="bkg-service-pay">Pack of {s.packVisits} · {moneyText(s.packPriceMinor, SHOP_CURRENCY)}</span> : null}{s.rebookWeeks ? <span className="bkg-service-pay">Rebook reminder · {rebookSpan(s.rebookWeeks)}</span> : null}</p>
                 {s.description && <p className="bkg-service-desc">{s.description}</p>}
                 <div className="bkg-service-actions">
                   <SecondaryButton size="sm" onClick={() => setEditing(s)}>Edit</SecondaryButton>
@@ -3849,16 +3840,29 @@ function HoursPanel({ settings, services, shopName, saved, onSaved, active }: { 
     catch (e: any) { toast.error(e.message); } finally { setSaving(false); }
   };
   return (
-    <div className="bkg-hours">
+    <div className="bkg-services">
+      <HoursTop form={form} today={today()} />
+      <SetupPart title="When you're open" wide>
       <section className="bkg-tile">
-        <h2 className="bkg-tile-title">Opening hours</h2>
+        <TileTitle title="Opening hours" />
         <WeekHoursEditor hours={form.hours} onChange={(hours) => setForm((f) => ({ ...f, hours }))} />
       </section>
-
-      <div className="bkg-hours-side">
+        <div className="bkg-part-side">
         <section className="bkg-tile">
-          <h2 className="bkg-tile-title">Rules</h2>
-          <div className="bkg-form">
+          <TileTitle title="Days off" />
+          <DaysOffEditor days={form.daysOff} onChange={(daysOff) => setForm({ ...form, daysOff })} />
+        </section>
+        <section className="bkg-tile">
+          <TileTitle title="Holiday hours" beta />
+          <p className="bkg-cal-text">Shorter or longer hours for a few dates, like December or a long weekend. They replace your weekly hours on those days.</p>
+          <SpecialHoursEditor list={form.specialHours} onChange={(specialHours) => setForm({ ...form, specialHours })} />
+        </section>
+        </div>
+      </SetupPart>
+      <SetupPart title="How people book" wide>
+        <section className="bkg-tile">
+          <TileTitle title="Rules" />
+          <div className="bkg-form bkg-form-grid">
             <SelectField label="Book at least" value={String(form.minNoticeHours)} onChange={(e) => setForm({ ...form, minNoticeHours: Number(e.target.value) })}>
               {[0, 1, 2, 4, 12, 24, 48, 72].map((h) => <option key={h} value={h}>{h === 0 ? "Any time before" : h < 24 ? `${h} hour${h === 1 ? "" : "s"} ahead` : `${h / 24} day${h === 24 ? "" : "s"} ahead`}</option>)}
             </SelectField>
@@ -3889,8 +3893,10 @@ function HoursPanel({ settings, services, shopName, saved, onSaved, active }: { 
             </SelectField>
           </div>
         </section>
+      </SetupPart>
+      <SetupPart title="Before and at the visit">
         <section className="bkg-tile" data-confirm-tile>
-          <h2 className="bkg-tile-title">Ask clients to confirm <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+          <TileTitle title="Ask clients to confirm" beta />
           <div className="bkg-form">
             <Toggle label={'Add a "Yes, I\'ll be there" button to the reminder'} checked={form.askToConfirm === true && form.reminderHours > 0} disabled={!form.reminderHours} onChange={(askToConfirm) => setForm({ ...form, askToConfirm })} />
             <p className="bkg-cal-text">
@@ -3900,31 +3906,26 @@ function HoursPanel({ settings, services, shopName, saved, onSaved, active }: { 
             </p>
           </div>
         </section>
-        <AwayReplyTile form={form} zone={ZONE} onChange={(patch) => setForm({ ...form, ...patch })} />
         <TextsTile on={form.textReminders === true} reminders={form.reminderHours > 0 || form.secondReminderHours > 0} replies={form.textReplies === true} onChange={(textReminders) => setForm({ ...form, textReminders })} onReplies={(textReplies) => setForm({ ...form, textReplies })} />
-        <PromoTextsTile on={form.promoTexts === true} services={services} shop={shopName} onChange={(promoTexts) => setForm({ ...form, promoTexts })} />
+        <FormsTile forms={form.intakeForms || []} services={services} onChange={(intakeForms) => setForm({ ...form, intakeForms })} />
+        <PickupTile form={form} onChange={(patch) => setForm({ ...form, ...patch })} />
+        <LocationsTile locations={form.locations || []} onChange={(locations) => setForm({ ...form, locations })} />
         <TipsTile tips={form.tips} percents={form.tipPercents} onChange={(tips, tipPercents) => setForm({ ...form, tips, tipPercents })} />
+      </SetupPart>
+      <SetupPart title="Keeping in touch">
+        <AwayReplyTile form={form} zone={ZONE} onChange={(patch) => setForm({ ...form, ...patch })} />
+        <BookingMessagesTile messages={form.messages} onChange={(messages) => setForm({ ...form, messages })} />
         <ThanksTile form={form} onChange={(patch) => setForm({ ...form, ...patch })} />
         <KeepInTouchTile form={form} onChange={(patch) => setForm({ ...form, ...patch })} />
+        <PromoTextsTile on={form.promoTexts === true} services={services} shop={shopName} onChange={(promoTexts) => setForm({ ...form, promoTexts })} />
         <LoyaltyTile form={form} zone={ZONE} onChange={(patch) => setForm({ ...form, ...patch })} />
-        <FormsTile forms={form.intakeForms || []} services={services} onChange={(intakeForms) => setForm({ ...form, intakeForms })} />
-        <BookingMessagesTile messages={form.messages} onChange={(messages) => setForm({ ...form, messages })} />
-        <PickupTile form={form} onChange={(patch) => setForm({ ...form, ...patch })} />
-        <section className="bkg-tile">
-          <h2 className="bkg-tile-title">Days off</h2>
-          <DaysOffEditor days={form.daysOff} onChange={(daysOff) => setForm({ ...form, daysOff })} />
-        </section>
-        <section className="bkg-tile">
-          <h2 className="bkg-tile-title">Holiday hours <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
-          <p className="bkg-cal-text">Shorter or longer hours for a few dates, like December or a long weekend. They replace your weekly hours on those days.</p>
-          <SpecialHoursEditor list={form.specialHours} onChange={(specialHours) => setForm({ ...form, specialHours })} />
-        </section>
+      </SetupPart>
+      <SetupPart title="Calendars and links">
         <CalendarTile google={form.googleCalendar} onGoogle={(on) => setForm({ ...form, googleCalendar: on })} />
-        <LocationsTile locations={form.locations || []} onChange={(locations) => setForm({ ...form, locations })} />
-        <LinksHubTile links={form.links || {}} services={services} onChange={(links) => setForm({ ...form, links })} />
         <OtherCalendarsTile staff={settings.staff} />
+        <LinksHubTile links={form.links || {}} services={services} onChange={(links) => setForm({ ...form, links })} />
         <BookingHooksTile />
-      </div>
+      </SetupPart>
       {active && <SaveBar dirty={dirty} saving={saving} onSave={() => void save()} onDiscard={() => setForm(saved ? settings : DEFAULT_BOOKING_SETTINGS)} message={saved ? undefined : "Save your hours to start taking bookings."} />}
     </div>
   );
@@ -3943,7 +3944,7 @@ function LocationsTile({ locations, onChange }: { locations: BookingLocation[]; 
   };
   return (
     <section className="bkg-tile" aria-labelledby="bkg-locations-title">
-      <p className="bkg-kicker" id="bkg-locations-title">Locations</p>
+      <TileTitle id="bkg-locations-title" title="Locations" />
       <p className="bkg-questions-hint">Add branches if you take appointments in more than one place. Clients pick a location before choosing a time.</p>
       {locations.length > 0 && (
         <ul className="bkg-waitlist-list">
@@ -4003,7 +4004,7 @@ function LinksHubTile({ links, services, onChange }: { links: BookingLinksConfig
 
   return (
     <section className="bkg-tile" aria-labelledby="bkg-links-hub">
-      <h2 id="bkg-links-hub" className="bkg-tile-title">Link-in-bio page (/links) <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <TileTitle id="bkg-links-hub" title="Link-in-bio page (/links)" beta />
       <p className="bkg-cal-text">Your mobile booking hub for Instagram and TikTok bios. Leave featured services blank to show your first 6 active services automatically.</p>
       <TextField label="Short bio (optional)" maxLength={200} placeholder="Handcrafted studio in Toronto" value={links.bio || ""} onChange={(e) => onChange({ ...links, bio: e.target.value })} />
       <div className="bkg-check-list mt-3">
@@ -4059,6 +4060,7 @@ function WeekHoursEditor({ hours, onChange, who = "" }: { hours: HoursWindow[][]
         return (
           <li key={wd} className="bkg-hours-row" data-closed={!open || undefined}>
             <Toggle label={WEEKDAYS[wd]} checked={open} onChange={(v) => setDay(wd, v ? [{ start: "10:00", end: "17:00" }] : [])} />
+            <DayBar windows={windows} />
             <div className="bkg-hours-windows">
               {open ? windows.map((w, i) => (
                 <div key={i} className="bkg-window">
@@ -4209,53 +4211,43 @@ function TeamPanel({ settings, services, onSaved }: { settings: BookingSettings;
   };
   const newPerson = (): StaffMember => ({ id: "", name: "", active: true, serviceIds: [], ownHours: false, hours: settings.hours.map((d) => d.map((w) => ({ ...w }))), daysOff: [], email: "" });
   return (
-    <div className="bkg-team">
-      <section className="bkg-tile">
-        <div className="bkg-team-head">
-          <h2 className="bkg-tile-title">People clients can book</h2>
-          {settings.staff.length < MAX_STAFF && <SecondaryButton size="sm" icon={<Plus size={16} aria-hidden />} onClick={() => setEditing(newPerson())}>Add a person</SecondaryButton>}
+    <div className="bkg-services">
+      <TeamTop settings={settings} onAdd={settings.staff.length < MAX_STAFF ? () => setEditing(newPerson()) : undefined} shown={settings.staff.length > 0 ? (
+        <div className="bkg-team-shown">
+          <SelectField label="Who clients see" value={settings.teamShown || "pick"} disabled={saving}
+            hint={TEAM_SHOWN_HINT[settings.teamShown || "pick"]}
+            onChange={(e) => { const v = e.target.value; void save({ teamShown: v === "pick" ? undefined : v as TeamShown }, "Booking page updated"); }}>
+            <option value="pick">Clients pick who they see</option>
+            <option value="anyone">Anyone available, no picking</option>
+            <option value="hidden">Hide names from clients</option>
+          </SelectField>
         </div>
-        {settings.staff.length === 0 ? (
-          <div className="bkg-team-empty">
-            <UserRound size={22} aria-hidden />
-            <p>Just you? Leave this empty and clients book your one calendar. Add the people who see clients and each booking goes to someone who does that service and is free.</p>
-          </div>
-        ) : (
-          <ul className="bkg-people">
+      ) : undefined} />
+      {settings.staff.length > 0 && (
+        <ul className="bkg-people">
             {settings.staff.map((p) => (
               <li key={p.id}>
                 <button type="button" className="bkg-person" onClick={() => setEditing(p)} data-off={!p.active || undefined}>
-                  {p.photo ? <img className="bkg-person-initial bkg-person-photo" src={p.photo} alt="" /> : <span className="bkg-person-initial" aria-hidden>{p.name.slice(0, 1).toUpperCase()}</span>}
+                  {p.photo ? <img className="bkg-person-initial bkg-person-photo" src={p.photo} alt="" /> : <Initials name={p.name} size={64} />}
                   <span className="bkg-person-text">
                     <strong>{p.name}</strong>
                     <span>{personLine(p, services)}</span>
                   </span>
+                  <WeekDots hours={p.ownHours ? p.hours : settings.hours} label={`${p.name} works`} />
                   {!p.active && <StatusBadge tone="neutral">Not taking bookings</StatusBadge>}
                 </button>
               </li>
             ))}
           </ul>
         )}
-        {settings.staff.length > 0 && (
-          <div className="bkg-team-shown">
-            <SelectField label="On your booking page" value={settings.teamShown || "pick"} disabled={saving}
-              hint={TEAM_SHOWN_HINT[settings.teamShown || "pick"]}
-              onChange={(e) => { const v = e.target.value; void save({ teamShown: v === "pick" ? undefined : v as TeamShown }, "Booking page updated"); }}>
-              <option value="pick">Clients pick who they see</option>
-              <option value="anyone">Anyone available, no picking</option>
-              <option value="hidden">Hide names from clients</option>
-            </SelectField>
-          </div>
-        )}
-      </section>
       <section className="bkg-tile">
-        <h2 className="bkg-tile-title">Rooms and equipment</h2>
+        <TileTitle title="Rooms and equipment" />
         <p className="bkg-questions-hint">Pick a room on each service that needs it. One that takes several bookings at once, like three tables or two kilns, fills only when all are in use.</p>
         {settings.rooms.length > 0 && (
           <ul className="bkg-rooms">
             {settings.rooms.map((r) => (
               <li key={r.id}>
-                <span className="bkg-room-name"><DoorOpen size={16} aria-hidden /> {r.name}</span>
+                <span className="bkg-room-name"><span className="rp-card-mark" data-tone="sky" aria-hidden><DoorOpen size={18} /></span> {r.name}</span>
                 <SelectField label={`How many bookings ${r.name} takes at once`} hideLabel className="bkg-room-units" value={r.units || 1} disabled={saving}
                   onChange={(e) => void setUnits(r, Number(e.target.value))}>
                   {ROOM_UNIT_CHOICES.map((n) => <option key={n} value={n}>{roomUnitsText(n)}</option>)}

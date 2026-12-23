@@ -1,0 +1,103 @@
+// The public website's one script (site/pages/ draws the pages). The pages read right without it: it puts the prices
+// right if the control room's differ from the built ones, swaps the last tile for the waitlist while sign-up is closed,
+// says so when making new shops is paused, and works the menu, the Helper's examples and the bill estimator.
+import { PLANS_URL, SAMPLE_PRESS_URL, SIGNUP_URL, WAITLIST_FIREBASE } from "./config.js";
+import { EMAIL } from "./frontPage.js";
+import { amounts, foundingText, loadPlans, statusOf } from "./pricing.js";
+
+const french = document.documentElement.lang === "fr-CA";
+const t = (en, fr) => (french ? fr : en);
+const $ = (id) => document.getElementById(id);
+
+// ── The menu on a phone: closes on Escape and on a press anywhere else ──
+const menu = document.querySelector(".menu");
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !menu?.open) return;
+  menu.open = false;
+  menu.querySelector("summary").focus();
+});
+document.addEventListener("click", (event) => { if (menu?.open && !menu.contains(event.target)) menu.open = false; });
+
+// ── The Helper's examples ──
+for (const section of document.querySelectorAll("[data-asks]")) {
+  const buttons = [...section.querySelectorAll("[data-ask]")];
+  for (const button of buttons) button.addEventListener("click", () => {
+    for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+    for (const picture of section.querySelectorAll("[data-answer]")) picture.hidden = picture.dataset.answer !== button.dataset.ask;
+  });
+}
+
+// ── What the platform says now ──
+if (PLANS_URL && SIGNUP_URL) loadPlans({ fetch, url: PLANS_URL }).then((plans) => {
+  if (!plans) return; // No answer: the page as built.
+  showPrices(plans);
+  const status = statusOf(plans, document.body.dataset.kind);
+  if (status === "closed") showWaitlist();
+  for (const note of document.querySelectorAll("[data-paused]")) note.hidden = status !== "paused";
+});
+
+function showPrices(plans) {
+  const { words, shares } = amounts(plans, french);
+  for (const spot of document.querySelectorAll("[data-price]")) if (words[spot.dataset.price]) spot.textContent = words[spot.dataset.price];
+  for (const bar of document.querySelectorAll("[data-bar]")) if (shares[bar.dataset.bar] !== undefined) bar.style.setProperty("--r", shares[bar.dataset.bar]);
+  if (Number.isInteger(plans.trialDays) && plans.trialDays > 0) for (const spot of document.querySelectorAll("[data-days]")) spot.textContent = plans.trialDays;
+  const founding = document.querySelector("[data-founding]");
+  const offer = foundingText(plans, french);
+  if (founding && offer) Object.assign(founding, { textContent: offer, hidden: false });
+  if ($("estimate") && plans.fees) import("./estimate.js").then(({ mountEstimate }) => {
+    $("own").hidden = !mountEstimate($("estimate"), plans.fees, french ? "fr-CA" : "en-CA", { currency: plans.currency, examples: plans.usage?.examples });
+  });
+}
+
+// ── The waitlist, while sign-up is closed ──
+function showWaitlist() {
+  if (!$("start-closed")) return;
+  $("start-open").hidden = true;
+  $("start-closed").hidden = false;
+  $("start-title").textContent = t("Be the first to know", "Soyez parmi les premiers");
+  for (const link of document.querySelectorAll("[data-start]")) {
+    link.textContent = t("Join the waitlist", "Liste d’attente");
+    link.href = "#start-email";
+  }
+}
+
+const form = $("waitlist");
+if (form) {
+  const input = $("start-email");
+  const error = $("start-error");
+  const status = $("start-status");
+  const button = form.querySelector("button");
+  const fail = (message) => {
+    status.textContent = "";
+    Object.assign(error, { textContent: message, hidden: false });
+    input.setAttribute("aria-invalid", "true");
+    input.focus();
+  };
+  input.addEventListener("input", () => { error.hidden = true; input.removeAttribute("aria-invalid"); });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = input.value.trim();
+    if (!EMAIL.test(email)) return fail(t("Enter a working email address.", "Entrez une adresse courriel valide."));
+    if (!WAITLIST_FIREBASE.projectId) return fail(t("The waitlist opens soon. Please check back in a few days.", "La liste d’attente ouvre bientôt. Revenez dans quelques jours."));
+    error.hidden = true;
+    button.disabled = true;
+    status.textContent = t("Adding you…", "Un instant…");
+    try {
+      const [{ handleSignup }, { firestoreStore }] = await Promise.all([import("./signup.js"), import("./firestoreStore.js")]);
+      const result = await handleSignup({ email, website: form.website.value, source: location.search.slice(1) || "direct" }, { store: firestoreStore(WAITLIST_FIREBASE) });
+      if (result.status !== 200) return fail(french ? "Votre courriel n’a pas pu être ajouté. Vérifiez-le et réessayez." : result.body.message);
+      form.reset();
+      status.textContent = t("You're on the list. We'll be in touch.", "Vous êtes sur la liste. Nous vous écrirons.");
+    } catch {
+      fail(t("That didn't go through. Please try again in a minute.", "Cela n’a pas fonctionné. Réessayez dans une minute."));
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+// ── The sample shop anyone can try, once it has an address ──
+if (SAMPLE_PRESS_URL && $("sample-press")) {
+  $("sample-press").querySelector("a").href = SAMPLE_PRESS_URL;
+  $("sample-press").hidden = false;
+}

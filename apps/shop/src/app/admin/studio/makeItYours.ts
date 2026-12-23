@@ -243,6 +243,26 @@ export function withOpeningWords(design: any, words: { headline?: string; intro:
 
 export const hasOpening = (design: any) => openingAt(design) !== null;
 
+/** The words the homepage opens with now, as plain text ("" when the design has no opening). */
+export function openingHeadline(design: any): string {
+  const at = openingAt(design);
+  const said = at ? getSections(design, { kind: "template", id: "heroPage" })[at.index]?.settings?.[at.title] : "";
+  return typeof said === "string" ? said.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "";
+}
+
+/** The owner's own opening words, with the line under them left as it is. */
+export function withHeadline(design: any, headline: string): any {
+  const at = openingAt(design), said = headline.trim();
+  if (!at || !said) return design;
+  const target = { kind: "template" as const, id: "heroPage" };
+  return setSections(design, target, getSections(design, target).map((s: any, i: number) => {
+    if (i !== at.index) return s;
+    const settings = { ...(s.settings || {}), [at.title]: said };
+    if ("accentWord" in settings) settings.accentWord = "";
+    return { ...s, settings };
+  }));
+}
+
 // ---- The four things left ------------------------------------------------------------------------------------------
 
 /**

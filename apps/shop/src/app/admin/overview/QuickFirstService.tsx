@@ -4,7 +4,8 @@ import { HOME_SIGN } from "../moneySign";
 import { cleanService, type BookingService, type BookingSettings } from "../../../shared/bookingTimes";
 import { uploadBookPhoto } from "../bookPhotoUpload";
 import { SelectField, TextField } from "../riso/components";
-import { dayName, firstWindow, hoursSentence, WEEK, weekOf, type DayWindows } from "./openerHours";
+import { HoursEditor } from "./HoursEditor";
+import { hoursSentence, type DayWindows } from "./openerHours";
 import { useOpenerFrench } from "./openerShop";
 import { ShopWindow, StageFrame, useLookImage } from "./StageFrame";
 import { StageError, StagePhoto, StageSwitch } from "./StageParts";
@@ -127,7 +128,7 @@ export function QuickFirstService({ onSaved, onCalendar, later }: {
 
   return (
     <StageFrame title={t("Add your first service", "Ajoutez votre premier service")} sub={t("What people can book, how long it takes and what it costs.", "Ce que l’on peut réserver, la durée et le prix.")} preview={{
-      tone: "mint", caption: t("What clients will see", "Ce que verra votre clientèle"),
+      caption: t("What clients will see", "Ce que verra votre clientèle"),
       body: started ? <ShopWindow path="/book" services={[draft]} /> : <ShopWindow path="/book" />,
       strip: { title: t("What clients see", "Ce que voit la clientèle"), note: name.trim() ? [name.trim(), `${minutes || 60} min`, shownPrice].filter(Boolean).join(", ") : t("Fills in as you type", "Se remplit à mesure"), image: photoUrl || image },
     }}>
@@ -175,32 +176,8 @@ export function QuickFirstService({ onSaved, onCalendar, later }: {
         {error && <StageError>{error}</StageError>}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
-      <WizardActions primary={{ label: busy ? t("Saving…", "Enregistrement…") : t("Save and continue", "Enregistrer et continuer"), busy, onClick: () => void add() }}
-        later={later ? { ...later, label: t(later.label, "Plus tard"), disabled: later.disabled || busy } : null} />
+      <WizardActions primary={{ label: busy ? t("Saving…", "Enregistrement…") : t("Save", "Enregistrer"), busy, onClick: () => void add() }}
+        later={later ? { ...later, label: t(later.label, "Plus tard"), disabled: later.disabled || busy } : undefined} />
     </StageFrame>
-  );
-}
-
-/** The days open, and one pair of times for all of them. */
-function HoursEditor({ hours, french, t, disabled, onChange }: {
-  hours: DayWindows[]; french: boolean; t: (en: string, fr: string) => string; disabled?: boolean; onChange: (hours: DayWindows[]) => void;
-}) {
-  const [days, setDays] = useState<number[]>(() => WEEK.filter((d) => hours[d]?.length));
-  const [times, setTimes] = useState(() => firstWindow(hours));
-  const put = (d: number[], w: { start: string; end: string }) => { setDays(d); setTimes(w); onChange(weekOf(d, w.start, w.end)); };
-  const locale = french ? "fr-CA" : "en-CA";
-  return (
-    <div className="rp-stage-hours">
-      <div className="rp-stage-days" role="group" aria-label={t("Days you are open", "Jours d’ouverture")}>
-        {WEEK.map((d) => (
-          <button key={d} type="button" className="rp-stage-pill" aria-pressed={days.includes(d)} aria-label={dayName(d, locale)} disabled={disabled}
-            onClick={() => put(days.includes(d) ? days.filter((x) => x !== d) : [...days, d], times)}>{dayName(d, locale, "short").replace(".", "")}</button>
-        ))}
-      </div>
-      <div className="rp-stage-cols" data-keep="">
-        <TextField label={t("Opens", "Ouverture")} type="time" value={times.start} disabled={disabled} onChange={(e) => put(days, { ...times, start: e.target.value })} />
-        <TextField label={t("Closes", "Fermeture")} type="time" value={times.end} disabled={disabled} onChange={(e) => put(days, { ...times, end: e.target.value })} />
-      </div>
-    </div>
   );
 }

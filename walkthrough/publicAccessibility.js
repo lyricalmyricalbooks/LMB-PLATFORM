@@ -8,7 +8,7 @@ import { buildSite } from "../site/build.js";
 import { createApi } from "../signup/api.js";
 import { platformSettings } from "../services/settings.js";
 
-const routes = ["/", "/fr/", "/help/", "/fr/help/", "/pricing", "/fr/pricing/", "/services",
+const routes = ["/", "/fr/", "/help/", "/fr/help/", "/pricing", "/fr/pricing/", "/websites", "/fr/websites/", "/services",
   "/fr/services/", "/bookshops/", "/fr/bookshops/", "/retail/", "/fr/retail/", "/terms/", "/trust/", "/status/"];
 
 export async function publicAccessibility(browser, log = console.log) {
@@ -29,7 +29,7 @@ export async function publicAccessibility(browser, log = console.log) {
         if (url.origin !== origin || route.request().method() !== "GET") return route.abort();
         if (url.pathname === "/api/plans") return route.fulfill({ json: plans });
         const file = url.pathname.endsWith("/") ? url.pathname + "index.html"
-          : ["/services", "/pricing"].includes(url.pathname) ? url.pathname + ".html" : url.pathname;
+          : ["/services", "/pricing", "/websites"].includes(url.pathname) ? "/waitlist" + url.pathname + ".html" : url.pathname;
         if (!assets.has(file)) return route.fulfill({ status: 404, body: "" });
         return route.fulfill({ path: join(out, "site/public", file) });
       });
@@ -38,8 +38,7 @@ export async function publicAccessibility(browser, log = console.log) {
         for (const path of routes) {
           const response = await page.goto(origin + path);
           if (!response.ok()) throw new Error("Missing public page " + path);
-          const ready = path.endsWith("help/") ? "details.article" : path.includes("pricing") ? "#pricing"
-            : path === "/" || path === "/fr/" ? ".example-panel" : "main";
+          const ready = path.endsWith("help/") ? "details.article" : path.includes("pricing") ? "#own:not([hidden])" : "main";
           await page.waitForSelector(ready, { timeout: 6000 });
           const issues = await page.evaluate(async () => {
             const report = await window.axe.run(document, {

@@ -1,7 +1,8 @@
 // Bookings › Hours & rules › Loyalty points (plan 4, 5.5, Beta): clients earn points on visits and paid shop orders, and
 // at the level set here the points become a one-use money-off code, emailed to them (functions/bookings.js sweepLoyalty).
+import { TileTitle } from "./BookingSetupTops";
 import { Plus, Trash2 } from "lucide-react";
-import { IconButton, SecondaryButton, SelectField, StatusBadge, TextField, Toggle } from "./riso/components";
+import { IconButton, SecondaryButton, SelectField, TextField, Toggle } from "./riso/components";
 import { BONUS_TIMES, cleanLoyalty, LOYALTY_DEFAULTS, MAX_BONUS_WEEKS, REWARD_DAY_CHOICES, visitPoints, type BonusWeek, type LoyaltySettings } from "../../shared/loyalty";
 import type { BookingSettings } from "../../shared/bookingTimes";
 import { moneyText } from "./bookingsView";
@@ -31,7 +32,7 @@ export function LoyaltyTile({ form, zone, onChange }: {
     : `A ${moneyText(6000, SHOP_CURRENCY)} visit earns ${example} point${example === 1 ? "" : "s"}. Every ${s.rewardPoints} points give ${moneyText(s.rewardMinor, SHOP_CURRENCY)} off.`;
   return (
     <section className="bkg-tile" data-loyalty-tile>
-      <h2 className="bkg-tile-title">Loyalty points <StatusBadge tone="info" glyph={false}>Beta</StatusBadge></h2>
+      <TileTitle title="Loyalty points" beta />
       <div className="bkg-form">
         <Toggle label="Give clients points" checked={s.on} onChange={(v) => set({ on: v })} />
         <p className="bkg-cal-text">{s.on

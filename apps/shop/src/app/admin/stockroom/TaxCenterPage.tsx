@@ -140,6 +140,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
   // An expense the helper filled in: the owner checks it and logs it.
   const [filled, setFilled] = useState<Partial<ExpenseForm> | null>(null);
   useHandOver<Partial<ExpenseForm>>("expense", (form) => { setFilled(form); setConfirming(null); setPhotoFile(null); setEmailReceipt(null); setAdding(true); });
+  const [billOpen, setBillOpen] = useState(false);
   // Receipts by email (beta): the emailed receipt being checked on the Log expense page.
   const [emailReceipt, setEmailReceipt] = useState<WaitingReceipt | null>(null);
   const ownPage = (part === "costs" || BOOK_PARTS.includes(part)) && !!onTaxCenter;
@@ -272,8 +273,8 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
     };
     const salesCount = model.rows.filter((r) => r.isIncome && !r.voided).length;
     return (
-      <div className="rp-money">
-        <PageActions>
+      <div className="rp-money" data-one-job={billOpen ? "" : undefined}>
+        {!billOpen && <PageActions>
           {yearMenu}
           {onTaxCenter ? <>
             <MoreMenu actions={[
@@ -283,7 +284,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
             ]} />
             <PrimaryButton onClick={() => setAdding(true)}>Log expense</PrimaryButton>
           </> : <PrimaryButton onClick={exportAll} disabled={!model.rows.length}>Download the ledger</PrimaryButton>}
-        </PageActions>
+        </PageActions>}
         {part === "overview" && <>
           {/* Tax & Bookkeeping (plan v3): everything that waits for the owner, then how the year is going. */}
           {!onTaxCenter ? <BookkeeperQuestions taxCenter={tcRec} /> : <NeedsYou show={showNeed} onEmailed={(r) => { setEmailReceipt(r); setAdding(true); }} input={needsInput} taxCenter={tcRec} today={today} onSaved={onTaxCenter}
@@ -328,7 +329,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
               {pendingCount === 0 && <p className="rp-wait-empty">Costs you note for later and receipts you email in wait here.</p>}
             </SectionCard>
           </div>
-          <ExpenseTabs model={model} records={records} tcRec={tcRec} year={year} cur={cur} money={money} now={now} stockistNames={stockistNames} onTaxCenter={onTaxCenter} />
+          <ExpenseTabs model={model} records={records} tcRec={tcRec} year={year} cur={cur} money={money} now={now} stockistNames={stockistNames} onTaxCenter={onTaxCenter} onBillOpen={setBillOpen} />
         </>}
         {part === "receipts" && <ReceiptsGrid records={records} year={span} onSaved={onTaxCenter}
           onPhoto={onTaxCenter ? (file) => { setPhotoFile(file); setAdding(true); } : undefined} />}
@@ -613,9 +614,11 @@ function TaxCenterLive({ initial, part, onOpen }: { initial: StockroomRecords; p
  * one card instead of four stacked cards. Each part keeps its own buttons and windows; its own title is left out where
  * the tab already says it.
  */
-function ExpenseTabs({ model, records, tcRec, year, cur, money, now, stockistNames, onTaxCenter }: {
+function ExpenseTabs({ model, records, tcRec, year, cur, money, now, stockistNames, onTaxCenter, onBillOpen }: {
   model: ReturnType<typeof taxCenterModel>; records: StockroomRecords; tcRec: Record<string, any> | null; year: string; cur: string;
   money: (n: number) => string; now?: Date; stockistNames: string[]; onTaxCenter?: (taxCenter: Record<string, unknown>) => void;
+  /** A bill's own page is open: the rest of Expenses steps aside, so the form is the whole page. */
+  onBillOpen?: (open: boolean) => void;
 }) {
   type T = "bills" | "rec" | "rules" | "trips";
   const [tab, setTab] = useState<T>("bills");
@@ -630,7 +633,7 @@ function ExpenseTabs({ model, records, tcRec, year, cur, money, now, stockistNam
       <Tabs variant="page" label="Expenses" idPrefix="exp-" value={tab} onChange={setTab} tabs={tabs} />
       <CardsAsSections.Provider value={true}>
         <TabPanel tabId="exp-bills" active={tab === "bills"}>
-          <BillsBoard embedded initial={records.taxCenter as Record<string, any> | null} />
+          <BillsBoard embedded onFull={onBillOpen} initial={records.taxCenter as Record<string, any> | null} />
         </TabPanel>
         <TabPanel tabId="exp-rec" active={tab === "rec"}>
           <div className="rp-bk-tabpanel" data-one="">

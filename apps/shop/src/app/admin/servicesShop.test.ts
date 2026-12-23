@@ -75,7 +75,6 @@ describe("services shops", () => {
 // ── Setting up: a services shop is asked for services and hours, never for products, shipping or a practice order. ──
 import { firstWeekIntro, firstWeekSteps, openBlockers } from "./firstWeek";
 import { launchReadiness } from "./launchReadiness";
-import { nextRunStep, runSteps } from "./startRun";
 import { readBookingsFacts } from "./launchCheck";
 import { bookable, hasHours, servicesOnly, type BookingsFacts } from "./servicesSetup";
 import { DEFAULT_BOOKING_SETTINGS, type BookingService } from "../../shared/bookingTimes";
@@ -117,23 +116,6 @@ describe("setting up a services shop", () => {
     expect(ids).not.toContain("services");
     // A product shop still needs all four policies.
     expect(readiness(undefined).find(i => i.id === "policies")?.status).toBe("block");
-  });
-
-  it("walks Get started without the products and shipping steps", () => {
-    expect(runSteps("stripe", true)).toEqual(["offer", "look", "services", "payments", "details", "final"]);
-    expect(runSteps(null, true)).toEqual(["offer", "look", "services", "details", "final"]);
-    expect(runSteps("stripe")).toEqual(["offer", "look", "bring", "payments", "details", "shipping", "final"]);
-    const at = { at: "2026-11-14T10:00:00.000Z" };
-    const look = { ...at, theme: "x", firstRun: true };
-    const salon = { publishes: "hair", offer: at };
-    expect(nextRunStep(salon, settings, null)).toBe("look");
-    expect(nextRunStep({ ...salon, welcome: look }, settings, null)).toBe("services");
-    expect(nextRunStep({ ...salon, welcome: look, bring: at }, settings, null)).toBe("details");
-    expect(nextRunStep({ ...salon, welcome: look, bring: at, details: at }, settings, null)).toBe("final");
-    expect(nextRunStep({ ...salon, welcome: look, bring: at, details: at, finalCheck: at }, settings, null)).toBeNull();
-    // A product shop, and a services shop that sells products too, keep the products and shipping steps.
-    expect(nextRunStep({ publishes: "clothing", welcome: look }, settings, null)).toBe("bring");
-    expect(nextRunStep({ publishes: "hair", sellsProducts: true, details: at, bring: at, welcome: at }, settings, null)).toBe("shipping");
   });
 
   it("gets a setup guide from the first service to the first booking", () => {

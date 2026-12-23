@@ -20,6 +20,7 @@ import { randomSuffix } from "../signup/signup.js";
 import { TERMS_VERSION } from "../terms/terms.js";
 import { TEST_SHOP } from "../setup/test-shop.js";
 import { PORTS, url } from "../demo/config.js";
+import { pageAt, publicPages } from "../site/pages/index.js";
 import { startPage } from "./startPage.js";
 import { statusSummary } from "../status/summary.js";
 import { INCIDENTS_RECORD, publicIncidents } from "../control-room/incidents.js";
@@ -39,6 +40,9 @@ export const SETUP_ADMIN_FOLDER = "apps/shop/dist-setup";
 
 /** Where the live demo shops land (apps/shop/vite.demo.config.ts): the shops "See your own shop" draws. */
 export const DEMO_FOLDER = "apps/shop/dist-demo";
+
+/** The public website as site/build.js draws it (the front page is at /waitlist/ here: / is the start page). */
+const PUBLIC_PAGES = publicPages();
 
 /** The pages: where each is served and the folder its own files come from. */
 export const MOUNTS = Object.freeze({
@@ -375,11 +379,15 @@ export async function startWalkthrough({ port = 0, host = "127.0.0.1", world = n
     const mount = Object.keys(MOUNTS).find((prefix) => pathname.startsWith(prefix) || `${pathname}/` === prefix);
     if (mount) {
       if (`${pathname}/` === mount) return send(response, 301, "", TYPES[".html"], { Location: mount });
+      const drawn = mount === "/waitlist/" ? PUBLIC_PAGES[pathname.endsWith("/") ? `${pathname}index.html` : pathname] : null;
+      if (drawn) return send(response, 200, drawn, TYPES[".html"]);
       const file = await fileFor(MOUNTS[mount], pathname.slice(mount.length));
       if (file) return send(response, 200, file.body, file.type);
       if (mount === "/demo/") return send(response, 503, "The sample shops aren't built yet. Run: cd apps/shop && pnpm install && pnpm run build:setup\n", "text/plain; charset=utf-8");
       if (mount === "/app/") return send(response, 503, "Setup mode isn't built yet. Run: cd apps/shop && pnpm install && pnpm run build:setup\n", "text/plain; charset=utf-8");
     }
+    const publicPage = pageAt(pathname, PUBLIC_PAGES);
+    if (publicPage) return send(response, 200, publicPage, TYPES[".html"]);
     return send(response, 404, "There's nothing here.\n", "text/plain; charset=utf-8");
   }
 

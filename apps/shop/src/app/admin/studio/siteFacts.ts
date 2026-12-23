@@ -235,6 +235,8 @@ export function siteFacts(ctx: SiteCtx, ask: string): SiteFacts {
     const field = hit.field as Field, now = lookNow(design, key);
     line(`${put(`look.${key}`, { kind: "look", field: hit.field })}: ${w(field.label)} (${w(hit.group)}), now ${field.kind === "toggle" ? optionNow({ ...field, defaultValue: hit.field.defaultValue } as any, now) : JSON.stringify(oneLine(now ?? hit.field.defaultValue, SHORT))}${field.kind === "color" || WORD_KINDS.has(field.kind) ? "" : `, can be ${choices(field)}`}`);
   }
+  // The Shop link's word is also a wording; it is offered once, as the menu link above.
+  found.labels = found.labels.filter((key) => key !== "navShopLabel");
   if (found.labels.length) {
     line(); line(`Wording used around the website ("words" with field "value"):`);
     for (const key of found.labels) { const hit = COPY_BY_KEY.get(key); if (hit) line(`${put(`label.${key}`, { kind: "label", key, label: w(hit.field.label) })}: ${w(hit.field.label)} (${hit.group}): ${JSON.stringify(oneLine(getCopyTemplate(design, key), SHORT))}`); }

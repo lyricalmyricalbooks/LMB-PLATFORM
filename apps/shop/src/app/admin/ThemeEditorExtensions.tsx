@@ -2143,8 +2143,8 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
       label: "Layout",
       kind: "select",
       options: [
-        { value: "image-left", label: "Image left" },
-        { value: "text-left", label: "Text left" },
+        { value: "image-left", label: "Photo on the left" },
+        { value: "text-left", label: "Photo on the right" },
       ],
     },
     { key: "ctaText", label: "CTA label", kind: "text" },

@@ -46,7 +46,7 @@ export function SignupDesignStage({ design, settings, onDone, onPickLook }: {
   }, []);
   return (
     <StageFrame title={failed ? "Your design isn't on yet" : "Putting on your design"} sub={failed ? "Nothing is lost. Try again, or pick another website for now." : "The website you made before your shop was ready."}
-      preview={{ tone: "apricot", caption: "Your design", body: <ShopWindow starter={designWelcomeTheme(design)} />, strip: { title: "Your design", note: "The one you made" } }}>
+      preview={{ caption: "Your design", body: <ShopWindow starter={designWelcomeTheme(design)} />, strip: { title: "Your design", note: "The one you made" } }}>
       {failed
         ? <>
           <p role="alert" className="rp-stage-error">Your design couldn't be put on yet.</p>
