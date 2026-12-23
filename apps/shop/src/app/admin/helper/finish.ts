@@ -193,12 +193,15 @@ const later = (load: () => Promise<Record<string, Finisher>>, names: Record<stri
     busy, check: async (args) => (await load())[name].check(args), run: async (args, id) => (await load())[name].run(args, id),
     ...(undo ? { undo: async (args, id) => (await load())[name].undo!(args, id) } : {}), ...(typeof undo === "function" ? { undoIf: undo } : {}),
   } satisfies Finisher]));
-const back = { undo: true }, notSent = { busy: "Making it…", undo: (args: any) => !args.send }, sending = { busy: "Sending…" }, deleting = { busy: "Deleting…" };
+const back = { undo: true }, notSent = { busy: "Making it…", undo: (args: any) => !args.send }, sending = { busy: "Sending…" }, deleting = { busy: "Deleting…" }, gone = { ...deleting, undo: true };
 export const LATER = {
   ...later(async () => (await import("./finishStockroom")).STOCKROOM, { addStock: back, movePlace: back, closePlace: {}, authorCopies: back, showStock: {}, addStockItem: {}, changeStockItem: back, recordSale: back, voidSale: {}, sendSupplierOrder: sending, keepSupplierOrder: {}, supplierArrived: {}, closeSupplierOrder: {} }),
   ...later(async () => (await import("./finishStockists")).STOCKISTS, { stockistSend: back, stockistSold: back, stockistReturn: back, stockistAdd: {}, stockistChange: back, stockistPageOpen: { busy: "Making it…", undo: true }, stockistPageClose: {}, stockistCount: {}, showStockists: {} }),
   ...later(async () => (await import("./finishInvoices")).INVOICES, { makeInvoice: notSent, copyInvoice: back, changeInvoice: {}, emailInvoice: sending, invoiceSent: {}, invoicePaid: {}, deleteInvoice: deleting, invoicePromise: {}, remindInvoice: sending, invoiceCardLink: { busy: "Making it…" }, showInvoices: {},
     makeQuote: notSent, quoteSent: {}, quoteAccept: { busy: "Making it…" }, quoteDecline: back, quoteReopen: {}, deleteQuote: deleting, emailQuote: sending, makeRepeat: back, pauseRepeat: back, resumeRepeat: {}, deleteRepeat: deleting }),
+  ...later(async () => (await import("./finishMoney")).MONEY, { addExpense: back, addExpenses: back, changeExpense: back, deleteExpense: gone, expectCost: back, expectedRemind: back, deleteExpected: gone, expectedCame: back, addRepeatCost: back, changeRepeatCost: back, pauseRepeatCost: back, deleteRepeatCost: gone,
+    addBill: back, billPaid: back, changeBill: back, deleteBill: gone, addTrip: back, changeTrip: {}, deleteTrip: deleting, addDrive: back, deleteDrive: gone, sortRule: back, deleteSortRule: gone, taxFiled: back, taxUnfiled: back, taxPaid: back, writeDown: back, writeOff: {}, sharePaid: back }),
+  ...later(async () => ({ showMoney: (await import("./showMoney")).showMoney }), { showMoney: {} }),
 };
 
 export const FINISHERS: Record<string, Finisher> = { ...LATER, refund, send, publishProduct, publishPost, deleteProduct, deleteCollection, deletePost, sendNewsletter, ...ORDER_FINISHERS, ...REVIEW_FINISHERS, ...CATALOG_FINISHERS, ...BOOKING_FINISHERS, ...WAYS_FINISHERS };

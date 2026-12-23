@@ -124,7 +124,7 @@ describe("preview bridge add-a-section line", () => {
 });
 
 describe("preview bridge photo tools", () => {
-  it("offers Replace, Focus and Description on a section's own photo, and replaces it on double-click", () => {
+  it("offers Change photo, Move and Describe on a section's own photo, and replaces it on double-click", () => {
     const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
     const img = document.createElement("img");
     img.setAttribute("src", "https://example.com/a.jpg");
@@ -135,7 +135,7 @@ describe("preview bridge photo tools", () => {
     img.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 10, clientY: 150 }));
     const bar = document.querySelector("[data-studio-photo-bar]") as HTMLElement;
     expect(bar).toBeTruthy();
-    expect(Array.from(bar.querySelectorAll("button")).map(b => b.getAttribute("aria-label"))).toEqual(["Replace photo", "Focus point", "Photo description"]);
+    expect(Array.from(bar.querySelectorAll("button")).map(b => b.getAttribute("aria-label"))).toEqual(["Change photo", "Move the photo", "Photo description"]);
     (bar.querySelector("[aria-label='Photo description']") as HTMLButtonElement).click();
     expect(sent).toContainEqual({ type: "PHOTO_ALT", sectionId: "hero", blockId: null, key: "imageUrl", alt: "" });
     img.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 10, clientY: 150 }));
@@ -170,7 +170,7 @@ describe("preview bridge typing hints", () => {
     fromStudio({ type: "STUDIO_MODE", mode: "edit" });
     p.remove();
   });
-  it("a double-click in the gap of a two-part heading types in the nearest part", () => {
+  it("one click in the gap of a two-part heading types in the nearest part", () => {
     const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
     const h = document.createElement("h2");
     h.innerHTML = '<span data-theme-field="title">Carried well,</span><br><i data-theme-field="accentWord">made to last.</i>';
@@ -182,12 +182,69 @@ describe("preview bridge typing hints", () => {
       { sectionId: "hero", blockId: null, key: "title", label: "Title", text: "Carried well,", editable: true },
       { sectionId: "hero", blockId: null, key: "accentWord", label: "Accent words", text: "made to last.", editable: true },
     ] });
-    h.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 50, clientY: 152 }));
+    h.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 50, clientY: 152 }));
     expect(h.children[2].getAttribute("contenteditable")).toBeTruthy();
     expect(h.children[0].getAttribute("contenteditable")).toBeNull();
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     h.children[2].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     h.remove();
+  });
+});
+
+describe("typing on the page", () => {
+  let own: ChildNode | null = null;
+  const setUp = (extra: any = {}) => {
+    const hero = document.querySelector("[data-fm-section=hero]") as HTMLElement;
+    const p = document.createElement("p");
+    p.setAttribute("data-theme-field", "title");
+    p.textContent = "Small batches"; own = p.firstChild;
+    hero.appendChild(p);
+    fromStudio({ type: "SET_EDIT_MAP", items: [{ sectionId: "hero", blockId: null, key: "title", label: "Title", text: "Small batches", editable: true, ...extra }] });
+    p.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+    return p;
+  };
+  const press = (name: string) => (document.querySelector(`[data-studio-overlay=toolbar] [aria-label="${name}"], [aria-label="Edit preview text"] [aria-label="${name}"]`) as HTMLButtonElement).click();
+
+  it("picks the part and starts typing with one click, and tells Studio as it goes", async () => {
+    const p = setUp();
+    expect(sent.find(m => m.type === "SECTION_SELECT")).toMatchObject({ instanceId: "hero", field: "title", typing: true });
+    expect(p.getAttribute("contenteditable")).toBe("plaintext-only");
+    p.textContent = "Small batches, slowly";
+    p.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.waitFor(() => expect(sent.filter(m => m.type === "INLINE_TEXT_COMMIT")).toHaveLength(1));
+    const { session } = sent.find(m => m.type === "TEXT_EDIT_START");
+    press("Done");
+    // Nothing new since the last word was sent, so finishing sends no second copy; the new words stay up.
+    expect(sent.filter(m => m.type === "INLINE_TEXT_COMMIT")).toEqual([expect.objectContaining({ value: "Small batches, slowly", session })]);
+    expect(sent.at(-1)).toMatchObject({ type: "TEXT_EDIT_END", cancelled: false, session });
+    expect(p.textContent).toBe("Small batches, slowly");
+    p.remove();
+  });
+  it("puts the page's own pieces back before the page redraws, so React keeps its text", () => {
+    const p = setUp();
+    p.textContent = "Other words";
+    press("Done");
+    expect(p.textContent).toBe("Other words");
+    fromStudio({ type: "THEME_UPDATE", design: {} });
+    expect(p.firstChild).toBe(own);
+    p.remove();
+  });
+  it("Escape puts the words back and says so", () => {
+    const p = setUp();
+    p.textContent = "Oops";
+    p.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(p.textContent).toBe("Small batches");
+    expect(sent.at(-1)).toMatchObject({ type: "TEXT_EDIT_END", cancelled: true });
+    p.remove();
+  });
+  it("the bar sends the look of the words, and Goes to finishes and opens the link", () => {
+    const p = setUp({ link: "ctaUrl" });
+    press("Bigger");
+    expect(sent.find(m => m.type === "WORD_STYLE")).toMatchObject({ sectionId: "hero", key: "title", patch: { size: "L" } });
+    press("Goes to");
+    expect(sent.at(-1)).toMatchObject({ type: "TEXT_LINK", key: "ctaUrl" });
+    expect(p.hasAttribute("contenteditable")).toBe(false);
+    p.remove();
   });
 });
 

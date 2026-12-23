@@ -163,7 +163,6 @@
 @media (max-width: 767px) { .studio-sidebar { width: 100%; } .studio-panel-navigation { grid-template-columns: repeat(3, minmax(0, 1fr)); } .studio-topbar .studio-tools-menu > span { display: none; } }
 
 .studio-row-menu button:disabled { opacity: .4; cursor: not-allowed; }
-.studio-inline-status { padding: 10px 16px; font-size: 12px; line-height: 1.5; background: var(--rp-primary-tint); color: var(--rp-primary-text); border-bottom: 1px solid var(--rp-divider); }
 
 .studio-region-browser { display: grid; gap: 8px; }
 .studio-region-context { padding: 12px; border: 1px solid var(--rp-border); border-radius: 8px; background: var(--rp-surface-sunken); font-size: 12px; }
@@ -915,8 +914,7 @@ ul.studio-update-notes { padding-left: 18px; }
    line and the "Editing…" notice (the Done bar says the same) stay on desktop only. */
 @media (max-width: 767px) {
   .studio-editor .studio-zoom,
-  .studio-editor .studio-preview-status:not(.is-error),
-  .studio-editor .studio-inline-status { display: none; }
+  .studio-editor .studio-preview-status:not(.is-error) { display: none; }
 }
 
 /* Calmer section panel (Studio plan phase 2, 2 December 2026): Rewrite with AI and Connect to a detail share one
