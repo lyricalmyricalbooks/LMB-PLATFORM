@@ -11,6 +11,7 @@
 //   POST /api/code/send       the same, for the front door's six-digit code (frontDoor.js)
 //   POST /api/code/check      60 an hour per network, on top of 5 tries per code: guessing codes across many
 //                             addresses from one network stops here
+//   POST /api/shop-look/*     20 an hour per network: See your own shop reads another site's public products (shopLook.js)
 //   POST /api/billing/keep-by-link  60 an hour per network, like a code check (the reminder email's one-time link)
 //
 // The network is read from the right of `x-forwarded-for`: each proxy adds the address it was called from at the end,
@@ -40,6 +41,7 @@ export const DEFAULT_LIMITS = Object.freeze({
   webhook: Object.freeze({ max: 600, windowMs: MINUTE }),
   signinLink: Object.freeze({ max: 20, windowMs: 60 * MINUTE }),
   codeCheck: Object.freeze({ max: 60, windowMs: 60 * MINUTE }),
+  shopLook: Object.freeze({ max: 20, windowMs: 60 * MINUTE }),
 });
 
 /** Calls that cost something real (a setup run, a round of checks, a card page): held to `costly` per person. */
@@ -58,6 +60,9 @@ export const NETWORK_ROUTES = Object.freeze({
   "POST /api/signin-link": "signinLink",
   "POST /api/code/send": "signinLink",
   "POST /api/code/check": "codeCheck",
+  // Reads the visitor's own old shop before they sign up (shopLook.js): costly, so held per network.
+  "POST /api/shop-look/name": "shopLook",
+  "POST /api/shop-look/products": "shopLook",
   // The emailed one-time keep link (accounts/billingRoutes.js billingPublicRoutes): a token can't be guessed, but each
   // try costs a read, so it is held like a sign-in code check.
   "POST /api/billing/keep-by-link": "codeCheck",

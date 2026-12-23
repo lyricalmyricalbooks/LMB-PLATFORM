@@ -37,11 +37,15 @@ const HERE = join(ROOT, "walkthrough");
 /** Where setup mode's build lands (apps/shop/vite.setup.config.ts). */
 export const SETUP_ADMIN_FOLDER = "apps/shop/dist-setup";
 
+/** Where the live demo shops land (apps/shop/vite.demo.config.ts): the shops "See your own shop" draws. */
+export const DEMO_FOLDER = "apps/shop/dist-demo";
+
 /** The pages: where each is served and the folder its own files come from. */
 export const MOUNTS = Object.freeze({
   "/waitlist/": "waitlist",
   "/signup/": "signup",
   "/join/": "join",
+  "/see-your-shop/": "see-your-shop",
   "/account/": "accounts",
   "/accounts/": "accounts",
   "/help/": "help",
@@ -53,6 +57,7 @@ export const MOUNTS = Object.freeze({
   "/look/": "walkthrough/look",
   // Setup mode (code plan 18.6): the shop's admin before the shop exists, built by `pnpm run build:setup` in apps/shop.
   "/app/": SETUP_ADMIN_FOLDER,
+  "/demo/": DEMO_FOLDER,
 });
 
 /** The address of each page the walkthrough is for, with what to expect there. */
@@ -239,6 +244,7 @@ const readBody = (request) => new Promise((resolve, reject) => {
 async function fileFor(folder, name) {
   // Setup mode is one page: every address under /app/ that isn't one of its files opens it.
   if (folder === SETUP_ADMIN_FOLDER && !extname(name || "")) name = "setup.html";
+  if (folder === DEMO_FOLDER && !extname(name || "")) name = "demo.html";
   const wanted = normalize(name || "index.html");
   if (wanted.startsWith("..") || wanted.includes(`..${sep}`) || /\.test\.js$/.test(wanted) || !SERVED.test(wanted)) return null;
   const path = join(ROOT, folder, wanted);
@@ -371,6 +377,7 @@ export async function startWalkthrough({ port = 0, host = "127.0.0.1", world = n
       if (`${pathname}/` === mount) return send(response, 301, "", TYPES[".html"], { Location: mount });
       const file = await fileFor(MOUNTS[mount], pathname.slice(mount.length));
       if (file) return send(response, 200, file.body, file.type);
+      if (mount === "/demo/") return send(response, 503, "The sample shops aren't built yet. Run: cd apps/shop && pnpm install && pnpm run build:setup\n", "text/plain; charset=utf-8");
       if (mount === "/app/") return send(response, 503, "Setup mode isn't built yet. Run: cd apps/shop && pnpm install && pnpm run build:setup\n", "text/plain; charset=utf-8");
     }
     return send(response, 404, "There's nothing here.\n", "text/plain; charset=utf-8");

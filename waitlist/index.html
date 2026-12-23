@@ -30,7 +30,12 @@
         <h1 id="hero-title">One home for everything you sell.</h1>
         <p class="cp-lede">Build an online shop, take bookings and sell in person. Manage orders and stock in one place.</p>
         <p><a id="home-price" href="/pricing">Monthly pricing and usage costs →</a></p>
-        <div class="cp-fp-actions"><a class="button primary cp-fp-go" href="#start">Join the waitlist <span aria-hidden="true">→</span></a><a class="cp-fp-more" href="#platform">Explore the platform <span aria-hidden="true">↓</span></a></div>
+        <form class="cp-fp-see" id="see" novalidate aria-describedby="see-note">
+          <label for="see-address">See your own shop on Colophon</label>
+          <div><input id="see-address" name="a" type="text" inputmode="url" autocapitalize="none" autocomplete="url" spellcheck="false" placeholder="yourshop.com" aria-describedby="see-error"><button type="submit">Show me</button></div>
+          <p class="error" id="see-error" role="alert" hidden></p>
+          <p id="see-note">Free, and no sign-up. <a href="/see-your-shop/#new">I don’t have a website yet</a></p>
+        </form>
         <p class="cp-fp-svline">Run a salon, studio or lessons? <a href="/services">Colophon takes bookings too <span aria-hidden="true">→</span></a></p>
         <ul class="cp-fp-trust"><li>Free setup</li><li>No credit card</li><li>Built in Canada</li></ul>
       </div>
@@ -172,6 +177,7 @@
   <div class="cp-wrap"><div class="cp-fp-foot"><span><span class="cp-word">Colophon</span>Commerce for independent brands.</span>
     <div class="cp-links"><a href="/bookshops/">Bookshops</a><a href="/retail/">Retail</a><a href="/fr/" lang="fr-CA">Français</a><a href="/account/#get-help">Contact</a><a href="/help/">Help</a><a href="/status/">Status</a><a href="/trust/">Trust</a><a href="/pricing">Pricing</a><a href="/services">For salons, studios and teachers</a><a href="../terms/">Terms &amp; privacy</a></div></div></div>
 </footer>
+<script type="module" src="./seeShop.js"></script>
 <script type="module">
   import { handleSignup } from "./signup.js";
   import { firestoreStore } from "./firestoreStore.js";

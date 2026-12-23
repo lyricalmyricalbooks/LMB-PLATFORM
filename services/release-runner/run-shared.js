@@ -10,7 +10,7 @@
 // of this repo, or the commit a merge's version names (`1.2.31-g9644c9f`), built once (builder.js). `current` is the
 // version the test shop runs now: what "Send the update to shops" sends on (.github/workflows/send-to-shops.yml).
 // `--test-shop-only` is a merge's own update (.github/workflows/update-test-shop.yml): the test project alone, which
-// keeps the new version to be looked at when only its release check fails. `--wait-for-lock` waits (up to an hour)
+// keeps the new version to be looked at when only its release check fails, and never replaces a newer one. `--wait-for-lock` waits (up to an hour)
 // for another release to finish instead of stopping. With GITHUB_STEP_SUMMARY set, the outcome is written there in
 // plain words. The token comes from `gcloud auth print-access-token`; the Firebase command
 // line uses the same signed-in account. No key is read from a file.
@@ -51,6 +51,12 @@ export async function testShopVersion(deploy, projects) {
   return version && version !== "unknown" && !version.includes("+") ? version : null;
 }
 
+/** True when `deployed` came from a later run of "Update the test shop" than `version` (`1.2.<run>-g<commit>`). */
+export function newerAlreadyThere(version, deployed) {
+  const run = (v) => Number(/^1\.2\.(\d+)-g[0-9a-f]+$/.exec(v ?? "")?.[1] ?? NaN);
+  return run(deployed) > run(version);
+}
+
 /** Runs `attempt()` again while another release holds the lock, every minute, up to `tries` times. */
 export async function retryWhileLocked(attempt, { tries = 60, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), print = () => {} } = {}) {
   for (let left = tries; ; left -= 1) {
@@ -70,6 +76,7 @@ export function releaseSummary(result, { testShopOnly = false } = {}) {
     for (const p of result.projects ?? []) lines.push(`- ${p.projectId}: ${p.shops.length} shop(s)`);
     return lines.join("\n") + "\n";
   }
+  if (result?.newer) return `### Nothing to do: the test shop already has a newer version\n\nIt stays on ${result.newer}. This was an older one, ${v}. To go back on purpose, revert the change on GitHub (docs/updating.md).\n`;
   const status = (projectId) => result?.projects?.find((p) => p.projectId === projectId)?.status;
   const first = result?.projects?.[0];
   if (result?.ok && first?.waiting) {
@@ -130,6 +137,14 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
     version = await testShopVersion(deploy, projects);
     if (!version) throw new Error(`${projects[0].projectId} has no version to send on; merge a change first, or name one`);
     print(`The test shop runs ${version}; sending that one.`);
+  }
+  // An old run started again must not put the test shop back (23 December 2026). Going back on purpose is a revert.
+  if (testShopOnly) {
+    const newer = await testShopVersion(deploy, projects);
+    if (newerAlreadyThere(version, newer)) {
+      print(`The test shop already runs ${newer}, newer than ${version}. Nothing was changed.`);
+      return { ok: true, version, newer };
+    }
   }
   const result = await runSharedRelease({
     version, dryRun, print, region, platformUrl: env.PLATFORM_URL, projects, registry, auditLog, builder, deploy,

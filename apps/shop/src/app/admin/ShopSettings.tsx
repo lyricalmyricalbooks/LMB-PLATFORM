@@ -66,11 +66,19 @@ import { WhatYouSellCard } from "./WhatYouSellCard";
 import { WaysToSellCard } from "./WaysToSellCard";
 import { BANK_TRANSFER, BANK_TRANSFER_FULL, MONEY_SIGN, US_SHOP, POSTAL_LABEL, SHOP_CURRENCY, HOME_CARRIER } from "./moneySign";
 
-/** "Your shop" is one long page: these jump to its parts. */
-const JUMPS = [
-  ["gs-identity", "Details"], ["gs-social", "Social media"], ["gs-location", "Address"], ["gs-domain", "Web address"],
-  ["gs-offer", "What you offer"], ["gs-policies", "Policies"], ["gs-status", "Open or paused"], ["gs-downloads", "Downloads"],
+/**
+ * "Your shop" in five tabs (admin critique, 22 December 2026), each with the settings it edits, for its unsaved dot. The
+ * ids are the address bar's (`adminRoute.ts`); one save bar covers all five. A link to a card opens its tab first
+ * (`jumpWhenShown`).
+ */
+const GENERAL_TABS = [
+  { id: "gs-details", title: "Details", sections: ["info", "location", "social", "socialOrder"] },
+  { id: "gs-address", title: "Web address", sections: ["domain"] },
+  { id: "gs-offers", title: "What you offer", sections: [] },
+  { id: "gs-rules", title: "Policies", sections: ["policies"] },
+  { id: "gs-store", title: "Open or paused", sections: ["maintenance", "stockHolds", "digitalDownloads"] },
 ] as const;
+type GeneralTab = (typeof GENERAL_TABS)[number]["id"];
 
 export function ShopSettings({ 
   activeTab, 
@@ -187,7 +195,8 @@ export function ShopSettings({
   );
 }
 
-function GeneralSettings({ openTab, settings, setSettings, originalSettings, hasChanges, saveSection, savingSection, onUnderConstruction }: any) {
+function GeneralSettings({ openTab, settings, setSettings, originalSettings, hasChanges, saveSection, savingSection, onUnderConstruction, subTab, onSubTabChange }: any) {
+  const [tab, setTab] = useSubTab<GeneralTab>("gs-details", subTab, onSubTabChange);
   const SECTIONS = ["maintenance", "stockHolds", "digitalDownloads", "domain", "info", "location", "social", "socialOrder", "policies"] as const;
   const dirty = SECTIONS.filter((k) => hasChanges(k));
   useSettingsDirty("general", dirty.length > 0);
@@ -212,16 +221,17 @@ function GeneralSettings({ openTab, settings, setSettings, originalSettings, has
   const email = settings.info?.email || "";
   const missing = (name.trim() ? 0 : 1) + (email.trim() ? 0 : 1);
   // Your press first, as in the redesign's General page (11 November 2026).
-  // Simpler admin, change 7: one scroll, no tabs. Visitors moved to Settings › Google, tools to Apps and Your data.
+  // Visitors moved to Settings › Google, tools to Apps and Your data (simpler admin, change 7).
+  const tabs: SettingsTab[] = GENERAL_TABS.map(({ id, title, sections }) => ({ id, title, unsaved: sections.some((s) => dirty.includes(s)) }));
+  const showMissing = () => {
+    toast.error("Fill in your shop name and contact email first.");
+    jumpWhenShown("gs-identity");
+  };
 
   return (
     <div className="rp-stack">
-      <nav className="rp-jump" aria-label="On this page">
-        {JUMPS.map(([id, label]) => (
-          <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" })}>{label}</button>
-        ))}
-      </nav>
-      <SettingsGroup id="gs-details" active>
+      <SettingsTabs label="Your shop" tabs={tabs} value={tab} onChange={(id) => setTab(id as GeneralTab)} />
+      <SettingsGroup id="gs-details" active={tab === "gs-details"}>
         {/* v4 form kit (mockup 1e): sections named on the left, their fields in one card on the right. */}
         <FormPage>
           <SettingsAnchor id="gs-identity">
@@ -269,6 +279,21 @@ function GeneralSettings({ openTab, settings, setSettings, originalSettings, has
               </FormRow>
             </FormSection>
           </SettingsAnchor>
+        </FormPage>
+        <SectionCard title="Country & currency" description="Selling currency is fixed to protect past sales.">
+          <p>{US_SHOP ? "United States" : "Canada"} · {SHOP_CURRENCY} ({MONEY_SIGN}) · {shopTimeZone()}</p>
+          <p>{US_SHOP ? "Ounces, pounds and inches" : "Grams, kilograms and centimetres"} · Default carrier {HOME_CARRIER}</p>
+          <p>{US_SHOP ? "Sales tax" : "GST/HST, PST and QST"} · {settings.taxes?.collect === false ? "Collection off" : settings.taxes?.rates?.length ? `${settings.taxes.rates.length} rates configured` : "No rates configured"}</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+            <SecondaryButton type="button" onClick={() => openTab("taxes")}>Sales tax</SecondaryButton>
+            <SecondaryButton type="button" onClick={() => openTab("shipping")}>Shipping</SecondaryButton>
+            <SecondaryButton type="button" onClick={() => openTab("payments")}>Payments</SecondaryButton>
+          </div>
+        </SectionCard>
+      </SettingsGroup>
+
+      <SettingsGroup id="gs-address" active={tab === "gs-address"}>
+        <FormPage>
           <SettingsAnchor id="gs-domain">
             <FormSection title="Web address" description="Where people find you.">
               <OwnerOnlyNote what="the web address" />
@@ -279,12 +304,22 @@ function GeneralSettings({ openTab, settings, setSettings, originalSettings, has
               } />
             </FormSection>
           </SettingsAnchor>
+        </FormPage>
+      </SettingsGroup>
+
+      <SettingsGroup id="gs-offers" active={tab === "gs-offers"}>
+        <FormPage>
           <SettingsAnchor id="gs-offer">
             <FormSection title="What you offer" description="Your shop's type, and what fits it.">
               <WhatYouSellCard bare />
             </FormSection>
           </SettingsAnchor>
           <SettingsAnchor id="gs-ways"><WaysToSellCard /></SettingsAnchor>
+        </FormPage>
+      </SettingsGroup>
+
+      <SettingsGroup id="gs-rules" active={tab === "gs-rules"}>
+        <FormPage>
           <SettingsAnchor id="gs-policies">
             <FormSection title="Store policies" description="Footer links. Blank ones hide.">
               {POLICY_KEYS.map((k) => {
@@ -308,19 +343,9 @@ function GeneralSettings({ openTab, settings, setSettings, originalSettings, has
             </FormSection>
           </SettingsAnchor>
         </FormPage>
-        <SectionCard title="Country & currency" description="Selling currency is fixed to protect past sales.">
-          <p>{US_SHOP ? "United States" : "Canada"} · {SHOP_CURRENCY} ({MONEY_SIGN}) · {shopTimeZone()}</p>
-          <p>{US_SHOP ? "Ounces, pounds and inches" : "Grams, kilograms and centimetres"} · Default carrier {HOME_CARRIER}</p>
-          <p>{US_SHOP ? "Sales tax" : "GST/HST, PST and QST"} · {settings.taxes?.collect === false ? "Collection off" : settings.taxes?.rates?.length ? `${settings.taxes.rates.length} rates configured` : "No rates configured"}</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <SecondaryButton type="button" onClick={() => openTab("taxes")}>Sales tax</SecondaryButton>
-            <SecondaryButton type="button" onClick={() => openTab("shipping")}>Shipping</SecondaryButton>
-            <SecondaryButton type="button" onClick={() => openTab("payments")}>Payments</SecondaryButton>
-          </div>
-        </SectionCard>
       </SettingsGroup>
 
-      <SettingsGroup id="gs-store" active>
+      <SettingsGroup id="gs-store" active={tab === "gs-store"}>
         <SettingsAnchor id="gs-status">
           <SectionCard title="Store status" description="Open, paused or behind the wall.">
             {(() => {
@@ -405,7 +430,7 @@ function GeneralSettings({ openTab, settings, setSettings, originalSettings, has
 
         <StatusBar status={formStatus({ missing, dirty: dirty.length > 0 })} primaryLabel="Save" busy={!!savingSection}
           blocked={missing > 0 || dirty.length === 0}
-          onBlocked={() => { if (missing > 0) { document.getElementById("gs-identity")?.scrollIntoView({ block: "start" }); toast.error("Fill in your shop name and contact email first."); } }}
+          onBlocked={() => { if (missing > 0) showMissing(); }}
           onPrimary={() => void saveAll()} cancelLabel="Discard" onCancel={dirty.length > 0 ? discard : undefined} />
       )}
 

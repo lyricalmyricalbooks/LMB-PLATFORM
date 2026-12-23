@@ -10,9 +10,10 @@
 //
 // The starter library (/demo/starters/ and /demo/starters/<id>, round three phase 2b) is served by the same page: it
 // draws itself (libraryPage.ts) and opens sample shops in frames, which leave out the sample bar (`frame=1`).
-import { demoDesign, demoChoice, demoShopName, demoShipping, DEMO_KEY } from "./demoShop";
+import { demoDesign, demoChoice, demoShopName, demoShipping, DEMO_KEY, underBase } from "./demoShop";
 import { frenchSample } from "./sampleFrench";
 import { libraryRoute } from "./starterLibrary";
+import { ownShopState, readOwnLook } from "./ownShop";
 
 const route = libraryRoute(location.pathname, import.meta.env.BASE_URL);
 if (route) await (await import("./libraryPage")).showLibrary(route);
@@ -36,10 +37,15 @@ async function showShop() {
 
   const sample = demoDesign(choice, import.meta.env.BASE_URL, shopName, french);
   const { design, books, pages, name, sells, shopName: shownName, bookingSamples, collections } = french ? frenchSample(sample) : sample;
+  // "See your own shop" (see-your-shop/): the visitor's own name, products and photos in this starter, never a sample.
+  let own = null;
+  try { own = params.get("own") === "1" ? readOwnLook(localStorage) : null; } catch { own = null; }
   document.documentElement.lang = french ? "fr-CA" : "en";
   document.title = name + (french ? " · Boutique fictive" : " · Sample shop");
   const win = window as any;
-  win.__studioPreviewDesign = design;
+  const ownShop = own ? underBase(ownShopState(own, choice.starter, choice.style, { french, currency: country === "US" ? "USD" : "CAD" }), import.meta.env.BASE_URL) : null;
+  if (own) document.title = own.name;
+  win.__studioPreviewDesign = ownShop?.design ?? design;
   // `sells` makes the shop read as that kind of shop (its words, menu and banner), as a real shop's settings do. No draft
   // status is set, so the shop shows no "your live shop" banner: there is no Studio behind a demo.
   // The snapshot is the whole shop: nothing is read from a database (features/site/useSiteData.ts readSiteData).
@@ -47,11 +53,11 @@ async function showShop() {
   // A shop with services takes bookings, so its header, phone menu and footer show "Book a time" as a live one's do: a
   // booking starter, or any starter shown as Services or Both (its Book a time page shows the sample services).
   const takesBookings = choice.kind !== "products" && (bookingSamples.starterServices.length > 0 || choice.kind === "services" || choice.kind === "both");
-  win.__studioPreviewState = { demoCurrency: country === "US" ? "USD" : "CAD", settings: { design, sells, collections, ...(choice.kind === "both" ? { sellsProducts: true, shopKind: "both", shopLead: choice.lead ?? "services" } : choice.kind ? { shopKind: choice.kind } : {}), ...(takesBookings ? { bookingsLive: true } : {}), info: { name: shownName } }, books, pages, ...bookingSamples, shippingProfiles: demoShipping(books) };
+  win.__studioPreviewState = ownShop?.state ?? { demoCurrency: country === "US" ? "USD" : "CAD", settings: { design, sells, collections, ...(choice.kind === "both" ? { sellsProducts: true, shopKind: "both", shopLead: choice.lead ?? "services" } : choice.kind ? { shopKind: choice.kind } : {}), ...(takesBookings ? { bookingsLive: true } : {}), info: { name: shownName } }, books, pages, ...bookingSamples, shippingProfiles: demoShipping(books) };
 
   if (params.get("preview") !== "true") {
     const url = new URL(location.href);
-    for (const key of ["starter", "style", "sells", "kind", "lead", "frame", "name", "embed"]) url.searchParams.delete(key);
+    for (const key of ["starter", "style", "sells", "kind", "lead", "frame", "name", "embed", "own"]) url.searchParams.delete(key);
     url.searchParams.set("preview", "true");
     history.replaceState(null, "", url);
   }

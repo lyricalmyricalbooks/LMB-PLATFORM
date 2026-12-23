@@ -3,6 +3,7 @@
 //
 //   /            the front page (waitlist/), also at /waitlist/
 //   /join/       the front door: email, code, three questions
+//   /see-your-shop/  the shop someone already has, shown in a Colophon website before they sign up
 //   /signup/ /account/ /help/ /terms/ /trust/ /status/ /control/
 //   /app/        setup mode, the shop admin before a shop exists (apps/shop, `pnpm run build:setup`), when it is built
 //   /design/     the designer before a store exists (apps/shop vite.design.config.ts, built by the same command):
@@ -46,6 +47,7 @@ export const SITE_MOUNTS = Object.freeze({
   "/": "waitlist",
   "/waitlist/": "waitlist",
   "/join/": "join",
+  "/see-your-shop/": "see-your-shop",
   "/signup/": "signup",
   "/account/": "accounts",
   "/accounts/": "accounts",

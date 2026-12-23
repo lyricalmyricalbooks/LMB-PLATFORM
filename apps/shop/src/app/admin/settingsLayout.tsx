@@ -22,12 +22,22 @@ export function jumpTo(id: string) {
   el.focus({ preventScroll: true });
 }
 
-/** Scrolls to a card once the page that holds it is showing (Settings loads on its own, after the address changes). */
+/** Opens the page tab a card sits on, when another tab is showing (every tab stays mounted, hidden: `TabPanel`). */
+function openTabOf(el: HTMLElement) {
+  const tab = el.closest('[role="tabpanel"][hidden]')?.getAttribute("aria-labelledby");
+  if (tab) document.getElementById(tab)?.click();
+}
+
+/**
+ * Scrolls to a card once the page that holds it is showing (Settings loads on its own, after the address changes). A card
+ * on another tab of that page opens its tab first, so a link names the card and never has to know the tab.
+ */
 export function jumpWhenShown(id: string, tries = 50) {
   // The page can be gone between tries (a closed tab, or a test's page torn down): then stop.
   if (typeof window === "undefined" || typeof document === "undefined") return;
   const el = document.getElementById(id);
   if (el && el.offsetParent !== null) return jumpTo(id);
+  if (el) openTabOf(el);
   if (tries > 0) window.setTimeout(() => jumpWhenShown(id, tries - 1), 100);
 }
 
