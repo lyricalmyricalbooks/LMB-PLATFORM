@@ -49,9 +49,9 @@ export function linksReport(lost: readonly Forward[]): Report {
   const near = lost.filter((l) => l.to), rest = lost.filter((l) => !l.to);
   const rows = (list: readonly Forward[], row: (l: Forward) => ReportRow): ReportRow[] => [...list.slice(0, 8).map(row), ...(list.length > 8 ? [{ title: `And ${list.length - 8} more` }] : [])];
   return {
-    tone: "apricot", title: lost.length === 1 ? "One address leads nowhere" : `${lost.length} addresses lead nowhere`, intro: "People followed these and found no page.",
+    tone: "apricot", title: lost.length === 1 ? "One address leads nowhere" : `${lost.length} addresses lead nowhere`, intro: `People followed ${lost.length === 1 ? "it" : "these"} and found no page.`,
     groups: [
-      ...(near.length ? [{ heading: "I know where these should go", long: true, rows: rows(near, (l) => ({ title: l.path, detail: `${SENT(l)} Closest page: ${l.name}.` })) }] : []),
+      ...(near.length ? [{ heading: near.length === 1 ? "I know where this should go" : "I know where these should go", long: true, rows: rows(near, (l) => ({ title: l.path, detail: `${SENT(l)} Closest page: ${l.name}.` })) }] : []),
       ...(rest.length ? [{ heading: "You choose for these", long: true, rows: rows(rest, (l) => ({ title: l.path, detail: `${SENT(l)} Nothing in your shop is like it. Tell me where it should go.` })) }] : []),
     ],
     ...(near.length ? { next: [{ label: near.length === 1 ? "Send it to the right page" : "Send them to the right pages", does: "forward" as const }] } : {}),
