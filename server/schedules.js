@@ -58,6 +58,9 @@ export const FIXED_TIMES = Object.freeze({
   "starter-scores": "30 5 * * 0",
   // Before dawn: can Google find every live shop's website (Websites › Search).
   "search-watch": "50 4 * * *",
+  // After the search check, so its slow shops are known by the morning look.
+  "phone-speed": "15 5 * * *",
+  "morning-look": "0 6 * * *",
   // The first of each month, before anyone is up.
   "restore-drill": "0 4 1 * *",
 });

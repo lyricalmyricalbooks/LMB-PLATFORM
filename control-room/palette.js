@@ -12,6 +12,7 @@ export const GROUPS = [
   { id: "today", name: "Today", tabs: [{ words: "Today", pages: [["today"]] }] },
   { id: "shops", name: "Shops", tabs: [
     { words: "All shops", hub: true, pages: [["shops", "All shops"], ["shop", "One shop"]] },
+    { words: "This morning", pages: [["morning"]] },
     { words: "Getting started", hub: true, pages: [["starting", "Getting started"], ["signups", "Joining"], ["setting-up", "Setting up"]] },
     { words: "Might leave", pages: [["brands-leaving", "Gone quiet"], ["failed-payments", "Payment failed"]] },
     { words: "Closed", pages: [["closed"]] },
@@ -30,14 +31,14 @@ export const GROUPS = [
     { words: "Prices and offers", pages: [["settings"]] },
   ] },
   { id: "offer", name: "What shops get", tabs: [
-    { words: "Websites", pages: [["starters"]] },
+    { words: "Websites", pages: [["starters", "Starter websites"], ["phone-speed", "Speed on phones"]] },
     { words: "Features", pages: [["shop-types", "In use"], ["bookings-beta", "Bookings"], ["ways-beta", "Ways to sell"], ["flags", "On and off"]] },
     { words: "Apps", pages: [["apps"]] },
     { words: "Emails", pages: [["emails", "From Colophon"], ["shop-emails", "From shops"]] },
     { words: "Search", pages: [["search"]] },
   ] },
   { id: "run", name: "Behind the scenes", tabs: [
-    { words: "Right now", hub: true, pages: [["jobs", "Right now"], ["repairs", "To repair"], ["deliverability", "Emails"], ["automatic", "Runs by itself"]] },
+    { words: "Right now", hub: true, pages: [["jobs", "Right now"], ["repairs", "To repair"], ["deliverability", "Emails"], ["automatic", "Runs by itself"], ["phone-alerts", "On your phone"]] },
     { words: "Updates", pages: [["updates"]] },
     { words: "Web addresses", pages: [["domains-watch"]] },
     { words: "Backups", pages: [["backups"]] },
@@ -57,6 +58,7 @@ export function placeOf(pageId) {
 export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue to do" },
   { words: "All shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
+  { words: "Every shop this morning", go: "morning", group: "Shops", keywords: "daily health line last sale last email backup stuck waiting quiet send again" },
   { words: "Shops getting started", go: "starting", group: "Shops", keywords: "board new waitlist setting up open first sale stuck onboarding" },
   { words: "New shops joining", go: "signups", group: "Shops", keywords: "onboarding sign-ups waitlist invite signup new shop" },
   { words: "Can new shops be made?", go: "opening-doctor", group: "Shops", keywords: "stuck signup opening doctor rescue resume welcome email setup check" },
@@ -80,6 +82,7 @@ export const PLACES = Object.freeze([
   { words: "Shops moving off an old plan", go: "apps-closing", group: "Money", keywords: "legacy plan move migration closing download" },
   { words: "Prices and offers", go: "settings", group: "Money", keywords: "pricing rules price trial fee plan signup security founding" },
   { words: "Starter websites", go: "starters", group: "What shops get", keywords: "starters themes templates looks styles versions release notes preview new tag order" },
+  { words: "Speed on phones", go: "phone-speed", group: "What shops get", keywords: "slow fast page speed heavy photos big images mobile pagespeed seconds" },
   { words: "Features in use", go: "shop-types", group: "What shops get", keywords: "feature adoption shop types products bookings collections launches" },
   { words: "Bookings", go: "bookings-beta", group: "What shops get", keywords: "appointments services calendar beta" },
   { words: "Ways to sell", go: "ways-beta", group: "What shops get", keywords: "digital downloads subscriptions bundles wholesale beta" },
@@ -91,6 +94,7 @@ export const PLACES = Object.freeze([
   { words: "How it’s running", go: "jobs", group: "Behind the scenes", keywords: "platform health last 30 days strips down websites checkout right now" },
   { words: "Updates for shops", go: "updates", group: "Behind the scenes", keywords: "send the next update release version pause resume rings behind past updates" },
   { words: "What runs by itself", go: "automatic", group: "Behind the scenes", keywords: "jobs daily nightly cron run now late slo speed availability p95 errors server" },
+  { words: "Alerts on your phone", go: "phone-alerts", group: "Behind the scenes", keywords: "buzz notifications push phone iphone android quiet hours outage down stopped" },
   { words: "Things to repair", go: "repairs", group: "Behind the scenes", keywords: "self-check broken errors fix queue repairs" },
   { words: "How shops’ emails are doing", go: "deliverability", group: "Behind the scenes", keywords: "email health deliverability reputation bounce spam complaint newsletter paused gmail" },
   { words: "Web addresses", go: "domains-watch", group: "Behind the scenes", keywords: "dns domain ssl certificate expiry registrar custom address" },

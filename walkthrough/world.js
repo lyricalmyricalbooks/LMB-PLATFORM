@@ -91,6 +91,8 @@ import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js
 import { createReminders, reminderRoutes } from "../control-room/reminders.js";
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
+import { createPhoneAlerts, phoneAlertRoutes } from "../control-room/phoneAlerts.js";
+import { createOwnerAlerts } from "../services/ownerAlerts/index.js";
 import { createSharedSystemDesk, sharedSystemRoutes } from "../control-room/sharedSystem.js";
 import { createJobsPage, jobsRoutes } from "../control-room/jobs.js";
 import { weeklySummary } from "../control-room/weeklySummary.js";
@@ -114,6 +116,8 @@ import { createStarterSites, starterSitesPublicRoutes, starterSitesRoutes } from
 import { createEmailsDesk, emailsDeskRoutes } from "../control-room/emailsDesk.js";
 import { createStarterScores, starterScoresRoutes } from "../control-room/starterScores.js";
 import { createSearchWatch, searchWatchRoutes } from "../control-room/searchWatch.js";
+import { createMorning, morningRoutes } from "../control-room/morning.js";
+import { createPhoneSpeed, phoneSpeedRoutes } from "../control-room/phoneSpeed.js";
 import { createShopEmails, shopEmailsRoutes } from "../control-room/shopEmails.js";
 import { appUseRoutes, createAppUse } from "../control-room/appUse.js";
 import { createShopSocial, shopSocialRoutes } from "../control-room/shopSocial.js";
@@ -365,6 +369,9 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const starterScores = createStarterScores({ admins, settingsStore: platformState, fetch: async () => { throw new Error("Google isn't reached in the walkthrough."); }, now: clock.date });
   // No shop websites here either: the walkthrough seeds a night's findings (seedRoom.js); Check again finds nothing to read.
   const searchWatch = createSearchWatch({ admins, registry, settingsStore: platformState, fetch: async () => { throw new Error("Shop websites aren't reached in the walkthrough."); }, now: clock.date });
+  // The speeds are seeded too; the morning look reads the practice shops themselves.
+  const phoneSpeed = createPhoneSpeed({ admins, registry, shopData, state: platformState, fetch: async () => { throw new Error("Google isn't reached in the walkthrough."); }, now: clock.date });
+  const morning = createMorning({ admins, registry, shopData, state: platformState, activity, now: clock.date });
   const shopEmails = createShopEmails({ admins, registry, emailLog: email.emailLog, now: clock.date });
   const appUse = createAppUse({ admins, installs: appInstallStores.installs, outbox: appAlertStores.outbox, now: clock.date });
   const shopApps = createShopApps({ admins, registry, installs: appInstallStores.installs, outbox: appAlertStores.outbox, shopData: { ...shopData, list: (...args) => listDocs(...args) }, now: clock.date });
@@ -474,6 +481,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: frontDoorStores.presses, signups: stores.signups, now: clock.date })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now: clock.date })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, ...weekEmails, now: clock.date }), now: clock.date })),
+    ...phoneAlertRoutes(createPhoneAlerts({ admins, now: clock.date, alerts: createOwnerAlerts({ state: platformState, admins, fetch: async () => new Response(null, { status: 201 }), subject: "mailto:help@example.com", now: clock.date }) })),
     ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, now: clock.date })),
     ...shopStoryRoutes(stories),
     ...askRoutes(createAsk({ admins, room, registry, stories, helper: pretendHelper, now: clock.date })),
@@ -485,6 +493,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...emailsDeskRoutes(emailsDesk),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
+    ...phoneSpeedRoutes(phoneSpeed),
+    ...morningRoutes(morning),
     ...shopEmailsRoutes(shopEmails),
     ...appUseRoutes(appUse),
     ...shopSocialRoutes(shopSocial),
@@ -515,7 +525,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
 
   return {
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, paymentWay, stripeEvent,
-    stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
+    stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
     deliveryStats, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
     pressMessages, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */

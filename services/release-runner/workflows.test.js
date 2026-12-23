@@ -14,6 +14,8 @@ test("a merge sends itself to the test shop alone, under a version that names it
   assert.doesNotMatch(text, /SHARED_SHOPS_PROJECT/, "the live shared project is never named here");
   assert.doesNotMatch(text, /git tag/);
   assert.match(text, /fetch-depth: 0/, "the version before can be built to go back");
+  assert.match(text, /run-shared\.js "\$back" --test-shop-only --go-back --wait-for-lock/, "going back by hand is the test shops' alone");
+  assert.doesNotMatch(text.slice(text.indexOf("        run: |\n          # The release")), /\$\{\{/, "what a person types never becomes part of the script");
 });
 
 test("real shops get an update only from a person pressing Run workflow, test shop first", () => {

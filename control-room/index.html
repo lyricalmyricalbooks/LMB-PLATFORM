@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Control room · Colophon</title>
 <meta name="robots" content="noindex">
+<!-- On a phone's Home Screen, which an iPhone needs before it can be buzzed (Behind the scenes, On your phone). -->
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./app-icon-512.png">
+<link rel="apple-touch-icon" href="./app-icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Colophon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
 <!-- The admin look (Pressroom), copied from shared/admin-look/ by its sync.mjs: never edit these copies here. -->
@@ -312,6 +318,13 @@
 
             <section data-page="shop" aria-label="One shop" hidden><div id="shop-page"></div></section>
 
+            <section data-page="morning" aria-labelledby="h-morning" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-morning">Shops</h1><p class="rp-page-desc">&nbsp;</p></div>
+              </div>
+              <div id="morning-board"></div>
+            </section>
+
             <section data-page="starting" aria-labelledby="h-starting" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-starting">Shops</h1><p class="rp-page-desc" id="starting-line"></p></div>
@@ -369,6 +382,13 @@
                 <div class="rp-page-actions" id="starters-more"></div>
               </div>
               <div id="starters-list"></div>
+            </section>
+
+            <section data-page="phone-speed" aria-labelledby="h-phone-speed" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-phone-speed">What shops get</h1><p class="rp-page-desc">How long each home page takes to open on an ordinary phone</p></div>
+              </div>
+              <div id="phone-speed-board"></div>
             </section>
 
             <section data-page="search" aria-labelledby="h-search" hidden>
@@ -501,6 +521,7 @@
             <section data-page="jobs" aria-labelledby="h-jobs" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-jobs">Behind the scenes</h1><p class="rp-page-desc" id="running-line">How everything is running.</p></div>
+                <div class="rp-page-actions"><a class="rp-btn cr-outline" href="#phone-alerts">Alerts on your phone</a></div>
               </div>
               <div id="running"></div>
               <div class="cr-boards" data-shape="wide-first"><div id="next-update"></div><div id="if-wrong"></div></div>
@@ -515,6 +536,14 @@
               <div class="cr-boards" data-shape="wide-first"><div data-next-update></div><div id="updates-to-shops"></div></div>
               <div id="fleet-release"></div>
               <div id="shared-releases"></div>
+            </section>
+
+            <section data-page="phone-alerts" aria-labelledby="h-phone-alerts" hidden>
+              <div class="rp-page-header">
+                <div><h1 class="rp-page-title" id="h-phone-alerts">Behind the scenes</h1><p class="rp-page-desc">Your phone tells you before a shop has to.</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="phone-test" hidden>Send me a test</button></div>
+              </div>
+              <div id="phone-alerts-board" data-worker-src="./alerts-sw.js"></div>
             </section>
 
             <section data-page="automatic" aria-labelledby="h-automatic" hidden>

@@ -145,6 +145,8 @@ import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js
 import { createReminders, reminderRoutes } from "../control-room/reminders.js";
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
+import { createPhoneAlerts, phoneAlertRoutes } from "../control-room/phoneAlerts.js";
+import { createOwnerAlerts } from "../services/ownerAlerts/index.js";
 import { createShopStories, shopStoryRoutes } from "../control-room/shopStory.js";
 import { createShopEmails, shopEmailsRoutes } from "../control-room/shopEmails.js";
 import { appUseRoutes, createAppUse } from "../control-room/appUse.js";
@@ -167,6 +169,8 @@ import { createStarterSites, starterSitesPublicRoutes, starterSitesRoutes } from
 import { createEmailsDesk, emailsDeskRoutes } from "../control-room/emailsDesk.js";
 import { createStarterScores, starterScoresRoutes } from "../control-room/starterScores.js";
 import { createSearchWatch, searchWatchRoutes } from "../control-room/searchWatch.js";
+import { createMorning, morningRoutes } from "../control-room/morning.js";
+import { createPhoneSpeed, phoneSpeedRoutes } from "../control-room/phoneSpeed.js";
 import { costRoutes, createCostsDesk } from "../control-room/costs.js";
 import { timingSafeEqual } from "node:crypto";
 import { createCostReader } from "../services/costs/costs.js";
@@ -530,6 +534,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   emailsDesk = createEmailsDesk({ admins, sentLog, email, sending: () => hasEmailSending(env), state: platformState, registry, auditLog, shopData, activity, now });
   const starterScores = createStarterScores({ admins, settingsStore: platformState, fetch, env, now });
   // Search Console is read with each shop's own Google grant; `googleLink` is set up further down, and is only asked at run time.
+  const phoneSpeed = createPhoneSpeed({ admins, registry, shopData, state: platformState, fetch, env, now });
+  const morning = createMorning({ admins, registry, shopData, state: platformState, activity, now });
   const searchWatch = createSearchWatch({ admins, registry, settingsStore: platformState, fetch, env, now,
     googleTokens: { fresh: async (shopId) => (googleLink?.link?.tokens ? googleLink.link.tokens.fresh(shopId) : null) } });
   const shopEmails = createShopEmails({ admins, registry, emailLog: sentLog, now });
@@ -615,6 +621,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "press-messages": async () => ({ messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
     "starter-scores": () => starterScores.run(),
     "search-watch": () => searchWatch.run(),
+    "phone-speed": () => phoneSpeed.run(),
+    "morning-look": () => morning.run(),
     "setup-clock": () => setupClock.sweep(),
     "drift-watch": () => driftWatch.sweep(),
     "chitchats-tracking": () => chitchats.sweep(),
@@ -674,6 +682,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: firestoreFrontDoorStores(platform).presses, signups: stores.signups, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, sentLog, now }), now })),
+    ...phoneAlertRoutes(createPhoneAlerts({ admins, now, alerts: createOwnerAlerts({ state: platformState, admins, fetch, subject: `mailto:${settings.supportEmail}`, now, print: log }) })),
     ...sendUpdateRoutes(createSendUpdate({ admins, registry, platformState, activity, hasShops: Boolean(String(env.SHARED_SHOPS_PROJECT ?? "").trim()), now })),
     ...shopStoryRoutes(stories),
     ...askRoutes(createAsk({ admins, room, registry, stories, helper, now })),
@@ -685,6 +694,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...emailsDeskRoutes(emailsDesk),
     ...starterScoresRoutes(starterScores),
     ...searchWatchRoutes(searchWatch),
+    ...phoneSpeedRoutes(phoneSpeed),
+    ...morningRoutes(morning),
     ...shopEmailsRoutes(shopEmails),
     ...appUseRoutes(appUse),
     ...shopSocialRoutes(shopSocial),
@@ -821,7 +832,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   return {
     projectId, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
-    appAlerts, chitchats, mailchimp, accounting, social, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, starterSites, starterScores, searchWatch, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
+    appAlerts, chitchats, mailchimp, accounting, social, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
     routes, door, shopBilling, handle, parts, termsNotice, googleLink,
   };
 }

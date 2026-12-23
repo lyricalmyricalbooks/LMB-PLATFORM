@@ -561,6 +561,17 @@ One menu group, two tabs (Starter websites and Search plan, https://claude.ai/ar
 - **Starter scores** (`starterScores.js`, weekly job `starter-scores`): Google PageSpeed Insights tests each starter's
   sample shop on the platform site (`/demo/`), home and shop page, phone and computer. Under 60 speed or 90 accessibility
   on average (Shopify's theme store bar) is a warning, never hidden from shops. `PAGESPEED_API_KEY` is optional.
+- **Speed on phones** (`#phone-speed`, `phoneSpeed.js`, nightly job `phone-speed`): Google PageSpeed Insights times each
+  shop's home page on an ordinary phone (the largest picture or words showing), once a week and a slow one (over 4
+  seconds) every night. Photos over 600 KB are named, with their product found by the photo's file name. "Tell Kit how to
+  fix it" writes the note; it is sent only when you press Send. `ui/morningUi.js` draws it.
+- **This morning** (Shops, `#morning`, `morning.js`, job `morning-look` at 6:00): one line a shop: last sale, last email,
+  last backup, speed. The worst two troubles get a tile: stuck emails, no fresh backup, gone quiet (five days and four
+  times its usual gap), slow. "Send them again" makes the shop's own queued emails due; the shop's 15-minute sweep sends
+  them and still drops any its order has moved past.
+- **On your phone** (Behind the scenes, `#phone-alerts`, `phoneAlerts.js`, `services/ownerAlerts/`): web push with the
+  platform's own keys, no outside service. Run at the end of every health check. Quiet hours hold all but a checkout or
+  website that stops; three or more shops in the same trouble buzz once. An iPhone needs the page on its Home Screen.
 - **Search** (`#search`, `searchWatch.js`, nightly job `search-watch`): reads what Google reads on every live shop's
   website (robots, sitemap, home head, three product pages from the sitemap) plus Colophon's own site, read only. Errors
   (Google can't see the website) come first under Needs you, put `searchHidden` on the shop's row and a line on Today.

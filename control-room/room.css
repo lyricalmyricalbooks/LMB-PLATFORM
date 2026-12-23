@@ -2171,3 +2171,95 @@
   .rp.cl .cr-mail-bar { flex-direction: column; align-items: stretch; gap: 10px; }
   .rp.cl .cr-mail-bar > .rp-input { flex: none; min-height: 44px; border-radius: 22px; }
 }
+
+/* Behind the scenes › On your phone (ui/phoneUi.js): lines with a switch, the big "right now" tile, the phones. */
+.rp.cl .cr-phone-side { display: grid; align-content: start; gap: 16px; }
+.rp.cl .cr-toggle-lines h2 { margin-bottom: 10px; }
+.rp.cl .cr-toggle-line { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 0; border-top: 1px solid var(--rp-divider); cursor: pointer; }
+.rp.cl .cr-toggle-lines > .cr-toggle-line:only-child { padding: 0; border: 0; }
+.rp.cl .cr-toggle-lines > .cr-toggle-line:last-child { padding-bottom: 4px; }
+.rp.cl .cr-toggle-line-words { display: grid; gap: 2px; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--rp-text-muted); }
+.rp.cl .cr-toggle-line-words strong { font-size: 15.5px; font-weight: 600; color: var(--rp-text); }
+.rp.cl .cr-toggle-line .cr-switch-track { width: 46px; height: 28px; border-radius: 14px; }
+.rp.cl .cr-toggle-line .cr-switch-track::after { top: 3px; left: 3px; width: 22px; height: 22px; }
+.rp.cl .cr-toggle-line .cr-switch-input { width: 46px; height: 28px; }
+.rp.cl .cr-toggle-line .cr-switch-input:checked + .cr-switch-track { background: var(--rp-success); }
+.rp.cl .cr-toggle-line .cr-switch-input:checked + .cr-switch-track::after { transform: translateX(18px); }
+.rp.cl .cr-phone-now { background: var(--cl-mint); color: var(--cl-on-tile); }
+.rp.cl .cr-phone-now[data-tone="bad"] { background: var(--cl-apricot); }
+.rp.cl .cr-phone-now h2 { color: inherit; }
+.rp.cl .cr-phone-now p { margin: 0; color: inherit; }
+.rp.cl .cr-phone-now .cr-phone-big { margin: 8px 0 14px; font: 700 clamp(30px, 3.2vw, 42px)/1.08 var(--rp-font-body); letter-spacing: -0.035em; text-wrap: balance; }
+.rp.cl .cr-phone-now .cr-phone-lead { font-size: 14px; line-height: 1.45; }
+.rp.cl .cr-phone-now ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.rp.cl .cr-phone-now li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); font-size: 14.5px; line-height: 1.4; }
+.rp.cl .cr-phone-now li span { min-width: 0; overflow-wrap: anywhere; }
+.rp.cl .cr-phone-now li b { flex: none; font-weight: 600; }
+.rp.cl .cr-phones { margin: 12px 0 0; padding: 0; list-style: none; }
+.rp.cl .cr-phones li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; }
+.rp.cl .cr-phone-how { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--rp-text-muted); }
+.rp.cl .cr-phone-side .cr-board-tile > .rp-btn { margin-top: 14px; }
+@media (max-width: 767px) {
+  .rp.cl .cr-phone-side { order: -1; }
+  .rp.cl .cr-phone-side .cr-board-tile > .rp-btn { width: 100%; min-height: 48px; justify-content: center; }
+}
+
+/* Shops › This morning, and Websites › Speed on phones (ui/morningUi.js): big trouble tiles, one line for each shop. */
+.rp.cl .cr-morning-tiles[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+.rp.cl .cr-morning-tile { display: flex; flex-direction: column; padding: 26px; background: var(--cl-apricot); color: var(--cl-on-tile); }
+.rp.cl .cr-morning-tile[data-tone="bad"] { background: var(--cl-alert); }
+.rp.cl .cr-morning-tile[data-tone="good"] { background: var(--cl-mint); }
+.rp.cl .cr-morning-tile h2 { margin: 0; font-size: 17px; font-weight: 600; color: inherit; }
+.rp.cl .cr-morning-tile p { margin: 0; color: inherit; }
+.rp.cl .cr-morning-tile .cr-morning-big { margin: 10px 0 12px; font: 700 clamp(28px, 2.9vw, 38px)/1.1 var(--rp-font-body); letter-spacing: -0.035em; text-wrap: balance; }
+.rp.cl .cr-morning-tile .cr-speed-big { font-size: clamp(40px, 4.4vw, 58px); }
+.rp.cl .cr-morning-tile .cr-morning-why { max-width: 54ch; font-size: 15px; line-height: 1.5; text-wrap: pretty; }
+.rp.cl .cr-morning-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 20px; }
+.rp.cl .cr-morning-tile .rp-btn { min-height: 44px; padding-inline: 20px; font-size: 14.5px; }
+.rp.cl .cr-morning-tile .rp-btn.cr-morning-second.cr-morning-second:not(.rp-btn-primary):not(.rp-btn-danger) { box-shadow: none; background: var(--rp-surface); color: var(--rp-text); }
+.rp.cl .cr-morning-tile a.rp-btn { margin-top: 16px; }
+.rp.cl .cr-morning-tile .cr-morning-said { font-size: 14px; line-height: 1.45; }
+.rp.cl .cr-morning-tile .cr-morning-said:not(:empty) { margin-top: 12px; }
+.rp.cl .cr-morning-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+.rp.cl .cr-morning-table :is(th, td) { padding: 13px 16px 13px 0; border-bottom: 1px solid var(--rp-divider); text-align: left; font-weight: 400; vertical-align: middle; }
+.rp.cl .cr-morning-table thead :is(th, td) { padding-top: 4px; font-size: 13.5px; color: var(--rp-text-muted); }
+.rp.cl .cr-morning-table tbody th { font-weight: 600; }
+.rp.cl .cr-morning-table small, .rp.cl .cr-speed-name small { display: block; font-size: 13px; font-weight: 400; color: var(--rp-text-muted); }
+.rp.cl .cr-morning-table td .cr-dot { display: inline-block; margin-right: 9px; vertical-align: 1px; }
+.rp.cl .cr-morning-table td b { font-weight: 600; }
+.rp.cl .cr-morning-table .cr-morning-open { width: 1%; padding-right: 0; text-align: right; }
+.rp.cl .cr-morning-unread { color: var(--rp-text-muted); }
+.rp.cl .cr-morning-read { margin: 16px 0 0; font-size: 14px; color: var(--rp-text-muted); }
+.rp.cl .cr-speed-photos { margin: 8px 0 0; padding: 0; list-style: none; }
+.rp.cl .cr-speed-photos li { display: flex; align-items: center; gap: 16px; padding: 12px 0; font-size: 15px; line-height: 1.4; }
+.rp.cl .cr-speed-photos li + li { border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+.rp.cl .cr-speed-photos img { flex: none; width: 44px; height: 62px; border-radius: 3px; object-fit: cover; background: var(--cl-track); }
+.rp.cl .cr-speed-photos span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.rp.cl .cr-speed-photos b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp.cl .cr-speed-list { margin: 14px 0 0; padding: 0; list-style: none; }
+.rp.cl .cr-speed-list li { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr) 124px; align-items: center; gap: 20px; padding: 14px 0; border-top: 1px solid var(--rp-divider); font-size: 15px; line-height: 1.35; }
+.rp.cl .cr-speed-name { font-weight: 600; overflow-wrap: anywhere; }
+.rp.cl .cr-speed-track { position: relative; height: 14px; border-radius: 7px; background: var(--rp-canvas); }
+.rp.cl .cr-speed-bar { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: var(--cl-mint); }
+.rp.cl .cr-speed-bar[data-tone="fair"] { background: var(--cl-sky); }
+.rp.cl .cr-speed-bar[data-tone="warn"] { background: var(--cl-apricot); }
+.rp.cl .cr-speed-track i { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--rp-text); }
+.rp.cl .cr-speed-end { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+  .rp.cl .cr-morning-tile { padding: 22px 20px; }
+  .rp.cl .cr-morning-tile .rp-btn { min-height: 48px; }
+  .rp.cl .cr-morning-table :is(table, tbody, tr, th, td) { display: block; }
+  .rp.cl .cr-morning-table, .rp.cl .cr-morning-table tbody { display: block; }
+  .rp.cl .cr-morning-table thead { display: none; }
+  .rp.cl .cr-morning-table tr { position: relative; padding: 16px 0; border-bottom: 1px solid var(--rp-divider); }
+  .rp.cl .cr-morning-table tr:first-child { padding-top: 0; }
+  .rp.cl .cr-morning-table tbody :is(th, td) { padding: 0; border: 0; }
+  .rp.cl .cr-morning-table tbody th { min-height: 44px; padding-right: 80px; font-size: 16px; }
+  .rp.cl .cr-morning-table td[data-name] { display: flex; align-items: center; padding: 5px 0; }
+  .rp.cl .cr-morning-table td[data-name]::before { content: attr(data-name); flex: 1; color: var(--rp-text-muted); }
+  .rp.cl .cr-morning-table .cr-morning-open { position: absolute; top: 10px; right: 0; width: auto; }
+  .rp.cl .cr-morning-table tr:first-child .cr-morning-open { top: -6px; }
+  .rp.cl .cr-morning-table .cr-morning-open .rp-btn { min-height: 44px; }
+  .rp.cl .cr-speed-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; }
+  .rp.cl .cr-speed-list .cr-speed-track { grid-column: 1 / -1; grid-row: 2; }
+}

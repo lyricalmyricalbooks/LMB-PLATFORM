@@ -89,7 +89,7 @@ export const SEED_WAITLIST = Object.freeze([
 
 const SEED_OWNER = Object.freeze({ uid: "uid-owner", email: "owner@example.com", email_verified: true, name: "Ada Owner" });
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".ico": "image/x-icon" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json" };
 const SERVED = /\.(html|js|css|svg|png|webp|jpg|ico)$/;
 
 const CARD_PAGE = (session, shop) => `<!doctype html>
@@ -178,7 +178,7 @@ async function seedHistory(world) {
   // Last night's copies, one shop's two nights old, and the monthly try-out of one of them (services/health/restoreDrill.js).
   const hoursAgo = (hours) => new Date(world.clock.ms() - hours * 3_600_000).toISOString();
   for (const row of await world.registry.listShops()) {
-    if (row.status === "live" && !row.health?.checks) await world.registry.updateShop(row.shopId, { health: { checkedAt, ok: true, checks } });
+    if (row.status === "live" && !row.health?.checkedAt) await world.registry.updateShop(row.shopId, { health: { ...row.health, checkedAt, ok: true, checks: { ...checks, ...row.health?.checks } } });
     if (row.status !== "live") continue;
     const at = hoursAgo(row.shopId === "driftwood" ? 53 : 9);
     const { health } = await world.registry.getShop(row.shopId);

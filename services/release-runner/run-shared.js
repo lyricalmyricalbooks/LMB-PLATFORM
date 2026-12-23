@@ -4,14 +4,14 @@
 //
 //   SHARED_SHOPS_TEST_PROJECT=lmb-test-shop SHARED_SHOPS_PROJECT=<live shared project> PLATFORM_URL=https://… \
 //   RELEASE_BUILD_ROOT=/var/lmb/builds RELEASE_INBOX=… PLATFORM_SERVICE_ACCOUNT=… \
-//   node services/release-runner/run-shared.js <version | current> [--dry-run] [--test-shop-only] [--wait-for-lock]
+//   node services/release-runner/run-shared.js <version | current> [--dry-run] [--test-shop-only] [--go-back] [--wait-for-lock]
 //
 // Without SHARED_SHOPS_PROJECT only the test project gets the release. The version is the git tag `release-<version>`
 // of this repo, or the commit a merge's version names (`1.2.31-g9644c9f`), built once (builder.js). `current` is the
 // version the test shop runs now: what "Send the update to shops" sends on (.github/workflows/send-to-shops.yml).
 // `--test-shop-only` is a merge's own update (.github/workflows/update-test-shop.yml): the test project alone, which
-// keeps the new version to be looked at when only its release check fails, and never replaces a newer one. `--wait-for-lock` waits (up to an hour)
-// for another release to finish instead of stopping. With GITHUB_STEP_SUMMARY set, the outcome is written there in
+// keeps the new version to be looked at when only its release check fails, and never replaces a newer one unless
+// `--go-back` says a person asked for it (that workflow's box). `--wait-for-lock` waits (up to an hour) for another release to finish instead of stopping. With GITHUB_STEP_SUMMARY set, the outcome is written there in
 // plain words. The token comes from `gcloud auth print-access-token`; the Firebase command
 // line uses the same signed-in account. No key is read from a file.
 import { appendFile } from "node:fs/promises";
@@ -76,7 +76,7 @@ export function releaseSummary(result, { testShopOnly = false } = {}) {
     for (const p of result.projects ?? []) lines.push(`- ${p.projectId}: ${p.shops.length} shop(s)`);
     return lines.join("\n") + "\n";
   }
-  if (result?.newer) return `### Nothing to do: the test shop already has a newer version\n\nIt stays on ${result.newer}. This was an older one, ${v}. To go back on purpose, revert the change on GitHub (docs/updating.md).\n`;
+  if (result?.newer) return `### Nothing to do: the test shop already has a newer version\n\nIt stays on ${result.newer}. This was an older one, ${v}. To go back on purpose, press Run workflow and type the version in the box (docs/updating.md).\n`;
   const status = (projectId) => result?.projects?.find((p) => p.projectId === projectId)?.status;
   const first = result?.projects?.[0];
   if (result?.ok && first?.waiting) {
@@ -108,7 +108,7 @@ export function releaseSummary(result, { testShopOnly = false } = {}) {
   return lines.join("\n") + "\n";
 }
 
-export async function realSharedRelease({ version, dryRun = false, testShopOnly = false, env = process.env, fetch = globalThis.fetch, token = gcloudToken, run = commandRunner(), chromium, print = console.log }) {
+export async function realSharedRelease({ version, dryRun = false, testShopOnly = false, goBack = false, env = process.env, fetch = globalThis.fetch, token = gcloudToken, run = commandRunner(), chromium, print = console.log }) {
   for (const name of ["RELEASE_BUILD_ROOT", "PLATFORM_URL"]) if (!env[name]) throw new Error(`${name} is not set`);
   const region = String(env.SHOP_FUNCTIONS_REGION ?? "").trim() || REGION;
   const builder = releaseBuilder({ run, root: env.RELEASE_BUILD_ROOT, source: REPO });
@@ -138,8 +138,9 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
     if (!version) throw new Error(`${projects[0].projectId} has no version to send on; merge a change first, or name one`);
     print(`The test shop runs ${version}; sending that one.`);
   }
-  // An old run started again must not put the test shop back (23 December 2026). Going back on purpose is a revert.
-  if (testShopOnly) {
+  // An old run started again must not put the test shop back (23 December 2026). Going back on purpose is `goBack`.
+  if (goBack && (!testShopOnly || !/^1\.2\.\d+-g[0-9a-f]{7,40}$/.test(version))) throw new Error(`"${version}" isn't an earlier version of the test shop (like 1.2.873-g2034c7b75413)`);
+  if (testShopOnly && !goBack) {
     const newer = await testShopVersion(deploy, projects);
     if (newerAlreadyThere(version, newer)) {
       print(`The test shop already runs ${newer}, newer than ${version}. Nothing was changed.`);
@@ -189,8 +190,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [version, ...flags] = process.argv.slice(2);
   const dryRun = flags.includes("--dry-run");
   const testShopOnly = flags.includes("--test-shop-only");
+  const goBack = flags.includes("--go-back");
   const chromium = dryRun ? undefined : createRequire(import.meta.url)("playwright").chromium;
-  const attempt = () => realSharedRelease({ version, dryRun, testShopOnly, chromium }).catch((error) => ({ ok: false, version, error: error instanceof Error ? error.message : String(error) }));
+  const attempt = () => realSharedRelease({ version, dryRun, testShopOnly, goBack, chromium }).catch((error) => ({ ok: false, version, error: error instanceof Error ? error.message : String(error) }));
   const result = flags.includes("--wait-for-lock") ? await retryWhileLocked(attempt, { print: console.log }) : await attempt();
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, releaseSummary(result, { testShopOnly }));
   if (result.paused && process.env.GITHUB_ACTIONS) console.error("::error title=Releases paused::Review the original checks in Control Room before resuming updates. See the run summary.");

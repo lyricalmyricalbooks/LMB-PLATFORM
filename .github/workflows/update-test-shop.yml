@@ -19,7 +19,14 @@ on:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
+  # By hand: empty sends the newest main. An earlier version typed in the box puts the test shops back on it, to stay
+  # until the next merge (docs/updating.md, "Going back"). Real shops are never touched either way.
   workflow_dispatch:
+    inputs:
+      go_back_to:
+        description: "Put the test shops back on this earlier version (like 1.2.873-g2034c7b75413). Leave empty for the newest."
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -88,9 +95,15 @@ jobs:
         env:
           SERVER_SETTINGS: ${{ vars.SERVER_SETTINGS }}
           RUN_NUMBER: ${{ github.run_number }}
+          GO_BACK_TO: ${{ inputs.go_back_to }}
         run: |
           # The release check's purchase emails go to the platform admin's inbox (a plain setting, never a key).
           RELEASE_INBOX=$(printf '%s\n' "$SERVER_SETTINGS" | sed -n 's/^PLATFORM_ADMIN_EMAIL: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' | head -n 1)
           SHOP_FUNCTIONS_REGION=$(printf '%s\n' "$SERVER_SETTINGS" | sed -n 's/^SHOP_FUNCTIONS_REGION: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' | head -n 1)
           export RELEASE_INBOX SHOP_FUNCTIONS_REGION PLATFORM_URL=https://lmb-platform-prod.web.app RELEASE_BUILD_ROOT="$RUNNER_TEMP/builds"
+          back=$(printf '%s' "$GO_BACK_TO" | tr -d '[:space:]')
+          if [ -n "$back" ]; then
+            node services/release-runner/run-shared.js "$back" --test-shop-only --go-back --wait-for-lock
+            exit
+          fi
           node services/release-runner/run-shared.js "1.2.$RUN_NUMBER-g${GITHUB_SHA:0:12}" --test-shop-only --wait-for-lock
