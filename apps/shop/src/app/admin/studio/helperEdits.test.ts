@@ -75,6 +75,10 @@ describe("the AI's answer as edits", () => {
       expect([missed, home(after).at(-1)!.id]).toEqual([0, id]);
     }
   });
+  it("doesn't call it missed when words this part doesn't have are emptied", () => {
+    const hero = home(design)[0], blank = (value: string) => ask(ctx, (find) => ({ edits: [edit({ do: "words", part: find(isPart(hero.id)), words: [{ field: "title", value: "Good things" }, { field: "notHere", value }] })] })).missed;
+    expect([blank(""), blank("well made.")]).toEqual([0, 1]);
+  });
   it("doesn't call the letters missed when they are said twice", () => {
     const { edits, missed } = ask(ctx, () => ({ letters: "bookish", edits: [edit({ do: "option", part: "look", words: [{ field: "value", value: "bookish" }] })] }));
     expect([missed, edits.map((e) => e.key)]).toEqual([0, ["letters"]]);
