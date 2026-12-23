@@ -45,7 +45,7 @@ export type PartProps = {
   renderField: (picked: PickedField) => ReactNode;
   onCopy: (key: string, value: string | undefined) => void;
   onToggle: () => void;
-  onBack: () => void; backLabel: string; onClose: () => void;
+  onBack: () => void; backLabel: string;
 };
 
 const ADDABLE: { type: CustomBlockType | "divider" | "sizeGuide" | "shipBy"; title: string; hint: string; icon: typeof Plus }[] = [
@@ -150,7 +150,7 @@ export function StudioProductPart(p: PartProps) {
     deviceLabel={REGION_DEVICE_LABELS[p.device]} scope={p.scope} pageLabel={p.pageLabel} onScope={p.onScope}
     renderField={p.renderField} onCopy={p.onCopy} onOpenTheme={() => {}} onOpenText={() => {}} onOpenTarget={() => {}}
     onBack={photos || piece ? () => p.onPick(null) : p.onBack} backLabel={photos || piece ? part.label : p.backLabel} inside={photos || Boolean(piece)}
-    onClose={p.onClose} lead={lead} moreGroups={moreGroups} />;
+    lead={lead} moreGroups={moreGroups} />;
 }
 
 function MainLead({ look, list, apart, books, onLayout, onPick, onAdd, write, onReset, resetLabel }: {

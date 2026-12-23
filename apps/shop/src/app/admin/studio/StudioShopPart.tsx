@@ -126,7 +126,7 @@ export function StudioShopPart(p: PartProps) {
     deviceLabel={REGION_DEVICE_LABELS[p.device]} scope={p.scope} pageLabel={p.pageLabel} onScope={p.onScope}
     renderField={p.renderField} onCopy={p.onCopy} onOpenTheme={() => {}} onOpenText={() => {}} onOpenTarget={() => {}}
     onBack={piece ? () => p.onPick(null) : p.onBack} backLabel={piece ? "Products" : p.backLabel} inside={Boolean(piece)}
-    onClose={p.onClose} lead={lead} moreGroups={moreGroups} />;
+    lead={lead} moreGroups={moreGroups} />;
 }
 
 function MainLead({ look, list, p, write, set, pills, onAdd, onReset }: {

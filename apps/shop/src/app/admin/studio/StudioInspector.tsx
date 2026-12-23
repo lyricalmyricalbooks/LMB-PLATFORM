@@ -5,13 +5,13 @@ import { StudioListCard } from "./StudioListCard";
 import { sampleBanner } from "../../features/site/sampleBanner";
 import { StudioSpacingControls } from "./StudioSpacingControls";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
 import { BlockFieldEditor, BlockListFieldEditor, getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SectionFieldEditor } from "../ThemeEditorExtensions";
 import { sectionStyleFields, type SectionStyleField, type SectionTab } from "./sectionStyleSchema";
 import { StudioSectionStyle } from "./StudioSectionStyle";
-import { ActionMenu, IconButton, SelectField, SecondaryButton, useFocusTrap, usePrompt } from "../riso/components";
+import { ActionMenu, SelectField, SecondaryButton, usePrompt } from "../riso/components";
 import { findBlock, freshBlockIds, mapBlock, resolveSharedBlocks, type Section, type SharedBlock } from "./studioModel";
 import { updateBlocks } from "./studioWorkflow";
 import { blockLabel, NestedBlocks, plural } from "./StudioOutline";
@@ -28,7 +28,7 @@ import { positionBlock, appliesNow, siblingsOf, HIDE_DEVICES, splitCommon, WHICH
 
 const SHOW_ON: { id: ShowOn; label: string }[] = [{ id: "shop", label: "Shop only" }, { id: "all", label: "Categories too" }, { id: "categories", label: "Categories only" }];
 
-export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onClose, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
+export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
   /** The website being edited and its look, for the pictures of layouts and colours. */
   design?: any; look?: ThumbLook;
   section: Section; blockId: string | null; colorSchemes: any[];
@@ -40,7 +40,7 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
   onPatchShared: (sharedId: string, patch: Record<string, any>) => void;
   onPatch: (patch: Record<string, any>, meta?: { label: string }) => void; onSelectBlock: (id: string | null) => void;
-  onDelete: () => void; onToggle: () => void; onClose: () => void;
+  onDelete: () => void; onToggle: () => void; 
   /** The shop page and the category pages share one list of sections: where this one shows. Unset = any other page. */
   showOn?: ShowOn; onShowOn?: (where: ShowOn) => void;
   /** A category page is open: "Categories only" is offered too. */
@@ -68,16 +68,7 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
   const [moreOpen, setMoreOpen] = useState(false);
   const [askText, promptNode] = usePrompt();
   const [search, setSearch] = useState("");
-  // Docked in its own resizable panel on tablets and desktops; a full-screen sheet on phones.
-  const [overlay, setOverlay] = useState(() => !!window.matchMedia?.("(max-width: 767px)").matches);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const media = window.matchMedia?.("(max-width: 767px)");
-    if (!media) return;
-    const update = () => setOverlay(media.matches); media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  useFocusTrap(ref, overlay, onClose);
   // The open group sticks when another section of the same kind is selected; a different kind starts on the common settings.
   const lastType = useRef(section.type);
   useEffect(() => {
@@ -274,12 +265,11 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
   const found = q ? [...words, ...rest].filter(f => `${f.label} ${f.key}`.toLowerCase().includes(q)) : [];
   const foundStyle = q ? styleFields.filter(f => `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) : [];
 
-  return <aside ref={ref} className="studio-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-label="Content settings" tabIndex={-1}>
+  return <aside ref={ref} className="studio-inspector" aria-label="Content settings" tabIndex={-1}>
     {promptNode}
-    {/* On a computer the panel around these settings has the way to close them; a phone shows them over the page. */}
+    {/* The panel around these settings has the way to close them. */}
     <div className="studio-inspector-top">
       {block && <BackPill label={plain} onClick={() => onSelectBlock(null)} />}
-      {overlay && <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>}
     </div>
     <header className="studio-inspector-head">
       <h2>{title}</h2>
@@ -295,9 +285,6 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
         <button type="button" className="studio-text-button" onClick={block ? () => patchBlock({ hidden: false }) : onToggle}>{block ? "Show it" : "Show this section"}</button>
       </div>}
       {!block && section.sample && onKeepSample && sampleBanner(section) && <p className="studio-hint">Shoppers see this banner once you keep it or change it.</p>}
-      {device !== "desktop" && <p className="studio-edit-context" role="status">
-        <strong>{device === "mobile" ? "Phone" : "Tablet"} preview.</strong> Words and pictures are the same on every screen. Layout changes here apply to this screen size only.
-      </p>}
       {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
         <strong>Arrange on the page · {device}</strong>
         <p className="studio-hint">Drag blocks on the grid in the preview to move them; drag a block's corner to resize it. Arrow keys move the focused block one cell, Shift + arrows resize it. Placement is kept for each screen size.</p>
@@ -340,6 +327,7 @@ export function StudioInspector({ showOn, onShowOn, onCategoryPage, showField, s
           {SHOW_ON.filter(o => o.id !== "categories" || showOn === "categories" || onCategoryPage).map(o => <button key={o.id} type="button" aria-pressed={showOn === o.id} data-pill={o.id} onClick={() => { if (showOn !== o.id) onShowOn(o.id); }}>{o.label}</button>)}
         </div>
       </div>}
+      {moreOpen && device !== "desktop" && <p className="studio-hint">Sizes and places set here are for {device === "mobile" ? "phones" : "tablets"}. Words, photos and the layout are the same on every screen.</p>}
       <MoreChoices label={title} groups={groups} open={moreOpen} onOpen={on => { setMoreOpen(on); if (!on) { setTab("content"); setSearch(""); } }}
         group={sectionTab === "content" ? null : sectionTab} onGroup={id => setTab((id || "content") as InspectorTab)}
         top={!block && <input className="studio-search" aria-label="Search this section's settings" placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}

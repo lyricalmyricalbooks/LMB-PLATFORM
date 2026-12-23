@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Lock, X } from "lucide-react";
-import { IconButton, useFocusTrap } from "../riso/components";
+import { Lock } from "lucide-react";
 import { StudioCopyField } from "./StudioCopyField";
 import { BackPill, MoreChoices, type MoreGroup } from "./StudioMoreChoices";
 import { visibleTabs, type ElementRef, type ElementTabId, type ElementTabs, type PickedField } from "./elementCatalog";
@@ -25,7 +24,7 @@ type Props = {
   onOpenTheme: () => void;
   onOpenText: (group: string) => void;
   onOpenTarget: (target: string) => void;
-  onClose: () => void;
+  
   /** Returns to the Page outline (the list of parts and sections), closing this part. */
   onBack?: () => void;
   /** Where that goes, on the way-back button ("Home page"). */
@@ -63,20 +62,12 @@ export function StudioElementInspector(p: Props) {
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState("");
   useEffect(() => { setGroup(null); setMore(false); setSearch(""); }, [p.element.key]);
-  const [overlay, setOverlay] = useState(() => !!window.matchMedia?.("(max-width: 767px)").matches);
   const ref = useRef<HTMLElement>(null);
   // The next thing opens from its top, also where the panel is a sheet that scrolls as a whole (phones).
   useEffect(() => {
     const box = ref.current;
     for (const el of [box, box?.querySelector(".studio-inspector-body"), box?.parentElement]) if (el) el.scrollTop = 0;
   }, [p.element.key]);
-  useEffect(() => {
-    const media = window.matchMedia?.("(max-width: 767px)");
-    if (!media) return;
-    const update = () => setOverlay(media.matches); media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  useFocusTrap(ref as any, overlay, p.onClose);
 
   const q = search.trim().toLowerCase();
   const count = first === "words" ? p.tabs.words.length : first ? p.tabs[first].length : 0;
@@ -102,11 +93,10 @@ export function StudioElementInspector(p: Props) {
     </label>
   </div>;
 
-  return <aside ref={ref as any} className="studio-inspector studio-element-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined}
+  return <aside ref={ref as any} className="studio-inspector studio-element-inspector"
     aria-label={`${p.element.label} settings`} tabIndex={-1} data-studio-element-inspector>
     <div className="studio-inspector-top">
       {p.onBack && p.inside && <BackPill label={p.backLabel || "The page"} onClick={p.onBack} />}
-      {overlay && <IconButton label="Close settings" onClick={p.onClose}><X size={17} /></IconButton>}
     </div>
     <header className="studio-inspector-head">
       <h2>{p.element.label || "Page part"}</h2>
