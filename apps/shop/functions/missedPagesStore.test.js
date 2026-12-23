@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-const { missedCounter, missedList } = require("./missedPages");
+const { missedCounter, missedList } = require("./missedPagesStore");
 
 const NOW = Date.parse("2026-12-23T15:00:00Z");
 function counter() {

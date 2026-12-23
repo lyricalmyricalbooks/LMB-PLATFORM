@@ -1,5 +1,5 @@
 // Addresses people asked for that lead nowhere (platform search plan, stage 3, 23 December 2026). The front door counts
-// them (functions/missedPages.js); here each gets the shop's nearest page, for the owner to say yes to. Shared: the weekly
+// them (functions/missedPagesStore.js); here each gets the shop's nearest page, for the owner to say yes to. Shared: the weekly
 // look and the Helper's chat. Pure.
 import { productBase } from "./shopSells";
 

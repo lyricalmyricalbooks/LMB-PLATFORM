@@ -14,7 +14,7 @@ const { searchedPlace, searchedRange } = require("./shared/searchedPages");
 const { seoItem, seoKey, seoPlan } = require("./shared/seoPlan");
 const { productAiFacts } = require("./shared/productAiFacts");
 const { liveSectionPages } = require("./shared/sectionPages");
-const { missedList } = require("./missedPages");
+const { missedList } = require("./missedPagesStore");
 
 const DAY = 86400000;
 /** Four weeks each side of the day the words changed. Google counts two to three days behind. */

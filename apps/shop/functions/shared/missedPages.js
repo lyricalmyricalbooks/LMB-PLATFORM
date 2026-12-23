@@ -4,7 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.MISSED_ENOUGH = void 0;
 exports.forwards = forwards;
 // Addresses people asked for that lead nowhere (platform search plan, stage 3, 23 December 2026). The front door counts
-// them (functions/missedPages.js); here each gets the shop's nearest page, for the owner to say yes to. Shared: the weekly
+// them (functions/missedPagesStore.js); here each gets the shop's nearest page, for the owner to say yes to. Shared: the weekly
 // look and the Helper's chat. Pure.
 const shopSells_1 = require("./shopSells");
 /** Asked for once is as likely a slip of the finger. */

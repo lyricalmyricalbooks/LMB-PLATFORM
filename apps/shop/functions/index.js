@@ -2176,7 +2176,7 @@ async function handleShopActions(req, res) {
       return void res.status(200).json(answer);
     }
     // Addresses people asked for that lead nowhere (missedPages.js), and one yes to send them on.
-    if (op === "missed") return void res.status(200).json({ missed: await require("./missedPages").missedList({ db }) });
+    if (op === "missed") return void res.status(200).json({ missed: await require("./missedPagesStore").missedList({ db }) });
     if (op === "forward") {
       const open = await shopActions.open({ action: "address.forward_these", items: req.body.items });
       return void res.status(200).json({ open: { ...open, finish: marked(open.finish) } });
@@ -6307,7 +6307,7 @@ exports.frontDoor = require("firebase-functions/v2/https").onRequest(
     // Pages with no drawn copy: real (blank page), missing (404) or redirected (301), read from the shop's own folder.
     routeCheck: require("./frontDoorRoutes").routeChecker({ db: () => sdk.firestore() }),
     // An address that leads nowhere is counted for the shop's Helper to point out.
-    missed: require("./missedPages").missedCounter({ db: () => sdk.firestore(), increment: (n) => admin.firestore.FieldValue.increment(n) }),
+    missed: require("./missedPagesStore").missedCounter({ db: () => sdk.firestore(), increment: (n) => admin.firestore.FieldValue.increment(n) }),
     bookingCalendar: (shop, id, key) => require("./bookings").customerBookingIcs({ db: sdk.firestore(), shopId: shop.id, id, key, shopName: shop.record?.profile?.name || "" }),
     calendarFeed: (shop, token) => require("./bookings").bookingsFeed({ db: sdk.firestore(), shopId: shop.id, token, shopName: shop.record?.profile?.name || "" }),
   }),

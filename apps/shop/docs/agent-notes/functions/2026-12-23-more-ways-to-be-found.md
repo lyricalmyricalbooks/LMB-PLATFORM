@@ -1,6 +1,6 @@
 # More ways to be found (platform search plan, stage 3, 23 December 2026)
 
-- **Links that lead nowhere**: the front door tells `functions/missedPages.js` about each GET it answers "not found". It is
+- **Links that lead nowhere**: the front door tells `functions/missedPagesStore.js` about each GET it answers "not found". It is
   kept in the shop's `helperSearch/missed`: address, times, last day, and only the *name* of the website that sent them (or "own").
   Once an hour per address, 12 new ones an hour per shop, robots' addresses never. Reading the list drops what is over 28
   days old. `shared/missedPages.ts forwards()` picks the page each should go to, and nothing when two are as close.
