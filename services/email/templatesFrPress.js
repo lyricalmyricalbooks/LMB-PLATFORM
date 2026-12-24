@@ -6,6 +6,7 @@
 // names, prices) are turned French here, and anything unknown is kept rather than lost.
 //
 // No import from templatesFr.js: that file imports this one, so the small day helper is copied here.
+import { letterTemplatesFr } from "./letterParts.js";
 import { layout, safeLink } from "./templates.js";
 
 // What the shop sells (code plan 12.18): the French twin of shared/sells goodsWords, for the French emails whose English
@@ -161,6 +162,9 @@ const UNFINISHED = {
 };
 
 export const PRESS_TEMPLATES_FR = {
+  /** French twins of "shop-news" and "shop-notice": the writer's own French words, with our foot. */
+  ...letterTemplatesFr,
+
   /** French twin of "owner-welcome". */
   "owner-welcome": ({ links = {} }, { settings, pressName }) => {
     const buttons = [];

@@ -131,6 +131,8 @@
 .rp.cl .cr-doctor-item { padding: 10px 12px; border-radius: 12px; background: var(--rp-surface-2); }
 .rp.cl .cr-status { border-radius: 999px; padding: 12px 20px; }
 .rp.cl .rp-dialog { border: 0; border-radius: var(--cl-radius-tile); box-shadow: var(--rp-shadow-float); }
+.rp.cl .rp-dialog-root:not([data-variant="drawer"]) > .rp-dialog { overflow: hidden auto; }
+.rp.cl .rp-dialog-root:not([data-variant="drawer"]) > .rp-dialog > .rp-dialog-foot { border-radius: 0 0 var(--cl-radius-tile) var(--cl-radius-tile); }
 
 /* Signing in: one tile in the middle. */
 .rp.cl .rp-login { background: var(--rp-canvas); }
