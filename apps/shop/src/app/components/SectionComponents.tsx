@@ -231,6 +231,8 @@ const MW_MAP: Record<string, string> = {
   lg: "max-w-6xl",  wide: "max-w-6xl",
   xl: "max-w-7xl",
   full: "max-w-none",
+  // In line with the words of the page the owner wrote (PageView.tsx sets --page-col). CSS `.fm-page-col`.
+  page: "fm-page-col",
 };
 
 function mw(s: any, fallback = "max-w-7xl"): string {
@@ -1567,7 +1569,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
   if (settings.cardStyle === "notes") {
     return (
       <section style={bgStyle(settings)}>
-        <div className="fm-notes" data-studio-spacing="" style={spacingStyle(settings)}>
+        <div className={`fm-notes${MW_MAP[settings.containerWidth] ? ` mx-auto ${MW_MAP[settings.containerWidth]}` : ""}`} data-studio-spacing="" style={spacingStyle(settings)}>
           {settings.title && <h2 className={`fm-notes-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
           <ul className="fm-notes-list" style={{ "--fm-mc-cols": cols } as any}>
             {items.map((item: any, idx: number) => (
@@ -1586,7 +1588,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
   if (settings.cardStyle === "plain") {
     return (
       <section style={bgStyle(settings)}>
-        <div className="fm-mc-plain" data-studio-spacing="" style={spacingStyle(settings)}>
+        <div className={`fm-mc-plain${MW_MAP[settings.containerWidth] ? ` mx-auto ${MW_MAP[settings.containerWidth]}` : ""}`} data-studio-spacing="" style={spacingStyle(settings)}>
           {settings.title && <h2 className={`fm-mc-plain-head ${textAlign}`} style={hStyle(settings)} data-theme-field="title">{settings.title}</h2>}
           <ul className="fm-mc-plain-list" style={{ "--fm-mc-cols": cols } as any}>
             {items.map((item: any, idx: number) => (
@@ -4972,6 +4974,40 @@ export function StockistsSection({ settings, enableAnimations }: any) {
               </ul>
             </div>
           ))}
+        </AnimationContainer>
+      </div>
+    </section>
+  );
+}
+
+// TABLE — sizes, prices, opening times: a few columns under their headings, one block a row (24 December 2026).
+// CSS `.fm-table*` (styles/page-parts.css). Wider than the screen, it scrolls sideways inside itself.
+const TABLE_MAX = 6;
+export function TableSection({ settings, enableAnimations }: any) {
+  const rows = sampleInPreview(visibleBlocks(settings.items || []), [{ c1: "Add rows as blocks", c2: "", c3: "" }]);
+  const titleId = useId();
+  if (!rows.length) return null;
+  const cols = Array.from({ length: Math.max(2, Math.min(TABLE_MAX, Number(settings.columns) || 3)) }, (_, i) => i + 1);
+  const title = settings.title ?? fb("TableSection.title");
+  const heads = cols.some(n => settings[`h${n}`]);
+  const beside = settings.layout === "beside" && Boolean(title);
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-16 px-6 mx-auto ${mw(settings, beside ? "max-w-6xl" : "max-w-3xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          <div className={beside ? "fm-faq-cols" : undefined}>
+          {title && <h2 id={titleId} className={beside ? "fm-plain-head" : `text-3xl tracking-tight mb-6 ${aClass(settings)}`} style={hStyle(settings)} data-theme-field="title">{title}</h2>}
+          <div className="fm-table-side"><div className="fm-table-wrap" data-look={settings.look || "lines"} tabIndex={0} role="group" aria-labelledby={title ? titleId : undefined}>
+            <table className="fm-table" style={bStyle(settings)}>
+              {heads && <thead><tr>{cols.map(n => <th key={n} scope="col" data-theme-field={`h${n}`}>{settings[`h${n}`]}</th>)}</tr></thead>}
+              <tbody>{rows.map((row: any, i: number) => <tr key={row.id || i} {...blockEditAttrs(row, i)}>
+                {cols.map(n => n === 1 && settings.boldFirst !== false
+                  ? <th key={n} scope="row" data-theme-field="c1">{row.c1}</th> : <td key={n} data-theme-field={`c${n}`}>{row[`c${n}`]}</td>)}
+              </tr>)}</tbody>
+            </table>
+          </div>
+          {settings.note && <p className="mt-4 text-sm leading-relaxed fm-muted" style={bStyle(settings)} data-theme-field="note">{settings.note}</p>}
+          </div></div>
         </AnimationContainer>
       </div>
     </section>
