@@ -71,7 +71,7 @@ export function MoneyOverview({ figures: f, yearProfit, before, year, spanText, 
         </BoardTile>
         {next}
       </div>
-      <YearRibbon months={months} money={money} onReceipts={onReceipts} taxCenter={taxCenter} onTaxCenter={onTaxCenter} today={today} />
+      <YearRibbon months={months} money={money} onReceipts={onReceipts} onBank={onTaxCenter && onOpen ? () => onOpen("reconcile") : undefined} taxCenter={taxCenter} onTaxCenter={onTaxCenter} today={today} />
       <div className="rp-ov-pair">
         <SectionCard title="Where the profit comes from" collapsible={false} actions={channels.length ? <span className="rp-ov-aside">Kept from each {money(100).replace(/\.00$/, "")} sold</span> : undefined}>
           {channels.length ? <>
@@ -135,8 +135,8 @@ const signedInAs = () => String(auth.currentUser?.displayName || auth.currentUse
 /** "Closed on Dec 2 by Ana Ruiz". */
 const doneWords = (did: string, at: string, by: string) => `${did} on ${fmtD(at.slice(0, 10))}${by ? ` by ${by}` : ""}`;
 
-function YearRibbon({ months, money, onReceipts, taxCenter, onTaxCenter, today }: {
-  months: MonthView[]; money: Money; onReceipts?: () => void; taxCenter: Row | null; onTaxCenter?: (tc: Row) => void; today: string;
+function YearRibbon({ months, money, onReceipts, onBank, taxCenter, onTaxCenter, today }: {
+  months: MonthView[]; money: Money; onReceipts?: () => void; onBank?: () => void; taxCenter: Row | null; onTaxCenter?: (tc: Row) => void; today: string;
 }) {
   const [pick, setPick] = useState("");
   const [asking, setAsking] = useState<"" | "close" | "open">("");
@@ -152,7 +152,7 @@ function YearRibbon({ months, money, onReceipts, taxCenter, onTaxCenter, today }
     if (box && on && box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.clientWidth / 2 + on.clientWidth / 2;
   }, [key]);
   if (!m) return null;
-  const open = [m.noReceipt, m.noCategory, m.noRate].filter(Boolean).length;
+  const open = [m.noReceipt, m.noCategory, m.noRate, m.toSort, m.agrees === false].filter(Boolean).length;
   const name = long(m.key);
   // The accountant's copy holds the closed months without the notes.
   const last = monthNotes(taxCenter, m.key)[0] || (m.closed ? { did: "closed", at: m.closed.at, by: m.closed.by } : null);
@@ -170,6 +170,9 @@ function YearRibbon({ months, money, onReceipts, taxCenter, onTaxCenter, today }
     <CheckLine ok={!m.noReceipt} text={m.noReceipt ? `${m.noReceipt} ${m.noReceipt === 1 ? "receipt" : "receipts"} missing` : "Every receipt is here"}
       action={!asking && m.noReceipt && onReceipts ? <SecondaryButton size="sm" onClick={onReceipts}>Add</SecondaryButton> : undefined} />
     {m.noRate > 0 && <CheckLine ok={false} text={`${m.noRate} ${m.noRate === 1 ? "line is" : "lines are"} waiting for an exchange rate`} />}
+    {m.toSort > 0 && <CheckLine ok={false} text={`${m.toSort} bank ${m.toSort === 1 ? "line" : "lines"} to sort`} action={!asking && onBank ? <SecondaryButton size="sm" onClick={onBank}>Sort</SecondaryButton> : undefined} />}
+    {!m.toSort && m.agrees && <CheckLine ok text="Your books and the bank agree" />}
+    {m.agrees === false && <CheckLine ok={false} text="An account doesn’t agree with the bank" action={!asking && onBank ? <SecondaryButton size="sm" onClick={onBank}>Find it</SecondaryButton> : undefined} />}
   </>;
   const heading = m.closed ? `${name} is closed` : m.state === "running" ? `${name} is still running` : !m.lines ? `Nothing in ${name}` : open ? `${name} is nearly ready to close` : `${name} is ready to close`;
   return (

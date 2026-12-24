@@ -311,11 +311,12 @@ export function withFiled(taxCenter: Row | null, r: OfficeReturn, confirmation: 
 }
 
 /** A payment (or part of one) toward a filed return. */
-export function withPayment(taxCenter: Row | null, key: string, cents: number, at: string): Row {
+export function withPayment(taxCenter: Row | null, key: string, cents: number, at: string, /** The bank line it came from: the same one never counts twice. */ lineId?: string): Row {
   const tc: Row = taxCenter && typeof taxCenter === "object" ? taxCenter : {};
   const all = savedReturns(tc);
   const entry = all[key] || {};
-  return { ...tc, salesTaxReturns: { ...all, [key]: { ...entry, payments: [...(entry.payments || []), { at, cents: Math.round(cents) }] } } };
+  if (lineId && (entry.payments || []).some((p) => (p as Row).lineId === lineId)) return tc;
+  return { ...tc, salesTaxReturns: { ...all, [key]: { ...entry, payments: [...(entry.payments || []), { at, cents: Math.round(cents), ...(lineId ? { lineId } : {}) }] } } };
 }
 
 /** "I sent a correction" for a province or state return that changed after filing: the new figure becomes the filed one. */

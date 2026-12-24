@@ -536,11 +536,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     ],
   },
   "stockroom/reconcile": {
-    intro: BOOKKEEPING_INTRO + " Transactions is every line of money in and out.",
+    intro: BOOKKEEPING_INTRO + " Money in and out is your accounts and every line in them.",
     parts: [
-      { title: "Bank feed", text: "Connect your bank and match each line to a sale or a cost.", at: ["Bank feed"] },
-      { title: "Ledger", text: "Every sale, cost and payout, newest first.", at: ["Ledger"] },
-      { title: "Log expense", text: "Add a cost with its receipt.", at: ["Log a cost", "Log expense"] },
+      { title: "In your accounts", text: "What each account holds. Pick one to see only its lines.", at: ["In your accounts today", "In less out"] },
+      { title: "What is this?", text: "One bank line at a time. Say what it was and it joins your books.", at: ["What is this?"] },
+      { title: "Check it against your bank", text: "Add the file your bank lets you download, and see if anything is missing.", at: ["Check it against your bank"] },
+      { title: "Everything", text: "Every sale, cost and payout, newest first.", at: ["Everything"] },
+      { title: "Log a cost", text: "Add a cost with its receipt.", at: ["Log a cost"] },
     ],
   },
   "stockroom/expenses": {
