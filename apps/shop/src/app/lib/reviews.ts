@@ -1,5 +1,6 @@
 import { lite } from "../../lib/lite";
 import { functionFetch } from "./functionsBase";
+import { noteReviewed } from "./reviewed";
 import { inEditorPreview } from "./trackingGuard";
 
 /** Reviews shown per page on a book page. */
@@ -161,6 +162,7 @@ export const reviewsApi = {
     const cleanEmail = String(email || "").trim().toLowerCase().slice(0, 254);
     if (cleanEmail) batch.set(doc(liteDb, "reviewContacts", ref.id), { email: cleanEmail, createdAt });
     await batch.commit();
+    noteReviewed(input.bookId);
     clearApprovedCache();
     return { id: ref.id, ...payload };
   },
@@ -173,6 +175,7 @@ export const reviewsApi = {
       body: JSON.stringify({ action: "sendPhotoReview", ...input, photos }),
     });
     if (!response.ok) throw new Error((await response.json().catch(() => null))?.code || "failed");
+    noteReviewed(input.bookId);
   },
 
   /** Admin: show a review with its photos, its words only, not at all, or delete both. The server moves the photos with it. */

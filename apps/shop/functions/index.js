@@ -147,6 +147,7 @@ const { digitalDownloadEndpoint } = require("./digitalDownloadEndpoint");
 const { privacyActions } = require("./privacyRequests");
 const { orderRequestActions } = require("./orderRequests");
 const { orderChangeActions } = require("./orderAddress");
+const { customerAccountActions } = require("./customerAccount");
 const { orderPaperActions } = require("./orderPapers");
 const { shippingLabelEndpoints } = require("./shippingLabels");
 const { publicErrorMessage } = require("./publicErrors");
@@ -2304,6 +2305,11 @@ const { handleOrderReceipt, handleReturnLabel } = orderPaperActions({
   bucket: () => admin.storage().bucket(admin.app().options.storageBucket || `${shopConfig.project}.firebasestorage.app`),
 });
 
+// A signed-in customer's saved products, addresses, gift cards, points and trade account, on every device they use.
+const { handleAccountHome, handleAccountSaved, handleAccountAddresses } = customerAccountActions({
+  db, hitLimit, LIMITS, orderRequestIdentity, shopTestMode: () => shopTestMode(), today: () => shopDate(new Date()),
+});
+
 const { handleStockistPricing, handleStockistStatus } = stockistActions({ db, LIMITS, hitLimit, canViewOrder, orderRequestIdentity, orderRequestKey });
 // Send by email (gap list item 12): read at call time, since sendEmail is reassigned by the handler tests.
 const paymentLinkEmailDeps = async () => ({
@@ -2783,6 +2789,9 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   resolvePaymentMismatch: handleResolveMismatch,
   orderRequest: handleOrderRequest,
   orderAddress: handleOrderAddress,
+  accountHome: handleAccountHome,
+  accountSaved: handleAccountSaved,
+  accountAddresses: handleAccountAddresses,
   orderReceipt: handleOrderReceipt,
   returnLabel: handleReturnLabel,
   stockistPricing: handleStockistPricing,

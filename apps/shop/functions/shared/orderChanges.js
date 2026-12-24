@@ -84,9 +84,10 @@ function newAddress(order, raw) {
 }
 /**
  * What a shop lets its customers do and see in their account (Settings › Customer accounts, saved at settings/website
- * `accountChoices`). Everything is on until the owner switches it off.
+ * `accountChoices`). Everything is on until the owner switches it off,
+ * except suggestions, which start off so the page stays about the customer's own things.
  */
-exports.ACCOUNT_CHOICES = ["changeAddress"];
+exports.ACCOUNT_CHOICES = ["changeAddress", "savedProducts", "giftCards", "askReview", "suggestions"];
 function accountChoices(raw) {
-    return Object.fromEntries(exports.ACCOUNT_CHOICES.map((key) => [key, raw?.[key] !== false]));
+    return Object.fromEntries(exports.ACCOUNT_CHOICES.map((key) => [key, key === "suggestions" ? raw?.[key] === true : raw?.[key] !== false]));
 }

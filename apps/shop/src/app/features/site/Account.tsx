@@ -1,10 +1,12 @@
 import { historyPage, PAGE_SIZE } from "./orderHistoryPage";
 import { OrderHistorySearch } from "./OrderHistorySearch";
-import { homeCountryName } from "../../../lib/shopProfile";
+import { accountChoices } from "../../../shared/orderChanges";
+import { reviewedHere } from "../../lib/reviewed";
+import { forgetSaved, syncSaved } from "../../lib/savedSync";
 import { finishEmailLinkSignIn } from "./emailLinkSignIn";
 import { digitalEntries, downloadBookIds, UNREADABLE_BOOK, type DigitalEntry } from "./digitalLine";
 import { publicApi } from "../../lib/publicApi";
-import { regionProps } from "./storefrontRegions";
+import { regionProps, regionVisible } from "./storefrontRegions";
 import { accountsEnabled } from "./customerAccounts";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -40,7 +42,6 @@ import { YourDataCard } from "./YourDataCard";
 import { AccountMembership } from "./AccountMembership";
 import { AccountBookings } from "./AccountBookings";
 import { FriendShare } from "./FriendShare";
-import { AccountLoyaltyHub } from "./AccountLoyaltyHub";
 import { TRACKING_CSS } from "./trackingStyle";
 import { AccountLibrary } from "./AccountLibrary";
 import type { PlayTarget } from "./MediaPlayer";
@@ -61,31 +62,29 @@ import { useBookingsLive } from "./bookingsLive";
 import { ACCOUNT_CSS } from "./account/accountStyle";
 import { ACCOUNT_PATHS, accountView, firstName, orderTitle, type Copy } from "./account/accountRules";
 import { AccountMenu } from "./account/AccountMenu";
-import { AddressForm } from "./account/AddressForm";
+import { AddressBook, NameForm } from "./account/AddressBook";
+import { accountSuggestions, loadAccountHome, reviewAsk, type AccountHome } from "./account/accountHome";
+import { WaitingForYou } from "./account/WaitingForYou";
+import { GiftCards } from "./account/GiftCards";
+import { TradeAccount } from "./account/TradeAccount";
 import { LatestOrder, OrderCards, OrderView } from "./account/AccountOrders";
-import { SavedItems } from "./account/SavedItems";
+import { SavedItems, Suggestions } from "./account/SavedItems";
 import { SignInBox } from "./account/SignInBox";
 import { SIGN_IN_CSS } from "./account/signInStyle";
-import { inAccountPreview, SAMPLE_PROFILE, SAMPLE_USER, sampleOrders, wantsSampleAccount } from "./account/accountPreview";
+import { inAccountPreview, SAMPLE_PROFILE, SAMPLE_USER, sampleHome, sampleOrders, wantsSampleAccount } from "./account/accountPreview";
 
 type CustomerProfile = {
   uid: string;
   email: string;
   name: string;
   phone?: string;
-  defaultAddress?: {
-    street: string;
-    city: string;
-    state: string;
-    zip: string;
-    country: string;
-  };
+  defaultAddress?: Record<string, string>;
 };
 
 // Card/PayPal checkouts that were never paid are abandoned attempts, not orders.
 const isAbandonedCheckout = (o: any) => o.paymentStatus === "unpaid" && o.status === "pending_payment" && ["Stripe", "PayPal"].includes(o.paymentMethod);
 
-const EMPTY_ADDRESS = { street: "", city: "", state: "", zip: "", country: homeCountryName(), phone: "", name: "" };
+const EMPTY_NAME = { name: "", phone: "" };
 
 /** The customer account, inside the one shop header and footer (Studio 2.0 · 2.1). */
 export default function AccountPage() {
@@ -114,7 +113,9 @@ function AccountContent() {
   const [loadingData, setLoadingData] = useState(false);
   // The order list couldn't be read: say so with Try again instead of looking like "no orders".
   const [ordersError, setOrdersError] = useState(false);
-  const [savingAddress, setSavingAddress] = useState(false);
+  const [savingName, setSavingName] = useState(false);
+  // Saved items, addresses, gift cards, points and trade (accountHome.ts): undefined while it loads, null when it couldn't be read.
+  const [home, setHome] = useState<AccountHome | null | undefined>(undefined);
   const buyAgainBusy = useRef(false);
   const [digitalItems, setDigitalItems] = useState<Record<string, DigitalEntry[]>>({});
   
@@ -124,7 +125,7 @@ function AccountContent() {
   // Sign-in link opened on a device that didn't request it: ask for the email on the card.
   const [confirmingLink, setConfirmingLink] = useState(false);
   
-  const [addressForm, setAddressForm] = useState(EMPTY_ADDRESS);
+  const [nameForm, setNameForm] = useState(EMPTY_NAME);
   // The account whose data is on screen; a slow load for a previous account is dropped.
   const activeUid = useRef<string | null>(null);
 
@@ -196,12 +197,15 @@ function AccountContent() {
         setProfile(null);
         setDigitalItems({});
         setOneOrder(null);
-        setAddressForm(EMPTY_ADDRESS);
+        setNameForm(EMPTY_NAME);
+        setHome(undefined);
       }
       setUser(u);
       setAuthLoading(false);
       if (u) {
         loadCustomerData(u);
+        void loadHome(u);
+        void syncSaved();
       }
     });
     return () => unsub();
@@ -211,7 +215,8 @@ function AccountContent() {
     activeUid.current = SAMPLE_USER.uid;
     setUser(SAMPLE_USER);
     setProfile(SAMPLE_PROFILE);
-    setAddressForm({ ...SAMPLE_PROFILE.defaultAddress, phone: "", name: SAMPLE_PROFILE.name });
+    setNameForm({ name: SAMPLE_PROFILE.name, phone: SAMPLE_PROFILE.phone });
+    setHome(sampleHome());
     setAuthLoading(false);
   }
   // The sample's orders follow the shop's own products, so they appear with the catalog.
@@ -220,7 +225,7 @@ function AccountContent() {
   }, [user, books]);
 
   // Signing out of the sample only shows the sign-in page; the owner stays signed in to their admin.
-  const leave = () => { if (sampling) { activeUid.current = null; setOrders([]); setUser(null); } else void signOut(auth); };
+  const leave = () => { if (sampling) { activeUid.current = null; setOrders([]); setUser(null); } else { forgetSaved(); void signOut(auth); } };
 
   // Moving between the account's pages puts a screen reader on the new page's heading.
   useEffect(() => {
@@ -242,6 +247,12 @@ function AccountContent() {
     }).catch(() => { if (activeUid.current === uid) setOneOrder({ id: orderId, order: null }); });
   }, [user, view, orderId, loadingData, orders, oneOrder]);
 
+  async function loadHome(u: User) {
+    setHome(undefined);
+    const next = await loadAccountHome();
+    if (activeUid.current === u.uid) setHome(next);
+  }
+
   async function loadCustomerData(u: User) {
     setLoadingData(true);
     setOrdersError(false);
@@ -255,16 +266,7 @@ function AccountContent() {
       if (profSnap.exists()) {
         const data = profSnap.data() as CustomerProfile;
         setProfile(data);
-        // Pre-fill address edit form
-        setAddressForm({
-          street: data.defaultAddress?.street || "",
-          city: data.defaultAddress?.city || "",
-          state: data.defaultAddress?.state || "",
-          zip: data.defaultAddress?.zip || "",
-          country: data.defaultAddress?.country || homeCountryName(),
-          phone: data.phone || "",
-          name: data.name || u.displayName || "",
-        });
+        setNameForm({ name: data.name || u.displayName || "", phone: data.phone || "" });
       } else {
         const fresh: CustomerProfile = {
           uid: u.uid,
@@ -276,7 +278,7 @@ function AccountContent() {
         if (!inEditorPreview()) await setDoc(profRef, fresh);
         if (stale()) return;
         setProfile(fresh);
-        setAddressForm({ ...EMPTY_ADDRESS, name: fresh.name });
+        setNameForm({ ...EMPTY_NAME, name: fresh.name });
       }
       
       try {
@@ -396,31 +398,25 @@ function AccountContent() {
     else toast.success(getCopy(settings?.design, skipped ? "accountBuyAgainSome" : "accountBuyAgainDone", { count: added, skipped }));
   }
 
-  async function handleSaveAddress(e: React.FormEvent) {
+  async function handleSaveName(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || savingAddress || sampling) return;
-    setSavingAddress(true);
+    if (!user || savingName || sampling) return;
+    setSavingName(true);
     try {
       const updatedProfile: CustomerProfile = {
         uid: user.uid,
         email: user.email || "",
-        name: addressForm.name,
-        phone: addressForm.phone,
-        defaultAddress: {
-          street: addressForm.street,
-          city: addressForm.city,
-          state: addressForm.state,
-          zip: addressForm.zip,
-          country: addressForm.country,
-        }
+        name: nameForm.name.trim(),
+        phone: nameForm.phone.trim(),
       };
-      await setDoc(doc(db, "customers", user.uid), updatedProfile);
+      // Merged: the addresses beside it are the server's to write (functions/customerAccount.js).
+      await setDoc(doc(db, "customers", user.uid), updatedProfile, { merge: true });
       setProfile(updatedProfile);
-      toast.success(getCopy(settings?.design, "accountAddressSaved"));
+      toast.success(getCopy(settings?.design, "accountNameSaved"));
     } catch (err: any) {
-      toast.error(getCopy(settings?.design, "accountAddressError"));
+      toast.error(getCopy(settings?.design, "accountNameError"));
     } finally {
-      setSavingAddress(false);
+      setSavingName(false);
     }
   }
 
@@ -491,19 +487,28 @@ function AccountContent() {
   const design = settings?.design;
   const copy: Copy = (key, vars) => getCopy(design, key, vars);
   const saved = books.filter(b => wishedIds.includes(b.id) && isLiveBook(b as any));
+  const choices = accountChoices((settings as any)?.accountChoices);
   const [latest, ...earlier] = orders;
+  // Asked only once the account has said what they already reviewed.
+  const review = home && choices.askReview && regionVisible(design, "productReviews") ? reviewAsk(orders, books, [...home.reviewed, ...reviewedHere()]) : null;
   const allLoaded = !cursor && !remaining.length;
   const shownOrder = view === "order" ? orders.find(o => o.id === orderId || o.orderId === orderId) || (oneOrder && oneOrder.id === orderId ? oneOrder.order : undefined) : undefined;
   const name = firstName(profile, user);
   const heading = view === "order" ? (shownOrder ? orderTitle(shownOrder, copy) : copy("accountOrdersMenu"))
     : view === "home" ? (name ? copy("accountGreeting", { name }) : copy("accountTitle"))
-    : copy({ orders: "accountHistory", saved: "accountWishlist", details: "accountDetails", bookings: "accountBookingsMenu", membership: "accountMemberHeading" }[view]);
+    : copy({ orders: "accountHistory", saved: "accountWishlist", "gift-cards": "accountCards", trade: "accountTrade", details: "accountDetails", bookings: "accountBookingsMenu", membership: "accountMemberHeading" }[view]);
   const shape = aspectRatioValue((design as any)?.storefront?.imageAspectRatio ?? (design as any)?.imageAspectRatio, "4 / 5");
   const waiting = <p role="status" className="fm-acct-sec fm-acct-wait"><Loader2 className="animate-spin" size={18} aria-hidden="true" /> {copy("accountHistoryLoading")}</p>;
   const failed = (
     <div role="alert" className="fm-acct-sec fm-acct-empty">
       <p>{copy("accountHistoryError")}</p>
       <button type="button" onClick={() => loadCustomerData(user)} className="fm-track-btn">{copy("accountHistoryRetry")}</button>
+    </div>
+  );
+  const homeMissing = home === undefined ? <p role="status" className="fm-acct-sec fm-acct-wait"><Loader2 className="animate-spin" size={18} aria-hidden="true" /> {copy("accountPartLoading")}</p> : (
+    <div role="alert" className="fm-acct-sec fm-acct-empty">
+      <p>{copy("accountPartError")}</p>
+      <button type="button" onClick={() => loadHome(user)} className="fm-track-btn">{copy("accountHistoryRetry")}</button>
     </div>
   );
   const none = (
@@ -519,7 +524,7 @@ function AccountContent() {
       {/* The account cards (bookings, membership, your data) use the order slip's buttons, calmed by ACCOUNT_CSS. */}
       <style>{TRACKING_CSS}{ACCOUNT_CSS}</style>
       <div className="fm-acct-wrap" style={{ maxWidth: contentMaxWidth({ ...(design || {}), ...((design as any)?.storefront || {}) }) }}>
-        <AccountMenu design={design} onSignOut={leave} />
+        <AccountMenu design={design} home={home || null} choices={choices} onSignOut={leave} />
         <main className="fm-acct-page">
           <div {...regionProps("accountProfile")}>
             {!inChrome && <Link to="/" className="fm-acct-u">{copy("accountBackToStore")}</Link>}
@@ -542,6 +547,7 @@ function AccountContent() {
                 <OrderCards first orders={earlier.slice(0, 3)} design={design} books={books} formatPrice={formatPrice} onBuyAgain={buyAgain} />
               </section>
             )}
+            <WaitingForYou design={design} home={home || null} cards={choices.giftCards} review={review} formatPrice={formatPrice} />
             <AccountBookings design={design} user={user} brief quiet={orders.length > 0} />
             <AccountMembership design={design} user={user} />
             {/* Library (Digital D1b): every download from every paid order, in one place. */}
@@ -555,8 +561,8 @@ function AccountContent() {
                 <MediaPlayer design={design} target={playing} onClose={() => setPlaying(null)} />
               </Suspense>
             )}
-            <SavedItems design={design} items={saved} limit={4} />
-            <AccountLoyaltyHub design={design} loyaltySettings={(settings as any)?.loyalty} formatPrice={formatPrice} />
+            {choices.savedProducts && <SavedItems design={design} items={saved} limit={4} />}
+            {choices.suggestions && <Suggestions design={design} items={accountSuggestions(orders, books, wishedIds)} />}
             {(settings as any)?.referrals?.on === true && <div className="fm-acct-sec"><FriendShare design={design} settings={settings} email={user.email || ""} user={sampling ? null : user} region="accountFriend" /></div>}
           </>}
 
@@ -589,14 +595,16 @@ function AccountContent() {
 
           {view === "saved" && <SavedItems design={design} items={saved} />}
 
+          {view === "gift-cards" && (home ? <GiftCards design={design} home={home} formatPrice={formatPrice} /> : homeMissing)}
+          {view === "trade" && (home?.trade ? <TradeAccount design={design} trade={home.trade} formatPrice={formatPrice} />
+            : home ? <p className="fm-acct-sec fm-acct-soft">{copy("accountTradeNot")}</p> : homeMissing)}
+
           {view === "details" && <>
-            <section className="fm-acct-sec fm-acct-part" aria-labelledby="fm-acct-address">
-              <div {...regionProps("accountAddress")}>
-                <h2 id="fm-acct-address" className="fm-acct-h2">{copy("accountAddressTitle")}</h2>
-                <p className="fm-acct-soft" data-clarity-mask="true">{user.email}</p>
-              </div>
-              {loadingData && !profile ? waiting : <AddressForm design={design} value={addressForm} busy={savingAddress} onChange={setAddressForm} onSave={handleSaveAddress} />}
+            <section className="fm-acct-sec fm-acct-part" aria-label={copy("accountFieldName")}>
+              <p className="fm-acct-soft" data-clarity-mask="true">{user.email}</p>
+              {loadingData && !profile ? waiting : <NameForm design={design} value={nameForm} busy={savingName} onChange={setNameForm} onSave={handleSaveName} />}
             </section>
+            {home ? <AddressBook design={design} addresses={home.addresses} name={nameForm.name} onSaved={addresses => setHome(now => (now ? { ...now, addresses } : now))} /> : homeMissing}
             <YourDataCard design={design} user={user} />
           </>}
 

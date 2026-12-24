@@ -89,6 +89,18 @@ export const ACCOUNT_CSS = [
   `${S} .fm-acct-part{display:grid;gap:20px;}`,
   `${S} .fm-acct-part > .fm-acct-lines{margin-top:4px;}`,
   `${S} .fm-mbr-ship{margin-top:20px;}`,
+  // Waiting for you, gift cards, addresses.
+  `${S} .fm-acct-wait-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 16px;margin:24px 0 0;padding:24px 0 0;border-top:1px solid ${HAIR};list-style:none;}`,
+  `${S} .fm-acct-wait-list:has(> :nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));}`,
+  `${S} .fm-acct-wait-list h3{margin:0 0 4px;font:inherit;font-weight:600;letter-spacing:0;text-transform:none;}`,
+  `${S} .fm-acct-wait-list p{margin:0;overflow-wrap:anywhere;}`,
+  `${S} .fm-acct-page .fm-acct-big{margin:0;font-family:var(--rp-heading-font, inherit);font-size:clamp(26px,2.4vw,32px);line-height:1.25;letter-spacing:-0.01em;font-variant-numeric:tabular-nums;}`,
+  `${S} .fm-acct-page .fm-acct-code{letter-spacing:.04em;overflow-wrap:anywhere;}`,
+  `${S} .fm-acct-places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none;}`,
+  `${S} .fm-acct-places > li{display:flex;flex-direction:column;border:1px solid ${HAIR};border-radius:var(--rp-card-radius, 0px);padding:22px 24px 12px;}`,
+  `${S} .fm-acct-places p{margin:0;overflow-wrap:anywhere;}`,
+  `${S} .fm-acct-places .fm-acct-soft{margin-top:8px;}`,
+  `${S} .fm-acct-links{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:auto;padding-top:8px;}`,
   // Finding an order in a long list.
   `${S} .fm-acct-find{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-bottom:32px;}`,
   `${S} .fm-acct-find[hidden]{display:none;}`,
@@ -111,6 +123,6 @@ export const ACCOUNT_CSS = [
     + `${S} .fm-acct-cards,${S} .fm-acct-cards.fm-acct-four{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 12px;}`
     + `${S} .fm-acct-cards[data-first] > li:nth-child(n+3){display:none;}`
     + `${S} .fm-acct-line{flex-direction:column;gap:0;}`
-    + `${S} .fm-acct-order{grid-template-columns:minmax(0,1fr);}`
+    + `${S} .fm-acct-order{grid-template-columns:minmax(0,1fr);}${S} .fm-acct-wait-list.fm-acct-wait-list,${S} .fm-acct-places{grid-template-columns:minmax(0,1fr);}${S} .fm-acct-wait-list{gap:28px;}`
     + `${S} .fm-acct-lines > li:not(.fm-acct-plain){grid-template-columns:72px minmax(0,1fr) auto;column-gap:14px;}}`,
 ].join("\n");

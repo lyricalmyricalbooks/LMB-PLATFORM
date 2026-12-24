@@ -2,12 +2,13 @@
 // e-book-only bag, the shopper's location). Display only: Checkout.tsx owns the details and checks them.
 import type React from "react";
 import { CheckCircle2 } from "lucide-react";
+import { addressLine, samePlace, type SavedAddress } from "../../../shared/customerLists";
 import { accountsEnabled } from "./customerAccounts";
 import { CountryField } from "./CountryField";
 import { applySuggestion } from "./addressSuggest";
 import { detailInputId, postalCodeOptional, type DetailField } from "./checkoutDetails";
 import { regionsFor } from "./postalRegion";
-import { AddressField, Field, RegionField, SectionHead } from "./CheckoutFields";
+import { AddressField, Field, RegionField, SectionHead, SelectField } from "./CheckoutFields";
 
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
 export type CheckoutCustomer = {
@@ -16,10 +17,12 @@ export type CheckoutCustomer = {
   billingAddress: { state: string; country: string };
 };
 
-export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, onSignIn, customer, setCustomer, fieldErrors, labelsAbove, pinnedCountryCodes, showShipTo, digitalOnly }: {
+export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, onSignIn, customer, setCustomer, fieldErrors, labelsAbove, pinnedCountryCodes, showShipTo, digitalOnly, savedAddresses = [], onSavedAddress }: {
   c: Copy; mark: (key: string) => string | null; checkoutDesign: any; currentUser: any; onSignIn: () => void;
   customer: CheckoutCustomer; setCustomer: React.Dispatch<React.SetStateAction<CheckoutCustomer>>;
   fieldErrors: Partial<Record<DetailField, string>>; labelsAbove: boolean; pinnedCountryCodes: string[]; showShipTo: boolean; digitalOnly: boolean;
+  /** A signed-in customer's own addresses, offered when they have more than one. */
+  savedAddresses?: SavedAddress[]; onSavedAddress?: (address: SavedAddress | null) => void;
 }) {
   return (
     <>
@@ -51,6 +54,11 @@ export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, onSi
       {showShipTo && (
       <section className="fm-co-section">
         <SectionHead marker={mark("shipTo")} title={c(digitalOnly ? "coYourLocation" : "coShipTo")} />
+        {!digitalOnly && savedAddresses.length > 1 && onSavedAddress && (
+          <SelectField label={c("coSavedAddress")} value={String(savedAddresses.findIndex((a) => samePlace(a, customer.address)))}
+            onChange={(v) => onSavedAddress(savedAddresses[Number(v)] || null)}
+            options={[...savedAddresses.map((a, n): [string, string] => [String(n), `${a.name}, ${addressLine(a)}`]), ["-1", c("coSavedAddressOther")]]} />
+        )}
         <CountryField label={c("coCountry")} id={detailInputId("country")} error={fieldErrors.country} stacked={labelsAbove}
           pinnedCodes={pinnedCountryCodes} showFlags={!checkoutDesign.hideCountryFlags}
           words={{ search: c("coCountrySearch"), popular: c("coCountryPopular"), all: c("coCountryAll"), none: (q: string) => c("coCountryNone", { query: q }) }}

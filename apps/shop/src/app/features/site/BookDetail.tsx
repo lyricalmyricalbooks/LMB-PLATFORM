@@ -758,6 +758,13 @@ export default function BookDetail() {
     // After the tab has opened.
     setTimeout(goToReviewForm, 80);
   };
+  // "Leave a review" in a customer's account opens the product at the form.
+  const wantsReview = Boolean(book) && location.hash === "#write-a-review";
+  useEffect(() => {
+    if (!wantsReview) return;
+    const timer = setTimeout(openReviewForm, 500);
+    return () => clearTimeout(timer);
+  }, [wantsReview]); // eslint-disable-line react-hooks/exhaustive-deps
   const reviewPhoto = smallPhotoUrl((book as any)?.photos?.[0], 900);
   const shownPhotos   = Array.isArray(configuredPhotos) ? galleryPhotos(photosForPicks(book, configuredPhotos, optionPicks), storefrontDesign.showProductVideos !== false) : [];
   // Photos per colour (sizes and colours plan step 3): picking Red shows Red's photos first, from the first one.

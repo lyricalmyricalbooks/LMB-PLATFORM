@@ -15,6 +15,17 @@ export const SAMPLE_PROFILE = {
   defaultAddress: { street: "18 Alder Lane", city: "Halifax", state: "NS", zip: "B3H 2N4", country: "Canada" },
 };
 
+/** A gift card, some points, one more address and a trade invoice, so every part of the page can be designed. */
+export function sampleHome(now = Date.now()): any {
+  const home = { ...SAMPLE_PROFILE.defaultAddress, name: SAMPLE_PROFILE.name, phone: "", unit: "" };
+  return {
+    saved: [], reviewed: [], trade: null,
+    addresses: [home, { ...home, name: "Elin Lindqvist", street: "5 Pier Road", unit: "Unit 12", city: "Lunenburg", zip: "B0J 2C0" }],
+    giftCards: [{ code: "SMPL-4QKT-9XWR-2MHD", last4: "2MHD", balanceMinor: 2500, expiresOn: "", from: "Elin" }],
+    points: { balance: 140, toNext: 60, rewardMinor: 1000, rewards: [{ code: "THX-SMPL", minor: 1000, until: new Date(now + 90 * DAY).toISOString().slice(0, 10) }] },
+  };
+}
+
 const DAY = 86400000;
 export function sampleOrders(books: any[], now = Date.now()): any[] {
   const shelf = (books || []).filter((b) => b?.title && b.photos?.length);

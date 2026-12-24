@@ -2,7 +2,7 @@ import { useState, lazy, Suspense, useEffect, useRef, type ReactNode } from "rea
 import { consentAllows } from "./lib/consent";
 import { REFERRAL_KEY, referralSourceOf } from "./lib/referralSource";
 import { rememberFriendLink } from "./lib/friendLink";
-import { onSavedList } from "./lib/wishlist";
+import { onAccountList, onSavedList } from "./lib/wishlist";
 import { noteNewsletterClick } from "./lib/newsletterClick";
 import { recordVisitSource } from "./lib/visitSource";
 import { LazyMotion, MotionConfig } from "motion/react";
@@ -149,6 +149,8 @@ export default function App() {
 
   // A subscriber's saved list, for "It's cheaper now" emails (functions/priceDrop.js). Loaded only when something is saved.
   useEffect(() => onSavedList((ids) => { void import("./lib/savedList").then((m) => m.tellSaved(ids)).catch(() => {}); }), []);
+  // The same saved list on every device a customer is signed in on.
+  useEffect(() => onAccountList(() => { void import("./lib/savedSync").then((m) => m.syncSaved()).catch(() => {}); }), []);
 
   // Capture referral traffic source if present in query parameters or HTTP referrer
   useEffect(() => {

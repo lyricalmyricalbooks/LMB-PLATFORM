@@ -7,13 +7,12 @@ import { regionProps } from "../storefrontRegions";
 import { ACCOUNT_PATHS } from "./accountRules";
 import { AccountPhoto } from "./AccountPhoto";
 
-/** What the customer hearted: four on the account's first page, all of them under Saved. */
-export function SavedItems({ design, items, limit }: { design: any; items: any[]; limit?: number }) {
+/** Products as photos, four across. */
+function ProductCards({ design, items }: { design: any; items: any[] }) {
   const { formatBookPrice } = useCurrency();
-  const shown = limit ? items.slice(0, limit) : items;
-  const cards = (
+  return (
     <ul className="fm-acct-cards fm-acct-four">
-      {shown.map((book) => (
+      {items.map((book) => (
         <li key={book.id}>
           <Link to={productHref(book.slug || book.id)}>
             <AccountPhoto design={design} book={book} sizes="(max-width: 767px) 50vw, 300px" />
@@ -23,6 +22,22 @@ export function SavedItems({ design, items, limit }: { design: any; items: any[]
       ))}
     </ul>
   );
+}
+
+/** Things that go with what they bought (accountHome.ts `accountSuggestions`). */
+export function Suggestions({ design, items }: { design: any; items: any[] }) {
+  if (items.length < 2) return null;
+  return (
+    <section {...regionProps("accountSuggest")} aria-labelledby="fm-acct-suggest" className="fm-acct-sec">
+      <div className="fm-acct-bar"><h2 id="fm-acct-suggest" className="fm-acct-h2">{getCopy(design, "accountSuggest")}</h2></div>
+      <ProductCards design={design} items={items} />
+    </section>
+  );
+}
+
+/** What the customer hearted: four on the account's first page, all of them under Saved. */
+export function SavedItems({ design, items, limit }: { design: any; items: any[]; limit?: number }) {
+  const cards = <ProductCards design={design} items={limit ? items.slice(0, limit) : items} />;
   if (!limit) {
     return (
       <section {...regionProps("accountSaved")} className="fm-acct-sec">
