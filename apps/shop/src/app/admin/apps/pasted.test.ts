@@ -20,6 +20,12 @@ describe("what an owner pastes", () => {
     ["facebook", "<script>fbq('init', '1234567890123456');</script>", "1234567890123456"],
     ["pinterest", "pintrk('load', '2612345678901', {})", "2612345678901"],
     ["tiktok", "ttq.load('C4ABCD1234EFGH5678IJ');", "C4ABCD1234EFGH5678IJ"],
+    ["googleads", "gtag('event', 'conversion', { 'send_to': 'AW-123456789/AbC-D_efG-h12' });", "AW-123456789/AbC-D_efG-h12"],
+    ["googleads", "Conversion ID\n123456789\nConversion label\nAbC-D_efG-h12", "AW-123456789/AbC-D_efG-h12"],
+    ["googleads", "gtag('config', 'AW-123456789');", "AW-123456789"],
+    ["snapchat", "snaptr('init', '1A2B3C4D-5e6f-7a8b-9c0d-1e2f3a4b5c6d', {", "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"],
+    ["reddit", 'rdt("init","t2_abc123");rdt("track","PageVisit")', "t2_abc123"],
+    ["microsoftads", 'var o={ti:"123456789", enableAutoSpaTracking: true};', "123456789"],
   ] as const)("finds what %s needs in %j", (app, text, value) => {
     expect(findPasted(app, text)).toEqual({ value });
   });
@@ -33,6 +39,8 @@ describe("what an owner pastes", () => {
     ["make", "https://eu2.make.com/123/scenarios", /page in Make/],
     ["anyapp", "http://app.example/in", /safe/],
     ["facebook", "hello", /long number/],
+    ["googleads", "G-ABC1234567", /Google Analytics/],
+    ["googleads", "123-456-7890", /customer number/],
     ["klaviyo", "  ", /Nothing is copied/],
   ] as const)("says what's wrong when %s gets %j", (app, text, words) => {
     const found = findPasted(app, text);

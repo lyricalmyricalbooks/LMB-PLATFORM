@@ -1,4 +1,5 @@
 import { ga4Event, ga4Items } from "./lib/ga4";
+import { adItems, adPixelsEvent } from "./lib/adPixels";
 import { emitShopSignal } from "./lib/shopSignals";
 import { useStudioOverlay } from "./features/site/studioOverlay";
 import { createContext, useContext, useState, useEffect, useMemo, useRef, ReactNode } from "react";
@@ -429,6 +430,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       else setIsCartOpen(true);
     }
     ga4Event("add_to_cart", { currency: shopCurrency(), value: round2(price * quantity), items: ga4Items([{ ...draft, quantity }]) });
+    void adPixelsEvent("add", { items: adItems([{ ...draft, quantity }]), value: price * quantity, currency: shopCurrency() });
     emitShopSignal("bookAdd", product.id);
     return true;
   };

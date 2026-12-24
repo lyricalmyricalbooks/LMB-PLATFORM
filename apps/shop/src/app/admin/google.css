@@ -127,3 +127,8 @@
   .gg-grid .gg-card-foot { grid-area: auto / 2 / auto / -1; justify-content: flex-start; }
 }
 @media (max-width: 640px) { .rp:not(.studio-editor) .gg .gg-grid > .gg-card { gap: 1px 12px; } }
+
+/* Ad tracking: one row per ad company (AdPixelsCard.tsx). */
+.ad-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+.ad-rows li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: var(--rp-radius-lg); background: var(--rp-surface-2); }
+.ad-rows .ad-name { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.3; }

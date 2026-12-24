@@ -273,6 +273,33 @@
       "owner": "Celonis, Inc.",
       "color": "#6D00CC",
       "source": "https://www.make.com/en/press"
+    },
+    "snapchat": {
+      "name": "Snapchat",
+      "owner": "Snap Inc.",
+      "color": "#FFFC00",
+      "source": "https://www.snapchat.com/brand-guidelines",
+      "guidelines": "https://www.snapchat.com/brand-guidelines",
+      "badge": {
+        "background": "#FFFC00",
+        "ink": "#000000",
+        "why": "Snapchat shows its ghost on its own yellow"
+      }
+    },
+    "reddit": {
+      "name": "Reddit",
+      "owner": "Reddit, Inc.",
+      "guidelines": "https://www.redditinc.com/brand",
+      "color": "#FF4500",
+      "source": "https://www.redditinc.com/brand"
+    },
+    "microsoft": {
+      "name": "Microsoft",
+      "owner": "Microsoft Corporation",
+      "from": "microsoft",
+      "colors": "full",
+      "source": "https://learn.microsoft.com/en-us/entra/identity-platform/media/howto-add-branding-in-apps/ms-symbollockup_mssymbol_19.svg",
+      "guidelines": "https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks"
     }
   }
 }

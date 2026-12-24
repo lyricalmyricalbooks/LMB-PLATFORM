@@ -13,12 +13,13 @@ import { clarityApi, clarityUrls, cleanClarityId } from "./clarityAdmin";
 import { PicName } from "./riso/board";
 import { tawkApi } from "./tawkAdmin";
 import { cleanTawkChat } from "../lib/tawkChat";
-import { cleanMetaPixelId, cleanPinterestTagId, cleanTiktokPixelId } from "../lib/adPixels";
+import { cleanAdId } from "../lib/adPixels";
 import { shopProfile } from "../../lib/shopProfile";
 import { adminApi } from "./api";
 import { AppLogo, lookOf } from "./apps/AppBits";
 import { CATALOG, appEntry, type AppEntry } from "./apps/catalog";
 import { isConnected, readIds, useAppStates, type PublicIds, type QuickBooksStatus } from "./apps/states";
+import { AD_APPS, AD_APP_IDS, type AdAppId } from "./apps/appIds";
 import { StoreTab } from "./apps/StoreTab";
 import { ConnectedTab } from "./apps/ConnectedTab";
 import { AppPage, OtherAppPage, type AppActions } from "./apps/AppPage";
@@ -62,7 +63,7 @@ function Activity({ load }: { load: () => Promise<ActivityRow[]> }) {
 }
 
 /** The IDs that live in the shop's own settings, as apps/pasted.ts found them. */
-const PUBLIC_ID: Record<keyof PublicIds, (v: string) => string> = { tawk: cleanTawkChat, clarity: cleanClarityId, facebook: cleanMetaPixelId, pinterest: cleanPinterestTagId, tiktok: cleanTiktokPixelId };
+const PUBLIC_ID: Record<keyof PublicIds, (v: string) => string> = { tawk: cleanTawkChat, clarity: cleanClarityId, ...(Object.fromEntries(AD_APP_IDS.map((id) => [id, cleanAdId[AD_APPS[id]]])) as Record<AdAppId, (v: string) => string>) };
 const isPublicId = (id: string): id is keyof PublicIds => id in PUBLIC_ID;
 
 /** A photo of one of the shop's newest products, for the suggestion; none is fine. */
@@ -123,7 +124,7 @@ export function AppsSettings({ api = appsApi, shopId = shopProfile.shopId, quick
     const next = { ...now, [id]: value };
     if (id === "clarity") await clarityApi.save(value);
     else if (id === "tawk") await tawkApi.save(value);
-    else await adPixelsApi.save({ meta: next.facebook, pinterest: next.pinterest, tiktok: next.tiktok });
+    else await adPixelsApi.save(AD_APPS[id], value);
     setIds(next);
   };
 

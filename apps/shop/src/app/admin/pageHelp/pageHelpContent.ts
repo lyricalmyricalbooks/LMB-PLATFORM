@@ -350,7 +350,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Google", text: "Connect once and see which services are working.", at: ["Google"] },
       { title: "Your own visits", text: "Keep your own visits out of your figures.", at: ["Your own visits"] },
-      { title: "Ad tracking", text: "Measure sales from ads you run, if you run any.", at: ["Ad tracking"] },
+      { title: "Ad tracking", text: "Paste the code from the company you advertise with. Its reports then show which ads led to a sale.", at: ["Ad tracking"] },
     ],
   },
   "settings/apps": {
