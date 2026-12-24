@@ -451,3 +451,19 @@ test("account export needs both configured storage and outbound mail, with the d
     assert.equal(res.body.exportAvailable, expected);
   }
 });
+
+test("a shared-system shop reaches its ads at the address its server is given; hidden until a place is named, and its Google sign-in waits for its ads", async () => {
+  const { sharedServerEnv } = await import("../services/release-runner/shared.js");
+  const url = /^PLATFORM_ADS_URL="([^"]+)"$/m.exec(sharedServerEnv({ platformUrl: "https://platform.example" }))?.[1];
+  assert.equal(url, "https://platform.example/api/ads");
+  const key = "shared-server-key-0123456789abcdef0123456789";
+  const google = { GOOGLE_CLIENT_ID: "id.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "made-up", GOOGLE_TOKEN_KEY: Buffer.alloc(32, 7).toString("base64"), GOOGLE_LATER_EXTRAS: "on", GOOGLE_ADS_ACCESS: "basic" };
+  for (const [ADS_PLACES, enabled, places] of [["", false, []], ["google", true, ["google"]]]) {
+    const { world } = build({ ...TEST_ENV, ...google, ADS_PLACES });
+    await world.registry.createShop("moth-press", { shopId: "moth-press", projectId: "lmb-test-shop", shared: true, status: "live", serviceKeyHash: hashServiceKey(key) });
+    const status = await world.handle({ method: "POST", path: `${new URL(url).pathname}/shop`, headers: { "X-Shop-Id": "moth-press", Authorization: `Bearer ${key}` }, body: { op: "ads.status" } });
+    assert.deepEqual([status.status, status.body.enabled, status.body.places?.map((p) => p.place)], [200, enabled, places], JSON.stringify(status.body));
+    assert.ok(world.ads.closingHooks.onPause.length && world.ads.closingHooks.onClose.length);
+    assert.deepEqual((await world.ads.service.sweep()).ads, 0);
+  }
+});

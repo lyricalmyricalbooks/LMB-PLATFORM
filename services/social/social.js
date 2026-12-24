@@ -78,7 +78,7 @@ function refusalWords(network, err) {
   return `${nameOf(network)} turned that down. Check the photo and the words, then try again.`;
 }
 
-export function createSocialService({ clients, registry, auditLog, connections, states, sent, config, now = () => Date.now() }) {
+export function createSocialService({ clients, registry, auditLog, connections, states, sent, config, beforeDisconnect = null, now = () => Date.now() }) {
   const iso = (ms = now()) => new Date(ms).toISOString();
   const bound = (shopId, network) => `social/${shopId}/${network}`;
   const sealKey = () => {
@@ -252,6 +252,12 @@ export function createSocialService({ clients, registry, auditLog, connections, 
     if (!NETWORKS.includes(network)) throw bad("network must be one of " + NETWORKS.join(", "));
     const conn = await connections.get(row.shopId, network);
     if (!connected(conn)) return { disconnected: false };
+    // Ads the shop is paying for are switched off first, while its sign-in still works (services/ads).
+    if (beforeDisconnect) {
+      try { await beforeDisconnect(row.shopId, network === "tiktokads" ? "tiktok" : network === "tiktok" ? null : network); } catch (err) {
+        throw new SocialError(Number(err?.status) || 502, err?.code || "still_running", err?.message || `${nameOf(network)} didn't answer. Try again in a minute.`);
+      }
+    }
     if (clients[network] && config.tokenKey) {
       try { await clients[network].revoke(unseal(config.tokenKey, bound(row.shopId, network), conn.sealed)); } catch (err) {
         console.error(`Giving back ${network} permission for ${row.shopId} failed:`, err?.message || err);
@@ -278,6 +284,8 @@ export function createSocialService({ clients, registry, auditLog, connections, 
   };
 
   return {
+    // For the ads service: the same tokens, refreshed and marked lost the same way.
+    withTokens, offered,
     status, connectLink, sendCatalog, publish, disconnect,
 
     /** The shop's door: `X-Shop-Id` + `Authorization: Bearer <service key>`, body { op, args }. */

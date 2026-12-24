@@ -61,6 +61,8 @@ import { hostedGoogleLink } from "../google/hosted.js";
 import { accountingEnv, accountingStores, hostedAccounting } from "../services/accounting/hosted.js";
 import { readAccountingConfig } from "../services/accounting/config.js";
 import { hostedSocial } from "../services/social/hosted.js";
+import { NETWORKS } from "../services/social/endpoints.js";
+import { hostedAds } from "../services/ads/hosted.js";
 import { createSupportInbox } from "../services/support/inbox.js";
 import { supportRoutes } from "../services/support/routes.js";
 import { createAppMakers } from "../services/apps/makers.js";
@@ -273,6 +275,8 @@ function zapierPlace(env) {
     : null;
 }
 
+/** Several closing hook lists as one, in the order given: ads stop while the sign-ins they need still work. */
+const joinHooks = (...lists) => lists.filter(Boolean).reduce((all, hooks) => { for (const [name, list] of Object.entries(hooks)) all[name] = [...(all[name] ?? []), ...list]; return all; }, {});
 const secretOf = (env, name) => (String(env[name] ?? "").length >= 16 ? String(env[name]) : null);
 
 export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token, now = () => new Date(), log = console.error, metrics = null } = {}) {
@@ -550,7 +554,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const dataExportStore = firestoreDataExports(platform);
   const tookData = createTookData({ admins, registry, shopData, exports: dataExportStore, now });
   const driftDesk = createDriftDesk({ admins, registry, settings, activity, now });
-  const shopFeatures = createShopFeatures({ admins, registry, shopData, now });
+  const shopFeatures = createShopFeatures({ admins, registry, shopData, ads: () => ads?.service ?? null, now });
   const bookingsBeta = createBookingsBeta({ admins, registry, auditLog, shopData, activity, texts, now });
   const waysBeta = createWaysBeta({ admins, registry, auditLog, shopData, activity, now });
   // Features & flags: a rollout switches Bookings and Ways to sell on in the shops it covers (and in each new shop).
@@ -573,8 +577,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const notSelling = createNotSelling({ admins, registry, shopData, email, activity, now: now });
   // Social channels (plan 27): a shop's Sales channels connects the press's Facebook & Instagram, Pinterest and TikTok
   // (services/social/hosted.js). Off in every shop until the networks' keys and SOCIAL_ENABLED are in (docs/social.md).
-  const social = hostedSocial({ env, fetch, platform, registry, auditLog, now: nowMs, log });
-  const shopSocial = createShopSocial({ admins, registry, social: social?.service ?? null, now });
+  let ads = null; // made below, once the Google link is: it needs both sign-ins, and both ask it before letting go
+  const social = hostedSocial({ env, fetch, platform, registry, auditLog, beforeDisconnect: async (shopId, place) => (place ? ads?.service.beforeDisconnect(shopId, place) : null), now: nowMs, log });
+  const shopSocial = createShopSocial({ admins, registry, social: social?.service ?? null, ads: { controlRoom: async (shopId) => ads?.service.controlRoom(shopId) ?? [] }, now });
   // Every Google, QuickBooks and social connection that stopped working, on the Shops page (control-room/connectionsDesk.js).
   const connectionsDesk = createConnectionsDesk({ admins, platform, registry, now });
   const salesChannels = createSalesChannels({ admins, registry, shopData, stockroomData, now });
@@ -614,7 +619,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     : null;
   // Connect Google (google/hosted.js): on once the Google sign-in keys are in Secret Manager. Without them every shop's
   // Google page says "coming soon" (a status of `enabled: false`), and nothing else is answered.
-  const googleLink = hostedGoogleLink({ env, fetch, token, platform, registry, domains, now: nowMs, log });
+  const googleLink = hostedGoogleLink({ env, fetch, token, platform, registry, domains, beforeAdsStop: async (shopId) => ads?.service.beforeDisconnect(shopId, "google"), now: nowMs, log });
+  // Ads a shop makes in its own ad accounts (services/ads). Off until ADS_PLACES names a place.
+  ads = hostedAds({ env, platform, registry, auditLog, googleLink, fetch, now: nowMs, log });
   // Delete for good (services/billing/eraser.js): a closed shop's own pieces in the shared project, and the platform's
   // records that hold its access to other companies. Off until there is a shared project for real shops.
   const eraseIn = String(env.SHARED_SHOPS_PROJECT ?? "").trim();
@@ -627,10 +634,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       connectors: (shopId) => connectors.forgetShop(shopId),
       alerts: (shopId) => platform.remove(`appAlertState/${shopId}`),
       notes: (shopId) => platform.remove(`shopNotes/${shopId}`),
+      social: async (shopId) => { for (const network of NETWORKS) await platform.remove(`socialConnections/${shopId}~${network}`); },
+      ads: (shopId) => ads?.forget(shopId),
     },
   }) : null;
   // A closing shop's Google link is undone with it, and at deletion its own address comes off (google/hosted.js closingHooks).
-  const closing = createClosingSweep({ eraser, registry, auditLog, billing, email, projects: notConnectedClient(NOT_CONNECTED.projectDeletion, ["deleteProject"]), hooks: googleLink?.closingHooks ?? {}, settings, now: nowMs });
+  const closing = createClosingSweep({ eraser, registry, auditLog, billing, email, projects: notConnectedClient(NOT_CONNECTED.projectDeletion, ["deleteProject"]), hooks: joinHooks(ads?.closingHooks, googleLink?.closingHooks), settings, now: nowMs });
 
   // The terms promise 30 days' email before new words apply (terms/notice.js).
   const termsNotice = createTermsNotice({ signups: stores.signups, email, settings: live, now });
@@ -639,7 +648,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const drawing = hostedDrawing({ env, fetch, token, project: projectId, region: REGION, registry, storesOf, siteFiles: googleClients({ fetch, token }).siteFiles, now: nowMs });
 
   // What the jobs can run (server/jobs.js reads these); the jobs page's "Run now" runs the ones that need nothing more.
-  const parts = { platformState, drawing, selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, connectors, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
+  const parts = { platformState, drawing, selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, ads, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, connectors, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
   const runNow = {
     "shop-pages": () => drawing.run(),
     "dropped-apps": () => billing.closeDroppedApps(),
@@ -656,6 +665,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "chitchats-tracking": () => chitchats.sweep(),
     "mailchimp-sync": () => mailchimp.sweep(),
     connectors: () => connectors.sweep(),
+    ...(ads ? { ads: () => ads.service.sweep() } : {}),
     "switch-note": () => switchNote({ registry, email, to: people.adminEmail ?? (String(env.HEALTH_ALERT_TO ?? "").trim() || null), now }),
     "chitchats-note": () => chitChatsNote({ stores: chitchatsStores, registry, email, to: people.adminEmail ?? (String(env.HEALTH_ALERT_TO ?? "").trim() || null), now }),
     ...(trialTips ? { "trial-tips": () => trialTips.run() } : {}),
@@ -846,6 +856,12 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       if (!social) return { status: 503, body: { error: { code: "not_connected", message: NOT_CONNECTED.social.words } } };
       return social.handle({ ...request, path: path.slice("/api/social".length) || "/" });
     }
+    if (path === "/api/ads" || path.startsWith("/api/ads/")) {
+      const limited = await limitRoute("apiProxy", "/api/ads");
+      if (limited) return limited;
+      if (!ads) return { status: 503, body: { error: { code: "not_connected", message: NOT_CONNECTED.ads.words } } };
+      return ads.handle({ ...request, path: path.slice("/api/ads".length) || "/" });
+    }
     if (path === "/api/accounting" || path.startsWith("/api/accounting/")) {
       const limited = await limitRoute("apiProxy", "/api/accounting");
       if (limited) return limited;
@@ -875,7 +891,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   return {
     projectId, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
-    appAlerts, chitchats, mailchimp, accounting, social, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, letters, marketing, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
+    appAlerts, chitchats, mailchimp, accounting, social, ads, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, letters, marketing, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
     routes, door, shopBilling, handle, parts, termsNotice, googleLink,
   };
 }

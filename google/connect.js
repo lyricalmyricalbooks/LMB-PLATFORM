@@ -65,6 +65,20 @@ export function createGoogleConnect({ google, tokens, shopFirebase, domainsCall,
   const notAllowed = (what) => ({ state: "waiting", detail: `You didn't allow ${what}. Connect Google again and leave it ticked.` });
   const has = (ctx, part) => SCOPES[part].every((scope) => ctx.scopes.includes(scope));
 
+  /** The first Google Ads account that can run ads itself: open, and not a manager account (those only hold others). */
+  async function ownAdsCustomer(token) {
+    for (const id of (await google.listAdsCustomers(token)).slice(0, 20)) {
+      try {
+        const [found] = await google.adsSearch(token, id, "SELECT customer.id, customer.status, customer.manager FROM customer LIMIT 1");
+        if (found?.customer?.status === "ENABLED" && !found.customer.manager) return id;
+      } catch (err) {
+        // A closed or unfinished account answers 403: look at the next one.
+        if (!(err instanceof GoogleError) || err.status !== 403) throw err;
+      }
+    }
+    return null;
+  }
+
   const STEPS = {
     async firebase(ctx) {
       if (!ctx.row.projectId) return { state: "failed", detail: "Your shop isn't finished being made yet." };
@@ -254,12 +268,12 @@ export function createGoogleConnect({ google, tokens, shopFirebase, domainsCall,
       const prev = ctx.google.ads ?? {};
       const merchant = ctx.google.merchantCenter;
       if (!merchant?.account || merchant.feedStoppedAt) return { state: "waiting", detail: "Google Shopping needs to be linked first." };
-      const customerId = prev.customerId ?? (await google.listAdsCustomers(ctx.token))[0] ?? null;
+      const customerId = prev.customerId ?? (await ownAdsCustomer(ctx.token));
       if (!customerId) return { state: "waiting", detail: "You have no Google Ads account yet. Make one at ads.google.com, then press Try again." };
       const linkName = prev.customerId === customerId && prev.linkName && !prev.stoppedAt
         ? prev.linkName
         : (await google.createProductLink(ctx.token, customerId, merchant.account.replace(/^accounts\//, ""))).resourceName ?? `customers/${customerId}/productLinks/merchant`;
-      return { state: "done", detail: "Your book feed is linked to Google Ads. Nothing is spent unless you start an ad there yourself.", record: { customerId, linkName, stoppedAt: null } };
+      return { state: "done", detail: "Your product list is linked to Google Ads. Nothing is spent until you start an ad yourself.", record: { customerId, linkName, stoppedAt: null } };
     },
   };
 

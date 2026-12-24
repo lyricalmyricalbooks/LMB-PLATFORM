@@ -66,6 +66,9 @@ export function sharedServerEnv({ platformUrl, region = REGION }) {
     // Social channels (services/social/hosted.js): Channels connects Facebook & Instagram, Pinterest and TikTok.
     // Until the platform has the networks' keys and SOCIAL_ENABLED, the page shows the by-hand steps.
     `PLATFORM_SOCIAL_URL="${base}/api/social"`,
+    // Ads (services/ads/hosted.js): Marketing › Ads makes ads in the shop's own ad accounts. Until ADS_PLACES names a
+    // place, the page stays hidden.
+    `PLATFORM_ADS_URL="${base}/api/ads"`,
     // Receipts by email (services/receipts, beta): Bookkeeping › Receipts gives the shop its receipts address and
     // collects what was forwarded to it. Until the platform has RECEIPT_MAIL on, the card says "Opening soon".
     `PLATFORM_RECEIPTS_URL="${base}/api/receipts"`,

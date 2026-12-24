@@ -167,7 +167,7 @@ export function googleEnv(env = {}) {
   return { ...env, GOOGLE_REDIRECT_URL: redirect };
 }
 
-export function hostedGoogleLink({ env = {}, fetch, token, platform, registry, domains = null, now = () => Date.now(), log = console.error }) {
+export function hostedGoogleLink({ env = {}, fetch, token, platform, registry, domains = null, beforeAdsStop = null, now = () => Date.now(), log = console.error }) {
   let config;
   try {
     config = readGoogleConfig(googleEnv(env), { now: now() });
@@ -182,11 +182,11 @@ export function hostedGoogleLink({ env = {}, fetch, token, platform, registry, d
   // sending lines go in through it, and a deleted shop's own address comes off through it.
   const link = createGoogleLink({
     config, google, ...googleStores(platform), registry, auditLog: rowAuditLog({ fetch, token, registry }),
-    shopFirebase, domainsCall: domainsBridge(domains), now,
+    shopFirebase, domainsCall: domainsBridge(domains), beforeAdsStop, now,
   });
   const deletion = googleClosing({ teardown: link.teardown, registry, shopFirebase });
   return {
-    config, link, handle: (request) => handleGoogle(request, { service: link.service }),
+    config, google, link, handle: (request) => handleGoogle(request, { service: link.service }),
     /**
      * For the closing sweep (services/billing/closing.js): when a shop closes, its Google link is undone (the book feed
      * leaves Shopping, the tag stops, Colophon's access is given back). A shop that never connected Google is left alone.

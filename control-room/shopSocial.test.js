@@ -71,3 +71,10 @@ test("before the social service has its home, the room says so; the door is for 
   assert.equal((await ask(ADMIN, "/api/control/shop-social", { shopId: "nope" })).status, 404);
   assert.equal((await ask(ADMIN, "/api/control/social-lost")).status, 200);
 });
+
+test("the shop's ads come with its channels: newest first, a failed try left out", async () => {
+  const { registry, social } = await world();
+  const ads = { controlRoom: async (shopId) => [{ adId: "a", status: "on", createdAt: "2026-11-01" }, { adId: "b", status: "failed", createdAt: "2026-11-03" }, { adId: "c", status: "paused", createdAt: "2026-11-02" }].map((ad) => ({ ...ad, shopId })) };
+  const found = await createShopSocial({ admins, registry, social, ads, now: () => NOW }).forShop(ADMIN, { shopId: "moth-press" });
+  assert.deepEqual(found.ads.map((ad) => ad.adId), ["c", "a"]);
+});

@@ -8,6 +8,7 @@
 //   registry  getShop(shopId); listShops(); readEvents(shopId, { limit }) -> the shop's events, newest first
 //   social    optional: controlRoom(shopId) -> [{ network, name, connected, problem, lostAt, lostDetail, accountName,
 //             places, catalog, connectedAt, disconnectedAt }]: services/social/hosted.js, from server/world.js.
+//   ads       optional: controlRoom(shopId) -> the ads the shop made, with their figures (services/ads/ads.js)
 import { ControlError, adminOf, eachInTurn } from "./controlRoom.js";
 import { NETWORK_NAMES } from "../services/social/endpoints.js";
 
@@ -25,7 +26,7 @@ export function failedPosts(events, now) {
     .map((e) => ({ at: e.at, network: e.network ?? null, name: NETWORK_NAMES[e.network] ?? e.network ?? null, detail: String(e.detail ?? "").slice(0, 200) || null }));
 }
 
-export function createShopSocial({ admins, registry, social, now = () => new Date() }) {
+export function createShopSocial({ admins, registry, social, ads = null, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
       adminOf(claims, admins, now().getTime());
@@ -33,9 +34,9 @@ export function createShopSocial({ admins, registry, social, now = () => new Dat
       if (!row) throw new ControlError(404, "There's no shop with that id.");
       if (!social?.controlRoom) return { shopId, networks: null, words: OFF_WORDS };
       try {
-        const [networks, events] = await Promise.all([social.controlRoom(shopId), registry.readEvents ? registry.readEvents(shopId, { limit: 300 }) : []]);
+        const [networks, events, made] = await Promise.all([social.controlRoom(shopId), registry.readEvents ? registry.readEvents(shopId, { limit: 300 }) : [], ads ? ads.controlRoom(shopId) : []]);
         const failed = failedPosts(events, now());
-        return { shopId, networks, failed: failed.slice(0, FAILED_SHOWN), failedCount: failed.length };
+        return { shopId, networks, failed: failed.slice(0, FAILED_SHOWN), failedCount: failed.length, ads: made.filter((ad) => ad.status !== "failed").sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)) };
       } catch (failure) {
         throw new ControlError(502, `Couldn't read the social channels: ${failure.message}`);
       }

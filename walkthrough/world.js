@@ -130,6 +130,7 @@ import { createPhoneSpeed, phoneSpeedRoutes } from "../control-room/phoneSpeed.j
 import { createShopEmails, shopEmailsRoutes } from "../control-room/shopEmails.js";
 import { appUseRoutes, createAppUse } from "../control-room/appUse.js";
 import { createShopSocial, shopSocialRoutes } from "../control-room/shopSocial.js";
+import { createAdsService } from "../services/ads/ads.js";
 import { connectionsRoutes, createConnectionsDesk } from "../control-room/connectionsDesk.js";
 import { createShopApps, shopAppsRoutes } from "../control-room/shopApps.js";
 import { chitChatsDeskRoutes, createChitChatsDesk } from "../control-room/chitChats.js";
@@ -371,7 +372,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const signInSafety = createSignInSafety({ admins, registry, memberships: accountStores.memberships, shopAccess, now: clock.date });
   const broughtOver = createBroughtOver({ admins, registry, shopData, now: clock.date });
   const driftDesk = createDriftDesk({ admins, registry, settings, activity, now: clock.date });
-  const shopFeatures = createShopFeatures({ admins, registry, shopData, now: clock.date });
+  const shopFeatures = createShopFeatures({ admins, registry, shopData, ads: () => ads, now: clock.date });
   const bookingsBeta = createBookingsBeta({ admins, registry, auditLog, shopData, activity, now: clock.date });
   const waysBeta = createWaysBeta({ admins, registry, auditLog, shopData, activity, now: clock.date });
   const flagDesk = createFlagDesk({ admins, platformState, registry, activity, bookings: bookingsBeta, ways: waysBeta, now: clock.date });
@@ -401,7 +402,11 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const notSelling = createNotSelling({ admins, registry, shopData, email, activity, now: clock.date });
   const socialConnections = fakeConnections();
   const social = createSocialService({ clients: {}, registry, auditLog, connections: socialConnections, states: fakeStates(), sent: fakeSent(), config: readSocialConfig({}), now: () => clock.date().getTime() });
-  const shopSocial = createShopSocial({ admins, registry, social, now: clock.date });
+  // The ads the pretend shops made (services/ads): their records only, no company behind them.
+  const adRecords = [];
+  const ads = createAdsService({ drivers: {}, registry, auditLog, config: { places: [] }, now: () => clock.date().getTime(),
+    store: { list: async (shopId) => adRecords.filter((ad) => ad.shopId === shopId), listOpen: async () => adRecords.filter((ad) => ad.open) } });
+  const shopSocial = createShopSocial({ admins, registry, social, ads, now: clock.date });
   // No connection has stopped in the walkthrough: its pretend shops never connect Google, QuickBooks or a network.
   const connectionsDesk = createConnectionsDesk({ admins, platform: { query: async () => [] }, registry, now: clock.date });
   const salesChannels = createSalesChannels({ admins, registry, shopData, stockroomData, now: clock.date });
@@ -556,7 +561,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
 
   return {
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, paymentWay, stripeEvent,
-    stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
+    stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, adRecords, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
     deliveryStats, liveSales, siteVisits, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
     pressMessages, pressMessageStore, letters, letterStore, letterPhotos, marketing, marketingStores, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */

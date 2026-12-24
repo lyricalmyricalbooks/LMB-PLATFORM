@@ -43,6 +43,10 @@
     "adapter": "conditional",
     "gate": "Verify custom host ownership and certificate renewal."
   },
+  "ads": {
+    "adapter": "optional",
+    "gate": "Withhold each place until its company approves Colophon making ads and a paused test ad has been checked."
+  },
   "social": {
     "adapter": "optional",
     "gate": "Withhold unapproved channels until provider review and sync tests pass."

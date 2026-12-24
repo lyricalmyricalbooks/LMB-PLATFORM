@@ -357,7 +357,8 @@ export function filtersSummary(website) {
   };
 }
 
-export function createShopFeatures({ admins, registry, shopData, now = () => new Date() }) {
+// ads: () => the ads service, or null where there is none (it is made after this desk).
+export function createShopFeatures({ admins, registry, shopData, ads = null, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
       const nowMs = now().getTime();
@@ -527,7 +528,13 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
         }
       });
       for (const names of [...Object.values(tools), ...channels.map((c) => c.added)]) names.sort((a, b) => a.localeCompare(b));
-      return { shops, tools, channels, unread };
+      // Every ad still being looked after (services/ads), the ones with something wrong first.
+      const open = ads?.() ? await ads().controlRoom() : [];
+      const nameOf = new Map(rows.map((row) => [row.shopId, row.pressName ?? row.shopId]));
+      const running = open.filter((ad) => nameOf.has(ad.shopId) && ["on", "paused"].includes(ad.status))
+        .map((ad) => ({ ...ad, pressName: nameOf.get(ad.shopId) }))
+        .sort((a, b) => Number(Boolean(b.problem)) - Number(Boolean(a.problem)) || (a.createdAt < b.createdAt ? 1 : -1));
+      return { shops, tools, channels, unread, ads: running };
     },
   };
 }

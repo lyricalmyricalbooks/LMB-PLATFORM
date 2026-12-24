@@ -235,12 +235,25 @@ export function renderParcels({ el, found, day, when }) {
     list.length ? rows({ el }, list, { label: "Chit Chats orders" }) : nothing({ el }, "No orders waiting for tracking"), more > 0 ? el("p", { className: "cr-foot-note", textContent: `${plural(more, "more order")} not shown.` }) : null);
 }
 
+const AD_TROUBLE = { lost: "Connection lost", still_running: "Couldn’t be paused", refused: "Turned down", review: "Being checked" };
+/** One ad a shop made in its own ad account: what it spent of its limit, and what is wrong with it. */
+export const adRow = (ad) => {
+  const cash = (n) => new Intl.NumberFormat("en-CA", { style: "currency", currency: ad.currency, currencyDisplay: "code" }).format(n).replace(/\u00a0/g, " ");
+  const bad = ad.stillRunning || ["lost", "refused"].includes(ad.problem);
+  return { mark: "spark", tint: bad ? "apricot" : ad.status === "on" ? "mint" : "paper", title: ad.name,
+    sub: [ad.pressName, ad.placeName, `${cash(ad.spent)} of ${cash(ad.total)}`, `ends ${ad.end}`].filter(Boolean).join(", "),
+    level: bad ? "warn" : ad.status === "on" ? "good" : "none",
+    words: AD_TROUBLE[ad.problem] ?? (ad.status === "on" ? "Running" : ad.status === "ended" ? "Ended" : ad.pausedBy === "soldout" ? "Sold out" : "Paused") };
+};
+
 /** Each social channel, and the posts that didn't go out. */
 export function renderSocial({ el, found, day, when }) {
   return [rows({ el }, found.networks.map((n) => ({ mark: "chat", tint: n.problem === "lost" ? "apricot" : "lilac", title: n.name, sub: [n.accountName, n.connected && n.takesPosts !== false ? `posts to ${plural(n.places, "place")}` : null, n.catalog?.sentAt ? `products sent ${day(n.catalog.sentAt)}` : n.takesProducts === false || n.network === "tiktok" ? null : "products not sent", n.problem === "lost" && n.lostAt ? `since ${day(n.lostAt)}` : null].filter(Boolean).join(", "),
     level: !n.connected ? "none" : n.problem === "lost" ? "warn" : "good", words: !n.connected ? (n.disconnectedAt ? "Disconnected" : "Not connected") : n.problem === "lost" ? "Stopped working" : "Connected" })), { label: "Social channels" }),
   found.failedCount ? el("h3", { className: "cr-small-head", textContent: `${plural(found.failedCount, "post")} didn’t go out in 30 days` }) : null,
-  found.failedCount ? rows({ el }, found.failed.map((f) => ({ mark: "alert", tint: "alert", title: f.detail ?? "No reason given", sub: `${f.name ?? "?"}, ${when(f.at)}` })), { label: "Posts that didn’t go out", shown: 4 }) : null];
+  found.failedCount ? rows({ el }, found.failed.map((f) => ({ mark: "alert", tint: "alert", title: f.detail ?? "No reason given", sub: `${f.name ?? "?"}, ${when(f.at)}` })), { label: "Posts that didn’t go out", shown: 4 }) : null,
+  found.ads?.length ? el("h3", { className: "cr-small-head", textContent: `${plural(found.ads.length, "ad")}, paid to each company by the shop` }) : null,
+  found.ads?.length ? rows({ el }, found.ads.map(adRow), { label: "Ads", shown: 4 }) : null];
 }
 
 const ASK = { approved: ["good", "Approved"], waiting: ["warn", "Waiting for you"], declined: ["bad", "Not approved"], "not-asked": ["none", "Not asked"] };
