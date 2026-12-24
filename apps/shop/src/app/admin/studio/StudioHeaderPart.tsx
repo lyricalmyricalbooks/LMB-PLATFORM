@@ -13,6 +13,8 @@ import { getCopy, COPY_SCHEMA } from "../../features/site/storeCopy";
 import { writeDesignValue } from "../../features/site/designModel";
 import { headerSearchLook, type HeaderSearchLook } from "../../features/site/headerPieces";
 import { headerLayout } from "../../features/site/headerLayout";
+import { mobileNavStyle } from "../../features/site/MobileStorefrontNav";
+import { HEADER_SPOTS, type HeaderSpot, type PlacedPiece } from "../../features/site/headerPlaces";
 import { shopLinkMode } from "../../features/site/navItems";
 import { shopSocialLinks } from "../../features/site/socialAccounts";
 import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
@@ -20,16 +22,18 @@ import { REGION_DEVICE_LABELS, type RegionDevice } from "../../features/site/sto
 import type { PickedField } from "./elementCatalog";
 import {
   addablePieces, addableLinks, addOwnLink, editOwnLink, findOwn, findRow, headerLook, headerPieces, headerTile, HEADER_TILES, menuRows,
-  nameLink, parentView, pickHeaderTile, PIECE_NAMES, pieceShown, removeLink, reorderLinks, setBagLook, setSearchLook, setSmallRow, setUnderShop, togglePiece,
-  type HeaderPieceId, type HeaderView, type MenuRow,
+  linkPicture, nameLink, opensAs, parentView, photoParent, pieceSpot, placePiece, setLinkPicture, setOpensAs, shownPlaces, SPOT_NAMES, pickHeaderTile, PIECE_NAMES, placedName, pieceShown, removeLink, reorderLinks, setBagLook, setSearchLook, setSmallRow, setUnderShop, togglePiece,
+  type HeaderPieceId, type HeaderView, type MenuOpens, type MenuRow,
 } from "./headerPanel";
 import { pieceCopy, pieceTabs } from "./pieceTabs";
+import { StudioHeaderBoard } from "./StudioHeaderBoard";
 import { StudioAnnouncements } from "./StudioAnnouncements";
 import { StudioCopyField } from "./StudioCopyField";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { BackPill, type MoreGroup } from "./StudioMoreChoices";
 import { LinkPicker } from "./StudioPickers";
-import { MediaLibraryButton } from "./mediaPicker";
+import { SectionFieldEditor } from "../ThemeEditorExtensions";
+import { uploadStudioImage } from "./mediaUpload";
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type HeaderPartProps = {
@@ -151,6 +155,12 @@ export function StudioHeaderPart(p: HeaderPartProps) {
           <span className="studio-header-art" data-art={t.id} aria-hidden="true"><i /><i /><i /><b /></span>{t.label}
         </button>)}
       </div>
+      {tile === "own" && <>
+        <h3 className="studio-part-sub">Where each piece sits</h3>
+        <StudioHeaderBoard places={shownPlaces(p.design, p.settings)} onOpen={id => p.onView(id === "language" ? "main" : id)}
+          onPlace={(id, spot, before) => p.change(d => placePiece(d, id, spot, before), { label: `Move ${placedName(id)}: ${SPOT_NAMES[spot].toLowerCase()}` })} />
+        <p className="studio-hint">Drag a piece where you want it. Phones keep one simple row.</p>
+      </>}
       <h3 className="studio-part-sub">What is in it</h3>
       <div className="studio-pieces studio-value-rows" data-studio-pieces>
         {headerPieces(p.design, p.settings, rows.length).map(r => <div key={r.id} className="studio-tree-row" data-piece-row={r.id} data-hidden={r.hidden || undefined}>
@@ -181,6 +191,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
 
   const links = () => {
     const mode = shopLinkMode(look);
+    const tileOf = headerTile(p.design);
     const upper = (look.navLinkTransform ?? "uppercase") === "uppercase";
     return <>
       <div className="studio-pieces studio-value-rows studio-link-rows" data-studio-panel="menus:header-links">
@@ -189,11 +200,17 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       <button type="button" className="studio-piece-add" onClick={() => p.onView("addLink")}><Plus size={16} aria-hidden="true" /> Add a link</button>
       {rows.some(r => r.key === "shop") && pills(`Under ${shopLabel}`, "under-shop", [{ id: "menu", label: "Categories" }, { id: "link", label: "Nothing" }], mode === "menu" ? "menu" : "link",
         next => p.change(d => setUnderShop(d, p.pages, next === "menu"), { label: next === "menu" ? `Categories under ${shopLabel}` : `Nothing under ${shopLabel}` }))}
+      {/* The big-name header has no room for a button beside the name, so phones get a row or a list. */}
+      {tileOf !== "button" && pills("On phones", "phone-links", [{ id: "tabs", label: "A row" }, { id: "menu", label: "A list" }, ...(tileOf === "name" ? [] : [{ id: "icon", label: "Menu button" }])], mobileNavStyle(look),
+        next => p.change(d => writeDesignValue(d, "mobileNavStyle", next, "all"), { label: next === "tabs" ? "Phone menu as a row of links" : next === "menu" ? "Phone menu as a list that opens" : "Phone menu behind a button" }))}
+      {(tileOf === "button" || (tileOf !== "name" && mobileNavStyle(look) === "icon")) && pills("The button opens", "phone-panel", [{ id: "box", label: "A small box" }, { id: "full", label: "The whole screen" }], look.phoneMenuFullScreen === true ? "full" : "box",
+        next => p.change(d => writeDesignValue(d, "phoneMenuFullScreen", next === "full", "all"), { label: next === "full" ? "Phone menu fills the screen" : "Phone menu in a small box" }))}
       {pills("Letters", "letters", [{ id: "none", label: "As typed" }, { id: "uppercase", label: "CAPITALS" }], upper ? "uppercase" : "none",
         next => p.change(d => writeDesignValue(d, "navLinkTransform", next, "all"), { label: next === "none" ? "Menu letters as typed" : "Menu letters in capitals" }))}
     </>;
   };
 
+  const opens = (link: MenuRow, next: MenuOpens) => p.change(d => setOpensAs(d, p.pages, link.key, next), { label: next === "photos" ? "Menu opens with photos" : next === "columns" ? "Wide menu in columns" : "Menu as a list" });
   const linkPanel = (link: MenuRow) => {
     const own = link.key.startsWith("menu:") ? findOwn(p.design?.menus?.header, link.key) : undefined;
     const edit = (patch: Partial<MenuItem>, label: string, coalesce?: string) => p.change(d => editOwnLink(d, p.pages, link.key, patch), { label, coalesce });
@@ -223,8 +240,15 @@ export function StudioHeaderPart(p: HeaderPartProps) {
           p.change(d => addOwnLink(d, p.pages, link.key, item), { label: "Add a link under another" });
           p.onView(`link:menu:${item.id}`);
         }}><Plus size={16} aria-hidden="true" /> Add a link under it</button>
-        {link.children.length > 0 && <MegaMenu item={own} edit={edit} pills={pills} />}
+        {link.children.length > 0 && <MegaMenu item={own} edit={edit} pills={pills} opens={opensAs(p.design, link.key)} onOpens={next => opens(link, next)} />}
       </>}
+      {!own && link.children.length > 0 && <div data-studio-panel="menus:opens">
+        {pills<MenuOpens>("They open as", "mega", [{ id: "list", label: "A list" }, { id: "photos", label: "Photos" }], opensAs(p.design, link.key), next => opens(link, next))}
+        {opensAs(p.design, link.key) === "photos" && <p className="studio-hint">Each category shows its own picture, or its first product’s. Phones show a list.</p>}
+      </div>}
+      {photoParent(p.design, rows, link.key) && <div data-studio-link-picture><SectionFieldEditor field={{ key: "image", label: "Its picture in the menu", kind: "image" } as any} value={linkPicture(p.design, link.key)} settings={{}}
+        onChange={value => p.change(d => setLinkPicture(d, p.pages, link.key, String(value || "")), { label: "Change a menu picture", coalesce: `menu-picture-${link.key}` })} uploadFile={uploadStudioImage} />
+        <p className="studio-hint">Leave it empty to use the photo of what it leads to.</p></div>}
       {link.key.startsWith("cat:") && <button type="button" className="studio-piece-link" onClick={p.onOpenCategories}><span>Change your categories</span><ChevronRight size={16} aria-hidden="true" /></button>}
       <button type="button" className="studio-text-button studio-link-remove" onClick={() => remove(link)}>Take it out of the menu</button>
     </>;
@@ -236,6 +260,8 @@ export function StudioHeaderPart(p: HeaderPartProps) {
     const list = Array.isArray(look.announcements) ? look.announcements : [];
     return <>
       {hidden && <div className="studio-note-row"><span>Hidden on your website.</span><button type="button" className="studio-text-button" onClick={() => p.change(d => togglePiece(d, key, true), { label: `Show ${PIECE_NAMES[key]}` })}>Show it</button></div>}
+      {pieceSpot(p.design, key) && !hidden && pills<HeaderSpot>("Where it sits", "spot", HEADER_SPOTS.map(id => ({ id, label: SPOT_NAMES[id] })), pieceSpot(p.design, key),
+        next => p.change(d => placePiece(d, key as PlacedPiece, next), { label: `Move ${PIECE_NAMES[key]}: ${SPOT_NAMES[next].toLowerCase()}` }))}
       {INTRO[key] && <p className="studio-hint studio-piece-intro">{INTRO[key]}</p>}
       {key === "links" && links()}
       {key === "search" && <>
@@ -269,19 +295,19 @@ export function StudioHeaderPart(p: HeaderPartProps) {
     inside={Boolean(up)} lead={view === "main" ? main() : piece ? pieceLead(piece) : row ? linkPanel(row) : null} moreGroups={moreGroups} />;
 }
 
-/** The links under one of the owner's links: a plain drop-down, or a wide menu in columns with an optional picture. */
-function MegaMenu({ item, edit, pills }: {
+/** The links under one of the owner's links: a plain drop-down, a wide menu in columns with an optional picture, or photo cards. */
+function MegaMenu({ item, edit, pills, opens, onOpens }: {
+  opens: MenuOpens; onOpens: (next: MenuOpens) => void;
   item: MenuItem; edit: (patch: Partial<MenuItem>, label: string, coalesce?: string) => void;
   pills: (label: string, group: string, options: { id: string; label: string }[], value: string, onPick: (id: string) => void) => ReactNode;
 }) {
   return <div data-studio-panel="menus:mega">
-    {pills("They open as", "mega", [{ id: "list", label: "A list" }, { id: "columns", label: "Wide columns" }], item.mega === true ? "columns" : "list", next => edit({ mega: next === "columns" }, next === "columns" ? "Wide menu in columns" : "Menu as a list"))}
-    {item.mega === true && <div className="studio-piece-fields">
+    {pills("They open as", "mega", [{ id: "list", label: "A list" }, { id: "columns", label: "Columns" }, { id: "photos", label: "Photos" }], opens, next => onOpens(next as MenuOpens))}
+    {opens === "photos" && <p className="studio-hint">Open a link above to give it its own picture. Without one it shows the photo of what it leads to. Phones show a list.</p>}
+    {opens === "columns" && <div className="studio-piece-fields">
       <p className="studio-hint">Each link heads a column, with its own links under it. Add a picture to show a card beside the columns.</p>
-      <label className="studio-scheme-field">Picture (link to an image)
-        <input value={item.featuredImage || ""} onChange={e => edit({ featuredImage: e.target.value }, "Change the menu picture", "menu-mega-picture")} placeholder="https://…" />
-      </label>
-      <MediaLibraryButton fieldKey="featuredImage" label="Menu picture" onChange={url => edit({ featuredImage: url }, "Change the menu picture")} />
+      <SectionFieldEditor field={{ key: "featuredImage", label: "Picture", kind: "image" } as any} value={item.featuredImage || ""} settings={{}}
+        onChange={value => edit({ featuredImage: String(value || "") }, "Change the menu picture", "menu-mega-picture")} uploadFile={uploadStudioImage} />
       <label className="studio-scheme-field">Words on the picture
         <input value={item.featuredTitle || ""} onChange={e => edit({ featuredTitle: e.target.value }, "Change the picture’s words", "menu-mega-title")} />
       </label>

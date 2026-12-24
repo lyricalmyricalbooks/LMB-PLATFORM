@@ -39,6 +39,8 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
   }, []);
+  // The designer opens it in its phone picture, so the owner sees the menu while shaping it.
+  useStudioOverlay("menu", open => { if (ref.current) ref.current.open = open; });
   const d = { ...design, ...design?.storefront };
   const close = () => { if (ref.current) ref.current.open = false; };
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -115,7 +117,8 @@ function PhonePanelMenu({ design, links }: { design: any; links: (close: () => v
     if (!open) return;
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    panel.current?.querySelector<HTMLElement>("button, a")?.focus();
+    // Opened by the designer, the keyboard stays where the owner is typing.
+    if ((window as any).__studioOpenOverlay !== "menu") panel.current?.querySelector<HTMLElement>("button, a")?.focus();
     return () => { document.body.style.overflow = before; };
   }, [open]);
   const big = { className: "block min-h-12 px-6 py-2.5 text-[1.75rem] leading-tight hover:opacity-70", style: { fontFamily: "var(--heading-font, inherit)" } };
