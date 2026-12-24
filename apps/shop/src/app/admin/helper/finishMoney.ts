@@ -289,7 +289,7 @@ const addDrive = books("Saving…", (args, { tc, id }) => {
   const f: DriveForm = { date: args.day || today(), from: args.from, to: args.to, purpose: args.why, distance: String(args.distance), roundTrip: args.both, trip: tripCalled(tc, args.trip), stockist: "" }, wrong = driveProblem(f), rowId = `drive-helper-${id}`, unit = args.unit || mileageOf(tc).unit;
   if (wrong) stop(wrong);
   const priced = pricedDrives(saveDrive(tc, null, f, unit, rowId, today())).find((d) => d.id === rowId)!;
-  return { yes: "Write it down", rows: [["To", f.to], ...(f.from ? [["From", f.from] as Row] : []), ["Day", dayText(f.date)], ["Distance", `${distanceText(priced.total, priced.unit)}${f.roundTrip ? ", there and back" : ""}`], ["Worth in your books", priced.rate ? fmt(priced.deduction, baseCurrencyOf(tc)) : "Set a rate under Drives first"]], touch: [["drives", rowId]], said: "Written down.", change: (now) => (entry(now, ["drives", rowId]) ? now : saveDrive(now, null, f, unit, rowId, today())) };
+  return { yes: "Write it down", rows: [["To", f.to], ...(f.from ? [["From", f.from] as Row] : []), ["Day", dayText(f.date)], ["Distance", `${distanceText(priced.total, priced.unit)}${f.roundTrip ? ", there and back" : ""}`], ["Worth in your books", priced.rate ? fmt(priced.deduction, baseCurrencyOf(tc)) : "Set up your car under Drives first"]], touch: [["drives", rowId]], said: "Written down.", change: (now) => (entry(now, ["drives", rowId]) ? now : saveDrive(now, null, f, unit, rowId, today())) };
 });
 const deleteDrive = books("Deleting…", ({ to, day }, { tc }) => {
   const found = matches(pricedDrives(tc), to, (d) => d.to).filter((d) => !day || d.date === day);

@@ -510,7 +510,7 @@ export const ARTICLES = Object.freeze([
     topic: "Selling",
     question: "When do I charge sales tax in another US state?",
     answer: [
-      "Once your sales or orders shipped to a state pass that state's line. For most states that's $100,000 in a year, and some also count 200 orders. The Tax centre shows the states you're nearing, Needs you lists any you've passed, and the Monday 8am email tells you once.",
+      "Once your sales or orders shipped to a state pass that state's line. For most states that's $100,000 in a year, and some also count 200 orders. The Tax centre shows the states you're nearing, Do these next lists any you've passed, and the Monday 8am email tells you once.",
       "Get the state's sales tax permit, then add it in Settings › Sales tax. Checkout charges the full rate for each buyer's address, city and county included, in the states that publish their rates, and the state's own rate everywhere else.",
       "A shop that buys your books to resell can give you a resale certificate. Add its number on the stockist's page and invoices to them carry no tax until it expires.",
     ],

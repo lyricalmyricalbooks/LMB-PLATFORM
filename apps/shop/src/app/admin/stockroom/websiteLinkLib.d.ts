@@ -49,7 +49,8 @@ declare module "@stockroom/fx-sources.js" {
 declare module "@stockroom/sale-fx.js" {
   export const FX_HISTORY_KEY: string;
   export function datedRateKey(from: string, to: string, date: string): string;
-  export function saleCadAmounts(row: Record<string, any>, currency: string, cache?: Record<string, number>, base?: string): { merchandiseCad: number; missing: boolean };
+  export function saleCadAmounts(row: Record<string, any>, currency: string, cache?: Record<string, number>, base?: string): { merchandiseCad: number; shippingCad: number; missing: boolean };
+  export function datedCadRate(currency: string, date: string, cache?: Record<string, number>, base?: string): { rate: number; estimated: boolean; missing: boolean };
   export function datesNeedingRates(
     books: Record<string, Record<string, any>>, states: Record<string, Record<string, any>>, cache: Record<string, number>,
     opts: { base?: string; currencyOf: (book: Record<string, any>) => string; skip?: (bookId: string, book: Record<string, any>) => boolean },

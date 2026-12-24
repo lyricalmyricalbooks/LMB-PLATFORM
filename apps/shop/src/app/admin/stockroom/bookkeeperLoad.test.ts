@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bookkeeperTaxCopy } from "@stockroom/bookkeeper-copy.js";
 import { loadForBookkeeper, taxCenterFromCopy, type StockroomReads } from "./stockroomData";
+import { mileageYear } from "./mileage";
 
 const TAX_CENTER = {
   settings: { baseCurrency: "CAD", geminiKey: "secret-gemini", rates: { USD_CAD: 1.37 } },
@@ -43,6 +44,13 @@ describe("the accountant's books", () => {
   it("an owner who never saved the Tax centre leaves it empty, not broken", () => {
     expect(taxCenterFromCopy(null)).toBeNull();
     expect(taxCenterFromCopy({})).toEqual({ settings: { baseCurrency: "CAD", rates: {} }, businessExpenses: [], bookkeeperQuestions: [] });
+  });
+
+  it("works out the drives as the owner's page does", () => {
+    const tc = { ...TAX_CENTER, carYears: { "2026": { total: 1000, unit: "km", costs: 500 } }, drives: [{ id: "d1", date: "2026-03-01", from: "Home", to: "Fair", purpose: "Fair", distance: 100, unit: "km", roundTrip: false }] };
+    const read = taxCenterFromCopy(bookkeeperTaxCopy(tc));
+    expect(mileageYear(read, "2026", "CAD").deduction).toBe(50);
+    expect(mileageYear(read, "2026", "CAD").deduction).toBe(mileageYear(tc, "2026", "CAD").deduction);
   });
 
   it("the desk draws the money pages without their save handlers, so it offers no change", () => {

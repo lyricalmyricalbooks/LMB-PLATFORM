@@ -1,8 +1,6 @@
 // Tax centre › Card fees: what the card provider kept from the year's paid website orders (each order's `fee`, saved by
-// the server from the provider's own figures, functions/orderMoney.js), per currency, and one tap to log it as a
-// "Sales Processing Fees" expense. The expense id is fixed per year and currency, so logging twice adds nothing.
+// the server from the provider's own figures, functions/orderMoney.js). The books count it by themselves: `cardFeeRows`.
 import { orderDay } from "../../lib/shopDay";
-import { addBusinessExpense } from "./taxExpense";
 import { SHOP_CURRENCY } from "../moneySign";
 
 type Row = Record<string, any>;
@@ -11,17 +9,20 @@ export type CardFeeYear = { lines: FeeLine[]; missing: number };
 
 const PAID = new Set(["paid", "refunded", "partially_refunded", "refund_pending"]);
 
+/** A real, paid website order: the ones whose card fee counts. */
+const counts = (o: Row) => !!o && !o.isTest && !o.sandboxPayment && !o.practiceOrder && o.source !== "import" && PAID.has(String(o.paymentStatus || ""));
+const currencyOf = (o: Row) => String(o.expectedCurrency || o.currency || SHOP_CURRENCY).toUpperCase();
+
 /** The year's card fees from paid, real website orders. `missing`: paid card orders whose fee isn't known yet. Pure. */
 export function cardFeesForYear(orders: Row[], year: string): CardFeeYear {
   const by = new Map<string, FeeLine>();
   let missing = 0;
   for (const o of orders || []) {
-    if (!o || o.isTest || o.sandboxPayment || o.practiceOrder || o.source === "import") continue;
-    if (!PAID.has(String(o.paymentStatus || ""))) continue;
+    if (!counts(o)) continue;
     if (!orderDay(o.paidAt || o.createdAt).startsWith(`${year}-`)) continue;
-    const fee = Number(o.fee);
+    const fee = o.fee == null ? NaN : Number(o.fee);
     if (!Number.isFinite(fee)) { if (o.stripePaymentIntentId || o.stripeCheckoutSessionId) missing += 1; continue; }
-    const currency = String(o.expectedCurrency || o.currency || SHOP_CURRENCY).toUpperCase();
+    const currency = currencyOf(o);
     const line = by.get(currency) || { currency, feeMinor: 0, platformMinor: 0, orders: 0 };
     line.feeMinor += Math.round(fee);
     line.platformMinor += Math.round(Number(o.platformFee) || 0);
@@ -31,35 +32,46 @@ export function cardFeesForYear(orders: Row[], year: string): CardFeeYear {
   return { lines: [...by.values()].sort((a, b) => a.currency.localeCompare(b.currency)), missing };
 }
 
-/** The fixed expense id for one year's fees in one currency (a number, as the ledger's ids are). */
+/** The id the old "Log as expense" button gave one year's fees in one currency (`withCardFees` sets those aside). */
 export const cardFeeExpenseId = (year: string, currency: string) =>
   Number(`9${year}${[...currency].map((c) => String(c.charCodeAt(0) - 55).padStart(2, "0")).join("")}`);
 
-const loggedRow = (taxCenter: Row | null, year: string, currency: string): Row | null =>
-  (Array.isArray(taxCenter?.businessExpenses) ? taxCenter!.businessExpenses : []).find((e: Row) => e?.id === cardFeeExpenseId(year, currency)) || null;
-
-export const cardFeesLogged = (taxCenter: Row | null, year: string, currency: string) => !!loggedRow(taxCenter, year, currency);
-
-/** The amount already logged for the year's fees in this currency, in cents; null when nothing is logged. */
-export function cardFeesLoggedMinor(taxCenter: Row | null, year: string, currency: string): number | null {
-  const row = loggedRow(taxCenter, year, currency);
-  return row ? Math.round((Number(row.origAmount ?? row.amount) || 0) * 100) : null;
+/**
+ * The card fees as cost lines of the books, one per month and currency, so profit always has them and nobody has to log
+ * them (round two, 24 December 2026). They are worked out from the orders each time and never saved: moneyRecords.ts puts
+ * them on the records and `withCardFees` lays them over the Tax centre's own costs. Dated the month's last order.
+ */
+export function cardFeeRows(orders: Row[]): Row[] {
+  const by = new Map<string, { month: string; currency: string; day: string; minor: number; orders: number }>();
+  for (const o of orders || []) {
+    if (!counts(o) || o.fee == null || !Number.isFinite(Number(o.fee)) || !Number(o.fee)) continue;
+    const day = orderDay(o.paidAt || o.createdAt);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    const currency = currencyOf(o), key = `${day.slice(0, 7)}-${currency}`;
+    const line = by.get(key) || { month: day.slice(0, 7), currency, day, minor: 0, orders: 0 };
+    line.minor += Math.round(Number(o.fee)); line.orders += 1;
+    if (day > line.day) line.day = day;
+    by.set(key, line);
+  }
+  return [...by.values()].filter((l) => l.minor !== 0).sort((a, b) => a.day.localeCompare(b.day)).map((l) => ({
+    id: `card-fees-${l.month}-${l.currency}`, desc: `Card fees, ${l.orders} website order${l.orders === 1 ? "" : "s"}`, cat: "Sales Processing Fees", date: l.day,
+    amount: l.minor / 100, origAmount: l.minor / 100, currency: l.currency, origCurrency: l.currency, ref: "", receiptExempt: true, auto: "cardFees",
+  }));
 }
 
-/** The save step: one expense for the year's fees in one currency, dated the year's last day (or today if sooner). */
-export function logCardFeesChange(line: FeeLine, year: string, today: string) {
-  const end = `${year}-12-31`;
-  const desc = `Card processing fees, ${year} (${line.orders} website order${line.orders === 1 ? "" : "s"})`;
-  const amount = line.feeMinor / 100;
-  return (current: Row | null) => {
-    // Logged earlier in the year: fees from later orders bring that one expense up to date (never a second one).
-    const row = loggedRow(current, year, line.currency);
-    if (row && !row.voided) {
-      row.desc = desc; row.amount = amount; row.origAmount = amount;
-      row.baseAmount = row.fxRate ? Math.round(amount * row.fxRate * 100) / 100 : null;
-      row.date = today < end ? today : end;
-      return current as Row;
-    }
-    return addBusinessExpense(current, { desc, cat: "Sales Processing Fees", date: today < end ? today : end, amount: amount.toFixed(2), currency: line.currency, trip: "", ref: `card-fees-${year}` }, amount, cardFeeExpenseId(year, line.currency));
-  };
+/** A cost line the books worked out by themselves: it can't be edited, and it never needs a receipt. */
+export const isAutoLine = (line: { itemId?: unknown; id?: unknown }) => /^card-fees-\d{4}-\d{2}-/.test(String(line.itemId ?? line.id ?? ""));
+
+/**
+ * The Tax centre as the books read it: the owner's costs plus the card fees above. A yearly "Card processing fees" cost
+ * logged with the old button steps aside in a year these lines cover, so no fee counts twice. A copy; the record that is
+ * saved never changes. `value` turns an amount into the books' currency at its day's rate (null when there is none yet).
+ */
+export function withCardFees(taxCenter: Row, rows: Row[] | undefined, value: (amount: number, currency: string, date: string) => number | null): Row {
+  if (!rows?.length) return taxCenter;
+  const covered = new Set(rows.map((r) => `${String(r.date).slice(0, 4)}-${r.currency}`));
+  const old = new Set([...covered].map((k) => cardFeeExpenseId(k.slice(0, 4), k.slice(5))));
+  const own = (Array.isArray(taxCenter.businessExpenses) ? taxCenter.businessExpenses : []).filter((e: Row) => !old.has(e?.id));
+  const lines = rows.map((r) => { const base = value(r.amount, r.currency, r.date); return base === null ? { ...r, baseAmount: null, fxMissing: true } : { ...r, baseAmount: base }; });
+  return { ...taxCenter, businessExpenses: [...own, ...lines] };
 }

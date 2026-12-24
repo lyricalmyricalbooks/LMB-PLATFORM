@@ -1,9 +1,9 @@
-// Tax & Bookkeeping › Overview › Needs you (plan v3, 5 December 2026). One list on top of the Overview: bills, bank
-// lines to match, receipts missing, costs noted or maybe missing, and category checks. Each row has one button; the ⋯
-// holds the rest (set aside, remind me later, Ask my bookkeeper). Tags filter by kind, and See all opens every row in a
-// side panel. The rows come from needsYou.ts; nothing here invents a figure.
-import { Camera, Landmark, Percent, ReceiptText, Tag, type LucideIcon } from "lucide-react";
-import { RowPic } from "../riso/board";
+// Tax & Bookkeeping › Overview › Do these next (round two, 24 December 2026; was Needs you). Everything that waits, folded
+// into up to four jobs (overviewFigures.ts nextJobs); See all opens every bill, bank line, receipt, cost and check in a side
+// panel, each with its one button, the ⋯ with the rest (set aside, remind me later, Ask my bookkeeper) and tags by kind. The rows come from needsYou.ts; nothing here invents a figure.
+import { Camera, Landmark, Percent, ReceiptText, Tag, Users, type LucideIcon } from "lucide-react";
+import { BoardTile, RowPic } from "../riso/board";
+import { nextJobs, type Job } from "./overviewFigures";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@stockroom/money.js";
 
@@ -19,22 +19,24 @@ import { setNoReceiptNeeded } from "./taxLedger";
 import { withGapNote } from "./taxGaps";
 import { changeCategory } from "./taxLedger";
 import type { SaveNote } from "./saveTaxCenter";
+import { useShopWords } from "../shopWords";
 import "./money.css";
 
 type Row = Record<string, any>;
 type Input = Omit<Parameters<typeof needsYouItems>[0], "bank">;
-const SHOWN = 5;
+const SHOWN = 4;
 const KIND_PIC: Record<NeedKind, LucideIcon> = { bank: Landmark, receipt: Camera, cost: Tag, bill: ReceiptText, tax: Percent };
 const KIND_WORD: Record<NeedKind, string> = { bank: "Bank line", receipt: "Receipt", cost: "Cost", bill: "Bill", tax: "Tax" };
 
-export function NeedsYou({ input, taxCenter, today, onSaved, onOpen, onLogCost, onConfirmNoted, bankApi = bankFeedApi, inboxApi = receiptInboxApi, onEmailed, upload = defaultUpload, show }: {
-  input: Input; taxCenter: Row | null; today: string;
+export function NeedsYou({ input, taxCenter, today, onSaved, onOpen, onLogCost, onConfirmNoted, bankApi = bankFeedApi, inboxApi = receiptInboxApi, onEmailed, upload = defaultUpload, show, owing }: {
+  input: Input; /** Makers owed their shares. */ owing?: Parameters<typeof nextJobs>[1]; taxCenter: Row | null; today: string;
   /** Missing on the bookkeeper's read-only view: rows then only show and open. */ onSaved?: (tc: Row) => void;
   onOpen?: (page: string) => void; onLogCost?: () => void; onConfirmNoted?: (item: Row) => void;
   bankApi?: Pick<BankFeedApi, "status">; upload?: Upload;
   inboxApi?: Pick<ReceiptInboxApi, "status">; /** Opens Log expense filled from an emailed receipt. */ onEmailed?: (r: WaitingReceipt) => void;
   /** A figure on the Overview asks to see one kind ("4 without a receipt" opens Receipts); the number changes on each ask. */ show?: { kind: NeedKind; n: number };
 }) {
+  const w = useShopWords();
   const [bank, setBank] = useState<BankLine[]>([]);
   useEffect(() => {
     let alive = true;
@@ -49,24 +51,32 @@ export function NeedsYou({ input, taxCenter, today, onSaved, onOpen, onLogCost, 
   }, [inboxApi]);
   const items = useMemo(() => needsYouItems({ ...input, bank, emailed }), [input, bank, emailed]);
   const tags = needTags(items);
+  const [all, setAll] = useState(false);
   const [tag, setTag] = useState<NeedKind | "all">("all");
-  const card = useRef<HTMLElement>(null);
-  useEffect(() => { if (show) { setTag(show.kind); card.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); } }, [show?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (show) { setTag(show.kind); setAll(true); } }, [show?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ruleFor, setRuleFor] = useState<Need | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busyAll, setBusyAll] = useState(false);
   const shown = tag === "all" ? items : items.filter((i) => i.kind === tag);
-  const [all, setAll] = useState(false);
   const [note, setNote] = useState<SaveNote | null>(null);
   const asked = askedIds(taxCenter);
 
-  if (!items.length) {
-    return (
-      <section className="rp-card rp-needs" data-done="">
-        <EmptyState inline title="Nothing needs you" description="Bank lines, receipts and costs to check show up here." />
-      </section>
-    );
+  const jobs = nextJobs(items, owing);
+  if (!jobs.length) {
+    return <BoardTile title="Do these next" className="rp-ov-next" phone>
+      <div className="rp-ov-caught"><EmptyState inline title="You're all caught up" description="Bills, bank lines, receipts and costs to check show up here." /></div>
+    </BoardTile>;
   }
+  const open = (kind: NeedKind | "all") => { setTag(kind); setAll(true); };
+  // A job goes straight to its place when it has one; the rest open the list at their kind.
+  const start = (j: Job) => {
+    if (j.need?.ref.emailed && onEmailed) return onEmailed(j.need.ref as WaitingReceipt);
+    if (j.need?.ref.noted && onConfirmNoted) return onConfirmNoted(j.need.ref);
+    if (j.need?.ref.gap && onLogCost) return onLogCost();
+    const page = j.id === "salestax" ? "taxcenter" : j.id === "bill" ? "expenses" : j.id === "bank" ? "reconcile" : j.id === "makers" ? "artists" : "";
+    if (page && onOpen) return onOpen(page);
+    open(j.kind);
+  };
   const tagRow = tags.length > 1 && (
     <div className="rp-needs-tags" role="group" aria-label="Show">
       {[{ id: "all" as const, label: "All", count: items.length }, ...tags].map((t) => (
@@ -98,22 +108,26 @@ export function NeedsYou({ input, taxCenter, today, onSaved, onOpen, onLogCost, 
     <PrimaryButton disabled={busyAll} onClick={() => void together((tc, n) => withBookkeeperQuestion(tc, n, today), chosen, "Your bookkeeper will see these questions.")}>Ask my bookkeeper about {chosen.length}</PrimaryButton>
   </> : undefined;
   return (
-    <section ref={card} className="rp-card rp-needs" aria-labelledby="needs-you-title">
-      <div className="rp-needs-head">
-        <h2 id="needs-you-title">Needs you <span>· {items.length}</span></h2>
-        {tagRow}
-      </div>
-      {list(shown.slice(0, SHOWN))}
-      {shown.length > SHOWN && (
-        <div className="rp-needs-more"><button type="button" onClick={() => setAll(true)}>See all {shown.length}</button></div>
-      )}
-      {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
-      <Drawer open={all} onClose={() => { setAll(false); setPicked(new Set()); }} title={`Needs you · ${shown.length}`}
+    <BoardTile title="Do these next" tone="apricot" className="rp-ov-next" phone>
+      <ul className="rp-ov-jobs">
+        {jobs.slice(0, SHOWN).map((j) => (
+          <li key={j.id}>
+            <RowPic icon={j.id === "makers" ? Users : KIND_PIC[j.kind]} />
+            <div><strong>{w(j.title)}</strong>{j.detail && <small>{j.detail}</small>}</div>
+            <PrimaryButton size="sm" aria-label={`${j.button}: ${j.title}`} onClick={() => start(j)}>{j.button}</PrimaryButton>
+          </li>
+        ))}
+      </ul>
+      {items.length > 0 && <div className="rp-btile-foot"><SecondaryButton size="sm" onClick={() => open("all")}>See all {items.length}</SecondaryButton></div>}
+      {note && !all && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
+      <Drawer open={all} onClose={() => { setAll(false); setPicked(new Set()); }} title={`Everything to do · ${shown.length}`}
         description={onSaved ? "Tick several to ask your bookkeeper or set them aside at once." : undefined} footer={drawerFoot}>
+        {tagRow}
+        {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
         {list(shown, true)}
       </Drawer>
       {ruleFor && onSaved && <RuleDialog need={ruleFor} onClose={() => setRuleFor(null)} onSaved={(tc, text) => { onSaved(tc); setNote({ tone: "ok", text }); setRuleFor(null); }} />}
-    </section>
+    </BoardTile>
   );
 }
 
@@ -188,6 +202,8 @@ function RuleDialog({ need, onClose, onSaved }: { need: Need; onClose: () => voi
     </Dialog>
   );
 }
+
+export const hasQuestions = (taxCenter: Row | null) => Array.isArray(taxCenter?.bookkeeperQuestions) && taxCenter!.bookkeeperQuestions.some((q: Row) => !q.answered);
 
 /** The accountant's Overview: the owner's open questions (Ask my bookkeeper) in place of Needs you. Read only. */
 export function BookkeeperQuestions({ taxCenter }: { taxCenter: Row | null }) {
