@@ -157,7 +157,7 @@ export function MileageCard({ taxCenter, year, money, baseCurrency, stockists = 
       )}
 
       {car && (
-        <Dialog open onClose={() => setCar(null)} title={`Your car in ${year}`} mark={dialogMark("expense")}
+        <Dialog open onClose={() => setCar(null)} title={`Your car in ${year}`} mark={dialogMark("your car")}
           footer={<><SecondaryButton onClick={() => setCar(null)}>Cancel</SecondaryButton><PrimaryButton disabled={!!carIssue || busy} onClick={submitCar}>Save</PrimaryButton></>}>
           <div className="rp-money-form">
             <FormChoice label="How it counts" value={car.method} onChange={(method) => setCar((c) => (c ? { ...c, method } : c))}
