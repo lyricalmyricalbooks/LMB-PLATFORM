@@ -12,6 +12,7 @@ website, the control room and the shop admin, along with the code behind them.
 and the live settings would stop loading. A setting removed later goes on the same list.
 
 **Terms.** The terms of service still have their founding clause. Changing the terms emails every shop on the older words
-(`terms/notice.js`), so that is Julian's own yes, separate from this change.
+(`terms/notice.js`), so the clause goes out with the next terms change, and before any real shop can sign up
+(`docs/launch-readiness.md`, step 3). The coordinator picked this; Julian can change it.
 
 Older plans and decisions that mention the offer stay as they are: they are the record of that time.
