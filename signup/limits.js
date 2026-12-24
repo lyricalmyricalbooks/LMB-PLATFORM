@@ -140,6 +140,9 @@ export function createLimits({ throttle, admins = [], limits = DEFAULT_LIMITS, c
       if (kind) await take(kind, `${route} ${networkOf(request, { proxyHops })}`);
     },
 
+    /** The network a call came from, as this server's proxies report it (kept with an agreement to the terms). */
+    networkOf: (request) => networkOf(request, { proxyHops }),
+
     /** Per-network limit for a named bucket and prefix (for service doors outside `door`). */
     async network(kind, scope, request) {
       await take(kind, `${scope} ${networkOf(request, { proxyHops })}`);

@@ -44,6 +44,17 @@ export function termsStanding({ signup = null, shop = null } = {}) {
   };
 }
 
+/** The agreement on a sign-up row as it is kept once newer words replace it: the version, when, who and from where. */
+export function earlierAgreement(signup) {
+  const { termsVersion = null, termsAcceptedAt = null, termsAcceptedBy, termsAcceptedFrom } = signup;
+  return { termsVersion, termsAcceptedAt, ...(termsAcceptedBy ? { termsAcceptedBy } : {}), ...(termsAcceptedFrom ? { termsAcceptedFrom } : {}) };
+}
+
+/** The row without who agreed and from where, which belong to the agreement being replaced. */
+export function withoutProof({ termsAcceptedBy: _by, termsAcceptedFrom: _from, ...signup }) {
+  return signup;
+}
+
 export function termsCalls({ signups, registry, auditLog = null, now = () => new Date() }) {
   async function standingOf(shopId) {
     const [signup, shop] = await Promise.all([signups.get(shopId).catch(() => null), registry.getShop(shopId)]);
@@ -69,8 +80,8 @@ export function termsCalls({ signups, registry, auditLog = null, now = () => new
           termsAgreements: agreements,
         });
         if (signup && signup.termsVersion !== TERMS_VERSION) {
-          const earlier = signup.termsAcceptedAt ? [{ termsVersion: signup.termsVersion ?? null, termsAcceptedAt: signup.termsAcceptedAt }] : [];
-          await signups.set(shopId, { ...signup, termsVersion: TERMS_VERSION, termsAcceptedAt: at, termsAgreedBy: "admin", termsEarlier: [...(signup.termsEarlier ?? []), ...earlier] });
+          const earlier = signup.termsAcceptedAt ? [earlierAgreement(signup)] : [];
+          await signups.set(shopId, { ...withoutProof(signup), termsVersion: TERMS_VERSION, termsAcceptedAt: at, termsAgreedBy: "admin", termsEarlier: [...(signup.termsEarlier ?? []), ...earlier] });
         }
         if (auditLog && (await auditLog.ready(shopId).catch(() => false))) {
           const id = `${at}-terms-agreed`;
@@ -91,11 +102,11 @@ export function agreementProof({ signup = null, shop = null } = {}) {
   const fromAdmin = Array.isArray(shop?.termsAgreements) ? shop.termsAgreements : [];
   for (const record of fromAdmin) entries.push({ version: record.version ?? null, at: record.at ?? null, by: record.by ?? null, from: record.from ?? null, how: record.how ?? "admin" });
   if (signup?.termsAcceptedAt && signup.termsAgreedBy !== "admin") {
-    entries.push({ version: signup.termsVersion ?? null, at: signup.termsAcceptedAt, by: signup.termsAgreedBy === "notice" ? null : signup.ownerEmail ?? null, from: null, how: signup.termsAgreedBy === "notice" ? "notice" : "signup" });
+    entries.push({ version: signup.termsVersion ?? null, at: signup.termsAcceptedAt, by: signup.termsAgreedBy === "notice" ? null : signup.termsAcceptedBy ?? signup.ownerEmail ?? null, from: signup.termsAcceptedFrom ?? null, how: signup.termsAgreedBy === "notice" ? "notice" : "signup" });
   }
   for (const earlier of Array.isArray(signup?.termsEarlier) ? signup.termsEarlier : []) {
     if (!earlier?.termsAcceptedAt || entries.some((e) => e.version === earlier.termsVersion && e.at === earlier.termsAcceptedAt)) continue;
-    entries.push({ version: earlier.termsVersion ?? null, at: earlier.termsAcceptedAt, by: signup?.ownerEmail ?? null, from: null, how: "signup" });
+    entries.push({ version: earlier.termsVersion ?? null, at: earlier.termsAcceptedAt, by: earlier.termsAcceptedBy ?? signup?.ownerEmail ?? null, from: earlier.termsAcceptedFrom ?? null, how: "signup" });
   }
   entries.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
   return { ...termsStanding({ signup, shop }), promise: shop?.openingPromise ?? null, entries };

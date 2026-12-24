@@ -3,7 +3,7 @@ import {
   SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, UserPlus, Calculator, Wallet, FileText, Store, Megaphone, PiggyBank, ShieldCheck, Plug, Blocks,
   CircleUserRound, MessageCircleQuestion, Share2, Send, ChartLine, SearchCheck, CalendarDays, CalendarClock, HandCoins, Ticket,
   GraduationCap, HeartHandshake, BadgeCheck, KeyRound,
-  Shapes, Layers,
+  Shapes, Layers, ListFilter,
   Database,
   DoorClosed,
   ArrowDownToLine, QrCode, Repeat,
@@ -25,6 +25,8 @@ export const NAV: NavEntry[] = [
   { id: "catalog", label: "Books", icon: BookOpen },
   // Collections (products round two, step 9): extra groups beside the categories, each with its own page.
   { id: "collections", label: "Collections", icon: Layers },
+  // What shoppers can narrow the shop by (24 December 2026): it fills itself from the products.
+  { id: "filters", label: "Filters", icon: ListFilter },
   { id: "launches", label: "Launches", icon: CalendarClock },
   { id: "discounts", label: "Discounts", icon: BadgePercent },
   { id: "giftCards", label: "Gift cards", icon: Gift },
@@ -114,7 +116,7 @@ export const MENU: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
   // Channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
@@ -135,7 +137,7 @@ export const WEBSITE_SIDE: Menu = [
   // Stockroom › Sales (calmer admin, choice B), so there is one list of every sale.
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "reviews"] },
   { label: "Customers", icon: Users, pages: ["customers"] },
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
@@ -270,7 +272,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Clients", icon: Users, pages: ["customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
@@ -282,7 +284,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "reviews"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Customers", icon: Users, pages: ["customers"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
@@ -298,7 +300,7 @@ export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
@@ -306,7 +308,7 @@ export const BOTH_BY_PRODUCTS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "inventory", "reviews", "channels"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
@@ -415,6 +417,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   campaignLinks: { title: "Campaign links", description: "One link or QR code for each poster, parcel or post, and what each one sold." },
   giftCards: { title: "Gift cards", description: "Bought and issued gift cards, with balances and history." },
   launches: { title: "Launches", description: "People sign up for something new, and your best customers buy first." },
+  filters: { title: "Filters", description: "What shoppers can narrow your shop by." },
   collections: { title: "Collections", description: "Extra groups of products, each with its own page on your website." },
   reviews: { title: "Reviews", description: "Check customer reviews before they show on your website." },
   channels: { title: "Channels", description: "Every place your products can sell, in one list." },

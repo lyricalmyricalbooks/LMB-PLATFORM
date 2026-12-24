@@ -28,7 +28,7 @@ export const BUDGET = { buttons: 1, rows: 3, notes: 1, repeats: 0 };
 // little), so a page fails on rows only when it has two more than allowed. The other three are exact.
 export const SLACK = { buttons: 0, rows: 1, notes: 0, repeats: 0 };
 export const PAGES = [
-  "overview", "orders", "orders/o1", "repeats", "sales", "messages", "catalog", "collections", "launches", "reviews", "customers", "bookings",
+  "overview", "orders", "orders/o1", "repeats", "sales", "messages", "catalog", "collections", "filters", "launches", "reviews", "customers", "bookings",
   "takePayment", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "channels", "channels/google", "socialPosts", "searchCheck", "analytics", "design",
   "events", "classes", "giving", "memberships", "rentals",
   "inventory", "reorder", "stockroom/dashboard", "stockroom/history", "stockroom/customers", "stockroom/consignment",

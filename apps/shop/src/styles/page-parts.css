@@ -159,6 +159,16 @@ a.fm-joined-photo:focus-visible { outline: 3px solid currentColor; outline-offse
   .fm-beside-photo img { position: absolute; inset: 0; }
 }
 
+/* The shop filters' price line: two native sliders on one track (features/site/FilterGroups.tsx). Only the handles take the pointer. */
+.fm-price-slider input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; appearance: none; background: none; pointer-events: none; }
+.fm-price-slider input::-webkit-slider-runnable-track { height: 100%; background: none; }
+.fm-price-slider input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: 10px; border: 2px solid rgb(var(--fg-rgb)); border-radius: 50%; background: var(--bg-color); pointer-events: auto; cursor: grab; }
+.fm-price-slider input::-moz-range-track { background: none; }
+.fm-price-slider input::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border: 2px solid rgb(var(--fg-rgb)); border-radius: 50%; background: var(--bg-color); pointer-events: auto; cursor: grab; }
+.fm-price-slider input:focus-visible { outline: none; }
+.fm-price-slider input:focus-visible::-webkit-slider-thumb { outline: 3px solid currentColor; outline-offset: 2px; }
+.fm-price-slider input:focus-visible::-moz-range-thumb { outline: 3px solid currentColor; outline-offset: 2px; }
+
 /* A table of sizes, prices or times (TableSection). */
 .fm-table-wrap { overflow-x: auto; }
 .fm-table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.45; text-align: left; font-variant-numeric: tabular-nums; }

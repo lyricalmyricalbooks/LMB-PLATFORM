@@ -1,0 +1,29 @@
+/* Products › Filters. Colours are --rp-* tokens only (riso/adminThemes.css). */
+.fl-page { display: flex; flex-direction: column; gap: 20px; }
+.fl-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+.fl-grid[data-one] { grid-template-columns: minmax(0, 1fr); }
+.fl-off { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 24px; border-radius: var(--rp-radius-lg, 20px); background: var(--rp-tile-apricot, var(--rp-surface-2)); color: var(--rp-text); }
+.fl-off p { margin: 4px 0 0; font-size: var(--rp-text-sm); }
+.fl-rows, .fl-shades { list-style: none; margin: 0; padding: 0 0 8px; }
+.fl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 20px; }
+.fl-row + .fl-row, .fl-shade + .fl-shade { border-top: var(--rp-hair) solid var(--rp-divider); }
+.fl-move { display: inline-flex; gap: 4px; }
+.fl-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 999px; background: var(--rp-surface-2); color: var(--rp-text); cursor: pointer; }
+.fl-icon:disabled { opacity: .35; cursor: default; }
+.fl-icon:focus-visible { outline: 2px solid var(--rp-focus); outline-offset: 2px; }
+.fl-words { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fl-name { max-width: 280px; font-weight: 600; }
+.fl-about { color: var(--rp-text-muted); font-size: var(--rp-text-sm); overflow-wrap: anywhere; }
+.fl-row[data-off] .fl-name { color: var(--rp-text-muted); }
+.fl-switch { flex-shrink: 0; }
+.fl-shade { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(130px, 160px); align-items: center; gap: 12px; padding: 10px 20px; }
+.fl-dot { width: 22px; height: 22px; border-radius: 999px; border: var(--rp-hair) solid var(--rp-border); }
+.fl-shade-name { overflow-wrap: anywhere; }
+.fl-more { padding: 8px 20px 16px; }
+@media (max-width: 1100px) { .fl-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .fl-row { gap: 12px; }
+  .fl-move { flex-direction: column; }
+  .fl-icon { width: 44px; height: 44px; }
+  .fl-off { flex-direction: column; align-items: flex-start; }
+}

@@ -92,7 +92,7 @@ describe("Studio pickers in the section editor", () => {
   it("the book picker saves a book slug for the staff notes table", () => {
     let value = "";
     mount(() => h(BlockFieldEditor, { field: field("StaffNotesTableSection", "slug", true), value, onChange: (v: string) => { value = v; } }));
-    act(() => button("Choose book: Book").click());
+    act(() => button("Choose book: The book").click());
     const search = host.querySelector<HTMLInputElement>("[role=combobox]")!;
     act(() => Simulate.change(search, { target: { value: "night" } } as any));
     act(() => Simulate.keyDown(search, { key: "Enter" }));

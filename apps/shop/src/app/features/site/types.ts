@@ -84,6 +84,8 @@ export type SiteSettings = {
   localFulfillment?: LocalFulfillmentConfig;
   /** The owner's collections (Products › Collections, products round two step 9); read through shopCollections(). */
   collections?: unknown;
+  /** Products › Filters: the owner's names, order, switches and colour groups (catalogFilters.ts `shopFilterSettings`). */
+  shopFilters?: unknown;
   /** Settings › Shipping › Returns (shared/returnRequests): off unless the press turns it on. */
   /** Countries where checkout shows live carrier prices (functions/liveRateHint.js); search engines get no price there. */
   liveRateCountries?: string[];

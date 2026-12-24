@@ -151,6 +151,13 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "From the product list", text: "Tick products on the list, then More › Add to collection.", at: ["New collection"] },
     ],
   },
+  filters: {
+    intro: "What shoppers can narrow your shop by, like size, colour or price. It fills itself from your products.",
+    parts: [
+      { title: "Your filters", text: "Turn one off, give it another name, or move it up. Shoppers see them in this order.", at: ["$.fl-rows"] },
+      { title: "Colour groups", text: "Shoppers pick from a few colours, and each shade sits in one. Move any that landed in the wrong one.", at: ["$.fl-shades"] },
+    ],
+  },
   launches: {
     intro: "Something new gathers a list of people before it goes on sale. Everyone on the list hears the moment it's out.",
     parts: [

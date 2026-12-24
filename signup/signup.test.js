@@ -51,6 +51,24 @@ test("signing up starts the free trial with no card and queues a shop the shop m
   assert.deepEqual(stores.accounts.rows.get("uid-ada").shops, { "moth-press-aaaa0": "owner" });
 });
 
+test("the sign-up row keeps the proof of the agreement: the words, when, who and from where, never what the page claims", async () => {
+  const { ask, stores } = make();
+  await ask("POST", "/api/signup", { ...details, termsAcceptedBy: "someone@else.example", network: "1.1.1.1" }, ADA);
+  const row = stores.signups.rows.get("moth-press-aaaa0");
+  assert.equal(row.termsVersion, TERMS_VERSION);
+  assert.ok(Date.parse(row.termsAcceptedAt));
+  assert.equal(row.termsAcceptedBy, "ada@example.com");
+  assert.notEqual(row.termsAcceptedFrom, "1.1.1.1");
+});
+
+test("no tick, or older words, makes no shop and starts no trial", async () => {
+  const { ask, stores, trials } = make();
+  assert.equal((await ask("POST", "/api/signup", { ...details, termsAccepted: false }, ADA)).status, 400);
+  assert.equal((await ask("POST", "/api/signup", { ...details, termsVersion: "2026-12-08" }, ADA)).status, 409);
+  assert.equal(stores.signups.rows.size, 0);
+  assert.equal(trials.length, 0);
+});
+
 test("a press signing up from a French browser gets the platform's emails in French; anything else stays unset", async () => {
   const { ask, trials, stores } = make();
   await ask("POST", "/api/signup", { ...details, language: "fr" }, ADA);

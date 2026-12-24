@@ -192,7 +192,7 @@ export function mixThree(answers: MixAnswers, shop: MixShop, set = 0): Mix[] {
       notice: "Your announcement", shopHeading: "All products", shopIntro: "", products: [],
       pages: { heroPage: sections, "page:about": [{ type: "PageContentSection", settings: { showTitle: true, showBody: true } }] },
       starterPages: ["about", "shipping", "contact"],
-      extra: { buttonRadius: feel.button, showCollectionMeta: false, showCardSwatches: true, showQuickView: false, cardPriceWeight: "500", navLinkWeight: "500" },
+      extra: { pageTitleUppercase: false, sentenceWords: true, buttonRadius: feel.button, showCollectionMeta: false, showCardSwatches: true, showQuickView: false, cardPriceWeight: "500", navLinkWeight: "500" },
     };
     // What was picked travels with the design (themeBase.mix), so the control room can say which feels and colours shops choose.
     const theme = { ...themeFrom(recipe, { ...frame, bag: "right" }, rolesFrom(colours)), mix: { feel: feel.id, colour: answers.colour, opening: opening.id } };

@@ -1,5 +1,6 @@
 // Photos on the page (Studio plan phase 1, 2 December 2026): the preview finds a section's or card's photo by its
 // address, and Studio checks every change here against the section's own fields before writing it.
+import { altKeys } from "./mediaLibrary";
 import { patchPart } from "./inlineText";
 import { findSectionOwner } from "./studioWorkflow";
 import { phoneKey } from "../../features/site/mediaRef";
@@ -19,15 +20,14 @@ export type PhotoItem = {
 export type PhotoAction = { sectionId?: unknown; blockId?: unknown; key?: unknown };
 
 /** Where a photo's description is kept, when its part has a box for one. */
-export const altKeyOf = (key: string, fields: { key: string; kind?: string }[]) => ALT_KEYS(key).find(k => fields.some(x => x.key === k && (x.kind === "text" || x.kind === "textarea")));
-const ALT_KEYS = (key: string) => [`${key}Alt`, key === "imageUrl" ? "imageAlt" : "", "alt"].filter(Boolean);
+export const altKeyOf = (key: string, fields: { key: string; kind?: string }[]) => altKeys(key).find(k => fields.some(x => x.key === k && (x.kind === "text" || x.kind === "textarea")));
 const pct = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : 50);
 
 /** The photos one record (section settings or a card) shows, with where their description lives. */
 export function photosOf(record: any, fields: Field[], sectionId: string, blockId: string | null, onPhone = false): PhotoItem[] {
   if (!record) return [];
   return fields.filter(f => f.kind === "image" && typeof record[f.key] === "string" && record[f.key].trim()).map(f => {
-    const altKey = ALT_KEYS(f.key).find(k => fields.some(x => x.key === k && (x.kind === "text" || x.kind === "textarea"))) || null;
+    const altKey = altKeys(f.key).find(k => fields.some(x => x.key === k && (x.kind === "text" || x.kind === "textarea"))) || null;
     const shown = onPhone && record[phoneKey(f.key)] ? phoneKey(f.key) : f.key;
     return {
       sectionId, blockId, key: f.key, url: record[f.key], label: f.label || "Photo", altKey,
@@ -76,6 +76,16 @@ export function applyPhotoFocus(design: any, action: PhotoAction & { x?: unknown
     { [`${key}__focalX`]: pct(action.x), [`${key}__focalY`]: pct(action.y) }, schema.blocksKey);
 }
 
+/** Move a dot on a shoppable photo (`key` is its "across" setting; "down" is the same name with Y). Same design when the message doesn't name a real dot. */
+export function applyDotMove(design: any, action: PhotoAction & { x?: unknown; y?: unknown }, schema: PhotoSchema): any {
+  if (typeof action.sectionId !== "string" || typeof action.blockId !== "string" || (action.key !== "x" && action.key !== "secondX")) return design;
+  if (typeof action.x !== "number" || typeof action.y !== "number") return design;
+  const down = action.key === "x" ? "y" : "secondY", found = photoRecord(design, action.sectionId, action.blockId, schema.blocksKey);
+  if (!found || !schema.blockFields(found.type).some(f => f.key === down)) return design;
+  const inside = (v: number) => Math.min(96, Math.max(4, pct(v)));
+  return patchPart(design, action.sectionId, action.blockId, { [action.key]: inside(action.x), [down]: inside(action.y) }, schema.blocksKey);
+}
+
 /** Set a photo's description (what screen readers and search engines read). */
 export function applyPhotoAlt(design: any, action: PhotoAction, text: string, schema: PhotoSchema): any {
   const target = photoTarget(design, action, schema);
@@ -89,6 +99,6 @@ export function applyPhotoAlt(design: any, action: PhotoAction, text: string, sc
 export function applyPhotoPatch(design: any, action: PhotoAction, patch: Record<string, any>, schema: PhotoSchema): any {
   const target = photoTarget(design, action, schema);
   if (!target) return design;
-  const allowed = Object.fromEntries(Object.entries(patch).filter(([k]) => k === target.key || k.startsWith(`${target.key}__`)));
+  const allowed = Object.fromEntries(Object.entries(patch).filter(([k]) => k === target.key || k.startsWith(`${target.key}__`) || altKeys(target.key).includes(k)));
   return patchPart(design, target.sectionId, target.blockId, allowed, schema.blocksKey);
 }

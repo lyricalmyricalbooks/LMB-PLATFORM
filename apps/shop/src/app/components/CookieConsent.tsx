@@ -6,7 +6,7 @@ import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { useLiveDesign } from "../features/site/useSiteData";
 import { getCopy } from "../features/site/storeCopy";
 import { useStudioOverlay } from "../features/site/studioOverlay";
-import { COOKIE_SETTINGS_EVENT, noteCookieBanner } from "../lib/consent";
+import { COOKIE_SETTINGS_EVENT } from "../lib/consent";
 import { bookEmbedded } from "../features/site/bookEmbed";
 
 const STORAGE_KEY = "lm:cookie-consent";
@@ -73,9 +73,6 @@ export function CookieConsent() {
       setMarketing(existing.marketing);
     }
   }, []);
-
-  // Whether undecided shoppers may be tracked follows the banner being on (lib/consent.ts).
-  useEffect(() => { if (design) noteCookieBanner(design); }, [design?.showCookieBanner]);
 
   // The footer's "Cookie settings" link opens the banner again, on the choices, so an answer can always be changed.
   useEffect(() => {

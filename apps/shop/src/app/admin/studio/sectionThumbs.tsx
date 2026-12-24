@@ -84,6 +84,7 @@ function opening(o: Draw) {
     const [v, h] = String(s.wordsAt || "").split("-");
     if (s.layout === "words") return [words(o, [7, 6, 106, 60], { size: 22, lines: 2, at: v || "center", align: h || "left", more: false })];
     if (s.layout === "drawing") return [<circle key="mark" cx="60" cy="29" r="15" fill="none" stroke="currentColor" strokeWidth="1.6" />, <path key="mark2" d="M52 33 Q60 18 68 33" fill="none" stroke="currentColor" strokeWidth="1.6" />, words(o, [20, 50, 80, 14], { size: 8, lines: 1, at: "top", align: "center", more: false })];
+    if (s.layout === "pair" && s.pairWords === "on") return [box(0, 0, 59, 72, true, "p1", o), box(61, 0, 59, 72, true, "p2", o), shade(), words(o, [6, 6, 108, 60], { size: 14, at: "bottom", ink: "#fff" })];
     if (s.layout === "pair") return [box(4, 4, 55, 46, true, "p1", o), box(61, 4, 55, 46, true, "p2", o), words(o, [5, 53, 110, 16], { size: 9, lines: 1, at: "top", more: false })];
     const tall = s.height === "short" ? 42 : s.height === "medium" ? 58 : 72, rest = tall < 72 ? below(tall) : [];
     if (s.layout === "clear") return [full(tall), Number(s.shadeOpacity) > 0 ? <rect key="wash" x="52" y="0" width="68" height={tall} fill={s.bgColor || o.page} fillOpacity={s.shadeOpacity} /> : null, words(o, [62, 6, 54, tall - 12], { size: 11, lines: 3, at: "center" }), ...rest];
@@ -108,6 +109,15 @@ function shapes(kind: string, o: Draw) {
   const b = (x: number, y: number, w: number, h: number, fill = false, key?: string) => box(x, y, w, h, fill, key, o);
   switch (kind) {
     case "hero": {
+      if (o.type === "ShoppablePhotoSection") {
+        const dots = (x: number, y: number, w: number, h: number) => [[0.42, 0.4], [0.6, 0.68]].map(([dx, dy], i) => <circle key={`dot${i}`} cx={x + w * dx} cy={y + h * dy} r="3" fill={o.accent} stroke="#fff" strokeWidth="1.4" />);
+        const beside = (x: number, at: string) => words(o, [x, 8, 40, 56], { size: 9, lines: 3, at, more: false });
+        if (o.s.layout === "products") return [b(0, 0, 60, 72, true, "photo"), ...dots(0, 0, 60, 72), words(o, [66, 6, 50, 14], { size: 9, lines: 1, at: "top", more: false }), ...[0, 1].flatMap(i => [b(66 + i * 26, 26, 23, 30, true, `i${i}`), line(66 + i * 26, 60, 16, false, `n${i}`)])];
+        if (o.s.layout === "words-left") return [beside(6, "center"), b(50, 6, 64, 60, true, "photo"), ...dots(50, 6, 64, 60)];
+        if (o.s.layout === "words-right") return [beside(76, "center"), b(6, 6, 64, 60, true, "photo"), ...dots(6, 6, 64, 60)];
+        const [x, w, h] = o.s.aspect === "wide" ? [6, 108, 40] : [18, 84, 52];
+        return [words(o, [x, 3, w, 13], { size: 8, lines: 1, at: "top", more: false }), b(x, 17, w, h, true, "photo"), ...dots(x, 17, w, h)];
+      }
       const url = o.photo();
       return [
         url ? <image key="bg" href={url} x="0" y="0" width="120" height="72" preserveAspectRatio="xMidYMid slice" /> : box(6, 6, 108, 60, true, "bg"),
@@ -125,6 +135,16 @@ function shapes(kind: string, o: Draw) {
     case "books": {
       if (o.s.gridStyle === "names") return [b(0, 0, 46, 72, true, "photo"), words(o, [54, 6, 60, 14], { size: 9, lines: 1, at: "top", more: false }),
         ...[0, 1, 2, 3].flatMap(i => [line(54, 25 + i * 11, [40, 46, 34, 42][i], true, `n${i}`), line(106, 26 + i * 11, 8, false, `p${i}`)])];
+      if (o.type === "CollectionListSection" && o.s.design === "names") return [22, 42, 62].map((y, i) => line(6, y - 10, [78, 60, 70][i], true, `n${i}`)).concat(b(88, 8, 28, 40, true, "photo"));
+      if (o.type === "CollectionListSection" && o.s.nameOn === "photo") {
+        const n = d.across, g = o.s.tileGap === "none" ? 0 : 2, w = (120 - g * (n - 1)) / n;
+        return Array.from({ length: n }, (_, i) => i).flatMap(i => [b(i * (w + g), 8, w, 64, true, `b${i}`), <rect key={`t${i}`} x={i * (w + g) + 4} y="62" width={w * 0.6} height="4" fill="#fff" />]);
+      }
+      if (o.s.gridStyle === "plain" || o.s.gridStyle === "ruled") {
+        const n = d.across, ruled = o.s.gridStyle === "ruled", w = (120 - (n - 1) * 1.5) / n;
+        return [line(3, 5, 30, true), ...Array.from({ length: n }, (_, i) => i).flatMap(i => [b(i * (w + 1.5), 14, w, 42, true, `b${i}`), line(i * (w + 1.5) + 3, 60, w * 0.6, false, `t${i}`), line(i * (w + 1.5) + 3, 65, w * 0.35, false, `p${i}`),
+          ruled && <rect key={`r${i}`} x={i * (w + 1.5) - 0.75} y="13.5" width={w + 1.5} height="57" fill="none" stroke="currentColor" />])];
+      }
       // As many products across as the layout has, so a two-across and a four-across never look the same.
       const gap = 6, w = (108 - gap * (d.across - 1)) / d.across, h = d.across === 2 ? 40 : d.across === 3 ? 34 : 30;
       return [line(placed(6, 108, 40, d), 6, 40, true), ...Array.from({ length: d.across }, (_, i) => i).flatMap(i => {
@@ -157,6 +177,8 @@ function shapes(kind: string, o: Draw) {
     }
     case "logos": return [...[0, 1, 2, 3, 4].map(i => box(6 + i * 22, 28, 18, 14, true, `g${i}`))];
     case "quotes": {
+      if (o.s.layout === "huge") return [words({ ...o, s: { title: o.s.items?.[0]?.quote || o.s.title } }, [7, 10, 104, 40], { size: 13, lines: 3, at: "top", more: false }), line(7, 60, 26)];
+      if (o.s.layout === "columns") return [line(6, 10, 30, true), ...[0, 1, 2].flatMap(i => [<rect key={`r${i}`} x={6 + i * 37} y="20" width="34" height="0.8" fill="currentColor" />, line(6 + i * 37, 28, 32, true, `q1${i}`), line(6 + i * 37, 35, 28, true, `q2${i}`), line(6 + i * 37, 42, 31, true, `q3${i}`), line(6 + i * 37, 56, 16, false, `q4${i}`)])];
       if (o.s.layout === "grid") return [0, 1, 2].flatMap(i => [box(6 + i * 37, 14, 33, 44, false, `q${i}`), line(11 + i * 37, 24, 22, true, `q1${i}`), line(11 + i * 37, 32, 23, false, `q2${i}`), line(11 + i * 37, 46, 14, false, `q3${i}`)]);
       if (o.type === "PraiseQuotesSection" || o.s.quoteSize) return [<text key="q" x="60" y="24" textAnchor="middle" fontSize="24" fill={o.accent}>“</text>, line(16, 28, 88, true), line(24, 38, 72, true), line(44, 52, 32)];
       if (d.align !== "left") return [line(40, 10, 40, true), ...[0, 1].flatMap(i => [line(8 + i * 56, 28, 46, false, `t1${i}`), line(12 + i * 56, 35, 38, false, `t2${i}`), line(20 + i * 56, 46, 22, true, `t3${i}`)])];
@@ -167,6 +189,8 @@ function shapes(kind: string, o: Draw) {
       return [words(o, [10, 6, 100, 16], { size: 11, lines: 1, align: d.align, more: false }), ...[30, 38, 46, 54].map((y, i) => { const w = [100, 94, 100, 80][i] * (o.s.maxWidth === "narrow" ? 0.55 : 1); return line(placed(10, 100, w, d), y, w, false, `tx${i}`); })];
     case "code": return [box(6, 8, 108, 56), <text key="c" x="40" y="44" fontSize="18" fill="currentColor" fillOpacity="0.6">{"</>"}</text>];
     case "form": if (o.s.layout === "photo") return [b(60, 0, 60, 72, true, "photo"), words(o, [7, 6, 46, 14], { size: 10, lines: 1, at: "top", more: false }), ...[24, 35, 46].map(y => box(7, y, 44, 8)), button(7, 59, 22, o)];
+      if (o.type === "NewsletterSection" && o.s.layout === "large") return [words(o, [6, 8, 56, 50], { size: 16, lines: 2, at: "top", more: false }), line(70, 46, 34), <rect key="u" x="70" y="58" width="44" height="1" fill="currentColor" />, <rect key="go" x="100" y="49" width="14" height="7" rx="1.5" fill={o.accent} />];
+      if (o.type === "NewsletterSection" && o.s.layout === "split") return [<rect key="t" x="0" y="20" width="120" height="0.8" fill="currentColor" />, words(o, [6, 26, 50, 12], { size: 8, lines: 1, at: "top", more: false }), line(6, 42, 38), <rect key="u" x="66" y="42" width="34" height="1" fill="currentColor" />, <rect key="go" x="102" y="33" width="13" height="10" rx="1.5" fill={o.accent} />, <rect key="t2" x="0" y="52" width="120" height="0.8" fill="currentColor" />];
       return [headline(10, 100, 20, o, 11), line(placed(10, 100, 68, d), 26, 68), box(14, 38, 62, 12), <rect key="go" x="80" y="38" width="26" height="12" rx="1.5" fill={o.accent} />];
     case "popup": return [box(2, 2, 116, 68, true), box(22, 12, 76, 48), line(32, 22, 40, true), line(32, 30, 56), box(32, 40, 38, 10), button(72, 41, 18, o)];
     case "list": if (o.s.layout === "ruled") return [words(o, [7, 8, 44, 40], { size: 10, at: "top", more: false }), ...[0, 1, 2, 3].flatMap(i => [line(58, 14 + i * 15, 40, true, `r${i}`), <rect key={`u${i}`} x="58" y={23 + i * 15} width="55" height="0.8" fill="currentColor" fillOpacity="0.35" />])];

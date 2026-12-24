@@ -278,6 +278,9 @@ export async function seedRoom(world) {
     { id: "new-in", name: "New in", productIds: ["field-sample"] },
     { id: "on-sale", name: "On sale", rules: { match: "all", conditions: [{ field: "onSale" }] } },
   ] });
+  // Products › Filters: Kestrel shows filters and arranged its own.
+  const kestrelSite = await world.shopData.get("kestrel", "settings/website");
+  await world.shopData.set("kestrel", "settings/website", { ...kestrelSite, design: { ...(kestrelSite.design ?? {}), showCatalogControls: true }, shopFilters: { order: ["price", "author"], shown: { format: false }, names: { author: "Writer" } } });
   await world.shopData.set("kestrel", "audit-log/table-1", { type: "table_edit", message: "Changed 2 products in the table.", createdAt: daysAgo(2) });
   // Twelve weeks of sales, oldest first, for the bars on each shop's page and "orders this week" on its card: Kestrel
   // growing, Fieldnote steady since its first sale. Moth is open with no sale yet, and Paper Wasp stopped part-way

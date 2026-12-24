@@ -109,6 +109,8 @@ export const STUDIO_OVERLAYS = [
   { id: "popup" as const, label: "Pop-up", target: "style:popup|copy:Sections" },
   // Shown in the preview even after this browser answered it (the answer is never changed from the preview).
   { id: "cookie" as const, label: "Cookie banner", target: "style:overlayLayout|copy:Cookie banner" },
+  // The page a private shop shows shoppers. The preview shows the website itself until this is opened.
+  { id: "soon" as const, label: "Coming-soon page", target: "style:elements|copy:Under construction" },
   // The full-screen phone menu (Style › Header layout › "Menu button opens a full-screen panel"); phone preview only.
   { id: "menu" as const, label: "Phone menu", target: "style:header|menus:categories|copy:Header" },
 ];

@@ -114,6 +114,13 @@ async function ensureWorkspace() {
   await openFirestore(settings);
 }
 
+/**
+ * Whether publishing `next` would open a shop that is still closed. Publishing a website never does: a shop opens only
+ * through the switch at the top of the admin (adminApi.setUnderConstruction), which first checks that the owner has
+ * agreed to Colophon's terms and that the shop can sell (24 December 2026).
+ */
+export const opensClosedShop = (live: any, next: any) => live?.showUnderConstruction === true && next?.showUnderConstruction !== true;
+
 const firestoreBackend: ThemeBackend = {
   open: openFirestore,
   async write(expectedRev, draft, live) {
@@ -123,9 +130,10 @@ const firestoreBackend: ThemeBackend = {
         const current: any = (await tx.get(WORKSPACE())).data() || {};
         const rev = Number(current.rev) || 0;
         if (rev !== expectedRev) throw new ThemeConflictError({ draft: current.draft, rev });
+        const keepShut = live && opensClosedShop(((await tx.get(SETTINGS())).data() as any)?.design, live) ? { showUnderConstruction: true } : {};
         next = rev + 1;
-        if (live) tx.set(SETTINGS(), { design: live, designPublishedAt: now() }, { mergeFields: ["design", "designPublishedAt"] });
-        tx.set(WORKSPACE(), { draft, rev: next, updatedAt: now(), tabId: studioTabId(), action: live ? "publish" : "save" });
+        if (live) tx.set(SETTINGS(), { design: { ...live, ...keepShut }, designPublishedAt: now() }, { mergeFields: ["design", "designPublishedAt"] });
+        tx.set(WORKSPACE(), { draft: { ...draft, ...keepShut }, rev: next, updatedAt: now(), tabId: studioTabId(), action: live ? "publish" : "save" });
       });
     } catch (error) { throw unavailable(error); }
     return next;

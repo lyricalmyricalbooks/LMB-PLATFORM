@@ -114,6 +114,7 @@ export function createAccountDeletion({ accounts, memberships, registry, shopDat
       // A sign-up row's id is its shop id (signup/signup.js).
       const made = await registry.getShop(signup.shopId);
       if (made && !CLOSED.has(made.status)) {
+        // Who agreed to the terms (termsAcceptedBy) stays: it is the shop's proof, and the privacy policy says it is kept.
         await signups.set(signup.shopId, { ...signup, ownerEmail: "", ownerName: "", accountDeletedAt: at() });
       } else {
         await signups.remove(signup.shopId);

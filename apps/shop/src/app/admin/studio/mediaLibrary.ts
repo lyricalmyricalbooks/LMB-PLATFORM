@@ -65,6 +65,9 @@ export function mediaRefOf(item: MediaItem): MediaRef {
   };
 }
 
+/** Where a photo's description lives beside it, nearest name first. */
+export const altKeys = (key: string) => [`${key}Alt`, key === "imageUrl" ? "imageAlt" : "", "alt"].filter(Boolean);
+
 /**
  * What to write into a section/block record when the owner picks `item` for `fieldKey`: the URL, its
  * `__media` record, and the library focal point unless the field already has its own.
@@ -76,6 +79,9 @@ export function pickPatch(fieldKey: string, item: MediaItem, record: any = {}): 
     patch[`${fieldKey}__focalX`] = Math.round(item.focalX);
     patch[`${fieldKey}__focalY`] = Math.round(item.focalY);
   }
+  // What the old photo showed isn't what this one shows: its description goes with it.
+  const altKey = fieldKey.includes("__") ? undefined : altKeys(fieldKey).find(k => typeof record?.[k] === "string" && record[k].trim());
+  if (altKey && record[fieldKey] !== patch[fieldKey]) patch[altKey] = String(item.alt || "").trim();
   return patch;
 }
 

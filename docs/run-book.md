@@ -148,6 +148,20 @@ Since then, while nothing makes shops, Open my shop starts no trial and queues n
 press already in line reads "Your store is saved." A store still queued 90 seconds after Open my shop reads "Your store is
 taking a while" with Try again, which queues it again and starts the shop maker at once (`signup/making.js` SLOW_QUEUE_MS).
 
+## Someone saw personal details they shouldn't have
+
+It counts if details were seen, used, shared or lost without permission, even by mistake and even for one person.
+
+1. **Stop it first.** Pause the shop, remove the sign-in or stop the release, whichever ends it.
+2. **Write it down the same day** in the control room, under Behind the scenes › Privacy breaches. Every one goes in,
+   small ones too. Entries are kept five years, as Quebec asks.
+3. **Tell the shops it touched within 72 hours.** The terms promise it. Say what happened, whose details, and what to do.
+4. **Decide if it could seriously hurt someone.** Think about how private the details are, what a person could do with
+   them, and how likely that is.
+5. **If it could, report it promptly** and tell the people themselves. Quebec residents: the Commission d'accès à
+   l'information. Everyone in Canada: the Privacy Commissioner of Canada. Then mark both on the entry.
+6. **Check the Quebec privacy assessment still holds** and change it if this showed a gap.
+
 ## Pause a shop
 
 For abuse, or a shop that is harming shoppers. In the control room, on the shop's row: **Close this shop**, with a

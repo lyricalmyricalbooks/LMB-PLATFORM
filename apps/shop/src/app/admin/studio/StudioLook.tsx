@@ -136,7 +136,7 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
           <span aria-hidden style={{ background: p.bg }}><i style={{ background: p.text }} /><i style={{ background: p.accent }} /><i style={{ background: p.band }} /></span>{p.label}
         </button>)}
       </div>}
-      <div className="studio-look-fields">{([["backgroundColor", "Page"], ["textColor", "Words"], ["primaryColor", "Accent"], ["surfaceColor", "Panels and cards"], ["buttonColor", "Buttons"], ["buttonTextColor", "Words on buttons"]] as const)
+      <div className="studio-look-fields">{([["backgroundColor", "Page"], ["textColor", "Words"], ["primaryColor", "Accent"], ["surfaceColor", "Panels and cards"], ["buttonColor", "Buttons"], ["buttonTextColor", "Words on buttons"], ["footerBg", "Footer"], ["footerTextColor", "Words in the footer"]] as const)
         .map(([k, label]) => <div key={k}>{field(k, label)}</div>)}</div>
       <p className="studio-look-note">{hasOwnSchemes(design) ? "Your own colour schemes stay as they are." : "Bands and cards take their colours from colour schemes."}{" "}
         <button type="button" className="studio-text-button" onClick={onOwnSchemes}>See your schemes</button></p>

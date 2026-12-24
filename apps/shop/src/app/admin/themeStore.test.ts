@@ -152,6 +152,18 @@ describe("Studio theme store", () => {
     expect(store.get("savedThemes/t1").name).toBe("Spring");
   });
 
+  it("publishing a design never opens a closed shop, and never closes an open one", async () => {
+    const ws = await openWorkspace(clone(store.get("settings/website")));
+    await adminApi.setUnderConstruction(true);
+    const rev = store.get("themes/workspace").rev;
+    await publishDesign(ws, { ...draft, primaryColor: "pink", showUnderConstruction: false }, rev);
+    expect(store.get("settings/website").design).toMatchObject({ primaryColor: "pink", showUnderConstruction: true });
+    expect(store.get("themes/workspace").draft.showUnderConstruction).toBe(true);
+    await adminApi.setUnderConstruction(false);
+    await publishDesign(ws, { ...draft, primaryColor: "teal", showUnderConstruction: false }, store.get("themes/workspace").rev);
+    expect(store.get("settings/website").design).toMatchObject({ primaryColor: "teal", showUnderConstruction: false });
+  });
+
   it("other admin tools update the private draft and move its revision on, so an open Studio sees them", async () => {
     await openWorkspace(clone(store.get("settings/website")));
     await adminApi.setUnderConstruction(true);
@@ -193,6 +205,21 @@ describe("Studio theme store", () => {
     expect(Object.keys(store.get("settings/website").channelPlaces)).toEqual(["google", "reddit"]);
     await adminApi.setChannelPlaces({ google: "2026-12-24T10:00:00Z" });
     expect(Object.keys(store.get("settings/website").channelPlaces)).toEqual(["google"]);
+  });
+
+  it("Products › Filters saves its own field alone, and turning filters on reaches the shop and the draft", async () => {
+    store.set("settings/website", { ...store.get("settings/website"), design: { ...draft, showCatalogControls: false, storefront: { gap: 4, showCatalogControls: false } } });
+    await openWorkspace(clone(store.get("settings/website")));
+    const before = clone(store.get("settings/website").design);
+    await adminApi.saveShopFilters({ order: ["price", "size"], shown: { size: false }, names: { price: "Budget" }, colours: { oat: "beige" } });
+    expect(store.get("settings/website").shopFilters).toEqual({ order: ["price", "size"], shown: { size: false }, names: { price: "Budget" }, colours: { oat: "beige" } });
+    expect(store.get("settings/website").design).toEqual(before);
+    // A settings form that was open meanwhile never puts its older filters back.
+    await adminApi.updateSettings({ info: { name: "Moth" }, shopFilters: { order: [] } } as any);
+    expect(store.get("settings/website").shopFilters.names).toEqual({ price: "Budget" });
+    await adminApi.turnOnShopFilters();
+    expect(store.get("settings/website").design).toEqual({ ...before, showCatalogControls: true, storefront: { gap: 4, showCatalogControls: true } });
+    expect(store.get("themes/workspace").draft.showCatalogControls).toBe(true);
   });
 
   it("Checkout questions are cleaned as they save, and a settings form that was open meanwhile leaves them alone", async () => {

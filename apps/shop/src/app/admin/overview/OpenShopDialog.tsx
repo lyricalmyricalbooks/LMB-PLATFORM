@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { providerName } from "../../../lib/shopProfile";
 import { adminApi } from "../api";
-import { blockersBeforeOpening } from "../launchCheck";
+import { blockersBeforeOpening, UNCHECKED_MESSAGE } from "../launchCheck";
 import type { FirstWeekDoc } from "../firstWeek";
 import type { ReadinessItem } from "../launchReadiness";
 import { openerTodoWords } from "../finalCheckStage";
@@ -94,7 +94,7 @@ export function OpenShopDialog({ doc, settings, shippingProfiles, others, known,
       await onSaved();
       // The same checks as everywhere else, read fresh: the shop never opens on what this page remembered.
       const left = await blockersBeforeOpening();
-      if (!left) { setError("Your shop couldn't be checked. Look at your connection and try again."); return; }
+      if (!left) { setError(UNCHECKED_MESSAGE); return; }
       if (left.length) { setFound(left); return; }
       if (!(await onOpenShop())) setError("Your shop didn't open. Try again.");
     } catch (e) {
