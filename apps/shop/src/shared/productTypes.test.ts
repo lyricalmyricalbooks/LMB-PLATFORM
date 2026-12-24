@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PRODUCT_KINDS } from "./productOptions";
 import { SIZE_SETS, orderSizes, sizeSet } from "./productSizes";
-import { PRODUCT_TYPES, TYPE_GROUPS, lawFacts, productGroup, searchTypes, sellsGroups, sizeListsFor, typeOfProduct, typeStart, shopGroups, typeById, cleanOwnTypes, searchOwnTypes, namesAType } from "./productTypes";
+import { PRODUCT_TYPES, TYPE_GROUPS, lawFacts, productGroup, searchTypes, sellsGroups, sizeListsFor, typeOfProduct, typeStart, shopGroups, typeById, cleanOwnTypes, searchOwnTypes, nameFromTyping, namesAType } from "./productTypes";
 
 describe("product types", () => {
   it("has about 100 types in 16 groups, every group used", () => {
@@ -139,5 +139,24 @@ describe("the shop's own types", () => {
     const candles = typeById("candles")!;
     expect(typeStart(candles, { id: "own-pillar-candles", name: "Pillar candles", base: "candles" })).toMatchObject({ typeId: "candles", typeName: "Pillar candles" });
     expect(typeStart(candles)).not.toHaveProperty("typeName");
+  });
+});
+
+describe("nameFromTyping", () => {
+  const candles = PRODUCT_TYPES.find((t) => t.id === "candles")!;
+  it("keeps a real name typed in the first window", () => {
+    expect(nameFromTyping("  fig and  cedar candle ", candles)).toBe("Fig and cedar candle");
+    expect(nameFromTyping("Winter gift box", null)).toBe("Winter gift box");
+  });
+  it("finds the type inside a whole product name", () => {
+    expect(searchTypes("fig and cedar candle")[0]?.type.id).toBe("candles");
+    expect(searchTypes("blue mountain earrings")[0]?.type.id).toBe("earrings");
+    expect(searchTypes("zzz qqq")).toEqual([]);
+  });
+  it("drops words that only say what it is, and half words", () => {
+    expect(nameFromTyping("candles", candles)).toBe("");
+    expect(nameFromTyping("soy cand", candles)).toBe("");
+    expect(nameFromTyping("Pillar candles", candles, [{ id: "own-pillar-candles", name: "Pillar candles", base: "candles" }])).toBe("");
+    expect(nameFromTyping("", null)).toBe("");
   });
 });
