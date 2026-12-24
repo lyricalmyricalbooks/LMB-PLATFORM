@@ -85,6 +85,20 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
     }
   }
 }
+// `?goods=starter-wardrobe`: the shop sells that starter's sample products and has their photos in its library, to make a
+// website by hand on a real range (big designer plan, stage 6).
+{
+  const goods = new URLSearchParams(location.search).get("goods");
+  if (goods) {
+    const { starterSampleBooks } = await import("../presetContent");
+    const { libraryLook } = await import("../../lookGallery");
+    const look: any = libraryLook(goods);
+    fixture.books = starterSampleBooks(look);
+    const urls = [...new Set(JSON.stringify(look).match(/\/starters\/[\w-]+\/[\w-]+\.(?:jpg|webp)/g) || [])];
+    fixture.media = urls.map((url, i) => ({ id: `goods-${i}`, name: url.split("/").pop()!, alt: "", focalX: 50, focalY: 50, width: 1300, height: 1600, type: "image/jpeg", bytes: 90_000, widths: [1300],
+      variants: [{ w: 1300, h: 1600, url, path: `assets/media/goods-${i}/1.jpg`, bytes: 90_000 }], createdAt: "2026-10-08T12:00:00.000Z", updatedAt: "2026-10-08T12:00:00.000Z" })) as any;
+  }
+}
 // `?starter=aurel-editorial` (or `aurel-editorial/sand`) shows Studio as a new shop sees it right after picking that
 // starter: the whole starter in the draft (Make it yours, opened with `#designer?yours=1`), nothing published yet.
 {
@@ -109,6 +123,9 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
     }
   }
 }
+// A design kept in this tab (`sessionStorage.fixtureDesign`) opens as the draft, so a website made by hand can be carried on after a reload.
+const keptDesign = sessionStorage.getItem("fixtureDesign");
+if (keptDesign) fixture.settings.draftDesign = JSON.parse(keptDesign);
 // `?blog=1`: a shop with a blog (three posts with cover photos, the first taking comments, and a Journal page that lists them).
 if (new URLSearchParams(location.search).has("blog")) {
   const post = (n: number, slug: string, title: string, day: string, photo: string, text: string, tags: string[], author = "") => ({

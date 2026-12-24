@@ -54,9 +54,11 @@ import { ideaFor, starterIdeas } from "./starterIdeas";
 import { styledName } from "./starterStyles";
 import { useCatalogWords, useShopSells, useShopWords } from "../shopWords";
 import { starterPhotos } from "./starterPhotos";
+import { useDesignerBookings } from "./designerBookings";
 import { ownEdits, resetToLook, starterName as starterNameOf, starterUpdate, styleDefaults, updateLookKeepingEdits, type SwitchItem } from "./themeSwitch";
 import { ESSENTIALS, essentialCopyField, essentialStyleField } from "./essentials";
 import { StudioMakeItYours } from "./StudioMakeItYours";
+import { changeLookColour } from "./siteStyles";
 import { StudioLook } from "./StudioLook";
 import { nextFour, starterOf, stillSample } from "./makeItYours";
 import { StudioOutline, blockLabel } from "./StudioOutline";
@@ -129,7 +131,7 @@ import { newProblems, pagesToCheck, publishFindings, type NewProblem, type PageC
 import { diffDesigns, restoreItem, summariseDiff, type DiffContext, type DiffItem } from "./designDiff";
 import { MediaPickerContext } from "./mediaPicker";
 import { collectStrings, pickPatch, type UsagePlace } from "./mediaLibrary";
-import { altKeyOf, applyPhotoAlt, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget, type PhotoItem, photoRecord } from "./canvasPhoto";
+import { altKeyOf, applyPhotoAlt, applyDotMove, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget, type PhotoItem, photoRecord } from "./canvasPhoto";
 import { phoneKey } from "../../features/site/mediaRef";
 import { friendlyError } from "./friendlyError";
 import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
@@ -168,7 +170,7 @@ import { previewPath } from "./previewPaths";
 import { AllPagesButton, StudioAllPages } from "./StudioAllPages";
 import { StudioAddPage } from "./StudioAddPage";
 import { finishedPage, finishedPagesFor, type FinishedPage } from "./finishedPages";
-import { sellsBooks } from "../../../shared/shopSells";
+import { sellsBooks, shopKind, unusedBookMenu } from "../../../shared/shopSells";
 import type { WholePart } from "./StudioWholeSite";
 import { indexFor } from "./wholeSite";
 import { deletePreset, deleteSharedBlock, renamePreset, renameSharedBlock } from "./sectionLibrary";
@@ -598,7 +600,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const id = ++toastSeq.current;
     setToast({ kind, text, action, id });
     clearTimeout(toastTimer.current);
-    if (kind === "ok") armToast(id, toastDuration(text, Boolean(action)));
+    if (kind === "ok" || action) armToast(id, toastDuration(text, Boolean(action)));
   };
   const histRef = useRef(hist); histRef.current = hist;
   /** A toast's "Undo" undoes exactly the change the toast names: call it right after that `change(…)`. It records the
@@ -839,7 +841,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     else setStyle(path, value);
   };
 
-  const renderStyleField = (g: StyleGroup, field: StyleField) => {
+  const renderStyleField = (g: StyleGroup, field: StyleField, write = (path: string, value: any) => setScopedStyle(g.id, path, value)) => {
     const f = schemeFieldOptions(cw(field), colorSchemes);
     const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id);
     const region = REGION_GROUPS.find(group => group.id === g.id)?.regions.find(r => f.key.startsWith('regions.' + r.id));
@@ -859,7 +861,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // Changed here: one small arrow beside the name puts it back to what it follows.
     const back = region || local ? (own === undefined ? null : { to: local ? "Use the all-pages value" : "Use the larger screen's value", value: undefined })
       : differs ? { to: fromStarter ? `Use ${starter}'s value` : "Reset to default", value: defaultFor(f, starterBase) } : null;
-    const undo = back ? { label: `${back.to}: ${f.label}`, tip: back.to, run: () => setScopedStyle(g.id, f.key, back.value) } : undefined;
+    const undo = back ? { label: `${back.to}: ${f.label}`, tip: back.to, run: () => write(f.key, back.value) } : undefined;
     return (
       <div key={f.key} className="studio-field" data-style-key={f.key} data-template-only={templateNote ? "" : undefined} data-waits={waiting?.key}>
         {/* Said once, above the first template-only control in a list (studio.css hides it on the ones after). */}
@@ -871,7 +873,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </div>}
         <FieldStateContext.Provider value={{ undo }}>
           <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
-            onChange={v => setScopedStyle(g.id, f.key, v)}
+            onChange={v => write(f.key, v)}
             uploadFile={uploadStudioImage} />
         </FieldStateContext.Provider>
         {WIDTH_KEYS.has(f.key) && !design.fullWidth && <small className="studio-field-note" data-width-note>
@@ -972,7 +974,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => () => { cameraRef.current?.dispose(); cameraRef.current = null; }, []);
   const camera = () => (cameraRef.current ??= createPageCamera());
   const pictureState = useRef<(d: any, at?: number, page?: any) => ReturnType<typeof buildPreviewState>>(null!);
-  pictureState.current = (d, at, page) => buildPreviewState(bookFields.length ? { ...(settings || {}), bookFields } : settings, scheduledPreview(d, at), withDraftPage(withDraftPage(pages, draftPage), page), books);
+  // What every preview and picture gets beside the design: the owner's own product details and their booking list.
+  const bookings = useDesignerBookings(shopSells, settings?.bookingsLive === true);
+  const previewSettings = useMemo(() => bookFields.length || bookings ? { ...(settings || {}), ...(bookFields.length ? { bookFields } : {}), ...(bookings ? { previewBookings: bookings } : {}) } : settings, [settings, bookFields, bookings]);
+  pictureState.current = (d, at, page) => buildPreviewState(previewSettings, scheduledPreview(d, at), withDraftPage(withDraftPage(pages, draftPage), page), books);
   /** Each part drawn by the shop, alone on the home page, in the draft's look. [] when the list was closed first. */
   const drawParts = useCallback(async (parts: Section[], wanted: () => boolean) => {
     const shown = parts.map((part, i) => ({ ...part, id: `studio-picture-${i}`, hidden: false }));
@@ -984,7 +989,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // The whole website shows the pages as wide as the page being designed: a computer's or a phone's.
   const wholePhone = pagesOpen && wholeSite && !narrow && device === "mobile";
   const pageOf = useCallback(async (card: PageCard, wanted: () => boolean) => {
-    const of = [designRef.current, books, pages, settings], kept = pagePictures.current;
+    const of = [designRef.current, books, pages, previewSettings], kept = pagePictures.current;
     if (of.some((x, i) => x !== kept.of[i])) pagePictures.current = { of, taken: new Map() };
     const { taken } = pagePictures.current, path = previewPath({ id: card.templateId, pageSlug: card.pageSlug }, { productSlug, collectionSlug, sharedPageSlug, pages });
     const key = wholePhone ? `phone ${path}` : path;
@@ -1020,7 +1025,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       : brandChoice ? brandKitDesign(current, brandChoice, getSectionMeta, shopWords)
       : current);
     // The shop's own product details go along, so connected details and the Details tab show in the preview.
-    const previewSettings = bookFields.length ? { ...(settings || {}), bookFields } : settings;
     let state: ReturnType<typeof buildPreviewState>;
     try { state = buildPreviewState(previewSettings, scheduledPreview(previewDesign, previewAt), withDraftPage(pages, draftPage), previewDesign === themePreview?.design && themePreview?.books ? themePreview.books : books); }
     catch (err) { console.warn("[Studio] preview snapshot could not be built", err); return; }
@@ -1037,7 +1041,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         channelRef.current.postMessage({ ...tabState, studioStatus: draftStatusRef.current });
       } catch (err) { console.warn("[Studio] preview tab delivery failed", err); }
     }
-  }, [previewAt, historyPreview, themePreview, helperDesign, helperSide, settings, bookFields, pages, books, draftPage, blockCandidate, blockPicker, brandChoice]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [previewAt, historyPreview, themePreview, helperDesign, helperSide, previewSettings, pages, books, draftPage, blockCandidate, blockPicker, brandChoice]); // eslint-disable-line react-hooks/exhaustive-deps
   const sendPreviewRef = useRef(sendPreviewState);
   sendPreviewRef.current = sendPreviewState;
   useEffect(() => {
@@ -1288,7 +1292,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const previewHref = (path: string) => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}${path.includes("?") ? "&" : "?"}preview=true`;
   const site = useSiteHealth({
     routes: () => healthRoutes({ design: designRef.current, books, pages, policies: settings?.policies, collections: previewCollections }),
-    snapshot: () => { try { return buildPreviewState(settings, designRef.current, withDraftPage(pages, draftPage), books); } catch { return null; } },
+    snapshot: () => { try { return buildPreviewState(previewSettings, designRef.current, withDraftPage(pages, draftPage), books); } catch { return null; } },
     urlFor: previewHref, device, width: canvasWidth,
     options: () => ({ base: import.meta.env.BASE_URL, known: healthKnown() }),
     history: siteHistory, onHistory: h => saveSiteHistory(siteHistoryStore, h),
@@ -1560,7 +1564,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (d.type === "CONTEXT_ACTION" && typeof d.sectionId === "string") {
         change(current => applyContextAction(current, d, getBlocksKey));
         if (d.action === "delete" || d.action === "hide") { highlight(null,false,null); setSelectedId(null); setBlockId(null); }
-        if (d.action === "delete") say("warn", d.blockId ? "Block deleted." : "Section deleted.", undoAction());
+        if (d.action === "delete") say("warn", d.blockId ? "Piece deleted." : "Part deleted.", undoAction());
       }
       if ((d.type === "SPACING_COMMIT" || d.type === "SPACING_RESET") && typeof d.sectionId === "string") {
         change(current => {
@@ -1615,6 +1619,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         const target = photoTarget(designRef.current, d, { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey });
         if (!target) return;
         choosePhoto(target, d.crop === true);
+        return;
+      }
+      if (d.type === "DOT_MOVE") {
+        const schema = { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey };
+        change(current => applyDotMove(current, d, schema), { label: "Move a dot" });
         return;
       }
       // Photos on the page (Studio plan phase 1): Change photo, Move and Describe, checked in canvasPhoto.ts.
@@ -1929,12 +1938,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // ── section actions ──
   /** The part a design adds: the shop's own look, photos and categories, and words that say what to write. */
   const readyShop = useCallback(() => {
-    const d = designRef.current;
+    const d = designRef.current, menu = Array.isArray(d.categories) ? d.categories : [...CATEGORIES];
     return { samples: starterPhotos(shopSells), photos: websitePhotos(getSections(d, { kind: "template", id: "heroPage" })),
-      categories: normalizeCategories(Array.isArray(d.categories) ? d.categories : [...CATEGORIES]).map((c: any) => String(c?.name || "")).filter(Boolean),
-      look: { bg: d.backgroundColor, fg: d.textColor } };
+      // A books shop's starting menu left in another shop isn't its own.
+      categories: normalizeCategories(unusedBookMenu(menu, shopSells) ? [] : menu).map((c: any) => String(c?.name || "")).filter(Boolean),
+      look: { bg: d.backgroundColor, fg: d.textColor }, services: shopKind(shopSells) === "services" };
   }, [shopSells]);
-  const ready = useCallback((designId: string) => readyPart(designId, readyShop()), [readyShop]);
+  const ready = useCallback((designId: string) => inSiteStyle(designRef.current, readyPart(designId, readyShop())), [readyShop]);
 
   // ── Add a page (finishedPages.ts) ──
   const finishedChoices = useMemo(() => finishedPagesFor({ books: sellsBooks(shopSells), pages }), [shopSells, pages]);
@@ -2008,7 +2018,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const gone = sections.find(x => x.id === id);
     setList((l) => removeSection(l, id), { label: `Delete ${gone ? sectionTitle(gone).label : "section"}` });
     if (selectedId === id) { setSelectedId(null); setBlockId(null); }
-    say("warn", `Deleted ${gone ? sectionTitle(gone).label : "the section"}.`, undoAction());
+    say("warn", `Deleted ${gone ? sectionTitle(gone).label : "the part"}.`, undoAction());
   };
   // Block library 3.0: Add block (the picker), Copy block and Paste copied block. Each add is one named, undoable change.
   const openBlockPicker = (sectionId: string) => {
@@ -2118,7 +2128,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const run = () => {
         change(d => updateSectionsById(d, ids, () => null), { label: `Delete ${ids.length} section${ids.length === 1 ? "" : "s"}` });
         if (selectedId && ids.includes(selectedId)) { setSelectedId(null); setBlockId(null); }
-        say("warn", `Deleted ${ids.length} section${ids.length === 1 ? "" : "s"}.`, undoAction());
+        say("warn", `Deleted ${ids.length} part${ids.length === 1 ? "" : "s"}.`, undoAction());
       };
       // One or two sections are undone from the toast; three or more ask first.
       if (ids.length < 3) { run(); return; }
@@ -2664,7 +2674,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               nextFour={makeItNext} stillSample={makeItSample} onGo={item => goSetup(item)} onClose={() => setMakeIt(false)} />}
             {lookOpen && !brandKit && !makeIt && <StudioLook design={design} change={change} picture={lookPicture}
               starterStyles={design.themeBase?.id ? offeredStyles(design.themeBase.id, starterChoice) : []} surfaceIds={surfaceIds} pageName={surfaceLabel} onPart={id => { setLookOn(false); openSectionAnywhere(id); }}
-              field={(key, label) => { const hit = essentialStyleField(key); return hit ? renderStyleField(hit.group, { ...hit.field, label }) : null; }}
+              field={(key, label) => { const hit = essentialStyleField(key); return hit ? renderStyleField(hit.group, { ...hit.field, label }, hit.field.kind === "color" ? (path, value) => change(d => changeLookColour(d, path, value), { label: `Change ${label}`, coalesce: `look:${path}` }) : undefined) : null; }}
               onEverySetting={() => { setLookOn(false); setLeftTab("style"); }}
               onOwnSchemes={() => { setLookOn(false); openTarget("style:schemes", "Colour schemes"); }} />}
             <div hidden={brandKit || makeIt || lookOpen}>
@@ -3378,8 +3388,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           // A message that is being read stays up: it waits while the pointer or keyboard focus is on it.
           onMouseEnter={() => { toastHeld.current.hover = true; clearTimeout(toastTimer.current); }}
           onFocus={() => { toastHeld.current.focus = true; clearTimeout(toastTimer.current); }}
-          onMouseLeave={() => { toastHeld.current.hover = false; if (toast.kind === "ok") armToast(toast.id, 2000); }}
-          onBlur={e => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; toastHeld.current.focus = false; if (toast.kind === "ok") armToast(toast.id, 2000); }}
+          onMouseLeave={() => { toastHeld.current.hover = false; if (toast.kind === "ok" || toast.action) armToast(toast.id, 2000); }}
+          onBlur={e => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; toastHeld.current.focus = false; if (toast.kind === "ok" || toast.action) armToast(toast.id, 2000); }}
           className={`studio-toast absolute top-16 left-1/2 -translate-x-1/2 z-[350] px-4 py-2 rounded-lg text-sm font-bold shadow-lg ${toast.kind === "err" ? "bg-red-600 text-white" : toast.kind === "warn" ? "studio-toast-warn" : "bg-neutral-900 text-white"}`}>
           {toast.text}
           {toast.action && <button className="ml-3 underline" onClick={() => { const action = toast.action!; setToast(null); action.run(); }}>{toast.action.label}</button>}
@@ -3513,7 +3523,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <StudioHealth open={checksOpen} onClose={() => setChecksOpen(false)} run={runHealth}
         pageLabel={showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label} deviceLabel={REGION_DEVICE_LABELS[device].toLowerCase()}
         designResults={checksOpen ? [...designChecks(design), designSize(design)] : []} onShow={showFinding} onFix={fixFinding} site={sitePanel} />
-      {adding !== null && <StudioSectionLibrary registry={SECTION_REGISTRY} appBlocks={appBlocks} design={design} look={thumbLook} draw={drawParts} ready={ready}
+      {adding !== null && <StudioSectionLibrary registry={SECTION_REGISTRY} appBlocks={appBlocks} design={design} look={thumbLook} draw={drawParts} ready={ready} services={shopKind(shopSells) === "services"}
         surface={showGlobal ? globalGroup : template.id} place={addPlace} startOnAi={addWithAi}
         onPick={addSection} onPickBestPlace={addSectionBestPlace} onPickPreset={addPreset} onAddDraft={aiOn ? addDraftedSection : undefined}
         onRenamePreset={renamePresetAsk} onDeletePreset={deletePresetNow} onRenameShared={renameSharedAsk} onDeleteShared={deleteSharedNow}

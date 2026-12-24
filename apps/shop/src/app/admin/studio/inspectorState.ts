@@ -40,6 +40,9 @@ export function appliesNow<T extends { key: string }>(field: T, fields: T[], set
     if (field.key === "minHeight" || field.key === "textAlign" || field.key === "slideTextColor") return !lit;
   }
   if (field.key === "drawingUrl" || field.key === "drawingSize") return settings?.layout === "drawing";
+  if ((field.key === "nameOn" || field.key === "tileGap") && fields.some(f => f.key === "photoShape")) return settings?.design === "wide";
+  if (field.key === "photoShape") return settings?.design === "wide" || settings?.design === "cards";
+  if (field.key === "pairWords" || field.key === "pairGap") return settings?.layout === "pair";
   const wants = field.key === "manualSlugs" ? "manual" : field.key === "productCategory" ? "category" : null;
   if (!wants || !fields.some(f => f.key === "productSource")) return true;
   return settings?.productSource === wants;

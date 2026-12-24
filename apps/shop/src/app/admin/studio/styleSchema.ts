@@ -386,6 +386,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "headerFloating", label: "Float the header as a rounded bar over the page (computers; phones keep a full-width bar)", kind: "toggle", defaultValue: false },
       { key: "stickyHeaderHideOnScroll", label: "Hide the header while shoppers scroll down; it slides back as soon as they scroll up (needs Stick header to top)", kind: "toggle", defaultValue: false },
       { key: "transparentHeader", label: "Transparent header over hero", kind: "toggle" },
+      { key: "headerOnPhoto", label: "On the home page's opening photo", kind: "select", defaultValue: "", options: [{ value: "", label: "The header sits above it" }, { value: "light", label: "The header lies on it, light words" }, { value: "dark", label: "The header lies on it, dark words" }] },
       { key: "hideHeaderLine", label: "Leave out the thin line under the header", kind: "toggle", defaultValue: false },
       { key: "headerRowHeight", label: "Header height (0 = as tall as its words; phones get about three quarters)", kind: "range", defaultValue: 0, min: 0, max: 160, step: 4, suffix: "px" },
       { key: "headerBg", label: "Header background", kind: "color" },
