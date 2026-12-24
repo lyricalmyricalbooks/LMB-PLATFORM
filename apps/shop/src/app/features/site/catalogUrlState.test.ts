@@ -5,9 +5,9 @@ import { EMPTY_FILTERS } from "./CatalogControls";
 const base = { query: "", sort: "featured" as const, inStockOnly: false, filters: EMPTY_FILTERS };
 
 describe("catalog state in the address", () => {
-  it("is off unless switched on", () => {
-    expect(catalogStateInUrlOn({})).toBe(false);
-    expect(catalogStateInUrlOn({ catalogStateInUrl: "yes" })).toBe(false);
+  it("is on unless switched off", () => {
+    expect(catalogStateInUrlOn({})).toBe(true);
+    expect(catalogStateInUrlOn({ catalogStateInUrl: false })).toBe(false);
     expect(catalogStateInUrlOn({ catalogStateInUrl: true })).toBe(true);
   });
 
@@ -21,6 +21,16 @@ describe("catalog state in the address", () => {
     const search = catalogUrlSearch("?ref=ig", state);
     expect(search).toBe("?ref=ig&q=zine&sort=price_desc&stock=1&sale=1&format=paperback,ebook&min=5&max=40.50");
     expect(readCatalogUrl(search)).toEqual({ ...state, filters: { ...state.filters, formats: ["paperback", "ebook"] } });
+  });
+
+  it("shares the shop's own filters, whatever their words", () => {
+    const state = { ...base, filters: { ...EMPTY_FILTERS, options: { colour: ["black", "blue"], "d-leg-length": ["30, long"] } } };
+    const search = catalogUrlSearch("?ref=ig&f.size=m", state);
+    expect(search).toBe("?ref=ig&f.colour=black&f.colour=blue&f.d-leg-length=30,+long");
+    expect(readCatalogUrl(search)).toEqual(state);
+    const odd = readCatalogUrl("?f.=x&f.a%20b=x&f.size=&f.__proto__=x&" + Array.from({ length: 90 }, (_, i) => `f.size=${i}`).join("&"));
+    expect(Object.keys(odd.filters.options!)).toEqual(["size"]);
+    expect(odd.filters.options!.size).toHaveLength(60);
   });
 
   it("ignores malformed values", () => {

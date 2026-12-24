@@ -3,6 +3,7 @@
 // each screen's real empty and error states too. Nothing here reaches Firestore.
 import { duplicateBookData } from "../app/admin/catalogList";
 import { shopCollections } from "../app/features/site/categoryMembership.mjs";
+import { shopFilterSettings } from "../app/features/site/catalogFilters";
 import { adminApi } from "../app/admin/api";
 import { ratesFromSetup } from "../shared/salesTaxSetup";
 import { teamApi } from "../app/admin/teamApi";
@@ -1657,6 +1658,9 @@ inventoryLinkApi.catalog = async () => ({ books: [
     { id: "col-sale", name: "On sale now", productIds: [], rules: { match: "any", conditions: [{ field: "onSale" }, { field: "priceUnder", value: "20" }], sort: "price_asc" } },
   ];
   (adminApi as any).getCollections = async () => shopCollections(cols);
+  // Products › Filters: saved in memory. `?filters=off`: the website has them switched off.
+  (adminApi as any).saveShopFilters = async (filters: any) => shopFilterSettings(filters);
+  (adminApi as any).turnOnShopFilters = async () => {};
   (adminApi as any).changeCollections = async (change: (list: any[]) => any[]) => { cols = shopCollections(change(shopCollections(cols))); return cols; };
 }
 
@@ -2942,6 +2946,27 @@ if (new URLSearchParams(location.search).get("busy")) {
 
 // Products › Launches: three coming up and two past, with the busy shop's photos (`&launches=none`: nothing yet,
 // `&launches=one`: a first launch nobody has joined, `&launches=error`: they can't be read).
+// Products › Filters.
+{
+  const filtersQuery = new URLSearchParams(location.search);
+  if (filtersQuery.get("page") === "filters") {
+    const settings = (adminApi as any).getPublicSettings;
+    (adminApi as any).getPublicSettings = async () => { const s = await settings(); return { ...s, design: { ...s?.design, showCatalogControls: filtersQuery.get("filters") !== "off", storefront: undefined } }; };
+    // `&busy=1`: a clothes shop with many shades, brands and details.
+    if (filtersQuery.get("busy")) {
+      const shades = [["Black", ""], ["Cream", ""], ["Kiln charcoal", ""], ["Navy", ""], ["Olive green", ""], ["Butter", ""], ["Clay", "#b9683f"], ["Kelp", "#2f4a37"], ["Rose", ""], ["Rust", ""], ["Sky", ""], ["Oat", ""], ["Plum", ""], ["Tide", ""], ["Black / White", ""]];
+      const wear = Array.from({ length: 18 }, (_, i) => {
+        const colours = [0, 1, 2].map((n) => shades[(i * 2 + n) % shades.length][0]);
+        const second = i % 3 === 0 ? { name: "Leg length", values: ["28", "30", "32", "34"] } : { name: "Size", values: ["XS", "S", "M", "L", "XL"] };
+        return { id: `wear-${i}`, title: `Sample ${i + 1}`, status: "published", kind: "clothing", retailPrice: 28 + i * 6, subtitle: ["Northline", "Moss & Co", "Tidewear"][i % 3],
+          options: [{ name: "Colour", values: colours }, second], swatches: { Colour: Object.fromEntries(shades.filter(([, dot]) => dot).map(([name, color]) => [name, { color }])) },
+          kindFacets: { fabric: { name: "Fabric", values: [["~", ["Cotton", "Wool", "Linen"][i % 3]]] }, fit: { name: "Fit", values: [["~", ["Regular", "Relaxed"][i % 2]]] } } };
+      });
+      (adminApi as any).getAllBooks = async () => wear;
+    }
+  }
+}
+
 if (new URLSearchParams(location.search).get("page") === "launches") {
   const { launchesApi } = await import("../app/admin/launches/launchesApi");
   const { sampleLaunches } = await import("./sampleLaunches");

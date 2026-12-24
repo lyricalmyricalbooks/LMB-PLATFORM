@@ -329,6 +329,24 @@ export function accountsSummary(website, customers, codes) {
   };
 }
 
+/**
+ * Products › Filters (24 December 2026): whether shoppers can filter the shop page, and what the owner changed. Filters fill
+ * themselves from the products, so "on" with nothing changed is a shop that uses them as they come.
+ */
+export function filtersSummary(website) {
+  const design = { ...website?.design, ...website?.design?.storefront };
+  const own = website?.shopFilters ?? {};
+  const count = (v) => (v && typeof v === "object" ? Object.keys(v).length : 0);
+  return {
+    // The same rule the shop page uses (apps/shop MainSite.tsx showCatalogControls).
+    on: design.showCatalogControls ?? design.catalogLayoutStyle === "modern",
+    changed: count(own.order) + count(own.names) + count(own.shown) + count(own.colours) > 0,
+    off: Object.values(own.shown ?? {}).filter((v) => v === false).length,
+    renamed: count(own.names),
+    colours: count(own.colours),
+  };
+}
+
 export function createShopFeatures({ admins, registry, shopData, now = () => new Date() }) {
   return {
     async forShop(claims, { shopId } = {}) {
@@ -370,6 +388,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
             aiVisits: aiVisits(counters),
             // When the page refresh last told IndexNow about changed pages (services/release-runner/run-page-refresh.js).
             indexNowAt: row.indexNowAt ?? null,
+            filters: filtersSummary(website),
             appBlocks: appBlocksSummary(website),
             forms: formsSummary(website, messages),
             // Password pages (plan phase 5): how many pages ask for a password, from the public list of their addresses.
@@ -417,7 +436,8 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
       adminOf(claims, admins, nowMs);
       if (!shopData?.find) throw new ControlError(503, "The control room can't read the shops' own records yet.");
       const rows = (await registry.listShops()).filter((row) => row.status === "live" && (PLANS[row.plan] ?? { shop: true }).shop);
-      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0 };
+      const totals = { shops: 0, products: 0, withKind: 0, collections: 0, launches: 0, early: 0, limits: 0, table: 0, tags: 0, accounts: 0, filters: 0, filtersChanged: 0 };
+      const filterShops = [];
       const unread = [];
       await eachInTurn(rows, 4, async (row) => {
         try {
@@ -427,6 +447,9 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
           const launches = (await shopData.find(row.shopId, "launches", { limit: MAX_PRODUCTS })).map((d) => d.data);
           const s = productsRound2Summary(products, website, history, new Date(nowMs), launches);
           totals.shops += 1;
+          const filters = filtersSummary(website);
+          if (filters.on) { totals.filters += 1; filterShops.push(row.pressName ?? row.shopId); }
+          if (filters.on && filters.changed) totals.filtersChanged += 1;
           if ((await shopData.find(row.shopId, "customers", { limit: 1, select: ["uid"] })).length) totals.accounts += 1;
           if (!s) return;
           totals.products += s.products;
@@ -441,7 +464,7 @@ export function createShopFeatures({ admins, registry, shopData, now = () => new
           unread.push({ shopId: row.shopId, pressName: row.pressName ?? row.shopId, error: failure.message });
         }
       });
-      return { totals, unread };
+      return { totals, unread, filterShops: filterShops.sort((a, b) => a.localeCompare(b)) };
     },
 
     /**

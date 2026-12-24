@@ -15,7 +15,7 @@ import { US_SHOP } from "./moneySign";
 const say = (text: string) => spelled(text, US_SHOP);
 import {
   OWN_VALUE, spelled, cleanDetailNames, kindFacets, relabelFacets, cleanKindFacets, cleanKindDetails, detailsForKind, orderDetails, productDetails, topKindOf, valueLabel,
-  type DetailNames, type DetailsFile, type KindDetails,
+  type DetailNames, type DetailsFile, type KindDetails, type KindFacets,
 } from "../../shared/productDetails";
 
 const files = new Map<string, DetailsFile>();
@@ -93,13 +93,19 @@ export function withKindFacets<T extends Record<string, any>>(form: T, giftCard 
   const file = kind.id === "na" ? null : files.get(topKindOf(kind.id));
   if (kind.id === "na") return { ...form, kindFacets: {} };
   if (!file) return form;
-  return { ...form, kindFacets: kindFacets(file, kind.id, cleanKindDetails(form.kindDetails), names ?? {}, US_SHOP) };
+  return { ...form, kindFacets: { ...ownDetails(form, file), ...kindFacets(file, kind.id, cleanKindDetails(form.kindDetails), names ?? {}, US_SHOP) } };
+}
+
+/** Details that came over from an old shop under a name the ready-made list doesn't have ("Leg length"): kept as they are. */
+function ownDetails(form: any, file: DetailsFile): KindFacets {
+  const listed = cleanKindDetails(form?.kindDetails);
+  return Object.fromEntries(Object.entries(cleanKindFacets(form?.kindFacets)).filter(([handle]) => !(handle in listed) && !file.details[handle]));
 }
 
 /** For tests: forget what was loaded. */
 export function resetKindDetails() { files.clear(); fileLoads.clear(); names = null; namesLoad = null; }
 
-export function KindDetailsCard({ form, onDetails }: { form: any; onDetails: (details: KindDetails) => void }) {
+export function KindDetailsCard({ form, onDetails, onFacets }: { form: any; onDetails: (details: KindDetails) => void; onFacets?: (facets: KindFacets) => void }) {
   const index = useKinds();
   const kind = effectiveKind(form, index);
   const top = kind.id === "na" ? null : topKindOf(kind.id);
@@ -120,7 +126,8 @@ export function KindDetailsCard({ form, onDetails }: { form: any; onDetails: (de
     );
   }
   const handles = detailsForKind(file, kind.id);
-  if (!handles.length) return null;
+  const kept = Object.entries(ownDetails(form, file));
+  if (!handles.length && !kept.length) return null;
   const { details, from } = productDetails(file, kind.id, own, options, shopNames);
   const { main, more } = orderDetails(file, handles);
   const setOwn = (handle: string, values: string[] | null) => {
@@ -142,6 +149,22 @@ export function KindDetailsCard({ form, onDetails }: { form: any; onDetails: (de
       description="What shoppers can filter by, and what Google reads. Empty ones don't show.">
       <div className="be-kd">
         {main.map(row)}
+        {kept.map(([handle, facet]) => (
+          <div key={handle} className="be-kd-row" data-detail={handle}>
+            <div className="be-kd-head"><span className="be-kd-name">{facet.name}</span><span className="be-kd-note">From your old shop</span></div>
+            <div className="be-kd-values">
+              {facet.values.map(([, label]) => (
+                <span key={label} className="be-oval" data-own="">{label}
+                  {onFacets && <button type="button" aria-label={`Remove ${label}`} onClick={() => {
+                    const left = facet.values.filter(([, x]) => x !== label);
+                    const { [handle]: _was, ...others } = cleanKindFacets(form?.kindFacets);
+                    onFacets(left.length ? { ...others, [handle]: { ...facet, values: left } } : others);
+                  }}><X size={14} aria-hidden /></button>}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
         {more.length > 0 && (
           <div className="be-kd-more">
             <button type="button" className="be-kd-toggle" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>

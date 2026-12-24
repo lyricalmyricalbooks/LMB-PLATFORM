@@ -56,7 +56,7 @@ import { useSEO } from "../lib/seo";
 import { shopOrigin } from "../lib/canonicalUrl";
 import { ga4FilterUse } from "../lib/ga4";
 import { breadcrumbData, collectionStructuredData, leadSentences, profileLinks, seoTopicList, shopReturnsFrom, siteStructuredData } from "../lib/bookSeo";
-import { CatalogControls, applyCatalogControls, soldOutLastOn, appliedFilters, filterView, EMPTY_FILTERS, type CatalogFilterState, type SortKey } from "../features/site/CatalogControls";
+import { CatalogControls, FILTER_PANEL_ID, applyCatalogControls, soldOutLastOn, appliedFilters, filterCounts, filterLayout, filterView, filtersActive, priceBounds, shopFilterSettings, EMPTY_FILTERS, type CatalogControlsProps, type CatalogFilterState, type SortKey } from "../features/site/CatalogControls";
 import RecentlyViewedRow from "../features/site/RecentlyViewedRow";
 import { StoreHeader } from "../features/site/StoreHeader";
 import { StoreFooter } from "../features/site/StoreFooter";
@@ -340,7 +340,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const [skipEntrance] = useState(arrivedPrerendered);
   const navigate = useNavigate();
   const location = useLocation();
-  const { formatBookPrice, convertPrice } = useCurrency();
+  const { formatBookPrice, convertPrice, formatPrice } = useCurrency();
   const { addToCart } = useCart();
   const { books, settings, pages, loading, loadError, retry } = useSiteData();
   const fieldDefs = useBookFieldDefs(settings, books.some((b: any) => b?.custom && Object.keys(b.custom).length > 0));
@@ -502,7 +502,12 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const [inStockOnly, setInStockOnly] = useState(false);
   // Format and price filters (Shopify-style); price boxes are typed in the shopper's currency.
   const [catalogFilters, setCatalogFilters] = useState<CatalogFilterState>(EMPTY_FILTERS);
-  const catalogView = useMemo(() => filterView(baseFilteredItems), [baseFilteredItems]);
+  // Products › Filters: the owner's names, order, switches and colour groups (settings/website `shopFilters`).
+  const filtersKey = JSON.stringify(settings?.shopFilters ?? null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const filterSettings = useMemo(() => shopFilterSettings(settings?.shopFilters), [filtersKey]);
+  const catalogView = useMemo(() => filterView(baseFilteredItems, filterSettings), [baseFilteredItems, filterSettings]);
+  const [besideOpen, setBesideOpen] = useState(true);
   const displayRate = convertPrice(1);
 
   // Studio › Style › Shop page heading & filters › Book order › keep search, sort and filters in the address (off by
@@ -532,7 +537,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const soldOutLast = soldOutLastOn(storefrontDesign);
   const filteredItems = useMemo(() => {
     const applied = appliedFilters(catalogFilters, catalogView, displayRate);
-    return applyCatalogControls(baseFilteredItems, searchQuery, sort, inStockOnly, applied.priceRange, applied.formats, applied.onSale, soldOutLast, applied.options);
+    return applyCatalogControls(baseFilteredItems, searchQuery, sort, inStockOnly, applied.priceRange, applied.formats, applied.onSale, soldOutLast, applied.options, catalogView.colours);
   }, [baseFilteredItems, searchQuery, sort, inStockOnly, catalogFilters, catalogView, displayRate, soldOutLast]);
 
   // Studio › Style › Shop page heading & filters › "Show more books" paging (0 = every book).
@@ -691,6 +696,12 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   // Badges from the shop's own yes-or-no details (Books › edit › More details › Show as a badge).
   const showDetailBadges = storefrontDesign?.showDetailBadges ?? true;
   const showCatalogControls = (storefrontDesign?.showCatalogControls ?? !isReferenceCatalog) || !!urlQuery;
+  const filtersBeside = showCatalogControls && filterLayout(storefrontDesign) === "beside";
+  const catalogCounts = useMemo(() => {
+    if (!showCatalogControls) return undefined;
+    return filterCounts(baseFilteredItems, catalogView, { query: searchQuery, inStockOnly, ...appliedFilters(catalogFilters, catalogView, displayRate) });
+  }, [showCatalogControls, baseFilteredItems, catalogView, searchQuery, inStockOnly, catalogFilters, displayRate]);
+  const catalogPriceBounds = useMemo(() => priceBounds(baseFilteredItems, displayRate), [baseFilteredItems, displayRate]);
   // Style › Catalog page header & filters › shop filter bar (All · categories · In stock), off by default (filterBarOn below).
   // The line under the heading belongs to every-product listing; a category page shows the category's own words.
   // So does the page's heading: a category page is named by its category (Category Header below), never "All gear" above it.
@@ -713,16 +724,18 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const imageAspect = storefrontDesign?.imageAspectRatio || (isReferenceCatalog ? "1:1" : "3:4");
   const imageAspectStyle = aspectRatioValue(imageAspect);
   // The grid shows the phone column count until 1024px (lg), then the desktop count: photos ask for that width.
-  const gridSteps = [{ from: 0, cols: storefrontMobileColumns }, { from: 1024, cols: storefrontDesktopColumns }];
+  // Filters open beside the products take one column of a wide grid's room.
+  const gridColumns = filtersBeside && besideOpen && storefrontDesktopColumns >= 4 ? storefrontDesktopColumns - 1 : storefrontDesktopColumns;
+  const gridSteps = [{ from: 0, cols: storefrontMobileColumns }, { from: 1024, cols: gridColumns }];
   const mobileColsClass = storefrontMobileColumns === 1 ? "grid-cols-1" : storefrontMobileColumns === 3 ? "grid-cols-3" : "grid-cols-2";
   const desktopColsClass =
-    storefrontDesktopColumns === 2
+    gridColumns === 2
       ? "lg:grid-cols-2"
-      : storefrontDesktopColumns === 3
+      : gridColumns === 3
       ? "lg:grid-cols-3"
-      : storefrontDesktopColumns === 5
+      : gridColumns === 5
       ? "lg:grid-cols-5"
-      : storefrontDesktopColumns === 6
+      : gridColumns === 6
       ? "lg:grid-cols-6"
       : "lg:grid-cols-4";
 
@@ -896,6 +909,15 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     </AnimatePresence>
       );
 
+      const controls: CatalogControlsProps = {
+        query: searchQuery, setQuery: setSearchQuery, sort, setSort, inStockOnly, setInStockOnly, resultCount: filteredItems.length, design: storefrontDesign,
+        filters: catalogFilters, setFilters: setCatalogFilters, availableFormats: catalogView.availableFormats, showPrice: catalogView.showPrice,
+        hasSale: catalogView.hasSale, optionFilters: catalogView.optionFilters, rows: catalogView.rows, counts: catalogCounts,
+        // Prices are typed and shown in the shopper's currency; formatPrice takes the shop's.
+        priceBounds: catalogPriceBounds, formatPrice: (amount) => formatPrice(amount / (displayRate || 1)), besideOpen, setBesideOpen,
+      };
+      const clearFilters = () => { setSearchQuery(""); setInStockOnly(false); setCatalogFilters(EMPTY_FILTERS); };
+
       const draw = (p: ShopPiece): ReactNode => {
         switch (p.type) {
           case "title":
@@ -912,29 +934,17 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           case "categories":
             return buttonsWithTitle ? null : piece(p.id, (filterBar || chips) && <>{filterBar && <div className="mb-8">{filterBar}</div>}{chips}</>);
           case "filter":
-            return piece(p.id, showCatalogControls && (
-              <CatalogControls
-                query={searchQuery}
-                setQuery={setSearchQuery}
-                sort={sort}
-                setSort={setSort}
-                inStockOnly={inStockOnly}
-                setInStockOnly={setInStockOnly}
-                resultCount={filteredItems.length}
-                design={storefrontDesign}
-                filters={catalogFilters}
-                setFilters={setCatalogFilters}
-                availableFormats={catalogView.availableFormats}
-                showPrice={catalogView.showPrice}
-                hasSale={catalogView.hasSale}
-                optionFilters={catalogView.optionFilters}
-              />
-            ));
-          case "cards":
-            return piece(p.id, <>
+            return piece(p.id, showCatalogControls && <CatalogControls {...controls} />);
+          case "cards": {
+            const cards = piece(p.id, <>
               {filteredItems.length === 0 && (
                 <p {...regionProps("catalogEmptyMessage")} className="py-20 text-center text-[10px] tracking-[0.4em] text-white/60 uppercase">
                   {getCopy(storefrontDesign, "catalogEmpty")}
+                </p>
+              )}
+              {filteredItems.length === 0 && showCatalogControls && filtersActive(catalogFilters, searchQuery, inStockOnly, catalogView) && (
+                <p className="-mt-12 pb-20 text-center">
+                  <button type="button" onClick={clearFilters} data-studio-target="copy:Search & filters" data-studio-label="Clear filters button" className="min-h-11 px-4 text-sm underline underline-offset-4 hover:opacity-70">{getCopy(storefrontDesign, "filterClear")}</button>
                 </p>
               )}
 
@@ -1217,6 +1227,14 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                 })}
               </div>
             </>);
+            // Always the same wrapper, so opening and closing the filters never draws the products again.
+            return filtersBeside ? (
+              <div key="beside" className={besideOpen ? "lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start lg:gap-10" : undefined}>
+                <aside id={FILTER_PANEL_ID} hidden={!besideOpen} aria-label={getCopy(storefrontDesign, "filterDrawerTitle")} className="max-lg:hidden">{piece("filter", <CatalogControls {...controls} part="panel" />, "panel")}</aside>
+                <div className="min-w-0">{cards}</div>
+              </div>
+            ) : cards;
+          }
           case "more":
             return piece(p.id, hasMoreBooks && (
               <div ref={showMoreRef} {...regionProps("catalogShowMore")} data-studio-target="style:catalog|copy:Catalog & empty states" data-studio-label="Show more books" className="fm-catalog-more mt-12 flex flex-col items-center gap-3">

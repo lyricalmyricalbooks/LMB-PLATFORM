@@ -187,6 +187,21 @@ describe("Studio theme store", () => {
     expect(store.get("settings/website").accountChoices.addItems).toBe(false);
   });
 
+  it("Products › Filters saves its own field alone, and turning filters on reaches the shop and the draft", async () => {
+    store.set("settings/website", { ...store.get("settings/website"), design: { ...draft, showCatalogControls: false, storefront: { gap: 4, showCatalogControls: false } } });
+    await openWorkspace(clone(store.get("settings/website")));
+    const before = clone(store.get("settings/website").design);
+    await adminApi.saveShopFilters({ order: ["price", "size"], shown: { size: false }, names: { price: "Budget" }, colours: { oat: "beige" } });
+    expect(store.get("settings/website").shopFilters).toEqual({ order: ["price", "size"], shown: { size: false }, names: { price: "Budget" }, colours: { oat: "beige" } });
+    expect(store.get("settings/website").design).toEqual(before);
+    // A settings form that was open meanwhile never puts its older filters back.
+    await adminApi.updateSettings({ info: { name: "Moth" }, shopFilters: { order: [] } } as any);
+    expect(store.get("settings/website").shopFilters.names).toEqual({ price: "Budget" });
+    await adminApi.turnOnShopFilters();
+    expect(store.get("settings/website").design).toEqual({ ...before, showCatalogControls: true, storefront: { gap: 4, showCatalogControls: true } });
+    expect(store.get("themes/workspace").draft.showCatalogControls).toBe(true);
+  });
+
   it("a Studio opened before a field update can't save or publish its older copy over it", async () => {
     const ws = await openWorkspace(clone(store.get("settings/website")));
     await adminApi.setUnderConstruction(true);

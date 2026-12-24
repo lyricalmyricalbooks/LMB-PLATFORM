@@ -183,10 +183,12 @@ export function renderShopTypes({ el, view, dateOnly, onOpen }) {
 }
 
 /** The product tools and how many shops use each. */
-export function renderProductFeatures({ el, totals: t, unread }) {
+export function renderProductFeatures({ el, totals: t, filterShops = [], unread }) {
   return board({ el }, { title: "Product tools in use", aside: plural(t.shops, "shop") },
     bars({ el }, [
       { words: "Collections", n: t.collections, of: t.shops },
+      { words: "Shoppers can filter the shop", n: t.filters, of: t.shops, note: filterShops.length ? namesLine(filterShops, 3) : null },
+      { words: "Filters the owner arranged", n: t.filtersChanged, of: t.shops },
       { words: "Product table", n: t.table, of: t.shops },
       { words: "A launch day coming up", n: t.launches, of: t.shops },
       { words: "Early access before a launch", n: t.early, of: t.shops },

@@ -342,7 +342,8 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
   ],
   "Search & filters": [
     { title: "Sorting", match: /^(sort_|filterSortAria)/ },
-    { title: "Filters (stock, sale, format, price)", match: /^filter(InStock|OnSale|Format|Price|Clear|Results|Drawer|Active)/ },
+    { title: "Filters (stock, sale, format, price)", match: /^filter(InStock|OnSale|Format|Price|Clear|Results|Drawer|Active|Toggle|Hide|BarAria|ShowAll|Author|Brand)/ },
+    { title: "Filter colour names", match: /^filterColour_/ },
     { title: "Search box & search window", match: /^(filterSearch|search)/ },
   ],
   Checkout: [
