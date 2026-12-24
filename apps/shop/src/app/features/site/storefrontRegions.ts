@@ -57,7 +57,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "wishlistActions", label: "Saved-book actions" },
     { id: "wishlistShareBar", label: "Share wishlist / shared list bar" },
   ] },
-  { id: "accountLayout", title: "Customer account · layout & elements", copy: "Customer account", files: ["features/site/Account.tsx", "features/site/YourDataCard.tsx", "features/site/AccountMembership.tsx", "features/site/AccountBookings.tsx", "features/site/AccountLibrary.tsx", "features/site/MediaPlayer.tsx", "features/site/FriendShare.tsx", "features/site/account/AccountMenu.tsx", "features/site/account/AccountOrders.tsx", "features/site/account/AddressForm.tsx", "features/site/account/SavedItems.tsx"], regions: [
+  { id: "accountLayout", title: "Customer account · layout & elements", copy: "Customer account", files: ["features/site/Account.tsx", "features/site/YourDataCard.tsx", "features/site/AccountMembership.tsx", "features/site/AccountBookings.tsx", "features/site/AccountLibrary.tsx", "features/site/MediaPlayer.tsx", "features/site/FriendShare.tsx", "features/site/account/AccountMenu.tsx", "features/site/account/AccountOrders.tsx", "features/site/account/AddressForm.tsx", "features/site/account/SavedItems.tsx", "features/site/account/SignInBox.tsx"], regions: [
     { id: "accountLogin", label: "Sign-in panel", required: true }, { id: "accountIntro", label: "Sign-in heading & description" },
     { id: "accountHeader", label: "Account menu", required: true }, { id: "accountProfile", label: "Page heading (the greeting)", required: true },
     { id: "accountSaved", label: "Saved items" },
@@ -67,7 +67,6 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "accountTrackOrder", label: "Track order link" }, { id: "accountBuyAgain", label: "Buy again button" },
     { id: "accountRequests", label: "Return & cancel requests" },
     { id: "accountLineDetails", label: "Extras, gift cards & box sets under ordered books" },
-    { id: "accountGlow", label: "Account background glow" },
   ] },
   { id: "trackingLayout", title: "Order tracking · layout & elements", copy: "Order tracking", files: ["features/site/OrderTracking.tsx", "features/site/OrderRequests.tsx", "features/site/AddToOrderBox.tsx"], regions: [
     { id: "trackingHeader", label: "Tracking navigation" }, { id: "trackingForm", label: "Order lookup form", required: true },

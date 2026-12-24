@@ -1,4 +1,4 @@
-// Checkout's first steps: contact (email, name, phone, Google sign-in) and the ship-to address (or, for an
+// Checkout's first steps: contact (email, name, phone, signing in) and the ship-to address (or, for an
 // e-book-only bag, the shopper's location). Display only: Checkout.tsx owns the details and checks them.
 import type React from "react";
 import { CheckCircle2 } from "lucide-react";
@@ -16,8 +16,8 @@ export type CheckoutCustomer = {
   billingAddress: { state: string; country: string };
 };
 
-export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, handleGoogleLogin, customer, setCustomer, fieldErrors, labelsAbove, pinnedCountryCodes, showShipTo, digitalOnly }: {
-  c: Copy; mark: (key: string) => string | null; checkoutDesign: any; currentUser: any; handleGoogleLogin: () => void;
+export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, onSignIn, customer, setCustomer, fieldErrors, labelsAbove, pinnedCountryCodes, showShipTo, digitalOnly }: {
+  c: Copy; mark: (key: string) => string | null; checkoutDesign: any; currentUser: any; onSignIn: () => void;
   customer: CheckoutCustomer; setCustomer: React.Dispatch<React.SetStateAction<CheckoutCustomer>>;
   fieldErrors: Partial<Record<DetailField, string>>; labelsAbove: boolean; pinnedCountryCodes: string[]; showShipTo: boolean; digitalOnly: boolean;
 }) {
@@ -34,8 +34,8 @@ export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, hand
             <CheckCircle2 size={20} style={{ color: "var(--success)" }} />
           </div>
         ) : accountsEnabled(checkoutDesign) && (
-          <button type="button" onClick={handleGoogleLogin} className="fm-co-btn-outline fm-co-mono w-full">
-            {c("coGoogle")}
+          <button type="button" onClick={onSignIn} className="fm-co-btn-outline fm-co-mono w-full">
+            {c("coSignIn")}
           </button>
         )}
         <div className="flex flex-col gap-2">

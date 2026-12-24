@@ -392,6 +392,10 @@ service cloud.firestore {
       match /rate-limits/{id} {
         allow read, write: if false;
       }
+      // Server-only six-digit sign-in codes, as hashes (functions/signInCodes.js).
+      match /sign-in-codes/{id} {
+        allow read, write: if false;
+      }
       // Server-only two-step backup code hashes (functions/twoStepBackup.js): the admin reads its count through the
       // twoStepBackup endpoint only.
       match /twoStepBackup/{uid} {

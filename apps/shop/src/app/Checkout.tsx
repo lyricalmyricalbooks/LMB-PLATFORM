@@ -31,7 +31,7 @@ import { useSEO } from "./lib/seo";
 import { useCurrency } from "./CurrencyContext";
 import { quoteShipping, parseWeightGrams } from "./features/site/shippingEngine";
 import { TemplateSections, GlobalSections } from "./components/sectionRender";
-import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, collection } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
 import { AppVerificationError } from "../lib/appVerification";
@@ -89,6 +89,7 @@ import { googleFontHref } from "./features/site/fonts";
 import { checkoutLabelsAbove, checkoutMarker, checkoutPayBarOn, checkoutPayTabs, checkoutSlipCss, checkoutSlipFontNames, splitBrand } from "./features/site/checkoutSlipStyle";
 
 import { LabelsAbove } from "./features/site/CheckoutFields";
+import { openSignIn } from "./features/site/account/openSignIn";
 import { CheckoutAddressStep, type CheckoutCustomer } from "./features/site/CheckoutAddressStep";
 import { CheckoutDeliveryStep } from "./features/site/CheckoutDeliveryStep";
 import { CheckoutPaymentStep } from "./features/site/CheckoutPaymentStep";
@@ -311,18 +312,6 @@ export function Checkout() {
     });
     return () => unsub();
   }, []);
-
-  const handleGoogleLogin = async () => {
-    try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-    } catch (err: any) {
-      console.warn("Checkout login failed:", err);
-      // Closing the pop-up is the shopper's own choice, not an error.
-      if (err?.code === "auth/popup-closed-by-user" || err?.code === "auth/cancelled-popup-request") return;
-      setNotice({ tone: "error", text: c("coGoogleSignInError") });
-    }
-  };
 
   useEffect(() => {
     async function loadFulfillmentSettings() {
@@ -2253,7 +2242,7 @@ export function Checkout() {
               </div>
             )}
 
-            <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} handleGoogleLogin={handleGoogleLogin} customer={customer} setCustomer={setCustomer}
+            <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} onSignIn={() => openSignIn({ email: customer.email.trim(), from: "checkout" })} customer={customer} setCustomer={setCustomer}
               fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly} />
 
             {!digitalOnly && (
