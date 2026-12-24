@@ -116,6 +116,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Bring customers over", text: "Moving from another shop system? Bring your list with you. It's in More.", at: ["Bring customers over", "More"] },
     ],
   },
+  languages: {
+    intro: "Let people read your shop in another language. You write your own words; the shop knows the rest.",
+    parts: [
+      { title: "A language", text: "How much you've written so far. Press it to see what's left.", at: ["$.lw-tile"] },
+      { title: "On and off", text: "On puts it on your website, with a menu to choose. Off keeps your words.", at: ["$.lw-tile .rp-fk-switch"] },
+      { title: "Still to write", text: "Your products, pages and headings. Press one to write it beside the original.", at: ["$.lw-list"] },
+      { title: "Done for you", text: "Buttons, checkout and order emails already speak each language.", at: ["$.lw-ready"] },
+    ],
+  },
   countries: {
     intro: "What people pay when they shop in US dollars, euros or pounds. You always get your own money.",
     parts: [

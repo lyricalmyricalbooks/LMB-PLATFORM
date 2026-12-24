@@ -1,3 +1,4 @@
+import { PAGES_BASE } from "./languageAddress";
 import { catName, categoryNames } from "./navItems";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { describedAlt } from "./photoAlt";
@@ -536,9 +537,9 @@ export default function BookDetail() {
     const bagItems = catalogFulfillmentItems(cart, new Map((books || []).map((b: any) => [b.id, b])));
     return pdpFreeShipping(shippingProfiles, book, selectedVariant, bagItems, autoOffers);
   }, [showPdpFreeShipping, book, selectedVariant, shippingProfiles, cart, books, autoOffers]);
-  const siteBase = new URL(import.meta.env.BASE_URL, shopOrigin()).href;
+  const siteBase = new URL(PAGES_BASE, shopOrigin()).href;
 
-  const bookUrl = canonicalUrl(new URL(`${import.meta.env.BASE_URL}${productSegment()}/${encodeURIComponent(book?.slug || book?.id || slug || "")}`, shopOrigin()).href);
+  const bookUrl = canonicalUrl(new URL(`${PAGES_BASE}${productSegment()}/${encodeURIComponent(book?.slug || book?.id || slug || "")}`, shopOrigin()).href);
   // A shirt or ring with sizes tells search engines about every version (price range, stock per size), not just the chosen one (plan 10.21).
   const goodsWithVersions = !!book && !isBookKind(productKind(book)) && (book.variants || []).length > 0;
   const seoBook = selectedVariant && book && !goodsWithVersions ? {

@@ -29,21 +29,21 @@ describe("French customer emails in Settings › Notifications (code plan 25.9)"
 
   it("a shop that doesn't sell books asks how the order was, not the book, also when the editor saved the books words", () => {
     const books = french.DEFAULT_NOTIFICATIONS_FR.review_request;
-    expect(french.frenchTemplate("review_request", { sells: "clothing" }).subject).toBe("Comment trouvez-vous votre commande?");
-    expect(french.frenchTemplate("review_request", { sells: "clothing" }).body).not.toMatch(/livre|lecteurs/);
-    expect(french.frenchTemplate("review_request", { sells: "clothing", review_request: { fr: { ...books } } }).subject).toBe("Comment trouvez-vous votre commande?");
-    expect(french.frenchTemplate("review_request", { sells: "clothing", review_request: { fr: { subject: "Votre avis?" } } }).subject).toBe("Votre avis?");
-    expect(french.frenchTemplate("review_request", { sells: "books" }).subject).toBe(books.subject);
+    expect(french.translatedTemplate("review_request", { sells: "clothing" }, "fr").subject).toBe("Comment trouvez-vous votre commande?");
+    expect(french.translatedTemplate("review_request", { sells: "clothing" }, "fr").body).not.toMatch(/livre|lecteurs/);
+    expect(french.translatedTemplate("review_request", { sells: "clothing", review_request: { fr: { ...books } } }, "fr").subject).toBe("Comment trouvez-vous votre commande?");
+    expect(french.translatedTemplate("review_request", { sells: "clothing", review_request: { fr: { subject: "Votre avis?" } } }, "fr").subject).toBe("Votre avis?");
+    expect(french.translatedTemplate("review_request", { sells: "books" }, "fr").subject).toBe(books.subject);
   });
 
   it("a shopper or gift-card sender with no name reads in French, never \"Bonjour there\"", () => {
-    expect(french.frenchValues({ customer_name: "there", recipient_name: "there", sender_name: "Someone" }))
+    expect(french.translatedValues({ customer_name: "there", recipient_name: "there", sender_name: "Someone" }, "fr"))
       .toEqual({ customer_name: "à vous", recipient_name: "à vous", sender_name: "Quelqu'un" });
-    expect(french.frenchValues({ customer_name: "Ada" }).customer_name).toBe("Ada");
+    expect(french.translatedValues({ customer_name: "Ada" }, "fr").customer_name).toBe("Ada");
   });
 
   it("amounts read the French way in a French email", () => {
-    const out = french.frenchValues({ total_price: "CA$1,234.50", amount: "US$12.00", order_id: "1001.50" });
+    const out = french.translatedValues({ total_price: "CA$1,234.50", amount: "US$12.00", order_id: "1001.50" }, "fr");
     expect(out).toEqual({ total_price: "1\u202f234,50\u00a0$", amount: "12,00\u00a0$ US", order_id: "1001.50" });
     expect(french.frenchMoney("-€5.00")).toBe("-5,00\u00a0€");
     expect(french.frenchMoney("free")).toBe("free");

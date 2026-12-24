@@ -1,3 +1,4 @@
+import { PAGES_BASE } from "../features/site/languageAddress";
 import { m, AnimatePresence } from "motion/react";
 import { Fragment, type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Heart, Plus, Zap } from "lucide-react";
@@ -587,7 +588,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     noindex: !!urlQuery || onCollectionRoute && (!routeCategory || (collectionSlug === "all"
       ? publishedBooks.length === 0
       : getFilteredItems(books, routeCategory, new Date().toISOString(), categories).length === 0)),
-    url: onCollectionRoute && routeCategory ? new URL(`${import.meta.env.BASE_URL}collections/${routeSlug}`, shopOrigin()).href : undefined,
+    url: onCollectionRoute && routeCategory ? new URL(`${PAGES_BASE}collections/${routeSlug}`, shopOrigin()).href : undefined,
     title: collectionSlug === "all" ? getCopy(activeDesign, "seoAllTitle") : onCollectionRoute ? routeCategory?.seoTitle || getCopy(activeDesign, "seoCollectionTitle", { category: routeCategoryName }) : catalogOpen ? (getCopy(settings?.design, "seoArchiveTitle") || undefined) : undefined,
     // The category's own description, else the intro the page shows (Text & labels › Collection & wishlist
     // pages), else the generic Site & sharing sentence — so each collection has its own search snippet.
@@ -597,7 +598,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     image: settings?.design?.shareImageUrl || publishedBooks.find((book: any) => book?.photos?.[0]?.url)?.photos?.[0]?.url || undefined,
     type: "website",
     jsonLd: (() => {
-      const siteBase = new URL(import.meta.env.BASE_URL, shopOrigin()).href;
+      const siteBase = new URL(PAGES_BASE, shopOrigin()).href;
       const siteName = settings?.info?.name || getCopy(settings?.design, "siteName");
       if (onCollectionRoute && routeCategory) {
         const collectionUrl = new URL(`collections/${routeSlug}`, siteBase).href;

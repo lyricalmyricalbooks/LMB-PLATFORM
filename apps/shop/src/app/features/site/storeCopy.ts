@@ -59,8 +59,6 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "seoCheckoutDescription", label: "Checkout page description", default: "Secure checkout for {name}.", hint: "Use {name} for the site name." },
       { key: "seoAccountTitle", label: "Account page title", default: "Your Account" },
       { key: "siteLangSwitcherAria", label: "Language switcher label (screen readers)", default: "Language switcher" },
-      { key: "siteLangEn", label: "English language button", default: "EN" },
-      { key: "siteLangFr", label: "French language button", default: "FR" },
       { key: "seoAccountDescription", label: "Account page description", default: "Manage your account, orders and saved addresses." },
       { key: "seoBookLoadingTitle", label: "Browser tab title while a book page is still loading", default: "Publication" },
       { key: "seoBookTitleByline", label: "Book page title with author (when a book has no search title)", default: "{title} by {author}", hint: "Use {title} for the book title and {author} for the names in Author / contributors. Used only while it stays under about 50 characters; group credits like \"Various artists\" are left out." },
@@ -2463,9 +2461,15 @@ function writtenCopy(design: any, key: string): string {
   if (typeof override === "string") return override;
   const legacy = design?.[key];
   if (typeof legacy === "string" && legacy) return legacy;
-  const lang = design?.__shopperLang ?? (design?.language === "fr" ? "fr" : "en");
-  if (lang === "fr" && typeof FRENCH_COPY[key] === "string") return FRENCH_COPY[key];
-  return DEFAULT_COPY[key] || "";
+  return builtInWord(design?.__shopperLang ?? (design?.language === "fr" ? "fr" : "en"), key) ?? (DEFAULT_COPY[key] || "");
+}
+
+// The built-in words of a language a shop offers beside its own (words/), added when someone reads the shop in it.
+const LANGUAGE_WORDS: Record<string, Record<string, string>> = {};
+export function addLanguageWords(lang: string, words: Record<string, string>) { LANGUAGE_WORDS[lang] = words; }
+/** The shop's built-in word for `key` in a language, or undefined when that language has none of its own. */
+export function builtInWord(lang: string, key: string): string | undefined {
+  return LANGUAGE_WORDS[lang]?.[key] ?? (lang === "fr" ? FRENCH_COPY[key] : lang === "en" ? DEFAULT_COPY[key] : undefined);
 }
 
 /**

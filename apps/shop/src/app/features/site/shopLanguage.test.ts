@@ -1,40 +1,25 @@
-import { describe, expect, it } from "vitest";
-import {
-  activeLanguageFromPath,
-  hreflangLinks,
-  isBilingual,
-  localizedField,
-  localizedPath,
-  shopLanguageOf,
-  stripLanguagePrefix,
-} from "./shopLanguage";
+import { afterEach, expect, it } from "vitest";
+import { hreflangLinks, isBilingual, noteOtherLanguages, offeredLanguages, readingLanguage, shopLanguageOf } from "./shopLanguage";
 
-describe("shopLanguage", () => {
-  it("keeps single-language defaults backward compatible", () => {
-    expect(shopLanguageOf({})).toBe("en");
-    expect(shopLanguageOf({ language: "fr" })).toBe("fr");
-    expect(isBilingual({})).toBe(false);
-    expect(activeLanguageFromPath("/fr/books/test", { language: "en" })).toBe("en");
-  });
+afterEach(() => noteOtherLanguages([]));
 
-  it("resolves bilingual paths, localized fields, and hreflang links", () => {
-    const design = { language: "en", bilingual: true };
-    expect(activeLanguageFromPath("/fr/journal", design)).toBe("fr");
-    expect(activeLanguageFromPath("/journal", design)).toBe("en");
-    expect(stripLanguagePrefix("/fr/books/demo")).toBe("/books/demo");
-    expect(stripLanguagePrefix("/fr")).toBe("/");
-    expect(localizedPath("/books/demo", "fr", "en")).toBe("/fr/books/demo");
-    expect(localizedPath("/fr/books/demo", "en", "en")).toBe("/books/demo");
+it("a shop in one language offers no choice and lists no other addresses", () => {
+  expect(shopLanguageOf({})).toBe("en");
+  expect(shopLanguageOf({ language: "fr" })).toBe("fr");
+  expect(isBilingual({ language: "fr" })).toBe(false);
+  expect(hreflangLinks("https://shop.example", "/", {})).toEqual([]);
+});
 
-    const book = { title: "Art Book", translations: { fr: { title: "Livre d'art" } } };
-    expect(localizedField(book, "title", "fr")).toBe("Livre d'art");
-    expect(localizedField(book, "title", "en")).toBe("Art Book");
-
-    const links = hreflangLinks("https://shop.example", "/fr/journal", design);
-    expect(links).toEqual([
-      { hreflang: "en-CA", href: "https://shop.example/journal" },
-      { hreflang: "fr-CA", href: "https://shop.example/fr/journal" },
-      { hreflang: "x-default", href: "https://shop.example/journal" },
-    ]);
-  });
+it("offers the shop's own language first, whichever one is being read", () => {
+  noteOtherLanguages(["en", "es"]);
+  const reading = { language: "es", __shopperLang: "es", __primaryLang: "fr" };
+  expect(offeredLanguages(reading)).toEqual(["fr", "en", "es"]);
+  expect(readingLanguage(reading)).toBe("es");
+  expect(hreflangLinks("https://shop.example", "/journal", reading)).toEqual([
+    { hreflang: "fr-CA", href: "https://shop.example/journal" },
+    { hreflang: "en", href: "https://shop.example/en/journal" },
+    { hreflang: "es", href: "https://shop.example/es/journal" },
+    { hreflang: "x-default", href: "https://shop.example/journal" },
+  ]);
+  expect(hreflangLinks("https://shop.example", "/", reading)[1].href).toBe("https://shop.example/en");
 });

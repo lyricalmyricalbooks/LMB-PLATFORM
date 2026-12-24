@@ -7,6 +7,8 @@ import { Link, useLocation } from "react-router";
 import { navActiveColor } from "./headerNav";
 import { NavDropdown } from "./NavDropdown";
 import { elementScheme } from "./colorSchemes";
+import { LanguageSwitcher } from "../../components/LanguageSwitcher";
+import { isBilingual } from "./shopLanguage";
 import { CurrencySelector } from "../../CurrencyContext";
 import { bookingsLinkShown, useBookingsLive } from "./bookingsLive";
 import { eventsLinkShown, useEventsLive } from "./eventsLive";
@@ -83,6 +85,7 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
     {headerButtonTo(d) && <SmartLink className={big?.className || linkClass} style={big?.style} onClick={close} to={headerButtonTo(d)}>{getCopy(design, "headerButtonLabel")}</SmartLink>}
     {!d.hideHeaderWishlist && <Link {...rest} onClick={close} to="/wishlist">{getCopy(design, "ariaWishlist")}</Link>}
     {!d.hideHeaderAccount && accountsEnabled(design) && <Link {...rest} onClick={e => { close(); signInClick(e); }} to="/account">{getCopy(design, "ariaAccount")}</Link>}
+    {isBilingual(design) && <div className="flex px-6 py-3 [&_select]:-my-3 [&_select]:py-3"><LanguageSwitcher design={design} /></div>}
     {!d.hideCurrencySelector && <div className="px-6 py-3 [&_select]:-my-3 [&_select]:py-3"><CurrencySelector label={getCopy(design, "currencyLabel")} ariaLabel={getCopy(design, "ariaCurrency")} /></div>}
     {showThemeToggle && <div className="px-6 py-3"><ThemeToggle label={getCopy(design, "ariaThemeToggle")} /></div>}
     {menuSocial.length > 0 && <MenuSocial design={design} links={menuSocial} />}
@@ -289,6 +292,7 @@ function MobileNavTabs({ design, d, groups, bookings, showThemeToggle, pathname,
       {tabs.map(tab)}
       {secondary.length > 0 && <div role="group" aria-label={getCopy(design, "secondaryNavigationAria")} className="contents" data-studio-target="menus:header-order|style:header|copy:Header" data-studio-label="Publisher navigation">{secondary.map(tab)}</div>}
       {extras.map(tab)}
+      {isBilingual(design) && <div className="flex shrink-0 items-center [&_select]:-my-3 [&_select]:py-3"><LanguageSwitcher design={design} /></div>}
       {/* The currency box is a ~19px line: its select gets a 43px tap area (padding cancelled by margin, so nothing moves). */}
       {!d.hideCurrencySelector && <div className="flex shrink-0 items-center [&_select]:-my-3 [&_select]:py-3"><CurrencySelector label={getCopy(design, "currencyLabel")} ariaLabel={getCopy(design, "ariaCurrency")} /></div>}
       {showThemeToggle && <div className="flex shrink-0 items-center"><ThemeToggle label={getCopy(design, "ariaThemeToggle")} /></div>}

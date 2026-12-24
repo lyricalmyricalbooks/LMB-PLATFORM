@@ -6,6 +6,7 @@ import { withRisoNoirDefault } from "../features/site/risoNoir";
 import type { Page } from "../features/site/types";
 import type { JournalPost } from "../../shared/journalPosts";
 import { REDIRECTS_COLLECTION, REDIRECTS_DOC, redirectsFromStore, type Redirect } from "../features/site/redirects";
+import { cleanWebsiteWords } from "../../shared/shopLanguages";
 import { withoutNotMade } from "../../shared/productOptions";
 
 /**
@@ -58,6 +59,13 @@ export const publicApi = {
     delete merged.scheduledPublish; // older client-side schedules; the server scheduler publishes now (Studio 3.5)
     if (merged.design) merged.design = withRisoNoirDefault(merged.design);
     return merged;
+  },
+
+  /** What the owner wrote for their website in another language (Settings › Languages), read only by a visit in it. */
+  getWebsiteWords: async (lang: string) => {
+    const { doc, getDoc, liteDb } = await lite();
+    const snap = await getDoc(doc(liteDb, "settings", `words-${lang}`));
+    return snap.exists() ? cleanWebsiteWords(snap.data()) : null;
   },
 
   /** When a book, page or settings/website last changed (functions/catalogVersion.js); decides if the catalog file is current. */

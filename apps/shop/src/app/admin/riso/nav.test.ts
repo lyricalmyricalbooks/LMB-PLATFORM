@@ -3,7 +3,7 @@ import { MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, menuItemFor, navPages, side
 
 describe("admin navigation", () => {
   it("lists the primary modules in order", () => {
-    expect(NAV.map((n) => n.id)).toEqual(["overview", "helper", "analytics", "orders", "repeats", "customers", "trade", "points", "inventory", "catalog", "collections", "filters", "countries", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "searchCheck", "design", "settings"]);
+    expect(NAV.map((n) => n.id)).toEqual(["overview", "helper", "analytics", "orders", "repeats", "customers", "trade", "points", "inventory", "catalog", "collections", "filters", "countries", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "searchCheck", "design", "languages", "settings"]);
   });
 
   it("has unique ids across modules and settings children", () => {
@@ -49,7 +49,8 @@ describe("the five-item admin menu (plan 1.27)", () => {
     expect(items.find((i) => i.label === "Books")!.children?.map((c) => c.label)).toEqual(["Books", "Collections", "Filters", "Prices by country", "Launches", "Inventory", "Reviews", "Channels"]);
     const settings = items.find((i) => i.label === "Settings")!;
     expect(settings.children?.map((c) => c.id)).toEqual(["general", "shipping", "payments", "taxes", "accounts", "questions", "rules", "notifications", "google", "apps", "data", "move", "team", "security", "plan", "refer", "close"].map((id) => SETTINGS_ITEM_PREFIX + id));
-    expect(items.find((i) => i.label === "Design")!.children).toBeUndefined();
+    expect(items.find((i) => i.label === "Design")!.children?.map((c) => c.label)).toEqual(["Design", "Languages"]);
+    expect(withoutPages(items, new Set(["languages"])).find((i) => i.label === "Design")!.children).toHaveLength(1);
   });
 
   it("hides a page the shop doesn't have, keeping the other Settings pages", () => {

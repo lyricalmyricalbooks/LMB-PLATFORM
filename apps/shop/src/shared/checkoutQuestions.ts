@@ -156,8 +156,9 @@ export function orderAnswers(order: any): CheckoutAnswer[] {
 }
 
 /** An answer in words: "Friday, January 8", "Yes", or what was typed. */
-export function answerWords(answer: Pick<CheckoutAnswer, "kind" | "value">, french = false): string {
-  if (answer.kind === "yes") return answer.value === "yes" ? (french ? "Oui" : "Yes") : (french ? "Non" : "No");
+export function answerWords(answer: Pick<CheckoutAnswer, "kind" | "value">, language: boolean | string = "en"): string {
+  const lang = language === true ? "fr" : language || "en";
+  if (answer.kind === "yes") return (({ fr: ["Oui", "Non"], es: ["Sí", "No"], de: ["Ja", "Nein"] } as Record<string, string[]>)[lang] || ["Yes", "No"])[answer.value === "yes" ? 0 : 1];
   if (answer.kind !== "date" || !isDay(answer.value)) return answer.value;
-  return new Intl.DateTimeFormat(french ? "fr-CA" : "en-CA", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${answer.value}T12:00:00Z`));
+  return new Intl.DateTimeFormat(({ fr: "fr-CA", es: "es", de: "de" } as Record<string, string>)[lang] || "en-CA", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${answer.value}T12:00:00Z`));
 }

@@ -3166,6 +3166,38 @@ if ((new URLSearchParams(location.search).get("page") || "").startsWith("channel
   }
 }
 
+// Online store › Languages: Spanish nearly written, French done, German off (`?languages=new`: nothing written yet).
+if (new URLSearchParams(location.search).get("page") === "languages") {
+  const q = new URLSearchParams(location.search), api = adminApi as any, read = api.getSettings, fresh = q.get("languages") === "new";
+  const calls = ((window as any).__adminFixture.calls ||= []);
+  const [{ shopInTheme }, { starterTheme }] = await Promise.all([import("../app/admin/shopInTheme"), import("../app/admin/websiteChoice")]);
+  const design = shopInTheme(starterTheme("starter-gallery"), { kind: "products" }, { design: {}, info: { name: "Fern & Kiln" } }, "other", []).design;
+  const { wordsMark } = await import("../shared/shopLanguages");
+  let languages: any = fresh ? {} : { es: true, fr: true };
+  const words: any = {};
+  const { websiteItems } = await import("../app/admin/languages/languageWork");
+  const { getSectionFields, getBlockFields, getBlocksKey, PAGE_TEMPLATES } = await import("../app/admin/ThemeEditorExtensions");
+  const schema = { sectionFields: getSectionFields as any, blockFields: getBlockFields as any, blocksKey: getBlocksKey, templates: PAGE_TEMPLATES };
+  const list = await api.getAllBooks({ includePrivate: false });
+  const write = (r: any, lang: string, keys: string[]) => { r.translations = { ...r.translations, [lang]: { ...Object.fromEntries(keys.map((k) => [k, r[k]])), of: Object.fromEntries(keys.map((k) => [k, wordsMark(r[k])])) } }; };
+  let pages: any[] = [{ id: "p1", title: "Our story", slug: "our-story", status: "published", body: "<p>We make everything by hand in a <strong>small workshop</strong> by the harbour.</p><p>Come and say hello on Saturdays.</p>" }];
+  if (!fresh) {
+    list.forEach((b: any, i: number) => { write(b, "fr", ["title", "description"]); if (i > 3) write(b, "es", ["title", "description"]); else if (i === 1) write(b, "es", ["title"]); });
+    pages.forEach((p) => write(p, "fr", ["title", "body"]));
+    const site = websiteItems({ design }, pages, { words: [], fields: [] }, schema);
+    const all = (from: any[]) => ({ words: from.flatMap((i) => i.parts.map((p: any) => ({ from: p.from, to: p.from }))), fields: [] });
+    words.fr = all(site); words.es = all(site.slice(1));
+  }
+  api.getAllBooks = async () => list;
+  api.getPages = async () => pages;
+  api.getPosts = async () => [];
+  api.getSettings = async () => ({ ...(await read()), design, languages });
+  api.getWebsiteWords = async (lang: string) => words[lang] || { words: [], fields: [] };
+  api.setShopLanguage = async (lang: string, on: boolean) => { languages = { ...languages, [lang]: on }; calls.push(["setShopLanguage", lang, on]); };
+  api.saveWebsiteWords = async (lang: string, next: any) => { words[lang] = next; calls.push(["saveWebsiteWords", lang, next]); };
+  api.saveTranslation = async (...args: any[]) => { calls.push(["saveTranslation", ...args]); };
+}
+
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";
   // The admin walkthrough's welcome opens by itself on a first visit; screens and scripts here skip it unless the

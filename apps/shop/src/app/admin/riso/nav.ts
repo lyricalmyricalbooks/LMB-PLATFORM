@@ -6,7 +6,7 @@ import {
   Shapes, Layers, ListFilter,
   Database,
   DoorClosed,
-  ArrowDownToLine, QrCode, Repeat, Handshake, Globe,
+  ArrowDownToLine, QrCode, Repeat, Handshake, Globe, Languages,
 } from "lucide-react";
 import { HelperIcon } from "../helper/HelperIcon";
 import type { NavEntry } from "./components";
@@ -66,6 +66,8 @@ export const NAV: NavEntry[] = [
   { id: "searchCheck", label: "Search", icon: SearchCheck },
   // Design (redesign, 11 November 2026): where the look stands and the pages, with Open Studio (DesignHome.tsx).
   { id: "design", label: "Design", icon: Palette },
+  // The website in other languages (languages/LanguagesPage.tsx).
+  { id: "languages", label: "Languages", icon: Languages },
   { id: "settings", label: "Settings", icon: Settings, children: [
     { id: "general", label: "Your shop", icon: SlidersHorizontal },
     { id: "shipping", label: "Shipping", icon: Truck },
@@ -124,7 +126,7 @@ export const MENU: Menu = [
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
   // Channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "inventory", "reviews", "channels"] },
-  { label: "Design", icon: Palette, pages: ["design"] },
+  { label: "Design", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
 
@@ -151,7 +153,7 @@ export const WEBSITE_SIDE: Menu = [
   // v4 (12 Nov 2026): Marketing sits above Analytics.
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
-  { label: "Online store", icon: Palette, pages: ["design"] },
+  { label: "Online store", icon: Palette, pages: ["design", "languages"] },
   // QuickBooks moved to the stockroom's Bookkeeping (v3).
   // v4: the stockroom's Google Sheet is Settings › Google's "Sales spreadsheet", listed beside Google.
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")],
@@ -242,7 +244,7 @@ export const SERVICES_WEBSITE_SIDE: Menu = [
   { label: "Sales", icon: Receipt, pages: ["orders", "repeats", SALES_TAB], labels: { orders: "Website sales" } },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "socialPosts", "searchCheck"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
-  { label: "Online store", icon: Palette, pages: ["design"] },
+  { label: "Online store", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: [...SERVICES_SETTINGS, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** A services shop's second side is its money: invoices, tax and bookkeeping (the stockroom's money pages). */
@@ -262,7 +264,7 @@ export const SERVICES_MENU: Menu = [
   { label: "Ways to sell", icon: Shapes, pages: ["events", "classes", "giving", "memberships", "rentals"] },
   { label: "Clients", icon: Users, pages: ["customers", "messages"] },
   { label: "Sales", icon: Receipt, pages: ["orders", "repeats", "discounts", "giftCards", "socialPosts", "searchCheck"], labels: { orders: "Website sales" } },
-  { label: "Design", icon: Palette, pages: ["design"] },
+  { label: "Design", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: SERVICES_SETTINGS },
 ];
 /**
@@ -283,7 +285,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
-  { label: "Online store", icon: Palette, pages: ["design"] },
+  { label: "Online store", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 export const BOTH_BY_PRODUCTS_SIDE: Menu = [
@@ -297,7 +299,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
-  { label: "Online store", icon: Palette, pages: ["design"] },
+  { label: "Online store", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: [...SETTINGS_PAGES, S("sheets")], labels: { [S("sheets")]: "Sales spreadsheet" } },
 ];
 /** The shop-only admin (no stockroom) for a shop doing both: the five items with Calendar beside Orders. */
@@ -308,7 +310,7 @@ export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "inventory", "reviews", "channels"] },
-  { label: "Design", icon: Palette, pages: ["design"] },
+  { label: "Design", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
 export const BOTH_BY_PRODUCTS_MENU: Menu = [
@@ -317,7 +319,7 @@ export const BOTH_BY_PRODUCTS_MENU: Menu = [
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
   { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "inventory", "reviews", "channels"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
-  { label: "Design", icon: Palette, pages: ["design"] },
+  { label: "Design", icon: Palette, pages: ["design", "languages"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
 export const BOTH_BY_BOOKINGS_COMBINED: Menu = [...BOTH_BY_BOOKINGS_SIDE, ...STOCKROOM_SIDE];
@@ -418,6 +420,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   trade: { title: "Trade accounts", description: "Shops that resell your products, what they pay, and what they owe." },
   points: { title: "Points", description: "Money off for customers who come back, and who is close to it." },
   countries: { title: "Prices by country", description: "What people pay in US dollars, euros or pounds." },
+  languages: { title: "Languages", description: "Let people read your shop in Spanish, French or German." },
   inventory: { title: "Inventory", description: "What you have on the shelf, what is running low, and quick count fixes." },
   catalog: { title: "Books", description: "Add and edit your books, their prices and their stock." },
   discounts: { title: "Discounts", description: "Codes and offers that take money off, now or on dates you pick." },

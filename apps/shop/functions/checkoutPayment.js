@@ -4,6 +4,7 @@
 // marks a card order paid (only stripeWebhook does). Moved out of index.js as is (functions/CLAUDE.md › Cloud Functions
 // › Action table): index.js passes in its own db, payments module (functions/payments), pricing and stock helpers, so
 // the vm-based handler tests' fakes still apply.
+const { emailLanguage, inWords } = require("./emailFrench");
 const { chargeRate } = require("./exchangeRates");
 const { cleanReferralCode } = require("./shared/referrals");
 const { openedPage } = require("./paymentPages");
@@ -445,7 +446,7 @@ function checkoutPaymentActions({
       const sessionMinute = Math.floor(Date.now() / 60000);
       const session = await card.createCheckoutSession({
         line_items: owedOnly
-          ? [{ price_data: { currency: checkoutCurrency, product_data: { name: String(order.locale || "").startsWith("fr") ? "Reste à payer" : "What's left to pay" }, unit_amount: chargeMinor }, quantity: 1 }]
+          ? [{ price_data: { currency: checkoutCurrency, product_data: { name: inWords(emailLanguage(order), { en: "What's left to pay", fr: "Reste à payer", es: "Lo que falta por pagar", de: "Noch zu zahlen" }) }, unit_amount: chargeMinor }, quantity: 1 }]
           : lineItems,
         mode: "payment",
         client_reference_id: orderId,

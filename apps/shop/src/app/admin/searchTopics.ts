@@ -174,6 +174,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "page", page: "countries" },
   },
   {
+    id: "topic-languages",
+    label: "Languages · your website in Spanish, French, German",
+    group: "Settings",
+    keywords: ["language", "translate", "translation", "spanish", "french", "german", "multilingual", "bilingual"],
+    target: { kind: "page", page: "languages" },
+  },
+  {
     id: "topic-launches",
     label: "Launches · Waiting lists for something new",
     group: "Settings",

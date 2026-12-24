@@ -9,15 +9,11 @@ test("combines the selected topic, localized title, fallback excerpt and author"
   expect(journalResults([post], "en", "", "  ")).toEqual([post]);
 });
 
-test("topic and article links preserve the reader language and return to filtered results", () => {
-  const fr = journalLinks("/fr/journal", { bilingual: true });
-  expect(fr.article("ete")).toBe("/fr/journal/ete");
-  expect(fr.back({ journalTag: "100% été", journalQuery: "a & b" })).toBe("/fr/journal/tag/100%25%20%C3%A9t%C3%A9");
-  expect(fr.back({ journalTag: {}, journalQuery: 42 })).toBe("/fr/journal");
-  expect(fr.local("/products/tea")).toBe("/fr/products/tea");
-  const en = journalLinks("/en/journal", { bilingual: true, language: "fr" });
-  expect(en.index("News")).toBe("/en/journal/tag/News");
-  expect(journalLinks("/journal", { language: "fr" }).index()).toBe("/journal");
+test("topic and article links return to filtered results", () => {
+  const links = journalLinks();
+  expect(links.article("ete")).toBe("/journal/ete");
+  expect(links.back({ journalTag: "100% été", journalQuery: "a & b" })).toBe("/journal/tag/100%25%20%C3%A9t%C3%A9");
+  expect(links.back({ journalTag: {}, journalQuery: 42 })).toBe("/journal");
 });
 
 test("a post leads to the products it names in full, in the order it names them", () => {

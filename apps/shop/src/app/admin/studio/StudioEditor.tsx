@@ -124,7 +124,7 @@ import { StudioBreadcrumb } from "./StudioBreadcrumb";
 import { describePlace, EMPTY_PLACES, goBack, normalizePlace, peekBack, placeCrumbs, placeKey, settlePlace, visitPlace, type Place, type PlaceHistory, type PlaceLabels } from "./placeHistory";
 import { StudioPlan, type PlanTab, type ScheduleApi } from "./StudioPlan";
 import { POLICY_KEYS, policySlug } from "../../features/site/policyPages";
-import { shopLanguageOf } from "../../features/site/shopLanguage";
+import { offeredLanguages, shopLanguageOf } from "../../features/site/shopLanguage";
 import { auditDocument, type HealthFinding } from "./healthAudit";
 import { categoryOptions } from "./pickers";
 import { newProblems, pagesToCheck, publishFindings, type NewProblem, type PageCheck } from "./publishCheck";
@@ -2989,7 +2989,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 }}
                 onEditSections={(slug) => { setShowGlobal(false); setTemplateId(`page:${slug}`); setSelectedId(null); setLeftTab("sections"); }} />
               <div className="border-t border-neutral-200 mt-2">
-                <StudioJournal say={say} bilingual={design?.bilingual === true} />
+                <StudioJournal say={say} languages={offeredLanguages(design)} />
               </div>
             </div>
 

@@ -199,6 +199,7 @@ export function renderProductFeatures({ el, totals: t, filterShops = [], unread 
       { words: "Trade accounts", n: t.trade || 0, of: t.shops },
       { words: "Points for coming back", n: t.points || 0, of: t.shops },
       { words: "Prices by country", n: t.countries || 0, of: t.shops },
+      { words: "More languages", n: t.languages || 0, of: t.shops },
       { words: "A birthday treat", n: t.birthday || 0, of: t.shops },
       { words: "Customers added at the till", n: t.till || 0, of: t.shops },
       { words: "A rule switched on", n: t.rules || 0, of: t.shops },

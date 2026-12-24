@@ -31,8 +31,6 @@ export const FRENCH_COPY: Record<string, string> = {
   seoCheckoutDescription: "Paiement sécurisé pour {name}.",
   seoAccountTitle: "Votre compte",
   siteLangSwitcherAria: "Sélecteur de langue",
-  siteLangEn: "EN",
-  siteLangFr: "FR",
   seoAccountDescription: "Gérez votre compte, vos commandes et vos adresses enregistrées.",
   seoBookLoadingTitle: "Publication",
   seoBookTitleByline: "{title} par {author}",

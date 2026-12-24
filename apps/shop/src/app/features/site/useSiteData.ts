@@ -10,7 +10,9 @@ import { setRentalsLive } from "./rentalsLive";
 import { setShopSocial } from "./shopSocial";
 import { useLocation } from "react-router";
 import { consentAllows, CONSENT_EVENT } from "../../lib/consent";
-import { noteShopLanguage } from "./shopLanguage";
+import { noteOtherLanguages, noteShopLanguage } from "./shopLanguage";
+import { inShopperLanguage } from "./inShopperLanguage";
+import { otherLanguages } from "../../../shared/shopLanguages";
 import { isLiveBook } from "./liveBook";
 import { resolveSurfaceDesign } from "./surfaceDesign";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -64,7 +66,7 @@ function loadSiteData() {
   if (!siteDataRequest || Date.now() - siteDataLoadedAt >= SITE_DATA_FRESH_MS) {
     // Infinity marks an in-flight request, which every consumer should join.
     siteDataLoadedAt = Infinity;
-    siteDataRequest = readSiteData().then(result => {
+    siteDataRequest = readSiteData().then(data => inShopperLanguage(data, publicApi.getWebsiteWords)).then(result => {
       siteDataLoadedAt = Date.now();
       lastSiteData = result;
       return result;
@@ -122,6 +124,8 @@ export function useSiteData() {
     const preview = isPreviewUrl() ? (window as any).__studioPreviewDesign : null;
     return preview ? { ...base, design: preview } : base;
   });
+  // The language choice in the header and footer reads the shop's other languages from here (shopLanguage.ts).
+  noteOtherLanguages(otherLanguages(settings));
   const [pages, setPages] = useState<Page[]>(snap?.pages || cached?.pages || []);
   // Sections that list pages (Blog posts) read the newest list from here (sitePages.ts).
   useEffect(() => { shareSitePages(pages); }, [pages]);

@@ -8,10 +8,9 @@ describe('sitemapExtensions (Pillar 2)', () => {
       [{ id: 'b1', slug: 'winter', status: 'published', description: '<p>Forty photographs &amp; a poem.</p>', photos: [{ url: 'https://press.example/a.jpg' }, { url: 'https://press.example/still.jpg', videoUrl: 'https://press.example/v.mp4' }] }],
       [],
       [],
-      { eventsLive: true, eventsLiveUntil: '2999-01-01T00:00:00Z', eventPages: [{ id: 'evt_launch', until: '2999-01-01T00:00:00Z' }, { id: 'evt_over_', until: '2020-01-01T00:00:00Z' }], classesLive: true, bookingsLive: false },
+      { eventsLive: true, eventsLiveUntil: '2999-01-01T00:00:00Z', eventPages: [{ id: 'evt_launch', until: '2999-01-01T00:00:00Z' }, { id: 'evt_over_', until: '2020-01-01T00:00:00Z' }], classesLive: true, bookingsLive: false, extras: { languages: true }, languages: { fr: true, es: true } },
       {
         journalPosts: [{ slug: 'launch-notes', status: 'published', updatedAt: '2026-12-01' }],
-        bilingual: true,
       },
     );
     expect(res.xml).toContain('<loc>https://press.example/journal</loc>');
@@ -19,7 +18,8 @@ describe('sitemapExtensions (Pillar 2)', () => {
     expect(res.xml).not.toContain('https://press.example/book<');
     expect(res.xml).toContain('https://press.example/events');
     expect(res.xml).toContain('https://press.example/classes');
-    expect(res.xml).toContain('hreflang="fr-CA"');
+    expect(res.xml).toContain('hreflang="fr-CA" href="https://press.example/fr/journal"');
+    expect(res.xml).toContain('hreflang="es" href="https://press.example/es"');
     expect(res.xml).toContain('hreflang="x-default"');
     expect(res.xml).toContain('<loc>https://press.example/events?event=evt_launch</loc>');
     expect(res.xml).not.toContain('evt_over_');

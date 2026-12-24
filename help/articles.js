@@ -1075,6 +1075,20 @@ export const ARTICLES = Object.freeze([
     where: ["Books › Prices by country"],
   },
   {
+    id: "languages",
+    topic: "Your website",
+    question: "Can people read my shop in another language?",
+    answer: ["Yes: Spanish, French or German. Buttons, checkout and order emails are done for you. You write your own words, like product names."],
+    steps: [
+      "Turn on More languages in Settings, under What you offer.",
+      "Open Online store › Languages and press Start writing.",
+      "Write each part beside the original, then Save, next product.",
+      "Switch the language on. A menu to choose it shows on your website.",
+      "Anything you haven't written shows in your shop's own language.",
+    ],
+    where: ["Online store › Languages"],
+  },
+  {
     id: "change-paid-order",
     topic: "Orders",
     question: "Can I change an order after it's paid?",

@@ -1,3 +1,4 @@
+import { LANGUAGE_NAMES, type ShopLanguage } from "../../../shared/shopLanguages";
 import { journalInstant, journalMatches, journalState } from "./journalDesk";
 import { isoToTorontoLocal, SHOP_TZ } from "../../features/site/shopTime";
 import { useEffect, useRef, useState } from "react";
@@ -22,7 +23,7 @@ const input = "w-full border border-neutral-200 rounded-lg px-3 h-9 text-xs";
 
 type Say = (kind: "ok" | "err", text: string, action?: { label: string; run: () => void }) => void;
 
-export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?: boolean }) {
+export function StudioJournal({ say, languages = ["en"] }: { say: Say; /** The shop's own language first, then the others it offers. */ languages?: ShopLanguage[] }) {
   const [askConfirm, confirmNode] = useConfirm();
   const [posts, setPosts] = useState<JournalPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,7 +33,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
   const [saving, setSaving] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const aiOn = useAiWriter();
-  const [editLang, setEditLang] = useState<"en" | "fr">("en");
+  const [editLang, setEditLang] = useState<ShopLanguage>(languages[0]);
   const fr = /^fr/i.test(document.documentElement.lang);
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -89,7 +90,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
 
   const openNew = () => {
     setIsNew(true);
-    setEditLang("en");
+    setEditLang(languages[0]);
     setError("");
     begin({
       title: "",
@@ -104,7 +105,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
 
   const openExisting = (p: JournalPost) => {
     setIsNew(false);
-    setEditLang("en");
+    setEditLang(languages[0]);
     setError("");
     begin({ ...p, publishedAt: p.publishedAt ? isoToTorontoLocal(p.publishedAt) : "" });
   };
@@ -213,10 +214,10 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
   });
   const matches = posts.filter(p => journalMatches(p, query, filter, now));
   if (editing) {
-    const isSecondary = bilingual && editLang === "fr";
-    const activeTitle = isSecondary ? editing.translations?.fr?.title || "" : editing.title || "";
-    const activeExcerpt = isSecondary ? editing.translations?.fr?.excerpt || "" : editing.excerpt || "";
-    const activeBody = isSecondary ? editing.translations?.fr?.body || "" : editing.body || "";
+    const isSecondary = editLang !== languages[0] && languages.includes(editLang);
+    const activeTitle = isSecondary ? editing.translations?.[editLang]?.title || "" : editing.title || "";
+    const activeExcerpt = isSecondary ? editing.translations?.[editLang]?.excerpt || "" : editing.excerpt || "";
+    const activeBody = isSecondary ? editing.translations?.[editLang]?.body || "" : editing.body || "";
 
     const setLocalized = (field: "title" | "excerpt" | "body", value: string) => {
       setEditing((prev) => {
@@ -230,7 +231,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
           ...prev,
           translations: {
             ...(prev.translations || {}),
-            fr: { ...(prev.translations?.fr || {}), [field]: value },
+            [editLang]: { ...(prev.translations?.[editLang] || {}), [field]: value },
           },
         };
       });
@@ -262,16 +263,16 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
 
         {error && <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</div>}
 
-        {bilingual && (
+        {languages.length > 1 && (
           <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-lg w-fit">
-            {(["en", "fr"] as const).map((l) => (
+            {languages.map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => setEditLang(l)}
                 className={`px-3 py-1 rounded-md text-xs font-bold ${editLang === l ? "bg-white shadow-sm" : "text-neutral-600"}`}
               >
-                {l === "en" ? "English" : "Français"}
+                {LANGUAGE_NAMES[l]}
               </button>
             ))}
           </div>
@@ -280,7 +281,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
         <div className="space-y-3">
           <div>
             <label className="block text-[11px] font-bold text-neutral-700 mb-1">
-              {isSecondary ? "French title" : "Title"}
+              {isSecondary ? `Title in ${LANGUAGE_NAMES[editLang]}` : "Title"}
             </label>
             <input
               className={input}
@@ -363,7 +364,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
 
           <div>
             <label className="block text-[11px] font-bold text-neutral-700 mb-1">
-              {isSecondary ? "French summary" : "Summary"}
+              {isSecondary ? `Summary in ${LANGUAGE_NAMES[editLang]}` : "Summary"}
             </label>
             <textarea
               rows={2}
@@ -376,7 +377,7 @@ export function StudioJournal({ say, bilingual = false }: { say: Say; bilingual?
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-bold text-neutral-700">{isSecondary ? "French post" : "Post"}</label>
+              <label className="text-[11px] font-bold text-neutral-700">{isSecondary ? `Post in ${LANGUAGE_NAMES[editLang]}` : "Post"}</label>
               {/* A draft replaces the words, so a post with pictures keeps to Rewrite with AI below, which holds them in place. */}
               {aiOn && !isSecondary && !/<(img|video|iframe)\b/i.test(activeBody) && (
                 <button type="button" className={btn} disabled={aiBusy} onClick={handleAiDraft}>
