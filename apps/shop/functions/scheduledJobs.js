@@ -15,6 +15,7 @@ const { bookPhotos } = require("./socialLink");
 const { flipReleasedPreorders } = require("./preorderReleaseFlip");
 const { launchArrived, stillComingSoon } = require("./shared/launchDay");
 const { watchesPermits, newPermitStates, permitSection, permitWatchSince, permitEmailEnabled, isWatchDay } = require("./permitAlert");
+const { taxDateEmailEnabled, sendTaxDateReminders } = require("./taxDateAlert");
 const { shopCountry, shopSign } = require("./shopMoney");
 
 function scheduledJobs({
@@ -46,6 +47,18 @@ function scheduledJobs({
       const lowOn = lowStockEmailEnabled(notificationSettings);
       const nowMs = Date.now();
       const permitOn = permitEmailEnabled(notificationSettings) && isWatchDay(nowMs, shopTimeZone());
+      // Tax dates (Tax & Bookkeeping round two): an email of its own, a week before and the day before.
+      if (taxDateEmailEnabled(notificationSettings)) {
+        try {
+          await sendTaxDateReminders({
+            db, readTaxCenter: require("./inventoryLinkStore").readTaxCenter, country: shopCountry(), now: nowMs, link: siteLink, escapeHtml,
+            stamp: () => admin.firestore.FieldValue.serverTimestamp(),
+            send: ({ subject, html }) => sendEmail({ to: (typeof ADMIN_TO === "function" ? ADMIN_TO() : ADMIN_TO), kind: "tax-dates", subject, html, secret: RESEND_API_KEY.value() }),
+          });
+        } catch (err) {
+          console.error("Tax date reminders failed", err);
+        }
+      }
       if (!ordersOn && !lowOn && !permitOn) return;
       let digest = { total: 0, unshipped: [], stuck: [], labelChecks: [] };
       // Reuse the existing bounded scans. No customer data, product IDs or alert delivery marks.

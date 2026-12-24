@@ -7,7 +7,7 @@
 // "the stockroom isn't set up in this shop".
 // The Admin SDK bypasses the stockroom's rules, so this file is the only code that may touch that database, and it
 // touches only the link's own documents (plus a read of the book list, reduced to safe fields by
-// projectInventoryCatalog, and, for the fair day email, a read of the sales records of books that changed today, and, for a helper's card payment, a read of the Fair till's menu, and, for a maker's private page, a read of that maker's own books). The shop's own data stays in the (default) database; this file never opens it.
+// projectInventoryCatalog, and, for the fair day email, a read of the sales records of books that changed today, and, for a helper's card payment, a read of the Fair till's menu, and, for a maker's private page, a read of that maker's own books, and, for the tax date reminders, a read of the Tax centre's record). The shop's own data stays in the (default) database; this file never opens it.
 const admin = require("./adminSdk")(require("firebase-admin"));
 const { getFirestore } = require("firebase-admin/firestore");
 const { projectInventoryCatalog } = require("./inventoryLink");
@@ -271,7 +271,19 @@ async function readFairTill({ db = inventoryDb() } = {}) {
   return { menu: menu.exists ? menu.data() : null, open: access === "open" };
 }
 
+/** The Tax centre's record (settings/taxCenter), for the tax date reminders; null when nothing is saved there yet, undefined for a shop without a stockroom. */
+async function readTaxCenter() {
+  try {
+    const snap = await inventoryDb().collection("settings").doc("taxCenter").get();
+    return snap.exists ? JSON.parse(String(snap.get("data") || "null")) : null;
+  } catch (err) {
+    if (connectionProblem(err) === "no-stockroom") return undefined;
+    throw err;
+  }
+}
+
 module.exports = {
+  readTaxCenter,
   readBooksSoldSince,
   readMakerCatalogue,
   readMakerRecords,

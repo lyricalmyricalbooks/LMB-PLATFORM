@@ -93,3 +93,8 @@ export function MoneyPeriodMenu({ years, year, quarter, onYear, onQuarter }: {
     ...[...years].reverse().filter((y) => y !== year).map((y) => ({ label: `Go to ${y}`, onSelect: () => { onQuarter(""); onYear(y); } })),
   ]} />;
 }
+
+/** "2026 ▾": only the year, for a page whose figures are always a whole one (Tax centre). */
+export function YearMenu({ years, year, onYear }: { years: string[]; year: string; onYear: (y: string) => void }) {
+  return <ActionMenu label="Year" text={year} actions={[...years].reverse().map((y) => ({ label: y, checked: y === year, onSelect: () => onYear(y) }))} />;
+}

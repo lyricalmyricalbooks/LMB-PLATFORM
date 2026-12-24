@@ -13,7 +13,7 @@ const EMAILS = {
   missed_you: "We've missed you", order_refunded: "Refunded", order_cancelled: "Cancelled", request_received: "Return or cancel request", customer_welcome: "Welcome", welcome_offer: "Welcome offer", contact_reply: "Message received", gift_card: "Gift card",
 };
 const ALERTS = {
-  new_order: ["newOrder", "New order email"], shipped_copy: ["shipped", "Shipped copy"], orders_needing_you: ["dailyOrderDigest", "Orders needing you"], running_low: ["lowStock", "Running low"], sales_tax_permit: ["salesTaxPermit", "Sales tax permit"],
+  new_order: ["newOrder", "New order email"], shipped_copy: ["shipped", "Shipped copy"], orders_needing_you: ["dailyOrderDigest", "Orders needing you"], running_low: ["lowStock", "Running low"], sales_tax_permit: ["salesTaxPermit", "Sales tax permit"], tax_dates: ["taxDates", "Tax dates"],
   monday_summary: ["weeklySummary", "Monday summary"], fair_day_summary: ["fairDaySummary", "Fair day summary"], post_failed: ["socialPostFailed", "Post didn't go out"],
 };
 const card = (title, run, args, also) => ({ tab: "settings/notifications", title, button: "Open Emails", prefill: {}, rows: [], finish: { run, args, ...(also ? { also } : {}) } });

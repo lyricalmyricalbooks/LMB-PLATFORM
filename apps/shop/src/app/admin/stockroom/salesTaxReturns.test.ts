@@ -106,7 +106,8 @@ describe("the American side", () => {
     const all = salesTaxReturns({ ...base, home: "", currency: "USD", setup, orders, taxCenter: null });
     const tx = all.find((r) => r.office.id === "us-TX" && r.period.start === "2026-11-01")!;
     expect(tx).toMatchObject({ netCents: 625, salesCents: 10000, state: "due" });
-    expect(tx.period.due).toBe("2026-12-20");
+    // December 20 is a Sunday.
+    expect(tx.period).toMatchObject({ named: "2026-12-20", due: "2026-12-21" });
     const caQ = all.find((r) => r.office.id === "us-CA" && r.period.start === "2026-10-01")!;
     expect(caQ).toMatchObject({ netCents: 725, state: "upcoming" });
     const filed = withFiled(null, tx, "", "2026-12-10T12:00:00Z");
@@ -146,7 +147,7 @@ describe("instalments, refunds and the Quick Method's big purchases", () => {
     const { instalmentsFor } = await import("./salesTaxReturns");
     const year = { id: "y", label: "2026", start: "2026-01-01", end: "2026-12-31", due: "2027-03-31", open: true };
     expect(instalmentsFor(year, 480000)).toEqual([
-      { due: "2026-04-30", cents: 120000 }, { due: "2026-07-31", cents: 120000 }, { due: "2026-10-31", cents: 120000 }, { due: "2027-01-31", cents: 120000 },
+      { due: "2026-04-30", cents: 120000 }, { due: "2026-07-31", cents: 120000 }, { due: "2026-11-02", cents: 120000 }, { due: "2027-02-01", cents: 120000 },
     ]);
     expect(instalmentsFor(year, 299999)).toEqual([]);
     const orders = [order("a", "2025-06-02T15:00:00Z", 40000, [{ name: "HST ON", cents: 520000 }])];

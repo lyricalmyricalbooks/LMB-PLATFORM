@@ -31,7 +31,7 @@ const ALLOWED_FILES: Record<string, string> = {
   // A shop's privacy policy, written to shoppers in ordinary English.
   "src/app/admin/starterPolicies.ts": "shopper wording",
   // Expense category names saved in the books; renaming one would split a year's figures.
-  "src/app/admin/stockroom/taxExpense.ts": "saved category names",
+  "src/app/admin/stockroom/taxExpense.ts": "saved category names", "src/app/admin/stockroom/incomeTax.ts": "saved category names",
   // Studio's setting names for the storefront's own words (Text & labels keys), not admin words.
   "src/app/admin/studio/settingsMap.ts": "Studio keys",
 };

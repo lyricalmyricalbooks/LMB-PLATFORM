@@ -1,5 +1,5 @@
 // Stockroom › Tax centre and Bookkeeping (mockup "Tax Centre + Bookkeeping", 12 November 2026), drawn by the admin itself.
-// Tax centre is one page: sales tax for a period from the shop's orders (TaxTop.tsx), filings and the tax-season file.
+// Tax centre is one page: tax dates, sales tax returns and the year for income tax (TaxCentreView.tsx).
 // Bookkeeping has five tabs: Overview (figures, profit and loss, where the money goes, cash flow, reports), Transactions
 // (payouts matched to sales, the ledger), Expenses (costs that may be missing, logging, pending, recurring, rules, trips),
 // Receipts and Artist payouts (book shops). Both share one year (YearSwitch.tsx). Figures come from the stockroom's own
@@ -18,14 +18,17 @@ import { useShopSells, useShopWords } from "../shopWords";
 import { hasPublisherTools, sellsBooks } from "../../../shared/shopSells";
 import { getOrdersCached } from "../ordersCache";
 import { TaxTop } from "./TaxTop";
-import { SalesTaxReturnsCard } from "./TaxReturnsCard";
+import { SHOP_COUNTRY } from "../moneySign";
+import { shortDay } from "./taxDateWords";
+import { taxDates, type TaxCountry } from "../../../shared/taxDates";
+import { TaxCentreView } from "./TaxCentreView";
 import { stockistRecord } from "./invoiceMake";
 import { resaleCertificate } from "./invoiceTax";
 import { homeProvince, permitWatch, returnsCsv, salesTaxNeeds, salesTaxReturns } from "./salesTaxReturns";
 import { US_STATE_RATES, salesTaxSetupOf } from "../../../shared/salesTaxSetup";
 import { usePublicSettings } from "./shopSettingsHook";
-import { pickedTaxPeriod, taxPeriods, yearPeriods } from "./taxPeriods";
-import { MoneyPeriodMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./YearSwitch";
+import { taxPeriods, yearPeriods } from "./taxPeriods";
+import { MoneyPeriodMenu, YearMenu, moneyYears, useMoneyQuarter, useMoneyYear } from "./YearSwitch";
 import { narrowModel, periodKey } from "./moneyPeriod";
 import { categorySummary } from "@stockroom/tax-ledger.js";
 import { MoreMenu } from "../riso/calm";
@@ -210,23 +213,15 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
     ? <p className="rp-money-note" role="status">{model.notes.missing} {model.notes.missing === 1 ? "line has" : "lines have"} no exchange rate yet and {model.notes.missing === 1 ? "is" : "are"} counted at 1 to 1, so these totals may be off. Rates fill in by themselves while you're online.</p>
     : null;
 
+  const today = new Date(nowMs).toLocaleDateString("en-CA");
   if (part === "tax") {
-    const picked = pickedTaxPeriod(moneyYear, quarter, nowMs);
-    const returnsCard = <SalesTaxReturnsCard settings={shopSettings} orders={shopSettings ? loaded : "loading"} ledgerRows={allRows} states={records.states as Record<string, Record<string, any>>}
-      taxCenter={records.taxCenter as Record<string, any> | null} currency={cur} now={nowMs} services={servicesShop} onTaxCenter={onTaxCenter} />;
-    const seasonCard = <TaxSeasonCard input={taxInput} year={year} onSaved={onTaxCenter} receipts={{ counted: receiptCounts.countedCount, missing: receiptCounts.needsCount }}
-      onFixReceipts={onOpen ? () => onOpen("receipts") : undefined} />;
-    // Choice F of the Sales tax plan: a shop that answered "not yet" sees only the watch, the button and its tax-season file.
-    if (shopSettings?.taxes?.setup && shopSettings.taxes.setup.registered === false) {
-      return <div className="rp-money"><PageActions>{yearMenu}</PageActions>{returnsCard}{seasonCard}</div>;
-    }
+    // Whole years only: the sales tax returns have their own periods, and an income tax return is a year.
     return (
       <div className="rp-money">
-        <TaxTop part="page" periodMenu={yearMenu} periods={[picked]} period={picked} onPeriod={() => {}} orders={loaded}
-          ledgerRows={allRows} states={records.states as Record<string, Record<string, any>>} taxCenter={records.taxCenter as Record<string, any> | null}
-          currency={cur} now={nowMs} onTaxCenter={onTaxCenter}
-          returnsCard={returnsCard}
-          seasonCard={seasonCard} />
+        <PageActions><YearMenu years={years} year={moneyYear} onYear={(y) => { setQuarter(""); setMoneyYear(y); }} /></PageActions>
+        {rateNote}
+        <TaxCentreView settings={shopSettings} orders={loaded} ledgerRows={allRows} input={taxInput} year={year} currency={cur} now={nowMs} today={today} services={servicesShop}
+          onTaxCenter={onTaxCenter} onOpen={onOpen ? (pg) => onOpen(pg) : undefined} />
       </div>
     );
   }
@@ -241,7 +236,6 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
         taxCenter: records.taxCenter as Record<string, any> | null, currency: cur, now: nowMs }, 24).filter((r) => r.state !== "upcoming");
       downloadCsv(returnsCsv(all), `Sales_tax_returns_${new Date(nowMs).toISOString().slice(0, 10)}.csv`);
     } : null;
-    const today = new Date(nowMs).toLocaleDateString("en-CA");
     // Sales tax returns due or unpaid, and states past their limit (plan step 8), once orders have loaded.
     function salesTaxRows() {
       const setup = salesTaxSetupOf(shopSettings);
@@ -261,11 +255,14 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
       });
       return [...salesTaxNeeds(returns, watch, cents), ...resale];
     }
+    // Income tax dates late or within a month, once the owner said what they run (Tax centre).
+    const incomeRows = taxDates({ country: SHOP_COUNTRY as TaxCountry, taxCenter: tcRec, now: nowMs }).filter((d) => d.daysLeft <= 30)
+      .map((d) => ({ id: d.id, title: d.title, detail: `${d.late ? "Was due" : "Due"} ${shortDay(d.due, thisYear)}`, amount: null }));
     const needsInput = {
       receipts: receiptCounts.inYear.filter((l) => l.receipt === "missing"), gaps: model.gaps.gaps.map((g) => ({ ...g, title: gapTitle(g.title, sellsBooks(sells)) })),
       checks: openMismatches({ books: sources.books, states: sources.states, taxCenter: tcRec }, today).open,
       noted: sortedPending(tcRec, today), bills: openBills(records, today), currency: cur,
-      salesTax: salesTaxRows(),
+      salesTax: [...salesTaxRows(), ...incomeRows],
     };
     return (
       <div className="rp-money" data-one-job={billOpen ? "" : undefined}>
@@ -320,6 +317,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
             </ul>
           </SectionCard>
           </ReportsView>
+          <TaxSeasonCard input={taxInput} year={year} onSaved={onTaxCenter} receipts={{ counted: receiptCounts.countedCount, missing: receiptCounts.needsCount }} onFixReceipts={onOpen ? () => onOpen("receipts") : undefined} />
           {/* Year-end: the stock's worth and the card fees to log (kept from before the mockup, below its cards). */}
           <StockValueCard books={records.books as Record<string, any>[]} states={records.states as Record<string, Record<string, any>>} taxCenter={records.taxCenter as Record<string, any> | null}
             fxRateCache={sources.fxRateCache} onTaxCenter={onTaxCenter} onState={onState} />

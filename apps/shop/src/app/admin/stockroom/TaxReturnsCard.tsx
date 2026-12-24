@@ -16,7 +16,7 @@ import {
 
 type Row = Record<string, any>;
 
-const STATE: Record<ReturnState, { tone: BadgeTone; words: (r: OfficeReturn) => string }> = {
+export const STATE: Record<ReturnState, { tone: BadgeTone; words: (r: OfficeReturn) => string }> = {
   upcoming: { tone: "neutral", words: () => "Running" },
   nothing: { tone: "neutral", words: () => "Nothing to pay, still file" },
   due: { tone: "warning", words: (r) => (r.daysLeft === 0 ? "Due today" : `Due in ${r.daysLeft} ${r.daysLeft === 1 ? "day" : "days"}`) },
@@ -115,7 +115,7 @@ export function SalesTaxReturnsCard({ settings, orders, ledgerRows, states, taxC
   );
 }
 
-function ReturnDialog({ r, money, onClose, onTaxCenter }: {
+export function ReturnDialog({ r, money, onClose, onTaxCenter }: {
   r: OfficeReturn; money: (cents: number) => string; onClose: () => void; onTaxCenter?: (taxCenter: Record<string, unknown>) => void;
 }) {
   const cra = r.office.id === "ca-cra";
