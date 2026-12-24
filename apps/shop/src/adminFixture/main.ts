@@ -1485,11 +1485,11 @@ const known: Record<string, (...a: any[]) => any> = {
   listNewsletterIssues: async () => {
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
     const kind = NEWSLETTERS;
-    const items = A11Y_BOOKS.slice(0, 3).map((b: any) => ({ id: b.id, title: b.title, photo: b.photos?.[0]?.url }));
+    const items = [["mug","Stoneware mug"],["plates","Dinner plates"],["bowls","Serving bowls"]].map(([id, title]) => ({ id, title, photo: `/samples/home/${id}.webp` }));
     if (kind === "none") return [];
     const nine = new Date(Date.now() + 86_400_000); nine.setUTCHours(14, 0, 0, 0);
     return [
-      { id: "n5", subject: "Three new books", body: "Mina Cole wrote Salt Hours on a ferry over one winter. We printed it in two blues.", buttonText: "Read the first pages", buttonUrl: "https://example.com/books/salt", items, to: "list", status: "scheduled", sendAt: nine.toISOString(), audience: 412, sent: 0, tracked: true, createdAt: day(-0.1) },
+      { id: "n5", subject: "Three new pieces", body: "Mina Cole wrote Salt Hours on a ferry over one winter. We printed it in two blues.", buttonText: "Read the first pages", buttonUrl: "https://example.com/books/salt", items, to: "list", status: "scheduled", sendAt: nine.toISOString(), audience: 412, sent: 0, tracked: true, createdAt: day(-0.1) },
       ...(kind === "paused" ? [{ id: "n4", subject: "Where to find us", status: "paused", audience: 42, sent: 18, tracked: true, lastError: "Sending stopped after 5 failed tries in a row. Check Settings › Email sender, then press Resume.", createdAt: day(-0.2) }] : []),
       { id: "n3", subject: "Spring list is here", buttonText: "Read the first pages", buttonUrl: "https://example.com/a", items, status: "sent", audience: 412, sent: 412, tracked: true, createdAt: day(-9), startedAt: day(-9), finishedAt: day(-9),
         results: { opened: 231, clicked: 64, bought: 21, sold: 486, items: [{ id: items[0].id, title: items[0].title, quantity: 9, amount: 216 }, { id: items[1].id, title: items[1].title, quantity: 6, amount: 150 }, { id: "gone", title: "Tote bag", quantity: 4, amount: 120 }], links: [{ label: items[0].title, count: 38 }, { label: "“Read the first pages”", count: 17 }, { label: "Fair dates", count: 9 }] } },

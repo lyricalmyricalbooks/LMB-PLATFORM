@@ -98,6 +98,7 @@ export function Newsletter({ shopName }: { shopName: string }) {
                 <BoardTile title="On your list" art="letter" tone="lilac" phone>
                   <p className="rp-btile-big">{audience === null ? "…" : audience.toLocaleString("en-CA")}</p>
                   <p className="rp-btile-note">{audience === 1 ? "person asked for your news" : "people asked for your news"}</p>
+                  <div className="rp-btile-foot"><SecondaryButton>Welcome offer: on</SecondaryButton></div>
                 </BoardTile>
                 {soFar ? (
                   <BoardTile title="Opened" chart="lilac" aside={soFar.count === 1 ? "1 issue" : `${soFar.count} issues`}><Donut share={soFar.share} part="Opened" rest="Not opened" /></BoardTile>

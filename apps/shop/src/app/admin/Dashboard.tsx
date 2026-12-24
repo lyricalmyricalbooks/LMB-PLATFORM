@@ -1,4 +1,5 @@
 import { AdminShortcuts } from "./AdminShortcuts";
+import { CampaignLinksMock, CartMock, WelcomeMock } from "./mock/MarketingMock";
 import { AdminBootScreen } from "./AdminBootScreen";
 import { forgetLastDraft } from "./lastDraft";
 import "../../styles/adminCompat.css";
@@ -1100,8 +1101,9 @@ export function Dashboard() {
       case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "channels": return <SalesChannels onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
-      case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} />;
-      case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
+      case ("campaignLinks" as any): return <CampaignLinksMock />;
+      case "newsletter": if ((window as any).__mock === "welcome") return <WelcomeMock />; return <Newsletter shopName={shopNameFromSettings(settings)} />;
+      case "bringBack": if ((window as any).__mock === "cart") return <CartMock />; return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
         onConnectGoogle={() => { setActiveTab("settings"); setSettingsTab("google"); }} onOpenServices={() => goTo("bookings")} onOpenCollections={() => goTo("collections")} onOpenEvents={() => goTo("events")}

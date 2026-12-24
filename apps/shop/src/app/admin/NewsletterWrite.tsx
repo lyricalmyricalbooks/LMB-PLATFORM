@@ -6,6 +6,7 @@ import { adminApi } from "./api";
 import { NewsletterAiDraft } from "./NewsletterAiDraft";
 import { draftProblem, peopleText, type NewsletterIssue, type NewsletterItem, type NewsletterTo } from "./newsletterIssues";
 import { clock, dayOf, fromLocal, longDay, onDay, shortWhen, toLocal, weekDays, whenChoices, whenWords, zoneName, type WhenId } from "./newsletterTimes";
+import { AudienceMock } from "./mock/MarketingMock";
 import { postPhotos } from "./socialChannels";
 import { PageActions, PageHead, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField, useConfirm } from "./riso/components";
 
@@ -188,12 +189,7 @@ export function NewsletterWrite({ issue, start = "words", followUp, productIds, 
             <TextField label="Button words (optional)" value={draft.buttonText} onChange={set("buttonText")} maxLength={40} placeholder="See what's new" />
             <TextField label="Button opens" value={draft.buttonUrl} onChange={set("buttonUrl")} placeholder="https://" inputMode="url" />
           </div>
-          <SelectField label="Send to" value={draft.to} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value as NewsletterTo }))}
-            hint={`${reach === null ? "Counting…" : peopleText(reach)}${draft.to === "list" ? " who asked for your news." : ". Buyers from the last two years. Anyone who unsubscribed is left out."}`}>
-            <option value="list">Your mailing list</option>
-            <option value="buyers">Past buyers</option>
-            <option value="everyone">Mailing list and past buyers</option>
-          </SelectField>
+          <AudienceMock />
           {problem && touched && <p className="rp-hint" role="status">{problem}</p>}
         </section>
         <div className="nl-stage"><NewsletterPreview draft={draft} shopName={shopName} /></div>
