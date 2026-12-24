@@ -344,9 +344,13 @@ function oneMonth(out, today, words) {
 }
 
 const HOURS_SAID = /(?<!(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.? )\b\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\b\.?)? ?(?:to|until|-) ?\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\b\.?)?/gi;
+// "While we're closed", "when I'm away", "after hours". Not "while we were closed": that is about messages already there.
+const EACH_TIME_CLOSED = /\b(?:(?:while|when|whenever) (?:(?:we|i|the (?:shop|studio|store))(?:['’]re|['’]m|['’]s| are| am| is)) (?:closed|shut|away|not open)|(?:after|outside|out of) (?:our |opening |business )?hours)\b/i;
 /** What the owner said, where the small model's version of it can only be a slip: dollars turned into percent, other hours than the ones given, a deposit or a pack put on a product. */
 function asSaid(request, words) {
   if (/^booking\.service_(add|change)$/.test(request?.action) && /^\d+(\.\d+)?%$/.test(request.deposit || "") && new RegExp(`\\$ ?${request.deposit.slice(0, -1).replace(".", "\\.")}(?![\\d.])`).test(words)) return { ...request, deposit: request.deposit.slice(0, -1) };
+  // An answer for whenever the shop is closed is the away reply, a setting. message.reply is one letter to one customer, and would send it now.
+  if (request?.action === "message.reply" && EACH_TIME_CLOSED.test(words) && !/\b(message|email|one|question)\b/i.test(words)) return { action: "booking.away_reply", on: /\b(stop|don['’]?t|do not|no longer|never)\b/i.test(words) ? "no" : "yes" };
   const hours = request?.action === "booking.block" ? words.match(HOURS_SAID) || [] : [];
   if (hours.length === 1) return { ...request, hours: hours[0] };
   // Which products a letter about the sale may show depends on what is on sale, so the words go along (shopDo/content.js).

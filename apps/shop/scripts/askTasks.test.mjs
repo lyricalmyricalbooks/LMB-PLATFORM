@@ -36,6 +36,16 @@ describe("the repeat test", () => {
     expect(await grade(move, named("Harbour poster", "1"))).toBe("wrong");
   });
 
+  // Two answers from the real test of 24 December 2026, kept word for word.
+  it("reads the away reply and a delivery the way the owner meant them", async () => {
+    const marks = (words, given) => { const task = TASKS.find((t) => t.words === words); return grade(task, answerOf(given)); };
+    expect(await marks("Answer messages while we're closed", { kind: "do", codeType: "percentage", action: "message.reply", rule: "note" })).toBe("right");
+    const mugs = (value) => marks("20 more mugs just came in from the potter", { kind: "update", changes: [{ productId: "mug", field: "stock", value }], codeType: "percentage", rule: "note" });
+    expect(SHOP["books/mug"].stockLevel).toBe(6);
+    expect(await mugs("+20")).toBe("right");
+    expect(await mugs("20")).toBe("wrong");
+  });
+
   it("judges an answer by what it says", async () => {
     const task = TASKS.find((t) => t.words === "What sold best this month?");
     expect(await grade(task, answerOf({ kind: "answer", say: "Night Walks zine, 6 sold." }))).toBe("right");
