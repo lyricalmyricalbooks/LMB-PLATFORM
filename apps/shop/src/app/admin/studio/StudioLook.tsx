@@ -10,12 +10,20 @@ import { logoColours } from "./logoColours";
 import { applyButton, BUTTON_CORNERS, BUTTON_STYLES, logoLooks, looksFor, type Look } from "./looks";
 import type { Snap } from "./pageCamera";
 import { PagePicture } from "./PagePicture";
+import { StudioOwnFonts } from "./StudioOwnFonts";
 import { applyPairing, applyPalette, currentPairing, currentPalette, hasOwnSchemes, SITE_FONTS, SITE_PALETTES } from "./siteStyles";
 import type { StarterStyle } from "./starterStyles";
+import { applyPhotoShape, inWords, matchTheRest, partsOnTheirOwn } from "./siteStyle";
+import { partName, partSays } from "./partNames";
+import { writeDesignValue } from "../../features/site/designModel";
+import { SITE_CORNERS } from "../../features/site/designTokens";
+import { aspectRatioValue } from "../../features/site/imageAspect";
+import { PHOTO_RATIO_OPTIONS } from "../../features/site/photoShapes";
 
 type Change = (fn: (d: any) => any, meta: { label: string }) => void;
-type View = "looks" | "logo" | "colours" | "fonts" | "buttons";
-const TITLES: Record<View, string> = { looks: "Look", logo: "Colours from your logo", colours: "Colours one by one", fonts: "Fonts one by one", buttons: "Buttons" };
+type View = "looks" | "logo" | "colours" | "fonts" | "buttons" | "shapes" | "own";
+const TITLES: Record<View, string> = { looks: "Look", logo: "Colours from your logo", colours: "Colours one by one", fonts: "Fonts one by one", buttons: "Buttons", shapes: "Corners and photos", own: "Parts with their own look" };
+const SHAPES = [["Square", "1:1"], ["Book", "4:5"], ["Portrait", "3:4"], ["Tall", "2:3"], ["Landscape", "4:3"], ["Wide", "3:2"]] as const;
 type Picture = (design: any, wanted: () => boolean) => Promise<Snap | null>;
 
 /** Whole looks, each on the owner's own page. A picture is taken once per look; until it arrives the card shows the look's own colours and letters. */
@@ -46,7 +54,7 @@ const Segments = <T extends string | number>({ label, choices, value, onPick }: 
     {choices.map(([name, v]) => <button key={name} type="button" aria-pressed={value === v} onClick={() => onPick(v, name)}>{name}</button>)}
   </div></div>;
 
-export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetting, field, picture, starterStyles = [], surfaceIds }: {
+export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetting, field, picture, starterStyles = [], surfaceIds, pageName, onPart }: {
   design: any;
   change: Change;
   /** A phone opens this from Basics and goes back there; a computer closes the panel itself. */
@@ -62,6 +70,10 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
   starterStyles?: StarterStyle[];
   /** Every page of the shop, so a look reaches them all as Online store's does. */
   surfaceIds?: string[];
+  /** A page's name in the owner's words, by its place in the design. */
+  pageName?: (surface: string) => string;
+  /** Opens a part on its page. */
+  onPart?: (id: string) => void;
 }) {
   const [view, setView] = useState<View>("looks");
   const root = useRef<HTMLDivElement>(null), was = useRef(view);
@@ -87,6 +99,8 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
   const fromLogo = useMemo(() => logoLooks(design, read?.colours || []), [design, read]);
   const fonts = [...new Set((view === "fonts" ? SITE_FONTS.map(f => f.heading) : looks.map(l => l.font)).filter(Boolean))];
   const title = TITLES[view], radius = Number(design?.buttonRadius ?? 999);
+  const own = useMemo(() => partsOnTheirOwn(design), [design]);
+  const corner = design?.siteCorners || "", shape = design?.imageAspectRatio || "";
   const back = view !== "looks" ? () => setView("looks") : onClose;
 
   return <div ref={root} className="studio-look" role="region" aria-label={title} data-studio-look={view}
@@ -95,7 +109,7 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
     <header>
       {back && <button type="button" className="studio-look-back" onClick={back}><ArrowLeft size={14} aria-hidden /> {view === "looks" ? "Basics" : "Look"}</button>}
       <h2>{title}</h2>
-      <p>{view === "looks" ? "Colours, letters and buttons together, on every page." : "Changes every page at once."}</p>
+      <p>{view === "looks" ? "Colours, letters and buttons together, on every page." : view === "own" ? "You changed these by hand, so they don't follow the website's look." : "Changes every page at once."}</p>
     </header>
 
     {view === "looks" && <>
@@ -105,6 +119,8 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
         <button type="button" data-look-row="colours" onClick={() => setView("colours")}>Colours one by one <ChevronRight size={16} aria-hidden /></button>
         <button type="button" data-look-row="fonts" onClick={() => setView("fonts")}>Fonts one by one <ChevronRight size={16} aria-hidden /></button>
         <button type="button" data-look-row="buttons" onClick={() => setView("buttons")}>Buttons <ChevronRight size={16} aria-hidden /></button>
+        <button type="button" data-look-row="shapes" onClick={() => setView("shapes")}>Corners and photos <ChevronRight size={16} aria-hidden /></button>
+        {own.length > 0 && <button type="button" data-look-row="own" onClick={() => setView("own")}>{own.length === 1 ? "1 part has its own look" : `${own.length} parts have their own look`} <ChevronRight size={16} aria-hidden /></button>}
         <button type="button" data-look-row="every" onClick={onEverySetting}>Every setting <ChevronRight size={16} aria-hidden /></button>
       </nav>
     </>}
@@ -131,6 +147,7 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
         </button>)}
       </div>
       <div className="studio-look-fields">{([["headingFont", "Headings"], ["bodyFont", "Everything else"]] as const).map(([k, label]) => <div key={k}>{field(k, label)}</div>)}</div>
+      <StudioOwnFonts design={design} change={change} />
     </>}
 
     {view === "logo" && <>
@@ -152,6 +169,32 @@ export function StudioLook({ design, change, onClose, onOwnSchemes, onEverySetti
       {radius < 24 && !BUTTON_CORNERS.some(([, r]) => r === radius) && <p className="studio-look-note">Yours are in between. The exact size is under Every setting.</p>}
       <Segments label="Letters" choices={[["As typed", "no"], ["CAPITALS", "yes"]] as const} value={design?.buttonUppercase ? "yes" : "no"} onPick={v => change(d => applyButton(d, { capitals: v === "yes" }), { label: v === "yes" ? "Buttons in capitals" : "Buttons as typed" })} />
       <p className="studio-look-note">Their colours are under <button type="button" className="studio-text-button" onClick={() => setView("colours")}>Colours one by one</button></p>
+    </>}
+
+    {view === "shapes" && <>
+      <Segments label="Corners of photos, cards and boxes" choices={[["Original", ""], ...Object.entries(SITE_CORNERS).map(([id, c]) => [c.label, id] as const)]} value={corner} onPick={(id, name) => change(d => writeDesignValue(d, "siteCorners", id || undefined), { label: `Corners: ${name.toLowerCase()}` })} />
+      <div className="studio-look-choice"><h3>Product photos</h3>
+        <div className="studio-look-shapes" role="group" aria-label="Product photos">
+          {SHAPES.map(([name, ratio]) => <button key={ratio} type="button" aria-pressed={shape === ratio} data-photo-shape={ratio} onClick={() => change(d => applyPhotoShape(d, ratio), { label: `Product photos: ${name.toLowerCase()}` })}>
+            <span aria-hidden><i style={{ aspectRatio: aspectRatioValue(ratio, "1 / 1"), borderRadius: Math.min(8, SITE_CORNERS[corner]?.px ?? 3) }} /></span>{name}
+          </button>)}
+        </div>
+        <label className="studio-look-other"><span>Other shape</span>
+          <select value={SHAPES.some(([, r]) => r === shape) ? "" : shape} onChange={e => { const ratio = e.target.value; if (ratio) change(d => applyPhotoShape(d, ratio), { label: `Product photos: ${ratio}` }); }}>
+            <option value="">Pick one…</option>
+            {PHOTO_RATIO_OPTIONS.filter(o => !SHAPES.some(([, r]) => r === o.value)).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select></label>
+      </div>
+      <div className="studio-look-fields">{([["photoOutline", "Cut the photos to"], ["cardShadowDepth", "Shadow under cards"]] as const).map(([k, label]) => <div key={k}>{field(k, label)}</div>)}</div>
+    </>}
+
+    {view === "own" && <>
+      {own.length > 0 ? <ul className="studio-look-own">{own.map(p => <li key={`${p.surface}:${p.id}`} data-own-part={p.id}>
+        <button type="button" className="studio-look-own-name" onClick={() => onPart?.(p.id)}><strong>{partSays(p.settings) || partName(p.type)}</strong><small>{pageName?.(p.surface) || p.surface} · own {inWords(p.own)}</small></button>
+        <button type="button" className="studio-text-button" aria-label={`Match the rest: ${partSays(p.settings) || partName(p.type)}`} onClick={() => change(d => matchTheRest(d, [p.id]), { label: "Match the rest" })}>Match the rest</button>
+      </li>)}</ul> : <p className="studio-look-note" role="status">Every part follows the website's look now.</p>}
+      {own.length > 1 && <button type="button" className="studio-own-font-add" data-match-all onClick={() => change(d => matchTheRest(d, own.map(p => p.id)), { label: `Match the rest: ${own.length} parts` })}>Match all {own.length}</button>}
+      <p className="studio-look-note">Words, photos and layouts stay as they are.</p>
     </>}
   </div>;
 }

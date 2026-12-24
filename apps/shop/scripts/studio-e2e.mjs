@@ -10,8 +10,9 @@
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { listCovers } from "./ciCoverage.mjs";
-import { mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 
 let server;
 let base = process.env.STUDIO_URL;
@@ -3328,6 +3329,60 @@ await check("Look: one click puts colours and fonts on the whole shop, one by on
   await page.getByRole("textbox", { name: "Search style settings" }).waitFor({ timeout: 5000 });
   await page.locator("[data-studio-workspace-switch]").getByRole("button", { name: "Looks", exact: true }).click();
   await look("yours").waitFor({ timeout: 5000 });
+});
+
+await check("Look: a shop's own font file, one corner and photo shape everywhere, and a part changed by hand matches the rest again", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const shot = (page, name) => process.env.STUDIO_SHOTS ? page.screenshot({ path: `${process.env.STUDIO_SHOTS}/${name}.png` }) : undefined;
+  // Any real font file will do; the browser's own tools bring one.
+  const viewer = join(dirname(createRequire(import.meta.url).resolve("playwright-core/package.json")), "lib/vite/traceViewer");
+  const font = process.env.STUDIO_FONT || join(viewer, readdirSync(viewer).find(f => f.endsWith(".ttf")));
+  const inPage = (fn, arg, why) => page.waitForFunction(([code, a]) => {
+    const doc = document.querySelector('iframe[title="Live preview"]')?.contentDocument;
+    return !!doc && new Function("doc", "arg", `return (${code})(doc, arg)`)(doc, a);
+  }, [fn.toString(), arg], { timeout: 10000 }).catch(() => { throw new Error(why); });
+  await barButton(page, "Look").click();
+  await page.locator("[data-look-row=fonts]").click();
+  const own = page.locator(".studio-own-fonts");
+  await own.locator("input[type=file]").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
+  await own.getByRole("alert").filter({ hasText: "isn't a font file" }).waitFor({ timeout: 5000 });
+  await own.locator("input[type=file]").setInputFiles(font);
+  const card = own.locator("[data-own-font]");
+  await card.waitFor({ timeout: 10000 });
+  const name = await card.getAttribute("data-own-font");
+  await card.getByRole("button", { name: "Headings", exact: true }).click();
+  await inPage((doc, n) => [...doc.body.querySelectorAll("*")].some(h => doc.defaultView.getComputedStyle(h).fontFamily.includes(n)) && [...doc.fonts].some(f => f.family.includes(n) && f.status === "loaded"), name, "the page's headings aren't drawn with the shop's own font");
+  await shot(page, "own-font");
+  // Every font list has it, by name.
+  if (await page.locator('[data-style-key="bodyFont"] option').filter({ hasText: name }).count() !== 1) throw new Error("the font lists don't offer the shop's own font");
+  await card.getByRole("button", { name: `Remove ${name}` }).click();
+  await card.waitFor({ state: "detached", timeout: 5000 });
+  await inPage((doc, n) => ![...doc.body.querySelectorAll("*")].some(h => doc.defaultView.getComputedStyle(h).fontFamily.includes(n)), name, "a removed font is still on the page");
+  await page.getByRole("region", { name: "Fonts one by one" }).getByRole("button", { name: "Look", exact: true }).click();
+
+  await page.locator("[data-look-row=shapes]").click();
+  const shapes = page.locator("[data-studio-look=shapes]");
+  await shapes.getByRole("button", { name: "Round", exact: true }).click();
+  await inPage(doc => doc.defaultView.getComputedStyle(doc.querySelector("[data-fm-store]")).getPropertyValue("--rp-card-radius").trim() === "20px", null, "the corners didn't reach the page");
+  await shapes.locator('[data-photo-shape="1:1"]').click();
+  await shapes.locator('[data-photo-shape="1:1"][aria-pressed="true"]').waitFor({ timeout: 5000 });
+  await inPage(doc => { const photo = doc.querySelector(".fm-card .fm-photo-frame, .fm-card img, .fm-card [style*='aspect-ratio']"); const box = photo?.closest("[style*='aspect-ratio']")?.getBoundingClientRect(); return !!box && Math.abs(box.width - box.height) < 2; }, null, "the product photos on the page aren't square");
+  await shot(page, "corners-and-photos");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
+  // One part in its own colours: it says so, and one press puts it back.
+  await openAdd(page);
+  await page.locator("[data-library-type=NewsletterSection] .studio-library-card").first().click();
+  await page.locator('[data-scheme-tile="yours"]').click();
+  await page.locator("[data-match-rest]").waitFor({ timeout: 5000 });
+  await shot(page, "match-the-rest");
+  await barButton(page, "Look").click();
+  await page.locator("[data-look-row=own]").click();
+  await page.locator("[data-own-part]").first().waitFor({ timeout: 5000 });
+  await shot(page, "own-look-list");
+  await page.locator("[data-own-part]").first().getByRole("button", { name: /^Match the rest/ }).click();
+  await expectText(page, "Every part follows the website's look now.", 5000);
 });
 
 await check("All pages: every page as a picture of itself, what isn't published yet, and one click opens it", desktop, async page => {

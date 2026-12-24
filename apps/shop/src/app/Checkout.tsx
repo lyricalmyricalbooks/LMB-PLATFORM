@@ -86,6 +86,7 @@ import { inEditorPreview } from "./lib/trackingGuard";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
 import { smallPhotoUrl } from "./features/site/photoSources";
 import { googleFontHref } from "./features/site/fonts";
+import { ownFontFaces } from "./features/site/ownFonts";
 import { checkoutLabelsAbove, checkoutMarker, checkoutPayBarOn, checkoutPayTabs, checkoutSlipCss, checkoutSlipFontNames, splitBrand } from "./features/site/checkoutSlipStyle";
 
 import { LabelsAbove } from "./features/site/CheckoutFields";
@@ -224,6 +225,7 @@ export function Checkout() {
   const [settings, setSettings] = useState<any>(() => cachedSite?.settings || null);
   // Until the saved settings arrive (or if they never do) checkout wears the Riso Noir defaults.
   const checkoutDesign = resolveSurfaceDesign(settings?.design ?? DEFAULT_SETTINGS.design, "/checkout");
+  const cardFont = checkoutDesign.checkoutFieldFont || checkoutDesign.checkoutFont || checkoutDesign.font || checkoutDesign.bodyFont || undefined;
   const checkoutPolicies = SALE_POLICY_KEYS.filter(k => Boolean(String((settings as any)?.policies?.[k] || "").trim()));
   // Only with a policy to agree to; a ticked box needs no reminder.
   const termsRequired = Boolean(checkoutDesign.requireCheckoutTerms) && checkoutPolicies.length > 0;
@@ -2341,7 +2343,8 @@ export function Checkout() {
                   wallets={platformCard ? undefined : settings?.payments?.stripe}
                   expressEnabled={expressWalletEnabled({ isCompleting, canPay: stripeRoute.canPay, needsDeliveryChoice, catalogReady: catalogState === "ready", total: finalTotal, problems: detailProblems, termsAccepted: (!termsRequired || termsAccepted) && (!digitalConsentNeeded || digitalConsent) })}
                   onExpressConfirm={async () => { await handleCompletePurchase(); return purchaseNavigating.current; }}
-                  fontName={checkoutDesign.checkoutFieldFont || checkoutDesign.checkoutFont || checkoutDesign.font || checkoutDesign.bodyFont || undefined}
+                  fontName={cardFont}
+                  fontFaces={ownFontFaces(checkoutDesign, cardFont)}
                   fieldBackground={checkoutDesign.checkoutFieldBg || undefined}
                   fieldText={checkoutDesign.checkoutFieldText || undefined}
                   fieldBorder={checkoutDesign.checkoutFieldBorder || undefined}
