@@ -258,7 +258,7 @@ test("marketing tools across shops: admins only, by the shops' own settings, wit
 
 test("the places to sell are the shop's own, in its order, each with its own ad code", () => {
   const shop = (path) => readFileSync(new URL(`../apps/shop/src/app/${path}`, import.meta.url), "utf8");
-  assert.deepEqual(CHANNEL_PLACES.map(([id]) => id), [...shop("admin/channels/placeIds.ts").matchAll(/"([a-z]+)"/g)].map((m) => m[1]));
+  assert.deepEqual(CHANNEL_PLACES.map(([id]) => id), [.../PLACE_IDS = \[([^\]]*)\]/.exec(shop("admin/channels/placeIds.ts"))[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]));
   for (const [id, name, field] of CHANNEL_PLACES) {
     assert.ok(shop("admin/channels/places.ts").includes(`name: "${name}"`), name);
     assert.ok(shop("lib/adPixels.ts").includes(`${id}: "${field}"`), field);

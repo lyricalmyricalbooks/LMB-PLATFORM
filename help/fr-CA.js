@@ -121,6 +121,8 @@ export const HELP_FR = Object.freeze({
     "Dans le centre fiscal, ouvrez la période visée et comparez le versement au débit de votre compte bancaire. Vérifiez la date et le montant avant de confirmer le rapprochement."],
   "sell-on-social": ["Comment partager des produits sur les réseaux sociaux?",
     "Copiez le lien public de la fiche et ajoutez-le à votre publication. Si un canal de vente est offert dans votre compte, vérifiez son état de connexion avant de synchroniser votre catalogue."],
+  "sell-on-ebay": ["Puis-je aussi vendre sur eBay?",
+    "Oui, dès qu’eBay apparaît dans Channels. Connectez votre compte de vendeur, puis choisissez les produits à annoncer. eBay encaisse le paiement; la commande arrive dans Orders et le stock baisse aux deux endroits. Les remboursements se font sur eBay."],
   "policies": ["Où préparer les politiques de ma boutique?",
     "Préparez vos textes sur la livraison, les retours, la confidentialité et les conditions de vente. Relisez-les dans l’aperçu, puis faites vérifier qu’ils conviennent à votre entreprise."],
   "look": ["Comment changer l’apparence de ma boutique?",

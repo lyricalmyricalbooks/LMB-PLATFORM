@@ -6,11 +6,12 @@ short screen recording for the three that ask for one. Your part is the sign-ins
 | Company | Wait after sending (their own pages, 24 December 2026) | Recording |
 | --- | --- | --- |
 | Reddit | None. Open to every developer | No |
+| eBay | About 1 business day for the developer account | No |
 | Snapchat | None said. The keys show as soon as the app is made | No |
 | TikTok for Business (product list) | Up to 3 business days for the developer profile, then 2 to 3 for the app | No |
 | Meta, Pinterest, TikTok (posting) | Days to weeks | Yes |
 
-Start with Reddit and Snapchat: they can be switched on the same day.
+Start with Reddit and Snapchat: they can be switched on the same day. eBay is next.
 
 Things every form asks for:
 
@@ -23,7 +24,7 @@ Things every form asks for:
 | Terms of service | https://lmb-platform-prod.web.app/terms/#terms |
 | Data deletion | "A press disconnects in Channels, which deletes its saved access at once. A press that leaves Colophon has all its data deleted within 90 days (privacy policy, Data section)." |
 | Icon | The Colophon mark, 1024 × 1024 |
-| Sign-in answer addresses | `<SOCIAL_REDIRECT_BASE>/meta/oauth`, `/pinterest/oauth`, `/tiktok/oauth`, `/tiktokads/oauth`, `/snapchat/oauth`, `/reddit/oauth` (the social service's address once it is hosted) |
+| Sign-in answer addresses | `<SOCIAL_REDIRECT_BASE>/meta/oauth`, `/pinterest/oauth`, `/tiktok/oauth`, `/tiktokads/oauth`, `/snapchat/oauth`, `/reddit/oauth`, `/ebay/oauth` (the social service's address once it is hosted) |
 
 The app keys each network gives go into the social service's settings (names in `docs/social.md`), never anywhere else.
 
@@ -113,6 +114,20 @@ A different place from the TikTok above: business-api.tiktok.com.
 1. At ads.reddit.com, as a business admin with a verified account, open **Business**, then **Developer Portal**.
 2. **Add Apps**, **Create an app**. Name: Colophon. Description: "Lets a shop owner send their product list to their own
    Reddit catalog, and make an ad for those products in their own ad account, with a daily amount and a last day." About URL: the website above. Redirect URL: the `/reddit/oauth` address. Primary contact: you.
+
+## eBay
+
+1. At developer.ebay.com, press **Join**. eBay asks for a business email address. Approval takes about 1 business day.
+2. Open **Application Keys** and make a **Production** keyset. Application title: Colophon. It stays switched off until step 3.
+3. Press **Notifications** beside the App ID and pick **Marketplace Account Deletion**. Email: your own. Notification endpoint:
+   `https://lmb-platform-prod.web.app/api/marketplaces/ebay/closed-accounts`. Verification token: the one we put on the server
+   first (`docs/marketplaces.md`). Save, then press **Send Test Notification**.
+4. Press **User Tokens**, then **Get a Token from eBay via Your Application**, and add a redirect address. Display title: Colophon.
+   Privacy policy: the address above. Auth accepted address: the `/ebay/oauth` one. Auth declined address: the same one.
+5. Copy the App ID, the Cert ID and the redirect name eBay made (its **RuName**) into the settings.
+6. If eBay asks what the app does: "Colophon is an online shop builder for small businesses. A shop owner connects their own eBay
+   seller account, lists products from their shop, and packs the orders from the same place. Stock and prices stay the same in
+   both. We only read orders for listings the owner made with Colophon."
 
 ## Screen recording (about 2 minutes, once, for Meta, Pinterest and TikTok posting)
 

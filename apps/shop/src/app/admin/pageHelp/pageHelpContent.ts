@@ -291,6 +291,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Change the words", text: "Opens the email so you can write it your way. Send me a test shows it in your own inbox.", at: ["Change the words"] },
     ],
   },
+  "channels/ebay": {
+    intro: "List your products on eBay and pack the orders here. eBay takes the payment and its own fee.",
+    parts: [
+      { title: "List products", text: "Tick what to list. eBay suggests the category and asks for a few details.", at: ["List products"] },
+      { title: "Your eBay prices", text: "Ask a little more there to cover eBay's fee. Your website prices don't change.", at: ["Change"] },
+      { title: "Listed", text: "Stock and prices follow your shop by themselves. More takes something off eBay.", at: ["Listed"] },
+    ],
+  },
   ads: {
     intro: "Ads for your products at Google, Instagram and other places, made here. Each company charges your own card. No money passes through Colophon.",
     parts: [

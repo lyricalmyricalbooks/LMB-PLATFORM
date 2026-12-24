@@ -780,6 +780,17 @@ export const ARTICLES = Object.freeze([
     plans: ["shop"],
   },
   {
+    id: "sell-on-ebay",
+    topic: "Selling",
+    question: "Can I sell on eBay too?",
+    answer: [
+      "Yes, once eBay shows in Channels. Connect your eBay seller account, then pick the products to list. eBay suggests the category and asks for a few details, and we fill in what we know.",
+      "eBay takes the payment. The order shows in Orders with your others, and stock goes down in both places. When you ship it, eBay gets the tracking number. Refunds are made on eBay.",
+    ],
+    where: ["Channels"],
+    plans: ["shop"],
+  },
+  {
     id: "policies",
     topic: "Selling",
     question: "Which store policies does my shop need?",
