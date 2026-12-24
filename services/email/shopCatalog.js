@@ -98,6 +98,12 @@ export const DEFAULT_WORDS = Object.freeze({
     "buttonText": "Start shopping",
     "off": true
   },
+  "birthday_treat": {
+    "subject": "Happy birthday, {{customer_name}}",
+    "body": "Have something on us. Here is {{offer}}, for anything in the shop.\n\n{{code}}\n\nIt works once. {{expires}}",
+    "buttonText": "Shop now",
+    "off": true
+  },
   "order_cancelled": {
     "subject": "Order cancelled: {{order_id}}",
     "body": "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -242,6 +248,7 @@ const ROWS = [
   ["price-drop", "It's cheaper now", "customers", "The shop lowers a price and presses Save and tell, once it turns this on", "shopper", { template: "price_drop", kinds: ["price-drop"] }],
   ["first-hello", "Thank you for your first order", "customers", "A few days after a subscriber's first order, once the shop turns it on", "shopper", { template: "first_hello", kinds: ["first-hello"] }],
   ["missed-you", "We've missed you", "customers", "Once, after a subscriber hasn't ordered for a while, once the shop turns it on", "shopper", { template: "missed_you", kinds: ["missed-you"] }],
+  ["birthday-treat", "A birthday treat", "customers", "Once a year, for a customer who added their birthday to their account, once the shop turns it on", "shopper", { template: "birthday_treat", kinds: ["birthday-treat"] }],
   ["launch-joined", "You're on the list", "customers", "A shopper joins the list for something not on sale yet", "shopper", { template: "launch_joined", kinds: ["launch-joined"] }],
   ["launch-early", "You're in early", "customers", "Early access opens for someone the shop chose", "shopper", { template: "launch_early", kinds: ["launch-early"] }],
   ["launch-out", "It's on sale now", "customers", "Something a shopper joined the list for goes on sale", "shopper", { template: "launch_out", kinds: ["launch-out"] }],
