@@ -122,6 +122,27 @@ describe("repriceCart with options", () => {
   });
 });
 
+describe("a bag and prices by country", () => {
+  const priced = (currency: string, rate: number, local: number) => ({ id: "oil", title: "Olive oil", retailPrice: Math.round((local / rate) * 10000) / 10000, pricedFor: { currency, rate } });
+  const home = { id: "oil", title: "Olive oil", retailPrice: 22 };
+  const move = (from: any, to: any) => {
+    const changes: any[] = [];
+    const start = repriceCart(sanitizeCart([{ id: "oil", title: "Olive oil", price: 22, quantity: 2, photoUrl: "" }]), [from]).cart;
+    const r = repriceCart(start, [to], changes);
+    return { price: r.cart[0].price, pricedFor: r.cart[0].pricedFor, told: changes.length + r.repriced.length, again: repriceCart(r.cart, [to]).changed };
+  };
+  it("follows the shopper's currency and the day's rate without saying the price changed", () => {
+    const us = priced("USD", 0.73, 17);
+    expect(move(home, us)).toEqual({ price: us.retailPrice, pricedFor: us.pricedFor, told: 0, again: false });
+    expect(move(us, home)).toEqual({ price: 22, pricedFor: undefined, told: 0, again: false });
+    expect(move(us, priced("USD", 0.74, 17)).told).toBe(0);
+  });
+  it("still says so when the owner changed the price", () => {
+    expect(move(priced("USD", 0.73, 17), priced("USD", 0.74, 18)).told).toBe(2);
+    expect(move(home, { ...home, retailPrice: 23 }).told).toBe(2);
+  });
+});
+
 describe("sanitizeCart with options", () => {
   it("keeps well-formed options, drops a line with a broken recipient", () => {
     const out = sanitizeCart([

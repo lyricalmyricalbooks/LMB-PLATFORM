@@ -6,7 +6,7 @@ import {
   Shapes, Layers, ListFilter,
   Database,
   DoorClosed,
-  ArrowDownToLine, QrCode, Repeat, Handshake,
+  ArrowDownToLine, QrCode, Repeat, Handshake, Globe,
 } from "lucide-react";
 import { HelperIcon } from "../helper/HelperIcon";
 import type { NavEntry } from "./components";
@@ -31,6 +31,8 @@ export const NAV: NavEntry[] = [
   { id: "collections", label: "Collections", icon: Layers },
   // What shoppers can narrow the shop by (24 December 2026): it fills itself from the products.
   { id: "filters", label: "Filters", icon: ListFilter },
+  // What shoppers pay in US dollars, euros or pounds (countries/CountriesPage.tsx).
+  { id: "countries", label: "Prices by country", icon: Globe },
   { id: "launches", label: "Launches", icon: CalendarClock },
   { id: "discounts", label: "Discounts", icon: BadgePercent },
   { id: "giftCards", label: "Gift cards", icon: Gift },
@@ -121,7 +123,7 @@ export const MENU: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "trade", "points", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "messages"] },
   // Sales channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
@@ -142,7 +144,7 @@ export const WEBSITE_SIDE: Menu = [
   // Stockroom › Sales (calmer admin, choice B), so there is one list of every sale.
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "reviews"] },
   { label: "Customers", icon: Users, pages: ["customers", "trade", "points"] },
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
@@ -277,7 +279,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Clients", icon: Users, pages: ["customers", "trade", "points"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
@@ -289,7 +291,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "repeats"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "reviews"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Customers", icon: Users, pages: ["customers", "trade", "points"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
@@ -305,7 +307,7 @@ export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
@@ -313,7 +315,7 @@ export const BOTH_BY_PRODUCTS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "launches", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "filters", "countries", "launches", "inventory", "reviews", "channels"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
@@ -415,6 +417,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   customers: { title: "Customers", description: "Who buys from you, what they have spent, and who to win back." },
   trade: { title: "Trade accounts", description: "Shops that resell your products, what they pay, and what they owe." },
   points: { title: "Points", description: "Money off for customers who come back, and who is close to it." },
+  countries: { title: "Prices by country", description: "What people pay in US dollars, euros or pounds." },
   inventory: { title: "Inventory", description: "What you have on the shelf, what is running low, and quick count fixes." },
   catalog: { title: "Books", description: "Add and edit your books, their prices and their stock." },
   discounts: { title: "Discounts", description: "Codes and offers that take money off, now or on dates you pick." },

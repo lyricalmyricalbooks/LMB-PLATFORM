@@ -1061,6 +1061,20 @@ export const ARTICLES = Object.freeze([
     where: ["Customers › Points"],
   },
   {
+    id: "country-prices",
+    topic: "Selling",
+    question: "How do I set prices for other countries?",
+    answer: ["Turn on Prices by country. Shoppers there see your price in their money and pay exactly that. Anywhere you don't set sees your home prices at the day's rate."],
+    steps: [
+      "Turn on Prices by country in Settings, under What you offer.",
+      "Open Books › Prices by country and pick a place.",
+      "Ask more or less than at home, and pick how prices are rounded.",
+      "Type a price on any product that needs its own. Empty it to go back.",
+      "Press Save prices.",
+    ],
+    where: ["Books › Prices by country"],
+  },
+  {
     id: "change-paid-order",
     topic: "Orders",
     question: "Can I change an order after it's paid?",

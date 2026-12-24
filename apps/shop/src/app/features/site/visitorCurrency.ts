@@ -4,7 +4,7 @@
 // (CurrencyContext keeps it in `fm_currency`); this only decides where a first visit starts.
 import { signalWithTimeout } from "./latestRequest";
 
-export type VisitorCurrency = "CAD" | "USD" | "EUR" | "GBP" | "AUD" | "JPY";
+export type VisitorCurrency = "CAD" | "USD" | "EUR" | "GBP" | "AUD";
 
 export const COUNTRY_CACHE_KEY = "fm_geo_country";
 /** A known country is remembered for a week, "the platform didn't say" for a day, so it isn't asked on every page. */
@@ -16,7 +16,6 @@ export const COUNTRY_FETCH_TIMEOUT_MS = 4000;
 const EURO_OVERSEAS = new Set(["GF", "GP", "MQ", "MF", "BL", "PM", "RE", "YT"]);
 const STERLING = new Set(["GB", "GG", "JE", "IM"]);
 const AUSTRALIAN = new Set(["AU", "NZ"]);
-const JAPAN = new Set(["JP"]);
 const EUROPE = new Set([
   "AD", "AL", "AT", "AX", "BA", "BE", "BG", "BY", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FO", "FR",
   "GI", "GR", "HR", "HU", "IE", "IS", "IT", "LI", "LT", "LU", "LV", "MC", "MD", "ME", "MK", "MT",
@@ -41,7 +40,6 @@ export function currencyForCountry(code: unknown, shop: VisitorCurrency = "CAD")
   if (!/^[A-Z]{2}$/.test(cc) || cc === "ZZ") return null;
   if (STERLING.has(cc)) return "GBP";
   if (AUSTRALIAN.has(cc)) return "AUD";
-  if (JAPAN.has(cc)) return "JPY";
   if (EURO_OVERSEAS.has(cc) || EUROPE.has(cc)) return "EUR";
   if (DOLLAR.has(cc)) return "USD";
   return cc === "CA" ? "CAD" : shop;

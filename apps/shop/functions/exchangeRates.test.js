@@ -143,7 +143,7 @@ describe("a shop that sells in US dollars", () => {
     const now = () => Date.parse("2026-11-13T12:00:00Z");
     const db = fakeDb({ base: "USD", cad: 1.4, eur: 0.9, fetchedAt: "2026-11-13T09:00:00.000Z" });
     expect(await createRateReader({ db, base: () => "USD", fetchImpl: down(), now, log: quiet })()).toEqual({ usd: 1, cad: 1.4, eur: 0.9 });
-    expect(await createRateReader({ db: fakeDb(), base: "USD", fetchImpl: down(), now, log: quiet })()).toEqual({ usd: 1, cad: 1.37, eur: 0.92 });
+    expect(await createRateReader({ db: fakeDb(), base: "USD", fetchImpl: down(), now, log: quiet })()).toEqual({ usd: 1, cad: 1.37, eur: 0.92, gbp: 0.79, aud: 1.53 });
     expect(fallbackRatesFor("USD").usd).toBe(1);
     expect(fallbackRatesFor("CAD")).toBe(FALLBACK_RATES);
     expect(fallbackRatesFor("GBP")).toBe(FALLBACK_RATES);

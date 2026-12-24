@@ -2,7 +2,7 @@
 // start off; a page joins the menu when its switch goes on.
 import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
-import { Handshake, Repeat, Star, type LucideIcon } from "lucide-react";
+import { Globe, Handshake, Repeat, Star, type LucideIcon } from "lucide-react";
 import { EXTRA_FEATURES, extraChoice, type ExtraFeature, type ExtraId } from "../../shared/extraFeatures";
 import { adminApi } from "./api";
 import { extrasData } from "./extrasApi";
@@ -10,7 +10,7 @@ import { FormSection } from "./riso/FormKit";
 import { SecondaryButton } from "./riso/components";
 import "./extraFeatures.css";
 
-const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], points: [Star, "apricot"] };
+const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot" | "sky"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], points: [Star, "apricot"], countries: [Globe, "sky"] };
 
 function ExtraRow({ feature, on, busy, onChange, onOpen }: { feature: ExtraFeature; on: boolean; busy: boolean; onChange: (on: boolean) => void; onOpen: () => void }) {
   const id = useId();

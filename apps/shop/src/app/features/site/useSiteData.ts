@@ -29,6 +29,9 @@ import { configureClarity } from "../../lib/clarity";
 import { configureTawk } from "../../lib/tawkChat";
 import { adIdsOf, configureAdPixels } from "../../lib/adPixels";
 import { applyBackorderPolicy } from "./backorder";
+import { countryPriceFor, priceBookFor } from "../../../shared/countryPrices";
+import { useShopperRate } from "../../CurrencyContext";
+import { shopCurrency } from "../../../lib/shopProfile";
 import { withBundleStock } from "./bundleStock";
 import { resolveProductRoutes } from "./productRoutes";
 import { loadCatalog, newestFirst } from "./loadCatalog";
@@ -284,6 +287,13 @@ export function useSiteData() {
   const adKey = JSON.stringify(adIdsOf(settings));
   useEffect(() => { configureAdPixels(settings); }, [adKey]);
 
+  // Prices by country (shared/countryPrices): the owner's own prices for the currency this shopper browses in. Done once,
+  // here, so every page, the bag and checkout show what the server will charge.
+  const shopper = useShopperRate();
+  const home = shopCurrency();
+  const countryOn = !!shopper && !!countryPriceFor(settings, shopper.currency, home);
+  const forCountry = countryOn ? `${shopper!.currency}:${shopper!.rate}` : "";
+
   // Shoppers only ever see live books. Drafts/scheduled books show only inside a real
   // Studio preview (the editor's snapshot is present) — "?preview=true" alone isn't enough.
   const studioPreview = isPreviewUrl() && Boolean((window as any).__studioPreviewState);
@@ -291,8 +301,9 @@ export function useSiteData() {
     const now = new Date().toISOString();
     const visible = studioPreview ? books : books.filter(book => isLiveBook(book as any, now));
     // Box sets show the stock their books allow (parts are read from the whole catalog, drafts included, like the server).
-    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy);
-  }, [books, studioPreview]);
+    return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy)
+      .map(book => (countryOn ? priceBookFor(book, (book as any).id, settings, shopper!.currency, shopper!.rate, home) : book));
+  }, [books, studioPreview, forCountry, countryOn && (settings as any)?.countryPrices]);
 
   // Shoppers read the shop's own name and the words of what it sells now (admin/sells.ts withShopStartFor), under the
   // owner's own words.

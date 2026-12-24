@@ -21,13 +21,13 @@ const OPTIONAL_CODES = new Set(["gbp", "aud", "jpy"]);
 const BASES = Object.freeze({
   CAD: Object.freeze({
     feed: "https://open.er-api.com/v6/latest/CAD",
-    fallback: Object.freeze({ cad: 1.0, usd: 0.73, eur: 0.67 }),
+    fallback: Object.freeze({ cad: 1.0, usd: 0.73, eur: 0.67, gbp: 0.58, aud: 1.12 }),
     /** One Canadian dollar has stayed well inside these for decades; anything outside is a broken answer. */
     sane: Object.freeze({ usd: [0.4, 1.2], eur: [0.3, 1.1], gbp: [0.25, 1.0], aud: [0.6, 1.8], jpy: [50, 220] }),
   }),
   USD: Object.freeze({
     feed: "https://open.er-api.com/v6/latest/USD",
-    fallback: Object.freeze({ usd: 1.0, cad: 1.37, eur: 0.92 }),
+    fallback: Object.freeze({ usd: 1.0, cad: 1.37, eur: 0.92, gbp: 0.79, aud: 1.53 }),
     /** The same history seen from one US dollar. */
     sane: Object.freeze({ cad: [0.83, 2.5], eur: [0.5, 1.5], gbp: [0.4, 1.3], aud: [0.8, 2.5], jpy: [70, 280] }),
   }),
@@ -43,6 +43,17 @@ const READ_CACHE_MS = 5 * 60 * 1000;
 const baseOf = base => shopCurrencyOf(typeof base === "function" ? base() : base);
 /** The fixed last-resort rates for a shop currency: `{ cad, usd, eur }` with the shop's own at 1. */
 const fallbackRatesFor = base => BASES[baseOf(base)].fallback;
+
+/**
+ * The rate a checkout in this currency is charged at. No rate is a refusal, never 1 to 1: that would charge the shop's own
+ * number in the shopper's dearer or cheaper money.
+ */
+function chargeRate(rates, fallback, currency) {
+  const code = String(currency || "").toLowerCase();
+  const rate = Number((rates && rates[code]) || (fallback && fallback[code]));
+  if (!(rate > 0)) throw new Error(`No exchange rate for ${code || "an unnamed currency"}`);
+  return rate;
+}
 
 /** `{ usd, eur }` (or `{ cad, eur }` for a USD shop) from `read(code)`, or null when any is missing or not sane. */
 function saneRates(base, read) {
@@ -160,4 +171,4 @@ function createRateReader({ db, base = "CAD", fetchImpl = fetch, now = () => Dat
 }
 
 module.exports = { FEED_URL, RATES_COLLECTION, RATES_DOC, FALLBACK_RATES, FRESH_MS, READ_CACHE_MS, SANE_RANGE, BASES,
-  fallbackRatesFor, parseFeed, parseStored, refreshStoredRates, createRateReader };
+  chargeRate, fallbackRatesFor, parseFeed, parseStored, refreshStoredRates, createRateReader };

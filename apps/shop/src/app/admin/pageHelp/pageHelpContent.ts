@@ -116,6 +116,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Bring customers over", text: "Moving from another shop system? Bring your list with you. It's in More.", at: ["Bring customers over", "More"] },
     ],
   },
+  countries: {
+    intro: "What people pay when they shop in US dollars, euros or pounds. You always get your own money.",
+    parts: [
+      { title: "Home", text: "The prices you type on each product. Every other price starts from these.", at: ["$.cp-home"] },
+      { title: "A country", text: "Ask a little more or less, round the price, or type your own for one product.", at: ["$.cp-country", "$.cp-first"] },
+      { title: "On and off", text: "Off keeps your prices for later. Shoppers go back to the day's exchange rate.", at: ["$.cp-country .rp-fk-switch"] },
+      { title: "Everywhere else", text: "Your home prices, changed into their money at the day's rate.", at: ["$.cp-rest"] },
+    ],
+  },
   points: {
     intro: "Customers earn points when they buy. Enough points turn into money off, sent to them by email.",
     parts: [

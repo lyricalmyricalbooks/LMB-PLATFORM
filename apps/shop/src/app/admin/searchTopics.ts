@@ -167,6 +167,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "page", page: "filters" },
   },
   {
+    id: "topic-countries",
+    label: "Prices by country · US dollars, euros, pounds",
+    group: "Settings",
+    keywords: ["currency", "currencies", "country", "international", "abroad", "usd", "euro", "pounds", "exchange rate", "rounding"],
+    target: { kind: "page", page: "countries" },
+  },
+  {
     id: "topic-launches",
     label: "Launches · Waiting lists for something new",
     group: "Settings",

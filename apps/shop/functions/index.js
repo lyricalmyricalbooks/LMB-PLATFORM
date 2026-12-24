@@ -77,6 +77,7 @@ const { chosenUnitPrice } = require("./shared/payWhatYouWant");
 const { amountLine, formatAmount } = require("./shared/soldByAmount");
 const { loadStockist, privateWholesale, stockistActions } = require("./stockists");
 const { extraOn } = require("./shared/extraFeatures");
+const { priceBookFor, unitPrice } = require("./shared/countryPrices");
 const { tradePricer, tradeActions } = require("./tradeDesk");
 const { orderEditActions } = require("./orderEdits");
 const { disputeActions, disputeNews } = require("./disputes");
@@ -1040,7 +1041,7 @@ function validateDiscountCustomer(discount, email) {
 // Exchange rates (functions/exchangeRates.js): checkout charges the saved daily copy in settings/exchangeRates,
 // the same numbers the storefront shows. The scheduled job below refreshes it.
 // Every rate is from the shop's own currency (shopConfig.currency: CAD, or USD for a shop that sells in US dollars).
-const { fallbackRatesFor, createRateReader, refreshStoredRates } = require("./exchangeRates");
+const { chargeRate, fallbackRatesFor, createRateReader, refreshStoredRates } = require("./exchangeRates");
 const getExchangeRates = createRateReader({ db, base: () => shopConfig.currency });
 // What a live carrier quote is priced in (checkoutRate.js rateAmount): the shop's currency and the day's rates from it.
 // A failed rate read leaves the rates out, so a quote already in the shop's currency still prices.
@@ -1052,13 +1053,15 @@ const FALLBACK_RATES = Object.freeze({
   get cad() { return fallbackRatesFor(shopConfig.currency).cad; },
   get usd() { return fallbackRatesFor(shopConfig.currency).usd; },
   get eur() { return fallbackRatesFor(shopConfig.currency).eur; },
+  get gbp() { return fallbackRatesFor(shopConfig.currency).gbp; },
+  get aud() { return fallbackRatesFor(shopConfig.currency).aud; },
 });
 // The currency a checkout is paid in: the one the shopper picked, else the shop's own.
 function checkoutCurrencyOf(value) { return checkoutCurrencyIn(value, shopConfig.currency); }
 
 exports.refreshExchangeRates = onSchedule({ schedule: "every 3 hours", name: "refreshExchangeRates", timeoutSeconds: 60 }, async () => {
   const saved = await refreshStoredRates({ db, base: shopConfig.currency });
-  if (saved) console.log(`Exchange rates saved: 1 ${saved.base} = ${["cad", "usd", "eur"].filter(code => saved[code] != null).map(code => `${saved[code]} ${code.toUpperCase()}`).join(", ")} (feed updated ${saved.providerUpdatedAt || "unknown"}).`);
+  if (saved) console.log(`Exchange rates saved: 1 ${saved.base} = ${["cad", "usd", "eur", "gbp", "aud"].filter(code => saved[code] != null).map(code => `${saved[code]} ${code.toUpperCase()}`).join(", ")} (feed updated ${saved.providerUpdatedAt || "unknown"}).`);
   else console.warn("Exchange-rate refresh failed: the shop keeps its last saved rates.");
 });
 
@@ -1407,22 +1410,34 @@ async function checkoutTipFor(order, { link }) {
 /** Sold out while the shopper was paying: say what to do next rather than "only 0 left". */
 const soldOut = name => `${name} has just sold out. Take it out of your bag to carry on.`;
 
-async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null, repeatOk = false } = {}) {
+async function priceOrder(order, { orderId = "", settings: knownSettings = null, paymentLink: draftLink = null, repeatOk = false, currency = "" } = {}) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(order.customer?.email || "").trim())) {
     throw new PricingError("Check the email address: it doesn't look complete.");
   }
+  // Prices by country (shared/countryPrices): a shopper paying in a currency the owner priced for is charged those
+  // prices. Every product is read through `getBook`, so the switch is looked up once, before the first one.
+  let countryRate = 0, countrySettings = null;
+  const loadCountryPrices = async () => {
+    if (!currency || currency === shopConfig.currency.toLowerCase()) return;
+    const found = knownSettings || (await db.collection("settings").doc("website").get()).data() || {};
+    if (!extraOn(found, "countries")) return;
+    countrySettings = found;
+    countryRate = chargeRate(await getExchangeRates(), FALLBACK_RATES, currency);
+  };
   const booksById = {};
   const getBook = async id => {
     if (typeof id !== "string" || !id || id.includes("/")) return null;
     if (!(id in booksById)) {
       const snap = await db.collection("books").doc(id).get();
-      booksById[id] = snap.exists ? snap.data() : null;
+      booksById[id] = snap.exists ? (countrySettings ? priceBookFor(snap.data(), id, countrySettings, currency, countryRate, shopConfig.currency) : snap.data()) : null;
     }
     return booksById[id];
   };
   const items = [];
   const link = draftLink || await paymentLinkFor(db, orderId, order);
   if (link && linkProblem(link)) throw new PricingError(LINK_MESSAGES[linkProblem(link)], "payment_link_closed");
+  // A payment link is the owner's own deal at the prices on it.
+  if (!link) await loadCountryPrices();
   // Items added to a paid order (plan 24.6) can't be paid for once that order is cancelled or refunded.
   if (link && !draftLink && order.shipsWith) {
     const parent = typeof order.shipsWith === "string" && order.shipsWith && !order.shipsWith.includes("/") ? await db.collection("orders").doc(order.shipsWith).get() : null;
@@ -1558,7 +1573,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       title: book.title || requested.title || "",
       variantName: variant ? (variant.name || null) : null,
       quantity,
-      price: Math.round((unitBase + picked.price) * 100) / 100,
+      price: unitPrice(unitBase + picked.price, book),
       ...(wholesaleLine ? { wholesale: true } : {}),
       ...(memberLine ? { memberPrice: true } : {}),
       ...(repeat ? { repeat } : {}),
@@ -1727,18 +1742,19 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
   const giftCardAmount = redemptions.reduce((sum, r) => sum + r.minor, 0) / 100;
   const total = Math.round((beforeGiftCards - giftCardAmount) * 100) / 100;
   return {
-    items, booksById, settings, testMode, subtotal, discount, appliedDiscount, verifiedDiscount,
+    items, booksById, settings, testMode, subtotal: countrySettings ? Math.round(subtotal * 100) / 100 : subtotal, discount, appliedDiscount, verifiedDiscount,
     shipping, shippingMethod: shipResult.method || null, shippingEstimate: shipResult.estimate || null, fulfillment: shipResult.fulfillment || null,
     tax, taxLines, taxWhy, tip, giftCardAmount, giftCardRedemptions: redemptions, total, testCardUsed,
+    // Before rounding to the shop's own cent, so a price set for another country converts back to exactly itself.
+    exactTotal: countrySettings ? beforeGiftCards - giftCardAmount : total,
   };
 }
 
 async function recalculateOrder(orderRef, order, checkoutCurrency, orderId = "") {
-  const priced = await priceOrder(order, { orderId });
+  const priced = await priceOrder(order, { orderId, currency: checkoutCurrency });
   const { items, subtotal, discount, appliedDiscount, shipping, tax, total, settings } = priced;
-  const rates = await getExchangeRates();
-  const exchangeRate = rates[checkoutCurrency] || FALLBACK_RATES[checkoutCurrency] || 1;
-  const convertedTotal = Math.round(total * exchangeRate * 100) / 100;
+  const exchangeRate = chargeRate(await getExchangeRates(), FALLBACK_RATES, checkoutCurrency);
+  const convertedTotal = Math.round(priced.exactTotal * exchangeRate * 100) / 100;
   const update = {
     items: items.map(({ shippingProfileId, ...item }) => item), subtotal, discount, appliedDiscount,
     shipping, tax, taxLines: priced.taxLines, taxWhy: priced.taxWhy || [], tip: priced.tip, total, checkoutCurrency: checkoutCurrency.toUpperCase(), exchangeRate,

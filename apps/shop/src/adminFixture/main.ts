@@ -2225,6 +2225,20 @@ if (new URLSearchParams(location.search).get("variants")) {
   }
 }
 
+// Products › Prices by country: three countries set (`?countries=none`: none yet; `?countries=usd,gbp`: those).
+if (new URLSearchParams(location.search).get("page") === "countries") {
+  const asked = new URLSearchParams(location.search).get("countries");
+  const api = adminApi as any, read = api.getSettings;
+  let countryPrices: any = {
+    USD: { on: true, percent: 5, ending: "whole", own: {} },
+    EUR: { on: true, percent: 0, ending: "90", own: {} },
+    GBP: { on: true, percent: 12, ending: "99", own: {} },
+  };
+  if (asked) countryPrices = Object.fromEntries(Object.entries(countryPrices).filter(([code]) => asked.toUpperCase().split(",").includes(code)));
+  api.getSettings = async () => ({ ...(await read()), countryPrices });
+  api.setCountryPrice = async (code: string, rule: any) => { countryPrices = { ...countryPrices, [code]: rule }; ((window as any).__adminFixture.calls ||= []).push(["setCountryPrice", code, rule]); };
+}
+
 // Marketing › Tell a friend: switched on, with a month of friends (`?friends=none`: on, nobody yet; `?friends=off`: not switched on).
 if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
   const friends = new URLSearchParams(location.search).get("friends");

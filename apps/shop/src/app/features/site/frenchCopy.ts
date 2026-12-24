@@ -155,6 +155,8 @@ export const FRENCH_COPY: Record<string, string> = {
   footerCurrencyCAD: "CA$ · Dollar canadien",
   footerCurrencyUSD: "US$ · Dollar américain",
   footerCurrencyEUR: "€ · Euro",
+  footerCurrencyGBP: "£ · Livre sterling",
+  footerCurrencyAUD: "A$ · Dollar australien",
   backToTop: "Haut de page",
   footerCookieSettings: "Paramètres des témoins",
   footerLegalHeading: "Mentions légales",

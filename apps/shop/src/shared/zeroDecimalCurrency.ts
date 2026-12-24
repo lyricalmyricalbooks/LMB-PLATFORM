@@ -1,7 +1,9 @@
 // Display & Stripe minor-unit helpers for multi-currency support (including zero-decimal currencies like JPY).
 // Pure: no Firebase, no DOM, no network.
 
-export const SUPPORTED_DISPLAY_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD", "JPY"] as const;
+/** What shoppers can see prices in: exactly what checkout can charge (functions/paymentGuards.js CHECKOUT_CURRENCIES).
+ *  No yen: the server counts in hundredths everywhere, so a yen order would be charged a hundred times over. */
+export const SUPPORTED_DISPLAY_CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD"] as const;
 export type DisplayCurrency = (typeof SUPPORTED_DISPLAY_CURRENCIES)[number];
 
 const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "PYG", "UGX", "ISK"]);

@@ -10,7 +10,7 @@ describe("zeroDecimalCurrency", () => {
   it("recognizes JPY as zero-decimal and keeps CAD/USD/EUR/GBP/AUD 2-decimal", () => {
     expect(isZeroDecimalCurrency("JPY")).toBe(true);
     expect(isZeroDecimalCurrency("jpy")).toBe(true);
-    for (const c of SUPPORTED_DISPLAY_CURRENCIES.filter((x) => x !== "JPY")) {
+    for (const c of SUPPORTED_DISPLAY_CURRENCIES) {
       expect(isZeroDecimalCurrency(c)).toBe(false);
     }
   });
