@@ -107,7 +107,7 @@ function repeatActions({
   /** What one delivery comes to before tax, in the currency the card is charged. */
   const chargeBeforeTax = (r) => Math.round(beforeTaxMinor(r) * (r.exchangeRate || 1));
   const view = (id, r) => ({
-    id, state: r.state, every: r.every, nextDay: r.state === "active" ? r.nextDay : "", lines: (r.lines || []).map(({ id: product, variantId, title, variantName, photoUrl, quantity, price, listPrice }) => ({ id: product, variantId: variantId || null, title, variantName: variantName || "", photoUrl: photoUrl || "", quantity, price, listPrice: listPrice ?? price })),
+    id, state: r.state, every: r.every, nextDay: r.state === "active" ? r.nextDay : "", lastDay: r.lastSentDay || "", lines: (r.lines || []).map(({ id: product, variantId, title, variantName, photoUrl, quantity, price, listPrice }) => ({ id: product, variantId: variantId || null, title, variantName: variantName || "", photoUrl: photoUrl || "", quantity, price, listPrice: listPrice ?? price })),
     shipping: r.shipping || 0, beforeTaxMinor: chargeBeforeTax(r), currency: r.currency, card: r.card ? { brand: r.card.brand || "", last4: r.card.last4 || "" } : null,
     address: r.customer?.address || null, pickup: r.fulfillment?.method === "pickup", count: r.count || 0, startedAt: r.createdAt || "", problem: r.problem ? { kind: r.problem.kind } : null, sending: r.busyUntil > iso(), test: r.mode === "test",
     upcoming: r.state === "active" ? [0, 1, 2].reduce((days) => [...days, days.length ? nextRepeatDay(days[days.length - 1], r.every, r.anchor) : r.nextDay], []) : [],

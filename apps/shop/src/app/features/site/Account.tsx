@@ -64,6 +64,7 @@ import { ACCOUNT_CSS } from "./account/accountStyle";
 import { ACCOUNT_PATHS, accountView, firstName, orderTitle, type Copy } from "./account/accountRules";
 import { AccountMenu } from "./account/AccountMenu";
 import { AddressBook, NameForm } from "./account/AddressBook";
+import { AccountRepeats } from "./account/AccountRepeats";
 import { accountSuggestions, loadAccountHome, reviewAsk, type AccountHome } from "./account/accountHome";
 import { WaitingForYou } from "./account/WaitingForYou";
 import { GiftCards } from "./account/GiftCards";
@@ -499,7 +500,7 @@ function AccountContent() {
   const name = firstName(profile, user);
   const heading = view === "order" ? (shownOrder ? orderTitle(shownOrder, copy) : copy("accountOrdersMenu"))
     : view === "home" ? (name ? copy("accountGreeting", { name }) : copy("accountTitle"))
-    : copy({ orders: "accountHistory", saved: "accountWishlist", "gift-cards": "accountCards", trade: "accountTrade", details: "accountDetails", bookings: "accountBookingsMenu", membership: "accountMemberHeading" }[view]);
+    : copy({ orders: "accountHistory", deliveries: "accountRepeats", saved: "accountWishlist", "gift-cards": "accountCards", trade: "accountTrade", details: "accountDetails", bookings: "accountBookingsMenu", membership: "accountMemberHeading" }[view]);
   const shape = aspectRatioValue((design as any)?.storefront?.imageAspectRatio ?? (design as any)?.imageAspectRatio, "4 / 5");
   const waiting = <p role="status" className="fm-acct-sec fm-acct-wait"><Loader2 className="animate-spin" size={18} aria-hidden="true" /> {copy("accountHistoryLoading")}</p>;
   const failed = (
@@ -595,6 +596,8 @@ function AccountContent() {
               <Link to={ACCOUNT_PATHS.orders} className="fm-track-btn">{copy("accountHistory")}</Link>
             </div>
           ))}
+
+          {view === "deliveries" && <AccountRepeats design={design} user={user} books={books} />}
 
           {view === "saved" && <SavedItems design={design} items={saved} />}
 

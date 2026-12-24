@@ -88,6 +88,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Download", text: "Send the list to your printer or supplier as a spreadsheet.", at: ["Download"] },
     ],
   },
+  repeats: {
+    intro: "People who get something again and again. Each delivery is charged by itself and lands in Orders like any other.",
+    parts: [
+      { title: "Next 7 days", text: "What to pack each day. On the day, the orders are made at seven in the morning.", at: ["Next 7 days"] },
+      { title: "Card didn't go through", text: "We write to them and try again a few times. After that it waits for a new card.", at: ["Card didn't go through"] },
+      { title: "Each person", text: "The dots show how many went out and when the next one goes. More lets you skip, pause or stop it.", at: ["$.rd-rows"] },
+      { title: "Turning it on", text: "Open a product and switch on repeat deliveries. Shoppers then choose how often.", at: ["Choose a product"] },
+    ],
+  },
   customers: {
     intro: "Everyone who buys from you: what they spent, when they last ordered, and who to win back.",
     parts: [

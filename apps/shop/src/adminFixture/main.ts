@@ -2940,6 +2940,13 @@ if (new URLSearchParams(location.search).get("busy")) {
   }
 }
 
+// Orders › Repeat deliveries: a busy list (`&repeats=none`: nobody yet, `&repeats=few`: a first one, `&repeats=error`).
+if (new URLSearchParams(location.search).get("page") === "repeats") {
+  const { repeatsApi } = await import("../app/admin/repeats/repeatsApi");
+  const { sampleRepeats } = await import("./sampleRepeats");
+  Object.assign(repeatsApi, sampleRepeats(new URLSearchParams(location.search).get("repeats") || ""));
+}
+
 // Products › Launches: three coming up and two past, with the busy shop's photos (`&launches=none`: nothing yet,
 // `&launches=one`: a first launch nobody has joined, `&launches=error`: they can't be read).
 if (new URLSearchParams(location.search).get("page") === "launches") {

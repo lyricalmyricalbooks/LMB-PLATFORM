@@ -3,7 +3,7 @@ import { MENU, NAV, PAGE_COPY, SETTINGS_ITEM_PREFIX, menuItemFor, navPages, side
 
 describe("admin navigation", () => {
   it("lists the primary modules in order", () => {
-    expect(NAV.map((n) => n.id)).toEqual(["overview", "helper", "analytics", "orders", "customers", "inventory", "catalog", "collections", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "searchCheck", "design", "settings"]);
+    expect(NAV.map((n) => n.id)).toEqual(["overview", "helper", "analytics", "orders", "repeats", "customers", "inventory", "catalog", "collections", "launches", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "campaignLinks", "reviews", "messages", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "channels", "socialPosts", "searchCheck", "design", "settings"]);
   });
 
   it("has unique ids across modules and settings children", () => {

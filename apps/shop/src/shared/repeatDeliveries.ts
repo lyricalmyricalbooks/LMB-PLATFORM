@@ -51,6 +51,12 @@ export function repeatOfferOf(product: any, digital = false): RepeatOffer | null
   return offer;
 }
 
+/** The offer for the size being bought: a download is judged on the size's own flag, or the product's when it has none. */
+export const repeatOfferFor = (product: any, variant?: any): RepeatOffer | null => {
+  const from = variant || product;
+  return repeatOfferOf(product, from?.digital === true || from?.isDigital === true);
+};
+
 /** The price of one on a repeat: the saving off, in whole cents. */
 export function repeatUnitPrice(price: number, percentOff: number): number {
   if (!Number.isFinite(price) || price < 0) return NaN;

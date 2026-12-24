@@ -74,6 +74,8 @@ import PdpShipBy from "./extras/pdp-ship-by/PdpShipBy";
 import PdpAskQuestion from "./extras/pdp-ask-question/PdpAskQuestion";
 import PdpBulkQuote from "./extras/pdp-bulk-quote/PdpBulkQuote";
 import PdpInBag from "./extras/pdp-in-bag/PdpInBag";
+import RepeatChoice from "./extras/pdp-repeat/RepeatChoice";
+import { repeatOfferFor, repeatUnitPrice } from "../../../shared/repeatDeliveries";
 import PayWhatYouWant from "./extras/pdp-pay-what-you-want/PayWhatYouWant";
 import MemberFree from "./extras/pdp-member-free/MemberFree";
 import { returnsPromise } from "../../../shared/returnRequests";
@@ -132,7 +134,7 @@ import { PhotoToneDefs } from "./PhotoToneDefs";
 import { ThumbStrip } from "./ThumbStrip.tsx";
 import { PHONE_MAX } from "./breakpoints";
 import { productHref, productSegment, variantFromSearch, withVariant } from "../../lib/productHref";
-import { shopCurrency, homeCountryName } from "../../../lib/shopProfile";
+import { platformTakesCards, shopCurrency, homeCountryName } from "../../../lib/shopProfile";
 import { noteLook } from "../../lib/stillThinking";
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -195,6 +197,8 @@ export default function BookDetail() {
   // Pay what you want (Digital D2): what the buyer typed, and why it can't be used ("low" | "high" | "number").
   const [pwywTyped, setPwywTyped]     = useState("");
   const membershipsLive = useMembershipsLive();
+  // Repeat deliveries: "" = just this once, else how often ("1m").
+  const [repeatPick, setRepeatPick]   = useState("");
   const [pwywError, setPwywError]     = useState("");
   const [editionError, setEditionError] = useState("");
   // Option buttons (plan 10.2): the shopper's picks so far, for a product saved with options (Size, Colour).
@@ -634,7 +638,7 @@ export default function BookDetail() {
       setPwywError("");
       chosenPrice = read.amount;
     }
-    return { ...(early && earlyState === "open" ? { earlyPass: early.pass, earlyMax: early.max } : {}), addOns: addOnRequest(addOns, addOnPicks), ...(isGiftCard ? { giftCardDetails: giftForm } : {}), ...(chosenPrice !== undefined ? { chosenPrice } : {}) };
+    return { ...(repeatEvery ? { repeat: repeatEvery } : {}), ...(early && earlyState === "open" ? { earlyPass: early.pass, earlyMax: early.max } : {}), addOns: addOnRequest(addOns, addOnPicks), ...(isGiftCard ? { giftCardDetails: giftForm } : {}), ...(chosenPrice !== undefined ? { chosenPrice } : {}) };
   };
 
   // Coming soon button: open the signup and put the cursor in its email box; a second press closes it.
@@ -831,6 +835,12 @@ export default function BookDetail() {
   // An example product (fills a new shop) shows like a sold-out one, with its own words, and is never sold.
   const isExample     = !isComingSoon && exampleProductOnly(book);
   const isOutOfStock  = !isComingSoon && (isExample || Number(stockLevel) <= 0 || (!!book && !Number.isFinite(catalogUnitPrice(book, selectedVariant || undefined))));
+  // Repeat deliveries: what this size offers, and the shopper's pick while it is still offered. Paid by card only, so a shop without cards doesn't show it.
+  const takesCards    = inPreview || Boolean((settings as any)?.payments?.stripe?.connected) || platformTakesCards();
+  const repeatOffer   = book && !isOutOfStock && !isComingSoon && takesCards && regionVisible(regionDesign, "productRepeat") ? repeatOfferFor(book, selectedVariant || undefined) : null;
+  const repeatEvery   = repeatOffer?.every.includes(repeatPick) ? repeatPick : "";
+  const repeatOnce    = repeatOffer ? catalogUnitPrice(book!, selectedVariant || undefined) : 0;
+  const repeatEach    = repeatOffer ? repeatUnitPrice(repeatOnce, repeatOffer.percentOff) : 0;
   // A combination's own sale price while the product's sale is on (sizes and colours plan step 5): the price charged.
   const retailPrice   = selectedVariant ? (variantSalePrice(book, selectedVariant) ?? selectedVariant.price) : ((book as any)?.retailPrice ?? 0);
   const salePrice     = selectedVariant ? 0 : ((book as any)?.salePrice   ?? 0);
@@ -1457,6 +1467,10 @@ export default function BookDetail() {
                       currencySign={formatPrice(0).replace(/[0-9.,\s]/g, "")}
                     />
                   )}
+                  {repeatOffer && (
+                    <RepeatChoice design={regionDesign} offer={repeatOffer} once={repeatOnce} repeat={repeatEach}
+                      value={repeatEvery} onChange={setRepeatPick} formatPrice={formatPrice} />
+                  )}
                   {/* Free for members (Memberships M2b, Beta): a download the owner gives to members. */}
                   {!isOutOfStock && membershipsLive && memberFreeProduct(book, selectedVariant || undefined) && regionVisible(regionDesign, "productMemberFree") && (
                     <MemberFree design={regionDesign} />
@@ -1533,7 +1547,7 @@ export default function BookDetail() {
                       ) : added ? (
                         <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
                       ) : (
-                        <>{storefrontDesign.buttonIcons !== false && <ShoppingBag size={14} />} {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>
+                        <>{storefrontDesign.buttonIcons !== false && <ShoppingBag size={14} />} {isPreorder ? getCopy(settings?.design, "preorderButton") : repeatEvery ? getCopy(settings?.design, "pdpRepeatStart", { price: formatPrice(repeatEach * (qtyStepper ? Math.max(qty, qtyMin) : 1)) }) : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>
                       )}
                     </m.button>}
 
@@ -1579,7 +1593,7 @@ export default function BookDetail() {
                       {getCopy(settings?.design, "pdpBuyNow")}
                     </button>
                   )}
-                  {storefrontDesign.pdpShowExpressCheckout === true && !isOutOfStock && !isComingSoon && (
+                  {storefrontDesign.pdpShowExpressCheckout === true && !repeatEvery && !isOutOfStock && !isComingSoon && (
                     <ExpressCheckoutBar
                       design={settings?.design}
                       stripeEnabled={Boolean((settings as any)?.payments?.stripe?.enabled !== false && !(settings as any)?.payments?.square?.enabled)}
@@ -2299,7 +2313,7 @@ export default function BookDetail() {
               >
                 {reviewChoices ? getCopy(settings?.design, "quickAddChoose") : added
                   ? <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
-                  : <>{storefrontDesign.buttonIcons !== false && <ShoppingBag size={14} />} {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>}
+                  : <>{storefrontDesign.buttonIcons !== false && <ShoppingBag size={14} />} {isPreorder ? getCopy(settings?.design, "preorderButton") : repeatEvery ? getCopy(settings?.design, "pdpRepeatStart", { price: formatPrice(repeatEach * (qtyStepper ? Math.max(qty, qtyMin) : 1)) }) : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>}
               </button>
             </div>
           </div>

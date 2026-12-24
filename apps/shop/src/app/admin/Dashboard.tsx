@@ -131,6 +131,7 @@ import { TestShopBar } from "./TestShopBar";
 import "./riso/frame.css";
 const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inventory })));
 const OrdersDesk = lazy(() => import("./OrdersDesk.tsx").then(m => ({ default: m.OrdersDesk })));
+const RepeatDeliveries = lazy(() => import("./repeats/RepeatDeliveries").then(m => ({ default: m.RepeatDeliveries })));
 const AnalyticsPage = lazy(() => import("./analytics/AnalyticsPage").then(m => ({ default: m.AnalyticsPage })));
 const HomePage = lazy(() => import("./overview/HomePage").then(m => ({ default: m.HomePage })));
 const ShopSettings = lazy(() => import("./ShopSettings").then(m => ({ default: m.ShopSettings })));
@@ -1130,6 +1131,7 @@ export function Dashboard() {
       case "reviews": return <ReviewsModeration />;
       case "collections": return <Collections />;
       case "launches": return settings ? <Launches settings={settings} /> : <LoadingState label="Loading…" />;
+      case "repeats": return <RepeatDeliveries onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenOrders={() => goTo("orders")} onOpenProducts={() => goTo("catalog")} />;
       case "messages": return <Messages onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenCustomers={() => goTo("customers")} />;
       // Every stockroom page is drawn by the admin itself (stockroom/nativePages.ts).
       case STOCKROOM_TAB:

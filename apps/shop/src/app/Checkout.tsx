@@ -97,6 +97,7 @@ import { accountChoices } from "../shared/orderChanges";
 import type { SavedAddress } from "../shared/customerLists";
 import { CheckoutAddressStep, type CheckoutCustomer } from "./features/site/CheckoutAddressStep";
 import { CheckoutDeliveryStep } from "./features/site/CheckoutDeliveryStep";
+import { CheckoutRepeatNote } from "./features/site/CheckoutRepeatNote";
 import { CheckoutPaymentStep } from "./features/site/CheckoutPaymentStep";
 import { CheckoutTip } from "./features/site/CheckoutTip";
 import { tipsOffered, tipBaseMinor, tipFor, type TipPick } from "./features/site/tipAtCheckout";
@@ -221,6 +222,8 @@ export function Checkout() {
   const previewSample = useMemo(() => inEditorPreview() && shopperCart.length === 0
     ? previewSampleCart(books.length ? books : (window as any).__studioPreviewState?.books || []) : [], [shopperCart.length, books]);
   const cart = previewSample.length ? previewSample : shopperCart;
+  // Repeat deliveries: paid by card only, and the card is kept for the next ones.
+  const hasRepeat = cart.some((item) => item.repeat);
   const cartTotal = previewSample.length ? previewSample.reduce((sum, item) => sum + item.price * item.quantity, 0) : shopperTotal;
   const cartCount = previewSample.length ? previewSample.length : shopperCount;
   const setCart: typeof setShopperCart = previewSample.length ? () => {} : setShopperCart;
@@ -391,14 +394,15 @@ export function Checkout() {
   useEffect(() => {
     const payments = settings?.payments;
     if (!payments) return;
-    const offered = [
+    // A repeat delivery is paid by card: the card is kept for the next ones.
+    const offered = hasRepeat ? ["stripe"] : [
       ...(payments.stripe?.connected || platformTakesCards() ? ["stripe"] : []),
       ...(payments.paypal?.connected ? ["paypal"] : []),
       ...(Array.isArray(payments.manualMethods) ? payments.manualMethods : []).filter((m: any) => m?.enabled).map((m: any) => `manual_${m.id}`),
       ...(invoiceTerms ? [`manual_${INVOICE_METHOD_ID}`] : []),
     ];
     if (offered.length && !offered.includes(selectedPaymentMethod)) setSelectedPaymentMethod(offered[0]);
-  }, [settings?.payments, selectedPaymentMethod, invoiceTerms]);
+  }, [settings?.payments, selectedPaymentMethod, invoiceTerms, hasRepeat]);
 
   // Preview only replaces appearance; fulfillment and payment settings stay server-sourced.
   useEffect(() => {
@@ -1288,6 +1292,8 @@ export function Checkout() {
     if (data?.code === "early_email") return new CopyError(checkoutDesign, "coEarlyEmail");
     if (data?.code === "early_limit") return new CopyError(checkoutDesign, "coEarlyLimit");
     if (data?.code === "early_gone") return new CopyError(checkoutDesign, "coEarlyGone");
+    if (data?.code === "repeat_gone") return new CopyError(checkoutDesign, "coRepeatGone");
+    if (data?.code === "repeat_needs_card") return new CopyError(checkoutDesign, "coRepeatCard");
     if (data?.code === "hold_limit") return new CopyError(checkoutDesign, "coHoldLimit");
     // The pickup time filled up or passed while the shopper was paying: ask again and let them choose another.
     if (isPickupTimeCode(data?.code)) {
@@ -1477,6 +1483,7 @@ export function Checkout() {
           ...(item.giftCardDetails ? { giftCardDetails: item.giftCardDetails } : {}),
           ...(item.chosenPrice !== undefined ? { chosenPrice: item.chosenPrice } : {}),
           ...(item.earlyPass ? { earlyPass: item.earlyPass } : {}),
+          ...(item.repeat ? { repeat: { every: item.repeat } } : {}),
         })),
         ...(giftCards.length ? { giftCards: giftCards.map(card => ({ code: card.code })) } : {}),
         subtotal: itemsSubtotal,
@@ -2089,9 +2096,9 @@ export function Checkout() {
 
   // ── Main checkout ───────────────────────────────────────────────────────────
   const hasStripe = Boolean(settings?.payments?.stripe?.connected) || platformTakesCards();
-  const hasPaypal = Boolean(settings?.payments?.paypal?.connected);
+  const hasPaypal = Boolean(settings?.payments?.paypal?.connected) && !hasRepeat;
   const configuredManualMethods = settings?.payments?.manualMethods;
-  const enabledManualMethods = [
+  const enabledManualMethods = hasRepeat ? [] : [
     ...(Array.isArray(configuredManualMethods) ? configuredManualMethods : []).filter((method: any) => method.enabled),
     ...(invoiceTerms ? [{ id: INVOICE_METHOD_ID, enabled: true, name: c("coPayInvoice", { days: String(invoiceTerms.days) }) }] : []),
   ];
@@ -2341,6 +2348,7 @@ export function Checkout() {
               termsRequired={termsRequired} termsAccepted={termsAccepted} setTermsAccepted={setTermsAccepted} termsError={termsError} policyLinks={policyLinks}
               digitalConsentNeeded={digitalConsentNeeded} digitalConsent={digitalConsent} setDigitalConsent={setDigitalConsent} digitalConsentError={digitalConsentError}
               newsTickShown={newsTickShown} joinNews={joinNews} setJoinNews={setJoinNews}
+              repeatNote={hasRepeat && <CheckoutRepeatNote c={c} cart={cart} formatPrice={formatPrice} />}
               tipBox={tipShown && (
                 <CheckoutTip c={c} percents={tipPercents} baseMinor={tipBase} pick={tipPick} setPick={setTipPick} typed={tipTyped} setTyped={setTipTyped}
                   problem={tipProblem} formatPrice={formatPrice} currency={currency} disabled={isCompleting} />
@@ -2389,6 +2397,7 @@ export function Checkout() {
                   fieldRadius={checkoutDesign.checkoutInputRadius}
                   payerEmail={customer.email}
                   payerName={customer.name}
+                  keepCard={hasRepeat}
                   style={{
                     background: checkoutDesign.stripeFormBg || undefined,
                     padding: checkoutDesign.stripeFormPadding != null ? `${checkoutDesign.stripeFormPadding}px` : undefined,

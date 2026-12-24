@@ -13,6 +13,7 @@ import { shopCurrency } from "../lib/shopProfile";
 import { chosenUnitPrice } from "../shared/payWhatYouWant";
 import { minSteps, soldAmount, type SoldAmount } from "../shared/soldByAmount";
 import { limitRoom, productLimitOf, sizeLimitOf } from "../shared/orderLimit";
+import { isRepeatEvery, repeatOfferFor, repeatUnitPrice } from "../shared/repeatDeliveries";
 
 /** A paid extra on one copy (signed copy, inscription, gift wrap). Price is per copy, CAD, from the catalog. */
 export type CartAddOn = { id: string; label: string; price: number; text?: string };
@@ -21,6 +22,8 @@ export type CartGiftCardDetails = GiftCardDetails;
 export type CartLineOptions = { addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails>; chosenPrice?: number;
   /** Early access (features/site/earlyAccess.ts): this shopper's pass for a product that isn't out yet. */
   earlyPass?: string;
+  /** Repeat deliveries: how often to send it ("2w", "1m"); left out for just this once. */
+  repeat?: string;
   /** The page already shows the pick (a Build a box panel): add without opening the bag or a notice. */
   quiet?: boolean };
 
@@ -58,6 +61,8 @@ export interface CartItem {
   chosenPrice?: number;
   /** Early access: lets this line past Coming soon until the launch; the server checks it again. */
   earlyPass?: string;
+  /** Repeat deliveries (shared/repeatDeliveries.ts): how often this line comes again, at the price in `price`. */
+  repeat?: string;
   /** Sold by the metre or the gram: the quantity counts steps of this size, never fewer than the smallest amount. */
   amount?: SoldAmount;
   /** Identity of the line (book + edition + add-ons + gift recipient). Derived; see cartLineKey. */
@@ -92,8 +97,9 @@ export type AddedLine = { item: CartItem; quantity: number; at: number };
  * A line's identity: book, edition, add-ons (with their wording) and the gift-card recipient.
  * Lines with different inscriptions or recipients are separate lines. Plain lines are `id::variantId`.
  */
-export function cartLineKey(line: { id: string; variantId?: string | null; addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails> }): string {
-  const base = `${line.id}::${line.variantId || ""}`;
+export function cartLineKey(line: { id: string; variantId?: string | null; addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails>; repeat?: string }): string {
+  // A repeat is a line of its own beside the same thing bought once.
+  const base = `${line.id}::${line.variantId || ""}${line.repeat ? `::every-${line.repeat}` : ""}`;
   const addOns = (line.addOns || []).map((a) => [a.id, a.text || ""]).sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
   const g = line.giftCardDetails;
   const gift = g ? [g.recipientName || "", g.recipientEmail || "", g.senderName || "", g.message || ""] : null;
@@ -130,6 +136,11 @@ const limitsOf = (book: any, variant: any, pass?: string) => {
   const sizeLimit = variant ? sizeLimitOf(variant) : null;
   return { ...(productLimit ? { productLimit } : {}), ...(sizeLimit ? { sizeLimit } : {}) };
 };
+/** The price of one on this rhythm, or null when the product can't be sent that way (the server checks it again). */
+function repeatPrice(book: any, variant: any, listed: number, every: string): number | null {
+  const offer = repeatOfferFor(book, variant);
+  return offer?.every.includes(every) ? repeatUnitPrice(listed, offer.percentOff) : null;
+}
 const bundleCountOf = (book: any) => bundleComponents(book).reduce((sum, part) => sum + part.quantity, 0);
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -172,7 +183,10 @@ export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange
     if (!book || (line.variantId && !variant) || !Number.isFinite(listed) || listed < 0) { drop(line); continue; }
     // Pay what you want: the buyer's amount while it still fits; a price raised past it brings the line up to the price.
     const chosen = chosenUnitPrice(book, variant, listed, line.chosenPrice);
-    const base = chosen ?? listed;
+    const again = line.repeat ? repeatPrice(book, variant, listed, line.repeat) : null;
+    // A rhythm the shop stopped offering can't be bought as is, like a withdrawn extra.
+    if (line.repeat && again === null) { drop(line); continue; }
+    const base = again ?? chosen ?? listed;
     const giftCard = isGiftCardProduct(book);
     if (giftCard && !(base > 0)) { drop(line); continue; }
     // Extras are re-priced from the catalog; a line whose extra was withdrawn can't be bought as is.
@@ -216,7 +230,7 @@ export function repriceCart(cart: CartItem[], books: any[], changes?: CartChange
     delete next.productLimit; delete next.sizeLimit;
     if (!early) delete next.earlyPass;
     Object.assign(next, limits);
-    if (base === listed) delete next.chosenPrice; else next.chosenPrice = base;
+    if (again !== null || base === listed) delete next.chosenPrice; else next.chosenPrice = base;
     delete next.addOns; delete next.giftCardDetails; delete next.giftCard; delete next.bundle; delete next.bundleCount; delete next.amount;
     if (addOns) next.addOns = addOns;
     if (amount) next.amount = amount;
@@ -256,6 +270,7 @@ export function sanitizeCart(raw: unknown): CartItem[] {
     const next: CartItem = { ...rest, price, quantity, title: String(i.title ?? ""), photoUrl: String(i.photoUrl ?? "") };
     const amount = soldAmount({ amount: rawAmount });
     if (amount) next.amount = amount;
+    if (next.repeat !== undefined && !isRepeatEvery(next.repeat)) delete next.repeat;
     // Extras: only well-formed ones survive (the server re-prices them anyway).
     if (Array.isArray(rawAddOns)) {
       const addOns = rawAddOns
@@ -365,7 +380,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     // A book with no usable price can't be charged; never put a NaN line in the bag.
     if (!Number.isFinite(listed) || listed < 0 || (giftCard && !(listed > 0))) return false;
     // Pay what you want: the amount the buyer typed (the product page checks it first and says why).
-    const base = chosenUnitPrice(product, variant, listed, options?.chosenPrice);
+    const base = options?.repeat ? repeatPrice(product, variant, listed, options.repeat) : chosenUnitPrice(product, variant, listed, options?.chosenPrice);
     if (base === null) return false;
     let picked: { addOns: CartAddOn[]; price: number };
     let gift: CartGiftCardDetails | undefined;
@@ -397,7 +412,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       ...(picked.addOns.length ? { addOns: picked.addOns } : {}),
       ...(gift ? { giftCardDetails: gift, giftCard: true } : {}),
       ...(bundleCount > 0 ? { bundle: true, bundleCount } : {}),
-      ...(base !== listed ? { chosenPrice: base } : {}),
+      ...(options?.repeat ? { repeat: options.repeat } : base !== listed ? { chosenPrice: base } : {}),
       ...(amount ? { amount } : {}),
       ...(early ? { earlyPass: options?.earlyPass } : {}),
       ...limitsOf(product, variant, options?.earlyPass),

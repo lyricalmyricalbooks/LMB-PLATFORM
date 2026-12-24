@@ -2,10 +2,10 @@
 // it is and the day it is expected. No React and no words: words come from Text & labels through `copy`.
 import { orderStage, orderStep } from "../orderStatus";
 
-export type AccountView = "home" | "orders" | "order" | "saved" | "gift-cards" | "trade" | "details" | "bookings" | "membership";
+export type AccountView = "home" | "orders" | "order" | "deliveries" | "saved" | "gift-cards" | "trade" | "details" | "bookings" | "membership";
 export type Copy = (key: string, vars?: Record<string, string | number>) => string;
 
-export const ACCOUNT_PATHS = { home: "/account", orders: "/account/orders", saved: "/account/saved", cards: "/account/gift-cards", trade: "/account/trade", details: "/account/details", bookings: "/account/bookings", membership: "/account/membership" } as const;
+export const ACCOUNT_PATHS = { home: "/account", orders: "/account/orders", deliveries: "/account/deliveries", saved: "/account/saved", cards: "/account/gift-cards", trade: "/account/trade", details: "/account/details", bookings: "/account/bookings", membership: "/account/membership" } as const;
 
 /** Which part of the account an address opens. Anything unknown under /account opens its first page. */
 export function accountView(pathname: string): { view: AccountView; orderId?: string } {
@@ -13,7 +13,7 @@ export function accountView(pathname: string): { view: AccountView; orderId?: st
   if (second === "orders" && third) {
     try { return { view: "order", orderId: decodeURIComponent(third) }; } catch { return { view: "orders" }; }
   }
-  return { view: (["orders", "saved", "gift-cards", "trade", "details", "bookings", "membership"].includes(second) ? second : "home") as AccountView };
+  return { view: (["orders", "deliveries", "saved", "gift-cards", "trade", "details", "bookings", "membership"].includes(second) ? second : "home") as AccountView };
 }
 
 export const orderPath = (order: any) => `${ACCOUNT_PATHS.orders}/${encodeURIComponent(order?.id || order?.orderId || "")}`;

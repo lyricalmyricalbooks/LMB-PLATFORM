@@ -6,7 +6,7 @@
 // How often is a short code: a number and "w" (weeks) or "m" (months), such as "2w" or "1m". Days are shop calendar days
 // (YYYY-MM-DD), never moments, so a delivery stays on its day whatever the clocks do.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isDay = exports.isRepeatEvery = exports.MAX_REPEAT_QUANTITY = exports.MAX_REPEAT_PERCENT = exports.MAX_REPEAT_CHOICES = exports.COMMON_REPEATS = void 0;
+exports.isDay = exports.repeatOfferFor = exports.isRepeatEvery = exports.MAX_REPEAT_QUANTITY = exports.MAX_REPEAT_PERCENT = exports.MAX_REPEAT_CHOICES = exports.COMMON_REPEATS = void 0;
 exports.cleanRepeatOffer = cleanRepeatOffer;
 exports.repeatOfferOf = repeatOfferOf;
 exports.repeatUnitPrice = repeatUnitPrice;
@@ -59,6 +59,12 @@ function repeatOfferOf(product, digital = false) {
         return null;
     return offer;
 }
+/** The offer for the size being bought: a download is judged on the size's own flag, or the product's when it has none. */
+const repeatOfferFor = (product, variant) => {
+    const from = variant || product;
+    return repeatOfferOf(product, from?.digital === true || from?.isDigital === true);
+};
+exports.repeatOfferFor = repeatOfferFor;
 /** The price of one on a repeat: the saving off, in whole cents. */
 function repeatUnitPrice(price, percentOff) {
     if (!Number.isFinite(price) || price < 0)
