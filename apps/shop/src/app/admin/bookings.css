@@ -1171,7 +1171,6 @@
 .rp .bkg-pay-parts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .rp .bkg-pay-parts dt { font-size: 14px; }
 .rp .bkg-pay-parts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.rp .bkg-pay-who { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
 .rp .bkg-shifts-title, .rp .bkg-rota .bkg-figs-title { font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }
 .rp .bkg-rota-ask { grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; padding: 18px 20px; border-radius: 22px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); box-shadow: none; }
 .rp .bkg-rota-ask strong { font-size: 17px; letter-spacing: -0.015em; }

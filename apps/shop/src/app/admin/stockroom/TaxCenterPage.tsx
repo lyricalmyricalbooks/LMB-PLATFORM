@@ -427,7 +427,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
           columns={[
             { key: "c", header: "Category", lead: true, render: (c) => <GhostButton size="sm" onClick={() => setCategory(c.name)}>{c.name}</GhostButton> },
             { key: "n", header: "Entries", numeric: true, render: (c) => c.count },
-            { key: "s", header: "Spent", numeric: true, render: (c) => money(c.spent) },
+            { key: "s", header: "Spent", phone: "end", numeric: true, render: (c) => money(c.spent) },
             { key: "d", header: "Deductible", numeric: true, render: (c) => <>{money(c.total)}{c.rate < 1 && <span className="rp-money-sub"> {Math.round(c.rate * 100)}% allowed</span>}</> },
           ]} />
       </SectionCard>
@@ -448,7 +448,7 @@ export function TaxCenterView({ records, now, onTaxCenter, onState, orders: give
             { key: "d", header: "Cost", lead: true, render: (r) => <>{r.desc}{(r.vendor || r.cat) && <span className="rp-money-sub"> {[r.vendor, r.cat].filter(Boolean).join(" · ")}</span>}</> },
             { key: "a", header: "Amount", numeric: true, render: (r) => `${fmt(r.amount, r.currency)} ${r.every.toLowerCase()}` },
             { key: "s", header: "Status", render: (r) => <StatusBadge tone={STATUS_TONE[r.status as keyof typeof STATUS_TONE]}>{STATUS_WORD[r.status as keyof typeof STATUS_WORD]}</StatusBadge> },
-            { key: "x", header: "Next charge", render: (r) => r.next || "-" },
+            { key: "x", header: "Next charge", phone: "label", render: (r) => r.next || "-" },
           ]} />
       </SectionCard>
       )}
@@ -594,7 +594,7 @@ function LedgerCard({ books, rows, shown, filter, onFilter, onDownload, note, on
           empty={<EmptyState inline title={filter.query || filter.type !== "all" ? "No entries match" : "Nothing in the ledger yet"} description={filter.query || filter.type !== "all" ? "Try another word, or show everything." : "Sales and costs show here as they're recorded."} />}
           columns={[
             { key: "d", header: "Date", render: (r) => <span style={{ whiteSpace: "nowrap" }}>{fmtD(r.date)}</span> },
-            { key: "e", header: "What", lead: true, render: (r) => <PicName pic={<LedgerPic row={r} title={PRODUCT_LINES.has(String(r.sourceType)) ? titles.get(String(r.sourceId)) || "" : ""} photoOf={photoOf} />}>{r.desc}<small>{r.type === "Business Exp." ? "Business cost" : r.type}</small>{r.voided && <StatusBadge glyph={false}>Voided</StatusBadge>}</PicName> },
+            { key: "e", header: "What", lead: true, render: (r) => <PicName pic={<LedgerPic row={r} title={PRODUCT_LINES.has(String(r.sourceType)) ? titles.get(String(r.sourceId)) || "" : ""} photoOf={photoOf} />}>{r.desc}<small className="rp-row-wide">{r.type === "Business Exp." ? "Business cost" : r.type}</small>{r.voided && <StatusBadge glyph={false}>Voided</StatusBadge>}</PicName> },
             { key: "c", header: "Category", render: (r) => (onTaxCenter && isEditableLine(r)
               ? <LedgerLineActions line={r} taxCenter={taxCenter as Record<string, unknown> | null} onSaved={onTaxCenter} onNote={onNote} />
               : r.cat || "") },
@@ -666,7 +666,7 @@ function ExpenseTabs({ model, records, tcRec, year, cur, money, now, stockistNam
                     { key: "d", header: "Cost", lead: true, render: (r) => <>{r.desc}{(r.vendor || r.cat) && <span className="rp-money-sub"> {[r.vendor, r.cat].filter(Boolean).join(" · ")}</span>}</> },
                     { key: "a", header: "Amount", numeric: true, render: (r) => `${fmt(r.amount, r.currency)} ${r.every.toLowerCase()}` },
                     { key: "s", header: "Status", render: (r) => <StatusBadge tone={STATUS_TONE[r.status as keyof typeof STATUS_TONE]}>{STATUS_WORD[r.status as keyof typeof STATUS_WORD]}</StatusBadge> },
-                    { key: "x", header: "Next charge", render: (r) => r.next || "-" },
+                    { key: "x", header: "Next charge", phone: "label", render: (r) => r.next || "-" },
                   ]} />}
           </div>
         </TabPanel>

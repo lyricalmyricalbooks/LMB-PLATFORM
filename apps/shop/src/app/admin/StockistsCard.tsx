@@ -59,7 +59,7 @@ export function StockistsCard() {
         {[...TERMS, ...(TERMS.some(t => t.days === (s.terms || 0)) ? [] : [{ days: s.terms || 0, label: termsLabel(s.terms) }])].map(t => <option key={t.days} value={t.days}>{t.label}</option>)}
       </select>
     ) },
-    { key: "status", header: "Wholesale prices", render: s => (s.status === "approved" ? "On" : "Paused") },
+    { key: "status", header: "Wholesale prices", phone: "label", render: s => (s.status === "approved" ? "On" : "Paused") },
     { key: "actions", header: "", render: s => (
       <span style={{ display: "inline-flex", gap: 8 }}>
         <SecondaryButton onClick={() => toggle(s)} disabled={busy}>{s.status === "approved" ? "Pause" : "Turn on"}</SecondaryButton>

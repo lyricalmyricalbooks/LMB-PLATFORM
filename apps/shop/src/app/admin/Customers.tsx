@@ -524,7 +524,7 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
           columns={[
             { key: "id", header: "Order", render: (o: any) => <a className="rp-mono" href={`#orders/${encodeURIComponent(o.id)}`} onClick={onOpenOrder}>{o.orderId || o.id}</a> },
             { key: "date", header: "Date", render: (o: any) => shortDate(o.createdAt) },
-            { key: "status", header: "Payment", render: (o: any) => o.paymentStatus === "refunded" ? <StatusBadge tone="warning">Refunded</StatusBadge> : <StatusBadge tone="success">Paid</StatusBadge> },
+            { key: "status", header: "Payment", phone: "act", render: (o: any) => o.paymentStatus === "refunded" ? <StatusBadge tone="warning">Refunded</StatusBadge> : <StatusBadge tone="success">Paid</StatusBadge> },
             { key: "items", header: "Copies", numeric: true, render: (o: any) => copiesOf(o) },
             { key: "total", header: "Total", numeric: true, render: (o: any) => money(Number(o.total) || 0) },
           ]} />

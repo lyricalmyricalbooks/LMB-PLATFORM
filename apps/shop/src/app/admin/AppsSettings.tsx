@@ -10,6 +10,7 @@ import { DataTable, EmptyState, PageBadge, SecondaryButton, StatusBadge, TabPane
 import { addAddress, appsApi, type ActivityRow, type AppConnection, type AppsApi } from "./appActivity";
 import { adPixelsApi } from "./AdPixelsCard";
 import { clarityApi, clarityUrls, cleanClarityId } from "./clarityAdmin";
+import { PicName } from "./riso/board";
 import { tawkApi } from "./tawkAdmin";
 import { cleanTawkChat } from "../lib/tawkChat";
 import { cleanMetaPixelId, cleanPinterestTagId, cleanTiktokPixelId } from "../lib/adPixels";
@@ -33,11 +34,11 @@ const when = (iso: string) => {
   return Number.isFinite(t) ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
 };
 const ACTIVITY_COLUMNS: Column<ActivityRow>[] = [
-  { key: "app", header: "App", lead: true, render: (r) => <span className="ap-who"><AppLogo look={activityLook(r.app)} size={36} />{r.app}</span> },
+  { key: "app", header: "App", lead: true, render: (r) => <PicName pic={<AppLogo look={activityLook(r.app)} size={36} />}>{r.app}</PicName> },
   { key: "what", header: "Change", render: (r) => (
     <span className="ap-change"><span>{r.what}</span>{r.reason && <span className="rp-hint">{r.reason}</span>}</span>
   ) },
-  { key: "state", header: "Result", render: (r) => (
+  { key: "state", header: "Result", phone: "act", render: (r) => (
     r.state === "done" ? <StatusBadge tone="success">Done</StatusBadge>
       : r.state === "refused" ? <StatusBadge tone="danger">Refused</StatusBadge>
         : <StatusBadge tone="neutral">Waiting</StatusBadge>
