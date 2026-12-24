@@ -145,7 +145,7 @@ export async function healExpenseRates(records: StockroomRecords, deps: RateDeps
       const filled = fillExpenseRates(Array.isArray(cur.businessExpenses) ? cur.businessExpenses : [], rates, today, false);
       fixed = filled.fixed;
       return filled.fixed ? { ...cur, businessExpenses: filled.rows } : cur;
-    });
+    }, { evenClosed: true });
     if (result.status === "saved" || result.status === "unchanged") { out.fixed += fixed; out.taxCenter = (result.value as Row) || undefined; }
   }
 
@@ -158,7 +158,7 @@ export async function healExpenseRates(records: StockroomRecords, deps: RateDeps
       const filled = fillExpenseRates(Array.isArray((st as Row).expenses) ? (st as Row).expenses : [], rates, today, true);
       fixed = filled.fixed;
       return filled.fixed ? ({ ...st, expenses: filled.rows } as typeof st) : st;
-    });
+    }, { evenClosed: true });
     if (result.status === "saved" || result.status === "unchanged") { out.fixed += fixed; out.states[bookId] = result.state as Row; }
   }
   return out;

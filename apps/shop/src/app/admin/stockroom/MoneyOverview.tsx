@@ -1,14 +1,18 @@
 // Tax & Bookkeeping › Overview (round two, 24 December 2026): the profit step by step beside what to do next, the year
 // month by month with what each month still needs, what each way of selling keeps, and the money put aside for income tax.
 // Figures: overviewFigures.ts and yearReport.ts. The accountant sees the same page without the buttons that save.
-import { Check, Minus } from "lucide-react";
+import { Check, Lock, Minus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { fmtD } from "@stockroom/money.js";
+
+import { auth } from "../../../lib/firebase";
 import { BoardTile } from "../riso/board";
-import { Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
+import { ConfirmDialog, Dialog, EmptyState, GhostButton, PrimaryButton, SecondaryButton, SectionCard } from "../riso/components";
 import { dialogMark } from "../riso/dialogMark";
 import { TileArt } from "../riso/tileArt";
 import { FormField } from "../riso/FormKit";
+import { closeMonth, monthNotes, openMonth } from "./closedMonths";
 import { MoneyKey } from "./MoneyBars";
 import { keepFor, profitSteps, taxPotOf, withTaxAside, withTaxPercent, type ChannelProfit, type MonthView } from "./overviewFigures";
 import { saveTaxCenter, type SaveNote } from "./saveTaxCenter";
@@ -31,7 +35,7 @@ function against(profit: number, before: number | null, year: string, running: b
   return `${last} ${before < 0 ? "lost" : "made"} ${money(Math.abs(before))}`;
 }
 
-export function MoneyOverview({ figures: f, yearProfit, before, year, spanText, running, money, months, channels, categories, onCategory, taxCenter, onTaxCenter, next, onReceipts, onOpen, w }: {
+export function MoneyOverview({ figures: f, yearProfit, before, year, spanText, running, money, months, channels, categories, onCategory, taxCenter, onTaxCenter, next, onReceipts, onOpen, w, today }: {
   /** The picked period's figures. */ figures: YearFigures;
   /** The whole year's profit: the tax pot is always for the year. */ yearProfit: number;
   /** Last year's profit; null when a quarter is picked. */ before: number | null;
@@ -39,7 +43,7 @@ export function MoneyOverview({ figures: f, yearProfit, before, year, spanText, 
   categories: Array<{ name: string; spent: number }>; onCategory: (name: string) => void;
   taxCenter: Row | null; onTaxCenter?: (tc: Row) => void;
   /** Do these next (NeedsYou.tsx), or the accountant's questions. */ next?: ReactNode;
-  onReceipts?: () => void; onOpen?: (page: string) => void; w: (s: string) => string;
+  onReceipts?: () => void; onOpen?: (page: string) => void; w: (s: string) => string; today: string;
 }) {
   const pot = taxPotOf(taxCenter, year);
   const [adding, setAdding] = useState(false);
@@ -67,7 +71,7 @@ export function MoneyOverview({ figures: f, yearProfit, before, year, spanText, 
         </BoardTile>
         {next}
       </div>
-      <YearRibbon months={months} money={money} onReceipts={onReceipts} />
+      <YearRibbon months={months} money={money} onReceipts={onReceipts} taxCenter={taxCenter} onTaxCenter={onTaxCenter} today={today} />
       <div className="rp-ov-pair">
         <SectionCard title="Where the profit comes from" collapsible={false} actions={channels.length ? <span className="rp-ov-aside">Kept from each {money(100).replace(/\.00$/, "")} sold</span> : undefined}>
           {channels.length ? <>
@@ -122,12 +126,22 @@ function ProfitTable({ f, money, w }: { f: YearFigures; money: Money; w: (s: str
   );
 }
 
-/** The month the owner most likely wants: the last one with something open, else the one running, else the year's last. */
+/** The month the owner most likely wants: the last one with something open, else one ready to close, else the one running. */
 const firstPick = (months: MonthView[]) =>
-  ([...months].reverse().find((m) => m.state === "todo") || months.find((m) => m.state === "running") || [...months].reverse().find((m) => m.state !== "ahead") || months[0])?.key || "";
+  ([...months].reverse().find((m) => m.state === "todo") || [...months].reverse().find((m) => m.state === "ready" && m.lines) || months.find((m) => m.state === "running") || [...months].reverse().find((m) => m.state !== "ahead") || months[0])?.key || "";
 
-function YearRibbon({ months, money, onReceipts }: { months: MonthView[]; money: Money; onReceipts?: () => void }) {
+/** Who is closing or opening a month: their name as the sign-in gives it. */
+const signedInAs = () => String(auth.currentUser?.displayName || auth.currentUser?.email || "");
+/** "Closed on Dec 2 by Ana Ruiz". */
+const doneWords = (did: string, at: string, by: string) => `${did} on ${fmtD(at.slice(0, 10))}${by ? ` by ${by}` : ""}`;
+
+function YearRibbon({ months, money, onReceipts, taxCenter, onTaxCenter, today }: {
+  months: MonthView[]; money: Money; onReceipts?: () => void; taxCenter: Row | null; onTaxCenter?: (tc: Row) => void; today: string;
+}) {
   const [pick, setPick] = useState("");
+  const [asking, setAsking] = useState<"" | "close" | "open">("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<SaveNote | null>(null);
   const m = months.find((x) => x.key === pick) || months.find((x) => x.key === firstPick(months));
   const max = Math.max(1, ...months.flatMap((x) => [x.in, x.out]));
   const strip = useRef<HTMLDivElement>(null);
@@ -140,18 +154,35 @@ function YearRibbon({ months, money, onReceipts }: { months: MonthView[]; money:
   if (!m) return null;
   const open = [m.noReceipt, m.noCategory, m.noRate].filter(Boolean).length;
   const name = long(m.key);
-  const heading = m.state === "running" ? `${name} is still running` : !m.lines ? `Nothing in ${name}` : open ? `${name} is nearly done` : `${name} is in order`;
+  // The accountant's copy holds the closed months without the notes.
+  const last = monthNotes(taxCenter, m.key)[0] || (m.closed ? { did: "closed", at: m.closed.at, by: m.closed.by } : null);
+  async function save(did: "close" | "open") {
+    if (!onTaxCenter || busy || !m) return;
+    setBusy(true); setNote(null);
+    const r = await saveTaxCenter((tc) => (did === "close" ? closeMonth(tc, m.key, { in: m.in, out: m.out }, signedInAs(), new Date(), today) : openMonth(tc, m.key, signedInAs(), new Date())), did === "close" ? `${name} is closed.` : `${name} is open again.`);
+    // Stay on the month just closed or opened, not on whichever one needs something next.
+    if (r.ok && r.taxCenter) { setPick(m.key); onTaxCenter(r.taxCenter); }
+    setNote(r.ok && r.note.tone === "ok" ? null : r.note); setBusy(false); setAsking("");
+  }
+  const moved = [m.movedIn && `money in is ${money(Math.abs(m.movedIn))} ${m.movedIn > 0 ? "more" : "less"}`, m.movedOut && `money out is ${money(Math.abs(m.movedOut))} ${m.movedOut > 0 ? "more" : "less"}`].filter(Boolean).join(" and ");
+  const checks = <>
+    <CheckLine ok={!m.noCategory} text={m.noCategory ? `${m.noCategory} ${m.noCategory === 1 ? "cost has" : "costs have"} no category` : "Every cost has a category"} />
+    <CheckLine ok={!m.noReceipt} text={m.noReceipt ? `${m.noReceipt} ${m.noReceipt === 1 ? "receipt" : "receipts"} missing` : "Every receipt is here"}
+      action={!asking && m.noReceipt && onReceipts ? <SecondaryButton size="sm" onClick={onReceipts}>Add</SecondaryButton> : undefined} />
+    {m.noRate > 0 && <CheckLine ok={false} text={`${m.noRate} ${m.noRate === 1 ? "line is" : "lines are"} waiting for an exchange rate`} />}
+  </>;
+  const heading = m.closed ? `${name} is closed` : m.state === "running" ? `${name} is still running` : !m.lines ? `Nothing in ${name}` : open ? `${name} is nearly ready to close` : `${name} is ready to close`;
   return (
     <SectionCard title="Your year, month by month" collapsible={false} actions={<MoneyKey parts={[{ look: "in", text: "In" }, { look: "out", text: "Out" }]} />}>
       <div className="rp-ov-year" role="group" aria-label="Pick a month" ref={strip}>
         {months.map((x) => (
-          <button key={x.key} type="button" aria-pressed={x.key === m.key} disabled={x.state === "ahead"} onClick={() => setPick(x.key)}
-            aria-label={`${long(x.key)}: in ${money(x.in)}, out ${money(x.out)}${x.state === "todo" ? ", something to do" : x.state === "running" ? ", still running" : ""}`}>
+          <button key={x.key} type="button" aria-pressed={x.key === m.key} disabled={x.state === "ahead"} onClick={() => { setPick(x.key); setNote(null); }}
+            aria-label={`${long(x.key)}: in ${money(x.in)}, out ${money(x.out)}${x.state === "closed" ? ", closed" : x.state === "todo" ? ", something to do" : x.state === "running" ? ", still running" : ""}`}>
             <span className="rp-ov-bars" aria-hidden="true">
               <i data-look="in" style={{ height: x.in > 0 ? `max(3px, ${(x.in / max) * 100}%)` : 0 }} /><i data-look="out" style={{ height: x.out > 0 ? `max(3px, ${(x.out / max) * 100}%)` : 0 }} />
             </span>
             <b aria-hidden="true">{long(x.key).slice(0, 3)}</b>
-            <span className="rp-ov-state" data-state={x.state === "ready" && !x.lines ? "none" : x.state} aria-hidden="true">{x.state === "todo" ? <Minus size={13} strokeWidth={2.4} /> : x.state === "ready" && x.lines ? <Check size={13} strokeWidth={2.4} /> : null}</span>
+            <span className="rp-ov-state" data-state={x.state === "ready" && !x.lines ? "none" : x.state} aria-hidden="true">{x.state === "closed" ? <Lock size={12} strokeWidth={2.4} /> : x.state === "todo" ? <Minus size={13} strokeWidth={2.4} /> : x.state === "ready" && x.lines ? <Check size={13} strokeWidth={2.4} /> : null}</span>
           </button>
         ))}
       </div>
@@ -164,13 +195,29 @@ function YearRibbon({ months, money, onReceipts }: { months: MonthView[]; money:
             <div><dt>Kept</dt><dd>{money(m.in - m.out)}</dd></div>
           </dl>
         </div>
-        {m.lines > 0 && <ul className="rp-ov-checks">
-          <CheckLine ok={!m.noCategory} text={m.noCategory ? `${m.noCategory} ${m.noCategory === 1 ? "cost has" : "costs have"} no category` : "Every cost has a category"} />
-          <CheckLine ok={!m.noReceipt} text={m.noReceipt ? `${m.noReceipt} ${m.noReceipt === 1 ? "receipt" : "receipts"} missing` : "Every receipt is here"}
-            action={m.noReceipt && onReceipts ? <SecondaryButton size="sm" onClick={onReceipts}>Add</SecondaryButton> : undefined} />
-          {m.noRate > 0 && <CheckLine ok={false} text={`${m.noRate} ${m.noRate === 1 ? "line is" : "lines are"} waiting for an exchange rate`} />}
-        </ul>}
+        {(m.closed || m.lines > 0) && <div className="rp-ov-side">
+          <ul className="rp-ov-checks">
+            {m.closed ? <>
+              <CheckLine ok={!moved} text={moved ? `Changed since you closed it: ${moved}` : "Locked, so the figures you filed can't change by accident"} />
+              {m.noReceipt > 0 && <CheckLine ok={false} text={`${m.noReceipt} ${m.noReceipt === 1 ? "receipt" : "receipts"} missing. You can still add ${m.noReceipt === 1 ? "it" : "them"}`}
+                action={onReceipts ? <SecondaryButton size="sm" onClick={onReceipts}>Add</SecondaryButton> : undefined} />}
+            </> : checks}
+          </ul>
+          {m.state !== "running" && (onTaxCenter || last) && <div className="rp-ov-close">
+            {!onTaxCenter ? null : m.closed ? <SecondaryButton size="sm" busy={busy} onClick={() => setAsking("open")}>Open it again</SecondaryButton>
+              : <PrimaryButton size="sm" busy={busy} onClick={() => setAsking("close")}>Close {name}</PrimaryButton>}
+            {last && <span>{doneWords(last.did === "closed" ? "Closed" : "Opened again", last.at, last.by)}</span>}
+          </div>}
+          {note && <p className="rp-sr-save" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p>}
+        </div>}
       </div>
+      <Dialog open={asking === "close"} onClose={() => setAsking("")} size="sm" title={`Close ${name}?`} mark={{ icon: <Lock size={20} />, tone: "mint" }}
+        footer={<><SecondaryButton onClick={() => setAsking("")}>Not yet</SecondaryButton><PrimaryButton busy={busy} onClick={() => void save("close")}>Close {name}</PrimaryButton></>}>
+        <p className="rp-ov-say">Its sales and costs are locked, so the figures you send to the tax office stay the same. You can still add receipts, and open it again any time.</p>
+        <ul className="rp-ov-checks">{checks}</ul>
+      </Dialog>
+      <ConfirmDialog open={asking === "open"} title={`Open ${name} again?`} confirmLabel={`Open ${name}`} tone="plain" onCancel={() => setAsking("")} onConfirm={() => void save("open")}
+        message="Its sales and costs can be changed again. If you already sent its figures to the tax office, check they still match before you close it." />
     </SectionCard>
   );
 }

@@ -17,3 +17,15 @@ Plan and designs: https://claude.ai/artifact/7vxxEUimPrYJM63d9CjRgn (approved 24
 - **The tax pot** is `taxCenter.taxPot = { percent, aside: { [year]: amount } }`. The owner picks the share; the app never
   says which one is right and never guesses the bill.
 - Look at it with `admin-fixture.html?page=stockroom/books&busy=1&tax=ca&pot=1`.
+
+Anything new that changes the profit must also go in the accountant's copy (`apps/stockroom/src/lib/bookkeeper-copy.js`),
+or their desk shows another figure.
+
+## Step 2: close each month
+
+- `closedMonths.ts` (pure): `taxCenter.closedMonths` and `taxCenter.monthLog` (who closed or opened it, when).
+- The lock is in the write layer, not the buttons: `stockroomWrite.ts` compares the money lines before and after a save
+  (`changedMonths`) and answers `month-closed` when a closed month would change. A new screen is covered by itself.
+- Three writers pass `evenClosed: true`: paid website orders, filling in exchange rates, and putting a backup back.
+  Anything else that does so needs the same kind of reason. The month then says "Changed since you closed it".
+- Fixture: `&closed=1` closes every month before last.
