@@ -280,6 +280,9 @@ const StudioHelper = lazy(() => import("./StudioHelper").then(m => ({ default: m
 type PageMenuSpot = { at: { x: number; y: number }; sectionId: string | null; blockId: string | null; name: string;
   actions: { up?: boolean; down?: boolean; locked?: string[] } | null; words: boolean; photo: { sectionId: string; blockId: string | null; key: string } | null };
 
+/** "Show announcement bar" for "announcement": the switch that turns on what was searched for. */
+const switchFor = (field: { kind?: string; label?: string }, query: string) => field.kind === "toggle" && String(field.label).toLowerCase().replace(/^(show|turn on|use) (the )?/, "").startsWith(query.trim().toLowerCase());
+
 export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, beforeShop = false, helper }: {
   /** The shop helper's chat, where the shop has it switched on: "Ask the Helper" beside the page. */
   helper?: HelperHost;
@@ -2223,7 +2226,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         const group = t.type === "style" && t.key && !t.key.startsWith("regions.") ? STYLE_GROUPS.find(g => g.id === t.groupId) : undefined;
         const field = group?.fields.find(f => t.type === "style" && f.key === t.key);
         return group && field ? [{ group, field }] : [];
-      }).slice(0, 6).map((x, _, all) => ({ ...x, place: all.findIndex(y => y.group.id === x.group.id) })).sort((a, b) => a.place - b.place),
+      // The switch for the thing itself comes first: "announcement" finds "Show announcement bar" before its colours.
+      }).sort((a, b) => Number(switchFor(b.field, styleSearch)) - Number(switchFor(a.field, styleSearch))).slice(0, 6).map((x, _, all) => ({ ...x, place: all.findIndex(y => y.group.id === x.group.id) })).sort((a, b) => a.place - b.place),
       lists: hits.filter(e => e.target.type === "style" && !e.target.key).slice(0, 2),
       // Asking for a size or a colour is asking for a setting, never for a sentence that happens to say "size".
       words: /big|small|larg|size|colou?r|font|space|wide/i.test(styleSearch) ? [] : hits.filter(e => e.target.type === "copy" && e.target.key).slice(0, 3),

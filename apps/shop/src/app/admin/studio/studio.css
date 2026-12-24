@@ -709,7 +709,12 @@ ul.studio-update-notes { padding-left: 18px; }
 /* "Shows once … is on" is said once, beside the first control that waits for that switch (StudioEditor renderStyleField). */
 .studio-field[data-waits="showAnnouncement"] ~ .studio-field[data-waits="showAnnouncement"] [data-needs],
 .studio-field[data-waits="announcementScrolling"] ~ .studio-field[data-waits="announcementScrolling"] [data-needs],
-.studio-field[data-waits="showSocialInFooter"] ~ .studio-field[data-waits="showSocialInFooter"] [data-needs] { display: none; }
+.studio-field[data-waits="showSocialInFooter"] ~ .studio-field[data-waits="showSocialInFooter"] [data-needs],
+/* The same among the best matches of a search, where each setting has a wrapper of its own. */
+.studio-found-field:has([data-template-only]) ~ .studio-found-field .studio-template-note,
+.studio-found-field:has([data-waits="showAnnouncement"]) ~ .studio-found-field [data-needs="showAnnouncement"],
+.studio-found-field:has([data-waits="announcementScrolling"]) ~ .studio-found-field [data-needs="announcementScrolling"],
+.studio-found-field:has([data-waits="showSocialInFooter"]) ~ .studio-found-field [data-needs="showSocialInFooter"] { display: none; }
 .studio-field [data-needs] { margin-bottom: 12px; }
 
 /* Essentials (plan 1.27): the first settings, one short card per step. */
