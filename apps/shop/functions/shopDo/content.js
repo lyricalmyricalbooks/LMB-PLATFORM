@@ -41,7 +41,9 @@ async function newsletterOpen(ctx, request) {
   if (!Object.hasOwn(READERS, to)) refuse("A newsletter can go to your mailing list, to people who bought from you, or to both. It can't go to one group of customers.");
   const subject = text(request.subject, 150), body = text(request.body, 10000);
   if (!subject || !body) refuse("Give the newsletter a subject and what it says.");
-  const picked = given(request.products) ? await ctx.products(request.products, { max: 3 }) : [];
+  // A letter about the sale shows what is on sale, and anything else only when the owner named it.
+  const named = (title) => lower(title).split(/[^a-z0-9]+/).some((word) => word.length > 3 && lower(request.asked).includes(word));
+  const picked = (given(request.products) ? await ctx.products(request.products, { max: 3 }) : []).filter(({ book }) => !request.asked || book.isOnSale || named(book.title));
   if (picked.some(({ book }) => book.status !== "published")) refuse("A newsletter can only show products that are in your shop now.");
   const sendAt = whenAt(ctx, request), test = given(request.test) && yes(request.test);
   return {

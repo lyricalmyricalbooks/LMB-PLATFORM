@@ -186,6 +186,11 @@ describe("drafts of words", () => {
     const before = Object.keys(db.docs).length;
     const open = await actions.open({ action: "newsletter.draft", subject: "Two candles", body: "Hello.", products: "a,b" });
     expect(open).toMatchObject({ tab: "newsletter", prefill: { newsletter: { productIds: ["a", "b"] } } });
+    // About "the sale": only what is on sale, or named by the owner.
+    at("books/a").isOnSale = true;
+    const shows = async (asked) => (await actions.open({ action: "newsletter.draft", subject: "The sale", body: "Hello.", products: "a,b", asked })).finish.args.itemIds;
+    expect(await shows("Email all my customers about the sale")).toEqual(["a"]);
+    expect(await shows(`Email people about the sale and ${at("books/b").title}`)).toEqual(["a", "b"]);
     expect(Object.keys(db.docs)).toHaveLength(before);
     await expect(actions.propose({ action: "newsletter.draft", subject: "x", body: "y" })).rejects.toThrow("finish that one yourself");
   });

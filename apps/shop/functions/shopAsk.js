@@ -343,8 +343,14 @@ function oneMonth(out, today, words) {
   return { ...out, args: [...args.filter((a) => a?.name !== "period"), { name: "period", value: month }] };
 }
 
-/** Two asks about a service that read like ones about a product: a deposit, and "a pack of 5 for the price of 4". */
-function forService(request, words) {
+const HOURS_SAID = /(?<!(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.? )\b\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\b\.?)? ?(?:to|until|-) ?\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\b\.?)?/gi;
+/** What the owner said, where the small model's version of it can only be a slip: dollars turned into percent, other hours than the ones given, a deposit or a pack put on a product. */
+function asSaid(request, words) {
+  if (/^booking\.service_(add|change)$/.test(request?.action) && /^\d+(\.\d+)?%$/.test(request.deposit || "") && new RegExp(`\\$ ?${request.deposit.slice(0, -1).replace(".", "\\.")}(?![\\d.])`).test(words)) return { ...request, deposit: request.deposit.slice(0, -1) };
+  const hours = request?.action === "booking.block" ? words.match(HOURS_SAID) || [] : [];
+  if (hours.length === 1) return { ...request, hours: hours[0] };
+  // Which products a letter about the sale may show depends on what is on sale, so the words go along (shopDo/content.js).
+  if (request?.action === "newsletter.draft" && /\bsale\b/i.test(words)) return { ...request, asked: text(words, 500) };
   if (request?.action === "product.detail" && ["price", "deposit"].includes(request.detail) && /\bdeposit\b/i.test(words)) return { action: "booking.service_change", service: [request.products].flat()[0], deposit: request.value };
   const pack = request?.action === "offer.create" && /\bpack of (\d{1,2})\b.*\bprice of (\d{1,2})\b/i.exec(words);
   return pack ? { ...request, pack: `${pack[1]} for ${pack[2]}` } : request;
@@ -359,6 +365,9 @@ function readAnswer(data, now = new Date(), words = "", before = []) {
   } catch { /* said below */ }
   if (!out || typeof out !== "object") return { say: UNCLEAR };
   out = oneMonth(nextTime(out, shopDate(now), words), shopDate(now), words);
+  // It named the card that shows the answer, but as something to look up. Showing a card changes nothing.
+  const shown = out.kind === "look" && Array.isArray(out.looks) && out.looks.length === 1 && [out.looks[0]?.find, out.looks[0]?.what].find((name) => /^(visitors|money)\.show$/.test(name || ""));
+  if (shown) out = { ...out, kind: "do", action: shown, args: Array.isArray(out.args) && out.args.length ? out.args : shown === "visitors.show" ? [{ name: "period", value: /\b(?:today|yesterday|(?:this|last) (?:week|month|year))\b/i.exec(words)?.[0].toLowerCase() || "" }] : [] };
   if (out.kind === "look") {
     const looks = (Array.isArray(out.looks) ? out.looks : []).filter((l) => LOOKS.includes(l?.what) || (l?.what === "more" && PART_NAMES.includes(text(l.find, 40)))).slice(0, MAX_LOOKS)
       .map((l) => Object.fromEntries(["what", "from", "to", "compareFrom", "compareTo", "productId", "groupBy", "find"].flatMap((name) => (text(l[name], 128) ? [[name, text(l[name], 128)]] : []))));
@@ -402,7 +411,7 @@ function readAnswer(data, now = new Date(), words = "", before = []) {
       : ids.map((productId) => ({ kind: out.rule, productId, ...(out.rule === "keep_stock" ? { keep: String(out.stock || "").trim() } : {}) }));
     return rules.length ? { rules, say: "" } : { say: UNCLEAR };
   }
-  const request = forService(requestFrom(out), words);
+  const request = asSaid(requestFrom(out), words);
   if (request && Object.hasOwn(shopDo.opens, request.action)) return { open: request, say: "" };
   return request ? { request, say: "" } : { say: text(out.say, 1500) || UNCLEAR };
 }
