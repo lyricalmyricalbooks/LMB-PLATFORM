@@ -37,6 +37,11 @@ Plan with pictures: "Build it all, with The street (A)". The decision is in `doc
   `samples.test.js` fails until you do.
 - **Blank pages**: a page with nothing in it yet uses `blank` in `ui/rows.js` (a drawing from `ui/tiles.js`, what will
   show there, and the way to see it with sample shops). `nothing` stays for a part of a page.
+- **Real pictures of websites**: while a shop's pages are drawn, its home page is photographed at computer and phone size
+  (`apps/shop/scripts/homePicture.mjs`), and `services/release-runner/sitePictures.js` keeps it in the registry, up to twelve
+  designs a shop. `sitePictures.js` hands them over, `useRealPictures` in `shopPicture.js` puts them wherever a shop's
+  picture stands (the starter's picture until there is one), and a shop's Story tab shows "The website over time"
+  (`ui/websiteUi.js`).
 
 ## Today (`today.js`, plan 9.2)
 

@@ -303,6 +303,10 @@ export async function seedRoom(world) {
   for (const [shopId, starter, style] of [["lantern-zines", "aurel-editorial", "sand"], ["kestrel", "juniper-slow-season", "night"], ["fieldnote", "juniper-catalogue", "acid"], ["moth-press", "juniper-catalogue", "night"], ["paper-wasp", "juniper-slow-season", "ochre"], ["paper-lantern", "starter-gallery", "linen"], ["test-shop", "juniper-catalogue", "crimson"], ["test-goods", "starter-larder", "harvest"]]) {
     if (await world.registry.getShop(shopId)) await world.registry.updateShop(shopId, { website: { starter, style } });
   }
+  // The designs two of them had before. Their pictures are drawn from the starter: nothing here opens a real website.
+  const looks = (...list) => { const [now, ...past] = list.map(([days, starter, style]) => ({ id: `look-${days}`, at: daysAgoIso(days), website: { starter, style } })); return { ...now, sign: "", past }; };
+  if (await world.registry.getShop("kestrel")) await world.registry.updateShop("kestrel", { sitePictures: looks([2, "juniper-slow-season", "night"], [23, "juniper-slow-season", "ochre"], [51, "juniper-catalogue", "acid"], [80, "aurel-editorial", "sand"]) });
+  if (await world.registry.getShop("fieldnote")) await world.registry.updateShop("fieldnote", { sitePictures: looks([12, "juniper-catalogue", "acid"], [54, "starter-warehouse", "signal"]) });
 
   // Selling away from the website: Kestrel sent three payment links (two paid, one still unpaid after five days) and rang up two checkouts on
   // the fair till, one by a fair helper.

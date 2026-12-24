@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { agoWords, boardWords, isClosing, isGone, planWords, shopsLine, shopTag, sortShops } from "./ui/shopsUi.js";
-import { shopLine, storyDate } from "./ui/shopPage.js";
+import { shopFacts, storyDate } from "./ui/shopPage.js";
 
 const now = new Date("2026-12-22T15:00:00");
 const live = (shopId, more = {}) => ({ shopId, pressName: shopId, status: "live", health: { level: "ok" }, billingStatus: "active", ...more });
@@ -23,8 +23,8 @@ test("a shop's plan in a few words", () => {
   assert.equal(planWords(live("a", { billingStatus: "trialing", trialEnd: "2026-12-22T20:00:00" }), now), "On trial, last day");
   assert.equal(planWords(live("a", { billingStatus: "trialing", trialEnd: "2026-12-01T20:00:00" }), now), "On trial");
   assert.equal(planWords(live("a", { billingStatus: null, testShop: true }), now), "Test shop");
-  assert.equal(shopLine({ owner: "Kit", plan: "Paying", joinedAt: "2026-09-30T12:00:00", lastSignInAt: "2026-12-21T12:00:00", now }), "Kit. Paying, joined in September. Signed in yesterday.");
-  assert.equal(shopLine({ plan: "Paying", joinedAt: "", now }), "Paying.");
+  assert.deepEqual(shopFacts({ owner: "Kit", plan: "Paying", joinedAt: "2026-09-30T12:00:00", lastSignInAt: "2026-12-21T12:00:00", siteUrl: "https://kestrel.example/", now }), [["Owner", "Kit, signed in yesterday"], ["Plan", "Paying"], ["Website", "kestrel.example"], ["Joined", "September 30"]]);
+  assert.deepEqual(shopFacts({ plan: "Paying", joinedAt: "", now }), [["Plan", "Paying"]]);
 });
 
 test("a card says one thing: what needs you first, then its orders, and nothing before the first count", () => {

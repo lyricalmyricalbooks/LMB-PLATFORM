@@ -16,6 +16,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { profileScript } from "../profile/profile.js";
 import { CATALOGUE_FILE, siteFolder } from "./siteFolder.js";
+import { PICTURES_FILE } from "../apps/shop/scripts/homePicture.mjs";
 import { publicRoutes, routeOutputPath } from "../apps/shop/scripts/prerenderHtml.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -70,7 +71,8 @@ export async function buildShopSite({ shop, appDir = SHOP_APP, distDir = join(ap
   }
   const indexNow = await readJson(join(dir, ".indexnow.json"));
   if (indexNow?.key && KEY_FILE.test(`${indexNow.key}.txt`) && (await exists(join(dir, `${indexNow.key}.txt`)))) files.push(`${indexNow.key}.txt`);
-  return { workDir: dir, files, indexNow };
+  const pictures = await readJson(join(dir, PICTURES_FILE));
+  return { workDir: dir, files, indexNow, ...(pictures ? { pictures } : {}) };
 }
 
 async function readJson(file) {
@@ -120,9 +122,10 @@ export async function publishShopSite({ siteFiles, projectId, shopId, workDir, f
 export async function buildAndPublish({ shop, siteFiles, projectId, appDir, distDir, run, env, print }) {
   const workDir = await mkdtemp(join(tmpdir(), "shop-site-"));
   try {
-    const { files, indexNow } = await buildShopSite({ shop, appDir, distDir, workDir, run, env });
+    const { files, indexNow, pictures } = await buildShopSite({ shop, appDir, distDir, workDir, run, env });
     const result = await publishShopSite({ siteFiles, projectId, shopId: shop.id, workDir, files, print });
-    return indexNow ? { ...result, indexNow } : result;
+    // The home page's pictures (services/release-runner/sitePictures.js) are for the caller, never uploaded with the shop's files.
+    return { ...result, ...(indexNow ? { indexNow } : {}), ...(pictures ? { pictures } : {}) };
   } finally {
     await rm(workDir, { recursive: true, force: true });
   }
