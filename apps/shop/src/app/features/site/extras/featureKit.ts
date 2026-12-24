@@ -18,8 +18,8 @@ type Placed<T> = { after?: string; fields: T[] };
 export type StorefrontFeature = {
   /** The folder name. */
   id: string;
-  /** Style controls, in a STYLE_GROUPS group; `subsection` = its STYLE_SUBSECTIONS title in that group, placed after `subsectionAfter`. */
-  style?: Placed<FeatureStyleField> & { group: string; subsection?: string; subsectionAfter?: string };
+  /** Style controls, in a STYLE_GROUPS group. Which thing they belong to, and their short names: a line each in admin/studio/styleTopics.ts. */
+  style?: Placed<FeatureStyleField> & { group: string };
   /** Words, in a COPY_SCHEMA group (Text & labels). */
   copy?: Placed<FeatureCopyField> & { group: string };
   /** Click-to-edit regions in a REGION_GROUPS group; `files` = the component files that draw them (src/app-relative). */
@@ -29,7 +29,7 @@ export type StorefrontFeature = {
 /** Folder-name order, except that a feature placed after a key or id another feature adds comes after that feature. */
 export function orderFeatures(features: StorefrontFeature[]): StorefrontFeature[] {
   const adds = (f: StorefrontFeature) => [...(f.style?.fields || []).map(x => x.key), ...(f.copy?.fields || []).map(x => x.key), ...(f.regions?.fields || []).map(x => x.id)];
-  const anchors = (f: StorefrontFeature) => [f.style?.after, f.style?.subsectionAfter, f.copy?.after, f.regions?.after].filter((a): a is string => !!a);
+  const anchors = (f: StorefrontFeature) => [f.style?.after, f.copy?.after, f.regions?.after].filter((a): a is string => !!a);
   const left = [...features], out: StorefrontFeature[] = [];
   while (left.length) {
     const pending = new Set(left.flatMap(adds));
@@ -58,7 +58,6 @@ function intoGroup<G>(groups: G[], group: string, groupId: (g: G) => string, whe
 type StyleGroupLike = { id: string; fields: FeatureStyleField[] };
 type CopyGroupLike = { group: string; fields: FeatureCopyField[] };
 type RegionGroupLike = { id: string; files: string[]; regions: FeatureRegion[] };
-type SubsectionsLike = Record<string, { title: string; keys: string[] }[]>;
 
 export function withFeatureStyle<G extends StyleGroupLike>(groups: G[], features: StorefrontFeature[]): G[] {
   return features.reduce((acc, f) => !f.style ? acc : intoGroup(acc, f.style.group, g => g.id, `extras/${f.id} style`,
@@ -74,21 +73,4 @@ export function withFeatureRegions<G extends RegionGroupLike>(groups: G[], featu
   return features.reduce((acc, f) => !f.regions ? acc : intoGroup(acc, f.regions.group, g => g.id, `extras/${f.id} regions`,
     g => ({ ...g, files: [...g.files, ...f.regions!.files.filter(file => !g.files.includes(file))],
       regions: insertAfter(g.regions, f.regions!.fields, f.regions!.after, x => x.id, `extras/${f.id} regions`) })), groups);
-}
-
-/** Adds each feature's style keys to its sub-section, after `subsectionAfter` (else at the end). */
-export function withFeatureSubsections<S extends SubsectionsLike>(map: S, features: StorefrontFeature[]): S {
-  const out: SubsectionsLike = { ...map };
-  for (const f of features) {
-    const style = f.style;
-    if (!style?.subsection) continue;
-    const where = `extras/${f.id} subsection`;
-    const sections = out[style.group];
-    const at = sections?.findIndex(s => s.title === style.subsection) ?? -1;
-    if (!sections || at < 0) throw new Error(`${where}: no "${style.subsection}" in ${style.group}`);
-    const keys = sections[at].keys;
-    const fresh = style.fields.map(x => x.key).filter(k => !keys.includes(k));
-    out[style.group] = sections.map((s, i) => (i === at ? { ...s, keys: insertAfter(keys, fresh, style.subsectionAfter, k => k, where) } : s));
-  }
-  return out as S;
 }

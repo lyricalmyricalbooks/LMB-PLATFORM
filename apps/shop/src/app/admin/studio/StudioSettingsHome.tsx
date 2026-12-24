@@ -1,11 +1,13 @@
-import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Eye } from "lucide-react";
 import type { ShopMapBlock } from "./settingsMap";
+import type { TopicIcon } from "./topicSpec";
+import { TopicRow } from "./StudioMoreChoices";
 
 // Presentation-only pieces for Studio's friendlier Style / Text & labels homes.
 // They never edit the design themselves; StudioEditor passes the existing editors in as children.
 
-export type HomeCategory = { id: string; title: string; blurb: string; changed?: number; onPage?: boolean };
+export type HomeCategory = { id: string; title: string; blurb: string; changed?: number; onPage?: boolean; icon?: TopicIcon; /** The first few things in it. */ hint?: string };
 export type HomeHeading = { id: string; title: string; blurb?: string; advanced?: boolean; band?: string; categories: HomeCategory[] };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -84,10 +86,8 @@ export function SettingsHome({ headings, onOpen, changedTotal, onOpenChanged, ch
             {open && <div className="studio-category-cards">
               {h.categories.map((c) => (
                 <div key={c.id} className="studio-category-item">
-                  <button type="button" className="studio-category-card" title={c.blurb || undefined} onClick={() => onOpen(c.id)}>
-                    <span className="studio-category-card-text"><strong>{c.title}</strong></span>
-                    <span className="studio-category-card-side"><ChangedBadge count={c.changed} /><ChevronRight size={15} aria-hidden="true" /></span>
-                  </button>
+                  <TopicRow className="studio-category-card" title={c.blurb || undefined} onClick={() => onOpen(c.id)}
+                    group={{ id: c.id, title: c.title, icon: c.icon, hint: c.hint, changed: c.changed }} />
                   {c.onPage && onShowOnPage && <button type="button" className="studio-show-on-page" aria-label={`Show ${c.title} on the page`} title="Show on the page"
                     onClick={() => onShowOnPage(c.id)}><Eye size={16} aria-hidden="true" /></button>}
                 </div>
@@ -118,40 +118,4 @@ export function ScopePill({ scope, pageLabel, pageOnly = true, onScope }: { scop
     title="Which pages your changes here go to">
     <option value="all">All pages</option><option value="page" disabled={!pageOnly}>Only this page: {pageLabel}</option>
   </select>;
-}
-
-/** The lists of one category: opening one folds the last, so the panel never grows into one long page. */
-const OneOpen = createContext<{ open: string | null; setOpen: (title: string | null) => void } | null>(null);
-export function SettingsLists({ first = null, children }: { /** The list that starts open. */ first?: string | null; children: ReactNode }) {
-  const [open, setOpen] = useState<string | null>(first);
-  return <OneOpen.Provider value={{ open, setOpen }}><div className="studio-lists">{children}</div></OneOpen.Provider>;
-}
-
-/**
- * A short list inside a category: its title, what is in it, and the settings once opened. Find anything opens the one that
- * holds the field it jumps to (`focusKey`).
- */
-export function SettingsSubsection({ title, count, changed, defaultOpen = false, keys, focusKey, children, noun = "setting", inside }: {
-  title: string; count: number; changed?: number; defaultOpen?: boolean;
-  keys: string[]; focusKey?: { key: string; nonce: number } | null; children: ReactNode;
-  noun?: string; /** The first few names in it, so the right list is found without opening each. */ inside?: string;
-}) {
-  const [own, setOwn] = useState(defaultOpen);
-  const group = useContext(OneOpen), open = group ? group.open === title : own;
-  const setOpen = (on: boolean) => group ? group.setOpen(on ? title : null) : setOwn(on);
-  const ref = useRef<HTMLElement>(null), clicked = useRef(false);
-  useEffect(() => { if (focusKey && keys.includes(focusKey.key)) setOpen(true); }, [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The list above it folded, so the one just opened may have moved out of sight.
-  useEffect(() => { if (open && clicked.current) ref.current?.scrollIntoView({ block: "nearest" }); clicked.current = false; }, [open]);
-  if (!title) return <div className="studio-subsection-body">{children}</div>;
-  return (
-    <section className="studio-subsection" data-open={open || undefined} ref={ref}>
-      <button type="button" className="studio-subsection-toggle" aria-expanded={open} title={plural(count, noun)} onClick={() => { clicked.current = true; setOpen(!open); }}>
-        <span className="studio-subsection-name"><b>{title}</b>{inside && !open && <small>{inside}</small>}</span>
-        <ChangedBadge count={changed} />
-        {open ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-      </button>
-      {open && <div className="studio-subsection-body">{children}</div>}
-    </section>
-  );
 }

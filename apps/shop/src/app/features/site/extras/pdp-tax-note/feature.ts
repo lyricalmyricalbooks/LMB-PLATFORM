@@ -4,7 +4,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-tax-note",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "pdpSaleCountdownWithin", after: "showPdpFreeShipping",
+    group: "productPage", after: "showPdpFreeShipping",
     fields: [
       { key: "showPdpTaxNote", label: "Tax & shipping note under the price (“Taxes and shipping calculated at checkout.”, linking to your shipping policy; words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
     ],

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, Copy, ExternalLink, LayoutTemplate, Plus, Sparkles, Trash2 } from "lucide-react";
 import { adminApi } from "../api";
 import { useHandOver } from "../helper/handOver";
@@ -19,11 +19,13 @@ import { isPost, latestPosts, postDate, postScheduled, postTags, shopToday } fro
 // Where a page's link appears on the shop. "Header and footer" is the old "Include in the storefront header"
 // (header pages have always been in the footer too); "Footer only" sets `showInFooter` (footerNavigation `pageInFooter`).
 const LINK_PLACEMENTS = [
-  { id: "both", label: "Header and footer", hint: "(the default for new pages)", short: "In header & footer" },
-  { id: "footer", label: "Footer only", hint: "(e.g. Stockists, FAQ)", short: "Footer only" },
-  { id: "none", label: "Not linked", hint: "(reachable by its web address only)", short: "Not in menus" },
+  { id: "both", label: "Header and footer", hint: "The default for new pages", short: "In header & footer" },
+  { id: "footer", label: "Footer only", hint: "For Stockists, FAQ and the like", short: "Footer only" },
+  { id: "none", label: "Not linked", hint: "Reached by its web address only", short: "Not in menus" },
 ] as const;
 const linkPlacement = (p: Partial<Page>) => (p.showInNav ?? true) ? "both" : p.showInFooter ? "footer" : "none";
+import { SectionFieldEditor } from "../ThemeEditorExtensions";
+import { BackPill, TopicRow, type MoreGroup } from "./StudioMoreChoices";
 import { useConfirm } from "../riso/components";
 import { friendlyError } from "./friendlyError";
 import { useWaysOn } from "../waysApi";
@@ -33,7 +35,6 @@ const btn =
 const btnPrimary =
   "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
 const iconBtn = "inline-flex items-center justify-center w-9 h-9 min-w-[36px] min-h-[36px] rounded-md text-neutral-600 hover:bg-neutral-200 disabled:opacity-30";
-const input = "w-full border border-neutral-200 rounded-lg px-3 h-9 text-xs";
 
 const toSlug = (t: string) => t.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").trim();
 const publicUrl = (slug?: string) => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/page/${slug || ""}`;
@@ -74,6 +75,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const [askConfirm, confirmNode] = useConfirm();
   const media = useMediaPicker();
   const [uploading, setUploading] = useState(false);
+  /** The row of the open page showing its settings (none = the page's title, words and rows). */
+  const [topic, setTopic] = useState<string | null>(null);
   const [editing, setEditing] = useState<Partial<Page> | null>(null);
   // Members only (Memberships beta): offered while Memberships is on, or on a page that already is.
   const membershipsOn = useWaysOn(active).includes("memberships");
@@ -111,7 +114,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
 
   // Bumped each time a page opens, so a slow AI draft never lands on a different page.
   const openCount = useRef(0);
-  const open = (p: Partial<Page>, fresh: boolean) => { openCount.current += 1; setEditing(p); setOriginal(JSON.stringify(p)); setIsNew(fresh); setSlugEdited(!fresh); setError(""); if (!fresh && p.slug) onShow?.(p.slug); };
+  const open = (p: Partial<Page>, fresh: boolean) => { openCount.current += 1; setTopic(null); setEditing(p); setOriginal(JSON.stringify(p)); setIsNew(fresh); setSlugEdited(!fresh); setError(""); if (!fresh && p.slug) onShow?.(p.slug); };
   const openStarter = (starter: PageStarter) => {
     open(pageFromStarter(starter, pages), true);
     if (starter.id !== "blank") say("ok", `${starter.label} page started as a draft. Replace the words in [brackets], then tick Published and Save.`);
@@ -149,7 +152,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
     if (!editing.title?.trim()) return setError("Give the page a title.");
     if (!editing.slug?.trim()) return setError("A web address is required.");
     if (pages.some((p) => p.slug === editing.slug && p.id !== editing.id)) return setError("Another page already uses this web address.");
-    if (editing.status === "password" && String(editing.password || "").trim().length < 4) return setError("Give the page a password of at least 4 letters or numbers.");
+    if (editing.status === "password" && String(editing.password || "").trim().length < 4) { setTopic("readers"); return setError("Give the page a password of at least 4 letters or numbers."); }
     const captured = JSON.parse(JSON.stringify(editing));
     // Saving makes the words the owner's own: a starter page's Sample mark goes.
     if (captured.sample) captured.sample = false;
@@ -289,171 +292,139 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         setAiBusy(false);
       }
     };
-    return (
-      <div className="p-4 space-y-4">
-        {confirmNode}
-        <div className="flex items-center gap-2">
-          <button className={btn} onClick={back} disabled={saving}><ArrowLeft size={14} /> All pages</button>
-          {!isNew && (editing.status === "published" || editing.status === "members" || editing.status === "password") && (
-            <a className={btn} href={publicUrl(editing.slug)} target="_blank" rel="noreferrer"><ExternalLink size={13} /> View</a>
+    const fromLibrary = (title: string, use: (url: string) => void) => media && media.status === "ready" && (
+      <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving}
+        onClick={async () => { try { const item = await media.choose(title); if (item) use(mainUrl(item)); } catch (err) { setError(uploadErrorMessage(err)); } }}>
+        Choose from library
+      </button>
+    );
+    const live = editing.status === "published" || editing.status === "members" || editing.status === "password";
+    const reads = editing.status === "members" ? "members" : editing.status === "password" ? "password" : "published";
+    const placed = LINK_PLACEMENTS.find((x) => x.id === linkPlacement(editing))!;
+    const bodyPicture = firstBodyImage(editing.body || ""), listed = Boolean(editing.seoTitle?.trim() && editing.metaDescription?.trim());
+    const tags = postTags(editing);
+    /** What a page holds beside its title and words: one row each, its settings on their own page. */
+    const topics: MoreGroup[] = ([
+      post && { id: "date", title: "Date, author and tags", icon: "clock", hint: [editing.publishedOn && dateWords(editing.publishedOn), editing.author, tags.join(", ")].filter(Boolean).join(" · ") || "Not set", render: () => (
+        <div className="studio-page-fields">
+          <PageField label="Date" hint={postScheduled(editing) && editing.status === "published"
+            ? `Scheduled: shoppers see it from ${dateWords(postDate(editing))}.`
+            : "Shown on the post and its card. Newest first; a later date schedules it."}>
+            {(id) => <input id={id} type="date" value={editing.publishedOn || ""} onChange={(e) => set({ publishedOn: e.target.value })} />}
+          </PageField>
+          <PageField label="Author">{(id) => <input id={id} value={editing.author || ""} placeholder="Optional" onChange={(e) => set({ author: e.target.value })} />}</PageField>
+          <PageField label="Tags" hint="A comma between each.">
+            {(id) => <input id={id} value={Array.isArray(editing.tags) ? editing.tags.join(", ") : String(editing.tags || "")} placeholder="News, Events"
+              onChange={(e) => set({ tags: e.target.value.split(",").map((t) => t.trimStart()) })} onBlur={() => set({ tags: postTags(editing) })} />}
+          </PageField>
+        </div>
+      ) },
+      post && { id: "card", title: "Photo and summary", icon: "photo", hint: editing.coverImage ? "Your own photo" : bodyPicture ? "The first picture in the post" : "No photo yet", render: () => (
+        <div className="studio-page-fields">
+          <PagePhoto label="Cover photo" src={editing.coverImage || bodyPicture} wide
+            says={editing.coverImage ? "On the post's card and above its words." : bodyPicture ? "Using the first picture in the post. Pick another to change it." : "None yet. The card shows without a photo."}>
+            <ImageUploadButton label="Upload cover photo" disabled={saving} onUploaded={(url) => set({ coverImage: url })} />
+            {fromLibrary("Choose a cover photo", (url) => set({ coverImage: url }))}
+            {editing.coverImage && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving} onClick={() => set({ coverImage: "" })}>Remove</button>}
+          </PagePhoto>
+          <PageField label="Short summary" hint="On the post's card. Blank uses the post's opening words.">
+            {(id) => <textarea id={id} rows={3} maxLength={300} value={editing.excerpt || ""}
+              placeholder={pageBodyText(editing.body || "").substring(0, 120) || "One or two sentences"} onChange={(e) => set({ excerpt: e.target.value })} />}
+          </PageField>
+        </div>
+      ) },
+      !post && { id: "readers", title: "Who can read it", icon: "eye", hint: reads === "members" ? "Members only" : reads === "password" ? "People with the password" : live ? "Everyone" : "Everyone, once it is published", render: () => (
+        <div className="studio-page-fields" data-page-password>
+          <Choices name="page-readers" label="Who can read it" value={reads} onPick={(id) => set({ status: id as Page["status"] })} choices={[
+            { id: "published", label: "Everyone" },
+            { id: "password", label: "People with the password", hint: "Search engines leave it out. Add its link to a menu yourself." },
+            ...(membershipsOn || editing.status === "members" ? [{ id: "members", label: "Members only", hint: "Beta. Everyone else sees its title and a box to join. Add its link to a menu yourself." }] : []),
+          ]} />
+          {editing.status === "password" && (
+            <PageField label="Password" hint="Anyone with it can read the page. Change it any time; the old one stops working at once.">
+              {(id) => <input id={id} type="text" autoComplete="off" spellCheck={false} maxLength={100}
+                value={editing.password || ""} onChange={(e) => set({ password: e.target.value })} placeholder="At least 4 letters or numbers" />}
+            </PageField>
           )}
         </div>
-        {error && <p role="alert" className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">{error}</p>}
-        <label className="block">
-          <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">{post ? "Post title" : "Page title"}</span>
-          <input className={input} value={editing.title || ""} placeholder={post ? "e.g. Spring titles are here" : "e.g. About the press"}
-            onChange={(e) => set({ title: e.target.value, slug: slugEdited ? editing.slug : toSlug(e.target.value) })} />
-        </label>
-        <label className="block">
-          <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Web address</span>
-          <input className={`${input} font-mono`} value={editing.slug || ""} placeholder="about-us"
-            onChange={(e) => { setSlugEdited(true); set({ slug: toSlug(e.target.value) }); }} />
-          <span className="text-[11px] text-neutral-500 break-all">{publicUrl(editing.slug || "…")}</span>
-        </label>
-        {editing.sample && (
-          <p className="studio-sample-note text-[12px] leading-snug border border-neutral-300 bg-neutral-50 px-3 py-2">
-            <strong>Sample words.</strong> They came with your starter. Change them to your own, then save.
-          </p>
-        )}
-        <div>
-          <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Body</span>
-          <PageBodyEditor value={editing.body || ""} onChange={(v) => set({ body: v })} onUploading={setUploading} title={editing.title} />
+      ) },
+      { id: "address", title: post ? "Web address" : "Web address and menus", icon: "link", hint: [`/page/${editing.slug || "…"}`, !post && placed.short].filter(Boolean).join(" · "), render: () => (
+        <div className="studio-page-fields">
+          <PageField label="Web address" hint={publicUrl(editing.slug || "…")}>
+            {(id) => <input id={id} value={editing.slug || ""} placeholder="about-us" onChange={(e) => { setSlugEdited(true); set({ slug: toSlug(e.target.value) }); }} />}
+          </PageField>
+          {!post && <Choices name="page-link-placement" label="Where the link shows" value={placed.id}
+            onPick={(id) => set({ showInNav: id === "both", showInFooter: id === "footer" })} choices={LINK_PLACEMENTS} />}
         </div>
-        {post && (
-          <div className="space-y-3 border-t border-neutral-200 pt-3" data-post-fields>
-            <label className="block">
-              <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Date</span>
-              <input type="date" className={input} value={editing.publishedOn || ""} onChange={(e) => set({ publishedOn: e.target.value })} />
-              <span className="text-[11px] text-neutral-500">{postScheduled(editing) && editing.status === "published"
-                ? `Scheduled: shoppers see it from ${dateWords(postDate(editing))}.`
-                : "Shown on the post and its card. Posts are listed newest first; a later date schedules it."}</span>
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block">
-                <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Author</span>
-                <input className={input} value={editing.author || ""} placeholder="Optional" onChange={(e) => set({ author: e.target.value })} />
-              </label>
-              <label className="block">
-                <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Tags</span>
-                <input className={input} value={Array.isArray(editing.tags) ? editing.tags.join(", ") : String(editing.tags || "")} placeholder="e.g. News, Events"
-                  onChange={(e) => set({ tags: e.target.value.split(",").map((t) => t.trimStart()) })} onBlur={() => set({ tags: postTags(editing) })} />
-              </label>
-            </div>
-            <div className="space-y-1">
-              <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block">Cover photo</span>
-              <div className="flex items-start gap-2">
-                {(editing.coverImage || firstBodyImage(editing.body || "")) ? (
-                  <img src={editing.coverImage || firstBodyImage(editing.body || "")} alt="" className="w-20 h-14 object-cover rounded border border-neutral-200 shrink-0" />
-                ) : <div className="w-20 h-14 rounded border border-dashed border-neutral-300 shrink-0" aria-hidden />}
-                <p className="text-[11px] text-neutral-600">
-                  {editing.coverImage ? "On the post's card and above its words." : firstBodyImage(editing.body || "") ? "Using the first picture in the post. Pick another to change it." : "None yet. The card shows without a photo."}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-start gap-2">
-                <ImageUploadButton label="Upload cover photo" disabled={saving} onUploaded={(url) => set({ coverImage: url })} />
-                {media && media.status === "ready" && (
-                  <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving}
-                    onClick={async () => { try { const item = await media.choose("Choose a cover photo"); if (item) set({ coverImage: mainUrl(item) }); } catch (err) { setError(uploadErrorMessage(err)); } }}>
-                    Choose from library
-                  </button>
-                )}
-                {editing.coverImage && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving} onClick={() => set({ coverImage: "" })}>Remove</button>}
-              </div>
-            </div>
-            <label className="block">
-              <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Short summary</span>
-              <textarea className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-xs" rows={2} maxLength={300} value={editing.excerpt || ""}
-                placeholder={pageBodyText(editing.body || "").substring(0, 120) || "One or two sentences for the post's card"} onChange={(e) => set({ excerpt: e.target.value })} />
-              <span className="text-[11px] text-neutral-500">Blank uses the post's opening words.</span>
-            </label>
-          </div>
-        )}
-        <div className="space-y-2 border-t border-neutral-200 pt-3">
-          <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={editing.status === "published" || editing.status === "members" || editing.status === "password"} onChange={(e) => set({ status: e.target.checked ? (editing.status === "members" || editing.status === "password" ? editing.status : "published") : "draft" })} /> Published <span className="font-normal text-neutral-500">(drafts are hidden from the shop)</span></label>
-          {!post && (
-            <div className="space-y-2" data-page-password>
-              <label className="flex items-start gap-2 text-xs font-bold"><input type="checkbox" className="mt-0.5" checked={editing.status === "password"} onChange={(e) => set({ status: e.target.checked ? "password" : "published" })} /> <span>Ask for a password <span className="font-normal text-neutral-500">(only people you give the password to can read it; search engines leave it out. Add its link to a menu yourself.)</span></span></label>
-              {editing.status === "password" && (
-                <label className="block pl-6">
-                  <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Password</span>
-                  <input className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm" type="text" autoComplete="off" spellCheck={false} maxLength={100}
-                    value={editing.password || ""} onChange={(e) => set({ password: e.target.value })} placeholder="At least 4 letters or numbers" />
-                  <span className="text-[11px] text-neutral-500">Anyone with it can read the page. Change it any time; the old one stops working at once.</span>
-                </label>
-              )}
-            </div>
-          )}
-          {(membershipsOn || editing.status === "members") && (
-            <label className="flex items-start gap-2 text-xs font-bold"><input type="checkbox" className="mt-0.5" checked={editing.status === "members"} onChange={(e) => set({ status: e.target.checked ? "members" : "published" })} /> <span>Members only <span className="font-normal text-neutral-500">(Beta. Only signed-in members can read it; everyone else sees its title and a box to join. Add its link to a menu yourself.)</span></span></label>
-          )}
-          {post && (
-            <label className="flex items-start gap-2 text-xs font-bold" data-post-comments-switch><input type="checkbox" className="mt-0.5" checked={!!editing.commentsOn} onChange={(e) => set({ commentsOn: e.target.checked })} /> <span>Let readers comment <span className="font-normal text-neutral-500">(each comment waits for you in Reviews › Blog comments before it shows)</span></span></label>
-          )}
-          {!post && (
-            <label className="flex items-start gap-2 text-xs font-bold"><input type="checkbox" className="mt-0.5" checked={!!editing.listsPosts} onChange={(e) => set({ listsPosts: e.target.checked })} /> <span>List your blog posts on this page <span className="font-normal text-neutral-500">(every published post, newest first, under the page's words)</span></span></label>
-          )}
-          {!post && <fieldset className="space-y-1">
-            <legend className="text-xs font-bold">Where the link shows</legend>
-            {LINK_PLACEMENTS.map(({ id, label, hint }) => (
-              <label key={id} className="flex items-start gap-2 text-xs">
-                <input type="radio" className="mt-0.5" name="page-link-placement" checked={linkPlacement(editing) === id}
-                  onChange={() => set({ showInNav: id === "both", showInFooter: id === "footer" })} />
-                <span><span className="font-bold">{label}</span> <span className="text-neutral-500">{hint}</span></span>
-              </label>
-            ))}
-          </fieldset>}
-        </div>
-        <div className="space-y-2 border-t border-neutral-200 pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold">Google listing (SEO)</p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving} onClick={autoFill}
-                title="Write the Google title and description from this page's title and opening sentences">
-                <Sparkles size={13} aria-hidden /> Auto-fill from page
-              </button>
-              {aiOn && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving || aiBusy} onClick={() => void writeWithAi()}
-                title={`Draft the Google title and description with AI (${aiWriterPlace()})`}>
-                <Sparkles size={13} aria-hidden /> {aiBusy ? "Writing…" : "Write with AI"}
-              </button>}
-            </div>
-          </div>
-          <input className={input} value={editing.seoTitle || ""} placeholder={editing.title || "Title on Google"} aria-label="Title on Google" onChange={(e) => set({ seoTitle: e.target.value })} />
-          <textarea className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-xs" rows={3} maxLength={320} aria-label="Description on Google"
-            value={editing.metaDescription || ""} placeholder="A short summary shown under your title on Google…" onChange={(e) => set({ metaDescription: e.target.value })} />
-          <div className="space-y-1">
-            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block">Sharing image</span>
-            <div className="flex items-start gap-2">
-              {(editing.seoImage || firstBodyImage(editing.body || "")) ? (
-                <img src={editing.seoImage || firstBodyImage(editing.body || "")} alt="" className="w-20 h-12 object-cover rounded border border-neutral-200 shrink-0" />
-              ) : <div className="w-20 h-12 rounded border border-dashed border-neutral-300 shrink-0" aria-hidden />}
-              <p className="text-[11px] text-neutral-600">
-                {editing.seoImage ? "Shown when this page is shared on social media and in search results."
-                  : firstBodyImage(editing.body || "") ? "Using the first picture on the page. Pick another to change it."
-                  : "None yet — the shop's share image (Style › Logo & wordmark) is used."}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-start gap-2">
-              <ImageUploadButton label="Upload sharing image" disabled={saving}
-                onUploaded={(url) => set({ seoImage: url })} />
-              {media && media.status === "ready" && (
-                <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving}
-                  onClick={async () => { try { const item = await media.choose("Choose a sharing image"); if (item) set({ seoImage: mainUrl(item) }); } catch (err) { setError(uploadErrorMessage(err)); } }}>
-                  Choose from library
-                </button>
-              )}
-              {editing.seoImage && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving} onClick={() => set({ seoImage: "" })}>Use the page's first picture</button>}
-            </div>
-          </div>
+      ) },
+      { id: "google", title: "Google and sharing", icon: "search", hint: listed ? "Your own title and description" : "Not filled in yet", render: () => (
+        <div className="studio-page-fields">
           <SearchPreview url={publicUrl(editing.slug || "…")}
             title={formatTitle((editing.seoTitle || editing.title || "").trim() || "Page title")}
             description={(editing.metaDescription || "").trim() || pageBodyText(editing.body || "").substring(0, 160)} />
-          <ul className="text-[11px] text-neutral-600 space-y-0.5">
+          <div className="studio-page-buttons">
+            <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving} onClick={autoFill}
+              title="Write the Google title and description from this page's title and opening sentences">
+              <Sparkles size={13} aria-hidden /> Auto-fill from page
+            </button>
+            {aiOn && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving || aiBusy} onClick={() => void writeWithAi()}
+              title={`Draft the Google title and description with AI (${aiWriterPlace()})`}>
+              <Sparkles size={13} aria-hidden /> {aiBusy ? "Writing…" : "Write with AI"}
+            </button>}
+          </div>
+          <PageField label="Title on Google">{(id) => <input id={id} value={editing.seoTitle || ""} placeholder={editing.title || "Title on Google"} onChange={(e) => set({ seoTitle: e.target.value })} />}</PageField>
+          <PageField label="Description on Google">
+            {(id) => <textarea id={id} rows={4} maxLength={320} value={editing.metaDescription || ""} placeholder="A short summary shown under your title on Google…" onChange={(e) => set({ metaDescription: e.target.value })} />}
+          </PageField>
+          <ul className="studio-page-hints">
             {seoHints(editing.title || "", editing.seoTitle || "", editing.metaDescription || "", formatTitle).map((h) => (
               <li key={h.text}>{h.level === "good" ? "✓ " : "⚠ "}{h.text}</li>
             ))}
           </ul>
+          <PagePhoto label="Picture when shared" src={editing.seoImage || bodyPicture}
+            says={editing.seoImage ? "Shown when this page is shared on social media and in search results."
+              : bodyPicture ? "Using the first picture on the page. Pick another to change it." : "None yet: the shop's own sharing picture is used."}>
+            <ImageUploadButton label="Upload sharing image" disabled={saving} onUploaded={(url) => set({ seoImage: url })} />
+            {fromLibrary("Choose a sharing image", (url) => set({ seoImage: url }))}
+            {editing.seoImage && <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={saving} onClick={() => set({ seoImage: "" })}>Use the page's first picture</button>}
+          </PagePhoto>
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 sticky bottom-0 z-10 bg-white pb-2">
+      ) },
+    ] as (MoreGroup | false)[]).filter((t): t is MoreGroup => Boolean(t));
+    const on = topics.find((t) => t.id === topic);
+    return (
+      <div className="studio-page-editor">
+        {confirmNode}
+        <div className="studio-page-top">
+          {on ? <BackPill label={editing.title?.trim() || (post ? "The post" : "The page")} onClick={() => setTopic(null)} />
+            : <button type="button" className="studio-back-pill" onClick={back} disabled={saving}><ArrowLeft size={15} aria-hidden /><span>All pages</span></button>}
+          {!on && !isNew && live && <a className={btn} href={publicUrl(editing.slug)} target="_blank" rel="noreferrer"><ExternalLink size={13} /> View</a>}
+        </div>
+        {error && <p role="alert" className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">{error}</p>}
+        {on && <div className="studio-topic" data-page-topic={on.id}><h3 className="studio-page-topic-name">{on.title}</h3>{on.render()}</div>}
+        {/* Kept while a row is open: a picture still uploading lands in these words. */}
+        <div hidden={Boolean(on)} className="studio-page-fields">
+          <PageField label={post ? "Post title" : "Page title"}>
+            {(id) => <input id={id} value={editing.title || ""} placeholder={post ? "e.g. Spring titles are here" : "e.g. About the press"}
+              onChange={(e) => set({ title: e.target.value, slug: slugEdited ? editing.slug : toSlug(e.target.value) })} />}
+          </PageField>
+          {editing.sample && (
+            <p className="studio-sample-note text-[12px] leading-snug border border-neutral-300 bg-neutral-50 px-3 py-2">
+              <strong>Sample words.</strong> They came with your starter. Change them to your own, then save.
+            </p>
+          )}
+          <div>
+            <p className="studio-page-label">Words and pictures</p>
+            <PageBodyEditor value={editing.body || ""} onChange={(v) => set({ body: v })} onUploading={setUploading} title={editing.title} />
+          </div>
+          <div className="studio-page-switches">
+            <SectionFieldEditor field={{ key: "published", label: "Published", kind: "toggle" }} value={live} onChange={(v) => set({ status: v ? (reads === "published" ? "published" : reads) : "draft" })} />
+            {post ? <SectionFieldEditor field={{ key: "commentsOn", label: "Let readers comment (each comment waits for you in Reviews › Blog comments)", kind: "toggle" }} value={!!editing.commentsOn} onChange={(v) => set({ commentsOn: v })} />
+              : <SectionFieldEditor field={{ key: "listsPosts", label: "List your blog posts on this page (newest first, under the page's words)", kind: "toggle" }} value={!!editing.listsPosts} onChange={(v) => set({ listsPosts: v })} />}
+          </div>
+          <div className="studio-topics">{topics.map((t) => <section key={t.id}><TopicRow data-page-row={t.id} group={t} onClick={() => setTopic(t.id)} /></section>)}</div>
+        </div>
+        <div className="studio-page-save">
           <button className={btnPrimary} onClick={save} disabled={saving || uploading || (!dirty && !isNew)}>{saving ? "Saving…" : uploading ? "Uploading pictures…" : isNew ? (post ? "Create post" : "Create page") : (post ? "Save post" : "Save page")}</button>
           {!isNew && editing.slug && <button className={btn} disabled={saving} onClick={() => onEditSections(editing.slug!)}><LayoutTemplate size={13} /> Design sections</button>}
           {!isNew && <button className={`${btn} text-red-700`} disabled={saving} onClick={() => remove(editing)}><Trash2 size={13} /> Delete</button>}
@@ -527,16 +498,38 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   );
 }
 
+/** One setting of a page: its name, its box and a line under it. */
+function PageField({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
+  const id = useId();
+  return <div className="studio-page-field"><label className="studio-page-label" htmlFor={id}>{label}</label>{children(id)}{hint && <small>{hint}</small>}</div>;
+}
+
+function PagePhoto({ label, src, says, wide, children }: { label: string; src?: string; says: string; wide?: boolean; children: ReactNode }) {
+  return <div className="studio-page-field">
+    <span className="studio-page-label">{label}</span>
+    <div className="studio-page-photo" data-wide={wide || undefined}>{src ? <img src={src} alt="" /> : <span aria-hidden />}<small>{says}</small></div>
+    <div className="studio-page-buttons">{children}</div>
+  </div>;
+}
+
+/** Pick one, each with a line that says what it means. */
+function Choices<T extends string>({ name, label, value, choices, onPick }: { name: string; label: string; value: T; choices: readonly { id: T; label: string; hint?: string }[]; onPick: (id: T) => void }) {
+  return <fieldset className="studio-page-choices">
+    <legend className="studio-page-label">{label}</legend>
+    {choices.map((c) => <label key={c.id}><input type="radio" name={name} checked={value === c.id} onChange={() => onPick(c.id)} /><span><b>{c.label}</b>{c.hint && <small>{c.hint}</small>}</span></label>)}
+  </fieldset>;
+}
+
 /** Roughly how Google lists the page (it may rewrite titles and snippets). Mirrors what PageView sends:
  *  the search title in the shop's tab-title format and the description, else the start of the page text. */
 function SearchPreview({ url, title, description }: { url: string; title: string; description: string }) {
   const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
   return (
-    <div className="border border-neutral-200 rounded-lg p-3 bg-white" aria-label="Search result preview">
-      <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Search preview · approximate</span>
-      <p className="text-[11px] text-neutral-600 break-all">{url}</p>
-      <p className="text-sm leading-snug text-blue-800">{cut(title, 60)}</p>
-      <p className="text-xs leading-snug text-neutral-700">{description ? cut(description, 160) : "Add a description or some page text."}</p>
+    <div className="studio-page-listing" aria-label="Search result preview">
+      <small>How it may look on Google</small>
+      <p>{url}</p>
+      <strong>{cut(title, 60)}</strong>
+      <p>{description ? cut(description, 160) : "Add a description or some page text."}</p>
     </div>
   );
 }

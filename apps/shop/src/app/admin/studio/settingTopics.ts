@@ -4,16 +4,10 @@
 // topic a switch comes first, and what only matters while it is on shows under it. Nothing is ever left out: a setting no
 // topic names goes to a plain one by its kind. Pure; drawn by StudioMoreChoices.tsx.
 import type { PickedField } from "./elementCatalog";
-import { STYLE_SUBSECTIONS } from "./settingsMap";
+import { STYLE_TOPICS } from "./styleTopics";
+import { cut, keysOf, set, sw, topic, type TopicIcon, type TopicSet, type TopicSpec } from "./topicSpec";
 
-export type TopicIcon = "photo" | "letters" | "price" | "lines" | "button" | "tag" | "soldOut" | "card" | "colour" | "space" | "edges" | "eye" | "layout" | "phone" | "link" | "menu" | "clock" | "mail" | "box" | "star" | "move" | "code" | "search" | "words" | "inside" | "reuse" | "order" | "logo" | "list";
-/** `keys` are "key=Short name": inside its topic a setting needs only a short name. `on` is a switch that opens the rest. */
-export type TopicSet = { title?: string; on?: string; keys: string[] };
-export type TopicSpec = { id: string; title: string; icon: TopicIcon; sets: TopicSet[] };
-
-const set = (title: string, ...keys: string[]): TopicSet => ({ title: title || undefined, keys });
-const sw = (on: string, ...keys: string[]): TopicSet => ({ on, keys });
-const topic = (id: string, title: string, icon: TopicIcon, ...sets: TopicSet[]): TopicSpec => ({ id, title, icon, sets });
+export type { TopicIcon, TopicSet, TopicSpec };
 
 const FIELDS_BOX = [topic("boxes", "The boxes to fill in", "box",
   set("Colours", "pdpFieldBg=Background", "pdpFieldText=Words"),
@@ -232,15 +226,23 @@ const KINDS: { id: string; title: string; icon: TopicIcon; test: (key: string, k
   { id: "letters", title: "Letters", icon: "letters", test: k => /(Font|FontSize|TextSize|TitleSize|Weight|Tracking|LetterSpacing|LineHeight|Case|Transform|Align|TextColor)$/.test(k) },
   { id: "colours", title: "Colours", icon: "colour", test: (k, kind) => kind === "color" || k.startsWith("elementSchemes.") },
 ];
+export const MORE_SETTINGS = "More settings";
 const REST = { id: "rest", title: "How it works", icon: "list" as TopicIcon };
 
 export type DrawnSet = { title?: string; /** The switch that opens the rest. */ on?: PickedField; fields: PickedField[] };
 export type DrawnTopic = { id: string; title: string; icon: TopicIcon; sets: DrawnSet[]; fields: PickedField[] };
 
-const cut = (entry: string) => { const at = entry.indexOf("="); return at < 0 ? { key: entry } : { key: entry.slice(0, at), name: entry.slice(at + 1) }; };
+const LIST_OF = new Map(Object.entries(STYLE_TOPICS).flatMap(([group, specs]) => specs.flatMap(spec => keysOf(spec).map(key => [`${group}:${key}`, spec] as const))));
 
 /** A part's settings as topics, in order. Every field given comes back exactly once. */
-export function topicsFor(id: string, fields: PickedField[]): DrawnTopic[] {
+export const topicsFor = (id: string, fields: PickedField[]): DrawnTopic[] => draw(TOPICS[id] || [], fields);
+
+/** A category of "Every setting" as topics; what styleTopics.ts does not name waits under "More settings". */
+export function styleTopicsFor(group: PickedField["group"]): DrawnTopic[] {
+  return draw(STYLE_TOPICS[group.id] || [], group.fields.map(field => ({ group, field })), Boolean(STYLE_TOPICS[group.id]));
+}
+
+function draw(specs: TopicSpec[], fields: PickedField[], named = false): DrawnTopic[] {
   const left = new Map<string, PickedField>();
   for (const f of fields) { const at = address(f.field.key); left.set(left.has(at) ? f.field.key : at, f); }
   const take = (entry: string, from = ""): PickedField | undefined => {
@@ -250,15 +252,19 @@ export function topicsFor(id: string, fields: PickedField[]): DrawnTopic[] {
     return name ? { ...found, field: { ...found.field, short: name } } : found;
   };
   const out: DrawnTopic[] = [];
-  for (const [spec, from] of [...(TOPICS[id] || []).map(t => [t, ""] as const), ...REGION_TOPICS.map(t => [t, "regions:"] as const)]) {
+  for (const [spec, from] of [...specs.map(t => [t, ""] as const), ...REGION_TOPICS.map(t => [t, "regions:"] as const)]) {
     const sets = spec.sets.map((s): DrawnSet => ({ title: s.title, on: s.on ? take(s.on, from) : undefined, fields: s.keys.map(k => take(k, from)).filter(Boolean) as PickedField[] })).filter(s => s.on || s.fields.length);
     if (sets.length) out.push({ id: spec.id, title: spec.title, icon: spec.icon, sets, fields: sets.flatMap(s => [...(s.on ? [s.on] : []), ...s.fields]) });
+  }
+  if (named) {
+    const more = [...left.values()];
+    return more.length ? [...out, { id: "more-settings", title: MORE_SETTINGS, icon: "list", sets: [{ fields: more }], fields: more }] : out;
   }
   const rest = new Map<string, DrawnTopic>(), order: string[] = [];
   for (const f of left.values()) {
     // The lists of "Every setting" are already named after things; a part without topics of its own reads the same.
-    const plain = KINDS.find(k => k.test(f.field.key, f.field.kind)) || REST, list = STYLE_SUBSECTIONS[f.group.id]?.find(l => l.keys.includes(f.field.key));
-    const kind = list ? { id: `list-${list.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, title: list.title, icon: plain.icon } : plain, had = rest.get(kind.id);
+    const plain = KINDS.find(k => k.test(f.field.key, f.field.kind)) || REST, list = LIST_OF.get(`${f.group.id}:${f.field.key}`);
+    const kind = list ? { id: `list-${list.id}`, title: list.title, icon: list.icon } : plain, had = rest.get(kind.id);
     if (had) { had.fields.push(f); had.sets[0].fields.push(f); }
     else { const list = [f]; order.push(kind.id); rest.set(kind.id, { id: out.some(t => t.id === kind.id) ? `${kind.id}-more` : kind.id, title: out.some(t => t.title === kind.title) ? `More: ${kind.title.toLowerCase()}` : kind.title, icon: kind.icon, sets: [{ fields: list }], fields: [...list] }); }
   }

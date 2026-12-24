@@ -5,7 +5,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-launch-list",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "showPdpLaunchCountdown", after: "showPdpLaunchCountdown",
+    group: "productPage", after: "showPdpLaunchCountdown",
     fields: [
       { key: "showPdpLaunchList", label: "Join the list (the date, the time left and an email box on a Coming soon product; off = a button that opens the sign-up; words: Text & labels › Product page)", kind: "toggle", defaultValue: true },
       { key: "pdpListBg", label: "“You're on the list” box: background", kind: "color" },

@@ -96,8 +96,6 @@
 /* Category manager uses the shared Riso inputs, actions and focus-trapped dialogs. */
 .studio-categories { padding: 16px; border-bottom: 1px solid var(--rp-border); display: grid; gap: 12px; }
 .studio-categories p, .studio-category-form p { font-size: 12px; }
-.studio-category-row { padding: 12px 0; border-bottom: 1px solid var(--rp-border); display: grid; gap: 8px; }
-.studio-category-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .studio-category-form { display: grid; gap: 14px; }
 .studio-category-books { max-height: 260px; overflow: auto; display: grid; gap: 10px; padding: 8px; border: 1px solid var(--rp-border); }
 
@@ -181,12 +179,6 @@
 .studio-settings-heading h3 { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--rp-text-subtle); }
 .studio-settings-heading .studio-hint { margin: 0; padding-inline-end: 8px; overflow-wrap: break-word; }
 .studio-category-cards { display: grid; gap: 6px; }
-.studio-category-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 12px; text-align: left; border: 1px solid var(--rp-divider); background: var(--rp-surface); color: var(--rp-text); }
-.studio-category-card:hover, .studio-category-card:focus-visible { background: var(--rp-primary-tint); }
-.studio-category-card-text { display: grid; gap: 2px; min-width: 0; }
-.studio-category-card-text strong { font-size: 13px; }
-.studio-category-card-text small { font-size: 11px; line-height: 1.4; color: var(--rp-text-subtle); }
-.studio-category-card-side { display: flex; align-items: center; gap: 6px; flex-shrink: 0; color: var(--rp-text-subtle); }
 .studio-changed-badge { font-size: 10px; font-weight: 800; white-space: nowrap; color: var(--rp-primary-text, var(--rp-text)); background: var(--rp-primary-tint); padding: 2px 6px; border-radius: 3px; }
 .studio-changed-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 10px 12px; text-align: left; border: 2px solid var(--rp-border-strong, var(--rp-border)); background: var(--rp-primary-tint); color: var(--rp-text); }
 .studio-changed-link span { display: grid; gap: 2px; }
@@ -198,10 +190,6 @@
 .studio-category-header .studio-hint { margin: 0; padding-inline-end: 8px; overflow-wrap: break-word; }
 .studio-scope-note { margin: 4px 0 0; font-size: 11px; line-height: 1.5; color: var(--rp-text-subtle); }
 .studio-subsection { border-bottom: 1px solid var(--rp-divider); }
-.studio-subsection-toggle { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 10px 16px; text-align: left; font-size: 13px; font-weight: 700; }
-.studio-subsection-toggle:hover { background: var(--rp-primary-tint); }
-.studio-subsection-toggle span { flex: 1; }
-.studio-subsection-toggle small { font-size: 10px; font-weight: 600; color: var(--rp-text-subtle); }
 .studio-subsection-body { display: grid; gap: 16px; padding: 4px 16px 18px; }
 .studio-changed-group { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 4px; font-size: 13px; }
 .studio-editor .studio-upload-error, .rp .studio-upload-error { color: var(--rp-danger); font-weight: 600; }
@@ -353,6 +341,7 @@
 
 /* Catalog pickers (2.3): link / book / books / category / page / video / font fields (StudioPickers.tsx) */
 .studio-field-picker { display: grid; gap: 6px; min-width: 0; }
+.studio-field-picker-name { display: grid; min-width: 0; }
 .studio-field-picker-current { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .studio-field-picker-summary { flex: 1; min-width: 0; display: grid; gap: 1px; margin: 0; font-size: 12px; font-weight: 700; color: var(--rp-text); overflow-wrap: anywhere; }
 .studio-field-picker-summary small { font-size: 10px; font-weight: 600; color: var(--rp-text-subtle); }
@@ -712,7 +701,8 @@ ul.studio-update-notes { padding-left: 18px; }
 .studio-field-note { display: block; margin-top: 4px; font-size: 11px; line-height: 1.4; color: var(--rp-text-subtle); }
 /* Template-only controls while the shop is on Riso Press or Standard: one note above the run, not one per control. */
 .studio-template-note { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid var(--rp-border-strong); background: var(--rp-surface-2); font-size: 12px; line-height: 1.4; color: var(--rp-text); }
-.studio-field[data-template-only] ~ .studio-field[data-template-only] .studio-template-note { display: none; }
+.studio-field[data-template-only] ~ .studio-field[data-template-only] .studio-template-note,
+.studio-style-page :has([data-template-only]) ~ * .studio-template-note { display: none; }
 /* "Shows once … is on" is said once, beside the first control that waits for that switch (StudioEditor renderStyleField). */
 .studio-field[data-waits="showAnnouncement"] ~ .studio-field[data-waits="showAnnouncement"] [data-needs],
 .studio-field[data-waits="announcementScrolling"] ~ .studio-field[data-waits="announcementScrolling"] [data-needs],
@@ -808,10 +798,6 @@ ul.studio-update-notes { padding-left: 18px; }
 :root[data-admin-look="colophon"] .studio-editor .rp-btn-secondary { border: 1px solid var(--rp-border); background: var(--rp-surface); color: var(--rp-text); box-shadow: none; }
 :root[data-admin-look="colophon"] .studio-editor .rp-btn-secondary:hover:not(:disabled) { border-color: var(--rp-text); background: var(--rp-surface); }
 :root[data-admin-look="colophon"] .studio-editor .rp-label { font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--rp-text); }
-:root[data-admin-look="colophon"] .studio-editor .studio-category-row { gap: 10px; }
-:root[data-admin-look="colophon"] .studio-editor .studio-category-row strong { font-size: 14px; text-transform: none; letter-spacing: 0; }
-:root[data-admin-look="colophon"] .studio-editor .studio-category-row p { margin: 2px 0 0; color: var(--rp-text-muted); }
-:root[data-admin-look="colophon"] .studio-editor .studio-category-actions .rp-btn { min-height: 30px; padding: 0 12px; font-size: 12px; }
 :root[data-admin-look="colophon"] .studio-editor .studio-categories > .rp-btn-secondary { justify-self: start; }
 :root[data-admin-look="colophon"] .studio-editor .studio-media-filters button { border-radius: 999px !important; padding: 4px 12px; font-size: 12px; }
 :root[data-admin-look="colophon"] .studio-editor .studio-media-filters button[aria-pressed=true] { border-color: var(--rp-primary); background: var(--rp-primary); color: var(--rp-on-primary); }

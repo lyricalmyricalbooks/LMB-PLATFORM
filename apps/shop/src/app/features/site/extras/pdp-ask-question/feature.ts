@@ -5,7 +5,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "pdp-ask-question",
   style: {
-    group: "productPage", subsection: "Extras on the page", subsectionAfter: "showPdpPickup", after: "showPdpPickup",
+    group: "productPage", after: "showPdpPickup",
     fields: [
       { key: "showPdpAskQuestion", label: "“Ask a question about this book” under the buy buttons (a small form; questions arrive in Admin › Messages; words: Text & labels › Product page)", kind: "toggle", defaultValue: false },
     ],

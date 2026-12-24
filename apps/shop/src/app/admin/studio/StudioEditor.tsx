@@ -1,4 +1,4 @@
-import { fieldName, FieldStateContext, WholeNameContext } from "./fieldName";
+import { FieldStateContext, WholeNameContext } from "./fieldName";
 import { StudioPublish } from "./StudioPublish";
 import { StudioYoursPrompt } from "./StudioYoursPrompt";
 import { stillTheSample, yoursItems, type YoursItem, type YoursSpot } from "./yoursPrompt";
@@ -6,6 +6,7 @@ import { scheduledPreview } from "./studioWorkflow";
 import { cleanAppBlocks } from "../../features/site/appBlocks";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
 import { StudioCopyField, CopyTargetContext, shownCopy } from "./StudioCopyField";
+import { REGION_BANDS } from "./regionBands";
 import { StudioRegionBrowser } from "./StudioRegionBrowser";
 import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice, regionKey, regionValue, type RegionDevice } from "../../features/site/storefrontRegions";
 import { canInlineFormat } from "./richText";
@@ -96,10 +97,10 @@ import { applyInlineText, applyWordStyle, patchPart, INLINE_STYLE_KEYS } from ".
 import { linkKeyFor, wordStyleCss } from "../../features/site/wordStyles";
 import { filterSettingGroups } from "./studioNavigation";
 import { designChecks as buildDesignChecks, designSize } from "./studioChecks";
-import { CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged, subsectionsFor } from "./settingsMap";
-import { CategoryHeader, ScopePill, SettingsHome, SettingsLists, SettingsSubsection, type HomeHeading } from "./StudioSettingsHome";
+import { CATEGORY_ICONS, CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, categoryHint, categoryTitle, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged } from "./settingsMap";
+import { CategoryHeader, ScopePill, SettingsHome, type HomeHeading } from "./StudioSettingsHome";
 import { WordTopics } from "./StudioWordTopics";
-import { topicOfWord } from "./wordTopics";
+import { textSubsectionsFor, topicOfWord } from "./wordTopics";
 import { StudioTour } from "./StudioTour";
 
 import { type Workspace } from "../themeStore";
@@ -112,6 +113,8 @@ import { StudioTopBar } from "./StudioTopBar";
 import { layoutName, partName, partPhoto, partSays } from "./partNames";
 import { readyPart, websitePhotos } from "./readyPart";
 import { BackPill, SettingValues } from "./StudioMoreChoices";
+import { openTopic, StyleTopics } from "./StudioStyleTopics";
+import { styleTopicsFor, topicsFor, type DrawnTopic } from "./settingTopics";
 import { SampleOnPage } from "./settingSamples";
 import { bookAddOns, isBundle, isGiftCardProduct } from "../../features/site/promotions";
 import type { ProductSample } from "../../features/site/productSamples";
@@ -234,6 +237,15 @@ const btnPrimary =
 // Clicking a region in the preview (data-studio-target) focuses the matching panel here.
 type StudioFocus = { id: string | null; nonce: number };
 /** What a setting starts as where neither the design nor its defaults say. */
+/** What is in each category, said under its name on the two homes. */
+const hintOf = (titles: string[]) => titles.length > 1 ? categoryHint(titles) : "";
+const STYLE_HINTS: Record<string, string> = Object.fromEntries(BOOK_STYLE_GROUPS.map(g => {
+  const parts = REGION_GROUPS.find(r => r.id === g.id);
+  if (parts) return [g.id, hintOf(REGION_BANDS[g.id]?.map(b => b[0]) ?? parts.regions.map(r => r.label.replace(/ \(.*\)$/, "")))];
+  const topics = styleTopicsFor(g);
+  return [g.id, hintOf(topics.length > 1 ? topics.map(t => t.title) : topics.flatMap(t => t.sets.map(x => x.title || "").filter(Boolean)))];
+}));
+const TEXT_HINTS: Record<string, string> = Object.fromEntries(BOOK_COPY_SCHEMA.map(g => [g.group, hintOf(textSubsectionsFor(g).map(l => l.title).filter(Boolean))]));
 const FIELD_DEFAULTS = new Map(BOOK_STYLE_GROUPS.flatMap(g => g.fields.map(f => [f.key, f.defaultValue] as const)));
 const FocusContext = createContext<StudioFocus>({ id: null, nonce: 0 });
 
@@ -398,7 +410,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const linkHintShown = useRef(false);
   useEffect(() => { if (mode !== "edit") setLinkHint(false); }, [mode]);
   useEffect(() => { if (!linkHint) return; const t = setTimeout(() => setLinkHint(false), 12000); return () => clearTimeout(t); }, [linkHint]);
-  const [styleCategory, setStyleCategory] = useState<string | null>(null);
+  // A category of Style and the thing open inside it (its topic's id, styleTopics.ts); opening a category starts at its list.
+  const [{ styleCategory, styleList }, setStylePlace] = useState<{ styleCategory: string | null; styleList: string | null }>({ styleCategory: null, styleList: null });
+  const setStyleCategory = (id: string | null, list: string | null = null) => setStylePlace({ styleCategory: id, styleList: list });
   // Text & labels: the group, and the thing in it whose words are open. Opening a group always starts at its list of things.
   const [{ textCategory, textList }, setTextPlace] = useState<{ textCategory: string | null; textList: string | null }>({ textCategory: null, textList: null });
   const setTextCategory = (group: string | null, list: string | null = null) => setTextPlace({ textCategory: group, textList: list });
@@ -416,7 +430,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const back = restoreScrollFor.current === leftTab ? tabScroll.current[leftTab] || 0 : 0;
     restoreScrollFor.current = null;
     sidebarScrollRef.current?.scrollTo?.({ top: back });
-  }, [styleCategory, textCategory, textList, leftTab]);
+  }, [styleCategory, styleList, textCategory, textList, leftTab]);
   const [styleSearch, setStyleSearch] = useState("");
   // Region clicked in the preview → a pinned "Editing: <label>" card with only that region's controls.
   const [styleFocus, setStyleFocus] = useState<{ id: string; label: string } | null>(null);
@@ -881,7 +895,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <button type="button" className="studio-reset" aria-label={`Turn on ${waiting.label}`}
             onClick={() => change(d => writeDesignValue(d, waiting.key, true, "all"), { label: `Turn on ${waiting.label}` })}>Turn it on</button>
         </div>}
-        <FieldStateContext.Provider value={{ undo, name: f.short }}>
+        <FieldStateContext.Provider value={{ undo, name: f.short && shopWords(f.short) }}>
           <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
             onChange={v => write(f.key, v)}
             uploadFile={uploadStudioImage} />
@@ -918,6 +932,17 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     value: (key: string) => (styleScope === "page" ? readStyle(design[template.id], key) : undefined) ?? readStyle(design, key) ?? readStyle(defaults, key) ?? FIELD_DEFAULTS.get(key),
     changed: (f: StyleField) => !f.key.startsWith("regions.") && isChanged(f, design, starterBase),
   }), [design, template.id, styleScope, starterBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The things to choose from in a category of Style, or in the one element being fine-tuned. */
+  const topicsIn = (category: string | null, focus: { id: string; label: string } | null, at: RegionDevice = device): DrawnTopic[] => {
+    const group = STYLE_GROUPS.find(g => g.id === (focus?.id || category));
+    if (!group) return [];
+    if (!focus) return REGION_GROUPS.some(r => r.id === group.id) ? [] : styleTopicsFor(group);
+    const region = REGION_GROUPS.find(g => g.id === focus.id)?.regions.find(r => r.label === focus.label), pattern = STYLE_TARGET_FIELDS[focus.label];
+    if (region) return topicsFor("", regionStyleFields(group, region.id).filter(f => regionFieldDevice(f.key) === at).map(field => ({ group, field })));
+    return pattern ? topicsFor("", STYLE_GROUPS.flatMap(g => g.fields.filter(f => pattern.test(f.key)).map(field => ({ group: g, field })))) : styleTopicsFor(group);
+  };
+  const topicOf = (category: string, focus: { id: string; label: string } | null, key?: string, at?: RegionDevice) =>
+    key ? topicsIn(category, focus, at).find(t => t.fields.some(x => x.field.key === key))?.id ?? null : null;
   const openRegion = (id: string, label: string, previewDevice?: RegionDevice) => {
     if (previewDevice) setDevice(previewDevice);
     setStyleSearch(""); setStyleCategory(id); setStyleFocus({ id, label });
@@ -1421,7 +1446,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Scans keep arriving while the page loads, so it waits up to 8s; if the part never shows (switched
   // off, or it needs content first) the category's own settings open instead of a dead end.
   const pendingShow = useRef<null | { group: string; overlayOpened: boolean; until: number; timer: number }>(null);
-  const categoryTitle = (id: string) => EXTRA_STYLE_CATEGORIES[id]?.title || STYLE_GROUPS.find(g => g.id === id)?.title || id;
+  const nameOfCategory = (id: string) => categoryTitle(id, STYLE_GROUPS.find(g => g.id === id)?.title);
   const showOnPage = (groupId: string) => {
     const where = CATEGORY_PAGES[groupId]; if (!where) return;
     if (pendingShow.current) window.clearTimeout(pendingShow.current.timer);
@@ -1430,7 +1455,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (pendingShow.current !== request) return;
       pendingShow.current = null;
       setLeftTab("style"); setStyleCategory(groupId); setMobilePanel("outline");
-      say("warn", `${categoryTitle(groupId)} isn't showing on this page right now — it may be switched off or need content first. Its settings are open instead.`);
+      say("warn", `${nameOfCategory(groupId)} isn't showing on this page right now — it may be switched off or need content first. Its settings are open instead.`);
     }, 8000);
     pendingShow.current = request;
     setStyleCategory(null); setStyleFocus(null); setSelectedId(null); setBlockId(null); setShowGlobal(false);
@@ -2474,9 +2499,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // The place is watched from state, so every way of moving (Find, a click in the preview, Show on page, the rail,
   // the page picker, a followed link) is remembered without each call site recording it. Back restores the last one.
   const place = useMemo((): Place => normalizePlace({
-    leftTab, styleCategory, textCategory, textList, styleFocus, templateId: template.id, showGlobal, globalGroup,
+    leftTab, styleCategory, styleList, textCategory, textList, styleFocus, templateId: template.id, showGlobal, globalGroup,
     selectedId: selected?.id || null, blockId: selected ? blockId : null, element: selectedElement,
-  }), [leftTab, styleCategory, textCategory, textList, styleFocus, template.id, showGlobal, globalGroup, selected?.id, blockId, selectedElement]);
+  }), [leftTab, styleCategory, styleList, textCategory, textList, styleFocus, template.id, showGlobal, globalGroup, selected?.id, blockId, selectedElement]);
   const [placeHist, setPlaceHist] = useState<PlaceHistory>(EMPTY_PLACES);
   const restoredAt = useRef(0);
   const placeSig = placeKey(place);
@@ -2486,8 +2511,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [placeSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const placeLabels: PlaceLabels = {
     workspace: tab => tab === "style" ? "Every setting" : sidebarTabs.find(([id]) => id === tab)?.[1] || tab,
-    styleCategory: id => id === CHANGED_CATEGORY ? "What I've changed" : categoryTitle(id),
+    styleCategory: id => id === CHANGED_CATEGORY ? "What I've changed" : nameOfCategory(id),
     textCategory: id => id === CHANGED_CATEGORY ? "Text I've changed" : id,
+    styleList: p => { const topics = topicsIn(p.styleCategory, p.styleFocus), t = topics.length > 1 && topics.find(x => x.id === p.styleList); return t ? shopWords(t.title) : null; },
     textList: title => shopWords(title),
     page: p => p.showGlobal ? `Every page · ${groupLabel(p.globalGroup as SectionGroupKey)}` : templates.find(t => t.id === p.templateId)?.label || p.templateId,
     section: p => { const owner = p.selectedId ? findSectionOwner(design, p.selectedId) : null; return owner ? sectionTitle(owner.section).label : null; },
@@ -2517,7 +2543,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setAdding(null); setBlockPicker(null);
     setLeftTab(p.leftTab as LeftTab);
     setStyleSearch(""); setCopyFilter("");
-    setStyleCategory(p.styleCategory); setTextCategory(p.textCategory, p.textList); setStyleFocus(p.styleFocus);
+    setStyleCategory(p.styleCategory, p.styleList); setTextCategory(p.textCategory, p.textList); setStyleFocus(p.styleFocus);
     setShowGlobal(p.showGlobal);
     if (p.showGlobal) setGlobalGroup(p.globalGroup as SectionGroupKey); else setTemplateId(p.templateId);
     setSelectedId(p.selectedId); setBlockId(p.blockId);
@@ -2550,8 +2576,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         if (leftTab === "text") setTextCategory(null);
         setSelectedId(null); setBlockId(null); if (selectedElement) closeElement();
       };
-      case "category": return () => { setStyleFocus(null); if (textList) setTextCategory(textCategory); setSelectedId(null); setBlockId(null); if (selectedElement) closeElement(); };
-      case "focus": return () => { if (selectedElement) closeElement(); };
+      case "category": return () => { setStyleFocus(null); setStyleCategory(styleCategory); if (textList) setTextCategory(textCategory); setSelectedId(null); setBlockId(null); if (selectedElement) closeElement(); };
+      case "focus": return () => { setStyleCategory(styleCategory); if (selectedElement) closeElement(); };
       case "page": return () => { setSelectedId(null); setBlockId(null); if (selectedElement) closeElement(); };
       case "section": return () => setBlockId(null);
       default: return undefined;
@@ -2576,7 +2602,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       return;
     }
     if (t.type === "style") {
-      setSelectedId(null); setBlockId(null); setStyleSearch(""); setStyleCategory(t.groupId); setStyleFocus(null); setLeftTab("style");
+      setSelectedId(null); setBlockId(null); setStyleSearch(""); setStyleCategory(t.groupId, t.list || topicOf(t.groupId, null, t.key)); setStyleFocus(null); setLeftTab("style");
       // Search lists an element setting once (its desktop field); open it at the size being previewed.
       let key = t.key;
       const region = key ? REGION_GROUPS.find(g => g.id === t.groupId)?.regions.find(r => {
@@ -2590,6 +2616,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         const prefix = "regions." + regionKey(region.id, "", regionFieldDevice(key));
         key = "regions." + regionKey(region.id, key.slice(prefix.length), asked || device);
         openRegion(t.groupId, region.label);
+        setStyleCategory(t.groupId, topicOf(t.groupId, { id: t.groupId, label: region.label }, key, regionFieldDevice(key)));
       }
       if (key) setFieldFocus({ key, nonce: Date.now() });
       const panel = `style:${t.groupId}`;
@@ -2636,11 +2663,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     [leftTab, design, starterBase]);
   const themeHome: HomeHeading[] = THEME_HEADINGS.map(h => ({ ...h, categories: h.groups.map(id => {
     const group = STYLE_GROUPS.find(g => g.id === id);
-    return { id, title: EXTRA_STYLE_CATEGORIES[id]?.title || group?.title || id, blurb: blurbFor(group, id), changed: changed.byGroup[id], onPage: Boolean(CATEGORY_PAGES[id]) };
+    return { id, title: categoryTitle(id, group?.title), blurb: blurbFor(group, id), icon: CATEGORY_ICONS[id], hint: STYLE_HINTS[id] && shopWords(STYLE_HINTS[id]), changed: changed.byGroup[id], onPage: Boolean(CATEGORY_PAGES[id]) };
   }) }));
   const textHome: HomeHeading[] = TEXT_HEADINGS.map(h => ({ ...h, categories: h.groups.map(name => {
     const group = COPY_SCHEMA.find(g => g.group === name);
-    return { id: name, title: name, blurb: TEXT_BLURBS[name] || "", changed: group ? changedCopyCount(group.fields, design) : 0 };
+    return { id: name, title: name, blurb: TEXT_BLURBS[name] || "", icon: CATEGORY_ICONS[name], hint: TEXT_HINTS[name] && shopWords(TEXT_HINTS[name]), changed: group ? changedCopyCount(group.fields, design) : 0 };
   }) }));
   const textChangedTotal = useMemo(() => leftTab === "text" ? COPY_SCHEMA.reduce((n, g) => n + changedCopyCount(g.fields, design), 0) : 0, [leftTab, design]);
 
@@ -2691,7 +2718,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Inside a category its own title leads: the workspace's title, tabs and search wait at its front page.
   const insideCategory = leftTab === "style" ? Boolean(styleCategory || styleFocus) && !styleSearch.trim() : leftTab === "text" && Boolean(textCategory) && !copyFilter.trim();
   // Whole names only: as many as fit on the line, never cut off.
-  const insideOf = (fields: { key: string; label: string }[]) => fields.map(f => shopWords(fieldName(f.label, f.key).name)).reduce((said, name, i) => !i ? name : i < 3 && `${said}, ${name}`.length <= 38 ? `${said}, ${name}` : said, "");
   const scopePill = <ScopePill scope={styleScope} pageLabel={template.label} pageOnly={parseAltSurface(template.id)?.base !== "collectionPage"} onScope={setStyleScope} />;
   const sidebarPanel = (
         <div className="studio-sidebar" aria-label="Editor panel" role="region">
@@ -2834,14 +2860,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             )}
             {leftTab === "style" && !styleSearch.trim() && styleCategory && !styleFocus && (() => {
               const group = STYLE_GROUPS.find(g => g.id === styleCategory);
-              const extra = EXTRA_STYLE_CATEGORIES[styleCategory];
               const isChangedView = styleCategory === CHANGED_CATEGORY;
               const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(styleCategory);
-              const subs = group ? subsectionsFor(group) : [];
+              const topics = topicsIn(styleCategory, null), open = openTopic(topics, styleList), inList = Boolean(open) && topics.length > 1;
               return (
                 <div data-studio-panel={`style:${styleCategory}`}>
-                  <CategoryHeader title={isChangedView ? "What I've changed" : extra?.title || group?.title || styleCategory}
-                    blurb={isChangedView ? undefined : blurbFor(group, styleCategory)}
+                  <CategoryHeader title={isChangedView ? "What I've changed" : inList ? shopWords(open!.title) : categoryTitle(styleCategory, group?.title)}
+                    blurb={isChangedView || inList ? undefined : blurbFor(group, styleCategory)}
                     tools={!isChangedView && PAGE_STYLE_GROUPS.has(styleCategory) ? scopePill : undefined} />
                   {styleCategory === "tokens" && <div className="px-4 pb-4"><StudioScalePreview design={design} /></div>}
                   {styleCategory === "schemes" && <div className="px-4 pb-4">
@@ -2862,7 +2887,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                       </section>
                     ))}
                   </div>}
-                  {group?.id === "riso" && (() => {
+                  {group?.id === "riso" && !inList && (() => {
                     const line = templateDetailsLine(design);
                     return line && <div className="px-4 pb-3"><div className="studio-field-status" data-template-reset>
                       <small>{line}</small>
@@ -2872,39 +2897,30 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   {group && (REGION_GROUPS.some(r => r.id === group.id)
                     ? <div className="px-4 pb-4"><StudioRegionBrowser groupId={group.id} fields={group.fields} device={device}
                         values={{ ...design.regions, ...(local ? design[template.id]?.regions : {}) }} onPick={openRegion} /></div>
-                    : <SettingsLists key={styleCategory} first={subs.length <= 2 ? subs[0]?.title : null}>{subs.map((sub, i) => (
-                      <SettingsSubsection key={sub.title || i} title={sub.title} count={sub.fields.length} inside={insideOf(sub.fields)}
-                        changed={sub.fields.filter(f => isChanged(f, design, starterBase)).length}
-                        keys={sub.fields.map(f => f.key)} focusKey={fieldFocus}>
-                        {sub.fields.map(f => renderStyleField(group, f))}
-                        {sub.title === "Announcement bar" && <StudioAnnouncements design={design} change={change}
-                          onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />}
-                      </SettingsSubsection>
-                    ))}</SettingsLists>)}
+                    : <div className="px-4 pb-4"><StyleTopics topics={topics} topic={styleList} onTopic={id => setStyleCategory(styleCategory, id)} showKey={fieldFocus?.key}
+                        renderField={x => renderStyleField(x.group, x.field)}
+                        after={t => t.id === "announcement" && group.id === "header" && <StudioAnnouncements design={design} change={change}
+                          onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />} /></div>)}
                 </div>
               );
             })()}
             {leftTab === "style" && styleFocus && !styleSearch && (() => {
               const focusGroup = STYLE_GROUPS.find(g => g.id === styleFocus.id)!;
-              const pattern = STYLE_TARGET_FIELDS[styleFocus.label];
               const regionGroup = REGION_GROUPS.find(g => g.id === styleFocus.id);
               const region = regionGroup?.regions.find(r => r.label === styleFocus.label);
               // A part that spans several elements (the cookie banner) lists them to pick from.
-              if (regionGroup && !region) return <div data-studio-panel="style-focus"><Group title={regionGroup.title} open>
+              if (regionGroup && !region) return <div data-studio-panel="style-focus"><Group title={categoryTitle(regionGroup.id, regionGroup.title)} hint={focusGroup.hint} open>
                 <StudioRegionBrowser groupId={regionGroup.id} fields={focusGroup.fields} device={device}
                   values={{ ...design.regions, ...(styleScope === "page" ? design[template.id]?.regions : {}) }} onPick={openRegion} />
               </Group></div>;
-              const pickedAll = region ? regionStyleFields(focusGroup, region.id).map(f => ({ g: focusGroup, f })) : pattern
-                ? STYLE_GROUPS.flatMap(g => g.fields.filter(f => pattern.test(f.key)).map(f => ({ g, f })))
-                : focusGroup.fields.map(f => ({ g: focusGroup, f }));
-              const picked = region ? pickedAll.filter(({ f }) => regionFieldDevice(f.key) === device) : pickedAll;
+              const topics = topicsIn(null, styleFocus), open = openTopic(topics, styleList), picked = topics.flatMap(t => t.fields);
               return (
                 <div data-studio-panel="style-focus">
-                  <CategoryHeader title={shopWords(styleFocus.label)} tools={region || picked.some(({ g }) => PAGE_STYLE_GROUPS.has(g.id)) ? scopePill : undefined} />
-                  <div className="studio-subsection-body">
-                    {region && <div className="studio-region-context">
+                  <CategoryHeader title={shopWords(open && topics.length > 1 ? open.title : styleFocus.label)} tools={region || picked.some(x => PAGE_STYLE_GROUPS.has(x.group.id)) ? scopePill : undefined} />
+                  <div className="px-4 pb-4">
+                    {region && !(open && topics.length > 1) && <div className="studio-region-context">
                       <p>{REGION_DEVICE_LABELS[device]} · {styleScope === "page" ? template.label : "All pages"}</p>
-                      <p className="studio-hint">{device === "desktop" ? "Base styling for all sizes. Tablet and phone overrides take precedence." : "Blank values inherit from larger sizes. Changes apply at this size and smaller unless overridden."}</p>
+                      <p className="studio-hint">{device === "desktop" ? "For every screen. A tablet or a phone can have its own." : "Left alone, it follows the bigger screen. A change here is for this size and smaller."}</p>
                       <div className="studio-region-actions">
                         <button type="button" className="studio-reset" onClick={() => resetRegion(styleFocus.id, region.id)}>Reset {REGION_DEVICE_LABELS[device].toLowerCase()} styling</button>
                         <button type="button" className="studio-reset" onClick={() => {
@@ -2912,7 +2928,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                         }}>Edit words in Text &amp; labels</button>
                       </div>
                     </div>}
-                    {picked.map(({ g, f }) => renderStyleField(g, f))}
+                    <StyleTopics topics={topics} topic={styleList} onTopic={id => setStyleCategory(styleCategory, id)} showKey={fieldFocus?.key} renderField={x => renderStyleField(x.group, x.field)} />
                   </div>
                 </div>
               );

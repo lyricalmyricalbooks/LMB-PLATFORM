@@ -187,8 +187,8 @@ const PLAIN_WORDS: [string, string[]][] = [
   ["announcement", ["style-group:header"]],
   ["banner at top", ["style-group:header"]],
   ["sale badge", ["style:labels:showSaleBadge", "style-group:labels"]],
-  ["sold out", ["style:products:soldOutBadgeStyle", "style:products:showSoldOutBadge"]],
-  ["out of stock", ["style:products:soldOutBadgeStyle", "style:products:showSoldOutBadge"]],
+  ["sold out", ["style-list:products:soldOut"]],
+  ["out of stock", ["style-list:products:soldOut"]],
   ["add to cart", ["style:productPage:*"]],
   ["checkout", ["copy-group:Checkout", "style-group:checkout"]],
   ["price colour", ["style:productCard:pdpPriceColor", "style:products:productPriceColor"]],
@@ -318,7 +318,7 @@ describe("spelling correction stays sensible", () => {
 
 describe("click paths", () => {
   it("show where a control lives in the words used on screen", () => {
-    expect(index.find((e) => e.id === "style:header:logoHeight")?.trail).toBe("Style › Top of every page › Header & announcement bar › Header layout");
+    expect(index.find((e) => e.id === "style:header:logoHeight")?.trail).toBe("Style › Top of every page › Header & announcement bar › Layout");
     expect(index.find((e) => e.id === "style-group:logo")?.trail).toBe("Style › Top of every page");
     expect(index.find((e) => e.id === "style-group:footer")?.trail).toBe("Style › Bottom of every page");
     expect(index.find((e) => e.id === "copy-group:Newsletter")?.trail).toBe("Text & labels › Across the whole shop");

@@ -10,6 +10,9 @@
   .studio-topics { display: grid; margin-top: 4px; }
   .studio-topics > section + section { border-top: 1px solid var(--rp-divider); }
   .studio-topic-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 62px; margin: 0 -8px; padding: 8px; border: 0; border-radius: 12px !important; background: none; color: var(--rp-text); text-align: left; }
+  /* On the two homes the rows sit in a white box, so they run to its edges. */
+  .studio-category-item .studio-topic-row { width: 100%; margin: 0; padding: 8px 12px; border-radius: 0 !important; }
+  .studio-category-item:has(.studio-show-on-page) .studio-topic-row > svg { display: none; }
   .studio-topic-row:hover { background: var(--rp-surface-sunken); }
   .studio-topic-row > svg { color: var(--rp-text-subtle); }
   .studio-topic-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--rp-surface-sunken); }
@@ -138,10 +141,55 @@
   [data-kind=fit] > i { background: var(--rp-text-subtle); }
   [data-kind=fit][data-look=contain] > i { margin: 0 9px; box-shadow: -9px 0 var(--rp-border), 9px 0 var(--rp-border); }
 
+  /* A page's own settings (Pages › About): its title and words, two switches, then a row for each of the rest. */
+  .studio-page-editor { display: grid; gap: 18px; padding: 14px 20px 0; }
+  .studio-page-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .studio-page-editor > .studio-topic { gap: 14px; }
+  .studio-page-topic-name { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+  .studio-page-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .studio-page-fields[hidden] { display: none; }
+  .studio-page-field { display: grid; gap: 6px; min-width: 0; }
+  .studio-page-label { display: block; margin: 0 0 6px; padding: 0; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--rp-text); }
+  .studio-page-field > .studio-page-label { margin: 0; }
+  .studio-page-field > :is(input, textarea) { width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); font-size: 13.5px; line-height: 1.4; }
+  .studio-page-field > textarea { resize: vertical; }
+  .studio-page-field > :is(input, textarea):focus-visible { border-color: var(--rp-text); outline: 2px solid var(--rp-focus); outline-offset: 1px; }
+  .studio-page-editor small { font-size: 12.5px; line-height: 1.45; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+  .studio-page-choices { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; }
+  .studio-page-choices > label { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; margin: 0 -8px; padding: 9px 8px; border-radius: 10px; cursor: pointer; }
+  .studio-page-choices > label:hover { background: var(--rp-surface-sunken); }
+  .studio-page-choices input { width: 18px; height: 18px; margin: 0; accent-color: var(--rp-text); }
+  .studio-page-choices span { display: grid; gap: 1px; }
+  .studio-page-choices b { font-size: 13.5px; font-weight: 600; }
+  /* An open page is the only thing on the panel: the journal's own list waits under the list of pages. */
+  .studio-page-editor ~ * { display: none; }
+  .studio-page-photo { margin-top: 2px; display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 12px; }
+  .studio-page-photo > :is(img, span) { width: 88px; height: 52px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface-sunken); object-fit: cover; }
+  .studio-page-photo[data-wide] > :is(img, span) { height: 62px; }
+  .studio-page-buttons { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+  .studio-page-switches { padding: 6px 0; border-block: 1px solid var(--rp-divider); }
+  .studio-page-listing { display: grid; gap: 3px; padding: 14px; border-radius: 14px; background: var(--rp-surface-sunken); }
+  .studio-page-listing p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--rp-text-muted); overflow-wrap: anywhere; }
+  .studio-page-listing strong { font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .studio-page-hints { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.45; color: var(--rp-text-muted); }
+  .studio-page-save { position: sticky; bottom: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 -20px; padding: 12px 20px; border-top: 1px solid var(--rp-divider); background: var(--rp-surface); }
+
+  /* A shop category: its name opens it, the arrows move it. */
+  .studio-category-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 36px); align-items: center; }
+  .studio-category-row > button { display: grid; place-items: center; height: 36px; border: 0; border-radius: 10px !important; background: none; color: var(--rp-text-muted); }
+  .studio-category-row > button:hover:not(:disabled) { background: var(--rp-surface-sunken); color: var(--rp-text); }
+  .studio-category-row > button:disabled { opacity: .35; }
+  .studio-category-row > .studio-category-open { place-items: center start; gap: 1px; height: auto; min-height: 56px; margin-left: -8px; padding: 8px; color: var(--rp-text); text-align: left; }
+  .studio-category-row strong { font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+  .studio-category-row small { font-size: 12.5px; color: var(--rp-text-muted); }
+  .studio-category-row + .studio-category-row { border-top: 1px solid var(--rp-divider); }
+
   @media (max-width: 767px) { .studio-inspector-top:not(:empty) + .studio-inspector-head { padding-top: 12px; } }
   @media (pointer: coarse) {
     .studio-panel-pages > button, .studio-row-segments > button { min-height: 44px; }
-    .studio-choice-list select { font-size: 16px; }
+    .studio-choice-list select, .studio-page-field > :is(input, textarea) { font-size: 16px; }
+    .studio-category-row { grid-template-columns: minmax(0, 1fr) repeat(3, 44px); }
+    .studio-category-row > button { height: 44px; }
     .studio-choice-list-box > span { min-height: 44px; font-size: 15px; }
   }
 }

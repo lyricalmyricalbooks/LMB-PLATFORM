@@ -62,7 +62,7 @@ describe("Studio public element controls", () => {
     act(() => root.render(h(StudioRegionBrowser, { groupId: "wishlistLayout", fields: STYLE_GROUPS.find(g => g.id === "wishlistLayout")!.fields,
       values: { wishlistTitleTabletVisible: false }, device: "tablet", onPick })));
     const button = [...host.querySelectorAll("button")].find(el => el.textContent?.includes("Wishlist title"))!;
-    expect(button.textContent).toContain("Hidden at this size");
+    expect(button.textContent).toContain("Hidden on this screen");
     expect(host.querySelectorAll("input")).toHaveLength(0);
     act(() => button.click());
     expect(onPick).toHaveBeenCalledWith("wishlistLayout", "Wishlist title");

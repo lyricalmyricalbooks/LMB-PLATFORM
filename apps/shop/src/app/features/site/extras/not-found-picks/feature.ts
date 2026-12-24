@@ -4,7 +4,7 @@ import type { StorefrontFeature } from "../featureKit";
 export default {
   id: "not-found-picks",
   style: {
-    group: "customPages", subsection: "What custom pages show", subsectionAfter: "showNotFoundBack", after: "showNotFoundBack",
+    group: "customPages", after: "showNotFoundBack",
     fields: [
       { key: "showNotFoundSearch", label: "Search box on the missing page (sends shoppers to the shop page with their words)", kind: "toggle", defaultValue: false },
       { key: "showNotFoundProducts", label: "Four products on the missing page (featured first, in stock only)", kind: "toggle", defaultValue: false },

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { STYLE_GROUPS } from "./styleSchema";
 import { COPY_SCHEMA } from "../../features/site/storeCopy";
 import {
-  CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, GROUP_BLURBS, MORE_SETTINGS, SHOP_MAP, STYLE_SUBSECTIONS, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS,
-  blurbFor, changedCopyCount, changedCounts, changedFields, isChanged, subsectionsFor,
+  CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, GROUP_BLURBS, SHOP_MAP, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS,
+  blurbFor, changedCopyCount, changedCounts, changedFields, isChanged,
 } from "./settingsMap";
 
 // The friendlier Studio layout must never hide a control: these checks fail if a category, a text
@@ -57,47 +57,6 @@ describe("Where is it on the shop? map", () => {
 
   it("offers Show on page for the logo too", () => {
     expect(CATEGORY_PAGES.logo).toBeTruthy();
-  });
-});
-
-describe("sub-sections inside big categories", () => {
-  it("never lose or duplicate a field", () => {
-    for (const g of STYLE_GROUPS) {
-      const keys = subsectionsFor(g).flatMap((s) => s.fields.map((f) => f.key));
-      expect(keys.sort(), g.id).toEqual(g.fields.map((f) => f.key).sort());
-    }
-  });
-
-  it("only name keys that exist, so typos are caught", () => {
-    for (const [id, subs] of Object.entries(STYLE_SUBSECTIONS)) {
-      const group = STYLE_GROUPS.find((g) => g.id === id);
-      expect(group, id).toBeTruthy();
-      const keys = new Set(group!.fields.map((f) => f.key));
-      expect(subs.flatMap((s) => s.keys).filter((k) => !keys.has(k)), id).toEqual([]);
-    }
-  });
-
-  it("puts unlisted fields under More settings", () => {
-    const fake = { id: "header", title: "Header", fields: [{ key: "headerBg", label: "Bg", kind: "color" as const }, { key: "brandNew", label: "New", kind: "toggle" as const }] };
-    const subs = subsectionsFor(fake);
-    expect(subs.map((s) => s.title)).toEqual(["Header colours", MORE_SETTINGS]);
-    expect(subs[1].fields[0].key).toBe("brandNew");
-  });
-
-  it("keeps the big categories (20+ controls) broken into short lists", () => {
-    for (const g of STYLE_GROUPS.filter((x) => x.fields.length >= 20 && !THEME_HEADINGS.find((h) => h.advanced)!.groups.includes(x.id))) {
-      expect(STYLE_SUBSECTIONS[g.id], g.id).toBeTruthy();
-      expect(subsectionsFor(g).find((s) => s.title === MORE_SETTINGS), g.id).toBeUndefined();
-    }
-  });
-});
-
-describe("short lists", () => {
-  it("keeps every list short enough to take in at a glance, and every cut-out list named after a real one", () => {
-    for (const [id, subs] of Object.entries(STYLE_SUBSECTIONS)) {
-      expect(subs.filter(s => !s.keys.length || s.keys.length > 17).map(s => `${id} › ${s.title}: ${s.keys.length}`)).toEqual([]);
-      expect(new Set(subs.map(s => s.title)).size, id).toBe(subs.length);
-    }
   });
 });
 
