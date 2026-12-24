@@ -12,7 +12,7 @@ describe("Try another design", () => {
     expect(list.length).toBeGreaterThan(2);
     expect(list.every(d => kindOf(d.type) === "opening")).toBe(true);
     expect(designsToTry(section("NewsletterSection"), reg).some(d => d.type === "NewsletterPopupSection")).toBe(false);
-    expect(designsToTry(section("PageContentSection"), reg)).toEqual([]);
+    expect(designsToTry(section("PageContentSection"), reg).every(d => d.type === "PageContentSection")).toBe(true);
   });
   it("keeps the owner's words, photo and link across section types", () => {
     const before = section("ImageBannerSection", { title: "Autumn pottery", body: "Small batches, fired by hand.", ctaText: "See the mugs", ctaUrl: "/collections/mugs", imageUrl: "https://example.com/a.jpg" });
@@ -103,7 +103,7 @@ describe("Every layout of an opening", () => {
   it("offers a few layouts that differ, never the same part in another colour", () => {
     for (const m of reg) {
       const list = designsToTry(section(m.type), reg);
-      expect(list.length, m.type).toBeLessThanOrEqual(10);
+      expect(list.length, m.type).toBeLessThanOrEqual(11);
       expect(list.some(d => d.settings.colorSchemeId), m.type).toBe(false);
     }
   });

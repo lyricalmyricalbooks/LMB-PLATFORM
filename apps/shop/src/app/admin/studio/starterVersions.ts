@@ -273,6 +273,12 @@ export const STARTER_VERSIONS: Record<string, StarterVersions> = {
     ],
     looks: { amber: "10fdt2p", daylight: "ob0vw8", cobalt: "2mxalj", ember: "acccfk" },
   },
+  "starter-homeware": {
+    releases: [
+      { version: 1, date: "2026-12-24", note: "The first version, in Wine, Olive, Blue and Dark." },
+    ],
+    looks: { wine: "1d061zv", olive: "1dgew6u", harbour: "11l2nb9", night: "1x3v60p" },
+  },
   "starter-commission": {
     releases: [
       { version: 1, date: "2026-11-25", note: "The first version, in Walnut, Chalk and Night." },

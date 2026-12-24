@@ -399,6 +399,14 @@
     "nodes": 188,
     "images": 0
   },
+  "starter-homeware book": {
+    "nodes": 249,
+    "images": 1
+  },
+  "starter-homeware home": {
+    "nodes": 170,
+    "images": 2
+  },
   "starter-larder book": {
     "nodes": 255,
     "images": 0

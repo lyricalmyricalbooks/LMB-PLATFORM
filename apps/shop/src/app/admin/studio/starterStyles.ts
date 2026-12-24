@@ -158,6 +158,15 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
     { id: "ember", name: "Black", swatches: ["#141715", "#f3f5f1", "#c5b3f2"], feels: ["bold"],
       global: { ...palette({ bg: "#141715", text: "#f3f5f1", accent: "#c5b3f2", second: "#232825", surface: "#232825", block: "#c5b3f2", muted: "#b1b9b3", border: "#3f4742", button: "#f3f5f1", buttonText: "#141715", hover: "#c5b3f2", hoverText: "#141715", footer: "#232825", footerText: "#f3f5f1", footerHeading: "#b1b9b3", announce: "#c5b3f2", announceText: "#141715", overlay: "#000000", raised: "#2c322e" }), cartDrawerSurface: "#232825", cartDrawerBorder: "#3f4742", linkColorHover: "#f3f5f1", navLinkActiveColor: "#f3f5f1" } },
   ],
+  "starter-homeware": [
+    { id: "wine", name: "Wine", swatches: ["#ffffff", "#1f1613", "#4d1812"], feels: ["calm", "classic"] },
+    { id: "olive", name: "Olive", swatches: ["#ffffff", "#1a1d14", "#39401f"], feels: ["calm"],
+      global: { ...palette({ bg: "#ffffff", text: "#1a1d14", accent: "#39401f", second: "#eae9e0", surface: "#eae9e0", muted: "#5f6253", border: "#d8d8cb", button: "#39401f", buttonText: "#ffffff", hover: "#1a1d14", hoverText: "#ffffff", footer: "#39401f", footerText: "#f3f2e6", footerHeading: "#cfd0b8", announce: "#39401f", announceText: "#ffffff" }), navLinkActiveColor: "#1a1d14", headingFont: "Newsreader", headingWeight: 400, bodyFont: "Albert Sans" } },
+    { id: "harbour", name: "Blue", swatches: ["#ffffff", "#141a22", "#1b3550"], feels: ["classic"],
+      global: { ...palette({ bg: "#ffffff", text: "#141a22", accent: "#1b3550", second: "#e8eaec", surface: "#e8eaec", muted: "#56606b", border: "#d3d8dd", button: "#1b3550", buttonText: "#ffffff", hover: "#141a22", hoverText: "#ffffff", footer: "#1b3550", footerText: "#eef3f7", footerHeading: "#bccbd8", announce: "#1b3550", announceText: "#ffffff" }), navLinkActiveColor: "#141a22" } },
+    { id: "night", name: "Dark", swatches: ["#191412", "#f4eee9", "#d9a08f"], feels: ["bold"],
+      global: { ...palette({ bg: "#191412", text: "#f4eee9", accent: "#d9a08f", second: "#28211e", surface: "#28211e", muted: "#b9aca4", border: "#463c37", button: "#d9a08f", buttonText: "#191412", hover: "#f4eee9", hoverText: "#191412", footer: "#3a1611", footerText: "#f4eee9", footerHeading: "#c9b8ad", announce: "#d9a08f", announceText: "#191412", overlay: "#000000", raised: "#302824" }), navLinkActiveColor: "#f4eee9" } },
+  ],
   "starter-commission": [
     { id: "walnut", name: "Green", swatches: ["#eeeef0", "#1d1b19", "#23523f"], feels: ["classic", "calm"] },
     { id: "espresso", name: "Charcoal", swatches: ["#1c1b1a", "#f1f0ee", "#e0b27a"], feels: ["bold", "classic"],
@@ -170,7 +179,7 @@ export const STARTER_STYLES: Record<string, StarterStyle[]> = {
 };
 
 /** The made websites' colour versions: their "saved" and "something went wrong" words follow the paper too. */
-for (const id of ["juniper-slow-season", "juniper-catalogue", "starter-larder", "aurel-editorial", "starter-gallery", "starter-warehouse", "starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-salon", "starter-workshop", "starter-commission"]) {
+for (const id of ["juniper-slow-season", "juniper-catalogue", "starter-larder", "aurel-editorial", "starter-gallery", "starter-warehouse", "starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-salon", "starter-workshop", "starter-commission", "starter-homeware"]) {
   for (const style of STARTER_STYLES[id]) if (style.global) style.global = { ...statusColours(style.global.backgroundColor), ...style.global };
 }
 

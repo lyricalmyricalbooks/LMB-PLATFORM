@@ -5,6 +5,7 @@ import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { CartProvider } from "../../CartContext";
 import { MobileStorefrontNav } from "./MobileStorefrontNav";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -12,8 +13,8 @@ let root: Root; let host: HTMLDivElement;
 const design = { phoneMenuFullScreen: true, navShopLink: "menu", hideCurrencySelector: true, showSocialInMobileMenu: false,
   categories: [{ id: "a", name: "Bread", showInNav: true }] };
 const pages = [{ id: "p", title: "About", slug: "about", showInNav: true, status: "published" }];
-const render = async (d: any) => act(async () => root.render(h(MemoryRouter, null,
-  h("header", null, h(MobileStorefrontNav, { design: d, pages, onSearch: () => {}, everywhere: true })))));
+const render = async (d: any) => act(async () => root.render(h(MemoryRouter, null, h(CartProvider, null,
+  h("header", null, h(MobileStorefrontNav, { design: d, pages, onSearch: () => {}, everywhere: true }))))));
 
 beforeEach(() => { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); document.body.style.overflow = ""; });

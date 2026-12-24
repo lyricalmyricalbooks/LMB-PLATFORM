@@ -1450,6 +1450,11 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-footer-art[data-art=card] > i:nth-of-type(2), .studio-footer-art[data-art=card] > i:nth-of-type(3) { top: 24px; }
   .studio-footer-art[data-art=card] > i:nth-of-type(3) { right: 11px; }
   .studio-footer-art[data-art=card] > i:nth-of-type(4) { bottom: 8px; left: 11px; height: 9px; opacity: 1; border-radius: 999px; }
+  .studio-footer-art[data-art=signup] > b { height: 7px; }
+  .studio-footer-art[data-art=signup] > i:nth-of-type(1) { top: 13px; width: 46%; height: 11px; }
+  .studio-footer-art[data-art=signup] > i:nth-of-type(2) { top: 32px; right: auto; left: 5px; height: 10px; }
+  .studio-footer-art[data-art=signup] > i:nth-of-type(3) { top: 32px; right: auto; left: 25%; height: 10px; }
+  .studio-footer-art[data-art=signup]::after { content: ""; position: absolute; right: 5px; bottom: 0; width: 24%; height: 30px; border-radius: 999px 999px 0 0; background: var(--rp-border-strong); }
   .studio-layout-tile[aria-pressed=true] > .studio-footer-art { --rp-text-subtle: var(--rp-primary); }
   /* A footer group: its heading, its links, and what can be done with the whole group. */
   .studio-footer-groups { display: grid; gap: 12px; }

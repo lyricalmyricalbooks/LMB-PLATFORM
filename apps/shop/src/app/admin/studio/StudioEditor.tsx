@@ -168,6 +168,7 @@ import { deleteList, linkList, listKindOf, listUsage, renameList, saveAsList, st
 import { templateDetailsLine, templateDetailsSet, templateOnlyNote } from "./templateNote";
 import "./studio.css";
 import { productHref } from "../../lib/productHref";
+import { showsPageWords } from "../../features/site/pageWords";
 
 type LeftTab = "essentials" | "sections" | "style" | "text" | "menus" | "pages" | "media";
 /** `expect`: the design the toast's Undo belongs to (filled in once the change lands); see `undoAction`. */
@@ -2548,7 +2549,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     .then(ok => { if (ok) deleteTemplateNow(base, id, name); });
                 }} />
             )}
-            {leftTab === "sections" && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some((s) => s.type === "PageContentSection") && (
+            {leftTab === "sections" && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some(showsPageWords) && (
               <div className="mx-4 my-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">
                 <p className="font-bold text-sm">The page text is fixed at the bottom</p>
                 <p className="text-neutral-500">This page's title and text (written in Pages) always sit below every section here, so nothing can go under them. Make them a <b>Page content</b> section, then move it up or down like any other section. The page looks the same until you move it.</p>

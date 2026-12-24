@@ -14,7 +14,7 @@ const MADE_FOR: Record<string, Made[]> = {
   art: [{ id: "starter-gallery", words: "art and prints" }],
   clothing: CLOTHES, shoes: CLOTHES, bags: BAGS, jewelry: BAGS,
   food: [{ id: "starter-larder", words: "food and drink" }],
-  home: [{ id: "starter-residence", words: "furniture and homeware" }, { id: "juniper-slow-season", words: "candles and homeware" }],
+  home: [{ id: "starter-homeware", words: "cups, bowls and things for the home" }, { id: "starter-residence", words: "furniture and homeware" }, { id: "juniper-slow-season", words: "candles and homeware" }],
   beauty: [{ id: "starter-ritual", words: "beauty" }, { id: "juniper-slow-season", words: "candles and gifts" }],
 };
 const SALON = { id: "starter-salon", words: "appointments" };

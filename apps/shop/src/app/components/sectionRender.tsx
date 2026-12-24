@@ -303,7 +303,8 @@ const LAZY_EXCLUDED_TYPES = new Set(["StickyAddToBagSection"]);
 const LEADING_HEADING_TYPES = new Set(["ImageBannerSection", "ShoppablePhotoSection", "CollectionListSection"]);
 /** Openings that draw the page's main heading (`<h1>`) themselves. */
 const MAIN_HEADING_TYPES = new Set(["HeroSection", "ProductCoverCarouselSection", "SplitOpeningSection", "PhotoOpeningSection", "BuildBoxSection", "PageContentSection"]);
-const drawsMainHeading = (x: any) => MAIN_HEADING_TYPES.has(x.type) || (x.type === "ImageCollageSection" && (x.settings?.layout === "tiles" ? x.settings.pageTop === true : true));
+const drawsMainHeading = (x: any) => MAIN_HEADING_TYPES.has(x.type) || (x.type === "ImageCollageSection" && (x.settings?.layout === "tiles" ? x.settings.pageTop === true : x.settings?.layout !== "joined"))
+  || (x.type === "ContactFormSection" && x.settings?.layout === "photo" && x.settings.pageTop !== false);
 
 export function SectionList({
   sections,

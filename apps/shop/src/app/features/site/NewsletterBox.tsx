@@ -1,3 +1,4 @@
+import { footerDesign } from "./footerStyle";
 import { useState } from "react";
 import { m } from "motion/react";
 import { Send } from "lucide-react";
@@ -12,6 +13,7 @@ import { WelcomeLine } from "./WelcomeLine";
 // ──────────────────────────────
 /** `footerLook`: the footer's own sign-up (footerSignupCss) draws the button, so it takes no inline colours. */
 export function NewsletterBox({ design, inFooter = false, footerLook = false }: { design?: any; inFooter?: boolean; footerLook?: boolean }) {
+  const signupFirst = footerLook && footerDesign(design) === "signup";
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 
@@ -66,7 +68,7 @@ export function NewsletterBox({ design, inFooter = false, footerLook = false }: 
           <button {...regionProps("newsletterButton")}
             type="submit"
             disabled={status === "loading"}
-            className={`fm-newsletter-btn px-5 py-3 text-[10px] font-bold tracking-widest transition-all disabled:opacity-50 flex shrink-0 items-center gap-2 whitespace-nowrap hover:scale-[1.02] ${
+            className={`fm-newsletter-btn px-5 py-3 ${signupFirst ? "" : "text-[10px]"} font-bold tracking-widest transition-all disabled:opacity-50 flex shrink-0 items-center gap-2 whitespace-nowrap hover:scale-[1.02] ${
               buttonShadow ? "shadow-xl" : ""
             } ${buttonUppercase ? "uppercase" : ""}`}
             style={footerLook ? undefined : {

@@ -25,7 +25,8 @@ export type ScreenTarget = { label: string } | { region: string } | { dialog: tr
 
 export type ScreenStep =
   | { go: string }
-  | { click: ScreenTarget }
+  /** `inMenu`: on a phone whose header keeps only the bag and the menu, the button is in the menu, opened first. */
+  | { click: ScreenTarget; inMenu?: true }
   | { hover: ScreenTarget }
   | { fill: ScreenTarget; text: string }
   | { press: string }
@@ -46,7 +47,7 @@ export type StarterScreen = {
   /** Only when the starter turns this on (a Style key in its `global` that is off unless set, such as the announcement bar). */
   whenSet?: string;
   /** Not when the starter sets one of these Style keys to this value (a header with only a Menu button has no drop-down). */
-  unless?: Record<string, string>;
+  unless?: Record<string, string | string[]>;
   /** Only when the starter's sample shop fills this every-page section group (the pop-up). */
   whenGroup?: string;
   /** Only when the shop has a page with this address (Shipping and Build a box are not on every starter). */
@@ -62,7 +63,9 @@ export type StarterScreen = {
 
 // A custom page (About, Contact, Build a box) draws its sections without a <main> of its own: its first heading shows it.
 const PAGE_BODY = "h1, h2";
-const SEARCH: ScreenStep[] = [{ go: "/" }, { click: { label: "ariaSearch" } }];
+const SEARCH: ScreenStep[] = [{ go: "/" }, { click: { label: "ariaSearch" }, inMenu: true }];
+// The bag opens over the page, or is a page of its own (Studio › Bag › Where the bag opens).
+const BAG = '[role="dialog"], dialog[open], .fm-bag-page';
 const ADD_ONE: ScreenStep[] = [{ go: "product" }, { click: { label: "addToBagLabel" } }];
 // The bag may open by itself after adding: close it before the next step.
 const ADD_ONE_CLOSED: ScreenStep[] = [...ADD_ONE, { press: "Escape" }];
@@ -75,12 +78,12 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "product", group: "Shop pages", name: "Product page", kinds: ["products", "both"], steps: [{ go: "product" }], shows: { css: "main" } },
   { id: "product-options", group: "Shop pages", name: "Product with many options", kinds: ["products", "both"], steps: [{ go: "product-options" }], shows: { css: "main" } },
   // Sizes and colours (plan step 10): what a shopper sees while choosing.
-  { id: "colour-photos", group: "Shop pages", name: "Choosing a colour (the photos change)", kinds: ["products", "both"], whenSample: "choicePhotos", steps: [{ go: "product-colour-photos" }, { click: { css: 'main .fm-pdp-swatch[aria-pressed="false"]' } }], shows: { css: 'main .fm-pdp-swatch[aria-pressed="true"]' } },
+  { id: "colour-photos", group: "Shop pages", name: "Choosing a colour (the photos change)", kinds: ["products", "both"], whenSample: "choicePhotos", steps: [{ go: "product-colour-photos" }, { click: { css: 'main :is(.fm-pdp-swatch, .fm-pdp-choice-photo)[aria-pressed="false"]' } }], shows: { css: 'main :is(.fm-pdp-swatch, .fm-pdp-choice-photo)[aria-pressed="true"]' } },
   { id: "not-made", group: "Shop pages", name: "A combination that isn't made", kinds: ["products", "both"], whenSample: "notMade", steps: [{ go: "product-not-made" }], shows: { css: 'main .fm-pdp-chip[data-soldout="true"]' } },
   { id: "product-sold-out", group: "Shop pages", name: "Product, sold out", kinds: ["products", "both"], steps: [{ go: "product-sold-out" }], shows: { css: "main" } },
   // Products round two (step 17): what each starter's sample shop shows of the new product features.
   { id: "collection", group: "Shop pages", name: "A collection (New in)", kinds: ["products", "both"], steps: [{ go: "/collections/new-in" }], shows: { css: '[data-collection-page="sample-new-in"]' } },
-  { id: "detail-filter", group: "Shop pages", name: "Filtering by a detail (Room, Fit…)", kinds: ["products", "both"], whenSample: "details", steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { css: '[data-option-filter^="d-"],[data-option-filter="finish"]' } },
+  { id: "detail-filter", group: "Shop pages", name: "Filtering by a detail (Room, Fit…)", kinds: ["products", "both"], whenOn: "showCatalogControls", whenSample: "details", steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { css: '[data-option-filter^="d-"],[data-option-filter="finish"]' } },
   { id: "goes-well-with", group: "Shop pages", name: "Goes well with (the row under a product)", kinds: ["products", "both"], steps: [{ go: "product" }], shows: { region: "relatedBooks" } },
   { id: "launch", group: "Shop pages", name: "Launching soon (the countdown and Join the list)", kinds: ["products", "both"], whenOn: "showPdpLaunchCountdown", steps: [{ go: "product-launch" }], shows: { css: "main .fm-pdp-launch-countdown" } },
   { id: "order-limit", group: "Shop pages", name: "Limit per order (the note)", kinds: ["products", "both"], whenOn: "showPdpOrderLimit", steps: [{ go: "product-limit" }], shows: { css: "main .fm-pdp-order-limit" } },
@@ -89,11 +92,11 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "missing", group: "Shop pages", name: "Missing page (404)", steps: [{ go: "/no-such-page" }], shows: { region: "notFoundPanel" } },
 
   // Bag and buying
-  { id: "bag", group: "Bag and buying", name: "Bag drawer", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/" }, { click: { label: "ariaCart" } }], shows: { dialog: true } },
-  { id: "bag-address", group: "Bag and buying", name: "Bag page (the /cart address)", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/cart" }], shows: { dialog: true } },
-  { id: "bag-empty", group: "Bag and buying", name: "Empty bag", kinds: ["products", "both"], steps: [{ go: "/" }, { click: { label: "ariaCart" } }, { click: { label: "cartRemoveLabel" } }], shows: { dialog: true } },
+  { id: "bag", group: "Bag and buying", name: "Bag drawer", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/" }, { click: { label: "ariaCart" } }], shows: { css: BAG } },
+  { id: "bag-address", group: "Bag and buying", name: "Bag page (the /cart address)", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/cart" }], shows: { css: BAG } },
+  { id: "bag-empty", group: "Bag and buying", name: "Empty bag", kinds: ["products", "both"], steps: [{ go: "/" }, { click: { label: "ariaCart" } }, { click: { label: "cartRemoveLabel" } }], shows: { css: BAG } },
   { id: "added", group: "Bag and buying", name: "“Added to bag” message", kinds: ["products", "both"], steps: ADD_ONE, shows: { css: "main" } },
-  { id: "bag-sized", group: "Bag and buying", name: "Bag with a size or colour picked", kinds: ["products", "both"], whenSample: "options", steps: [{ go: "product-options" }, { click: { label: "addToBagLabel" } }, { press: "Escape" }, { go: "/" }, { click: { label: "ariaCart" } }], shows: { css: '[role="dialog"] .fm-bag-meta' } },
+  { id: "bag-sized", group: "Bag and buying", name: "Bag with a size or colour picked", kinds: ["products", "both"], whenSample: "options", steps: [{ go: "product-options" }, { click: { label: "addToBagLabel" } }, { press: "Escape" }, { go: "/" }, { click: { label: "ariaCart" } }], shows: { css: ':is([role="dialog"], .fm-bag-page) .fm-bag-meta' } },
   { id: "checkout", group: "Bag and buying", name: "Checkout: address, delivery, pay", kinds: ["products", "both"], steps: [...ADD_ONE_CLOSED, { go: "/checkout" }], shows: { region: "checkoutForm" } },
   { id: "order-confirmed", group: "Bag and buying", name: "Order confirmed", kinds: ["products", "both"], steps: [{ go: "/checkout?success=true&order_id=sample&preview=true" }], shows: { region: "checkoutSuccess" } },
   { id: "track", group: "Bag and buying", name: "Track an order", steps: [{ go: "/track" }], shows: { region: "trackingForm" } },
@@ -103,10 +106,10 @@ export const STARTER_SCREENS: StarterScreen[] = [
   { id: "header", group: "Frame", name: "Header on computer", size: "desktop", steps: [{ go: "/" }], shows: { css: "header" } },
   { id: "phone-menu", group: "Frame", name: "Phone menu, open", size: "phone", steps: [{ go: "/" }, { click: { label: "navMenu" } }], shows: { dialog: true } },
   { id: "phone-menu-fold", group: "Frame", name: "Phone menu, sub-categories unfolded", size: "phone", whenSet: "phoneMenuFoldSubs", steps: [{ go: "/" }, { click: { label: "navMenu" } }, { click: { css: ".fm-menu-fold-btn" } }], shows: { css: ".fm-menu-fold-subs" } },
-  { id: "filter", group: "Frame", name: "Filter panel", kinds: ["products", "both"], steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { opened: true } },
+  { id: "filter", group: "Frame", name: "Filter panel", kinds: ["products", "both"], whenOn: "showCatalogControls", steps: [{ go: "/collections/all" }, { click: { label: "filterToggle" } }], shows: { opened: true } },
   { id: "photo", group: "Frame", name: "Photo enlarged", kinds: ["products", "both"], steps: [{ go: "product" }, { click: { label: "ariaEnlargePhoto" } }], shows: { dialog: true } },
   { id: "footer", group: "Frame", name: "Footer", steps: [{ go: "/" }], shows: { region: "footerPanel" } },
-  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], unless: { headerLayout: "minimal", navShopLink: "link" }, steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
+  { id: "shop-menu", group: "Frame", name: "Shop drop-down menu", size: "desktop", kinds: ["products", "both"], unless: { headerLayout: "minimal", navShopLink: ["link", "only"] }, steps: [{ go: "/" }, { hover: { label: "navShopLabel" } }], shows: { css: "[data-nav-dropdown-panel]" } },
   { id: "announcement", group: "Frame", name: "Announcement bar", whenSet: "showAnnouncement", steps: [{ go: "/" }], shows: { css: ".fm-announce" } },
 
   // Pages and sign-ups
@@ -135,7 +138,7 @@ export const STARTER_SCREENS: StarterScreen[] = [
  * Starters whose every screen the full check walks on each pull request (the playbook's stage 6). A starter joins once
  * its screens are drawn and built; the rest are walked only when asked (`SCREENS=all`), as a report.
  */
-export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gallery", "juniper-slow-season", "juniper-catalogue", "aurel-editorial", "starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom"];
+export const FULLY_CHECKED_STARTERS: string[] = ["starter-larder", "starter-gallery", "juniper-slow-season", "juniper-catalogue", "aurel-editorial", "starter-expedition", "starter-ritual", "starter-residence", "starter-wardrobe", "starter-toolroom", "starter-homeware"];
 
 /**
  * Screens every starter walks on each pull request, fully checked or not (sizes and colours plan step 10: choosing a
@@ -150,7 +153,7 @@ export function screensFor(kind: StarterKind, size: "phone" | "desktop", global:
     (!s.size || s.size === size) &&
     (!s.whenOn || global[s.whenOn] !== false) &&
     (!s.whenSet || global[s.whenSet] === true) &&
-    (!s.unless || !Object.entries(s.unless).some(([k, v]) => global[k] === v)) &&
+    (!s.unless || !Object.entries(s.unless).some(([k, v]) => [v].flat().includes(global[k]))) &&
     (!s.whenGroup || (Array.isArray(sections[s.whenGroup]) && sections[s.whenGroup].length > 0)) &&
     (!s.whenSample || (Array.isArray(samples) && samples.some((p) => p && p[s.whenSample!] && Object.keys(p[s.whenSample!]).length > 0))));
 }
