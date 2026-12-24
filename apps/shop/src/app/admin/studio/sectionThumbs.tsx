@@ -85,7 +85,7 @@ function opening(o: Draw) {
     if (s.layout === "words") return [words(o, [7, 6, 106, 60], { size: 22, lines: 2, at: v || "center", align: h || "left", more: false })];
     if (s.layout === "pair") return [box(4, 4, 55, 46, true, "p1", o), box(61, 4, 55, 46, true, "p2", o), words(o, [5, 53, 110, 16], { size: 9, lines: 1, at: "top", more: false })];
     const tall = s.height === "short" ? 42 : s.height === "medium" ? 58 : 72, rest = tall < 72 ? below(tall) : [];
-    if (s.layout === "clear") return [full(tall), words(o, [62, 6, 54, tall - 12], { size: 11, lines: 3, at: "center" }), ...rest];
+    if (s.layout === "clear") return [full(tall), Number(s.shadeOpacity) > 0 ? <rect key="wash" x="52" y="0" width="68" height={tall} fill={s.bgColor || o.page} fillOpacity={s.shadeOpacity} /> : null, words(o, [62, 6, 54, tall - 12], { size: 11, lines: 3, at: "center" }), ...rest];
     if (s.layout === "card") return [full(tall), words(o, [5, 5, h === "center" ? 110 : 110, tall - 10], { size: 10, at: v || "bottom", align: h || "left", bg: s.cardColor || o.accent, ink: o.page }), ...rest];
     const mark = s.wordsLook !== "photo" ? null : o.type === "SlideshowSection"
       ? <g key="dots">{[0, 1, 2].map(i => <circle key={i} cx={100 + i * 6} cy={tall - 7} r="1.8" fill={ink || "currentColor"} fillOpacity={i ? 0.5 : 1} />)}</g>

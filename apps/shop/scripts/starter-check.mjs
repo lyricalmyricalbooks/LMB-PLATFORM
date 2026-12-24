@@ -158,6 +158,8 @@ async function checkStarter(starter) {
       if (!path) { problems.push(`${where}: no product link on the shop page`); continue; }
       errors.length = 0;
       await page.evaluate((to) => { history.pushState(null, "", to); dispatchEvent(new PopStateEvent("popstate")); scrollTo(0, 0); }, path);
+      // The walk starts on the missing page, which stays up until the page asked for has its code.
+      if (p.name !== "missing") await page.locator('[data-store-region="notFoundPanel"]').waitFor({ state: "hidden", timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(1500);
       // A product's facts come with its page's code and the product: on a busy machine that outlasts the clock above.
       // Facts that never come are still a fault.

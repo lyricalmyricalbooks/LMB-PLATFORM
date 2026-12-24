@@ -51,3 +51,10 @@ It found one fault: Studio added a second copy of the page's words under a "Form
 - A long shop name wraps in two even lines on a phone; long small print (over 56 characters) sits above the footer drawing.
 - The open look also covers reviews and questions (`openReviewsCss` in `softPagesStyle.ts`).
 - In a see-through header the shop's name takes the opening photo's words' colour too (the Dark colours were unreadable).
+
+## Words on a plain photo, on a photo that isn't plain
+
+The "clear" opening draws words straight on the photo. Picked in Studio it now arrives with **Shade behind the words** on:
+the photo fades into the page's own colour under the words. Unset or 0 draws none (this starter, and Brunton's). The
+screen check (`starterScreens.ts`) also follows a bag on its own page, filters as plain words, choices as photos and a
+search kept in the phone menu.

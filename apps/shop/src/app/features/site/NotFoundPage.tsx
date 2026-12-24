@@ -21,7 +21,7 @@ export function NotFoundContent({ design, books = [] }: { design: any; books?: a
     <StorefrontThemeStyle design={design} />
     {design?.notFoundDesign === "large" ? (
       <div className="fm-lost">
-        {drawingIn(design, "notFoundDrawing") && <ShopDrawing design={design} className="fm-lost-drawing" />}
+        {drawingIn(design, "notFoundDrawing") && <ShopDrawing design={design} eager className="fm-lost-drawing" />}
         {design?.showNotFoundMessage !== false && <><h1 {...regionProps("notFoundHeading")} className="fm-half-title">{getCopy(design, "notFoundTitle")}</h1>
           <p>{getCopy(design, "notFoundBody")}</p></>}
         {design?.showNotFoundBack !== false && <Link to="/collections/all" className="fm-page-btn">{getCopy(design, "notFoundShop")}</Link>}

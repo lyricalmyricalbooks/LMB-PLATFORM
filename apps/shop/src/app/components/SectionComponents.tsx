@@ -1222,6 +1222,8 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   // "Plain side" (23 December 2026): a photo with an empty right half, and the words straight on it with no shade. On
   // phones the words sit on the block colour with the photo underneath. CSS `.fm-po-clear*`.
   const clear = settings.layout === "clear";
+  // A shade there fades the photo into the page's own colour behind the words, so a photo that isn't plain still reads.
+  const wash = clear && settings.shadeOpacity > 0 && !!settings.imageUrl;
   // "Two photos" (23 December 2026): two tall photos side by side with nothing on them, and the headline at reading size
   // in a row underneath with its links. CSS `.fm-pair*`.
   if (settings.layout === "pair") {
@@ -1255,12 +1257,11 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   // Where the words sit and how tall it is (24 December 2026): unset draws as before. CSS `.fm-po-at-*`, `.fm-po-h-*`.
   const place = placeClasses(clear ? { height: settings.height } : settings);
   return (
-    <section className={`fm-po${buttons ? " fm-po-solid" : ""}${settings.linkStyle === "shop" ? " fm-po-shop" : ""}${settings.phoneImageUrl && !words ? " fm-po-has-phone" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : card ? " fm-po-card" : clear ? " fm-po-clear" : words ? " fm-po-words" : ""}${place}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}), ...(clear && settings.bgColor ? { "--block": settings.bgColor, "--block-words": settings.textColor || "var(--block-words)" } as any : {}) }}>
+    <section className={`fm-po${buttons ? " fm-po-solid" : ""}${settings.linkStyle === "shop" ? " fm-po-shop" : ""}${settings.phoneImageUrl && !words ? " fm-po-has-phone" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : card ? " fm-po-card" : clear ? " fm-po-clear" : words ? " fm-po-words" : ""}${place}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}), ...(wash && !settings.bgColor && !settings.textColor ? { "--block": "var(--bg-color)", "--block-words": "rgb(var(--fg-rgb))" } as any : {}), ...(clear && settings.bgColor ? { "--block": settings.bgColor, "--block-words": settings.textColor || "var(--block-words)" } as any : {}) }}>
       {settings.phoneImageUrl && !words && <div className="fm-po-img fm-po-img-phone"><StyledImage src={settings.phoneImageUrl} settings={settings} fieldKey="phoneImageUrl" loading="eager" decoding="async" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       {settings.imageUrl && !words && <div className={`fm-po-img${clear && !settings.phoneImageUrl ? "" : " absolute inset-0"}`}><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
       {!card && !clear && !words && <div className="fm-po-shade" style={{ opacity: shade }} />}
-      {/* A photo that isn't plain there: the block's own colour behind the words (their pair is always readable). */}
-      {clear && settings.shadeOpacity > 0 && settings.imageUrl && <div className="fm-po-shade fm-po-wash" style={{ opacity: settings.shadeOpacity }} />}
+      {wash && <div className="fm-po-shade fm-po-wash" style={{ opacity: settings.shadeOpacity }} />}
       <div className="fm-po-copy" data-studio-spacing="" style={{ ...spacingStyle(settings), ...(card && settings.cardColor ? { background: settings.cardColor } : {}) }}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.eyebrow && <p className="fm-po-eyebrow" data-theme-field="eyebrow">{settings.eyebrow}</p>}
