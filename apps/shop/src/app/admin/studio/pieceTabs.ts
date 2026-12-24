@@ -31,7 +31,7 @@ export type PieceTabs = { tabs: ElementTabs; first: PickedField[] };
 export function pieceTabs(id: string, device: RegionDevice, design: any): PieceTabs {
   const spec = PIECE_SETTINGS[id] || { first: [], more: /^$/ };
   const base = elementTabs({ key: `piece:${id}`, label: "", target: spec.target || "copy:Product page", region: spec.region }, device, design);
-  const tabs: ElementTabs = { ...base, words: [], wordsNarrowed: true, style: [...base.style], layout: [...base.layout], visibility: [...base.visibility], required: false };
+  const tabs: ElementTabs = { ...base, words: [], wordsNarrowed: true, topicsId: id, style: [...base.style], layout: [...base.layout], visibility: [...base.visibility], required: false };
   // The part's own Show switch is the eye in the list, so it isn't offered a second time here (sizes keep theirs).
   const first = spec.first.flatMap(key => FIELDS.filter(x => x.field.key === key).slice(0, 1))
     .map(x => (SHORT[x.field.key] ? { ...x, field: { ...x.field, label: SHORT[x.field.key] } } : x));

@@ -15,15 +15,18 @@ export function StudioSectionStyle({ fields, tab, settings, search, onPatch }: {
   if (!shown.length) return q ? <p className="studio-hint">No matching settings.</p> : null;
   return <>{groups.map(group => <Fragment key={group}>
     <p className="studio-structure-sub">{group}</p>
-    {shown.filter(f => f.group === group).map(f => {
-      const value = settings[f.key];
-      const set = value !== undefined && value !== "" && f.kind !== "toggle";
-      return <div key={f.key} className="studio-field" data-section-style-key={f.key}>
-        <FieldStateContext.Provider value={{ hint: f.hint, undo: set ? { label: `Reset ${f.label}`, tip: "Put it back as it was", run: () => onPatch({ [f.key]: undefined }) } : undefined }}>
-        <SectionFieldEditor field={f as any} value={value} settings={settings} onPatch={onPatch} uploadFile={uploadStudioImage}
-          onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
-        </FieldStateContext.Provider>
-      </div>;
-    })}
+    {shown.filter(f => f.group === group).map(f => <SectionStyleRow key={f.key} field={f} settings={settings} onPatch={onPatch} />)}
   </Fragment>)}</>;
+}
+
+/** One look or layout setting of a part. */
+export function SectionStyleRow({ field: f, settings, onPatch }: { field: SectionStyleField & { short?: string }; settings: Record<string, any>; onPatch: (patch: Record<string, any>) => void }) {
+  const value = settings[f.key];
+  const set = value !== undefined && value !== "" && f.kind !== "toggle";
+  return <div className="studio-field" data-section-style-key={f.key}>
+    <FieldStateContext.Provider value={{ name: f.short, hint: f.hint, undo: set ? { label: `Reset ${f.label}`, tip: "Put it back as it was", run: () => onPatch({ [f.key]: undefined }) } : undefined }}>
+      <SectionFieldEditor field={f as any} value={value} settings={settings} onPatch={onPatch} uploadFile={uploadStudioImage}
+        onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
+    </FieldStateContext.Provider>
+  </div>;
 }

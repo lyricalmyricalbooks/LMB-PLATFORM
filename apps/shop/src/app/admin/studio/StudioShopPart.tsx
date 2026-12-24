@@ -125,7 +125,7 @@ export function StudioShopPart(p: PartProps) {
   </>;
 
   const moreGroups: MoreGroup[] = p.inside.length && !(piece && !isBuiltInShopPiece(piece.type)) ? [{
-    id: "inside", title: "Smaller parts", hint: "The words, labels and buttons in it",
+    id: "inside", title: "Smaller parts", hint: "Words, labels and buttons",
     render: () => <div className="studio-piece-inside">{p.inside.map(item => <button key={item.key} type="button" className="studio-piece-link" onClick={() => p.onOpenInside(item)}>
       <span>{w(item.label)}</span><ChevronRight size={16} aria-hidden="true" /></button>)}</div>,
   }] : [];

@@ -3,8 +3,8 @@
 import type { StudioBlock } from "./studioModel";
 
 /** Which group of settings is open: "content" = only the common ones; the rest are the groups under More choices. */
-export type InspectorTab = "content" | "words" | "details" | "style" | "layout" | "phones" | "visibility" | "order" | "reuse";
-const TABS: InspectorTab[] = ["content", "words", "details", "style", "layout", "phones", "visibility", "order", "reuse"];
+export type InspectorTab = "content" | "words" | "details" | "background" | "letters" | "buttons" | "boxes" | "shape" | "move" | "layout" | "phones" | "visibility" | "order" | "reuse" | "code";
+const TABS: InspectorTab[] = ["content", "words", "details", "background", "letters", "buttons", "boxes", "shape", "move", "layout", "phones", "visibility", "order", "reuse", "code"];
 
 /** The settings owners change most, shown as soon as a section is picked. Everything else is under More choices. */
 const COMMON_KEYS = new Set([
