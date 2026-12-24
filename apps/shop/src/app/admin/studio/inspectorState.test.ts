@@ -5,13 +5,13 @@ const b = (id: string, children?: any[]) => ({ id, type: "text", ...(children ? 
 
 describe("tabAfterSelection", () => {
   it("keeps the tab for another section of the same kind", () => {
-    expect(tabAfterSelection("style", "Hero", "Hero")).toBe("style");
+    expect(tabAfterSelection("background", "Hero", "Hero")).toBe("background");
     expect(tabAfterSelection("visibility", "Hero", "Hero")).toBe("visibility");
   });
   it("goes back to Content when the kind changes or the tab is unknown", () => {
-    expect(tabAfterSelection("style", "Hero", "Gallery")).toBe("content");
+    expect(tabAfterSelection("background", "Hero", "Gallery")).toBe("content");
     expect(tabAfterSelection("nope", "Hero", "Hero")).toBe("content");
-    expect(tabAfterSelection("style", undefined, "Hero")).toBe("content");
+    expect(tabAfterSelection("background", undefined, "Hero")).toBe("content");
   });
 });
 

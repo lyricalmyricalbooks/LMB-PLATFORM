@@ -26,6 +26,8 @@ export type ElementTabs = {
   /** Style categories the part belongs to, for "Open in Style". */
   styleGroups: string[];
   required: boolean;
+  /** Which list of topics sorts its settings (settingTopics.ts); a part without one is sorted by kind. */
+  topicsId?: string;
 };
 
 const LAYOUT_SUFFIXES = new Set(["Padding", "PaddingTop", "PaddingRight", "PaddingBottom", "PaddingLeft",

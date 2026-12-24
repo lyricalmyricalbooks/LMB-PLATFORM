@@ -46,6 +46,7 @@ export type Booking = {
   extras?: BookingExtra[] | null;
   /** Processing time kept from the service when booked (plan 4, 1.5): minutes in, and how long. */
   processAfter?: number; processMinutes?: number;
+  /** The length chosen, for a service sold in several. */ lengthId?: string;
   /** Set-up or travel time kept free before it (plan 4, 1.6), kept from the service when booked. */
   gapBefore?: number;
   series?: { id: string; visit: number; visits: number; everyWeeks: number } | null;
@@ -141,7 +142,7 @@ async function rangeFromShop(fromIso: string, toIso: string): Promise<Booking[]>
 }
 export const readBookingsBetween = (fromIso: string, toIso: string) => bookingsData.range(fromIso, toIso);
 
-export type AdminOp = "hint" | "saveService" | "deleteService" | "saveSettings" | "setLive" | "addBlock" | "removeBlock" | "times" | "create" | "edit" | "cancel" | "accept" | "decline" | "move" | "noShow" | "paidAtShop" | "deskCheckout" | "chargeFee" | "payLink" | "visitNote" | "calendarFeed" | "waitlist" | "waitlistAdd" | "waitlistBook" | "removeWaiting" | "packs" | "packClose" | "walkIn" | "readers" | "readerAdd" | "readerRemove" | "readerCharge" | "readerCheck" | "readerCancel" | "readerTest" | "checkIn" | "textStatus" | "runCheck" | "clientForm" | "points" | "pointsAdjust" | "promoAudience" | "promoSend" | "promoHistory" | "teamCalendar" | "otherCalendars" | "bookingHooks" | "importServices" | "shifts" | "saveShift" | "removeShift" | "rota" | "saveRota" | "removeRota" | "copyRota" | "timeOff" | "answerTimeOff" | "clientSummary" | "saveClientRule" | "clientRulesList" | "channelRoi" | "storySlots";
+export type AdminOp = "hint" | "saveService" | "deleteService" | "saveSettings" | "setLive" | "addBlock" | "updateBlock" | "removeBlock" | "times" | "freeDays" | "create" | "edit" | "cancel" | "accept" | "decline" | "move" | "noShow" | "paidAtShop" | "deskCheckout" | "chargeFee" | "payLink" | "visitNote" | "calendarFeed" | "waitlist" | "waitlistAdd" | "waitlistBook" | "removeWaiting" | "packs" | "packClose" | "walkIn" | "readers" | "readerAdd" | "readerRemove" | "readerCharge" | "readerCheck" | "readerCancel" | "readerTest" | "checkIn" | "textStatus" | "runCheck" | "clientForm" | "points" | "pointsAdjust" | "promoAudience" | "promoSend" | "promoHistory" | "teamCalendar" | "otherCalendars" | "bookingHooks" | "importServices" | "shifts" | "saveShift" | "removeShift" | "rota" | "saveRota" | "removeRota" | "copyRota" | "timeOff" | "answerTimeOff" | "clientSummary" | "saveClientRule" | "clientRulesList" | "channelRoi" | "storySlots";
 
 export type ClientSummary = {
   email: string;

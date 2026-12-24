@@ -174,6 +174,7 @@ const PLATFORM = {
   emails: (n) => ({ rank: 0, title: "Emails have stopped going out", why: sentence(n.words.split(": ").slice(1).join(": ") || n.words), action: "See why", mark: "inbox" }),
   recovery: (n) => ({ rank: 9, title: n.count === 1 ? "Someone lost their way in" : `${n.count} people lost their way in`, why: "Check it’s really them, then let them back in.", action: "Check", mark: "inbox" }),
   signup: (n) => ({ rank: 5, title: n.count === 1 ? "A new shop is stuck being made" : `${n.count} new shops are stuck being made`, why: "They signed up and are waiting.", action: "See it", mark: "shops" }),
+  reach: (n) => ({ rank: 33, title: `Write to ${n.name}${n.first ? "" : " again"}`, why: n.note ? sentence(n.note) : "You asked to be reminded today.", action: "Open", mark: "inbox" }),
   opening: (n) => ({ rank: 11, title: `${n.words.split(": ")[0]} is still waiting for a shop`, why: sentence(n.words.split(": ").slice(1).join(": ")), action: "See it", mark: "shops" }),
 };
 

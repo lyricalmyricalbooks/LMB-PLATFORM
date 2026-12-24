@@ -1225,3 +1225,23 @@ describe("multiple locations (plan 5, phase 6)", () => {
     expect(roi[2]).toMatchObject({ channel: "website", visits: 10, bookings: 0, conversionPercent: 0, revenueMinor: 0 });
   });
 });
+
+describe("blocks on several weekdays, and over several days", () => {
+  const base = { id: "a", title: "Lunch", staffId: "", day: "2026-12-24", start: "12:00", end: "13:00", weekly: true, until: "" };
+  it("covers each picked weekday from its first day on", () => {
+    const [b] = cleanBlocks([{ ...base, days: [1, 4, 4, 9] }]);
+    expect(b.days).toEqual([1, 4]);
+    expect(blockOn(b, "2026-12-24")).toBe(true);
+    expect(blockOn(b, "2026-12-28")).toBe(true);
+    expect(blockOn(b, "2026-12-25")).toBe(false);
+    expect(blockOn(b, "2026-12-21")).toBe(false);
+  });
+  it("covers every day up to the last one", () => {
+    const [b] = cleanBlocks([{ ...base, weekly: false, to: "2026-12-27", start: "00:00", end: "24:00" }]);
+    expect(["2026-12-23", "2026-12-24", "2026-12-26", "2026-12-27", "2026-12-28"].map((d) => blockOn(b, d))).toEqual([false, true, true, true, false]);
+  });
+  it("drops a last day before the first", () => {
+    const [b] = cleanBlocks([{ ...base, weekly: false, to: "2026-12-20" }]);
+    expect(b?.to).toBeUndefined();
+  });
+});

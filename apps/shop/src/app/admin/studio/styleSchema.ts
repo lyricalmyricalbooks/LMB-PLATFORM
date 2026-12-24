@@ -18,10 +18,10 @@ import { TEMPLATE_STYLES } from "../../features/site/templateStyles";
 
 // `defaultValue` is what the storefront itself uses when the key is unset, so an untouched slider or
 // toggle shows the real setting instead of its minimum / "off".
-export type StyleField =
+export type StyleField = { /** What it is called inside its topic (settingTopics.ts). */ short?: string } & (
   | { key: string; label: string; defaultValue?: any; kind: "text" | "textarea" | "color" | "toggle" | "image" | "html" | "link" }
   | { key: string; label: string; defaultValue?: any; kind: "range" | "number"; min: number; max: number; step?: number; suffix?: string }
-  | { key: string; label: string; defaultValue?: any; kind: "select"; options: { value: string; label: string }[] };
+  | { key: string; label: string; defaultValue?: any; kind: "select"; options: { value: string; label: string }[] });
 
 export type StyleGroup = { id: string; title: string; hint?: string; fields: StyleField[] };
 

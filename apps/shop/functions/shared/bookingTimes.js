@@ -255,19 +255,22 @@ function cleanBlocks(raw, today = "") {
             continue;
         const weekly = r.weekly === true;
         const until = weekly && (0, exports.isDay)(r.until) && r.until >= r.day ? r.until : "";
-        if (today && (weekly ? until && until < today : r.day < today))
+        const days = weekly && Array.isArray(r.days) ? [0, 1, 2, 3, 4, 5, 6].filter((d) => r.days.includes(d)) : [];
+        const to = !weekly && (0, exports.isDay)(r.to) && r.to > r.day ? r.to : "";
+        if (today && (weekly ? until && until < today : (to || r.day) < today))
             continue;
         const id = typeof r.id === "string" && /^[\w-]{1,40}$/.test(r.id) ? r.id : `b${out.length}${String(r.day).replace(/-/g, "")}`;
         if (out.some((x) => x.id === id))
             continue;
-        out.push({ id, title: String(r.title || "").trim().slice(0, 60), staffId: typeof r.staffId === "string" ? r.staffId.slice(0, 40) : "", day: r.day, start, end, weekly, until });
+        out.push({ id, title: String(r.title || "").trim().slice(0, 60), staffId: typeof r.staffId === "string" ? r.staffId.slice(0, 40) : "", day: r.day, start, end, weekly, until, ...(days.length ? { days } : {}), ...(to ? { to } : {}) });
         if (out.length >= exports.MAX_BLOCKS)
             break;
     }
     return out;
 }
 /** Does a block fall on this shop day? */
-const blockOn = (b, day) => b.weekly ? day >= b.day && (!b.until || day <= b.until) && (0, exports.weekdayOf)(day) === (0, exports.weekdayOf)(b.day) : b.day === day;
+const blockOn = (b, day) => b.weekly ? day >= b.day && (!b.until || day <= b.until) && (b.days?.length ? b.days.includes((0, exports.weekdayOf)(day)) : (0, exports.weekdayOf)(day) === (0, exports.weekdayOf)(b.day))
+    : b.to ? b.day <= day && day <= b.to : b.day === day;
 exports.blockOn = blockOn;
 /** A block's stretch on one shop day, in milliseconds ("24:00" is the next midnight). */
 function blockSpan(b, day, zone) {

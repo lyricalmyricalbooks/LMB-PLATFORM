@@ -6,7 +6,7 @@ import { pairWords } from "./ui/referralsUi.js";
 import { fakeClock, platformWorld, adminClaims, person, ADMIN_EMAIL } from "../walkthrough/world.js";
 import { seedRoom } from "../walkthrough/seedRoom.js";
 
-test("Money › Referrals: totals by currency, only for the owner; billing out of reach says so", async () => {
+test("Marketing › Refer a shop: totals by currency, only for the owner; billing out of reach says so", async () => {
   const world = platformWorld();
   const admins = controlRoomAdmins({ PLATFORM_ADMIN_EMAILS: ADMIN_EMAIL });
   const pairs = [

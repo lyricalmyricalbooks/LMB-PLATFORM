@@ -393,6 +393,7 @@ export async function seedRoom(world) {
   await sent("msg-walk-deposits", 9, { title: "Bookings can take a deposit", ...art("calendar"), button: { words: "Try it", tab: "bookings" } }, "Ask for part of the price when someone books. It’s in Bookings, under each service.", ["kestrel", "fieldnote", "lantern-zines", "driftwood"], 2);
   await sent("msg-walk-emails", 21, { title: "Quieter emails to shoppers", ...art("parcel") }, "Parcels that go out together now send one email, not one each.", ["kestrel", "fieldnote", "moth-press"], 0);
   await seedLetters(world, { daysAgo, dayOf });
+  await seedMarketing(world, { daysAgo, dayOf });
   await world.morning.run();
   // On your phone: one phone, and two troubles that were put right (services/ownerAlerts).
   await world.platformState.set("ownerAlerts", { phones: [{ id: "walk-phone", label: "iPhone", email: "admin@example.com", addedAt: daysAgo(12), endpoint: "https://web.push.apple.com/walk", keys: {} }] });
@@ -423,6 +424,36 @@ export const SETUP_PRESSES = Object.freeze([
   [person("uid-wren", "wren@example.com", "Wren Ash"), { pressName: "Wren & Ash", country: "CA", plan: "both", sells: "books", look: "market-stall", adminLook: "desk", moving: "yes" }],
   [person("uid-ivy", "ivy@example.com", "Ivy Moss"), { plan: "shop", look: "index" }],
 ]);
+
+/** Marketing (control-room/marketing.js): four campaigns and the shops they brought, one shop's story, and people to reach. */
+async function seedMarketing(world, { daysAgo, dayOf }) {
+  const { campaigns, stories, reach } = world.marketingStores;
+  const by = "admin@example.com";
+  const put = async (id, began, presses, row) => {
+    const days = Object.fromEntries(presses.map((n, i) => [dayOf(began - i), n]));
+    await campaigns.create(id, { id, line: "Pick a website, add what you sell and open. Free for 14 days, no card needed.", until: null, limitCents: 0, spent: [], perDayCents: 0, perDaySince: null, state: "running", toldAt: null, placeOther: "", createdAt: daysAgo(began), by, ...row, days });
+    for (const [day, n] of Object.entries(days)) for (let i = 0; i < n; i += 1) await world.siteVisits.add(day, "campaign");
+  };
+  await put("potters", 18, [4, 9, 14, 11, 8, 12, 16, 10, 7, 9, 13, 11, 8, 6, 9, 12, 10, 7, 5], { title: "Potters on Instagram", place: "instagram", audience: "makers", starter: "juniper-slow-season", style: "sage", headline: "A shop for what you make, open today", limitCents: 15000, perDayCents: 500, perDaySince: dayOf(18) });
+  await put("market", 26, [21, 13, 4, 2, 0, 1, 6, 9, 3], { title: "The makers’ market flyer", place: "flyer", audience: "home", starter: "starter-commission", style: "walnut", headline: "Sell between markets, too", spent: [{ id: "flyers", cents: 3800, on: dayOf(27) }] });
+  await put("newsletter", 9, [31, 12, 5, 2, 1], { title: "The Tuesday craft newsletter", place: "newsletter", audience: "art", starter: "starter-gallery", style: "linen", headline: "A shop for your prints, open today", spent: [{ id: "letter", cents: 6000, on: dayOf(9) }] });
+  await put("summer-fair", 78, [8, 5, 2], { title: "Summer fair cards", place: "market", audience: "clothes", starter: "aurel-editorial", style: "sand", headline: "A shop for your clothes, open today", state: "stopped", spent: [{ id: "cards", cents: 2400, on: dayOf(78) }] });
+  // Who came by them. Their sign-ups say which one, as the join page writes it.
+  const go = { kestrel: { go: "market" }, "paper-wasp": { go: "market", ownerEmail: "wes@example.com", ownerName: "Wes Vesper" } };
+  for (const row of await world.stores.signups.list()) if (go[row.shopId]) await world.stores.signups.set(row.shopId, { ...row, ...go[row.shopId] });
+  for (const [id, story] of [
+    ["kestrel", { state: "yes", askedAt: daysAgo(12), answeredAt: daysAgo(9), words: "I opened on a Sunday and sold out of the first batch by Wednesday.", person: "Kit", place: "Halifax", onSite: true }],
+    ["fieldnote", { state: "asked", askedAt: daysAgo(3), answeredAt: null, words: "", person: "", place: "", onSite: false }],
+  ]) if (await world.registry.getShop(id)) await stories.create(id, { id, key: id === "kestrel" ? "a".repeat(32) : "b".repeat(32), ...story });
+  for (const [i, [kind, name, note, step, remind, campaign]] of [
+    ["newsletter", "The Studio Letter", "Goes to 4,000 makers on Fridays. Ask what a line costs.", "write", null, null],
+    ["podcast", "Kiln Talk", "They read out one small shop each week.", "write", 6, null],
+    ["market", "Winter Makers’ Market", "Asked for a table and cards in the bags.", "written", 0, null],
+    ["teacher", "Night school pottery class", "Sent the page, no answer yet.", "written", 4, null],
+    ["creator", "A weaver with a following", "Will show how she set up her shop.", "yes", null, "potters"],
+    ["market", "The makers’ market", "Has flyers by the till.", "brought", null, "market"],
+  ].entries()) await reach.create(`walkreach${i}`, { id: `walkreach${i}`, kind, kindOther: "", name, note, step, remindOn: remind === null ? null : dayOf(-remind), campaign, savedAt: daysAgo(i + 1), by });
+}
 
 /** Emails to shops (control-room/letters.js): one waiting, one half written, and two sent with who pressed them. */
 async function seedLetters(world, { daysAgo, dayOf }) {
