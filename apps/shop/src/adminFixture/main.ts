@@ -3071,7 +3071,7 @@ if ((new URLSearchParams(location.search).get("page") || "").startsWith("channel
 if (!helperShown) {
   const page = new URLSearchParams(location.search).get("page") || "";
   // The admin walkthrough's welcome opens by itself on a first visit; screens and scripts here skip it unless the
-  // address asks for it (`?tour=1`, walkthrough/AdminTour.tsx).
+  // address asks for it (`?tour=1`, admin/guides/GuideWelcome.tsx).
   try {
     if (new URLSearchParams(location.search).get("tour") === "1") localStorage.removeItem("lm:admin-tour");
     else localStorage.setItem("lm:admin-tour", "tour-2");

@@ -43,7 +43,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 ### Menu and routing
 - Every page sits in exactly one menu item (`riso/nav.ts` `MENU`/`COMBINED_MENU`/services menus; `nav.test.ts`). A new admin page goes in `ADMIN_TABS`, sub tabs in `SUB_TABS` via `useSubTab`; keep old ids and slugs working (aliases in `MOVED`).
 - A new stockroom page in the combined admin goes in `STOCKROOM_PAGES` and `COMBINED_MENU` (`combined.test.ts`). Book figures come from the stockroom (`stockroomBridge.ts`), never a copy here.
-- A beta page goes in `BETA_PAGES`. An owner's missed Help question goes into `helpQuestions.test.ts`; a question with no answer needs an article in `help/articles.js`. A new menu page that matters gets a walkthrough stop (`walkthrough/tourSteps.ts`). Release notes use ids from `riso/nav.ts`.
+- A beta page goes in `BETA_PAGES`. An owner's missed Help question goes into `helpQuestions.test.ts`; a question with no answer needs an article in `help/articles.js`. A job owners do often gets a guide (`guides/guides.ts`, at most five stops); renaming a button a guide points at fails `pnpm run test:guides`. Release notes use ids from `riso/nav.ts`.
 - `platform/messages` is read only inside `app/admin` (`platformMessages.test.ts`); the storefront never imports it.
 
 ### Orders, payment and stock

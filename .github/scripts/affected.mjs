@@ -20,7 +20,7 @@ const ADMIN = ["apps/shop/src/app/admin/AdminOpening.tsx"];
 /** The shop's browser checks: their pages, their scripts, and the files those scripts read by name. */
 export const BROWSER = {
   studio: { pages: ["studio-fixture.html", "index.html"], scripts: ["studio-e2e"], cut: ADMIN },
-  admin: { pages: ["admin-fixture.html"], scripts: ["admin-phone-check", "page-budget-check", "move-check"], extra: ["scripts/page-budget-baseline.json", "src/app/admin/testdata/", "testdata/"] },
+  admin: { pages: ["admin-fixture.html"], scripts: ["admin-phone-check", "page-budget-check", "move-check", "guide-check"], extra: ["scripts/page-budget-baseline.json", "src/app/admin/testdata/", "testdata/"] },
   storefront: { pages: ["a11y-fixture.html"], scripts: ["a11y-check", "speed-check", "template-buttons-check"], extra: ["scripts/a11y-baseline.json", "scripts/speed-baseline.json"], cut: ADMIN },
   starters: { pages: ["demo.html"], scripts: ["starter-check"], extra: ["scripts/starter-screens-a11y-baseline.json"], cut: ADMIN },
 };

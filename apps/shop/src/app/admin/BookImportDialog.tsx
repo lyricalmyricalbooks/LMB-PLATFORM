@@ -254,7 +254,7 @@ export function BookImportDialog({ books, onClose, onDone, initialFile }: {
           {!fileName && <details className="imp-how">
             <summary>How your file is read</summary>
             <ul>
-            <li>{w("Easiest: in Books, open")} <strong>⋯ More catalog actions › Export…</strong>, edit the file in Excel, Numbers or Google Sheets and import it back here, as Excel or CSV.</li>
+            <li>Easiest: under <strong>Settings › Your data</strong>, download <strong>Catalog (CSV)</strong>, edit the file in Excel, Numbers or Google Sheets and import it back here, as Excel or CSV.</li>
             <li>{w("Books are matched by")} <strong>ID</strong>, then <strong>{keepOptions ? "barcode" : "ISBN"}</strong>, then <strong>SKU</strong>. Rows that match nothing become <strong>{w("new draft books")}</strong>.</li>
             <li>{w("A blank cell keeps what the book has now. To end a sale, type 0 in Sale price. Stock numbers are only written when you choose “Set stock to the file's numbers”. Extra image URLs are separated with “|”.")}</li>
             <li>{w("Import never publishes. Publish new books from the catalog afterwards; it checks each one first.")}</li>

@@ -1,38 +1,36 @@
-// The admin's Help page (`#help`). Julian, 14 November 2026: the help was "needlessly complicated" and needs to be
-// "designed better and clearer". So it works like asking someone: one big box on a mint tile, the best answer shown in
-// full right under it (steps + a button to the page), a few other matches as one-line links, and two buttons at the
-// foot: take the tour, ask a person. Answers are the platform's own (help/articles.js, bundled), in the shop's words.
-// Then "keep beefing this feature up, use best practises for help sections": help for the page you came from first,
-// "Did this answer your question?" with a way to a person that carries the question, related answers on the same
-// topic, every answer one click away (See all answers, by topic), and "/" jumps to the box from anywhere on the page.
+// The admin's Help page (`#help`). Third design (Julian, 24 December 2026: "help should be better, tours should be
+// better"): ask at the top, then guides that show the job on the real screen, then every answer by topic. An answer opens
+// on its own as numbered steps with "Show me" when there is a guide for it. Answers are the platform's (help/articles.js).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Play, Search } from "lucide-react";
 import { articlesFor } from "@help/articles.js";
-import { PrimaryButton } from "./riso/components";
-import { answersForPage, askWith, helpList, relatedTo, wherePage, type HelpEntry } from "./helpAnswers";
+import { PrimaryButton, SecondaryButton } from "./riso/components";
+import { FilterTabs, ListCard } from "./riso/board";
+import { TileArt } from "./riso/tileArt";
+import { answersForPage, askWith, helpList, queryStems, relatedTo, scoreAnswer, topicsOf, wherePage, type HelpEntry } from "./helpAnswers";
+import { GUIDES, guideForAnswer, guidesForPage, type Guide } from "./guides/guides";
 import { HelperLogo } from "./helper/HelperLogo";
+import { useShopWords } from "./shopWords";
 import "./help.css";
 
-export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromLabel, onTour, onOpen, onSetupGuide, onAskHelper }: {
+const HERE = "From your last page";
+
+export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromLabel, startAt = "", onGuide, doneGuides = [], onOpen, onSetupGuide, onAskHelper }: {
   combined: boolean; sells: string | null;
-  /** The shop's type: a product shop sees no booking answers, a services shop no stock or shipping ones. */
   kind?: "products" | "services" | "both" | null;
-  /** The platform's Ask a person page (null off the platform). */ askUrl: string | null;
-  /** The admin page the owner opened Help from, and its menu name. */ fromPage?: string | null; fromLabel?: string | null;
-  onTour: (start: number) => void; onOpen: (page: string) => void;
-  /** Brings back the setup guide (or Grow your shop) on Home after the owner put it away. */
-  onSetupGuide?: () => void;
-  /** Opens the helper chat with what was typed. Missing when the helper is off, so Help works the same without it. */
-  onAskHelper?: (words: string) => void;
+  askUrl: string | null; fromPage?: string | null; fromLabel?: string | null;
+  /** An answer to open right away (picked in a page's "?" panel). */ startAt?: string;
+  onGuide: (guide: Guide) => void; /** Guides finished before, ticked. */ doneGuides?: string[];
+  onOpen: (page: string) => void; onSetupGuide?: () => void; onAskHelper?: (words: string) => void;
 }) {
+  const w = useShopWords();
   const list = useMemo<HelpEntry[]>(() => articlesFor(combined ? "both" : "shop", sells, kind), [combined, sells, kind]);
   const [text, setText] = useState("");
-  const [picked, setPicked] = useState("");
-  const [all, setAll] = useState(false);
+  const [picked, setPicked] = useState(startAt);
+  const [topic, setTopic] = useState("");
+  const [allGuides, setAllGuides] = useState(false);
   const [vote, setVote] = useState<Record<string, "yes" | "no">>({});
   const box = useRef<HTMLInputElement>(null);
-  const answerRef = useRef<HTMLElement>(null);
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -44,103 +42,113 @@ export function HelpPage({ combined, sells, kind = null, askUrl, fromPage, fromL
   }, []);
 
   const typed = text.trim();
-  const found = helpList(list, { text, topic: "All" }).items;
+  // Only answers about as good as the best one: a stray shared word never fills the list.
+  const stems = queryStems(typed);
+  const hits = typed ? helpList(list, { text, topic: "All" }).items : [];
+  const found = hits.filter((a) => scoreAnswer(a, stems) >= scoreAnswer(hits[0], stems) * 0.55);
   const here = answersForPage(list, fromPage, { combined });
-  const best = list.find((a) => a.id === picked) ?? (typed ? found[0] : undefined);
-  const others = (typed ? found : best ? relatedTo(list, best) : here.length ? here : found).filter((a) => a !== best).slice(0, 4);
-  const othersTitle = typed ? "Other answers" : best ? "Related" : here.length && fromLabel ? `Help with ${fromLabel}` : "Common questions";
-  const page = best && (best.where || []).map((p) => ({ path: p, page: wherePage(p, { combined }) })).find((p) => p.page);
+  const best = list.find((a) => a.id === picked);
   const askHref = askUrl ? askWith(askUrl, typed || best?.question || "") : null;
-  const topics = useMemo(() => [...new Set(list.map((a) => a.topic))], [list]);
+  const guides = GUIDES.filter((g) => !g.side || kind === "both" || !kind || g.side === kind);
+  const first = guidesForPage(fromPage);
+  // This page's guides first, then the ones not done yet. Six show; the rest wait behind "Show all".
+  const rank = (g: Guide) => (first.includes(g) ? 0 : doneGuides.includes(g.id) ? 2 : 1);
+  const ordered = [...guides].sort((a, b) => rank(a) - rank(b));
+  const tabs = [...(here.length > 1 && fromLabel ? [{ id: HERE, label: fromLabel, count: here.length }] : [{ id: "Popular", label: "Most asked" }]),
+    ...topicsOf(["Getting started", "Selling", "Orders", "Stockroom", "Bringing your shop over", "Your account"], list).slice(1).map((t) => ({ id: t, label: t, count: list.filter((a) => a.topic === t).length }))];
+  const tab = tabs.some((t) => t.id === topic) ? topic : tabs[0].id;
+  const rows = tab === HERE ? here : tab === "Popular" ? helpList(list, { text: "", topic: "All" }).items : list.filter((a) => a.topic === tab);
+  const open = (id: string) => { setPicked(id); requestAnimationFrame(() => document.querySelector(".rp-page-header")?.scrollIntoView({ block: "start" })); };
 
-  const open = (id: string) => {
-    setPicked(id); setAll(false);
-    requestAnimationFrame(() => answerRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
-  };
+  if (best) {
+    const guide = guideForAnswer(best.id);
+    const page = (best.where || []).map((p) => ({ path: p, page: wherePage(p, { combined }) })).find((p) => p.page);
+    const steps = best.steps?.length ? best.steps : guide?.stops.map((s) => `${s.title}. ${s.text}`);
+    return (
+      <div className="rp-help-page">
+        <div><button type="button" className="rp-back-link" onClick={() => setPicked("")}><ArrowLeft size={15} aria-hidden /> {typed ? "Back to results" : "All help"}</button></div>
+        <div className="rp-help-two">
+          <article className="rp-help-answer">
+            <h2>{best.question}</h2>
+            {(guide ? best.answer.slice(-1) : best.answer).map((line) => <p key={line}>{line}</p>)}
+            {steps?.length ? <ol>{steps.map((s, i) => { const [head, ...rest] = s.split(/(?<=\.) /); return <li key={s}><i aria-hidden="true">{i + 1}</i><span><b>{w(head.replace(/\.$/, ""))}</b>{rest.length ? <span>{w(rest.join(" "))}</span> : null}</span></li>; })}</ol> : null}
+            <div className="rp-help-acts">
+              {guide && <PrimaryButton onClick={() => onGuide(guide)}><Play size={15} fill="currentColor" aria-hidden /> Show me</PrimaryButton>}
+              {page?.page && (guide ? <SecondaryButton onClick={() => onOpen(page.page!)}>Open {w(page.path.split(" › ")[0] === "Settings" ? page.path.split(" › ")[1] : page.path.split(" › ")[0])}</SecondaryButton>
+                : <PrimaryButton onClick={() => onOpen(page.page!)}>Open {w(page.path.split(" › ")[0] === "Settings" ? page.path.split(" › ")[1] : page.path.split(" › ")[0])}</PrimaryButton>)}
+            </div>
+          </article>
+          <aside className="rp-help-side">
+            <section className="rp-help-tile" data-tone={guide?.tone ?? "sky"}>
+              <h3>Did this help?</h3>
+              {!vote[best.id] ? <div className="rp-help-acts"><button type="button" className="rp-btn" onClick={() => setVote({ ...vote, [best.id]: "yes" })}>Yes</button><button type="button" className="rp-btn" onClick={() => setVote({ ...vote, [best.id]: "no" })}>No</button></div>
+                : <p role="status">{vote[best.id] === "yes" ? "Good to hear." : askHref ? <><a href={askHref}>Ask a person</a> and we'll write back by email.</> : "Try asking it another way."}</p>}
+              <TileArt name={guide?.art ?? "chat"} corner />
+            </section>
+            <nav className="rp-help-tile" aria-label="Related">
+              <h3>Related</h3>
+              <ul>{relatedTo(list, best).slice(0, 4).map((a) => <li key={a.id}><button type="button" onClick={() => open(a.id)}><span>{a.question}</span><ArrowRight size={16} aria-hidden /></button></li>)}</ul>
+            </nav>
+          </aside>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="rp-help-page">
-      <section className="rp-help-ask" aria-label="Ask a question">
-        <h2 className="rp-help-ask-title">What do you need help with?</h2>
-        <label className="rp-help-box">
-          <Search size={20} aria-hidden />
-          <span className="rp-sr-only">Your question</span>
-          <input ref={box} type="text" value={text} placeholder="e.g. How do I set shipping prices?" autoFocus
-            onChange={(e) => { setText(e.target.value); setPicked(""); setAll(false); }}
-            onKeyDown={(e) => { if (e.key === "Escape" && text) { e.preventDefault(); setText(""); setPicked(""); } }} />
-          {text && <button type="button" className="rp-help-clear" onClick={() => { setText(""); setPicked(""); box.current?.focus(); }}>Clear</button>}
-        </label>
-        {onAskHelper && (
-          <div><button type="button" className="rp-help-helper" onClick={() => onAskHelper(typed)}><HelperLogo size={24} />{typed ? "Ask the helper this" : "Ask the helper"}</button></div>
+      <div className="rp-help-top" data-one={!askHref || undefined}>
+        <section className="rp-help-ask" aria-label="Ask a question">
+          <h2>What do you need help with?</h2>
+          <label className="rp-help-box">
+            <Search size={20} aria-hidden /><span className="rp-sr-only">Your question</span>
+            <input ref={box} type="text" value={text} placeholder="How do I set shipping prices?" onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape" && text) { e.preventDefault(); setText(""); } if (e.key === "Enter" && found[0]) open(found[0].id); }} />
+            {text && <button type="button" className="rp-help-clear" onClick={() => { setText(""); box.current?.focus(); }}>Clear</button>}
+          </label>
+          {onAskHelper && <button type="button" className="rp-help-helper" onClick={() => onAskHelper(typed)}><HelperLogo size={24} />{typed ? "Ask the helper this" : "Ask the helper"}</button>}
+        </section>
+        {askHref && (
+          <section className="rp-help-tile" data-tone="lilac">
+            <h3>Ask a person</h3>
+            <p>We write back by email.</p>
+            <a className="rp-btn" href={askHref}>Write to us</a>
+            <TileArt name="letter" corner />
+          </section>
         )}
-        {askHref && <p className="rp-help-ask-person">Rather talk to someone? <a href={askHref}>Ask a person</a> and we'll write back by email.</p>}
-      </section>
-
-      {best && (
-        <article className="rp-help-answer" aria-live="polite" ref={answerRef}>
-          <p className="rp-help-topic">{best.topic}</p>
-          <h3>{best.question}</h3>
-          {best.answer.map((line) => <p key={line}>{line}</p>)}
-          {best.steps?.length ? <ol>{best.steps.map((s) => <li key={s}>{s}</li>)}</ol> : null}
-          {page?.page && <div><PrimaryButton size="sm" onClick={() => onOpen(page.page!)}>Go to {page.path}</PrimaryButton></div>}
-          <div className="rp-help-vote" role="group" aria-label="Did this answer your question?">
-            {!vote[best.id] && <>
-              <span>Did this answer your question?</span>
-              <button type="button" onClick={() => setVote({ ...vote, [best.id]: "yes" })}>Yes</button>
-              <button type="button" onClick={() => setVote({ ...vote, [best.id]: "no" })}>No</button>
-            </>}
-            {vote[best.id] === "yes" && <span role="status">Glad it helped.</span>}
-            {vote[best.id] === "no" && <span role="status">
-              {askHref ? <>Sorry about that. <a href={askHref}>Ask a person</a> and we'll sort it out by email.</> : "Sorry about that. Try asking another way."}
-            </span>}
-          </div>
-        </article>
-      )}
-
-      {typed && !best && (
-        <article className="rp-help-answer rp-help-answer-none" aria-live="polite">
-          <h3>We don't have an answer for that yet.</h3>
-          <p>{askHref ? <>Try other words, or <a href={askHref}>ask a person</a> and we'll write back by email.</> : "Try fewer or other words."}</p>
-        </article>
-      )}
-
-      {!all && others.length > 0 && (
-        <nav className="rp-help-more" aria-label={othersTitle}>
-          <h3>{othersTitle}</h3>
-          <AnswerLinks items={others} onPick={open} />
-          <button type="button" className="rp-help-all" onClick={() => setAll(true)}>See all answers</button>
-        </nav>
-      )}
-
-      {all && (
-        <nav className="rp-help-more" aria-label="All answers">
-          {topics.map((t) => (
-            <section key={t} className="rp-help-group">
-              <h3>{t}</h3>
-              <AnswerLinks items={list.filter((a) => a.topic === t)} onPick={open} />
-            </section>
-          ))}
-          <button type="button" className="rp-help-all" onClick={() => setAll(false)}>Show less</button>
-        </nav>
-      )}
-
-      <div className="rp-help-foot">
-        <a className="rp-btn" href="#help" onClick={(e) => { e.preventDefault(); onTour(0); }}>Take the tour</a>
-        {onSetupGuide && <button type="button" className="rp-btn" onClick={onSetupGuide}>Setup guide</button>}
-        {askHref && <a className="rp-btn" href={askHref}>Ask a person</a>}
       </div>
+
+      {typed ? (
+        <ListCard label="Answers">
+          {found.length ? <AnswerRows items={found.slice(0, 8)} onPick={open} />
+            : <div className="rp-help-none"><h3>No answer for that yet</h3><p>{askHref ? "Try other words, or ask a person." : "Try fewer or other words."}</p></div>}
+        </ListCard>
+      ) : <>
+        <section aria-labelledby="rp-help-show">
+          <div className="rp-help-head"><h2 id="rp-help-show">Show me how</h2><p>We point, you press.</p>
+            {ordered.length > 6 && <button type="button" aria-expanded={allGuides} onClick={() => setAllGuides(!allGuides)}>{allGuides ? "Show fewer" : `Show all ${ordered.length}`}</button>}</div>
+          <ul className="rp-help-guides">
+            {(allGuides ? ordered : ordered.slice(0, 6)).map((g) => (
+              <li key={g.id}><button type="button" data-tone={g.tone} onClick={() => onGuide(g)}>
+                <TileArt name={g.art} />
+                <span><b>{w(g.name)}</b>{doneGuides.includes(g.id) ? <small><Check size={14} aria-hidden /> Done</small> : <small>{g.stops.length} steps</small>}</span>
+              </button></li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="rp-help-answers">
+          <div className="rp-help-head"><h2 id="rp-help-answers">Answers</h2>{onSetupGuide && <button type="button" onClick={onSetupGuide}>Open the setup guide</button>}</div>
+          <ListCard head={<FilterTabs label="Topics" tabs={tabs} value={tab} onChange={setTopic} />}><AnswerRows items={rows} onPick={open} /></ListCard>
+        </section>
+      </>}
     </div>
   );
 }
 
-function AnswerLinks({ items, onPick }: { items: HelpEntry[]; onPick: (id: string) => void }) {
+function AnswerRows({ items, onPick }: { items: HelpEntry[]; onPick: (id: string) => void }) {
   return (
-    <ul>
-      {items.map((a) => (
-        <li key={a.id}>
-          <button type="button" onClick={() => onPick(a.id)}><span>{a.question}</span><ArrowRight size={16} aria-hidden /></button>
-        </li>
-      ))}
+    <ul className="rp-help-rows">
+      {items.map((a) => <li key={a.id}><button type="button" onClick={() => onPick(a.id)}><span>{a.question}</span>{guideForAnswer(a.id) && <small>Show me</small>}<ArrowRight size={16} aria-hidden /></button></li>)}
     </ul>
   );
 }

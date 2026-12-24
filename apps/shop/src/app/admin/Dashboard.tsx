@@ -78,12 +78,15 @@ import { PhoneNav } from "./PhoneNav";
 import { useStockroomTodos } from "./overview/StockroomTodos";
 import { COMBINED_PAGES, COMBINED_RENAMED, DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, isCombinedTab, STOCKROOM_ITEM_PREFIX, STOCKROOM_PAGES, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
 import { keepAdminOffline } from "./adminOffline";
-import { AdminTour, type TourPhase } from "./walkthrough/AdminTour";
-import { PageHelpPanel, PageTour } from "./pageHelp/PageHelpPanel";
+import { articlesFor } from "@help/articles.js";
+import { answersForPage } from "./helpAnswers";
+import { GuideWelcome } from "./guides/GuideWelcome";
+import { GuideRunner } from "./guides/GuideRunner";
+import { firstGuides, GUIDES, guidesForPage, TOUR, type Guide } from "./guides/guides";
+import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
-import { announceShopOpened, askToOpen, isTourSuppressedForVisit, useRunLeft, useSetupShowing } from "./overview/firstStep";
-import { markTourSeen, tourFor, tourSeen } from "./walkthrough/tourSteps";
-import { markTourSeenOnAccount, tourSeenOnAccount } from "./walkthrough/tourStore";
+import { announceShopOpened, askToOpen, isTourSuppressedForVisit, useRunLeft, useSetupBusy, useSetupShowing } from "./overview/firstStep";
+import { guidesDone, markGuideDone, markTourSeen, markTourSeenOnAccount, tourSeen, tourSeenOnAccount } from "./guides/seen";
 import { stockroomBridge } from "./stockroomBridge";
 import { NATIVE_PAGES } from "./stockroom/nativePages";
 import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabPage } from "./adminRoute";
@@ -544,24 +547,29 @@ export function Dashboard() {
   }, [userMenuOpen]);
   // The spot in the page header where a page's main buttons go (PageActions in riso/components.tsx).
   const [pageActionsEl, setPageActionsEl] = useState<HTMLDivElement | null>(null);
-  // The admin walkthrough (walkthrough/AdminTour.tsx): its welcome opens by itself the first time an owner opens the
-  // admin (not seen on this device or on the shop's account), and Help or the account menu bring it back any time.
-  const [tourPhase, setTourPhase] = useState<TourPhase | null>(null);
+  // The welcome (guides/GuideWelcome.tsx) opens by itself the first time an owner opens the admin (not seen on this device
+  // or on the shop's account) with a short tour and guides; after that tour it comes back once with the guides alone.
+  const [welcome, setWelcome] = useState<"first" | "after" | null>(null);
+  const [doneGuides, setDoneGuides] = useState<string[]>(guidesDone);
+  const startedFromWelcome = useRef(false);
+  const [guide, setGuide] = useState<Guide | null>(null);
+  const [helpAnswer, setHelpAnswer] = useState("");
   // The "?" by the page title: its panel, or its tour of the page from one part (pageHelp/PageHelpPanel.tsx).
   const [pageHelp, setPageHelp] = useState<{ mode: "panel" } | { mode: "tour"; start: number } | null>(null);
   useEffect(() => { setPageHelp(null); }, [activeTab, settingsTab, subTab]);
   const endTour = () => { markTourSeen(); void markTourSeenOnAccount(); };
-  // Change 3 (simpler admin): on Home the welcome waits until Get started and the setup guide are done.
-  const setupShowing = useSetupShowing();
+  // On Home the welcome waits only while a setup page is open or still loading: a new owner is offered the tour and the
+  // guides over the setup cards, the first time they are in (Julian, 24 December 2026).
+  const setupShowing = useSetupShowing(), setupBusy = useSetupBusy();
   // Studio has its own short tour, so the welcome waits until the owner is out of it.
-  const tourMayOffer = !(activeTab === "settings" && settingsTab === "designer") && (activeTab !== "overview" || setupShowing === false);
+  const tourMayOffer = !(activeTab === "settings" && settingsTab === "designer") && (activeTab !== "overview" || (setupShowing !== null && !setupBusy));
   useEffect(() => {
     if (!user || tourSeen() || !tourMayOffer || isTourSuppressedForVisit()) return;
     let alive = true;
     void tourSeenOnAccount().then((seen) => {
       if (!alive) return;
       if (seen) markTourSeen();
-      else setTourPhase((p) => p ?? { kind: "welcome" });
+      else setWelcome((was) => was ?? "first");
     });
     return () => { alive = false; };
   }, [user, tourMayOffer]);
@@ -911,7 +919,7 @@ export function Dashboard() {
   };
   // A menu page: a module id, or `settings/<page>` (riso/nav.ts).
   /** What the chat needs to answer how-to questions from the help articles. */
-  const helperHelp = { combined: COMBINED, sells: sellsAnswer, kind: shopType, askUrl: askPersonPage(platformPlan), onOpen: (page: string) => openMenuPage(page) };
+  const helperHelp = { combined: COMBINED, sells: sellsAnswer, kind: shopType, askUrl: askPersonPage(platformPlan), onOpen: (page: string) => openMenuPage(page), onGuide: (g: Guide) => setGuide(g) };
   const openMenuPage = (id: string) => {
     if (id.startsWith(SETTINGS_ITEM_PREFIX)) void openSettingsPage(id.slice(SETTINGS_ITEM_PREFIX.length));
     else if (id.startsWith(STOCKROOM_ITEM_PREFIX)) void openStockroomPage(id.slice(STOCKROOM_ITEM_PREFIX.length));
@@ -932,13 +940,9 @@ export function Dashboard() {
   // The tour's stops open menu pages; a stop in fair mode's absence: fair mode ends first, so the rail shows both sides.
   // The plan strip stays off the pages that already say it: Settings › Plan & billing, and Home on a closing shop.
   const stripHidden = (activeTab === "settings" && (settingsTab === "billing" || settingsTab === "plan")) || (activeTab === "overview" && !!closingDay(platformPlan));
-  // The walkthrough's stops: one per menu item this admin shows on either side (walkthrough/tourSteps.ts).
-  const tourMenuItems = new Set((COMBINED ? [...sideMenu("website", menuKind, leadSide), ...sideMenu("stockroom", menuKind, leadSide)] : ADMIN_MENU)
-    .map((g) => g.pages.find((p) => !hiddenPages.has(p))).filter((p): p is string => !!p));
-  const tourSteps = tourFor({ combined: COMBINED, books: hasPublisherTools(sellsAnswer), menuItems: tourMenuItems });
-  const startTour = (start: number | null) => {
+  const startTour = () => {
     if (fairMode) { rememberFair(false); setFairMode(false); }
-    setTourPhase(start === null ? { kind: "welcome" } : { kind: "step", index: start });
+    setWelcome("first");
   };
   const onStockroomPage = activeTab === STOCKROOM_TAB;
   const stockroomPageId = stockroomPage(onStockroomPage ? subTab : undefined)?.id ?? DEFAULT_STOCKROOM_PAGE;
@@ -964,7 +968,8 @@ export function Dashboard() {
   const ownCopy = stockroomCopy || (COMBINED ? [...COMBINED_PAGES, ...COMBINED_RENAMED].find((p) => p.id === activeTab) : undefined);
   const pageCopy = ownCopy ? { title: ownCopy.label, description: ownCopy.description } : PAGE_COPY[activeTab] || PAGE_COPY.overview;
   const copy = { ...pageCopy, title: w(pageCopy.title), description: w(pageCopy.description) };
-  const helpForPage = pageHelpFor(pageHelpKey({ activeTab, settingsPage: settingsPageOf(settingsTab), stockroomPage: stockroomPageId }),
+  const helpPageKey = pageHelpKey({ activeTab, settingsPage: settingsPageOf(settingsTab), stockroomPage: stockroomPageId });
+  const helpForPage = pageHelpFor(helpPageKey,
     { books: hasPublisherTools(sellsAnswer), w });
   const childLabel = NAV.find((n) => n.id === "settings")?.children?.find((c) => c.id === navChild)?.label;
   const helpTitle = isSettingsPage && childLabel ? w(childLabel) : copy.title;
@@ -1011,7 +1016,7 @@ export function Dashboard() {
     ...(storesPage(platformPlan) ? [{ key: "stores", label: "Switch store", icon: <Store size={16} aria-hidden />, run: () => { window.location.href = storesPage(platformPlan)!; } }] : []),
     { key: "logs", label: "Activity logs", icon: <History size={16} aria-hidden />, run: () => setShowLogs(true) },
     { key: "site", label: "View site", icon: <Globe size={16} aria-hidden />, run: openSite },
-    { key: "tour", label: "Take the tour", icon: <Compass size={16} aria-hidden />, run: () => startTour(0) },
+    { key: "tour", label: "Take the tour", icon: <Compass size={16} aria-hidden />, run: () => startTour() },
     { key: "help", label: "Help", icon: <HelpCircle size={16} aria-hidden />, run: () => { void goTo("help"); } },
     { key: "theme", label: adminTheme === "light" ? "Night look" : "Day look", icon: adminTheme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />, run: toggleTheme },
     { key: "logout", label: loggingOut ? "Logging out…" : "Log out", icon: <LogOut size={16} aria-hidden />, run: handleLogout, tone: "danger" as const, busy: loggingOut },
@@ -1100,7 +1105,7 @@ export function Dashboard() {
     const waysButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</SecondaryButton>;
     switch (activeTab) {
       case "overview":
-        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertInputs.current || alerts.length ? shownAlerts : null} alertWays={alertWays} onHideAlert={alertHides.dismiss} plan={supportVisit ? null : platformPlan} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
+        return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={welcome !== null || !tourSeen()} alerts={alertInputs.current || alerts.length ? shownAlerts : null} alertWays={alertWays} onHideAlert={alertHides.dismiss} plan={supportVisit ? null : platformPlan} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
       case "helper": return <HelperPage help={helperHelp} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} />;
       case "analytics":
         return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
@@ -1110,7 +1115,7 @@ export function Dashboard() {
       case "discounts": return <Discounts />;
       case "help": return <HelpPage combined={COMBINED} sells={sellsAnswer} kind={shopType} askUrl={askPersonPage(platformPlan)}
         fromPage={helpFrom.current?.page} fromLabel={helpFrom.current?.label}
-        onTour={(start) => startTour(start)} onOpen={(page) => openMenuPage(page)}
+        onGuide={setGuide} doneGuides={doneGuides} startAt={helpAnswer} onOpen={(page) => openMenuPage(page)}
         onAskHelper={helperOn ? (words) => { void import("./helper/chat").then((chat) => chat.askInChat(words)); } : undefined}
         onSetupGuide={() => { void adminApi.showSetupGuideAgain().then(() => goTo("overview"), () => toast.error("The setup guide couldn't be brought back. Check your connection and try again.")); }} />;
       case "alerts": return <AlertsPage alerts={shownAlerts} hiddenCount={allAlerts.length - shownAlerts.length} onDismiss={alertHides.dismiss} onShowHidden={alertHides.showAll} ways={alertWays} />;
@@ -1425,17 +1430,22 @@ export function Dashboard() {
         {helperOn && activeTab !== "helper" && !(activeTab === "settings" && settingsTab === "designer") && !onStockroomPage && <Suspense fallback={null}><HelperBubble launcher={!showEditor} help={helperHelp} onFull={() => { void goTo("helper"); }} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} /></Suspense>}
       </AppShell>
 
-      <AdminTour phase={tourPhase} setPhase={setTourPhase} steps={tourSteps} combined={COMBINED} shopName={shopNameFromSettings(settings)}
-        appearance={appearance} onGo={(page) => openMenuPage(page)} onClose={endTour} onOpenHelp={() => { void goTo("help"); }} />
+      {welcome && <GuideWelcome shopName={shopNameFromSettings(settings)} tour={welcome === "first" ? TOUR : undefined} guides={firstGuides(shopType)}
+        appearance={appearance} onGuide={(g) => { startedFromWelcome.current = welcome === "first" && g === TOUR; setWelcome(null); endTour(); setGuide(g); }} onClose={() => { setWelcome(null); endTour(); }} />}
 
       {helperOn && <Suspense fallback={null}><PageWorker appearance={appearance} tab={activeTab === "settings" ? `settings/${settingsTab}` : onStockroomPage ? `stockroom/${stockroomPageId}` : activeTab} /></Suspense>}
 
+      {guide && <GuideRunner key={guide.id} guide={guide} appearance={appearance} onGo={(page) => openMenuPage(page)} onClose={() => setGuide(null)}
+        onDone={() => {
+          if (GUIDES.includes(guide)) setDoneGuides(markGuideDone(guide.id));
+          if (guide === TOUR && startedFromWelcome.current) setWelcome("after");
+          setGuide(null);
+        }} />}
+
       {helpForPage && <PageHelpPanel open={pageHelp?.mode === "panel"} onClose={() => setPageHelp(null)} title={helpTitle} help={helpForPage} appearance={appearance}
-        onTour={(start) => setPageHelp({ mode: "tour", start })}
-        onMoreHelp={() => { setPageHelp(null); void goTo("help"); }}
-        onAdminTour={() => { setPageHelp(null); startTour(null); }} />}
-      {helpForPage && pageHelp?.mode === "tour" && <PageTour key={pageHelp.start} title={helpTitle} help={helpForPage} start={pageHelp.start}
-        appearance={appearance} onClose={() => setPageHelp(null)} onList={() => setPageHelp({ mode: "panel" })} />}
+        guides={guidesForPage(helpPageKey)} answers={answersForPage(articlesFor(COMBINED ? "both" : "shop", sellsAnswer, shopType), helpPageKey, { combined: COMBINED })}
+        onGuide={(g) => { setPageHelp(null); setGuide(g); }} onAnswer={(id) => { setHelpAnswer(id); setPageHelp(null); void goTo("help"); }}
+        onMoreHelp={() => { setPageHelp(null); void goTo("help"); }} />}
 
       {confirmNode}
       <LaunchChecklist appearance={appearance} open={launchOpen} blockers={openBlockersList || []} busy={ucSaving} onClose={() => setLaunchOpen(false)}
