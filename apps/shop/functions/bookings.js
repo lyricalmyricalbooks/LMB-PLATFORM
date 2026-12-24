@@ -5451,7 +5451,7 @@ function bookingActions({
    * `{ added, balance, codes }` (`added` false when that key was already counted). The reward codes are made inside the
    * transaction, so a reward is never paid twice and never lost.
    */
-  async function earnPoints(email, key, points, s, row) {
+  async function earnPoints(email, key, points, s, row, name = "") {
     const who = String(email || "").trim().toLowerCase();
     const nowMs = now().getTime();
     const nowIso = new Date(nowMs).toISOString();
@@ -5483,6 +5483,8 @@ function bookingActions({
         earned: (before.earned || 0) + Math.max(0, points),
         spent: (before.spent || 0) + rewards * s.rewardPoints + Math.max(0, -points),
         rewards: (before.rewards || 0) + rewards, updatedAt: nowIso,
+        // For the Points page's list: the name they last bought with, and how many times they earned.
+        name: String(name || before.name || "").trim().slice(0, 120), buys: (before.buys || 0) + (row.kind === "visit" || row.kind === "order" ? 1 : 0),
       });
       return { added: true, balance: left, codes };
     });
@@ -5552,7 +5554,7 @@ function bookingActions({
           const points = visitPoints(s, paidMinor, dayOf(Date.parse(b.start), zone()));
           if (points > 0) {
             budget -= 1;
-            const result = await earnPoints(email, `visit_${doc.id}`, points, s, { kind: "visit", ref: doc.id, service: visitName(b), paidMinor });
+            const result = await earnPoints(email, `visit_${doc.id}`, points, s, { kind: "visit", ref: doc.id, service: visitName(b), paidMinor }, b.customer.name);
             if (result.added) { out.visits += 1; await pay(email, result, { id: doc.id, ...b }); }
           }
         }
@@ -5578,7 +5580,7 @@ function bookingActions({
           const points = orderPoints(s, paidMinor, dayOf(Date.parse(o.paidAt), zone()));
           if (points > 0) {
             budget -= 1;
-            const result = await earnPoints(email, `order_${doc.id}`, points, s, { kind: "order", ref: doc.id, paidMinor });
+            const result = await earnPoints(email, `order_${doc.id}`, points, s, { kind: "order", ref: doc.id, paidMinor }, o.customer.name);
             if (result.added) { out.orders += 1; await pay(email, result, { customer: o.customer }); }
           }
         }
@@ -5600,13 +5602,13 @@ function bookingActions({
     return { points, toNext, rewardMinor, rewardPoints };
   }
   /** Points for a sale at the till, counted once under its key, with the reward emails. Answers the points added. */
-  async function tillPointsFor(email, key, paidMinor) {
+  async function tillPointsFor(email, key, paidMinor, name = "") {
     const settings = await readSettings();
     const s = cleanLoyalty(settings.loyalty);
     const points = orderPoints(s, paidMinor, dayOf(now().getTime(), zone()));
     if (!points) return 0;
-    const result = await earnPoints(email, `till_${key}`, points, s, { kind: "order", till: true, ref: key, paidMinor });
-    for (const c of result.codes) await tellReward(email, c.code, c.expiry, s, settings, null);
+    const result = await earnPoints(email, `till_${key}`, points, s, { kind: "order", till: true, ref: key, paidMinor }, name);
+    for (const c of result.codes) await tellReward(email, c.code, c.expiry, s, settings, name ? { customer: { email, name } } : null);
     return result.added ? points : 0;
   }
 

@@ -2886,6 +2886,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   changeOrder: handleChangeOrder,
   answerDispute: handleAnswerDispute,
   till: handleTill,
+  pointsPage: require("./pointsDesk").pointsDesk({ db, requireAdmin, publicErrorMessage }).handlePointsPage,
   invoicePay: handleInvoicePay,
   bookingsAdmin: (req, res) => bookingDesk.handleAdmin(req, res),
   bookingsDesk: (req, res) => bookingDesk.handleDesk(req, res),

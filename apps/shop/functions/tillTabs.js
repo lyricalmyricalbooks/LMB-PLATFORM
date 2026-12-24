@@ -3,7 +3,7 @@
 //
 //   tillTabs/{key}   one per sale that has a customer, a gift card or a reward. `key` is made on the till, once per sale:
 //     { state: "spent"|"back"|"sold", email, name, parts: [{ kind: "credit"|"card"|"reward", id, minor, last4?, code? }],
-//       num, paidMinor, soldBy, day, points, at, updatedAt }
+//       reward (its id, for the Points page), num, paidMinor, soldBy, day, at, updatedAt }
 //
 // Everything is safe to send twice. "spend" takes all of its parts or none, and only the amounts the till showed. "back"
 // returns them once, and leaves a mark even when nothing was spent yet, so a "spend" that arrives late is refused. Server
@@ -37,7 +37,7 @@ function rewardProblem(code, email, today) {
   return "";
 }
 
-/** deps: { db, requireAdmin, shopTestMode, today, publicErrorMessage, givePoints(email, key, paidMinor), pointsOf(email), now? } */
+/** deps: { db, requireAdmin, shopTestMode, today, publicErrorMessage, givePoints(email, key, paidMinor, name), pointsOf(email), now? } */
 function tillTabs({ db, requireAdmin, shopTestMode, today, publicErrorMessage, givePoints, pointsOf, now = () => new Date() }) {
   const tabRef = (key) => db.collection("tillTabs").doc(key);
   const cardRef = (id) => db.collection("giftCards").doc(id);
@@ -114,7 +114,7 @@ function tillTabs({ db, requireAdmin, shopTestMode, today, publicErrorMessage, g
           history: withHistory(data, { type: "redeemed", minor: part.minor, till: key, reason: "Used at the till", actor: by, at }), updatedAt: at,
         });
       });
-      tx.set(tabRef(key), { state: "spent", email, name: text(body.name, 120), parts: kept, by, at, updatedAt: at });
+      tx.set(tabRef(key), { state: "spent", email, name: text(body.name, 120), parts: kept, reward: kept.find((p) => p.kind === "reward")?.id || "", by, at, updatedAt: at });
       return { parts: kept };
     });
   }
@@ -155,7 +155,7 @@ function tillTabs({ db, requireAdmin, shopTestMode, today, publicErrorMessage, g
       });
     });
     // Counted once under the sale's key, so a repeat after a dropped answer adds nothing.
-    const points = email && paidMinor ? await givePoints(email, key, paidMinor) : 0;
+    const points = email && paidMinor ? await givePoints(email, key, paidMinor, text(body.name, 120)) : 0;
     return { ok: true, points };
   }
 

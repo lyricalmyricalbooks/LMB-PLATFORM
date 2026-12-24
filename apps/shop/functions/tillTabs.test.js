@@ -86,7 +86,7 @@ test("a finished sale gives points on what was paid, and can't be undone after",
   const t = till();
   await t.ask("spend", { parts: ALL });
   expect((await t.ask("sold", { paidMinor: 1700, num: "POS-1", name: "Priya Shah", soldBy: "Mia", day: "2027-01-04" })).body).toEqual({ ok: true, points: 17 });
-  expect(t.given).toEqual([["priya@example.com", KEY, 1700]]);
+  expect(t.given).toEqual([["priya@example.com", KEY, 1700, "Priya Shah"]]);
   expect(t.db.store.get(`tillTabs/${KEY}`)).toMatchObject({ state: "sold", soldBy: "Mia", paidMinor: 1700, parts: [{ kind: "credit" }, { kind: "card" }, { kind: "reward" }] });
   expect((await t.ask("back")).code).toBe(409);
   expect(t.left("credit1")).toBe(0);
