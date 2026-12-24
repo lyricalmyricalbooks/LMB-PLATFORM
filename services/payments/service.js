@@ -46,6 +46,8 @@
 //   deliveryStats  optional: add(shopId, kind, atIso), the control room's per-shop counts (plan 19.12): every Stripe
 //              event for a shop is counted as "payment-event", and one the service answers with a failure as
 //              "payment-event-failed" too. A counter that fails never stops the event.
+//   liveSales  optional: add(sale), one line for each card payment for the control room's Live page (control-room/live.js):
+//              the shop, the amount and when. Never who paid; losing one never stops the event.
 import { shopPlaces } from "../../clients/shared.js";
 import { isDeepStrictEqual } from "node:util";
 import { merchantProfile } from "../../shared/sells/sells.js";
@@ -58,6 +60,7 @@ import { feeFor, feeForShop, feeSummary, takesFee } from "./fees.js";
 import { activeTerms, createFeeLedger, intentBooksMinor, sessionBooksMinor } from "./payAsYouSell.js";
 import { accountNeeds } from "./requirements.js";
 import { serviceKeyMatches } from "../email/http.js";
+import { saleOf } from "../../control-room/live.js";
 import { samplePaymentsStatus } from "./samplePayments.js";
 
 const PAYOUT_INTERVALS = new Set(["manual", "daily", "weekly", "monthly"]);
@@ -396,7 +399,7 @@ const header = (headers, name) => {
  * @param {object} deps see the header comment
  * @param {{ webhookSecrets: { live: string[], test: string[] }, fee: object }} deps.config readServiceConfig()
  */
-export function createPaymentService({ stripe, registry, auditLog, accounts, deliver, config, squareApi = null, tokens = null, states = null, email = null, feeLedger = null, deliveryStats = null, now = () => Date.now() }) {
+export function createPaymentService({ stripe, registry, auditLog, accounts, deliver, config, squareApi = null, tokens = null, states = null, email = null, feeLedger = null, deliveryStats = null, liveSales = null, now = () => Date.now() }) {
   const { webhookSecrets } = config;
   const iso = () => new Date(now()).toISOString();
   const ledger = feeLedger ? createFeeLedger({ store: feeLedger, now }) : null;
@@ -873,7 +876,13 @@ export function createPaymentService({ stripe, registry, auditLog, accounts, del
       }
 
       const result = await deliver(row, rawBody);
-      if (result.status >= 200 && result.status < 300) return { status: 200, body: { forwarded: row.shopId } };
+      if (result.status >= 200 && result.status < 300) {
+        if (liveSales && event.type === "payment_intent.succeeded" && mode === held.mode && (mode === "live" || row.testShop === true)) {
+          const sale = saleOf({ shopId: row.shopId, intent: event.data?.object, practice: mode !== "live", at: iso() });
+          try { if (sale) await liveSales.add(sale); } catch (err) { console.error(`a payment for ${row.shopId} isn't on the Live page: ${err?.message || err}`); }
+        }
+        return { status: 200, body: { forwarded: row.shopId } };
+      }
       console.error(`Stripe event ${event.id} for ${row.shopId} wasn't taken (${result.status}${result.error ? `: ${result.error}` : ""})`);
       return failed({ status: 502, body: { error: "The shop didn't take the event; Stripe will send it again." } });
     },

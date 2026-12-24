@@ -124,6 +124,11 @@ const walk = await startWalkthrough({ port: 0, world });
 try {
   await addShops(walk.world);
   const answers = await record(walk);
+  // Live makes its own orders as the day goes on (samples.js). Growth says how far these shops really got: the ones added
+  // above are open and selling, which the walkthrough's own order lists don't know about.
+  answers["POST /control/live"].sales = [];
+  const reached = { open: 7, sold: 6 };
+  for (const step of answers["GET /control/growth"].steps) step.count = reached[step.id] ?? step.count;
   let text = JSON.stringify({ madeAt: new Date().toISOString(), answers: Object.fromEntries(Object.entries(answers).sort(([a], [b]) => a.localeCompare(b))) });
   for (const [from, to] of WORDS) text = text.replaceAll(from, to);
   text = text.replaceAll('"kestrel"', '"marchmount"').replaceAll('\\"kestrel\\"', '\\"marchmount\\"').replace(/\bkestrel(?=[~.@/-])/g, "marchmount").replace(/(?<=[#/~=])kestrel(?![a-z])/g, "marchmount");

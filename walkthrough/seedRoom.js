@@ -303,6 +303,17 @@ export async function seedRoom(world) {
   for (const [shopId, starter, style] of [["lantern-zines", "aurel-editorial", "sand"], ["kestrel", "juniper-slow-season", "night"], ["fieldnote", "juniper-catalogue", "acid"], ["moth-press", "juniper-catalogue", "night"], ["paper-wasp", "juniper-slow-season", "ochre"], ["paper-lantern", "starter-gallery", "linen"], ["test-shop", "juniper-catalogue", "crimson"], ["test-goods", "starter-larder", "harvest"]]) {
     if (await world.registry.getShop(shopId)) await world.registry.updateShop(shopId, { website: { starter, style } });
   }
+  // Live: today's card payments and the same day last week. Growth: visits to the public website since October.
+  if (world.liveSales) {
+    const nowAt = world.clock.date().getTime();
+    const today = [["fieldnote", 3800], ["kestrel", 2400], ["kestrel", 5200], ["paper-wasp", 1900], ["fieldnote", 7600], ["kestrel", 3400], ["moth-press", 4200], ["kestrel", 1800], ["fieldnote", 2600], ["kestrel", 8800], ["paper-wasp", 3100], ["kestrel", 2400], ["fieldnote", 5400], ["kestrel", 3400]];
+    const seedDay = async (list, daysBack) => { for (const [i, [shopId, cents]] of list.entries()) await world.liveSales.add({ id: `${shopId}_seed_${daysBack}_${i}`, shopId, at: new Date(nowAt - daysBack * 86_400_000 - (list.length - 1 - i) ** 1.7 * 6 * 60_000 - 90_000).toISOString(), cents, currency: "CAD" }); };
+    await seedDay(today, 0);
+    await seedDay(today.slice(4), 7);
+    await world.liveSales.add({ id: "test-goods_seed", shopId: "test-goods", at: new Date(nowAt - 47 * 60_000).toISOString(), cents: 2900, currency: "CAD", practice: true });
+    const ways = ["google", "google", "instagram", "typed", "invite", "google", "link", "typed", "instagram", "search"];
+    for (let back = 80; back >= 0; back -= 1) for (let i = 0; i < 6 + (80 - back) / 6 + (back % 7 < 2 ? 5 : 0); i += 1) await world.siteVisits.add(new Date(nowAt - back * 86_400_000).toISOString().slice(0, 10), ways[(i * 3 + back) % ways.length]);
+  }
   // The designs two of them had before. Their pictures are drawn from the starter: nothing here opens a real website.
   const looks = (...list) => { const [now, ...past] = list.map(([days, starter, style]) => ({ id: `look-${days}`, at: daysAgoIso(days), website: { starter, style } })); return { ...now, sign: "", past }; };
   if (await world.registry.getShop("kestrel")) await world.registry.updateShop("kestrel", { sitePictures: looks([2, "juniper-slow-season", "night"], [23, "juniper-slow-season", "ochre"], [51, "juniper-catalogue", "acid"], [80, "aurel-editorial", "sand"]) });

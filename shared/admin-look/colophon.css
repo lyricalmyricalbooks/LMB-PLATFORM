@@ -102,6 +102,9 @@
   --cl-bar-lilac: #c98bd8;
   --cl-ring: #57b98a;
   /* The control room's street: the pavement, the sun or moon, a lit shop front, shutters, and a sign for trouble. */
+  --cl-screen: #171613;    /* the Live screen, dark by day and by night */
+  --cl-screen-red: #ff9d8f;
+  --cl-dark-line: rgba(239, 237, 232, 0.13);
   --cl-ground: #e1ddd4;
   --cl-sun: #ffd873;
   --cl-lamp: #f3ead7;

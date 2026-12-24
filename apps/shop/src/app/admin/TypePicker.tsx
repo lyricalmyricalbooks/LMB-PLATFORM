@@ -9,7 +9,7 @@ import toast from "react-hot-toast";
 import { ChevronLeft, ChevronRight, History, Plus, Search } from "lucide-react";
 import { readLastDraft, whenWords, type LastDraft } from "./lastDraft";
 import { Dialog, SecondaryButton } from "./riso/components";
-import { PRODUCT_TYPES, TYPE_GROUPS, namesAType, searchOwnTypes, searchTypes, sellsGroups, typeById, typeGroup, typeStart, type OwnType, type ProductType, type TypeGroupId } from "../../shared/productTypes";
+import { PRODUCT_TYPES, TYPE_GROUPS, nameFromTyping, namesAType, searchOwnTypes, searchTypes, sellsGroups, typeById, typeGroup, typeStart, type OwnType, type ProductType, type TypeGroupId } from "../../shared/productTypes";
 import { addOwnType, useOwnTypes } from "./ownTypes";
 import { useProductGroups } from "./productGroups";
 
@@ -32,8 +32,9 @@ function ownEntries(own: readonly OwnType[]): Entry[] {
 export function TypePicker({ open, onClose, onPick, groups, current, currentName, title = "Add a product", allowBlank = true, appearance, lastDraft, onContinue }: {
   open: boolean;
   onClose: () => void;
-  /** The picked type (null for "Start blank"), and the shop's own type when one was picked or just named. */
-  onPick: (type: ProductType | null, own?: OwnType | null) => void;
+  /** The picked type (null for "Start blank"), the shop's own type when one was picked or just named, and
+   *  the product's name when what the owner typed was one. */
+  onPick: (type: ProductType | null, own?: OwnType | null, name?: string) => void;
   /** The shop's own groups, shown first; [] means none in particular. */
   groups: readonly TypeGroupId[];
   /** The type the product has now, marked in the list. */
@@ -83,7 +84,7 @@ export function TypePicker({ open, onClose, onPick, groups, current, currentName
   useEffect(() => setActive(0), [query, browse, naming]);
 
   const choose = async (entry: Entry) => {
-    if (!naming) { onPick(entry.type, entry.own ?? null); return; }
+    if (!naming) { onPick(entry.type, entry.own ?? null, nameFromTyping(name, entry.type, own)); return; }
     setSaving(true);
     try {
       const made = await addOwnType(name, entry.type.id);
@@ -121,7 +122,7 @@ export function TypePicker({ open, onClose, onPick, groups, current, currentName
   return (
     <Dialog open={open} onClose={onClose} title={title} size="md" appearance={appearance}
       description="Say what it is in your own words. The page then asks only what that kind of product needs."
-      footer={allowBlank ? <SecondaryButton onClick={() => onPick(null)}>Start blank</SecondaryButton> : undefined}>
+      footer={allowBlank ? <SecondaryButton onClick={() => onPick(null, null, nameFromTyping(name, null, own))}>Start blank</SecondaryButton> : undefined}>
       <div className="rp-tp">
         {lastDraft && onContinue && !searching && !naming && !browse && (
           <button type="button" className="rp-tp-resume" onClick={() => onContinue(lastDraft.id)}>
@@ -207,5 +208,5 @@ export function AddProductPicker({ sells, title, appearance, onClose, onStart, o
   const [lastDraft] = useState(() => readLastDraft());
   return <TypePicker open appearance={appearance} groups={groups} title={title} onClose={onClose}
     lastDraft={lastDraft} onContinue={onContinue}
-    onPick={(type, own) => onStart(type ? typeStart(type, own) : null)} />;
+    onPick={(type, own, name) => onStart(type ? { ...typeStart(type, own), ...(name ? { title: name } : {}) } : name ? { title: name } : null)} />;
 }

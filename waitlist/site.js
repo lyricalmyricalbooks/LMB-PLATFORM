@@ -2,12 +2,14 @@
 // right if the control room's differ from the built ones, swaps the last tile for the waitlist while sign-up is closed,
 // says so when making new shops is paused, and works the menu, the Helper's examples and the bill estimator.
 import { PLANS_URL, SAMPLE_PRESS_URL, SIGNUP_URL, WAITLIST_FIREBASE } from "./config.js";
+import { countVisit } from "./visit.js";
 import { EMAIL } from "./frontPage.js";
 import { amounts, loadPlans, statusOf } from "./pricing.js";
 
 const french = document.documentElement.lang === "fr-CA";
 const t = (en, fr) => (french ? fr : en);
 const $ = (id) => document.getElementById(id);
+countVisit();
 
 // ── The menu on a phone: closes on Escape and on a press anywhere else ──
 const menu = document.querySelector(".menu");
