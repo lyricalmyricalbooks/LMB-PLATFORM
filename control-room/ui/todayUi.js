@@ -49,6 +49,7 @@ const PATHS = {
   pencil: ["m4.5 19.5 1-4L16 5l3 3L8.5 18.5z"],
   search: ["M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.3 20 20"],
   chart: ["M4.5 19.5h15M7 16v-4.5M12 16V6M17 16V9.5"],
+  plus: ["M12 5.5v13M5.5 12h13"],
   copy: ["M9 9h10.5v10.5H9zM15 9V4.5H4.5V15H9"],
 };
 /** A line icon from the set above. */
@@ -118,18 +119,6 @@ export function renderGrowth({ el, amount, foot, months = [], barWords }) {
     shown.length > 1 ? el("span", { className: "cr-growth-axis", ariaHidden: "true" }, el("span", { textContent: barWords(shown[0]).split(":")[0] }), el("span", { textContent: "Now" })) : null);
 }
 
-/** A strip of shops as pictures: { shopId, name, website, tone, words, off }. The first `show` of them. */
-export function renderStreet({ el, shops, show = 5, onOpen }) {
-  return el("ul", { className: "cr-street", style: `--shown: ${show}` }, ...shops.slice(0, show).map((shop) => {
-    const open = el("button", { type: "button", className: "cr-street-shop" },
-      shopPicture({ name: shop.name, website: shop.website, off: shop.off }),
-      el("span", { className: "cr-street-name" }, el("span", { className: "cr-dot", dataset: { tone: shop.tone }, ariaHidden: "true" }), el("b", { textContent: shop.name })),
-      el("span", { className: "cr-street-words", textContent: shop.words }));
-    open.addEventListener("click", () => onOpen(shop));
-    return el("li", {}, open);
-  }));
-}
-
 /** Before the first shop: the next step in mint, then the ones after it (todo.js firstShop). */
 export function renderFirstSteps({ el, rows }) {
   return el("ul", { className: "cr-todo-list cr-first" }, ...rows.map((row, i) => {
@@ -141,7 +130,7 @@ export function renderFirstSteps({ el, rows }) {
   }));
 }
 
-/** The ink tile beside the steps: how many of them are done, one square each. It opens the whole list. */
+/** The ink tile beside the steps: how many of them are done, one little house each. It opens the whole list. */
 export function renderReady({ el, ready, total }) {
   const left = total - ready;
   return el("a", { className: "cr-tile cr-ready", href: "#launch" },

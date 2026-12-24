@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="./look/brand-logos.css">
 <!-- The control room's own layer of the Colophon look (layout and shapes; colours come from colophon.css). -->
 <link rel="stylesheet" href="./room.css">
+<link rel="stylesheet" href="./street.css">
 <style>
   /* Layout only: every colour, line and type size comes from the admin's tokens above. */
   body { margin: 0; }
@@ -182,6 +183,7 @@
             <div class="cr-menu-list" role="menu">
               <p class="cr-who-email" id="who-email"></p>
               <button type="button" class="cr-menu-item" role="menuitem" id="appearance" aria-pressed="false">Night colours</button>
+              <button type="button" class="cr-menu-item" role="menuitem" id="samples-menu">See it with sample shops</button>
               <button type="button" class="cr-menu-item" role="menuitem" id="shortcuts">Keyboard shortcuts</button>
               <button type="button" class="cr-menu-item" role="menuitem" id="sign-out">Sign out</button>
             </div>
@@ -208,15 +210,19 @@
       </header>
       <main id="rp-main" class="rp-workspace" tabindex="-1">
         <div class="rp-workspace-inner">
+          <div class="cr-samples" id="samples-strip" role="status" hidden><p><b>Sample shops.</b> Made up, to show every page full. Nothing here is saved or sent.</p><button type="button" class="rp-btn rp-btn-primary" id="samples-off">Back to your shops</button></div>
           <div id="view-shops">
 
             <section data-page="today" aria-labelledby="h-today">
-              <div class="cr-hello"><h1 class="rp-page-title" id="h-today">Today</h1><p id="today-line" aria-live="polite">Loading…</p></div>
+              <div class="cr-hello">
+                <div><h1 class="rp-page-title" id="h-today">Today</h1><p id="today-line" aria-live="polite">Loading…</p></div>
+                <div class="cr-hello-side"><button type="button" class="rp-btn rp-btn-secondary" id="samples-on" hidden>See it with sample shops</button><a class="rp-btn rp-btn-secondary" id="street-all" href="#shops" hidden>All shops</a></div>
+              </div>
+              <div id="street"></div>
               <div class="cr-now">
                 <div class="cr-tile cr-todo-tile"><h2 id="todo-title">To do</h2><div id="needs"></div></div>
                 <div id="today-side"></div>
               </div>
-              <div class="cr-tile cr-street-tile"><div class="cr-tile-head"><h2 id="street-title">Your shops</h2><a class="cr-link" id="street-all" href="#shops">All shops</a></div><div id="street"></div></div>
             </section>
 
             <section data-page="test-lab" aria-labelledby="h-test-lab" hidden>

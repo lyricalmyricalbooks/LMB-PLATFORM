@@ -1,6 +1,6 @@
 // Shops › This morning (control-room/morning.js) and Websites › Speed on phones (control-room/phoneSpeed.js): the trouble
 // first in big plain words, then every shop on one line. Pure DOM through the `el` the page passes in.
-import { board, nothing } from "./rows.js";
+import { blank, board } from "./rows.js";
 import { agoWords } from "./shopsUi.js";
 
 const HOUR = 3_600_000;
@@ -56,7 +56,7 @@ export function troubleWords(kind, shop, now) {
 
 export function renderMorning({ el, view, now = new Date(), onOpen, onWrite, onSendAgain, onSpeed }) {
   const tools = { el };
-  if (!view.shops.length) return board(tools, {}, nothing(tools, "The first look comes tomorrow at six", "Every open shop then shows here on one line."));
+  if (!view.shops.length) return blank(tools, { art: "letterbox", tint: "apricot", title: "The first look comes tomorrow at six", words: "Every open shop then shows here on one line." });
   const byId = new Map(view.shops.map((s) => [s.shopId, s]));
   const tiles = view.troubles.slice(0, 2).map(({ kind, shopId }) => {
     const shop = byId.get(shopId);
@@ -105,7 +105,7 @@ export const slowNote = (shop) => (owner, me) => ({
 export function renderPhoneSpeed({ el, view, onWrite, onCheck }) {
   const tools = { el };
   const timed = view.shops.filter((s) => typeof s.seconds === "number");
-  if (!timed.length) return board(tools, {}, nothing(tools, "No website has been timed yet", "A few are timed each night, and every one within a week."));
+  if (!timed.length) return blank(tools, { art: "phone", tint: "lilac", title: "No website has been timed yet", words: "A few are timed each night, and every one within a week." });
   const worst = timed[0].seconds > view.slow ? timed[0] : null;
   const count = timed.filter((s) => s.seconds > view.slow).length;
   const tiles = [];

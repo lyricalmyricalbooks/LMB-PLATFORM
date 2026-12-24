@@ -119,6 +119,7 @@ export const ACTIONS = Object.freeze([
   { words: "Send the next update", go: "updates", keywords: "release send to all shops deploy" },
   { words: "Tell shops about a problem", go: "incidents-box", keywords: "manage active incident outage status emergency" },
   { words: "Refresh", run: "refresh", keywords: "reload sync numbers" },
+  { words: "Sample shops on or off", run: "samples", keywords: "see it with sample shops demo made up example preview full" },
   { words: "Day or night", run: "appearance", keywords: "dark mode theme light" },
   { words: "Keyboard shortcuts", run: "shortcuts", keywords: "keys hotkeys help cheatsheet ?" },
   { words: "Sign out", run: "sign-out", keywords: "logout" },

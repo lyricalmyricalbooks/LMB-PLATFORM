@@ -2,7 +2,7 @@
 // beside its costs, every bill, what shops used, the tax lines and the prices. Pure DOM through the `el` the page
 // passes in; the figures come from moneyMonth.js and the desks named in app.js.
 import { shopPicture } from "../shopPicture.js";
-import { board, facts, nothing, pair, picks, rows } from "./rows.js";
+import { blank, board, facts, nothing, pair, picks, rows } from "./rows.js";
 import { bar, barLines, figureTile, mark, noteTile, split } from "./tiles.js";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -81,7 +81,7 @@ export function monthBars(income, month, now = new Date()) {
 const BILL = { paid: ["good", "Paid"], unpaid: ["warn", "Not paid yet"], closed: ["none", "Closed, not paid"] };
 /** Every shop's bills, a tile a month, newest first. */
 export function renderBills({ el, money, data, day, onOpen }) {
-  if (!data.bills.length) return [board({ el }, {}, nothing({ el }, "No bills yet", "A shop’s first bill goes out when its free trial ends. Every one shows here with its PDF."))];
+  if (!data.bills.length) return [blank({ el }, { art: "bill", tint: "mint", title: "No bills yet", words: "A shop’s first bill goes out when its free trial ends. Every one shows here with its PDF." })];
   const host = el("div", { className: "cr-boards-stack" });
   const draw = (picked) => {
     const list = data.bills.filter((b) => picked === "all" || b.state === picked);

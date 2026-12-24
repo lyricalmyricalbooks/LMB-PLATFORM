@@ -22,6 +22,22 @@ Today answers. Each failure has its own words in the card itself (`signInSteps.j
 Google always asks which account. A refused sign-in is signed out so the button starts clean. See the card with
 `npm run walkthrough`, then `/control/?signin=ask`.
 
+## Round two (24 December 2026): the street, sample shops and blank pages
+
+Plan with pictures: "Build it all, with The street (A)". The decision is in `docs/decisions/2026-12-24-control-room-round-two.md`.
+
+- **The street** (`ui/streetUi.js`, `street.css`): Today opens on a street with a building for each shop, its website in
+  the window. `townShops` decides the order (trouble, first sales, best week, newest) and the one tag each shop gets;
+  `street.test.js` pins both. A website that is down has its shutters closed, a shop being set up has boards up, and free
+  plots fill the row. Sky, ground and lamp colours are in `shared/admin-look/colophon.css`; a building's own wall is its
+  starter website's strong colour (`WALLS`): add a line there for a new starter.
+- **Sample shops** (`samples/`): "See it with sample shops" fills every page with made-up shops for that browser tab.
+  `samples.js` answers in place of the platform, moves the kept dates to today, and refuses everything that would save or
+  send. **After a page asks for something new, or an answer gains a field, run `npm run samples`**;
+  `samples.test.js` fails until you do.
+- **Blank pages**: a page with nothing in it yet uses `blank` in `ui/rows.js` (a drawing from `ui/tiles.js`, what will
+  show there, and the way to see it with sample shops). `nothing` stays for a part of a page.
+
 ## Today (`today.js`, plan 9.2)
 
 The page opens on the numbers: monthly income, shops live, on a free trial, paying, signed up this week, failed
