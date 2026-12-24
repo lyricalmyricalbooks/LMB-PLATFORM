@@ -3,19 +3,20 @@
 // Shown only when Memberships is on for the shop (both switches, Dashboard.tsx). Plans and memberships are server-only
 // records, so every read and change goes through the server (membersApi.ts).
 import { useEffect, useState } from "react";
-import { BadgeCheck, Check, Coins, ExternalLink, Gift, Package, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
-import { FormGroup } from "./riso/FormKit";
+import { BadgeCheck, Check, Copy, ExternalLink, Package, Pencil, Plus, RefreshCw, X } from "lucide-react";
 import toast from "react-hot-toast";
-import { Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
+import { EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { Board, BoardTile, Initials, InitialsStack, ListCard, TileList, TileRow } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
-import { membersAdmin, type AdminMember, type AdminPlan, type MembersList } from "./membersApi";
-import { addressText, blankBoxRow, blankPlanForm, everyText, ordinal, nextText, planFormOf, planGets, planFromForm, stateBadge, type BoxRow, type PlanForm } from "./membersView";
-import { adminApi } from "./api";
+import { membersAdmin, type AdminMember, type MembersList } from "./membersApi";
+import { addressText, blankPlanForm, copyPlan, everyText, ordinal, nextText, planFormOf, planGets, stateBadge, type PlanForm } from "./membersView";
+import { PlanWindow } from "./PlanWindow";
+import { StartWindow } from "./riso/makeWindow";
+import { TileArt } from "./riso/tileArt";
 import { MemberPosts } from "./MemberPosts";
 import { moneyText } from "./eventsView";
 import { dayText } from "./givingView";
-import { MAX_BOX_ITEMS, MAX_BOX_QUANTITY, MAX_CUTOFF_DAY, MAX_PERKS, MAX_PLAN_DESCRIPTION, MAX_PLAN_NAME, MAX_PLANS, MAX_TRIAL_DAYS, MAX_MEMBER_PERCENT } from "../../shared/membershipRules";
+import { MAX_PLANS } from "../../shared/membershipRules";
 import { SHOP_CURRENCY } from "./moneySign";
 import "./bookings.css";
 import "./members.css";
@@ -32,7 +33,8 @@ const problemOf = (err: unknown, fallback: string) => (err instanceof Error && e
 export function Members() {
   const [data, setData] = useState<MembersList | null>(null);
   const [error, setError] = useState("");
-  const [editing, setEditing] = useState<AdminPlan | "new" | null>(null);
+  const [editing, setEditing] = useState<{ id: string; form: PlanForm } | null>(null);
+  const [starting, setStarting] = useState(false);
   const [showEnded, setShowEnded] = useState(false);
 
   const reload = () => membersAdmin<MembersList>("list")
@@ -52,13 +54,15 @@ export function Members() {
   const failed = current.filter((m) => m.state === "pastDue");
   const ended = data.members.filter((m) => m.state === "ended");
   const shown = showEnded ? data.members : current;
+  // The first plan has nothing to copy, so it opens straight on the empty form.
+  const startNew = () => (data.plans.length ? setStarting(true) : setEditing({ id: "", form: blankPlanForm() }));
   const changed = (next: AdminMember) => setData((d) => d && { ...d, members: d.members.map((m) => (m.id === next.id ? next : m)) });
 
   return (
     <div className="bkg-page mbr-page">
       <PageActions>
         <MoreMenu actions={[{ label: "View Membership page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/membership", "_blank", "noopener"); } }]} />
-        <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setEditing("new")} disabled={data.plans.length >= MAX_PLANS}>New plan</PrimaryButton>
+        <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew} disabled={data.plans.length >= MAX_PLANS}>New plan</PrimaryButton>
       </PageActions>
 
       <PageBadge beta />
@@ -126,7 +130,7 @@ export function Members() {
         <div className="bkg-tile">
           <EmptyState sketch="cards" icon={<BadgeCheck size={24} aria-hidden />} title="No plans yet"
             description="Make a plan with a price, how often it's paid and what members get. It shows on your Membership page."
-            action={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setEditing("new")}>New plan</PrimaryButton>} />
+            action={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew}>New plan</PrimaryButton>} />
         </div>
       ) : (
         <ul className="mbr-plans" aria-label="Plans">
@@ -144,7 +148,8 @@ export function Members() {
                 {planGets(p, money).map((line) => <li key={line}><Check size={15} strokeWidth={2.6} aria-hidden />{line}</li>)}
               </ul>
               <div className="mbr-plan-foot">
-                <SecondaryButton size="sm" icon={<Pencil size={15} aria-hidden />} onClick={() => setEditing(p)}>Edit</SecondaryButton>
+                <SecondaryButton size="sm" icon={<Pencil size={15} aria-hidden />} onClick={() => setEditing({ id: p.id, form: planFormOf(p) })}>Edit</SecondaryButton>
+                {data.plans.length < MAX_PLANS && <GhostButton size="sm" icon={<Copy size={15} aria-hidden />} onClick={() => setEditing({ id: "", form: copyPlan(p) })} aria-label={`Copy ${p.name}`}>Copy</GhostButton>}
               </div>
             </li>
           ))}
@@ -168,8 +173,11 @@ export function Members() {
         </ul></ListCard>
       )}
 
-      {editing && <PlanDrawer start={editing === "new" ? null : editing} money={money} onClose={() => setEditing(null)}
-        onSaved={() => { setEditing(null); void reload(); }} />}
+      {starting && <StartWindow title="New plan" description="Start from one you already have, or from an empty page." fresh="An empty plan"
+        cards={data.plans.map((p) => ({ id: p.id, title: p.name, art: <TileArt name="card" />, note: `${money(p.priceMinor)} ${everyText(p.interval)} · ${p.members === 1 ? "1 member" : `${p.members} members`}` }))}
+        onFresh={() => { setStarting(false); setEditing({ id: "", form: blankPlanForm() }); }} onPick={(id) => { const p = data.plans.find((x) => x.id === id); setStarting(false); if (p) setEditing({ id: "", form: copyPlan(p) }); }} onClose={() => setStarting(false)} />}
+      {editing && <PlanWindow key={editing.id || editing.form.name || "new"} id={editing.id} start={editing.form} money={money} onClose={() => setEditing(null)}
+        onCopy={() => { const p = data.plans.find((x) => x.id === editing.id); if (p) setEditing({ id: "", form: copyPlan(p) }); }} onSaved={() => { setEditing(null); void reload(); }} />}
     </div>
   );
 }
@@ -223,112 +231,3 @@ function MemberRow({ member: m, money, onChanged }: { member: AdminMember; money
     </li>
   );
 }
-
-function PlanDrawer({ start, money, onClose, onSaved }: { start: AdminPlan | null; money: (minor: number) => string; onClose: () => void; onSaved: () => void }) {
-  const [form, setForm] = useState<PlanForm>(start ? planFormOf(start) : blankPlanForm());
-  const [problem, setProblem] = useState<{ field: string; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const set = (patch: Partial<PlanForm>) => { setForm((f) => ({ ...f, ...patch })); setProblem(null); };
-  const fixed = !!start;
-  const err = (field: string) => (problem?.field === field ? problem.text : undefined);
-  // Products for the box rows, read once the box is switched on.
-  const [books, setBooks] = useState<{ id: string; title: string; variants: { id: string; name: string }[] }[] | null>(null);
-  useEffect(() => {
-    if (!form.boxOn || books) return;
-    adminApi.getAllBooks({ includePrivate: false })
-      .then((list: any[]) => setBooks(list.filter((b) => b && b.status !== "archived").map((b) => ({ id: String(b.id), title: String(b.title || "Untitled"), variants: (b.variants || []).filter((v: any) => v?.id).map((v: any) => ({ id: String(v.id), name: String(v.name || v.id) })) }))
-        .sort((a, b) => a.title.localeCompare(b.title))))
-      .catch(() => setBooks([]));
-  }, [form.boxOn, books]);
-  const setRow = (i: number, patch: Partial<BoxRow>) => set({ boxRows: form.boxRows.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
-
-  const save = async () => {
-    const clean = planFromForm(form, money);
-    if ("problem" in clean) { setProblem({ field: clean.field, text: clean.problem }); return; }
-    if (clean.plan.perks.length > MAX_PERKS) { setProblem({ field: "perks", text: `Up to ${MAX_PERKS} lines.` }); return; }
-    setBusy(true);
-    try {
-      await membersAdmin("savePlan", { ...(start ? { id: start.id } : {}), plan: clean.plan });
-      toast.success("Saved.");
-      onSaved();
-    } catch (e) {
-      const code = (e as { code?: string })?.code || "";
-      setProblem({ field: ["name", "price", "trial", "interval", "percent", "box"].includes(code) ? code : "form", text: problemOf(e, "That didn't save. Check your connection and try again.") });
-    } finally { setBusy(false); }
-  };
-
-  return (
-    <Drawer open onClose={onClose} title={start ? "Edit plan" : "New plan"}
-      footer={<><GhostButton onClick={onClose} disabled={busy}>Cancel</GhostButton><PrimaryButton onClick={() => { void save(); }} busy={busy}>Save</PrimaryButton></>}>
-      <div className="mbr-form">
-        <FormGroup title="The plan" icon={<BadgeCheck size={18} />} tone="mint">
-        <TextField label="Name" placeholder="Friends of the shop" maxLength={MAX_PLAN_NAME} value={form.name} error={err("name")} onChange={(e) => set({ name: e.target.value })} />
-        <TextArea label="Description (optional)" rows={3} maxLength={MAX_PLAN_DESCRIPTION} value={form.description} onChange={(e) => set({ description: e.target.value })} />
-        </FormGroup>
-        <FormGroup title="What it costs" icon={<Coins size={18} />} tone="apricot">
-        <div className="mbr-two">
-          <TextField label="Price" inputMode="decimal" placeholder="15" value={form.price} error={err("price")} disabled={fixed} onChange={(e) => set({ price: e.target.value })} />
-          <SelectField label="Paid" value={form.interval} disabled={fixed} onChange={(e) => set({ interval: e.target.value === "year" ? "year" : "month" })}>
-            <option value="month">Every month</option>
-            <option value="year">Every year</option>
-          </SelectField>
-        </div>
-        {fixed && <p className="mbr-hint">The price and how often it's paid stay as they are, because members joined at that price. To change them, make a new plan and hide this one.</p>}
-        <TextField label="Free days before the first payment (optional)" inputMode="numeric" placeholder="0" hint={`Up to ${MAX_TRIAL_DAYS} days.`} value={form.trial} error={err("trial")} onChange={(e) => set({ trial: e.target.value })} />
-        </FormGroup>
-        <FormGroup title="What members get" icon={<Gift size={18} />} tone="lilac">
-        <TextField label="Member price: % off your products (optional)" inputMode="numeric" placeholder="0" hint={`Members pay this much less for every product at checkout, worked out by the shop when they're signed in. Gift cards stay at full price. Up to ${MAX_MEMBER_PERCENT}%.`} value={form.percent} error={err("percent")} onChange={(e) => set({ percent: e.target.value })} />
-        <div className="mbr-two">
-          <TextField label="Service discount % (optional)" inputMode="numeric" placeholder="0" hint={`Up to ${MAX_MEMBER_PERCENT}% off appointments.`} value={form.bookingPercent} onChange={(e) => set({ bookingPercent: e.target.value })} />
-          <TextField label="Included visits per month" inputMode="numeric" placeholder="0" hint="0 to 31 included visits." value={form.includedVisits} onChange={(e) => set({ includedVisits: e.target.value })} />
-        </div>
-        <TextArea label="What members get (optional)" rows={4} hint={`One line each, up to ${MAX_PERKS}. Shown as a list on your Membership page.`} value={form.perks} error={err("perks")} onChange={(e) => set({ perks: e.target.value })} />
-        </FormGroup>
-        <fieldset className="mbr-box">
-          <legend className="sr-only">Box</legend>
-          <Toggle label="Send members a box every month" checked={form.boxOn} onChange={(boxOn) => set({ boxOn })} />
-          <p className="mbr-hint">Like a monthly club or a subscription box. On the cut-off day, each paid member gets an order for what's below, at no extra cost, and it ships like any other order. Members give their address when they join. Up to {MAX_BOX_ITEMS} products, {MAX_BOX_QUANTITY} of each.</p>
-          {form.boxOn && (
-            <>
-              {books === null ? <p className="mbr-meta">Loading your products…</p> : form.boxRows.map((r, i) => {
-                const book = books.find((b) => b.id === r.bookId);
-                return (
-                  <div key={i} className="mbr-box-row" data-edition={book?.variants.length ? "" : undefined}>
-                    <SelectField label={i === 0 ? "Product" : `Product ${i + 1}`} value={r.bookId} onChange={(e) => setRow(i, { bookId: e.target.value, variantId: "" })}>
-                      <option value="">Choose a product</option>
-                      {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-                    </SelectField>
-                    {!!book?.variants.length && (
-                      <SelectField label="Edition" value={r.variantId} onChange={(e) => setRow(i, { variantId: e.target.value })}>
-                        <option value="">Choose an edition</option>
-                        {book.variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-                      </SelectField>
-                    )}
-                    <TextField label="How many" inputMode="numeric" value={r.quantity} placeholder="1"onChange={(e) => setRow(i, { quantity: e.target.value })} />
-                    <IconButton label="Remove this product" disabled={form.boxRows.length === 1} onClick={() => set({ boxRows: form.boxRows.filter((_, j) => j !== i) })}><Trash2 size={16} aria-hidden /></IconButton>
-                  </div>
-                );
-              })}
-              {books !== null && form.boxRows.length < MAX_BOX_ITEMS && (
-                <SecondaryButton icon={<Plus size={16} aria-hidden />} onClick={() => set({ boxRows: [...form.boxRows, blankBoxRow()] })}>Add another product</SecondaryButton>
-              )}
-              <SelectField label="Cut-off day" value={form.cutoff} hint="The day of each month the box orders are made. Members who are paid up that day get one." onChange={(e) => set({ cutoff: e.target.value })}>
-                {Array.from({ length: MAX_CUTOFF_DAY }, (_, i) => String(i + 1)).map((d) => <option key={d} value={d}>{ordinal(Number(d))} of the month</option>)}
-              </SelectField>
-              {problem?.field === "box" && <p className="mbr-problem" role="alert">{problem.text}</p>}
-            </>
-          )}
-        </fieldset>
-        {!form.boxOn && (
-          <div className="mbr-gift-on">
-            <Toggle label="Let people give this plan as a gift" checked={form.gifts} onChange={(gifts) => set({ gifts })} />
-            <p className="mbr-hint">Someone pays once for 3, 6 or 12 months at this plan's price, and the person they choose becomes a member until it ends. Nothing repeats. Not for plans that send a box.</p>
-          </div>
-        )}
-        <Toggle label="Hide this plan: take no new members (current members stay)" checked={form.hidden} onChange={(hidden) => set({ hidden })} />
-        {problem && !["name", "price", "trial", "perks", "percent", "box"].includes(problem.field) && <p className="mbr-problem" role="alert">{problem.text}</p>}
-      </div>
-    </Drawer>
-  );
-}
-

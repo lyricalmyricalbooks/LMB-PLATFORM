@@ -424,7 +424,7 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
     if (op === "saveEvent") {
       const e = body.event as AdminEvent;
       const old = events.find((x) => x.id === e.id);
-      const next = { ...made(e.id || `evt-${Date.now()}`, e.title, e.start, e.venue, e.status, e.tickets, old?.sold || {}), extras: e.extras ?? [], feeMinor: e.feeMinor };
+      const next = { ...made(e.id || `evt-${Date.now()}`, e.title, e.start, e.venue, e.status, e.tickets, old?.sold || {}), extras: e.extras ?? [], feeMinor: e.feeMinor, photo: e.photo, description: e.description, address: e.address, onlineUrl: e.onlineUrl };
       events = old ? events.map((x) => (x.id === next.id ? next : x)) : [...events, next];
       return { ok: true, event: next };
     }

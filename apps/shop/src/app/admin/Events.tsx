@@ -6,22 +6,20 @@
 // Each order can be refunded from the list (E3): the server sends the money back and puts the places on sale again.
 // Or moved to another event: same ticket codes, no money moves, the guest gets an email with the new date.
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, CalendarPlus, Check, Download, Mail, MapPin, Pencil, Plus, ScanLine, Ticket, Trash2, Undo2, Users } from "lucide-react";
-import { FormGroup } from "./riso/FormKit";
+import { ArrowRightLeft, CalendarPlus, Check, Copy, Download, Mail, Pencil, Plus, ScanLine, Ticket, Undo2, Users } from "lucide-react";
 import toast from "react-hot-toast";
-import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, IconButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
+import { Checkbox, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, Tabs, TextField, Toggle, PageBadge, ActionMenu } from "./riso/components";
 import { Donut, Meter, RankBars } from "./riso/board";
 import { TileArt } from "./riso/tileArt";
-import { PhotoField } from "./PhotoField";
+import { EventEditor, NewEvent } from "./EventWindows";
 import { eventsAdmin, type AdminEvent, type CancelAnswer, type DoorAnswer, type MoveAnswer, type RefundAnswer, type TicketOrder } from "./eventsApi";
 import {
-  arrivedCount, blankExtra, blankForm, blankTicket, extrasText, countsOfCodes, eventFigures, eventFromForm, eventState, findGuests, formFromEvent, guestCsv, moneyText, soldLine, splitEvents, STATE_WORDS,
+  arrivedCount, blankForm, extrasText, countsOfCodes, eventFigures, eventState, findGuests, formFromEvent, guestCsv, moneyText, soldLine, splitEvents, STATE_WORDS,
   whenParts, withOrderChanged, withTicketUsed,
-  type EventForm, type ExtraForm, type TicketForm,
+  type EventForm,
 } from "./eventsView";
-import { cleanTicketCode, MAX_EXTRAS, MAX_TICKET_KINDS, moveKinds, refundMinorFor, type EventStatus } from "../../shared/eventTickets";
+import { cleanTicketCode, moveKinds, refundMinorFor } from "../../shared/eventTickets";
 import { ScanBarcodeButton } from "./ScanBarcodeButton";
-import { useWaysOn } from "./waysApi";
 import { shopTimeZone } from "../../shared/shopTimeZone";
 import { SHOP_CURRENCY } from "./moneySign";
 import { saveFile } from "./xlsxWriter";
@@ -29,11 +27,6 @@ import "./bookings.css";
 import "./events.css";
 
 type ListAnswer = { zone: string; currency: string; events: AdminEvent[] };
-const STATUS_CHOICES: { id: EventStatus; label: string; hint: string }[] = [
-  { id: "draft", label: "Draft", hint: "Only you can see it." },
-  { id: "live", label: "On sale", hint: "People can buy tickets until it starts." },
-  { id: "cancelled", label: "Cancelled", hint: "No more tickets are sold. To refund everyone as well, open Who's coming and press Cancel event." },
-];
 const problemOf = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
 export function Events() {
@@ -41,6 +34,8 @@ export function Events() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"coming" | "past">("coming");
   const [form, setForm] = useState<EventForm | null>(null);
+  // Choosing what a new event starts from; `copy` when it was opened from an event's own menu.
+  const [starting, setStarting] = useState<{ copy?: string } | null>(null);
   const [guestsOf, setGuestsOf] = useState<{ event: AdminEvent; door: boolean } | null>(null);
   // "Now" is read once per load, so the lists don't shuffle while the owner reads them.
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -62,7 +57,9 @@ export function Events() {
   const next = figures.next;
   const earners = data.events.filter((e) => e.paidMinor > 0).sort((a, b) => b.paidMinor - a.paidMinor).slice(0, 3);
   const nextWhen = next ? whenParts(next.start, zone) : null;
-  const startNew = () => setForm(blankForm(zone, Date.now()));
+  const startFresh = () => { setStarting(null); setForm(blankForm(zone, Date.now())); };
+  // The first event has nothing to copy, so it opens straight on the empty form.
+  const startNew = () => (data.events.length ? setStarting({}) : startFresh());
 
   return (
     <div className="bkg-page evt-page">
@@ -126,19 +123,21 @@ export function Events() {
       ) : (
         <ul className="evt-list" aria-label={tab === "coming" ? "Coming events" : "Past events"}>
           {shown.map((event) => <EventRow key={event.id} event={event} zone={zone} currency={currency} nowMs={nowMs}
-            onEdit={() => setForm(formFromEvent(event, zone))} onGuests={(door) => setGuestsOf({ event, door })} />)}
+            onEdit={() => setForm(formFromEvent(event, zone))} onCopy={() => setStarting({ copy: event.id })} onGuests={(door) => setGuestsOf({ event, door })} />)}
         </ul>
       )}
 
-      {form && <EventEditor key={form.id || "new"} start={form} zone={zone} sold={data.events.find((e) => e.id === form.id)?.sold || {}}
-        onClose={() => setForm(null)} onSaved={() => { setForm(null); void reload(); }} />}
+      {starting && <NewEvent events={[...lists.coming, ...lists.past]} copy={starting.copy} zone={zone} nowMs={nowMs} onFresh={startFresh} onClose={() => setStarting(null)}
+        onCopy={(next) => { setStarting(null); setForm(next); }} onMade={() => { setStarting(null); setTab("coming"); void reload(); }} />}
+      {form && <EventEditor key={form.id || "new"} start={form} zone={zone} currency={currency} events={data.events} sold={data.events.find((e) => e.id === form.id)?.sold || {}}
+        onClose={() => setForm(null)} onSaved={() => { setForm(null); void reload(); }} onAgain={(id) => { setForm(null); void reload().then(() => setStarting({ copy: id })); }} />}
       {guestsOf && <GuestList event={guestsOf.event} door={guestsOf.door} zone={zone} currency={currency}
         others={lists.coming.filter((e) => e.id !== guestsOf.event.id && e.status !== "cancelled")} onClose={() => { setGuestsOf(null); void reload(); }} />}
     </div>
   );
 }
 
-function EventRow({ event, zone, currency, nowMs, onEdit, onGuests }: { event: AdminEvent; zone: string; currency: string; nowMs: number; onEdit: () => void; onGuests: (door: boolean) => void }) {
+function EventRow({ event, zone, currency, nowMs, onEdit, onCopy, onGuests }: { event: AdminEvent; zone: string; currency: string; nowMs: number; onEdit: () => void; onCopy: () => void; onGuests: (door: boolean) => void }) {
   const when = whenParts(event.start, zone);
   const state = eventState(event, nowMs);
   const sold = soldLine(event);
@@ -162,127 +161,10 @@ function EventRow({ event, zone, currency, nowMs, onEdit, onGuests }: { event: A
         <ActionMenu label={`More for ${event.title}`} actions={[
           ...(event.status === "live" && event.soldTotal > 0 ? [{ label: "At the door", icon: <ScanLine size={16} aria-hidden />, onSelect: () => onGuests(true) }] : []),
           { label: "Who's coming", icon: <Users size={16} aria-hidden />, onSelect: () => onGuests(false) },
+          { label: "Copy to a new date", icon: <Copy size={16} aria-hidden />, onSelect: onCopy },
         ]} />
       </div>
     </li>
-  );
-}
-
-function EventEditor({ start, zone, sold, onClose, onSaved }: { start: EventForm; zone: string; sold: Record<string, number>; onClose: () => void; onSaved: () => void }) {
-  const [form, setForm] = useState(start);
-  // Members book first shows once Memberships are on (or the event already has a head start, so it can be cleared).
-  const membersOn = useWaysOn().includes("memberships");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-  const [ask, confirmNode] = useConfirm();
-  const set = (patch: Partial<EventForm>) => { setForm((f) => ({ ...f, ...patch })); setProblem(""); };
-  const setTicket = (id: string, patch: Partial<TicketForm>) => set({ tickets: form.tickets.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
-  const setExtra = (id: string, patch: Partial<ExtraForm>) => set({ extras: form.extras.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
-  const soldAny = Object.values(sold).some((n) => n > 0);
-
-  const save = async () => {
-    const made = eventFromForm(form, zone);
-    if ("problem" in made) { setProblem(made.problem); return; }
-    setBusy(true);
-    try {
-      await eventsAdmin("saveEvent", { event: made.event });
-      toast.success(form.status === "live" ? "Saved. Tickets are on sale." : "Saved.");
-      onSaved();
-    } catch (err) { setProblem(problemOf(err, "That didn't save. Check your connection and try again.")); }
-    finally { setBusy(false); }
-  };
-  const remove = async () => {
-    if (!(await ask({ title: "Delete this event?", message: `"${form.title || "This event"}" will be gone for good.`, confirmLabel: "Delete event" }))) return;
-    setBusy(true);
-    try { await eventsAdmin("deleteEvent", { id: form.id }); toast.success("Event deleted."); onSaved(); }
-    catch (err) { setProblem(problemOf(err, "That didn't delete. Try again.")); }
-    finally { setBusy(false); }
-  };
-
-  return (
-    <Drawer open onClose={onClose} title={form.id ? "Edit event" : "New event"} size="lg"
-      footerStart={form.id && !soldAny ? <DestructiveButton icon={<Trash2 size={16} aria-hidden />} onClick={() => { void remove(); }} disabled={busy}>Delete</DestructiveButton> : undefined}
-      footer={<><GhostButton onClick={onClose} disabled={busy}>Cancel</GhostButton><PrimaryButton onClick={() => { void save(); }} busy={busy}>Save event</PrimaryButton></>}>
-      <div className="evt-form">
-        <FormGroup title="The event" icon={<Ticket size={18} />} tone="lilac">
-        <TextField label="Name" value={form.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} placeholder="Autumn open evening" />
-        <TextArea label="About it" rows={4} value={form.description} maxLength={4000} onChange={(e) => set({ description: e.target.value })} />
-        </FormGroup>
-        <FormGroup title="When and where" icon={<MapPin size={18} />} tone="sky">
-        <div className="evt-grid-3">
-          <TextField label="Date" type="date" value={form.day} onChange={(e) => set({ day: e.target.value })} />
-          <TextField label="Starts" type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} />
-          <TextField label="Ends (optional)" type="time" value={form.endTime} onChange={(e) => set({ endTime: e.target.value })} />
-        </div>
-        <div className="evt-grid-2">
-          <TextField label="Place" value={form.venue} maxLength={120} onChange={(e) => set({ venue: e.target.value })} placeholder="The shop" />
-          <TextField label="Address" value={form.address} maxLength={200} onChange={(e) => set({ address: e.target.value })} />
-        </div>
-        <TextField label="Online link (optional)" type="url" value={form.onlineUrl} onChange={(e) => set({ onlineUrl: e.target.value })}
-          placeholder="https://" hint="Only people with a ticket get this link, in their ticket email." />
-
-        </FormGroup>
-        <PhotoField photo={form.photo} onChange={(photo) => set({ photo })} folder="events" hint="Shown on the event's page on your website. A wide picture works best." />
-
-        <fieldset className="evt-tickets">
-          <legend>Tickets</legend>
-          {form.tickets.map((t) => (
-            <div key={t.id} className="evt-ticket">
-              <TextField label="Ticket" value={t.name} maxLength={60} onChange={(e) => setTicket(t.id, { name: e.target.value })} placeholder="General" />
-              <TextField label="Price" inputMode="decimal" value={t.price} onChange={(e) => setTicket(t.id, { price: e.target.value })} placeholder="Free" />
-              <TextField label="Places" inputMode="numeric" value={t.places} onChange={(e) => setTicket(t.id, { places: e.target.value })}
-                hint={sold[t.id] ? `${sold[t.id]} sold` : undefined} />
-              <TextField label="Per order" inputMode="numeric" value={t.maxPerOrder} onChange={(e) => setTicket(t.id, { maxPerOrder: e.target.value })} />
-              {form.tickets.length > 1 && !sold[t.id]
-                ? <IconButton label={`Remove ${t.name || "this ticket"}`} tone="danger" onClick={() => set({ tickets: form.tickets.filter((x) => x.id !== t.id) })}><Trash2 size={16} aria-hidden /></IconButton>
-                : <span className="evt-ticket-gap" aria-hidden="true" />}
-            </div>
-          ))}
-          {form.tickets.length < MAX_TICKET_KINDS && (
-            <GhostButton icon={<Plus size={16} aria-hidden />} onClick={() => set({ tickets: [...form.tickets, blankTicket()] })}>Add another ticket</GhostButton>
-          )}
-        </fieldset>
-
-        <fieldset className="evt-tickets">
-          <legend>Extras</legend>
-          <p className="evt-extras-hint">Small things people can add when they get tickets, like a programme or a drink. They don't take a place.</p>
-          {form.extras.map((x) => (
-            <div key={x.id} className="evt-ticket evt-extra">
-              <TextField label="Extra" value={x.name} maxLength={60} onChange={(e) => setExtra(x.id, { name: e.target.value })} placeholder="Programme" />
-              <TextField label="Price" inputMode="decimal" value={x.price} onChange={(e) => setExtra(x.id, { price: e.target.value })} placeholder="5.00" />
-              <TextField label="Per order" inputMode="numeric" value={x.maxPerOrder} onChange={(e) => setExtra(x.id, { maxPerOrder: e.target.value })} />
-              <IconButton label={`Remove ${x.name || "this extra"}`} tone="danger" onClick={() => set({ extras: form.extras.filter((e) => e.id !== x.id) })}><Trash2 size={16} aria-hidden /></IconButton>
-            </div>
-          ))}
-          {form.extras.length < MAX_EXTRAS && (
-            <GhostButton icon={<Plus size={16} aria-hidden />} onClick={() => set({ extras: [...form.extras, blankExtra()] })}>{form.extras.length ? "Add another extra" : "Add an extra"}</GhostButton>
-          )}
-        </fieldset>
-
-        <TextField label="Booking fee per paid ticket (optional)" inputMode="decimal" value={form.fee} onChange={(e) => set({ fee: e.target.value })} placeholder="None"
-          hint="Yours to keep, to help with card costs. Buyers see it before they pay. Free tickets never carry it." />
-
-        {(membersOn || !!form.publicDay) && (
-          <fieldset className="evt-tickets">
-            <legend>Members get tickets first (optional)</legend>
-            <p className="evt-extras-hint">Give your members a head start. Until this day and time only members can get tickets; then everyone can. Leave it empty for no head start.</p>
-            <div className="evt-grid-2">
-              <TextField label="Everyone can get tickets from" type="date" value={form.publicDay} onChange={(e) => set({ publicDay: e.target.value })} />
-              <TextField label="At" type="time" value={form.publicTime} onChange={(e) => set({ publicTime: e.target.value })} placeholder="09:00" hint="9 in the morning if left empty." />
-            </div>
-            {!!form.publicDay && <GhostButton onClick={() => set({ publicDay: "", publicTime: "" })}>No head start</GhostButton>}
-          </fieldset>
-        )}
-
-        <SelectField label="Where it stands" value={form.status} onChange={(e) => set({ status: e.target.value as EventStatus })}
-          hint={STATUS_CHOICES.find((c) => c.id === form.status)?.hint}>
-          {STATUS_CHOICES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-        </SelectField>
-        <Toggle label={form.extras.length ? "Add sales tax to ticket and extra prices" : "Add sales tax to ticket prices"} checked={form.chargeTax} onChange={(chargeTax) => set({ chargeTax })} />
-        {problem && <p className="rp-error-text" role="alert">{problem}</p>}
-      </div>
-      {confirmNode}
-    </Drawer>
   );
 }
 

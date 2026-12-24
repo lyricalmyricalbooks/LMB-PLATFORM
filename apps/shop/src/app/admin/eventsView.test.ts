@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { arrivedCount, blankForm, eventFigures, eventFromForm, eventState, countsOfCodes, findGuests, formFromEvent, guestCsv, withOrderChanged, withTicketUsed, priceMinorOf, soldLine, splitEvents, whenParts } from "./eventsView";
+import { arrivedCount, blankForm, copyEvent, eventFigures, eventFromForm, eventState, eventTotals, countsOfCodes, findGuests, nextDateFor, venuesUsed, formFromEvent, guestCsv, withOrderChanged, withTicketUsed, priceMinorOf, soldLine, splitEvents, whenParts } from "./eventsView";
 import type { AdminEvent, TicketOrder } from "./eventsApi";
 
 const ZONE = "America/Toronto";
@@ -107,5 +107,33 @@ describe("the list", () => {
     const list = withOrderChanged([ada, order("Bo", ["BBBB-2222"])], { ...ada, status: "refunded", tickets: [], refundedMinor: 3000 });
     expect(list.map((o) => o.name)).toEqual(["Bo", "Ada"]);
     expect(countsOfCodes(ada, ["AAAA-3333", "ZZZZ-9999"])).toEqual({ gen: 1 });
+  });
+});
+
+describe("copying an event to a new date", () => {
+  test("the next date is the same weekday, at least a week from today", () => {
+    // Autumn launch is Saturday 5 December on the shop's clock.
+    expect(nextDateFor(event(), ZONE, NOW)).toBe("2026-12-12");
+    // One long past lands on a Saturday still to come.
+    expect(nextDateFor(event({ start: "2026-01-11T00:00:00.000Z" }), ZONE, NOW)).toBe("2026-11-28");
+  });
+  test("everything comes along but the date, the sales and the ids", () => {
+    const from = event({ description: "Wine and a reading", publicFrom: "2026-11-25T14:00:00.000Z" });
+    const form = copyEvent(from, ZONE, { day: "2026-12-19", time: "18:30" }, { gen: "25" });
+    expect(form).toMatchObject({ id: "", status: "draft", title: "Autumn launch", description: "Wine and a reading", venue: "The Print Room", day: "2026-12-19", time: "18:30" });
+    // Members keep the same ten days' head start.
+    expect(form.publicDay).toBe("2026-12-09");
+    expect(form.tickets).toMatchObject([{ name: "General", price: "15.00", places: "25" }]);
+    expect(form.tickets[0].id).not.toBe("gen");
+    expect(eventFromForm(form, ZONE)).toMatchObject({ event: { start: "2026-12-19T23:30:00.000Z" } });
+  });
+  test("the totals count unfinished rows as none", () => {
+    const form = blankForm(ZONE, NOW);
+    const row = form.tickets[0];
+    expect(eventTotals({ tickets: [{ ...row, price: "15", places: "40" }, { ...row, price: "abc", places: "" }] })).toEqual({ places: 40, minor: 60000, fromMinor: 0 });
+    expect(eventTotals({ tickets: [] })).toEqual({ places: 0, minor: 0, fromMinor: 0 });
+  });
+  test("a venue is listed once, the newest first", () => {
+    expect(venuesUsed([event({ venue: "Old Hall", start: "2025-01-01T00:00:00Z" }), event(), event({ venue: "the print room ", start: "2026-01-01T00:00:00Z" }), event({ venue: "" })]).map((v) => v.venue)).toEqual(["The Print Room", "Old Hall"]);
   });
 });

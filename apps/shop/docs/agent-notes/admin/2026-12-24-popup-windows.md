@@ -17,3 +17,9 @@ Julian approved four stages: bookings, money, long forms, then every other windo
 - `RefundDialog.tsx` + `refundWindow.ts`: Refund order and Take items off. A blank amount is never a full refund; "Everything" is its own choice. The tax share is an estimate from the order's own figures, so the amount stays editable.
 - `PaymentLinkDialog.tsx`: products by photo (`rp-pop-picks`), `PersonFinder`, and the address of the customer's last parcel (`Person.address`).
 - More parts in `riso/popup.tsx` / `popup.css`: `Stepper`, `.rp-pop-picks`, `.rp-pop-things`, `.rp-pop-each`, `.rp-pop-nums`, `.rp-pop-pair`, `.rp-pop-then`.
+
+## Long forms (stage 3)
+
+- `riso/makeWindow.tsx`: `StartWindow` (start fresh or copy one; the very first one opens straight on the empty form), `MakeCols` (form left, side right), `SeenCard` (what customers will see), `StillToAdd` (jumps to the field by its label), `MakeFoot`, `PickOr` (pills + Something else). Keep every part of a form in view on the one page; never fold parts away.
+- `EventWindows.tsx`, `RentalWindow.tsx`, `PlanWindow.tsx`, `ServiceWindow.tsx` (services and classes) hold the windows; the pages keep the lists. `ProductPicks.tsx` picks products by photo.
+- A copied event is a draft, a copied rental item is hidden, and every copy gets ids of its own. A copied course keeps its times but not its old dates.

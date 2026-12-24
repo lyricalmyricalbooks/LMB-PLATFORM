@@ -5,15 +5,14 @@ import { X } from "lucide-react";
 import { amountText, MONEY_SIGN, US_SHOP } from "./moneySign";
 import { PersonFinder } from "./PersonFinder";
 import { productPhoto } from "./productPhoto";
+import { ProductPicks } from "./ProductPicks";
 import { Photo } from "./riso/board";
-import { Dialog, GhostButton, IconButton, LoadingState, PrimaryButton, SearchField, SecondaryButton, TextArea, TextField } from "./riso/components";
+import { Dialog, IconButton, LoadingState, PrimaryButton, SecondaryButton, TextArea, TextField } from "./riso/components";
 import { Chips, FootSum, Heads, Pan, Stepper, TwoCols } from "./riso/popup";
 import { emptyLinkForm, LINK_DAYS, linkFormForAddOn, linkableBooks, linkFormFromQuote, MAX_LINE_QUANTITY, type QuoteRequest, linkFormProblems, linkRequest, linkSubtotal, shopPriceOf, withPicked, type LinkForm, type LinkRow } from "./paymentLinks";
 import { useShopWords } from "./shopWords";
 
 const cash = (n: number) => `${MONEY_SIGN}${amountText(n)}`;
-/** Products shown before anything is typed. */
-const FIRST = 9;
 
 export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, start = null, addTo = null }: {
   open: boolean;
@@ -31,12 +30,10 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
   const w = useShopWords();
   const [books, setBooks] = useState<any[] | null>(null);
   const [form, setForm] = useState<LinkForm>(() => emptyLinkForm());
-  const [find, setFind] = useState("");
   const [shown, setShown] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState("");
   const [catalogFailed, setCatalogFailed] = useState(false);
-  const [all, setAll] = useState(false);
   // A window opened again, or a request read in after it opened, starts the finder afresh.
   const [round, setRound] = useState(0);
   // The address was filled in from their last order, and nobody has changed it.
@@ -47,8 +44,6 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
     setForm(addTo ? linkFormForAddOn(addTo) : emptyLinkForm());
     setShown(false);
     setFailure("");
-    setFind("");
-    setAll(false);
     setSentBefore(false);
     setRound((n) => n + 1);
     let alive = true;
@@ -74,12 +69,8 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
   const set = <K extends keyof LinkForm>(key: K, value: LinkForm[K]) => setForm(f => ({ ...f, [key]: value }));
   const setRow = (key: string, patch: Partial<LinkRow>) => setForm(f => ({ ...f, rows: f.rows.map(row => (row.key === key ? { ...row, ...patch } : row)) }));
   const byId = useMemo(() => new Map((books || []).map(book => [book.id, book])), [books]);
-  const sorted = useMemo(() => [...(books || [])].sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""))), [books]);
-  const typed = find.trim().toLowerCase();
-  const found = typed ? sorted.filter((b) => String(b.title || "").toLowerCase().includes(typed)).slice(0, 12) : all ? sorted : sorted.slice(0, FIRST);
   const used = form.rows.filter((r) => r.bookId);
   const count = used.reduce((n, r) => n + (Number(r.quantity) || 0), 0);
-  const pick = (book: any) => { setForm((f) => ({ ...f, rows: withPicked(f.rows, book) })); setFind(""); };
   const place = (key: "street" | "unit" | "city" | "state" | "zip" | "country", value: string) => { setSentBefore(false); set(key, value); };
 
   const submit = async () => {
@@ -128,25 +119,9 @@ export function PaymentLinkDialog({ open, onClose, loadBooks, makeLink, onMade, 
           left={<>
             <Pan title={w("Products")}>
               {books === null ? <LoadingState label="Loading the catalog…" /> : !catalogFailed && <>
-                <SearchField label={w("Find a product")} placeholder="Type part of the name" value={find} autoComplete="off" onChange={(e) => setFind(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (typed && found[0]) pick(found[0]); } }} />
-                {found.length ? (
-                  <ul className="rp-pop-picks" aria-label={typed ? "Found" : w("Products")}>
-                    {found.map((b) => {
-                      const inOrder = form.rows.filter((r) => r.bookId === b.id).reduce((n, r) => n + (Number(r.quantity) || 0), 0);
-                      const price = shopPriceOf(b, "") ?? shopPriceOf(b, b.variants?.[0]?.id || "");
-                      return (
-                        <li key={b.id}><button type="button" aria-pressed={inOrder > 0} onClick={() => pick(b)} aria-label={`Add ${b.title}${inOrder ? `, ${inOrder} in this order` : ""}`}>
-                          <Photo src={productPhoto(b)} name={String(b.title || "")} />
-                          <span>{b.title}</span>
-                          <small>{b.status !== "published" ? "Not on your site" : price != null ? cash(price) : ""}</small>
-                          {inOrder > 0 && <b aria-hidden="true">{inOrder}</b>}
-                        </button></li>
-                      );
-                    })}
-                  </ul>
-                ) : <p className="rp-hint">{typed ? `Nothing here matches “${find.trim()}”.` : w("There are no products to sell yet.")}</p>}
-                {!typed && sorted.length > FIRST && <GhostButton size="sm" className="rp-pop-more" onClick={() => setAll((v) => !v)}>{all ? "Show fewer" : `Show all ${sorted.length}`}</GhostButton>}
+                <ProductPicks key={round} books={books} where="in this order" onPick={(book) => setForm((f) => ({ ...f, rows: withPicked(f.rows, book) }))}
+                  inIt={(id) => form.rows.filter((r) => r.bookId === id).reduce((n, r) => n + (Number(r.quantity) || 0), 0)}
+                  note={(b) => { const price = shopPriceOf(b, "") ?? shopPriceOf(b, b.variants?.[0]?.id || ""); return b.status !== "published" ? "Not on your site" : price != null ? cash(price) : ""; }} />
               </>}
             </Pan>
             <Pan title="Customer">
