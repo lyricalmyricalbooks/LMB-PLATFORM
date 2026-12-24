@@ -145,6 +145,105 @@ export function fakePinterestAds() {
   };
   return world;
 }
+/** What the three below share: what was made, what was asked, one lost answer and one refusal by the end of its path. */
+function pretend(more) {
+  const world = { made: new Map(), requests: [], loseAnswer: null, refuse: null, ...more };
+  let next = 100;
+  world.of = (kind) => [...world.made.values()].filter((m) => m.kind === kind);
+  world.make = (kind, values) => { const id = `${kind}-${next += 1}`; world.made.set(id, { ...values, kind, id }); return world.made.get(id); };
+  /** Reads a request, answers a refusal, and loses an answer after the work is done. */
+  world.serve = (base, answer, no) => {
+    world.fetch = async (address, { method = "GET", body } = {}) => {
+      const url = new URL(address);
+      const path = url.pathname.replace(base, "").replace(/\/$/, "");
+      const edge = path.split("/").filter((p) => !["create", "get"].includes(p)).pop();
+      const asked = { method, path, edge, query: Object.fromEntries(url.searchParams), json: body ? JSON.parse(body) : null };
+      world.requests.push(asked);
+      if (world.refuse?.edge === edge && (!world.refuse.method || world.refuse.method === method)) return no(world.refuse);
+      const said = answer(asked);
+      if (world.loseAnswer === edge && method !== "GET") { world.loseAnswer = null; throw new Error("the answer was lost"); }
+      return reply(200, said);
+    };
+    return world;
+  };
+  return world;
+}
+
+export function fakeRedditAds() {
+  const world = pretend({
+    accounts: [{ id: "a2_moth", name: "Moth Press", currency: "CAD", time_zone_id: "America/Halifax", admin_approval: "APPROVED" }],
+    profiles: [{ id: "t2_moth", name: "mothpress" }], pixels: [{ id: "a2_moth", name: "Moth Press" }], cards: [{ id: "f1", is_servable: true }], products: [{ id: "p1" }], review: "ACTIVE", days: [],
+  });
+  const kinds = ["product_sets", "campaigns", "ad_groups", "ads"];
+  return world.serve("/api/v3", ({ method, path, edge, json }) => {
+    const data = json?.data;
+    if (path.startsWith("/businesses/")) return { data: world.accounts };
+    if (edge === "profiles") return { data: world.profiles };
+    if (edge === "pixels") return { data: world.pixels };
+    if (edge === "funding_instruments") return { data: world.cards };
+    if (edge === "products") return { data: world.products };
+    if (edge === "reports") return { data: { metrics: world.days } };
+    if (path.startsWith("/product_catalogs/") && method === "PATCH") { world.linked = data.event_sources; return { data: {} }; }
+    if (method === "PATCH") return { data: Object.assign(world.made.get(edge), data) };
+    if (method === "POST" && kinds.includes(edge)) return { data: world.make(edge, data) };
+    if (world.made.has(edge)) return { data: world.made.get(edge) };
+    return { data: world.of(edge).map((x) => (edge === "ads" ? { ...x, effective_status: world.review } : x)) };
+  }, ({ status = 400 }) => reply(status, { error: { code: status, message: "pretend refusal" } }));
+}
+
+export function fakeSnapchatAds() {
+  const world = pretend({
+    accounts: [{ id: "acc", name: "Moth Press", status: "ACTIVE", currency: "CAD", timezone: "America/Halifax", funding_source_ids: ["card"] }],
+    cards: [{ id: "card", status: "ACTIVE" }], pixels: [{ id: "pixel-1", status: "ACTIVE" }], shared: [{ source: { resource_type: "public_profiles", resource_id: "profile" } }], sharing: 200,
+    products: [{ id: "p1" }], review: "APPROVED", days: [], catalog: { id: "cat", organization_id: "org", name: "Moth Press", vertical: "COMMERCE", event_sources: [{ id: "old", type: "PIXEL" }] },
+  });
+  /** Its lists: { campaigns: [{ sub_request_status, campaign: {…} }] }. */
+  const listed = (list, items) => ({ request_status: "SUCCESS", [list]: items.map((x) => ({ sub_request_status: "SUCCESS", [list.replace(/s$/, "")]: x })) });
+  return world.serve("/v1", ({ method, path, edge, json }) => {
+    if (edge === "sharing_policies") return { request_status: world.sharing === 200 ? "SUCCESS" : "ERROR", sharing_policies: world.shared };
+    if (edge === "adaccounts") return listed(edge, world.accounts);
+    if (edge === "fundingsources") return listed(edge, world.cards);
+    if (edge === "pixels") return listed(edge, world.pixels);
+    if (edge === "products") return listed(edge, world.products);
+    if (edge === "stats") return { request_status: "SUCCESS", timeseries_stats: [{ sub_request_status: "SUCCESS", timeseries_stat: { id: "x", timeseries: world.days } }] };
+    if (path === "/catalogs/cat") return listed("catalogs", [world.catalog]);
+    if (edge === "catalogs") { Object.assign(world.catalog, json.catalogs[0]); return listed(edge, [world.catalog]); }
+    if (method === "POST") return listed(edge, json[edge].map((v) => world.make(edge, { created_at: "x", delivery_status: ["VALID"], ...v })));
+    if (method === "PUT") return listed(edge, json[edge].map((v) => { const was = world.made.get(v.id); world.made.set(v.id, { ...v, kind: was.kind }); return v; }));
+    if (world.made.has(edge)) { const { kind, ...one } = world.made.get(edge); return listed(kind, [one]); }
+    return listed(edge, world.of(edge).map((x) => (edge === "ads" ? { ...x, review_status: world.review } : x)));
+  }, ({ status = 400 }) => reply(status, { request_status: "ERROR", debug_message: "pretend refusal" }));
+}
+
+export function fakeTikTokAds() {
+  const world = pretend({
+    accounts: [{ advertiser_id: "9", name: "Someone else", currency: "USD", status: "STATUS_ENABLE", owner_bc_id: "2" }, { advertiser_id: "7", name: "Moth Press", currency: "CAD", display_timezone: "America/Halifax", status: "STATUS_ENABLE", owner_bc_id: "1" }],
+    posters: { BC_AUTH_TT: [{ identity_id: "mothpress", available_status: "AVAILABLE" }], TT_USER: [] }, pixels: [{ pixel_code: "CODE123" }], linked: [], songs: [{ music_id: "song" }], regions: ["CA", "US"],
+    products: ["mug", "shirt_s", "shirt_m"].map((sku_id) => ({ sku_id, product_id: `tt-${sku_id}`, ad_creation_eligible: "AVAILABLE" })), review: "AD_STATUS_DELIVERY_OK", days: [],
+  });
+  const idOf = { campaign: "campaign_id", adgroup: "adgroup_id", ad: "smart_plus_ad_id" };
+  const yes = (data = {}) => ({ code: 0, message: "OK", data });
+  return world.serve("/open_api/v1.3", ({ method, path, edge, query, json }) => {
+    if (path === "/oauth2/advertiser/get") return yes({ list: world.accounts.map(({ advertiser_id }) => ({ advertiser_id })) });
+    if (path === "/advertiser/info") return yes({ list: world.accounts });
+    if (edge === "identity") return yes({ identity_list: world.posters[query.identity_type] });
+    if (edge === "overview") return yes({ approved: world.products.length });
+    if (edge === "product") { const skus = JSON.parse(query.sku_ids); return yes({ list: world.products.filter((p) => skus.includes(p.sku_id)) }); }
+    if (path === "/pixel/list") return yes({ pixels: world.pixels.filter((p) => p.pixel_code === query.code) });
+    if (edge === "eventsource_bind") return yes({ event_sources: world.linked });
+    if (edge === "bind") { world.linked.push({ pixel_code: json.pixel_code }); return yes(); }
+    if (edge === "region") return yes({ region_info: world.regions.map((c) => ({ level: "COUNTRY", region_code: c, location_id: `loc-${c}` })) });
+    if (edge === "music") return yes({ musics: world.songs });
+    if (edge === "recommend") return yes({ recommend_assets: [{ asset_ids: ["1"], asset_content: "Learn more" }, { asset_ids: ["2"], asset_content: "Shop now" }] });
+    if (edge === "portfolio") return yes({ creative_portfolio_id: world.make("portfolio", json).id });
+    if (edge === "integrated") return yes({ list: world.days.filter((d) => d.dimensions.stat_time_day.slice(0, 10) >= query.start_date && d.dimensions.stat_time_day.slice(0, 10) <= query.end_date) });
+    if (path.endsWith("/status/update")) { for (const id of json.campaign_ids) world.made.get(id).operation_status = json.operation_status; return yes(); }
+    if (path.endsWith("/update")) return yes(Object.assign(world.made.get(json.adgroup_id), json));
+    if (method === "POST") return yes({ [idOf[edge]]: world.make(edge, json).id });
+    return yes({ list: world.of(edge).map((x) => ({ ...x, [idOf[edge]]: x.id, ...(edge === "ad" ? { secondary_status: world.review } : {}) })) });
+  }, ({ status, code = 40002 }) => reply(status ?? 200, { code, message: "pretend refusal" }));
+}
+
 /** The social service as a driver sees it: a connected shop, the real client, a pretend company. */
 export const fakeSocialFor = (client, conn, { error = null } = {}) => ({
   offered: () => true,

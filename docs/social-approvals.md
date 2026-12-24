@@ -94,19 +94,25 @@ A different place from the TikTok above: business-api.tiktok.com.
    owner's Business Center and keep it up to date from the shop's product list. Access: shared with shops that use
    Colophon, each only after its owner agrees."
 4. Advertiser redirect URL: the `/tiktokads/oauth` address. Permissions: **Business Center** (read) and **Catalog
-   Management**. Nothing else.
+   Management**. For ads made in Colophon, also: **Ad Account Management** (read), **Ads Management**, **Creative Management**
+   (accounts that post, music and buttons), **Reporting**, and **Pixel Management** with event source binding. Nothing else.
+   If they ask why: "The owner makes an ad for products in their own catalog, sees what it spent, and pauses or ends it."
 
 ## Snapchat
 
 1. At business.snapchat.com, open **Business Details** (you must be an Organization Admin) and add an **OAuth app** named
    Colophon with the `/snapchat/oauth` address.
 2. The secret shows **once**: copy it straight into the settings.
+3. For ads, ask Snapchat's support to add the app to the **Public Profile API** list: "Colophon lets a shop owner advertise
+   their own products from their own ad account. Every ad has to name the shop's Public Profile, so we need to read which
+   profiles are shared with that ad account. We read nothing else about the profile." Ads work without it for shops that
+   have already made one ad on Snapchat.
 
 ## Reddit
 
 1. At ads.reddit.com, as a business admin with a verified account, open **Business**, then **Developer Portal**.
 2. **Add Apps**, **Create an app**. Name: Colophon. Description: "Lets a shop owner send their product list to their own
-   Reddit catalog." About URL: the website above. Redirect URL: the `/reddit/oauth` address. Primary contact: you.
+   Reddit catalog, and make an ad for those products in their own ad account, with a daily amount and a last day." About URL: the website above. Redirect URL: the `/reddit/oauth` address. Primary contact: you.
 
 ## Screen recording (about 2 minutes, once, for Meta, Pinterest and TikTok posting)
 
@@ -121,6 +127,10 @@ On the test shop, with the social switch on and each network in its test mode:
    to the product page.
 5. Create a second post set for later and show it under Scheduled.
 6. Back on Channels, press **Disconnect**, confirm, and show the card back to "Not connected".
+
+For ads (Meta, Pinterest and TikTok for Business), add: open Marketing › Ads, press **New ad**, choose the place and two
+products, set a daily amount and how long, press **Start the ad**, show the question that names the most it can cost, then
+**Pause** and **End it**. Use the network's own test account so nothing is charged.
 
 For Pinterest and TikTok (its **Post photos to TikTok** row), repeat steps 2, 4 and 6 with that network (Pinterest also step 3).
 

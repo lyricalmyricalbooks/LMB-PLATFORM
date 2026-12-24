@@ -23,7 +23,8 @@
 // sold out is paused, and started again when one is back; ads are paused when the shop closes.
 //
 // A place's driver (google.js, and one file each):
-//   place, audiences, minDaily(currency), minDays (1 when left out), maxProducts, takesWords
+//   place, audiences, minDaily(currency), minDays (1 when left out), maxProducts, takesWords,
+//   wordsMax (WORDS_MAX when left out)
 //   ready(row)                              as ads.ready
 //   start(row, ad, { have, keep, again })   makes everything switched off; keep(part) saves what exists so far
 //   setRunning(row, ad, on)                 switches the whole ad on or off
@@ -78,15 +79,24 @@ export const AT_HOME = Object.freeze({
 });
 
 /** What stops an ad from being made, in the owner's words. */
+/** What posts an ad is called something else in each place. */
+const PAGE_WORDS = Object.freeze({
+  meta: "Your shop needs a Facebook Page first. Making one is free. Then connect Facebook & Instagram again from Channels.",
+  tiktok: "TikTok ads are posted by your shop's own TikTok account. Link it to your TikTok business first.",
+  snapchat: "Your shop needs a Public Profile on Snapchat first. Making one is free.",
+  reddit: "Your shop needs a Reddit profile in its ad account first. Making one is free.",
+});
 export function readyWords(place, state) {
   const name = nameOf(place);
   return {
     off: `Ads on ${name} aren't available yet.`,
     connect: `Connect ${name} first, and say yes when it asks about ads.`,
     account: `You need an ad account with ${name} first. Making one is free.`,
-    page: `Your shop needs a Facebook Page first. Making one is free. Then connect ${name} again from Channels.`,
+    page: PAGE_WORDS[place] ?? `Your shop needs a page on ${name} first. Making one is free.`,
     card: `Add your card at ${name} first. It charges you, not Colophon.`,
     products: `Send your products to ${name} first, then come back in a day once it has read them.`,
+    code: `${name} needs your shop's ${name} code before any ad. Add it in Settings, under Apps.`,
+    country: `${name} doesn't show ads in your country yet.`,
     visits: `${name} can't tell who visited your shop yet. Add your ${name} code in Settings, under Apps, or show this ad to new people.`,
   }[state] ?? `${name} can't take an ad from your shop yet.`;
 }
@@ -145,7 +155,7 @@ export function createAdsService({ drivers, store, registry, auditLog, config, f
     return {
       enabled: config.places.length > 0,
       places: PLACES.filter(offered).map((place) => ({
-        place, name: nameOf(place), audiences: drivers[place].audiences, minDays: drivers[place].minDays ?? 1, takesWords: drivers[place].takesWords, maxProducts: drivers[place].maxProducts,
+        place, name: nameOf(place), audiences: drivers[place].audiences, minDays: drivers[place].minDays ?? 1, takesWords: drivers[place].takesWords, wordsMax: drivers[place].wordsMax ?? WORDS_MAX, maxProducts: drivers[place].maxProducts,
       })),
       ads: ads.filter((a) => a.status !== "failed").sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).map(view),
     };
@@ -198,7 +208,8 @@ export function createAdsService({ drivers, store, registry, auditLog, config, f
     });
     const words = driver.takesWords && typeof args.words === "string" ? args.words.replace(/\s+/g, " ").trim() : "";
     if (driver.takesWords && !words) throw bad("Write a few words for the ad.");
-    if (words.length > WORDS_MAX) throw bad(`Keep the words under ${WORDS_MAX} letters.`);
+    const most = driver.wordsMax ?? WORDS_MAX;
+    if (words.length > most) throw bad(`Keep the words under ${most} letters.`);
     const audience = driver.audiences.includes(args.audience) ? args.audience : driver.audiences[0];
     // The shop's own tracking code there, for "people who visited" (none: a driver that needs it says so).
     const pixel = typeof args.pixel === "string" && /^[A-Za-z0-9_-]{5,40}$/.test(args.pixel) ? args.pixel : null;

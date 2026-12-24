@@ -14,7 +14,7 @@
 // codes", "Ads Insights", "Ad Account". Not yet tried with a real account.
 import { AdPlaceError } from "./ads.js";
 import { campaignName } from "./google.js";
-import { answering, itemIdsOf, placeCalls } from "./social.js";
+import { answering, itemIdsOf, partsOf, placeCalls } from "./social.js";
 import { aboutUsd, dayEdge, dayIn } from "./money.js";
 
 /** Currencies Meta counts in whole units; every other one it counts in hundredths ("Currency codes"). */
@@ -65,16 +65,8 @@ export function createMetaAds({ social, now = () => Date.now() }) {
     })),
 
     start: (row, ad, { have, keep, again }) => withMeta(row, async ({ call, conn }) => {
-      const done = { ...have };
+      const { done, part } = partsOf("meta", { have, keep, again });
       const name = campaignName(ad);
-      /** One part: kept already, found from a try whose answer was lost, or made now. */
-      const part = async (key, find, make) => {
-        if (done[key]) return;
-        const id = (again ? await find() : null) ?? (await make()).id;
-        if (!id) throw new AdPlaceError("meta", 502, `Meta didn't name the ${key} it made`);
-        done[key] = String(id);
-        await keep({ [key]: done[key] });
-      };
       const filter = { retailer_id: { is_any: itemIdsOf(ad) } };
       if (!(await hasProducts(call, conn, filter))) throw missing("products");
       if (!done.account) {
@@ -93,15 +85,15 @@ export function createMetaAds({ social, now = () => Date.now() }) {
       const page = pageOf(conn);
       if (!page) throw missing("page");
 
-      await part("productSet", () => named(call, `/${catalog}/product_sets`, name), () => post(call, `/${catalog}/product_sets`, { name, filter }));
+      await part("productSet", () => named(call, `/${catalog}/product_sets`, name), async () => (await post(call, `/${catalog}/product_sets`, { name, filter })).id);
       await part("campaign",
         () => named(call, `/${done.account}/campaigns`, name, { filtering: JSON.stringify([{ field: "name", operator: "CONTAIN", value: `Colophon ${ad.adId}` }]) }),
-        () => post(call, `/${done.account}/campaigns`, {
+        async () => (await post(call, `/${done.account}/campaigns`, {
           name, objective: "OUTCOME_SALES", status: "PAUSED", special_ad_categories: [], promoted_object: { product_catalog_id: catalog }, is_adset_budget_sharing_enabled: false,
-        }));
+        })).id);
       const back = ad.audience === "back";
       const looked = (event) => [{ retention_seconds: LOOK_BACK, rule: { event: { eq: event } } }];
-      await part("adSet", () => named(call, `/${done.campaign}/adsets`, name), () => post(call, `/${done.account}/adsets`, {
+      await part("adSet", () => named(call, `/${done.campaign}/adsets`, name), async () => (await post(call, `/${done.account}/adsets`, {
         name, campaign_id: done.campaign, status: "ACTIVE", lifetime_budget: metaAmount(ad.total, ad.currency), end_time: dayEdge(ad.end, ad.timeZone, { end: true }),
         billing_event: "IMPRESSIONS", optimization_goal: "LINK_CLICKS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", destination_type: "WEBSITE",
         promoted_object: { product_set_id: done.productSet },
@@ -110,12 +102,12 @@ export function createMetaAds({ social, now = () => Date.now() }) {
           ...(back ? { product_audience_specs: [{ product_set_id: done.productSet, inclusions: looked("ViewContent"), exclusions: looked("Purchase") }] } : {}),
         },
         ...(EU.has(ad.country) ? { dsa_beneficiary: row.pressName || ad.name, dsa_payor: row.pressName || ad.name } : {}),
-      }));
-      await part("creative", async () => null, () => post(call, `/${done.account}/adcreatives`, {
+      })).id);
+      await part("creative", async () => null, async () => (await post(call, `/${done.account}/adcreatives`, {
         name, product_set_id: done.productSet, url_tags: `utm_source=facebook&utm_medium=cpc&utm_campaign=ad-${ad.adId}`,
         object_story_spec: { page_id: page, template_data: { message: ad.words, link: ad.link, name: "{{product.name}}", description: "{{product.price}}", call_to_action: { type: "SHOP_NOW" } } },
-      }));
-      await part("ad", () => named(call, `/${done.campaign}/ads`, name), () => post(call, `/${done.account}/ads`, { name, adset_id: done.adSet, creative: { creative_id: done.creative }, status: "ACTIVE" }));
+      })).id);
+      await part("ad", () => named(call, `/${done.campaign}/ads`, name), async () => (await post(call, `/${done.account}/ads`, { name, adset_id: done.adSet, creative: { creative_id: done.creative }, status: "ACTIVE" })).id);
     }),
 
     setRunning: (row, ad, on) => withMeta(row, ({ call }) => post(call, `/${ad.remote.campaign}`, { status: on ? "ACTIVE" : "PAUSED" })),

@@ -9,7 +9,9 @@ const PLACES: AdPlace[] = [
   { place: "google", name: "Google", audiences: ["looking"], takesWords: false, maxProducts: 50 },
   { place: "meta", name: "Facebook & Instagram", audiences: ["new", "back"], minDays: 2, takesWords: true, maxProducts: 20 },
   { place: "pinterest", name: "Pinterest", audiences: ["new"], takesWords: false, maxProducts: 50 },
-  { place: "tiktok", name: "TikTok", audiences: ["new", "back"], takesWords: true, maxProducts: 20 },
+  { place: "tiktok", name: "TikTok", audiences: ["new", "back"], takesWords: true, wordsMax: 100, maxProducts: 20 },
+  { place: "snapchat", name: "Snapchat", audiences: ["new", "back"], takesWords: false, maxProducts: 50 },
+  { place: "reddit", name: "Reddit", audiences: ["new", "back"], takesWords: true, maxProducts: 50 },
 ];
 const WORDS: Record<string, string> = {
   connect: "Connect it first, then come back here.", account: "Your ad account there isn't set up yet.",

@@ -11,6 +11,9 @@ import { createGoogleAds } from "./google.js";
 import { handleAds } from "./http.js";
 import { createMetaAds } from "./meta.js";
 import { createPinterestAds } from "./pinterest.js";
+import { createRedditAds } from "./reddit.js";
+import { createSnapchatAds } from "./snapchat.js";
+import { createTikTokAds } from "./tiktok.js";
 
 const SHOP_ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const AD_ID = /^[a-z0-9]{8,32}$/;
@@ -60,6 +63,9 @@ export function hostedAds({ env = {}, platform, registry, auditLog, googleLink =
     ...(googleLink?.config?.app && googleLink.config.adsAccess !== "off" ? { google: createGoogleAds({ google: googleLink.google, tokens: googleLink.link.tokens, now }) } : {}),
     ...(social?.offered("meta") ? { meta: createMetaAds({ social, now }) } : {}),
     ...(social?.offered("pinterest") ? { pinterest: createPinterestAds({ social, now }) } : {}),
+    ...(social?.offered("tiktokads") ? { tiktok: createTikTokAds({ social, now }) } : {}),
+    ...(social?.offered("snapchat") ? { snapchat: createSnapchatAds({ social, now }) } : {}),
+    ...(social?.offered("reddit") ? { reddit: createRedditAds({ social, now }) } : {}),
   };
   const store = adsStore(platform);
   const service = createAdsService({ drivers, store, registry, auditLog, config, fetch, now });

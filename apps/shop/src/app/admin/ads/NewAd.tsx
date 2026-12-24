@@ -20,13 +20,12 @@ import { Photo } from "../riso/board";
 import { PageActions, PageHead, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField, useConfirm } from "../riso/components";
 import { useSettingsDirty } from "../settingsDirty";
 import { useShopWords } from "../shopWords";
-import { AUDIENCE_WORDS, MAX_DAYS, WORDS_MAX, adLogo, adMoney, adName, daysTo, mostOf, newAdId, takeSeed, type AdPlace, type AdPlaceId, type AdReady, type Audience, type ShopAd } from "./adsView";
+import { AUDIENCE_WORDS, MAX_DAYS, RUNS, WORDS_MAX, adLogo, adMoney, adName, dayName, daysTo, mostOf, newAdId, takeSeed, wordIdeas, type AdPlace, type AdPlaceId, type AdReady, type Audience, type ShopAd } from "./adsView";
 
 type Props = {
   places: AdPlace[]; books: any[]; shopName: string; settings?: any;
   onBack: () => void; onChannels: (place?: string) => void; onStarted: (ad: ShopAd) => void;
 };
-const FOURTEEN = 13;
 
 export function NewAd({ places, books, shopName, settings, onBack, onChannels, onStarted }: Props) {
   const w = useShopWords();
@@ -39,7 +38,8 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
   const [picks, setPicks] = useState<string[]>(seed?.productIds || []);
   const [words, setWords] = useState(seed?.words || "");
   const [audience, setAudience] = useState<Audience | "">(seed?.audience || "");
-  const [daily, setDaily] = useState(seed?.daily ? String(seed.daily) : "");
+  const [typed, setTyped] = useState<string | null>(seed?.daily ? String(seed.daily) : null);
+  const [run, setRun] = useState("14");
   const [end, setEnd] = useState("");
   const [ready, setReady] = useState<Partial<Record<AdPlaceId, AdReady | "failed">>>({});
   const [picking, setPicking] = useState(false);
@@ -48,7 +48,7 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
   const [refused, setRefused] = useState<{ text: string; link?: string } | null>(null);
   const [confirm, confirmNode] = useConfirm();
   const sides = usePhotoSides(books);
-  const dirty = picks.length > 0 || !!words || !!daily;
+  const dirty = picks.length > 0 || !!words || typed !== null;
   useSettingsDirty("newAd", dirty && !starting);
 
   const place = places.find((p) => p.place === where)!;
@@ -95,10 +95,13 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
   const open = state?.state === "ready";
   const currency = state?.currency || SHOP_CURRENCY;
   const today = state?.today || shopDayKey(Date.now());
-  const last = end || addDays(today, FOURTEEN);
+  const last = run === "own" ? end || addDays(today, 13) : addDays(today, Number(run) - 1);
+  const wordsMax = place.wordsMax ?? WORDS_MAX;
+  const ideas = wordIdeas({ title: lead?.title, shop: shopName, count: picks.length, max: wordsMax });
   const shortest = place.minDays || 1;
   const least = state?.minDaily || 1;
-  const each = Number(daily) || Math.max(10, least);
+  const daily = typed ?? String(Math.max(10, least));
+  const each = Number(daily) || 0;
   const days = daysTo(today, last);
   const fine = each >= least && days >= shortest && days <= MAX_DAYS;
   const most = mostOf(each, days);
@@ -112,7 +115,7 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
     const cant = chosen.find((b) => why(b.id));
     const problems = {
       ...(!picks.length ? { picks: w("Pick at least one product.") } : cant ? { picks: `${name} can't show ${cant.title}. ${why(cant.id)}.` } : picks.length > place.maxProducts ? { picks: `${name} takes up to ${place.maxProducts} in one ad.` } : {}),
-      ...(place.takesWords && !words.trim() ? { words: "Write a few words for it." } : {}),
+      ...(place.takesWords && !words.trim() ? { words: "Write a few words for it." } : place.takesWords && words.trim().length > wordsMax ? { words: `${name} takes ${wordsMax} letters at most. Make it a little shorter.` } : {}),
       ...(who === "back" && !knowsVisitors ? { who: `${charger} can't tell who visited yet. Add your ${name} code in Settings, under Apps, or pick new people.` } : {}),
       ...(each < least ? { daily: `The least ${charger} takes is ${adMoney(least, currency)} a day.` } : {}),
       ...(days < 1 ? { end: "Pick a later day." } : days < shortest ? { end: `${charger} runs an ad for at least ${shortest} days.` } : days > MAX_DAYS ? { end: `An ad can run for up to ${MAX_DAYS} days.` } : {}),
@@ -166,16 +169,19 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
                 <button type="button" aria-label={`Take out ${b.title}`} disabled={starting} onClick={() => { setPicks(picks.filter((id) => id !== b.id)); setErrors({}); }}><X size={14} aria-hidden /></button></span>))}
               <button type="button" className="ad-add" disabled={starting || !books.length} onClick={() => setPicking(true)}><Plus size={20} aria-hidden /><span>Add</span></button></div>
             {errors.picks && <p className="rp-error-text" role="alert">{errors.picks}</p>}
-            {place.takesWords ? <TextArea label="Your words" rows={2} maxLength={WORDS_MAX} value={words} disabled={starting} placeholder="Small gifts, made by hand. Ready to post this week." error={errors.words}
-              hint={`${words.length} of ${WORDS_MAX}`} onChange={(e) => { setWords(e.target.value); setErrors({}); }} />
-              : <p className="ad-note">{name} shows them to people in {country} searching for things like yours, with your own photos and prices.</p>}
+            {place.takesWords ? <div className="ad-words"><TextArea label="Your words" rows={2} maxLength={Math.max(wordsMax, words.length)} value={words} disabled={starting} placeholder="Small gifts, made by hand. Ready to post this week." error={errors.words}
+              hint={`${words.length} of ${wordsMax}`} onChange={(e) => { setWords(e.target.value); setErrors({}); }} />
+              <button type="button" className="rp-link" disabled={starting} onClick={() => { setWords(ideas[(ideas.indexOf(words) + 1) % ideas.length]); setErrors({}); }}>{ideas.includes(words) ? "Another idea" : "Give me an idea"}</button></div>
+              : <p className="ad-note">{name} shows them to people in {country}{place.audiences[0] === "looking" ? " searching for things like yours" : ""}, with your own photos and prices.</p>}
           </section>
           <section className="nl-card" aria-label="Who and how much"><h2>{place.audiences.length > 1 ? "Who sees it, and how much?" : "How much?"}</h2>
             {place.audiences.length > 1 && <SelectField label="Who sees it" value={who} disabled={starting} error={errors.who} onChange={(e) => { setAudience(e.target.value as Audience); setErrors({}); }}>
               {place.audiences.map((a) => <option key={a} value={a}>{AUDIENCE_WORDS[a]}</option>)}</SelectField>}
             <div className="ad-two">
-              <TextField label={`Each day, ${currency}`} type="number" inputMode="decimal" min={least} step="any" value={daily} disabled={starting} placeholder={String(Math.max(10, least))} error={errors.daily} onChange={(e) => { setDaily(e.target.value); setErrors({}); }} />
-              <TextField label="Last day" type="date" min={addDays(today, shortest - 1)} max={addDays(today, MAX_DAYS - 1)} value={last} disabled={starting} error={errors.end} onChange={(e) => { setEnd(e.target.value); setErrors({}); }} />
+              <TextField label={`Each day, ${currency}`} type="number" inputMode="decimal" min={least} step="any" value={daily} disabled={starting} error={errors.daily} onChange={(e) => { setTyped(e.target.value); setErrors({}); }} />
+              <SelectField label="How long" value={run} disabled={starting} onChange={(e) => { setRun(e.target.value); setEnd(last); setErrors({}); }}>
+                {RUNS.map((r) => <option key={r.days} value={r.days}>{r.label}</option>)}<option value="own">Something else</option></SelectField>
+              {run === "own" && <TextField className="ad-until" label="Last day" type="date" min={addDays(today, shortest - 1)} max={addDays(today, MAX_DAYS - 1)} value={last} disabled={starting} error={errors.end} onChange={(e) => { setEnd(e.target.value); setErrors({}); }} />}
             </div>
           </section>
         </div>
@@ -189,7 +195,7 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
             </> : <div className="ad-shopping"><b>{lead ? lead.title : w("Your product")}</b><strong>{lead ? priceInfo(lead).text : ""}</strong><em>{shopName}</em></div>}
           </figure>
           <div className="ad-sum" aria-live="polite">{fine
-            ? <><strong>{adMoney(most, currency)} at most</strong><span>{days} {days === 1 ? "day" : "days"} at {adMoney(each, currency)}. {charger} charges your card, not Colophon. Pause it whenever you like.</span></>
+            ? <><strong>{adMoney(most, currency)} at most</strong><span>{adMoney(each, currency)} a day until {dayName(last)}. {charger} charges your card, not Colophon. Pause it whenever you like.</span></>
             : <strong>Pick a day and an amount</strong>}</div>
         </aside>
       </div>

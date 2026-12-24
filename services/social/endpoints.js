@@ -90,6 +90,8 @@ export const SNAPCHAT = Object.freeze({
   authorize: "https://accounts.snapchat.com/login/oauth2/authorize", // [S]
   token: "https://accounts.snapchat.com/login/oauth2/access_token", // [S]
   api: "https://adsapi.snapchat.com/v1", // [S]
+  /** Public Profiles live at an address of their own. */
+  profiles: "https://businessapi.snapchat.com/v1",
   scopes: Object.freeze(["snapchat-marketing-api"]),
 });
 

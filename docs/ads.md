@@ -32,7 +32,9 @@ the shop menu.
 | Google | The sign-in screen approved for the `adwords` permission, then an access level (below) |
 | Facebook and Instagram | Two more permissions in Meta's review (`docs/social-approvals.md`) |
 | Pinterest | Standard access with the ads permissions (`docs/social-approvals.md`) |
-| TikTok, Snapchat, Reddit | Added with each driver |
+| TikTok | More permissions on the TikTok for Business app (`docs/social-approvals.md`) |
+| Snapchat | Nothing for ads. A yes to its Public Profile list helps (below) |
+| Reddit | Nothing more: its ads tools are open to every registered app |
 
 A shop that connected before its place was named here has to connect once more, because the first yes didn't cover ads. New ad
 says so.
@@ -63,6 +65,24 @@ Then set `GOOGLE_ADS_ACCESS` to the level given, and `ADS_PLACES=google`.
 - The total is the ad group's lifetime budget. Pinterest keeps the budget somewhere else unless `is_campaign_budget_optimization`
   is sent as false, so it always is.
 - Showing an ad to people who visited isn't offered: Pinterest needs a visitors list built from its tag first.
+
+### TikTok
+
+- Made the current way ("Upgraded Smart+"): the products become a row of photos with TikTok's own music. Its older addresses stop
+  on 1 January 2027. Two products at least, and 100 letters of words.
+- The shop's own TikTok account posts the ad, so one has to be linked to its Business Center or its ad account. `ready` says so.
+- TikTok only says there is no card once an ad is made. The owner then reads that as the reason the ad didn't start.
+
+### Snapchat
+
+- Drawn from the product list, so there are no words to write. The total is the ad set's lifetime budget.
+- Every ad needs the shop's Public Profile. Until Snapchat puts Colophon on its Public Profile list, the profile is read from an
+  ad the shop made before, and a shop without one is told what to do.
+
+### Reddit
+
+- The total is the ad group's lifetime spend. With the shop's Reddit code it aims for sales, otherwise for clicks.
+- Reddit checks a new ad for up to two days, so it can say it is being checked for a while.
 
 ## What is counted as sold
 

@@ -1,7 +1,7 @@
 // What Marketing › Ads works out: the most an ad can cost, which orders are its own, and how an ad says it did.
 import { describe, expect, it } from "vitest";
 import { SHOP_CURRENCY } from "../moneySign";
-import { adName, adOf, adState, adsBoard, backWords, daysTo, endWords, mostOf, newAdId, type ShopAd } from "./adsView";
+import { adName, adOf, adState, adsBoard, backWords, daysTo, endWords, mostOf, newAdId, wordIdeas, type ShopAd } from "./adsView";
 
 const NOW = Date.parse("2026-12-24T17:00:00Z");
 const ad = (more: Partial<ShopAd> = {}): ShopAd => ({
@@ -56,5 +56,10 @@ describe("how an ad is described", () => {
     expect(adName(["Night Moths"])).toBe("Night Moths");
     expect(adName(["Night Moths", "Mug", "Print"])).toBe("Night Moths and 2 more");
     expect(newAdId()).toMatch(/^[a-z0-9]{8,32}$/);
+  });
+  it("offers ready-made words that fit the place, and names the one product", () => {
+    expect(wordIdeas({ title: "Night Moths", shop: "Moth Press", count: 1 })[0]).toBe("Meet Night Moths, from Moth Press.");
+    expect(wordIdeas({ shop: "Moth Press", count: 0 })).toEqual(["Come and have a look at Moth Press.", "Looking for a present? Start at Moth Press."]);
+    for (const line of wordIdeas({ title: "A very long title that goes on and on ".repeat(3), shop: "Moth Press", count: 1, max: 100 })) expect(line.length).toBeLessThanOrEqual(100);
   });
 });

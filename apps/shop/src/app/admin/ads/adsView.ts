@@ -10,7 +10,7 @@ import type { Bar } from "../riso/board";
 export type AdsStep = "status" | "ready" | "start" | "pause" | "resume" | "end" | "change";
 export type AdPlaceId = "google" | "meta" | "tiktok" | "pinterest" | "snapchat" | "reddit";
 export type Audience = "new" | "back" | "looking";
-export type AdPlace = { place: AdPlaceId; name: string; audiences: Audience[]; takesWords: boolean; minDays?: number; maxProducts: number };
+export type AdPlace = { place: AdPlaceId; name: string; audiences: Audience[]; takesWords: boolean; wordsMax?: number; minDays?: number; maxProducts: number };
 export type ShopAd = {
   adId: string; place: AdPlaceId; name: string; products: Array<{ id: string; title: string }>; words: string; audience: Audience; country: string;
   daily: number; total: number; currency: string; start: string; end: string;
@@ -22,7 +22,7 @@ export type ShopAd = {
 };
 export type AdsStatus = { enabled: boolean; places: AdPlace[]; ads: ShopAd[] };
 /** Whether a place can take an ad now. `words` says what is missing, `link` where to do it. */
-export type AdReady = { state: "ready" | "off" | "connect" | "account" | "page" | "card" | "products"; words?: string; link?: string; currency?: string; minDaily?: number; today?: string; accountName?: string };
+export type AdReady = { state: "ready" | "off" | "connect" | "account" | "page" | "card" | "products" | "code"; words?: string; link?: string; currency?: string; minDaily?: number; today?: string; accountName?: string };
 
 /** The logo an ad wears: Instagram for the Facebook and Instagram one, as on Channels. */
 export const adLogo = (place: AdPlaceId) => placeById(place)!.logos[place === "meta" ? 1 : 0];
@@ -30,9 +30,21 @@ export const adLogo = (place: AdPlaceId) => placeById(place)!.logos[place === "m
 export const ADS_WEEKS = 4;
 export const WORDS_MAX = 125;
 export const MAX_DAYS = 90;
+/** How long an ad can run, in one tap; "Something else" asks for its last day. */
+export const RUNS = [{ days: 7, label: "1 week" }, { days: 14, label: "2 weeks" }, { days: 30, label: "1 month" }] as const;
 export const AUDIENCE_WORDS: Record<Audience, string> = {
-  new: "New people who buy things like yours", back: "People who looked but didn't buy", looking: "People searching for things like yours",
+  new: "People new to your shop", back: "People who looked but didn't buy", looking: "People searching for things like yours",
 };
+
+/** Ready-made words to start from, with the shop's own product and name in them. Only the ones that fit. */
+export function wordIdeas({ title, shop, count, max = WORDS_MAX }: { title?: string; shop: string; count: number; max?: number }): string[] {
+  return [
+    ...(title && count === 1 ? [`Meet ${title}, from ${shop}.`, `${title}. Have a closer look.`] : []),
+    ...(title && count > 1 ? [`${title}, and more to find at ${shop}.`, `A few favourites from ${shop}.`] : []),
+    `Come and have a look at ${shop}.`,
+    `Looking for a present? Start at ${shop}.`,
+  ].filter((line) => line.length <= max);
+}
 
 /** An amount in an ad account's own currency; the shop's own sign when they are the same. */
 export function adMoney(n: number, currency: string = SHOP_CURRENCY): string {

@@ -9,7 +9,7 @@
 //                                                     before; `keep(catalogId)` saves a new catalog before its feed is
 //                                                     made, so a try that stops half-way never makes a second one
 //   publish(tokens, place, post, extra)               -> { remoteId } (Meta, Pinterest, TikTok)
-//   api(tokens, path, options)                        one call as the shop, for the ads service (Meta, Pinterest)
+//   api(tokens, path, options)                        one call as the shop, for the ads service (all but TikTok posting)
 //   revoke(tokens)                                    gives the press's permission back (best effort)
 //
 // Every address comes from endpoints.js. `fetch` is injected; tests use fakes.js. A network's refusal is a
@@ -318,6 +318,11 @@ export function createTikTokAdsClient({ fetch, app }) {
   }
   return {
     network: "tiktokads",
+    /** One call as the shop, for the ads service (services/ads/tiktok.js). Lists go in an address as JSON; `asApp` adds the app's own keys. */
+    api: (tokens, path, { query, json, asApp = false } = {}) => tx(path, {
+      token: tokens.accessToken, json,
+      query: { ...Object.fromEntries(Object.entries(query ?? {}).map(([k, v]) => [k, v !== null && typeof v === "object" ? JSON.stringify(v) : v])), ...(asApp ? { app_id: app.id, secret: app.secret } : {}) },
+    }),
     authorizeUrl: ({ state, redirectUrl }) => withQuery(TIKTOK_ADS.authorize, { app_id: app.id, state, redirect_uri: redirectUrl }),
     /** The answer comes back as `auth_code`; its `code` is an older name for the same thing. [TA] */
     codeOf: (query) => query.auth_code || query.code,
@@ -360,8 +365,8 @@ export function createTikTokAdsClient({ fetch, app }) {
 
 export function createSnapchatClient({ fetch, app, now = () => Date.now() }) {
   /** Snapchat puts each answer in a list, each with its own yes or no. [S] */
-  async function sx(path, { method = "GET", token, json, list, item } = {}) {
-    const { status, ok, answer } = await send(fetch, "snapchat", `${SNAPCHAT.api}${path}`, {
+  async function sx(path, { method = "GET", token, query, json, list, item, any = false, at = "api" } = {}) {
+    const { status, ok, answer } = await send(fetch, "snapchat", withQuery(`${SNAPCHAT[at]}${path}`, query), {
       method, headers: { Authorization: `Bearer ${token}`, ...(json ? { "Content-Type": "application/json" } : {}) }, body: json ? JSON.stringify(json) : undefined,
     });
     const rows = Array.isArray(answer[list]) ? answer[list] : [];
@@ -369,7 +374,7 @@ export function createSnapchatClient({ fetch, app, now = () => Date.now() }) {
     if (!ok || no || String(answer.request_status ?? "SUCCESS").toUpperCase() !== "SUCCESS") {
       throw new SocialApiError("snapchat", ok ? 400 : status, no?.sub_request_error_reason || answer.display_message || answer.debug_message || "Snapchat refused the call.", { lost: status === 401, code: answer.error_code ?? null });
     }
-    return rows.map((r) => r[item]).filter((r) => r?.id);
+    return rows.map((r) => (item ? r?.[item] : r)).filter((r) => (any ? r : r?.id));
   }
   async function tokenCall(fields) {
     const { status, ok, answer } = await send(fetch, "snapchat", SNAPCHAT.token, {
@@ -380,6 +385,8 @@ export function createSnapchatClient({ fetch, app, now = () => Date.now() }) {
   }
   return {
     network: "snapchat",
+    /** One call as the shop, for the ads service (services/ads/snapchat.js). `any`: rows that carry no id of their own; `at`: "profiles" for its other address. */
+    api: (tokens, path, options) => sx(path, { ...options, token: tokens.accessToken }),
     authorizeUrl: ({ state, redirectUrl }) => withQuery(SNAPCHAT.authorize, { client_id: app.id, redirect_uri: redirectUrl, response_type: "code", scope: SNAPCHAT.scopes.join(" "), state }),
     exchangeCode: ({ code, redirectUrl }) => tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl }),
     refresh: async (tokens) => ({ ...tokens, ...(await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken })) }),
@@ -415,8 +422,8 @@ export function createSnapchatClient({ fetch, app, now = () => Date.now() }) {
 export function createRedditClient({ fetch, app, now = () => Date.now() }) {
   const basic = `Basic ${Buffer.from(`${app.id}:${app.secret}`).toString("base64")}`;
   const agent = { "User-Agent": REDDIT.userAgent };
-  async function rx(path, { method = "GET", token, data } = {}) {
-    const { status, ok, answer } = await send(fetch, "reddit", `${REDDIT.api}${path}`, {
+  async function rx(path, { method = "GET", token, query, data } = {}) {
+    const { status, ok, answer } = await send(fetch, "reddit", withQuery(`${REDDIT.api}${path}`, query), {
       method, headers: { ...agent, Authorization: `Bearer ${token}`, ...(data ? { "Content-Type": "application/json" } : {}) }, body: data ? JSON.stringify({ data }) : undefined,
     });
     if (!ok) throw new SocialApiError("reddit", status, answer.error?.message || answer.message || "Reddit refused the call.", { lost: status === 401, code: answer.error?.code ?? null });
@@ -432,6 +439,8 @@ export function createRedditClient({ fetch, app, now = () => Date.now() }) {
   }
   return {
     network: "reddit",
+    /** One call as the shop, for the ads service (services/ads/reddit.js). */
+    api: (tokens, path, options) => rx(path, { ...options, token: tokens.accessToken }),
     // "permanent" is what makes Reddit give a refresh token; without it the connection ends after an hour. [R]
     authorizeUrl: ({ state, redirectUrl }) => withQuery(REDDIT.authorize, { client_id: app.id, response_type: "code", state, redirect_uri: redirectUrl, duration: "permanent", scope: REDDIT.scopes.join(" ") }),
     exchangeCode: ({ code, redirectUrl }) => tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl }),
