@@ -1189,6 +1189,28 @@ const lines = (text: string) => String(text).split("\n").flatMap((l, i) => (i ? 
 /** The longest word of a huge headline, so phone CSS can shrink the type until that word fits the screen (`--fit-chars`). */
 const fitChars = (text: unknown) => ({ "--fit-chars": Math.max(1, ...String(text ?? "").split(/\s+/).map(w => w.length)) }) as Record<string, number>;
 
+/** Where the words sit over a photo and how tall the part is, shared by the photo, slideshow and video openings. */
+const placeClasses = (s: any) => (/^(top|center|bottom)-(left|center|right)$/.test(s.wordsAt || "") ? ` fm-po-at fm-po-at-${s.wordsAt.replace("-", " fm-po-at-x-")}` : "")
+  + (s.height === "short" || s.height === "medium" ? ` fm-po-h-${s.height}` : "");
+/** A slideshow or video drawn like the photo opening: light words on a shaded picture (`wordsLook: "photo"`, 24 December 2026). */
+function LitOpening({ settings, media, shade, animate, words, names, edit, children, ...rest }: any) {
+  return (
+    <section className={`fm-po fm-po-solid fm-po-bottom${placeClasses(settings)}`} style={bgStyle(settings)} {...rest}>
+      {media && <div className="fm-po-img">{media}</div>}
+      <div className="fm-po-shade" style={{ opacity: Math.min(1, shade) }} />
+      <div className="fm-po-copy" data-studio-spacing="" style={spacingStyle(settings)} {...edit}>
+        <AnimationContainer enabled={animate}>
+          {words[names.eyebrow] && <p className="fm-po-eyebrow" data-theme-field={names.eyebrow}>{words[names.eyebrow]}</p>}
+          {words[names.title] && <h1 className="fm-po-title" style={{ ...fitChars(words[names.title]), ...hStyle(settings) }} data-theme-field={names.title}>{lines(words[names.title])}</h1>}
+          {words[names.body] && <p className="fm-po-body" style={bStyle(settings)} data-theme-field={names.body}>{words[names.body]}</p>}
+          {words.ctaText && <div className="fm-po-btns"><a href={siteHref(words[names.link])} className="fm-po-btn"><span data-theme-field="ctaText">{words.ctaText}</span></a></div>}
+        </AnimationContainer>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function PhotoOpeningSection({ settings, enableAnimations }: any) {
   const shade = settings.shadeOpacity ?? 0.65;
   // Solid buttons instead of the underlined link (the starter maker, 22 December 2026): a shop with a wide range needs a
@@ -1227,10 +1249,14 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
       </section>
     );
   }
+  // "Big words, no photo" (24 December 2026): the headline fills the screen on the part's own colours. The photo stays saved.
+  const words = settings.layout === "words";
+  // Where the words sit and how tall it is (24 December 2026): unset draws as before. CSS `.fm-po-at-*`, `.fm-po-h-*`.
+  const place = placeClasses(clear ? { height: settings.height } : settings);
   return (
-    <section className={`fm-po${buttons ? " fm-po-solid" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : card ? " fm-po-card" : clear ? " fm-po-clear" : ""}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}), ...(clear && settings.bgColor ? { "--block": settings.bgColor, "--block-words": settings.textColor || "var(--block-words)" } as any : {}) }}>
-      {settings.imageUrl && <div className="fm-po-img"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
-      {!card && !clear && <div className="fm-po-shade" style={{ opacity: shade }} />}
+    <section className={`fm-po${buttons ? " fm-po-solid" : ""}${settings.layout === "bottom" ? " fm-po-bottom" : card ? " fm-po-card" : clear ? " fm-po-clear" : words ? " fm-po-words" : ""}${place}`} style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}), ...(clear && settings.bgColor ? { "--block": settings.bgColor, "--block-words": settings.textColor || "var(--block-words)" } as any : {}) }}>
+      {settings.imageUrl && !words && <div className="fm-po-img"><StyledImage src={settings.imageUrl} settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>}
+      {!card && !clear && !words && <div className="fm-po-shade" style={{ opacity: shade }} />}
       <div className="fm-po-copy" data-studio-spacing="" style={{ ...spacingStyle(settings), ...(card && settings.cardColor ? { background: settings.cardColor } : {}) }}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.eyebrow && <p className="fm-po-eyebrow" data-theme-field="eyebrow">{settings.eyebrow}</p>}
@@ -1247,7 +1273,7 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
       {(settings.captionLeft || settings.captionRight) && (
         <div className="fm-po-caption"><span data-theme-field="captionLeft">{settings.captionLeft}</span><span data-theme-field="captionRight">{settings.captionRight}</span></div>
       )}
-      {settings.showScrollCue !== false && settings.layout !== "bottom" && !card && !clear && <a className="fm-po-cue" href={siteHref(settings.scrollUrl) || "#main"} aria-label={settings.scrollLabel || "Scroll down"}><ArrowIcon down /></a>}
+      {settings.showScrollCue !== false && settings.layout !== "bottom" && !card && !clear && !words && <a className="fm-po-cue" href={siteHref(settings.scrollUrl) || "#main"} aria-label={settings.scrollLabel || "Scroll down"}><ArrowIcon down /></a>}
     </section>
   );
 }
@@ -1678,6 +1704,18 @@ export function SlideshowSection({ settings, enableAnimations }: any) {
   }
 
   const slide = slides[active] || slides[0];
+  if (settings.wordsLook === "photo") return (
+    <LitOpening settings={settings} words={slide} names={{ eyebrow: "eyebrow", title: "title", body: "subtitle", link: "ctaUrl" }} edit={blockEditAttrs(slide, active)}
+      shade={(slide.overlayOpacity ?? 0.4) + 0.25} animate={enableAnimations} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocus={() => setFocused(true)}
+      onBlur={(e: React.FocusEvent<HTMLElement>) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}
+      media={slide.imageUrl && <StyledImage src={slide.imageUrl} settings={slide} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={slide.imageAlt || ""} />}>
+      {slides.length > 1 && <div className="fm-po-nav">
+        <button type="button" onClick={() => setActive((a) => (a - 1 + slides.length) % slides.length)} aria-label={settings.prevAria ?? fb("SlideshowSection.prevAria")}><ChevronLeft size={20} aria-hidden="true" /></button>
+        <span aria-live="polite">{active + 1} / {slides.length}</span>
+        <button type="button" onClick={() => setActive((a) => (a + 1) % slides.length)} aria-label={settings.nextAria ?? fb("SlideshowSection.nextAria")}><ChevronRight size={20} aria-hidden="true" /></button>
+      </div>}
+    </LitOpening>
+  );
 
   return (
     <section
@@ -4028,11 +4066,8 @@ export function VideoHeroSection({ settings, onCtaClick }: any) {
   const overlay = Math.max(0, Math.min(90, settings.overlayOpacity ?? 40)) / 100;
   const align = settings.textAlign === "left" ? "items-start text-left" : settings.textAlign === "right" ? "items-end text-right" : "items-center text-center";
 
-  return (
-    <section
-      className="relative w-full overflow-hidden flex flex-col justify-center"
-      style={{ minHeight: settings.minHeight || "80vh", ...bgStyle(settings) }}
-    >
+  const media = (
+    <>
       {bgEmbed ? (
         <iframe
           src={bgEmbed}
@@ -4043,7 +4078,21 @@ export function VideoHeroSection({ settings, onCtaClick }: any) {
         />
       ) : isFile ? (
         <video src={url} autoPlay muted loop playsInline poster={settings.posterUrl} className="absolute inset-0 w-full h-full object-cover" />
+      ) : settings.posterUrl ? (
+        <div className="absolute inset-0"><StyledImage src={settings.posterUrl} settings={settings} fieldKey="posterUrl" loading="eager" decoding="async" fetchPriority="high" sizes="100vw" alt={settings.imageAlt || ""} /></div>
       ) : null}
+    </>
+  );
+  if (settings.wordsLook === "photo") return (
+    <LitOpening settings={settings} words={settings} names={{ eyebrow: "eyebrow", title: "headline", body: "subheadline", link: "ctaLink" }} shade={overlay + 0.25} media={media} />
+  );
+
+  return (
+    <section
+      className="relative w-full overflow-hidden flex flex-col justify-center"
+      style={{ minHeight: settings.minHeight || "80vh", ...bgStyle(settings) }}
+    >
+      {media}
       <div className="absolute inset-0 bg-black" style={{ opacity: overlay }} />
       <div className={`relative z-10 w-full mx-auto px-6 flex flex-col ${align} ${mw(settings, "max-w-5xl")}`} data-studio-spacing="" style={spacingStyle(settings)}>
         {settings.headline && (
@@ -4961,6 +5010,7 @@ export function ImageCollageSection({ settings, enableAnimations }: any) {
                 <div className={`overflow-hidden bg-white/5 ${layout === "mosaic" && idx === 0 ? "aspect-square" : layout === "strip" ? "aspect-[3/4]" : "aspect-[4/5]"}`}>
                   {item.imageUrl
                     ? <StyledImage src={item.imageUrl} alt={item.alt || ""} settings={item} fieldKey="imageUrl" sizes="(min-width: 768px) 33vw, 50vw" loading="lazy" decoding="async" />
+                    : item.title ? <span className="fm-tile-words h-full" style={{ background: item.tileColor || "var(--block)", color: item.tileTextColor || "var(--block-words, #fff)" }}><span className="fm-tile-title" data-theme-field="title">{lines(item.title)}</span></span>
                     : <div className="w-full h-full grid place-items-center text-xs fm-muted">{inStudioPreview() ? sc("sectionNoImage") : null}</div>}
                 </div>
               );

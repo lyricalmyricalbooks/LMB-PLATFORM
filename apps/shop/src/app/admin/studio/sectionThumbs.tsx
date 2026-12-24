@@ -3,10 +3,10 @@
 // photos, drawn in code so every design has one and nothing needs regenerating. Pointing at a card tries the real
 // section on the page.
 const KIND: Record<string, string> = {
-  HeroSection: "hero", ImageBannerSection: "hero", VideoHeroSection: "hero", SlideshowSection: "hero",
+  HeroSection: "opening", ImageBannerSection: "opening", VideoHeroSection: "opening", SlideshowSection: "opening",
   ProductGridHeaderSection: "books", ProductShowcaseGridSection: "books", FeaturedCollectionSection: "books", CollectionListSection: "books",
   ProductCoverCarouselSection: "carousel",
-  FeaturedProductSection: "spotlight", BookSpotlightSection: "spotlight", ImageWithTextSection: "spotlight", SplitOpeningSection: "split", PhotoOpeningSection: "hero", BigIntroSection: "spotlight", FeatureDuoSection: "spotlight", StoryOrbitSection: "spotlight",
+  FeaturedProductSection: "spotlight", BookSpotlightSection: "spotlight", ImageWithTextSection: "beside", SplitOpeningSection: "split", PhotoOpeningSection: "opening", BigIntroSection: "intro", FeatureDuoSection: "spotlight", StoryOrbitSection: "spotlight",
   FeatureGridSection: "columns", MulticolumnSection: "columns", StatsCounterSection: "columns", PricingTableSection: "columns", LogoListSection: "logos", FollowUsSection: "logos", BlogPostsSection: "columns",
   AppBlockSection: "code", TestimonialsSection: "quotes", PraiseQuotesSection: "quotes", TeamSection: "columns", StockistsSection: "list",
   TextContentSection: "text", RichTextSection: "text", PageContentSection: "text", CustomHTMLSection: "code",
@@ -33,13 +33,13 @@ export function thumbDesign(settings: Record<string, any> = {}): ThumbDesign {
     align: /left|start/.test(align) ? "left" : /right|end/.test(align) ? "right" : "center",
     photoRight: /right|reverse|text-left/.test(side),
     photoTop: /image-top/.test(side),
-    across: Math.min(4, Math.max(2, Number(settings.columnsDesktop) || 3)),
+    across: Math.min(4, Math.max(2, Number(settings.columnsDesktop || settings.columns) || 3)),
     tag: settings.productSource === "newest" ? "new" : settings.productSource === "onSale" ? "sale" : settings.showQuickAdd ? "add" : undefined,
     band: settings.colorSchemeId === "scheme-inverse" ? "dark" : settings.colorSchemeId === "scheme-accent" ? "bright" : "page",
   };
 }
 
-type Draw = { d: ThumbDesign; photo: () => string | undefined; accent: string; font?: string };
+type Draw = { s: Record<string, any>; type: string; d: ThumbDesign; photo: () => string | undefined; accent: string; font?: string; /** There is a photo to put light words on. */ lit?: boolean; page?: string };
 const box = (x: number, y: number, w: number, h: number, fill = false, key?: string, o?: Draw) => {
   const k = key ?? `${x}-${y}-${w}-${h}`;
   const url = fill ? o?.photo() : undefined;
@@ -57,6 +57,49 @@ const headline = (left: number, width: number, y: number, o: Draw, size = 13, fi
   return <text key={`h${y}`} x={x} y={y} fontSize={size} textAnchor={anchor} fill={fill} style={{ fontFamily: o.font ? `"${o.font}", serif` : undefined, fontWeight: 600 }}>Headline</text>;
 };
 
+/** The first line of the part's own headline, wrapped like the page does it. */
+const ownTitle = (s: Record<string, any>) => [s.title ?? s.headline, s.accentWord].filter(v => typeof v === "string" && v.trim()).join(" ").split("\n").join(" ").trim();
+/** Words in a box of the picture: the headline (at most `lines` lines), then a line of text and the button. */
+function words(o: Draw, [x, y, w, h]: number[], { size, lines = 2, at = "bottom", align = "left", ink, bg, more = true }: { size: number; lines?: number; at?: string; align?: string; ink?: string; bg?: string; more?: boolean }) {
+  const flex = { left: "flex-start", center: "center", right: "flex-end", top: "flex-start", bottom: "flex-end" } as Record<string, string>;
+  const upper = o.s.textTransform === "uppercase" || (o.type === "PhotoOpeningSection" && !/card|clear|words|pair/.test(o.s.layout || "") && o.s.textTransform !== "none");
+  return <foreignObject key="words" x={x} y={y} width={w} height={h}>
+    <div style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: flex[at], alignItems: flex[align], textAlign: align as any, color: ink }}>
+      <div style={{ background: bg, padding: bg ? "5px 6px" : 0, maxWidth: "100%", display: "flex", flexDirection: "column", alignItems: flex[align], gap: 3 }}>
+        <span style={{ display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden", fontFamily: o.font ? `"${o.font}", serif` : undefined, fontWeight: 600, fontSize: size, lineHeight: 1.05, textTransform: upper ? "uppercase" : undefined }}>{ownTitle(o.s) || "Headline"}</span>
+        {more && <i style={{ width: 20, height: 5, borderRadius: 1, background: ink || "currentColor", opacity: 0.85 }} />}
+      </div>
+    </div>
+  </foreignObject>;
+}
+/** The openings, each drawn the way the page lays it out, so no two layouts share a picture. */
+function opening(o: Draw) {
+  const { s, d } = o, full = (h = 72, key = "bg") => box(0, 0, 120, h, true, key, o);
+  const shade = (h = 72) => <rect key="shade" x="0" y="0" width="120" height={h} fill="#000" fillOpacity="0.38" />;
+  const below = (y: number) => [18, 30].map(dy => line(8, y + dy - 12, 104, false, `below${dy}`));
+  const ink = o.lit ? "#fff" : undefined;
+  if (o.type === "PhotoOpeningSection" || s.wordsLook === "photo") {
+    const [v, h] = String(s.wordsAt || "").split("-");
+    if (s.layout === "words") return [words(o, [7, 6, 106, 60], { size: 22, lines: 2, at: v || "center", align: h || "left", more: false })];
+    if (s.layout === "pair") return [box(4, 4, 55, 46, true, "p1", o), box(61, 4, 55, 46, true, "p2", o), words(o, [5, 53, 110, 16], { size: 9, lines: 1, at: "top", more: false })];
+    const tall = s.height === "short" ? 42 : s.height === "medium" ? 58 : 72, rest = tall < 72 ? below(tall) : [];
+    if (s.layout === "clear") return [full(tall), words(o, [62, 6, 54, tall - 12], { size: 11, lines: 3, at: "center" }), ...rest];
+    if (s.layout === "card") return [full(tall), words(o, [5, 5, h === "center" ? 110 : 110, tall - 10], { size: 10, at: v || "bottom", align: h || "left", bg: s.cardColor || o.accent, ink: o.page }), ...rest];
+    const mark = s.wordsLook !== "photo" ? null : o.type === "SlideshowSection"
+      ? <g key="dots">{[0, 1, 2].map(i => <circle key={i} cx={100 + i * 6} cy={tall - 7} r="1.8" fill={ink || "currentColor"} fillOpacity={i ? 0.5 : 1} />)}</g>
+      : <g key="play"><circle cx="60" cy={tall / 3} r="9" fill="#000" fillOpacity="0.55" /><path d={`M57 ${tall / 3 - 5} L65 ${tall / 3} L57 ${tall / 3 + 5} Z`} fill="#fff" /></g>;
+    return [full(tall), o.lit ? shade(tall) : null, mark, words(o, [7, 6, 106, tall - 12], { size: tall < 50 ? 11 : 14, at: v || (s.layout === "bottom" || mark ? "bottom" : "center"), align: h || "left", ink }), ...rest];
+  }
+  if (o.type === "ImageBannerSection") {
+    const [v, h] = String(s.contentPosition || "center-center").split("-"), tall = ({ small: 36, medium: 48, large: 60 } as Record<string, number>)[s.height] || 72;
+    return [full(tall), o.lit ? shade(tall) : null, words(o, [7, 5, 106, tall - 10], { size: tall < 40 ? 10 : 12, at: v, align: h || "center", ink }), ...(tall < 72 ? below(tall) : [])];
+  }
+  const tall = s.height === "small" ? 42 : 72;
+  const mark = o.type === "SlideshowSection" ? [0, 1, 2].map(i => <circle key={`dot${i}`} cx={54 + i * 6} cy="66" r="1.7" fill={ink || "currentColor"} fillOpacity={i ? 0.5 : 1} />)
+    : o.type === "VideoHeroSection" ? [<circle key="vc" cx="60" cy="24" r="9" fill="#000" fillOpacity="0.55" />, <path key="v" d="M57 19 L65 24 L57 29 Z" fill="#fff" />] : [];
+  return [full(tall), o.lit ? shade(tall) : null, ...mark, words(o, [9, 8, 102, tall - 18], { size: 12, at: o.type === "VideoHeroSection" ? "bottom" : "center", align: d.align, ink, more: o.type !== "VideoHeroSection" }), ...(tall < 72 ? below(tall) : [])];
+}
+
 function shapes(kind: string, o: Draw) {
   const { d } = o;
   const b = (x: number, y: number, w: number, h: number, fill = false, key?: string) => box(x, y, w, h, fill, key, o);
@@ -71,10 +114,10 @@ function shapes(kind: string, o: Draw) {
         button(placed(14, 92, 26, d), 48, 26, o),
       ];
     }
+    case "opening": return opening(o);
     case "split": {
-      if (d.photoTop) return [b(4, 4, 112, 40, true, "photo"), headline(14, 92, 57, { ...o, d: { ...d, align: "center" } }, 10), line(36, 62, 48)];
-      return [b(d.photoRight ? 62 : 4, 4, 54, 64, true, "photo"), headline(d.photoRight ? 8 : 66, 46, 28, { ...o, d: { ...d, align: "left" } }, 10),
-        line(d.photoRight ? 8 : 66, 35, 42), line(d.photoRight ? 8 : 66, 41, 34), button(d.photoRight ? 8 : 66, 49, 24, o)];
+      if (d.photoTop) return [b(0, 0, 120, 46, true, "photo"), words(o, [6, 49, 108, 20], { size: 10, lines: 1, at: "top", more: false })];
+      return [b(d.photoRight ? 60 : 0, 0, 60, 72, true, "photo"), words(o, [d.photoRight ? 6 : 66, 5, 48, 62], { size: 11, lines: 3, at: "center" })];
     }
     case "books": {
       // As many products across as the layout has, so a two-across and a four-across never look the same.
@@ -93,18 +136,41 @@ function shapes(kind: string, o: Draw) {
       return [b(photoX, 8, 46, 56, true, "photo"), headline(textX, 46, 22, { ...o, d: { ...d, align: d.align === "center" ? "left" : d.align } }, 10),
         line(textX, 30, 36), line(textX, 36, 40), line(textX, 42, 30), button(textX, 50, 26, o)];
     }
-    case "columns": return [line(placed(8, 104, 48, d), 8, 48, true), ...[0, 1, 2].flatMap(i => [b(8 + i * 36, 20, 30, 18, true, `c${i}`), line(8 + i * 36, 44, 26, false, `c1${i}`), line(8 + i * 36, 50, 20, false, `c2${i}`)])];
+    case "beside": return [b(d.photoRight ? 60 : 0, 0, 60, 72, true, "photo"), words(o, [d.photoRight ? 7 : 67, 8, 46, 24], { size: 9, lines: 2, more: false }),
+      ...[37, 43, 49].map((y, i) => line(d.photoRight ? 7 : 67, y, [44, 40, 28][i])), button(d.photoRight ? 7 : 67, 57, 22, o)];
+    case "intro": return [words(o, [7, 8, 62, 56], { size: 17, lines: 3, at: "center", more: false }), ...[40, 46, 52, 58].map((y, i) => line(78, y, [34, 32, 34, 20][i]))];
+    case "columns": {
+      const n = d.across, gap = 6, w = (104 - gap * (n - 1)) / n, h = n === 2 ? 36 : n === 3 ? 26 : 20, top = n === 2 ? 14 : 18;
+      // Highlights are words with a small sign; columns carry a photo.
+      return [line(placed(8, 104, 40, d), 6, 40, true), ...Array.from({ length: n }, (_, i) => 8 + i * (w + gap)).flatMap((x, i) => [
+        o.type === "FeatureGridSection" ? <circle key={`c${i}`} cx={d.align === "center" ? x + w / 2 : x + 5} cy={top + 12} r="5" fill={o.accent} /> : b(x, top, w, h, true, `c${i}`),
+        line(o.type === "FeatureGridSection" ? placed(x, w, w * 0.8, d) : x, (o.type === "FeatureGridSection" ? 40 : top + h + 5), w * 0.8, true, `c1${i}`),
+        line(o.type === "FeatureGridSection" ? placed(x, w, w * 0.6, d) : x, (o.type === "FeatureGridSection" ? 48 : top + h + 12), w * 0.6, false, `c2${i}`)])];
+    }
     case "logos": return [...[0, 1, 2, 3, 4].map(i => box(6 + i * 22, 28, 18, 14, true, `g${i}`))];
-    case "quotes": return [<text key="q" x="10" y="30" fontSize="26" fill={o.accent}>“</text>, line(28, 20, 80, true), line(28, 30, 70), line(28, 38, 60), line(28, 52, 30)];
-    case "text": return [headline(10, 100, 18, o, 11), ...[28, 36, 44, 52].map((y, i) => { const w = [100, 94, 100, 80][i]; return line(placed(10, 100, w, d), y, w, false, `tx${i}`); })];
+    case "quotes": {
+      if (o.s.layout === "grid") return [0, 1, 2].flatMap(i => [box(6 + i * 37, 14, 33, 44, false, `q${i}`), line(11 + i * 37, 24, 22, true, `q1${i}`), line(11 + i * 37, 32, 23, false, `q2${i}`), line(11 + i * 37, 46, 14, false, `q3${i}`)]);
+      if (o.type === "PraiseQuotesSection" || o.s.quoteSize) return [<text key="q" x="60" y="24" textAnchor="middle" fontSize="24" fill={o.accent}>“</text>, line(16, 28, 88, true), line(24, 38, 72, true), line(44, 52, 32)];
+      if (d.align !== "left") return [line(40, 10, 40, true), ...[0, 1].flatMap(i => [line(8 + i * 56, 28, 46, false, `t1${i}`), line(12 + i * 56, 35, 38, false, `t2${i}`), line(20 + i * 56, 46, 22, true, `t3${i}`)])];
+      return [<text key="q" x="10" y="30" fontSize="26" fill={o.accent}>“</text>, line(28, 20, 80, true), line(28, 30, 70), line(28, 38, 60), line(28, 52, 30)];
+    }
+    case "text": return [words(o, [10, 6, 100, 16], { size: 11, lines: 1, align: d.align, more: false }), ...[30, 38, 46, 54].map((y, i) => { const w = [100, 94, 100, 80][i] * (o.s.maxWidth === "narrow" ? 0.55 : 1); return line(placed(10, 100, w, d), y, w, false, `tx${i}`); })];
     case "code": return [box(6, 8, 108, 56), <text key="c" x="40" y="44" fontSize="18" fill="currentColor" fillOpacity="0.6">{"</>"}</text>];
     case "form": return [headline(10, 100, 20, o, 11), line(placed(10, 100, 68, d), 26, 68), box(14, 38, 62, 12), <rect key="go" x="80" y="38" width="26" height="12" rx="1.5" fill={o.accent} />];
     case "popup": return [box(2, 2, 116, 68, true), box(22, 12, 76, 48), line(32, 22, 40, true), line(32, 30, 56), box(32, 40, 38, 10), button(72, 41, 18, o)];
-    case "list": return [line(placed(8, 104, 50, d), 8, 50, true), ...[0, 1, 2, 3].flatMap(i => [box(8, 18 + i * 13, 104, 10, false, `r${i}`), line(12, 22 + i * 13, 50, false, `rl${i}`)])];
-    case "strip": return [<rect key="s" x="4" y="28" width="112" height="16" fill={o.accent} />, <rect key="sl" x="28" y="34" width="64" height="4" fill="#fff" fillOpacity="0.85" />];
+    case "list": if (o.s.layout === "ruled") return [words(o, [7, 8, 44, 40], { size: 10, at: "top", more: false }), ...[0, 1, 2, 3].flatMap(i => [line(58, 14 + i * 15, 40, true, `r${i}`), <rect key={`u${i}`} x="58" y={23 + i * 15} width="55" height="0.8" fill="currentColor" fillOpacity="0.35" />])];
+      return [line(placed(8, 104, 50, d), 8, 50, true), ...[0, 1, 2, 3].flatMap(i => [box(8, 18 + i * 13, 104, 10, false, `r${i}`), line(12, 22 + i * 13, 50, false, `rl${i}`)])];
+    case "strip": if (o.type === "MarqueeSection" && o.s.still) return [18, 52, 86].map(x => line(x - 10, 34, 28, false, `s${x}`));
+      if (o.type === "MarqueeSection" && Number(o.s.fontSize) > 48) return [<text key="big" x="-4" y="46" fontSize="30" fontWeight="600" fill="currentColor" style={{ fontFamily: o.font ? `"${o.font}", serif` : undefined }}>{String(o.s.text || "Moving words").slice(0, 16)}</text>];
+      return [<rect key="s" x="4" y="28" width="112" height="16" fill={o.accent} />, <rect key="sl" x="28" y="34" width="64" height="4" fill="#fff" fillOpacity="0.85" />];
     case "countdown": return [line(36, 10, 48, true), ...[0, 1, 2, 3].map(i => box(14 + i * 24, 26, 20, 22, true, `d${i}`))];
-    case "gallery": return [0, 1, 2].flatMap(r => [0, 1, 2].map(c => b(18 + c * 30, 6 + r * 21, 26, 18, true, `gl${r}${c}`)));
-    case "collage": return [b(8, 8, 52, 56, true), b(64, 8, 24, 26, true), b(92, 8, 20, 26, true), b(64, 38, 48, 26, true)];
+    case "gallery": {
+      const n = Number(o.s.columns) || 3, w = (108 - 4 * (n - 1)) / n, h = n === 2 ? 60 : n === 3 ? 28 : 18, rows = n === 2 ? 1 : n === 3 ? 2 : 3;
+      return Array.from({ length: rows * n }, (_, i) => b(6 + (i % n) * (w + 4), 6 + Math.floor(i / n) * (h + 4), w, h, true, `gl${i}`));
+    }
+    case "collage": if (o.s.layout === "strip") return [0, 1, 2, 3].map(i => b(i * 30, 18, 30, 38, true, `st${i}`));
+      if (o.s.layout === "stagger") return [0, 1, 2, 3].map(i => b(6 + i * 28, i % 2 ? 20 : 6, 24, 44, true, `sg${i}`));
+      return [b(8, 8, 52, 56, true), b(64, 8, 24, 26, true), b(92, 8, 20, 26, true), b(64, 38, 48, 26, true)];
     case "video": return [b(14, 8, 92, 56, true), <circle key="vc" cx="60" cy="36" r="10" fill="#000" fillOpacity="0.45" />, <path key="v" d="M56 30 L66 36 L56 42 Z" fill="#fff" />];
     case "map": return [box(8, 8, 104, 56, true), <circle key="m" cx="60" cy="34" r="6" fill={o.accent} />];
     case "bar": return [box(6, 6, 108, 40), box(4, 50, 112, 18, true), b(8, 53, 8, 12, true, "bt"), line(20, 57, 40, true), button(88, 55, 24, o)];
@@ -116,12 +182,17 @@ function shapes(kind: string, o: Draw) {
 /** One Add section picture: the design's own arrangement, in the shop's colours, font and sample photos. */
 export function SectionThumb({ type, settings, look }: { type: string; settings?: Record<string, any>; look?: ThumbLook }) {
   const d = thumbDesign(settings);
-  const photos = look?.photos || [];
+  const s = settings || {};
+  // The part's own photos first (a slideshow's are on its slides).
+  const own = [s.imageUrl, s.secondImageUrl, s.photo2Url, s.posterUrl, ...(Array.isArray(s.slides) ? s.slides.map((x: any) => x?.imageUrl) : [])].filter((x): x is string => typeof x === "string" && !!x);
+  const blocks = [s.items, s.blocks].find(Array.isArray) || [];
+  own.push(...blocks.map((x: any) => x?.imageUrl).filter((x: unknown): x is string => typeof x === "string" && !!x));
+  const photos = own.length ? [...new Set([...own, ...(look?.photos || [])])] : look?.photos || [];
   let next = 0;
   const accent = look?.accent || "currentColor";
   const page = { bg: look?.bg, fg: look?.fg };
   const colours = d.band === "dark" ? { bg: page.fg, fg: page.bg } : d.band === "bright" ? { bg: look?.accent, fg: page.bg } : page;
-  const o: Draw = { d, accent: d.band === "bright" ? (page.fg || accent) : accent, font: look?.font, photo: () => photos.length ? photos[next++ % photos.length] : undefined };
+  const o: Draw = { s: s.slides?.[0] && type === "SlideshowSection" ? { ...s, ...s.slides[0] } : s, type, lit: photos.length > 0, page: page.bg, d, accent: d.band === "bright" ? (page.fg || accent) : accent, font: look?.font, photo: () => photos.length ? photos[next++ % photos.length] : undefined };
   return (
     <svg className="studio-section-thumb" viewBox="0 0 120 72" aria-hidden="true" focusable="false" data-thumb={thumbKind(type)} data-thumb-band={d.band}
       style={colours.bg || colours.fg ? { background: colours.bg, color: colours.fg } : undefined}>

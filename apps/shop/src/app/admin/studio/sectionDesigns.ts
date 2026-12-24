@@ -87,6 +87,8 @@ const EXTRA: Extra[] = [
   // theme's own colour schemes (dark = Noir, bright = Flare), never a fixed colour, so they follow any look.
   { type: "HeroSection", key: "capitals", label: "Big capitals", description: "Huge capital letters over a full photo.", settings: { align: "left", textTransform: "uppercase", headingSize: 120, headingWeight: "800" } },
   { type: "VideoHeroSection", key: "full", label: "Full-screen video", description: "A moving picture that fills the screen.", settings: { minHeight: "100vh", textAlign: "left" } },
+  { type: "SlideshowSection", key: "photo", label: "Photos that take turns", description: "Photos that take turns, with light words on each.", settings: { wordsLook: "photo" } },
+  { type: "VideoHeroSection", key: "photo", label: "Video behind your words", description: "A moving picture behind your headline. Your photo shows until there is a video.", settings: { wordsLook: "photo" } },
   { type: "SlideshowSection", key: "dark", label: "Dark slideshow", description: "Slides on a dark band, changing by themselves.", settings: { colorSchemeId: "scheme-inverse", autoplay: true } },
   { type: "ProductShowcaseGridSection", key: "quick", label: "Quick add", description: "Shoppers add to the bag straight from the grid.", settings: { columnsDesktop: 4, columnsMobile: 2, showQuickAdd: true, showCategoryTag: true } },
   { type: "ProductCoverCarouselSection", key: "tall", label: "Full-screen carousel", description: "One product at a time, filling the screen.", settings: { height: "full" } },
@@ -101,10 +103,11 @@ const EXTRA: Extra[] = [
   { type: "BlogPostsSection", key: "two", label: "Two big stories", description: "Your news as two wide cards.", settings: { columns: 2 } },
   { type: "ImageCollageSection", key: "stagger", label: "Staggered photos", description: "Photos set at different heights.", settings: { layout: "stagger" } },
   // From the starters made with real photographs (23 December 2026).
-  { type: "PhotoOpeningSection", key: "pair", label: "Two big photos", description: "Two photos side by side, with your headline and buttons under them.", settings: { layout: "pair" } },
-  { type: "PhotoOpeningSection", key: "bottom", label: "Words along the bottom", description: "One wide photo with large words along its lower edge.", settings: { layout: "bottom" } },
-  { type: "PhotoOpeningSection", key: "card", label: "Words on a coloured card", description: "One wide photo with your headline and buttons on a solid block in the corner.", settings: { layout: "card", linkStyle: "buttons" } },
+  { type: "PhotoOpeningSection", key: "pair", label: "Two photos", description: "Two photos side by side, with your headline and buttons under them.", settings: { layout: "pair" } },
+  { type: "PhotoOpeningSection", key: "bottom", label: "Words on the photo", description: "One wide photo with large words on it. You choose where they sit.", settings: { layout: "bottom" } },
+  { type: "PhotoOpeningSection", key: "card", label: "Words on a card", description: "One wide photo with your headline and buttons on a solid block in the corner.", settings: { layout: "card", linkStyle: "buttons" } },
   { type: "PhotoOpeningSection", key: "clear", label: "Words on a plain photo", description: "A photo that is plain on the right, with your headline straight on it.", settings: { layout: "clear", linkStyle: "buttons" } },
+  { type: "PhotoOpeningSection", key: "words", label: "Big words, no photo", description: "Your headline as large as the screen allows, on your page colour.", settings: { layout: "words", linkStyle: "buttons" } },
   { type: "CollectionListSection", key: "names", label: "Very large names", description: "Your categories as big words, with a photo that changes as shoppers point at them.", settings: { design: "names", align: "left" } },
   { type: "CollectionListSection", key: "wide", label: "Wide photo links", description: "Large photos with the name under each, for one or two categories.", settings: { design: "wide", columns: 2, photoShape: "4:5", align: "left" } },
   { type: "FAQSection", key: "ruled", label: "Questions beside a heading", description: "The heading on the left, questions between thin lines on the right.", settings: { layout: "ruled", showSearch: false } },
@@ -209,48 +212,78 @@ type AnySection = { id: string; type: string; settings: Record<string, any>; [k:
 
 const filled = (v: unknown) => v !== undefined && v !== null && !(typeof v === "string" && !v.trim()) && !(Array.isArray(v) && !v.length);
 
+/**
+ * The layouts each kind of part switches between: a few that really look different, the most useful first. Everything
+ * else (which products show, colours, a form's questions) is not a layout and has its own place. A type in no list
+ * switches between its own designs. A part already in an older layout keeps it, and it shows first.
+ */
+const LAYOUTS: string[][] = [
+  ["PhotoOpeningSection~bottom", "SplitOpeningSection~right", "SplitOpeningSection~top", "PhotoOpeningSection~card", "PhotoOpeningSection~pair", "PhotoOpeningSection~words",
+    "SplitOpeningSection~left", "SlideshowSection~photo", "VideoHeroSection~photo"],
+  ["ProductShowcaseGridSection", "ProductShowcaseGridSection~two", "ProductShowcaseGridSection~four"],
+  ["FeaturedProductSection", "BookSpotlightSection", "BookSpotlightSection~right"],
+  ["ImageWithTextSection~left", "ImageWithTextSection~right", "TextContentSection", "TextContentSection~narrow", "BigIntroSection"],
+  ["MulticolumnSection", "MulticolumnSection~two", "MulticolumnSection~four", "FeatureGridSection"],
+  ["GallerySection", "GallerySection~two", "GallerySection~four", "ImageCollageSection", "ImageCollageSection~stagger", "ImageCollageSection~strip"],
+  ["TestimonialsSection", "TestimonialsSection~left", "PraiseQuotesSection~grid", "PraiseQuotesSection~big"],
+  ["FAQSection", "FAQSection~ruled", "CollapsibleSection"],
+  ["MarqueeSection", "MarqueeSection~big", "MarqueeSection~still"],
+];
+/** Ready-made parts that differ in what they hold or their colour, not in their layout: Add a part lists them, the switcher doesn't. */
+const NOT_A_LAYOUT = new Set(["ProductShowcaseGridSection~newest", "ProductShowcaseGridSection~sale", "ProductShowcaseGridSection~quick", "FormSection~order", "FormSection~signup",
+  "ImageWithTextSection~dark", "ImageWithTextSection~colour", "TestimonialsSection~dark", "StatsCounterSection~colour", "MarqueeSection~ticker", "CountdownSection~colour",
+  "NewsletterSection~bright", "NewsletterSection~dark", "SlideshowSection~dark", "FAQSection~plain", "ClientReviewsSection~three"]);
+/** The settings that decide which grid a grid is; its photo shape and how many products are the owner's own. */
+const DECIDED_BY: Record<string, string[]> = { ProductShowcaseGridSection: ["columnsDesktop"], ImageCollageSection: ["layout"] };
+
 /** The design a section is now: the extra design whose settings it still has, else its type's plain design. */
 export function currentDesignId(section: AnySection): string {
-  const match = EXTRA.filter(e => e.type === section.type && Object.entries(e.settings).every(([k, v]) => JSON.stringify(section.settings?.[k]) === JSON.stringify(v)));
+  const only = DECIDED_BY[section.type];
+  const match = EXTRA.filter(e => e.type === section.type && !NOT_A_LAYOUT.has(`${e.type}~${e.key}`)
+    && Object.entries(e.settings).every(([k, v]) => (only && !only.includes(k)) || k === "linkStyle" || JSON.stringify(section.settings?.[k]) === JSON.stringify(v)));
   return match.length ? `${section.type}~${match[match.length - 1].key}` : section.type;
 }
 
-/** Designs a section can switch to: the same kind, shown in the same place (never a pop-up for a page band). */
+/** The layouts a section can switch to, the one it has among them. */
 export function designsToTry(section: AnySection, registry: Meta[]): SectionDesign[] {
-  const meta = registry.find(m => m.type === section.type);
-  const kind = kindOf(section.type);
-  if (!meta || kind === "build" || section.type === "PageContentSection") return [];
-  const group = meta.bestIn?.group || "";
-  const okType = new Set(registry.filter(m => (m.bestIn?.group || "") === group && m.type !== "PageContentSection").map(m => m.type));
-  // This part's own layouts first: they change the least. A plain design that is the same as one of its named layouts is
-  // left out, so no picture shows twice.
-  const twin = (d: SectionDesign) => !d.id.includes("~") && EXTRA.some(e => e.type === d.type
+  if (!registry.some(m => m.type === section.type) || kindOf(section.type) === "build" || section.type === "PageContentSection") return [];
+  const all = sectionDesigns(registry), own = currentDesignId(section);
+  const family = LAYOUTS.find(ids => ids.some(id => id.split("~")[0] === section.type)) || (section.type === "HeroSection" || section.type === "ImageBannerSection" ? LAYOUTS[0] : undefined);
+  // A plain design that is the same as one of its named layouts is left out, so no picture shows twice.
+  const twin = (d: SectionDesign) => !d.id.includes("~") && EXTRA.some(e => e.type === d.type && !NOT_A_LAYOUT.has(`${e.type}~${e.key}`)
     && Object.entries(e.settings).every(([k, v]) => JSON.stringify(registry.find(m => m.type === d.type)?.defaults?.[k]) === JSON.stringify(v)));
-  const own = currentDesignId(section);
-  const list = sectionDesigns(registry).filter(d => d.kind === kind && okType.has(d.type) && (d.id === own || !twin(d)));
-  return [...list.filter(d => d.type === section.type), ...list.filter(d => d.type !== section.type)];
+  const list = family ? family.map(id => all.find(d => d.id === id)).filter((d): d is SectionDesign => !!d)
+    : all.filter(d => d.type === section.type && !NOT_A_LAYOUT.has(d.id) && (d.id === own || !twin(d)));
+  const now = all.find(d => d.id === own);
+  return now && !list.includes(now) ? [now, ...list] : list;
 }
 
-/**
- * The section as another design. The same type keeps everything and takes the design's own settings; another type
- * starts from its defaults and takes over the owner's content by role. Values still equal to the old type's defaults
- * are placeholders, so the new design shows its own. Blocks stay when both types use the same kind of block.
- */
 /** What a card's field does, so cards keep their words, photo and link when a design changes the kind of card. */
 const CARD_ROLES: string[][] = [
   ["title", "heading", "question", "planName", "label"],
-  ["body", "description", "answer", "excerpt", "subtitle", "caption", "quote"],
+  ["body", "description", "answer", "excerpt", "content", "subtitle", "caption", "quote"],
   ["imageUrl", "logoUrl"],
   ["imageAlt", "alt"],
   ["linkText", "text", "ctaText", "buttonText"],
   ["linkUrl", "url", "ctaUrl", "ctaLink", "buttonUrl"],
+  ["author", "source"],
+  ["role", "publication"],
 ];
+/** Formatted words (made bold, lists) for a setting that holds plain ones, and plain words for one that holds formatted ones. */
+const hasTags = (v: string): boolean => /<\/?[a-z][^>]*>/i.test(v);
+const plainWords = (v: string) => v.replace(/<(br|\/p|\/li|\/h\d)[^>]*>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\n{2,}/g, "\n").trim();
+const wordsFor = (v: any, formatted: boolean) => typeof v !== "string" ? v : !formatted ? (hasTags(v) ? plainWords(v) : v)
+  : hasTags(v) || !/[<\n]/.test(v) ? v : v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>");
+const sameWords = (a: any, b: any) => typeof a === "string" && typeof b === "string" && plainWords(a) === plainWords(b);
 
 /** Cards moved into another kind of card, field by role; null when the new kind can't hold their words. */
-function carryCards(oldCards: any[], fromKeys: string[], toKeys: string[], toDefaults: any[]): any[] | null {
-  const pairs = CARD_ROLES.map(names => [names.find(n => fromKeys.includes(n)), names.find(n => toKeys.includes(n))] as const)
+function carryCards(oldCards: any[], fromKeys: string[], toKeys: string[], toDefaults: any[], back: any[] = []): any[] | null {
+  // A name both kinds have stays under it; the rest pair up by what they do.
+  const shared = [...new Set(CARD_ROLES.flat())].filter(n => fromKeys.includes(n) && toKeys.includes(n));
+  const byRole = CARD_ROLES.filter(names => !names.some(n => shared.includes(n))).map(names => [names.find(n => fromKeys.includes(n)), names.find(n => toKeys.includes(n))] as const);
+  const pairs = [...shared.map(n => [n, n] as const), ...byRole]
     .filter((pair): pair is readonly [string, string] => !!pair[0] && !!pair[1]);
-  if (!pairs.some(([, to]) => CARD_ROLES[0].includes(to) || CARD_ROLES[1].includes(to))) return null;
+  if (!pairs.some(([, to]) => CARD_ROLES.slice(0, 3).flat().includes(to))) return null;
   const roleKeys = new Set(CARD_ROLES.flat());
   const cards = oldCards.map((card, i) => {
     const base = toDefaults.length ? toDefaults[i % toDefaults.length] || {} : {};
@@ -258,41 +291,139 @@ function carryCards(oldCards: any[], fromKeys: string[], toKeys: string[], toDef
     const next: Record<string, any> = Object.fromEntries(Object.entries(base)
       .filter(([k, v]) => !roleKeys.has(k) && k !== "id" && (k === "icon" || typeof v !== "string")));
     if (card?.id) next.id = card.id;
-    for (const [from, to] of pairs) if (filled(card?.[from])) next[to] = card[from];
+    // The same card as it was in this layout before: everything it had there comes back, with today's words.
+    const before = back.find(b => b?.id && b.id === card?.id);
+    if (before) Object.assign(next, copyOf(before));
+    for (const [from, to] of pairs) {
+      const value = wordsFor(card?.[from], to === "content" || to === "html");
+      if (filled(value)) { if (!sameWords(before?.[to], value)) next[to] = value; } else if (before) next[to] = "";
+    }
     return next;
   });
+  // A card this layout showed and the last one couldn't (a colour tile among photos) was never the owner's to remove there.
+  const photos = pairs.some(([from]) => from === "imageUrl" || from === "logoUrl");
+  if (photos) back.forEach((b, i) => { if (b?.id && !filled(b.imageUrl) && !cards.some(c => c.id === b.id)) cards.splice(i, 0, copyOf(b)); });
   return cards.some(c => pairs.some(([, to]) => filled(c[to]))) ? cards : null;
 }
 
-export function withDesign(section: AnySection, designId: string, registry: Meta[], blocksKey: (type: string) => string = () => "items", blockFields: (type: string) => string[] = () => []): AnySection {
+/** Content that isn't on the page now because this layout has no room for it, and the settings each earlier layout had. */
+export type KeptContent = { values: Record<string, any>; from: Record<string, Record<string, any>> };
+type FieldInfo = { key: string; kind?: string };
+
+/** Section-wide settings that belong to the old layout's shape or its photo, so another layout starts with its own. */
+const LAYOUT_ONLY = /^(headingSize|headingColor|bodyColor|headingGradient|letterSpacing|lineHeight|headingLineHeight|padding|mobilePadding|minHeight|maxWidth|height|bgImage|sectionTilt|overlap|dividerTop|dividerBottom)/;
+/** Kinds whose samples are only words and pictures. A sign-up's button or a product row's heading does a job, so it stays. */
+const WORDS_ONLY = new Set<SectionKind>(["opening", "words", "pictures", "trust", "offers"]);
+/** What a layout never decides: which products show and what a form asks. */
+const NOT_LAYOUT = new Set(["productSource", "productCategory", "manualSlugs", "productSort", "items", "title", "subtitle", "formName",
+  "colorSchemeId", "linkStyle", "showQuickAdd", "showCategoryTag"]);
+/** The owner's own choices a grid keeps when only its columns change. */
+const OWN_IF_SET = ["productLimit", "imageAspectRatio"];
+const SLIDES = "SlideshowSection";
+/** Layouts whose cards are nothing without a photo. */
+const ONLY_PHOTOS = new Set(["GallerySection"]);
+const copyOf = <T,>(v: T): T => v === undefined ? v : JSON.parse(JSON.stringify(v));
+
+/**
+ * The section as another design. The same type keeps everything and takes the design's own settings. Another type takes
+ * over what the owner sees now, piece by piece (its words, photo and where the photo is centred, buttons, products, cards);
+ * once anything is the owner's, no sample words of the new design appear. What the new design has no room for waits in
+ * `kept` and comes back with the next layout that has room, and going back to a type brings its own settings back.
+ */
+export function withDesign(section: AnySection, designId: string, registry: Meta[], blocksKey: (type: string) => string = () => "items",
+  blockFields: (type: string) => string[] = () => [], fieldsOf: (type: string) => FieldInfo[] = () => []): AnySection {
   const { type, settings } = designParts(designId);
   const { sample: _sample, ...rest } = section as AnySection & { sample?: boolean };
   if (type === section.type) {
-    const plainReset = Object.fromEntries(EXTRA.filter(e => e.type === type).flatMap(e => Object.keys(e.settings))
+    const plainReset = Object.fromEntries(EXTRA.filter(e => e.type === type).flatMap(e => Object.keys(e.settings)).filter(k => !NOT_LAYOUT.has(k))
       .map(k => [k, registry.find(m => m.type === type)?.defaults?.[k]]));
-    return { ...rest, settings: { ...section.settings, ...plainReset, ...settings } };
+    // The settings this layout had wait too, so picking it again draws it as it was.
+    const was = `=${currentDesignId(section)}`, earlier = (section as { kept?: KeptContent }).kept;
+    const had = Object.fromEntries(Object.keys(plainReset).filter(k => section.settings?.[k] !== undefined).map(k => [k, copyOf(section.settings[k])]));
+    const kept: KeptContent = { values: earlier?.values || {}, from: { ...(earlier?.from || {}), [was]: had } };
+    const again = kept.from[`=${designId}`] || {};
+    delete kept.from[`=${designId}`];
+    const ownKept = Object.fromEntries(OWN_IF_SET.filter(k => filled(section.settings?.[k])).map(k => [k, section.settings[k]]));
+    return { ...rest, settings: { ...section.settings, ...plainReset, ...settings, ...again, ...ownKept }, kept };
   }
   const from = registry.find(m => m.type === section.type);
   const to = registry.find(m => m.type === type);
-  const toDefaults = to?.defaults || {};
-  const own = (key: string) => {
-    const v = section.settings?.[key];
-    return filled(v) && JSON.stringify(v) !== JSON.stringify(from?.defaults?.[key]) ? v : undefined;
-  };
-  const next: Record<string, any> = { ...JSON.parse(JSON.stringify(toDefaults)), ...settings };
-  for (const names of Object.values(ROLES)) {
-    const value = names.map(own).find(v => v !== undefined);
-    const target = names.find(n => n in toDefaults);
-    if (value !== undefined && target) next[target] = value;
-  }
-  for (const key of SAME_NAME) { const v = own(key); if (v !== undefined && key in toDefaults) next[key] = v; }
+  const fromKeys = new Set([...Object.keys(from?.defaults || {}), ...fieldsOf(section.type).map(f => f.key)]);
+  const toDefaults = to?.defaults || {}, toKeys = new Set([...Object.keys(toDefaults), ...fieldsOf(type).map(f => f.key)]);
   const oldBlocks = section.settings?.[blocksKey(section.type)];
-  if (from?.blockType && from.blockType === to?.blockType && Array.isArray(oldBlocks)) next[blocksKey(type)] = oldBlocks;
+  // A slideshow's first slide holds what every other opening holds itself.
+  const slide = section.type === SLIDES && Array.isArray(oldBlocks) ? oldBlocks[0] : undefined;
+  const now: Record<string, any> = slide ? { ...section.settings, ...slide } : section.settings || {};
+  if (slide) for (const k of blockFields(SLIDES)) fromKeys.add(k);
+  const sampleOf = (key: string) => slide ? from?.defaults?.[blocksKey(SLIDES)]?.[0]?.[key] ?? from?.defaults?.[key] : from?.defaults?.[key];
+  const mine = (key: string) => filled(now[key]) && JSON.stringify(now[key]) !== JSON.stringify(sampleOf(key));
+  const contentKeys = [...Object.values(ROLES).flat(), ...SAME_NAME];
+  const earlier = (section as { kept?: KeptContent }).kept;
+  const ownCards = Array.isArray(oldBlocks) && oldBlocks.length > 0 && JSON.stringify(oldBlocks) !== JSON.stringify(from?.defaults?.[blocksKey(section.type)]);
+  const owned = contentKeys.some(mine) || ownCards || !!(earlier && Object.keys(earlier.values).length);
+
+  // What is on the page now, by role; a role this type has but shows empty stays empty (the owner cleared it).
+  const values: Record<string, any> = { ...(earlier?.values || {}) };
+  const roleOf: [string, string[]][] = [...Object.entries(ROLES), ...SAME_NAME.map(k => [k, [k]] as [string, string[]])];
+  for (const [role, names] of roleOf) {
+    const name = names.find(n => filled(now[n])) || names.find(n => fromKeys.has(n));
+    if (!name) continue;
+    if (!filled(now[name])) { if (fromKeys.has(name)) delete values[role]; continue; }
+    if (owned || mine(name)) values[role] = { value: now[name], extras: Object.fromEntries(Object.entries(now).filter(([k]) => k.startsWith(`${name}__`)).map(([k, v]) => [k.slice(name.length), v])) };
+  }
+
+  const back = earlier?.from?.[type];
+  const next: Record<string, any> = { ...copyOf(back || toDefaults), ...settings };
+  if (owned && !back && WORDS_ONLY.has(kindOf(type))) {
+    const wordKinds = new Map(fieldsOf(type).map(f => [f.key, f.kind || ""]));
+    for (const [k, v] of Object.entries(toDefaults)) if (typeof v === "string" && (contentKeys.includes(k) || /^(text|textarea|link)$/.test(wordKinds.get(k) || "")) && !(k in settings)) next[k] = "";
+  }
+  // Section-wide choices (its colours, fonts, when and where it shows) stay with it.
+  for (const [k, v] of Object.entries(section.settings || {})) {
+    if (filled(v) && !fromKeys.has(k) && !k.includes("__") && k !== blocksKey(section.type) && !LAYOUT_ONLY.test(k) && !contentKeys.includes(k) && !(k in settings)) next[k] = v;
+  }
+
+  const toSlides = type === SLIDES;
+  const first: Record<string, any> = toSlides ? copyOf((back?.[blocksKey(SLIDES)] || [])[0]) || {} : next;
+  const roomFor = toSlides ? new Set(blockFields(SLIDES)) : toKeys;
+  // "Objects of" + "desire." is one headline where there is no second line for it, and two again where there is.
+  const word = values.accentWord?.value, head = values.title?.value;
+  if (typeof word === "string" && typeof head === "string") {
+    if (!roomFor.has("accentWord")) { if (!head.endsWith(word)) values.title = { ...values.title, value: `${head} ${word}` }; }
+    else if (head.endsWith(` ${word}`)) values.title = { ...values.title, value: head.slice(0, -word.length - 1) };
+    else if (!mine("accentWord")) delete values.accentWord; // the headline was rewritten since
+  }
+  for (const [role, names] of roleOf) {
+    const target = names.find(n => roomFor.has(n));
+    if (!target) continue;
+    const kept = values[role];
+    if (kept) { const value = wordsFor(kept.value, /richtext|html/.test(fieldsOf(type).find(f => f.key === target)?.kind || "")); if (!sameWords(back?.[target], value)) first[target] = value; for (const [suffix, v] of Object.entries(kept.extras || {})) first[`${target}${suffix}`] = v; }
+    else if (owned && names.some(n => fromKeys.has(n)) && WORDS_ONLY.has(kindOf(type))) first[target] = "";
+  }
+  // Two photos side by side can use a second photo that was in a photo grid.
+  if (!first.secondImageUrl && toKeys.has("secondImageUrl") && filled(now.photo2Url)) { first.secondImageUrl = now.photo2Url; first.secondImageAlt = now.photo2Alt || ""; }
+
+  // The plain link has no room for a second button.
+  if (/^(PhotoOpening|SplitOpening)Section$/.test(type) && !next.linkStyle && filled(first.secondaryCtaText)) { next.linkStyle = "buttons"; if (type === "SplitOpeningSection") next.buttonShape = "site"; }
+
+  if (toSlides) { if (owned) next[blocksKey(SLIDES)] = [first, ...copyOf((back?.[blocksKey(SLIDES)] || []).slice(1))]; }
   else if (to?.blockType && Array.isArray(oldBlocks) && oldBlocks.length) {
     const defaults = toDefaults[blocksKey(type)];
-    const carried = carryCards(oldBlocks, blockFields(section.type), blockFields(type), Array.isArray(defaults) ? defaults : []);
-    if (carried) next[blocksKey(type)] = carried;
+    const carried = carryCards(oldBlocks, blockFields(section.type), blockFields(type), Array.isArray(defaults) ? defaults : [], back?.[blocksKey(type)] || []);
+    if (carried && ONLY_PHOTOS.has(type)) next[blocksKey(type)] = carried.filter(c => filled(c.imageUrl));
+    else if (carried) next[blocksKey(type)] = carried;
   }
-  const { label: _label, ...base } = rest;
-  return { ...base, type, settings: next };
+
+  const waiting = Object.fromEntries(Object.entries(values).filter(([role]) => !(ROLES[role] || [role]).some(n => roomFor.has(n)) || role === "accentWord"));
+  const { label: _label, kept: _kept, ...base } = rest as typeof rest & { kept?: KeptContent };
+  const kept: KeptContent = { values: waiting, from: { ...(earlier?.from || {}), [section.type]: copyOf(section.settings || {}) } };
+  delete kept.from[type];
+  return { ...base, type, settings: next, ...(owned ? { kept } : {}) };
+}
+
+const WAITING_WORDS: Record<string, string> = { image: "photo", video: "video", buttonText: "button", secondaryCtaText: "second button", body: "short text", eyebrow: "small line", mobileImageUrl: "phone photo" };
+/** What the picked layout doesn't show but keeps, in the owner's words ("" = everything is on the page). */
+export function keptWords(section: AnySection): string {
+  const names = Object.keys((section as { kept?: KeptContent }).kept?.values || {}).map(k => WAITING_WORDS[k]).filter(Boolean);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] || "";
 }
