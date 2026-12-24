@@ -181,6 +181,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "page", page: "languages" },
   },
   {
+    id: "topic-reports",
+    label: "Analytics · your own reports, and notes on days",
+    group: "Settings",
+    keywords: ["report", "custom report", "saved report", "note", "annotation", "newsletter", "by country", "by month", "compare"],
+    target: { kind: "page", page: "analytics" },
+  },
+  {
     id: "topic-launches",
     label: "Launches · Waiting lists for something new",
     group: "Settings",

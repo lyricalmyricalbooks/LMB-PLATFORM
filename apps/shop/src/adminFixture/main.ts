@@ -3166,6 +3166,28 @@ if ((new URLSearchParams(location.search).get("page") || "").startsWith("channel
   }
 }
 
+// Analytics › Your reports and Notes: three saved reports and four notes with `?busy=1`; nothing saved yet without it.
+{
+  const { reportsStore } = await import("../app/admin/reports/reportsStore");
+  const ago = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  const full = new URLSearchParams(location.search).get("busy") !== null;
+  let reports: any[] = full ? [
+    { id: "r1", name: "Best sellers to new people", measure: "sales", by: "product", period: "90d", who: "new" },
+    { id: "r2", name: "Sales month by month", measure: "sales", by: "month", period: "365d", who: "everyone" },
+    { id: "r3", name: "Where orders go", measure: "orders", by: "country", period: "90d", who: "everyone" },
+  ] : [];
+  let notes: any[] = full ? [
+    { id: "n1", kind: "offer", title: "Gift boxes 10% off", day: ago(4), until: ago(0) },
+    { id: "n2", kind: "closed", title: "Closed, storm", day: ago(11) },
+    { id: "n3", kind: "newsletter", title: "Newsletter went out", day: ago(20) },
+    { id: "n4", kind: "event", title: "Winter market", day: ago(46), until: ago(44) },
+  ] : [];
+  reportsStore.loadReports = async () => reports;
+  reportsStore.loadNotes = async () => notes;
+  reportsStore.changeReports = async (change) => { reports = change(reports); return reports; };
+  reportsStore.changeNotes = async (change) => { notes = change(notes); return notes; };
+}
+
 // Online store › Languages: Spanish nearly written, French done, German off (`?languages=new`: nothing written yet).
 if (new URLSearchParams(location.search).get("page") === "languages") {
   const q = new URLSearchParams(location.search), api = adminApi as any, read = api.getSettings, fresh = q.get("languages") === "new";

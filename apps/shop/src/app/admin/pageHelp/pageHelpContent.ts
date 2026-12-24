@@ -69,6 +69,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Dates", text: "Pick today, a week, a month or a year. Every figure follows.", at: ["$.rp-an-bar"] },
       { title: "The tiles", text: "Point at a bar to see that day. Since you opened counts every order you have ever had.", at: ["$.rp-board"] },
       { title: "More", text: "Fetch the latest figures, or download who came back and profit by product.", at: ["More"] },
+      { title: "Your reports and Notes", text: "Build a report from a sentence, or note a busy day. Turn them on in Settings, Extra features.", at: ["Your reports"] },
     ],
   },
   orders: {

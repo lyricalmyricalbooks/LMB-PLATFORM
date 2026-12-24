@@ -349,6 +349,11 @@ await check("anon can't write the private document", assertFails(setDoc(doc(anon
   await check("admin reads the Overview notes", assertSucceeds(getDoc(doc(admin, "adminPrefs/overviewNotes"))));
   await check("Overview notes refuse extra keys", assertFails(setDoc(doc(admin, "adminPrefs/overviewNotes"), { data: "[]", updatedAt: Date.now(), extra: 1 })));
   await check("Overview notes refuse a huge payload", assertFails(setDoc(doc(admin, "adminPrefs/overviewNotes"), { data: "x".repeat(200001), updatedAt: Date.now() })));
+  for (const id of ["reports", "dayNotes"]) {
+    await check(`admin saves ${id}`, assertSucceeds(setDoc(doc(admin, `adminPrefs/${id}`), { data: "[]", updatedAt: Date.now() })));
+    await check(`signed-in customer can't read ${id}`, assertFails(getDoc(doc(user, `adminPrefs/${id}`))));
+    await check(`anon can't write ${id}`, assertFails(setDoc(doc(anon, `adminPrefs/${id}`), { data: "[]", updatedAt: 1 })));
+  }
   await check("other admin prefs docs stay closed", assertFails(setDoc(doc(admin, "adminPrefs/somethingElse"), { data: "[]", updatedAt: Date.now() })));
   await check("signed-in customer can't read the Overview notes", assertFails(getDoc(doc(user, "adminPrefs/overviewNotes"))));
   await check("anon can't write the Overview notes", assertFails(setDoc(doc(anon, "adminPrefs/overviewNotes"), { data: "[]", updatedAt: 1 })));
@@ -1034,6 +1039,7 @@ await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clien
   await check("owner can't read another shop's licence keys", assertFails(getDoc(doc(ownerHereInS2, "licenceKeys/pub"))));
   await check("owner can't write another shop's licence keys", assertFails(setDoc(doc(ownerHereInS2, "licenceKeys/pub"), { available: ["X"], givenCount: 0, updatedAt: "2026-11-13" })));
   await check("owner can't write another shop's hidden alerts", assertFails(setDoc(doc(ownerHereInS2, "adminPrefs/alertHides"), { data: "{}", updatedAt: Date.now() })));
+  for (const id of ["reports", "dayNotes"]) await check(`owner can't write another shop's ${id}`, assertFails(setDoc(doc(ownerHereInS2, `adminPrefs/${id}`), { data: "[]", updatedAt: Date.now() })));
   await check("owner can't write another shop's customer groups", assertFails(setDoc(doc(ownerHereInS2, "adminPrefs/customerGroups"), { data: "[]", updatedAt: Date.now() })));
   await check("owner can't write another shop's sheet switch", assertFails(setDoc(doc(ownerHereInS2, "adminPrefs/sheets"), { data: "{}", updatedAt: Date.now() })));
   await check("owner can't read another shop's live visitors", assertFails(getDoc(doc(ownerHereInS2, "live/" + new Date().toISOString().slice(0, 10)))));

@@ -1089,6 +1089,20 @@ export const ARTICLES = Object.freeze([
     where: ["Online store › Languages"],
   },
   {
+    id: "own-reports",
+    topic: "Selling",
+    question: "Can I build my own sales report?",
+    answer: ["Yes. Pick what to count, how to split it, the dates and which customers, and save the ones you like. You can also note what happened on a day and see what it did to sales."],
+    steps: [
+      "Turn on Reports and notes in Settings, under What you offer.",
+      "Open Analytics › Your reports and change any white word in the sentence.",
+      "Press Save this report to keep it, or Download for a spreadsheet.",
+      "Open Analytics › Notes and press Add a note for a newsletter, an offer or a day you were closed.",
+      "Each note shows what you took from that day, beside the days before it.",
+    ],
+    where: ["Analytics"],
+  },
+  {
     id: "change-paid-order",
     topic: "Orders",
     question: "Can I change an order after it's paid?",

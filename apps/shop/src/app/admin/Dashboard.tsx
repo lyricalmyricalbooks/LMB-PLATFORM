@@ -423,6 +423,7 @@ export function Dashboard() {
   const pointsOn = extrasShown.includes("points");
   const countriesOn = extrasShown.includes("countries");
   const languagesOn = extrasShown.includes("languages");
+  const reportsOn = extrasShown.includes("reports");
   // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
@@ -1129,7 +1130,7 @@ export function Dashboard() {
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={welcome !== null || !tourSeen()} alerts={alertInputs.current || alerts.length ? shownAlerts : null} alertWays={alertWays} onHideAlert={alertHides.dismiss} plan={supportVisit ? null : platformPlan} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
       case "helper": return <HelperPage help={helperHelp} onOpenDraft={(card) => startProduct(card.prefill, card.review)} onOpenTab={openFromHelper} />;
       case "analytics":
-        return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
+        return <AnalyticsPage subTab={subTab} onSubTabChange={openSubTab} reportsOff={reportsOn ? undefined : <EmptyState title="Reports and notes is switched off" description="Switch it on to build your own reports and note what happened on a day." action={extrasButton} />} setActiveTab={(tab: string) => { if (tab === "google" || tab === "general") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} withAccount={customersWithAccount} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} />;
@@ -1208,7 +1209,7 @@ export function Dashboard() {
             saveSection={saveSection}
             onUnderConstruction={toggleUnderConstruction}
             onOpenOrders={() => goTo("orders")}
-            onOpenExtra={(page: string) => goTo(page)}
+            onOpenExtra={(page: string) => { void goTo(page === "reports" ? "analytics" : page).then((ok) => { if (ok && page === "reports") openSubTab("an-reports", "analytics"); }); }}
           />
         );
     }

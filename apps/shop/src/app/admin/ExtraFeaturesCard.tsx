@@ -2,7 +2,7 @@
 // start off; a page joins the menu when its switch goes on.
 import { useEffect, useId, useState } from "react";
 import toast from "react-hot-toast";
-import { Globe, Handshake, Languages, Repeat, Star, type LucideIcon } from "lucide-react";
+import { ChartNoAxesColumn, Globe, Handshake, Languages, Repeat, Star, type LucideIcon } from "lucide-react";
 import { EXTRA_FEATURES, extraChoice, type ExtraFeature, type ExtraId } from "../../shared/extraFeatures";
 import { adminApi } from "./api";
 import { extrasData } from "./extrasApi";
@@ -10,7 +10,7 @@ import { FormSection } from "./riso/FormKit";
 import { SecondaryButton } from "./riso/components";
 import "./extraFeatures.css";
 
-const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot" | "sky"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], points: [Star, "apricot"], countries: [Globe, "sky"], languages: [Languages, "lilac"] };
+const LOOK: Record<ExtraId, [LucideIcon, "mint" | "lilac" | "apricot" | "sky"]> = { repeats: [Repeat, "mint"], trade: [Handshake, "lilac"], points: [Star, "apricot"], countries: [Globe, "sky"], languages: [Languages, "lilac"], reports: [ChartNoAxesColumn, "mint"] };
 
 function ExtraRow({ feature, on, busy, onChange, onOpen }: { feature: ExtraFeature; on: boolean; busy: boolean; onChange: (on: boolean) => void; onOpen: () => void }) {
   const id = useId();
@@ -43,7 +43,7 @@ export function ExtraFeaturesCard({ onOpen }: { onOpen: (page: ExtraId) => void 
     try {
       await adminApi.setExtraFeature(feature.id, on);
       setSettings((was: any) => ({ ...was, extras: { ...was?.extras, [feature.id]: on } }));
-      toast.success(on ? `${feature.label} is on. It's in your menu now.` : `${feature.label} is off. ${feature.kept}`);
+      toast.success(on ? `${feature.label} is on. ${feature.place ?? "It's in your menu now."}` : `${feature.label} is off. ${feature.kept}`);
     } catch {
       toast.error("Couldn't save that. Check your connection and try again.");
     } finally { setBusy(null); }
