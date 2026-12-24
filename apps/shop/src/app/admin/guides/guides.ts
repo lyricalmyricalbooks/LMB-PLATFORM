@@ -64,7 +64,7 @@ export const GUIDES: Guide[] = [
   { id: "take-bookings", name: "Set up bookings", tone: "sky", art: "clock", page: "bookings", answers: ["take-bookings"], side: "services", stops: [
     { title: "Press Set up", text: "Your services, team and hours are in here.", at: ["[aria-label='Set up bookings']"], press: true },
     { title: "Choose Services", text: "This is the list people pick from.", at: ["=Services"], press: true },
-    { title: "Press Add a service", text: "It opens a short form.", at: ["=Add a service"], press: true },
+    { title: "Press Add a service", text: "Start fresh, or copy one you already have.", at: ["=Add a service"], press: true },
     { title: "Fill it in", text: "A name, a length and a price are enough. Then press Save.", at: [".rp-dialog"], until: "Cancel" },
     { title: "Then set your hours", text: "Press Set up again and choose Hours & rules. People only see times when you're open.", at: ["[aria-label='Set up bookings']"] },
   ] },
@@ -77,8 +77,8 @@ export const GUIDES: Guide[] = [
     { title: "Open the order", text: "Pick one that's been paid.", at: [".rp-page-body tbody tr:nth-child(2)", ".rp-page-body tbody tr", "li:nth-child(2) > .od-sheet-row", ".od-sheet-row"], press: true },
     { title: "Press the three dots", text: "Everything else you can do with an order is in here.", at: ["[aria-label='More order actions']"], press: true },
     { title: "Choose Refund order", text: "Nothing is refunded yet.", at: ["=Refund order"], press: true },
-    { title: "Say how much", text: "All of it or part of it. Tick the box if the products go back on your shelf.", at: [".rp-dialog"] },
-    { title: "Press Review refund", text: "You see it once more before the money goes back.", at: ["=Review refund"] },
+    { title: "Say how much", text: "Everything, some of the items, or another amount. Leave the switch on if the products go back on your shelf.", at: [".rp-dialog"] },
+    { title: "Send the money back", text: "The red button says exactly how much. It can't be undone.", at: [".rp-dialog .rp-btn-danger"] },
   ] },
   { id: "count", name: "Count your stock", tone: "mint", art: "shelf", page: "inventory", answers: ["count-stock"], pages: ["stockroom/dashboard", "reorder"], side: "products", stops: [
     { title: "Press Count stock", text: "Nothing changes until you finish.", at: [".rp-page-header .rp-page-actions .rp-btn-primary"], press: true },

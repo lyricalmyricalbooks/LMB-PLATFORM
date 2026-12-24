@@ -3,7 +3,7 @@
 // membership plans, services and classes. Panels and pills come from popup.tsx. Look: makeWindow.css.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
-import { Dialog, GhostButton, SearchField, TextField } from "./components";
+import { Dialog, GhostButton, SearchField, SecondaryButton, TextField } from "./components";
 import { Chips, FootSum, Pan } from "./popup";
 import "./makeWindow.css";
 
@@ -23,7 +23,7 @@ export function StartWindow({ title, description, fresh, cards, picked, onFresh,
   const next = useRef<HTMLDivElement>(null);
   useEffect(() => { if (picked) next.current?.scrollIntoView?.({ block: "nearest" }); }, [picked]);
   return (
-    <Dialog open onClose={onClose} title={title} description={description} size="wide" footer={footer}>
+    <Dialog open onClose={onClose} title={title} description={description} size="wide" footer={footer ?? <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>}>
       <div className="rp-pop">
         {all && <SearchField label="Find one to copy" placeholder="Type part of the name" value={find} autoComplete="off" onChange={(e) => setFind(e.target.value)} />}
         <ul className="rp-mk-start" aria-label="Start from">
