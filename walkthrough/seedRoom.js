@@ -152,9 +152,9 @@ export async function seedRoom(world) {
   const day = (n) => daysAgo(n).slice(0, 10);
   const anAd = (more) => ({ products: [{ id: "p1", title: "A book", itemIds: ["p1"] }], words: "", audience: "looking", country: "CA", currency: "CAD", timeZone: "America/Halifax", daily: 10, open: true, mustPause: false, problem: null, createdAt: daysAgo(9), start: day(9), end: day(-5), figuresAt: at, ...more });
   world.adRecords.push(
-    anAd({ shopId: "kestrel", adId: "walkwinterads", place: "google", name: "Winter reading", status: "on", total: 140, days: { [day(3)]: { spent: 9.8, clicks: 21, shown: 830 }, [day(2)]: { spent: 10, clicks: 24, shown: 910 } } }),
+    anAd({ shopId: "kestrel", adId: "walkwinterads", place: "google", name: "Winter picks", status: "on", total: 140, days: { [day(3)]: { spent: 9.8, clicks: 21, shown: 830 }, [day(2)]: { spent: 10, clicks: 24, shown: 910 } } }),
     anAd({ shopId: "kestrel", adId: "walkgiftsads", place: "pinterest", name: "Gifts under 40", status: "paused", pausedBy: "soldout", audience: "new", total: 70, days: { [day(4)]: { spent: 12.4, clicks: 9, shown: 1240 } } }),
-    anAd({ shopId: "lantern-zines", adId: "walklanternads", place: "pinterest", name: "New zines", status: "on", problem: "lost", audience: "new", total: 56, days: { [day(5)]: { spent: 7.5, clicks: 6, shown: 700 } } }),
+    anAd({ shopId: "lantern-zines", adId: "walklanternads", place: "pinterest", name: "New arrivals", status: "on", problem: "lost", audience: "new", total: 56, days: { [day(5)]: { spent: 7.5, clicks: 6, shown: 700 } } }),
   );
 
   // Account recovery: one to check.

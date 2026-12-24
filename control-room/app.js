@@ -4923,7 +4923,7 @@ async function loadMarketingFeatures() {
   const target = $("#marketing-features");
   if (!target) return;
   try {
-    fill(target, renderMarketingFeatures({ el, view: await api("GET", "/control/marketing-features") }));
+    fill(target, ...renderMarketingFeatures({ el, view: await api("GET", "/control/marketing-features") }));
   } catch (failure) {
     unread(target, "The marketing tools couldn’t be read", failure, loadMarketingFeatures);
   }

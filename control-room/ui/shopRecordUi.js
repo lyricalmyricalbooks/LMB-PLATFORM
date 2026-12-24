@@ -241,7 +241,7 @@ export const adRow = (ad) => {
   const cash = (n) => new Intl.NumberFormat("en-CA", { style: "currency", currency: ad.currency, currencyDisplay: "code" }).format(n).replace(/\u00a0/g, " ");
   const bad = ad.stillRunning || ["lost", "refused"].includes(ad.problem);
   return { mark: "spark", tint: bad ? "apricot" : ad.status === "on" ? "mint" : "paper", title: ad.name,
-    sub: [ad.pressName, ad.placeName, `${cash(ad.spent)} of ${cash(ad.total)}`, `ends ${ad.end}`].filter(Boolean).join(", "),
+    sub: [ad.pressName, ad.placeName, `${cash(ad.spent)} of ${cash(ad.total)}`, `${ad.status === "ended" ? "ended" : "ends"} ${new Date(`${ad.end}T12:00:00Z`).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" })}`].filter(Boolean).join(", "),
     level: bad ? "warn" : ad.status === "on" ? "good" : "none",
     words: AD_TROUBLE[ad.problem] ?? (ad.status === "on" ? "Running" : ad.status === "ended" ? "Ended" : ad.pausedBy === "soldout" ? "Sold out" : "Paused") };
 };
