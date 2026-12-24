@@ -37,9 +37,9 @@ describe("firestore.rules anonymous-abuse guards", () => {
     expect(customers).toMatch(/keys\(\)\.hasOnly\(\['uid', 'email', 'name', 'phone', 'defaultAddress'\]\)/);
     expect(customers).toMatch(/shortText\(request\.resource\.data\.get\('name', ''\), 200\)/);
     expect(customers).toMatch(/addressOk\(request\.resource\.data\.defaultAddress\)/);
-    // Account.tsx writes exactly these keys.
+    // Account.tsx writes only these keys; the addresses are the server's (functions/customerAccount.js).
     const account = read("src/app/features/site/Account.tsx");
-    expect(account).toMatch(/uid: user\.uid,\s*email: user\.email \|\| "",\s*name: addressForm\.name,\s*phone: addressForm\.phone,\s*defaultAddress:/);
+    expect(account).toMatch(/uid: user\.uid,\s*email: user\.email \|\| "",\s*name: nameForm\.name\.trim\(\),\s*phone: nameForm\.phone\.trim\(\),\s*\};/);
   });
 
   it("bounds browser-created orders: small customer/metadata maps; per-line quantity is the server's clamp", () => {
