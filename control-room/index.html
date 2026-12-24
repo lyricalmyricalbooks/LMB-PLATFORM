@@ -21,6 +21,7 @@
 <!-- The control room's own layer of the Colophon look (layout and shapes; colours come from colophon.css). -->
 <link rel="stylesheet" href="./room.css">
 <link rel="stylesheet" href="./street.css">
+<link rel="stylesheet" href="./letters.css">
 <style>
   /* Layout only: every colour, line and type size comes from the admin's tokens above. */
   body { margin: 0; }
@@ -439,7 +440,7 @@
             <section data-page="support" aria-labelledby="h-support" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-support">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#message-form">Write to shops</a></div>
+                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#messages/new">Write to shops</a></div>
               </div>
               <div id="tickets"></div>
             </section>
@@ -471,7 +472,7 @@
             <section data-page="recovery" aria-labelledby="h-recovery" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-recovery">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#message-form">Write to shops</a></div>
+                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#messages/new">Write to shops</a></div>
               </div>
               <div id="recoveries"></div>
             </section>
@@ -617,11 +618,9 @@
             <section data-page="messages" aria-labelledby="h-messages" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-messages">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" id="letters-new">Write to shops</button></div>
               </div>
-              <div class="cr-news-desk">
-                <section class="cr-tile" id="message-form"></section>
-                <div class="cr-boards-stack"><section class="cr-tile cr-news-preview" id="news-preview" aria-label="On a shop’s Home"></section><div id="messages" class="cr-boards-stack"></div></div>
-              </div>
+              <div id="letters" class="cr-letters"></div>
             </section>
 
             <section data-page="costs" aria-labelledby="h-costs" hidden>

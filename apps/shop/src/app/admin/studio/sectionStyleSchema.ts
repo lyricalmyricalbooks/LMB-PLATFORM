@@ -4,6 +4,7 @@
 // (components/sectionRender.tsx, sectionStyleHelpers.ts) — no data changes.
 import { BACKDROP_BLUR_OPTIONS, BOX_SHADOW_OPTIONS, CORNER_RADIUS_OPTIONS, HOVER_EFFECTS, SECTION_ANIMATIONS, SECTION_FONT_OPTIONS, SHAPE_DIVIDER_STYLES } from "../../components/sectionStyleHelpers";
 import { BG_PATTERN_OPTIONS, PANEL_FILL_OPTIONS, TILT_OPTIONS } from "../../components/sectionShape";
+import { EDGE_SHAPES, FRAMED_PHOTO_TYPES, PHOTO_FRAMES, PHOTO_HANGS } from "../../components/finishingTouches";
 import { PADDING_KEYS } from "../../features/site/breakpoints";
 import { SPACE_STEPS } from "../../features/site/designTokens";
 import { BLOCK_HOVERS, BLOCK_REVEALS, PARALLAX } from "../../components/sectionMotion";
@@ -95,6 +96,10 @@ export function sectionStyleFields(colorSchemes: { id: string; name: string }[] 
     style("Shape & pattern", { key: "outerGap", label: "Space around the section", kind: "range", min: 0, max: 96, suffix: "px", hint: "Pulls the section in from the page edges, so its colour sits like a card." }),
     style("Shape & pattern", { key: "boxMaxWidth", label: "Section width", kind: "range", min: 0, max: 2400, step: 20, suffix: "px", hint: "0 = full page width." }),
     style("Shape & pattern", { key: "overlapAbove", label: "Overlap the section above", kind: "range", min: 0, max: 240, suffix: "px", hint: "Slides this section up over the one before it." }),
+    // Finishing touches (components/finishingTouches.ts): also shown as pictures in the part's own panel.
+    style("Shape & pattern", { key: "edgeShape", label: "Bottom edge", kind: "select", options: EDGE_SHAPES, hint: "The next part shows through in its own colour." }),
+    style("Shape & pattern", { key: "photoFrame", label: "Photo shape", kind: "select", options: PHOTO_FRAMES, hint: "For parts whose photos stand on their own." }),
+    style("Shape & pattern", { key: "photoHang", label: "Photo hangs over the next part", kind: "select", options: PHOTO_HANGS, hint: "On computers and tablets, for a photo beside words." }),
     style("Shape & pattern", { key: "headingLineHeight", label: "Heading line height", kind: "range", min: 0.7, max: 2, step: 0.02 }),
     style("Custom code (advanced)", { key: "customCss", label: "Scoped CSS", kind: "html", hint: "Use & to target this section. The CSS only applies to this section." }),
     style("Custom code (advanced)", { key: "customClass", label: "Custom CSS class", kind: "text" }),
@@ -133,3 +138,7 @@ export function sectionStyleValue(field: SectionStyleField, value: any): any {
 export const SECTION_TABS: { id: "content" | SectionTab; label: string }[] = [
   { id: "content", label: "Content" }, { id: "style", label: "Style" }, { id: "layout", label: "Layout" }, { id: "visibility", label: "Visibility" },
 ];
+
+/** Photo touches only on the kinds of part they change. */
+export const styleFieldFits = (key: string, type: string): boolean =>
+  key === "photoFrame" ? FRAMED_PHOTO_TYPES.has(type) : key === "photoHang" ? type === "ImageWithTextSection" : true;

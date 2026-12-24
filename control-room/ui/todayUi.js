@@ -50,6 +50,11 @@ const PATHS = {
   search: ["M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.3 15.3 20 20"],
   chart: ["M4.5 19.5h15M7 16v-4.5M12 16V6M17 16V9.5"],
   plus: ["M12 5.5v13M5.5 12h13"],
+  desk: ["M3 5h18v11H3zM9 20h6"],
+  text: ["M5 6h14M12 6v13"],
+  press: ["M4 8h16v8H4zM9 12h6"],
+  shop: ["M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"],
+  bin: ["M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"],
   copy: ["M9 9h10.5v10.5H9zM15 9V4.5H4.5V15H9"],
 };
 /** A line icon from the set above. */

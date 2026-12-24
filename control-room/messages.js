@@ -250,7 +250,8 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
 
   /** Emails the owner once for an important message that is showing or about to (one key per message and shop). */
   async function emailOnce(message, row) {
-    if (message.level !== "important" || messageState(message, nowMs()) === "ended" || message.emailed?.[row.shopId]) return false;
+    // A letter emails its own words (letters.js); this is only its tile on Home.
+    if (message.letter || message.level !== "important" || messageState(message, nowMs()) === "ended" || message.emailed?.[row.shopId]) return false;
     if (!row.ownerEmail) return false;
     const profile = await registry.getProfile(row.shopId);
     const site = typeof profile?.siteUrl === "string" && /^https:\/\/[^\s<>"']+$/.test(profile.siteUrl) ? profile.siteUrl.replace(/\/+$/, "") : null;
@@ -372,6 +373,28 @@ export function createPressMessages({ store, registry, auditLog, shopData, email
         await store.set(id, message);
       }
       return { sentAt: message.createdAt, emailed: Boolean(message.emailed?.[row.shopId]), onHome };
+    },
+
+    /**
+     * The tile on Home for an email to shops (letters.js), or the banner and the record of a promised notice. Called as
+     * each shop's turn comes: `shopIds` only grows, and a shop that has it already isn't written again.
+     */
+    async fromLetter({ id, by, shopIds, days, title, words, picture, button, notice, onHome, emailed }) {
+      const before = await store.get(id);
+      if (before?.endedAt) return;
+      const startsAt = before?.startsAt ?? at();
+      const card = onHome ? cardOf({ title: String(title).slice(0, MAX_TITLE), picture, button: button ? { ...button, words: String(button.words).slice(0, 24) } : null }) : null;
+      const text = String(words || title).slice(0, MAX_WORDS);
+      const message = {
+        id, letter: true, words: notice && !text.includes(dateText(notice.takesEffect)) ? `${text.slice(0, MAX_WORDS - 60)} This takes effect on ${dateText(notice.takesEffect)}.` : text, level: notice ? "important" : "info", audience: { shopIds: [...new Set([...(before?.audience?.shopIds ?? []), ...shopIds])] },
+        startsAt, endsAt: before?.endsAt ?? new Date(nowMs() + days * DAY).toISOString(), by, reason: "", createdAt: before?.createdAt ?? at(), endedAt: null, emailed, ...(notice ? { notice } : {}), ...(card ? { card } : {}),
+      };
+      await store.set(id, message);
+      const all = await store.list();
+      const added = new Set(shopIds.filter((shopId) => !before?.audience?.shopIds?.includes(shopId)));
+      for (const row of (await registry.listShops()).filter((r) => added.has(r.shopId) && reachable(r))) {
+        await publishShop(row, all).catch((error) => console.error(`press message ${id} to ${row.shopId} failed: ${error?.message ?? error}`));
+      }
     },
 
     /** The website's picture on a card, for the email (public: a shop's home page is). Null when there is none. */
