@@ -21,6 +21,7 @@ exports.GIFT_CARD_BODIES = {
         note: text(500),
         expiresOn: text(32),
         sendEmail: (0, edge_1.optional)((0, edge_1.boolean)()),
+        /** Email the code on this day instead of now (functions/giftCardSend.js). */ sendOn: text(32),
     }),
     setEnabled: (0, edge_1.object)({ id, enabled: (0, edge_1.boolean)() }),
     adjust: (0, edge_1.object)({ id, deltaMinor: (0, edge_1.number)(), reason: (0, edge_1.string)({ max: 300 }) }),

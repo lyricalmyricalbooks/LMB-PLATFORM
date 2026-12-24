@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { adminApi } from "../api";
 import { plainError } from "../plainError";
-import { photoOf } from "../ProductPicker";
+import { productPhoto as photoOf } from "../productPhoto";
 import { Photo } from "../riso/board";
 import { Dialog, PrimaryButton, SecondaryButton, SelectField, TextField } from "../riso/components";
 import { missingDetails, startDetails, type Ask, type Listing, type Market, type MarketReady, type PolicyKind, type Prepared } from "./market";

@@ -80,3 +80,10 @@
   .cr-rule > .cr-val:empty { display: none; }
   .cr-remove { width: 44px; height: 44px; }
 }
+/* New collection: its page, drawn at the side as it is filled in. */
+.nc-page { display: grid; gap: 4px; padding: 16px; border-radius: 18px; background: var(--rp-surface); }
+.nc-page strong { font: 600 20px/1.2 var(--rp-font-body); overflow-wrap: anywhere; }
+.nc-page strong[data-blank] { color: var(--rp-text-muted); }
+.nc-page > span { font-size: 13px; color: var(--rp-text-muted); }
+.nc-shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.nc-shelf .rp-photo, .nc-shelf i { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background-color: var(--rp-surface-2); }

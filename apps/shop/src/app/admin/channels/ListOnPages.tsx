@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { adminApi } from "../api";
 import { plainError } from "../plainError";
-import { photoOf } from "../ProductPicker";
+import { productPhoto as photoOf } from "../productPhoto";
 import { Photo } from "../riso/board";
 import { Dialog, PrimaryButton, SecondaryButton, SelectField, TextField } from "../riso/components";
 import { samePage, type Listing, type Market, type MarketReady, type PageChoice, type PreparedPages, type SoldPage } from "./market";

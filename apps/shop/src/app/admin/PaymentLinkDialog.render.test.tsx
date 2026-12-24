@@ -25,18 +25,16 @@ async function open(start: typeof request | null, makeLink = vi.fn(async () => (
   await flush();
   return { onMade, makeLink };
 }
-const field = (label: string) => [...document.querySelectorAll("label")].find(l => l.textContent?.trim().startsWith(label))?.control as HTMLInputElement | HTMLSelectElement;
+const box = (label: string) => document.querySelector(`[aria-label="${label}"]`) as HTMLInputElement;
 
 describe("PaymentLinkDialog from a bulk-price request", () => {
   it("fills in the customer, the product and edition, and the copies (capped at a line's limit)", async () => {
     await open(request);
-    expect(field("Name").value).toBe("Robin Reed");
-    expect(field("Email").value).toBe("robin@example.com");
-    expect(field("Product 1").value).toBe("hoodie");
-    expect(field("Edition").value).toBe("xl");
-    expect(field("Quantity").value).toBe("99");
+    expect(document.querySelector(".rp-pop-person")?.textContent).toContain("Robin Reedrobin@example.com");
+    expect(box("Edition of Hoodie").value).toBe("xl");
+    expect(box("How many Hoodie").value).toBe("99");
     const text = document.body.textContent || "";
-    expect(text).toContain("request for 140 of “Hoodie” (XL)");
+    expect(text).toContain("asked for 140 of “Hoodie” (XL)");
     expect(text).toContain("One line holds up to 99 copies");
   });
 
@@ -51,11 +49,11 @@ describe("PaymentLinkDialog from a bulk-price request", () => {
 
   it("says so when the product isn't found, and starts empty without a request", async () => {
     await open({ ...request, slug: "gone", title: "Gone" });
-    expect(field("Product 1").value).toBe("");
+    expect(box("How many Hoodie")).toBeNull();
     expect(document.body.textContent).toContain("wasn't found");
     act(() => root?.unmount()); root = null; document.body.innerHTML = "";
     await open(null);
-    expect(field("Name").value).toBe("");
-    expect(document.body.textContent).not.toContain("request for");
+    expect(document.querySelector(".rp-pop-person")).toBeNull();
+    expect(document.body.textContent).not.toContain("asked for");
   });
 });

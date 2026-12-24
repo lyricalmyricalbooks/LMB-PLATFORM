@@ -13,7 +13,7 @@ import { placeById } from "./channels/places";
 import { getOrdersCached } from "./ordersCache";
 import { addDays } from "./overview/overviewInsights";
 import { plainError } from "./plainError";
-import { photoOf } from "./ProductPicker";
+import { productPhoto as photoOf } from "./productPhoto";
 import { Bars, Board, BoardTile, FilterTabs, ListCard, Meter, Photo, PhotoStack } from "./riso/board";
 import { MoreMenu } from "./riso/calm";
 import { Dialog, EmptyState, ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, TextField, useConfirm } from "./riso/components";

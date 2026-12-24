@@ -1,7 +1,7 @@
 // Rentals (beta): the pure rules behind Admin › Rentals (Rentals.tsx): the item form and what it sends, how a rental
 // reads, the figures at the top and where each rental sits on a unit's timeline. Times show on the shop's own clock.
 import { priceMinorOf, priceText } from "./eventsView";
-import type { RentalItem } from "../../shared/rentalRules";
+import { rentalPrice, type RentalItem } from "../../shared/rentalRules";
 import type { AdminRental, RentalStatus } from "./rentalsApi";
 
 export type ItemForm = {
@@ -22,6 +22,19 @@ export const formFromItem = (i: RentalItem): ItemForm => ({
   cleanMinutes: String(i.cleanMinutes), opens: i.opens, closes: i.closes, daysAhead: String(i.daysAhead), chargeTax: i.chargeTax, status: i.status, repair: i.repair || [],
   deposit: priceText(i.depositMinor || 0), lateFee: priceText(i.lateFeeMinor || 0),
 });
+
+/** A new item's form from one the shop has: everything but the units out for repair, hidden until it is ready. */
+export const copyItem = (i: RentalItem): ItemForm => ({ ...formFromItem(i), id: "", name: `${i.name} copy`.slice(0, 100), status: "draft", repair: [] });
+
+/** What a few usual rentals would cost with the prices as typed, for the card beside the form. */
+export function samplePrices(f: ItemForm, money: (m: number) => string): { length: string; price: string }[] {
+  const of = (t: string) => priceMinorOf(t) || 0;
+  const item = { basis: f.basis, hourMinor: f.basis === "hour" ? of(f.hour) : 0, dayMinor: of(f.day), weekMinor: f.basis === "day" ? of(f.week) : 0 };
+  if (!(f.basis === "hour" ? item.hourMinor : item.dayMinor)) return [];
+  const least = Math.max(1, Number(f.minLength) || 1); const most = Number(f.maxLength) || least;
+  const usual = f.basis === "hour" ? [1, 2, 4, 8, 24] : [1, 3, 7, 14, 30];
+  return usual.filter((n) => n >= least && n <= most).slice(0, 4).map((n) => ({ length: lengthWords({ length: n, basis: f.basis }), price: money(rentalPrice(item, n)) }));
+}
 
 /** What the form sends, or the problem in plain words (the server checks the rest). */
 export function itemToSave(f: ItemForm): Record<string, unknown> | { problem: string } {

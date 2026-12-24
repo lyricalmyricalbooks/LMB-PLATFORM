@@ -15,7 +15,8 @@ import { usePhotoSides } from "../channels/usePhotoSides";
 import { SHOP_COUNTRY, SHOP_CURRENCY } from "../moneySign";
 import { addDays, shopDayKey } from "../overview/overviewInsights";
 import { plainError } from "../plainError";
-import { photoOf, ProductPicker } from "../ProductPicker";
+import { ProductPicker } from "../ProductPicker";
+import { productPhoto as photoOf } from "../productPhoto";
 import { Photo } from "../riso/board";
 import { PageActions, PageHead, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField, useConfirm } from "../riso/components";
 import { useSettingsDirty } from "../settingsDirty";
@@ -199,7 +200,7 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
             : <strong>Pick a day and an amount</strong>}</div>
         </aside>
       </div>
-      {picking && <ProductPicker books={onSale} chosen={picks} most={place.maxProducts} notHere={why} description={w("Tick the ones to show. The first one leads.")} onClose={() => setPicking(false)}
+      {picking && <ProductPicker books={onSale} chosen={picks} most={place.maxProducts} notHere={why} description={w("Pick the ones to show. The first one leads.")} onClose={() => setPicking(false)}
         onAdd={(ids) => { setPicks([...picks, ...ids.filter((id) => !picks.includes(id))]); setErrors({}); setPicking(false); }} />}
       {confirmNode}
     </div>

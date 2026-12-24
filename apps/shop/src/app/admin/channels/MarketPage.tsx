@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { adminApi } from "../api";
 import { priceInfo } from "../catalogList";
 import { plainError } from "../plainError";
-import { photoOf } from "../ProductPicker";
+import { productPhoto as photoOf } from "../productPhoto";
 import { Board, BoardTile, FilterTabs, ListCard, Photo } from "../riso/board";
 import { MoreMenu } from "../riso/calm";
 import { Dialog, PageActions, PageHead, PrimaryButton, SecondaryButton, TextField, useConfirm } from "../riso/components";

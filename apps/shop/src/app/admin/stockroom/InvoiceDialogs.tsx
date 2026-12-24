@@ -30,7 +30,8 @@ import { deleteQuoteChange, newQuoteId, quoteProblem, saveQuoteChange } from "./
 import { blankSchedule, deleteRepeatChange, EVERY_CHOICES, everyWord, newRepeatId, repeatFromInvoice, saveRepeatChange, scheduleProblem, type Every, type Schedule } from "./recurringInvoices";
 import { attachCardLinkChange, cardLinkOf, cardLinkRefusal, closeStaleCardLinks, invoiceCardPayApi, recordCardPayments, strayPaymentLine } from "./invoiceCardPay";
 import { RemindersDialog } from "./RemindersDialog";
-import { addMoney, markInvoicePaid, moneyText, type Owed } from "./stockists";
+import { MarkPaidDialog } from "./MarkPaid";
+import { addMoney, moneyText, type Owed } from "./stockists";
 import { LetterheadDialog } from "./LetterheadDialog";
 import type { StockroomRecords } from "./stockroomData";
 import { describeResult, stockroomWriteApi } from "./stockroomWrite";
@@ -367,8 +368,8 @@ const plusDays = (from: string, n: number) => new Date(dayNum(from) + n * dayMs)
 
 // ── One invoice: the printed page, with its actions ───────────────────────────────────────────────────────────────
 
-export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, onSaved }: {
-  row: InvoiceRow; settings: InvoiceSettings; onClose: () => void; onEdit: () => void; onCopy?: () => void; onRepeat?: () => void; onSaved: BookSaved;
+export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, onPay, onSaved }: {
+  onPay?: () => void; row: InvoiceRow; settings: InvoiceSettings; onClose: () => void; onEdit: () => void; onCopy?: () => void; onRepeat?: () => void; onSaved: BookSaved;
 }) {
   const mail = invoiceEmail(row.inv, settings, row.code);
   const mailto = `mailto:${encodeURIComponent(mail.to)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
@@ -448,7 +449,7 @@ export function InvoiceView({ row, settings, onClose, onEdit, onCopy, onRepeat, 
           ...(row.status === "draft" || row.status === "sent" ? [{ label: "Print or save PDF", onSelect: () => printInvoice(row.inv, settings, today) }] : []),
         ]} />
         {row.status === "draft" ? <PrimaryButton onClick={send} busy={busy}>{busy ? "Saving…" : "Mark sent"}</PrimaryButton>
-          : row.status === "sent" ? <PrimaryButton onClick={remind} disabled={busy}>{chase.count ? "Remind again" : "Remind"}</PrimaryButton>
+          : row.status === "sent" ? <>{onPay && <SecondaryButton onClick={onPay} disabled={busy}>Mark paid</SecondaryButton>}<PrimaryButton onClick={remind} disabled={busy}>{chase.count ? "Remind again" : "Remind"}</PrimaryButton></>
           : <PrimaryButton onClick={() => printInvoice(row.inv, settings, today)} disabled={busy}>Print or save PDF</PrimaryButton>}
       </>}>
       {note && <Note notice={note} />}
@@ -480,7 +481,7 @@ function dueWords(r: InvoiceRow): string {
   return days === 0 ? "Due today" : days < 0 ? `${n} ${n === 1 ? "day" : "days"} late` : `Due in ${n} ${n === 1 ? "day" : "days"}`;
 }
 
-type Open = { kind: "settings" } | { kind: "reminders" } | { kind: "letterhead" } | { kind: "edit"; form: InvoiceForm } | { kind: "view"; id: string }
+type Open = { kind: "settings" } | { kind: "reminders" } | { kind: "letterhead" } | { kind: "edit"; form: InvoiceForm } | { kind: "view"; id: string } | { kind: "pay"; id: string }
   | { kind: "repeat"; form: InvoiceForm; schedule: Schedule };
 
 /** The Invoices card on Stockists: every invoice (to stockists and to people), and the ways in. */
@@ -520,11 +521,11 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
     return () => { cancelled = true; };
   }, [writable]);
   const current = open?.kind === "view" ? rows.find((r) => r.id === open.id) || null : null;
+  const paying = open?.kind === "pay" ? rows.find((r) => r.id === open.id) || null : null;
   const saved: BookSaved = (bookId, state, n) => { onBookSaved?.(bookId, state); setNotice(n); setOpen(null); };
 
   const [filter, setFilter] = useState<InvoiceFilter>("all");
   const [acting, setActing] = useState<string | null>(null);
-  const [ask, confirmNode] = useConfirm();
   const summary = useMemo(() => invoicesSummary(rows), [rows]);
   const listed = rows.filter((r) => inFilter(r, filter));
   const openRow = (r: InvoiceRow) => { setNotice(null); setOpen({ kind: "view", id: r.id }); };
@@ -532,10 +533,9 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
   const act = async (r: InvoiceRow, paid: boolean) => {
     if (acting || !writable) return;
     const name = r.num || "Invoice";
-    if (paid && !(await ask({ title: `Mark ${name} paid`, message: `${fmt(r.total, r.code)} from ${r.billedTo}.`, confirmLabel: "Mark paid" }))) return;
+    if (paid) { setNotice(null); setOpen({ kind: "pay", id: r.id }); return; }
     setActing(r.id); setNotice(null);
-    const res = await saveBook(r.ownerBookId, paid ? markInvoicePaid(r.id, Date.now()) : markSentChange(r.id, Date.now()),
-      paid ? `${name} is paid.` : `${name} is marked sent. It counts as owed from now.`);
+    const res = await saveBook(r.ownerBookId, markSentChange(r.id, Date.now()), `${name} is marked sent. It counts as owed from now.`);
     setActing(null);
     if (!res.ok) { setNotice(res.notice); return; }
     onBookSaved?.(r.ownerBookId, res.state); setNotice(res.notice);
@@ -636,12 +636,14 @@ export function InvoicesCard({ records, onBookSaved, onSettingsSaved, newFor, on
           </> : <EmptyState inline title="Nothing here" description="No invoices with this status." action={<SecondaryButton onClick={() => setFilter("all")}>Show every invoice</SecondaryButton>} />}
         </ListCard>
       </>) : <EmptyState sketch="rows" icon="🧾" title="No invoices yet" description={w(canMake ? "Bill a stockist for what they sold, or anyone else for copies they bought." : "Add a title first, then bill stockists and buyers from here.")} />}
-      {confirmNode}
 
       {open?.kind === "settings" && <InvoiceSettingsDialog settings={settings} onClose={() => setOpen(null)} onSaved={(value, n) => { onSettingsSaved?.(value); setNotice(n); setOpen(null); }} />}
       {open?.kind === "letterhead" && <LetterheadDialog invoice={records.invoiceSettings} onClose={() => setOpen(null)} />}
       {open?.kind === "reminders" && <RemindersDialog records={records} onClose={() => setOpen(null)} onSaved={(value, text) => { onSettingsSaved?.(value); setNotice({ tone: "ok", lines: [text] }); setOpen(null); }} />}
-      {current && <InvoiceView row={current} settings={settings} onClose={() => setOpen(null)} onSaved={saved}
+      {paying && <MarkPaidDialog onClose={() => setOpen(null)} onSaved={saved}
+        invoice={{ id: paying.id, bookId: paying.ownerBookId, num: paying.num, from: paying.billedTo, total: paying.total, code: paying.code, date: paying.date, dueDate: paying.dueDate, email: String(paying.inv.storeEmail || "").trim(), person: !!paying.person }}
+        others={sumOf(rows.filter((r) => r.id !== paying.id && r.status === "sent" && r.billedTo === paying.billedTo))} />}
+      {current && <InvoiceView row={current} onPay={writable ? () => setOpen({ kind: "pay", id: current.id }) : undefined} settings={settings} onClose={() => setOpen(null)} onSaved={saved}
         onEdit={() => setOpen({ kind: "edit", form: formFromInvoice(records, current) })}
         onRepeat={writable ? () => { const r = repeatFromInvoice(records, current); setNotice(null); setOpen({ kind: "repeat", form: r.form, schedule: r.schedule }); } : undefined}
         onCopy={() => { const f = copyForm(records, settings, current); setNotice(f.linkedDropped ? { tone: "ok", lines: [`Copied. Its lines are no longer tied to the stockist sales on ${current.num || "the original"}.`] } : null); setOpen({ kind: "edit", form: f }); }} />}

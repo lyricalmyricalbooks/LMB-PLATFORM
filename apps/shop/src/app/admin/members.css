@@ -39,26 +39,19 @@
 .rp .mbr-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 
 .rp .mbr-form { display: grid; gap: 20px; }
-.rp .mbr-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .rp .mbr-hint { margin: -8px 0 0; font-size: 13px; color: var(--rp-text-muted); }
 .rp .mbr-problem { margin: 0; font-size: 14px; color: var(--rp-danger, var(--rp-text)); }
 
 @media (max-width: 640px) {
   .rp .mbr-bento { grid-template-columns: minmax(0, 1fr); }
-  .rp .mbr-two { grid-template-columns: minmax(0, 1fr); }
   .rp .mbr-row { grid-template-columns: minmax(0, 1fr); }
   .rp .mbr-side { justify-items: start; text-align: left; }
   .rp .mbr-actions { justify-content: flex-start; }
 }
 .rp .mbr-box { display: grid; gap: 16px; margin: 0; padding: 16px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius-lg, 16px); min-width: 0; }
 .rp .mbr-box .mbr-hint { margin: 0; }
-.rp .mbr-box-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; align-items: end; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--rp-border); }
-.rp .mbr-box-row[data-edition] > :first-child { grid-column: 1 / -1; }
 .rp .mbr-ship { display: flex; align-items: flex-start; gap: 6px; }
 .rp .mbr-ship svg { flex: none; margin-top: 2px; }
-@media (max-width: 640px) {
-  .rp .mbr-box-row { grid-template-columns: minmax(0, 1fr) 80px auto; }
-}
 
 /* Posts for members (MemberPosts.tsx, M5b). */
 .rp .mbr-posts { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -73,8 +66,6 @@
 .rp .mbr-post .mbr-meta .rp-badge { margin-right: 4px; }
 .rp .mbr-legend { padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--rp-text-muted); }
 .rp .mbr-post-plans { display: grid; gap: 10px; }
-.rp .mbr-gift-on { display: grid; gap: 12px; }
-.rp .mbr-gift-on .mbr-hint { margin: 0; }
 @media (max-width: 640px) {
   .rp .mbr-post { grid-template-columns: 56px minmax(0, 1fr); gap: 10px 14px; }
   .rp .mbr-day { height: 56px; border-radius: 15px; }

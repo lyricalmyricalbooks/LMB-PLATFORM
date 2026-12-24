@@ -4,15 +4,16 @@
 // shop (both switches, Dashboard.tsx). Every read and change goes through the server (rentalsApi.ts).
 import { TileArt } from "./riso/tileArt";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, CalendarDays, Camera, Check, Coins, CreditCard, ExternalLink, Link2, Package, PackageOpen, Pencil, Plus, ShieldCheck, Trash2, Undo2, Wrench } from "lucide-react";
-import { FormGroup } from "./riso/FormKit";
+import { CalendarClock, Camera, Check, Copy, CreditCard, ExternalLink, Link2, PackageOpen, Pencil, Plus, Trash2, Undo2, Wrench } from "lucide-react";
 import toast from "react-hot-toast";
-import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextArea, TextField, Toggle, useConfirm, PageBadge, ActionMenu } from "./riso/components";
+import { Drawer, EmptyState, ErrorState, GhostButton, LoadingState, PageActions, PrimaryButton, SecondaryButton, SelectField, StatusBadge, TextField, useConfirm, PageBadge, ActionMenu } from "./riso/components";
 import { Bars, Board, BoardTile, Initials, ListCard, TileList, TileRow } from "./riso/board";
 import { monthBars } from "./riso/monthBars";
 import { MoreMenu } from "./riso/calm";
+import { ItemWindow } from "./RentalWindow";
+import { StartWindow } from "./riso/makeWindow";
 import { rentalsAdmin, type AdminRental, type RentalsList } from "./rentalsApi";
-import { blankItem, clockText, FEE_REASONS, formFromItem, isLate, itemToSave, lengthWords, momentText, moneyLines, priceLine, recentlyBack, rentalTotals, statusOf, timelineRows, UNIT_STATES, unitStateOf, unitsLine, whenText, type ItemForm, type UnitState } from "./rentalsView";
+import { blankItem, clockText, copyItem,  FEE_REASONS, formFromItem, isLate, lengthWords, momentText, moneyLines, priceLine, recentlyBack, rentalTotals, statusOf, timelineRows, UNIT_STATES, unitStateOf, unitsLine, whenText, type ItemForm, type UnitState } from "./rentalsView";
 import { moneyText, priceMinorOf } from "./eventsView";
 import { MAX_ITEMS, type RentalItem } from "../../shared/rentalRules";
 import { MONEY_SIGN, SHOP_CURRENCY } from "./moneySign";
@@ -26,7 +27,8 @@ const WINDOW_DAYS = 7;
 export function Rentals() {
   const [data, setData] = useState<RentalsList | null>(null);
   const [error, setError] = useState("");
-  const [editing, setEditing] = useState<RentalItem | "new" | null>(null);
+  const [editing, setEditing] = useState<ItemForm | null>(null);
+  const [starting, setStarting] = useState(false);
   const [busy, setBusy] = useState("");
   const [confirm, confirmNode] = useConfirm();
   const [asking, setAsking] = useState<{ rental: AdminRental; kind: "fee" | "link" } | null>(null);
@@ -51,6 +53,8 @@ export function Rentals() {
   const out = data.rentals.filter((r) => r.status === "out").sort((a, b) => a.endMs - b.endMs).slice(0, 3);
   const next = data.rentals.filter((r) => r.status === "paid" && r.startMs > nowMs && r.startMs < nowMs + 7 * DAY_MS).sort((a, b) => a.startMs - b.startMs).slice(0, 3);
   const back = recentlyBack(data.rentals, nowMs);
+  // The first item has nothing to copy, so it opens straight on the empty form.
+  const startNew = () => (data.items.length ? setStarting(true) : setEditing(blankItem()));
   const row = (r: AdminRental) => <RentalRow key={r.id} r={r} zone={data.zone} money={money} nowMs={nowMs} busy={busy} onStep={(op) => { void step(r, op); }} onAsk={(kind) => setAsking({ rental: r, kind })} />;
 
   const step = async (r: AdminRental, op: "pickedUp" | "returned" | "cancel") => {
@@ -82,7 +86,7 @@ export function Rentals() {
     <div className="bkg-page rnt-page">
       <PageActions>
         <MoreMenu actions={[{ label: "View Rentals page", icon: <ExternalLink size={16} aria-hidden />, onSelect: () => { window.open("/rentals", "_blank", "noopener"); } }]} />
-        <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setEditing("new")} disabled={data.items.length >= MAX_ITEMS}>New item</PrimaryButton>
+        <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew} disabled={data.items.length >= MAX_ITEMS}>New item</PrimaryButton>
       </PageActions>
 
       <PageBadge beta />
@@ -111,14 +115,14 @@ export function Rentals() {
         <div className="bkg-tile">
           <EmptyState sketch="cards" icon={<PackageOpen size={24} aria-hidden />} title="Nothing to rent yet"
             description="Add something people can rent: a camera, a bike, a room. Set its price by the hour or the day, how many you have, and the time you need to clean it between rentals."
-            action={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={() => setEditing("new")}>New item</PrimaryButton>} />
+            action={<PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={startNew}>New item</PrimaryButton>} />
         </div>
       ) : (
         <ul className="rnt-items" aria-label="Items">
           {data.items.map((item, i) => (
             <li key={item.id} className="bkg-tile rnt-item" data-hidden={item.status === "draft" || undefined}>
               <div className="rnt-item-pic" data-tone={(["apricot", "sky", "lilac"] as const)[i % 3]}>{item.photo ? <img src={item.photo} alt="" loading="lazy" decoding="async" /> : <><TileArt name={(["key", "calendar", "clock"] as const)[i % 3]} />
-                <SecondaryButton size="sm" icon={<Camera size={15} aria-hidden />} onClick={() => setEditing(item)} aria-label={`Add a photo of ${item.name}`}>Add a photo</SecondaryButton></>}</div>
+                <SecondaryButton size="sm" icon={<Camera size={15} aria-hidden />} onClick={() => setEditing(formFromItem(item))} aria-label={`Add a photo of ${item.name}`}>Add a photo</SecondaryButton></>}</div>
               <div className="rnt-item-top">
                 <div>
                   <div className="rnt-item-name">
@@ -128,9 +132,10 @@ export function Rentals() {
                   <p className="rnt-price">{priceLine(item, money)}</p>
                 </div>
                 <div className="rnt-actions">
-                  <GhostButton icon={<Pencil size={16} aria-hidden />} onClick={() => setEditing(item)}>Edit</GhostButton>
+                  <GhostButton icon={<Pencil size={16} aria-hidden />} onClick={() => setEditing(formFromItem(item))}>Edit</GhostButton>
                   <ActionMenu label={`More for ${item.name}`} actions={[
                     { label: "Units", icon: <Wrench size={16} aria-hidden />, onSelect: () => setUnitsOf(item) },
+                    ...(data.items.length < MAX_ITEMS ? [{ label: "Copy", icon: <Copy size={16} aria-hidden />, onSelect: () => setEditing(copyItem(item)) }] : []),
                     { label: "Delete", tone: "danger" as const, icon: <Trash2 size={16} aria-hidden />, onSelect: () => { void remove(item); } },
                   ]} />
                 </div>
@@ -168,7 +173,10 @@ export function Rentals() {
       {confirmNode}
       {asking && <MoneyDrawer rental={asking.rental} kind={asking.kind} money={money} onClose={() => setAsking(null)} onDone={() => { setAsking(null); void reload(); }} />}
       {unitsOf && <UnitsDrawer item={data.items.find((i) => i.id === unitsOf.id) || unitsOf} zone={data.zone} money={money} onClose={() => setUnitsOf(null)} onChanged={() => { void reload(); }} />}
-      {editing && <ItemDrawer start={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(); }} />}
+      {starting && <StartWindow title="New item" description="Start from one you already rent out, or from an empty page." fresh="An empty item"
+        cards={data.items.map((i) => ({ id: i.id, title: i.name, photo: i.photo || undefined, art: <TileArt name="key" />, note: `${priceLine(i, money)} · ${unitsLine(i)}` }))}
+        onFresh={() => { setStarting(false); setEditing(blankItem()); }} onPick={(id) => { const i = data.items.find((x) => x.id === id); setStarting(false); if (i) setEditing(copyItem(i)); }} onClose={() => setStarting(false)} />}
+      {editing && <ItemWindow start={editing} money={money} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(); }} />}
     </div>
   );
 }
@@ -358,79 +366,3 @@ function UnitsDrawer({ item, zone, money, onClose, onChanged }: { item: RentalIt
   );
 }
 
-function ItemDrawer({ start, onClose, onSaved }: { start: RentalItem | null; onClose: () => void; onSaved: () => void }) {
-  const [form, setForm] = useState<ItemForm>(() => (start ? formFromItem(start) : blankItem()));
-  const [problem, setProblem] = useState("");
-  const [busy, setBusy] = useState(false);
-  const set = <K extends keyof ItemForm>(k: K, v: ItemForm[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const hourly = form.basis === "hour";
-  const unitWord = hourly ? "hours" : "days";
-
-  const save = async () => {
-    const body = itemToSave(form);
-    if ("problem" in body) { setProblem(String(body.problem)); return; }
-    setBusy(true);
-    setProblem("");
-    try {
-      await rentalsAdmin("saveItem", { item: body });
-      toast.success(start ? "Saved." : "Added. It's on your Rentals page now.");
-      onSaved();
-    } catch (err) {
-      setProblem(problemOf(err, "That didn't save just now. Please try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Drawer open onClose={onClose} title={start ? `Edit ${start.name}` : "New rental item"}
-      footer={<><GhostButton onClick={onClose} disabled={busy}>Cancel</GhostButton><PrimaryButton onClick={() => { void save(); }} busy={busy}>Save</PrimaryButton></>}>
-      <div className="rnt-form">
-        <FormGroup title="What it is" icon={<Package size={18} />} tone="sky">
-        <TextField label="Name" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={100} placeholder="Camera kit" />
-        <TextArea label="Description" value={form.description} onChange={(e) => set("description", e.target.value)} rows={3} maxLength={4000} hint="What's included, and anything people should know before they pick it up." />
-        <div className="rnt-two">
-          <SelectField label="Rented by the" value={form.basis} onChange={(e) => setForm((f) => ({ ...f, basis: e.target.value as "hour" | "day", minLength: "1", maxLength: e.target.value === "hour" ? "8" : "14" }))}>
-            <option value="hour">Hour</option>
-            <option value="day">Day</option>
-          </SelectField>
-          <TextField label="How many you have" inputMode="numeric" value={form.units} onChange={(e) => set("units", e.target.value)} hint="Each one can be rented at the same time." />
-        </div>
-        </FormGroup>
-        <FormGroup title="What it costs" icon={<Coins size={18} />} tone="mint">
-        <div className="rnt-two">
-          {hourly
-            ? <TextField label={`Price an hour (${MONEY_SIGN})`} inputMode="decimal" value={form.hour} onChange={(e) => set("hour", e.target.value)} />
-            : <TextField label={`Price a day (${MONEY_SIGN})`} inputMode="decimal" value={form.day} onChange={(e) => set("day", e.target.value)} />}
-          {hourly
-            ? <TextField label={`Most for one day (${MONEY_SIGN})`} inputMode="decimal" value={form.day} onChange={(e) => set("day", e.target.value)} hint="Optional. A long rental never costs more than this." />
-            : <TextField label={`Price a week (${MONEY_SIGN})`} inputMode="decimal" value={form.week} onChange={(e) => set("week", e.target.value)} hint="Optional. Used when it's cheaper than daily." />}
-        </div>
-        </FormGroup>
-        <FormGroup title="When it goes out" icon={<CalendarDays size={18} />} tone="lilac">
-        <div className="rnt-two">
-          <TextField label={`Shortest, in ${unitWord}`} inputMode="numeric" value={form.minLength} onChange={(e) => set("minLength", e.target.value)} />
-          <TextField label={`Longest, in ${unitWord}`} inputMode="numeric" value={form.maxLength} onChange={(e) => set("maxLength", e.target.value)} />
-        </div>
-        <div className="rnt-two">
-          <TextField label="Pickup from" type="time" step={1800} value={form.opens} onChange={(e) => set("opens", e.target.value)} />
-          <TextField label="Return by" type="time" step={1800} value={form.closes} onChange={(e) => set("closes", e.target.value)} />
-        </div>
-        <div className="rnt-two">
-          <TextField label="Cleaning time, in minutes" inputMode="numeric" value={form.cleanMinutes} onChange={(e) => set("cleanMinutes", e.target.value)} hint="Kept free after each rental to check it over." />
-          <TextField label="How far ahead people can rent it, in days" inputMode="numeric" value={form.daysAhead} onChange={(e) => set("daysAhead", e.target.value)} />
-        </div>
-        </FormGroup>
-        <FormGroup title="If it comes back late or broken" icon={<ShieldCheck size={18} />} tone="apricot">
-        <div className="rnt-two">
-          <TextField label={`Deposit (${MONEY_SIGN})`} inputMode="decimal" value={form.deposit} onChange={(e) => set("deposit", e.target.value)} hint="Optional. The card they pay with is kept for up to this much, for lateness or damage. Nothing is charged unless you do it." />
-          <TextField label={`Late fee per ${hourly ? "hour" : "day"} (${MONEY_SIGN})`} inputMode="decimal" value={form.lateFee} onChange={(e) => set("lateFee", e.target.value)} hint="Optional. Suggested when it comes back late; needs a deposit." />
-        </div>
-        </FormGroup>
-        <Toggle label="Add sales tax" checked={form.chargeTax} onChange={(v) => set("chargeTax", v)} />
-        <Toggle label="Show on your Rentals page" checked={form.status === "live"} onChange={(v) => set("status", v ? "live" : "draft")} />
-        {problem && <p className="rnt-problem" role="alert">{problem}</p>}
-      </div>
-    </Drawer>
-  );
-}

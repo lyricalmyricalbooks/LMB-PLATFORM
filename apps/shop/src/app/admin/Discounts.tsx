@@ -1,3 +1,7 @@
+import { priceNote, ProductPicks } from "./ProductPicks";
+import { productPhoto } from "./productPhoto";
+import { Photo } from "./riso/board";
+import { Pan } from "./riso/popup";
 import { plainError } from "./plainError";
 import { NEW_DISCOUNT_KEY } from "./searchActions";
 import { useState, useEffect, useMemo } from "react";
@@ -23,7 +27,7 @@ import { MAX_BATCH, batchCodes, cleanPrefix, codesCsv, randomCode } from "./disc
 import { useShopWords } from "./shopWords";
 import { cleanTags, shopTags, tagKey } from "./productTags";
 import {
-  ActionMenu, PageActions, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, IconButton, LoadingState,
+  ActionMenu, PageActions, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, GhostButton, IconButton, LoadingState,
   PageHead, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField, useConfirm,
 } from "./riso/components";
 import { MONEY_SIGN } from "./moneySign";
@@ -64,7 +68,6 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
   const [form, setForm] = useState<any>(initial ? draftFrom(initial, EMPTY) : EMPTY);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [giftSearch, setGiftSearch] = useState("");
   const [bookSearch, setBookSearch] = useState("");
   // Step 11, "Products with a tag": a tag nobody uses yet can be typed in ("Other").
   const [otherTag, setOtherTag] = useState("");
@@ -86,6 +89,7 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
   const bookingsOn = useBookingsOn(true);
   const eventsOn = useWaysOn(true).includes("events");
   const bookable = !automatic && (form.type === "percentage" || form.type === "fixed") && (form.appliesTo || "all") === "all";
+  const giftable = (books || []).filter(b => b.productType !== "giftCard" && !(Array.isArray(b.bundleItems) && b.bundleItems.length));
   const giftBook = (books || []).find(b => b.id === form.giftBookId);
   const setMethod = (method: "code" | "automatic") => setForm((f: any) => ({
     ...f, method,
@@ -246,18 +250,13 @@ function DiscountForm({ onPickSet, initial, otherCodes = [], books, shopCategori
         )}
         {form.type === "gift" && (books === null ? <p className="rp-fk-hint">Loading catalog…</p> : (
           <>
-            <FormRow>
-              <FormField label={w("Find a book")}>{a => <input {...a} type="search" value={giftSearch} onChange={e => setGiftSearch(e.target.value)} placeholder="Type part of the title" />}</FormField>
-              <FormField label={w("Book to give away")} required empty={!form.giftBookId} error={errors.gift && !form.giftBookId ? errors.gift : undefined}
-                hint={w("Added free when the order qualifies. It uses the book's stock.")}>
-                {a => <select {...a} value={form.giftBookId || ""} onChange={e => setForm((f: any) => ({ ...f, giftBookId: e.target.value, giftVariantId: "" }))}>
-                  <option value="">{w("Choose a book")}</option>
-                  {giftBook && <option value={giftBook.id}>{giftBook.title}</option>}
-                  {books.filter(b => b.id !== form.giftBookId && b.productType !== "giftCard" && !(Array.isArray(b.bundleItems) && b.bundleItems.length) && String(b.title || "").toLowerCase().includes(giftSearch.trim().toLowerCase()))
-                    .map(b => <option key={b.id} value={b.id}>{b.title}{b.status !== "published" ? " (not published)" : ""}</option>)}
-                </select>}
-              </FormField>
-            </FormRow>
+            <div className="rp-pop"><Pan title={w("Book to give away")}>
+              {giftBook ? <div className="rp-pop-person"><Photo src={productPhoto(giftBook)} name={String(giftBook.title || "")} size={52} /><div><strong>{giftBook.title}</strong><span>{priceNote(giftBook)}</span></div>
+                <GhostButton size="sm" onClick={() => setForm((f: any) => ({ ...f, giftBookId: "", giftVariantId: "" }))}>Change</GhostButton></div>
+                : <ProductPicks books={giftable} tick where="picked" inIt={() => 0} onPick={(b) => setForm((f: any) => ({ ...f, giftBookId: b.id, giftVariantId: "" }))}
+                  note={(b) => <>{priceNote(b)}{b.status !== "published" && <em>Not published</em>}</>} />}
+              {errors.gift && !form.giftBookId ? <p role="alert" className="rp-error-text">{errors.gift}</p> : <p className="rp-hint">{w("Added free when the order qualifies. It uses the book's stock.")}</p>}
+            </Pan></div>
             {giftBook && (giftBook.variants || []).length > 0 && (
               <FormField label="Edition" error={errors.gift && form.giftBookId ? errors.gift : undefined}>
                 {a => <select {...a} value={form.giftVariantId || ""} onChange={e => set("giftVariantId", e.target.value)}>
