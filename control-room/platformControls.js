@@ -100,6 +100,7 @@ export function createPlatformControls({ admins, settingsStore, env = process.en
       const after = editableValues(await liveSettings({ env, store: { get: async () => ({
         values: next, approvedSignupProject: env.PLATFORM_PROJECT,
       }) } }));
+      if (after["payAsYouSell.on"] && after["payAsYouSell.basisPoints"] < 1) throw new ControlError(400, "Nothing was saved: set the share of each website sale before turning on pay as you sell.");
       if (liveMode && opening && (!project || env.PLATFORM_PROJECT !== project)) throw new ControlError(409, "Review Launch before opening registration. Missing deployment project.");
       // Enforce the same checks for the Settings form and the Launch page, including resets.
       if (env.BILLING_MODE === "live" && !before.signupOpen && after.signupOpen) {

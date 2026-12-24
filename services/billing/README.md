@@ -36,7 +36,7 @@ Each month a press pays the plan fee plus what its shop cost to run the month be
   typical $7.53, busy $19.95), so its numbers move with the prices. Settings › Billing shows last month's running cost and
   the heads-up amount (`status().usage`, hub call `cost-alert`). The control room's Costs table shows the running cost
   billed next to Google's cost, and Today's monthly income adds it.
-- **Pay as you sell** is off by default for new presses (`PAY_AS_YOU_SELL_BASIS_POINTS` 0); a press already on it keeps
+- **Pay as you sell** is off by default for new presses (control room, Money > Prices); a press already on it keeps
   it and is not billed running costs.
 
 ## How a plan runs
@@ -116,7 +116,8 @@ daily `closeDroppedApps` sweep then closes the shop (`access: "closed"`), and th
 The card and billing details are on the paying account's Stripe customer, shared by every shop it pays for, so only that
 account's holder may change them (`paidBy`, checked by both billing doors); a co-owner is refused.
 
-Settings: `liveSettings().payAsYouSell.basisPoints` (200 = 2%; 0 closes the option to new choices), read through services/settings.js `liveSettings`.
+Settings: `liveSettings().payAsYouSell` `{ on, basisPoints }` (200 = 2%), read through services/settings.js `payAsYouSellShare`. Off is
+the default: no shop, test shops included, sees or can choose it. A shop already on it keeps its terms and can only leave.
 
 For the Plan & billing page's `payment-way` section: `paymentWayView(status, settings)` gives the words and the button
 ("Switch to pay as you sell" / "Switch to monthly"), and `paymentWayRoutes({ paymentWay, settings, ownerOnly })` the two

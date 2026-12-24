@@ -325,7 +325,9 @@ export function testShopPlanDocument(row, { platformUrl, now = new Date(), setti
 /** The shop's `platform/status` copy (`{ access, updatedAt }`) matching `plan`. */
 export const testShopStatusDocument = (plan) => statusDocument(plan);
 
-function buildPaymentWayAnswer(state, { settings, money, currency }) {
+// `share` is what the control room offers now (paymentWay.share()): 0 while pay as you sell is off, as on a real shop.
+function buildPaymentWayAnswer(state, { settings, money, currency, share }) {
+  const paying = state.paymentWay === "payAsYouSell";
   const wayStatus = {
     plan: "both",
     price: money(FEE_CENTS),
@@ -334,9 +336,10 @@ function buildPaymentWayAnswer(state, { settings, money, currency }) {
     currentPeriodEnd: state.currentPeriodEnd,
     paymentWay: state.paymentWay,
     paymentWayChosen: state.paymentWay,
-    canPayAsYouSell: true,
-    offer: { basisPoints: PAY_AS_YOU_SELL_BPS, capMinor: FEE_CENTS, currency },
-    payAsYouSell: state.paymentWay === "payAsYouSell" ? { basisPoints: PAY_AS_YOU_SELL_BPS, capMinor: FEE_CENTS, currency, from: state.trialEnd } : null,
+    canPayAsYouSell: paying || share > 0,
+    offered: share > 0,
+    offer: share > 0 ? { basisPoints: share, capMinor: FEE_CENTS, currency } : null,
+    payAsYouSell: paying ? { basisPoints: share || PAY_AS_YOU_SELL_BPS, capMinor: FEE_CENTS, currency, from: state.trialEnd } : null,
   };
   return { view: paymentWayView(wayStatus, settings ?? { currency }), status: wayStatus };
 }
@@ -346,7 +349,7 @@ function buildPaymentWayAnswer(state, { settings, money, currency }) {
  * Returns undefined for non-billing calls (`download`, `open-bookings`), or throws 409 if a mutation is sent to this
  * read-only entry point.
  */
-export function sampleBillingAnswer(call, row, { settings, now = new Date(), email = "" }) {
+export function sampleBillingAnswer(call, row, { settings, now = new Date(), email = "", share = 0 }) {
   if (NOT_BILLING.has(call)) return undefined;
   if (!SAMPLE_READS.includes(call)) {
     throw new BillingError(409, "This is a test shop, so its billing is sample data and can't be changed. A real shop's billing works as normal.");
@@ -465,7 +468,7 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
     };
   }
   if (call === "payment-way") {
-    return buildPaymentWayAnswer(state, { settings, money, currency });
+    return buildPaymentWayAnswer(state, { settings, money, currency, share });
   }
 
   // invoices: none during the initial trial; otherwise returns any recorded sample invoices.
@@ -476,9 +479,9 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
  * Handles both reads and mutations for a test shop with no real plan, persisting state to `row.sampleBilling` and
  * syncing `platform/plan` and `platform/status` (plus stockroom `platform/plan` if ready).
  */
-export async function handleSampleBillingCall({ call, body = {}, row, settings, now = new Date(), email = "", returnUrl = "", registry = null, shopData = null, stockroomData = null }) {
+export async function handleSampleBillingCall({ call, body = {}, row, settings, now = new Date(), email = "", returnUrl = "", registry = null, shopData = null, stockroomData = null, share = 0 }) {
   if (NOT_BILLING.has(call)) return undefined;
-  if (SAMPLE_READS.includes(call)) return sampleBillingAnswer(call, row, { settings, now, email });
+  if (SAMPLE_READS.includes(call)) return sampleBillingAnswer(call, row, { settings, now, email, share });
 
   const state = resolveSampleState(row, { settings, now, email });
   const currency = String(currencyOf(row, settings ?? {})).toUpperCase();
@@ -609,8 +612,9 @@ export async function handleSampleBillingCall({ call, body = {}, row, settings, 
   if (call === "payment-way/switch") {
     const to = body.to;
     if (!["monthly", "payAsYouSell"].includes(to)) throw new BillingError(400, "Choose Monthly or Pay as you sell.");
+    if (to === "payAsYouSell" && state.paymentWay !== to && share <= 0) throw new BillingError(409, "Your shop pays monthly. There's no other way to pay right now.");
     const nextState = await persist({ ...state, paymentWay: to });
-    return { ...buildPaymentWayAnswer(nextState, { settings, money, currency }), changed: true };
+    return { ...buildPaymentWayAnswer(nextState, { settings, money, currency, share }), changed: true };
   }
 
   if (call === "change-plan") {

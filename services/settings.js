@@ -37,9 +37,9 @@
 //   SIGNUP_OPEN_COUNTRIES      countries whose presses may start a shop now, comma-separated codes   default CA,US (15.23: tax
 //                              presets, addresses and shipping are Canadian; other countries join a "later" list)
 //   SIGNUP_DAILY_CAP           new shops made a day; an invite skips it (6.13)       default 10
-//   PAY_AS_YOU_SELL_BASIS_POINTS  "pay as you sell" instead of a monthly fee: share of each website sale, in
-//                              hundredths of a percent (200 = 2%); 0 turns the option off (6.19)   default 0: closed
-//                              to new presses since pay what you use replaced it (10 November 2026)
+//   PAY_AS_YOU_SELL            "true": shops can choose "pay as you sell" (a share of each website sale) instead of the
+//                              monthly fee (6.19); otherwise no shop sees it   default false (Julian, 24 December 2026)
+//   PAY_AS_YOU_SELL_BASIS_POINTS  that share, in hundredths of a percent, while it is on   default 200 (2%)
 //
 // The control room can change the settings in EDITABLE without a release (plan 9.4): they are saved in the platform
 // project and `liveSettings` puts them on top of these. The rest (name, domain, addresses, currency) stay here.
@@ -64,7 +64,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   startNudges: "instead",
   signupDailyCap: 10,
   openCountries: Object.freeze(["CA", "US"]),
-  payAsYouSell: Object.freeze({ basisPoints: 0 }),
+  payAsYouSell: Object.freeze({ on: false, basisPoints: 200 }),
   // Refer a shop (services/billing/referralOffer.js): what each side gets, and the most one shop earns in a year.
   referrals: DEFAULT_OFFER,
 });
@@ -179,13 +179,19 @@ export function platformSettings(env = process.env) {
     startNudges: choice("START_NUDGES", DEFAULT_SETTINGS.startNudges, START_NUDGE_MODES),
     openCountries,
     signupDailyCap: whole("SIGNUP_DAILY_CAP", DEFAULT_SETTINGS.signupDailyCap, LIMITS.signupDailyCap),
-    payAsYouSell: { basisPoints: whole("PAY_AS_YOU_SELL_BASIS_POINTS", DEFAULT_SETTINGS.payAsYouSell.basisPoints, LIMITS["payAsYouSell.basisPoints"]) },
+    payAsYouSell: { on: yesNo("PAY_AS_YOU_SELL", DEFAULT_SETTINGS.payAsYouSell.on), basisPoints: whole("PAY_AS_YOU_SELL_BASIS_POINTS", DEFAULT_SETTINGS.payAsYouSell.basisPoints, LIMITS["payAsYouSell.basisPoints"]) },
     // Changed only in the control room (Marketing › Refer a shop), so there is no environment value to read.
     referrals: { ...DEFAULT_SETTINGS.referrals },
   };
   if (problems.length) throw new Error(`The platform settings have problems: ${problems.join("; ")}`);
   return settings;
 }
+
+/**
+ * The share a shop choosing pay as you sell now would pay, in hundredths of a percent; 0 while the control room has it
+ * off. Everything that offers pay as you sell asks here, so off means off everywhere.
+ */
+export const payAsYouSellShare = (live) => (live?.payAsYouSell?.on === true ? live.payAsYouSell.basisPoints ?? 0 : 0);
 
 /** "$29.00" style text for a price in cents, for emails and the sign-up page. */
 export function priceText(cents, currency = DEFAULT_SETTINGS.currency) {
@@ -211,7 +217,8 @@ export const EDITABLE = Object.freeze({
   "prices.shop": { kind: "cents", ...LIMITS["prices.shop"], label: "Older shop-only plan's fee", hidden: true },
   "prices.stockroom": { kind: "cents", ...LIMITS["prices.stockroom"], label: "Older stockroom-only plan's fee", hidden: true },
   trialDays: { kind: "whole", ...LIMITS.trialDays, label: "Free trial days", reach: "Changes shops that sign up from now on. A trial already running keeps its length." },
-  "payAsYouSell.basisPoints": { kind: "basisPoints", ...LIMITS["payAsYouSell.basisPoints"], label: "Pay as you sell: share of each website sale (0 turns it off)" },
+  "payAsYouSell.on": { kind: "yesNo", label: "Shops can choose pay as you sell", reach: "Off: no shop sees it. A shop already paying this way keeps it until it switches to monthly." },
+  "payAsYouSell.basisPoints": { kind: "basisPoints", ...LIMITS["payAsYouSell.basisPoints"], label: "Pay as you sell: share of each website sale" },
   // Refer a shop: hidden here because Marketing › Refer a shop shows and saves them (control-room/referralDesk.js).
   "referrals.months": { kind: "whole", ...LIMITS["referrals.months"], label: "Refer a shop: free months each side gets", hidden: true },
   "referrals.cents": { kind: "cents", ...LIMITS["referrals.cents"], label: "Refer a shop: a set amount instead of months (0 uses months)", hidden: true },

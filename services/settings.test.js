@@ -1,7 +1,7 @@
 // The platform settings: Julian's answers as defaults, every value changeable, and a wrong value refused in plain words.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EDITABLE, editableValues, liveSettings, platformSettings, priceText, savedSettingsProblems, withSaved, withoutRetired } from "./settings.js";
+import { EDITABLE, editableValues, liveSettings, payAsYouSellShare, platformSettings, priceText, savedSettingsProblems, withSaved, withoutRetired } from "./settings.js";
 
 test("defaults: Colophon, a $5 CAD platform fee a month on every plan, 14-day trial, notifications@ and support@ the placeholder domain", () => {
   assert.deepEqual(platformSettings({}), {
@@ -23,7 +23,7 @@ test("defaults: Colophon, a $5 CAD platform fee a month on every plan, 14-day tr
     startNudges: "instead",
     signupDailyCap: 10,
     openCountries: ["CA", "US"],
-    payAsYouSell: { basisPoints: 0 },
+    payAsYouSell: { on: false, basisPoints: 200 },
     referrals: { months: 1, cents: 0, yearlyCap: 12 },
   });
 });
@@ -50,10 +50,12 @@ test("prices read as money", () => {
 });
 
 test("sign-up, cap and pay as you sell come from the environment, checked like the rest", () => {
-  const settings = platformSettings({ SIGNUP_OPEN: "TRUE", SIGNUP_DAILY_CAP: "3", PAY_AS_YOU_SELL_BASIS_POINTS: "0" });
+  const settings = platformSettings({ SIGNUP_OPEN: "TRUE", SIGNUP_DAILY_CAP: "3", PAY_AS_YOU_SELL: "true", PAY_AS_YOU_SELL_BASIS_POINTS: "150" });
   assert.equal(settings.signupOpen, true);
   assert.equal(settings.signupDailyCap, 3);
-  assert.deepEqual(settings.payAsYouSell, { basisPoints: 0 });
+  assert.deepEqual(settings.payAsYouSell, { on: true, basisPoints: 150 });
+  assert.equal(payAsYouSellShare(settings), 150);
+  assert.equal(payAsYouSellShare(platformSettings({ PAY_AS_YOU_SELL_BASIS_POINTS: "150" })), 0, "a share alone doesn't turn it on");
   assert.throws(() => platformSettings({ SIGNUP_OPEN: "yes" }), /SIGNUP_OPEN must be true or false/);
   assert.throws(() => platformSettings({ PAY_AS_YOU_SELL_BASIS_POINTS: "2001" }), /PAY_AS_YOU_SELL_BASIS_POINTS/);
 });
