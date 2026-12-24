@@ -24,7 +24,7 @@ function resolvePatch(current, patch) {
   return out;
 }
 
-export function harness({ identity = null, docs = {}, intents = {}, charge = null, refunds = [], stripeRefundStatus = 'succeeded', carrierRates = null, carrierFails = false, refundDefault = 3000 } = {}) {
+export function harness({ identity = null, docs = {}, intents = {}, charge = null, refunds = [], stripeRefundStatus = 'succeeded', carrierRates = null, carrierFails = false, refundDefault = 3000, mail = false } = {}) {
   docs.settings ||= { website: {} };
   const stripeCalls = { refunds: [], intents: [] }, emails = [];
   const store = (name) => (docs[name] ||= {});
@@ -54,7 +54,7 @@ export function harness({ identity = null, docs = {}, intents = {}, charge = nul
     },
   });
   const db = {
-    collection(name) { return { doc: id => docRef(name, id), ...query(name) }; },
+    collection(name) { return { doc: id => docRef(name, id), add: async data => { store(name)[`auto-${Object.keys(store(name)).length + 1}`] = data; }, ...query(name) }; },
     async runTransaction(fn) {
       return fn({
         get: async ref => (ref.get ? ref.get() : ref),
@@ -93,7 +93,7 @@ export function harness({ identity = null, docs = {}, intents = {}, charge = nul
     if (name === 'resend') return { Resend: class { constructor() { this.emails = { send: async m => { emails.push(m); return { data: { id: 'e' } }; } }; } } };
     if (name === 'nodemailer') return { createTransport: () => ({ sendMail: async m => { emails.push(m); return { messageId: 'x' }; } }) };
     if (name.startsWith('firebase-functions/v2/')) return new Proxy({}, { get: () => wrap });
-    if (name === 'firebase-functions/params') return { defineSecret: () => ({ value: () => 'whsec_fake' }) };
+    if (name === 'firebase-functions/params') return { defineSecret: key => ({ value: () => (mail && key === 'RESEND_API_KEY' ? 're_fake' : 'whsec_fake') }) };
     return realRequire(name);
   };
   const mod = { exports: {} };

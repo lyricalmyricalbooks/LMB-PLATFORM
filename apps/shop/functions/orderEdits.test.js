@@ -17,7 +17,7 @@ const paid = (over = {}) => ({
   items: [{ id: 'tea', variantId: null, title: 'Loose leaf tea', quantity: 1, price: 18, format: 'Homeware' }, { id: 'jam', variantId: null, title: 'Strawberry jam', quantity: 2, price: 12, format: 'Homeware' }],
   subtotal: 42, discount: 0, shipping: 8, tax: 0, total: 50, expectedAmountMinor: 5000, expectedCurrency: 'cad', ...over,
 });
-const shop = (order = {}, settings = {}) => harness({ docs: { settings: baseSettings(settings), books: products(), orders: { o1: paid(order) }, giftCards: {}, analytics: {}, adminSecrets: {} } });
+const shop = (order = {}, settings = {}) => harness({ mail: true, docs: { settings: baseSettings(settings), books: products(), orders: { o1: paid(order) }, giftCards: {}, analytics: {}, adminSecrets: {} } });
 let n = 0;
 const ask = (app, body) => app.call('createStripeCheckoutSession', { action: 'changeOrder', orderId: 'o1', ...body }, { admin: true });
 /** Asks what it comes to, then saves with that amount, as the page does. */
@@ -75,8 +75,8 @@ describe('the customer owes', () => {
     expect(stock(app).tea).toBe(6);
     expect(app.emails).toHaveLength(1);
     expect(app.emails[0].to).toContain('dana@example.com');
-    const pay = await app.call('createStripePaymentIntent', { orderId: id, currency: 'cad' }, { orderKey: more.trackingKey });
-    expect(pay.code).toBe(200);
+    const pay = await app.call('createStripeCheckoutSession', { orderId: id, currency: 'cad', paymentElement: true }, { orderKey: more.trackingKey });
+    expect([pay.code, pay.value]).toEqual([200, expect.anything()]);
     expect(app.stripeCalls.intents[0].amount).toBe(1300);
   });
   test('paid another way, or let go: the added order is settled now and the stock follows', async () => {
@@ -140,11 +140,8 @@ describe('when something goes wrong', () => {
   test('sold out while saving: it can be called off, and the money goes back to the card without counting twice', async () => {
     const app = shop();
     const seen = await ask(app, { op: 'preview', lines: keep(0, 2), added: [{ id: 'coffee', quantity: 1 }] });
-    app.docs.stockHolds = {};
-    const real = app.docs.books.coffee;
     // The last one goes between the price and the payment.
-    let reads = 0;
-    Object.defineProperty(app.docs.books, 'coffee', { configurable: true, enumerable: true, get: () => (++reads > 4 ? { ...real, stockLevel: 0 } : real), set: () => {} });
+    app.docs.paymentLinks = new Proxy({}, { set(all, id, link) { all[id] = link; app.docs.books.coffee = { ...app.docs.books.coffee, stockLevel: 0 }; return true; } });
     const out = await ask(app, { op: 'save', changeId: 'change-sold', lines: keep(0, 2), added: [{ id: 'coffee', quantity: 1 }], settle: 'paid', netMinor: seen.value.netMinor });
     expect(out.code).toBeGreaterThanOrEqual(400);
     expect(app.docs.orders.o1.changes[0].state).toBe('working');
@@ -207,7 +204,7 @@ describe('afterwards', () => {
     expect((await ask(app, { op: 'preview', lines: keep(1, 2) })).value).toMatchObject({ onMinor: 1200, newTotalMinor: 5000 });
   });
   test('a practice order stays practice', async () => {
-    const app = shop({ isTest: true, sandboxPayment: true, stripeMode: 'test' }, { payments: { stripe: { testMode: true, testSecretKey: 'sk_test_fake', secretKey: 'sk_live_fake', connected: true } }, localFulfillment: pickup });
+    const app = shop({ isTest: true, sandboxPayment: true, stripeMode: 'test' }, { payments: { testMode: true, stripe: { testSecretKey: 'sk_test_fake', secretKey: 'sk_live_fake', connected: true } }, localFulfillment: pickup });
     const out = await save(app, { lines: keep(0, 2), added: [{ id: 'jam', quantity: 1 }], refundTo: 'original' });
     expect(out.code).toBe(200);
     expect(added(app)[1]).toMatchObject({ isTest: true, sandboxPayment: true, paymentStatus: 'paid' });
