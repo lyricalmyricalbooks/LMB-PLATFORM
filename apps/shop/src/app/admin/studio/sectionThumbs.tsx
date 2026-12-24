@@ -8,7 +8,7 @@ const KIND: Record<string, string> = {
   ProductCoverCarouselSection: "carousel",
   FeaturedProductSection: "spotlight", BookSpotlightSection: "spotlight", ImageWithTextSection: "beside", SplitOpeningSection: "split", PhotoOpeningSection: "opening", BigIntroSection: "intro", FeatureDuoSection: "spotlight", StoryOrbitSection: "spotlight",
   FeatureGridSection: "columns", MulticolumnSection: "columns", StatsCounterSection: "columns", PricingTableSection: "columns", LogoListSection: "logos", FollowUsSection: "logos", BlogPostsSection: "columns",
-  AppBlockSection: "code", TestimonialsSection: "quotes", PraiseQuotesSection: "quotes", TeamSection: "columns", StockistsSection: "list",
+  AppBlockSection: "code", TestimonialsSection: "quotes", PraiseQuotesSection: "quotes", TeamSection: "columns", StockistsSection: "list", TableSection: "list",
   TextContentSection: "text", RichTextSection: "text", PageContentSection: "text", CustomHTMLSection: "code",
   NewsletterSection: "form", ContactFormSection: "form", FormSection: "form", NewsletterPopupSection: "popup",
   FAQSection: "list", CollapsibleSection: "list", StaffNotesTableSection: "list",

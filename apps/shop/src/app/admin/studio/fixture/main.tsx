@@ -140,6 +140,9 @@ if (new URLSearchParams(location.search).has("lists")) {
       { id: "m3", name: "Ana Ruiz", role: "Designer", bio: "Covers, type and the odd poster.", imageUrl: "/samples/studio/glazing.webp" },
       { id: "m4", name: "Sam Okafor", role: "Shop and orders", bio: "Packs every parcel by hand.", imageUrl: "/samples/studio/story.webp" },
     ] } },
+    { id: "lists-table", type: "TableSection", settings: { title: "Sizes", columns: 4, h1: "Size", h2: "Chest", h3: "Waist", h4: "Length", look: "lines", align: "left", note: "Between two sizes? Take the larger one.", items: [
+      { id: "t1", c1: "Small", c2: "88 cm", c3: "72 cm", c4: "66 cm" }, { id: "t2", c1: "Medium", c2: "96 cm", c3: "80 cm", c4: "69 cm" }, { id: "t3", c1: "Large", c2: "104 cm", c3: "88 cm", c4: "72 cm" },
+    ] } },
     { id: "lists-stockists", type: "StockistsSection", settings: { eyebrow: "STOCKISTS", title: "Where to find us", align: "left", layout: "grid", items: [
       { id: "s1", name: "Our studio shop", address: "12 Dundas St W", town: "Toronto", note: "Saturdays, 11 to 5" },
       { id: "s2", name: "Type Books", region: "Ontario", address: "883 Queen St W", town: "Toronto", linkUrl: "https://example.com/type" },

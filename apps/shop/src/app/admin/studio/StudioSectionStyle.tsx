@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { SectionFieldEditor } from "../ThemeEditorExtensions";
+import { FieldStateContext } from "./fieldName";
 import { uploadStudioImage } from "./mediaUpload";
 import { sectionStyleValue, type SectionStyleField, type SectionTab } from "./sectionStyleSchema";
 
@@ -18,12 +19,10 @@ export function StudioSectionStyle({ fields, tab, settings, search, onPatch }: {
       const value = settings[f.key];
       const set = value !== undefined && value !== "" && f.kind !== "toggle";
       return <div key={f.key} className="studio-field" data-section-style-key={f.key}>
+        <FieldStateContext.Provider value={{ hint: f.hint, undo: set ? { label: `Reset ${f.label}`, tip: "Put it back as it was", run: () => onPatch({ [f.key]: undefined }) } : undefined }}>
         <SectionFieldEditor field={f as any} value={value} settings={settings} onPatch={onPatch} uploadFile={uploadStudioImage}
           onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
-        {(f.hint || set) && <div className="studio-field-status">
-          <small>{f.hint || "Custom value"}</small>
-          {set && <button type="button" className="studio-reset" aria-label={`Reset ${f.label}`} onClick={() => onPatch({ [f.key]: undefined })}>Reset</button>}
-        </div>}
+        </FieldStateContext.Provider>
       </div>;
     })}
   </Fragment>)}</>;

@@ -9,9 +9,9 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
     // Bold and Italic for the words picked; everything else behind More, so the bar stays small.
     var rest=document.createElement('span');rest.hidden=true;rest.style.cssText='display:none;align-items:center;gap:4px;';
     [['Bold','bold','<b style="font-weight:800">B</b>'],['Italic','italic','<i style="font-family:Georgia,serif">I</i>'],['Underline','underline'],['Align left','justifyLeft'],['Align center','justifyCenter'],['Align right','justifyRight'],['Clear formatting','removeFormat']].forEach(function(item){var b=toolButton(item[0],function(){command(item[1]);},false,item[2]?'edit':null,item[2]?'':undefined);if(item[2])b.innerHTML=item[2];b.onmousedown=function(e){e.preventDefault();remember();};(item[2]?toolbar:rest).appendChild(b);});
-    var heading=document.createElement('select');heading.setAttribute('aria-label','Text style');heading.style.cssText='min-height:36px;padding:0 8px;background:#fff;color:#1f1e1b;border:1px solid rgba(31,30,27,.2);border-radius:999px;font:inherit;';
+    var heading=document.createElement('select');heading.setAttribute('aria-label','Text style');heading.style.cssText='min-height:40px;padding:0 8px;background:#fff;color:#1f1e1b;border:1px solid rgba(31,30,27,.2);border-radius:999px;font:inherit;';
     [['p','Paragraph'],['h2','Heading 2'],['h3','Heading 3']].forEach(function(item){var option=document.createElement('option');option.value=item[0];option.textContent=item[1];heading.appendChild(option);});heading.onmousedown=remember;heading.onchange=function(){command('formatBlock',heading.value);};rest.appendChild(heading);
-    var linkBox=document.createElement('span');linkBox.hidden=true;var input=document.createElement('input');input.type='url';input.placeholder='https://… or /page/…';input.setAttribute('aria-label','Link address');input.style.cssText='min-height:36px;max-width:180px;padding:0 12px;color:#1f1e1b;background:#fff;border:1px solid rgba(31,30,27,.2);border-radius:999px;font:inherit;';linkBox.appendChild(input);
+    var linkBox=document.createElement('span');linkBox.hidden=true;var input=document.createElement('input');input.type='url';input.placeholder='https://… or /page/…';input.setAttribute('aria-label','Link address');input.style.cssText='min-height:40px;max-width:180px;padding:0 12px;color:#1f1e1b;background:#fff;border:1px solid rgba(31,30,27,.2);border-radius:999px;font:inherit;';linkBox.appendChild(input);
     var error=document.createElement('span');error.setAttribute('role','status');
     var apply=toolButton('Apply link',function(){var url=input.value.trim();if(/^\/\/[^\/\s]/.test(url))url='https:'+url;else if(/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?([\/?#]\S*)?$/i.test(url)&&!/\.(html?|php|aspx?)$/i.test(url))url='https://'+url;input.value=url;if(!url||/[\u0000-\u0020\u007f]/.test(url)||!(/^(https?:|mailto:|tel:)/i.test(url)||/^(\/|#|\?|\.\.?\/)/.test(url)&&!url.startsWith('//')||!/[:\\]/.test(url))){error.textContent='Enter a web, email or relative link.';return;}command('createLink',url);linkBox.hidden=true;error.textContent='';});linkBox.appendChild(apply);linkBox.appendChild(error);
     var link=toolButton('Link',function(){remember();linkBox.hidden=!linkBox.hidden;if(!linkBox.hidden)input.focus();placeTextBar();},false,'link');link.onmousedown=function(e){e.preventDefault();remember();};toolbar.appendChild(link);toolbar.appendChild(linkBox);
@@ -25,16 +25,19 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
   function canvasMeta(){return canvasMap.find(function(x){return x.sectionId===selected&&x.blockId===block;});}
   // Colophon look for everything Studio draws on the page (Phase 1 of the Studio plan, 2 December 2026): white rounded
   // bars with a soft shadow, pill buttons, ink for the main action, line icons. Inline styles: the page has its own CSS.
-  var INK='#1f1e1b',HOVER='#f1efe9',UI='font:600 12.5px/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;',spacingFor=null;
+  var INK='#1f1e1b',HOVER='#f1efe9',UI='font:600 14px/1.2 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;',spacingFor=null;
   var ICONS={edit:'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4',up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',copy:'M8 8h11v11H8zM5 16V5h11',hide:'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.2A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.1 6.1C3.6 7.8 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 4-.9',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',plus:'M12 5v14M5 12h14'};
-  function icon(name){return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="'+ICONS[name]+'"/></svg>';}
+  function icon(name){return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="'+ICONS[name]+'"/></svg>';}
   function toolButton(label,fn,disabled,iconName,text){var b=document.createElement('button');b.type='button';b.disabled=!!disabled;b.setAttribute('aria-label',label);
     if(iconName){b.innerHTML=icon(iconName);if(text!==''){var words=document.createElement('span');words.textContent=text==null?label:text;b.appendChild(words);}b.title=label;}else b.textContent=label;
-    b.style.cssText='flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:32px;min-width:32px;padding:0 '+(iconName&&text===''?'8':'11')+'px;background:'+(iconName?'transparent':'#fff')+';color:'+INK+';border:'+(iconName?'0':'1px solid rgba(31,30,27,.18)')+';border-radius:999px;'+UI+'cursor:pointer;'+(disabled?'opacity:.35;cursor:default;':'');
+    b.style.cssText='flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-height:40px;min-width:40px;padding:0 '+(iconName&&text===''?'10':'14')+'px;background:'+(iconName?'transparent':'#fff')+';color:'+INK+';border:'+(iconName?'0':'1px solid rgba(31,30,27,.18)')+';border-radius:999px;'+UI+'cursor:pointer;'+(disabled?'opacity:.35;cursor:default;':'');
     if(iconName&&!disabled){b.onmouseenter=function(){if(!b.dataset.primary)b.style.background=HOVER;};b.onmouseleave=function(){if(!b.dataset.primary)b.style.background='transparent';};}
     b.onclick=function(e){e.preventDefault();e.stopPropagation();fn();};return b;}
   function primary(b){b.dataset.primary='1';b.style.background=INK;b.style.color='#fff';return b;}
-  function divider(){var d=document.createElement('span');d.setAttribute('aria-hidden','true');d.style.cssText='flex-shrink:0;width:1px;align-self:stretch;margin:6px 3px;background:rgba(31,30,27,.14);';return d;}
+  function divider(){var d=document.createElement('span');d.setAttribute('aria-hidden','true');d.style.cssText='flex-shrink:0;width:1px;align-self:stretch;margin:8px 4px;background:rgba(31,30,27,.14);';return d;}
+  // The page may be shown smaller than life to fit the screen. Studio's own bars are not part of it: they stay full size.
+  function lifeSize(){try{var f=window.frameElement,s=f?f.getBoundingClientRect().width/innerWidth:1;return s>0&&s<1?Math.min(2.5,1/s):1;}catch(err){return 1;}}
+  function fitBar(n){var k=lifeSize();if(k<1.02)return n;n.style.transformOrigin='0 0';n.style.transform='scale('+k+')';n.style.maxWidth='calc((100vw - 16px)/'+k+')';if(innerWidth<600&&n.style.width)n.style.width=n.style.maxWidth;return n;}
   function overlay(role,label){var n=document.createElement('div');n.setAttribute('data-studio-overlay','');n.setAttribute('role',role);n.setAttribute('aria-label',label);document.body.appendChild(n);return n;}
   function drawCanvasTools(){
     var focusedKey=document.activeElement&&document.activeElement.getAttribute('data-spacing-key');
@@ -52,6 +55,7 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
     canvasBar.style.cssText='position:fixed;z-index:100000;display:flex;flex-wrap:wrap;align-items:center;gap:2px;max-width:calc(100vw - 16px);padding:4px;background:#fff;color:'+INK+';border-radius:16px;box-shadow:0 0 0 1px rgba(31,30,27,.12),0 10px 28px rgba(31,30,27,.18);'+UI;
     // Phone-width previews dock the bar at the bottom: one row that scrolls sideways, so it covers as little of the page as possible.
     if(innerWidth<600){canvasBar.style.flexWrap='nowrap';canvasBar.style.overflowX='auto';canvasBar.style.width='calc(100vw - 16px)';var bar=canvasBar;bar.addEventListener('scroll',function(){fadeBar(bar);},{passive:true});}
+    fitBar(canvasBar);
     var above=!block&&meta&&meta.above;
     var action=function(name){send({type:'CONTEXT_ACTION',sectionId:selected,blockId:block,action:name});},phone=innerWidth<600;
     // A phone shows the settings over the page, so it needs a button for them; on a computer they are already open on the left.
@@ -70,7 +74,7 @@ export const CANVAS_TOOLS_SOURCE = String.raw`
       var over=position==='before',pr=rectOf(node),edge=over?pr.top:pr.bottom;
       if(edge<20||edge>innerHeight-4)return;
       var pill=overlay('group','Add a part');pill.style.cssText='position:fixed;z-index:99999;';
-      var add=primary(toolButton(over?'Add a part above':'Add a part below',insert(position),false,'plus','Add here'));add.style.minHeight='36px';add.style.padding='0 16px';add.style.boxShadow='0 6px 18px rgba(31,30,27,.22)';pill.appendChild(add);
+      var add=primary(toolButton(over?'Add a part above':'Add a part below',insert(position),false,'plus','Add here'));add.style.padding='0 18px';add.style.boxShadow='0 6px 18px rgba(31,30,27,.22)';pill.appendChild(add);fitBar(pill);
       var pb=pill.getBoundingClientRect();
       pill.style.left=(Math.max(0,pr.left)+Math.min(innerWidth,pr.right)-pb.width)/2+'px';pill.style.top=Math.max(8,Math.min(edge-pb.height/2,innerHeight-pb.height-8))+'px';
       addPills.push(pill);});

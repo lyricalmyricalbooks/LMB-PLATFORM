@@ -3,6 +3,7 @@ import { useCatalogWords, useShopSells, useShopWords } from "../shopWords";
 import { starterWords } from "../sells";
 import { getCopyTemplate, shopCopyFallback, type CopyField } from "../../features/site/storeCopy";
 import { StudioAiRewrite } from "./StudioAiRewrite";
+import { FieldName } from "./fieldName";
 import { ideaFor, starterIdeas } from "./starterIdeas";
 
 /**
@@ -44,13 +45,15 @@ export function StudioCopyField({ field: bookField, design, settings, onChange, 
   const customized = typeof override === "string" && override !== starter;
   const Tag = field.multiline ? "textarea" : "input";
   const shown = typeof override === "string" ? override : shopCopyFallback(settings, field.key) ?? getCopyTemplate(design, field.key);
+  const tokens = copyPlaceholders(field);
   return <div data-copy-key={field.key} className="studio-copy-field">
-    <label htmlFor={id}>{field.label}</label>
+    <FieldName label={field.label} htmlFor={id} state={{
+      hint: [!hideHint && field.hint, tokens.length > 0 && `Words in { } are filled in by the shop; keep them as they are: ${tokens.join(", ")}`].filter(Boolean).map(t => String(t).replace(/\.?$/, ".")).join(" "),
+      undo: customized ? { label: `Reset to default: ${field.label}`, tip: "Put the first words back", run: () => onChange(starter) } : undefined }} />
     <Tag id={id} value={shown} rows={field.multiline ? 3 : undefined}
       aria-describedby={`${id}-status`} onChange={e => onChange(e.target.value)} />
     <div className="studio-field-status">
-      <small id={`${id}-status`}>{customized ? override === "" ? "Changed from default: left blank on purpose" : "Changed from default" : "Using default"}</small>
-      {customized && <button type="button" className="studio-reset" onClick={() => onChange(starter)} aria-label={`Reset to default: ${field.label}`}>Reset to default</button>}
+      <small className="rp-sr-only" id={`${id}-status`}>{customized ? override === "" ? "Changed from default: left blank on purpose" : "Changed from default" : "Using default"}</small>
       <StudioAiRewrite kind={field.multiline ? "textarea" : "text"} label={field.label} where={aiWhere ? `Text & labels › ${aiWhere}` : "Text & labels"} value={shown} onChange={onChange} />
     </div>
     {(() => {
@@ -62,13 +65,9 @@ export function StudioCopyField({ field: bookField, design, settings, onChange, 
         <button type="button" className="studio-reset" onClick={() => onChange(idea)} aria-label={`Use the idea from ${ideas!.starter}: ${field.label}`}>Use it</button>
       </div>;
     })()}
-    {!hideHint && field.hint && <p className="studio-hint">{field.hint}</p>}
     {field.key === "addToBagLabel" && addToBagOverride(design) && <p className="studio-hint" data-copy-override-note>
       Style › Product page › Add-to-bag text is set and wins. Clear it there to use these words.
       {openTarget && <> <button type="button" className="studio-reset" onClick={() => openTarget("style:productPage", w("Book page · photos & layout"))}>Open Add-to-bag text</button></>}
-    </p>}
-    {copyPlaceholders(field).length > 0 && <p className="studio-hint" data-copy-tokens>
-      Words in {"{ }"} are filled in by the shop; keep them as they are: {copyPlaceholders(field).join(", ")}
     </p>}
   </div>;
 }
