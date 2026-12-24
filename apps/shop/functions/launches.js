@@ -10,7 +10,7 @@
 //   launchActions        what Products › Launches shows. Admin only.
 // Both collections are the server's alone; privacy export and erase cover the people.
 "use strict";
-const { launchArrived, launchTimeOf, stillComingSoon } = require("./shared/launchDay");
+const { earlyAccessOf, launchArrived, launchTimeOf, stillComingSoon } = require("./shared/launchDay");
 const { buildCustomers, refundedOf } = require("./shared/customerGroups");
 const { productBase } = require("./shared/shopSells");
 const { bookPhotos } = require("./socialLink");
@@ -61,9 +61,9 @@ function clock(at, zone) {
 }
 
 /** What a launch email is filled in with. deps: { notificationSettings, siteLink, escapeHtml, zone(), french } */
-function launchEmailValues(book, bookId, { notificationSettings = {}, siteLink, escapeHtml, zone, french = false }) {
+function launchEmailValues(book, bookId, { notificationSettings = {}, siteLink, escapeHtml, zone, french = false, pass = "" }) {
   const title = String(book.title || "").slice(0, 200);
-  const url = siteLink(`/${productBase(notificationSettings.sells)}/${encodeURIComponent(book.slug || bookId)}`);
+  const url = siteLink(`/${productBase(notificationSettings.sells)}/${encodeURIComponent(book.slug || bookId)}${pass ? `?early=${encodeURIComponent(pass)}` : ""}`);
   return {
     item_title: title, launch_date: launchWhen(launchTimeOf(book), { zone: zone(), french }), button_url: url,
     items_table: productCard({ title, url, photo: bookPhotos(book)[0] || "", price: "", theme: notificationSettings.brand?.emailTheme, escapeHtml }),
@@ -133,7 +133,9 @@ async function recordRelease({ db, bookId, book, docs, at, optOutId }) {
     }
     await batch.commit();
   }
-  await db.collection(LAUNCHES).doc(bookId).set({ bookId, title: String(book.title || "").slice(0, 200), launchedAt, waited: rows.length }, { merge: true });
+  // What early access was set to stays with this launch; the next one starts from nothing.
+  const plan = (await db.collection(LAUNCHES).doc(bookId).get()).data()?.plan;
+  await db.collection(LAUNCHES).doc(bookId).set({ bookId, title: String(book.title || "").slice(0, 200), launchedAt, waited: rows.length, ...(plan ? { early: plan.openedAt ? plan : null, plan: null } : {}) }, { merge: true });
   return { launchedAt, waited: rows.length };
 }
 
@@ -160,8 +162,8 @@ function peopleOf(rows) {
 const productRow = (id, book) => ({ id, title: String(book.title || ""), slug: String(book.slug || id), photo: bookPhotos(book)[0] || "" });
 const onShelf = (book) => book && book.isTest !== true && book.isExample !== true && (!book.status || book.status === "published");
 
-/** deps: { db, requireAdmin, currency() } */
-function launchActions({ db, requireAdmin, currency, now = Date.now }) {
+/** deps: { db, requireAdmin, currency(), early: earlyDesk() } */
+function launchActions({ db, requireAdmin, currency, early, now = Date.now }) {
   const waiting = (bookId) => {
     let query = db.collection("stockAlerts");
     if (bookId) query = query.where("bookId", "==", bookId);
@@ -184,8 +186,15 @@ function launchActions({ db, requireAdmin, currency, now = Date.now }) {
     const upcoming = soon.map((d) => {
       const people = peopleOf(byBook.get(d.id) || []);
       joined.push(...people.map((p) => p.joinedAt));
-      return { ...productRow(d.id, d.data()), launchAt: launchTimeOf(d.data()) === null ? "" : d.data().launchAt, waiting: people.length };
+      return { ...productRow(d.id, d.data()), launchAt: launchTimeOf(d.data()) === null ? "" : d.data().launchAt, waiting: people.length, early: null };
     }).sort((a, b) => (a.launchAt || "9").localeCompare(b.launchAt || "9") || b.waiting - a.waiting);
+
+    const withEarly = soon.filter((d) => earlyAccessOf(d.data()));
+    const plans = withEarly.length ? await db.getAll(...withEarly.map((d) => db.collection(LAUNCHES).doc(d.id))) : [];
+    withEarly.forEach((d, i) => {
+      const plan = plans[i].exists ? plans[i].data().plan : null, reach = plan?.expected;
+      if (plan) upcoming.find((l) => l.id === d.id).early = { who: plan.who, people: reach ? reach.mailed + reach.others : 0, at: new Date(earlyAccessOf(d.data()).at).toISOString() };
+    });
 
     // Launches before this page existed left only the date on the product.
     const done = new Map(past.docs.map((d) => [d.id, d.data()]));
@@ -212,7 +221,7 @@ function launchActions({ db, requireAdmin, currency, now = Date.now }) {
     if (!snap.exists) return null;
     const book = snap.data(), at = now();
     const upcoming = stillComingSoon(book, at);
-    const record = upcoming ? null : (await db.collection(LAUNCHES).doc(id).get()).data() || null;
+    const kept = (await db.collection(LAUNCHES).doc(id).get()).data() || null, record = upcoming ? null : kept;
     const launchedAt = upcoming ? "" : record?.launchedAt || book.launchedAt || (launchArrived(book, at) ? book.launchAt : "");
     const [rows, customers] = await Promise.all([
       upcoming || !record ? waiting(id)
@@ -223,6 +232,7 @@ function launchActions({ db, requireAdmin, currency, now = Date.now }) {
     return {
       ...productRow(id, book), upcoming, launchAt: upcoming && launchTimeOf(book) !== null ? book.launchAt : "", launchedAt: String(launchedAt || ""),
       waiting: people.length, weeks: joinedByWeek(people.map((p) => p.joinedAt), at), newest: people.slice(0, NEWEST), people,
+      early: upcoming && early ? await early.show(id, book, kept) : null,
     };
   }
 
@@ -230,7 +240,14 @@ function launchActions({ db, requireAdmin, currency, now = Date.now }) {
     async launches(req, res) {
       if (!(await requireAdmin(req, res))) return undefined;
       try {
-        if (req.body?.op === "one") {
+        const op = req.body?.op, bookId = String(req.body?.id || "");
+        if (op === "early" || op === "who") {
+          if (!ID.test(bookId)) return res.status(404).json({ error: "This product isn't in your shop any more." });
+          if (op === "who") return res.status(200).json(early.counted(await early.peopleFor({ who: String(req.body.who || ""), groupId: String(req.body.groupId || ""), first: Math.min(MAX_PEOPLE, Math.max(0, Math.floor(Number(req.body.first)) || 0)) }, bookId)));
+          const done = await early.save(bookId, req.body);
+          return res.status(done.error ? 400 : 200).json(done);
+        }
+        if (op === "one") {
           const id = String(req.body?.id || "");
           const found = ID.test(id) ? await one(id) : null;
           return found ? res.status(200).json(found) : res.status(404).json({ error: "This product isn't in your shop any more." });

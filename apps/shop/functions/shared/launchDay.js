@@ -11,6 +11,8 @@ exports.launchArrived = launchArrived;
 exports.stillComingSoon = stillComingSoon;
 exports.launchCountdown = launchCountdown;
 exports.nextLaunch = nextLaunch;
+exports.earlyAccessOf = earlyAccessOf;
+exports.earlyAccessOpen = earlyAccessOpen;
 /** The launch moment in milliseconds, or null when none is set (or it can't be read). */
 function launchTimeOf(book) {
     const at = typeof book?.launchAt === "string" && book.launchAt ? Date.parse(book.launchAt) : NaN;
@@ -40,4 +42,18 @@ function nextLaunch(books, now = Date.now()) {
     return books
         .filter((b) => b?.status === "published" && launchCountdown(b, now))
         .sort((a, b) => launchTimeOf(a) - launchTimeOf(b))[0];
+}
+/** A product's early access, or null when it has none (it needs a launch time to count back from). */
+function earlyAccessOf(book) {
+    const e = book?.early, launch = launchTimeOf(book);
+    const minutes = Math.floor(Number(e?.minutes));
+    if (book?.comingSoon !== true || launch === null || !e || typeof e.round !== "string" || !e.round || !(minutes > 0))
+        return null;
+    const whole = (n) => Math.max(0, Math.floor(Number(n)) || 0);
+    return { round: e.round, minutes, keep: whole(e.keep), max: whole(e.max), at: launch - minutes * 60000 };
+}
+/** Early access is open: it has begun, and the product isn't on sale to everyone yet. */
+function earlyAccessOpen(book, now = Date.now()) {
+    const e = earlyAccessOf(book);
+    return !!e && e.at <= now && stillComingSoon(book, now);
 }

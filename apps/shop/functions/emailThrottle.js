@@ -24,9 +24,10 @@ const CONTACT_LIMITS = {
   // Reminder / alert emails to addresses the shop only knows because a visitor typed them.
   abandonedCart: { perAddress: false },
   backInStock: { perAddress: false },
-  // Products › Launches (launches.js). Many people join and hear on the same day, so these two have an allowance of their
+  // Products › Launches (launches.js). Many people join and hear on the same day, so these three have an allowance of their
   // own instead of using up the shared one below, which a launch would otherwise fill for days.
   launchJoined: { max: 3, windowMs: 24 * 60 * 60 * 1000, perAddress: true, budget: { name: "launch_joined", hour: 60, day: 200 } },
+  launchEarly: { perAddress: false, budget: { name: "launch_early", hour: 250, day: 600 } },
   launchOut: { perAddress: false, budget: { name: "launch_out", hour: 250, day: 600 } },
 };
 

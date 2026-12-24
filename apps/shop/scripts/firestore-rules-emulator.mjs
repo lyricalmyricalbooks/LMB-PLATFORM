@@ -269,6 +269,8 @@ await check("bring back records can't be written", assertFails(setDoc(doc(user, 
 await check("launch records closed", assertFails(getDoc(doc(user, "launches/b1"))));
 await check("launch records can't be written", assertFails(setDoc(doc(user, "launches/b1"), { launchedAt: "2026-12-24T00:00:00.000Z" })));
 await check("launch lists closed", assertFails(getDoc(doc(user, "launchPeople/b1__abc"))));
+await check("early access lists closed", assertFails(getDoc(doc(user, "launchGuests/b1__abc"))));
+await check("early access lists can't be written", assertFails(setDoc(doc(anon, "launchGuests/b1__abc"), { email: "reader@example.com", bookId: "b1", round: "r" })));
 await check("launch lists can't be written", assertFails(setDoc(doc(anon, "launchPeople/b1__abc"), { email: "reader@example.com", bookId: "b1" })));
 // The welcome offer (functions/welcomeOfferJobs.js): who was sent a code is the server's alone.
 await check("welcome codes closed", assertFails(getDoc(doc(user, "welcomeOffers/abc"))));

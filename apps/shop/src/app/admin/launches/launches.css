@@ -81,3 +81,8 @@
 .lm-when-date { padding: 6px 4px 10px; }
 .lm-small { margin: 0; font: 400 14px/1.5 var(--rp-font-body); color: var(--rp-text-muted); }
 .lm-missing { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--rp-tile-apricot); color: var(--rp-on-tile); font: 400 14px/1.5 var(--rp-font-body); }
+
+/* Early access: numbers typed into the sentence, and the tile before it is switched on. */
+.rp .lm-say .lm-count { width: 3.2em; min-width: 0; margin-left: 4px; padding: 0 8px; background-image: none; text-align: center; field-sizing: fixed; }
+.rp .lm-early-off .lm-say { margin-top: 10px !important; line-height: 1.35; } .rp .rp-btile.lm-early.lm-early-off { min-height: 0; }
+.rp .lm-early .lm-hint { margin: 12px 0; font: 400 14px/1.5 var(--rp-font-body); } .rp .lm-early .lm-hint a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
