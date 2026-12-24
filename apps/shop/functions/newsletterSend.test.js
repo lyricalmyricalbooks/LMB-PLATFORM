@@ -245,3 +245,37 @@ test('the admin action refuses an empty list and a non-admin', async () => {
   expect((await blocked.handle({ op: 'send', subject: 'Hi', body: 'x' })).code).toBe(403);
   expect(asked).toBe(true);
 });
+
+const GROUP = { id: 'g2', name: 'Best customers', seg: 'vip', q: '', consent: 'all', tag: '', country: '', sort: 'recent' };
+
+test('a newsletter to a group reaches only the people in it who are on the list', async () => {
+  const { db, data } = fakeDb({ issues: { n1: issue({ to: 'group', group: GROUP, audience: 2, status: 'scheduled', sendAt: '2026-11-03T11:00:00Z' }) } });
+  const d = deps(db, list(5), { optedOut: ['p0003@x.example'] });
+  const asked = [];
+  await runNewsletterIssues({ ...d.deps, countAudience: async (to, g) => { asked.push([to, g?.id]); return 1; },
+    groupEmails: async () => new Set(['p0001@x.example', 'p0003@x.example', 'never-asked@x.example']) });
+  expect(d.sentTo.map(m => m.to)).toEqual(['p0001@x.example']);
+  expect(asked[0]).toEqual(['group', 'g2']);
+  expect(data.newsletterIssues.n1).toMatchObject({ status: 'sent', sent: 1 });
+});
+
+test("a group that can't be worked out sends to nobody and tries again", async () => {
+  const { db, data } = fakeDb({ issues: { n1: issue({ to: 'group', group: GROUP }) } });
+  const d = deps(db, list(3));
+  await runNewsletterIssues({ ...d.deps, groupEmails: async () => { throw new Error('stockroom away'); } });
+  expect(d.sentTo).toEqual([]);
+  expect(data.newsletterIssues.n1.status).not.toBe('sent');
+  expect(data.newsletterIssues.n1.lastError).toMatch(/stockroom away/);
+});
+
+test('sending to a group keeps its rules, and a group that is gone is refused', async () => {
+  const { db, data } = fakeDb();
+  const about = [{ id: 'g2', name: 'Best customers', audience: 2, leftOut: 1, names: ['Ann Lee'] }];
+  const { handle } = admin(db, { savedGroups: async () => [GROUP], groupsNow: async () => about });
+  expect((await handle({ op: 'audience', to: 'group', group: 'g2' })).body).toEqual({ audience: 2, leftOut: 1, names: ['Ann Lee'] });
+  expect((await handle({ op: 'send', to: 'group', group: 'gone', subject: 'Hi', body: 'x' })).code).toBe(404);
+  expect((await handle({ op: 'send', to: 'group', subject: 'Hi', body: 'x' })).code).toBe(404);
+  const sent = await handle({ op: 'send', to: 'group', group: 'g2', subject: 'Hi', body: 'x' });
+  expect(sent.code).toBe(200);
+  expect(data.newsletterIssues[sent.body.id]).toMatchObject({ to: 'group', audience: 2, group: { id: 'g2', name: 'Best customers', seg: 'vip' } });
+});

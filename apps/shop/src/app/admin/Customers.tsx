@@ -6,6 +6,7 @@ import { copyText } from "./clipboard";
 import { getOrdersCached } from "./ordersCache";
 import { useShopWords } from "./shopWords";
 import { groupNameProblem, matchingGroup, removeGroup, saveGroup, type CustomerGroup, type GroupFilters } from "./customerGroups";
+import { inGroup } from "../../shared/customerGroups";
 import { customerGroupsStore } from "./customerGroupsStore";
 import {
   agoWords, buildCustomers, withMovedCustomers, withBookings, withInPerson, bookingsLine, clientCard, consentOf, copiesOf, customerCountries, customerStats, customersToCsv, parseTags, CONSENT_LABELS, SEGMENT_LABELS,
@@ -179,14 +180,10 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const countries = useMemo(() => customerCountries(all), [all]);
 
   const rows = useMemo(() => {
-    const s = q.trim().toLowerCase();
+    const filters = { seg, q, consent: consentFilter, tag: tagFilter, country };
     return all
-      // Came back is everyone with two orders or more (the ring over the list counts them the same way); Drifting away has lapsed best customers too (they haven't ordered in 180+ days either).
-      .filter((c) => (seg === "all" || c.segment === seg || (seg === "returning" && c.orderCount >= 2) || (seg === "at-risk" && c.segment === "vip-lapsed") || (seg === "in-person" && !!c.inPerson))
-        && (!country || c.country === country)
-        && (!s || `${c.email} ${c.name} ${c.city}`.toLowerCase().includes(s))
-        && (consentFilter === "all" || consentFor(c) === consentFilter)
-        && (!tagFilter || (noteFor(c)?.tags || []).includes(tagFilter)))
+      // The same rule picks who a newsletter to a saved group reaches (src/shared/customerGroups.ts).
+      .filter((c) => inGroup(c, filters, { consent: consentFor(c), tags: noteFor(c)?.tags || [] }))
       .sort((a, b) =>
         sort === "orders" ? b.orderCount - a.orderCount
         : sort === "recent" ? b.lastOrderAt - a.lastOrderAt

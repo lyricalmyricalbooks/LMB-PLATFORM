@@ -2,6 +2,7 @@
 // in the admin until the owner publishes it there. Undo takes an untouched draft away; one the owner has worked on stays.
 "use strict";
 const { cleanPost, postSlug } = require("../shared/journalPosts");
+const { readGroups } = require("../shared/customerGroups");
 const { refuse, text, several, given, listed, yes, whenAt, whenWords } = require("./common");
 const { findOne } = require("./products");
 
@@ -36,9 +37,18 @@ async function postDraft(ctx, request) {
 
 /** A newsletter isn't kept until it is sent, so the page opens with it written: the owner reads it and presses Send. */
 const READERS = { list: "", buyers: "Everyone who bought from you", everyone: "Your mailing list and everyone who bought" };
+/** The one saved group of customers the owner means, by its name. */
+async function groupCalled(ctx, wanted) {
+  const said = lower(wanted), all = readGroups((await ctx.read("adminPrefs/customerGroups")).data.data);
+  if (!all.length) refuse("You have no saved groups yet. Save one on the Customers page, or ask me to.");
+  const exact = all.filter((g) => lower(g.name) === said), near = exact.length ? exact : all.filter((g) => said && lower(g.name).includes(said));
+  return near.length === 1 ? near[0] : refuse(`Say which group: ${listed(all.map((g) => g.name))}.`);
+}
 async function newsletterOpen(ctx, request) {
-  const to = given(request.to) ? lower(request.to) : "list";
-  if (!Object.hasOwn(READERS, to)) refuse("A newsletter can go to your mailing list, to people who bought from you, or to both. It can't go to one group of customers.");
+  const group = given(request.group) ? await groupCalled(ctx, request.group) : null;
+  const to = group ? "group" : given(request.to) ? lower(request.to) : "list";
+  if (!group && !Object.hasOwn(READERS, to)) refuse("A newsletter can go to your mailing list, to people who bought from you, to both, or to a group you saved on the Customers page.");
+  const goes = { ...(to === "list" ? {} : { to }), ...(group ? { group: { id: group.id, name: group.name } } : {}) };
   const subject = text(request.subject, 150), body = text(request.body, 10000);
   if (!subject || !body) refuse("Give the newsletter a subject and what it says.");
   // A letter about the sale shows what is on sale, and anything else only when the owner named it.
@@ -48,9 +58,9 @@ async function newsletterOpen(ctx, request) {
   const sendAt = whenAt(ctx, request), test = given(request.test) && yes(request.test);
   return {
     tab: "newsletter", title: test ? "Send yourself a test of this newsletter" : sendAt ? "Plan this newsletter" : "Send this newsletter", button: "Open it in Newsletter", hint: "Nothing is sent until you press Send there.",
-    prefill: { newsletter: { subject, body, productIds: picked.map((p) => p.id), ...(to === "list" ? {} : { to }) } },
-    finish: { run: test ? "testNewsletter" : "sendNewsletter", args: { subject, body, itemIds: picked.map((p) => p.id), sendAt, ...(to === "list" ? {} : { to }) } },
-    rows: [["Subject", subject], ["Words", body], ...(READERS[to] && !test ? [["Readers", READERS[to]]] : []), ...(picked.length ? [["Shows", listed(picked.map((p) => text(p.book.title, 200)))]] : []), ...(sendAt ? [["When", whenWords(request)]] : [])],
+    prefill: { newsletter: { subject, body, productIds: picked.map((p) => p.id), ...goes } },
+    finish: { run: test ? "testNewsletter" : "sendNewsletter", args: { subject, body, itemIds: picked.map((p) => p.id), sendAt, ...goes } },
+    rows: [["Subject", subject], ["Words", body], ...((group || READERS[to]) && !test ? [["Readers", group ? `${group.name}, those on your mailing list` : READERS[to]]] : []), ...(picked.length ? [["Shows", listed(picked.map((p) => text(p.book.title, 200)))]] : []), ...(sendAt ? [["When", whenWords(request)]] : [])],
   };
 }
 
@@ -98,7 +108,7 @@ module.exports = {
   opens: {
     "post.publish": { kind: "publish", ai: "post (its title, or the words the owner used for it): open a blog post that is already written, ready to publish; the owner publishes it. Never write a new post for this", plan: postPublishOpen },
     "delete.open": { kind: "remove", ai: "what (product, collection or post), which (a product or collection id, or the post's title): open the thing the owner wants deleted; the owner deletes it. Never take it out of something else instead", plan: deleteOpen },
- "newsletter.draft": { kind: "send", ai: "subject, body (plain words, a blank line between paragraphs, no greeting by name), to? (list: the mailing list, the usual; buyers: people who bought before; everyone: both), products? (up to 3 ids to show), day? and time? (24-hour) to send it later, test? (yes: only to the owner, to see it first): write a newsletter or any email to many customers, to send now or on a day", plan: newsletterOpen },
+ "newsletter.draft": { kind: "send", ai: "subject, body (plain words, a blank line between paragraphs, no greeting by name), to? (list: the mailing list, the usual; buyers: people who bought before; everyone: both), group? (instead of to: the name of a customer group saved on the Customers page), products? (up to 3 ids to show), day? and time? (24-hour) to send it later, test? (yes: only to the owner, to see it first): write a newsletter or any email to many customers, to send now or on a day", plan: newsletterOpen },
   },
   actions: {
     "post.draft": { kind: "draft", ai: "title, body (the whole post, written by you: paragraphs with a blank line between them, \"## \" before a heading), excerpt?, products? (ids it is about): a blog post draft", plan: postDraft, summary: (p) => `Draft the blog post “${p.title}”` },

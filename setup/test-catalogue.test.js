@@ -42,7 +42,7 @@ test("the services test shop gets the general catalogue plus services and openin
   const { testStudioDocs, testStudioClients, MOVED_MARK } = await import("./test-studio-data.js");
   const { readFileSync } = await import("node:fs");
   // The mark here is the one the admin looks for.
-  assert.ok(readFileSync(new URL("../apps/shop/src/app/admin/customerInsights.ts", import.meta.url), "utf8").includes(`MOVED_MARK = "${MOVED_MARK}"`));
+  assert.ok(readFileSync(new URL("../apps/shop/src/shared/customerGroups.ts", import.meta.url), "utf8").includes(`MOVED_MARK = "${MOVED_MARK}"`));
   assert.equal(testStudioClients().length, 5);
   const { createRequire } = await import("node:module");
   const { cleanService, cleanBookingSettings } = createRequire(import.meta.url)("../apps/shop/functions/shared/bookingTimes.js");
