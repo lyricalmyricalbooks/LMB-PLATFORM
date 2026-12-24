@@ -1469,6 +1469,9 @@ const known: Record<string, (...a: any[]) => any> = {
     ? A11Y_BOOKS.map((b: any, i: number) => ({ ...b, photos: (b.photos || []).map((p: any) => ({ ...p, url: `https://photos.example/cover-${i + 1}.jpg` })) }))
     : A11Y_BOOKS),
   getSettings: async () => ({}),
+  // Settings › Customer accounts and Customers: every second customer has an account, and two who haven't bought yet.
+  getAccountEmails: async () => new Set<string>([...new Set<string>((await (adminApi as any).getOrders()).map((o: any) => String(o.customer?.email || "").toLowerCase()).filter(Boolean))].filter((_, i) => i % 2 === 0).concat("new1@example.com", "new2@example.com")),
+  saveCustomerAccounts: async () => undefined,
   // Analytics: the shop's own visit counter for every day asked, with a steady made-up pattern (no Google here).
   getDailyAnalyticsBetween: async (from: string, to: string) => {
     const rows: any[] = [];

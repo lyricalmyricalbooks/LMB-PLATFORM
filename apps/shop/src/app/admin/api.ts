@@ -26,6 +26,7 @@ import { splitWebsiteSecrets, splitNotificationSecrets, resendKeyProblem, type S
 import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bookFileCleanup";
 import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
+import { accountChoices, type AccountChoice } from "../../shared/orderChanges";
 import type { SwitchAnswer } from "./platformPayments";
 import type { DomainCheck, DomainList, DomainStep } from "./customDomains";
 import type { BookkeepingOptions, BookkeepingSave, BookkeepingStatus } from "./quickbooksLink";
@@ -846,7 +847,7 @@ export const adminApi = {
     // (updateReturnSettings), for the same reason. `bookingsLive` is written only by the server when the owner flips
     // the Bookings switch (functions/bookings.js tellWebsite), like `servicePages`, and `eventsLive` only by the server too (functions/events.js), like
     // `classesLive` (functions/bookings.js) and `givingLive` / `givingTips` (functions/giving.js) and `membershipsLive` (functions/memberships.js). `shopKind` is the shop's type and `shopLead` which half of a Products and services shop comes first, both copied from firstWeek/start by functions/sellsSync.js. `bookFields` is written only by saveBookFields, `collections` only by changeCollections, `aiCrawlers` only by setAiCrawlers, `liveRateCountries` only by functions/liveRateHint.js.
-    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, ...ownedHere } = publicSettings as Record<string, any>;
+    const { analytics: _ownedByGaCard, returns: _ownedByReturnsTab, liveRateCountries: _ownedByLiveRates, bookingsLive: _ownedByBookingsSwitch, servicePages: _alsoBookingsServer, eventsLive: _ownedByEventsServer, rentalsLive: _ownedByRentalsServer, setsLive: _ownedByDiscounts, reviewPhotos: _ownedByReviewsPage, eventsLiveUntil: _alsoEventsServer, classesLive: _ownedByBookingsServer, givingLive: _ownedByGivingServer, givingTips: _alsoGivingServer, membershipsLive: _ownedByMembershipsServer, shopKind: _ownedBySellsSync, shopLead: _alsoSellsSync, bookFields: _ownedByBookFields, collections: _ownedByCollections, aiCrawlers: _ownedByAiSwitch, referrals: _ownedByTellFriend, appBlocks: _ownedByPlatformApps, passwordPages: _ownedByPagePasswords, shelf: _ownedByShelf, accountChoices: _ownedByAccountsPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a
@@ -861,6 +862,33 @@ export const adminApi = {
     await adminApi.recordAuditLog("settings", program.on ? "Tell a friend is on" : "Tell a friend is off")
       .catch(error => console.warn("Tell a friend saved; audit log unavailable", error));
     return referrals;
+  },
+
+  /**
+   * Settings › Customer accounts. `choices` is what customers can do and see (settings/website `accountChoices`; only this
+   * writes it, so an older settings form never turns one back). `open` is the designer's own Customer accounts switch: it
+   * goes live and into the designer's working copy, on phones' and computers' own value alike.
+   */
+  saveCustomerAccounts: async ({ choices, open }: { choices: Partial<Record<AccountChoice, boolean>>; open?: boolean }) => {
+    if (!await currentAdminRole(auth.currentUser, refreshMyRole)) throw new Error("Only the shop's team can change customer accounts.");
+    const docRef = doc(db, "settings", "website");
+    const accountChoicesSaved = accountChoices(choices);
+    if (open === undefined) await setDoc(docRef, { accountChoices: accountChoicesSaved }, { mergeFields: ["accountChoices"] });
+    else {
+      const own = (design: any) => design?.storefront?.customerAccounts !== undefined;
+      const live: any = ((await getDoc(docRef)).data() as any)?.design;
+      await setDoc(docRef, { accountChoices: accountChoicesSaved, design: { customerAccounts: open, ...(own(live) ? { storefront: { customerAccounts: open } } : {}) } },
+        { mergeFields: ["accountChoices", "design.customerAccounts", ...(own(live) ? ["design.storefront.customerAccounts"] : [])] });
+      const storefront = await readDraftField("storefront");
+      await draftFieldUpdate({ customerAccounts: open, ...(own({ storefront }) ? { storefront: { ...storefront, customerAccounts: open } } : {}) });
+    }
+    await adminApi.recordAuditLog("settings", open === undefined ? "Changed what customers can do in their account" : `Customer accounts are ${open ? "open" : "closed"}`)
+      .catch(error => console.warn("Customer accounts saved; audit log unavailable", error));
+  },
+  /** The email of everyone with an account here (lowercase): the first sign-in makes the record (Account.tsx). */
+  getAccountEmails: async (): Promise<Set<string>> => {
+    const snap = await getDocs(query(collection(db, "customers"), limit(10000)));
+    return new Set(snap.docs.map(d => String(d.data().email || "").trim().toLowerCase()).filter(Boolean));
   },
 
   /** Customers › Reviews: whether shoppers may add photos. Only this writes `reviewPhotos`, so an older settings form never turns it back. */

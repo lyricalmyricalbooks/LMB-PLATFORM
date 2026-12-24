@@ -1,0 +1,20 @@
+/* Settings › Customer accounts (CustomerAccounts.tsx): two tiles, then two white cards of switches. Tokens only. */
+.ca { display: grid; gap: 16px; }
+.ca-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.rp:not(.studio-editor) .ca-card { padding: 24px 24px 8px; }
+.rp:not(.studio-editor) .ca-card h2 { margin: 0 0 8px; font: 600 17px/1.35 var(--rp-font-body); letter-spacing: -.01em; text-transform: none; }
+.ca-card ul { margin: 0; padding: 0; list-style: none; }
+.ca-card li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 10px 0; border-top: 1px solid var(--rp-divider); }
+.ca-card li > span { display: grid; gap: 2px; min-width: 0; font-size: 15px; line-height: 1.35; }
+.ca-card strong { font-weight: 600; }
+.ca-card small { font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
+/* The row's own words name the switch; the button keeps them for a screen reader. */
+.ca-card .rp-toggle > span { display: none; }
+.ca-card[data-off] strong { color: var(--rp-text-muted); }
+.ca-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 767px) {
+  .ca { gap: 12px; }
+  .ca-pair { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .rp:not(.studio-editor) .ca-card { padding: 20px 16px 6px; }
+}

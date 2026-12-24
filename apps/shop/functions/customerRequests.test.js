@@ -49,3 +49,12 @@ test("a first parcel prevents whole-order cancellation even before final dispatc
   expect(orderRequestProblem({ partShipments: [{ lines: [{ line: 0, quantity: 1 }] }] }, "cancel")).toBe("already_shipped");
   expect(orderRequestProblem({ partShipments: [], trackingNumber: "printed" }, "cancel")).toBeNull();
 });
+
+test("asking to cancel can be switched off in Settings › Customer accounts, without touching returns", () => {
+  const paid = { paymentStatus: "paid", fulfillmentStatus: "paid" };
+  expect(orderRequestProblem(paid, "cancel", { choices: { askCancel: false } })).toBe("closed");
+  expect(orderRequestProblem(paid, "cancel", { choices: { addItems: false } })).toBeNull();
+  const sent = { paymentStatus: "paid", fulfillmentStatus: "delivered", deliveredAt: "2026-12-20T00:00:00.000Z", items: [{ id: "b1", quantity: 1, price: 5 }] };
+  const ask = (choices) => orderRequestProblem(sent, "return", { returns: { enabled: true, windowDays: 30 }, choices, now: Date.parse("2026-12-22T00:00:00.000Z") });
+  expect(ask({ askCancel: false })).toBe(ask({}));
+});

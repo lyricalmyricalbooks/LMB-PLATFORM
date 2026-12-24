@@ -103,7 +103,7 @@ export function OrderView({ order, design, books, formatPrice, settings, downloa
   const moving = orderStage(o) === "active" && showsProgress(o);
   const row = (label: string, value: string, key?: string): ReactNode => <div key={key || label}><dt>{label}</dt><dd translate="no">{value}</dd></div>;
   const [panel, setPanel] = useState<OrderPanelKind | null>(null);
-  const ask = accountRequestLine(o, settings?.returns);
+  const ask = accountRequestLine(o, settings?.returns, undefined, settings?.accountChoices);
   const canReturn = ask?.kind === "ask" && ask.return;
   const canMove = addressChangeProblem(o, { allowed: accountChoices(settings?.accountChoices).changeAddress }) === null;
   const digital = o.paymentStatus === "paid" ? downloads : [];
@@ -140,7 +140,7 @@ export function OrderView({ order, design, books, formatPrice, settings, downloa
               {hasReceipt(o) && <PaperButton design={design} order={o} paper="orderReceipt" />}
               {!moving && !delivered && <Link {...regionProps("accountTrackOrder")} to={trackLink(o)} className="fm-track-btn fm-track-btn-ghost">{copy("accountOrderPage")}</Link>}
             </div>
-            <OrderAsks order={o} design={design} copy={copy} returns={settings?.returns} onCancel={() => setPanel("cancel")}
+            <OrderAsks order={o} design={design} copy={copy} returns={settings?.returns} choices={settings?.accountChoices} onCancel={() => setPanel("cancel")}
               onBuyAgain={orderStage(o) !== "awaiting_payment" && (o.items?.length || 0) > 1 ? () => onBuyAgain(o) : undefined} />
           </div>
           {digital.length > 0 && (
@@ -192,8 +192,8 @@ export function OrderView({ order, design, books, formatPrice, settings, downloa
 }
 
 /** Under the buttons: how a return is going, that a request arrived, or the smaller things still possible. */
-function OrderAsks({ order, design, copy, returns, onCancel, onBuyAgain }: { order: any; design: any; copy: Copy; returns: any; onCancel: () => void; onBuyAgain?: () => void }) {
-  const line = accountRequestLine(order, returns);
+function OrderAsks({ order, design, copy, returns, choices, onCancel, onBuyAgain }: { order: any; design: any; copy: Copy; returns: any; choices: any; onCancel: () => void; onBuyAgain?: () => void }) {
+  const line = accountRequestLine(order, returns, undefined, choices);
   const reviewed = cancellationUpdate(order);
   const cancel = line?.kind === "ask" && line.cancel;
   const parts = order.partShipments?.length > 0;

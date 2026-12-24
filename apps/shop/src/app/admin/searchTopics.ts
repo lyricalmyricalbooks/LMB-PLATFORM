@@ -97,6 +97,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "settings", tab: "plan" },
   },
   {
+    id: "topic-accounts",
+    label: "Settings · Customer accounts",
+    group: "Settings",
+    keywords: ["customer accounts", "account", "sign in", "log in", "login", "code", "saved products", "change address", "ask to cancel"],
+    target: { kind: "settings", tab: "accounts" },
+  },
+  {
     id: "topic-refer",
     label: "Settings · Refer a shop",
     group: "Settings",

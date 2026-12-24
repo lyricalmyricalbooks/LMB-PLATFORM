@@ -258,8 +258,8 @@ function orderRequestActions({
       let problem = null;
       let order = null;
       const identity = await orderRequestIdentity(req);
-      // Whether the press takes returns (Settings › Shipping › Returns); read once, outside the order's transaction.
-      const returns = type === "return" ? (await db.collection("settings").doc("website").get()).data()?.returns ?? null : null;
+      // Whether the shop takes returns (Settings › Shipping › Returns) and requests to cancel (Settings › Customer accounts); read once, outside the order's transaction.
+      const website = (await db.collection("settings").doc("website").get()).data() || {};
       await db.runTransaction(async tx => {
         const snap = await tx.get(orderRef);
         order = snap.exists ? snap.data() : null;
@@ -267,7 +267,7 @@ function orderRequestActions({
           problem = "email_mismatch";
           return;
         }
-        problem = orderRequestProblem(order, type, { returns });
+        problem = orderRequestProblem(order, type, { returns: website.returns ?? null, choices: website.accountChoices });
         if (problem) return;
         const record = orderRequestRecord(type, message, req.body);
         if (type === "return" && req.body.returnItems !== undefined) {

@@ -2013,7 +2013,7 @@ export function Checkout() {
             </section>
           )}
 
-          {successOrder && !isManual && (
+          {successOrder && !isManual && accountChoices((settings as any)?.accountChoices).addItems && (
             <ThanksOffer design={checkoutDesign} order={successOrder} books={books} preview={!!successOrder.sample && inEditorPreview()} />
           )}
 

@@ -61,3 +61,10 @@ it("hides cancellation after the first parcel but not after buying a label", () 
   expect(requestOptions(order).cancel).toBe(true);
   expect(accountRequestLine({ ...order, partShipments: [{ lines: [{ line: 0, quantity: 1 }] }] })).toBeNull();
 });
+
+it("offers no cancelling once the shop switched it off (Settings › Customer accounts)", () => {
+  const paid = { paymentStatus: "paid", status: "paid" };
+  expect(requestOptions(paid, null, undefined, { askCancel: false })).toEqual({ cancel: false, return: false });
+  expect(accountRequestLine(paid, null, undefined, { askCancel: false })).toBeNull();
+  expect(requestOptions(paid, null, undefined, {}).cancel).toBe(true);
+});

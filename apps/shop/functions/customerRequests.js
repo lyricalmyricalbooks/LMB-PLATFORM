@@ -7,7 +7,7 @@
 // takes returns (Settings › Shipping › Returns, off by default; shared/returnRequests): then within the
 // press's window after delivery. The request opens the returns desk on the order (Orders › Customer return).
 const { returnRequestProblem, returnSettings } = require("./shared/returnRequests");
-const { returnWish } = require("./shared/orderChanges");
+const { accountChoices, returnWish } = require("./shared/orderChanges");
 
 const ORDER_REQUEST_TYPES = ["cancel", "return"];
 const PRIVACY_REQUEST_TYPES = ["export", "delete"];
@@ -17,7 +17,7 @@ const clean = (value, max) => String(value || "").replace(/[\u0000-\u0008\u000b\
 
 // Why this order can't take this request, or null. `returns` is the press's saved setting
 // (settings/website returns); without it, returns are off.
-function orderRequestProblem(order, type, { returns = null, now = Date.now() } = {}) {
+function orderRequestProblem(order, type, { returns = null, choices = null, now = Date.now() } = {}) {
   if (!order) return "not_found";
   if (!ORDER_REQUEST_TYPES.includes(type)) return "invalid";
   if (order.customerRequest && order.customerRequest.status === "open") return "already_open";
@@ -25,6 +25,7 @@ function orderRequestProblem(order, type, { returns = null, now = Date.now() } =
     const problem = returnRequestProblem(order, returnSettings(returns), now);
     return problem === "returns_off" || problem === "not_paid" || problem === "nothing_to_return" ? "invalid" : problem;
   }
+  if (!accountChoices(choices).askCancel) return "closed";
   const status = String(order.status || "").toLowerCase();
   const payment = String(order.paymentStatus || "").toLowerCase();
   if (status === "cancelled" || status === "refunded" || payment.startsWith("refund")) return "closed";

@@ -78,10 +78,9 @@ export function newAddress(order: any, raw: any): { address: Record<string, stri
 
 /**
  * What a shop lets its customers do and see in their account (Settings › Customer accounts, saved at settings/website
- * `accountChoices`). Everything is on until the owner switches it off,
- * except suggestions, which start off so the page stays about the customer's own things.
+ * `accountChoices`). Everything is on until the owner switches it off, except suggestions, which start off so the page stays about the customer's own things.
  */
-export const ACCOUNT_CHOICES = ["changeAddress", "savedProducts", "giftCards", "askReview", "suggestions"] as const;
+export const ACCOUNT_CHOICES = ["changeAddress", "addItems", "askCancel", "savedProducts", "giftCards", "askReview", "suggestions"] as const;
 export type AccountChoice = (typeof ACCOUNT_CHOICES)[number];
 export function accountChoices(raw: any): Record<AccountChoice, boolean> {
   return Object.fromEntries(ACCOUNT_CHOICES.map((key) => [key, key === "suggestions" ? raw?.[key] === true : raw?.[key] !== false])) as Record<AccountChoice, boolean>;

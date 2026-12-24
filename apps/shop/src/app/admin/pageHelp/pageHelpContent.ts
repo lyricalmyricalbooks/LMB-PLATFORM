@@ -382,6 +382,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Just a quiet season?", text: "Pause for one to three months at a lower price instead. Your address and products stay.", at: ["Just a quiet season?"] },
     ],
   },
+  "settings/accounts": {
+    intro: "Customers can sign in to follow their orders and sort things out themselves. Nobody has to sign in to buy.",
+    parts: [
+      { title: "Accounts", text: "Opens or closes accounts on your website. They sign in with a code we email them, or with Google.", at: ["Accounts"] },
+      { title: "On an order, customers can", text: "What they may do without writing to you. Asking to cancel or return changes nothing until you say yes.", at: ["On an order, customers can"] },
+      { title: "In their account, show", text: "The extra parts of the page. Turn one off and it's gone for everyone.", at: ["In their account, show"] },
+    ],
+  },
   "settings/refer": {
     intro: "Invite another shop with your own link. Once they pay their first bill, you both get a free month.",
     parts: [

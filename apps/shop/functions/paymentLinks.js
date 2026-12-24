@@ -17,6 +17,7 @@
 const crypto = require("crypto");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { isPhysicalItem } = require("./shared/localFulfillment");
+const { accountChoices } = require("./shared/orderChanges");
 const { emailLanguage } = require("./emailFrench");
 
 const MAX_LINES = 50;
@@ -278,7 +279,9 @@ function paymentLinkActions({ db, requireAdmin, priceOrder, PricingError, public
       if (!parent) return res.status(404).json({ error: "not_found" });
       const identity = orderRequestIdentity ? await orderRequestIdentity(req) : null;
       if (!canViewOrder || !canViewOrder(parent, { key: orderRequestKey ? orderRequestKey(req) : "", identity })) return res.status(403).json({ error: "email_mismatch" });
-      if (parent.shipsWith || addOnParentProblem(parent)) return res.status(409).json({ error: "closed" });
+      // Switched off in Settings › Customer accounts. The owner's own payment links are separate and carry on.
+      const allowed = accountChoices((await db.collection("settings").doc("website").get()).data()?.accountChoices).addItems;
+      if (!allowed || parent.shipsWith || addOnParentProblem(parent)) return res.status(409).json({ error: "closed" });
       const rows = Array.isArray(lines) ? lines.filter(Boolean) : [];
       if (!rows.length || rows.length > CUSTOMER_MAX_LINES) return res.status(400).json({ error: "lines" });
       let addsPhysical = false;

@@ -11,11 +11,11 @@ import { regionProps } from "./storefrontRegions";
  * "Ask to cancel" on the order-tracking page (until the order ships), and "Return something" after it when the shop takes
  * returns. The forms open in a side panel (account/OrderPanels.tsx), the same ones the account's order page uses.
  */
-export function OrderRequestBox({ design, order, access, onUpdated, returns = null, books = [], formatPrice }: {
-  design: any; order: any; access: { email?: string; key?: string }; onUpdated: (order: any) => void; returns?: any; books?: any[]; formatPrice: (n: number) => string;
+export function OrderRequestBox({ design, order, access, onUpdated, returns = null, choices = null, books = [], formatPrice }: {
+  design: any; order: any; access: { email?: string; key?: string }; onUpdated: (order: any) => void; returns?: any; /** What the shop lets customers do (Settings › Customer accounts). */ choices?: any; books?: any[]; formatPrice: (n: number) => string;
 }) {
   const [panel, setPanel] = useState<OrderPanelKind | null>(null);
-  const options = requestOptions(order, returns);
+  const options = requestOptions(order, returns, undefined, choices);
   const deadline = options.return ? returnDeadline(order, returnSettings(returns)) : null;
   const open = order?.customerRequest?.status === "open";
   const progress = order?.returnProgress;
