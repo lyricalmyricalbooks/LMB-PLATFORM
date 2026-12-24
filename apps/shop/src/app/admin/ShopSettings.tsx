@@ -56,6 +56,7 @@ import { BookkeepingSettings } from "./BookkeepingSettings";
 const quickBooksStatus = () => adminApi.bookkeeping("status");
 import { BillingSettings, CloseShopSettings, PlanSettings } from "./PlanParts";
 import { CustomerAccountsSettings } from "./CustomerAccounts";
+import { CheckoutQuestionsSettings } from "./questions/CheckoutQuestionsSettings";
 import { ReferShopSettings } from "./ReferShop";
 import { TaxesSettings } from "./TaxesSettings";
 import { BackupsExportCard } from "./BackupsExportCard";
@@ -197,6 +198,7 @@ export function ShopSettings({
           {activeTab === "data" && <YourDataSettings />}
           {(activeTab === "plan" || activeTab === "billing") && <div className="rp-stack" style={{ gap: 24 }}><PlanSettings /><BillingSettings /></div>}
           {activeTab === "accounts" && <CustomerAccountsSettings />}
+          {activeTab === "questions" && <CheckoutQuestionsSettings />}
           {activeTab === "refer" && <ReferShopSettings />}
           {activeTab === "move" && <Suspense fallback={<LoadingState label="Opening your shop…" />}><MoveShopPage /></Suspense>}
           {activeTab === "close" && <CloseShopSettings />}

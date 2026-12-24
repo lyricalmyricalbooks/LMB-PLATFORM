@@ -181,6 +181,7 @@ const { createSettlement, sandboxStockTaken, sandboxTakesStock } = require("./se
 const { recordOrderMoney, recordPayout } = require("./orderMoney");
 const { giftCardHold } = require("./orderReview");
 const { orderNoteHtml } = require("./orderNoteLine");
+const { answersHtml } = require("./checkoutAnswers");
 // One per shop: whether sandbox payments take stock is the shop's own setting.
 const settlement = perShop(() => createSettlement({ db, increment: n => admin.firestore.FieldValue.increment(n), testShop: require("./shopConfig").shopConfig.testShop }));
 const settlePayment = (...args) => settlement.settlePayment(...args);
@@ -514,6 +515,9 @@ function orderLinesTile(order, { money, total, say = text => text, pictures = {}
 function customerTotalsTable(order, say, pictures) {
   return orderLinesTile(order, { money: v => orderMoneyFmt(v, order), total: chargedTotalFmt(order), say, pictures });
 }
+
+// What the shopper answered to the shop's own checkout questions, in their order's language.
+const answersSection = (order, say) => answersHtml(order, { heading: say("What you told us"), french: emailFrench.emailLanguage(order) === "fr" });
 
 // Each product's first photo, for the lines of an order email. An email never waits on or fails for a picture.
 async function orderPictures(order) {
@@ -4690,7 +4694,7 @@ async function handleOrderUpdated(event) {
       const sellerWebsite = (await db.collection("settings").doc("website").get().catch(() => null))?.data?.() || {};
       const sellerBlock = sellerSection(sellerWebsite, siteLink, shopConfig.senderName, say);
       const keysSection = licenceKeysEmailSection(order, { escapeHtml, say });
-      const combinedSection = [preorderSection, deliverySection, paymentConfirmedSection, downloadSection, keysSection, digitalConsentSection(order, say), socialEmailSection(sellerWebsite, say), sellerBlock].filter(Boolean).join("\n");
+      const combinedSection = [preorderSection, deliverySection, answersSection(order, say), paymentConfirmedSection, downloadSection, keysSection, digitalConsentSection(order, say), socialEmailSection(sellerWebsite, say), sellerBlock].filter(Boolean).join("\n");
 
       const compiled = compileEmailTemplate("order_confirmation", notificationSettings, {
         customer_name: order.customer.name || "there",
@@ -5478,7 +5482,7 @@ exports.onOrderCreated = onDocumentCreated(
         button_url: await orderTrackUrl(orderId, order),
         items_table: itemsTable,
         total_price: chargedTotalFmt(order)
-      }, additionalSection, { language: emailFrench.emailLanguage(order) });
+      }, additionalSection + answersSection(order, say), { language: emailFrench.emailLanguage(order) });
 
       try {
         await sendEmail({

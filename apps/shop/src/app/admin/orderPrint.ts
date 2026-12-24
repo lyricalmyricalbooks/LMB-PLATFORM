@@ -1,6 +1,7 @@
 import { buildPickList, itemsToPack } from "./fulfillment";
 import { packingBlocked, packingStatus } from "./packingStatus";
 import { lineDetails } from "./orderLines";
+import { answerWords, orderAnswers } from "../../shared/checkoutQuestions";
 import { documentCss, documentFrame, documentTable, docRaw } from "../../shared/documentKit";
 const escape = (v: any) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 // Add-ons (sign / inscribe / wrap) and the books inside a box set print under their line, in bold
@@ -19,7 +20,7 @@ const PACKING_CSS = [
  ".extras{margin:8px 0 0;padding-left:18px;font-weight:700}",
  ".doc h3{margin:26px 0 0;font-size:16px;break-after:avoid}",
  ".note{margin-top:14px;padding:14px 16px;border-radius:16px;background:#efede8;white-space:pre-wrap;break-inside:avoid}.note p{margin:4px 0 0}",
- ".note.gift{background:#f0c7f9}.note.hold{background:#ffcca2;font-weight:600}",
+ ".note.gift{background:#f0c7f9}.note.asked{background:#cde3f5}.note.asked strong{font-size:1.15em}.note.hold{background:#ffcca2;font-weight:600}",
  ".count{font-size:28px;line-height:1.1}",
  ".thanks{margin:26px 0 0;font-size:17px;font-weight:600}",
 ].join("");
@@ -80,6 +81,12 @@ function packingTable(items: any[], shop: SlipShop, order?: any) {
 }
 
 /** One packing slip's HTML (pure, tested). `added`: orders of items added to it later (code plan 24.6). */
+/** What the shopper answered at checkout, where the packer reads it: the day to arrive, the name to engrave. */
+function answersNote(o: any, fr: boolean): string {
+ const answers = orderAnswers(o);
+ return answers.length ? `<div class="note asked">${answers.map(a => `<p>${escape(a.label)}<br><strong>${escape(answerWords(a, fr))}</strong></p>`).join("")}</div>` : "";
+}
+
 export function packingSlipHtml(o: any, shop: SlipShop = {}, added: any[] = []): string {
  const a = o.customer?.address || {};
  const address = shopAddressLines(shop.location);
@@ -95,6 +102,7 @@ export function packingSlipHtml(o: any, shop: SlipShop = {}, added: any[] = []):
   press, title: shop.fr ? "Bon de préparation" : "Packing slip", reference: String(o.orderId || o.id),
   details: [...(shipTo ? [{ label: shop.fr ? "Destinataire" : "Ship to", value: docRaw(shipTo) }] : []), { label: shop.fr ? "Articles à emballer" : "Items to pack", value: docRaw(`<span class="count">${count}</span>`) }],
   body: giftHtml + packingTable(items, shop, o) + addedHtml(added, shop, !o.paymentStatus || packingStatus(o) === "ready")
+   + answersNote(o, !!shop.fr)
    + (o.orderNote ? `<div class="note"><strong>${shop.fr ? "Note ou message cadeau du client" : "Note / gift message from the customer"}</strong><p>${escape(o.orderNote)}</p></div>` : "")
    + (thanks ? `<p class="thanks">${escape(thanks)}</p>` : ""),
  });

@@ -20,6 +20,7 @@
 //   it shouldn't), noticeDay (when the "coming up" email goes), problem { kind: "card" | "stock" | "other", tries, … }.
 const { catchUpDay, isRepeatEvery, isDay, monthlyMinor, nextRepeatDay, plusDays, repeatWords, repeatOfferOf, MAX_REPEAT_QUANTITY } = require("./shared/repeatDeliveries");
 const { shopCalendarDay, shopTimeZone } = require("./shared/shopTimeZone");
+const { orderAnswers } = require("./shared/checkoutQuestions");
 
 const MINUTE = 60000, HOUR = 60 * MINUTE;
 const PUBLIC_REPEAT_ACTIONS = Object.freeze(["repeatsMine", "repeatSkip", "repeatSooner", "repeatChange", "repeatPause", "repeatResume", "repeatStop", "repeatCard"]);
@@ -195,6 +196,8 @@ function repeatActions({
         lines: own.map((l) => ({ id: l.id, variantId: l.variantId || null, title: l.title || "", variantName: l.variantName || "", photoUrl: l.photoUrl || "", quantity: Math.min(MAX_REPEAT_QUANTITY, l.quantity), price: l.price, listPrice: l.repeat.listPrice ?? l.price, ...(l.addOns?.length ? { addOns: l.addOns } : {}) })),
         shipping: await ownShipping(order, own, lines.length), shippingMethod: order.shippingMethod || null, ...(order.fulfillment ? { fulfillment } : {}),
         currency: String(order.expectedCurrency || order.checkoutCurrency || currency()).toUpperCase(), exchangeRate: Number(order.exchangeRate) || 1,
+        // A name to engrave or a way to wrap it goes for every delivery; the day they asked for was the first one's.
+        ...(orderAnswers(order).some((a) => a.kind !== "date") ? { answers: orderAnswers(order).filter((a) => a.kind !== "date") } : {}),
         card: saved, cardSessions: [], locale: languageOf(order), problem: null, createdAt: iso(), updatedAt: iso(),
         ...onDay(nextRepeatDay(start, every, anchor)),
       };
@@ -223,7 +226,7 @@ function repeatActions({
     const extras = new Map(r.lines.filter((l) => l.addOns).map((l) => [`${l.id}/${l.variantId || ""}`, l.addOns]));
     const at = iso();
     const order = {
-      ...base, orderId, status: "pending_payment", paymentStatus: "unpaid", paymentMethod: "Stripe", source: "repeat_delivery", referralSource: "repeat delivery",
+      ...base, ...(r.answers?.length ? { answers: r.answers } : {}), orderId, status: "pending_payment", paymentStatus: "unpaid", paymentMethod: "Stripe", source: "repeat_delivery", referralSource: "repeat delivery",
       items: priced.items.map(({ shippingProfileId, ...item }) => { const addOns = extras.get(`${item.id}/${item.variantId || ""}`); return addOns ? { ...item, addOns } : item; }),
       subtotal: priced.subtotal, discount: 0, appliedDiscount: null, shipping: priced.shipping, ...(r.shippingMethod ? { shippingMethod: r.shippingMethod } : {}),
       fulfillment: priced.fulfillment || null, tax: priced.tax, taxLines: priced.taxLines, taxWhy: priced.taxWhy || [], tip: 0, giftCardAmount: 0, giftCardRedemptions: [], total: priced.total,
