@@ -108,6 +108,8 @@
 .rp-setup-option[aria-checked="true"] .rp-setup-dot { background: var(--rp-text); box-shadow: none; }
 
 /* ---- "Open Juniper Goods?" ---- */
+:root[data-admin-look="colophon"] .rp-dialog:has(.rp-open-ask) .rp-dialog-head { align-items: center; background: var(--rp-tile-mint) !important; }
+.rp-open-ask { padding-top: 8px; }
 .rp-open-ask { display: grid; gap: 18px; font-size: 16px; line-height: 1.5; }
 .rp-open-ask p { margin: 0; color: var(--rp-text-muted); }
 .rp-open-ask p.rp-stage-error { color: var(--rp-danger); }
