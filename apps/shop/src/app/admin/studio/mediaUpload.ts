@@ -24,6 +24,9 @@ export async function uploadStudioImage(file: File): Promise<string> {
   return adminApi.uploadFile(ready, studioUploadPath(ready.name));
 }
 
+/** One of the shop's own font files, as it is (fontFile.ts checked it). Kept in `assets/`, which every visitor may read. */
+export const uploadStudioFont = (file: File): Promise<string> => adminApi.uploadFile(file, studioUploadPath(file.name));
+
 /** Plain-English reason shown under the Upload button when an upload fails. */
 export function uploadErrorMessage(error: unknown): string {
   const code = String((error as any)?.code || "");

@@ -265,6 +265,11 @@ await check("saved lists can't be written", assertFails(setDoc(doc(user, "savedP
 await check("price drop sends closed", assertFails(getDoc(doc(user, "priceDrops/b1"))));
 await check("bring back records closed", assertFails(getDoc(doc(user, "returnEmails/abc"))));
 await check("bring back records can't be written", assertFails(setDoc(doc(user, "returnEmails/abc"), { email: "reader@example.com" })));
+// Launches (functions/launches.js): who waited for what is the server's alone, the owner's browser included.
+await check("launch records closed", assertFails(getDoc(doc(user, "launches/b1"))));
+await check("launch records can't be written", assertFails(setDoc(doc(user, "launches/b1"), { launchedAt: "2026-12-24T00:00:00.000Z" })));
+await check("launch lists closed", assertFails(getDoc(doc(user, "launchPeople/b1__abc"))));
+await check("launch lists can't be written", assertFails(setDoc(doc(anon, "launchPeople/b1__abc"), { email: "reader@example.com", bookId: "b1" })));
 // The welcome offer (functions/welcomeOfferJobs.js): who was sent a code is the server's alone.
 await check("welcome codes closed", assertFails(getDoc(doc(user, "welcomeOffers/abc"))));
 await check("welcome codes can't be written", assertFails(setDoc(doc(user, "welcomeOffers/abc"), { sentAt: "2026-12-24T00:00:00.000Z" })));

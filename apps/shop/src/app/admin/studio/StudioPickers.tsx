@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { isOwnFont, type OwnFont } from "../../features/site/ownFonts";
+import { withOwnFonts } from "./fontFile";
 import { useShopWords } from "../shopWords";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "lucide-react";
 import {
@@ -14,8 +16,9 @@ import type { AppBlock } from "../../features/site/appBlocks";
 // render these for `link`, `book`, `books`, `category`, `page`, `video` and `font` fields. Each
 // saves the same string the field held before (see pickers.ts), so nothing needs migrating.
 
-export type StudioPickerData = { books: any[]; pages: any[]; categories: any[]; appBlocks?: AppBlock[] };
+export type StudioPickerData = { books: any[]; pages: any[]; categories: any[]; appBlocks?: AppBlock[]; ownFonts?: OwnFont[] };
 const EMPTY: StudioPickerData = { books: [], pages: [], categories: [], appBlocks: [] };
+const NO_FONTS: OwnFont[] = [];
 const PickerData = createContext<StudioPickerData>(EMPTY);
 
 /** StudioEditor provides the books, custom pages and shop categories it already loaded. */
@@ -227,7 +230,8 @@ export function VideoPicker({ label, value, onChange }: { label: string; value: 
 export function FontPicker({ label, value, onChange, blankLabel = "Theme font (blank)" }: { label: string; value: any; onChange: (v: string) => void; blankLabel?: string }) {
   const id = useId();
   const current = typeof value === "string" ? value : "";
-  const options = useMemo(() => fontOptions(current), [current]);
+  const { ownFonts = NO_FONTS } = useStudioPickerData();
+  const options = useMemo(() => withOwnFonts("font", fontOptions(isOwnFont(current) ? "" : current), ownFonts), [current, ownFonts]);
   return (
     <div className="studio-field-picker" data-picker-kind="font">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>

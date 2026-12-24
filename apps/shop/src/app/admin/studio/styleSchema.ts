@@ -11,7 +11,7 @@ import { CARD_DESIGN_OPTIONS, CARD_PRICE_LAYOUT_OPTIONS, SHOP_PAGE_LAYOUT_OPTION
 import { PHOTO_OUTLINE_OPTIONS, PHOTO_RATIO_OPTIONS } from "../../features/site/photoShapes";
 import { REGION_GROUPS, REGION_DEVICES, REGION_DEVICE_LABELS, REGION_SUFFIXES, regionKey, regionFieldDevice, type RegionDevice } from "../../features/site/storefrontRegions";
 import { ELEMENT_SCHEME_TARGETS } from "../../features/site/colorSchemes";
-import { RADIUS_SCALES, TYPE_SCALES } from "../../features/site/designTokens";
+import { RADIUS_SCALES, SITE_CORNERS, TYPE_SCALES } from "../../features/site/designTokens";
 import { withFeatureStyle } from "../../features/site/extras/featureKit";
 import { STOREFRONT_FEATURES } from "../../features/site/extras/registry";
 import { TEMPLATE_STYLES } from "../../features/site/templateStyles";
@@ -231,6 +231,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "typeScaleFluid", label: "Shrink headings smoothly on smaller screens", kind: "toggle", defaultValue: true },
       { key: "spaceUnit", label: "Spacing unit (sections' Space above and below are multiples of it)", kind: "range", min: 2, max: 16, step: 1, suffix: "px", defaultValue: 8 },
       { key: "phoneSpaceScale", label: "Spacing on phones", kind: "range", min: 40, max: 100, step: 5, suffix: "%", defaultValue: 75 },
+      { key: "siteCorners", label: "One corner everywhere (cards, boxes and photos on every page; wins over the corner set)", kind: "select", options: [{ value: "", label: "Off (each part's own corners)" }, ...Object.entries(SITE_CORNERS).map(([value, c]) => ({ value, label: c.label }))] },
       { key: "radiusScale", label: "Corner set (cards, buy card, order slip)", kind: "select", options: [{ value: "", label: "Off (each part's own corners)" }, ...Object.entries(RADIUS_SCALES).map(([value, r]) => ({ value, label: r.label }))] },
       { key: "utilityPagesDesign", label: "Pop-ups, menus, search, sign-in, checkout and order pages", kind: "select", defaultValue: "", options: [{ value: "", label: "Shop look: lines and capitals" }, { value: "soft", label: "Soft: rounded cards, pill buttons and plain sentences" }, { value: "quiet", label: "Quiet: square hairline cards, your button colours and plain sentences" }] },
       { key: "focusRingWidth", label: "Keyboard focus ring width (its colour: Print style & template details › Keyboard focus ring)", kind: "range", min: 1, max: 6, step: 1, suffix: "px", defaultValue: 2 },
