@@ -48,6 +48,7 @@
 //   hooks      { onClose: [fn], beforeDelete: [fn] }, each fn(shop, { at }) -> promise. None by default.
 //   settings   platformSettings(env): platformUrl, for the links
 import { dateText } from "./billing.js";
+import { forgetSitePictures } from "../release-runner/sitePictures.js";
 import { mailLanguage } from "../email/templatesFr.js";
 import { BACKUP_KEEP_DAYS } from "../../terms/terms.js";
 
@@ -202,6 +203,7 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
     }
     try {
       await projects.deleteProject(shop.projectId ?? shop.shopId);
+      await forgetSitePictures({ registry, row: shop });
     } catch (error) {
       await setClosing(shop.shopId, { ...closing, problem: `deleting the project: ${error.message}` });
       await log(shop.shopId, "delete-failed", { message: error.message });
@@ -233,6 +235,7 @@ export function createClosingSweep({ registry, auditLog, billing, email, project
     if (!deletionAllowed(closing, now())) throw new DeletionRefused("This shop isn't due for deletion yet.");
     try {
       await eraser.erase(fresh);
+      await forgetSitePictures({ registry, row: fresh });
     } catch (error) {
       await setClosing(shopId, { ...closing, problem: `deleting: ${error.message}` });
       await log(shopId, "delete-failed", { message: error.message });

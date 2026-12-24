@@ -948,7 +948,7 @@ export function createControlRoom({
       // Every live shop with the picture of its website (shopPicture.js), for Today's strip and the to-do list's rows.
       const level = (row) => shopHealth({ row, profile: profiles[row.shopId], checks: checks[row.shopId], repairs: open[row.shopId] }).level;
       const faces = rows.filter((row) => row.testShop !== true && !row.closure && row.billing?.access !== "closed")
-        .map((row) => ({ shopId: row.shopId, name: row.pressName ?? row.shopId, website: row.website ?? null, live: row.status === "live", health: level(row), createdAt: row.createdAt ?? null }));
+        .map((row) => ({ shopId: row.shopId, name: row.pressName ?? row.shopId, website: row.website ?? null, live: row.status === "live", health: level(row), createdAt: row.createdAt ?? null, week: salesOf(row, now().getTime())?.thisWeek.orders ?? null, firstOrderOn: row.sales?.firstOrderOn ?? null }));
       return { ...summary, owners, faces, role };
     },
 

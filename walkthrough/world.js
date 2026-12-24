@@ -82,6 +82,7 @@ import { accessRequestRoutes } from "../accounts/accessRequestRoutes.js";
 import { businessRoutes, createBusinessRoom } from "../control-room/business.js";
 import { fakeIncomeHistory } from "../control-room/fakes.js";
 import { runBusinessNightly } from "../control-room/nightly.js";
+import { createSitePictures, sitePictureRoutes } from "../control-room/sitePictures.js";
 import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
 import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
@@ -462,6 +463,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...accessRequestRoutes({ requests: accessRequests, accounts, activity, registry, auditLog, now: clock.date }),
     ...businessRoutes(business),
     ...timelineRoutes(timeline),
+    ...sitePictureRoutes(createSitePictures({ admins, registry, now: clock.date })),
     // The shared system (no shared project here): release runs from the registry, use not metered.
     ...sharedSystemRoutes(createSharedSystemDesk({ admins, registry, meters: usageMeters, helper: pretendHelper, now: clock.date })),
     ...jobsRoutes(jobsPage),

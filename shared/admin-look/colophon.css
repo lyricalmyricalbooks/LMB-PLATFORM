@@ -101,6 +101,13 @@
   --cl-bar-sky: #6db6ee;
   --cl-bar-lilac: #c98bd8;
   --cl-ring: #57b98a;
+  /* The control room's street: the pavement, the sun or moon, a lit shop front, shutters, and a sign for trouble. */
+  --cl-ground: #e1ddd4;
+  --cl-sun: #ffd873;
+  --cl-lamp: #f3ead7;
+  --cl-shutter: #cbc6ba;
+  --cl-shutter-line: #aaa497;
+  --cl-red: #c43d2c;
 
   /* Type and shape (pressroom.css reads these) */
   --rp-font-display: "Archivo", "Helvetica Neue", system-ui, sans-serif;
@@ -176,5 +183,7 @@
   --cl-stripe-b: #24231f;
   --cl-dark-tile: #0f0e0d;
   --cl-soft: rgba(239, 237, 232, 0.13);
+  --cl-ground: #2f2d28;
+  --cl-sun: #ffe2a6;
 }
 

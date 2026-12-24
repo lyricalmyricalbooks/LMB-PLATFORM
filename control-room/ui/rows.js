@@ -2,6 +2,7 @@
 // rows, each a picture, a name with a line under it, how it is in a word or two, and at most one button. What is rarely
 // needed folds under the row. Money and Behind the scenes both use it. Pure DOM through the `el` the page passes in.
 import { shopPicture } from "../shopPicture.js";
+import { drawing } from "./tiles.js";
 import { icon } from "./todayUi.js";
 
 /** A white tile: its title, a quiet line or control at the right, a line under the title, then what it holds. */
@@ -54,6 +55,12 @@ export const facts = ({ el }, list) => el("dl", { className: "cr-row-facts" }, .
 
 /** Nothing to show, said in the tile's own voice. */
 export const nothing = ({ el }, title, words = "") => el("div", { className: "cr-nothing" }, el("p", { className: "cr-todo-title", textContent: title }), words ? el("p", { className: "cr-todo-why", textContent: words }) : null);
+
+/** A page with nothing in it yet: what will show here, drawn, and the way to see it full (samples/samples.js). */
+export const blank = ({ el }, { art, tint = "sky", title, words = "", samples = true }) => el("div", { className: "cr-tile cr-blank", dataset: { tint } },
+  el("div", {}, el("h2", { textContent: title }), words ? el("p", { textContent: words }) : null,
+    samples ? el("button", { type: "button", className: "rp-btn rp-btn-primary", dataset: { samples: "on" }, textContent: "See it with sample shops" }) : null),
+  drawing(art));
 
 /** Choices that narrow a list: { id, words, n }. Only drawn when there is something to narrow. */
 export function picks({ el }, choices, picked, onPick, label = "Show") {

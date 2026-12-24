@@ -22,6 +22,7 @@ import { gcloudToken, realRun as realReleaseCheck } from "../../release-check/ru
 import { PLATFORM_PROJECT } from "../../setup/real.js";
 import { REGION } from "../../setup/steps.js";
 import { buildAndPublish } from "../../setup/shopSite.js";
+import { keepSitePictures } from "./sitePictures.js";
 import { deployClient } from "../../clients/deploy.js";
 import { firestoreClient } from "../../clients/firestore.js";
 import { googleClients } from "../../clients/google.js";
@@ -157,10 +158,11 @@ export async function realSharedRelease({ version, dryRun = false, testShopOnly 
     async publishShop(row, v) {
       const record = await storesOf(row.projectId).records.get(row.shopId);
       if (!record) throw new Error("its record is missing from the shared project");
-      await buildAndPublish({
+      const { pictures } = await buildAndPublish({
         shop: { id: row.shopId, record, tenant: record.tenant }, siteFiles: google.siteFiles, projectId: row.projectId,
         appDir: join(builder.dir(v), "apps", "shop"), print,
       });
+      await keepSitePictures({ registry, row, pictures, print });
     },
     paused: async () => {
       const state = firestorePlatformState(platform);

@@ -13,10 +13,12 @@ import { findResults, GROUPS, placeOf } from "./palette.js";
 import { morningLine, renderMorning, renderPhoneSpeed, slowNote } from "./ui/morningUi.js";
 import { alertSupport, dropPhone, isPhone, renderPhoneAlerts, signUpPhone, thisPhone } from "./ui/phoneUi.js";
 import { buildTodo, firstShop, greeting, greetingLine } from "./todo.js";
-import { icon, renderFirstSteps, renderGrowth, renderReady, renderSnoozed, renderStreet, renderTodo, renderWaiting } from "./ui/todayUi.js";
+import { icon, renderFirstSteps, renderGrowth, renderReady, renderSnoozed, renderTodo, renderWaiting } from "./ui/todayUi.js";
+import { sampleRoom } from "./samples/samples.js";
+import { renderTown, townShops } from "./ui/streetUi.js";
 import { buildFixPanel, buildFixParts, buildNote } from "./ui/fixPanel.js";
 import { isClosing, isGone, planWords, renderBoard, renderClosed, renderShopGrid, shopsLine, SORTS, sortShops } from "./ui/shopsUi.js";
-import { columns as twoColumns, renderOrders, renderShopTop, renderStory, renderStoryWaiting, renderTrouble, renderWorking, shopLine, tile as shopTile, tilesFrom } from "./ui/shopPage.js";
+import { columns as twoColumns, renderOrders, renderShopFacts, renderShopTop, renderStory, renderStoryWaiting, renderTrouble, renderWorking, shopFacts, tile as shopTile, tilesFrom } from "./ui/shopPage.js";
 import { googleSteps, journeyReport, launchChecks, launchSteps, launchSummary, readTicks, saveTicks, walkSteps } from "./launch.js";
 import * as BRAND_LOGOS from "./look/brand-logos.js";
 import { googleProblem, roomRefusal } from "./signInSteps.js";
@@ -30,7 +32,8 @@ import {
   appsLine, bookingsLine, mailBoard, namesLine, offerSwitch, orderList, renderBookings, renderFailing, renderFlags, renderOwnApps, renderMarketingFeatures, renderProductFeatures, renderReadyForGoogle,
   renderChoices, renderSearch, renderShopTypes, renderStarters, renderWays, scopeSaid, SEARCH_LEVEL, searchLine, searchStateOf, startersLine, startersToSave, starterLine, styleRows, waysLine,
 } from "./ui/offerUi.js";
-import { shopPicture } from "./shopPicture.js";
+import { shopPicture, useRealPictures } from "./shopPicture.js";
+import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
 import { showClosedShops } from "./ui/closedShopsUi.js";
 import { PROTECTION_ROWS, renderProtectionList } from "./ui/protectionUi.js";
@@ -64,7 +67,24 @@ function el(tag, { dataset, ...props } = {}, ...children) {
   return node;
 }
 
-async function api(method, path, body) {
+// "See it with sample shops" (samples/samples.js): for this tab only, until you go back.
+const samplesOn = sessionStorage.getItem("room-samples") === "1";
+const sampleAnswer = samplesOn ? sampleRoom({ real: ask, load: async () => JSON.stringify((await import("./samples/shops.js")).default) }) : null;
+const api = (method, path, body) => (sampleAnswer ?? ask)(method, path, body);
+function showSamples(on) {
+  if (on) sessionStorage.setItem("room-samples", "1");
+  else sessionStorage.removeItem("room-samples");
+  // A made-up shop's page isn't there afterwards.
+  if (!on && location.hash.startsWith("#shop/")) location.hash = "#shops";
+  location.reload();
+}
+document.addEventListener("click", (event) => { if (event.target.closest?.("[data-samples]")) showSamples(true); });
+for (const id of ["#samples-on", "#samples-menu"]) $(id).addEventListener("click", () => showSamples(!samplesOn));
+$("#samples-off").addEventListener("click", () => showSamples(false));
+$("#samples-menu").textContent = samplesOn ? "Back to your shops" : "See it with sample shops";
+$("#samples-strip").hidden = !samplesOn;
+
+async function ask(method, path, body) {
   const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
   const response = await fetch(`${API_BASE}${path}`, {
     method,
@@ -220,6 +240,7 @@ async function load() {
     loadIncome();
     loadMoney();
     loadIncidents();
+    loadSitePictures();
     startingRead = false;
     if (pageFor(location.hash)?.dataset.page === "starting") loadStarting(true);
     await loadTaxWatch();
@@ -1537,10 +1558,9 @@ function writeTo({ shopId, name, owner = "" }, written = null) {
   note.focus();
 }
 
-/** One shop's word and dot on the strip: what the to-do list says about it, or that it's running. */
-function streetShop(face, items) {
-  const item = items.find((i) => i.shopId === face.shopId);
-  return { ...face, off: item?.off === true, tone: item ? (item.urgent ? "bad" : "warn") : face.live ? "good" : "none", words: item ? item.short : face.live ? "Running" : "Not open yet" };
+/** The street: a building for each shop, and a free plot where the next one goes. */
+function paintStreet({ shops, label, invite: words }) {
+  fill($("#street"), renderTown({ el, shops, label, onOpen: (shop) => inspectShop(shop.shopId), invite: { words, run: waitlistCount ? () => { location.hash = "#signups"; } : inviteSomeone } }));
 }
 
 // The to-do list as last drawn: the Shops page's tags and each shop's own page say the same thing Today does.
@@ -1571,12 +1591,9 @@ function renderToday() {
     $("#todo-title").textContent = items.length ? "To do" : "Before the first shop opens";
     fill($("#needs"), ...(items.length ? [...list, el("h2", { className: "cr-first-title", textContent: "Before the first shop opens" }), rows] : [rows]));
     fill($("#today-side"), steps ? renderReady({ el, ...steps }) : null);
-    $("#street-title").textContent = "Your test shops";
-    $("#street-all").textContent = "Test shops";
-    $("#street-all").href = "#test-lab";
-    fill($("#street"), testLabShops.length ? renderStreet({ el, show: 4, onOpen: (shop) => inspectShop(shop.shopId), shops: testLabShops.map((shop) => ({
-      shopId: shop.shopId, name: shop.pressName, website: allShops.find((s) => s.shopId === shop.shopId)?.website, tone: shop.status === "live" ? "good" : "none",
-      words: shop.status !== "live" ? "Not made yet" : shop.services ? "Takes bookings" : shop.kind === "books" ? "Sells books" : "Sells products" })) }) : el("p", { className: "rp-hint", textContent: "They show here once they’re made." }));
+    paintStreet({ shops: testLabShops.map((shop) => ({ shopId: shop.shopId, name: shop.pressName, website: allShops.find((s) => s.shopId === shop.shopId)?.website, state: shop.status === "live" ? "open" : "building", tag: "Test shop", tone: "good", words: shop.status === "live" ? "Test shop" : "Test shop, not made yet" })), label: "Your test shops", invite: "Your first shop" });
+    $("#street-all").hidden = true;
+    $("#samples-on").hidden = samplesOn;
   } else {
     $("#todo-title").textContent = "To do";
     fill($("#needs"), ...list);
@@ -1584,12 +1601,10 @@ function renderToday() {
     const other = Object.entries(otherIncome).filter(([, cents]) => cents > 0).map(([code, cents]) => `Plus ${money(cents, code).replace(/\.00$/, "")}. `).join("");
     fill($("#today-side"), renderGrowth({ el, amount: money(monthlyIncome, currency).replace(/\.00$/, ""), foot: `${other}${counts.paying} of ${plural(faces.length, "shop")} paying`,
       months: lastIncome?.started ? lastIncome.months : [], barWords: (m) => `${monthWords(m.month, "long")}: ${wholeMoney(m.incomeCents ?? 0, lastIncome?.currency ?? currency)}` }));
-    $("#street-title").textContent = "Your shops";
+    $("#street-all").hidden = false;
+    $("#samples-on").hidden = samplesOn || faces.length > 3;
     $("#street-all").textContent = faces.length === 1 ? "All shops" : `All ${faces.length} shops`;
-    $("#street-all").href = "#shops";
-    const place = new Map(items.map((item, i) => [item.shopId, i]));
-    fill($("#street"), renderStreet({ el, onOpen: (shop) => inspectShop(shop.shopId), shops: [...faces]
-      .sort((a, b) => (place.get(a.shopId) ?? 999) - (place.get(b.shopId) ?? 999) || String(b.createdAt).localeCompare(String(a.createdAt))).map((face) => streetShop(face, items)) }));
+    paintStreet({ shops: townShops({ shops: faces, items }), label: "Your shops", invite: "Your next shop" });
   }
 
   // The menu's two numbers come from the same list; the tabs get their own.
@@ -1698,12 +1713,12 @@ let shopPage = null; // the one on the page: { shopId, tab, … }
 function showShopPage(shop) {
   const name = shop.pressName ?? shop.shopId;
   const again = shopPage?.shopId === shop.shopId ? shopPage : null;
-  const line = el("p", { className: "rp-page-desc" });
+  const line = el("div", { className: "cr-shop-facts" });
   const write = button("Write to the owner", "secondary");
   const page = { shop, shopId: shop.shopId, tab: again?.tab ?? "", owner: again?.owner || lastToday?.owners?.[shop.shopId] || "", signedIn: again?.signedIn ?? shop.drift?.lastSignInAt ?? null, trouble: el("div", { className: "cr-shop-needs" }), painted: null, used: false };
   shopPage = page;
   page.say = () => {
-    line.textContent = shopLine({ owner: page.owner, plan: planWords(shop), joinedAt: shop.createdAt, lastSignInAt: page.signedIn });
+    fill(line, ...renderShopFacts({ el, facts: shopFacts({ owner: page.owner, plan: planWords(shop), joinedAt: shop.createdAt, lastSignInAt: page.signedIn, siteUrl: shop.plan === "stockroom" ? "" : shop.siteUrl }) }));
     write.textContent = page.owner ? `Write to ${page.owner}` : "Write to the owner";
   };
   write.addEventListener("click", () => writeTo({ shopId: shop.shopId, name, owner: page.owner }));
@@ -1916,6 +1931,50 @@ function setupTab(shop, page, recordPart, forget, address, [left, right]) {
   return host;
 }
 
+/** The website over time: every design it has had. Picking one shows it large at the top of the page. */
+function shopWebsitePast(shop) {
+  const host = el("div", {}, el("div", { className: "cr-past cr-past-wait", ariaHidden: "true" }, el("i"), el("i"), el("i")));
+  const name = shop.pressName ?? shop.shopId;
+  const top = (found, website, caption) => {
+    if (shopPage?.shopId === shop.shopId) $("#shop-page .cr-shop-look")?.replaceWith(largePicture({ el, name, found, website, off: isGone(shop), caption }));
+  };
+  const read = async () => {
+    try {
+      const found = await api("POST", "/control/site-past", { shopId: shop.shopId });
+      if (found.home) top(found, shop.website, "");
+      fill(host, ...renderWebsitePast({ el, name, past: found.past, onPick: async (picture, isNow) => {
+        $("#shop-page .cr-shop-top")?.scrollIntoView({ block: "center", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        const caption = isNow ? "" : `As it was on ${dateOnly(picture.at)}`;
+        if (isNow) return top(found, shop.website, "");
+        try {
+          top(picture.src ? await api("POST", "/control/site-past", { shopId: shop.shopId, id: picture.id }) : null, picture.website, caption);
+        } catch (failure) {
+          host.append(el("p", { className: "cr-todo-why", role: "status", textContent: failure.message }));
+        }
+      } }));
+    } catch (failure) {
+      fill(host, el("p", { className: "cr-todo-why", textContent: failure.message }));
+    }
+  };
+  read();
+  return host;
+}
+
+/** The real pictures of shops' websites, kept on this computer so each is only fetched when it changed. */
+async function loadSitePictures() {
+  const kept = samplesOn ? {} : (() => { try { return JSON.parse(localStorage.getItem("room-pictures")) ?? {}; } catch { return {}; } })();
+  if (Object.keys(kept).length) useRealPictures(Object.values(kept));
+  try {
+    const have = Object.fromEntries(Object.entries(kept).map(([shopId, p]) => [shopId, p.id]));
+    const found = await api("POST", "/control/site-pictures", samplesOn ? {} : { have });
+    const all = Object.fromEntries(Object.entries({ ...kept, ...Object.fromEntries(found.pictures.map((p) => [p.shopId, p])) }).filter(([shopId]) => found.now[shopId]));
+    useRealPictures(Object.values(all));
+    if (!samplesOn) localStorage.setItem("room-pictures", JSON.stringify(all));
+  } catch {
+    // The drawn pictures stay, and a full store only means fetching them again next time.
+  }
+}
+
 /** Story: what's been happening, its orders by week, what works, and your notes. Read from the server when opened. */
 function shopStoryTab(shop, page) {
   const lines = el("div", {}, renderStoryWaiting({ el }));
@@ -1942,6 +2001,7 @@ function shopStoryTab(shop, page) {
   };
   read();
   return twoColumns({ el }, [
+    shop.plan === "stockroom" ? null : shopTile({ el }, "The website over time", [shopWebsitePast(shop)]),
     shopTile({ el }, "What’s been happening", [lines, full]),
     shopTile({ el }, "Your notes", [shopTodayNotes(shop), notesSection(shop)], { className: "cr-shop-own" }),
   ], [
@@ -3143,6 +3203,7 @@ function runFound(item) {
   else if (item.run === "ask") openAsk(item.question ?? "");
   else if (item.run === "act-as") openPalette("shops");
   else if (item.run === "invite") inviteSomeone();
+  else if (item.run === "samples") showSamples(!samplesOn);
   else if (item.run === "refresh") load();
   else if (item.run === "appearance") $("#appearance").click();
   else if (item.run === "shortcuts") openShortcutsModal({ el, button, rootHost: $("#room") });

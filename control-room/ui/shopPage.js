@@ -1,6 +1,6 @@
 // One shop's own page (control room, December 2026): its picture, what needs you there, and its story. The rest of what
 // the control room knows about a shop sits behind the page's other tabs. Pure DOM through the `el` the page passes in.
-import { shopPicture } from "../shopPicture.js";
+import { largePicture } from "./websiteUi.js";
 import { agoWords } from "./shopsUi.js";
 import { icon } from "./todayUi.js";
 
@@ -16,21 +16,26 @@ export function storyDate(at, now = new Date()) {
   return day.toLocaleDateString("en", { month: "short", day: "numeric", ...(day.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
 }
 
-/** "Kit. Paying, joined in October. Signed in yesterday." from what is known so far. */
-export function shopLine({ owner = "", plan, joinedAt, lastSignInAt = null, now = new Date() }) {
+/** What is known so far, as [label, words]: the owner and when they last signed in, the plan, the website and the day it joined. */
+export function shopFacts({ owner = "", plan, joinedAt, lastSignInAt = null, siteUrl = "", now = new Date() }) {
   const joined = joinedAt && !Number.isNaN(Date.parse(joinedAt)) ? new Date(joinedAt) : null;
-  const month = joined?.toLocaleDateString("en", { month: "long", ...(joined.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
   const signed = agoWords(lastSignInAt, now);
-  return [owner, `${plan}${month ? `, joined in ${month}` : ""}`, signed ? `Signed in ${signed}` : ""].filter(Boolean).map((part) => `${part}.`).join(" ");
+  return [
+    ["Owner", [owner, signed ? `signed in ${signed}` : ""].filter(Boolean).join(", ").replace(/^s/, (c) => (owner ? c : c.toUpperCase()))],
+    ["Plan", plan],
+    ["Website", String(siteUrl ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "")],
+    ["Joined", joined?.toLocaleDateString("en", { day: "numeric", month: "long", ...(joined.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) })],
+  ].filter(([, value]) => value);
 }
+export const renderShopFacts = ({ el, facts }) => [el("dl", {}, ...facts.map(([label, value]) => el("div", {}, el("dt", { textContent: label }), el("dd", { textContent: value }))))];
 
-/** The top of the page. `actions` are ready-made buttons; `line` is an element, filled again once the story is in. */
+/** The top of the page. `actions` are ready-made buttons; `line` holds the facts, filled again once the story is in. */
 export function renderShopTop({ el, shop, line, actions, off = false }) {
   const name = shop.pressName ?? shop.shopId;
   return el("header", { className: "cr-shop-top" },
     el("a", { className: "cr-back-link", href: "#shops" }, icon("back", 18), "Shops"),
-    el("div", { className: "cr-shop-head" },
-      shopPicture({ name, website: shop.website, off, size: "head" }),
+    el("div", { className: "cr-shop-head", dataset: shop.plan === "stockroom" ? { plain: "" } : {} },
+      largePicture({ el, name, website: shop.website, off }),
       el("div", { className: "cr-shop-head-words" },
         el("h1", { className: "rp-page-title", tabIndex: -1, textContent: name }), line,
         el("div", { className: "cr-shop-actions" }, ...actions.filter(Boolean)))));

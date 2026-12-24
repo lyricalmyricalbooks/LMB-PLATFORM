@@ -9,6 +9,7 @@ import { accountKey } from "../services/payments/accountSlots.js";
 //   shops/{shopId}/steps/{id}             one setup step outcome; `recordedAt` keeps their order
 //   shops/{shopId}/releaseChecks/{runId}  one release check run
 //   shops/{shopId}/events/{id}            the payment service's changes to the row
+//   shops/{shopId}/pictures/{id}          pictures of the shop's website (services/release-runner/sitePictures.js)
 //   shops/{shopId}/files/{name}           per-shop files the release build copies in (clients/shop.js registryFiles)
 //   releases/{version}-{runId}            one release run, ring by ring (services/release-runner)
 //   shopLocks/{shopId}                    who is setting the shop up right now (setup/runner.js)
@@ -63,6 +64,10 @@ export function firestoreRegistry(firestore, { now = () => new Date() } = {}) {
     },
     recordEvent: (shopId, entry) => firestore.set(`shops/${shopId}/events/${String(entry.id).replace(/[/]/g, "_")}`, entry),
     listShops: async () => (await firestore.query("shops", { limit: 5000 })).map((row) => row.data),
+    // Pictures of the shop's website (services/release-runner/sitePictures.js).
+    savePicture: (shopId, id, picture) => firestore.set(`shops/${shopId}/pictures/${id}`, picture),
+    readPicture: (shopId, id) => firestore.get(`shops/${shopId}/pictures/${id}`),
+    removePicture: (shopId, id) => firestore.remove(`shops/${shopId}/pictures/${id}`),
     recordRelease: (entry) => firestore.set(`releases/${entry.version}-${entry.runId}`, entry),
     async recordReleaseCheck(shopId, entry) {
       await firestore.set(`shops/${shopId}/releaseChecks/${entry.runId}`, { ...entry, recordedAt: stamp() });

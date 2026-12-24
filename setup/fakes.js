@@ -26,6 +26,7 @@ export function fakeRegistry(seed = {}) {
   const events = new Map();
   const releaseChecks = new Map();
   const releases = new Map();
+  const pictures = new Map();
   return {
     steps,
     releaseChecks,
@@ -38,6 +39,10 @@ export function fakeRegistry(seed = {}) {
     async listShops() {
       return [...shops.values()].map((row) => structuredClone(row));
     },
+    pictures,
+    async savePicture(shopId, id, picture) { pictures.set(`${shopId} ${id}`, structuredClone(picture)); },
+    async readPicture(shopId, id) { return structuredClone(pictures.get(`${shopId} ${id}`) ?? null); },
+    async removePicture(shopId, id) { return pictures.delete(`${shopId} ${id}`); },
     releases,
     async recordRelease(entry) {
       releases.set(`${entry.version}-${entry.runId}`, structuredClone(entry));
