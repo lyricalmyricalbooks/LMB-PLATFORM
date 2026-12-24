@@ -46,7 +46,7 @@ describe("the five-item admin menu (plan 1.27)", () => {
   it("lists an item's pages under it with their own names", () => {
     const orders = items.find((i) => i.label === "Orders")!;
     expect(orders.children?.map((c) => c.label)).toEqual(["Orders", "Repeat deliveries", "Bookings", "Take a payment", "Events", "Classes", "Donations", "Members", "Rentals", "Customers", "Trade accounts", "Points", "Discounts", "Gift cards", "Newsletter", "Tell a friend", "Bring people back", "Campaign links", "Social posts", "Search", "Messages"]);
-    expect(items.find((i) => i.label === "Books")!.children?.map((c) => c.label)).toEqual(["Books", "Collections", "Filters", "Launches", "Inventory", "Reviews", "Sales channels"]);
+    expect(items.find((i) => i.label === "Books")!.children?.map((c) => c.label)).toEqual(["Books", "Collections", "Filters", "Prices by country", "Launches", "Inventory", "Reviews", "Sales channels"]);
     const settings = items.find((i) => i.label === "Settings")!;
     expect(settings.children?.map((c) => c.id)).toEqual(["general", "shipping", "payments", "taxes", "accounts", "questions", "rules", "notifications", "google", "apps", "data", "move", "team", "security", "plan", "refer", "close"].map((id) => SETTINGS_ITEM_PREFIX + id));
     expect(items.find((i) => i.label === "Design")!.children).toBeUndefined();
