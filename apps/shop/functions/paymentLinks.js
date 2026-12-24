@@ -377,8 +377,9 @@ async function sendLinkReminders({ db, orders, settings, compileEmailTemplate, o
       sent += 1;
     } catch (err) {
       // A queued email (every sender refused) is retried by the email queue; its claim stops a second copy.
-      if (err?.queued) await db.collection("paymentLinks").doc(orderId).set({ reminderSentAt: new Date(now).toISOString() }, { merge: true }).catch(() => {});
-      else console.warn(`Payment link reminder for ${orderId} failed:`, err.message);
+      // One no retry can fix (a bad address) is stamped too, or every 15-minute sweep would try and log it again.
+      if (err?.queued || err?.permanent) await db.collection("paymentLinks").doc(orderId).set({ reminderSentAt: new Date(now).toISOString() }, { merge: true }).catch(() => {});
+      if (!err?.queued) console.warn(`Payment link reminder for ${orderId} failed:`, err.message);
     }
   }
   return { sent };
