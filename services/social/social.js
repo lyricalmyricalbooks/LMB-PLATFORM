@@ -128,7 +128,7 @@ export function createSocialService({ clients, registry, auditLog, connections, 
     const state = randomBytes(24).toString("hex");
     const expiresAt = now() + STATE_MS;
     await states.put(state, { shopId: row.shopId, network, returnUrl: url.toString(), expiresAt });
-    return { url: clients[network].authorizeUrl({ state, redirectUrl: config.redirectUrl(network) }), expiresAt: Math.floor(expiresAt / 1000) };
+    return { url: clients[network].authorizeUrl({ state, redirectUrl: config.redirectUrl(network), country: row.country }), expiresAt: Math.floor(expiresAt / 1000) };
   }
 
   /** Opens the connection's tokens (fresh ones when they are about to end), runs `job`, and marks the link lost if the
@@ -280,7 +280,7 @@ export function createSocialService({ clients, registry, auditLog, connections, 
     const url = new URL(returnUrl);
     url.searchParams.set("social", outcome);
     url.searchParams.set("network", network);
-    return { status: 302, headers: { Location: url.toString() }, body: { social: outcome } };
+    return { status: 302, headers: { Location: url.toString(), "Referrer-Policy": "no-referrer" }, body: { social: outcome } };
   };
 
   return {
@@ -343,7 +343,7 @@ export function createSocialService({ clients, registry, auditLog, connections, 
       let tokens;
       let found;
       try {
-        tokens = await client.exchangeCode({ code, redirectUrl: config.redirectUrl(network) });
+        tokens = await client.exchangeCode({ code, redirectUrl: config.redirectUrl(network), query });
         found = await client.places(tokens);
       } catch (err) {
         console.error(`${network} sign-in for ${saved.shopId} failed:`, err?.message || err);

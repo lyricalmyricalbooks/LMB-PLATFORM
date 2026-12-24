@@ -14,7 +14,7 @@
 //
 // Every address comes from endpoints.js. `fetch` is injected; tests use fakes.js. A network's refusal is a
 // SocialApiError; `lost` marks a token that no longer works (the press must connect again).
-import { EBAY, META, META_VERSION, PINTEREST, REDDIT, SNAPCHAT, TIKTOK, TIKTOK_ADS } from "./endpoints.js";
+import { AMAZON, EBAY, META, META_VERSION, PINTEREST, REDDIT, SNAPCHAT, TIKTOK, TIKTOK_ADS } from "./endpoints.js";
 
 export class SocialApiError extends Error {
   constructor(network, status, message, { lost = false, code = null } = {}) {
@@ -524,10 +524,50 @@ export function createEbayClient({ fetch, app, now = () => Date.now() }) {
   };
 }
 
+/** Amazon. Its answer names the seller beside the code, and every call about a listing needs that name, so it is kept with the tokens. */
+export function createAmazonClient({ fetch, app, now = () => Date.now() }) {
+  async function ax(path, { method = "GET", token, query, json } = {}) {
+    const { status, ok, answer } = await send(fetch, "amazon", withQuery(`${AMAZON.api}${path}`, query), {
+      method, timeoutMs: 30000, headers: { "x-amz-access-token": token, "User-Agent": AMAZON.userAgent, Accept: "application/json", ...(json ? { "Content-Type": "application/json" } : {}) },
+      body: json ? JSON.stringify(json) : undefined,
+    });
+    if (ok) return answer;
+    const first = answer.errors?.[0] ?? {};
+    throw new SocialApiError("amazon", status, first.message || "Amazon refused the call.", { lost: status === 401, code: first.code ?? null });
+  }
+  async function tokenCall(fields) {
+    const { status, ok, answer } = await send(fetch, "amazon", AMAZON.token, {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form({ ...fields, client_id: app.id, client_secret: app.secret }),
+    });
+    if (!ok || !answer.access_token) throw new SocialApiError("amazon", ok ? 400 : status, String(answer.error_description || answer.error || "Amazon refused the sign-in."), { lost: fields.grant_type === "refresh_token" && refused(status) });
+    return { accessToken: answer.access_token, refreshToken: answer.refresh_token ?? fields.refresh_token ?? null, accessExpiresAt: secondsFrom(now(), answer.expires_in) };
+  }
+  return {
+    network: "amazon",
+    /** One call as the shop, for the marketplaces service (services/marketplaces/amazon.js). */
+    api: (tokens, path, options) => ax(path, { ...options, token: tokens.accessToken }),
+    authorizeUrl: ({ state, country }) => withQuery(AMAZON.authorize[country] ?? AMAZON.authorize.US, { application_id: app.appId, state, ...(app.draft ? { version: "beta" } : {}) }),
+    codeOf: (query) => query.spapi_oauth_code,
+    async exchangeCode({ code, redirectUrl, query }) {
+      const sellerId = String(query?.selling_partner_id ?? "");
+      if (!/^[A-Z0-9]{8,20}$/.test(sellerId)) throw new SocialApiError("amazon", 400, "Amazon's answer didn't name the seller.");
+      return { ...(await tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl })), sellerId };
+    },
+    refresh: async (tokens) => ({ ...tokens, ...(await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken })) }),
+    async places(tokens) {
+      const found = (await ax("/sellers/v1/marketplaceParticipations", { token: tokens.accessToken })).payload ?? [];
+      const name = found.find((p) => p?.participation?.isParticipating && p.storeName)?.storeName || "Amazon account";
+      return { accountName: name, places: [{ id: `amazon:${tokens.sellerId}`, kind: "seller", name }], placeTokens: {} };
+    },
+    publish: noPosts("amazon"),
+    async revoke() { /* The seller takes the app away in Seller Central. The tokens are deleted here. */ },
+  };
+}
+
 const MAKERS = {
   meta: (deps, config) => createMetaClient({ ...deps, version: config.metaVersion || undefined }),
   pinterest: createPinterestClient, tiktok: createTikTokClient, tiktokads: createTikTokAdsClient, snapchat: createSnapchatClient, reddit: createRedditClient,
-  ebay: createEbayClient,
+  ebay: createEbayClient, amazon: createAmazonClient,
 };
 
 /** One client for each network whose keys are set. */

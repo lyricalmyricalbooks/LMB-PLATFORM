@@ -579,7 +579,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // Social channels (plan 27): a shop's Sales channels connects the press's Facebook & Instagram, Pinterest and TikTok
   // (services/social/hosted.js). Off in every shop until the networks' keys and SOCIAL_ENABLED are in (docs/social.md).
   let ads = null; // made below, once the Google link is: it needs both sign-ins, and both ask it before letting go
-  let marketplaces = null; // the same: it sells through the shop's own eBay sign-in
+  let marketplaces = null; // the same: it sells through the shop's own eBay or Amazon sign-in
   const letGo = async (shopId, place) => {
     if (!place) return;
     if (marketplaces?.service.offered(place)) await marketplaces.service.beforeDisconnect(shopId, place);
@@ -632,7 +632,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const googleLink = hostedGoogleLink({ env, fetch, token, platform, registry, domains, beforeAdsStop: async (shopId) => ads?.service.beforeDisconnect(shopId, "google"), now: nowMs, log });
   // Ads a shop makes in its own ad accounts (services/ads). Off until ADS_PLACES names a place.
   ads = hostedAds({ env, platform, registry, auditLog, googleLink, social: social?.service ?? null, fetch, now: nowMs, log });
-  // Products a shop sells on eBay (services/marketplaces). Off until MARKETPLACE_PLACES names a place.
+  // Products a shop sells on eBay and Amazon (services/marketplaces). Off until MARKETPLACE_PLACES names a place.
   marketplaces = hostedMarketplaces({ env, platform, registry, auditLog, social: social?.service ?? null, now: nowMs, log });
   // Delete for good (services/billing/eraser.js): a closed shop's own pieces in the shared project, and the platform's
   // records that hold its access to other companies. Off until there is a shared project for real shops.

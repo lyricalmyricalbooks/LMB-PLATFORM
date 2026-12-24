@@ -122,6 +122,14 @@ export const EBAY = Object.freeze({
   appScope: "https://api.ebay.com/oauth/api_scope",
 });
 
+/** Amazon: another marketplace. North America's sellers share one address for their calls; where they sign in follows their country. [A] */
+export const AMAZON = Object.freeze({
+  authorize: Object.freeze({ CA: "https://sellercentral.amazon.ca/apps/authorize/consent", US: "https://sellercentral.amazon.com/apps/authorize/consent" }),
+  token: "https://api.amazon.com/auth/o2/token",
+  api: "https://sellingpartnerapi-na.amazon.com",
+  userAgent: "Colophon/1.0 (Language=JavaScript)",
+});
+
 /**
  * The networks a shop can connect, in the order the admin lists them, and what each can do: `posts` is a place for Social
  * posts, `catalog` takes the shop's product file, `sells` is a marketplace where the sale itself happens. TikTok is two connections because TikTok runs two separate programmes.
@@ -134,11 +142,12 @@ export const NETWORK_CAN = Object.freeze({
   snapchat: Object.freeze({ posts: false, catalog: true }),
   reddit: Object.freeze({ posts: false, catalog: true }),
   ebay: Object.freeze({ posts: false, catalog: false, sells: true }),
+  amazon: Object.freeze({ posts: false, catalog: false, sells: true }),
 });
 export const NETWORKS = Object.freeze(Object.keys(NETWORK_CAN));
 /** What each network calls itself to a shop. */
 export const NETWORK_NAMES = Object.freeze({
-  meta: "Facebook & Instagram", pinterest: "Pinterest", tiktok: "TikTok", tiktokads: "TikTok product list", snapchat: "Snapchat", reddit: "Reddit", ebay: "eBay",
+  meta: "Facebook & Instagram", pinterest: "Pinterest", tiktok: "TikTok", tiktokads: "TikTok product list", snapchat: "Snapchat", reddit: "Reddit", ebay: "eBay", amazon: "Amazon",
 });
 /** Instagram's caption limit is the shortest of the three that take posts. [MI] */
 export const CAPTION_MAX = 2200;

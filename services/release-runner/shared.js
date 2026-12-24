@@ -69,8 +69,8 @@ export function sharedServerEnv({ platformUrl, region = REGION }) {
     // Ads (services/ads/hosted.js): Marketing › Ads makes ads in the shop's own ad accounts. Until ADS_PLACES names a
     // place, the page stays hidden.
     `PLATFORM_ADS_URL="${base}/api/ads"`,
-    // Marketplaces (services/marketplaces/hosted.js): Channels lists products on eBay and its orders arrive in Orders.
-    // Until MARKETPLACE_PLACES names a place, eBay stays out of the list.
+    // Marketplaces (services/marketplaces/hosted.js): Channels lists products on eBay and Amazon, and their orders arrive in Orders.
+    // Until MARKETPLACE_PLACES names a place, a place stays out of the list.
     `PLATFORM_MARKETPLACES_URL="${base}/api/marketplaces"`,
     // Receipts by email (services/receipts, beta): Bookkeeping › Receipts gives the shop its receipts address and
     // collects what was forwarded to it. Until the platform has RECEIPT_MAIL on, the card says "Opening soon".

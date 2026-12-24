@@ -5,7 +5,7 @@ and how to switch a place on: `docs/marketplaces.md`. Plain Node 22 ES modules w
 `MARKETPLACE_PLACES` names a place.**
 
 - `marketplaces.js`: `createMarketplacesService(...)`: status, ready, suggest, list, end, sync, orders, ship and the control room's view.
-- `ebay.js`: eBay's driver. A new place is one file with the same shape, named in `config.js` `PLACES`.
+- `ebay.js`, `amazon.js`: the drivers. A new place is one file with the same shape, named in `config.js` `PLACES`.
 - `connection.js`: borrows the sign-in from `services/social/`. `errors.js`: refusals in the marketplace's own words.
 - `notices.js`: eBay's notice that a member closed their account.
 - `config.js`: the settings. `http.js`: `POST /api/marketplaces/shop` and the notices. `hosted.js`: stores in the platform's database.

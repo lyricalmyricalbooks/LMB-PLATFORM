@@ -130,7 +130,7 @@ test("a change the place refuses is noted on the product and tried again; a plac
   await list();
   ebay.world.refuse = ["S-mug-s"];
   const sold = { place: "ebay", products: [{ productId: "mug", lines: [{ variantId: "s", price: 28, quantity: 1 }, { variantId: "l", price: 34, quantity: 1 }] }] };
-  assert.deepEqual((await call("market.sync", sold)).body, { updated: 1, problems: [{ productId: "mug", words: "eBay said: Too many changes today." }] });
+  assert.deepEqual((await call("market.sync", sold)).body, { updated: 1, problems: [{ productId: "mug", words: "eBay said: Too many changes today." }], left: [] });
   ebay.world.refuse = [];
   await call("market.sync", sold);
   assert.deepEqual(did("update")[1][2], [["s", 1, 28]]);

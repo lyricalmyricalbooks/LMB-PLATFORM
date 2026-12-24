@@ -10,6 +10,7 @@
 import { createMarketplacesService } from "./marketplaces.js";
 import { readMarketplacesConfig } from "./config.js";
 import { placeCalls } from "./connection.js";
+import { createAmazon } from "./amazon.js";
 import { createEbay } from "./ebay.js";
 import { handleMarketplaces } from "./http.js";
 import { createNotices } from "./notices.js";
@@ -92,7 +93,7 @@ export function hostedMarketplaces({ env = {}, platform, registry, auditLog, soc
     log(`Marketplaces are off: ${error.message}`);
     return null;
   }
-  const drivers = { ...(social?.offered("ebay") ? { ebay: createEbay({ withPlace: placeCalls(social, "ebay"), now }) } : {}) };
+  const drivers = Object.fromEntries(Object.entries({ ebay: createEbay, amazon: createAmazon }).filter(([place]) => social?.offered(place)).map(([place, create]) => [place, create({ withPlace: placeCalls(social, place), now })]));
   const store = marketplacesStore(platform);
   const service = createMarketplacesService({ drivers, store, registry, auditLog, config, now });
   const publicKey = social?.appCall ? (id) => social.appCall("ebay", `/commerce/notification/v1/public_key/${encodeURIComponent(id)}`) : null;

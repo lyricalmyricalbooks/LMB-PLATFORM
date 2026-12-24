@@ -12,6 +12,9 @@
 //   REDDIT_APP_ID / REDDIT_APP_SECRET       the Reddit app
 //   EBAY_APP_ID / EBAY_CERT_ID              the eBay app (its App ID and Cert ID)
 //   EBAY_RUNAME                             that app's redirect name; eBay wants the name where others want the address
+//   AMAZON_CLIENT_ID / AMAZON_CLIENT_SECRET the Amazon app's sign-in keys
+//   AMAZON_APP_ID                           that app's own number (amzn1.sp.solution...), which opens Amazon's yes page
+//   AMAZON_APP_DRAFT                        "true" while the app isn't listed in Amazon's app store yet
 //   SOCIAL_REDIRECT_BASE                    this service's https address; each network's sign-in answer comes back to
 //                                           <base>/<network>/oauth, listed exactly so in that network's app
 //   SOCIAL_TOKEN_KEY                        32 random bytes in Base64: seals each press's tokens (../payments/tokenSeal.js)
@@ -32,6 +35,7 @@ const KEYS = Object.freeze({
   snapchat: ["SNAPCHAT_CLIENT_ID", "SNAPCHAT_CLIENT_SECRET"],
   reddit: ["REDDIT_APP_ID", "REDDIT_APP_SECRET"],
   ebay: ["EBAY_APP_ID", "EBAY_CERT_ID"],
+  amazon: ["AMAZON_CLIENT_ID", "AMAZON_CLIENT_SECRET"],
 });
 
 function app(env, network) {
@@ -40,6 +44,11 @@ function app(env, network) {
   const secret = text(env[secretName]);
   if (!id && !secret) return null;
   if (!id || !secret) throw new Error(`${idName} and ${secretName} go together`);
+  if (network === "amazon") {
+    const appId = text(env.AMAZON_APP_ID);
+    if (!/^amzn1\.[A-Za-z0-9.-]{10,120}$/.test(appId)) throw new Error("AMAZON_APP_ID is needed with Amazon's keys: the app's number in Amazon's Solution Provider Portal");
+    return Object.freeze({ id, secret, appId, draft: text(env.AMAZON_APP_DRAFT).toLowerCase() === "true" });
+  }
   if (network !== "ebay") return Object.freeze({ id, secret });
   const ruName = text(env.EBAY_RUNAME);
   if (!/^[A-Za-z0-9_-]{5,120}$/.test(ruName)) throw new Error("EBAY_RUNAME is needed with eBay's keys: the redirect name in eBay's developer page");
@@ -62,6 +71,8 @@ export const SOCIAL_SECRETS = Object.freeze([
   { env: "REDDIT_APP_SECRET", secret: "reddit-app-secret", api: true, jobs: true },
   { env: "EBAY_APP_ID", secret: "ebay-app-id", api: true, jobs: true },
   { env: "EBAY_CERT_ID", secret: "ebay-cert-id", api: true, jobs: true },
+  { env: "AMAZON_CLIENT_ID", secret: "amazon-client-id", api: true, jobs: true },
+  { env: "AMAZON_CLIENT_SECRET", secret: "amazon-client-secret", api: true, jobs: true },
   { env: "SOCIAL_TOKEN_KEY", secret: "social-token-key", api: true, jobs: true },
 ]);
 

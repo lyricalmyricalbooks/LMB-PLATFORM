@@ -1,18 +1,21 @@
-// The marketplaces service (ads and channels plan, stage 4, 24 December 2026): a shop lists its products on eBay from
+// The marketplaces service (ads and channels plan, stage 4, 24 December 2026): a shop lists its products on eBay and Amazon from
 // its own admin, and what sells there comes back as an order. The sale, the payment and the refund happen at the
 // marketplace, in the owner's own account; money never passes through Colophon. The shop's server calls it with the shop's service key,
 // like the ads service. **Off unless MARKETPLACE_PLACES names a place** (config.js).
 //
 //   market.status                          the places on offer, and every product listed there
 //   market.ready { place, country }        what the owner still has to set up at the marketplace, in plain words
-//   market.suggest { place, country, words, categoryId? }  its categories for a product, and the details it insists on
+//   market.suggest { place, country, words, categoryId? }  its categories for a product, and the details it insists on;
+//                                          or, at a place with one shared page for each product, the pages each choice could go on
 //   market.list { place, productId, … }    lists a product, or brings its listing up to date (readProduct has the shape)
 //   market.end { place, productIds }       takes listings down
 //   market.sync { place, products }        each listed product's price and copies now: only what changed is sent on,
-//                                          or all of it for one marked `again` (it just sold there, so the marketplace's own count moved)
-//   market.orders { place, since, erased? } the paid orders with one of our listings in them, changed since then, and
-//                                          the buyers whose details the shop must remove (notices.js)
-//   market.ship { place, orderId, lines, carrier?, tracking?, shippedAt }  tells the marketplace it is on its way
+//                                          or all of it for one marked `again` (it just sold there, so the marketplace's own count moved).
+//                                          `left` names the products there was no time for: send those again
+//   market.orders { place, since, mark?, erased? } the paid orders with one of our listings in them, changed since then, and
+//                                          the buyers whose details the shop must remove (notices.js).
+//                                          `mark` is the driver's own bookmark: kept by the shop, sent back as it came
+//   market.ship { place, orderId, lines, carrier?, tracking?, shippedAt, country? }  tells the marketplace it is on its way
 //
 // The shop keeps its own orders and says where to start reading (`since`), so nothing is lost when either side is down:
 // the same orders are simply read again. Shoppers' names and addresses pass through to the shop and are never written
@@ -23,8 +26,12 @@
 //   ready(row, { country }), suggest(row, { country, words, categoryId })
 //   list(row, product, { have, keep })     -> { lines, remote }; safe to run again after half of it worked
 //   end(row, listing), update(row, listing, changes) -> { done: [sku], refused: [words] }
-//   orders(row, { since })                 -> { orders, until }
-//   ship(row, { orderId, lines, carrier, tracking, shippedAt })
+//   check?(row, listing)                   -> what the place found wrong with a listing after it said yes, or null
+//   orders(row, { since, countries, mark }) -> { orders, until, mark? }; a sale's `fee` is null while the place hasn't said
+//   byPage                                 the place has one page for each product that every seller shares: no words,
+//                                          photos or category are sent, and each choice names its `page`. suggest gets
+//                                          { country, words, title, lines, condition }
+//   ship(row, { orderId, lines, carrier, tracking, shippedAt, country })
 // A refusal is a MarketError (errors.js).
 import { serviceKeyMatches } from "../email/http.js";
 import { MarketError } from "./errors.js";
@@ -44,6 +51,13 @@ export const MAX_LISTINGS = 2000;
 const LISTING_STALE_MS = 3 * 60 * 1000;
 /** A quiet place still writes down that it was read, at most this often. */
 const NOTE_EVERY_MS = 60 * 60 * 1000;
+/** One call about many listings stops after this long and says what is left, so the shop never gives up waiting. */
+const SYNC_MS = 35 * 1000;
+/** A place that looks closer after saying yes is asked every hour on the first day, then once a day. */
+const CHECK_SOON_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CHECKS_AT_ONCE = 25;
+const PAGE = /^[A-Za-z0-9]{6,20}$/;
 const PRODUCT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const ORDER_ID = /^[A-Za-z0-9-]{3,60}$/;
 const BUYER = /^[0-9a-f]{64}$/;
@@ -62,6 +76,9 @@ export function readyWords(place, code) {
     lost: `${name} stopped accepting your shop's connection. Connect it again from Channels.`,
     country: `Listing on ${name} from here works for shops in Canada and the United States for now.`,
     policies: `${name} needs to know how you post, how you take returns and how you're paid. Set that up there once.`,
+    account: `${name} needs a Professional seller account that is open in your shop's country. Finish that there once.`,
+    paused: `${name} has paused this seller account. See why there, then come back.`,
+    tracking: `${name} needs a tracking number to mark this sent. Add it to the order.`,
     too_many: `${name} has more orders waiting than we can read at once. We keep trying.`,
   }[code] ?? `${name} can't take products from your shop yet.`;
 }
@@ -90,7 +107,7 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
   /** What a shop sees of a listing: never the marketplace's own ids. */
   const view = (l) => ({
     productId: l.productId, place: l.place, title: l.title, state: up(l) ? "on" : l.state, url: up(l) ? l.remote?.url ?? null : null, problem: l.problem ?? null,
-    condition: l.condition, categoryId: l.categoryId, categoryName: l.categoryName ?? "", details: l.details ?? {}, lines: (l.lines ?? []).map((x) => ({ variantId: x.variantId, price: x.price, quantity: x.quantity })),
+    condition: l.condition, categoryId: l.categoryId, categoryName: l.categoryName ?? "", details: l.details ?? {}, lines: (l.lines ?? []).map((x) => ({ variantId: x.variantId, price: x.price, quantity: x.quantity, ...(x.page ? { page: x.page } : {}) })),
     listedAt: l.listedAt ?? null, changedAt: l.changedAt ?? null,
   });
 
@@ -122,27 +139,40 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
   async function suggest(row, args) {
     const categoryId = text(args.categoryId, 20);
     if (categoryId && !/^\d+$/.test(categoryId)) throw bad("categoryId must be a number");
-    return driverOf(args.place).suggest(row, { country: countryOf(args), words: text(args.words, 300), categoryId });
+    const driver = driverOf(args.place);
+    if (!driver.byPage) return driver.suggest(row, { country: countryOf(args), words: text(args.words, 300), categoryId });
+    const lines = (Array.isArray(args.lines) ? args.lines : []).slice(0, driver.maxLines).map((l) => ({ variantId: text(l?.variantId, 64), name: text(l?.name, 100), gtin: codeOf(l) }));
+    if (!lines.length) throw bad("This product has nothing to sell yet.");
+    return driver.suggest(row, { country: countryOf(args), words: text(args.words, 300), title: text(args.title, 200), lines, condition: args.condition === "used" ? "used" : "new" });
   }
 
   function photo(value) {
     try { const url = new URL(String(value)); return url.protocol === "https:" ? url.toString() : ""; } catch { return ""; }
   }
+  const codeOf = (line) => (/^\d{8,14}$/.test(String(line?.gtin ?? "")) ? String(line.gtin) : "");
   function readLine(line) {
     const price = Math.round(Number(line?.price) * 100) / 100;
     const quantity = Number(line?.quantity);
     if (!(price > 0) || price > 100000) throw bad("Every choice needs a price.");
     if (!Number.isInteger(quantity) || quantity < 0) throw bad("quantity must be a whole number");
     const options = line.options && typeof line.options === "object" ? Object.fromEntries(Object.entries(line.options).slice(0, 5).map(([k, v]) => [text(k, 60), text(String(v ?? ""), 100)]).filter(([k, v]) => k && v)) : {};
-    return { variantId: text(line.variantId, 64), name: text(line.name, 100), options, price, quantity: Math.min(quantity, 9999), photo: photo(line.photo), gtin: /^\d{8,14}$/.test(String(line.gtin ?? "")) ? String(line.gtin) : "" };
+    return { variantId: text(line.variantId, 64), name: text(line.name, 100), options, price, quantity: Math.min(quantity, 9999), photo: photo(line.photo), gtin: codeOf(line), ...(PAGE.test(String(line.page ?? "")) ? { page: line.page } : {}) };
   }
   function readProduct(args, driver) {
     if (!PRODUCT_ID.test(String(args.productId ?? ""))) throw bad("productId is needed");
     const title = text(args.title, 200);
     if (!title) throw bad("This product needs a name first.");
-    const lines = (Array.isArray(args.lines) ? args.lines : []).map(readLine);
-    if (!lines.length) throw bad("This product has nothing to sell yet.");
+    const all = (Array.isArray(args.lines) ? args.lines : []).map(readLine);
+    if (!all.length) throw bad("This product has nothing to sell yet.");
+    // A choice with no page at a place like that isn't sold there; the rest of the product still can be.
+    const lines = driver.byPage ? all.filter((l) => l.page) : all;
+    if (!lines.length) throw new MarketplacesError(409, "page", `Pick which one it is on ${nameOf(args.place)} first.`);
     if (lines.length > driver.maxLines) throw new MarketplacesError(409, "too_many_choices", `${nameOf(args.place)} takes up to ${driver.maxLines} choices for one product.`);
+    const condition = args.condition === "used" ? "used" : "new";
+    if (driver.byPage) {
+      if (new Set(lines.map((l) => l.page)).size < lines.length) throw new MarketplacesError(409, "same_page", `Two of this product's choices are on the same ${nameOf(args.place)} page. Pick a different one for each.`);
+      return { productId: args.productId, title, lines, condition, categoryId: "", categoryName: "", details: {}, country: countryOf(args) };
+    }
     const same = (l) => JSON.stringify(Object.keys(l.options).length ? Object.entries(l.options).sort() : l.name);
     if (new Set(lines.map(same)).size < lines.length) throw new MarketplacesError(409, "same_choices", "Two of this product's choices have the same name. Give each its own, then list it.");
     const photos = [...new Set((Array.isArray(args.photos) ? args.photos : []).map(photo).filter(Boolean))].slice(0, 24);
@@ -154,7 +184,7 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
     if (!address.postalCode && !(address.city && address.region)) throw new MarketplacesError(409, "address", "Add your shop's address in Settings first, so buyers see where it ships from.");
     const policies = args.policies && typeof args.policies === "object" ? Object.fromEntries(["payment", "returns", "shipping"].map((k) => [k, text(args.policies[k], 40)])) : {};
     return {
-      productId: args.productId, title, description: text(args.description, 20000), photos, lines, details, condition: args.condition === "used" ? "used" : "new", book: args.book === true,
+      productId: args.productId, title, description: text(args.description, 20000), photos, lines, details, condition, book: args.book === true,
       categoryId: String(args.categoryId), categoryName: text(args.categoryName, 200), country: countryOf(args), from: address, policies,
     };
   }
@@ -180,10 +210,10 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
       const done = await driver.list(row, product, { have: before?.remote ?? {}, keep: (part) => patch((l) => ({ remote: { ...(l.remote ?? {}), ...part } })) });
       // Choices the product no longer has: their old numbers stay on record, so a sale already on its way still finds them.
       const gone = (before?.lines ?? []).filter((l) => l.offerId && !done.lines.some((x) => x.sku === l.sku));
-      if (gone.length && done.remote.listingId === before.remote?.listingId) await driver.update(row, { ...product, remote: done.remote }, gone.map((l) => ({ ...l, quantity: 0 }))).catch(() => {});
+      if (gone.length && !driver.byPage && done.remote.listingId === before.remote?.listingId) await driver.update(row, { ...product, remote: done.remote }, gone.map((l) => ({ ...l, quantity: 0 }))).catch(() => {});
       const after = await patch((l) => ({
         ...kept, state: "on", problem: null, remote: { ...(l.remote ?? {}), ...done.remote }, lines: done.lines, old: [...new Map([...(l.old ?? []), ...gone.map(({ sku, variantId }) => ({ sku, variantId }))].map((x) => [x.sku, x])).values()].slice(-200),
-        listedAt: l.listedAt ?? iso(), changedAt: iso(),
+        listedAt: l.listedAt ?? iso(), changedAt: iso(), lookedAt: null,
       }));
       await log(row.shopId, place, before?.state === "on" ? "changed" : "listed", { productId: product.productId });
       return { listing: view(after) };
@@ -216,15 +246,31 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
     return { ended: ids };
   }
 
+  const lookDue = (l) => {
+    const age = now() - (Date.parse(l.lookedAt || l.changedAt) || 0);
+    return age > (now() - (Date.parse(l.changedAt) || 0) < DAY_MS ? CHECK_SOON_MS : DAY_MS);
+  };
+  /** Reads what the place thinks of a listing by now. No answer changes nothing: it is asked again next time. */
+  async function lookAt(row, driver, listing) {
+    let said;
+    try { said = await driver.check(row, listing); } catch { return; }
+    const problem = said ? refusalWords(listing.place, new MarketError(422, null, said)) : null;
+    await store.patch(row.shopId, listing.place, listing.productId, () => ({ problem, lookedAt: iso() }));
+  }
+
   async function sync(row, args) {
     const driver = driverOf(args.place);
     const sent = new Map((Array.isArray(args.products) ? args.products : []).filter((p) => PRODUCT_ID.test(String(p?.productId ?? ""))).map((p) => [p.productId, p]));
     const listings = (await store.list(row.shopId, args.place)).filter(up);
     let updated = 0;
+    let looked = 0;
     const problems = [];
+    const left = [];
+    const started = now();
     for (const listing of listings) {
       const product = sent.get(listing.productId);
       if (!product) continue;
+      if (now() - started > SYNC_MS) { left.push(listing.productId); continue; }
       const nowLines = new Map((Array.isArray(product.lines) ? product.lines : []).map((l) => [text(l?.variantId, 64), l]));
       const changes = listing.lines.flatMap((line) => {
         const fresh = nowLines.get(line.variantId);
@@ -233,7 +279,10 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
         const price = fresh && Number(fresh.price) > 0 ? Math.round(Number(fresh.price) * 100) / 100 : line.price;
         return product.again !== true && quantity === line.quantity && price === line.price ? [] : [{ ...line, quantity, price }];
       });
-      if (!changes.length) continue;
+      if (!changes.length) {
+        if (driver.check && looked < CHECKS_AT_ONCE && lookDue(listing)) { looked += 1; await lookAt(row, driver, listing); }
+        continue;
+      }
       try {
         const { done, refused: no } = await driver.update(row, listing, changes);
         const problem = no.length ? refusalWords(args.place, new MarketError(422, null, no[0])) : null;
@@ -248,7 +297,7 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
         problems.push({ productId: listing.productId, words: no.message });
       }
     }
-    return { updated, problems };
+    return { updated, problems, left };
   }
 
   async function orders(row, args) {
@@ -256,24 +305,25 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
     const driver = driverOf(place);
     if (!isTime(args.since)) throw bad("since must be a time");
     const erased = (Array.isArray(args.erased) ? args.erased : []).filter((b) => BUYER.test(String(b))).slice(0, 200);
+    const listings = await store.list(row.shopId, place);
+    const mark = args.mark && typeof args.mark === "object" && JSON.stringify(args.mark).length < 60_000 ? args.mark : null;
     let found;
-    try { found = await driver.orders(row, { since: args.since }); } catch (err) {
+    try { found = await driver.orders(row, { since: args.since, countries: [...new Set(listings.map((l) => l.country).filter(Boolean))], mark }); } catch (err) {
       const no = refused(place, err);
       await store.note(row.shopId, place, (m) => (m.problem === no.message ? null : { problem: no.message, problemAt: iso() }));
       throw no;
     }
-    const listings = await store.list(row.shopId, place);
     const bySku = new Map(listings.flatMap((l) => [...(l.old ?? []), ...(l.lines ?? [])].map((x) => [x.sku, { productId: l.productId, variantId: x.variantId || "" }])));
     // Sales of things the owner listed there by hand are theirs alone: only orders with one of our listings come over.
     const ours = found.orders.filter((o) => o.lines.some((l) => bySku.has(l.sku))).map((o) => ({ ...o, lines: o.lines.map(({ sku, ...l }) => ({ ...l, ...(bySku.get(sku) ?? {}) })) }));
     for (const buyer of new Set(ours.map((o) => o.buyer).filter(Boolean))) await store.addBuyer(place, buyer, row.shopId);
     const at = now();
-    const mark = await store.note(row.shopId, place, (m) => {
+    const note = await store.note(row.shopId, place, (m) => {
       const left = (m.erase ?? []).filter((b) => !erased.includes(b));
       const changed = Boolean(m.problem) || ours.length > 0 || left.length !== (m.erase ?? []).length || !(Date.parse(m.readAt) > at - NOTE_EVERY_MS);
       return changed ? { problem: null, problemAt: null, readAt: iso(), erase: left, ...(ours.length ? { orderAt: iso() } : {}) } : null;
     });
-    return { orders: ours, until: found.until, listed: listings.filter(up).map((l) => ({ productId: l.productId })), erase: mark?.erase ?? [] };
+    return { orders: ours, until: found.until, ...(found.mark ? { mark: found.mark } : {}), listed: listings.filter(up).map((l) => ({ productId: l.productId })), erase: note?.erase ?? [] };
   }
 
   async function ship(row, args) {
@@ -282,7 +332,7 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
     const lines = (Array.isArray(args.lines) ? args.lines : []).map((l) => ({ lineId: text(l?.lineId, 40), quantity: Number(l?.quantity) })).filter((l) => l.lineId && Number.isInteger(l.quantity) && l.quantity > 0);
     if (!lines.length) throw bad("lines is needed");
     try {
-      await driver.ship(row, { orderId: args.orderId, lines, carrier: text(args.carrier, 60), tracking: text(args.tracking, 60), shippedAt: isTime(args.shippedAt) ? args.shippedAt : iso() });
+      await driver.ship(row, { orderId: args.orderId, lines, carrier: text(args.carrier, 60), tracking: text(args.tracking, 60), shippedAt: isTime(args.shippedAt) ? args.shippedAt : iso(), country: /^[A-Z]{2}$/.test(String(args.country ?? "")) ? args.country : null });
     } catch (err) { throw refused(args.place, err); }
     return { told: true };
   }

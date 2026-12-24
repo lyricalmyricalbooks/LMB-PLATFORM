@@ -1,7 +1,7 @@
 // In-memory stand-ins for the marketplaces service's tests: a pretend place (a driver that remembers what it was asked)
-// and a pretend eBay behind one `fetch`, for the real client and driver. Nothing here reaches a marketplace.
+// and a pretend eBay and Amazon, each behind one `fetch`, for the real clients and drivers. Nothing here reaches a marketplace.
 import { MarketError } from "./errors.js";
-import { EBAY } from "../social/endpoints.js";
+import { AMAZON, EBAY } from "../social/endpoints.js";
 
 /** A pretend place. `failOn` names calls that throw until cleared. */
 export function fakeMarket({ maxLines = 100 } = {}) {
@@ -116,6 +116,69 @@ export function fakeEbay() {
     const done = answer(method, u.pathname, u.searchParams, body);
     if (world.loseAnswer && u.pathname.endsWith(world.loseAnswer) && method !== "GET") { world.loseAnswer = null; throw new Error("the answer was lost"); }
     return done;
+  }
+  return { fetch, world };
+}
+
+/** Amazon's calls behind one `fetch`. `refuse`: { path: [status, code, words] }; `closed`: { page: a restriction's reason }; `wrong`: { sku: an issue found later }. */
+export function fakeAmazon() {
+  const page = (asin, itemName, more = {}) => ({ asin, identifiers: [], summaries: [{ marketplaceId: "A2EUQ1WTGCTBG2", itemName, ...more }], images: [{ marketplaceId: "A2EUQ1WTGCTBG2", images: [{ variant: "MAIN", link: `https://pictures.example/${asin}.jpg`, width: 160, height: 160 }, { variant: "PT01", link: "https://pictures.example/other.jpg", width: 160, height: 160 }] }] });
+  const world = {
+    requests: [], tokens: new Set(), listings: new Map(), shipped: [], orders: [], money: [], closed: {}, wrong: {}, refuse: {}, slow: 0,
+    taking: [{ marketplace: { id: "A2EUQ1WTGCTBG2" }, storeName: "Moth Press", participation: { isParticipating: true, hasSuspendedListings: false } }],
+    pages: [page("B0MOTHMUGS", "Speckled mug, small", { brand: "Moth Press", size: "Small" }), page("B0MOTHMUGL", "Speckled mug, large", { brand: "Moth Press", size: "Large" }), page("1999999990", "Birdsong", { contributors: [{ role: { value: "author" }, value: "Jo Moth" }] })],
+    codes: { 9781999999995: "1999999990" },
+  };
+  let next = 100;
+  const refusal = (status, code, message) => reply(status, { errors: [{ code, message }] });
+  function answer(method, path, q, body) {
+    let m;
+    if (path === "/sellers/v1/marketplaceParticipations") return reply(200, { payload: world.taking });
+    if (path === "/catalog/2022-04-01/items") {
+      const ids = q.get("identifiers");
+      const words = (q.get("keywords") ?? "").toLowerCase();
+      return reply(200, { items: world.pages.filter((p) => (ids ? p.asin === ids || p.asin === world.codes[ids] : p.summaries[0].itemName.toLowerCase().includes(words.split(" ")[0]))) });
+    }
+    if (path === "/listings/2021-08-01/restrictions") { const why = world.closed[q.get("asin")]; return reply(200, { restrictions: why ? [{ marketplaceId: q.get("marketplaceIds"), reasons: [why] }] : [] }); }
+    if ((m = /^\/listings\/2021-08-01\/items\/SELLER12345\/([^/]+)$/.exec(path))) {
+      const sku = m[1];
+      const there = world.listings.get(sku);
+      if (method === "PUT") {
+        if (!(body.attributes.purchasable_offer[0].our_price[0].schedule[0].value_with_tax < 5000)) return reply(200, { sku, status: "INVALID", issues: [{ code: "1", message: "The price is too high.", severity: "ERROR" }] });
+        if (q.get("mode") === "VALIDATION_PREVIEW") return reply(200, { sku, status: "VALID", issues: [] });
+        world.listings.set(sku, body.attributes);
+        return reply(200, { sku, status: "ACCEPTED", issues: [] });
+      }
+      if (!there) return refusal(404, "NOT_FOUND", "SKU not found");
+      if (method === "DELETE") { world.listings.delete(sku); return reply(200, { sku, status: "ACCEPTED" }); }
+      if (method === "PATCH") { for (const p of body.patches) there[p.path.split("/").at(-1)] = p.value; return reply(200, { sku, status: "ACCEPTED", issues: [] }); }
+      return reply(200, { sku, issues: world.wrong[sku] ? [world.wrong[sku]] : [] });
+    }
+    if (path === "/orders/2026-01-01/orders") return reply(200, { orders: world.orders.filter((o) => o.lastUpdatedTime >= q.get("lastUpdatedAfter")) });
+    if ((m = /^\/orders\/2026-01-01\/orders\/([^/]+)$/.exec(path))) { const order = world.orders.find((o) => o.orderId === m[1]); return order ? reply(200, { order }) : refusal(404, "NotFound", "no order"); }
+    if ((m = /^\/orders\/v0\/orders\/([^/]+)\/shipmentConfirmation$/.exec(path))) { world.shipped.push({ orderId: m[1], ...body }); return reply(204); }
+    if (path === "/finances/2024-06-19/transactions") {
+      const order = q.get("relatedIdentifierValue");
+      return reply(200, { payload: { transactions: world.money.filter((t) => (order ? t.relatedIdentifiers.some((r) => r.relatedIdentifierValue === order) : t.postedDate >= q.get("postedAfter"))) } });
+    }
+    return refusal(404, "NotFound", `no fake for ${method} ${path}`);
+  }
+  async function fetch(url, init = {}) {
+    const u = new URL(url);
+    const method = init.method ?? "GET";
+    const isForm = /x-www-form-urlencoded/.test(init.headers?.["Content-Type"] ?? "");
+    const body = !init.body ? {} : isForm ? Object.fromEntries(new URLSearchParams(init.body)) : JSON.parse(init.body);
+    world.requests.push({ method, path: u.pathname, query: Object.fromEntries(u.searchParams), body, headers: init.headers });
+    if (url === AMAZON.token) {
+      if (body.grant_type === "authorization_code" ? body.code !== "am-code" : body.refresh_token !== "am-refresh") return reply(400, { error: "invalid_grant", error_description: "The request has an invalid grant parameter" });
+      const access = `am-access-${(next += 1)}`;
+      world.tokens.add(access);
+      return reply(200, { access_token: access, refresh_token: "am-refresh", token_type: "bearer", expires_in: 3600 });
+    }
+    if (!world.tokens.has(init.headers?.["x-amz-access-token"])) return refusal(403, "Unauthorized", "Access to requested resource is denied.");
+    if (world.slow > 0) { world.slow -= 1; return refusal(429, "QuotaExceeded", "You exceeded your quota for the requested resource."); }
+    const refused = Object.entries(world.refuse).find(([path]) => u.pathname.includes(path))?.[1];
+    return refused ? refusal(...refused) : answer(method, u.pathname, u.searchParams, body);
   }
   return { fetch, world };
 }
