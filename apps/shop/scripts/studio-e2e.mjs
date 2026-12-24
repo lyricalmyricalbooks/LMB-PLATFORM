@@ -3188,6 +3188,41 @@ await check("Product cards: More choices lists what an owner sees, a topic holds
   }
 }, "#designer?t=storefront");
 
+// Nothing may be sold out in the shop today, so the page shows a product that way while it is styled, and only then.
+await check("Sold out, sale tags and countdowns: the page shows a sample while they are styled, and never keeps it", desktop, async page => {
+  await openProducts(page);
+  const frame = page.frameLocator("iframe").first(), soldOut = frame.locator(".fm-soldout"), note = page.locator("[data-studio-sample]");
+  await page.locator("[data-piece-row=cards] .studio-tree-label").click();
+  const real = await soldOut.count();
+  await openMore(page, "soldOut");
+  await page.locator("[data-studio-sample=soldOut]").waitFor({ timeout: 4000 });
+  await soldOut.nth(real).waitFor({ state: "attached", timeout: 6000 });
+  await note.getByRole("button", { name: "Hide", exact: true }).click();
+  await soldOut.nth(real).waitFor({ state: "detached", timeout: 6000 });
+  await note.getByRole("button", { name: "Show example" }).click();
+  await soldOut.nth(real).waitFor({ state: "attached", timeout: 6000 });
+  // Leaving the topic puts the real products back, and nothing of it was an edit.
+  await settingsBack(page).click();
+  await soldOut.nth(real).waitFor({ state: "detached", timeout: 6000 });
+  if ((await calls(page)).some(c => c.method === "saveDesign")) throw new Error("showing a sample saved something");
+}, "#designer?t=storefront");
+
+await check("Product page pieces only some products have: opening one shows it on the page, and Basics is never empty", desktop, async page => {
+  await openPhotosAndBuying(page);
+  const frame = page.frameLocator("iframe").first();
+  const pick = async id => {
+    await page.locator(".studio-piece-sometimes").evaluate(el => { el.open = true; });
+    await page.locator(`[data-piece-row=${id}] .studio-tree-label`).click();
+  };
+  for (const [id, shows] of [["addOns", ".fm-pdp-addons"], ["giftCard", ".fm-pdp-giftcard"], ["backInStock", ".fm-pdp-alert-input"]]) {
+    await pick(id);
+    await frame.locator(shows).first().waitFor({ timeout: 6000 });
+    if (!await page.locator(".studio-inspector-body .studio-element-first input, .studio-inspector-body [data-style-key]").count()) throw new Error(`Basics of ${id} is empty`);
+    await settingsBack(page).click();
+    await frame.locator(shows).first().waitFor({ state: "detached", timeout: 6000 });
+  }
+}, "#designer?t=productPage");
+
 await check("the default shop header follows the link colour, sticker pills and the category limit", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();

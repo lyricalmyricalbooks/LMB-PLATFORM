@@ -23,6 +23,7 @@ import type { PickedField } from "./elementCatalog";
 import type { StructureItem } from "./pageStructure";
 import type { Section } from "./studioModel";
 import { pieceCopy, pieceTabs } from "./pieceTabs";
+import { samplesOf } from "./settingSamples";
 import {
   addPiece, applyPieceAction, detailsApart, findPiece, isSometimes, layoutSettings, pieceList, pieceName, pieceRows, pieceWords,
   PHOTO_LAYOUTS, photoLayout, PHOTOS_PIECE, reorderPieces, sometimesHint, writePieces, type PhotoLayout,
@@ -62,6 +63,13 @@ const ADDABLE: { type: CustomBlockType | "divider" | "sizeGuide" | "shipBy"; tit
 ];
 const SWITCHES = { sizeGuide: { key: "showPdpSizeGuide", opens: "details" }, shipBy: { key: "showPdpShipBy", opens: "buy" } } as const;
 
+/** "Gift card · your name", under the title "Gift card details", only needs "Your name". */
+function sameStart(words: CopyField[]): CopyField[] {
+  const start = words[0]?.label.match(/^[^·]+· /)?.[0];
+  if (!start || words.length < 2 || !words.every(f => f.label.startsWith(start))) return words;
+  return words.map(f => { const rest = f.label.slice(start.length); return { ...f, label: rest[0].toUpperCase() + rest.slice(1) }; });
+}
+
 export function StudioProductPart(p: PartProps) {
   const w = useShopWords();
   const books = w("book") === "book";
@@ -94,7 +102,8 @@ export function StudioProductPart(p: PartProps) {
     seenWords.current = { of, fields: [...kept, ...now] };
     return seenWords.current.fields;
   }, [of, id, p.readKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fewWords = words.length > 0 && words.length <= 3;
+  // Basics never opens empty: a piece that is all words shows them there, however many it has.
+  const fewWords = words.length > 0 && (words.length <= 3 || !first.length && !(piece && !isBuiltIn(piece.type)));
 
   const pickLayout = (layout: PhotoLayout) => p.change(d => Object.entries(layoutSettings(resolveProductDesign(d, p.surface), layout))
     .reduce((next, [key, value]) => writeDesignValue(next, key, value, p.surface === "productPage" ? "all" : { surface: p.surface }), d),
@@ -137,8 +146,8 @@ export function StudioProductPart(p: PartProps) {
       onReset={own ? () => { write(undefined, "Back to the standard order"); p.onNotice(p.surface === "productPage" ? "The pieces are back in the standard order." : "This page follows the main product page's pieces again.", true); } : undefined}
       resetLabel={p.surface === "productPage" ? "Back to the standard order" : "Use the main product page's pieces"} />}
     {piece && !isBuiltIn(piece.type) && <PieceFields piece={piece} name={name} edit={(patch, key) => write(updateBlock(list, piece.id, patch), `Edit ${name}`, `pdp-${piece.id}-${key}`)} />}
-    {piece && isSometimes(piece.type) && <p className="studio-hint">{sometimesHint(piece.type)}.</p>}
-    {fewWords && <div className="studio-element-first" data-element-group="words">{words.map(f => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />)}</div>}
+    {piece && isSometimes(piece.type) && !samplesOf(piece.type, null) && <p className="studio-hint">{sometimesHint(piece.type)}.</p>}
+    {fewWords && <div className="studio-element-first" data-element-group="words">{sameStart(words).map(f => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />)}</div>}
     {first.map(x => p.renderField(x))}
   </>;
 

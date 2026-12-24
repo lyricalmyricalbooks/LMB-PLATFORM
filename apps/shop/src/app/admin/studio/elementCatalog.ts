@@ -43,15 +43,16 @@ function fixedPiece(template: string): string {
 }
 
 /** Copy fields whose current text shows inside `text`. The longest match first, and each stretch of the page counts once:
- *  "Orders" isn't on a page that only says "See your orders and addresses". */
+ *  "Orders" isn't on a page that only says "See your orders and addresses", nor is "Back" on one that says "Paperback". */
 export function wordsShown(fields: CopyField[], design: any, text: string): CopyField[] {
   let left = norm(text || "");
   if (!left) return [];
   const pieces = fields.map(f => fixedPiece(getCopyTemplate(design, f.key))), found = new Set<string>();
   for (const piece of [...new Set(pieces)].filter(p => p.length >= 3).sort((a, b) => b.length - a.length)) {
-    if (!left.includes(piece)) continue;
+    const whole = new RegExp(`(?<![\\p{L}\\p{N}])${piece.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "gu");
+    if (!whole.test(left)) continue;
     found.add(piece);
-    left = left.split(piece).join("\n");
+    left = left.replace(whole, "\n");
   }
   return fields.filter((_, i) => found.has(pieces[i]));
 }

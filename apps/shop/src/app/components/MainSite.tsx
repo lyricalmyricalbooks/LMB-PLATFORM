@@ -13,6 +13,7 @@ import { aspectRatioValue } from "../features/site/imageAspect";
 import { getFilteredItems, getPublishedBooks, resolveLogoDesign, resolveLogoPosition } from "../features/site/selectors";
 import type { Book } from "../features/site/types";
 import { useSiteData } from "../features/site/useSiteData";
+import { useSampleCards } from "../features/site/previewSample";
 import { useBookFieldDefs } from "../features/site/useBookFieldDefs";
 import { fieldBadges } from "../features/site/bookFields";
 import { useShopBreak } from "../features/site/useShopBreak";
@@ -38,7 +39,7 @@ import { shopPageLayout } from "../features/site/cardTypography";
 import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, shopFilterBarWords, showShopFilterBar } from "../features/site/shopFilterBar";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { StorefrontOverrides } from "../features/site/StorefrontOverrides";
-import { schemeButtonColors } from "../features/site/colorSchemes";
+import { contrastRatio, schemeButtonColors } from "../features/site/colorSchemes";
 import { googleFontHref } from "../features/site/fonts";
 import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
@@ -69,7 +70,7 @@ import { regionProps } from "../features/site/storefrontRegions";
 import { NewsletterBox } from "../features/site/NewsletterBox";
 import { footerSignup } from "../features/site/footerStyle";
 import { collectionIntro } from "../features/site/collectionIntro";
-import { SoldOutBadge, soldOutPhotoStyle } from "../features/site/SoldOutBadge";
+import { SoldOutBadge, soldOutCornerRoom, soldOutPhotoStyle } from "../features/site/SoldOutBadge";
 import { gridPhotoSizes, photoSrcSet } from "../features/site/photoSources";
 import CardHoverPhoto from "../features/site/CardHoverPhoto.tsx";
 import { cardHoverPhoto } from "../features/site/cardHoverPhoto";
@@ -549,10 +550,12 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const [autoRounds, setAutoRounds] = useState(0);
   // A new category, search, sort or filter starts again from the first page.
   useEffect(() => { setShownCount(0); setAutoRounds(0); }, [baseFilteredItems, searchQuery, sort, inStockOnly, catalogFilters]);
-  const shownItems = useMemo(
+  const pageItems = useMemo(
     () => filteredItems.slice(0, visibleCount(filteredItems.length, pageSize, shownCount)),
     [filteredItems, pageSize, shownCount],
   );
+  // While "Sold out" or the sale tags are being styled in the designer, the first cards show what they look like.
+  const shownItems = useSampleCards(pageItems);
   // Studio › Shop page › A photo among the products: only while the whole range shows, so a filter or search is just its results.
   const gridPhoto = shopGridPhotoOn(storefrontDesign, shownItems.length) && filteredItems.length === baseFilteredItems.length && !searchQuery
     ? <ShopGridPhoto design={storefrontDesign} /> : null;
@@ -682,6 +685,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     // A look's card rules (capitals, wide tracking, tiny type) are for its own boxes, not these labels.
     fontSize: 12, textTransform: "none", letterSpacing: 0,
   });
+  // The low stock colour is for the card's own background. On a tag colour that hides it, the tag's own words colour stays.
+  const lowStockInk: CSSProperties = storefrontDesign?.lowInventoryColor && (contrastRatio(storefrontDesign.lowInventoryColor, storefrontDesign.badgeBgPrimary || "") ?? 21) >= 4.5
+    ? { color: storefrontDesign.lowInventoryColor } : {};
   const PILL_TAG = "fm-card-tag fm-card-tag-pill font-semibold leading-tight px-3 py-1.5 rounded-full";
   const showSalePercent = storefrontDesign?.showSalePercent ?? false;
   const showCardHoverPhoto = storefrontDesign?.showCardHoverPhoto === true;
@@ -1024,7 +1030,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           })()}
                           {isOutOfStock && showSoldOutBadge && <SoldOutBadge design={storefrontDesign} label={soldOutLabel} />}
                           {/* Status ribbons */}
-                          <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
+                          <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5" style={isOutOfStock && showSoldOutBadge ? { top: soldOutCornerRoom(storefrontDesign) || undefined } : undefined}>
                             {isComingSoon && showComingSoonBadge && (
                               <span
                                 data-studio-target="style:labels|copy:Product page"
@@ -1074,7 +1080,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                               </span>
                             ))}
                             {!isOutOfStock && !isComingSoon && isLowStock && pillTags && (
-                              <span style={{ ...pillTag(false), ...(storefrontDesign?.lowInventoryColor ? { color: storefrontDesign.lowInventoryColor } : {}) }} className={PILL_TAG}>
+                              <span style={{ ...pillTag(false), ...lowStockInk }} className={PILL_TAG}>
                                 {getCopy(activeDesign, "onlyLeft", { count: stock })}
                               </span>
                             )}

@@ -18,7 +18,7 @@ import { TEMPLATE_STYLES } from "../../features/site/templateStyles";
 
 // `defaultValue` is what the storefront itself uses when the key is unset, so an untouched slider or
 // toggle shows the real setting instead of its minimum / "off".
-export type StyleField = { /** What it is called inside its topic (settingTopics.ts). */ short?: string } & (
+export type StyleField = { /** What it is called inside its topic (settingTopics.ts). */ short?: string; /** The words the shop shows while a words box is empty. */ placeholder?: string } & (
   | { key: string; label: string; defaultValue?: any; kind: "text" | "textarea" | "color" | "toggle" | "image" | "html" | "link" }
   | { key: string; label: string; defaultValue?: any; kind: "range" | "number"; min: number; max: number; step?: number; suffix?: string }
   | { key: string; label: string; defaultValue?: any; kind: "select"; options: { value: string; label: string }[] });
@@ -846,10 +846,10 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     title: "Badges & shop labels",
     fields: [
       { key: "showSaleBadge", label: "Sale badge", kind: "toggle", defaultValue: true },
-      { key: "saleBadgeLabel", label: "Sale badge text", kind: "text" },
+      { key: "saleBadgeLabel", label: "Sale badge text", kind: "text", placeholder: "Sale" },
       { key: "showSalePercent", label: "Show the saving on the sale badge (e.g. “Sale −20%”)", kind: "toggle", defaultValue: false },
       { key: "showNewBadge", label: "New badge", kind: "toggle" },
-      { key: "newBadgeLabel", label: "New badge text", kind: "text" },
+      { key: "newBadgeLabel", label: "New badge text", kind: "text", placeholder: "New" },
       { key: "newBadgeDays", label: "“New” for how many days", kind: "range", defaultValue: 30, min: 1, max: 180, step: 1 },
       { key: "showDetailBadges", label: "Badges from your own yes-or-no details (Books › edit › More details › Show as a badge)", kind: "toggle", defaultValue: true },
       { key: "showPreorderBadge", label: "Pre-order badge (words: Text & labels › Product page)", kind: "toggle", defaultValue: true },

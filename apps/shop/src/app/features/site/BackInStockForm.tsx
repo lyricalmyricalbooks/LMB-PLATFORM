@@ -92,7 +92,7 @@ export default function BackInStockForm({
             placeholder={getCopy(design, "alertPlaceholder")}
             aria-label={getCopy(design, "alertPlaceholder")}
             autoComplete="email"
-            className="fm-pdp-alert-input min-w-0 flex-1 rounded-xl border border-white/[0.12] bg-transparent px-4 py-3 text-sm outline-none focus:border-white/40"
+            className="fm-pdp-alert-input min-w-0 flex-1 rounded-xl border border-current/35 bg-transparent px-4 py-3 text-sm outline-none focus:border-current/70"
           />
           <button
             type="submit"

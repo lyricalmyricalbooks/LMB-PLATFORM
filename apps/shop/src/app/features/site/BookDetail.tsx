@@ -25,6 +25,7 @@ import { PayLaterLine } from "./PayLaterLine";
 import { PickSetLine } from "./PickSetLine";
 import { payLaterKey } from "./payLater";
 import { useSiteData } from "./useSiteData";
+import { useSampleProduct } from "./previewSample";
 import { StoreHeader } from "./StoreHeader";
 import { pageGridOn } from "./pageGrid";
 import { contentMaxWidth } from "./headerNav";
@@ -208,7 +209,8 @@ export default function BookDetail() {
   const [giftForm, setGiftForm]       = useState<GiftCardDetails>(emptyGift);
   const [giftError, setGiftError]     = useState("");
 
-  const book: Book | undefined = findProduct(books, slug, new URLSearchParams(window.location.search).get("preview") === "true");
+  // The designer can ask this product to look sold out, on sale… while that is being styled (previewSample.ts); "" on the shop.
+  const [book, sampleName] = useSampleProduct<Book | undefined>(findProduct(books, slug, new URLSearchParams(window.location.search).get("preview") === "true"), books);
   // A book published after this browser cached the catalog isn't in that cache yet: keep showing
   // Loading (and stay indexable) until this mount's fresh read, rather than a false "not found" + noindex.
   const loading = siteLoading || (!book && !fresh);
@@ -316,7 +318,7 @@ export default function BookDetail() {
       setSelectedVariant(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [book?.id, editionDropdown]);
+  }, [book?.id, editionDropdown, sampleName]);
   const productCtaSize         = storefrontDesign.productCtaSize         || "large";
   const productBundleLayout    = storefrontDesign.productBundleLayout    || "bordered";
   const showQtyStepper         = storefrontDesign.showQtyStepper         ?? settings?.design?.showQtyStepper         ?? false;

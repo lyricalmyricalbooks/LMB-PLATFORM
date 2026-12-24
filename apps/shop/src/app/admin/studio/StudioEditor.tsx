@@ -110,6 +110,9 @@ import { StudioTopBar } from "./StudioTopBar";
 import { layoutName, partName, partPhoto, partSays } from "./partNames";
 import { readyPart, websitePhotos } from "./readyPart";
 import { BackPill, SettingValues } from "./StudioMoreChoices";
+import { SampleOnPage } from "./settingSamples";
+import { bookAddOns, isBundle, isGiftCardProduct } from "../../features/site/promotions";
+import type { ProductSample } from "../../features/site/productSamples";
 import { StudioShareLink } from "./StudioShareLink";
 import { offeredStyles } from "../lookGallery";
 import { usePlatformStarters } from "../platformStarters";
@@ -1150,6 +1153,28 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { if (selectedId) setSelectedElement(null); }, [selectedId]);
   useEffect(() => { const t = setTimeout(() => { highlight(selectedId, false, blockId); }, 250); return () => clearTimeout(t); }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
+  // A product shown sold out, on sale… while that is being styled (settingSamples.tsx). It goes only to the page being
+  // edited, never into the draft or the View website tab, and stops while the owner tries the page as a shopper.
+  const [askedSample, setAskedSample] = useState<ProductSample | null>(null), [samplesHidden, setSamplesHidden] = useState(false);
+  const sampleNow = mode === "edit" && !historyPreview && !themePreview ? askedSample : null, sampleRef = useRef(sampleNow);
+  sampleRef.current = sampleNow;
+  useEffect(() => {
+    postPreview({ type: "PRODUCT_SAMPLE", sample: sampleNow });
+    if (!sampleNow || !selectedId) return;
+    // Bring it into view where the page is scrolled past it, or where the piece was not on the page until now.
+    const timer = setTimeout(() => {
+      const part = iframeRef.current?.contentDocument?.querySelector(`[data-section-id="${CSS.escape(selectedId)}"]`), piece = blockId ? part?.querySelector(`[data-fm-block="${CSS.escape(blockId)}"]`) : part;
+      const box = piece && (piece.firstElementChild || piece).getBoundingClientRect(), tall = iframeRef.current?.contentWindow?.innerHeight || 0;
+      if (box && (box.top < 60 || box.top > tall - 260)) highlight(selectedId, true, blockId);
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [sampleNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  const samplePage = useMemo(() => ({ show: setAskedSample, hidden: samplesHidden, onHidden: setSamplesHidden,
+    fits: (name: ProductSample) => {
+      const b: any = books.find(x => x.slug === productSlug || x.id === productSlug), many = (b?.variants?.length ?? 0) > 1;
+      return name === "choiceGone" ? many : name === "choices" ? !many : name === "addOns" ? !bookAddOns(b).length : name === "giftCard" ? !isGiftCardProduct(b) : name === "boxSet" ? !isBundle(b) && books.length > 1 : true;
+    },
+  }), [samplesHidden, books, productSlug]);
   // Arranging follows the selection: it stops when another section is chosen or Browse mode is on.
   useEffect(() => { if (arrangeId && (selectedId !== arrangeId || mode !== "edit")) setArrangeId(null); }, [selectedId, mode, arrangeId]);
   useEffect(() => {
@@ -1453,7 +1478,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     };
     const take = (d: any) => {
       if (d.type === "PREVIEW_ERROR") say("err", `The preview hit an error: ${String(d.message).slice(0, 200)}`);
-      if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); sendPreviewState(); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
+      if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); sendPreviewState(); if (sampleRef.current) postPreview({ type: "PRODUCT_SAMPLE", sample: sampleRef.current }); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); if (typeHere.current) postPreview(typeHere.current); }
       if (d.type === "TYPE_HERE_DONE") { typeHere.current = null; typedForPrompt.current = true; }
       // Not words the page can type in (a logo picture, a part that hides its heading): its settings open instead.
       if (d.type === "TYPE_HERE_MISSED" && typeHere.current) {
@@ -3130,7 +3155,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const readPartText = (sectionId: string, piece: string | null): string => {
     try {
       const doc = iframeRef.current?.contentDocument, part = doc?.querySelector(`[data-section-id="${CSS.escape(sectionId)}"]`);
-      return ((piece ? part?.querySelector(`[data-fm-block="${CSS.escape(piece)}"]`) : part)?.textContent || "").replace(/\s+/g, " ").slice(0, 6000);
+      const node = piece ? part?.querySelector(`[data-fm-block="${CSS.escape(piece)}"]`) : part;
+      if (!doc || !node) return "";
+      // A space between neighbours, so "Format" beside "Paperback" doesn't read as one word.
+      const walk = doc.createTreeWalker(node, 4 /* text */), out: string[] = [];
+      while (walk.nextNode()) out.push(walk.currentNode.nodeValue || "");
+      return out.join(" ").replace(/\s+/g, " ").slice(0, 6000);
     } catch { return ""; }
   };
   /** The product page's and shop page's own part, which takes small pieces (a shipping note) that no section can. */
@@ -3348,6 +3378,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
     <SettingValues.Provider value={settingValues}>
+    <SampleOnPage.Provider value={samplePage}>
     <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-panel={panelOpen || undefined} data-typing={!!inlineEditing || undefined} data-shopper={shopperView || undefined} data-helper={helperOpen || undefined}>
       {shopperView ? <div className="studio-shopper-pill" role="status"><span>You're seeing it as a shopper</span>
         <button type="button" className={btnPrimary} data-studio-mode-switch aria-pressed="true" onClick={() => setMode("edit")}>Back to editing</button></div>
@@ -3544,6 +3575,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       {confirmNode}
       {promptNode}
     </div>
+    </SampleOnPage.Provider>
     </SettingValues.Provider>
     </StudioAiContext.Provider>
     </DynamicSourcesContext.Provider>

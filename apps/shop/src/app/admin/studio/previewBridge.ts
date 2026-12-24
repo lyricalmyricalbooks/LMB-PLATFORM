@@ -156,7 +156,9 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   // A part taller than the screen shows from its top, clear of a header that stays put; anything else sits in the middle.
   function reveal(n){var r=n.getBoundingClientRect(),h=document.querySelector('header'),bar=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().height:0;
     if(r.height>innerHeight-bar-120)window.scrollTo({top:Math.max(0,r.top+window.scrollY-bar-24),behavior:'smooth'});else n.scrollIntoView({behavior:'smooth',block:'center'});}
-  function elementInfo(n,type){return {type:type,key:nodeKey(n),label:n.getAttribute('data-studio-label')||'',target:n.getAttribute('data-studio-target')||'',region:n.getAttribute('data-store-region')||'',text:(n.textContent||'').replace(/\s+/g,' ').trim().slice(0,2000)};}
+  function elementInfo(n,type){return {type:type,key:nodeKey(n),label:n.getAttribute('data-studio-label')||'',target:n.getAttribute('data-studio-target')||'',region:n.getAttribute('data-store-region')||'',text:wordsOf(n).slice(0,2000)};}
+  // The words of a part with a space between two neighbours: "Format" beside "Paperback" is not "FormatPaperback".
+  function wordsOf(n){var w=document.createTreeWalker(n,4),out=[];while(w.nextNode())out.push(w.currentNode.nodeValue);return out.join(' ').replace(/\s+/g,' ').trim();}
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
     if(d.type==='SCAN_STRUCTURE')scanStructure();
     if(d.type==='TYPE_HERE')typeHere(d,30);

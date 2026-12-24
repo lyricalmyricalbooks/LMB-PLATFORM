@@ -32,7 +32,7 @@ export default function PayWhatYouWant({ design, lowest, value, onChange, error,
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
           aria-invalid={!!error}
-          className="fm-pdp-field min-w-0 w-full rounded-xl border border-white/[0.12] bg-transparent px-4 py-3 text-sm outline-none focus:border-white/40"
+          className="fm-pdp-field min-w-0 w-full rounded-xl border border-current/35 bg-transparent px-4 py-3 text-sm outline-none focus:border-current/70"
         />
       </div>
       <p id={`${id}-hint`} className="fm-pdp-meta">{hint}</p>

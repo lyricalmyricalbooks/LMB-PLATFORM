@@ -67,6 +67,8 @@ describe("element inspector catalog", () => {
     const design = { copy: { a: "Orders", b: "See your orders and addresses" } };
     expect(wordsShown(fields, design, "See your orders and addresses").map(f => f.key)).toEqual(["b"]);
     expect(wordsShown(fields, design, "Orders. See your orders and addresses").map(f => f.key)).toEqual(["a", "b"]);
+    // Part of a longer word isn't the word.
+    expect(wordsShown(fields, design, "Backorders").map(f => f.key)).toEqual([]);
   });
 
   it("opens something for every clickable part of the storefront", () => {
