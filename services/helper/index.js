@@ -24,6 +24,7 @@
 //
 // The shop door: POST /api/helper/shop, body { op, args }.
 //   helper.status                 { available, on, limitCents, usedCents, currency, trial, stopped,
+//                                   offForAll (true, with available false: Colophon switched AI off for every shop),
 //                                   history: [{ month, billedCents, freeCents }] (earlier months with any use) }
 //   helper.set { on?, limitCents? }  the same, after the change
 //   helper.ask { request, second? }  { ok: true, data, model, proven } | { ok: false, code, message }
@@ -82,6 +83,7 @@ function stopReason(row) {
 }
 const WORDS = Object.freeze({
   unavailable: "The shop helper isn't open for your shop yet.",
+  "off-for-all": "The Helper is off for every shop on Colophon right now. Nothing was changed. It comes back by itself.",
   off: "The shop helper is switched off. Turn it on under Settings, then try again.",
   paused: "This shop is paused, so the shop helper is waiting.",
   unpaid: "The shop helper is waiting until your last bill is paid.",
@@ -186,7 +188,10 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
   /** The holds still in flight, without `id` when given. */
   const liveHolds = (record, id) => (record.holds ?? []).filter((h) => h.id !== id && now().getTime() - h.at < HOLD_MS);
   const held = (record) => liveHolds(record).reduce((total, h) => total + h.micros, 0);
-  const isOpen = async (row) => config.on && !(paused && (await paused())) && (!offered || (await offered(row)) === true);
+  /** Colophon's own switch, in the control room: off means no shop's helper, and no question of ours, reaches an AI. */
+  const offForAll = async () => Boolean(paused && (await paused()));
+  const isOffered = async (row) => config.on && (!offered || (await offered(row)) === true);
+  const isOpen = async (row) => !(await offForAll()) && (await isOffered(row));
   /** Off until the owner turns it on, except in a test shop (Julian, 22 December 2026), which starts on. */
   const settingsOf = (saved, row) => ({
     on: saved ? saved.on === true : row?.testShop === true,
@@ -206,7 +211,9 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
   }
 
   async function status(shopId, row) {
-    if (!(await isOpen(row))) return { available: false, on: false, limitCents: DEFAULT_LIMIT_CENTS, usedCents: 0, currency: currencyOf(row), trial: false, stopped: "" };
+    const closed = { available: false, on: false, limitCents: DEFAULT_LIMIT_CENTS, usedCents: 0, currency: currencyOf(row), trial: false, stopped: "" };
+    if (!(await isOffered(row))) return closed;
+    if (await offForAll()) return { ...closed, offForAll: true };
     const settings = settingsOf(await store.getShop(shopId), row);
     const month = await store.getMonth(shopId, monthOf(now()));
     const currency = currencyOf(row);
@@ -231,7 +238,8 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
   }
 
   async function ask(shopId, row, args) {
-    if (!(await isOpen(row))) return no("unavailable");
+    if (!(await isOffered(row))) return no("unavailable");
+    if (await offForAll()) return no("off-for-all");
     const settings = settingsOf(await store.getShop(shopId), row);
     if (!settings.on) return no("off");
     const stopped = stopReason(row);
@@ -299,7 +307,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
    * `room`, and inside the same ceiling. It never touches a shop's record, so no shop is ever billed for one.
    */
   async function askForRoom(request) {
-    if (!config.on || (paused && (await paused()))) return { ok: false, code: "unavailable" };
+    if (!config.on || (await offForAll())) return { ok: false, code: "unavailable" };
     const clean = cleanRequest(request);
     const hold = mostFor(clean, Math.min(MAX_INPUT_TOKENS, Math.ceil(clean.chars / 3) + clean.files * 20_000));
     const ceiling = microsOf("CAD", await ceilingCents());
@@ -350,6 +358,7 @@ export function createHelper({ env = process.env, registry, store, ask: model, o
     /** The same answer as the shop's own Settings (ownAi.js asks before it lets an outside AI in). */
     statusOf: status,
     ceilingCents,
+    offForAll,
     askForRoom,
     async setCeiling(value) {
       if (!platformState) throw new SignupError(503, "The platform's records aren't connected.");
