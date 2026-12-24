@@ -87,7 +87,7 @@ import { GUIDES, guidesForPage, type Guide } from "./guides/guides";
 import { PageHelpPanel } from "./pageHelp/PageHelpPanel";
 import { pageHelpFor, pageHelpKey } from "./pageHelp/pageHelp";
 import { announceShopOpened, askToOpen, isTourSuppressedForVisit, useRunLeft, useSetupShowing } from "./overview/firstStep";
-import { markTourSeen, tourFor, tourSeen } from "./walkthrough/tourSteps";
+import { markTourSeen, tourSeen } from "./walkthrough/tourSteps";
 import { markTourSeenOnAccount, tourSeenOnAccount } from "./walkthrough/tourStore";
 import { stockroomBridge } from "./stockroomBridge";
 import { NATIVE_PAGES } from "./stockroom/nativePages";
@@ -930,10 +930,6 @@ export function Dashboard() {
   // The tour's stops open menu pages; a stop in fair mode's absence: fair mode ends first, so the rail shows both sides.
   // The plan strip stays off the pages that already say it: Settings › Plan & billing, and Home on a closing shop.
   const stripHidden = (activeTab === "settings" && (settingsTab === "billing" || settingsTab === "plan")) || (activeTab === "overview" && !!closingDay(platformPlan));
-  // The walkthrough's stops: one per menu item this admin shows on either side (walkthrough/tourSteps.ts).
-  const tourMenuItems = new Set((COMBINED ? [...sideMenu("website", menuKind, leadSide), ...sideMenu("stockroom", menuKind, leadSide)] : ADMIN_MENU)
-    .map((g) => g.pages.find((p) => !hiddenPages.has(p))).filter((p): p is string => !!p));
-  const tourSteps = tourFor({ combined: COMBINED, books: hasPublisherTools(sellsAnswer), menuItems: tourMenuItems });
   const startTour = (start: number | null) => {
     if (fairMode) { rememberFair(false); setFairMode(false); }
     setTourPhase(start === null ? { kind: "welcome" } : { kind: "step", index: start });
