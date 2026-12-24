@@ -62,6 +62,12 @@ const SWATCH_HEX: Record<string, string> = {
   lavender: "#b2a4c7",
 };
 
+/** The dot of each colour group in the shop's filters (features/site/colourGroups.ts); "multi" is drawn from the others. */
+export const GROUP_DOTS: Record<string, string> = {
+  black: "#17181a", white: "#ffffff", grey: "#9a9a98", beige: "#d9c6a5", brown: "#6b4630", red: "#c22236", pink: "#e79ab0", orange: "#d8662c",
+  yellow: "#e8c944", green: "#4c7a3f", blue: "#2b5798", purple: "#74508f", gold: "#d4af37", silver: "#c4c7cc",
+};
+
 /** True when the option name represents a visual colour, finish, wood, or glaze choice. */
 export function isSwatchOptionName(name: unknown): boolean {
   return SWATCH_OPTION_RE.test(String(name ?? "").trim());
