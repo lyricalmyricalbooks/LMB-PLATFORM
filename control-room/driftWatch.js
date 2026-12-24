@@ -26,6 +26,7 @@
 //   shopData     find(shopId, "orders", { where, limit })
 //   stockroomData optional: ready, get (the stockroom's own database). Fair till checkouts count as orders, so a press
 //                that sells mostly at fairs isn't read as drifting.
+//   liveSales    optional: forget(beforeIso), the Live page's lines (live.js)
 //   shopAccess   signInSafety(shopId, emails) -> [{ email, found, lastSignInAt }] (optional; a failure means "not known")
 //   memberships  listByShop(shopId) -> [{ email }] (optional)
 //   email        sendPlatform({ kind, to, data, idempotencyKey, shopId })
@@ -35,6 +36,7 @@ import { activityEntry } from "./activity.js";
 import { moveOf } from "./broughtOver.js";
 import { histOf } from "./salesChannels.js";
 import { countSales } from "./sales.js";
+import { KEEP_DAYS } from "./live.js";
 import { PLANS } from "../setup/steps.js";
 
 const DAY = 86_400_000;
@@ -99,7 +101,7 @@ export function driftOf({ recent, before, lastSignInAt, sellingWeeks }, nowMs) {
 /** A shop the watch looks at: paying, live, not closed, not the test shop. */
 export const watched = (row) => row?.testShop !== true && row?.status === "live" && !row.closure && PAYING.has(row.billing?.status);
 
-export function createDriftWatch({ registry, shopData, stockroomData = null, shopAccess = null, memberships = null, email, settings = {}, now = () => new Date() }) {
+export function createDriftWatch({ registry, shopData, stockroomData = null, shopAccess = null, memberships = null, email, settings = {}, liveSales = null, now = () => new Date() }) {
   // The fair till's history, for both counts of a shop's orders in one sweep: read once a shop.
   let till = { shopId: null, hist: null };
   async function tillOf(row) {
@@ -229,6 +231,8 @@ export function createDriftWatch({ registry, shopData, stockroomData = null, sho
       const nowMs = now().getTime();
       till = { shopId: null, hist: null };
       const tally = { fine: 0, watch: 0, drifting: 0, emailed: 0, movesStuck: 0, newslettersPaused: 0, failed: [] };
+      // The Live page's lines are only for the last few days (live.js).
+      try { await liveSales?.forget(new Date(nowMs - KEEP_DAYS * DAY).toISOString()); } catch (failure) { tally.failed.push({ shopId: "live", error: failure.message }); }
       for (const row of await registry.listShops()) {
         try {
           if (await checkMove(row, nowMs)) tally.movesStuck += 1;

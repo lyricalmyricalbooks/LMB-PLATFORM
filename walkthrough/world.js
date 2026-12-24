@@ -82,6 +82,10 @@ import { accessRequestRoutes } from "../accounts/accessRequestRoutes.js";
 import { businessRoutes, createBusinessRoom } from "../control-room/business.js";
 import { fakeIncomeHistory } from "../control-room/fakes.js";
 import { runBusinessNightly } from "../control-room/nightly.js";
+import { createLive, liveRoutes } from "../control-room/live.js";
+import { createGrowth, growthRoutes } from "../control-room/growth.js";
+import { fakeLiveSales, fakeSiteVisits } from "../control-room/liveFakes.js";
+import { createVisits, visitPublicRoutes } from "../signup/visits.js";
 import { createSitePictures, sitePictureRoutes } from "../control-room/sitePictures.js";
 import { createTimeline, timelineRoutes } from "../control-room/timeline.js";
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
@@ -266,6 +270,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const accessRequests = createAccessRequests({ store: fakeAccessRequestStore(), email, settings, now: clock.date });
   // Payments and email delivery per shop (19.12): nothing counts payment events in the practice world yet.
   const deliveryStats = fakeDeliveryStats();
+  const liveSales = fakeLiveSales();
+  const siteVisits = fakeSiteVisits();
   // How many emails each shop sent this week and how many came back (seedRoom.js fills it): shopId -> { sent, back, spam }.
   const shopMail = new Map();
   const weekEmails = {
@@ -348,7 +354,8 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   const jobRuns = fakeJobRuns();
   const jobs = createJobs({ store: jobRuns, email, alertTo: ADMIN_EMAIL, now: clock.date });
   // Paying presses drifting away (24.4): the practice shops' own orders and sign-ins.
-  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, now: clock.date });
+  const signupFunnel = createSignupFunnel({ admins, registry, shopData, now: clock.date });
+  const driftWatch = createDriftWatch({ registry, shopData, stockroomData, shopAccess, memberships: accountStores.memberships, email, settings, liveSales, now: clock.date });
   const jobsPage = createJobsPage({
     admins, runner: jobs, activity, now: clock.date,
     jobs: { "shop-maker": () => shopMaker.sweep(), "dropped-apps": () => billing.closeDroppedApps(), "every-app": () => billing.giveEveryApp(), "income-record": () => runBusinessNightly({ registry, settings, incomeHistory, billing, now: clock.date }), "press-messages": () => pressMessages.sweep(), "drift-watch": () => driftWatch.sweep(), "weekly-summary": () => weeklySummary({ registry, email, to: ADMIN_EMAIL, shopData, byHand: true, now: clock.date }) },
@@ -494,7 +501,9 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...draftAnswerRoutes(createDraftAnswers({ admins, store: supportStore, registry, signups: stores.signups, helper: pretendHelper, now: clock.date })),
     ...findOrderRoutes(createFindOrders({ admins, registry, shopData, now: clock.date })),
     ...reminderRoutes(createReminders({ admins, registry, auditLog, activity, now: clock.date })),
-    ...signupFunnelRoutes(createSignupFunnel({ admins, registry, shopData, now: clock.date })),
+    ...signupFunnelRoutes(signupFunnel),
+    ...liveRoutes(createLive({ admins, registry, store: liveSales, now: clock.date })),
+    ...growthRoutes(createGrowth({ admins, registry, funnel: signupFunnel, visits: siteVisits, signups: stores.signups, presses: frontDoorStores.presses, waitlist, live, settings, now: clock.date })),
     ...starterSitesRoutes(starterSites),
     ...emailsDeskRoutes(emailsDesk),
     ...starterScoresRoutes(starterScores),
@@ -522,7 +531,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
     ...secretsRoutes(createSecretsDesk({ admins })),
   };
   const door = createApi({
-    signup, verifyIdToken: fakeVerifyIdToken, settings, live, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
+    signup, verifyIdToken: fakeVerifyIdToken, settings, live, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...visitPublicRoutes(createVisits({ store: siteVisits, now: clock.date })), ...shopLookPublicRoutes(createShopLook(practiceShopReads)), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     // Fair-use limits (19.5) on an in-memory counter, a hundred times the real ones so a person clicking never meets them.
     limits: createLimits({ throttle: fakeThrottle(), admins, limits: generousLimits(), now: clock.date, log: () => {} }),
     log: () => {},
@@ -532,7 +541,7 @@ export function platformWorld({ start, clock = fakeClock(start), env = {}, invit
   return {
     clock, settings, registry, auditLog, services, google, profileFiles, shopData, stockroomData, stripe, email, closed, billing, paymentWay, stripeEvent,
     stores, frontDoor, frontDoorStores, stagedFiles, signup, shopMaker, run, steps, repairs, repairStore, accounts, accountStores, shopAccess, driftWatch, morning, room, controls, backup, support, appMakers, appStore, appInstalls, appInstallStores, appAlertStores, socialConnections, chitchatsStores, recovery, platformState, activity, door, routes, ask, invites, accessRequests,
-    deliveryStats, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
+    deliveryStats, liveSales, siteVisits, shopMail, timeline, jobs, jobRuns, jobsPage, notes,
     pressMessages, costsDesk, dataExports, exportStorage,
     /** The shop's own database as the platform wrote it: a document, or null. */
     doc: (shopId, path) => services.world.docs.get(`${shopId} ${path}`) ?? null,

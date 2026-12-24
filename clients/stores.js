@@ -474,6 +474,31 @@ export function firestoreDeliveryStats(firestore) {
   };
 }
 
+/**
+ * liveSales/<shopId>_<payment>: one line for each card payment, for the control room's Live page (control-room/live.js):
+ * the shop, the amount and when, never who or what. Kept a few days.
+ */
+export function firestoreLiveSales(firestore) {
+  return {
+    add: (sale) => firestore.set(`liveSales/${sale.id}`, sale),
+    since: async (from, to = null) => (await firestore.query("liveSales", { where: [["at", ">=", from], ...(to ? [["at", "<", to]] : [])], orderBy: [["at", "asc"]], limit: 5000 })).map((row) => row.data),
+    async forget(before) {
+      for (const row of await firestore.query("liveSales", { where: [["at", "<", before]], limit: 2000 })) await firestore.remove(row.path);
+    },
+  };
+}
+
+/** siteVisits/<day>: how many visits Colophon's own website had that day, and how they came (signup/visits.js). */
+export function firestoreSiteVisits(firestore) {
+  return {
+    add: (day, by) => firestore.transaction(async (tx) => {
+      const found = await tx.get(`siteVisits/${day}`);
+      tx.set(`siteVisits/${day}`, { day, visits: (found?.visits ?? 0) + 1, from: { ...(found?.from ?? {}), [by]: (found?.from?.[by] ?? 0) + 1 } });
+    }),
+    list: async (since) => (await firestore.query("siteVisits", { where: [["day", ">=", since]], limit: 400 })).map((row) => row.data),
+  };
+}
+
 /** shopNotes/<shopId>: the control room's private notes and tags on a shop (control-room/notes.js, plan 19.13). */
 export function firestoreShopNotes(firestore) {
   return {

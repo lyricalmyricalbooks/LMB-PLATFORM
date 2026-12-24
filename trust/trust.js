@@ -42,7 +42,7 @@ export const PROMISES = Object.freeze([
   {
     id: "sales-count",
     title: "We count your orders, never your customers",
-    words: "Each night we keep two totals for your shop, how many orders it got and what they came to, so we can offer help when a shop goes quiet. Who bought and what they bought is never part of it.",
+    words: "We see how many orders your shop gets, the amount of each card payment and two totals for the day, so we can offer help when a shop goes quiet. Who bought and what they bought is never part of it.",
     proof: { file: "control-room/sales.js", pattern: "Two numbers a day, never who" },
   },
   {

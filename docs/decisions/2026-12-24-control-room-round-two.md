@@ -20,3 +20,7 @@ Choices made while building:
 - A website's picture is taken by the job that already draws the shop's pages, so it costs nothing extra and nobody visits the
   shop to take it. A new picture replaces the last one when only the products moved, and joins the history when the page
   really looks different. A deleted shop's pictures go with it.
+- Live counts card payments, because those are the only orders Colophon hears about the moment they happen. The words on the
+  page say "card orders". Each line is kept nine days, enough to compare with the same day last week.
+- Visits to Colophon's website are counted without cookies, names or addresses, so one person on two days is two visits. A
+  browser that asks not to be tracked isn't counted.

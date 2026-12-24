@@ -42,6 +42,13 @@ Plan with pictures: "Build it all, with The street (A)". The decision is in `doc
   designs a shop. `sitePictures.js` hands them over, `useRealPictures` in `shopPicture.js` puts them wherever a shop's
   picture stands (the starter's picture until there is one), and a shop's Story tab shows "The website over time"
   (`ui/websiteUi.js`).
+- **Live** (`live.js`, `ui/liveUi.js`): the payment service writes one line for each card payment it passes on to a shop
+  (shop, amount, time; never who or what), kept nine days. The page reads the day once, then only what is new: every ten
+  seconds while Live is open, once a minute on Today, never while the tab is hidden. A test shop's orders show as
+  "Practice" and are never in a total. An order paid some other way than by card isn't on Live; it is in the daily totals.
+- **Growth** (`growth.js`, `ui/growthUi.js`): visits to Colophon's website (`waitlist/visit.js`, `signup/visits.js`: a
+  number for each day and kind of visit, no cookie, nobody's name or address), then who asked to join, made a shop,
+  opened and sold. "What if you had" takes the fee less about 2.9% and 30 cents a bill.
 
 ## Today (`today.js`, plan 9.2)
 

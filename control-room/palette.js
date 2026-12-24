@@ -9,7 +9,11 @@ import { shopMatches } from "./shopSearch.js";
  * the first page leads to the others by itself, so they show a way back to it instead of pills.
  */
 export const GROUPS = [
-  { id: "today", name: "Today", tabs: [{ words: "Today", pages: [["today"]] }] },
+  { id: "today", name: "Today", tabs: [
+    { words: "To do", pages: [["today"]] },
+    { words: "Live", pages: [["live"]] },
+    { words: "Growth", pages: [["growth"]] },
+  ] },
   { id: "shops", name: "Shops", tabs: [
     { words: "All shops", hub: true, pages: [["shops", "All shops"], ["shop", "One shop"]] },
     { words: "This morning", pages: [["morning"]] },
@@ -58,6 +62,8 @@ export function placeOf(pageId) {
 /** Every page, and the places on a page worth jumping to. `go` is the address's #; `keywords` keep the old names findable. */
 export const PLACES = Object.freeze([
   { words: "Today", go: "today", group: "Today", keywords: "home overview needs urgent queue to do" },
+  { words: "Live", go: "live", group: "Today", keywords: "orders now today sales wall screen full screen just sold card payments" },
+  { words: "Growth", go: "growth", group: "Today", keywords: "visits website visitors funnel found google instagram sign-ups fifty 50 shops what if pace" },
   { words: "All shops", go: "shops", group: "Shops", keywords: "brands search filter dns domain custom address ssl stripe square" },
   { words: "Every shop this morning", go: "morning", group: "Shops", keywords: "daily health line last sale last email backup stuck waiting quiet send again" },
   { words: "Shops getting started", go: "starting", group: "Shops", keywords: "board new waitlist setting up open first sale stuck onboarding" },
