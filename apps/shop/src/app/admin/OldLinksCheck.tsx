@@ -150,7 +150,7 @@ export function OldLinksCheck({ redirects, busy, onAdd }: {
                 caption="Old addresses that would show page not found" rows={missing.slice(0, SHOWN)} rowKey={(l) => l.path} stackOnPhone
                 columns={[
                   { key: "from", header: "Old address", lead: true, render: (l) => <code style={{ overflowWrap: "anywhere" }}>{l.path}</code> },
-                  { key: "to", header: "Suggested new home", render: (l) => <span>{l.suggestion!.to === "/collections/all" ? w(l.suggestion!.label) : l.suggestion!.label} <code style={{ overflowWrap: "anywhere" }}>{l.suggestion!.to}</code></span> },
+                  { key: "to", header: "Suggested new home", phone: "sub", render: (l) => <span>{l.suggestion!.to === "/collections/all" ? w(l.suggestion!.label) : l.suggestion!.label} <code style={{ overflowWrap: "anywhere" }}>{l.suggestion!.to}</code></span> },
                   { key: "act", header: "", render: (l) => <button type="button" className="rp-wb-a" disabled={busy || !addable([l]).length} onClick={() => add([l])} aria-label={`Add a redirect from ${l.path}`}>Add redirect</button> },
                 ]}
               />

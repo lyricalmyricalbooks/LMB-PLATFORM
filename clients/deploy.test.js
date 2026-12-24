@@ -170,6 +170,23 @@ test("a profile with both apps is the combined admin's; anything else, or anythi
   assert.equal(bothAppsIn(null), false);
 });
 
+test("pages: the last build's files go out again beside the new ones, and a failure there never stops a release", async () => {
+  const { deploy, configs, runs } = setup([]);
+  await deploy.pages(P, { version: "1.2.3", app: "shop" });
+  assert.deepEqual(configs[0], { args: ["scripts/carry-previous-assets.mjs"], cwd: B("1.2.3/apps/shop"), env: { SITE_URL: `https://${P}.web.app` } });
+  assert.equal(runs.length, 1);
+
+  const sent = [];
+  const failing = deployClient({
+    fetch: scriptedFetch([]), token, buildDir: (version) => `/builds/${version}`, withBuildLock: async (_dir, work) => work(),
+    ownerEmailOf: async () => "owner@example.com", profileScriptOf: async () => "window.__SHOP_PROFILE__={}",
+    copyDir: async () => {}, removeDir: async () => {}, writeText: async () => {}, readText: async () => "",
+    run: async (command, args) => { if (args[0].includes("carry")) throw new Error("no network"); sent.push(command); },
+  });
+  await failing.pages(P, { version: "1.2.3", app: "shop" });
+  assert.deepEqual(sent, ["node", "firebase"]);
+});
+
 test("pages: a shop with both apps serves a copy of the stockroom at /stockroom/, with its own profile", async () => {
   const profile = both({ shop: true, stockroom: true });
   const { deploy, written, folders } = setup([], { profile });

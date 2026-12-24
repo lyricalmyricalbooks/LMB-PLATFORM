@@ -104,7 +104,7 @@ export function AllSales({ onOpenOrder }: { onOpenOrder: (id: string) => void })
     { key: "sales", header: "Sales", numeric: true, render: (d: FairDay) => d.sales },
     { key: "copies", header: "Copies", numeric: true, render: (d: FairDay) => d.copies },
     { key: "takings", header: "Takings", numeric: true, render: (d: FairDay) => takingsText(d.takings) },
-    { key: "best", header: "Best seller", render: (d: FairDay) => (d.best ? `${d.best.title} (${d.best.qty})` : "—") },
+    { key: "best", header: "Best seller", phone: "label" as const, render: (d: FairDay) => (d.best ? `${d.best.title} (${d.best.qty})` : "—") },
   ];
   const periodLabel = PERIODS.find((p) => p.id === period)?.label || "";
   const channelLabel = channels.find((c) => c.id === active)?.label || "Everywhere";

@@ -7,13 +7,13 @@
  },
  "bookings laptop": {
   "buttons": 0,
-  "rows": 16,
+  "rows": 5,
   "notes": 2,
   "repeats": 0
  },
  "bookings phone": {
   "buttons": 0,
-  "rows": 12,
+  "rows": 6,
   "notes": 2,
   "repeats": 0
  },

@@ -505,10 +505,10 @@ export function BillingPage({ plan }: Hub) {
             columns={[
               { key: "date", header: "Date", lead: true, render: (b) => (b.date ? planDate(b.date) : "") },
               { key: "covers", header: "For", render: (b) => billCoversWords(b.covers) || "—" },
-              { key: "number", header: "Bill", render: (b) => b.number || "—" },
+              { key: "number", header: "Bill", phone: "hide", render: (b) => b.number || "—" },
               { key: "amount", header: "Amount", numeric: true, render: (b) => <>{b.amount}{b.tax ? <span className="rp-hint" style={{ display: "block" }}>incl. {b.tax} tax</span> : null}</> },
               { key: "status", header: "Status", render: (b) => { const s = billState(b.status); return <StatusBadge tone={s.tone}>{s.word}</StatusBadge>; } },
-              { key: "copy", header: "Copy", render: (b) => {
+              { key: "copy", header: "Copy", phone: "act", render: (b) => {
                 const name = b.number || (b.date ? planDate(b.date) : "");
                 const stripe = b.pdfUrl ? <a href={b.pdfUrl} target="_blank" rel="noopener noreferrer" aria-label={`Download bill ${name} as a PDF from Stripe`}>{b.paper ? "Stripe PDF" : "Download PDF"}</a>
                   : b.pageUrl ? <a href={b.pageUrl} target="_blank" rel="noopener noreferrer">View</a> : null;

@@ -79,10 +79,10 @@ export function StockValueCard({ books, states, taxCenter, fxRateCache, onTaxCen
         empty={<EmptyState inline title="No titles yet" />}
         columns={[
           { key: "t", header: "Title", lead: true, render: (i) => i.title },
-          { key: "h", header: "At home", numeric: true, render: (i) => i.stockOnHand },
+          { key: "h", header: "At home", phone: "label", numeric: true, render: (i) => i.stockOnHand },
           { key: "s", header: "With stores", numeric: true, render: (i) => i.stockConsigned },
-          { key: "u", header: "Unit cost", numeric: true, render: (i) => fmt(i.unitCost, i.currency) },
-          { key: "c", header: `At cost (${SHOP_CURRENCY})`, numeric: true, render: (i) => !i.fxRate ? "Rate needed" : amount(i.totalCostCAD) },
+          { key: "u", header: "Unit cost", phone: "hide", numeric: true, render: (i) => fmt(i.unitCost, i.currency) },
+          { key: "c", header: `At cost (${SHOP_CURRENCY})`, phone: "end", numeric: true, render: (i) => !i.fxRate ? "Rate needed" : amount(i.totalCostCAD) },
           { key: "r", header: `At retail (${SHOP_CURRENCY})`, numeric: true, render: (i) => !i.fxRate ? "Rate needed" : amount(i.totalRetailCAD) },
         ]} />
       {!empties && held.length > 0 && none > 0 && <GhostButton size="sm" onClick={() => setEmpties(true)}>Show {none} with nothing left</GhostButton>}
