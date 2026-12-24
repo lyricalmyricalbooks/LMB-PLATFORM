@@ -3,7 +3,7 @@
 import type { AppId } from "./appIds";
 import { cleanClarityId } from "../clarityAdmin";
 import { cleanTawkChat } from "../../lib/tawkChat";
-import { cleanMetaPixelId, cleanPinterestTagId, cleanTiktokPixelId } from "../../lib/adPixels";
+import { cleanAdId } from "../../lib/adPixels";
 
 export type Found = { value: string } | { wrong: string };
 type Rule = {
@@ -45,9 +45,24 @@ const RULES: Partial<Record<AppId, Rule>> = {
   },
   tawk: { find: (t) => { const chat = cleanTawkChat(t); return chat && `https://tawk.to/chat/${chat}`; }, wrong: "That isn't a direct chat link. It starts with https://tawk.to/chat/." },
   clarity: { find: (t) => cleanClarityId(first(t, /clarity\.ms\/tag\/([A-Za-z0-9]+)/, /["']script["']\s*,\s*["']([A-Za-z0-9]{6,20})["']/) ?? t), wrong: "That isn't a Clarity project ID. It's about 10 letters and digits." },
-  facebook: { find: (t) => cleanMetaPixelId(first(t, /fbq\(\s*["']init["']\s*,\s*["'](\d+)/, /facebook\.com\/tr\?id=(\d+)/) ?? t), wrong: "That isn't a pixel ID. It's a long number, as Meta shows it." },
-  pinterest: { find: (t) => cleanPinterestTagId(first(t, /pintrk\(\s*["']load["']\s*,\s*["'](\d+)/, /ct\.pinterest\.com\/v3\/\?[^"']*tid=(\d+)/) ?? t), wrong: "That isn't a tag ID. It's a long number, as Pinterest shows it." },
-  tiktok: { find: (t) => cleanTiktokPixelId(first(t, /ttq\.load\(\s*["']([A-Za-z0-9]+)/) ?? t), wrong: "That isn't a pixel ID. It's capital letters and numbers, as TikTok shows it." },
+  facebook: { find: (t) => cleanAdId.meta(first(t, /fbq\(\s*["']init["']\s*,\s*["'](\d+)/, /facebook\.com\/tr\?id=(\d+)/) ?? t), wrong: "That isn't a pixel ID. It's a long number, as Meta shows it." },
+  pinterest: { find: (t) => cleanAdId.pinterest(first(t, /pintrk\(\s*["']load["']\s*,\s*["'](\d+)/, /ct\.pinterest\.com\/v3\/\?[^"']*tid=(\d+)/) ?? t), wrong: "That isn't a tag ID. It's a long number, as Pinterest shows it." },
+  tiktok: { find: (t) => cleanAdId.tiktok(first(t, /ttq\.load\(\s*["']([A-Za-z0-9]+)/) ?? t), wrong: "That isn't a pixel ID. It's capital letters and numbers, as TikTok shows it." },
+  googleads: {
+    // Google shows the two parts apart, or joined inside its snippet.
+    find: (t) => {
+      const joined = first(t, /AW-\d{6,15}\/[A-Za-z0-9_-]{5,60}/i);
+      if (joined) return cleanAdId.google(joined);
+      const id = first(t, /AW-(\d{6,15})/i, /conversion id\D{0,5}(\d{6,15})/i);
+      const label = first(t, /label[\s:"']{0,5}([A-Za-z0-9_-]{10,60})/i);
+      return id ? cleanAdId.google(`AW-${id}${label ? `/${label}` : ""}`) : undefined;
+    },
+    mix: [[/G-[A-Z0-9]{6,}/i, "That's your Google Analytics code. You need the one from Google Ads, which starts with AW-."], [/^\d{3}-\d{3}-\d{4}$/, "That's your Google Ads customer number. You need the conversion ID, which starts with AW-."]],
+    wrong: "That isn't a Google Ads conversion ID. It starts with AW-.",
+  },
+  snapchat: { find: (t) => cleanAdId.snapchat(first(t, /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i) ?? t), wrong: "That isn't a pixel ID. It's a long code with dashes, as Snapchat shows it." },
+  reddit: { find: (t) => cleanAdId.reddit(first(t, /\b[at]2_[a-z0-9]{3,30}/) ?? t), wrong: "That isn't a pixel ID. It starts with t2_ or a2_." },
+  microsoftads: { find: (t) => cleanAdId.microsoft(first(t, /\bti\s*[:=]\s*["']?(\d{6,16})/) ?? t), wrong: "That isn't a tag ID. It's a number, as Microsoft shows it." },
 };
 
 /** The one thing this app needs out of `text`, or why it isn't there. */

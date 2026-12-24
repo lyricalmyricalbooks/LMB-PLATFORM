@@ -12,6 +12,7 @@ import { MAX_FILE_BYTES, MAX_ROWS, keepFile, parseCsv, productsIn, withoutProduc
 import { drawHome } from "./home.js";
 import { drawInvited, forgetInvite, invitedFrom, inviteWords } from "./invite.js";
 import { bringProducts, doneKeeping, drawKept, keptShop } from "./keep.js";
+import { countVisit } from "../waitlist/visit.js";
 import { frenchWords, localizeJoin } from "./language.js";
 
 const query = new URLSearchParams(location.search);
@@ -71,6 +72,7 @@ const WEBSITE = (() => {
 
 // Opened from a shop's invite link (invite.js): who it is, once the platform has said, and `null` when it isn't a shop.
 const FROM = (() => { try { return invitedFrom(location.search, localStorage); } catch { return invitedFrom(location.search, null); } })();
+const CAME_BY = countVisit();
 let invite;
 const inviteChange = () => (FROM && invite !== null ? { from: FROM } : {});
 const inviteRead = FROM ? api("GET", `/invite?from=${encodeURIComponent(FROM)}`).then((answer) => {
@@ -680,6 +682,8 @@ async function carryOn(chosen) {
   if (press.status !== "setup") return location.assign(ACCOUNT_PAGE);
   // Saved at once, so the shop that sent the invite sees it was opened. It changes none of the answers.
   if (FROM && !PREVIEW_SHOP && press.from !== FROM) inviteRead.then(() => (invite ? api("POST", "/press/setup", { pressId: press.pressId, from: FROM }) : null)).catch(() => {});
+  // How they found Colophon, kept once with the sign-up and only as one word of a short list (waitlist/cameBy.js).
+  else if (CAME_BY && !PREVIEW_SHOP && !press.cameBy) api("POST", "/press/setup", { pressId: press.pressId, cameBy: CAME_BY }).catch(() => {});
   await Promise.race([plansRead, new Promise((done) => setTimeout(done, 1500))]);
   bringing ??= KEPT && !PREVIEW_SHOP ? bringProducts({ look: KEPT, press, api }) : null;
   const answered = fillAnswers();

@@ -33,6 +33,8 @@ import {
   renderChoices, renderSearch, renderShopTypes, renderStarters, renderWays, scopeSaid, SEARCH_LEVEL, searchLine, searchStateOf, startersLine, startersToSave, starterLine, styleRows, waysLine,
 } from "./ui/offerUi.js";
 import { shopPicture, useRealPictures } from "./shopPicture.js";
+import { dayOf, renderDayTile, renderLive } from "./ui/liveUi.js";
+import { growthLine, renderFound, renderHouses, renderJourney, renderWhatIf } from "./ui/growthUi.js";
 import { largePicture, renderWebsitePast } from "./ui/websiteUi.js";
 import { renderProof, termsFact } from "./ui/agreementUi.js";
 import { showClosedShops } from "./ui/closedShopsUi.js";
@@ -241,6 +243,7 @@ async function load() {
     loadMoney();
     loadIncidents();
     loadSitePictures();
+    readLive(true);
     startingRead = false;
     if (pageFor(location.hash)?.dataset.page === "starting") loadStarting(true);
     await loadTaxWatch();
@@ -1276,6 +1279,72 @@ async function loadTaxWatch() {
   }
 }
 
+// ── Live and Today's own count (live.js): the whole day once, then only what is new. ──
+let liveToday = null; // { midnight, shops, sales: Map, lastWeek, day }
+let liveBusy = false;
+const midnightOf = (now = new Date()) => new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+async function readLive(again = false) {
+  if (liveBusy || shellRole !== "admin") return;
+  liveBusy = true;
+  const midnight = midnightOf();
+  const whole = again || !liveToday || liveToday.midnight !== midnight;
+  let fresh = null;
+  let problem = "";
+  try {
+    const found = await api("POST", "/control/live", whole ? { midnight: new Date(midnight).toISOString() } : { midnight: new Date(midnight).toISOString(), after: liveToday.asked });
+    if (whole) liveToday = { midnight, shops: found.shops, sales: new Map(), lastWeek: found.lastWeek };
+    liveToday.asked = found.now;
+    for (const sale of found.sales) {
+      if (!liveToday.sales.has(sale.id) && !whole) fresh = sale.id;
+      liveToday.sales.set(sale.id, sale);
+    }
+  } catch (failure) {
+    problem = `Not read just now: ${failure.message}`;
+  }
+  liveBusy = false;
+  if (liveToday) liveToday.day = dayOf({ sales: [...liveToday.sales.values()], shops: liveToday.shops, lastWeek: liveToday.lastWeek, midnight: liveToday.midnight, now: Date.now() });
+  paintLive({ fresh, problem });
+  if (whole || fresh) renderToday();
+}
+function paintLive({ fresh = null, problem = "" } = {}) {
+  const page = document.querySelector('[data-page="live"]');
+  if (page.hidden) return;
+  const now = Date.now();
+  $("#live-time").textContent = new Date(now).toLocaleString("en", { weekday: "long", hour: "numeric", minute: "2-digit" });
+  if (!liveToday) { fill($("#live-body"), el("p", { className: "cr-live-none", role: "status", textContent: problem || "Reading today’s orders…" })); return; }
+  fill($("#live-body"), ...renderLive({ el, day: liveToday.day, sales: [...liveToday.sales.values()].sort((a, b) => a.at.localeCompare(b.at)), shops: liveToday.shops, midnight: liveToday.midnight, now, money, fresh, problem }));
+}
+function openLive() {
+  paintLive();
+  readLive(true);
+}
+// Every ten seconds while Live is open, once a minute on Today, never while the tab is hidden.
+let liveTick = 0;
+setInterval(() => {
+  liveTick += 1;
+  if (document.hidden || shellRole !== "admin") return;
+  const page = pageFor(location.hash)?.dataset.page ?? "today";
+  if (page === "live" || (page === "today" && liveTick % 6 === 0)) readLive();
+}, 10_000);
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !document.querySelector('[data-page="live"]').hidden && !document.querySelector("dialog[open]")) location.hash = "#today"; });
+
+// ── Growth (growth.js). ──
+async function loadGrowth() {
+  const host = $("#growth");
+  if (!host.childElementCount) fill(host, el("div", { className: "cr-tile" }, renderStoryWaiting({ el })));
+  try {
+    const growth = await api("GET", "/control/growth");
+    const now = Date.now();
+    $("#growth-line").textContent = growthLine(growth, now);
+    fill(host,
+      el("div", { className: "cr-grow" }, renderJourney({ el, growth }), renderHouses({ el, growth, now })),
+      el("div", { className: "cr-grow" }, renderFound({ el, found: growth.found }), renderWhatIf({ el, growth, money })),
+      growth.unread.length ? el("p", { className: "cr-steps-note", role: "status", textContent: `Not read just now: ${growth.unread.join(", ")}.` }) : null);
+  } catch (failure) {
+    unread(host, "Growth couldn’t be read", failure, loadGrowth);
+  }
+}
+
 // ── Today: a verdict first, then what needs you with its next step, then the numbers. ──
 let lastToday = null;
 const todayExtras = {};
@@ -1599,12 +1668,12 @@ function renderToday() {
     fill($("#needs"), ...list);
     // Shops billed in US dollars: their income is said apart, never added to the Canadian dollars.
     const other = Object.entries(otherIncome).filter(([, cents]) => cents > 0).map(([code, cents]) => `Plus ${money(cents, code).replace(/\.00$/, "")}. `).join("");
-    fill($("#today-side"), renderGrowth({ el, amount: money(monthlyIncome, currency).replace(/\.00$/, ""), foot: `${other}${counts.paying} of ${plural(faces.length, "shop")} paying`,
+    fill($("#today-side"), liveToday ? renderDayTile({ el, day: liveToday.day, midnight: liveToday.midnight, now: Date.now(), money }) : null, renderGrowth({ el, amount: money(monthlyIncome, currency).replace(/\.00$/, ""), foot: `${other}${counts.paying} of ${plural(faces.length, "shop")} paying`,
       months: lastIncome?.started ? lastIncome.months : [], barWords: (m) => `${monthWords(m.month, "long")}: ${wholeMoney(m.incomeCents ?? 0, lastIncome?.currency ?? currency)}` }));
     $("#street-all").hidden = false;
     $("#samples-on").hidden = samplesOn || faces.length > 3;
     $("#street-all").textContent = faces.length === 1 ? "All shops" : `All ${faces.length} shops`;
-    paintStreet({ shops: townShops({ shops: faces, items }), label: "Your shops", invite: "Your next shop" });
+    paintStreet({ shops: townShops({ shops: liveToday ? faces.map((shop) => ({ ...shop, today: liveToday.day.byShop.get(shop.shopId) ?? 0 })) : faces, items }), label: "Your shops", invite: "Your next shop" });
   }
 
   // The menu's two numbers come from the same list; the tabs get their own.
@@ -3133,7 +3202,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { support: () => draftOpen(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { live: () => openLive(), growth: () => loadGrowth(), support: () => draftOpen(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 

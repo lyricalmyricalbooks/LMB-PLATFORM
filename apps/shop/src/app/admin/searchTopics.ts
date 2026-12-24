@@ -58,14 +58,14 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     id: "topic-google",
     label: "Settings · Google Analytics & Search",
     group: "Settings",
-    keywords: ["google", "analytics", "search console", "shopping", "seo", "visitors", "pixels"],
+    keywords: ["google", "analytics", "search console", "shopping", "seo", "visitors", "pixels", "ad tracking"],
     target: { kind: "settings", tab: "google" },
   },
   {
     id: "topic-connections",
     label: "Settings · Apps (Mailchimp, Chit Chats, ads and more)",
     group: "Settings",
-    keywords: ["apps", "connections", "mailchimp", "chit chats", "chitchats", "integrations", "app store", "clarity", "pixel", "facebook ads", "pinterest", "tiktok"],
+    keywords: ["apps", "connections", "mailchimp", "chit chats", "chitchats", "integrations", "app store", "clarity", "pixel", "facebook ads", "instagram ads", "pinterest", "tiktok", "google ads", "snapchat", "reddit", "microsoft ads", "bing ads"],
     target: { kind: "settings", tab: "apps" },
   },
   {

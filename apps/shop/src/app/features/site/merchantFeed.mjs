@@ -5,6 +5,7 @@
 // src/shared/preorder.ts) — merchantFeed.parity.test.ts keeps them identical, because Google refuses items
 // whose feed price or availability differ from what the product page and checkout show.
 import { resolveProductRoutes } from './productRouteData.mjs';
+import { feedItemId } from '../../lib/feedItemId.mjs';
 
 export const FEED_FILE = 'google-merchant-feed.xml';
 
@@ -337,8 +338,8 @@ export function merchantFeedItems(siteUrl, books, { shopName = UNNAMED_SHOP, now
       const variantSale = variant ? variantSalePrice(book, variant, now) : null;
       const item = {
         ...common,
-        id: variant ? `${book.id}_${variant.id}`.slice(0, 50) : String(book.id).slice(0, 50),
-        groupId: variant ? String(book.id).slice(0, 50) : '',
+        id: feedItemId(book.id, variant?.id),
+        groupId: variant ? feedItemId(book.id) : '',
         // Each combination opens on itself (BookDetail reads ?variant=).
         ...(variant ? { link: `${link}?variant=${encodeURIComponent(variant.id)}` } : {}),
         title: cut(name, 150),

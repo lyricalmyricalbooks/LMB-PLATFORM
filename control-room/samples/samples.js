@@ -12,9 +12,10 @@ export const FROM_THE_PLATFORM = Object.freeze(["/control/starters", "/control/e
 export const REFUSED = "These are sample shops, so nothing is saved or sent. Go back to your shops to do this for real.";
 
 const DAY = 86_400_000;
+const SLOT = 4 * 60_000;
 
 export function sampleKey(method, path, body) {
-  const { since, ...rest } = body ?? {};
+  const { since, midnight, after, have, ...rest } = body ?? {};
   return `${method} ${path}${Object.keys(rest).length ? ` ${JSON.stringify(rest)}` : ""}`;
 }
 
@@ -28,8 +29,26 @@ export function moveDates(text, days, months) {
   });
 }
 
+/** Made-up orders since midnight, the same ones each time the page asks: busier from late morning to the evening. */
+export function sampleSales(shops, from, to) {
+  const open = shops.filter((shop) => shop.live && !shop.testShop && !shop.down);
+  const sales = [];
+  if (!open.length) return sales;
+  for (let slot = Math.ceil(from / SLOT); slot * SLOT <= to; slot += 1) {
+    const roll = Math.imul(slot ^ (slot >>> 7), 2654435761) >>> 0;
+    const hour = new Date(slot * SLOT).getHours();
+    if (roll % 100 >= (hour < 6 ? 3 : hour < 9 ? 14 : hour < 21 ? 34 : 16)) continue;
+    // Some shops sell more than others.
+    const shop = open[Math.floor(((roll >>> 8) % 997) / 997 * ((roll >>> 18) % 997) / 997 * open.length)];
+    sales.push({ id: `sample-${slot}`, shopId: shop.shopId, at: new Date(slot * SLOT).toISOString(), cents: 1400 + ((roll >>> 5) % 78) * 100, currency: "CAD" });
+  }
+  return sales;
+}
+
 export function sampleRoom({ load, real, now = () => new Date() }) {
   let kept = null;
+  let extraAt = 0;
+  const extra = [];
   const open = () => (kept ??= load().then((text) => {
     const made = new Date(JSON.parse(text).madeAt);
     const today = now();
@@ -42,6 +61,16 @@ export function sampleRoom({ load, real, now = () => new Date() }) {
     if (method === "GET" && FROM_THE_PLATFORM.includes(path)) return real(method, path, body);
     const answers = await open();
     const key = sampleKey(method, path, body);
+    if (path === "/control/live" && Object.hasOwn(answers, key)) {
+      const nowMs = now().getTime();
+      const { shops, ...rest } = structuredClone(answers[key]);
+      const start = Date.parse(body.midnight);
+      const all = sampleSales(shops, start, nowMs);
+      // While someone watches, one more comes in now and then.
+      if (body.after && nowMs - extraAt > 14_000) { extraAt = nowMs; extra.push({ ...sampleSales(shops, nowMs - DAY, nowMs)[extra.length], id: `sample-now-${nowMs}`, at: new Date(nowMs).toISOString() }); }
+      if (!extraAt) extraAt = nowMs;
+      return { ...rest, now: new Date(nowMs).toISOString(), sales: [...all, ...extra], lastWeek: Math.round(all.length * 0.8), ...(body.after ? {} : { shops }) };
+    }
     // A copy, because a page may sort or add to what it was given.
     if (Object.hasOwn(answers, key)) return structuredClone(answers[key]);
     throw new Error(method === "GET" ? "The sample shops don't have this. Go back to your shops to see it." : REFUSED);
