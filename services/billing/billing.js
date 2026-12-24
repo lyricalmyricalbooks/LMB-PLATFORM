@@ -69,7 +69,7 @@ import { withRetries } from "./stripeRetry.js";
 import { createBillingHub, invoiceTax } from "./hub.js";
 import { siteUrlOf } from "../domains/names.js";
 import { DEFAULT_ALERT_CENTS, STORAGE_NOTE_CENTS, monthBounds, monthWords, paidShare, projectedCents } from "./runningCost.js";
-import { trackerAnswer, trackerFigures } from "./costTracker.js";
+import { costReasons, monthsBefore, trackerAnswer, trackerFigures } from "./costTracker.js";
 import { PAY_AS_YOU_SELL_PLANS } from "../payments/payAsYouSell.js";
 
 export { CARD_WARNING_DAYS, cardEnds, cardWords };
@@ -1533,13 +1533,14 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       const home = homeCurrency(settings);
       const month = new Date(now()).toISOString().slice(0, 7);
       const record = meters ? await meters.get(shopId, month).catch(() => null) : null;
+      const before = record ? await meters.get(shopId, monthsBefore(month, 1)[0]).catch(() => null) : null;
       const rate = currency === home ? 1 : exchange ? await exchange.rate({ from: home, to: currency, month }).catch(() => null) : null;
       const alertCents = Number.isInteger(row.costAlert?.cents) ? row.costAlert.cents : DEFAULT_ALERT_CENTS;
       const fee = row.plan ? ownPrice(row).amount : 0;
       const figures = trackerFigures({ month, now: now(), record, history: row.runningCosts ?? {}, feeCents: fee, rate, alertCents, paidFrom: row.trialEnd });
       return trackerAnswer(figures, {
         currency, money: (cents) => moneyText(cents, currency), plusTax: tax, updatedAt: record?.updatedAt ?? null,
-        alertSent: row.costAlert?.sentFor === month,
+        alertSent: row.costAlert?.sentFor === month, reasons: costReasons({ record, before, month, now: now() }),
       });
     },
 

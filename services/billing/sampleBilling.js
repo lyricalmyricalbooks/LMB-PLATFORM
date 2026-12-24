@@ -21,7 +21,7 @@ import { BillingError, pauseMessage } from "./billing.js";
 import { SEASONAL_PAUSE_FEE_PERCENT, SEASONAL_PAUSE_MONTHS, planSeasonalPause } from "./retention.js";
 import { currencyOf, moneyWords } from "./currencies.js";
 import { EXAMPLE_SHOPS, meterCost, monthWords } from "./runningCost.js";
-import { trackerAnswer, trackerFigures } from "./costTracker.js";
+import { costReasons, trackerAnswer, trackerFigures } from "./costTracker.js";
 import { planDocument, statusDocument } from "./shopPlan.js";
 import { paymentWayView } from "./paymentWay.js";
 import { PLAN_IDS, PLAN_APPS } from "./plans.js";
@@ -416,7 +416,7 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
       month, now: now.getTime(), record, history,
       feeCents: FEE_CENTS, alertCents: state.costAlertCents, paidFrom: state.trialEnd,
     });
-    return { costs: trackerAnswer(figures, { currency, money, plusTax: taxed, updatedAt: new Date(now.getTime() - 3 * 3_600_000).toISOString() }) };
+    return { costs: trackerAnswer(figures, { currency, money, plusTax: taxed, updatedAt: new Date(now.getTime() - 3 * 3_600_000).toISOString(), reasons: costReasons({ record, before: { ...scaled(TYPICAL, 0.8), storageGb: TYPICAL.storageGb * 0.95 }, month, now: now.getTime() }) }) };
   }
   if (call === "upcoming") {
     if (state.access === "closed" || state.cancelAtPeriodEnd || state.paymentWay === "payAsYouSell") {
@@ -435,7 +435,7 @@ export function sampleBillingAnswer(call, row, { settings, now = new Date(), ema
     return {
       bill: {
         date: billDate,
-        lines: lines.map((l) => ({ words: l.words, amount: money(l.cents), kind: l.kind })),
+        lines: lines.map((l) => ({ words: l.words, amount: money(l.cents), kind: l.kind, cents: l.cents })),
         subtotal: money(lines.reduce((s, l) => s + l.cents, 0)),
         discount: "",
         tax: tax ? money(tax) : "",

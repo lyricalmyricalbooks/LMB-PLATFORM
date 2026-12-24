@@ -61,6 +61,29 @@ export function costGroups(meters = {}, rate = 1, total = null, sizeShare = 1) {
   return groups.map((g, index) => ({ ...g, index })).sort((a, b) => b.cents - a.cents || a.index - b.index).map(({ index, ...g }) => g);
 }
 
+/**
+ * Why this month's running cost is moving, in up to three plain lines ("More visitors: 12 GB of pages and photos, up from
+ * 9 GB last month"). `record` is the month so far, taken at its pace to the month's end; `before` is last month's whole
+ * record. Empty when either is missing, or when nothing moved by more than a tenth and two cents.
+ */
+export function costReasons({ record, before, month, now }) {
+  if (!record || !before) return [];
+  const gone = monthGone({ now, month });
+  if (!(gone > 0.1)) return [];
+  const pace = Object.fromEntries(Object.entries(record).filter(([, n]) => typeof n === "number").map(([kind, n]) => [kind, SIZE_KEYS.includes(kind) ? n : n / gone]));
+  const was = new Map(costGroups(before).map((g) => [g.id, g]));
+  const amount = {
+    visitors: (m) => sized(amountOf(m.egressGb)), storage: (m) => sized(amountOf(m.storageGb)), work: (m) => count(m.invocations ?? 0, "task", "tasks"),
+    records: (m) => `${whole(amountOf(m.reads) + amountOf(m.writes))} looks and saves`, emails: (m) => count(m.emails ?? 0, "email", "emails"),
+  };
+  const names = { visitors: ["More visitors", "Fewer visitors"], storage: ["More photos and files kept", "Fewer photos and files kept"], work: ["More orders and upkeep", "Less orders and upkeep"], records: ["More use of your shop's records", "Less use of your shop's records"], emails: ["More emails", "Fewer emails"] };
+  return costGroups(pace)
+    .map((g) => ({ ...g, was: was.get(g.id)?.cents ?? 0 }))
+    .filter((g) => Math.abs(g.cents - g.was) > Math.max(2, g.was * 0.1))
+    .sort((a, b) => Math.abs(b.cents - b.was) - Math.abs(a.cents - a.was)).slice(0, 3)
+    .map((g) => `${names[g.id][g.cents > g.was ? 0 : 1]}: heading for ${amount[g.id](pace)}, ${amount[g.id](before)} last month`);
+}
+
 /** The months before `month`, newest last: ["2026-06", …, "2026-10"] for (2026-11, 5). */
 export function monthsBefore(month, howMany) {
   const { start } = monthBounds(month);
@@ -124,12 +147,12 @@ export function trackerFigures({ month, now, record = null, history = {}, feeCen
  * `money(cents)` puts cents into words in the press's currency. Shared by billing.costTracker and the test shops' sample
  * billing (sampleBilling.js), so the two always have one shape.
  */
-export function trackerAnswer(figures, { currency, money: words, plusTax, updatedAt = null, alertSent = false }) {
+export function trackerAnswer(figures, { currency, money: words, plusTax, updatedAt = null, alertSent = false, reasons = [] }) {
   const money = (cents) => (Number.isInteger(cents) ? { cents, text: words(cents) } : null);
   const short = (m) => new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", month: "short" }).format(new Date(monthBounds(m).start));
   return {
     month: figures.month, monthWords: figures.monthWords, monthName: figures.monthWords.split(" ")[0], day: figures.day, days: figures.days,
-    measured: figures.measured, currency, plusTax, updatedAt,
+    measured: figures.measured, currency, plusTax, updatedAt, reasons,
     soFar: money(figures.soFar), monthEnd: money(figures.monthEnd),
     groups: figures.groups.map((g) => ({ ...g, text: words(g.cents) })),
     estimate: {

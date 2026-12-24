@@ -303,7 +303,7 @@ export function createBillingHub({ call, rowFor, save, logChange, subscriptions,
       const taxAmount = invoiceTax(preview);
       return {
         date: iso(preview.next_payment_attempt ?? preview.period_end) ?? row.currentPeriodEnd ?? row.trialEnd,
-        lines: (preview.lines?.data ?? []).map((line) => ({ words: clip(line.description ?? `${settings.platformName} plan`, 200), amount: money(line.amount ?? 0, currency), kind: line.metadata?.lmb_kind ?? "fee" })),
+        lines: (preview.lines?.data ?? []).map((line) => ({ words: clip(line.description ?? `${settings.platformName} plan`, 200), amount: money(line.amount ?? 0, currency), kind: line.metadata?.lmb_kind ?? "fee", cents: line.amount ?? 0 })),
         subtotal: money(preview.subtotal ?? preview.amount_due ?? 0, currency),
         discount: discount ? money(discount, currency) : "",
         tax: taxAmount ? money(taxAmount, currency) : "",
