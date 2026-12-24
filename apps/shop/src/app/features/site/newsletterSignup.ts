@@ -26,16 +26,18 @@ export async function subscribeNewsletter(email: string, source: string): Promis
   throw new Error(response.status === 400 ? "invalid-email" : response.status === 429 ? "busy" : "failed");
 }
 
-/** Confirms (`confirm`) or removes (`unsubscribe`) a subscription from the signed link in an email. */
-export async function newsletterLinkAction(action: "confirm" | "unsubscribe", email: string, token: string): Promise<boolean> {
+/** Confirms (`confirm`) or removes (`unsubscribe`) a subscription from the signed link in an email; "welcome" when a code went out with it. */
+export async function newsletterLinkAction(action: "confirm" | "unsubscribe", email: string, token: string): Promise<false | "done" | "welcome"> {
   const response = await functionFetch("createStripeCheckoutSession", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(action === "confirm" ? { action: "newsletterConfirm", email, token } : { action: "unsubscribe", email, token }),
   });
   if (response.ok) {
-    if (action === "confirm") rememberReader(email, (await response.json().catch(() => null))?.reader);
-    else forgetReader();
+    if (action === "unsubscribe") { forgetReader(); return "done"; }
+    const answer = await response.json().catch(() => null);
+    rememberReader(email, answer?.reader);
+    return answer?.welcome ? "welcome" : "done";
   }
-  return response.ok;
+  return false;
 }

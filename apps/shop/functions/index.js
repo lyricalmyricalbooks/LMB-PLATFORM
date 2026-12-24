@@ -11,7 +11,7 @@
 
 const { httpStatus, refundRefused } = require("./refundRefusal");
 const { isFirstRealSale, firstSaleWords } = require("./firstOrder");
-const { registerReferralCode, friendOffer, friendsOf, rewardSharer, cardsMadeBy } = require("./tellFriend");
+const { registerReferralCode, friendOffer, friendsOf, rewardSharer, cardsMadeBy, boughtBefore } = require("./tellFriend");
 const { referralProgram } = require("./shared/referrals");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { onSchedule: onScheduleReal } = require("firebase-functions/v2/scheduler");
@@ -102,6 +102,8 @@ const { runPriceDrops, priceDropActions, PRICE_DROP_TEMPLATE } = require("./pric
 const { runStillThinking, stillThinkingActions, readerProof, STILL_THINKING_TEMPLATE } = require("./stillThinking");
 const cartReminderWords = require("./shared/cartReminders");
 const { noteCartBought } = require("./cartReminderJobs");
+const { sendWelcome, noteWelcomeUsed, welcomeOfferActions } = require("./welcomeOfferJobs");
+const { WELCOME_OFFER_WORDS, bodyWithoutLastDay } = require("./shared/welcomeOffer");
 const { runBringBack, noteCameBack, bringBackActions, FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE } = require("./bringBack");
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
@@ -979,6 +981,8 @@ function discountProblem(data) {
 // card/PayPal payment under way (functions/discountClaims.js) — so two tabs, or a crowd checking out at
 // once, cannot all get a "first 50 customers" price before the first of them has paid.
 async function assertDiscountNotUsedByCustomer(discount, email, orderId = "") {
+  // The welcome offer is for a first order (welcomeOfferJobs.js): one bought since the code was sent ends it.
+  if (discount.madeFor === "welcome" && await boughtBefore(db, email, orderId)) throw new Error("This code is for a first order.");
   const limited = Number(discount.usageLimit) > 0;
   if (!discount.onePerCustomer && !limited) return;
   const normalized = String(email || "").trim().toLowerCase();
@@ -2658,6 +2662,11 @@ const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, h
   neverPaid, normMarketingEmail, optOutId, pendingRecord, privacyRequestRecord, publicOutboxEntry,
   purposeToken, purposeTokenMatches, readAdminSecret, redactedOperationsFields, redactedOrderFields,
   requireAdmin, reviewErasure, sendEmail: lateSendEmail, siteLink, unsubscribeToken,
+  // Newsletter › Welcome offer: the code goes out once the address is confirmed.
+  sendWelcome: (person) => sendWelcome({
+    db, loadNotificationSettings, footerAddress, optOutId, compileEmailTemplate, sendEmail: lateSendEmail, siteLink, sign: shopSign, escapeHtml,
+    language: emailFrench.shopLanguage, secret: resendSecretValue(),
+  }, person),
 });
 
 // The actions createStripeCheckoutSession answers before its checkout rate limit, by body.action. Payment
@@ -2725,6 +2734,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   membershipsAdmin: (req, res) => membershipDesk.handleAdmin(req, res),
   invoicePayOpen: handleInvoicePayOpen,
   ...bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId }),
+  ...welcomeOfferActions({ db, requireAdmin }),
   makerPages: handleMakerPages,
   makerPageView: handleMakerPageView,
   stockistPages: handleStockistPages,
@@ -3808,6 +3818,8 @@ const DEFAULT_NOTIFICATIONS = {
   // Marketing › Bring people back › Left in the cart: the second and last reminder, both off by default.
   abandoned_cart_step2: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step2, enabled: false },
   abandoned_cart_step3: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step3, enabled: false },
+  // Newsletter › Welcome offer, off by default (functions/welcomeOfferJobs.js).
+  welcome_offer: { ...WELCOME_OFFER_WORDS, enabled: false },
   order_cancelled: {
     subject: "Order cancelled: {{order_id}}",
     body: "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -4162,6 +4174,7 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
     subject = cartReminderWords.subjectWithoutOffer(subject, !!french);
     body = cartReminderWords.bodyWithoutOffer(body);
   }
+  if (templateId === "welcome_offer" && !vars.expires) body = bodyWithoutLastDay(body);
   let buttonText = template.buttonText !== undefined ? template.buttonText : fallback.buttonText;
   let signoff = template.signoff || fallback.signoff;
 
@@ -4447,6 +4460,7 @@ async function handleOrderUpdated(event) {
     // Marketing › Bring people back: an order soon after one of its emails counts as "bought again" (bringBack.js).
     if (becamePaid) {
       await noteCartBought({ db, email: after.customer.email, order: after }).catch(err => console.warn(`Could not note a cart reminder's order for ${orderId}:`, err.message));
+      await noteWelcomeUsed({ db, email: after.customer.email, order: after }).catch(err => console.warn(`Could not note a welcome code used by ${orderId}:`, err.message));
       await noteCameBack({ db, email: after.customer.email, order: after, optOutId }).catch(err => console.warn(`Could not note a returning customer for ${orderId}:`, err.message));
     }
     if (becamePaid && (after.items || []).some(item => item && item.giftCard === true)) {

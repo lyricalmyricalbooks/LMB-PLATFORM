@@ -265,6 +265,9 @@ await check("saved lists can't be written", assertFails(setDoc(doc(user, "savedP
 await check("price drop sends closed", assertFails(getDoc(doc(user, "priceDrops/b1"))));
 await check("bring back records closed", assertFails(getDoc(doc(user, "returnEmails/abc"))));
 await check("bring back records can't be written", assertFails(setDoc(doc(user, "returnEmails/abc"), { email: "reader@example.com" })));
+// The welcome offer (functions/welcomeOfferJobs.js): who was sent a code is the server's alone.
+await check("welcome codes closed", assertFails(getDoc(doc(user, "welcomeOffers/abc"))));
+await check("welcome codes can't be written", assertFails(setDoc(doc(user, "welcomeOffers/abc"), { sentAt: "2026-12-24T00:00:00.000Z" })));
 // Still on your mind? (functions/stillThinking.js): what a subscriber looked at is the server's alone.
 await check("product looks closed", assertFails(getDoc(doc(user, "productLooks/abc"))));
 await check("product looks can't be written", assertFails(setDoc(doc(user, "productLooks/abc"), { email: "reader@example.com", bookId: "b1" })));

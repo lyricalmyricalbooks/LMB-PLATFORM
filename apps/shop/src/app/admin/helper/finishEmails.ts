@@ -2,6 +2,7 @@
 // are, and saved with Settings › Emails' own functions and checks. Details that change, like the order number, are shown
 // and taken in square brackets, as the page names them.
 import { cartOffer, isCartReminder, LONGEST_CART_WAIT } from "../../../shared/cartReminders";
+import { welcomeTest } from "../../../shared/welcomeOffer";
 import { emailDefaultsFor } from "../../../shared/shopSells";
 import { auth } from "../../../lib/firebase";
 import { adminApi } from "../api";
@@ -130,7 +131,7 @@ const testEmail: Finisher = card({
   async run({ email, fr }, id) {
     if (sent.has(id)) return "It's sent already.";
     const saved = await read(), language = fr ? "fr" : "en", { subject, body, buttonText, signoff } = wordsFor(email, { ...saved, [email]: now(saved, email) } as never, language, usual), { logoUrl, brandColor, emailTheme } = (saved.brand || {}) as Rec;
-    await emailSenderData.call({ templateId: email, email: auth.currentUser?.email, template: { subject, body, buttonText, signoff }, language, brand: { logoUrl, brandColor, emailTheme }, ...(email === "abandoned_cart_step3" ? { offer: cartOffer(now(saved, email)) } : {}) });
+    await emailSenderData.call({ templateId: email, email: auth.currentUser?.email, template: { subject, body, buttonText, signoff }, language, brand: { logoUrl, brandColor, emailTheme }, ...(email === "abandoned_cart_step3" ? { offer: cartOffer(now(saved, email)) } : email === "welcome_offer" ? welcomeTest(now(saved, email)) : {}) });
     sent.add(id);
     return "Sent. Check your inbox, and its spam folder.";
   },

@@ -172,6 +172,8 @@ export function Checkout() {
   }, [notice]);
   const [appliedDiscount, setAppliedDiscount] = useState<any>(null);
   const [discountError, setDiscountError]     = useState("");
+  // A code from a link in an email is for one person, so it waits here until their email is filled in.
+  const [codeWaits, setCodeWaits] = useState(false);
   // Automatic offers (Discounts › Automatic) — the server applies the same choice when no code is used.
   const [autoOffers, setAutoOffers] = useState<any[]>([]);
   // Gift cards typed into checkout's "Gift card" box (balances as last checked; the server re-checks).
@@ -1022,7 +1024,7 @@ export function Checkout() {
     setTaxCost(parts.reduce((sum, part) => sum + part.amount, 0));
   }, [customer.address.country, customer.address.state, customer.billingAddress.country, customer.billingAddress.state, fulfillmentSelection, localQuotes, physicalSubtotalAfterDiscount, cartTotal, appliedDiscount, activeDiscount, shownTaxRates, discountAmount, giftCardLinesTotal, freeGiftPrice, taxLines, booksMap]);
 
-  const applyDiscount = async () => {
+  const applyDiscount = async (fromLink = false) => {
     // Pasted codes often carry spaces; the server trims too.
     const code = discountCode.trim();
     // Enter in the box bypasses the disabled Apply button: one check at a time.
@@ -1042,8 +1044,11 @@ export function Checkout() {
       const discount = expandDiscountCategories(data.discount, settings?.design?.categories);
       validateDiscountRestrictions(discount, customer.email, discountableLines, booksMap, discountableCount, discountableTotal);
       setAppliedDiscount(discount);
+      setCodeWaits(false);
     } catch (err: any) {
-      setDiscountError(copyErrorText(err, checkoutDesign, "coDiscountExpired"));
+      const waits = fromLink && err instanceof CopyError && err.key === "coErrNeedEmail";
+      if (waits) setCodeWaits(true);
+      setDiscountError(waits ? "" : copyErrorText(err, checkoutDesign, "coDiscountExpired"));
       setAppliedDiscount(null);
     } finally {
       setIsApplying(false);
@@ -1092,13 +1097,20 @@ export function Checkout() {
     if (sharedCode.current !== "filled" || !discountCode || discountCode !== sharedDiscount()) return;
     sharedCode.current = "done";
     clearSharedDiscount();
-    void applyDiscount();
+    void applyDiscount(true);
   }, [discountCode]);
+  // Tried again a moment after each change to the email, until it is the one the code was made for.
+  useEffect(() => {
+    if (!codeWaits || appliedDiscount || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(customer.email.trim())) return;
+    const timer = window.setTimeout(() => { void applyDiscount(true); }, 700);
+    return () => window.clearTimeout(timer);
+  }, [codeWaits, appliedDiscount, customer.email]);
 
   const removeDiscount = () => {
     setAppliedDiscount(null);
     setDiscountCode("");
     setDiscountError("");
+    setCodeWaits(false);
   };
 
 
@@ -2116,7 +2128,7 @@ export function Checkout() {
               <input
                 type="text"
                 value={discountCode}
-                onChange={e => setDiscountCode(e.target.value.toUpperCase())}
+                onChange={e => { setDiscountCode(e.target.value.toUpperCase()); setCodeWaits(false); }}
                 onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyDiscount(); } }}
                 placeholder={c("coDiscount")}
                 aria-label={c("coDiscount")}
@@ -2130,13 +2142,14 @@ export function Checkout() {
               {appliedDiscount ? (
                 <button type="button" onClick={removeDiscount} className="fm-co-btn-outline" aria-label={c("coDiscountRemove")}><X size={16} /></button>
               ) : (
-                <button type="button" onClick={applyDiscount} disabled={isApplying || !discountCode} className="fm-co-btn-outline fm-co-mono">
+                <button type="button" onClick={() => void applyDiscount()} disabled={isApplying || !discountCode} className="fm-co-btn-outline fm-co-mono">
                   {isApplying ? <Loader2 size={16} className="animate-spin" /> : c("coApply")}
                 </button>
               )}
             </div>
           )}
           {discountError && <p className="mt-2 flex items-center gap-1.5 text-xs text-red-600"><AlertCircle size={13} />{discountError}</p>}
+          {codeWaits && !appliedDiscount && !discountError && <p role="status" className="mt-2 text-xs font-medium">{c("coDiscountWaits")}</p>}
           {appliedDiscount && <p className="mt-2 flex items-center gap-1.5 text-xs font-medium" style={{ color: "var(--success)" }}><CheckCircle2 size={13} />{c("coDiscountApplied", { code: appliedDiscount.code })}</p>}
         </div>
       )}

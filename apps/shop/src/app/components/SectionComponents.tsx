@@ -39,6 +39,7 @@ import { appBlockSrc, useAppBlocks } from "../features/site/appBlocks";
 import { shopProfile } from "../../lib/shopProfile";
 import { allTags, latestPosts, postCard } from "../features/site/blogPosts";
 import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletterSignup";
+import { WelcomeLine } from "../features/site/WelcomeLine";
 import { slugify } from "../features/site/storeMenu";
 import { productHref, productSlugOf } from "../lib/productHref";
 import { pickBook, sectionBookQuery, selectBooks } from "../features/site/merchandising";
@@ -669,6 +670,7 @@ export function FeatureGridSection({ settings, enableAnimations }: any) {
 
 export function NewsletterSection({ settings, enableAnimations }: any) {
   // "Words left, form right" (Gallery's Limestone Plinth, 2 December 2026): one slim strip between hairlines on computers.
+  const design = useSectionDesign();
   const split = settings.layout === "split";
   const textAlign = split ? "text-left" : aClass(settings);
   return (
@@ -680,6 +682,7 @@ export function NewsletterSection({ settings, enableAnimations }: any) {
               <h2 className="text-2xl font-bold tracking-tight uppercase text-white" style={hStyle(settings)} data-theme-field="title">
                 {settings.title ?? fb("NewsletterSection.title")}
               </h2>
+              <WelcomeLine design={design} style={bStyle(settings)} />
               <p className={`text-xs text-white/40 leading-relaxed ${split ? "fm-news-split-line" : "tracking-widest"}`} style={bStyle(settings)}>
                 <span data-theme-field="description">
                   {settings.description ?? fb("NewsletterSection.description")}
@@ -4921,6 +4924,7 @@ export function PromoStripSection({ settings }: any) {
 // NEWSLETTER SIGN-UP (POP-UP) — picture + invitation + a real email sign-up, made for the Pop-up group.
 export function NewsletterPopupSection({ settings, enableAnimations }: any) {
   const word = (key: string) => settings[key] ?? fb(`NewsletterPopupSection.${key}`);
+  const design = useSectionDesign();
   return (
     <section style={bgStyle(settings)}>
       <div className={`grid ${settings.imageUrl ? "md:grid-cols-2" : ""}`}>
@@ -4934,6 +4938,7 @@ export function NewsletterPopupSection({ settings, enableAnimations }: any) {
             <div className="space-y-3">
               {settings.eyebrow && <p className="text-[10px] tracking-[0.3em] font-bold uppercase" style={{ color: "var(--accent, #e8402a)" }} data-theme-field="eyebrow">{settings.eyebrow}</p>}
               <h2 className="text-3xl font-bold uppercase leading-none" style={hStyle(settings)} data-theme-field="title">{word("title")}</h2>
+              <WelcomeLine design={design} style={bStyle(settings)} />
               <p className="text-sm leading-relaxed fm-muted" style={bStyle(settings)} data-theme-field="description">{word("description")}</p>
             </div>
             <div className="mt-5 space-y-3">

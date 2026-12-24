@@ -362,6 +362,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Items & totals", match: /^(track(Items|TotalPayable|Digital|Download|Keys|AddOn|GiftCard|FreeGift|BoxSet)|qtyLine|summary)/ },
     { title: "Parcels & adding to an order", match: /^track(Parcel|Parts|PartTrack|PartCop|PartManual|Add)/ },
     { title: "Cancel, return & privacy requests", match: /^track(Req|Return|Privacy)/ },
+    { title: "Joining the newsletter", match: /^trackNews/ },
     { title: "Payment link (orders you make)", match: /^trackPay(Text|Until|Now|Opening|Expired|Error)$/ },
     { title: "An author's private page", match: /^maker[A-Z]/ },
     { title: "A stockist's page", match: /^shelf[A-Z]/ },
