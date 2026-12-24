@@ -2360,6 +2360,21 @@ let helperShown = false;
   }
 }
 
+// News from Colophon on Home (`?page=overview&plan=open&news=new` or `&news=congrats`), with nothing written anywhere.
+{
+  const kind = new URLSearchParams(location.search).get("news");
+  if (kind) {
+    const { platformMessagesSource } = await import("../app/admin/platformMessagesApi");
+    const art = { tint: "sky", src: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect x="28" y="44" width="104" height="66" rx="14" fill="#fff"/><rect x="20" y="34" width="120" height="24" rx="10" fill="#1f1e1b"/><rect x="72" y="34" width="16" height="76" fill="#f0c7f9"/></svg>')}` };
+    const photo = kind === "congrats" ? await fetch("/starters/thumbs/starter-homeware-wine.jpg").then((r) => r.blob()).then((b) => new Promise((done) => { const f = new FileReader(); f.onload = () => done(f.result); f.readAsDataURL(b); })) : null;
+    const card = kind === "congrats" ? { kind: "congrats", title: "100 orders", story: "The 100th order came in on Saturday.", line: "A hundred people chose your shop. That's lovely to see.", tint: "apricot", picture: photo, name: "Tilbrook" }
+      : { kind: "news", title: "Send a gift card by email", picture: art.src, tint: art.tint, button: { words: "Try it", tab: "giftCards" } };
+    platformMessagesSource.watch = (next) => { next({ messages: [{ id: `fixture-${kind}`, words: "Pick a day and it arrives by itself. It's under Marketing, in Gift cards.", level: "info", startsAt: new Date(Date.now() - 86_400_000).toISOString(), endsAt: new Date(Date.now() + 86_400_000).toISOString(), card }] }); return () => {}; };
+    platformMessagesSource.readNews = async () => null;
+    platformMessagesSource.noteNews = async (what, id) => { ((window as any).__news ??= []).push(`${what} ${id}`); };
+  }
+}
+
 // Settings › Plan and Billing with a sample Colophon plan (?plan=open, ?plan=cancelled, ?plan=trial, ?plan=closed): the plan document and the
 // platform's billing answers are made here, so Close your shop can be tried end to end. Nothing leaves the page.
 {

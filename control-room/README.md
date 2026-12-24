@@ -49,6 +49,14 @@ Plan with pictures: "Build it all, with The street (A)". The decision is in `doc
 - **Growth** (`growth.js`, `ui/growthUi.js`): visits to Colophon's website (`waitlist/visit.js`, `signup/visits.js`: a
   number for each day and kind of visit, no cookie, nobody's name or address), then who asked to join, made a shop,
   opened and sold. "What if you had" takes the fee less about 2.9% and 30 cents a bill.
+- **The week** (`week.js`, `ui/weekUi.js`): Monday to Sunday, from the daily counts on each shop's row (`sales.js`, whose
+  `earlier` keeps the orders older than twelve weeks, so a 100th order can be told). One moment a shop, the one that
+  matters most. "Send a card" emails the owner and puts the card on the shop's Home for two weeks; one card a moment, ever.
+  The email's picture comes from `/api/card-picture`, whose address can't be guessed. The Monday email says the same week,
+  and Today shows the newest moment that hasn't had a card.
+- **News to shops** (`messages.js` "card", `newsArt.js`, `ui/newsUi.js`): a headline, a drawing or a photo, perhaps a button,
+  with a shop's Home beside the form. The shop's side is `apps/shop/src/app/admin/overview/NewsTile.tsx`; it keeps what
+  its owner saw and pressed, which "Sent before" counts. A new drawing or page for the button goes in `newsArt.js`.
 
 ## Today (`today.js`, plan 9.2)
 

@@ -246,6 +246,7 @@ const PRESS_EMAILS = {
   "support-access-request": [{ by: "admin@example.com", reason: "You asked us to fix the price of a book.", until: "4 November 2026", link: LINK }],
   "problem-started": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company is answering slowly.", link: LINK }],
   "problem-fixed": [{ title: "Checkout is slow for some shops", note: "", link: LINK }, { title: "Checkout is slow", note: "A card company answered slowly for 50 minutes. Every order went through.", link: LINK }],
+  "shop-card": ["first", "orders", "year", "best", "opened", "address"].map((moment) => ({ moment, n: 100, domain: "mothpress.example", line: "Lovely to see.", picture: null, link: SHOP_LINKS.shopAdmin })),
   "press-message": [{ words: "New: shipping labels from your admin.", endsOn: "9 November 2026", link: SHOP_LINKS.shopAdmin }, { words: "Card payments pause tonight.\n\nNothing to do.", endsOn: "9 November 2026", link: null }],
   "data-export-ready": [{ link: LINK, until: "9 November 2026", asked: "owner" }, { link: LINK, until: "9 November 2026", asked: "platform", reason: "your privacy request" }],
 };

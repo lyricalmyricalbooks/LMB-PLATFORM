@@ -7,6 +7,7 @@
 import { todaySummary } from "./today.js";
 import { isoWeek } from "./deletionNote.js";
 import { notSellingShops } from "./notSelling.js";
+import { weekOf, weekWords } from "./week.js";
 
 const DAY = 86_400_000;
 export const WEEKLY_SUMMARY = "weekly-summary";
@@ -35,6 +36,9 @@ export async function weeklySummary({ registry, email, to, settings = {}, shopDa
     const { shops } = await notSellingShops({ rows, shopData, nowMs: at.getTime() }).catch(() => ({ shops: null }));
     if (shops) data.notSelling = shops.map((s) => `${s.pressName} (${s.days} days)`);
   }
+  // Last week's best moments (week.js), the same as the control room's The week page.
+  const week = weekOf({ rows, nowMs: at.getTime() });
+  if (week.orders || week.moments.length) data.week = weekWords(week, settings);
   await email.sendPlatform({ kind: WEEKLY_SUMMARY, to, idempotencyKey: byHand ? `${WEEKLY_SUMMARY}-by-hand-${at.toISOString()}` : `${WEEKLY_SUMMARY}-${isoWeek(at)}`, data });
   return { sent: true, waiting: data.waiting };
 }
