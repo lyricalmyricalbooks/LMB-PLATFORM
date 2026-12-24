@@ -1,7 +1,7 @@
-// How each model did on the shop helper's repeat test (apps/shop/scripts/ask-test.mjs, run on main by "Shop helper
-// test"). A change may only come from a model that passed: the helper's answer says so (`proven`) and the shop's server
+// How each model did on the shop helper's repeat test (apps/shop/scripts/ask-test.mjs, run by hand after the
+// owner's yes). A change may only come from a model that passed: the helper's answer says so (`proven`) and the shop's server
 // refuses the rest (apps/shop/functions/shopAsk.js decide). A model with no score here hasn't passed.
-// Write the new figures in after every run on main, passed or not.
+// Write the new figures in after every full run, passed or not.
 export const PASS_RATE = 0.95;
 
 export const SCORES = Object.freeze({

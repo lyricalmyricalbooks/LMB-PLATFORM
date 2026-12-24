@@ -1,5 +1,5 @@
 // The website's repeat test itself: every task can be asked, an empty answer never passes one that wants a change, and
-// the marks tell right from wrong from forbidden. The real model is asked by site-test.mjs, on main.
+// the marks tell right from wrong from forbidden. The real model is asked by site-test.mjs, by hand.
 import { describe, expect, it } from "vitest";
 import { readyTasks } from "./siteTasks.mjs";
 

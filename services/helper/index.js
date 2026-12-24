@@ -44,7 +44,8 @@ export { googleModel };
 export const DEFAULT_LIMIT_CENTS = 500;
 export const MAX_LIMIT_CENTS = 10_000;
 export const TRIAL_LIMIT_CENTS = 100;
-export const DEFAULT_CEILING_CENTS = 5_000;
+/** CA$10 a month for every shop together (Julian, 24 December 2026; it was CA$50). Google pauses its AI at the same amount. */
+export const DEFAULT_CEILING_CENTS = 1_000;
 export const WARN_AT = 0.8;
 export const CEILING_RECORD = "helperSettings";
 /** A shop's server waits 30 seconds, so the two models share a little less than that. */

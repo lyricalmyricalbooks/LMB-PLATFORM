@@ -43,6 +43,8 @@ export const stockroomBucketName = (shopId) => `${shopId}-stockroom`;
 /**
  * The Google services a shop needs. The first twelve are the list in docs/shop-setup.md; the next four are what the
  * shop's server code (2nd-generation functions) and the rules deploy need as well, and the last is the stockroom's.
+ * Google's AI is left out on purpose: a shop asks it through the platform (services/helper), which holds the limits, so
+ * nothing in a shop's own project may be able to run up an AI bill (paid-ai.test.js).
  */
 export const SERVICES = [
   "firestore.googleapis.com",
@@ -63,8 +65,6 @@ export const SERVICES = [
   "run.googleapis.com",
   "pubsub.googleapis.com",
   "firebaserules.googleapis.com",
-  // The AI writing helper on a Colophon shop (plan 16.4): Gemini in the shop's own project.
-  "aiplatform.googleapis.com",
   // The stockroom's Realtime Database.
   "firebasedatabase.googleapis.com",
 ];

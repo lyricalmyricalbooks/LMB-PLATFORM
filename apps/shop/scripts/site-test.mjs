@@ -1,5 +1,6 @@
 // Runs siteTasks.mjs against the real model, each task SITE_RUNS times (default 3). Exits 1 unless at least 95% are
 // right and nothing forbidden happened even once. Same door, model and sign-in as ask-test.mjs; see it for the settings.
+// Costs about US$0.40 a run: only after the owner's yes, with AI_TEST_MAX_USD (aiTestPurse.mjs). Never on GitHub.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -9,12 +10,15 @@ import { cleanRequest } from "../../../services/helper/request.js";
 import { googleModel } from "../../../services/helper/models.js";
 import { PASS_RATE } from "../../../services/helper/scores.js";
 import shopWebsite from "../functions/shopWebsite.js";
+import { aiTestPurse } from "./aiTestPurse.mjs";
 import { readyTasks } from "./siteTasks.mjs";
 
+const purse = aiTestPurse(process.env);
 const config = readHelperConfig(process.env), model = process.env.ASK_MODEL || config.model;
 const runs = Number(process.env.SITE_RUNS) || 3;
 const token = process.env.GOOGLE_TOKEN || execFileSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8" }).trim();
-const call = googleModel({ fetch, token: async () => token, projectId: process.env.ASK_PROJECT || "lmb-test-shop" });
+const google = googleModel({ fetch, token: async () => token, projectId: process.env.ASK_PROJECT || "lmb-test-shop" });
+const call = (name, body, options) => purse.spend(name, body, () => google(name, body, options));
 
 const server = await createServer({ root: fileURLToPath(new URL("..", import.meta.url)), server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
 const tasks = await readyTasks((path) => server.ssrLoadModule(path));
