@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import { adminApi } from "../api";
 import type { FirstWeekDoc } from "../firstWeek";
 import { MOVE_HIDDEN, moveSteps, moveUnfinished, movingShop, showMoveProgress, type MoveStep } from "../moveProgress";
-import { GhostButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
+import { GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
 import { jumpWhenShown } from "../settingsLayout";
 import { useShopWords } from "../shopWords";
 
@@ -14,7 +14,9 @@ import { useShopWords } from "../shopWords";
  * guide for a press that brought its shop with it. Put away with parts left, it leaves one line to show it again; with
  * every part done it says so once (plan 23.25), until closed.
  */
-export function MoveProgressCard({ doc, setDoc, onOpen }: {
+export function MoveProgressCard({ doc, setDoc, onOpen, inWindow = false }: {
+  /** Drawn in the window Home's "When you have a minute" opens: the window has the title, and nothing brings a put-away list back. */
+  inWindow?: boolean;
   doc: FirstWeekDoc;
   setDoc: (next: FirstWeekDoc) => void;
   onOpen?: (tab: string) => void;
@@ -50,23 +52,25 @@ export function MoveProgressCard({ doc, setDoc, onOpen }: {
   if (!moveUnfinished(doc)) {
     if (doc.done?.[MOVE_HIDDEN]) return null;
     const links = moveSteps(doc).find((s) => s.id === "move-links")!;
-    return (
-      <SectionCard title="You're all moved in" description="Everything from your old shop has come over."
-        actions={<StatusBadge tone="success">5 of 5 done</StatusBadge>}>
+    const body = (
         <div className="rp-stack" style={{ gap: 12 }}>
           <p style={{ margin: 0 }}>{w("Books, customers, gift cards, past orders and your old links are all here. Anything you marked as “We had none” counts as done.")}</p>
           {counts && <MovedCounts counts={counts} />}
           <p className="rp-hint" style={{ margin: 0 }}>Before you point your web address here, check your old links once more, so no old link lands on page not found.</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {onOpen && <SecondaryButton size="sm" onClick={() => open(links)}>{w(links.action)}</SecondaryButton>}
-            <GhostButton size="sm" disabled={!!saving} onClick={() => void tick(MOVE_HIDDEN)}>Close</GhostButton>
+            <GhostButton size="sm" disabled={!!saving} onClick={() => void tick(MOVE_HIDDEN)}>{inWindow ? "Take this off Home" : "Close"}</GhostButton>
           </div>
         </div>
-      </SectionCard>
+    );
+    return inWindow ? body : (
+      <SectionCard title="You're all moved in" description="Everything from your old shop has come over."
+        actions={<StatusBadge tone="success">5 of 5 done</StatusBadge>}>{body}</SectionCard>
     );
   }
 
   if (!showMoveProgress(doc)) {
+    if (inWindow) return null;
     // Put away with parts still left (plan 23.19): one quiet line brings it back.
     const reopen = async () => {
       const before = doc;
@@ -103,12 +107,25 @@ export function MoveProgressCard({ doc, setDoc, onOpen }: {
     </li>
   );
 
+  const list = <ol aria-label="Parts of your old shop" style={{ margin: 0, padding: 0, listStyle: "none" }}>{steps.map(row)}</ol>;
+  const rest = () => { window.location.hash = "#settings/move"; };
+  if (inWindow) {
+    return (
+      <div className="rp-stack" style={{ gap: 16 }}>
+        {list}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <PrimaryButton size="sm" onClick={rest}>Bring the rest over</PrimaryButton>
+          <GhostButton size="sm" disabled={!!saving} onClick={() => void tick(MOVE_HIDDEN)}>Put this list away</GhostButton>
+        </div>
+      </div>
+    );
+  }
   return (
     <SectionCard title="Your move so far" description="What has come over from your old shop. Each part is optional and safe to repeat."
       actions={<><StatusBadge tone="info">{doneCount} of {steps.length} done</StatusBadge>
         <GhostButton size="sm" disabled={!!saving} onClick={() => void tick(MOVE_HIDDEN)}>Hide this list</GhostButton></>}>
-      <ol aria-label="Parts of your old shop" style={{ margin: 0, padding: 0, listStyle: "none" }}>{steps.map(row)}</ol>
-      {onOpen && <SecondaryButton size="sm" style={{ marginTop: 12 }} onClick={() => { window.location.hash = "#settings/move"; }}>Bring the rest over</SecondaryButton>}
+      {list}
+      {onOpen && <SecondaryButton size="sm" style={{ marginTop: 12 }} onClick={rest}>Bring the rest over</SecondaryButton>}
     </SectionCard>
   );
 }

@@ -211,8 +211,9 @@ export const googleConnectApi = {
  * The shared status for a card. `mode`: "loading"; "own" for a shop not run by Colophon (it keeps the older Google
  * Analytics and Search Console cards); "platform" for a Colophon shop (`status.enabled` false until the link is
  * switched on: the older cards stay hidden and the Overview keeps the shop's own counts); "error" when it couldn't be read.
+ * `enabled` false asks nothing yet and stays "loading".
  */
-export function useGoogleConnect() {
+export function useGoogleConnect(enabled = true) {
   const [state, setState] = useState<{ mode: "loading" | "own" | "platform" | "error"; status: GoogleStatus | null; error: string | null }>({ mode: "loading", status: null, error: null });
   const load = () => {
     setState((s) => (s.mode === "error" ? { mode: "loading", status: null, error: null } : s));
@@ -224,9 +225,10 @@ export function useGoogleConnect() {
     );
   };
   useEffect(() => {
+    if (!enabled) return;
     load();
     listeners.add(load);
     return () => { listeners.delete(load); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
   return { ...state, reload: () => { shared = null; load(); } };
 }

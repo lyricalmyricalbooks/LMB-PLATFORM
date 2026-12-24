@@ -1,18 +1,19 @@
-// Home's "Needs you" lines from the stockroom, in the combined admin only (shop + stockroom plan; docs/combined-admin.md
+// Home's jobs from the stockroom, in the combined admin only (shop + stockroom plan; docs/combined-admin.md
 // step 3): one line per kind of stockroom to-do, so a press with both apps sees one list of what needs them. The
 // list is the To-do page's (stockroom/todo.ts, built on the stockroom's own `buildAttentionSignals` and `todoItems`), so
 // Home and the page always agree; Home only counts them.
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState } from "react";
 import { todoItems } from "@stockroom/book-summary.js";
-import { RunRow } from "./OverviewParts";
+import type { HomeJob } from "./homeJobs";
 import { sellsBooks } from "../sells";
 import { useShopSells, useShopWords } from "../shopWords";
 import { stockroomBridge, type StockroomTodo } from "../stockroomBridge";
 import { isRefusal, stockroomApi, type StockroomRecords } from "../stockroom/stockroomData";
+import { openInvoices, type MoneyDueRow } from "../stockroom/moneyDue";
 import { buildTodo, readDismissed } from "../stockroom/todo";
 
 /** How long Home waits before asking, so its own figures load first. */
-const FIRST_ASK_MS = 1_500;
+const FIRST_ASK_MS = 400;
 const REFRESH_MS = 5 * 60_000;
 
 /** Kinds of stockroom to-do, in Home's order, with the words for many and for one. */
@@ -32,7 +33,8 @@ const OTHER = { group: "", label: "other things to do", one: "other thing to do"
  */
 export const onHomeOnce = (item: StockroomTodo) => !/^stock-(low|getting-low):/.test(item.id);
 
-export type StockroomTodoState = { items: StockroomTodo[] | null; loading: boolean; failed: boolean };
+export type StockroomTodoState = { items: StockroomTodo[] | null; loading: boolean; failed: boolean;
+  /** Invoices sent and not paid, the latest first: Home's Owed to you. */ owed?: MoneyDueRow[] };
 
 /** Home's list from the stockroom's records: the same list the To-do page draws (todo.ts), minus what the owner dismissed there. */
 export async function nativeTodoItems(words: (text: string) => string, booksShop: boolean, load: () => Promise<StockroomRecords> = stockroomApi.load): Promise<StockroomTodo[]> {
@@ -59,13 +61,15 @@ export function useStockroomTodos(enabled: boolean): StockroomTodoState {
       try {
         const records = await stockroomApi.load();
         const items = todosFrom(records, latest.current.w, latest.current.booksShop);
-        if (alive) setState({ items, loading: false, failed: false });
+        // Late ones first, then the soonest due.
+        const owed = openInvoices(records).sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
+        if (alive) setState({ items, loading: false, failed: false, owed });
       } catch (error) {
         if (!alive) return;
         // A team member is refused (owner-only records): no lines, not an error. Anything else could be a dropped connection,
         // never an empty list, so Home says the stockroom's counts are missing.
         if (isRefusal(error)) setState({ items: [], loading: false, failed: false });
-        else setState((s) => ({ items: s.items, loading: false, failed: !s.items }));
+        else setState((s) => ({ ...s, loading: false, failed: !s.items }));
       }
     };
     const first = window.setTimeout(() => { void ask(); }, FIRST_ASK_MS);
@@ -83,25 +87,21 @@ export function groupTodos(items: StockroomTodo[]): Array<{ group: string; label
   return other.length ? [...groups, { ...OTHER, items: other }] : groups;
 }
 
-/** Home's lines for the stockroom's to-dos (children of `RunList`), and how many things they add to its count. */
-export function stockroomRunRows(state: StockroomTodoState, words: (text: string) => string): { rows: ReactElement[]; count: number | null } {
-  // Not answered yet: the lines wait. Couldn't be reached: no lines (Home says the stockroom's counts are missing),
-  // never a wrong "all clear".
-  if (!state.items) {
-    if (!state.loading) return { rows: [], count: 0 };
-    return { count: null, rows: TODO_GROUPS.map((g) => <RunRow key={`stockroom-${g.group}`} label={words(g.label)} count={null} loading detail="" onOpen={() => {}} openLabel="" />) };
-  }
-  const rows = groupTodos(state.items).map((g) => {
-    const first = g.items[0];
-    const more = g.items.length - 1;
-    return (
-      <RunRow key={`stockroom-${g.group || "other"}`} kind={words(g.kind)} label={words(g.label)} one={words(g.one)} count={g.items.length} loading={false}
-        // One job names itself ("4 paid orders haven't been sent"); several are counted, with the first named under them.
-        title={first && more === 0 ? words(first.label) : undefined}
-        detail={!first ? "" : more === 0 ? "In your stockroom" : `${words(first.label)} and ${more} more`}
-        onOpen={() => (g.items.length === 1 ? stockroomBridge.openPage("todo", { todo: first.id }) : stockroomBridge.openPage("todo"))}
-        openLabel={g.items.length === 1 ? "Show me" : "See them all"} />
-    );
+/** An unpaid invoice is named in Owed to you, and unsent orders are the parcels, so neither is counted a second time. */
+const OWED = /^money-invoice-(overdue|no-due-date):/;
+
+/** Home's jobs from the stockroom's to-dos, one a kind. None while they load or when they couldn't be read (Home says so). */
+export function stockroomJobs(state: StockroomTodoState, words: (text: string) => string, parcels = false): HomeJob[] {
+  const items = (state.items || []).filter((i) => !(state.owed?.length && OWED.test(i.id)) && !(parcels && i.id === "orders-unshipped"));
+  return groupTodos(items).filter((g) => g.items.length > 0).map((g) => {
+    const first = g.items[0], count = g.items.length;
+    return {
+      key: `stockroom-${g.group || "other"}`, kind: g.kind, count, urgent: g.group === "orders" || g.group === "money",
+      // One job names itself ("4 paid orders haven't been sent"); several are counted, with the first named under them.
+      title: count === 1 ? words(first.label) : `${count} ${words(g.label)}`,
+      detail: count === 1 ? "In your stockroom" : `${words(first.label)} and ${count - 1} more`,
+      onOpen: () => (count === 1 ? stockroomBridge.openPage("todo", { todo: first.id }) : stockroomBridge.openPage("todo")),
+      action: count === 1 ? "Show me" : "See them all",
+    };
   });
-  return { rows, count: state.items.length };
 }
