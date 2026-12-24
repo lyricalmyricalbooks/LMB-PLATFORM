@@ -2210,8 +2210,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                     <p className="rp-hint">
                       {w("Shoppers see a Coming soon badge and a Notify me button that takes their email.")}
                       {" "}{formData.launchAt
-                        ? w("At the launch time it goes on sale by itself, the page counts down to it, and everyone who signed up gets an “Out now” email a few minutes later.")
-                        : w("Without a launch time it stays Coming soon until you turn this off; then it goes on sale and everyone who signed up gets an “Out now” email.")}
+                        ? w("At the launch time it goes on sale by itself, the page counts down to it, and everyone who signed up hears by email a few minutes later. See who is waiting in Books › Launches.")
+                        : w("Without a launch time it stays Coming soon until you turn this off; then it goes on sale and everyone who signed up hears by email. See who is waiting in Books › Launches.")}
                       {" "}Want orders before release instead? Use Pre-order below.
                     </p>
                     {formData.status !== "published" && <p className="be-warn" role="status">⚠ Coming soon books only show in the shop once the book's Status is Published.</p>}

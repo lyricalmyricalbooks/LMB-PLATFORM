@@ -30,7 +30,7 @@ import { buildNavItems, categoryNames, oneListItems, parentOf } from "../feature
 import { storefrontCategories } from "../features/site/headerPieces";
 import { collectionForSlug } from "../features/site/categoryMembership.mjs";
 import { collectionCategoryFor, orderCollection } from "../features/site/collectionRules";
-import { RADIUS_SCALES } from "../features/site/designTokens";
+import { RADIUS_SCALES, siteCorner } from "../features/site/designTokens";
 import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerNav";
 import { shopPageLayout } from "../features/site/cardTypography";
 import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, showShopFilterBar } from "../features/site/shopFilterBar";
@@ -623,7 +623,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const storefrontMobileColumns = Math.max(1, Math.min(3, storefrontDesign?.productColumnsMobile ?? 1));
   const storefrontDesktopColumns = Math.max(2, Math.min(6, storefrontDesign?.productColumnsDesktop ?? (isReferenceCatalog ? 3 : 4)));
   // Style › Design scales › Corner set, when chosen, gives shop cards its middle corner too.
-  const storefrontCardRadius = Math.max(0, Math.min(30, RADIUS_SCALES[storefrontDesign?.radiusScale]?.m ?? storefrontDesign?.cardRadius ?? 8));
+  const storefrontCardRadius = Math.max(0, Math.min(30, siteCorner(storefrontDesign) ?? RADIUS_SCALES[storefrontDesign?.radiusScale]?.m ?? storefrontDesign?.cardRadius ?? 8));
   const storefrontGridGap = Math.max(8, Math.min(72, storefrontDesign?.catalogGridGap ?? 20));
   const storefrontHeaderMaxWidth = catalogHeaderMaxWidth(storefrontDesign);
   const storefrontImageFit = storefrontDesign?.catalogImageFit === "contain" ? "object-contain" : "object-cover";

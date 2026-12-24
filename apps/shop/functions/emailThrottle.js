@@ -24,6 +24,10 @@ const CONTACT_LIMITS = {
   // Reminder / alert emails to addresses the shop only knows because a visitor typed them.
   abandonedCart: { perAddress: false },
   backInStock: { perAddress: false },
+  // Products › Launches (launches.js). Many people join and hear on the same day, so these two have an allowance of their
+  // own instead of using up the shared one below, which a launch would otherwise fill for days.
+  launchJoined: { max: 3, windowMs: 24 * 60 * 60 * 1000, perAddress: true, budget: { name: "launch_joined", hour: 60, day: 200 } },
+  launchOut: { perAddress: false, budget: { name: "launch_out", hour: 250, day: 600 } },
 };
 
 // One budget shared by EVERY anonymous-triggered email. The per-address counters above are keyed on
@@ -56,17 +60,20 @@ async function claimEmailSendDetailed(db, purpose, email, { now = Date.now(), fa
   if (!limits || (limits.perAddress && !normaliseEmail(email))) return { allowed: false, reason: "address" };
   const coll = db.collection("contact-email-throttle");
   const addressRef = limits.perAddress ? coll.doc(`${purpose}_${emailKey(email)}`) : null;
-  const hourRef = coll.doc("_global_hour");
-  const dayRef = coll.doc("_global_day");
+  const own = limits.budget;
+  const hourRef = coll.doc(own ? `_${own.name}_hour` : "_global_hour");
+  const dayRef = coll.doc(own ? `_${own.name}_day` : "_global_day");
+  const hourLimit = own ? { ...GLOBAL_EMAIL_BUDGET.hour, max: own.hour } : GLOBAL_EMAIL_BUDGET.hour;
+  const dayLimit = own ? { ...GLOBAL_EMAIL_BUDGET.day, max: own.day } : GLOBAL_EMAIL_BUDGET.day;
   try {
     return await db.runTransaction(async tx => {
       const [addressSnap, hourSnap, daySnap] = await Promise.all([addressRef ? tx.get(addressRef) : null, tx.get(hourRef), tx.get(dayRef)]);
-      const own = addressRef ? nextEmailWindow(addressSnap.exists ? addressSnap.data() : null, now, limits) : { allowed: true };
-      if (!own.allowed) return { allowed: false, reason: "address" };
-      const hour = nextEmailWindow(hourSnap.exists ? hourSnap.data() : null, now, GLOBAL_EMAIL_BUDGET.hour);
-      const day = nextEmailWindow(daySnap.exists ? daySnap.data() : null, now, GLOBAL_EMAIL_BUDGET.day);
+      const address = addressRef ? nextEmailWindow(addressSnap.exists ? addressSnap.data() : null, now, limits) : { allowed: true };
+      if (!address.allowed) return { allowed: false, reason: "address" };
+      const hour = nextEmailWindow(hourSnap.exists ? hourSnap.data() : null, now, hourLimit);
+      const day = nextEmailWindow(daySnap.exists ? daySnap.data() : null, now, dayLimit);
       if (!hour.allowed || !day.allowed) return { allowed: false, reason: "budget" };
-      if (addressRef) tx.set(addressRef, { ...own.record, purpose, expiresAt: new Date(own.record.windowStart + limits.windowMs * 2) });
+      if (addressRef) tx.set(addressRef, { ...address.record, purpose, expiresAt: new Date(address.record.windowStart + limits.windowMs * 2) });
       tx.set(hourRef, { ...hour.record, purpose: "global", expiresAt: new Date(hour.record.windowStart + GLOBAL_EMAIL_BUDGET.hour.windowMs * 2) });
       tx.set(dayRef, { ...day.record, purpose: "global", expiresAt: new Date(day.record.windowStart + GLOBAL_EMAIL_BUDGET.day.windowMs * 2) });
       return { allowed: true, reason: "" };

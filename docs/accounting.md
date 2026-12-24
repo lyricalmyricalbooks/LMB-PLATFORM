@@ -91,7 +91,7 @@ admin is in French.
   either. The shop calls it with its service key, like the payment, email and domain services.
 - The shop's server sends the numbers; the service adds nothing up. A day's numbers have one fixed shape (made by the
   shop's bookkeeping summary, plan 7.12): `{ date, salesCents, shippingCents, discountsCents, giftCardsSoldCents,
-  giftCardsUsedCents, refundsCents, taxes: { [book name]: cents }, feesCents, netCents, currency }`; an order adds
+  giftCardsUsedCents, refundsCents, tipsCents, taxes: { [book name]: cents }, feesCents, netCents, currency }`; an order adds
   `orderId`.
 - Every Intuit address and field name lives in `services/accounting/endpoints.js`, with where it was confirmed.
 - A shop in test mode connects to an Intuit **sandbox** company with the app's development keys; a live shop to a real

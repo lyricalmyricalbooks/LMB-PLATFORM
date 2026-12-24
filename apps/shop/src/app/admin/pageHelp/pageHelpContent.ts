@@ -142,6 +142,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "From the product list", text: "Tick products on the list, then More › Add to collection.", at: ["New collection"] },
     ],
   },
+  launches: {
+    intro: "Something new gathers a list of people before it goes on sale. Everyone on the list hears the moment it's out.",
+    parts: [
+      { title: "Plan a launch", text: "Pick a product and a day. Until then your website shows it as Coming soon, with a list to join.", at: ["Plan a launch"] },
+      { title: "Your launches", text: "What's coming, how many people are waiting, and what has already gone on sale. Click one to see who joined.", at: ["$.lm-rows"] },
+      { title: "The emails", text: "Open a launch to read what people get when they join and when it opens, and to change the words.", at: ["$.lm-rows"] },
+    ],
+  },
   reviews: {
     intro: "What customers say about your books. Nothing shows on your website until you approve it.",
     parts: [
@@ -235,6 +243,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     parts: [
       { title: "Write a new one", text: "Your words, up to three products and a button. Then choose when it goes.", at: ["Write a new one"] },
       { title: "Already sent", text: "Open one to see who opened it, what they clicked and what they bought.", at: ["Already sent"] },
+      { title: "Welcome offer", text: "Give everyone who joins your list something off their first order, with a code of their own.", at: ["Welcome offer"] },
     ],
   },
   bringBack: {
