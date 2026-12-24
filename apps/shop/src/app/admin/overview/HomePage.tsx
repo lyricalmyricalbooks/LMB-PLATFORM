@@ -38,6 +38,7 @@ import { servicesDay, servicesWeek } from "./servicesHome";
 import { shopTimeZone } from "../../../shared/shopTimeZone";
 import { shopDayKey } from "../../lib/shopDay";
 import { fairWorthShowing, lowText, totalsText } from "../FairToday";
+import { canHide, hideWords } from "../alertHides";
 import type { AdminAlert } from "../adminAlerts";
 import { ACTION_LABEL, runAlert, type AlertWays } from "../alertWays";
 import { REORDER_TAB } from "../combined";
@@ -266,7 +267,7 @@ export function HomePage({ setActiveTab, onSetWall, ownerName = "", services = f
     ...homeAlerts(alerts ?? NONE, { parcels: parcels.length > 0, stock: running.length > 0, testShop: !!plan?.sample }).map((a): HomeJob => ({
       key: `alert-${a.id}`, kind: a.action === "notifications" ? "Emails" : a.action === "backups" || a.action === "general" ? "Backups" : a.action === "order" || a.action === "orders" ? "Orders" : "Alert",
       title: w(a.title), detail: w(a.detail), count: 1, urgent: a.tone === "warning", danger: a.tone === "danger", action: w(ACTION_LABEL[a.action] || "Open orders"),
-      onOpen: () => { if (alertWays) runAlert(a, alertWays); }, onHide: onHideAlert ? () => onHideAlert(a) : undefined, orderIds: a.orderIds, emails: a.action === "notifications",
+      onOpen: () => { if (alertWays) runAlert(a, alertWays); }, hideWords: hideWords(a), onHide: onHideAlert && canHide(a) ? () => onHideAlert(a) : undefined, orderIds: a.orderIds, emails: a.action === "notifications",
     })),
     ...(day && day.fees.length ? [{ key: "fees", kind: "Fees", count: day.fees.length, urgent: true, title: fees.title || `${day.fees.length} missed visits to charge`, detail: fees.detail, action: fees.action, onOpen: () => go("bookings") }] : []),
     ...(services ? [] : [

@@ -1,4 +1,4 @@
-// The look an owner gives one piece of words with the bar above them in Studio (S / M / L, bold, italic, one of the
+// The look an owner gives one piece of words with the bar above them in Studio (six sizes, bold, italic, one of the
 // site's own colours). Kept beside the words, on the section or the card that holds them:
 //   settings.wordStyles = { title: { size: "L", bold: true, italic: false, color: "accent" } }
 // A colour can also be the owner's own (a hex code). A button's words carry its look too: filled or outline, and its colour.
@@ -8,14 +8,22 @@ import { UP_TO } from "./breakpoints";
 import { readableOn } from "./colorSchemes";
 
 export type ButtonLook = "filled" | "outline" | "link";
-export type WordStyle = { size?: "S" | "L"; /** On phones only; none = the same as everywhere. */ phoneSize?: "S" | "M" | "L"; bold?: boolean; italic?: boolean; color?: WordColor | string; /** Buttons only: the look picked, what it was before, and the button's own colour. */ look?: "filled" | "outline"; was?: ButtonLook; fill?: string };
+export type WordSize = "XS" | "S" | "M" | "L" | "XL" | "XXL";
+export type WordStyle = { size?: Exclude<WordSize, "M">; /** On phones only; none = the same as everywhere. */ phoneSize?: WordSize; bold?: boolean; italic?: boolean; color?: WordColor | string; /** Buttons only: the look picked, what it was before, and the button's own colour. */ look?: "filled" | "outline"; was?: ButtonLook; fill?: string };
 export type WordColor = "text" | "soft" | "accent";
 export type WordStyles = Record<string, WordStyle>;
 
 /** The site's own colours, by the names the storefront already uses, so a section's colour scheme moves them too. */
 export const WORD_COLORS: Record<WordColor, string> = { text: "rgb(var(--fg-rgb))", soft: "var(--muted)", accent: "var(--accent)" };
-/** Every heading has its own size rules, so S and L scale what is there instead of naming a size. */
-const SIZES = { S: "0.8", M: "1", L: "1.3" } as const;
+/** Every heading has its own size rules, so a size scales what is there instead of naming one. Smallest first: the bar steps through them. */
+export const WORD_SIZES: { id: WordSize; label: string; scale: number }[] = [
+  { id: "XS", label: "Tiny", scale: 0.65 }, { id: "S", label: "Small", scale: 0.8 }, { id: "M", label: "Normal", scale: 1 },
+  { id: "L", label: "Large", scale: 1.3 }, { id: "XL", label: "Larger", scale: 1.7 }, { id: "XXL", label: "Huge", scale: 2.2 },
+];
+const SIZES = Object.fromEntries(WORD_SIZES.map(s => [s.id, String(s.scale)])) as Record<WordSize, string>;
+const isSize = (v: unknown): v is WordSize => typeof v === "string" && Object.hasOwn(SIZES, v);
+/** The two biggest would run off a phone, so there they draw as Large until phones get a size of their own. */
+const TOO_BIG_FOR_PHONES = new Set<unknown>(["XL", "XXL"]);
 
 const isHex = (c: unknown): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
 const safeId = (id: unknown) => String(id ?? "").replace(/[^\w:.-]/g, "");
@@ -25,7 +33,7 @@ const outrank = (rules: string[]) => rules.map(rule => `${rule}!important`).join
 function declarations(style: WordStyle | undefined): string {
   if (!style || typeof style !== "object") return "";
   const out: string[] = [];
-  if (style.size === "S" || style.size === "L") out.push(`zoom:${SIZES[style.size]}`);
+  if (isSize(style.size) && (style.size as WordSize) !== "M") out.push(`zoom:${SIZES[style.size]}`);
   if (typeof style.bold === "boolean") out.push(`font-weight:${style.bold ? 700 : 400}`);
   if (typeof style.italic === "boolean") out.push(`font-style:${style.italic ? "italic" : "normal"}`);
   if (style.color && Object.hasOwn(WORD_COLORS, style.color)) out.push(`color:${WORD_COLORS[style.color as WordColor]}`);
@@ -53,7 +61,8 @@ function rulesFor(styles: unknown, selector: (field: string) => string, button: 
   return Object.entries(styles as WordStyles).map(([key, style]) => {
     if (!/^[\w-]+$/.test(key)) return "";
     const field = `[data-theme-field="${key}"]`, body = declarations(style), around = buttonDeclarations(style);
-    const phone = style?.phoneSize && Object.hasOwn(SIZES, style.phoneSize) ? `@media ${UP_TO.mobile}{${selector(field)}{${outrank([`zoom:${SIZES[style.phoneSize]}`])}}}` : "";
+    const onPhones = isSize(style?.phoneSize) ? style.phoneSize : TOO_BIG_FOR_PHONES.has(style?.size) ? "L" : null;
+    const phone = onPhones ? `@media ${UP_TO.mobile}{${selector(field)}{${outrank([`zoom:${SIZES[onPhones]}`])}}}` : "";
     return (around ? `${button(field)}{${around}}` : "") + (body ? `${selector(field)}{${body}}` : "") + phone;
   }).join("");
 }
@@ -82,8 +91,8 @@ export function wordStyleCss(sectionId: string, settings: any): string {
 export function mergeWordStyle(styles: unknown, key: string, patch: Record<string, unknown>): WordStyles | undefined {
   const all: WordStyles = { ...(styles && typeof styles === "object" ? styles as WordStyles : {}) };
   const next: WordStyle = { ...all[key] };
-  if ("size" in patch) { if (patch.size === "S" || patch.size === "L") next.size = patch.size; else delete next.size; }
-  if ("phoneSize" in patch) { if (patch.phoneSize === "S" || patch.phoneSize === "M" || patch.phoneSize === "L") next.phoneSize = patch.phoneSize; else delete next.phoneSize; }
+  if ("size" in patch) { if (isSize(patch.size) && patch.size !== "M") next.size = patch.size; else delete next.size; }
+  if ("phoneSize" in patch) { if (isSize(patch.phoneSize)) next.phoneSize = patch.phoneSize; else delete next.phoneSize; }
   if (typeof patch.bold === "boolean") next.bold = patch.bold; else if (patch.bold === null) delete next.bold;
   if (typeof patch.italic === "boolean") next.italic = patch.italic; else if (patch.italic === null) delete next.italic;
   if ("color" in patch) { if (typeof patch.color === "string" && (Object.hasOwn(WORD_COLORS, patch.color) || isHex(patch.color))) next.color = patch.color; else delete next.color; }

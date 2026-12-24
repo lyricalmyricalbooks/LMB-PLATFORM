@@ -1578,7 +1578,7 @@ export const adminApi = {
       body: JSON.stringify({ action: "platformPayments", step, origin: window.location.origin }),
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "Couldn't reach your card account.");
+    if (!response.ok) throw Object.assign(new Error(result.error || "Couldn't reach your card account."), { code: result.code });
     return result as SwitchAnswer;
   },
 

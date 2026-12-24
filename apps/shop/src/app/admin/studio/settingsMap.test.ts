@@ -92,6 +92,15 @@ describe("sub-sections inside big categories", () => {
   });
 });
 
+describe("short lists", () => {
+  it("keeps every list short enough to take in at a glance, and every cut-out list named after a real one", () => {
+    for (const [id, subs] of Object.entries(STYLE_SUBSECTIONS)) {
+      expect(subs.filter(s => !s.keys.length || s.keys.length > 17).map(s => `${id} › ${s.title}: ${s.keys.length}`)).toEqual([]);
+      expect(new Set(subs.map(s => s.title)).size, id).toBe(subs.length);
+    }
+  });
+});
+
 describe("changed from default", () => {
   const field = { key: "headerBg", label: "Header background", kind: "color" as const };
   it("compares against the default design, then the control's own default", () => {

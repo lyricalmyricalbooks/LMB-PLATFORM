@@ -127,7 +127,7 @@ const ReorderList = lazy(() => import("./ReorderPanel").then(m => ({ default: m.
 const BookkeeperDesk = lazy(() => import("./BookkeeperDesk").then(m => ({ default: m.BookkeeperDesk })));
 const TeamDesk = lazy(() => import("./TeamDesk").then(m => ({ default: m.TeamDesk })));
 const PlanDesk = lazy(() => import("./PlanParts").then(m => ({ default: m.PlanDesk })));
-import type { AlertWays } from "./alertWays";
+import { runAlert, type AlertWays } from "./alertWays";
 import { TestShopBar } from "./TestShopBar";
 import "./riso/frame.css";
 const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inventory })));
@@ -328,13 +328,15 @@ export function Dashboard() {
   // Orders waiting on the publisher, shown as a badge on the Orders nav item.
   const [ordersBadge, setOrdersBadge] = useState(0);
   const bootOrdersRead = useRef(false);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const [checking, setChecking] = useState(false);
   const refreshAlertsRef = useRef<() => void>(() => {});
   // Unpaid/mismatched/disputed orders etc., shown above every admin page.
   const [alerts, setAlerts] = useState<AdminAlert[]>([]);
   // The stockroom's automatic runs (reminders, repeating invoices, bills due) each hand an alert by its id; one never hides another.
   const [reminderAlerts, setReminderAlerts] = useState<Record<string, AdminAlert>>({});
   const addReminderAlert = (a: AdminAlert) => setReminderAlerts((m) => ({ ...m, [a.id]: a }));
-  // The alerts hidden in this browser (AdminAlerts.tsx), shared by the top bar's pill and the Alerts page.
+  // The alerts hidden for now, on every device (AdminAlerts.tsx), shared by the bell, Home and the Alerts page.
   const alertHides = useAlertDismissals();
   // Pending reviews, unread messages and open privacy requests (cheap server counts).
   // QuickBooks lives in Settings › Apps (Julian, 12 November 2026), so its old page is on no menu. Settings › Google is
@@ -472,6 +474,8 @@ export function Dashboard() {
     // copy fresh while it is open, so the 5-minute check usually needs no order reads of its own.
     const refresh = (maxAgeMs?: number) => {
       lastCheck = Date.now();
+      setChecking(true);
+      alertHides.sync();
       adminApi.getAdminBadgeCounts().then((c) => { if (alive) setOtherBadges(c); }).catch(() => {});
       return getOrdersCached({ maxAgeMs })
         .then(async (data) => {
@@ -484,8 +488,8 @@ export function Dashboard() {
             hasStockroom() ? inventoryLinkApi.state().catch(() => { failedParts.push("the stockroom link"); return null; }) : Promise.resolve(null),
             adminApi.getClientErrors(20).catch(() => { failedParts.push("the shop errors"); return []; }),
             // Cards through Colophon: is anything on the press's Stripe account past its deadline? (plan 7.9)
-            platformCardsProvider() === "stripe" ? adminApi.platformPayments("status").catch(() => null) : Promise.resolve(null),
-            readLow().catch(() => lowRead.current?.rows || []),
+            platformCardsProvider() === "stripe" ? adminApi.platformPayments("status").catch((e) => { if (e?.code !== "no_account") failedParts.push("your card account"); return null; }) : Promise.resolve(null),
+            readLow().catch(() => { failedParts.push("your stock"); return lowRead.current?.rows || []; }),
           ]);
           if (!alive) return;
           alertInputs.current = { webhook, emailLog, backup, linkState, shopErrors, cardAccount, failedParts, low };
@@ -495,11 +499,13 @@ export function Dashboard() {
             setAppSearch({ books: Array.isArray(linkState.appBookIndex?.items) ? linkState.appBookIndex.items : null, connected: linkState.connection?.ok === true });
           }
           showAlerts(data);
+          setCheckedAt(Date.now());
         })
         // The orders themselves could not be read: say so instead of leaving a stale or empty list.
-        .catch(() => { if (alive) setAlerts((prev) => [...prev.filter((a) => a.id !== "alerts-check-failed"), checkFailedAlert(["your orders"])!]); });
+        .catch(() => { if (alive) setAlerts((prev) => [...prev.filter((a) => a.id !== "alerts-check-failed"), checkFailedAlert(["your orders"])!]); })
+        .finally(() => { if (alive) setChecking(false); });
     };
-    refreshAlertsRef.current = () => { void refresh(0); };
+    refreshAlertsRef.current = () => { if (lowRead.current) lowRead.current.at = 0; void refresh(0); }; // asked for by hand: read the stock again too
     refresh();
     // Every 5 minutes while the admin is on screen. A hidden tab reads nothing and checks on return once 5 minutes
     // have passed (the Orders desk does the same), so a tab left open in the background costs no reads.
@@ -873,11 +879,11 @@ export function Dashboard() {
     return ok;
   };
   /** Resolves true when the page changed, false when the owner chose to stay on unsaved settings. */
-  // Every alert, and the ones not hidden in this browser: the top bar's pill counts these and #alerts lists them.
+  // Every alert, and the ones not hidden for now: the top bar's pill counts these and #alerts lists them.
   const headsUp = billHeadsUpAlert(platformPlan);
   const filesCost = storageCostAlert(platformPlan);
   const allAlerts = [...settingsAlerts(originalSettings), ...alerts, ...(headsUp ? [headsUp] : []), ...(filesCost ? [filesCost] : []), ...Object.values(reminderAlerts)];
-  const shownAlerts = visibleAlerts(allAlerts, alertHides.dismissed);
+  const shownAlerts = visibleAlerts(allAlerts, alertHides.hides);
   const goTo = async (id: string): Promise<boolean> => {
     // Nothing unsaved: switch at once (callers such as What's new set a Settings tab right after).
     if (isSettingsPage && anyDirty() && !(await leaveSettings())) return false;
@@ -1300,7 +1306,8 @@ export function Dashboard() {
                 </button>
               )}
               <WhatsNew appearance={appearance} open={newsOpen} onOpenChange={setNewsOpen} onHistoryOpen={() => setSidebarOpen(false)}
-                alerts={shownAlerts} onOpenAlerts={() => { void goTo("overview"); }}
+                alerts={shownAlerts} onOpenAlerts={() => { void goTo("alerts"); }} onAlert={(a) => runAlert(a, alertWays)} onHide={alertHides.dismiss}
+                hiddenCount={allAlerts.length - shownAlerts.length} onShowHidden={alertHides.showAll} checkedAt={checkedAt} checking={checking} onCheck={() => refreshAlertsRef.current()}
                 onNavigate={async (link) => { if (link.studio) { window.location.hash = link.studio; return; } if (link.tab.startsWith(STOCKROOM_ITEM_PREFIX)) { openMenuPage(link.tab); return; } if (!(await goTo(link.tab))) return; if (link.settingsTab) setSettingsTab(link.settingsTab); }} />
               <button type="button" className="rp-topbar-tool rp-topbar-help" data-tour="help" aria-label="Help" title="Help with this page"
                 aria-current={activeTab === "help" ? "page" : undefined} onClick={() => { if (helpForPage && activeTab !== "help" && !headOverride && !selectedOrder) setPageHelp({ mode: "panel" }); else void goTo("help"); }}>
@@ -1323,7 +1330,7 @@ export function Dashboard() {
               <TestShopBar plan={platformPlan} />
               {/* The strip under the bar says the same with its button; the pill stands in where that strip isn't shown. */}
               {stripHidden && trialPill(platformPlan ?? null) && <a className="rp-trial-pill" href="#settings/plan">{trialPill(platformPlan ?? null)}</a>}
-              <AlertsPill alerts={shownAlerts} onOpen={() => { void goTo("overview"); }} />
+              <AlertsPill alerts={shownAlerts} onOpen={() => setNewsOpen(true)} />
               <ShopStatusMenu
                 wallOn={!!settings?.design?.showUnderConstruction}
                 checkoutPaused={maintenanceOn}

@@ -36,4 +36,12 @@ describe("words an owner styled on their own", () => {
     expect(css).toMatch(/@media \(max-width:767px\)\{[^@]*zoom:1!important\}\}/);
     expect(mergeWordStyle(set, "title", { phoneSize: null })).toEqual({ title: { size: "L" } });
   });
+  it("the two biggest sizes stay readable on a phone until phones get a size of their own", () => {
+    const huge = mergeWordStyle(undefined, "title", { size: "XXL" });
+    expect(huge).toEqual({ title: { size: "XXL" } });
+    expect(wordStyleCss("a", { wordStyles: huge })).toMatch(/zoom:2\.2!important.*@media \(max-width:767px\)\{[^@]*zoom:1\.3!important/);
+    expect(wordStyleCss("a", { wordStyles: { title: { size: "XXL", phoneSize: "XS" } } })).toMatch(/@media[^@]*zoom:0\.65!important/);
+    expect(wordStyleCss("a", { wordStyles: { title: { size: "L" } } })).not.toContain("@media");
+    expect(mergeWordStyle(undefined, "title", { size: "9rem" })).toBeUndefined();
+  });
 });

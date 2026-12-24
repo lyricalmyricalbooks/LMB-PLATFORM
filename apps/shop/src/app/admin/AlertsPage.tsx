@@ -1,4 +1,5 @@
 import type { AdminAlert } from "./adminAlerts";
+import { canHide, hideWords } from "./alertHides";
 import { ACTION_LABEL, runAlert, type AlertWays } from "./alertWays";
 import { useShopWords } from "./shopWords";
 import "./overview/overviewViz.css";
@@ -22,7 +23,7 @@ const ICON: Partial<Record<AdminAlert["action"], LucideIcon>> = {
 export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, ways }: {
   /** The alerts still showing (`visibleAlerts`). */
   alerts: AdminAlert[];
-  /** How many are hidden in this browser; they can be brought back. */
+  /** How many are hidden for now; they can be brought back. */
   hiddenCount: number;
   onDismiss: (a: AdminAlert) => void;
   onShowHidden: () => void;
@@ -41,7 +42,7 @@ export function AlertsPage({ alerts, hiddenCount, onDismiss, onShowHidden, ways 
             <span className="rp-todo-acts">
               <button type="button" className="rp-todo-go" onClick={() => runAlert(a, ways)}>{ACTION_LABEL[a.action] || "Review orders"}</button>
             </span>
-            <TileMenu label={`More for ${w(a.title)}`} actions={[{ label: "Hide for now", onSelect: () => onDismiss(a) }]} />
+            {canHide(a) && <TileMenu label={`More for ${w(a.title)}`} actions={[{ label: hideWords(a), onSelect: () => onDismiss(a) }]} />}
           </li>
         ); })}
       </ul>

@@ -21,7 +21,7 @@ describe("unset Studio fields", () => {
     expect(el.querySelector("[data-color-unset=true]")).not.toBeNull();
     const text = el.querySelector("input:not([type=color])") as HTMLInputElement;
     expect(text.value).toBe("");
-    expect(text.placeholder).toMatch(/not set/i);
+    expect(text.placeholder).toMatch(/^default$/i);
     expect((el.querySelector("[title]") as HTMLElement).style.background).not.toMatch(/#000|rgb\(0, 0, 0\)/);
   });
 

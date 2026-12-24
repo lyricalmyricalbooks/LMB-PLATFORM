@@ -21,6 +21,8 @@ export type HomeJob = {
   danger?: boolean;
   /** An alert hides through the alerts' own rules, so it comes back when the problem changes. */
   onHide?: () => void;
+  /** How long hiding lasts, on its button (alertHides.ts). */
+  hideWords?: string;
   /** The orders behind it, so a leading job can show whose they are. */
   orderIds?: string[];
   /** Emails that didn't arrive: the lead shows who missed one. */

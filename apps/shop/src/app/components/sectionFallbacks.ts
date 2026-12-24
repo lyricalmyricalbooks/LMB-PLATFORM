@@ -152,6 +152,7 @@ export const SECTION_FALLBACKS: Record<string, string> = {
   "BookSpotlightSection.ctaText": "View the book",
   "PraiseQuotesSection.title": "Praise",
   "TeamSection.title": "Meet the team",
+  "TableSection.title": "",
   "StockistsSection.title": "Where to find us",
   "PromoStripSection.text": "New releases every month",
   "NewsletterPopupSection.title": "Stay in touch",

@@ -48,7 +48,7 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
     intro: "Anything in your shop that needs you, most urgent first. When nothing does, it says All clear.",
     parts: [
       { title: "The list", text: "Each alert says what's wrong and has a button that takes you straight to the fix.", at: ["All clear", "$.rp-alerts-page"] },
-      { title: "Hide for now", text: "Seen it and dealing with it later? Hide it; it comes back if the problem is still there." },
+      { title: "Hide an alert", text: "It hides on every device. An urgent one comes back the next day, others after a week, if still needed." },
       { title: "The count in the top bar", text: "The number beside the bell is how many alerts are waiting, on every page.", at: ["$.rp-alerts-pill"] },
     ],
   },

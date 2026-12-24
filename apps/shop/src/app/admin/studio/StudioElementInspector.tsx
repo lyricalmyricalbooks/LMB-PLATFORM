@@ -85,14 +85,12 @@ export function StudioElementInspector(p: Props) {
   const none = Boolean(q) && first !== null && (first === "words" ? !words.length : !settings(first, q).length);
   const links = p.element.target.split("|").filter(t => /^(menus:|pages)/.test(t));
   // Words are the same on every page; the look can be for all pages or only this one, so the choice sits with the look.
-  const scope = <div className="studio-edit-context" role="status">
-    <strong>{p.deviceLabel} preview</strong>
-    <label className="studio-scope">Changes apply to
-      <select aria-label="Changes apply to" value={p.scope} onChange={e => p.onScope(e.target.value as "all" | "page")}>
-        <option value="all">All pages</option>
-        <option value="page">This page only: {p.pageLabel}</option>
-      </select>
-    </label>
+  const scope = <div className="studio-edit-context">
+    <span>Changes are for</span>
+    <select className="studio-scope-pill" data-scope={p.scope} aria-label="Changes apply to" value={p.scope} onChange={e => p.onScope(e.target.value as "all" | "page")}>
+      <option value="all">All pages</option>
+      <option value="page">Only this page: {p.pageLabel}</option>
+    </select>
   </div>;
 
   return <aside ref={ref as any} className="studio-inspector studio-element-inspector"
