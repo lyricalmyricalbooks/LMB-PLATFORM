@@ -77,7 +77,7 @@ function Answer({ id, data }: { id: AskId; data: Row }) {
           columns={[
             { key: "n", header: "Event", lead: true, render: (e) => e.name },
             { key: "d", header: "Dates", render: (e) => (e.startDate ? `${e.startDate}${e.endDate && e.endDate !== e.startDate ? ` to ${e.endDate}` : ""}` : "-") },
-            { key: "s", header: "Spent", numeric: true, render: (e) => fmt(e.spendCAD, SHOP_CURRENCY) },
+            { key: "s", header: "Spent", phone: "end", numeric: true, render: (e) => fmt(e.spendCAD, SHOP_CURRENCY) },
             { key: "u", header: "Copies sold", numeric: true, render: (e) => e.salesUnits },
             { key: "m", header: "Margin", numeric: true, render: (e) => (e.marginCAD == null ? "-" : fmt(e.marginCAD, SHOP_CURRENCY)) },
           ]} />
@@ -90,7 +90,7 @@ function Answer({ id, data }: { id: AskId; data: Row }) {
       <DataTable stackOnPhone caption="Stock" rowKey={(b) => b.bookId} rows={data.rows as Row[]} empty={<EmptyState title={w("No books yet")} />}
         columns={[
           { key: "t", header: w("Book"), lead: true, render: (b) => b.title },
-          { key: "o", header: "On hand", numeric: true, render: (b) => b.onHand },
+          { key: "o", header: "On hand", phone: "end", numeric: true, render: (b) => b.onHand },
           { key: "p", header: "Print run", numeric: true, render: (b) => b.printRun || "-" },
           { key: "l", header: "Running low at", numeric: true, render: (b) => b.lowStockThreshold || "-" },
         ]} />
@@ -103,7 +103,7 @@ function Answer({ id, data }: { id: AskId; data: Row }) {
         <DataTable stackOnPhone caption="Things that look wrong" rowKey={(f) => `${f.kind}:${f.expenseId}:${f.date}:${f.description}`} rows={data.rows as Row[]}
           empty={<EmptyState icon="✅" title="Nothing looks wrong" description="Every rule passed on the expenses checked." />}
           columns={[
-            { key: "s", header: "How much", render: (f) => <StatusBadge tone={SEVERITY[f.severity as keyof typeof SEVERITY]}>{f.severity}</StatusBadge> },
+            { key: "s", header: "How much", phone: "act", render: (f) => <StatusBadge tone={SEVERITY[f.severity as keyof typeof SEVERITY]}>{f.severity}</StatusBadge> },
             { key: "d", header: "Expense", lead: true, render: (f) => `${fmtD(f.date)} · ${f.description}` },
             { key: "x", header: "What's wrong", render: (f) => f.detail },
           ]} />

@@ -72,8 +72,8 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
         columns={[
           { key: "t", header: "Trip", lead: true, render: (t) => <PicName pic={<RowPic icon={MapPin} tone="lilac" />}><button type="button" className="rp-sr-open" onClick={() => setOpen(t.name)}>{t.name}</button></PicName> },
           { key: "d", header: "Dates", render: (t) => (t.minDate && t.maxDate ? (t.minDate === t.maxDate ? fmtD(t.minDate) : `${fmtD(t.minDate)} to ${fmtD(t.maxDate)}`) : "-") },
-          { key: "n", header: "Expenses", numeric: true, render: (t) => t.count },
-          { key: "s", header: "Spent", numeric: true, render: (t) => money(t.total) },
+          { key: "n", header: "Expenses", phone: "hide", numeric: true, render: (t) => t.count },
+          { key: "s", header: "Spent", phone: "end", numeric: true, render: (t) => money(t.total) },
           ...(anyBudget ? [{ key: "b", header: "Budget", numeric: true, render: (t: TripRow) => (budgets[t.name] > 0 ? money(budgets[t.name]) : "-") }] : []),
           { key: "x", header: "Deductible", numeric: true, render: (t) => money(t.deductible ?? t.total) },
         ]} />
@@ -95,7 +95,7 @@ export function TripsCard({ trips, taxCenter, money, baseCurrency, onSaved }: {
               columns={[
                 { key: "d", header: "Date", render: (d) => fmtD(d.date) },
                 { key: "r", header: "Route", lead: true, render: (d) => `${d.from ? `${d.from} to ${d.to}` : d.to}${d.roundTrip ? " and back" : ""}` },
-                { key: "k", header: "Distance", numeric: true, render: (d) => distanceText(d.total, d.unit) },
+                { key: "k", header: "Distance", phone: "sub", numeric: true, render: (d) => distanceText(d.total, d.unit) },
                 { key: "x", header: "Deduction", numeric: true, render: (d) => money(d.deduction) },
               ]} />
           )}

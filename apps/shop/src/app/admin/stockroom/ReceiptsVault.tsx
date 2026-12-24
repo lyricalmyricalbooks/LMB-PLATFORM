@@ -80,7 +80,7 @@ export function ReceiptsVaultCard({ rows, money, onSaved, upload = defaultUpload
             { key: "d", header: "Date", render: (r) => fmtD(r.date) },
             { key: "e", header: "Expense", lead: true, render: (r) => r.desc },
             { key: "a", header: "Amount", numeric: true, render: amount },
-            { key: "r", header: "Receipt", render: (r) => <KeptReceipts line={r} onSaved={onSaved} onNote={setNote} /> },
+            { key: "r", header: "Receipt", phone: "act" as const, render: (r) => <KeptReceipts line={r} onSaved={onSaved} onNote={setNote} /> },
           ]} />
       </TabPanel>
       <TabPanel tabId="vault-missing" active={view === "missing"}>
@@ -90,7 +90,7 @@ export function ReceiptsVaultCard({ rows, money, onSaved, upload = defaultUpload
             { key: "d", header: "Date", render: (r) => fmtD(r.date) },
             { key: "e", header: "Expense", lead: true, render: (r) => r.desc },
             { key: "a", header: "Amount", numeric: true, render: amount },
-            ...(onSaved ? [{ key: "r", header: "Receipt", render: (r: Row) => <MissingActions line={r} onSaved={onSaved} onNote={setNote} upload={upload} /> }] : []),
+            ...(onSaved ? [{ key: "r", header: "Receipt", phone: "act" as const, render: (r: Row) => <MissingActions line={r} onSaved={onSaved} onNote={setNote} upload={upload} /> }] : []),
           ]} />
       </TabPanel>
       <TabPanel tabId="vault-notNeeded" active={view === "notNeeded"}>
@@ -100,7 +100,7 @@ export function ReceiptsVaultCard({ rows, money, onSaved, upload = defaultUpload
             { key: "d", header: "Date", render: (r) => fmtD(r.date) },
             { key: "e", header: "Expense", lead: true, render: (r) => r.desc },
             { key: "a", header: "Amount", numeric: true, render: amount },
-            ...(onSaved ? [{ key: "r", header: "Receipt", render: (r: Row) => <NeedsOneAgain line={r} onSaved={onSaved} onNote={setNote} /> }] : []),
+            ...(onSaved ? [{ key: "r", header: "Receipt", phone: "act" as const, render: (r: Row) => <NeedsOneAgain line={r} onSaved={onSaved} onNote={setNote} /> }] : []),
           ]} />
       </TabPanel>
     </SectionCard>

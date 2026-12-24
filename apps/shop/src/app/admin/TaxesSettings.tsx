@@ -125,7 +125,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
       const note = !local || US_NO_LOCAL.has(local) || Number(r.rate) === 0 ? "" : US_LOCAL_COVERED.has(local) ? "+ local" : "state only";
       return <span style={{ display: "grid", gap: 2, justifyItems: "end" }}><span className="rp-mono">{r.rate}%</span>{note && <span className="rp-hint" style={{ whiteSpace: "nowrap" }}>{note}</span>}</span>;
     } },
-    { key: "book", header: "In your accounts", render: (r) => (
+    { key: "book", header: "In your accounts", phone: "sub", render: (r) => (
       <TextField label={`Name in your accounts for ${r.country}${r.region ? ` ${r.region}` : ""}`} hideLabel list="tax-book-names" maxLength={TAX_BOOK_NAME_MAX}
         value={r.bookName ?? ""} placeholder={suggestedTaxBookName(r)}
         onChange={(e) => rename(r.index, e.target.value)} onBlur={(e) => rename(r.index, cleanBookName(e.target.value))} />

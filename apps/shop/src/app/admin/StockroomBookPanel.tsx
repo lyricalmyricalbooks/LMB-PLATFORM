@@ -254,7 +254,7 @@ function EditionMatches({ book, editions, links, onLinks, words }: {
   return (
     <SectionCard title={title} description={description}>
       <div className="be-edition-matches">
-      <DataTable caption={words("Editions to match")} rowKey={(e) => e.id} rows={editions} stackOnPhone
+      <DataTable caption={words("Editions to match")} rowKey={(e) => e.id} rows={editions} stackOnPhone="fields"
         columns={[
           { key: "edition", header: words("Edition"), lead: true, render: (e: Edition & { id: string }) => e.name || words("Edition") },
           { key: "book", header: words("Stockroom book"), render: (e: Edition & { id: string }) => (

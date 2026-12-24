@@ -53,7 +53,7 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
         columns={[
           { key: "r", header: "Rate", lead: true, render: (r) => <>{r.name}<span className="rp-tax-sub">{r.note}</span></> },
           { key: "n", header: "Net sales", numeric: true, render: (r) => money(r.netCents) },
-          { key: "t", header: "Tax", numeric: true, render: (r) => <strong>{money(r.taxCents)}</strong> },
+          { key: "t", header: "Tax", phone: "end", numeric: true, render: (r) => <strong>{money(r.taxCents)}</strong> },
           { key: "o", header: "Orders", numeric: true, render: (r) => r.orders },
         ]} />
       {ready && model.rates.length > 0 && <p className="rp-tax-total"><span>Total</span><strong>{money(model.taxCents)}</strong></p>}

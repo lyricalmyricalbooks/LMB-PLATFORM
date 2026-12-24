@@ -305,3 +305,42 @@ button.rp-row-name:focus-visible { outline: 2px solid var(--rp-focus); outline-o
 .rp .rp-picname > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .rp .rp-picname small:not(.rp-sheet-when) { display: block; margin-top: 2px; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
 .rp .rp-allgood { font: 400 14px/1.4 var(--rp-font-body); color: var(--rp-text-muted); white-space: nowrap; }
+
+/* A list on a phone (24 December 2026): two short lines a row instead of a tall block. Line one: picture, name, the
+   figure that matters. Line two: the rest, small. Where a cell goes: `phonePlaces` in components.tsx. */
+@media (max-width: 767px) {
+  .rp .rp-table-wrap[data-stack="list"] { overflow: visible; background: var(--rp-surface); }
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-table-wrap[data-stack="list"] { padding: 4px 18px; }
+  .rp .rp-card .rp-table-wrap[data-stack="list"] { background: transparent; }
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card .rp-table-wrap[data-stack="list"] { padding: 0; }
+  .rp .rp-table-wrap[data-stack="list"] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rp .rp-table-wrap[data-stack="list"] .rp-table, .rp .rp-table-wrap[data-stack="list"] tbody { display: block; width: 100%; min-width: 0; }
+  .rp .rp-table-wrap[data-stack="list"] tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; row-gap: 4px; padding: 13px 0; border-bottom: 1px solid var(--rp-divider); }
+  .rp .rp-table-wrap[data-stack="list"] tbody tr:last-child { border-bottom: 0; }
+  /* The line break between line one and line two. */
+  .rp .rp-table-wrap[data-stack="list"] tbody tr::before { content: ""; order: 3; flex: 0 0 100%; height: 0; margin-top: -4px; }
+  .rp:not(.studio-editor) .rp-table-wrap[data-stack="list"] .rp-table td { display: block; order: 4; height: auto; min-width: 0; max-width: 100%; padding: 0; border: 0; box-shadow: none; text-align: left; white-space: normal; overflow-wrap: anywhere; font-size: 13px; line-height: 1.4; color: var(--rp-text-muted); }
+  .rp:not(.studio-editor) .rp-table-wrap[data-stack="list"] .rp-table td[data-phone="hide"], .rp:not(.studio-editor) .rp-table-wrap[data-stack="list"] .rp-table td:empty { display: none; }
+  .rp:not(.studio-editor) .rp-table-wrap[data-stack="list"] .rp-table td[data-phone="lead"] { order: 1; flex: 1 1 52%; font-size: 15px; font-weight: 500; color: var(--rp-text); }
+  .rp:not(.studio-editor) .rp-table-wrap[data-stack="list"] .rp-table td[data-phone="end"] { order: 2; flex: 0 1 auto; max-width: 44%; margin-left: auto; text-align: right; font-size: 15px; font-weight: 500; color: var(--rp-text); }
+  .rp:not(.studio-editor) .rp-table-wrap[data-stack="list"] .rp-table td[data-phone="act"] { order: 5; margin-left: auto; text-align: right; }
+  .rp:not(.studio-editor) .rp-table-wrap[data-stack="list"] .rp-table td[data-phone="act"] ~ td[data-phone="act"] { margin-left: 4px; }
+  .rp .rp-table-wrap[data-stack="list"] td[data-named]::before { content: attr(data-label) " "; }
+  .rp .rp-table-wrap[data-stack="list"] td[data-phone="end"][data-named]::before { font-size: 13px; font-weight: 400; color: var(--rp-text-muted); }
+  .rp .rp-table-wrap[data-stack="list"] td[data-phone]:not([data-phone="lead"], [data-phone="end"]) strong { font-weight: inherit; }
+  .rp .rp-table-wrap[data-stack="list"] .rp-picname small.rp-row-wide { display: none; }
+  /* The card already insets its list: its title starts at the same edge. */
+  :root[data-admin-look="colophon"] .rp:not(.studio-editor) .rp-card:has(> div > .rp-table-wrap[data-stack="list"]) > .rp-card-head { padding-left: 0; padding-right: 0; }
+  /* With a picture, both lines sit beside it. */
+  .rp .rp-table-wrap[data-stack="list"] tbody tr:has(> td > .rp-picname) { padding-left: 54px; min-height: 68px; align-content: center; }
+  .rp .rp-table-wrap[data-stack="list"] td > .rp-picname { display: block; }
+  .rp .rp-table-wrap[data-stack="list"] td > .rp-picname > :first-child { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+  .rp .rp-table-wrap[data-stack="list"] td[data-phone="lead"] :is(.rp-tax-sub, .rp-money-sub) { display: inline; margin: 0 0 0 6px; font: 400 13px/1.4 var(--rp-font-body); color: var(--rp-text-muted); }
+  .rp .rp-table-wrap[data-stack="list"] td[data-phone="lead"] > .rp-btn { justify-content: flex-start; padding-left: 0; padding-right: 0; font-size: 15px; text-align: left; }
+  .rp .rp-table-wrap[data-stack="list"] td[data-phone="sub"]:has(> .rp-field) { flex: 1 1 60%; }
+  .rp .rp-table-wrap[data-stack="list"] td[data-more]::after { content: " ·"; }
+  .rp .rp-table-wrap[data-stack="list"] td:is([data-phone="sub"], [data-phone="label"]) :is(div:not(.rp-field, .rp-field *), small, .rp-hint, .rp-money-sub, .ap-change, .bkg-pay-cell, .bkg-pay-pct) { display: inline; margin: 0; font-family: inherit; font-size: inherit; font-weight: inherit; color: inherit; }
+  .rp .rp-table-wrap[data-stack="list"] td .bkg-pay-pct::before { content: " "; }
+  .rp .rp-table-wrap[data-stack="list"] tr[data-row-state="failed"] { box-shadow: inset 3px 0 0 var(--rp-danger); padding-left: 12px; }
+  .rp .rp-table-wrap[data-stack="list"] tr[data-row-state="conflict"] { box-shadow: inset 3px 0 0 var(--rp-warning); padding-left: 12px; }
+}

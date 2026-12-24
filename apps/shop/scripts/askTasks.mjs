@@ -580,7 +580,7 @@ function essence(plan) {
   // A job reads as its steps: the day each is made, then what it changes.
   if (plan.steps) return Object.assign({}, ...plan.steps.map((step) => Object.fromEntries(Object.entries(essence(step)).map(([key, value]) => [`${key}@${step.on}`, value]))));
   // A page opened filled in: which one, and about which products. The words are the AI's own.
-  if (plan.open) return { "open.what": titleOf(plan.open), "open.with": openWith(plan.open.prefill), ...(plan.open.finish ? { "open.finish": finishWith(plan.open.finish.args), "open.record": recorded(plan.open.finish.args) } : {}), "open.ids": [...(plan.open.productIds || plan.open.prefill?.newsletter?.productIds || [])].sort().join() };
+  if (plan.open) return { "open.what": titleOf(plan.open).toLowerCase(), "open.with": openWith(plan.open.prefill), ...(plan.open.finish ? { "open.finish": finishWith(plan.open.finish.args), "open.record": recorded(plan.open.finish.args) } : {}), "open.ids": [...(plan.open.productIds || plan.open.prefill?.newsletter?.productIds || [])].sort().join() };
   if (plan.make?.rows) return { "made.what": plan.make.type, ...(["post", "page"].includes(plan.make.type) ? { "made.shows": plan.make.rows.find(([label]) => label === "Shows")?.[1] || "" } : Object.fromEntries(plan.make.rows.filter(([label]) => !["Shoppers see", "Starts"].includes(label)).map(([label, value]) => [`made.${label}`, String(value).toLowerCase()]))) };
   if (plan.make) {
     const d = plan.make.data;

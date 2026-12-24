@@ -194,7 +194,7 @@ export function VariantGrid({ form, lowLine, onChange, onReplace, stockLocked, s
         </div>
       )}
       <div className="be-vg-table">
-        <DataTable columns={columns} rows={variants} rowKey={(v) => v.id} caption={w("Every combination of this book's options")} stackOnPhone />
+        <DataTable columns={columns} rows={variants} rowKey={(v) => v.id} caption={w("Every combination of this book's options")} stackOnPhone="fields" />
       </div>
     </SectionCard>
   );
