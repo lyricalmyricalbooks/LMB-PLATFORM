@@ -46,20 +46,20 @@ export function bookingStateKey(b: Pick<MyBooking, "status" | "noShow" | "declin
   return "";
 }
 
-export function AccountBookings({ design, user }: { design: any; user: User }) {
+/** `brief`: the account's first page, with the next two visits only; `quiet` leaves it out when none is coming. */
+export function AccountBookings({ design, user, brief, quiet }: { design: any; user: User; brief?: boolean; quiet?: boolean }) {
   const { pathname } = useLocation();
   const live = useBookingsLive();
-  return wantsBookingsCard(pathname, live || isBookingPreview()) ? <BookingsCard key={user.uid} design={design} user={user} focus={/\/account\/bookings\/?$/.test(pathname)} /> : null;
+  return wantsBookingsCard(pathname, live || isBookingPreview()) ? <BookingsCard key={user.uid} design={design} user={user} brief={brief} quiet={quiet} /> : null;
 }
 
-function BookingsCard({ design, user, focus }: { design: any; user: User; focus: boolean }) {
+function BookingsCard({ design, user, brief, quiet }: { design: any; user: User; brief?: boolean; quiet?: boolean }) {
   const c = (key: string, vars?: Record<string, string | number>) => getCopy(design, key, vars);
   const navigate = useNavigate();
   const [data, setData] = useState<MyBookings | null>(null);
   const [failed, setFailed] = useState(false);
   const [opening, setOpening] = useState("");
   const [problem, setProblem] = useState("");
-  const ref = useRef<HTMLElement>(null);
 
   const request = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -84,7 +84,6 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
     load();
     return () => { request.current++; };
   }, [user.uid]);
-  useEffect(() => { if (focus) ref.current?.scrollIntoView({ block: "start" }); }, []);
 
   const open = async (b: MyBooking) => {
     // Studio's preview has sample bookings only, with no page behind them.
@@ -105,6 +104,8 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
 
   // Nothing to show and nothing to book: keep the account page quiet.
   if (data && !data.coming.length && !data.past.length && !data.live) return null;
+  if (brief && quiet && (!data || !data.coming.length)) return null;
+  const coming = brief ? data?.coming.slice(0, 2) || [] : data?.coming || [];
 
   const row = (b: MyBooking, past: boolean) => {
     const state = bookingStateKey(b, past);
@@ -134,7 +135,7 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
             </button>
           )}
           {!past && (
-            <button type="button" className="fm-track-btn" disabled={!!opening || refreshing} aria-busy={opening === b.id} onClick={() => open(b)}>
+            <button type="button" className="fm-track-btn fm-track-btn-ghost" disabled={!!opening || refreshing} aria-busy={opening === b.id} onClick={() => open(b)}>
               {opening === b.id ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}{c("accountBookingsOpen")}
             </button>
           )}
@@ -145,11 +146,14 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
   };
 
   return (
-    <section ref={ref} id="bookings" {...regionProps("accountBookings")} className="glass-card border border-white/5 rounded-[2.5rem] p-5 sm:p-10 space-y-5 scroll-mt-24">
+    <section id="bookings" {...regionProps("accountBookings")} className="fm-acct-sec fm-acct-part">
       <style>{ACCOUNT_BOOKINGS_CSS}</style>
-      <h2 className="text-xs font-black tracking-[0.5em] text-white/30 uppercase">{c("accountBookingsHeading")}</h2>
-      {data && <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="fm-track-btn fm-track-btn-ghost" disabled={refreshing || !!opening} onClick={load}>
+      <div className="fm-acct-bar" style={{ marginBottom: 0 }}>
+        <h2 className={brief ? "fm-acct-h2" : "sr-only"}>{c("accountBookingsHeading")}</h2>
+        {brief && <Link to="/account/bookings" className="fm-acct-u">{c("accountSeeAll")}</Link>}
+      </div>
+      {data && !brief && <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="fm-acct-u" disabled={refreshing || !!opening} onClick={load}>
           {c(refreshing ? "accountBookingsLoading" : "accountBookingsRefresh")}
         </button>
         <span role="status" className="text-sm">{failed ? c("accountBookingsStale") : updated ? c("accountBookingsUpdated") : ""}</span>
@@ -164,11 +168,11 @@ function BookingsCard({ design, user, focus }: { design: any; user: User; focus:
       ) : (
         <>
           {data.coming.length ? (
-            <ul className="fm-acb-list" aria-label={c("accountBookingsComing")}>{data.coming.map((b) => row(b, false))}</ul>
+            <ul className="fm-acb-list" aria-label={c("accountBookingsComing")}>{coming.map((b) => row(b, false))}</ul>
           ) : (
             <p className="text-sm leading-6 fm-muted">{c("accountBookingsNone")} {data.live && <Link to="/book" className="underline">{c("accountBookingsBook")}</Link>}</p>
           )}
-          {!!data.past.length && (
+          {!brief && !!data.past.length && (
             <div className="fm-acb-past">
               <h3>{c("accountBookingsPast")}</h3>
               <ul className="fm-acb-list">{data.past.map((b) => row(b, true))}</ul>
