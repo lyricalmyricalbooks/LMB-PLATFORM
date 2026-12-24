@@ -15,6 +15,7 @@
 //   firestoreAccessRequests     accessRequests/<id>                      control-room/fakes.js fakeAccessRequestStore
 //   firestorePressMessages      pressMessages/<id>                       control-room/messagesFakes.js
 //   firestoreLetters            shopLetters/<id>                         control-room/lettersFakes.js
+//   firestoreMarketing          campaigns|shopStories|peopleToReach/<id> control-room/lettersFakes.js
 //   firestoreLetterPhotos       shopLetterPhotos/<id>                    control-room/lettersFakes.js
 //   firestoreDataExports        dataExports/<id>                         services/export/fakes.js fakeExportStore
 //   firestoreShopRecords        trialTips/<shopId>, checkups/<shopId>    services/trial-tips/fakes.js fakeTipStore
@@ -271,17 +272,21 @@ export function firestorePressMessages(firestore) {
   };
 }
 
-/** Emails to shops (control-room/letters.js) and the photos in them. No browser reads or writes either. */
-export function firestoreLetters(firestore) {
-  const path = (id) => `shopLetters/${safe(id)}`;
+/** Rows by id in one collection of the platform's own project. No browser reads or writes any of them. */
+function rowStore(firestore, collection) {
+  const path = (id) => `${collection}/${safe(id)}`;
   return {
     get: (id) => firestore.get(path(id)),
-    list: async () => rowsOf(await firestore.query("shopLetters", { limit: 2000 })),
+    list: async () => rowsOf(await firestore.query(collection, { limit: 2000 })),
     create: (id, row) => firestore.create(path(id), row),
     update: updateIn(firestore, path),
     remove: (id) => firestore.remove(path(id)),
   };
 }
+/** Emails to shops (control-room/letters.js) and the photos in them. */
+export const firestoreLetters = (firestore) => rowStore(firestore, "shopLetters");
+/** Campaigns, the shops that said yes to being shown, and the people to reach (control-room/marketing.js). */
+export const firestoreMarketing = (firestore) => ({ campaigns: rowStore(firestore, "campaigns"), stories: rowStore(firestore, "shopStories"), reach: rowStore(firestore, "peopleToReach") });
 export function firestoreLetterPhotos(firestore) {
   return { get: (id) => firestore.get(`shopLetterPhotos/${safe(id)}`), set: (id, row) => firestore.set(`shopLetterPhotos/${safe(id)}`, row) };
 }

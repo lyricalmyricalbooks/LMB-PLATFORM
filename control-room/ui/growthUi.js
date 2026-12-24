@@ -1,5 +1,5 @@
 // Growth (control-room/growth.js): from a first look at Colophon's website to a shop's first sale, one dot for each, the
-// shops so far on the way to fifty, how people found Colophon, and what a number of shops would bring in.
+// shops so far on the way to fifty, and what a number of shops would bring in. The page itself is marketingUi.js.
 import { board } from "./rows.js";
 
 const DAY = 86_400_000;
@@ -19,15 +19,6 @@ export function stopsOf(steps) {
   });
   const worst = out.reduce((best, one, i) => (steps[i].id !== "saw" && steps[i].count >= 5 && one.share > (out[best]?.share ?? 0.5) ? i : best), -1);
   return out.map((one, i) => ({ ...one, worst: i === worst, words: !one.stop ? "" : steps[i].id === "saw" ? `${whole(one.stop)} looked and left` : i === worst ? "Most stop here" : `${whole(one.stop)} stopped here` }));
-}
-const BEFORE = { saw: "they ask to join", asked: "their shop is made", made: "they open", open: "their first sale" };
-
-/** The line under the page's title. */
-export function growthLine({ steps, joined, days }, now) {
-  const recent = joined.filter((at) => now - Date.parse(at) < days * DAY).length;
-  const stops = stopsOf(steps);
-  const at = stops.findIndex((s) => s.worst);
-  return `${recent ? `${recent} shop${recent === 1 ? "" : "s"} joined in the last ${days} days.` : `No shop has joined in the last ${days} days.`}${at >= 0 ? ` Most people stop before ${BEFORE[steps[at].id]}.` : ""}`;
 }
 
 /** "At this pace you get there in September.", or nothing when there is no pace to speak of. */
@@ -75,16 +66,6 @@ export function renderHouses({ el, growth, now }) {
     el("p", { className: "cr-figure", textContent: String(n) }),
     el("p", { className: "cr-growth-foot", textContent: paceWords(growth, now) }),
     el("span", { className: "cr-ready-grid", ariaHidden: "true" }, ...Array.from({ length: growth.goal }, (_, i) => el("i", { dataset: i < n ? { done: TINTS[i % 4] } : {} }))));
-}
-
-export function renderFound({ el, found }) {
-  const top = Math.max(1, ...found.map((row) => row.visits));
-  return board({ el }, { title: "How people found Colophon" },
-    found.length ? el("ul", { className: "cr-found" }, ...[...found].sort((a, b) => b.visits - a.visits).slice(0, 7).map((row, i) => el("li", {},
-      el("span", { textContent: row.words }),
-      el("span", { className: "cr-found-bar", ariaHidden: "true" }, el("i", { dataset: { tint: TINTS[i % 4] }, style: `width: ${Math.max(2, Math.round((row.visits / top) * 100))}%` })),
-      el("b", {}, `${whole(row.visits)} visit${row.visits === 1 ? "" : "s"}`, row.people ? el("small", { textContent: `${row.people} asked to join` }) : null))))
-      : el("p", { className: "cr-steps-note", textContent: "As people visit the website, this shows whether they came from Google, Instagram, a shop’s invite or somewhere else." }));
 }
 
 export function renderWhatIf({ el, growth, money }) {

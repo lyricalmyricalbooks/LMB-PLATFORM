@@ -4,7 +4,7 @@
 
 **What it is.** Each shop has a link, `/from/<shop id>`, on Settings › Refer a shop. A new shop that signs up from it and
 pays its first bill gets a month's fee free, and so does the shop that invited it. Running costs are still billed. The
-control room (Money › Referrals) sets how many months or how much, and the most free months a shop can earn in a year (12).
+control room (Marketing › Refer a shop) sets how many months or how much, and the most free months a shop can earn in a year (12).
 
 **Choices.**
 - **A line on the bill, not a Stripe coupon.** A one-time coupon is used up by the $0 bill a free trial starts with. A

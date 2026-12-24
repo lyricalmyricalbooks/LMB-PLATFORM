@@ -132,7 +132,7 @@ try {
   // above are open and selling, which the walkthrough's own order lists don't know about.
   answers["POST /control/live"].sales = [];
   const reached = { open: 7, sold: 6 };
-  for (const step of answers["GET /control/growth"].steps) step.count = reached[step.id] ?? step.count;
+  for (const step of answers["GET /control/marketing"].growth.steps) step.count = reached[step.id] ?? step.count;
   let text = JSON.stringify({ madeAt: new Date().toISOString(), answers: Object.fromEntries(Object.entries(answers).sort(([a], [b]) => a.localeCompare(b))) });
   for (const [from, to] of WORDS) text = text.replaceAll(from, to);
   text = text.replaceAll('"kestrel"', '"marchmount"').replaceAll('\\"kestrel\\"', '\\"marchmount\\"').replace(/\bkestrel(?=[~.@/-])/g, "marchmount").replace(/(?<=[#/~=])kestrel(?![a-z])/g, "marchmount");

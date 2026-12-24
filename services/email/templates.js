@@ -1098,6 +1098,22 @@ export const TEMPLATES = dressed({
    * A scheduled job stopped running on time (services/jobs, plan 19.11), to the platform's alert address only.
    * `data`: { job, words, every (minutes), lastRunAt }.
    */
+  /** A campaign reached the limit its owner set (control-room/marketing.js): { title, place, spent, limit, currency, link }. */
+  "campaign-limit": ({ title, place, spent, limit, currency, link }, { settings }) => {
+    if (!title) throw new Error("the campaign has no name");
+    const money = (cents) => new Intl.NumberFormat("en-CA", { style: "currency", currency: currency || "CAD" }).format((Number(cents) || 0) / 100).replace(/\.00$/, "");
+    return layout({
+      subject: `${title} has reached ${money(limit)}`,
+      greeting: "",
+      paragraphs: [
+        `You've spent ${money(spent)} on ${title}, and you asked to be told at ${money(limit)}.`,
+        `The ad itself keeps running until you stop it${place ? ` (${place})` : ""}. Then stop the campaign in the control room too, or raise its limit there.`,
+      ],
+      buttons: [["See how it did", safeLink(link)]],
+      footer: `${settings.platformName} marketing`,
+    });
+  },
+
   "job-late": ({ job, words, every, lastRunAt }, { settings }) => {
     if (!job || !Number.isFinite(every)) throw new Error("the late job alert names no job");
     const gap = every < 60 ? `${every} minute${every === 1 ? "" : "s"}` : every < 1440 ? `${every / 60} hour${every === 60 ? "" : "s"}` : `${every / 1440} day${every === 1440 ? "" : "s"}`;

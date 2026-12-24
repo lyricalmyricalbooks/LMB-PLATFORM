@@ -29,7 +29,7 @@ export const LOOKS = Object.freeze({
   "recovery-stopped": ["apricot", "shield"], "recovery-approved": ["mint", "shield"], "recovery-denied": ["apricot", "shield"],
   "recovery-applied": ["mint", "shield"], "support-access-request": ["lilac", "people"],
 
-  "terms-changed": ["sky", "page"], "platform-fee-changing": ["sky", "receipt"], "press-message": ["sky", "mail"], "shop-card": ["apricot", "gift"], "shop-news": ["sky", "mail"], "shop-notice": ["apricot", "mail"],
+  "terms-changed": ["sky", "page"], "platform-fee-changing": ["sky", "receipt"], "press-message": ["sky", "mail"], "shop-card": ["apricot", "gift"], "story-ask": ["lilac", "chat"], "shop-news": ["sky", "mail"], "shop-notice": ["apricot", "mail"],
   "problem-started": ["apricot", "alert"], "problem-fixed": ["mint", "check"], "newsletter-paused": ["apricot", "mail"],
   "payments-moved": ["sky", "card"], "payments-switched": ["mint", "card"], "payout-schedule-changed": ["sky", "clock"],
   "chitchats-waiting": ["apricot", "parcel"],
@@ -40,7 +40,7 @@ export const LOOKS = Object.freeze({
   "support-new": ["lilac", "chat"], "recovery-new": ["apricot", "shield"], "health-alert": ["apricot", "alert"],
   "paid-no-order": ["apricot", "card"], "release-stopped": ["apricot", "alert"], "job-late": ["apricot", "clock"],
   "backup-access-used": ["apricot", "key"], "apps-deleting-soon": ["apricot", "bin"], "banned-scan": ["apricot", "shield"],
-  "weekly-summary": ["mint", "receipt"], "chitchats-late": ["apricot", "parcel"], "switch-stuck": ["apricot", "card"],
+  "weekly-summary": ["mint", "receipt"], "campaign-limit": ["apricot", "card"], "chitchats-late": ["apricot", "parcel"], "switch-stuck": ["apricot", "card"],
 });
 
 /** The kinds whose good news and bad news share one name: the look follows the news. */
