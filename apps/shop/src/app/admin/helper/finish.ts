@@ -176,13 +176,14 @@ const deletePost: Finisher = {
 
 const sendNewsletter: Finisher = {
   busy: "Sending…",
-  async check({ sendAt, to = "list" }) {
-    const { audience = 0 } = await adminApi.newsletterAdmin("audience", { to });
+  async check({ sendAt, to = "list", group }) {
+    const { audience = 0 } = await adminApi.newsletterAdmin("audience", { to, ...(group ? { group: group.id } : {}) });
+    if (!audience && group) return { stop: `Nobody in “${group.name}” is on your mailing list yet, so there's no one to send it to.` };
     if (!audience) return { stop: to === "list" ? "Nobody on your mailing list has confirmed yet, so there's no one to send it to." : "Nobody has bought from you yet, or they asked for no news, so there's no one to send it to." };
-    return { yes: sendAt ? `Plan it for ${people(audience)}` : `Send to ${people(audience)}`, rows: [["Goes to", `${people(audience)} ${{ list: "on your mailing list", buyers: "who bought from you", everyone: "on your mailing list or who bought from you" }[to as string]}`], sendAt ? ["After", "You can stop it until then"] : ["When", "Now. It starts within 15 minutes and can't be taken back."]] };
+    return { yes: sendAt ? `Plan it for ${people(audience)}` : `Send to ${people(audience)}`, rows: [["Goes to", `${people(audience)} ${group ? `in “${group.name}”` : { list: "on your mailing list", buyers: "who bought from you", everyone: "on your mailing list or who bought from you" }[to as string]}`], sendAt ? ["After", "You can stop it until then"] : ["When", "Now. It starts within 15 minutes and can't be taken back."]] };
   },
-  async run({ subject, body, itemIds, sendAt, to = "list" }) {
-    const r = await adminApi.newsletterAdmin("send", { subject, body, buttonText: "", buttonUrl: "", to, itemIds, ...(sendAt ? { sendAt } : {}) });
+  async run({ subject, body, itemIds, sendAt, to = "list", group }) {
+    const r = await adminApi.newsletterAdmin("send", { subject, body, buttonText: "", buttonUrl: "", to, itemIds, ...(group ? { group: group.id } : {}), ...(sendAt ? { sendAt } : {}) });
     return sendAt ? `Planned for ${people(r.audience ?? 0)}. You can change or stop it under Newsletter.` : `Sending to ${people(r.audience ?? 0)}. You can stop the rest under Newsletter.`;
   },
 };
