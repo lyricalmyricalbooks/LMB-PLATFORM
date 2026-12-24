@@ -142,12 +142,11 @@ export function NewAd({ places, books, shopName, settings, onBack, onChannels, o
             {errors.picks && <p className="rp-error-text" role="alert">{errors.picks}</p>}
             {place.takesWords ? <TextArea label="Your words" rows={2} maxLength={WORDS_MAX} value={words} disabled={starting} placeholder="Small gifts, made by hand. Ready to post this week." error={errors.words}
               hint={`${words.length} of ${WORDS_MAX}`} onChange={(e) => { setWords(e.target.value); setErrors({}); }} />
-              : <p className="ad-note">{name} uses each product's own name, photo and price, and shows whichever fits the search.</p>}
+              : <p className="ad-note">{name} shows them to people in {country} searching for things like yours, with your own photos and prices.</p>}
           </section>
-          <section className="nl-card" aria-label="Who and how much"><h2>Who sees it, and how much?</h2>
-            {place.audiences.length > 1 ? <SelectField label="Who sees it" value={who} disabled={starting} onChange={(e) => setAudience(e.target.value as Audience)}>
-              {place.audiences.map((a) => <option key={a} value={a}>{AUDIENCE_WORDS[a]}</option>)}</SelectField>
-              : <p className="ad-note">{AUDIENCE_WORDS[who]}, in {country}.</p>}
+          <section className="nl-card" aria-label="Who and how much"><h2>{place.audiences.length > 1 ? "Who sees it, and how much?" : "How much?"}</h2>
+            {place.audiences.length > 1 && <SelectField label="Who sees it" value={who} disabled={starting} onChange={(e) => setAudience(e.target.value as Audience)}>
+              {place.audiences.map((a) => <option key={a} value={a}>{AUDIENCE_WORDS[a]}</option>)}</SelectField>}
             <div className="ad-two">
               <TextField label={`Each day, ${currency}`} type="number" inputMode="decimal" min={least} step="any" value={daily} disabled={starting} placeholder={String(Math.max(10, least))} error={errors.daily} onChange={(e) => { setDaily(e.target.value); setErrors({}); }} />
               <TextField label="Last day" type="date" min={today} max={addDays(today, MAX_DAYS - 1)} value={last} disabled={starting} error={errors.end} onChange={(e) => { setEnd(e.target.value); setErrors({}); }} />
