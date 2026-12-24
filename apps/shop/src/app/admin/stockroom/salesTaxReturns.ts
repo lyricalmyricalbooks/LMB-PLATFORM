@@ -11,6 +11,7 @@ import type { BookkeepingOrder } from "../../../shared/bookkeeping";
 import { shopDayKey } from "../../lib/shopDay";
 import { returnPeriods, type ReturnPeriod } from "../../../shared/returnPeriods";
 export { returnPeriods, unfiledReturns, type ReturnPeriod } from "../../../shared/returnPeriods";
+import { nextOpenDay } from "../../../shared/taxDates";
 import type { NexusLine } from "../../../shared/usNexus";
 import { nexusAmount } from "../../../shared/usNexus";
 export { NEXUS_DEFAULT_CENTS, US_NEXUS_CENTS, US_NEXUS_ORDERS, nexusAmount, permitWatch, type NexusLine } from "../../../shared/usNexus";
@@ -36,7 +37,7 @@ export function homeProvince(settings: Row | null | undefined): string {
 }
 const US_NAMES = new Map((regionsFor("United States") || []).map(([code, name]) => [name.toLowerCase(), code]));
 const PROVINCIAL_BY_NAME: Record<string, keyof typeof CA_PROVINCIAL> = { "pst bc": "BC", "pst sk": "SK", "rst mb": "MB", qst: "QC" };
-const HST_RATE: Record<string, number> = { ON: 13, NS: 14, NB: 15, NL: 15, PE: 15 };
+export const HST_RATE: Record<string, number> = { ON: 13, NS: 14, NB: 15, NL: 15, PE: 15 };
 
 /** One rate line's tax split between offices: CRA's part (GST/HST) and a province's part. Names as taxBooks.ts gives them. */
 export function splitRateLine(name: string): { cra: number; province?: keyof typeof CA_PROVINCIAL; rate: number } {
@@ -82,7 +83,7 @@ export type Payment = { at: string; cents: number };
 export type SavedReturn = { filedAt?: string; confirmation?: string; netCents?: number; carried?: Record<string, number>; payments?: Payment[]; correctedAt?: string };
 
 export type OfficeReturn = {
-  key: string; office: { id: string; name: string; tax: string }; period: ReturnPeriod;
+  key: string; office: { id: string; name: string; tax: string }; period: ReturnPeriod & { /** The day the rule names, before a weekend or holiday moved it. */ named?: string };
   lines: ReturnLine[]; netCents: number; salesCents: number; state: ReturnState; daysLeft: number;
   saved: SavedReturn; paidCents: number; changedCents: number; quick: boolean;
   /** Earlier returns' changes this one takes in (CRA only), by their key. */
@@ -153,7 +154,7 @@ function finish(key: string, office: OfficeReturn["office"], period: ReturnPerio
 /** The CRA lines for one period. `carriedIn` are earlier filed returns' changes brought into this one (CA only). */
 function craLines(model: TaxPeriodModel, input: Inputs, period: ReturnPeriod, yearBeforeCents: number, carriedIn: number): { lines: ReturnLine[]; salesCents: number } {
   const quick = input.setup.method === "quick";
-  const rates = model.rates.filter((r) => r.taxCents > 0);
+  const rates = model.rates.filter((r) => r.taxCents !== 0);
   const craTax = Math.round(sum(rates.map((r) => r.taxCents * splitRateLine(r.name).cra)));
   const costsTax = taxPaidOnCosts(input.taxCenter, period.start, period.end);
   // In Quebec the tax paid on costs is GST and QST together: only the GST part comes back from the CRA.
@@ -161,12 +162,14 @@ function craLines(model: TaxPeriodModel, input: Inputs, period: ReturnPeriod, ye
   const add = Math.max(0, carriedIn);
   const take = Math.max(0, -carriedIn);
   if (!quick) {
+    // What went back to shoppers is off both the sales and the tax.
+    const sold = model.salesCents - model.salesBackCents;
     const collected = craTax;
     const net = collected + add - itc - take;
     return {
-      salesCents: model.salesCents,
+      salesCents: sold,
       lines: [
-        { id: "sales", label: "Sales and other money in", line: "101", cents: model.salesCents, hint: "Before tax. Every sale, taxed or not." },
+        { id: "sales", label: "Sales and other money in", line: "101", cents: sold, hint: "Before tax. Every sale, taxed or not, less refunds." },
         { id: "collected", label: "GST/HST you charged", line: "103", cents: collected },
         ...(add ? [{ id: "add", label: "Changes added from an earlier return", line: "104", cents: add }] : []),
         { id: "itc", label: "GST/HST you paid on costs", line: "106", cents: itc, hint: "From the expenses where you entered the tax." },
@@ -236,7 +239,9 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
     const permit = us ? (setup.permits || []).find((p) => `us-${p.code}` === office.id) : null;
     // Only the periods since the shop started collecting (the period start it gave, else the day it answered).
     const first = String(setup.periodStart || setup.doneAt || "").slice(0, 10);
-    const periods = returnPeriods(us ? permit?.frequency : setup.frequency, setup.periodStart, now, count, us).filter((p) => !first || p.end >= first);
+    const periods = returnPeriods(us ? permit?.frequency : setup.frequency, setup.periodStart, now, count, us).filter((p) => !first || p.end >= first)
+      // Due on a weekend or a holiday means the next working day (shared/taxDates.ts, as the dates line says it).
+      .map((p) => ({ ...p, named: p.due, due: nextOpenDay(p.due, setup.country === "US" ? "US" : "CA") }));
     if (office.id === "ca-cra") {
       // Oldest first, so a change found on an older filed return is carried into the next one not filed yet.
       const changes: Record<string, number> = {};
@@ -264,7 +269,7 @@ export function salesTaxReturns(input: Inputs, count = 6): OfficeReturn[] {
     for (const period of periods) {
       const key = `${office.id}:${period.id}`;
       const model = modelFor(period);
-      const mine = model.rates.filter((r) => r.taxCents > 0 && (us ? `us-${stateOfLine(r.name)}` === office.id : `ca-${splitRateLine(r.name).province}` === office.id));
+      const mine = model.rates.filter((r) => r.taxCents !== 0 && (us ? `us-${stateOfLine(r.name)}` === office.id : `ca-${splitRateLine(r.name).province}` === office.id));
       const tax = Math.round(sum(mine.map((r) => us ? r.taxCents : r.taxCents * (1 - splitRateLine(r.name).cra))));
       const sales = sum(mine.map((r) => r.netCents));
       const lines: ReturnLine[] = [
@@ -288,7 +293,7 @@ export function instalmentsFor(period: ReturnPeriod, lastYearNetCents: number): 
   const each = Math.round(lastYearNetCents / 4);
   return [3, 6, 9, 12].map((n) => {
     const [dy, dm] = addMonths(y, m, n);
-    return { due: `${dy}-${pad(dm)}-${pad(lastDay(dy, dm))}`, cents: each };
+    return { due: nextOpenDay(`${dy}-${pad(dm)}-${pad(lastDay(dy, dm))}`, "CA"), cents: each };
   });
 }
 

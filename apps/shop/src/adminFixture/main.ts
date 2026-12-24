@@ -1766,7 +1766,7 @@ if (new URLSearchParams(location.search).get("move")) {
     ORDERS.push(...(extra as any[]));
     const setup = tax === "none" ? null : tax === "notyet" ? { country: "CA", registered: false } : us
       ? { country: "US", registered: true, homeState: "TX", permits: [{ code: "TX", frequency: "monthly" }, { code: "CA", frequency: "quarterly" }, { code: "WA", frequency: "quarterly" }], ratesChecked: "2026-12-05", doneAt: ago(120) }
-      : { country: "CA", registered: true, method: tax === "quick" ? "quick" : "regular", frequency: "quarterly", businessNumber: "123456789 RT0001", ratesChecked: "2026-12-05", doneAt: ago(170) };
+      : { country: "CA", registered: true, method: tax === "quick" ? "quick" : "regular", frequency: "quarterly", businessNumber: "123456789 RT0001", ratesChecked: "2026-12-05", doneAt: ago(new URLSearchParams(location.search).get("filed") ? 400 : 170) };
     const publicSettings = { location: us ? { country: "United States", state: "TX" } : { country: "Canada", state: "ON" }, taxes: { collect: !!setup, ...(setup ? { setup } : {}), rates: ratesFromSetup(setup as any) } };
     (adminApi as any).getPublicSettings = async () => structuredClone(publicSettings);
     if (new URLSearchParams(location.search).get("page") === "settings/taxes") (adminApi as any).getSettings = async () => structuredClone(publicSettings);
@@ -2859,6 +2859,12 @@ if (new URLSearchParams(location.search).get("busy")) {
   // `&orders=sent`: everything already posted, so Home has nothing to pack.
   const allSent = new URLSearchParams(location.search).get("orders") === "sent";
   const orders = (years?.YEARS_ORDERS || busy.BUSY_ORDERS).map((o: any) => (allSent && o.paymentStatus === "paid" && !/^(shipped|delivered)$/.test(o.fulfillmentStatus || "") ? { ...o, fulfillmentStatus: "shipped" } : o));
+  // `&filed=1`: every sale has its sales tax, from three provinces.
+  if (new URLSearchParams(location.search).get("filed")) orders.forEach((o: any, i: number) => {
+    const [name, rate] = i % 7 === 3 ? (["HST NS", 14] as const) : i % 7 === 5 ? (["GST", 5] as const) : (["HST ON", 13] as const);
+    const cents = Math.round((o.subtotal || 0) * rate);
+    Object.assign(o, { taxLines: [{ name, cents }], tax: cents / 100, total: (o.total || 0) + cents / 100 });
+  });
   const products = years?.YEARS_PRODUCTS || busy.BUSY_PRODUCTS;
   const api = adminApi as any;
   const week = api.getFirstWeek;

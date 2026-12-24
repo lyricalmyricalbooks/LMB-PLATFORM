@@ -59,7 +59,7 @@ export const STOCKROOM_PAGES: StockroomPage[] = [
   { id: "payouts", label: "Payments", description: "Payouts to your bank, card sales on their way and your pay links." },
   { id: "expenses", label: "Tax & Bookkeeping", description: "Drop or email receipts here. Every cost, its receipt, your bills and what repeats." },
   { id: "bills", label: "Tax & Bookkeeping", description: "Suppliers' bills: what is due, what is late, and what went into your expenses." },
-  { id: "taxcenter", label: "Tax & Bookkeeping", description: "Sales tax for the period, what to check before you file, and your past returns." },
+  { id: "taxcenter", label: "Tax & Bookkeeping", description: "What you owe, to whom, and when." },
   // Bookkeeping (mockup, 12 November 2026): one title over its tabs; the menu names each tab (riso/nav.ts). Each tab says
   // what it holds (Tax centre + Bookkeeping mockup, 5 December 2026).
   { id: "books", label: "Tax & Bookkeeping", description: "What needs you, and how the year is going." },

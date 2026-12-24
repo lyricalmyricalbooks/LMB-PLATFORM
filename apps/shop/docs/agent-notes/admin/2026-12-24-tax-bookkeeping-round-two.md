@@ -56,3 +56,15 @@ or their desk shows another figure.
 - Why big purchases and the home don't move the profit: `docs/decisions/2026-12-24-expenses-and-income-tax.md`.
 - The tax rules in `usualWay` and `homeShare.ts` carry the day they were checked. Check them again each autumn.
 
+
+## Step 5: the Tax centre
+
+- `TaxCentreView.tsx` puts it together and saves: `TaxDatesCard` (one line of dates), then `SalesTaxView` or `IncomeTaxView`.
+  A sales date opens its return (`ReturnDialog` in `TaxReturnsCard.tsx`, unchanged), an income date a window to tick it.
+- Pure and tested: `src/shared/taxDates.ts` (every date, moved off weekends and holidays; the reminder emails read it too),
+  `salesTaxFigures.ts` (which return leads, its boxes), `incomeTax.ts` (form lines), `stockCount.ts`.
+- Saved in the Tax centre as `incomeTax` (`runs`, `yearEnd`, `ahead`, `lines`, `done`) and `stockCounts[year]`.
+- Reminders: `functions/taxDateAlert.js`, inside `dailyOrderDigest`; marks in `systemStatus/taxDates`; switch `shopAlerts.taxDates`.
+- `TaxTop.tsx` no longer draws the Tax centre, only the single pieces the older parts and tests use.
+- A window (`Dialog`) inside a `.rp-board` is hidden on phones: put it after the board.
+- Fixture: `&tax=ca|quick|us|none|notyet`; `&filed=1` (with `tax=ca`) has three sent returns, one unpaid, and "Just me" picked.

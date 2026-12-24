@@ -53,7 +53,9 @@ describe("tax periods", () => {
       { sourceType: "businessExpense", date: "2026-10-14", baseAmount: 40 },
     ];
     const m = taxPeriodModel({ orders, ledgerRows, states, period: q4, currency: "CAD" });
-    expect(m.taxCents).toBe(1300 + 1200 + 0 + 1300);
+    // The refunded order gives its 1300 back.
+    expect(m.taxCents).toBe(1300 + 1200 + 0 + 1300 - 1300);
+    expect(m.taxBackCents).toBe(1300);
     expect(m.salesCents).toBe(4 * 10000 + 2000 + 3000);
     expect(m.salesCount).toBe(6);
     expect(m.refunds).toBe(1);
@@ -61,13 +63,13 @@ describe("tax periods", () => {
     expect(m.feesCents).toBe(4 * 330);
     expect(m.unpaidOut).toBe(1);
     const byId = Object.fromEntries(m.rates.map((r) => [r.id, r]));
-    expect(byId["tax:HST ON"]).toMatchObject({ taxCents: 2600, orders: 2, netCents: 20000 });
+    expect(byId["tax:HST ON"]).toMatchObject({ taxCents: 1300, orders: 2, netCents: 10000 });
     expect(byId["tax:GST"]).toMatchObject({ taxCents: 500, netCents: 10000 });
     expect(byId["tax:PST BC"]).toMatchObject({ taxCents: 700, netCents: 0 });
     expect(byId.none).toMatchObject({ orders: 1, netCents: 10000, taxCents: 0 });
     expect(byId["chan:fairs"]).toMatchObject({ netCents: 2000, orders: 1, note: "No tax recorded" });
-    expect(m.channels.map((c) => [c.id, c.taxCents])).toEqual([["website", 3800], ["fairs", null], ["stockists", null]]);
-    expect(m.checks.map((c) => [c.id, c.done])).toEqual([["no-tax", false], ["refunds", false], ["payouts", false], ["in-person", false]]);
+    expect(m.channels.map((c) => [c.id, c.taxCents])).toEqual([["website", 2500], ["fairs", null], ["stockists", null]]);
+    expect(m.checks.map((c) => [c.id, c.done])).toEqual([["no-tax", false], ["refunds", true], ["payouts", false], ["in-person", false]]);
     expect(taxReportRows(m, q4, "CAD")[0]).toEqual(["Tax report", "Q4 2026", "2026-10-01 to 2026-12-31", "CAD"]);
   });
 

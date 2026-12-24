@@ -242,6 +242,7 @@ const ROWS = [
   ["fair-day", "Fair day summary", "team", "After a day of selling in person", "team", { alert: "fairDaySummary", kinds: ["fair-day"] }],
   ["shop-helper", "Shop helper", "team", "The helper made a change by itself, or something is waiting and the owner asked for email", "team", { kinds: ["helper-routine"] }],
   ["low-stock", "Low stock", "team", "A product drops under its alert", "team", { alert: "lowStock", kinds: ["inventory-alert"] }],
+  ["tax-dates", "Tax date coming up", "team", "A week before a sales tax or income tax date, and the day before, unless it is ticked off", "team", { alert: "taxDates", kinds: ["tax-dates"] }],
   ["tax-permit", "Sales tax permit", "team", "Sales in a place pass the point where a tax number is needed", "team", { alert: "salesTaxPermit", kinds: ["tax-permit"] }],
   ["social-post-failed", "A social post didn't go out", "team", "A scheduled post fails", "team", { alert: "socialPostFailed", kinds: ["social-post-failed"] }],
   ["return-request", "Return or cancel request", "team", "A shopper asks to return or cancel an order", "team", { kinds: ["order-request"] }],

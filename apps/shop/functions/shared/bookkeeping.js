@@ -134,11 +134,14 @@ function orderLines(orders, options, wanted) {
         for (const [day, amount] of refundsOf(order, currency, timeZone)) {
             if (!wanted(day))
                 continue;
+            const paid = cents(order.total) + cents(order.giftCardAmount), share = paid > 0 ? Math.min(1, amount / paid) : 0;
+            const taxBack = Object.fromEntries(Object.entries(taxesOf(order)).map(([name, tax]) => [name, Math.round(tax * share)]).filter(([, tax]) => tax));
+            const salesBackCents = Math.round((cents(order.subtotal) - giftCardsSold(order) - cents(order.discount)) * share);
             out.push({
                 date: day, orderId, kind: "Refund",
                 salesCents: 0, shippingCents: 0, tipsCents: 0, discountsCents: 0, giftCardsSoldCents: 0, giftCardsUsedCents: 0,
                 refundsCents: amount, taxes: {}, totalCents: 0, feeCents: null, netCents: -amount,
-                payoutId: null, payoutDate: null, currency,
+                payoutId: null, payoutDate: null, currency, salesBackCents, ...(Object.keys(taxBack).length ? { taxBack } : {}),
             });
         }
     }
