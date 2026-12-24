@@ -78,7 +78,8 @@ A different place from the TikTok above: business-api.tiktok.com.
    email there, or wait until Colophon has its own web address.
 2. User type: **Technology Company**. How the data is used: "Colophon is an online shop builder for small businesses. A shop
    owner connects their TikTok Business Center, and Colophon makes one product catalog there that reads the shop's
-   product list every day, so prices and stock stay right. Colophon never makes or changes ads."
+   product list every day, so prices and stock stay right. The owner can also make an ad for their own products from
+   Colophon, choose its daily amount and last day, and pause it. TikTok charges the owner directly."
 3. Once accepted, press **Create an App**. Name: Colophon. Description: "Intended uses: make one product catalog in the shop
    owner's Business Center and keep it up to date from the shop's product list. Access: shared with shops that use
    Colophon, each only after its owner agrees."

@@ -3098,6 +3098,19 @@ if (new URLSearchParams(location.search).get("page") === "campaign-links") {
   api.deleteCampaignLink = async (slug: string) => { links = links.filter((l) => l.slug !== slug); };
 }
 
+// Marketing › Ads (`?page=ads`, `ads/new`) and the "Make an ad" buttons on Channels (sampleAds.ts, `?ads=...`).
+{
+  const query = new URLSearchParams(location.search);
+  const { sampleAds, SAMPLE_AD_ORDERS } = await import("./sampleAds");
+  const api = adminApi as any;
+  api.ads = sampleAds(query.get("ads") || (query.get("page") || "").match(/^(ads|channels)/) ? query.get("ads") || "" : "off");
+  if (/^ads/.test(query.get("page") || "") && !query.get("ads")) {
+    const from = Object.entries(SAMPLE_AD_ORDERS).flatMap(([ad, n]) => Array.from({ length: n }, () => ad));
+    const listed = api.getFulfillmentOrders;
+    api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (i % 2 && from[(i - 1) / 2] ? { ...o, acquisition: JSON.stringify({ source: "google", medium: "ad", campaign: `ad-${from[(i - 1) / 2]}`, landingPage: "/", firstSeenAt: o.createdAt }) } : o));
+  }
+}
+
 // Marketing › Channels (`?page=channels`, `channels/google`): a shop selling from four places, two products to fix and
 // Reddit added by hand (`?channels=new`: nothing connected, added or sold yet). Changes stay in memory.
 if ((new URLSearchParams(location.search).get("page") || "").startsWith("channels") && new URLSearchParams(location.search).get("busy")) {

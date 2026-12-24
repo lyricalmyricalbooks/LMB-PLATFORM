@@ -15,7 +15,7 @@ const TONES: Record<string, AreaTone> = {
   overview: "mint", helper: "lilac", analytics: "sky", orders: "apricot", repeats: "mint", customers: "lilac", trade: "lilac", messages: "lilac",
   inventory: "sky", catalog: "sky", collections: "sky", filters: "sky", launches: "lilac", reviews: "lilac",
   bookings: "mint", takePayment: "mint", events: "lilac", classes: "sky", giving: "lilac", memberships: "mint", rentals: "apricot",
-  discounts: "mint", giftCards: "lilac", newsletter: "sky", tellFriend: "lilac", bringBack: "apricot", campaignLinks: "mint", socialPosts: "sky", searchCheck: "mint", channels: "apricot",
+  discounts: "mint", giftCards: "lilac", newsletter: "sky", tellFriend: "lilac", bringBack: "apricot", campaignLinks: "mint", socialPosts: "sky", searchCheck: "mint", ads: "sky", channels: "apricot",
   alerts: "apricot", design: "lilac", help: "sky", settings: "mint", [REORDER_TAB]: "apricot", [SALES_TAB]: "mint",
 };
 const SETTINGS_TONES: Record<string, AreaTone> = {

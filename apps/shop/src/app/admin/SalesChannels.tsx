@@ -9,6 +9,8 @@ import { PRODUCT_LIST_FILE } from "../features/site/merchantFeed.mjs";
 import { productSegment } from "../lib/productHref";
 import { typeById } from "../../shared/productTypes";
 import { BrandLogo } from "../components/brand/BrandLogo";
+import { useKnownAds } from "./ads/adsOn";
+import type { AdPlaceId } from "./ads/adsView";
 import { adminApi } from "./api";
 import { channelSales, salesWindow, type ChannelSales } from "./channels/channelSales";
 import { PlacePage } from "./channels/PlacePage";
@@ -21,7 +23,7 @@ import { getOrdersCached } from "./ordersCache";
 import { priceInfo } from "./catalogList";
 import { plainError } from "./plainError";
 import { Board, BoardTile, Meter, PhotoStack } from "./riso/board";
-import { ErrorState, LoadingState, SecondaryButton, StatusBadge, useConfirm } from "./riso/components";
+import { ErrorState, LoadingState, PageActions, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "./riso/components";
 import { connectOutcome, socialError, type NetworkStatus, type SocialNetwork, type SocialStatus } from "./socialChannels";
 import { useShopWords } from "./shopWords";
 import "./marketing.css";
@@ -36,6 +38,7 @@ type Props = {
   place?: string; onPlace?: (id: string | undefined) => void;
   settings?: any; onSettingsChange?: (patch: any) => void;
   onOpenBook?: (id: string) => void;
+  /** Starts a new ad, at one place or any. */ onMakeAd?: (place?: AdPlaceId) => void;
 };
 
 /** Takes `?social=…&network=…` off the address after reading it, so a reload doesn't say it again. */
@@ -65,7 +68,7 @@ export function placeState(place: Place, status: SocialStatus | null, added: Add
   return { on: connected || lost || !!added[place.id] || !!posting?.connected || posting?.problem === "lost", how: connected ? "connected" : added[place.id] ? "added" : "off", lost, network, posting, canConnect };
 }
 
-export function SalesChannels({ onOpen, openSignIn = (url) => window.location.assign(url), place: placeId, onPlace, settings, onSettingsChange, onOpenBook = () => {} }: Props) {
+export function SalesChannels({ onOpen, openSignIn = (url) => window.location.assign(url), place: placeId, onPlace, settings, onSettingsChange, onOpenBook = () => {}, onMakeAd }: Props) {
   const [status, setStatus] = useState<SocialStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>("load");
@@ -78,6 +81,8 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
   const w = useShopWords();
   const [confirm, confirmNode] = useConfirm();
   const google = useGoogleConnect();
+  const ads = useKnownAds(!!onMakeAd);
+  const takesAds = (id?: PlaceId) => !!onMakeAd && !!ads?.enabled && (id ? ads.places.some((p) => p.place === id) : ads.places.length > 0);
   const sides = usePhotoSides(books);
 
   const place = placeById(onPlace ? placeId : ownPlace);
@@ -161,7 +166,8 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
     <>
       <PlacePage key={place.id} place={place} state={stateOf(place)} check={checks.get(place.id)!} sales={sales} onSalesRetry={loadSales} busy={busy} notice={noticeNode} settings={settings} siteUrl={site()}
         onBack={() => goTo(undefined)} onOpen={onOpen} onOpenBook={onOpenBook} onConnect={(network) => (network ? void connect(network) : onOpen("google"))}
-        onSend={sendCatalog} onDisconnect={(n) => { void disconnect(n); }} onAdded={(on) => { void setAdded(place.id, on); }} />
+        onSend={sendCatalog} onDisconnect={(n) => { void disconnect(n); }} onAdded={(on) => { void setAdded(place.id, on); }}
+        onMakeAd={takesAds(place.id) ? () => onMakeAd!(place.id as AdPlaceId) : undefined} />
       {confirmNode}
     </>
   );
@@ -181,6 +187,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
 
   return (
     <div className="ch" data-testid="sales-channels">
+      {takesAds() && <PageActions><PrimaryButton onClick={() => onMakeAd!()}>Make an ad</PrimaryButton></PageActions>}
       {noticeNode}
       <Board label="At a glance">
         <BoardTile title="Sold from other places" aside="Last 4 weeks" tone="mint" className="ch-sold" media={topSold.length ? (

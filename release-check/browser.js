@@ -37,7 +37,7 @@ export function seedAuthInPage({ db, key, value }) {
 
 /** Every admin page, as the address after # (riso/nav.ts, combined.ts). */
 export const ADMIN_PAGES = Object.freeze([
-  "overview", "orders", "sales", "customers", "messages", "catalog", "reviews", "channels", "discounts", "giftCards", "socialPosts",
+  "overview", "orders", "sales", "customers", "messages", "catalog", "reviews", "ads", "channels", "discounts", "giftCards", "socialPosts",
   "inventory", "settings/general", "settings/shipping", "settings/payments", "settings/taxes", "settings/notifications",
   "settings/google", "settings/apps", "settings/team", "settings/security", "settings/plan", "settings/billing",
   "stockroom/todo", "stockroom/dashboard", "stockroom/history", "stockroom/pos", "stockroom/taxcenter", "stockroom/sheets",

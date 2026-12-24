@@ -92,6 +92,8 @@ import { NATIVE_PAGES } from "./stockroom/nativePages";
 import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabPage } from "./adminRoute";
 import { matchesSettingsQuery } from "./settingsSearch";
 import { setProductSells } from "../lib/productHref";
+import { useAdsOn } from "./ads/adsOn";
+import { leaveSeed } from "./ads/adsView";
 import { useBookingsOn } from "./bookingsApi";
 import { useWaysAllowed, useWaysOn } from "./waysApi";
 import { useExtrasShown } from "./extrasApi";
@@ -115,6 +117,7 @@ const Giving = lazy(() => import("./Giving").then(m => ({ default: m.Giving })))
 const Members = lazy(() => import("./Members").then(m => ({ default: m.Members })));
 const Rentals = lazy(() => import("./Rentals").then(m => ({ default: m.Rentals })));
 const TakePayment = lazy(() => import("./TakePayment").then(m => ({ default: m.TakePayment })));
+const Ads = lazy(() => import("./Ads").then(m => ({ default: m.Ads })));
 const SalesChannels = lazy(() => import("./SalesChannels").then(m => ({ default: m.SalesChannels })));
 const SocialPosts = lazy(() => import("./SocialPosts").then(m => ({ default: m.SocialPosts })));
 const Newsletter = lazy(() => import("./Newsletter").then(m => ({ default: m.Newsletter })));
@@ -399,6 +402,7 @@ export function Dashboard() {
   const ADMIN_MENU = adminMenu(COMBINED, menuKind, leadSide);
   // Bookings (beta): shown only once the platform's control room turned it on for this shop (platform/features).
   const bookingsOn = useBookingsOn(!!user);
+  const adsOn = useAdsOn(!!user);
   // Ways to sell (beta): a page shows once the platform turned its way on and the owner switched it on in Settings.
   const waysOn = useWaysOn(!!user);
   // The website's links follow the ways, whether the owner or the control room switched them (waysWebsite.ts).
@@ -418,7 +422,7 @@ export function Dashboard() {
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
   const helperOffered = useHelperOffered();
-  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
+  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(adsOn || activeTab === "ads" ? [] : ["ads"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
     // Shares is for a shop with book tools, or one that says it sells other people's work; others never see the tab.
     ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
@@ -1135,7 +1139,8 @@ export function Dashboard() {
       case "memberships": return membershipsOn ? <Members /> : <EmptyState title="Memberships isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
-      case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} settings={settings} onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} onOpenBook={(id) => openBookById.current(id)} onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
+      case "ads": return <Ads making={subTab === "ads-new"} onMaking={(on) => openSubTab(on ? "ads-new" : "ads")} shopName={shopNameFromSettings(settings)} settings={settings} onChannels={(id) => { void goTo("channels"); openSubTab(id, "channels"); }} />;
+      case "channels": return <SalesChannels place={subTab} onPlace={openSubTab} onMakeAd={(id) => { leaveSeed(id ? { place: id } : null); void goTo("ads"); openSubTab("ads-new", "ads"); }} settings={settings} onSettingsChange={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} onOpenBook={(id) => openBookById.current(id)} onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
       case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} settings={settings} subTab={subTab} onSubTabChange={openSubTab}
         onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;

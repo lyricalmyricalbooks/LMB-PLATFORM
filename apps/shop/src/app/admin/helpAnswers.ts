@@ -215,7 +215,7 @@ export function helpList(list: readonly HelpEntry[], { text, topic }: { text: st
 const FIRST: Record<string, string> = {
   overview: "overview", home: "overview", bookings: "bookings", calendar: "bookings", orders: "orders", "repeat deliveries": "repeats", customers: "customers", "trade accounts": "trade", books: "catalog", products: "catalog",
   discounts: "discounts", "gift cards": "giftCards", inventory: "inventory", "sales channels": "channels", channels: "channels",
-  "social posts": "socialPosts", newsletter: "newsletter", "tell a friend": "tellFriend", "bring people back": "bringBack", "campaign links": "campaignLinks", search: "searchCheck", messages: "messages", analytics: "analytics", reviews: "reviews", "online store": "design",
+  "social posts": "socialPosts", newsletter: "newsletter", "tell a friend": "tellFriend", "bring people back": "bringBack", "campaign links": "campaignLinks", ads: "ads", search: "searchCheck", messages: "messages", analytics: "analytics", reviews: "reviews", "online store": "design",
   collections: "collections", filters: "filters", launches: "launches", design: "design",
 };
 const TAX_AND_BOOKS_TABS: Record<string, string> = { overview: "books", "money in and out": "reconcile", "expenses and receipts": "expenses", "tax centre": "taxcenter", "shares and royalties": "artists", reports: "bkreports" };

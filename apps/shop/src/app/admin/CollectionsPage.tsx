@@ -25,12 +25,12 @@ import { normalizeCategories } from "../features/site/categoryMembership.mjs";
 import { amountText, MONEY_SIGN } from "./moneySign";
 import { collectionProblem, moveItem, newCollection, productCount, withoutMissing, type ShopCollection } from "./collections";
 import { priceInfo } from "./catalogList";
+import { ProductPicker, photoOf } from "./ProductPicker";
 import { useShopWords } from "./shopWords";
 import { isExampleProduct } from "./exampleProducts";
 
 const IDEAS = ["Staff picks", "Gifts under $40", "New this month"];
 const siteLink = (slug: string) => `${import.meta.env.BASE_URL || "/"}collections/${slug}`;
-const photoOf = (b: any) => b?.photoUrl || b?.photos?.[0]?.url || "";
 const money = (n: number) => `${MONEY_SIGN}${amountText(n)}`;
 
 export default function Collections() {

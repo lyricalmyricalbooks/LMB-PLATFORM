@@ -291,6 +291,15 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Change the words", text: "Opens the email so you can write it your way. Send me a test shows it in your own inbox.", at: ["Change the words"] },
     ],
   },
+  ads: {
+    intro: "Ads for your products at Google, Instagram and other places, made here. Each company charges your own card. No money passes through Colophon.",
+    parts: [
+      { title: "Make an ad", text: "Pick a place, products, a daily amount and a last day. You see the most it can cost first.", at: ["Make an ad"] },
+      { title: "Sold from ads", text: "What ads sold in the last four weeks, beside what you spent. It counts shoppers who allow visit cookies.", at: ["Sold from ads"] },
+      { title: "Pause and Start", text: "Stops an ad or carries on. A sold-out ad pauses by itself and starts again when stock is back.", at: ["Pause", "Start"] },
+      { title: "Change it or end it", text: "The menu at the end of a row changes the daily amount or last day, or ends the ad.", at: [TABLE] },
+    ],
+  },
   campaignLinks: {
     intro: "A short link and QR code for each place people see your shop, so you know which ones sell.",
     parts: [

@@ -136,6 +136,7 @@ const { tellWebsiteLiveRates } = require("./liveRateHint");
 const { shippoLinkActions, shippoAuthHeaders } = require("./shippoLink");
 const { bookkeepingActions, dayFromOrders } = require("./quickbooksLink");
 const { socialActions } = require("./socialLink");
+const { adsActions } = require("./adsLink");
 const { practiceCheckoutActions } = require("./practiceCheckout");
 const { checkoutPaymentActions } = require("./checkoutPayment");
 const { createPayments, providerName } = require("./payments");
@@ -2304,6 +2305,8 @@ const social = socialActions({
   },
 });
 const handleSocial = social.handleSocial;
+// Marketing › Ads: the shop's ads in its owner's own ad accounts, through the platform's ads service (adsLink.js).
+const { handleAds } = adsActions({ url: shopConfig.platformAdsUrl, shopId: platformShopId, serviceKey: platformServiceKey, requireAdmin, db, siteUrl: () => shopConfig.siteUrl });
 // Practice orders on a platform shop while it is private, for the owner only (practiceCheckout.js, plan 7.6).
 const { handlePracticeCheckout, practiceFor } = practiceCheckoutActions({ db, platform: () => payments.mode === "platform", requireAdmin, orderRequestIdentity });
 
@@ -2844,6 +2847,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   bankFeed: bankFeed.handleBankFeed,
   bookkeeping: handleBookkeeping,
   social: handleSocial,
+  ads: handleAds,
   practiceCheckout: handlePracticeCheckout,
   phoneAlerts: phoneAlerts.handlePhoneAlerts,
   tillReceipt: tillReceipt.handleTillReceipt,

@@ -68,6 +68,7 @@
 .ch-set strong { display: block; font: 600 16px/1.35 var(--rp-font-body); }
 .ch-set em { font-size: 14px; line-height: 1.4; color: var(--rp-text-muted); }
 
+@media (max-width: 1180px) { .rp .ch .rp-board { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1100px) { .ch-on { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ch-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
   .rp .ch .rp-board, .ch-more.ch-more[data-n], .rp .ch-steps ol { grid-template-columns: minmax(0, 1fr); }
