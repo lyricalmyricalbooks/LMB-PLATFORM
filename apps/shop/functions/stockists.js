@@ -8,6 +8,7 @@
 // (`claimStockistPricing`); every pricing path (priceOrder) then reads `order.stockistId`, checks the registry again, and
 // charges the wholesale price where the product has one lower than the shop's price. Without a stockist nothing changes.
 
+const { extraChoice } = require("./shared/extraFeatures");
 const idOf = (email) => String(email || "").trim().toLowerCase();
 const validId = (id) => /^[^\s/@]+@[^\s/@]+\.[^\s/@]{2,}$/.test(String(id || "")) && String(id).length <= 254;
 
@@ -16,7 +17,10 @@ async function loadStockist(db, id) {
   if (!validId(id)) return null;
   const snap = await db.collection("stockists").doc(id).get();
   const data = snap.exists ? snap.data() : null;
-  return data && data.status === "approved" ? { id, name: String(data.name || "").slice(0, 200), terms: invoiceDays(data.terms) } : null;
+  if (!data || data.status !== "approved") return null;
+  // Switched off in Settings › Extra features: the shop is kept and pays the normal prices until it is on again.
+  if (extraChoice((await db.collection("settings").doc("website").get()).data(), "trade") === false) return null;
+  return { id, name: String(data.name || "").slice(0, 200), terms: invoiceDays(data.terms) };
 }
 
 /** Days to pay an invoice (net 30 = 30), or 0 when the account pays by card. Whole days, at most a year. */

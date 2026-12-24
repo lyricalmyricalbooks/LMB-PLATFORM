@@ -92,3 +92,12 @@ test("the page's actions are wired up", () => {
   const index = readFileSync(new URL("./index.js", import.meta.url), "utf8");
   for (const line of ["tradeSheet: handleTradeSheet", "tradeAsk: handleTradeAsk", "tradeWelcome: handleTradeWelcome"]) expect(index).toContain(line);
 });
+
+test("Trade accounts switched off in Extra features: nobody gets a trade price or can ask, and the account is kept", async () => {
+  const d = desk({ docs: { ...shelf, "settings/website": { extras: { trade: false } } } });
+  expect((await d.call("handleTradeSheet")).value).toEqual({ state: "none", asks: false });
+  d.store.delete(`stockists/${ME}`);
+  expect((await d.call("handleTradeAsk", { name: "Boutique" })).code).toBe(409);
+  const kept = desk({ docs: { ...shelf, "settings/website": { extras: { trade: true } } } });
+  expect((await kept.call("handleTradeSheet")).value.state).toBe("approved");
+});

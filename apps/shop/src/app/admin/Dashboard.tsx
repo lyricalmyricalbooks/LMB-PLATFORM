@@ -91,6 +91,7 @@ import { matchesSettingsQuery } from "./settingsSearch";
 import { setProductSells } from "../lib/productHref";
 import { useBookingsOn } from "./bookingsApi";
 import { useWaysAllowed, useWaysOn } from "./waysApi";
+import { useExtrasShown } from "./extrasApi";
 import { useWebsiteLinksFollowWays } from "./waysWebsite";
 
 // Studio is large and only opened from Settings › Design, so it loads in its own chunk.
@@ -403,11 +404,15 @@ export function Dashboard() {
   const givingOn = waysOn.includes("giving");
   const membershipsOn = waysOn.includes("memberships");
   const rentalsOn = waysOn.includes("rentals");
+  // Extra features: off until the owner switches one on in Settings, so its page isn't in the menu before then.
+  const extrasShown = useExtrasShown(!!user);
+  const repeatsOn = extrasShown.includes("repeats");
+  const tradeOn = extrasShown.includes("trade");
   // The Helper tab and pop-up show only on a Colophon shop whose helper is switched on.
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
   const helperOffered = useHelperOffered();
-  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
+  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(repeatsOn ? [] : ["repeats"]), ...(tradeOn ? [] : ["trade"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
     // Shares is for a shop with book tools, or one that says it sells other people's work; others never see the tab.
     ...(hasPublisherTools(sellsAnswer) || sellsMakers ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
@@ -1091,6 +1096,7 @@ export function Dashboard() {
   const content = (() => {
     // A switched-off way to sell says where to switch it on and takes you there (calmer admin, every state designed).
     const waysButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-ways"); }}>Open Ways to sell</SecondaryButton>;
+    const extrasButton = <SecondaryButton onClick={() => { setActiveTab("settings"); setSettingsTab("general"); setShowEditor(false); setSelectedOrder(null); jumpWhenShown("gs-extras"); }}>Open Extra features</SecondaryButton>;
     switch (activeTab) {
       case "overview":
         return <HomePage setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes" || tab === "designer" || tab === "security" || tab === "data") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} ownerName={user.displayName || ""} services={menuKind === "services"} bookingsFirst={menuKind === "services" || (menuKind === "both" && leadSide === "services")} tourWaiting={tourPhase !== null || !tourSeen()} alerts={alertInputs.current || alerts.length ? shownAlerts : null} alertWays={alertWays} onHideAlert={alertHides.dismiss} plan={supportVisit ? null : platformPlan} onSetWall={(on: boolean) => toggleUnderConstruction(on, { checked: true, asked: !on })} />;
@@ -1119,7 +1125,7 @@ export function Dashboard() {
       case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} settings={settings} subTab={subTab} onSubTabChange={openSubTab}
         onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
-      case "trade": return <TradeAccounts onOpenCustomer={(email) => { setSearchCustomerQuery(email); goTo("customers"); }} />;
+      case "trade": return !tradeOn ? <EmptyState title="Trade accounts is switched off" description="Switch it on to sell to other shops at trade prices." action={extrasButton} /> : <TradeAccounts onOpenCustomer={(email) => { setSearchCustomerQuery(email); goTo("customers"); }} />;
       case "campaignLinks": return <CampaignLinks settings={settings} />;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}
@@ -1133,7 +1139,7 @@ export function Dashboard() {
       case "reviews": return <ReviewsModeration />;
       case "collections": return <Collections />;
       case "launches": return settings ? <Launches settings={settings} /> : <LoadingState label="Loading…" />;
-      case "repeats": return <RepeatDeliveries onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenOrders={() => goTo("orders")} onOpenProducts={() => goTo("catalog")} />;
+      case "repeats": return !repeatsOn ? <EmptyState title="Repeat deliveries is switched off" description="Switch it on to let customers get the same thing again by itself." action={extrasButton} /> : <RepeatDeliveries onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenOrders={() => goTo("orders")} onOpenProducts={() => goTo("catalog")} />;
       case "messages": return <Messages onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenCustomers={() => goTo("customers")} />;
       // Every stockroom page is drawn by the admin itself (stockroom/nativePages.ts).
       case STOCKROOM_TAB:
@@ -1171,6 +1177,7 @@ export function Dashboard() {
             saveSection={saveSection}
             onUnderConstruction={toggleUnderConstruction}
             onOpenOrders={() => goTo("orders")}
+            onOpenExtra={(page: string) => goTo(page)}
           />
         );
     }

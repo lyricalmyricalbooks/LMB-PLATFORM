@@ -71,6 +71,7 @@ import { practiceCheckout, type PracticeState } from "../lib/practiceCheckout";
 import { studioHash } from "../lib/studioLocation";
 import { WhatYouSellCard } from "./WhatYouSellCard";
 import { WaysToSellCard } from "./WaysToSellCard";
+import { ExtraFeaturesCard } from "./ExtraFeaturesCard";
 import { BANK_TRANSFER, BANK_TRANSFER_FULL, MONEY_SIGN, US_SHOP, POSTAL_LABEL, SHOP_CURRENCY, HOME_CARRIER } from "./moneySign";
 
 // Reading an old shop brings a lot of code with it, so it loads only on its own page.
@@ -102,6 +103,7 @@ export function ShopSettings({
   saveSection,
   onUnderConstruction,
   onOpenOrders,
+  onOpenExtra,
   subTab,
   onSubTabChange,
 }: any) {
@@ -165,7 +167,7 @@ export function ShopSettings({
           transition={{ duration: 0.2 }}
           className="space-y-6"
         >
-          {activeTab === "general" && <GeneralSettings settings={settings} setSettings={setSettings} originalSettings={originalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection} onUnderConstruction={onUnderConstruction} subTab={subTab} onSubTabChange={onSubTabChange} />}
+          {activeTab === "general" && <GeneralSettings onOpenExtra={onOpenExtra} settings={settings} setSettings={setSettings} originalSettings={originalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection} onUnderConstruction={onUnderConstruction} subTab={subTab} onSubTabChange={onSubTabChange} />}
           {activeTab === "shipping" && <ShippingSettings profiles={shippingProfiles} profilesError={profilesError} refreshProfiles={loadShippingProfiles} initialView={shippingStart} subTab={subTab} onSubTabChange={onSubTabChange} />}
           {activeTab === "payments" && <OwnerOnlyNote what="how the shop takes card payments" />}
           {activeTab === "payments" && <PaymentsSettings settings={settings} setSettings={setSettings} originalSettings={originalSettings} setOriginalSettings={setOriginalSettings} hasChanges={hasChanges} saveSection={handleSaveSection} savingSection={savingSection}
@@ -210,7 +212,7 @@ export function ShopSettings({
   );
 }
 
-function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, saveSection, savingSection, onUnderConstruction, subTab, onSubTabChange }: any) {
+function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, saveSection, savingSection, onUnderConstruction, onOpenExtra, subTab, onSubTabChange }: any) {
   const [tab, setTab] = useSubTab<GeneralTab>("gs-details", subTab, onSubTabChange);
   const SECTIONS = ["maintenance", "stockHolds", "digitalDownloads", "domain", "info", "location", "social", "socialOrder", "policies"] as const;
   const dirty = SECTIONS.filter((k) => hasChanges(k));
@@ -330,6 +332,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
             </FormSection>
           </SettingsAnchor>
           <SettingsAnchor id="gs-ways"><WaysToSellCard /></SettingsAnchor>
+          <SettingsAnchor id="gs-extras"><ExtraFeaturesCard onOpen={onOpenExtra} /></SettingsAnchor>
         </FormPage>
       </SettingsGroup>
 

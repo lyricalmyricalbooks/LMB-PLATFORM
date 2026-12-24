@@ -411,6 +411,19 @@ test('stockists: an order claimed by an approved stockist pays wholesale where a
   expect(wholesale.subtotal).toBe(93);
 });
 
+test('extra features: a switched-off one charges the normal way', async () => {
+  const off = harness({ docs: stockistDocs({ settings: baseSettings({ extras: { trade: false } }) }) });
+  expect(unitPrices(await off.priceOrder(stockistOrder({ stockistId: 'shop@boutique.example' })))).toEqual([40, 66, 20]);
+  const books = { coffee: { status: 'published', title: 'Coffee', format: 'Apparel', retailPrice: 20, repeat: { enabled: true, every: ['1m'], percentOff: 10 } } };
+  const again = stockistOrder({ items: [{ id: 'coffee', quantity: 1, repeat: { every: '1m' } }] });
+  const on = harness({ docs: stockistDocs({ books, settings: baseSettings({ extras: { repeats: true } }) }) });
+  expect(unitPrices(await on.priceOrder(again, { repeatOk: true }))).toEqual([18]);
+  for (const extras of [{}, { repeats: false }]) {
+    const shut = harness({ docs: stockistDocs({ books, settings: baseSettings({ extras }) }) });
+    await expect(shut.priceOrder(again, { repeatOk: true })).rejects.toMatchObject({ code: 'repeat_gone' });
+  }
+});
+
 test('stockists: a paused, unknown or malformed stockist pays the shop price, and the browser cannot mark a line wholesale', async () => {
   const docs = stockistDocs({ stockists: { 'shop@boutique.example': { status: 'paused' } } });
   const app = harness({ docs });

@@ -35,6 +35,8 @@ import { cleanShift, clockState, clockStep, forgotten, shiftMinutes, type ClockS
 import { cardTaken, DEFAULT_BOOKING_SETTINGS, addDays, cleanBlocks, dayOf, zonedTime, type BookingService, type BookingSettings } from "../shared/bookingTimes";
 import { shopTimeZone } from "../shared/shopTimeZone";
 import { waysData } from "../app/admin/waysApi";
+import { extrasData } from "../app/admin/extrasApi";
+import { EXTRA_FEATURES } from "../shared/extraFeatures";
 import { startersData } from "../app/admin/platformStarters";
 import { shopProfile } from "../lib/shopProfile";
 import { typeApprovalData } from "../app/admin/typeApprovalApi";
@@ -131,6 +133,14 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
   waysData.watchAllowed = (onChange) => { onChange(allowed); return () => {}; };
   // The fixture's owner has switched on every way the platform offers, so each page shows.
   waysData.watchChosen = (onChange) => { onChange(allowed); return () => {}; };
+}
+
+// ── Settings › General › Extra features: all on, so each page shows; `?extras=none` is a new shop, `?extras=trade` just that one. ──
+{
+  const asked = new URLSearchParams(window.location.search).get("extras");
+  const extras = Object.fromEntries(EXTRA_FEATURES.map((f) => [f.id, asked === null || asked.split(",").includes(f.id)]));
+  extrasData.watch = (onChange) => { onChange({ extras }); return () => {}; };
+  extrasData.leftover = async () => false;
 }
 
 // ── Donations (beta, `?ways=giving&page=giving`): four gifts, one refunded, and a few blocked tries (`&giving=new`: none

@@ -140,6 +140,7 @@ import { PHOTO_VIEWS, followPhotoAlts, needsDescribing, startingAlt, startingVie
 import { getCopy } from "../features/site/storeCopy";
 import { MONEY_SIGN, SHOP_CURRENCY, US_SHOP } from "./moneySign";
 import { useWaysOn } from "./waysApi";
+import { useExtrasShown } from "./extrasApi";
 import { plainError } from "./plainError";
 
 const MAX_BOOK_PHOTOS = 50;
@@ -1374,6 +1375,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
   const digitalFormat = ["E-book (PDF)", "E-book (EPUB)", "Audiobook"].includes(formData.format);
   const isDigital = digitalFormat || formData.digital === true;
   const membershipsOn = useWaysOn().includes("memberships");
+  const repeatsOn = useExtrasShown().includes("repeats");
   const digitalNotify = { ok: (m: string) => toast.success(m), err: (m: string) => toast.error(m) };
   // Plan 10.4: what a blank customs box means follows the product's kind (a printed book when it has none).
   const customsDefaults = customsDefaultsFor(formData);
@@ -1838,7 +1840,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, ph
                   </>
                 )}
               </SectionCard></Part>
-              {canRepeat && <Part id="repeat" title="Repeat deliveries" summary={parts.repeat}><SectionCard title="Repeat deliveries" description="Sent again by itself, paid with the same card.">
+              {canRepeat && repeatsOn && <Part id="repeat" title="Repeat deliveries" summary={parts.repeat}><SectionCard title="Repeat deliveries" description="Sent again by itself, paid with the same card.">
                 <Suspense fallback={null}><RepeatOfferEditor form={formData} price={activePrice} photo={productPhoto(formData)} onChange={(v) => set("repeat", v)} /></Suspense>
               </SectionCard></Part>}
               {book?.id && <div className="pd-host"><Suspense fallback={null}><PriceDropOffer bookId={book.id} live={initialData} form={formData} busy={loading}

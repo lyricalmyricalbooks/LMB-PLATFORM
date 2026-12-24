@@ -9,6 +9,7 @@
 
 const { cleanTradeRules, countsAsTradeOrder, piecesByProduct, tradeMinimum, tradeShort, tradeUnitPrice } = require("./shared/tradeRules");
 const { idOf, loadStockist, validId } = require("./stockists");
+const { extraChoice } = require("./shared/extraFeatures");
 
 const ASK_LIMITS = { name: 120, note: 500 };
 const MAX_PRODUCTS = 2000;
@@ -18,6 +19,11 @@ const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 async function loadTradeRules(db) {
   const snap = await db.collection("tradeRules").doc("main").get();
   return cleanTradeRules(snap.exists ? snap.data() : null);
+}
+
+/** Whether a shop may ask for an account: the owner lets them, and Trade accounts isn't switched off (Extra features). */
+async function takesAsks(db, rules) {
+  return rules.asks === true && extraChoice((await db.collection("settings").doc("website").get()).data(), "trade") !== false;
 }
 
 /** Has this shop never bought here before? `except` is the order being priced. */
@@ -84,7 +90,7 @@ function tradeActions({ db, LIMITS, hitLimit, requireAdmin, orderRequestIdentity
     const [stockist, rules] = await Promise.all([loadStockist(db, email), loadTradeRules(db)]);
     if (!stockist) {
       const status = (await db.collection("stockists").doc(email).get()).data()?.status;
-      return { state: status === "asked" ? "asked" : "none", asks: rules.asks };
+      return { state: status === "asked" ? "asked" : "none", asks: await takesAsks(db, rules) };
     }
     const ids = Array.isArray(body.ids) ? [...new Set(body.ids.filter((id) => typeof id === "string" && id && id.length <= 160 && !id.includes("/")))].slice(0, 60) : null;
     const [minimum, own] = await Promise.all([minimumFor(db, stockist.id, rules), ownPrices(ids)]);
@@ -95,7 +101,7 @@ function tradeActions({ db, LIMITS, hitLimit, requireAdmin, orderRequestIdentity
   const handleTradeAsk = guarded(async (email, body) => {
     const name = text(body.name, ASK_LIMITS.name).replace(/\s+/g, " ");
     if (!name) throw Object.assign(new Error("name"), { status: 400 });
-    if (!(await loadTradeRules(db)).asks) throw Object.assign(new Error("closed"), { status: 409 });
+    if (!(await takesAsks(db, await loadTradeRules(db)))) throw Object.assign(new Error("closed"), { status: 409 });
     const ref = db.collection("stockists").doc(email);
     const note = text(body.note, ASK_LIMITS.note);
     const made = await db.runTransaction(async (tx) => {

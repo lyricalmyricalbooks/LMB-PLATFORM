@@ -76,6 +76,7 @@ const { catalogUnitPrice } = require("./catalogPrice");
 const { chosenUnitPrice } = require("./shared/payWhatYouWant");
 const { amountLine, formatAmount } = require("./shared/soldByAmount");
 const { loadStockist, privateWholesale, stockistActions } = require("./stockists");
+const { extraOn } = require("./shared/extraFeatures");
 const { tradePricer, tradeActions } = require("./tradeDesk");
 const { paymentLinkFor, addOnParentClosed, linkProblem, applyLinkPrices, paymentLinkActions, LINK_MESSAGES, reminderDue, sendLinkReminders } = require("./paymentLinks");
 const { expandDiscountCategories } = require("./shared/discountCategories");
@@ -1449,6 +1450,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
       throw new PricingError(`You can buy up to ${hit.limit} of "${book.title || "this product"}${variant?.name ? ` (${variant.name})` : ""}" in one order. Please lower the number in your bag.`, "order_limit");
     }
   }
+  let shopExtras = null;
   for (const requested of order.items || []) {
     // A free gift is never taken from the browser: it is re-added below when the order earns it.
     if (!requested || requested.promoGift === true) continue;
@@ -1518,7 +1520,9 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null,
     // when that is the lowest price. Only the card form can keep a card for the next ones, so other ways to pay say so.
     let repeat = null;
     if (!link && requested.repeat) {
-      const asked = repeatLine(requested.repeat, book, catalogDigital(book, variant));
+      // Repeat deliveries is an extra feature the owner switches on (shared/extraFeatures).
+      shopExtras ??= (knownSettings || (await db.collection("settings").doc("website").get()).data() || {});
+      const asked = repeatLine(requested.repeat, extraOn(shopExtras, "repeats") ? book : { title: book.title }, catalogDigital(book, variant));
       if (asked?.problem) throw new PricingError(asked.problem, "repeat_gone");
       if (stockist) throw new PricingError(`Trade orders can't be sent on repeat. Choose "Just this once" for "${book.title || label}".`, "repeat_gone");
       if (!repeatOk) throw new PricingError("Repeat deliveries are paid by card, so we can charge the next ones. Please pay by card, without a gift card for the whole order.", "repeat_needs_card");
