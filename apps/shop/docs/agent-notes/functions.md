@@ -1932,7 +1932,7 @@ waiting deliveries go too). Tests in `bookingHooks.test.js`.
 turns the answer into a proposal (`{ change }`) or words only (`{ say }`). The model is shown products and discount
 codes, never orders, reviews or messages. The box is Home › Ask for something (`admin/overview/AskHelper.tsx`), shown
 only on a Colophon shop with the helper on; fixture: `admin-fixture.html?page=overview&helper=on`. The 50-task test is
-`scripts/askTasks.mjs`: run `node scripts/ask-test.mjs` (or the "Shop helper test" workflow) before changing the
+`scripts/askTasks.mjs`: run `node scripts/ask-test.mjs` (or the "Shop helper test" workflow; both cost money, so only after the owner's yes) before changing the
 rules, the schema or the model.
 
 **What it notices (step 4).** `shopActions` ops `notices` (gives `{ items }`) and `skip` (id = item id, hidden 30 days,
