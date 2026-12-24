@@ -1,0 +1,30 @@
+/* Newsletter › Welcome offer. Cards and picks come from bringBack.css and emailSender.css, the tilted art from tellFriend.css. */
+.rp .wo-page { gap: 16px; }
+.rp .wo-page .bb-two { gap: 16px; }
+.rp .wo-page .bb-card-head p { line-height: 1.5; }
+.rp .wo-offer .rp-btile-media { flex: 0 0 34%; }
+.rp .wo-offer .tf-art { max-height: 260px; margin-block: auto; zoom: .84; }
+.rp .wo-say { margin: 14px 0 26px; font: 600 27px/1.75 var(--rp-font-body); letter-spacing: -.025em; color: inherit; }
+.rp .wo-say > span { display: block; }
+.rp .wo-say .es-pick { min-height: 44px; padding: 0 14px; border-radius: 13px; font: inherit; line-height: 1.2; letter-spacing: inherit; background-color: var(--rp-surface); color: var(--rp-text); }
+.rp .wo-say select.es-pick { padding-right: 38px; field-sizing: content; }
+.rp .wo-say input.es-pick { width: 96px; }
+.rp .wo-page .tf-month { padding-top: 16px; }
+.rp .wo-rules { margin: 4px 4px 0; font: 400 14px/1.5 var(--rp-font-body); color: var(--rp-text-muted); }
+/* The shop's own colours (themeTokens.ts), over one of its photos. */
+.rp .wo-site { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 420px; padding: 28px; overflow: hidden; border-radius: 18px; background: var(--wo-bg); }
+.rp .wo-site > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; filter: brightness(.6); }
+.rp .wo-box { display: grid; gap: 10px; width: 100%; max-width: 350px; padding: 32px 28px 28px; box-sizing: border-box; border-radius: 10px; background: var(--wo-bg); color: var(--wo-ink); text-align: center; }
+.rp .wo-box b { font: 700 24px/1.2 var(--rp-font-body); letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.rp .wo-box strong { font: 700 16px/1.35 var(--rp-font-body); }
+.rp .wo-box span { font: 400 14px/1.5 var(--rp-font-body); opacity: .78; }
+.rp .wo-box i { margin-top: 8px; padding: 12px 14px; border: 1px solid color-mix(in srgb, currentColor 34%, transparent); border-radius: 6px; font: 400 14px/1.2 var(--rp-font-body); text-align: left; color: color-mix(in srgb, currentColor 72%, transparent); }
+.rp .wo-box em { padding: 13px; border-radius: 6px; background: var(--accent); color: var(--on-accent, var(--wo-ink)); font: 600 14px/1.2 var(--rp-font-body); }
+@media (max-width: 767px) {
+  .rp .wo-page, .rp .wo-page .bb-two { gap: 12px; }
+  .rp .wo-offer .rp-btile-media { display: none; }
+  .rp .wo-say { margin: 8px 0 18px; font-size: 21px; line-height: 2.1; }
+  .rp .wo-say > span { display: inline; }
+  .rp .wo-say .es-pick { min-height: 38px; }
+  .rp .wo-site { min-height: 0; padding: 20px 14px; }
+}

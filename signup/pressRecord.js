@@ -1,5 +1,6 @@
 import { validShopZone, countryFromTimeZone, ALSO_SELLS, PLAN_CHOICES, PRODUCT_GROUPS, QUESTION, cleanAlsoSells, cleanProductGroups } from "./form.js";
 import { OTHER_WORDS_MAX, validKinds } from "./kinds.js";
+import { SHOP_ID } from "../services/billing/referralOffer.js";
 import { cleanHandle, handleProblem } from "../services/domains/freeAddress.js";
 
 // The setup record for one press (code plan 18.2): the only thing made for a press before it launches. One document per
@@ -25,8 +26,9 @@ export const PRESS_STATUSES = Object.freeze(["setup", "opening", "open", "expire
 // clears it. Only its size and shape are checked here: the shop's own designer owns what a design may hold.
 // `kinds` is the front door's "What do you sell?" (kinds.js): the tiles picked, or "skip"; `otherSells` its own words for
 // Something else, and `leadSide` ("products" or "") which side comes first in a shop doing both.
+// `from` is the shop whose invite link was opened (Refer a shop, services/billing/shopReferrals.js); billing decides whether it counts.
 // `sellsProducts` is the sign-up's Both (form.js SHOP_TYPES): true for a services shop that sells products too.
-export const SETUP_FIELDS = Object.freeze(["plan", "pressName", "sells", "country", "timeZone", "look", "lookStyle", "adminLook", "moving", "language", "domainChoice", "freeName", "sellingToday", "alsoSells", "productGroups", "sellsProducts", "kinds", "otherSells", "leadSide", "design"]);
+export const SETUP_FIELDS = Object.freeze(["plan", "pressName", "sells", "country", "timeZone", "look", "lookStyle", "adminLook", "moving", "language", "domainChoice", "freeName", "sellingToday", "alsoSells", "productGroups", "sellsProducts", "kinds", "otherSells", "leadSide", "from", "design"]);
 /** The largest design kept, as JSON in UTF-8 bytes: well under a document's 1 MiB with the rest of the record. */
 export const MAX_DESIGN_BYTES = 400_000;
 const TEXT_LIMITS = Object.freeze({ plan: 9, pressName: 120, sells: 300, country: 2, timeZone: 64, look: 40, lookStyle: 40, adminLook: 40, moving: 5, language: 2, domainChoice: 4, freeName: 60, sellingToday: 20, kinds: 120, otherSells: OTHER_WORDS_MAX, leadSide: 8 });
@@ -69,6 +71,11 @@ export function setupChange(current, change) {
       const problem = designProblem(value);
       if (problem) return { ok: false, message: problem };
       fields.design = value;
+      continue;
+    }
+    if (key === "from") {
+      // A link typed wrong is simply no invite: it never stops a sign-up.
+      fields.from = typeof value === "string" && SHOP_ID.test(value) ? value : "";
       continue;
     }
     if (key === "alsoSells") {

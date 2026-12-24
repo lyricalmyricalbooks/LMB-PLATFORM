@@ -9,6 +9,8 @@ import { MONEY_SIGN } from "./moneySign";
 import { inHundred, isActiveIssue, newsletterSoFar, NEWSLETTER_STATUS, peopleText, reachedText, readersText, type NewsletterIssue } from "./newsletterIssues";
 import { longDay, whenWords } from "./newsletterTimes";
 import { NewsletterWrite } from "./NewsletterWrite";
+import { WelcomeOffer } from "./WelcomeOffer";
+import type { StudioLocation } from "../lib/studioLocation";
 import { postPhotos } from "./socialChannels";
 import { EmptyState, GhostButton, LoadingState, PageActions, PageHead, PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "./riso/components";
 import { Board, BoardTile, Donut, longWord, Meter, Photo } from "./riso/board";
@@ -21,7 +23,9 @@ const gone = (i: NewsletterIssue) => i.status === "sent" || (i.status === "cance
 
 type View = { at: "list" } | { at: "write"; issue?: NewsletterIssue; start?: "words" | "when"; followUp?: Partial<Pick<NewsletterIssue, "items" | "to" | "group" | "subject" | "body">>; productIds?: string[]; opened?: number } | { at: "issue"; id: string };
 
-export function Newsletter({ shopName }: { shopName: string }) {
+type Props = { shopName: string; settings?: any; subTab?: string; onSubTabChange?: (id: string | undefined) => void; onOpenStudio?: (at: StudioLocation) => void };
+
+export function Newsletter({ shopName, settings, subTab, onSubTabChange, onOpenStudio }: Props) {
   const [ask, confirmNode] = useConfirm();
   const [issues, setIssues] = useState<NewsletterIssue[] | null>(null);
   const [audience, setAudience] = useState<number | null>(null);
@@ -60,11 +64,13 @@ export function Newsletter({ shopName }: { shopName: string }) {
   };
 
   // A long list or form leaves the page scrolled down; the next screen starts at its top.
-  const screen = view.at === "issue" ? view.id : view.at;
+  const screen = subTab || (view.at === "issue" ? view.id : view.at);
   const first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } document.querySelector(".rp-page-header")?.scrollIntoView({ block: "end" }); }, [screen]);
 
   const back = () => setView({ at: "list" });
+  const openWelcome = () => onSubTabChange?.("nl-welcome");
+  if (subTab === "nl-welcome") return settings ? <WelcomeOffer settings={settings} onBack={() => onSubTabChange?.(undefined)} onOpenStudio={onOpenStudio} /> : <LoadingState label="Loading…" />;
   if (view.at === "write") return <NewsletterWrite key={view.opened} productIds={view.productIds} issue={view.issue} start={view.start} followUp={view.followUp} shopName={shopName} onClose={back} onDone={() => { back(); void load(); }} />;
   const open = view.at === "issue" ? issues?.find((i) => i.id === view.id) : undefined;
   if (open) return <IssueResults issue={open} others={(issues || []).filter((i) => gone(i) && i.id !== open.id).slice(0, 3)} onBack={back} onOpen={(id) => setView({ at: "issue", id })} onFollowUp={() => setView({ at: "write", followUp: { items: open.items || [], to: open.to || "list", group: open.group } })} />;
@@ -98,6 +104,7 @@ export function Newsletter({ shopName }: { shopName: string }) {
                 <BoardTile title="On your list" art="letter" tone="lilac" phone>
                   <p className="rp-btile-big">{audience === null ? "…" : audience.toLocaleString("en-CA")}</p>
                   <p className="rp-btile-note">{audience === 1 ? "person asked for your news" : "people asked for your news"}</p>
+                  <div className="rp-btile-foot"><SecondaryButton onClick={openWelcome}>Welcome offer</SecondaryButton></div>
                 </BoardTile>
                 {soFar ? (
                   <BoardTile title="Opened" chart="lilac" aside={soFar.count === 1 ? "1 issue" : `${soFar.count} issues`}><Donut share={soFar.share} part="Opened" rest="Not opened" /></BoardTile>
@@ -105,6 +112,12 @@ export function Newsletter({ shopName }: { shopName: string }) {
                   <BoardTile title="Opened" chart="lilac" art="letter"><p className="rp-btile-empty">The share who opened shows here after your next one.</p></BoardTile>
                 )}
               </Board>
+            )}
+            {!upNext.length && !sent.length && (
+              <section className="nl-card nl-later" aria-labelledby="nl-thanks">
+                <div><h2 id="nl-thanks">Give people a reason to join</h2><p className="nl-quiet">Everyone who joins your list can get something off their first order.</p></div>
+                <div className="nl-next-buttons"><SecondaryButton onClick={openWelcome}>Welcome offer</SecondaryButton></div>
+              </section>
             )}
             {upNext.slice(1).map((i) => (
               <section key={i.id} className="nl-card nl-later" aria-label={i.subject}>

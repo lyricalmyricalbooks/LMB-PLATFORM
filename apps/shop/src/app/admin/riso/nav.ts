@@ -76,6 +76,8 @@ export const NAV: NavEntry[] = [
     // Bills, saved cards, billing details and paying a declined bill (22.3) sit on the same page since the simpler admin
     // (change 7); the old Billing address (`#settings/billing`) opens it.
     { id: "plan", label: "Plan & billing", icon: Wallet },
+    // This shop invites another onto Colophon (ReferShop.tsx, 24 December 2026); hidden on a shop not run by Colophon.
+    { id: "refer", label: "Refer a shop", icon: HeartHandshake },
     // Close your shop (18 November 2026, Julian: "where do i even close the shop?"): its own page, last in Settings.
     { id: "close", label: "Close shop", icon: DoorClosed },
   ] },
@@ -179,7 +181,7 @@ export const FAIR_MENU: Menu = [
  * missing here (one added later) is listed under the last group, so nothing goes missing.
  */
 export const SETTINGS_SECTIONS: { label: string; pages: string[] }[] = [
-  { label: "Shop", pages: ["general", "move", "notifications", "team", "plan"] },
+  { label: "Shop", pages: ["general", "move", "notifications", "team", "plan", "refer"] },
   { label: "Selling", pages: ["shipping", "payments", "taxes"] },
   { label: "Connections", pages: ["google", "apps"] },
   { label: "Safety", pages: ["security", "data", "close"] },
@@ -424,6 +426,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   taxes: { title: "Sales tax", description: "Turn tax on and get the right rates." },
   team: { title: "Team", description: "People who help run your shop, and what each can do." },
   plan: { title: "Plan & billing", description: "Your plan, your card, your bills and the next payment." },
+  refer: { title: "Refer a shop", description: "Invite another shop, and you both save." },
   close: { title: "Close your shop", description: "Take everything with you, then close. You have 90 days to change your mind." },
   billing: { title: "Billing", description: "Your card, invoices and the next bill." },
 };

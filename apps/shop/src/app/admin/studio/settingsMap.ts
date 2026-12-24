@@ -345,7 +345,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
   Checkout: [
     { title: "Steps & headings", match: /^co(Brand|Return|Secure|Progress|Step|PageTitle|Contact$|YourLocation|Delivery$|DeliveryReviewEstimate|DeliveryTag|Payment$)/ },
     { title: "Order slip", match: /^co(Summary|ShowSummary|HideSummary|ItemCount|LineQty|Slip)/ },
-    { title: "Contact & address fields", match: /^co(SignedIn|Google|Email|Name|Address|Country|City|State|Zip|Phone|Bill|EnterAddress|Gift(Tick|Message|Note)$)/ },
+    { title: "Contact & address fields", match: /^co(SignIn$|SignedIn|Email|Name|Address|Country|City|State|Zip|Phone|Bill|EnterAddress|Gift(Tick|Message|Note)$)/ },
     { title: "Shipping, pickup & delivery", match: /^co(Ship|Fulfillment|Rates|ArrivesBy|FreeShip|Packed|Pickup|Carrier|Estimated|Free$|NoShipping|Perishable|Preorder|TaxLater|Duties)/ },
     { title: "Payment & the Pay button", match: /^co(Payment|Card|Pay|PayPal|Paypal|PlaceOrder|Processing|Stripe|Square|Trust|Guarantee|TestMode|PracticeMode|NoPayment|PrivacyNote|Policy|Terms|OnlyLeft|Express|OrderNote|Rates|DigitalConsent|NewsletterTick|SoldBy)/ },
     { title: "Discount codes", match: /^co(HaveCode|Discount|Apply)/ },
@@ -362,6 +362,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Items & totals", match: /^(track(Items|TotalPayable|Digital|Download|Keys|AddOn|GiftCard|FreeGift|BoxSet)|qtyLine|summary)/ },
     { title: "Parcels & adding to an order", match: /^track(Parcel|Parts|PartTrack|PartCop|PartManual|Add)/ },
     { title: "Cancel, return & privacy requests", match: /^track(Req|Return|Privacy)/ },
+    { title: "Joining the newsletter", match: /^trackNews/ },
     { title: "Payment link (orders you make)", match: /^trackPay(Text|Until|Now|Opening|Expired|Error)$/ },
     { title: "An author's private page", match: /^maker[A-Z]/ },
     { title: "A stockist's page", match: /^shelf[A-Z]/ },
@@ -419,7 +420,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Link-in-bio page", match: /^bookTimeLinks/ },
   ],
   "Customer account": [
-    { title: "Signing in", match: /^account(Title|Subtitle|SignIn|Email|Magic|CheckInbox|Resend|UseDifferent|Or$|Google|ConfirmEmail|SignedIn|LinkSent|Off)/ },
+    { title: "Signing in", match: /^account(Title|Subtitle|SignIn|Email|Magic|Code|UseDifferent|Google|ConfirmEmail|SignedIn|Off)/ },
     { title: "Account pages", match: /^account(Greeting|SignOut|Wishlist|Saved|OrdersMenu|BookingsMenu|Details|SeeAll|BackToStore)/ },
     { title: "Saved address", match: /^account(Address|Field|Phone|Street|SaveAddress|Abort)/ },
     { title: "Membership", match: /^accountMember/ },

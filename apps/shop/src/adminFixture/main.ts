@@ -2225,6 +2225,18 @@ if (new URLSearchParams(location.search).get("page") === "tell-a-friend") {
     api.getNotificationSettings = async () => ({ price_drop: { enabled: true } });
   }
 }
+// Newsletter › Welcome offer: on with some results (`?welcome=off`: never switched on, `?welcome=address`: on, but no postal
+// address, `?welcome=error`: the settings can't be read).
+if (new URLSearchParams(location.search).get("page")?.startsWith("newsletter")) {
+  const welcome = new URLSearchParams(location.search).get("welcome");
+  const api = adminApi as any;
+  let notes: any = welcome === "off" ? {} : { welcome_offer: { enabled: true, offer: { type: "percentage", value: 10 }, days: 14 } };
+  const readSettings = api.getSettings;
+  api.getSettings = async () => ({ ...(await readSettings()), ...(welcome === "address" ? { location: {} } : { location: { street: "12 Harbour Street", city: "Halifax", country: "CA" } }) });
+  api.getNotificationSettings = async () => { if (welcome === "error") throw new Error("offline"); return notes; };
+  api.setWelcomeOffer = async (choice: any) => { notes = { ...notes, welcome_offer: { ...notes.welcome_offer, ...choice } }; return choice; };
+  api.getWelcomeFigures = async () => (welcome === "off" ? { sent: 0, orders: 0, sold: 0, saved: 0 } : { sent: 64, orders: 19, sold: 114000, saved: 11400 });
+}
 // Marketing › Bring people back: both on with some results (`?back=off`: nothing switched on, `?back=address`: on, but no
 // postal address, `?back=error`: the settings can't be read).
 if (new URLSearchParams(location.search).get("page") === "bring-people-back") {
@@ -2448,13 +2460,27 @@ let helperShown = false;
       invoices: () => ({ invoices: new URLSearchParams(asked.toString()).get("busy") ? ["$8.36", "$8.14", "$7.42", "$7.03", "$6.60"].map((amount, i) => ({ id: `in_${i}`, number: `COL-000${5 - i}`, date: new Date(Date.UTC(2026, 10 - i, 12, 12)).toISOString(), amount, tax: "$0.90", status: "paid", pdfUrl: null, pageUrl: null })) : [{ id: "in_1", number: "COL-0001", date: "2026-11-12T12:00:00Z", amount: "$8.36", tax: "$0.96", status: "paid", pdfUrl: null, pageUrl: null }], more: false, after: null }),
       details: () => ({ details: { name: "Test Press", email: "owner@example.com", address: null, taxNumber: "", taxLabel: "GST/HST", plusTax: true, country: "CA" } }),
       "payment-way": () => ({ view: null }),
+      // Refer a shop: `&refer=empty` nobody invited yet, `&refer=all` every step an invited shop can be at, `&refer=down` a failed read.
+      referrals: () => {
+        const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+        const kind = q.get("refer"), shop = (name: string, invited: number, step: number, state: string, until?: string) => ({ name, invitedAt: day(invited), step, state, ...(until ? { until } : {}) });
+        const free = kind !== "empty";
+        const total = (free ? 0 : 500) + 268, tax = usd ? 0 : Math.round(total * 0.13);
+        return { referrals: {
+          link: "https://platform.example/from/test-press", offer: kind === "all" ? { months: 0, amount: $(750).text } : { months: 1, amount: "" }, left: kind === "all" ? $(500).text : "",
+          bill: kind === "nobill" ? null : { date: billing.currentPeriodEnd, lines: [{ words: "Colophon plan", amount: $(500).text, kind: "fee" }, ...(free ? [{ words: "Free month, Juniper Tea / Mois gratuit, Juniper Tea", amount: `-${$(500).text}`, kind: "free-month" }] : []), { words: "Running cost, October 2026", amount: $(268).text, kind: "running-cost" }], subtotal: $(total).text, discount: "", tax: tax ? $(tax).text : "", total: $(total + tax).text },
+          shops: kind === "empty" ? [] : kind === "all" ? [shop("", -1, 1, "opened"), shop("Harbour Ceramics", -5, 2, "trial", day(9)), shop("The Very Long Named Second Hand Furniture and Lighting Company", -20, 2, "first-month"), shop("Moss & Fern", -24, 2, "waiting"), shop("Juniper Tea", -74, 3, "paid"), shop("Kestrel Kites", -80, 3, "most"), shop("Low Tide", -400, 1, "left")]
+            : [shop("Harbour Ceramics", -5, 2, "trial", day(9)), shop("Juniper Tea", -74, 3, "paid")],
+        } };
+      },
       "add-on": () => { const now = billing.addOns.bankFeed; billing = { ...billing, addOns: { bankFeed: { ...now, on: !now.on, banks: 0 } } }; return {}; },
     };
     const realFetch = window.fetch.bind(window);
     window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
       if (!url.startsWith(HUB)) return realFetch(input as any, init);
-      const answer = answers[url.slice(HUB.length).split("?")[0]];
+      const call = url.slice(HUB.length).split("?")[0], answer = answers[call];
+      if (call === "referrals" && asked.get("refer") === "down") return new Response(JSON.stringify({ ok: false, message: "We couldn't read your invites just now. Try again in a minute." }), { status: 502, headers: { "Content-Type": "application/json" } });
       const sent = (() => { try { return JSON.parse(String(init?.body ?? "{}")); } catch { return {}; } })();
       return new Response(JSON.stringify({ ok: true, ...(answer ? (answer(sent) as object) : {}) }), { status: 200, headers: { "Content-Type": "application/json" } });
     }) as typeof fetch;

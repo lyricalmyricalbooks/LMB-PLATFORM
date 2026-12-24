@@ -395,7 +395,7 @@ export function Dashboard() {
   const aiWriter = useAiWriter();
   const helperOn = runsOnColophon() && aiWriter;
   const helperOffered = useHelperOffered();
-  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps"]),
+  const hiddenPages = new Set([...(helperOffered ? [] : ["helper"]), ...(bookingsOn ? [] : ["bookings", "takePayment"]), ...(eventsOn ? [] : ["events"]), ...(classesOn ? [] : ["classes"]), ...(givingOn ? [] : ["giving"]), ...(membershipsOn ? [] : ["memberships"]), ...(rentalsOn ? [] : ["rentals"]), ...(googleOn ? [] : [SETTINGS_ITEM_PREFIX + "google"]), ...(runsOnColophon() ? [] : [SETTINGS_ITEM_PREFIX + "apps", SETTINGS_ITEM_PREFIX + "refer"]),
     ...(hasPublisherTools(sellsAnswer) ? [] : [STOCKROOM_ITEM_PREFIX + "artists"]),
     // A services shop ships nothing, so Settings has no Shipping page until it sells products too.
     ...(menuKind === "services" ? [SETTINGS_ITEM_PREFIX + "shipping"] : [])]);
@@ -1101,7 +1101,8 @@ export function Dashboard() {
       case "rentals": return rentalsOn ? <Rentals /> : <EmptyState title="Rentals isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "classes": return classesOn ? <Classes /> : <EmptyState title="Classes isn't on for your shop" description="It's in beta. Switch it on in Ways to sell, in your shop's settings." action={waysButton} />;
       case "channels": return <SalesChannels onOpen={(page) => { if (page === "socialPosts" || page === "channels") goTo(page); else { setActiveTab("settings"); setSettingsTab(page); } }} />;
-      case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} />;
+      case "newsletter": return <Newsletter shopName={shopNameFromSettings(settings)} settings={settings} subTab={subTab} onSubTabChange={openSubTab}
+        onOpenStudio={(at) => { setStudioLocation({ ...at, key: Date.now() }); setActiveTab("settings"); setSettingsTab("designer"); }} />;
       case "bringBack": return settings ? <BringBack settings={settings} /> : <LoadingState label="Loading…" />;
       case "tellFriend": return settings ? <TellFriend settings={settings} onSaved={(patch) => setSettings((prev: any) => prev && ({ ...prev, ...patch }))} /> : <LoadingState label="Loading…" />;
       case "searchCheck": return settings ? <SearchPage settings={settings} subTab={subTab} onSubTabChange={openSubTab} onOpenBook={(id, at) => openBookById.current(id, at)}

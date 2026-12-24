@@ -29,6 +29,10 @@ main { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); mi
 .f.mid { display: flex; flex-direction: column; justify-content: center; padding-bottom: 60px; }
 .f.mid > * { flex: none; }
 h1 { margin: 0; font-size: 44px; font-weight: 600; line-height: 1.04; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: anywhere; }
+#invite-note { margin-top: 12px; }
+.invited { display: inline-flex; align-self: flex-start; align-items: center; gap: 10px; max-width: 100%; margin: 0 0 18px; padding: 6px 16px 6px 6px; border-radius: 999px; background: var(--cl-lilac); font-size: 15.5px; font-weight: 600; }
+.invited i { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--rp-text); color: var(--rp-on-primary); font-style: normal; font-size: 15px; }
+.invited span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { margin: 12px 0 28px; color: var(--rp-text-muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
 .sub strong, .note strong { color: var(--rp-text); font-weight: 600; overflow-wrap: anywhere; }
 .note { color: var(--rp-text-muted); font-size: 15px; }

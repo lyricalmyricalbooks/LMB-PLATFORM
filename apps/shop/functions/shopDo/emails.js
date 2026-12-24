@@ -10,7 +10,7 @@ const EMAILS = {
   still_thinking: "Still thinking", price_drop: "It's cheaper now", abandoned_cart: "Left in the cart", abandoned_cart_step2: "Second cart reminder", abandoned_cart_step3: "Last cart reminder", launch_joined: "On the list", launch_out: "It's on sale now", order_confirmation: "Order paid", order_pending_payment: "Waiting for payment",
   payment_failed: "Payment didn't go through", payment_link: "Payment link", payment_link_reminder: "Payment link reminder", shipping_confirmation: "Shipped", part_shipped: "Part shipped",
   carrier_delivery_update: "Out for delivery", delivery_update: "Your own delivery", order_picked_up: "Picked up", first_hello: "Hello after a first order", review_request: "Ask for a review",
-  missed_you: "We've missed you", order_refunded: "Refunded", order_cancelled: "Cancelled", request_received: "Return or cancel request", customer_welcome: "Welcome", contact_reply: "Message received", gift_card: "Gift card",
+  missed_you: "We've missed you", order_refunded: "Refunded", order_cancelled: "Cancelled", request_received: "Return or cancel request", customer_welcome: "Welcome", welcome_offer: "Welcome offer", contact_reply: "Message received", gift_card: "Gift card",
 };
 const ALERTS = {
   new_order: ["newOrder", "New order email"], shipped_copy: ["shipped", "Shipped copy"], orders_needing_you: ["dailyOrderDigest", "Orders needing you"], running_low: ["lowStock", "Running low"], sales_tax_permit: ["salesTaxPermit", "Sales tax permit"],

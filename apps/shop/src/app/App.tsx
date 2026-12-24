@@ -16,6 +16,7 @@ import { ThemePreviewBanner } from "./features/site/ThemePreviewBanner";
 import { DraftPreviewBanner } from "./features/site/DraftPreviewBanner";
 import { CartProvider, useCart } from "./CartContext";
 import { CurrencyProvider } from "./CurrencyContext";
+import { SignInHost } from "./features/site/account/SignInHost";
 import { CookieConsent } from "./components/CookieConsent";
 import { UnderConstructionWall } from "./components/UnderConstructionWall";
 import { ThemeProvider } from "./components/theme/ThemeProvider";
@@ -178,6 +179,7 @@ export default function App() {
           <Ga4PageViews />
           <RouteErrorBoundary>
           <Suspense fallback={null}><CartDrawer /></Suspense>
+          <SignInHost />
           <CookieConsent />
           <UnderConstructionWall />
           <ThemePreviewBanner />

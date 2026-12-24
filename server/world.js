@@ -33,6 +33,7 @@
 //   *    /api/social/...         social channels (services/social/hosted.js: POST /shop, GET /<network>/oauth)
 //   *    /api/accounting/...     the QuickBooks link (services/accounting/hosted.js: POST /shop, GET /quickbooks/oauth and /reconnect)
 //   GET  /tips/off, /checkup/off the emails' "turn off" pages
+//   GET  /from/<shopId>       a shop's invite link, on to sign-up (signup/inviteDoor.js)
 //
 // What can't be real yet answers plainly that it isn't switched on (server/notConnected.js; listed in README.md).
 import { jobsNudge } from "./jobsNudge.js";
@@ -140,6 +141,7 @@ import { createShopLooks, shopLooksRoutes } from "../control-room/shopLooks.js";
 import { createSignupFunnel, signupFunnelRoutes } from "../control-room/signupFunnel.js";
 import { createGettingStarted, gettingStartedRoutes } from "../control-room/gettingStarted.js";
 import { createMoneyMonth, moneyMonthRoutes } from "../control-room/moneyMonth.js";
+import { createReferralDesk, referralDeskRoutes } from "../control-room/referralDesk.js";
 import { askRoutes, createAsk } from "../control-room/ask.js";
 import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnswers.js";
 import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js";
@@ -195,6 +197,7 @@ import {
   firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
+import { inviteDoor } from "../signup/inviteDoor.js";
 import { createShopLook, shopLookPublicRoutes } from "../signup/shopLook.js";
 import { signInLinks } from "../clients/signInLinks.js";
 import { createIdTokenVerifier } from "./verifyIdToken.js";
@@ -312,6 +315,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     env, fetch, ...billingStores, registry, auditLog, email, now: nowMs,
     shopPlan: shopPlanCopies({ shopData, stockroomData, registry }),
     live,
+    // Who opened a shop's invite and is still answering the questions (Refer a shop).
+    presses: firestoreFrontDoorStores(platform).presses,
     // Taking a dropped app's pages down needs the deploy tool; the registry's `closedApps` is written either way.
     // Deleting a closed app's records once its 90 days are over needs server access to the shop's project: until then
     // each try is kept on the app's entry (the control room's Apps closing list shows it) and nothing is deleted.
@@ -682,6 +687,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...shopTypesRoutes(createShopTypes({ admins, registry, shopData, now })),
     ...shopLooksRoutes(shopLooks),
     ...gettingStartedRoutes(createGettingStarted({ admins, registry, shopData, presses: firestoreFrontDoorStores(platform).presses, signups: stores.signups, now })),
+    ...referralDeskRoutes(createReferralDesk({ admins, referrals: { pairs: () => billing.referralPairs(), offer: () => billing.referralOffer() }, now })),
     ...moneyMonthRoutes(createMoneyMonth({ admins, registry, settings: live, bills: (page) => billing.recentBills(page), now })),
     ...thirtyDaysRoutes(createThirtyDays({ admins, registry, platformState, jobs, delivery: deliveryReader({ deliveryStats, sentLog, now }), now })),
     ...phoneAlertRoutes(createPhoneAlerts({ admins, now, alerts: createOwnerAlerts({ state: platformState, admins, fetch, subject: `mailto:${settings.supportEmail}`, now, print: log }) })),
@@ -830,6 +836,8 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
       return (await limitRoute("apiProxy", path)) ?? shippoLink.oauthCallback(request.query ?? {});
     }
     if (path === "/api/google" || path.startsWith("/api/google/")) return googleDoor({ ...request, path: path.slice("/api/google".length) || "/" });
+    // A shop's invite link (Refer a shop): on to sign-up, which says who invited them.
+    if (path === "/from" || path.startsWith("/from/")) return inviteDoor(request);
     if (path === "/tips/off" || path === "/checkup/off") {
       if (request.method !== "GET") return { status: 405, body: { ok: false, message: "Open the link from the email." } };
       return path === "/tips/off" ? offPage(trialTips, NOT_CONNECTED.trialTips, request) : offPage(checkups, NOT_CONNECTED.checkups, request);

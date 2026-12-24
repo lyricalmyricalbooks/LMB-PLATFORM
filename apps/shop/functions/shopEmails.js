@@ -378,6 +378,8 @@ function shopEmails({
         if (templateId === "abandoned_cart_step3" && "offer" in body) notificationSettings[templateId] = { ...notificationSettings[templateId], offer: cartOffer({ offer: body.offer }) };
         const cart = isCartReminder(templateId)
           ? await require("./cartReminderJobs").sampleValues(db, templateId, { notificationSettings, siteLink, sign: shopSign, escapeHtml: escContact, french }) : null;
+        const welcome = templateId === "welcome_offer"
+          ? require("./welcomeOfferJobs").sampleValues("offer" in body ? { offer: body.offer, days: body.days } : notificationSettings.welcome_offer, { siteLink, sign: shopSign, french }) : null;
         const books = sellsBooks(notificationSettings.sells);
         const us = shopCountry() === "US";
         const mockVars = {
@@ -433,7 +435,7 @@ function shopEmails({
           `;
         }
 
-        const compiled = compileEmailTemplate(templateId, notificationSettings, { ...mockVars, ...(french ? { expires_on: "5 novembre 2026" } : {}), ...(stillThinking || {}), ...(priceDrop || {}), ...(launch || {}), ...(bringBack || {}), ...(cart || {}) }, sampleDownloadSection, { language: french ? "fr" : "en" });
+        const compiled = compileEmailTemplate(templateId, notificationSettings, { ...mockVars, ...(french ? { expires_on: "5 novembre 2026" } : {}), ...(stillThinking || {}), ...(priceDrop || {}), ...(launch || {}), ...(bringBack || {}), ...(cart || {}), ...(welcome || {}) }, sampleDownloadSection, { language: french ? "fr" : "en" });
 
         await sendEmail({
           to: email,

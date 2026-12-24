@@ -1,5 +1,6 @@
 // Settings › Emails: each customer email under the moment it goes out, with one line saying when (redesign, 23 December 2026).
 import { cartOffer, cartWaitHours, isCartReminder, offerWords, type CartOffer } from "../../shared/cartReminders";
+import { welcomeChoice, welcomeWords, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
 import { MONEY_SIGN } from "./moneySign";
 import type { TemplateId } from "./emailTemplateChecks";
 
@@ -7,6 +8,7 @@ export type EmailLine = { id: TemplateId; label: string; when: string };
 
 export const EMAIL_MOMENTS: Array<{ title: string; emails: EmailLine[] }> = [
   { title: "Before they buy", emails: [
+    { id: "welcome_offer", label: "Welcome offer", when: "When someone joins your newsletter" },
     { id: "still_thinking", label: "Still thinking", when: "1 day after they looked at something" },
     { id: "price_drop", label: "It's cheaper now", when: "When you lower a price" },
     { id: "launch_joined", label: "On the list", when: "When someone joins the list for a launch" },
@@ -61,6 +63,7 @@ export function whenLine(id: string, saved: { delayHours?: number; delayDays?: n
     const offer = id === "abandoned_cart_step3" ? cartOffer(saved) : null;
     return `${hoursWords(cartWaitHours(id, saved))} after they leave${offer ? `, with ${offer.type === "freeship" ? "free shipping" : offerWords(offer, MONEY_SIGN)}` : ""}`;
   }
+  if (id === "welcome_offer") return `${emailLine(id).when}, with ${welcomeWords(welcomeChoice(saved as WelcomeOfferSettings).offer, MONEY_SIGN)}`;
   if (id === "first_hello") return `${pickLabel(HELLO_WAITS, saved.delayDays, 2)} after their first order`;
   if (id === "missed_you") return `Once, after ${pickLabel(MISSED_WAITS, saved.afterDays, 90)} without an order`;
   if (id === "still_thinking") return `${DELAY_WORDS[saved.delayHours || 24] || "1 day"} after they looked at something`;

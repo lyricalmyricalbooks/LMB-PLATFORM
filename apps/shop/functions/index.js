@@ -11,7 +11,7 @@
 
 const { httpStatus, refundRefused } = require("./refundRefusal");
 const { isFirstRealSale, firstSaleWords } = require("./firstOrder");
-const { registerReferralCode, friendOffer, friendsOf, rewardSharer, cardsMadeBy } = require("./tellFriend");
+const { registerReferralCode, friendOffer, friendsOf, rewardSharer, cardsMadeBy, boughtBefore } = require("./tellFriend");
 const { referralProgram } = require("./shared/referrals");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { onSchedule: onScheduleReal } = require("firebase-functions/v2/scheduler");
@@ -104,6 +104,8 @@ const { LAUNCH_JOINED_TEMPLATE, LAUNCH_OUT_TEMPLATE } = launches;
 const { runStillThinking, stillThinkingActions, readerProof, STILL_THINKING_TEMPLATE } = require("./stillThinking");
 const cartReminderWords = require("./shared/cartReminders");
 const { noteCartBought } = require("./cartReminderJobs");
+const { sendWelcome, noteWelcomeUsed, welcomeOfferActions } = require("./welcomeOfferJobs");
+const { WELCOME_OFFER_WORDS, bodyWithoutLastDay } = require("./shared/welcomeOffer");
 const { runBringBack, noteCameBack, bringBackActions, FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE } = require("./bringBack");
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
@@ -182,7 +184,7 @@ const IS_EMULATOR = process.env.FUNCTIONS_EMULATOR === "true";
 // Firestore's TTL policy (firestore.indexes.json fieldOverrides) uses to delete them, so they cannot grow forever.
 const retainFor = days => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
-const { OWNER_ONLY_MESSAGE, adminRole, booksReader, deskRole, removeExpiredMembers, stampTeamSignIn, supportOf, syncMemberRole } = require("./roles");
+const { OWNER_EMAILS, OWNER_ONLY_MESSAGE, adminRole, booksReader, deskRole, memberId, removeExpiredMembers, stampTeamSignIn, supportOf, syncMemberRole } = require("./roles");
 const { inviteKey, teamChange, teamInviteEmail } = require("./teamInvite");
 const fairHelperPay = require("./fairHelperPay");
 const { shopConfig, functionLink } = require("./shopConfig");
@@ -193,6 +195,7 @@ const { PUBLIC_RENTAL_ACTIONS } = require("./rentals");
 const { PUBLIC_GIVING_ACTIONS } = require("./giving");
 const { membershipActions, PUBLIC_MEMBERSHIP_ACTIONS } = require("./memberships");
 const { pagePasswordActions, PUBLIC_PAGE_PASSWORD_ACTIONS } = require("./pagePasswords");
+const { signInCodeActions, PUBLIC_SIGN_IN_ACTIONS } = require("./signInCodes");
 const { memberUnitPrice, memberFreeProduct } = require("./shared/membershipRules");
 const { checkoutTipProblem, MIN_TIP_MINOR, MAX_TIP_MINOR } = require("./shared/givingRules");
 // The shop's id with the platform's services (X-Shop-Id): its record id in the shared system, else its own project.
@@ -981,6 +984,8 @@ function discountProblem(data) {
 // card/PayPal payment under way (functions/discountClaims.js) — so two tabs, or a crowd checking out at
 // once, cannot all get a "first 50 customers" price before the first of them has paid.
 async function assertDiscountNotUsedByCustomer(discount, email, orderId = "") {
+  // The welcome offer is for a first order (welcomeOfferJobs.js): one bought since the code was sent ends it.
+  if (discount.madeFor === "welcome" && await boughtBefore(db, email, orderId)) throw new Error("This code is for a first order.");
   const limited = Number(discount.usageLimit) > 0;
   if (!discount.onePerCustomer && !limited) return;
   const normalized = String(email || "").trim().toLowerCase();
@@ -2454,6 +2459,20 @@ const givingDesk = require("./giving").givingActions({
 // Memberships & subscriptions (beta, memberships.js). A member is a signed-in customer with a verified email.
 // Password pages (Studio › Pages › Ask for a password): the right password opens the page's words (pagePasswords.js).
 const pagePasswordDesk = pagePasswordActions({ db, hitLimit });
+// Customers sign in with a six-digit emailed code (signInCodes.js).
+const signInDesk = signInCodeActions({
+  db, auth: () => admin.auth(), hitLimit, sendEmail: message => sendEmail(message), secret: () => resendSecretValue(), siteLink, escapeHtml, risoLayout,
+  isTeamAddress: async email => OWNER_EMAILS.includes(email) || (await db.collection("members").doc(memberId(email)).get()).exists,
+  accountsOn: async () => {
+    const design = (await db.collection("settings").doc("website").get()).data()?.design || {};
+    return (design.storefront?.customerAccounts ?? design.customerAccounts) !== false;
+  },
+  brand: async () => {
+    const settings = await loadNotificationSettings();
+    const brand = settings.brand || {};
+    return { logoUrl: brand.logoUrl || "", accent: brand.brandColor || "", theme: brand.emailTheme || "light", shopName: String(settings.shopName || shopConfig.senderName || "") };
+  },
+});
 const membershipDesk = membershipActions({
   db, requireAdmin, payments, shopTestMode: () => shopTestMode(), hitLimit, LIMITS, siteLink, shopName: () => shopConfig.senderName,
   currency: () => shopCurrency(), sendEmail: message => sendEmail(message), ownerEmail: () => ADMIN_TO(),
@@ -2660,6 +2679,11 @@ const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, h
   neverPaid, normMarketingEmail, optOutId, pendingRecord, privacyRequestRecord, publicOutboxEntry,
   purposeToken, purposeTokenMatches, readAdminSecret, redactedOperationsFields, redactedOrderFields,
   requireAdmin, reviewErasure, sendEmail: lateSendEmail, siteLink, unsubscribeToken,
+  // Newsletter › Welcome offer: the code goes out once the address is confirmed.
+  sendWelcome: (person) => sendWelcome({
+    db, loadNotificationSettings, footerAddress, optOutId, compileEmailTemplate, sendEmail: lateSendEmail, siteLink, sign: shopSign, escapeHtml,
+    language: emailFrench.shopLanguage, secret: resendSecretValue(),
+  }, person),
 });
 
 // The actions createStripeCheckoutSession answers before its checkout rate limit, by body.action. Payment
@@ -2729,6 +2753,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   membershipsAdmin: (req, res) => membershipDesk.handleAdmin(req, res),
   invoicePayOpen: handleInvoicePayOpen,
   ...bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId }),
+  ...welcomeOfferActions({ db, requireAdmin }),
   makerPages: handleMakerPages,
   makerPageView: handleMakerPageView,
   stockistPages: handleStockistPages,
@@ -3815,6 +3840,8 @@ const DEFAULT_NOTIFICATIONS = {
   // Marketing › Bring people back › Left in the cart: the second and last reminder, both off by default.
   abandoned_cart_step2: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step2, enabled: false },
   abandoned_cart_step3: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step3, enabled: false },
+  // Newsletter › Welcome offer, off by default (functions/welcomeOfferJobs.js).
+  welcome_offer: { ...WELCOME_OFFER_WORDS, enabled: false },
   order_cancelled: {
     subject: "Order cancelled: {{order_id}}",
     body: "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -4169,6 +4196,7 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
     subject = cartReminderWords.subjectWithoutOffer(subject, !!french);
     body = cartReminderWords.bodyWithoutOffer(body);
   }
+  if (templateId === "welcome_offer" && !vars.expires) body = bodyWithoutLastDay(body);
   let buttonText = template.buttonText !== undefined ? template.buttonText : fallback.buttonText;
   let signoff = template.signoff || fallback.signoff;
 
@@ -4454,6 +4482,7 @@ async function handleOrderUpdated(event) {
     // Marketing › Bring people back: an order soon after one of its emails counts as "bought again" (bringBack.js).
     if (becamePaid) {
       await noteCartBought({ db, email: after.customer.email, order: after }).catch(err => console.warn(`Could not note a cart reminder's order for ${orderId}:`, err.message));
+      await noteWelcomeUsed({ db, email: after.customer.email, order: after }).catch(err => console.warn(`Could not note a welcome code used by ${orderId}:`, err.message));
       await noteCameBack({ db, email: after.customer.email, order: after, optOutId }).catch(err => console.warn(`Could not note a returning customer for ${orderId}:`, err.message));
     }
     if (becamePaid && (after.items || []).some(item => item && item.giftCard === true)) {
@@ -5186,6 +5215,7 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   if (PUBLIC_GIVING_ACTIONS.includes(req.body?.action)) return givingDesk.handlePublic(req, res); // Donations (giving.js)
   if (PUBLIC_MEMBERSHIP_ACTIONS.includes(req.body?.action)) return membershipDesk.handlePublic(req, res); // Memberships (memberships.js)
   if (PUBLIC_PAGE_PASSWORD_ACTIONS.includes(req.body?.action)) return pagePasswordDesk.handlePublic(req, res); // Password pages
+  if (PUBLIC_SIGN_IN_ACTIONS.includes(req.body?.action)) return signInDesk.handlePublic(req, res); // Six-digit sign-in codes
 
   // Checkout's tax for a US address: the full rate the server will charge (handleLocalTaxRate).
   if (req.body?.action === "localTaxRate") return handleLocalTaxRate(req, res);

@@ -277,3 +277,13 @@ row and the registry's copy as `leaving: { reason, words, at }` and in the `canc
 - **Doors**: `/api/billing/*` (platform account page) and `/api/shop-billing/*` (the shop admin, accounts/shopBillingDoor.js)
   serve the same list, `billingCalls()` in accounts/billingRoutes.js. The card page may come back to the shop's own
   `/admin` at its main address. The shop's `platform/plan` carries `hub` and `shopId`.
+
+## Refer a shop
+
+- `referralOffer.js` is the offer the control room sets (setting `referrals`): a month's fee each to start with, or a set
+  amount, and the most one shop can earn in a year. `shopReferrals.js` does the rest; `docs/decisions/2026-12-24-refer-a-shop.md` says why.
+- A shop's row keeps `referredBy` (who, when, the offer promised then, and `reward` once paid), `feeCredits` earned and
+  `feeCreditLines` placed. A credit goes on the next bill as a negative line (`lmb_kind: "free-month"`), never more than
+  that shop's own fee, so running costs are always paid.
+- The daily sweep finishes whatever a hiccup left. Calls: `referrals` (the shop admin's page), `referralInvite` (the name
+  on the sign-up page), `referralPairs` (the control room).

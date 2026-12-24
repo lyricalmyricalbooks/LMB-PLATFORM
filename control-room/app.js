@@ -37,6 +37,7 @@ import { PROTECTION_ROWS, renderProtectionList } from "./ui/protectionUi.js";
 import { buildAsk } from "./ui/askUi.js";
 import { answerBox, renderAsker, renderInbox, renderTalk, sinceWords, waitingLine } from "./ui/inboxUi.js";
 import { mightLeave, renderLeaving, renderWhyTheyLeave } from "./ui/leavingUi.js";
+import { renderReferrals } from "./ui/referralsUi.js";
 import { board, facts, nothing, picks, rows, stateWords } from "./ui/rows.js";
 import { renderBreaches, renderLaunchList, renderLaunchSides, renderWalk, shopIdsFrom } from "./ui/launchUi.js";
 import { keepLine, monthBars, PRICE_TILES, renderBills, renderCeiling, renderGoogle, renderMonth, renderOwnFees, renderTax, renderUse, renderUseTotal } from "./ui/moneyUi.js";
@@ -3072,7 +3073,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
-const ON_OPEN = { support: () => draftOpen(), bills: () => loadBills(), jobs: () => loadRunning(), updates: () => loadUpdates() };
+const ON_OPEN = { support: () => draftOpen(), bills: () => loadBills(), referrals: () => loadReferrals(), jobs: () => loadRunning(), updates: () => loadUpdates() };
 /** Reads the open page again after something on it changed. */
 const reopen = () => ON_OPEN[pageFor(location.hash)?.dataset.page]?.();
 
@@ -3425,6 +3426,21 @@ async function loadBills() {
     fill(host, ...renderBills({ el, money, data: await api("GET", "/control/bills"), day: dateOnly, onOpen: inspectShop }));
   } catch (failure) {
     unread(host, "The bills couldn’t be read", failure, loadBills);
+  }
+}
+
+/** Money › Referrals (referralDesk.js): read when its tab opens. */
+async function loadReferrals() {
+  const host = $("#referrals");
+  try {
+    const data = await api("GET", "/control/referrals");
+    fill(host, ...renderReferrals({ el, money, data, day: dateOnly, onOpen: inspectShop, onSave: async (values) => {
+      await api("POST", "/control/settings", { values });
+      await Promise.all([loadReferrals(), loadSettings(), loadActivity()]);
+      status.textContent = "Saved the offer. It’s for shops that join from now on.";
+    } }));
+  } catch (failure) {
+    unread(host, "The referrals couldn’t be read", failure, loadReferrals);
   }
 }
 

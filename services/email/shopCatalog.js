@@ -87,6 +87,12 @@ export const DEFAULT_WORDS = Object.freeze({
     "buttonText": "Finish my order",
     "off": true
   },
+  "welcome_offer": {
+    "subject": "Welcome. Here's your {{offer}}",
+    "body": "Thank you for joining us. This code is yours alone, and it works once.\n\n{{code}}\n\n{{expires}}",
+    "buttonText": "Start shopping",
+    "off": true
+  },
   "order_cancelled": {
     "subject": "Order cancelled: {{order_id}}",
     "body": "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -205,10 +211,12 @@ const ROWS = [
   ["giving-yearly", "Yearly giving summary", "ways", "Each January, for last year's gifts", "member", { kinds: ["giving-yearly-summary"] }],
   ["fundraiser-update", "Fundraiser updates", "ways", "The shop posts an update to a fundraiser's backers", "member", { kinds: ["campaign-fundraiser-update"] }],
 
+  ["sign-in-code", "Code to sign in", "customers", "A shopper signs in to their account with their email", "shopper", { kinds: ["sign-in-code"] }],
   ["welcome", "Welcome to your account", "customers", "A shopper makes an account", "shopper", { template: "customer_welcome", kinds: ["welcome"] }],
   ["contact-reply", "Reply to a contact message", "customers", "A shopper writes through the contact form", "shopper", { template: "contact_reply", kinds: ["contact-reply"] }],
   ["away-reply", "Away reply", "customers", "A shopper writes while the shop is away", "shopper", { kinds: ["away-reply"] }],
   ["newsletter-confirm", "Confirm your newsletter sign-up", "customers", "A shopper signs up for the newsletter", "shopper", { kinds: ["newsletter-confirm"] }],
+  ["welcome-offer", "Welcome offer", "customers", "A shopper joins the newsletter and confirms their email, once the shop turns it on", "shopper", { template: "welcome_offer", kinds: ["welcome-offer"] }],
   ["newsletter", "Newsletter", "customers", "The shop sends its newsletter", "shopper", { kinds: ["newsletter"] }],
   ["abandoned-cart", "Left something in your bag", "customers", "A shopper leaves without paying", "shopper", { template: "abandoned_cart", kinds: ["abandoned-cart"] }],
   ["abandoned-cart-second", "Second cart reminder", "customers", "A day after a shopper leaves without paying, once the shop turns it on", "shopper", { template: "abandoned_cart_step2", kinds: ["abandoned-cart-second"] }],
