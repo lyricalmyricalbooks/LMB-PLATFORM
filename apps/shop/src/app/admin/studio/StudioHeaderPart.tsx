@@ -208,7 +208,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
             : p.change(d => nameLink(d, p.pages, link.key, e.target.value), { label: "Rename a menu link", coalesce: `menu-word-${link.key}` })} />
       </label>}
       {!own && link.key !== "shop" && <p className="studio-hint">Only the menu changes. Leave it empty to use the {topPage ? "page" : "category"}’s own name.</p>}
-      {own && <LinkPicker label="Where it goes" value={own.type === "url" ? own.value || "" : resolveHref(own)} onChange={value => edit({ type: "url", value }, "Change where a menu link goes", `menu-to-${link.key}`)} />}
+      {own && <LinkPicker ownLink label="Where it goes" value={own.type === "url" ? own.value || "" : resolveHref(own)} onChange={value => edit({ type: "url", value }, "Change where a menu link goes", `menu-to-${link.key}`)} />}
       {problem && <p role="status" className="studio-link-problem">{problem}</p>}
       {external && <p className="studio-hint">Links to another website open in a new tab.</p>}
       {topPage && pills("Where it sits", "row", [{ id: "main", label: "Main menu" }, { id: "small", label: "Small row" }], link.small ? "small" : "main",

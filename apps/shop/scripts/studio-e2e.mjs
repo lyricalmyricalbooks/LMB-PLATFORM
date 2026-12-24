@@ -378,7 +378,7 @@ await check("clicking words on the page opens that part's own box for them, and 
   await page.waitForFunction(() => /Typed on the page/.test(document.querySelector('[data-section-field="title"]')?.querySelector("input,textarea,[contenteditable]")?.value ?? document.querySelector('[data-section-field="title"]')?.textContent ?? ""), null, { timeout: 8000 });
 }, "?starter=aurel-editorial");
 
-await check("one click types where it landed with no panel in the way, the bar sets how words look, and it all saves by itself", desktop, async page => {
+await check("one click types where it landed with only the short panel for those words, the bar sets how words look, and it all saves by itself", desktop, async page => {
   await previewReady(page);
   const frame = page.frameLocator("iframe").first();
   const title = frame.locator("[data-fm-section] [data-theme-field=title]").first();
@@ -388,7 +388,7 @@ await check("one click types where it landed with no panel in the way, the bar s
   await title.click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(" today");
-  if (await page.locator("#studio-left .studio-inspector").count()) throw new Error("a panel opened over the page while typing");
+  if (await page.locator("#studio-left .studio-inspector").count() && !await page.locator("#studio-left [data-studio-piece=words]").count()) throw new Error("the whole part's panel opened while typing");
   const bar = frame.getByRole("toolbar", { name: "Edit preview text" });
   const over = await bar.evaluate(el => { const b = el.getBoundingClientRect(), t = document.querySelector("[contenteditable]").getBoundingClientRect(); return b.bottom > t.top && b.top < t.bottom; });
   if (over) throw new Error("the bar covers the words being typed");
@@ -578,15 +578,64 @@ await check("More choices holds a section's look, spacing and phone settings, an
   if (await page.getByRole("button", { name: "Reset Solid colour" }).count()) throw new Error("Reset did not clear the colour");
 });
 
+await check("your own colours: two clicks on any part, they show on the page as you choose, and stay readable", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first();
+  const part = frame.locator("[data-fm-section]").filter({ has: page.locator("[data-theme-field=title]") }).nth(1);
+  await part.scrollIntoViewIfNeeded();
+  await part.click({ position: { x: 6, y: 6 } });
+  await page.locator("[data-scheme-tile=yours]").click();
+  const code = page.locator(".studio-colour-code input");
+  await code.fill("#24423a"); await code.press("Enter");
+  const has = (rgb, prop) => part.evaluate((el, [c, p]) => [el, ...el.querySelectorAll("*")].some(x => getComputedStyle(x)[p] === c), [rgb, prop]);
+  for (let i = 0; i < 20 && !await has("rgb(36, 66, 58)", "backgroundColor"); i++) await page.waitForTimeout(150);
+  if (!await has("rgb(36, 66, 58)", "backgroundColor")) throw new Error("the page didn't take the background");
+  await page.locator(".studio-colour-row", { hasText: "Words" }).locator(".studio-colour-line").click();
+  await code.fill("#2b4a42"); await code.press("Enter");
+  await page.locator(".studio-colour-low").waitFor({ timeout: 4000 });
+  await code.fill("#f3ead7"); await code.press("Enter");
+  await page.locator(".studio-colour-ok").waitFor({ timeout: 4000 });
+  if (!await has("rgb(243, 234, 215)", "color")) throw new Error("the words didn't take the colour");
+  await savedByItself(page);
+  const saved = (await calls(page)).filter(c => c.method === "saveDesign").pop();
+  if (!saved.args[0].design.heroPage.sections.some(s => s.settings?.colorSchemeId === "scheme-yours" && s.settings.ownColours?.background === "#24423a")) throw new Error("the colours weren't saved");
+}, "?starter=starter-gallery&starterPages=1");
+
+await check("click a thing, change that thing: a button and a photo open their own short panel, with More choices under it", desktop, async page => {
+  await previewReady(page);
+  const frame = page.frameLocator("iframe").first();
+  const part = frame.locator("[data-fm-section]").filter({ has: page.locator("img") }).filter({ hasText: "About Osler" }).first();
+  await part.scrollIntoViewIfNeeded();
+  await part.getByText("About Osler", { exact: true }).click();
+  const panel = page.locator("[data-studio-piece=button]");
+  await panel.waitFor({ timeout: 6000 });
+  await panel.getByRole("button", { name: "Filled" }).click();
+  await panel.locator("[data-piece-tile=yours]").click();
+  const code = page.locator(".studio-colour-code input");
+  await code.fill("#7a2e1f"); await code.press("Enter");
+  await page.waitForTimeout(500);
+  if (!await part.evaluate(el => [...el.querySelectorAll("*")].some(x => getComputedStyle(x).backgroundColor === "rgb(122, 46, 31)"))) throw new Error("the button didn't take its own colour");
+  if (await page.locator("[data-studio-more-group]").count()) throw new Error("More choices opened by itself");
+  await page.locator("[data-studio-more-toggle]").first().waitFor({ timeout: 4000 });
+  await part.locator("img").first().click();
+  const photo = page.locator(".studio-photo-panel");
+  await photo.waitFor({ timeout: 6000 });
+  await photo.getByText("What it shows").waitFor({ timeout: 4000 });
+  await photo.locator("[data-photo-more]").click();
+  await page.locator("[data-studio-more-group=words]").waitFor({ timeout: 5000 });
+}, "?starter=starter-gallery&starterPages=1");
+
 await check("link and book pickers save the same strings as typed links", desktop, async page => {
   await openAdd(page);
   await page.locator("[data-library-type=ImageWithTextSection] .studio-library-card").first().click();
   await openMore(page, "words");
-  await page.getByRole("button", { name: "Choose link: CTA link" }).click();
+  await page.getByRole("button", { name: "Choose link: Button goes to" }).click();
   await page.getByRole("combobox", { name: "Find a page, category or book" }).fill("about");
   await page.keyboard.press("Enter");
-  await page.getByLabel("CTA link (address)").waitFor({ timeout: 5000 });
-  if ((await page.getByLabel("CTA link (address)").inputValue()) !== "/page/about") throw new Error("the picked page did not fill the link");
+  await page.locator("[data-picker-kind=link]", { hasText: "About" }).first().waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "Choose link: Button goes to" }).click();
+  if ((await page.getByLabel("Button goes to (address)").inputValue()) !== "/page/about") throw new Error("the picked page did not fill the link");
+  await page.keyboard.press("Escape");
   await openAdd(page);
   await page.locator("[data-library-type=ProductShowcaseGridSection] .studio-library-card").first().click();
   await page.getByLabel("Which books").selectOption("manual");
@@ -3789,7 +3838,7 @@ await check("The green prompt: each Next goes to the place on the page, and what
   await page.keyboard.type("Pots for every day"); await f.getByRole("button", { name: "Done", exact: true }).click(); // Enter starts a second line here
   await asks("photo");
   await next.click();
-  await page.locator("[data-photo-panel], .studio-inspector").first().getByText("Choose a photo").waitFor({ timeout: 5000 });
+  await page.locator("[data-photo-panel], .studio-inspector").first().getByText("Drop a photo here").waitFor({ timeout: 5000 });
   await page.keyboard.press("Escape");
   // Left for later, so the next thing is asked for instead.
   await asks("story");
