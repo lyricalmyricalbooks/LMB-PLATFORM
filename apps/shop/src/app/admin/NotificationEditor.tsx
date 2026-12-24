@@ -4,6 +4,8 @@ import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
 import { orderPreviewVars, previewProducts, sampleDrop, type PreviewProduct } from "./emailPreviewData";
+import { cartOffer, isCartReminder, type CartReminderSettings } from "../../shared/cartReminders";
+import { CartReminderWait } from "./CartReminderPicks";
 import { compilePreviewHtml, DEFAULT_SETTINGS, FRENCH_SAMPLES, NEEDS_ADDRESS, NO_ORDER_EMAILS, OFF_UNTIL_ON, PreviewFrame, PRODUCT_EMAILS, sampleName, TEMPLATE_IDS, WORD_FIELDS, wordsFor, type NotificationSettings, type TemplateKey, type WordField } from "./customerEmail";
 import { BringBackWait } from "./BringBackWait";
 import { PriceDropSettings } from "./PriceDropSettings";
@@ -374,6 +376,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         template: { subject, body, buttonText, signoff },
         language: FRENCH_DEFAULTS[templateId] ? language : "en",
         brand: { logoUrl, brandColor, emailTheme },
+        ...(templateId === "abandoned_cart_step3" ? { offer: cartOffer(data.abandoned_cart_step3) } : {}),
       });
       setTestResult({ ok: true, message: `Sent to ${testEmail.trim()}. Check that inbox, and its spam folder.` });
       toast.success(`Test email sent to ${testEmail.trim()}`);
@@ -540,6 +543,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                   <StillThinkingSettings value={data.still_thinking || {}} onChange={(patch) => setData((prev) => ({ ...prev, still_thinking: { ...prev.still_thinking, ...patch } }))} />
                 ) : activeTab === "price_drop" ? (
                   <PriceDropSettings value={data.price_drop || {}} onChange={(patch) => setData((prev) => ({ ...prev, price_drop: { ...prev.price_drop, ...patch } }))} />
+                ) : isCartReminder(activeTab) ? (
+                  <CartReminderWait id={activeTab} value={currentTemplate as CartReminderSettings} onChange={(patch) => setData((prev) => ({ ...prev, [activeTab]: { ...prev[activeTab], ...patch } }))} />
                 ) : activeTab === "first_hello" || activeTab === "missed_you" ? (
                   <BringBackWait id={activeTab} value={currentTemplate as any} onChange={(patch) => setData((prev) => ({ ...prev, [activeTab]: { ...prev[activeTab], ...patch } }))} />
                 ) : (

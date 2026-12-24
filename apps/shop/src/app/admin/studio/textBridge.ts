@@ -38,7 +38,9 @@ export const TEXT_TOOLS_SOURCE = String.raw`
   function addWordStyle(bar,target,field){
     if(target.kind!=='section'||!field.hasAttribute('data-theme-field'))return;
     var now=Object.assign({},target.style),set=function(patch){Object.assign(now,patch);target.style=now;send({type:'WORD_STYLE',sectionId:target.sectionId,blockId:target.blockId,key:target.key,patch:patch,session:textSession});paint();};
-    var sizes=[['S','Smaller'],['M','Normal size'],['L','Bigger']].map(function(x){var b=toolButton(x[1],function(){set({size:x[0]});},false,'plus','');b.textContent=x[0];bar.appendChild(b);return [x[0],b];});
+    // Words with a size of their own on phones: at phone size the bar changes that one.
+    function phoneOnly(){return innerWidth<768&&!!now.phoneSize;}
+    var sizes=[['S','Smaller'],['M','Normal size'],['L','Bigger']].map(function(x){var b=toolButton(x[1],function(){var one={};one[phoneOnly()?'phoneSize':'size']=x[0];set(one);},false,'plus','');b.textContent=x[0];bar.appendChild(b);return [x[0],b];});
     bar.appendChild(divider());
     var heavy=parseInt(getComputedStyle(field).fontWeight,10)>=600,slanted=getComputedStyle(field).fontStyle==='italic';
     var bold=toolButton('Bold',function(){set({bold:!(now.bold==null?heavy:now.bold)});},false,'plus','');bold.innerHTML='<b style="font-weight:800">B</b>';
@@ -50,7 +52,7 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     var own=toolButton('Your own colour',function(){var piece=pieceOf(target,field);if(editing)editing();send(Object.assign({type:'PIECE_PANEL'},piece));},false,'plus',''),ownDot=document.createElement('span');
     ownDot.style.cssText='width:18px;height:18px;border-radius:50%;background:'+(/^#/.test(now.color||'')?now.color:'conic-gradient(#e5484d,#f5d90a,#30a46c,#3e9bff,#8e4ec6,#e5484d)')+';box-shadow:'+(/^#/.test(now.color||'')?'0 0 0 2px #fff,0 0 0 4px #1f1e1b':'inset 0 0 0 1px rgba(31,30,27,.22)');
     own.textContent='';own.appendChild(ownDot);own.style.padding='0 5px';own.style.minWidth='28px';bar.appendChild(own);
-    function paint(){sizes.forEach(function(s){isOn(s[1],(now.size||'M')===s[0]);});isOn(bold,now.bold==null?heavy:now.bold);isOn(italic,now.italic==null?slanted:now.italic);
+    function paint(){sizes.forEach(function(s){isOn(s[1],((phoneOnly()&&now.phoneSize)||now.size||'M')===s[0]);});isOn(bold,now.bold==null?heavy:now.bold);isOn(italic,now.italic==null?slanted:now.italic);
       dots.forEach(function(d){var on=now.color===d[0];d[1].setAttribute('aria-pressed',on?'true':'false');d[2].style.boxShadow=(on?'0 0 0 2px #fff,0 0 0 4px #1f1e1b':'inset 0 0 0 1px rgba(31,30,27,.22)');});requestAnimationFrame(placeTextBar);}
     paint();
   }
@@ -73,7 +75,7 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     var onInput=function(){placeTextBar();if(!timer)timer=setTimeout(tell,220);};
     var toolbar=overlay('toolbar','Edit preview text');textBar=toolbar;
     toolbar.style.cssText='position:fixed;z-index:100001;display:flex;align-items:center;gap:2px;max-width:calc(100vw - 16px);padding:5px;background:#fff;color:'+INK+';border-radius:16px;box-shadow:0 0 0 1px rgba(31,30,27,.12),0 12px 30px rgba(31,30,27,.22);'+UI;
-    if(innerWidth<600){toolbar.style.overflowX='auto';toolbar.style.width='calc(100vw - 16px)';toolbar.addEventListener('scroll',function(){fadeBar(toolbar);},{passive:true});}
+    if(innerWidth<600){toolbar.style.overflowX='auto';toolbar.style.width='calc(100vw - 16px)';}
     // Pressing a button never takes the caret out of the words.
     toolbar.addEventListener('mousedown',function(e){if(!closest(e.target,'input,select'))e.preventDefault();});
     function finish(cancel){
@@ -90,17 +92,22 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     function textBarSelection(){try{var s=window.getSelection();return s&&s.rangeCount&&field.contains(s.anchorNode);}catch(err){return false;}}
     addWordStyle(toolbar,target,field);
     var richCleanup=target.format==='html'?addFormatting(toolbar,field):null;
-    if(target.link){if(toolbar.childElementCount)toolbar.appendChild(divider());toolbar.appendChild(toolButton('Goes to',function(){var link=target.link;finish(false);send({type:'TEXT_LINK',sectionId:target.sectionId,blockId:target.blockId,key:link});},false,'link'));}
+    // Where it goes: on a phone it comes first, as a picture, so it is in sight without swiping.
+    if(target.link){var small=innerWidth<600&&toolbar.firstChild,goes=toolButton('Goes to',function(){var link=target.link;finish(false);send({type:'TEXT_LINK',sectionId:target.sectionId,blockId:target.blockId,key:link});},false,'link',small?'':undefined);
+      if(small){toolbar.insertBefore(divider(),toolbar.firstChild);toolbar.insertBefore(goes,toolbar.firstChild);}
+      else{if(toolbar.childElementCount)toolbar.appendChild(divider());toolbar.appendChild(goes);}}
     if(target.kind!=='section'||target.shared){var where=document.createElement('span');where.textContent=target.shared?'Everywhere this block is used':'On every page';where.style.cssText='padding:0 8px 0 10px;white-space:nowrap;color:#6b675f;font-weight:500;';toolbar.appendChild(where);}
     if(toolbar.childElementCount)toolbar.appendChild(divider());
     toolbar.appendChild(primary(toolButton('Done',function(){finish(false);})));toolbar.lastChild.style.border='0';
+    // On a phone the bar is swiped sideways; Done stays in reach.
+    if(innerWidth<600){toolbar.lastChild.style.position='sticky';toolbar.lastChild.style.right='0';toolbar.lastChild.style.boxShadow='-10px 0 10px #fff,8px 0 0 #fff';}
     place(hover,null,'');editingNode=field;editing=function(cancel){finish(cancel===true);};
     send(Object.assign({type:'TEXT_EDIT_START',label:target.label||'Text',session:session},target.kind==='section'?pieceOf(target,field):{}));place(hover,null);draw();
     if(target.format!=='html'&&field.textContent!==originalValue)field.textContent=originalValue;else if(!held)field.innerHTML=originalHtml;
     field.setAttribute('contenteditable',target.format==='html'?'true':'plaintext-only');field.focus({preventScroll:true});
     var range;if(at)range=caretAt(field,at);else{range=document.createRange();range.selectNodeContents(field);}
     var selectionRange=window.getSelection();selectionRange.removeAllRanges();selectionRange.addRange(range);
-    placeTextBar();if(innerWidth<600){fadeBar(toolbar);try{var fr=field.getBoundingClientRect(),room=innerHeight-toolbar.getBoundingClientRect().height-24;if(fr.bottom>room)window.scrollBy(0,Math.min(fr.top-16,fr.bottom-room));}catch(err){}}
+    placeTextBar();if(innerWidth<600){try{var fr=field.getBoundingClientRect(),room=innerHeight-toolbar.getBoundingClientRect().height-24;if(fr.bottom>room)window.scrollBy(0,Math.min(fr.top-16,fr.bottom-room));}catch(err){}}
     function keydown(ev){
       ev.stopPropagation();
       if(ev.key==='Escape'){ev.preventDefault();finish(true);}

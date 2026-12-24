@@ -9,9 +9,9 @@ type State = ReturnType<typeof buildPreviewState>;
 
 export const PICTURE_WIDTH = 1280;
 /** Parts are taken on a narrower page, so their words can be read on a card. */
-const PART_WIDTH = 1060;
+export const PART_WIDTH = 1060;
 const TALL = 900, TALLER = 1340;
-const QUIET = 220, LONGEST = 5000, FIRST_LOAD = 20000, IDLE = 60000;
+const QUIET = 220, MOVING = 1500, EMPTY = 1200, LONGEST = 8000, FIRST_LOAD = 20000, IDLE = 60000;
 
 const STILL = `*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}
 html{overflow:hidden!important;scroll-behavior:auto!important}[data-draw-later]{content-visibility:visible!important}`;
@@ -79,10 +79,10 @@ function paperOf(frame: HTMLIFrameElement, part: Element): string {
   return "";
 }
 
-function snapPage(frame: HTMLIFrameElement): Snap | null {
+function snapPage(frame: HTMLIFrameElement, width: number): Snap | null {
   // A short page leaves room below it on a tall card: that room is the page's own colour.
   const doc = frame.contentDocument!, main = doc.querySelector("main"), paper = main ? paperOf(frame, main) : "";
-  return { html: `<!doctype html>${openTag(doc.documentElement)}<head>${headOf(doc, doc.body)}${paper ? `<style>html,body{background:${paper}!important}</style>` : ""}</head>${stillCopy(frame, doc.body)}</html>`, width: PICTURE_WIDTH, height: TALL, paper };
+  return { html: `<!doctype html>${openTag(doc.documentElement)}<head>${headOf(doc, doc.body)}${paper ? `<style>html,body{background:${paper}!important}</style>` : ""}</head>${stillCopy(frame, doc.body)}</html>`, width, height: TALL, paper };
 }
 
 function snapPart(frame: HTMLIFrameElement, id: string): Snap | null {
@@ -100,17 +100,20 @@ function snapPart(frame: HTMLIFrameElement, id: string): Snap | null {
   return { html: `<!doctype html>${openTag(doc.documentElement)}<head>${headOf(doc, part)}<style>html,body{background:${paper}!important}</style></head>${html}</html>`, width: PART_WIDTH, height: Math.floor(height), paper };
 }
 
-/** Resolves once the page has stopped changing and has something on it. */
-function settled(frame: HTMLIFrameElement): Promise<void> {
+/** Resolves once the page at `address` is the one drawn, has something on it and has stopped changing. A page that never
+ *  stops (moving banners) or that is nearly empty (a bag with nothing in it) is taken a moment after it is there. */
+function settled(frame: HTMLIFrameElement, address: string): Promise<void> {
   return new Promise(resolve => {
     const win = frame.contentWindow as Window & typeof globalThis, doc = frame.contentDocument!, start = Date.now();
-    let timer = 0;
+    let timer = 0, here = 0;
+    const drawn = () => { const at = doc.documentElement.dataset.pageDrawn; return at === undefined || at === address; };
     const has = () => (doc.querySelector("main")?.textContent || "").trim().length > 20;
-    const check = () => { if (has() || Date.now() - start > LONGEST) end(); else arm(); };
+    const over = () => Date.now() - start > LONGEST || (here > 0 && Date.now() - here > (has() ? MOVING : EMPTY));
+    const check = () => { if (!here && drawn()) here = Date.now(); if ((here && has()) || over()) end(); else arm(); };
     const arm = () => { window.clearTimeout(timer); timer = window.setTimeout(check, QUIET); };
-    const watch = new win.MutationObserver(() => { if (Date.now() - start > LONGEST) end(); else arm(); });
+    const watch = new win.MutationObserver(() => { if (!here && drawn()) here = Date.now(); if (over()) end(); else arm(); });
     const end = () => { window.clearTimeout(timer); watch.disconnect(); resolve(); };
-    watch.observe(doc.documentElement, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class", "src"] });
+    watch.observe(doc.documentElement, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class", "src", "data-page-drawn"] });
     arm();
   });
 }
@@ -118,7 +121,7 @@ function settled(frame: HTMLIFrameElement): Promise<void> {
 /** `wanted` is asked just before a picture is taken: a list that was closed takes no more. */
 export type PageCamera = {
   /** The top of the page at `path`, as the shop would draw `state`. */
-  page: (path: string, state: State, wanted?: () => boolean) => Promise<Snap | null>;
+  page: (path: string, state: State, wanted?: () => boolean, width?: number) => Promise<Snap | null>;
   /** The parts with these ids on the page at `path`. One that has no place of its own on the page is null. */
   parts: (path: string, state: State, ids: string[], wanted?: () => boolean) => Promise<Record<string, Snap | null>>;
   dispose: () => void;
@@ -158,7 +161,7 @@ export function createPageCamera(): PageCamera {
           win.scrollTo(0, 0);
         }
         deliverPreviewState(win, state, window.location.origin);
-        await settled(frame!);
+        await settled(frame!, to.pathname + to.search);
         return over ? null : take(frame!);
       } catch (err) {
         console.warn("[Studio] a page picture could not be made", err);
@@ -172,7 +175,7 @@ export function createPageCamera(): PageCamera {
   };
 
   return {
-    page: (path, state, wanted) => shoot(path, state, PICTURE_WIDTH, snapPage, wanted),
+    page: (path, state, wanted, width = PICTURE_WIDTH) => shoot(path, state, width, f => snapPage(f, width), wanted),
     parts: async (path, state, ids, wanted) => (await shoot(path, state, PART_WIDTH, f => Object.fromEntries(ids.map(id => [id, snapPart(f, id)])), wanted)) || {},
     dispose: () => { over = true; window.clearTimeout(idle); drop(); },
   };

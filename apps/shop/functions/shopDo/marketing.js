@@ -79,7 +79,7 @@ async function discountCalled(ctx, wanted) {
   const said = text(wanted, 60).toLowerCase();
   if (!said) refuse("Say which code or offer.");
   const snap = await ctx.get(ctx.db.collection("discounts").limit(500));
-  const found = snap.docs.filter((d) => nameOf(d.data()).toLowerCase() === said || d.id === wanted);
+  const found = snap.docs.filter((d) => !d.data().madeFor && nameOf(d.data()).toLowerCase() === said || (d.id === wanted && !d.data().madeFor));
   if (!found.length) refuse(`There's no code or offer called ${text(wanted, 60)}.`);
   return found.length === 1 ? found[0] : found.filter((d) => d.data().isActive !== false)[0] || found[0];
 }

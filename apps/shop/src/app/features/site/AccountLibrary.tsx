@@ -20,38 +20,26 @@ export function AccountLibrary({ design, orders, entriesByOrder, onDownload, onP
   if (library.length === 0) return null;
   const download = getCopy(design, "accountDownload");
   return (
-    <section {...regionProps("accountLibrary")} aria-labelledby="fm-account-library" className="glass-card border border-white/5 rounded-[2.5rem] p-6 sm:p-10">
-      <h2 id="fm-account-library" className="text-xs font-black tracking-[0.5em] text-white/60 uppercase">{getCopy(design, "accountLibraryTitle")}</h2>
-      <p className="text-[11px] fm-muted mt-2 mb-6 sm:mb-8 leading-relaxed">{getCopy(design, "accountLibraryText")}</p>
-      <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 list-none p-0 m-0">
+    <section {...regionProps("accountLibrary")} aria-labelledby="fm-account-library" className="fm-acct-sec fm-acct-part">
+      <h2 id="fm-account-library" className="fm-acct-h2">{getCopy(design, "accountLibraryTitle")}</h2>
+      <p className="fm-acct-soft">{getCopy(design, "accountLibraryText")}</p>
+      <ul className="fm-acct-lines">
         {library.map((item) => (
-          <li key={`${item.itemId}|${item.variantId}|${item.file}`} className="fm-surface-2 border border-white/5 rounded-xl p-4 flex justify-between items-center gap-4">
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold text-white uppercase break-words line-clamp-2" title={item.title}>{item.title}</p>
-              <p className="text-[9px] fm-muted uppercase tracking-widest mt-1 break-words">{getCopy(design, "accountLibraryFrom", { order: item.order.orderId || item.order.id })}</p>
+          <li key={`${item.itemId}|${item.variantId}|${item.file}`} className="fm-acct-plain">
+            <div>
+              <strong>{item.title}</strong>
+              <p className="fm-acct-soft">{getCopy(design, "accountLibraryFrom", { order: item.order.orderId || item.order.id })}</p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-            {onPlay && item.media && (
-              <button
-                type="button"
-                onClick={() => onPlay(item)}
-                className="min-h-[44px] min-w-[44px] justify-center px-3 sm:px-4 rounded-lg transition-all flex items-center gap-2 border border-white/20 text-white active:scale-95 text-[9px] font-black tracking-widest uppercase"
-                aria-label={`${getCopy(design, item.media === "video" ? "accountWatch" : "accountListen")}: ${item.title}`}
-              >
-                {item.media === "video" ? <Play size={12} aria-hidden="true" /> : <Headphones size={12} aria-hidden="true" />}
-                <span className="hidden sm:inline">{getCopy(design, item.media === "video" ? "accountWatch" : "accountListen")}</span>
+            <div className="fm-acct-acts">
+              {onPlay && item.media && (
+                <button type="button" onClick={() => onPlay(item)} className="fm-track-btn" aria-label={`${getCopy(design, item.media === "video" ? "accountWatch" : "accountListen")}: ${item.title}`}>
+                  {item.media === "video" ? <Play size={16} aria-hidden="true" /> : <Headphones size={16} aria-hidden="true" />}
+                  {getCopy(design, item.media === "video" ? "accountWatch" : "accountListen")}
+                </button>
+              )}
+              <button type="button" onClick={() => onDownload(item.order, item.itemId, item.variantId, item.file)} className="fm-track-btn fm-track-btn-ghost" aria-label={`${download}: ${item.title}`}>
+                <Download size={16} aria-hidden="true" /> {download}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onDownload(item.order, item.itemId, item.variantId, item.file)}
-              className="text-white min-h-[44px] min-w-[44px] justify-center px-3 sm:px-4 rounded-lg transition-all flex items-center gap-2 shrink-0 active:scale-95 text-[9px] font-black tracking-widest uppercase"
-              style={{ backgroundColor: "var(--accent)" }}
-              aria-label={`${download}: ${item.title}`}
-            >
-              <Download size={12} aria-hidden="true" />
-              <span className="hidden sm:inline">{download}</span>
-            </button>
             </div>
           </li>
         ))}
