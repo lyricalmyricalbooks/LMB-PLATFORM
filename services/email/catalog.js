@@ -26,6 +26,16 @@ const L = "https://colophon.example/account";
 // Dates in the samples read the way the real emails write them (services/billing dateText), not as 2026-12-08.
 const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(Date.UTC(2026, 11, 8 + n, 12)));
 
+// A letter as the writer sends it (control-room/letters.js).
+const LETTER = {
+  subject: "Send a gift card by email, on the day", line: "New in your shop, and it takes a minute to try.", stop: L,
+  blocks: [
+    { kind: "tile", title: "Send a gift card by email", tint: "sky", picture: "https://colophon.example/mail/art-gift-sky.png" },
+    { kind: "words", text: "Hello Sam,\n\nYour customers can now pick the day a gift card arrives." },
+    { kind: "button", words: "Try it in your shop", link: L },
+  ],
+};
+
 /** [kind, name, section, when it goes, to, sample data, pausable?] */
 const ROWS = [
   ["owner-welcome", "Your shop is ready", "signing-up", "The shop is made, with links to its admin and stockroom", "owner", { links: { shopAdmin: L, stockroom: L } }],
@@ -87,6 +97,7 @@ const ROWS = [
   ["terms-changed", "Terms are changing", "notices", "30 days before new terms apply", "owner", { changes: ["A clearer refund rule."], appliesOn: day(30), link: L, billing: L }],
   ["platform-fee-changing", "Fee on each order is changing", "notices", "Before the fee on each order changes", "owner", { fromPercent: 2, toPercent: 1.5, startsOn: day(30), refunded: true, link: L }],
   ["press-message", "Important message from Colophon", "notices", "You send an important message from Messages", "owner", { words: "Colophon will be down for ten minutes on Sunday at 6 AM.", endsOn: day(5), link: L }],
+  ["shop-notice", "A change they must know", "notices", "You send one from Emails and news, 30 days ahead", "owner", { ...LETTER, subject: "Our price changes on 1 March", line: "Your fee goes from CA$5 to CA$6 a month.", stop: undefined, blocks: [{ kind: "tile", title: "Our price changes on 1 March", tint: "apricot" }, { kind: "words", text: "Hello Sam,\n\nFrom 1 March the monthly fee goes from CA$5 to CA$6." }] }],
   ["problem-started", "A problem started", "notices", "You post a problem on the status page", "owner", { title: "Slow checkout", note: "We're on it.", link: L }],
   ["problem-fixed", "The problem is fixed", "notices", "You mark the problem fixed", "owner", { title: "Slow checkout", note: "Everything works again.", link: L }],
   ["newsletter-paused", "Newsletter paused", "notices", "Too many bounces or spam reports", "owner", { problems: ["3 people marked it as spam"], days: 7 }],
@@ -99,6 +110,7 @@ const ROWS = [
   ["support-reply", "Support: our answer", "tips", "You answer from the Inbox", "person", { ticketId: "T-88", subject: "Shipping to the US", body: "Go to Settings, then Shipping, and add a zone." }],
   ["support-note", "Support: a note from us", "tips", "You write to a shop's owner from the control room", "owner", { subject: "Your web address", body: "Your web address ran out on Monday. Renew it where you bought it and it comes back by itself." }],
   ["shop-card", "Congratulations card", "tips", "You send a card from The week", "owner", { moment: "orders", n: 100, line: "A hundred people chose your shop. That is lovely to see.", picture: null, link: L }],
+  ["shop-news", "News you write", "tips", "You send one from Emails and news; an owner can stop these", "owner", LETTER],
   ["quiet-shop", "Checking in on a quiet shop", "tips", "A paying shop goes quiet; at most every 60 days", "owner", { pressName: "Moth Press", link: L, helpLink: L }, true],
   ["first-sale-tips", "Tips for a first sale", "tips", "You send it to a live shop with no sale yet", "owner", {}, true],
   ["trial-tip", "Setup tip during the trial", "tips", "A few times during the free trial", "owner", { subject: "add your first product", paragraphs: ["A shop with one product can take its first order."], action: "Add a product", link: L, offLink: L }, true],

@@ -148,6 +148,7 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
       if (queryOf(request) && !request.query) request = { ...request, query: Object.fromEntries(new URLSearchParams(queryOf(request))) };
       if (limits) await limits.beforeCall(routeOf(request), request);
       const answer = await route(request);
+      if (answer?.page) return answer.page; // a page or a redirect of its own (control-room/letters.js)
       if (answer?.image) return { status: 200, image: answer.image }; // a card's picture (control-room/messages.js)
       return { status: 200, body: { ok: true, ...answer } };
     } catch (error) {

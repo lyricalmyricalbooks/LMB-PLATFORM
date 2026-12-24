@@ -325,6 +325,14 @@ export async function startWalkthrough({ port = 0, host = "127.0.0.1", world = n
       return send(response, answer.status, answer.body);
     }
 
+    // The links in the emails to shops: a page, a picture or a way on (control-room/letters.js).
+    if (pathname.startsWith("/n/") || pathname.startsWith("/go/")) {
+      const { search } = new URL(request.url, "http://walkthrough.local");
+      const answer = await made.door({ method: request.method, path: `${pathname}${search}`, headers: request.headers, body: {} });
+      if (answer.image) return send(response, 200, Buffer.from(answer.image.base64, "base64"), answer.image.type);
+      return send(response, answer.status, answer.html ?? answer.body, TYPES[".html"], answer.headers);
+    }
+
     if (pathname.startsWith("/from/")) {
       const { status, headers } = inviteDoor({ method: request.method, path: pathname });
       return send(response, status, "", TYPES[".html"], headers);

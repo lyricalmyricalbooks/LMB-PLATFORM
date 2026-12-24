@@ -26,6 +26,8 @@
 //              so the shop's outbox sends it once resumed); orders-stream emails always go.
 //   paused     optional: async (kind) => whether the control room paused this friendly extra (catalog.js PAUSABLE_KINDS,
 //              Emails › From Colophon). A paused one is skipped quietly; money, sign-in, safety and terms emails always go.
+//   mailingAddress optional: () => the mailing address typed in the control room (letters.js), used until the platform's
+//              own setting has one
 //   shopStart  optional: (shopId) -> the shop's own firstWeek/start record (clients/shop.js shopData), where the shop's
 //              admin keeps a later Settings answer to "What do you sell?" (`sells`)
 //
@@ -91,7 +93,7 @@ export const NO_COPY = Object.freeze(new Set(["sign-in-link", "sign-in-code", "i
 export const MAX_COPY = 8000;
 export const OUTBOX_BACKOFF_MINUTES = Object.freeze([5, 15, 60, 180, 720]);
 
-export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, paused = null, gmailSend = null, shopStart = null, now = () => new Date(), sleep } = {}) {
+export function createEmailService({ env = process.env, fetch = globalThis.fetch, token = null, registry, sentLog, outbox = null, reputation = null, bulkPaused = null, paused = null, gmailSend = null, shopStart = null, mailingAddress = null, now = () => new Date(), sleep } = {}) {
   if (!registry?.getShop) throw new Error("The email service needs the shop registry");
   if (!sentLog?.get || !sentLog?.put || !sentLog?.findSent) throw new Error("The email service needs its sent log");
   const settings = platformSettings(env);
@@ -209,7 +211,9 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       if (!message.test && paused && PAUSABLE_KINDS.has(message.kind) && (await Promise.resolve().then(() => paused(message.kind)).catch(() => false))) {
         return { id: null, alreadySent: false, paused: true };
       }
-      if (COMMERCIAL_KINDS.has(message.kind) && !settings.mailingAddress) {
+      const written = settings.mailingAddress || !mailingAddress ? null : await Promise.resolve().then(mailingAddress).catch(() => null);
+      const signed = written ? { ...settings, mailingAddress: written } : settings;
+      if (COMMERCIAL_KINDS.has(message.kind) && !signed.mailingAddress) {
         throw new Error(`PLATFORM_MAILING_ADDRESS is needed before ${settings.platformName} sends a ${message.kind} email: the law asks for a mailing address in commercial emails`);
       }
       // `w`: the platform's words about the shop in the words of what it sells (shared/sells), for a shop's own email.
@@ -220,12 +224,12 @@ export function createEmailService({ env = process.env, fetch = globalThis.fetch
       const sells = message.shopId
         ? sellsOf(shopStart ? await quietly(() => shopStart(message.shopId)) : null, await quietly(() => registry.getProfile?.(message.shopId)))
         : null;
-      const words = { settings, pressName: message.data?.pressName ?? "", w: wordsFor(sells), wFr: sellsBooks(sells) ? (text) => text : goodsWordsFr };
+      const words = { settings: signed, pressName: message.data?.pressName ?? "", w: wordsFor(sells), wFr: sellsBooks(sells) ? (text) => text : goodsWordsFr };
       // No language given: the shop's own (its billing row's language and province, mirrored on the registry).
       let language = message.language;
       if (language === undefined && message.shopId && TEMPLATES_FR[message.kind]) language = shopLanguage(await registry.getShop(message.shopId).catch(() => null));
       const body = inLanguage(message.kind, message.data ?? {}, words, language);
-      const parts = withIdentity(body, settings);
+      const parts = withIdentity(body, signed);
       // A test from the control room (Emails › Send a test to me): the real email with sample words, marked as a test.
       if (message.test === true) parts.subject = `[Test] ${parts.subject}`;
       return deliver({
