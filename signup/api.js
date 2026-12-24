@@ -147,7 +147,9 @@ export function createApi({ openingAvailable = true, signup, verifyIdToken, sett
     try {
       if (queryOf(request) && !request.query) request = { ...request, query: Object.fromEntries(new URLSearchParams(queryOf(request))) };
       if (limits) await limits.beforeCall(routeOf(request), request);
-      return { status: 200, body: { ok: true, ...(await route(request)) } };
+      const answer = await route(request);
+      if (answer?.image) return { status: 200, image: answer.image }; // a card's picture (control-room/messages.js)
+      return { status: 200, body: { ok: true, ...answer } };
     } catch (error) {
       if (isOurError(error) && error.status < 500) {
         return { status: error.status, body: { ok: false, message: error.message, ...errorHelp(error.status, request?.path), ...(error.problems ? { problems: error.problems } : {}), ...(Number.isInteger(error.retryAfter) ? { retryAfter: error.retryAfter } : {}), ...(error.closed === true ? { closed: true } : {}) } };

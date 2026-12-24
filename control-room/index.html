@@ -236,6 +236,12 @@
               <div id="growth"></div>
             </section>
 
+            <section data-page="week" aria-labelledby="h-week" hidden>
+              <div class="rp-page-header"><div><h1 class="rp-page-title" id="h-week">The week</h1><p class="rp-page-desc">It comes to you by email every Monday, too.</p></div>
+                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-secondary" id="week-before">Week before</button><button type="button" class="rp-btn rp-btn-secondary" id="week-after" hidden>Week after</button></div></div>
+              <div id="week"></div>
+            </section>
+
             <section data-page="test-lab" aria-labelledby="h-test-lab" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-test-lab">Shops</h1><p class="rp-page-desc">Pretend to be any kind of shop, at any moment, and see what its owner sees.</p></div>
@@ -433,7 +439,7 @@
             <section data-page="support" aria-labelledby="h-support" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-support">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" data-write-shops>Write to shops</button></div>
+                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#message-form">Write to shops</a></div>
               </div>
               <div id="tickets"></div>
             </section>
@@ -465,7 +471,7 @@
             <section data-page="recovery" aria-labelledby="h-recovery" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-recovery">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" data-write-shops>Write to shops</button></div>
+                <div class="rp-page-actions"><a class="rp-btn rp-btn-primary" href="#message-form">Write to shops</a></div>
               </div>
               <div id="recoveries"></div>
             </section>
@@ -611,9 +617,11 @@
             <section data-page="messages" aria-labelledby="h-messages" hidden>
               <div class="rp-page-header">
                 <div><h1 class="rp-page-title" id="h-messages">Inbox</h1><p class="rp-page-desc" data-inbox-line>&nbsp;</p></div>
-                <div class="rp-page-actions"><button type="button" class="rp-btn rp-btn-primary" data-write-shops id="message-form">Write to shops</button></div>
               </div>
-              <div id="messages" class="cr-boards-stack"></div>
+              <div class="cr-news-desk">
+                <section class="cr-tile" id="message-form"></section>
+                <div class="cr-boards-stack"><section class="cr-tile cr-news-preview" id="news-preview" aria-label="On a shop’s Home"></section><div id="messages" class="cr-boards-stack"></div></div>
+              </div>
             </section>
 
             <section data-page="costs" aria-labelledby="h-costs" hidden>

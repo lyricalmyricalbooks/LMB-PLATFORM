@@ -2,7 +2,7 @@
 // bold, italic, colour) or a button (what it says, where it goes, its look, size, colour). Same order, same tiles as a part's own
 // panel. The choices are the ones the bar on the page writes (wordStyles.ts), so the two always agree.
 import { useState, type ReactNode } from "react";
-import type { ButtonLook, WordStyle } from "../../features/site/wordStyles";
+import { WORD_SIZES, type ButtonLook, type WordStyle } from "../../features/site/wordStyles";
 import { ColourRow } from "./StudioColour";
 import { contrastRatio, readableOn } from "../../features/site/colorSchemes";
 import { toHexColour, toHsv } from "./colourMath";
@@ -11,7 +11,6 @@ import { toHexColour, toHsv } from "./colourMath";
 export type Piece = { sectionId: string; blockId: string | null; key: string; styled?: boolean; button?: { look: ButtonLook; bg: string; color: string; radius: string; /** The words around the button, which an outline follows. */ around: string } | null;
   /** The colour the words had when they were clicked. */ color?: string };
 const LOOKS: { id: ButtonLook; label: string }[] = [{ id: "filled", label: "Filled" }, { id: "outline", label: "Outline" }, { id: "link", label: "Plain link" }];
-const SIZES = [{ id: "S", label: "Small" }, { id: "M", label: "Normal" }, { id: "L", label: "Large" }] as const;
 const WORD_TILES = [{ id: "", label: "Original" }, { id: "text", label: "Words" }, { id: "soft", label: "Soft" }, { id: "accent", label: "Bright" }] as const;
 
 export function StudioPiecePanel({ piece, says, goesTo, words, rich, style, colours, onStyle, onPhones, onAdd }: {
@@ -54,13 +53,13 @@ export function StudioPiecePanel({ piece, says, goesTo, words, rich, style, colo
       </section>}
       <section className="studio-choice" data-piece-size>
         <h3>Size</h3>
-        <div className="studio-segments" role="group" aria-label="Size">
-          {SIZES.map(s => <button key={s.id} type="button" aria-pressed={(style.size || "M") === s.id} onClick={() => onStyle({ size: s.id }, { label: `Size: ${s.label}` })}>{s.label}</button>)}
+        <div className="studio-segments" data-three role="group" aria-label="Size">
+          {WORD_SIZES.map(s => <button key={s.id} type="button" aria-pressed={(style.size || "M") === s.id} onClick={() => onStyle({ size: s.id }, { label: `Size: ${s.label}` })}>{s.label}</button>)}
         </div>
         <h4>On phones</h4>
-        <div className="studio-segments" role="group" aria-label="Size on phones" data-phone-size>
-          <button type="button" aria-pressed={!style.phoneSize} onClick={() => onStyle({ phoneSize: null }, { label: "Size on phones: the same" })}>Same</button>
-          {SIZES.map(s => <button key={s.id} type="button" aria-pressed={style.phoneSize === s.id} onClick={() => { onStyle({ phoneSize: s.id }, { label: `Size on phones: ${s.label}` }); onPhones(); }}>{s.label}</button>)}
+        <div className="studio-segments" data-three role="group" aria-label="Size on phones" data-phone-size>
+          <button type="button" aria-pressed={!style.phoneSize} data-wide onClick={() => onStyle({ phoneSize: null }, { label: "Size on phones: the same" })}>Same as on computers</button>
+          {WORD_SIZES.map(s => <button key={s.id} type="button" aria-pressed={style.phoneSize === s.id} onClick={() => { onStyle({ phoneSize: s.id }, { label: `Size on phones: ${s.label}` }); onPhones(); }}>{s.label}</button>)}
         </div>
       </section>
       {!button && !rich && <section className="studio-choice" data-piece-letters>

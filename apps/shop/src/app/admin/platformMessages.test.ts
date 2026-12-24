@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { DISMISSED_KEY, MAX_SHOWN, parsePlatformMessages, pickPlatformMessages, readDismissed, rememberDismissed } from "./platformMessages";
+import { DISMISSED_KEY, MAX_SHOWN, parsePlatformMessages, pickNews, pickPlatformMessages, readDismissed, rememberDismissed } from "./platformMessages";
 
 const NOW = Date.parse("2026-11-02T12:00:00Z");
 const DAY = 86_400_000;
@@ -62,7 +62,7 @@ describe("where the banner shows", () => {
   const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 
   it("is the admin's only: nothing outside the admin reads the messages", () => {
-    const outside = walk(SRC).filter((p) => /\.(ts|tsx)$/.test(p) && !p.includes(`${join("app", "admin")}`) && !p.endsWith(".test.ts"));
+    const outside = walk(SRC).filter((p) => /\.(ts|tsx)$/.test(p) && !p.includes(`${join("app", "admin")}`) && !p.includes("adminFixture") && !p.endsWith(".test.ts")); // adminFixture is development only
     expect(outside.length).toBeGreaterThan(20);
     for (const file of outside) {
       const text = readFileSync(file, "utf8");
@@ -73,5 +73,28 @@ describe("where the banner shows", () => {
   it("sits over every admin page, under the plan's banner", () => {
     const dashboard = readFileSync(join(__dirname, "Dashboard.tsx"), "utf8");
     expect(dashboard).toMatch(/<PlanBannerBar plan=\{platformPlan\} \/>[\s\S]{0,200}<PlatformMessagesBar enabled=\{!!user\} \/>/);
+  });
+});
+
+describe("news on Home", () => {
+  const card = (extra: Record<string, unknown> = {}) => ({ kind: "news", title: "Gift cards", tint: "sky", picture: "data:image/svg+xml,%3Csvg/%3E", ...extra });
+  it("is a tile, not a banner, unless it is also a promised notice", () => {
+    const raw = { messages: [msg("news", { card: card() }), msg("notice", { card: card(), banner: true }), msg("plain")] };
+    expect(pickPlatformMessages(raw, { now: NOW }).map((m) => m.id)).toEqual(["notice", "plain"]);
+  });
+  it("shows the newest one that isn't closed, between its dates", () => {
+    const raw = { messages: [msg("old", { card: card(), startsAt: iso(NOW - 2 * DAY) }), msg("new", { card: card() }), msg("later", { card: card(), startsAt: iso(NOW + 5) })] };
+    expect(pickNews(raw, { now: NOW })?.id).toBe("new");
+    expect(pickNews(raw, { now: NOW, closed: ["new"] })?.id).toBe("old");
+    expect(pickNews(raw, { now: NOW, closed: ["new", "old"] })).toBeNull();
+    expect(pickNews({ messages: [msg("plain")] }, { now: NOW })).toBeNull();
+  });
+  it("takes only pictures that travel inside it and buttons that go somewhere safe", () => {
+    const read = (extra: Record<string, unknown>) => parsePlatformMessages({ messages: [msg("a", { card: card(extra) })] })[0].card!;
+    expect(read({ picture: "https://elsewhere.example/x.png" }).picture).toBeNull();
+    expect(read({ button: { words: "Go", url: "javascript:alert(1)" } }).button).toBeNull();
+    expect(read({ button: { words: "Go", tab: "../x" } }).button).toBeNull();
+    expect(read({ button: { words: "Go", tab: "giftCards" } }).button).toEqual({ words: "Go", tab: "giftCards" });
+    expect(read({ tint: "red" }).tint).toBe("sky");
   });
 });

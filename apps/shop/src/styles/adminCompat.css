@@ -124,9 +124,9 @@
   border-color: var(--rp-legacy-cbd5e1) !important;
 }
 
-.admin-light input,
-.admin-light textarea,
-.admin-light select {
+.admin-light input:where(:not(.studio-row *)),
+.admin-light textarea:where(:not(.studio-row *)),
+.admin-light select:where(:not(.studio-row *, .studio-scope-pill)) {
   background-color: var(--rp-legacy-f8fafc) !important;
   border-color: var(--rp-legacy-cbd5e1) !important;
   color: var(--rp-legacy-0f172a) !important;
@@ -424,9 +424,9 @@
 .admin-reso[data-admin-theme="reso"] select[class*="rounded-"],
 .admin-reso[data-admin-theme="reso"] textarea[class*="rounded-"] { border-radius: 0 !important; }
 
-.admin-reso[data-admin-theme="reso"] input,
+.admin-reso[data-admin-theme="reso"] input:where(:not(.studio-row-slider)),
 .admin-reso[data-admin-theme="reso"] textarea,
-.admin-reso[data-admin-theme="reso"] select {
+.admin-reso[data-admin-theme="reso"] select:where(:not(.studio-row > select, .studio-scope-pill)) {
   background: var(--rp-surface) !important;
   border: 1px solid var(--rp-border) !important;
   border-radius: 0 !important;
