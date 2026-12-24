@@ -68,6 +68,51 @@
 /* Fade the right edge so shoppers can tell the row scrolls; the end padding keeps the last tab clear of it. */
 .fm-mobile-tabs { padding-right: 48px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
 
+/* Join the list (extras/pdp-launch-list) and the Next launch part (LaunchSection, 24 December 2026). Theme tokens only. */
+.fm-list { width: 100%; text-align: left; }
+.fm-list p, .fm-list .fm-launch-body { margin: 0; }
+.fm-list-h { font-family: var(--heading-font, inherit); font-size: clamp(22px, 2.1vw, 28px); line-height: 1.2; text-wrap: balance; }
+.fm-list-p { font-size: 16px; line-height: 1.5; }
+.fm-list .fm-list-h + .fm-list-p { margin-top: 8px; }
+.fm-list-left { display: flex; gap: clamp(22px, 2.4vw, 34px); margin-top: 18px; font-variant-numeric: tabular-nums; letter-spacing: normal; text-transform: none; }
+.fm-list-left b { display: block; font-family: var(--heading-font, inherit); font-weight: inherit; font-size: clamp(38px, 3.2vw, 46px); line-height: 1; }
+.fm-list-left span { display: block; margin-top: 8px; font-size: 14px; line-height: 1.2; color: rgba(var(--fg-rgb), .72); }
+.fm-list-form { display: flex; margin-top: 22px; }
+.fm-list-form[data-round] { gap: 8px; }
+.fm-list-form input { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 16px; border: 1px solid rgba(var(--fg-rgb), .45); background: transparent; color: inherit; font-size: 16px; }
+.fm-list-form:not([data-round]) input { border-right: 0; }
+.fm-list-form input::placeholder { color: rgba(var(--fg-rgb), .68); }
+.fm-list-form input:focus-visible { outline: 2px solid rgb(var(--fg-rgb)); outline-offset: -2px; }
+.fm-list-form button { flex: none; min-height: 52px; padding: 0 22px; white-space: nowrap; }
+.fm-list .fm-list-s { margin-top: 14px; font-size: 14px; line-height: 1.5; color: rgba(var(--fg-rgb), .72); }
+.fm-list-on { padding: 26px 28px; background: rgba(var(--fg-rgb), .07); border-radius: var(--rp-card-radius, 0px); outline: none; overflow-wrap: anywhere; }
+.fm-list .fm-list-links { display: flex; flex-wrap: wrap; gap: 4px 26px; margin-top: 12px; }
+.fm-list-links button, .fm-list-u { font-size: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.fm-list-links button { min-height: 44px; font-size: 15px; }
+.fm-list-u { color: rgb(var(--fg-rgb)); padding: 10px 0; margin: -10px 0; }
+.fm-launch { display: grid; grid-template-columns: 57% 43%; min-height: min(780px, max(560px, calc(100vh - 170px))); }
+.fm-launch-flip { grid-template-columns: 43% 57%; }
+.fm-launch-flip .fm-launch-photo { order: 2; }
+.fm-launch-photo { position: relative; display: block; overflow: hidden; min-height: 420px; background: var(--surface); }
+.fm-launch-photo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fm-launch-copy { min-width: 0; display: flex; flex-direction: column; padding: clamp(40px, 4.4vw, 64px) clamp(28px, 5.4vw, 80px); }
+.fm-launch-eyebrow { margin: 0 0 14px; font-size: 14px; }
+.fm-launch-title { margin: 0; font-family: var(--heading-font); font-size: clamp(48px, 5.8vw, 84px); line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; }
+.fm-launch-when { margin: 18px 0 0; font-size: 20px; line-height: 1.4; }
+.fm-launch-foot { margin-top: auto; padding-top: 40px; }
+.fm-launch-foot .fm-list-left { margin: 0 0 26px; }
+.fm-launch-body { margin: 0; max-width: 34em; font-size: 16px; line-height: 1.55; }
+.fm-launch-foot .fm-list-form { margin-top: 20px; }
+.fm-launch-none { margin: 0; padding: 48px 24px; text-align: center; opacity: .7; }
+@media (max-width: 767px) {
+  .fm-launch, .fm-launch.fm-launch-flip { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .fm-launch-flip .fm-launch-photo { order: 0; }
+  .fm-launch-photo { min-height: 0; aspect-ratio: 1; }
+  .fm-launch-copy { padding: 26px 20px 44px; }
+  .fm-launch-when { margin-top: 10px; }
+  .fm-launch-foot { padding-top: 26px; }
+}
+
 /* Split opening (SplitOpeningSection, the Aurel starter's front): a big serif headline beside one edge-to-edge photo.
    Colours and fonts come from the theme tokens; sizes from the section's own fields (--fm-split-*). */
 /* Still ticker (MarqueeSection "Hold still", 24 November 2026): one quiet row of short lines, each led by the accent mark. */

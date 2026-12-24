@@ -505,6 +505,13 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     },
   },
   {
+    type: "LaunchSection",
+    label: "Next launch",
+    description: "The product coming out next: its photo, the time left and Join the list.",
+    category: "Promo",
+    defaults: { title: "", body: "Leave your email and we'll write when it's out.", layout: "image-left", showCountdown: true, showSignup: true },
+  },
+  {
     type: "ContactFormSection",
     label: "Contact Form",
     description: "Name, email, message form — messages are emailed to you.",
@@ -2299,6 +2306,16 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "labelHours", label: "Label: hours", kind: "text" },
     { key: "labelMinutes", label: "Label: minutes", kind: "text" },
     { key: "labelSeconds", label: "Label: seconds", kind: "text" },
+  ],
+  LaunchSection: [
+    { key: "productSlug", label: "Product (choose what's coming in Products › Launches)", kind: "book", empty: "Blank = the next one to come out" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Title (blank = the product's name)", kind: "text" },
+    { key: "body", label: "Your words", kind: "textarea", rows: 3 },
+    { key: "showCountdown", label: "Show the time left", kind: "toggle", defaultValue: true },
+    { key: "showSignup", label: "Show Join the list", kind: "toggle", defaultValue: true },
+    { key: "imageUrl", label: "Photo (blank = the product's first photo)", kind: "image" },
+    { key: "layout", label: "Photo side", kind: "select", options: [{ value: "image-left", label: "Photo on the left" }, { value: "image-right", label: "Photo on the right" }] },
   ],
   ContactFormSection: [
     { key: "eyebrow", label: "Small line above", kind: "text" },

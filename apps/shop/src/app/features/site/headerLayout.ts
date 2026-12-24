@@ -15,6 +15,8 @@
  *   - "shelf":   the logo and links on the left, a rounded search box and the bag on the right, all in one bar (Larder's
  *                Berry Market design, 30 November 2026). The box opens the same search drawer; on phones it draws like
  *                "modern".
+ *   - "own":     the owner places each piece left, middle, right or in a row below (headerPlaces.ts, 24 December 2026).
+ *                On phones it draws like "modern".
  *   - "split":   the links on the left, the logo in the middle and the search and bag on the right, in one bar on every
  *                page (Gallery's Limestone Plinth, 2 December 2026). On phones: menu button, logo, bag.
  *
@@ -22,7 +24,7 @@
  * the modern header, anything else the classic one. Choosing a layout here never changes the shop page grid.
  */
 
-export const HEADER_LAYOUTS = ["classic", "modern", "centered", "minimal", "rail", "market", "shelf", "split"] as const;
+export const HEADER_LAYOUTS = ["classic", "modern", "centered", "minimal", "rail", "market", "shelf", "split", "own"] as const;
 export type HeaderLayout = (typeof HEADER_LAYOUTS)[number];
 
 /** The Studio choices for Header layout; the empty value keeps following the shop page layout. */
@@ -36,6 +38,7 @@ export const HEADER_LAYOUT_OPTIONS: { value: "" | HeaderLayout; label: string }[
   { value: "market", label: "Search bar: logo, a search box in the middle, links in a row below" },
   { value: "shelf", label: "Search beside the bag: logo and links on the left, a search box and bag on the right" },
   { value: "split", label: "Split: links on the left, logo in the middle, search and bag on the right" },
+  { value: "own", label: "Your own: you choose what sits left, in the middle, on the right and in a row below" },
 ];
 
 /** Computers wide enough for the side menu; below this the "rail" header draws as the one-bar header. */

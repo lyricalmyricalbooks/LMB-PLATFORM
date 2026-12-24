@@ -34,6 +34,8 @@ describe("the bookkeeper's copy", () => {
     expect(more.taxPot).toEqual({ percent: 22 });
     expect(JSON.stringify(more)).not.toContain('Home Street');
     const closed = bookkeeperTaxCopy({ ...TAX_CENTER, closedMonths: [{ id: '2026-03', at: '2026-04-02T10:00:00.000Z', in: 10, out: 4, note: 'x' }] });
+    const tax = { incomeTax: { runs: 'me' }, stockCounts: { 2026: { at: '2026-12-31', value: 90, items: { mug: 4 } } }, salesTaxReturns: { 'ca-cra:2026-Q3': { filedAt: '2026-10-28', netCents: 100 } } };
+    expect(bookkeeperTaxCopy({ ...TAX_CENTER, ...tax })).toMatchObject(tax);
     expect(closed.closedMonths).toStrictEqual([{ id: '2026-03', at: '2026-04-02T10:00:00.000Z', in: 10, out: 4 }]);
   });
 

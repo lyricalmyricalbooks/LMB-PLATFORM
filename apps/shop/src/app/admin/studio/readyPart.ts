@@ -75,6 +75,7 @@ const READY: Record<string, Record<string, any>> = {
   MarqueeSection: { text: "A short note · Another short note · One more" },
   PromoStripSection: { text: "One line of news", linkText: "Take a look", linkUrl: SHOP },
   CountdownSection: { eyebrow: "", title: "What happens on the day", ctaText: "Take a look", ctaUrl: SHOP, accentColor: "" },
+  LaunchSection: {},
   NewsletterSection: { title: "Stay in touch", description: "New things and the occasional note. No more than twice a month.", buttonLabel: "Sign up" },
   NewsletterPopupSection: { description: "New things and the occasional note." },
   FollowUsSection: {},
@@ -96,7 +97,7 @@ const READY: Record<string, Record<string, any>> = {
 };
 
 /** Parts that show what is really in the shop (products, bookings, sign-ups): nothing in them is a sample. */
-const REAL = new Set(["ProductShowcaseGridSection", "ProductGridHeaderSection", "ProductCoverCarouselSection", "FeaturedProductSection", "FeaturedCollectionSection", "BookSpotlightSection",
+const REAL = new Set(["ProductShowcaseGridSection", "ProductGridHeaderSection", "ProductCoverCarouselSection", "FeaturedProductSection", "FeaturedCollectionSection", "BookSpotlightSection", "LaunchSection",
   "BuildBoxSection", "StickyAddToBagSection", "NewsletterSection", "NewsletterPopupSection", "FollowUsSection", "ContactFormSection", "FormSection", "PageContentSection", "BlogPostsSection",
   "BookTimeSection", "ServiceMenuSection", "BookingTeamSection", "BookCallSection", "BookingHoursSection", "ClientReviewsSection", "CustomHTMLSection", "AppBlockSection", "StaffNotesTableSection", "EphemeraRowSection"]);
 /** People: a picture of something else in their place would only be in the way. */

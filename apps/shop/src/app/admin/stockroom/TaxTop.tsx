@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import { TileArt } from "../riso/tileArt";
 import { fmt } from "@stockroom/money.js";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { downloadCsv } from "@stockroom/download.js";
 
 import { ActionMenu, DataTable, EmptyState, PageActions, PrimaryButton, SectionCard, Tabs } from "../riso/components";
@@ -16,20 +16,11 @@ type Row = Record<string, any>;
 const dayWords = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("en-CA", { day: "numeric", month: "short", timeZone: "UTC" });
 const csvText = (rows: string[][]) => rows.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n");
 
-/** "page" is the Tax centre as one page (mockup, 12 November 2026): header actions, period pills, tiles, rates and
- * channels, filings. The older parts stay for the tests and anything that draws one piece; "all" draws every part. */
-export type TaxTopPart = "all" | "page" | "salestax" | "rates" | "filings";
+/** What one piece draws; "all" draws every part. The Tax centre itself is TaxCentreView.tsx. */
+export type TaxTopPart = "all" | "salestax" | "rates" | "filings";
 
-export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, taxCenter, currency, now, onTaxCenter, part = "all", yearChoice, seasonCard, periodMenu, returnsCard }: {
+export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, taxCenter, currency, now, onTaxCenter, part = "all" }: {
   periods: TaxPeriod[]; period: TaxPeriod; onPeriod: (id: string) => void; part?: TaxTopPart;
-  /** On the one-page Tax centre: the tax-season file card, drawn beside Past filings (mockup, 5 December 2026). */
-  seasonCard?: ReactNode;
-  /** On the one-page Tax centre: the Returns card (salesTaxReturns.ts). It takes the place of Past filings and Mark filed. */
-  returnsCard?: ReactNode;
-  /** On the one-page Tax centre: the years to pick from, folded into the one Period menu beside Download. */
-  yearChoice?: { years: string[]; year: string; onYear: (year: string) => void };
-  /** Tax & Bookkeeping: the page's one year-and-quarter picker, in place of the Period menu and Download (downloads live in Reports). */
-  periodMenu?: ReactNode;
   /** The shop's orders; "loading" or "failed" while they can't be counted. */
   orders: Row[] | "loading" | "failed";
   ledgerRows: Row[]; states: Record<string, Row>; taxCenter: Row | null; currency: string; now: number;
@@ -41,11 +32,8 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
   const pending = ready ? null : orders === "loading" ? "Counting…" : "Couldn't load website orders";
   const download = () => downloadCsv(csvText(taxReportRows(model, period, currency)), `Tax_report_${period.id}.csv`);
 
-  const page = part === "page";
-  const on = (p: TaxTopPart) => part === "all" || page || part === p;
+  const on = (p: TaxTopPart) => part === "all" || part === p;
   const filing = useFiling(now, onTaxCenter);
-  const filedAlready = !!filingsOf(taxCenter)[period.id];
-  const canFile = period.quarter && !period.open && ready && !filedAlready;
   const ratesCard = (
     <SectionCard title="Tax by rate and place" flush collapsible={false}>
       <DataTable stackOnPhone caption="Tax by rate and place" rowKey={(r) => r.id} rows={ready ? model.rates : []}
@@ -68,21 +56,13 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
 
   return (
     <>
-      {page && periodMenu && <PageActions>{periodMenu}</PageActions>}
-      {page && !periodMenu && <PageActions>
-        <ActionMenu label="Period" text={`Period: ${periodLabel(period)}`} actions={[
-          ...periods.map((p) => ({ label: periodLabel(p), checked: p.id === period.id, onSelect: () => onPeriod(p.id) })),
-          ...(yearChoice ? [...yearChoice.years].reverse().filter((y) => y !== yearChoice.year).map((y) => ({ label: `Go to ${y}`, onSelect: () => yearChoice.onYear(y) })) : []),
-        ]} />
-        <PrimaryButton onClick={download} disabled={!ready} aria-label="Download tax summary">Download summary</PrimaryButton>
-      </PageActions>}
-      {!page && on("salestax") && <PageActions><PrimaryButton onClick={download} disabled={!ready}>Download report</PrimaryButton></PageActions>}
-      {!page && (on("salestax") || on("rates")) && <div className="rp-tax-period">
+      {on("salestax") && <PageActions><PrimaryButton onClick={download} disabled={!ready}>Download report</PrimaryButton></PageActions>}
+      {(on("salestax") || on("rates")) && <div className="rp-tax-period">
         <span className="rp-tax-period-label" id="rp-tax-period">Period</span>
         <Tabs label="Period" idPrefix="tax-" value={period.id} onChange={onPeriod}
           tabs={periods.map((p) => ({ id: p.id, label: periodLabel(p) }))} />
       </div>}
-      {on("salestax") && <div className="rp-tax-tiles" data-page={page || undefined}>
+      {on("salestax") && <div className="rp-tax-tiles">
         <RemitTile period={period} model={model} money={money} pending={pending} now={now} />
         <div className="rp-tax-tile">
           <p className="rp-tax-tile-label">Sales in period</p>
@@ -101,18 +81,10 @@ export function TaxTop({ periods, period, onPeriod, orders, ledgerRows, states, 
           {ready
             ? <ul className="rp-tax-checks">
                 {model.checks.map((c) => <li key={c.id}><span>{c.text}</span><strong data-done={c.done || undefined}>{c.done ? <Check size={14} strokeWidth={2.6} aria-hidden /> : null}{c.done ? "Done" : "Check"}</strong></li>)}
-                {page && onTaxCenter && !returnsCard && period.quarter && !period.open && (
-                  <li key="filed"><span>Filed with the tax office</span>
-                    {filedAlready ? <strong>Done</strong>
-                      : <button type="button" className="rp-tax-file" disabled={!canFile || !!filing.busy} onClick={() => filing.mark(period.id, model.taxCents, true)}>Mark filed</button>}</li>
-                )}
               </ul>
             : <p className="rp-tax-tile-foot">{pending}</p>}
         </div>
       </div>}
-      {page && returnsCard}
-      {page && <div className="rp-tax-split">{ratesCard}<div className="rp-tax-side">{channelCard}{returnsCard ? seasonCard : null}</div></div>}
-      {page && !returnsCard && <div className="rp-tax-split rp-tax-filing-row">{filings}{seasonCard}</div>}
       {part === "all" && <div className="rp-tax-split">
         {ratesCard}
         <div className="rp-tax-side">{channelCard}{filings}</div>

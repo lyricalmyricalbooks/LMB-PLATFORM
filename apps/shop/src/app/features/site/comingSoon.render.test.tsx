@@ -39,8 +39,17 @@ async function page(design: any) {
   return { el, done: async () => { await act(async () => root.unmount()); el.remove(); } };
 }
 
-it("shows Coming soon, not Sold out, and the button opens the signup", async () => {
+it("shows Join the list where the button was", async () => {
   const { el, done } = await page({});
+  const card = el.querySelector(".fm-pdp-card")!;
+  expect(card.textContent).not.toMatch(/sold out/i);
+  expect(card.querySelector(".fm-list input[type=email]")).not.toBeNull();
+  expect(card.querySelector('button[data-section="buttons"]')).toBeNull();
+  await done();
+});
+
+it("with Join the list off, shows Coming soon, not Sold out, and the button opens the signup", async () => {
+  const { el, done } = await page({ storefront: { showPdpLaunchList: false } });
   const card = el.querySelector(".fm-pdp-card")!;
   expect(card.textContent).not.toMatch(/sold out/i);
   expect(card.querySelector(".fm-pdp-stock")?.getAttribute("data-state")).toBe("soon");

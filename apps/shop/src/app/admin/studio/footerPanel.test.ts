@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { footerLinkGroups, namedGroups } from "../../features/site/footerNavigation";
 import {
-  addableFooterLinks, addableFooterPieces, addFooterLink, addGroup, editFooterLink, findFooterLink, FOOTER_TILES, footerGroupRows, footerParentView, footerPieces, footerPieceShown,
+  addableFooterLinks, addableFooterPieces, addFooterLink, addGroup, editFooterLink, findFooterLink, FOOTER_TILES, footerGroupRows, footerParentView, footerPieces, footerPieceShown, footerPieceSpot, placeFooterPiece,
   footerTile, footerViewOf, moveGroup, moveToGroup, nameGroup, pickFooterTile, removeFooterLink, removeGroup, reorderFooterLinks, setSignupPlace, toggleFooterPiece,
 } from "./footerPanel";
 import { newMenuItem } from "../../features/site/storeMenu";
@@ -120,4 +120,18 @@ it("a click on a part of the footer opens that part", () => {
   expect(footerViewOf({ label: "Footer brand" })).toBe("brand");
   expect(footerViewOf({ label: "Footer", footerView: "links" })).toBe("links");
   expect(footerViewOf({ label: "Header" })).toBeNull();
+});
+
+describe("where the bottom line's pieces sit", () => {
+  it("reads as the layout draws it until the owner moves one", () => {
+    expect([footerPieceSpot(base, "small"), footerPieceSpot(base, "payment"), footerPieceSpot(base, "links")]).toEqual(["left", "right", null]);
+    expect(footerPieceSpot(pickFooterTile(base, "centred"), "small")).toBe("middle");
+  });
+  it("moves only that piece, and icons under the name come down to the line", () => {
+    const d = placeFooterPiece(base, "payment", "middle");
+    expect([footerPieceSpot(d, "payment"), footerPieceSpot(d, "small")]).toEqual(["middle", "left"]);
+    const brand = { ...base, storefront: { footerSocialPlace: "brand" } };
+    expect(footerPieceSpot(brand, "social")).toBe("");
+    expect(footerPieceSpot(placeFooterPiece(brand, "social", "left"), "social")).toBe("left");
+  });
 });

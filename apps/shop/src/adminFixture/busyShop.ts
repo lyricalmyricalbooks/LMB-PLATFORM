@@ -1,6 +1,8 @@
 // A busy general shop on made-up data (`?busy=1`): eighteen products with photos, about sixty orders, gift cards, codes
 // and stock at two stores, so a page can be looked at the way it is on a real working day. Only the admin fixture loads
 // it, and only when asked; every other check keeps the small sample.
+import { deriveOnHand } from "@stockroom/inventory.js";
+import { returnPeriods } from "../shared/returnPeriods";
 import { addressKey, packingKey } from "../app/admin/fulfillment";
 
 const DAY = 86_400_000;
@@ -12,6 +14,13 @@ const day = (daysAgo: number) => (daysAgo < 0 ? new Date(Date.now() - daysAgo * 
 // ?closed=1: every month before last closed (stockroom/closedMonths.ts).
 const CLOSED = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("closed") === "1";
 const POT = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("pot") === "1";
+// ?filed=1 (with tax=ca): earlier sales tax returns sent, the newest not paid, and "Just me" picked for income tax.
+const FILED = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("filed") === "1";
+function filedYear() {
+  const sent = returnPeriods("quarterly", undefined, Date.now(), 6, false).filter((p) => p.end < day(0));
+  const nets = [112425, 98610, 61277, 54020, 48815];
+  return { incomeTax: { runs: "me", since: day(20) }, salesTaxReturns: Object.fromEntries(sent.map((p, i) => [`ca-cra:${p.id}`, { filedAt: `${p.due}T15:00:00.000Z`, netCents: nets[i], payments: i ? [{ at: `${p.due}T15:00:00.000Z`, cents: nets[i] }] : [] }])) };
+}
 const LONG = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("long") === "1";
 const longer = (text: string, i: number) => (!LONG ? text : i % 3 === 0 ? `${text}, hand finished in small batches with a natural undyed trim` : i % 3 === 1 ? `Extraordinarily${text.replace(/ /g, "")}SpecialEdition` : text);
 type P = [id: string, title: string, price: number, stock: number, photo: string, category: string, made: number];
@@ -137,7 +146,9 @@ export function busyRecords(records: any): any {
   const closedRows = Array.from({ length: Math.max(0, monthNow - 2) }, (_, i) => ({ id: `${thisYear}-${String(i + 1).padStart(2, "0")}`, at: new Date(Date.UTC(thisYear, i + 1, 3, 15)).toISOString(), by: "Fern Avery" }));
   const costLimits = { [thisYear]: { "Rent & Utilities": 3300, "Booths & Fairs": 1100, "Materials & Supplies": 1500, "Marketing & Advertising": 1400, "Software & Subscriptions": 600, "Shipping & Postage": 400 } };
   const homeYears = { [thisYear]: { way: "share", unit: "rooms", room: 1, home: 5, hours: 0, months: 12, costs: { rent: 14400, power: 1860, insurance: 420, tax: 0, upkeep: 0, other: 0 } } };
-  return { ...records, books, states, taxCenter: { ...records.taxCenter, costLimits, homeYears, businessExpenses, ...(POT ? { taxPot: { percent: 22, aside: { [day(0).slice(0, 4)]: 3200 } } } : {}), ...(CLOSED ? { closedMonths: closedRows } : {}) } };
+  // The saved count each item carries, which stock value and the year-end count read.
+  for (const b of books as any[]) if (states[b.id] && states[b.id].stock == null) states[b.id].stock = deriveOnHand(states[b.id], b);
+  return { ...records, books, states, taxCenter: { ...records.taxCenter, costLimits, homeYears, businessExpenses, ...(POT ? { taxPot: { percent: 22, aside: { [day(0).slice(0, 4)]: 3200 } } } : {}), ...(FILED ? filedYear() : {}), ...(CLOSED ? { closedMonths: closedRows } : {}) } };
 }
 
 /** A year of a small maker's spending: rent, clay, fairs, one thing logged twice and a kiln claimed as a big purchase. */

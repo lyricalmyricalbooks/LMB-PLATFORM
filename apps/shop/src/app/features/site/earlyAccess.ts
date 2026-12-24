@@ -5,6 +5,7 @@ import { earlyAccessOf, earlyAccessOpen } from "../../../shared/launchDay";
 import { restoredUser } from "../../../lib/authSession";
 import { functionFetch } from "../../lib/functionsBase";
 import { inEditorPreview } from "../../lib/trackingGuard";
+import { SIGNED_IN_EVENT } from "./account/openSignIn";
 
 /** `max` 0: any number. `bought`: how many this person already has. */
 export type EarlyIn = { pass: string; name: string; email: string; max: number; bought: number };
@@ -62,6 +63,13 @@ const sampleEarly = () => ((window as any).__studioLaunchView === "early" ? SAMP
 export function useEarlyAccess(book: any): EarlyIn | null {
   const [found, setFound] = useState<{ id: string; early: EarlyIn } | null>(null);
   const [, tick] = useState(0);
+  // Asked again after signing in on this page ("Open early access", LaunchList.tsx).
+  const [asked, askAgain] = useState(0);
+  useEffect(() => {
+    const again = () => askAgain((n) => n + 1);
+    window.addEventListener(SIGNED_IN_EVENT, again);
+    return () => window.removeEventListener(SIGNED_IN_EVENT, again);
+  }, []);
   const id = String(book?.id || ""), early = earlyAccessOf(book), at = early?.at || 0, open = earlyAccessOpen(book);
   // A page left open wakes up when early access begins (a browser timer can't wait longer than about 24 days).
   useEffect(() => {
@@ -76,7 +84,7 @@ export function useEarlyAccess(book: any): EarlyIn | null {
     keepLinkedPass(id, window.location.search);
     askEarly(id).then((got) => { if (alive) setFound(got && { id, early: got }); });
     return () => { alive = false; };
-  }, [open, id, early?.round]);
+  }, [open, id, early?.round, asked]);
   if (!open) return null;
   if (inEditorPreview()) return sampleEarly();
   return found?.id === id ? found.early : null;

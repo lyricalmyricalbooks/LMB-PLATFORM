@@ -5,7 +5,7 @@ import { headerSearchLook } from "../../features/site/headerPieces";
 import { headerNav } from "../../features/site/navItems";
 import {
   addableLinks, addablePieces, addOwnLink, announcementOn, arrangedNav, editOwnLink, findRow, headerLook, headerPieces, headerTile, HEADER_TILES,
-  menuRows, nameLink, parentView, pickHeaderTile, pieceShown, removeLink, reorderLinks, setUnderShop, togglePiece,
+  linkPicture, menuRows, nameLink, opensAs, photoParent, pieceSpot, placePiece, setLinkPicture, setOpensAs, shownPlaces, parentView, pickHeaderTile, pieceShown, removeLink, reorderLinks, setUnderShop, togglePiece,
 } from "./headerPanel";
 import { THEME_LIBRARY } from "./themeLibrary";
 
@@ -106,5 +106,40 @@ describe("menu links", () => {
     const classic = { ...base, storefront: {} };
     expect(headerLayout(headerLook(classic))).toBe("classic");
     expect(labels(classic)).toEqual(["Mugs", "About", "Contact", "Journal"]);
+  });
+});
+
+describe("your own places", () => {
+  const own = pickHeaderTile(base, "own", pages);
+  it("starts where things are, and coming back finds the owner's places again", () => {
+    const moved = placePiece(own, "bag", "left", "logo");
+    expect(pieceSpot(moved, "bag")).toBe("left");
+    const back = pickHeaderTile(pickHeaderTile(moved, "bar", pages), "own", pages);
+    expect(back.headerPlaces).toEqual(moved.headerPlaces);
+    expect(pieceSpot(pickHeaderTile(moved, "bar", pages), "bag")).toBeNull();
+  });
+  it("the board shows only what the header draws, and a hidden piece keeps its place", () => {
+    const hidden = togglePiece(placePiece(own, "search", "middle"), "search", false);
+    expect(shownPlaces(hidden, {}).middle).not.toContain("search");
+    expect(pieceSpot(togglePiece(hidden, "search", true), "search")).toBe("middle");
+    expect(Object.values(shownPlaces(own, {})).flat()).not.toContain("events");
+  });
+});
+
+describe("a menu that opens with photos", () => {
+  it("an own link opens as a list, columns or photos, one at a time, and its links take a picture", () => {
+    const child = { id: "m2", label: "New", type: "url", value: "/x" } as any;
+    const d = addOwnLink(base, pages, "menu:m1", child), photos = setOpensAs(d, pages, "menu:m1", "photos");
+    expect([opensAs(d, "menu:m1"), opensAs(photos, "menu:m1"), opensAs(setOpensAs(photos, pages, "menu:m1", "columns"), "menu:m1")]).toEqual(["list", "photos", "columns"]);
+    const rows = menuRows(photos, pages, "Shop");
+    expect(photoParent(photos, rows, "menu:m2")?.key).toBe("menu:m1");
+    expect(photoParent(d, menuRows(d, pages, "Shop"), "menu:m2")).toBeNull();
+    expect(linkPicture(setLinkPicture(photos, pages, "menu:m2", "/a.jpg"), "menu:m2")).toBe("/a.jpg");
+  });
+  it("the Shop link remembers it, and going back to a list leaves nothing behind", () => {
+    const photos = setOpensAs(base, pages, "shop", "photos");
+    expect(opensAs(photos, "shop")).toBe("photos");
+    expect(headerNav(headerLook(photos), photos.categories, pages, "Shop").primary.find((i: any) => i.key === "shop")).toMatchObject({ photos: true });
+    expect(setOpensAs(photos, pages, "shop", "list").navLinkOverrides?.shop).toBeUndefined();
   });
 });

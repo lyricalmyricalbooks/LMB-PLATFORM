@@ -265,6 +265,12 @@ await check("saved lists can't be written", assertFails(setDoc(doc(user, "savedP
 await check("price drop sends closed", assertFails(getDoc(doc(user, "priceDrops/b1"))));
 await check("bring back records closed", assertFails(getDoc(doc(user, "returnEmails/abc"))));
 await check("bring back records can't be written", assertFails(setDoc(doc(user, "returnEmails/abc"), { email: "reader@example.com" })));
+// Joining a launch's list: the sign-up may carry the random key that lets someone leave again, and nothing else new.
+const listed = (more = {}) => ({ email: "reader@example.com", bookId: "b1", bookTitle: "Vase", variantId: "", variantName: "", status: "waiting", createdAt: "2026-12-24T00:00:00.000Z", ...more });
+await check("joining a list ok", assertSucceeds(setDoc(doc(anon, "stockAlerts/reader@example.com__b1__"), listed({ leaveKey: "ab".repeat(16) }))));
+await check("joining twice refused", assertFails(setDoc(doc(anon, "stockAlerts/reader@example.com__b1__"), listed({ leaveKey: "cd".repeat(16) }))));
+await check("a made-up leave key refused", assertFails(setDoc(doc(anon, "stockAlerts/reader@example.com__b2__"), listed({ bookId: "b2", leaveKey: "short" }))));
+await check("lists closed", assertFails(getDoc(doc(user, "stockAlerts/reader@example.com__b1__"))));
 // Launches (functions/launches.js): who waited for what is the server's alone, the owner's browser included.
 await check("launch records closed", assertFails(getDoc(doc(user, "launches/b1"))));
 await check("launch records can't be written", assertFails(setDoc(doc(user, "launches/b1"), { launchedAt: "2026-12-24T00:00:00.000Z" })));

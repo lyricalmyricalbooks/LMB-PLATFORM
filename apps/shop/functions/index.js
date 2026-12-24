@@ -2737,6 +2737,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   }),
   // Products › Launches (launches.js): what is coming, who is waiting, and past launches.
   ...launches.launchActions({ db, requireAdmin, currency: () => shopCurrency(), early: launchDesk }),
+  launchLeave: launches.leaveAction({ db, allowed: req => hitLimit(db, "track", req, LIMITS.track) }),
   // A product page asks whether this visitor is in early (earlyAccess.js): their own link, or their sign-in.
   launchEarly: earlyAccess.earlyAction({ db, key: () => marketingUnsubscribeKey(), identityOf: orderRequestIdentity, allowed: req => hitLimit(db, "track", req, LIMITS.track), optOutId }),
   // Photos in reviews (reviewPhotos.js): the shopper's review with photos, and what the owner decides about it.
