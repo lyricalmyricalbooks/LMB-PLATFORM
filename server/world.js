@@ -171,6 +171,7 @@ import { rateFilesStatus } from "../control-room/taxReturns.js";
 import { createNotSelling, notSellingRoutes } from "../control-room/notSelling.js";
 import { deliveryReader } from "../control-room/delivery.js";
 import { createJobs } from "../services/jobs/index.js";
+import { createLetters, letterPublicRoutes, letterRoutes } from "../control-room/letters.js";
 import { cardPictureRoutes, createPressMessages, messageRoutes } from "../control-room/messages.js";
 import { createWeek, weekRoutes } from "../control-room/week.js";
 import { createStarterSites, starterSitesPublicRoutes, starterSitesRoutes } from "../control-room/starterSites.js";
@@ -198,7 +199,7 @@ import {
   firestoreApps, firestoreAppCodes, firestoreAppInstalls, firestoreAppAlerts, firestoreAppAlertState, firestoreChitChats, firestoreConnectors, firestoreMailchimp,
 } from "../clients/stores.js";
 import {
-  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestorePressMessages,
+  firestoreAccessRequests, firestoreAccountStores, firestoreBillingStores, firestoreDataExports, firestoreFeeLedger, firestoreLetterPhotos, firestoreLetters, firestorePressMessages,
   firestoreFrontDoorStores, firestoreShopRecords, firestoreSignupStores, firestoreThrottle,
 } from "../clients/platformStores.js";
 import { createFrontDoor, frontDoorPublicRoutes, frontDoorRoutes } from "../signup/frontDoor.js";
@@ -304,7 +305,9 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   // shopStart: the shop's own Settings answer to "What do you sell?", so platform emails follow a later change (plan 12.18).
   // paused: the control room's Emails page pauses friendly extras only (tips, check-ins, weekly summary); emailsDesk is made below.
   let emailsDesk = null;
-  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), paused: (kind) => emailsDesk?.isPaused(kind) ?? false, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), now });
+  // Emails to shops from the control room, made below; the mailing address typed there signs the platform's news.
+  let letters = null;
+  const email = createEmailService({ env, fetch, token, registry, sentLog, bulkPaused: () => rollout.paused("bulk-email"), paused: (kind) => emailsDesk?.isPaused(kind) ?? false, shopStart: (shopId) => shopData.get(shopId, "firstWeek/start"), mailingAddress: () => letters?.mailingAddress() ?? "", now });
 
   // Receipts by email (beta): each shop's own receipts address on the platform mailbox (services/receipts).
   const receiptMail = createReceiptMail({ env, fetch, token, registry, auditLog, offered: offeredBy("receipt-mail"), now });
@@ -529,6 +532,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const jobs = createJobs({ store: jobRuns, email, alertTo: String(env.HEALTH_ALERT_TO ?? "").trim() || null, now });
   const pressMessageStore = firestorePressMessages(platform);
   const pressMessages = createPressMessages({ store: pressMessageStore, registry, auditLog, shopData, email, activity, admins, now });
+  letters = createLetters({ store: firestoreLetters(platform), photos: firestoreLetterPhotos(platform), state: platformState, registry, shopData, auditLog, email, messages: pressMessages, signups: stores.signups, activity, admins, settings, now });
   const week = createWeek({ admins, registry, store: pressMessageStore, messages: pressMessages, platformUrl: settings.platformUrl, now });
   const notes = createShopNotes({ admins, store: firestoreShopNotes(platform), registry, activity, now });
   // Presses still in setup mode or opening (the Setting up page): read only.
@@ -636,7 +640,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "dropped-apps": () => billing.closeDroppedApps(),
     "every-app": () => billing.giveEveryApp(),
     "terms-notice": () => termsNotice.sweep(),
-    "press-messages": async () => ({ messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
+    "press-messages": async () => ({ letters: await letters.run(), month: await letters.monthDraft(), messages: await pressMessages.sweep(), starters: await starterSites.sweep() }),
     "starter-scores": () => starterScores.run(),
     "search-watch": () => searchWatch.run(),
     "phone-speed": () => phoneSpeed.run(),
@@ -731,6 +735,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     ...notSellingRoutes(notSelling),
     ...driftRoutes(driftDesk),
     ...messageRoutes(pressMessages),
+    ...letterRoutes(letters),
     ...weekRoutes(week),
     ...costRoutes(costsDesk),
     ...exportRoutes(dataExports),
@@ -741,7 +746,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   const door = createApi({
     openingAvailable: Boolean(sharedRun),
-    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
+    signup, verifyIdToken: createIdTokenVerifier({ projectId, fetch, now: nowMs }), settings, live, plusTax: readBillingConfig(env).tax, routes, publicRoutes: { ...frontDoorPublicRoutes(frontDoor), ...cardPictureRoutes(pressMessages), ...letterPublicRoutes(letters), ...visitPublicRoutes(createVisits({ store: siteVisits, now, log })), ...shopLookPublicRoutes(createShopLook()), ...starterSitesPublicRoutes(starterSites), ...billingPublicRoutes({ billing }), ...appStorePublicRoutes(appMakers), ...appInstallPublicRoutes(appInstalls), ...appShopDoorRoutes(createAppShopDoor({ registry, installs: appInstalls, makers: appMakers, connections: createConnectionStates({ chitchats: chitchatsStores.connections, mailchimp: mailchimpStores.connections, connectors }), connectors, shippo: shippoLink })), ...receiptShopDoorRoutes(receiptMail), ...bankFeedShopDoorRoutes(bankFeed), ...textShopDoorRoutes(texts), ...helperShopDoorRoutes(helper), ...chitChatsPublicRoutes(chitchats), ...mailchimpPublicRoutes(mailchimp), ...connectorPublicRoutes(connectors) },
     onSignedIn: deviceWatch({ devices: firestoreDevices(platform), email, now }),
     limits: apiLimits,
     log,
@@ -862,7 +867,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
 
   return {
     projectId, settings, live, platform, registry, auditLog, shopData, stockroomData, email, billing, paymentWay, payments, signup, frontDoor, shopMaker, accounts, room, controls,
-    appAlerts, chitchats, mailchimp, accounting, social, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
+    appAlerts, chitchats, mailchimp, accounting, social, backup, support, recovery, business, timeline, jobs, jobRuns, jobsPage, notes, pressMessages, letters, starterSites, starterScores, searchWatch, phoneSpeed, morning, costsDesk, dataExports, trialTips, checkups, closing, setupClock, driftWatch,
     routes, door, shopBilling, handle, parts, termsNotice, googleLink,
   };
 }

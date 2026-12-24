@@ -53,13 +53,15 @@ export function encodeAddress(line) {
  * travel as one X-Colophon-Tags header, and the idempotency key as X-Colophon-Key, so a sent email can be found in the
  * mailbox.
  */
-export function mimeMessage({ from, to, subject, html, text, replyTo, idempotencyKey, tags = [] }, boundary = `colophon-${Math.random().toString(36).slice(2)}`) {
+export function mimeMessage({ from, to, subject, html, text, replyTo, idempotencyKey, listUnsubscribe, tags = [] }, boundary = `colophon-${Math.random().toString(36).slice(2)}`) {
   const headers = [
     `From: ${encodeAddress(from)}`,
     `To: ${oneLine(to)}`,
     ...(replyTo ? [`Reply-To: ${oneLine(replyTo)}`] : []),
     `Subject: ${word(oneLine(subject))}`,
     "MIME-Version: 1.0",
+    // The mail app's own Unsubscribe button, for news an owner can stop (letterParts.js): one press, no page to open.
+    ...(listUnsubscribe ? [`List-Unsubscribe: <${oneLine(listUnsubscribe)}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click"] : []),
     ...(idempotencyKey ? [`X-Colophon-Key: ${oneLine(idempotencyKey)}`] : []),
     ...(tags.length ? [`X-Colophon-Tags: ${tags.map((t) => `${t.name}=${t.value}`).join("; ")}`] : []),
   ];

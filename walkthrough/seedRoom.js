@@ -3,6 +3,7 @@
 // dealt with, and a few things in the activity log. Every step goes through the platform's own code (sign-up, the shop
 // maker, billing on the pretend Stripe, the repair queue, the support inbox, recovery, the breach register), so what
 // the control room shows is what those parts would really write. Made-up people and money only.
+import { readFile } from "node:fs/promises";
 import { adminClaims, person } from "./world.js";
 import { TERMS_VERSION } from "../terms/terms.js";
 import { dayKey } from "../control-room/incomeHistory.js";
@@ -316,9 +317,15 @@ export async function seedRoom(world) {
     for (let back = 80; back >= 0; back -= 1) for (let i = 0; i < 6 + (80 - back) / 6 + (back % 7 < 2 ? 5 : 0); i += 1) await world.siteVisits.add(new Date(nowAt - back * 86_400_000).toISOString().slice(0, 10), ways[(i * 3 + back) % ways.length]);
   }
   // The designs two of them had before. Their pictures are drawn from the starter: nothing here opens a real website.
-  const looks = (...list) => { const [now, ...past] = list.map(([days, starter, style]) => ({ id: `look-${days}`, at: daysAgoIso(days), website: { starter, style } })); return { ...now, sign: "", past }; };
+  const looks = (...list) => { const [now, ...past] = list.map(([days, starter, style]) => ({ id: daysAgoIso(days).replace(/\D/g, "").slice(0, 14), at: daysAgoIso(days), website: { starter, style } })); return { ...now, sign: "", past }; };
   if (await world.registry.getShop("kestrel")) await world.registry.updateShop("kestrel", { sitePictures: looks([2, "juniper-slow-season", "night"], [23, "juniper-slow-season", "ochre"], [51, "juniper-catalogue", "acid"], [80, "aurel-editorial", "sand"]) });
   if (await world.registry.getShop("fieldnote")) await world.registry.updateShop("fieldnote", { sitePictures: looks([12, "juniper-catalogue", "acid"], [54, "starter-warehouse", "signal"]) });
+  // The pictures themselves, for the emails that carry a shop's own website (control-room/letters.js).
+  for (const [shopId, file] of [["kestrel", "juniper-slow-season-night"], ["fieldnote", "juniper-catalogue-acid"]]) {
+    const row = await world.registry.getShop(shopId);
+    const src = `data:image/jpeg;base64,${(await readFile(new URL(`../apps/shop/public/starters/thumbs/${file}.jpg`, import.meta.url))).toString("base64")}`;
+    if (row) for (const [id, picture] of [[row.sitePictures.id, { home: src }], [`${row.sitePictures.id}-small`, { src }]]) await world.registry.savePicture(shopId, id, picture);
+  }
 
   // Selling away from the website: Kestrel sent three payment links (two paid, one still unpaid after five days) and rang up two checkouts on
   // the fair till, one by a fair helper.
@@ -382,6 +389,7 @@ export async function seedRoom(world) {
   const art = (id) => { const found = NEWS_ART.find((a) => a.id === id); return { picture: found.src, tint: found.tint }; };
   await sent("msg-walk-deposits", 9, { title: "Bookings can take a deposit", ...art("calendar"), button: { words: "Try it", tab: "bookings" } }, "Ask for part of the price when someone books. It’s in Bookings, under each service.", ["kestrel", "fieldnote", "lantern-zines", "driftwood"], 2);
   await sent("msg-walk-emails", 21, { title: "Quieter emails to shoppers", ...art("parcel") }, "Parcels that go out together now send one email, not one each.", ["kestrel", "fieldnote", "moth-press"], 0);
+  await seedLetters(world, { daysAgo, dayOf });
   await world.morning.run();
   // On your phone: one phone, and two troubles that were put right (services/ownerAlerts).
   await world.platformState.set("ownerAlerts", { phones: [{ id: "walk-phone", label: "iPhone", email: "admin@example.com", addedAt: daysAgo(12), endpoint: "https://web.push.apple.com/walk", keys: {} }] });
@@ -412,3 +420,19 @@ export const SETUP_PRESSES = Object.freeze([
   [person("uid-wren", "wren@example.com", "Wren Ash"), { pressName: "Wren & Ash", country: "CA", plan: "both", sells: "books", look: "market-stall", adminLook: "desk", moving: "yes" }],
   [person("uid-ivy", "ivy@example.com", "Ivy Moss"), { plan: "shop", look: "index" }],
 ]);
+
+/** Emails to shops (control-room/letters.js): one waiting, one half written, and two sent with who pressed them. */
+async function seedLetters(world, { daysAgo, dayOf }) {
+  await world.platformState.set("mailingAddress", { text: "PO Box 12, Practiceville", at: daysAgo(30), by: "admin@example.com" });
+  const every = (await world.registry.listShops()).filter((row) => row.status === "live" && !row.testShop && row.ownerEmail).map((row) => row.shopId);
+  const base = { line: "", fr: null, who: { groups: ["every"], shopIds: [] }, when: { now: true }, byEmail: true, onHome: true, list: [], usedBefore: [], to: {}, pressed: {}, by: "admin@example.com" };
+  const tile = (title, art, tint) => ({ id: "top", kind: "tile", title, art, tint });
+  const words = (text) => ({ id: "words", kind: "words", text });
+  const go = (label, to) => ({ id: "go", kind: "button", words: label, to });
+  const put = (id, row) => world.letterStore.create(id, { id, ...base, createdAt: daysAgo(3), savedAt: daysAgo(1), ...row });
+  const gone = (days, shops, pressed) => ({ list: shops, to: Object.fromEntries(shops.map((shopId, i) => [shopId, { key: `${days}${i}`.padStart(16, "0"), tries: 1, at: daysAgo(days - i * 0.0002) }])), pressed: Object.fromEntries(shops.slice(0, pressed).map((shopId, i) => [shopId, daysAgo(days - (i < pressed - 1 ? 0.02 : 1.3) - i * 0.004)])), state: "sent", approvedAt: daysAgo(days), finishedAt: daysAgo(days) });
+  await put("walkgiftcard", { start: "new", subject: "Send a gift card by email, on the day", line: "New in your shop, and it takes a minute to try.", blocks: [tile("Send a gift card by email", "gift", "sky"), words("Hello {name},\n\nYour customers can now pick the day a gift card arrives. They write a note, and it lands in the inbox that morning."), go("Try it in your shop", "giftCards"), { id: "own", kind: "numbers", month: "last" }], when: { day: dayOf(-5), time: "09:00" }, list: every, state: "waiting", approvedAt: daysAgo(0.2) });
+  await put("walkbusyweek", { start: "tip", subject: "Ready for a busy week?", blocks: [tile("Ready for a busy week?", "calendar", "lilac"), words("Hello {name},\n\nThree small things to do before the rush.")], state: "draft", savedAt: daysAgo(1.1) });
+  await put("walkdeposits", { start: "new", subject: "Ask for part of the price when someone books", blocks: [tile("Bookings can take a deposit", "calendar", "sky"), words("Hello {name},\n\nAsk for part of the price when someone books. It’s in Bookings, under each service."), go("Try it", "discounts")], ...gone(6, every.slice(0, 5), 3) });
+  await put("walkmonthago", { start: "month", subject: "Your month", month: dayOf(40).slice(0, 7), onHome: false, blocks: [{ id: "numbers", kind: "numbers", month: "last" }, words("Hello {name},\n\nTwo things are new in your shop this month."), go("See your month", "analytics")], ...gone(23, every, Math.max(1, every.length - 2)) });
+}

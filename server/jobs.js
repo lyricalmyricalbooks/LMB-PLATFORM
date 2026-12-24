@@ -72,7 +72,9 @@ export const RUNNERS = Object.freeze({
   bookkeeping: ({ parts }) => (parts?.accounting ? () => parts.accounting.service.nightly() : notConnectedFn(NOT_CONNECTED.bookkeeping)),
   "income-record": ({ parts }) => async () => runBusinessNightly({ registry: parts.registry, settings: await parts.live(), incomeHistory: parts.incomeHistory, billing: parts.billing, now: parts.now }),
   // The starter websites choice (control-room/starterSites.js) rides along: shops made since the last save get it.
-  "press-messages": ({ pressMessages, starterSites }) => async () => {
+  "press-messages": ({ pressMessages, starterSites, letters }) => async () => {
+    // Emails to shops go out as each shop's own morning comes, before the slower round (control-room/letters.js).
+    if (letters) { await letters.run(); await letters.monthDraft(); }
     const messages = await pressMessages.sweep();
     return starterSites ? { messages, starters: await starterSites.sweep() } : messages;
   },
