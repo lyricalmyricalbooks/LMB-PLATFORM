@@ -1,5 +1,6 @@
 // Settings › Emails: each customer email under the moment it goes out, with one line saying when (redesign, 23 December 2026).
 import { cartOffer, cartWaitHours, isCartReminder, offerWords, type CartOffer } from "../../shared/cartReminders";
+import { welcomeChoice, welcomeWords, type WelcomeOfferSettings } from "../../shared/welcomeOffer";
 import { MONEY_SIGN } from "./moneySign";
 import type { TemplateId } from "./emailTemplateChecks";
 
@@ -7,8 +8,11 @@ export type EmailLine = { id: TemplateId; label: string; when: string };
 
 export const EMAIL_MOMENTS: Array<{ title: string; emails: EmailLine[] }> = [
   { title: "Before they buy", emails: [
+    { id: "welcome_offer", label: "Welcome offer", when: "When someone joins your newsletter" },
     { id: "still_thinking", label: "Still thinking", when: "1 day after they looked at something" },
     { id: "price_drop", label: "It's cheaper now", when: "When you lower a price" },
+    { id: "launch_joined", label: "On the list", when: "When someone joins the list for a launch" },
+    { id: "launch_out", label: "It's on sale now", when: "The moment a launch goes on sale" },
     { id: "abandoned_cart", label: "Left in the cart", when: "1 hour after they leave" },
     { id: "abandoned_cart_step2", label: "Second cart reminder", when: "1 day after they leave" },
     { id: "abandoned_cart_step3", label: "Last cart reminder", when: "3 days after they leave" },
@@ -60,6 +64,7 @@ export function whenLine(id: string, saved: { delayHours?: number; delayDays?: n
     const offer = id === "abandoned_cart_step3" ? cartOffer(saved) : null;
     return `${hoursWords(cartWaitHours(id, saved))} after they leave${offer ? `, with ${offer.type === "freeship" ? "free shipping" : offerWords(offer, MONEY_SIGN)}` : ""}`;
   }
+  if (id === "welcome_offer") return `${emailLine(id).when}, with ${welcomeWords(welcomeChoice(saved as WelcomeOfferSettings).offer, MONEY_SIGN)}`;
   if (id === "first_hello") return `${pickLabel(HELLO_WAITS, saved.delayDays, 2)} after their first order`;
   if (id === "missed_you") return `Once, after ${pickLabel(MISSED_WAITS, saved.afterDays, 90)} without an order`;
   if (id === "still_thinking") return `${DELAY_WORDS[saved.delayHours || 24] || "1 day"} after they looked at something`;
@@ -72,12 +77,13 @@ const TOKEN_LABELS: Record<string, string> = {
   customer_name: "Customer name", order_id: "Order number", order_url: "Order link", items_list: "What's in the parcel", total_price: "Total",
   shipping_method: "Shipping method", delivery_estimate: "When it should arrive", tracking_carrier: "Carrier", tracking_number: "Tracking number",
   tracking_url: "Tracking link", cart_url: "Cart link", payment_method: "How they'll pay", expires_on: "Closing date", note: "Your note", email: "Their email",
-  status: "Delivery status", request: "What they asked for", answer: "Your answer", book_titles: "What they bought", item_title: "Product name", item_price: "Price", price_off: "How much less", offer: "What they get",
+  status: "Delivery status", request: "What they asked for", answer: "Your answer", book_titles: "What they bought", item_title: "Product name", item_price: "Price", launch_date: "When it goes on sale", price_off: "How much less", offer: "What they get",
   recipient_name: "Who it's for", sender_name: "Who sent it", amount: "Amount", code: "Gift card code", message: "Their message", expires: "When it expires",
   shop_url: "Shop link", shop_name: "Shop name",
 };
 export function tokenLabel(name: string, templateId?: string): string {
   if (name === "items_table" && templateId === "first_hello") return "What they bought, with its photo";
+  if (name === "items_table" && (templateId === "launch_joined" || templateId === "launch_out")) return "The product, with its photo";
   if (name === "items_table" && templateId === "missed_you") return "Your three newest products";
   if (name === "items_table" && templateId?.startsWith("abandoned_cart")) return "What they left";
   if (name === "code" && templateId !== "gift_card") return "Their code";

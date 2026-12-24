@@ -105,7 +105,7 @@ function harness({ docs: extra = {}, gmailFails = true, resendFails = true, patc
   const db = {
     collection: name => ({
       doc: id => ref(name, id),
-      add: async data => { if (name === "emailLog") logs.push(data); },
+      add: async data => { if (name === "emailLog") { logs.push(data); return; } const added = ref(name, `added${Object.keys(docs[name] || {}).length + 1}`); await added.set(data); return added; },
       ...query(name),
     }),
     batch() {
@@ -520,6 +520,28 @@ describe("review fixes", () => {
       expect(Object.keys(app.docs["marketing-optout"] || {})).toHaveLength(1);
       expect((await app.callFn("createStripeCheckoutSession", { action: "newsletterConfirm", email: confirm.e, token: confirm.t })).code).toBe(410);
       expect(app.docs.newsletter["reader@example.com"]).toBeUndefined();
+    });
+
+    test("with the welcome offer on, confirming brings one code of their own, and opening the link again brings no second", async () => {
+      const app = harness({ gmailFails: false, docs: { settings: {
+        website: { location: { street: "12 Harbour Street", city: "Halifax", country: "Canada" } },
+        notifications: { welcome_offer: { enabled: true, offer: { type: "percentage", value: 10 }, days: 14 } },
+      } } });
+      await signup(app);
+      expect(Object.keys(app.docs.discounts || {})).toHaveLength(0);
+      const confirm = linkOf(mailTo(app, "reader@example.com")[0].html, "newsletter_confirm");
+      const open = () => app.callFn("createStripeCheckoutSession", { action: "newsletterConfirm", email: confirm.e, token: confirm.t });
+      expect((await open()).body).toMatchObject({ confirmed: true, welcome: true });
+      const [code] = Object.values(app.docs.discounts);
+      expect(code).toMatchObject({ type: "percentage", value: 10, usageLimit: 1, onePerCustomer: true, allowedCustomerEmails: "reader@example.com", madeFor: "welcome" });
+      const mail = mailTo(app, "reader@example.com")[1];
+      expect(mail.subject).toBe("Welcome. Here's your 10% off");
+      expect(mail.html).toContain(code.code);
+      expect(mail.html).toMatch(/Use it by \w+ \d+\./);
+      expect(mail.html).toContain("12 Harbour Street");
+      expect(linkOf(mail.html, "unsubscribe")).toBeTruthy();
+      expect((await open()).body.welcome).toBeUndefined();
+      expect(mailTo(app, "reader@example.com")).toHaveLength(2);
     });
 
     test("signups nobody confirmed for 30 days are pruned; confirmed and fresh ones stay", async () => {

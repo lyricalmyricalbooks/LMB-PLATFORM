@@ -14,7 +14,8 @@ import { uploadErrorMessage } from "./studio/mediaUpload";
 import { PHOTO_RATIO_OPTIONS } from "../features/site/photoShapes";
 import { IMAGE_FILTER_PRESETS } from "../components/sectionStyleHelpers";
 import { ColourPicker } from "./studio/StudioColour";
-import { isPickerKind, LinkPicker, PickerField, type PickerKind } from "./studio/StudioPickers";
+import { isPickerKind, LinkPicker, PickerField, useStudioPickerData, type PickerKind } from "./studio/StudioPickers";
+import { withOwnFonts } from "./studio/fontFile";
 
 function normalizeHexForColorInput(hex: string): string {
   let clean = (hex || "").trim().toLowerCase();
@@ -1670,6 +1671,17 @@ export function BlockListFieldEditor({
   );
 }
 
+/** A list of choices; a font setting's list starts with the shop's own fonts (ownFonts.ts). */
+function SelectInput({ field, value, onChange }: { field: { key: string; label: string; options: { value: string; label: string }[] }; value: any; onChange: (v: string) => void }) {
+  const { ownFonts = [] } = useStudioPickerData();
+  const options = withOwnFonts(field.key, field.options, ownFonts);
+  return <select aria-label={field.label} value={selectValue(options, value)} onChange={(e) => onChange(e.target.value)}
+    className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400">
+    {needsDefaultOption(options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
+    {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+  </select>;
+}
+
 export function BlockFieldEditor({
   field,
   value,
@@ -1773,25 +1785,7 @@ export function BlockFieldEditor({
     );
   }
 
-  if (field.kind === "select") {
-    return (
-      <div>
-        {labelEl}
-        <select aria-label={field.label}
-          value={selectValue(field.options, value)}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
-        >
-          {needsDefaultOption(field.options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
-          {field.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </div>
-    );
-  }
+  if (field.kind === "select") return <div>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
 
   // image
   return (
@@ -2879,24 +2873,7 @@ export function SectionFieldEditor({
         </div>
       );
     }
-    case "select":
-      return (
-        <div>
-          {labelEl}
-          <select aria-label={field.label}
-            value={selectValue(field.options, value)}
-            onChange={(e) => onChange(e.target.value)}
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
-          >
-            {needsDefaultOption(field.options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
-            {field.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      );
+    case "select": return <div>{labelEl}<SelectInput field={field} value={value} onChange={onChange} /></div>;
     case "toggle": {
       const on = Boolean(value ?? (field as any).defaultValue);
       return (

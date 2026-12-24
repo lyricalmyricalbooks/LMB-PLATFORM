@@ -25,7 +25,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { RISO_STOREFRONT_CSS, risoGrainCss, type StorefrontTokenInput } from "./themeTokens";
 import { NAV_DIM_VAR } from "./headerNav";
-import { RADIUS_SCALES } from "./designTokens";
+import { RADIUS_SCALES, siteCorner } from "./designTokens";
 import { PHOTO_OUTLINES } from "./photoShapes";
 /**
  * Looks show every header link at full strength. A link the owner dimmed (Navigation links › Inactive link brightness)
@@ -86,7 +86,7 @@ const px = (v: unknown, min: number, max: number) => {
 const colour = (v: unknown) => (typeof v === "string" && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i.test(v.trim()) ? v.trim() : undefined);
 const yesNo = (v: unknown, yes: string, no: string) => (typeof v === "boolean" ? (v ? yes : no) : undefined);
 const oneOf = (v: unknown, allowed: string[]) => (typeof v === "string" && allowed.includes(v) ? v : undefined);
-const corner = (d: Design) => (RADIUS_SCALES[d.radiusScale] ? `${RADIUS_SCALES[d.radiusScale].m}px` : px(d.cardRadius, 0, 30));
+const corner = (d: Design) => (siteCorner(d) !== null ? `${siteCorner(d)}px` : RADIUS_SCALES[d.radiusScale] ? `${RADIUS_SCALES[d.radiusScale].m}px` : px(d.cardRadius, 0, 30));
 
 export type TemplateKnob = {
   /** The CSS variable a template reads (`var(--tpl-…, <the template's own look>)`). */
@@ -137,14 +137,15 @@ export const TEMPLATE_KNOBS: TemplateKnob[] = [
     // Design scales corner set. Card corner radius is left out on purpose: every shop has one stored (the starting
     // look writes 8, Arch's look 0), so it would flatten Arch's arches and Shelf's book corners in shops that never
     // asked for it. Untouched, each template keeps its own photo shape.
-    cssVar: "--tpl-photo-radius", keys: ["photoOutline", "radiusScale"],
+    cssVar: "--tpl-photo-radius", keys: ["photoOutline", "siteCorners", "radiusScale"],
     value: (d) => {
       const o = typeof d.photoOutline === "string" && d.photoOutline !== "default" ? PHOTO_OUTLINES[d.photoOutline] : undefined;
       if (o) return o.radius || "0px";
+      if (siteCorner(d) !== null) return `${siteCorner(d)}px`;
       return RADIUS_SCALES[d.radiusScale] ? `${RADIUS_SCALES[d.radiusScale].m}px` : undefined;
     },
   },
-  { cssVar: "--tpl-corner", keys: ["radiusScale", "cardRadius"], value: corner },
+  { cssVar: "--tpl-corner", keys: ["siteCorners", "radiusScale", "cardRadius"], value: corner },
   // Template keys of their own (not the Riso Press ones, which every look's palette writes): untouched, each template
   // draws its own outlines and shadows; Marquee's fall back to the Riso Press controls it has always followed.
   { cssVar: "--tpl-outline", keys: ["templateOutlineColor"], value: (d) => colour(d.templateOutlineColor), rule: BUTTON_OUTLINE_RULE },

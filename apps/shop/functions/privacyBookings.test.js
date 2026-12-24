@@ -171,10 +171,11 @@ function setup() {
     },
   });
   const deletedFiles = [];
+  const lookup = { error: Object.assign(new Error('none'), { code: 'auth/user-not-found' }) };
   const res = () => { const r = { code: 0, body: null, status(c) { r.code = c; return r; }, json(b) { r.body = b; return r; } }; return r; };
   const { handlePrivacyAdmin } = privacyActions({
     db, admin: {
-      auth: () => ({ getUserByEmail: async () => { throw new Error('none'); }, deleteUser: async () => {} }),
+      auth: () => ({ getUserByEmail: async () => { throw lookup.error; }, deleteUser: async () => {} }),
       storage: () => ({ bucket: () => ({ file: path => ({ delete: async () => { deletedFiles.push(path); } }) }) }),
     },
     GIFT_CARD_PERSONAL: {}, LIMITS: {}, findByEmailData: findByEmail, giftCardsFor: async () => [],
@@ -182,7 +183,7 @@ function setup() {
     redactedOperationsFields: () => ({}), redactedOrderFields: () => ({}), reviewErasure: () => ({}),
     requireAdmin: async () => ({ email: 'owner@example.com' }),
   });
-  return { db, res, handlePrivacyAdmin, handleMyData: null, deletedFiles };
+  return { db, res, handlePrivacyAdmin, handleMyData: null, deletedFiles, lookup };
 }
 
 describe("the owner's privacy export and erase", () => {
@@ -208,6 +209,15 @@ describe("the owner's privacy export and erase", () => {
     expect(out.body.gifts.map(g => g.id).sort()).toEqual(['g1', 'g2']);
     expect(out.body.gifts.find(g => g.id === 'g1').note).toBe('For the press');
     for (const g of out.body.gifts) for (const key of ['keyHashes', 'pendingKey', 'sessions', 'paymentIntent']) expect(g).not.toHaveProperty(key);
+  });
+
+  it("an account that couldn't be looked up stops the erase, instead of saying it is done", async () => {
+    const { db, res, handlePrivacyAdmin, lookup } = setup();
+    lookup.error = Object.assign(new Error('busy'), { code: 'auth/internal-error' });
+    const out = res();
+    await handlePrivacyAdmin({ body: { action: 'privacyErase', email: 'ada@example.com' } }, out).catch(err => out.status(500).json({ error: err.message }));
+    expect(out.code).not.toBe(200);
+    expect(db.store.get('bookings').get('free1').customer.email).toBe('ada@example.com');
   });
 
   it("the erase clears that person's bookings and waiting list and nobody else's", async () => {

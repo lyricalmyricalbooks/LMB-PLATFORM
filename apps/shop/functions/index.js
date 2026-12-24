@@ -11,7 +11,7 @@
 
 const { httpStatus, refundRefused } = require("./refundRefusal");
 const { isFirstRealSale, firstSaleWords } = require("./firstOrder");
-const { registerReferralCode, friendOffer, friendsOf, rewardSharer, cardsMadeBy } = require("./tellFriend");
+const { registerReferralCode, friendOffer, friendsOf, rewardSharer, cardsMadeBy, boughtBefore } = require("./tellFriend");
 const { referralProgram } = require("./shared/referrals");
 const { shopTimeZone } = require("./shared/shopTimeZone");
 const { onSchedule: onScheduleReal } = require("firebase-functions/v2/scheduler");
@@ -87,6 +87,7 @@ const { addOnSelection, bundleComponents, bundleAvailable, isGiftCardProduct, gi
 const { expiryChange } = require("./giftCards");
 const { MAX_CARDS_PER_ORDER, GIFT_CARD_MESSAGES, GiftCardError, newGiftCardCode, normalizeGiftCardCode, giftCardId, last4, giftCardProblem, availableMinor, allocateGiftCards, chargedRedemptions, reserveGiftCards, releaseGiftCards, readGiftCards, debitShortfall, writeGiftCardChange, cardsForOrder, withHistory } = require("./giftCards");
 const { readBooks, writeStock } = require("./inventory");
+const { takeManualStock, restockManualOrder } = require("./manualStock");
 const { planExchange } = require("./exchanges");
 const { resolveCountry } = require("./shared/shippingZones");
 const { digitalCountryAllowed } = require("./shared/digitalFiles");
@@ -99,9 +100,13 @@ const { optOutId, unsubscribeToken, tokenMatches, purposeToken, purposeTokenMatc
 const { runReviewRequests, REVIEW_REQUEST_TEMPLATE } = require("./reviewRequests");
 const { reviewPhotoActions } = require("./reviewPhotos");
 const { runPriceDrops, priceDropActions, PRICE_DROP_TEMPLATE } = require("./priceDrop");
+const launches = require("./launches");
+const { LAUNCH_JOINED_TEMPLATE, LAUNCH_OUT_TEMPLATE } = launches;
 const { runStillThinking, stillThinkingActions, readerProof, STILL_THINKING_TEMPLATE } = require("./stillThinking");
 const cartReminderWords = require("./shared/cartReminders");
 const { noteCartBought } = require("./cartReminderJobs");
+const { sendWelcome, noteWelcomeUsed, welcomeOfferActions } = require("./welcomeOfferJobs");
+const { WELCOME_OFFER_WORDS, bodyWithoutLastDay } = require("./shared/welcomeOffer");
 const { runBringBack, noteCameBack, bringBackActions, FIRST_HELLO_TEMPLATE, MISSED_YOU_TEMPLATE } = require("./bringBack");
 const { platformRefusedRefund, checkoutCurrencyOf: checkoutCurrencyIn, paidAmountCheck, toMinor, discountDateState, purchaseProblem, paypalCreateRequestId, lateFailureMayMarkFailed, refundProviderOf, paypalReversalCaptureId, checkoutRefusal, manualPaidRefusal, stripeIntentKey, cancelRefusal, mismatchResolved, stripePaymentTaken, previousAttemptPaid, paypalRefundedTotalMinor, sameOrderLines, shopDate } = require("./paymentGuards");
 const { canViewOrder, publicOrderView } = require("./orderAccess");
@@ -983,6 +988,8 @@ function discountProblem(data) {
 // card/PayPal payment under way (functions/discountClaims.js) — so two tabs, or a crowd checking out at
 // once, cannot all get a "first 50 customers" price before the first of them has paid.
 async function assertDiscountNotUsedByCustomer(discount, email, orderId = "") {
+  // The welcome offer is for a first order (welcomeOfferJobs.js): one bought since the code was sent ends it.
+  if (discount.madeFor === "welcome" && await boughtBefore(db, email, orderId)) throw new Error("This code is for a first order.");
   const limited = Number(discount.usageLimit) > 0;
   if (!discount.onePerCustomer && !limited) return;
   const normalized = String(email || "").trim().toLowerCase();
@@ -2689,6 +2696,11 @@ const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, h
   neverPaid, normMarketingEmail, optOutId, pendingRecord, privacyRequestRecord, publicOutboxEntry,
   purposeToken, purposeTokenMatches, readAdminSecret, redactedOperationsFields, redactedOrderFields,
   requireAdmin, reviewErasure, sendEmail: lateSendEmail, siteLink, unsubscribeToken,
+  // Newsletter › Welcome offer: the code goes out once the address is confirmed.
+  sendWelcome: (person) => sendWelcome({
+    db, loadNotificationSettings, footerAddress, optOutId, compileEmailTemplate, sendEmail: lateSendEmail, siteLink, sign: shopSign, escapeHtml,
+    language: emailFrench.shopLanguage, secret: resendSecretValue(),
+  }, person),
 });
 
 // The actions createStripeCheckoutSession answers before its checkout rate limit, by body.action. Payment
@@ -2707,6 +2719,8 @@ const CHECKOUT_FUNCTION_ACTIONS = {
     provenReader: readerProof({ normEmail: normMarketingEmail, purposeTokenMatches, readAdminSecret, whoIs: orderRequestIdentity }),
     sendDeps: () => priceDropSendDeps(),
   }),
+  // Products › Launches (launches.js): what is coming, who is waiting, and past launches.
+  ...launches.launchActions({ db, requireAdmin, currency: () => shopCurrency() }),
   // Photos in reviews (reviewPhotos.js): the shopper's review with photos, and what the owner decides about it.
   ...reviewPhotoActions({
     db, requireAdmin, hitLimit, LIMITS, remove: () => admin.firestore.FieldValue.delete(),
@@ -2762,6 +2776,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   membershipsAdmin: (req, res) => membershipDesk.handleAdmin(req, res),
   invoicePayOpen: handleInvoicePayOpen,
   ...bringBackActions({ db, requireAdmin, loadNotificationSettings, optOutId }),
+  ...welcomeOfferActions({ db, requireAdmin }),
   makerPages: handleMakerPages,
   makerPageView: handleMakerPageView,
   stockistPages: handleStockistPages,
@@ -3813,6 +3828,9 @@ const DEFAULT_NOTIFICATIONS = {
   still_thinking: STILL_THINKING_TEMPLATE,
   // Off by default: the owner lowers a price and tells the people who saved it (functions/priceDrop.js).
   price_drop: PRICE_DROP_TEMPLATE,
+  // Products › Launches (functions/launches.js): joining the list, and the moment it goes on sale. Both on.
+  launch_joined: LAUNCH_JOINED_TEMPLATE,
+  launch_out: LAUNCH_OUT_TEMPLATE,
   // Marketing › Bring people back, both off by default (functions/bringBack.js).
   first_hello: FIRST_HELLO_TEMPLATE,
   missed_you: MISSED_YOU_TEMPLATE,
@@ -3845,6 +3863,8 @@ const DEFAULT_NOTIFICATIONS = {
   // Marketing › Bring people back › Left in the cart: the second and last reminder, both off by default.
   abandoned_cart_step2: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step2, enabled: false },
   abandoned_cart_step3: { ...cartReminderWords.CART_REMINDER_WORDS.abandoned_cart_step3, enabled: false },
+  // Newsletter › Welcome offer, off by default (functions/welcomeOfferJobs.js).
+  welcome_offer: { ...WELCOME_OFFER_WORDS, enabled: false },
   order_cancelled: {
     subject: "Order cancelled: {{order_id}}",
     body: "Hi {{customer_name}},\n\nYour order has been cancelled and you will not be charged. If you have any questions, please contact us.",
@@ -4207,6 +4227,7 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection, { l
     subject = cartReminderWords.subjectWithoutOffer(subject, !!french);
     body = cartReminderWords.bodyWithoutOffer(body);
   }
+  if (templateId === "welcome_offer" && !vars.expires) body = bodyWithoutLastDay(body);
   let buttonText = template.buttonText !== undefined ? template.buttonText : fallback.buttonText;
   let signoff = template.signoff || fallback.signoff;
 
@@ -4464,6 +4485,14 @@ async function handleOrderUpdated(event) {
     if (after.paymentStatus === "paid" && !["paid", "pending", "refunded", "refund_pending", "partially_refunded"].includes(before.paymentStatus)) await phoneAlerts.orderAlert(orderId, after);
     await phoneAlerts.alert("returns", requestAlertWords(orderId, before, after));
     await phoneAlerts.alert("payments", paymentFailedWords(orderId, before, after));
+    // An order paid by e-Transfer or cash takes its copies out of stock now, whether or not it has an email address.
+    if (before.paymentStatus !== "paid" && after.paymentStatus === "paid") {
+      try {
+        await takeManualStock(db, orderId, after);
+      } catch (err) {
+        console.error(`Failed to take stock for manual order ${orderId}:`, err);
+      }
+    }
     if (!after.customer?.email) return;
 
     const notificationSettings = await loadNotificationSettings();
@@ -4492,6 +4521,7 @@ async function handleOrderUpdated(event) {
     // Marketing › Bring people back: an order soon after one of its emails counts as "bought again" (bringBack.js).
     if (becamePaid) {
       await noteCartBought({ db, email: after.customer.email, order: after }).catch(err => console.warn(`Could not note a cart reminder's order for ${orderId}:`, err.message));
+      await noteWelcomeUsed({ db, email: after.customer.email, order: after }).catch(err => console.warn(`Could not note a welcome code used by ${orderId}:`, err.message));
       await noteCameBack({ db, email: after.customer.email, order: after, optOutId }).catch(err => console.warn(`Could not note a returning customer for ${orderId}:`, err.message));
     }
     if (becamePaid && (after.items || []).some(item => item && item.giftCard === true)) {
@@ -4510,29 +4540,6 @@ async function handleOrderUpdated(event) {
       } catch (err) {
         console.error(`Could not hand out licence keys for ${orderId}:`, err);
       }
-    }
-    if (becamePaid) {
-      // If it is a manual payment method, decrement stock levels
-      const isManual = after.paymentMethod && after.paymentMethod !== "Stripe" && after.paymentMethod !== "PayPal";
-      if (isManual && after.inventoryDecrementedAt == null) {
-        const itemList = after.items || [];
-        try {
-          await reserveStock(db, orderId, itemList, Date.now(), holdOwner(after));
-          await db.runTransaction(async transaction => {
-            const books = await readBooks(transaction, db, itemList);
-            const oversold = writeStock(transaction, db, itemList, books, -1, new Date().toISOString());
-            if (oversold) transaction.update(db.collection("orders").doc(orderId), { oversold: true });
-            // Mark as decremented on the order document
-            transaction.update(db.collection("orders").doc(orderId), {
-              inventoryDecrementedAt: new Date().toISOString()
-            });
-          });
-          console.log(`Successfully decremented inventory for manual order ${orderId}`);
-        } catch (err) {
-          console.error(`Failed to decrement inventory for manual order ${orderId}:`, err);
-        }
-      }
-
     }
     // Admin "Resend order confirmation" (Order detail › More order actions) stamps
     // confirmationEmailRequestedAt; each stamp sends the customer's confirmation once more.
@@ -4936,26 +4943,10 @@ async function handleOrderUpdated(event) {
     // 4. Order Refunded
     const becameRefunded = before.paymentStatus !== "refunded" && after.paymentStatus === "refunded";
     if (becameRefunded) {
-      // If it is a manual payment method, handle restocking
-      const isManual = after.paymentMethod && after.paymentMethod !== "Stripe" && after.paymentMethod !== "PayPal";
-      // applyOrderRefund already handled stock (or the admin's "don't restock" choice) when it set refund.provider.
-      const shouldRestock = isManual && !after.refund?.provider && after.refundRequest?.restock !== false
-        && after.restockOnRefund !== false && after.inventoryRestockedAt == null;
-      if (shouldRestock) {
-        const itemList = after.items || [];
-        try {
-          await db.runTransaction(async transaction => {
-            const books = await readBooks(transaction, db, itemList);
-            writeStock(transaction, db, itemList, books, 1, new Date().toISOString());
-            // Mark as restocked on the order document
-            transaction.update(db.collection("orders").doc(orderId), {
-              inventoryRestockedAt: new Date().toISOString()
-            });
-          });
-          console.log(`Successfully restocked manual order ${orderId}`);
-        } catch (err) {
-          console.error(`Failed to restock manual order ${orderId}:`, err);
-        }
+      try {
+        await restockManualOrder(db, orderId, after);
+      } catch (err) {
+        console.error(`Failed to restock manual order ${orderId}:`, err);
       }
 
       const facts = refundEmailFacts(after, chargedRedemptions(after));
@@ -5484,8 +5475,21 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
     if (seen.has(key)) repeats.push(doc); else { seen.add(key); leaders.push(doc); }
   }
   const emailedThisRun = new Set();
+  // A launch has its own words (Settings › Emails › It's on sale now) and its own daily allowance.
+  const isRelease = alert => released || alert.releasePending === true;
+  const launchOff = restockSettings.launch_out?.enabled === false;
+  const french = docs.some(doc => isRelease(doc.data())) && (await emailFrench.shopLanguage(db)) === "fr";
+  const launchEmail = () => {
+    const values = launches.launchEmailValues(book, bookId, { notificationSettings: restockSettings, siteLink, escapeHtml, zone: shopTimeZone, french });
+    return compileEmailTemplate("launch_out", restockSettings, values, "", { language: french ? "fr" : "en" });
+  };
 
   const sendOne = async doc => {
+    // The owner switched that email off: the wait is over all the same, so a later restock never writes to them.
+    if (launchOff && isRelease(doc.data())) {
+      await doc.ref.update({ status: "notified", notifiedAt: new Date().toISOString(), restockPending: false, releasePending: false }).catch(() => {});
+      return;
+    }
     const alert = doc.data();
     // Claim first so a duplicate trigger never double-sends.
     const claimed = await db.runTransaction(async tx => {
@@ -5500,24 +5504,24 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
     if (!claimed) return;
     // Anyone can sign up (new guests included), so no proof is required, but every send takes
     // from the shop-wide budget. Over it, the signup keeps waiting for the next restock.
-    if (!(await claimEmailSend(db, "backInStock", "", { failOpen: false }))) {
+    if (!(await claimEmailSend(db, isRelease(alert) ? "launchOut" : "backInStock", "", { failOpen: false }))) {
       await doc.ref.update({ status: "waiting" }).catch(() => {});
       return;
     }
     try {
       const title = esc(book.title || alert.bookTitle);
       const variant = alert.variantName ? ` (${esc(alert.variantName)})` : "";
-      const isRelease = released || alert.releasePending === true;
       const photo = require("./socialLink").bookPhotos(book)[0] || "";
-      await sendEmail({
-        // Both senders down: the retry queue delivers it later (this trigger won't run again).
+      // Both senders down: the retry queue delivers it later (this trigger won't run again).
+      if (isRelease(alert)) await sendEmail({ queue: "launchOut", to: alert.email, ...launchEmail(), secret: RESEND_API_KEY.value() });
+      else await sendEmail({
         queue: "backInStock",
         to: alert.email,
-        subject: isRelease ? `Out now: ${book.title || alert.bookTitle}` : `Back in stock: ${book.title || alert.bookTitle}`,
+        subject: `Back in stock: ${book.title || alert.bookTitle}`,
         html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;">
-            <h4>${isRelease ? "It's here!" : "It's back!"}</h4><h2>${title}${variant}</h2>
+            <h4>It's back!</h4><h2>${title}${variant}</h2>
             ${photo ? `<p style="margin:0 0 20px;"><img src="${esc(photo)}" alt="${title}" width="180" style="display:block;width:180px;max-width:100%;height:auto;border-radius:12px;" /></p>` : ""}
-            <p style="font-size:15px;line-height:1.6;"><strong>${title}</strong>${variant} ${isRelease ? "is out now and ready to order." : `is available again. Stock is limited, so grab ${sellsBooks(restockSettings.sells) ? "your copy" : "yours"} while you can.`}</p>
+            <p style="font-size:15px;line-height:1.6;"><strong>${title}</strong>${variant} is available again. Stock is limited, so grab ${sellsBooks(restockSettings.sells) ? "your copy" : "yours"} while you can.</p>
             ${risoButton(link, "Shop now", restockSettings.brand?.brandColor, restockSettings.brand?.emailTheme)}
             <p style="font-size:12px;color:#888;">You received this because you asked to be notified. This is a one-time message.</p>
           </div>`,
@@ -5578,23 +5582,39 @@ exports.onBookRestocked = onDocumentUpdated(
       if (prev && stockOf(prev, 999) <= 0 && stockOf(v, 999) > 0) restocked.add(String(v.id));
     }
     // A base restock also covers signups made before variants existed.
-    if (restocked.size === 0) return;
+    if (restocked.size === 0 && !released) return;
 
     // Waiting alerts, plus any stuck in "sending" (a run that crashed mid-send) for over 15 minutes.
+    // Everyone waiting for a launch is read; a restock stays at the first 500.
     const snap = await db
       .collection("stockAlerts")
       .where("bookId", "==", bookId)
       .where("status", "in", ["waiting", "sending"])
-      .limit(500)
+      .limit(released ? launches.MAX_PEOPLE : 500)
       .get();
-    if (snap.empty) return;
+    // Who was waiting is kept before anyone is written to (each sign-up goes as its email does).
+    if (released) {
+      await launches.recordRelease({ db, bookId, book: after, docs: snap.docs, at: Date.parse(event.time) || Date.now(), optOutId })
+        .catch(err => console.error(`Launch of ${bookId} wasn't recorded:`, err.message));
+    }
     const docs = snap.docs.filter(doc => restocked.has(String(doc.data().variantId || "")));
     if (!docs.length) return;
     // Mark them pending first: whatever this run cannot reach is finished by backInStockSweep.
-    await Promise.all(docs.map(doc => doc.ref.update({ restockPending: true, ...(released ? { releasePending: true } : {}) }).catch(() => {})));
+    for (let i = 0; i < docs.length; i += 100) {
+      await Promise.all(docs.slice(i, i + 100).map(doc => doc.ref.update({ restockPending: true, ...(released ? { releasePending: true } : {}) }).catch(() => {})));
+    }
     await sendRestockAlerts({ bookId, book: after, docs, deadline: Date.now() + RESTOCK_BUDGET_MS, released });
   },
 );
+
+// Someone joined the list for something that isn't on sale yet: "You're on the list" (launches.js).
+exports.onLaunchSignup = onDocumentCreated({ document: "stockAlerts/{alertId}", secrets: withPlatformKey([RESEND_API_KEY]), timeoutSeconds: 60 }, async event => {
+  if (!event.data) return;
+  await launches.onLaunchSignup({
+    db, ref: event.data.ref, alert: event.data.data(), loadNotificationSettings, claimEmailSend, compileEmailTemplate, siteLink, escapeHtml,
+    zone: shopTimeZone, language: emailFrench.shopLanguage, sendEmail: message => sendEmail({ ...message, secret: RESEND_API_KEY.value() }),
+  }).catch(err => { if (!err?.queued) console.error("On the list email failed:", err.message); });
+});
 
 /**
  * Finishes back-in-stock emails a restock run could not reach in time (every 15 minutes). A pending

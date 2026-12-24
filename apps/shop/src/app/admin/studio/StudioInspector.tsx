@@ -20,6 +20,7 @@ import { listKindOf } from "./sharedLists";
 import type { ShowOn } from "../../features/site/pageParts";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
+import { inWords, ownLook } from "./siteStyle";
 import { ColourChoice, LayoutChoice, PlaceChoice, SpaceChoice } from "./StudioPartChoices";
 import { StudioPiecePanel, type Piece } from "./StudioPiecePanel";
 import { linkKeyFor, mergeWordStyle } from "../../features/site/wordStyles";
@@ -34,13 +35,15 @@ const SHOW_ON: { id: ShowOn; label: string }[] = [{ id: "shop", label: "Shop onl
 /** Boxes for what a part says, shows or links to. */
 const SAYS = new Set(["text", "textarea", "html", "richtext", "image", "video", "link", "list"]);
 
-export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
+export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, onMatchRest, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
   /** The website being edited and its look, for the pictures of layouts and colours. */
   design?: any; look?: ThumbLook;
   /** One piece of words clicked on the page: its own short panel shows instead of the part's (null = back to the part). */
   piece?: Piece | null; onPiece?: (next: { key: string } | null) => void; /** Show the page at phone size. */ onPhones?: () => void;
   /** Keeps this part's own colours as a set for other parts. */
   onSaveColours?: (colours: OwnColours) => void;
+  /** Puts the part back in the website's own look (siteStyle.ts). */
+  onMatchRest?: () => void;
   section: Section; blockId: string | null; colorSchemes: any[];
   /** Changes each time words of this section are clicked on the page, and which setting holds those words. */
   showField?: number; showKey?: string | null;
@@ -89,6 +92,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, outco
     lastType.current = section.type;
   }, [section.id, section.type]);
   useEffect(() => { setSearch(""); }, [section.id, blockId]);
+  const byHand = useMemo(() => ownLook(section, design), [section, design]);
   const styleFields = useMemo(() => sectionStyleFields(colorSchemes), [colorSchemes]);
   const meta = getSectionMeta(section.type);
   const key = getBlocksKey(section.type);
@@ -351,6 +355,7 @@ export function StudioInspector({ piece, onPiece, onPhones, onSaveColours, outco
         <PlaceChoice type={section.type} settings={section.settings} onPatch={onPatch} />
         <ColourChoice id={section.id} onSave={onSaveColours} settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
         <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
+        {onMatchRest && byHand.length > 0 && <p className="studio-match-rest" data-match-rest>Has its own {inWords(byHand)}. <button type="button" className="studio-text-button" onClick={onMatchRest}>Match the rest</button></p>}
       </>}
       {top.map(field)}
       {!block && supportsBlocks && <div className="studio-section-blocks" data-studio-section-blocks>
