@@ -42,7 +42,7 @@ const KINDS = {
     description: t("Sell on your website, over the counter and at the market from one count of stock.", "Vendez sur votre site, en magasin et au marché avec un seul compte de stock."),
     h1: t("Sell online and over the counter", "Vendez en ligne et en magasin"),
     lead: t("One count of stock for your website, your shop and your market table.", "Un seul compte de stock pour votre site, votre magasin et votre table au marché."),
-    pictures: [["admin-shelf", t("From the admin: 354 items on the shelf, 71% in stock, 18% running low, 12% with none left", "Dans l’admin : 354 articles, 71 % en stock, 18 % presque épuisés, 12 % épuisés"), 1614, 777], ["admin-check-first", t("From the admin: what to check first, starting with wildflower honey, none left", "Dans l’admin : ce qu’il faut vérifier d’abord, à commencer par le miel, épuisé"), 807, 777]],
+    pictures: [["admin-shelf", t("From the admin: 354 items on the shelf, 71% in stock, 18% running low, 12% with none left", "Dans l’admin : 354 articles, 71 % en stock, 18 % presque épuisés, 12 % épuisés"), 1614, 777], ["admin-check-first", t("From the admin: what to check first, starting with bottled kombucha, none left", "Dans l’admin : ce qu’il faut vérifier d’abord, à commencer par le kombucha, épuisé"), 807, 777]],
     listTitle: t("For shops and markets", "Pour les magasins et les marchés"),
     list: [
       ["smartphone", "mint", t("A till on any screen", "Une caisse sur tout écran"), t("Phone, tablet or computer. It keeps selling when the signal drops.", "Téléphone, tablette ou ordinateur. Elle fonctionne même sans réseau.")],

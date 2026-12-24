@@ -3,10 +3,10 @@ import { bars, iconList, layout, pausedNote, phones, picture, startButton } from
 import { helperSection } from "./helper.js";
 
 const PRODUCTS = [
-  ["product-beanie", "Ribbed beanie, $34, 21 left", "Tuque côtelée, 34 $, 21 en stock"],
-  ["product-honey", "Wildflower honey, $13, sold out", "Miel de fleurs sauvages, 13 $, épuisé"],
-  ["product-bowls", "Serving bowls, $56, 9 left", "Bols de service, 56 $, 9 en stock"],
+  ["product-pouch", "Pink pouch, $34, 21 left", "Pochette rose, 34 $, 21 en stock"],
+  ["product-kombucha", "Bottled kombucha, $13, sold out", "Kombucha en bouteille, 13 $, épuisé"],
   ["product-cardigan", "Crochet cardigan, $148, 6 left", "Cardigan au crochet, 148 $, 6 en stock"],
+  ["product-bowls", "Serving bowls, $56, 9 left", "Bols de service, 56 $, 9 en stock"],
 ];
 
 export function frontPage(tools) {
@@ -28,7 +28,7 @@ ${picture("admin-best-sellers", t("From the admin: this week’s best sellers", 
 <div class="stack">
 ${helper ? helperSection(tools, { asks: ["newsletter", "size", "refund"], more: true }) : ""}
 <section class="t apr price"><div><h2>${t("What a month costs", "Le coût d’un mois")}</h2><p>${t(`The black part is Colophon. It is ${fee} every month. The white part is what your shop cost to run.`, `La partie noire, c’est Colophon : ${fee} chaque mois. La partie blanche, c’est ce que votre boutique a coûté.`)}</p><a class="lk" href="${to("pricing")}">${t("How the bill works", "Comprendre la facture")}</a></div>${bars(tools)}</section>
-<section class="sell"><h2>${t("Sell anything", "Vendez de tout")}</h2><div class="cards">${PRODUCTS.map(([name, en, fr]) => picture(name, t(`In the admin: ${en}`, `Dans l’admin : ${fr}`), 720, 778)).join("")}</div></section>
+<section class="sell"><h2>${t("Sell anything", "Vendez de tout")}</h2><div class="cards">${PRODUCTS.map(([name, en, fr]) => picture(name, t(`In the admin: ${en}`, `Dans l’admin : ${fr}`), 720, 820)).join("")}</div></section>
 <div class="two"><section class="t cal"><h2>${t("Take bookings", "Prenez des rendez-vous")}</h2><p>${t("Classes and appointments sit in one week. In beta.", "Les cours et les rendez-vous dans une même semaine. En version bêta.")}</p>${picture("admin-bookings", t("A week of bookings in the admin", "Une semaine de réservations dans l’admin"), 1491, 1224)}</section>
 <section class="t mint post"><h2>${t("Send parcels", "Expédiez vos colis")}</h2><p>${t("See what to pack and what is on its way.", "Voyez ce qu’il faut emballer et ce qui est en route.")}</p>${picture("admin-orders", t("The latest orders in the admin, with what still has to ship", "Les dernières commandes dans l’admin et ce qui reste à expédier"), 1656, 1041)}</section></div>
 <section class="t sky sites"><div class="hd"><div><h2>${t("Pick a website", "Choisissez un site")}</h2><p>${t("Fourteen to start from. Change any word, colour or photo.", "Quatorze modèles pour commencer. Changez les mots, les couleurs et les photos.")}</p></div><a class="lk" href="${to("websites")}">${t("See them all", "Voir tous les modèles")}</a></div>${phones(tools)}</section>
