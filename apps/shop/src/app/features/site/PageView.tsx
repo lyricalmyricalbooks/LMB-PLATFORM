@@ -213,7 +213,7 @@ export function PageView() {
       {pageStyle.titleFont && <link rel="stylesheet" href={googleFontHref(String(pageStyle.titleFont))} />}
 
       {/* The page's own photo and colours (pageLook.ts; Studio › click the page). */}
-      <div data-page-content className="contents">
+      <div data-page-content className="contents" style={{ "--page-col": isFullWidth(d) ? "100%" : typeof pageStyle.headerWidth === "number" ? `${pageStyle.headerWidth}px` : pageStyle.headerWidth } as any}>
       <PageTopPhoto design={d} ownPage />
       <CurrentPageContext.Provider value={{ title: shown.title, body: shown.body, pageStyle, ...post }}>
         <SectionPageContext.Provider value={{ page: shown }}>

@@ -1155,16 +1155,31 @@ await check("Copy block in one section and paste it into another section of the 
   if (copied.id === pasted.id) throw new Error("the pasted block kept the original's id");
 });
 
-await check("New page offers starters; FAQ opens as a draft with its headings", desktop, async page => {
+await check("Add a page: finished pages as pictures; one click adds a draft with its parts, which is then put online", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await rail(page, "Pages").click();
-  await page.getByRole("button", { name: "New page" }).click();
-  const gallery = page.locator("[data-studio-page-starters]");
-  await gallery.waitFor({ timeout: 5000 });
-  await gallery.locator("[data-page-starter='faq']").click();
-  await expectText(page, "FAQ page started as a draft");
-  await page.locator(".studio-page-body .ql-editor").getByText("Orders").first().waitFor({ timeout: 5000 });
-  if (await page.getByLabel(/Published/).isChecked()) throw new Error("the FAQ starter opened as published");
+  await page.locator("[data-new-page]").click();
+  const gallery = page.locator("[data-studio-add-page]");
+  await gallery.locator('[data-finished-page="shipping"] iframe').waitFor({ timeout: 45000 });
+  await gallery.locator('[data-finished-page="shipping"]').click();
+  await expectText(page, "Your Shipping and returns page is ready");
+  await gallery.waitFor({ state: "detached", timeout: 5000 });
+  const shown = page.frameLocator('iframe[title="Live preview"]');
+  await shown.locator(".fm-table").getByText("Nearby countries").waitFor({ timeout: 15000 });
+  const made = (await calls(page)).filter(c => c.method === "createPage").pop()?.args[0];
+  if (made?.status !== "draft" || made.slug !== "shipping-returns" || !made.sample) throw new Error(`the page was added as ${JSON.stringify(made)}`);
+  const parts = (await savedDraft(page))["page:shipping-returns"]?.sections?.map(x => x.type).join();
+  if (parts !== "PageContentSection,TableSection,FAQSection") throw new Error(`its parts are ${parts}`);
+  // The table starts where the page's own words do.
+  const lefts = await shown.locator("h1, .fm-table-side, h2.fm-plain-head").evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().left)));
+  if (Math.abs(lefts[0] - lefts[1]) > 1) throw new Error(`the page's parts don't line up: ${lefts}`);
+  if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/finished-page.png` });
+  await page.locator("[data-page-offline]").getByRole("button", { name: "Put it online" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Put it online" }).click();
+  await expectText(page, "is online");
+  const patch = (await calls(page)).filter(c => c.method === "updatePage").pop()?.args[1];
+  if (patch?.status !== "published") throw new Error(`put online with ${JSON.stringify(patch)}`);
+  await page.locator("[data-page-offline]").waitFor({ state: "detached", timeout: 5000 });
 });
 
 await check("blog: a new post saves with its date, the blog page lists it, and the post shows its date", desktop, async page => {
@@ -3725,7 +3740,13 @@ await check("All pages: every page as a picture of itself, what isn't published 
   await board.waitFor({ state: "detached", timeout: 5000 });
   await page.getByRole("button", { name: "Page to edit" }).click();
   await board.locator("[data-add-page]").click();
-  await page.getByText("Start from", { exact: true }).waitFor({ timeout: 5000 });
+  const add = page.locator("[data-studio-add-page]");
+  await add.locator('[data-finished-page="about"]').waitFor({ timeout: 5000 });
+  // Escape goes back one step; Blank page opens the plain form.
+  await page.keyboard.press("Escape");
+  await board.locator("[data-add-page]").click();
+  await add.locator('[data-finished-page="blank"]').click();
+  await page.locator(".studio-page-body .ql-editor").waitFor({ timeout: 5000 });
 });
 
 await check("Whole website: a part is dragged to another page, a look shows on every page, and a click opens the part", desktop, async page => {
