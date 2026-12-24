@@ -1106,12 +1106,50 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-choice-tile > .studio-section-thumb { border: 0; box-shadow: 0 0 0 1px var(--rp-divider); }
   .studio-choice-tile > :first-child { overflow: hidden; border-radius: 9px; }
   .studio-choice-aa { font-weight: 400; display: grid; place-items: center; height: 54px; font-size: 24px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 10%, transparent); }
+  .studio-choice-grid[data-five] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .studio-choice-aa[data-any] { background: var(--rp-picker-any); color: var(--rp-picker-ink); }
+  /* Colours of the owner's own: one line each, the picker under the line it belongs to (StudioColour.tsx). */
+  .studio-colour-rows { margin-top: 10px; }
+  .studio-colour-row { border-bottom: 1px solid var(--rp-divider); }
+  .studio-colour-line { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--rp-text); font-size: 13.5px; font-weight: 500; text-align: left; }
+  .studio-colour-line > i { width: 46px; height: 28px; border-radius: 999px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rp-text) 18%, transparent); }
+  .studio-colour-line[aria-expanded=true] > i { outline: 2px solid var(--rp-text); outline-offset: 2px; }
+  .studio-colour { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 4px 0 14px; padding: 12px; border-radius: 14px; background: var(--rp-surface-sunken); }
+  .studio-colour-square { position: relative; height: 132px; border-radius: 10px; cursor: crosshair; touch-action: none; }
+  .studio-colour-square > i { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 3px solid var(--rp-picker-ring); border-radius: 50%; box-shadow: 0 0 0 1px var(--rp-picker-edge), 0 1px 4px var(--rp-picker-edge); pointer-events: none; }
+  .studio-colour input.studio-colour-hue { appearance: none; width: 100%; min-height: 0; height: 14px; margin: 3px 0; padding: 0; border: 0; border-radius: 999px !important; background: var(--rp-picker-hues) !important; cursor: pointer; }
+  .studio-colour-hue::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border: 3px solid var(--rp-picker-ring); border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 1px var(--rp-picker-edge), 0 1px 4px var(--rp-picker-edge); }
+  .studio-colour-hue::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid var(--rp-picker-ring); border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 1px var(--rp-picker-edge); }
+  .studio-colour-code { display: flex; gap: 8px; }
+  .studio-colour-code > input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); font-size: 13px; }
+  .studio-colour-code > button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 10px !important; background: var(--rp-surface); color: var(--rp-text); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+  .studio-colour-dots { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; color: var(--rp-text-muted); font-size: 12.5px; }
+  .studio-colour-dots > span { line-height: 24px; white-space: nowrap; }
+  .studio-colour-dots > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .studio-colour-dots button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50% !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rp-text) 22%, transparent); }
+  .studio-colour-dots button[aria-pressed=true] { outline: 2px solid var(--rp-text); outline-offset: 2px; }
+  .studio-colour-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-top: 10px; font-size: 13px; }
+  .studio-colour-foot p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; }
+  .studio-colour-ok { color: var(--rp-success); }
+  .studio-colour-low { color: var(--rp-danger); }
+  /* One piece of words picked on the page (StudioPiecePanel.tsx). */
+  .studio-piece-stage { display: grid; place-items: center; height: 76px; padding: 0 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 10%, transparent); }
+  .studio-piece-stage > span { overflow: hidden; max-width: 100%; padding: 8px 12px; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+  .studio-piece-stage > span[data-look=outline] { box-shadow: inset 0 0 0 1.5px currentColor; }
+  .studio-piece-stage > span[data-look=link] { padding: 0 0 3px; border-radius: 0 !important; border-bottom: 1px solid currentColor; }
+  .studio-wide-button { width: 100%; min-height: 44px; margin-bottom: 22px; border: 1px solid var(--rp-border-strong); border-radius: 12px !important; background: var(--rp-surface); color: var(--rp-text); font-size: 13.5px; font-weight: 500; }
   .studio-segments { display: flex; padding: 4px; border-radius: 12px; background: var(--rp-surface-sunken); }
   .studio-segments > button { flex: 1; min-height: 36px; border: 0; border-radius: 9px !important; background: none; color: var(--rp-text); font-size: 13px; font-weight: 500; }
   .studio-segments > button[aria-pressed=true] { background: var(--rp-surface); box-shadow: var(--rp-shadow-sm); font-weight: 600; }
   .studio-row-photo { flex: none; display: grid; place-items: center; width: 44px; height: 36px; border-radius: 7px; object-fit: cover; background: var(--rp-surface-sunken); color: var(--rp-text-subtle); }
 
-  /* Choose a photo, for the photo clicked on the page (StudioMedia.tsx). */
+  /* The photo clicked on the page (StudioMedia.tsx). */
+  .studio-photo-shows { display: grid; gap: 8px; margin: 4px 0 18px; }
+  .studio-photo-shows > h3 { margin: 0; font-size: 13px; font-weight: 600; }
+  .studio-photo-shows > input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); font-size: 13.5px; }
+  .studio-photo-shows > small { font-size: 12.5px; line-height: 1.4; color: var(--rp-text-muted); }
+  .studio-link-button.studio-photo-address { width: auto; min-height: 32px; padding: 0; border: 0; background: none; font-size: 12.5px; color: var(--rp-text-muted); text-decoration: underline; text-underline-offset: 3px; }
+  [data-studio-piece] .studio-flash { animation: none; }
   /* The list of parts: a picture and a name; the grip and what a row can do sit at its right end. */
   .studio-structure .studio-row-go { display: none; }
   .studio-structure .studio-structure-group .studio-tree-row > .studio-row-go, .studio-structure-group > summary > .studio-row-go { display: block; }
@@ -1397,7 +1435,7 @@ ul.studio-update-notes { padding-left: 18px; }
   /* Rewrite with AI and Connect to a detail: two small round buttons at the right end of the field's name. The full words
      are read aloud and shown on hover; an open AI menu, or a field with no name line, puts them under the field as before. */
   .studio-inspector .studio-field { position: relative; }
-  .studio-inspector .studio-field:has(> .studio-field-tools) label:first-of-type { padding-right: 64px; }
+  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)):empty { display: none; }
   .studio-inspector .studio-copy-field { position: relative; margin: 14px 0 18px; }
   .studio-inspector .studio-copy-field > label { padding-right: 36px; }
   /* A word still on its default says so to screen readers only; Rewrite with AI is the small button by the name. */
@@ -1408,17 +1446,22 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-inspector .studio-more-body > .studio-structure-sub { margin: 18px 0 6px; font-weight: 700; color: var(--rp-text); }
   .studio-inspector .uppercase { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--rp-text); }
   .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) { position: absolute; top: -5px; right: 0; margin: 0; gap: 2px; flex-wrap: nowrap; }
-  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) :is(.studio-ai-rewrite > .studio-link-button, .studio-connect, .studio-connect select) { width: 28px; min-width: 28px; height: 28px; min-height: 28px; flex: none; }
-  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) .studio-ai-rewrite > .studio-link-button { display: grid; place-items: center; gap: 0; padding: 0; border: 0; border-radius: 999px !important; background: transparent; font-size: 0; }
-  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) .studio-connect { position: relative; }
-  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) .studio-connect select { padding: 0; border: 0 !important; box-shadow: none; border-radius: 999px !important; appearance: none; background: transparent; color: transparent !important; cursor: pointer; }
+  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) > :is(.studio-ai-rewrite, .studio-connect) { flex: none; }
+  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) .studio-ai-rewrite > .studio-link-button { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; height: 24px; padding: 0 8px; border: 0; border-radius: 999px !important; background: transparent; font-size: 0; }
+  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) .studio-ai-rewrite > .studio-link-button::after { content: "Rewrite" / ""; font-size: 12px; font-weight: 500; }
+  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) .studio-connect { position: relative; width: 82px; height: 24px; }
+  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) .studio-connect::after { content: "Connect" / ""; position: absolute; top: 4px; left: 26px; font-size: 12px; font-weight: 500; line-height: 16px; pointer-events: none; }
+  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) .studio-connect select { width: 100%; height: 24px; min-height: 24px; padding: 0; border: 0 !important; box-shadow: none; border-radius: 999px !important; appearance: none; background: transparent; color: transparent !important; cursor: pointer; }
   .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) .studio-connect :is(option, optgroup) { color: var(--rp-text); }
-  .studio-connect-mark { position: absolute; top: 7px; left: 7px; pointer-events: none; }
+  .studio-connect-mark { position: absolute; top: 5px; left: 8px; pointer-events: none; }
   .studio-field-tools:has(.studio-ai-menu) .studio-connect-mark { display: none; }
   .studio-inspector .studio-field-tools :is(.studio-link-button, select):is(:hover, :focus-visible) { background: var(--rp-surface-sunken) !important; }
+  /* Out of the way until the box is pointed at or used; opacity keeps them reachable by keyboard. */
+  .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) { border-radius: 999px; background: var(--rp-surface); opacity: 0; pointer-events: none; transition: opacity .12s; }
+  .studio-inspector .studio-field:focus-within .studio-field-tools { opacity: 1; pointer-events: auto; }
   @media (hover: hover) and (pointer: fine) {
-    .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)) { opacity: .4; transition: opacity .12s; }
-    .studio-inspector .studio-field:is(:hover, :focus-within) .studio-field-tools { opacity: 1; }
+    .studio-inspector .studio-field .studio-field-tools:not(:has(.studio-ai-menu)) { pointer-events: auto; }
+    .studio-inspector .studio-field:hover .studio-field-tools:not(:has(.studio-ai-menu)) { opacity: 1; }
   }
 
   .studio-inspector :is(.studio-field-picker-button, .studio-field-picker-icon, .studio-field-picker-add) { border: 1px solid var(--rp-border); border-radius: 999px !important; font-weight: 700; }

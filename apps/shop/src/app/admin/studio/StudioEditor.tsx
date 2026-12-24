@@ -68,6 +68,11 @@ import { StudioFooterPart } from "./StudioFooterPart";
 import { StudioHeaderPart } from "./StudioHeaderPart";
 import { buildPageStructure, primaryTarget, readStructure, structurePath, type PageStructure, type StructureItem } from "./pageStructure";
 import { StudioInspector } from "./StudioInspector";
+import { editableSchemes, newSchemeId, writeSchemes } from "./colorSchemeOps";
+import { ownScheme } from "../../features/site/colorSchemes";
+import type { Piece } from "./StudioPiecePanel";
+import { WebsiteColoursProvider } from "./StudioColour";
+import { websiteColours } from "./colourMath";
 import { StudioSearch } from "./StudioSearch.tsx";
 import { buildStudioIndex, contextCommands, searchedDevice, type SearchEntry } from "./studioSearch";
 import { resolveProductRoutes } from "../../features/site/productRoutes";
@@ -79,7 +84,7 @@ import type { OutlineActions } from "./StudioOutline";
 import { useStudioPersistence } from "./useStudioPersistence";
 import { toastDuration } from "./toastTiming";
 import { ActionMenu, Dialog, PrimaryButton, SecondaryButton, useConfirm, usePrompt } from "../riso/components";
-import { applyInlineText, applyWordStyle, INLINE_STYLE_KEYS } from "./inlineText";
+import { applyInlineText, applyWordStyle, patchPart, INLINE_STYLE_KEYS } from "./inlineText";
 import { linkKeyFor, wordStyleCss } from "../../features/site/wordStyles";
 import { filterSettingGroups } from "./studioNavigation";
 import { designChecks as buildDesignChecks, designSize } from "./studioChecks";
@@ -94,7 +99,7 @@ import { fineTuneConflict } from "./fineTuneConflicts";
 import { WORKSPACES, WorkspaceSwitch, railHome, workspaceLabel } from "./StudioRail";
 import { MediaPickerDialog, StudioMediaPanel, StudioPhotoPanel, useMediaLibrary } from "./StudioMedia";
 import { StudioTopBar } from "./StudioTopBar";
-import { layoutName, partName, partPhoto } from "./partNames";
+import { layoutName, partName, partPhoto, partSays } from "./partNames";
 import { readyPart, websitePhotos } from "./readyPart";
 import { BackPill } from "./StudioMoreChoices";
 import { StudioShareLink } from "./StudioShareLink";
@@ -117,7 +122,7 @@ import { categoryOptions } from "./pickers";
 import { diffDesigns, restoreItem, summariseDiff, type DiffContext, type DiffItem } from "./designDiff";
 import { MediaPickerContext } from "./mediaPicker";
 import { collectStrings, pickPatch, type UsagePlace } from "./mediaLibrary";
-import { applyPhotoAlt, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget, type PhotoItem } from "./canvasPhoto";
+import { altKeyOf, applyPhotoAlt, applyPhotoFocus, applyPhotoPatch, photosOf, photoTarget, type PhotoItem } from "./canvasPhoto";
 import { friendlyError } from "./friendlyError";
 import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
@@ -347,6 +352,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // A phone lays them over the page; on a computer the panel sits beside it, and is there only when it is one of the first two.
   const [mobilePanel, setMobilePanel] = useState(initialLocation?.leftTab ? "outline" : "preview");
   /** A photo clicked on the page (computers): the panel shows Choose a photo for it. */
+  /** One piece of words clicked on the page, whose own short panel is open. */
+  const [piece, setPiece] = useState<Piece | null>(null);
   const [photoPick, setPhotoPick] = useState<{ sectionId: string; blockId: string | null; key: string } | null>(null);
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
   const [linkHint, setLinkHint] = useState(false);
@@ -652,8 +659,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Adding to a custom page makes its fixed title/text a movable Page content section first (see withPageText).
   const keepPageText = (l: Section[]) => target.kind === "template" ? withPageText(l, target.id, getSectionMeta("PageContentSection")?.defaults || {}) : l;
   // A named one-off action (a block move) gets its own undo step; typing merges into one.
-  const patchSelected = (patch: Record<string, any>, meta?: { label: string }) => selectedId && setList((l) => patchSectionSettings(l, selectedId, patch),
-    meta ? { label: meta.label } : { label: `Edit ${selected ? sectionTitle(selected).label : "section"}`, coalesce: `patch:${selectedId}:${Object.keys(patch).sort().join(",")}` });
+  const patchSelected = (patch: Record<string, any>, meta?: { label: string; coalesce?: string }) => selectedId && setList((l) => patchSectionSettings(l, selectedId, patch),
+    meta ? { label: meta.label, coalesce: meta.coalesce } : { label: `Edit ${selected ? sectionTitle(selected).label : "section"}`, coalesce: `patch:${selectedId}:${Object.keys(patch).sort().join(",")}` });
   // Try another design (starters rethink, step 6): the section flips to another design of its kind, words kept.
   const selectedDesigns = useMemo(() => selected ? designsToTry(selected, SECTION_REGISTRY as any[]) : [], [selected?.id, selected?.type]);
   const asDesign = (id: string) => id === currentDesignId(selected!) ? selected! : withDesign(selected!, id, SECTION_REGISTRY as any[], getBlocksKey, blockFieldKeys, getSectionFields as any) as Section;
@@ -1433,7 +1440,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           setSectionField({ sectionId: d.instanceId, key: d.field, nonce: Date.now() });
           flashPanelRef.current(`[data-section-field="${CSS.escape(d.field)}"]`);
         }
-        setPhotoPick(null);
+        setPhotoPick(null); setPiece(null);
         // Its settings open beside the page, or under it on a phone. Words that are being typed in need no panel.
         if (!d.typing || d.open) setMobilePanel("settings");
       }
@@ -1502,7 +1509,17 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (d.type === "GRID_PLACE" && typeof d.sectionId === "string" && typeof d.blockId === "string") {
         change(current => applyGridMessage(current, d, getBlocksKey, updateSectionsById), { label: d.by ? (d.by.dw || d.by.dh ? "Resize block on grid" : "Nudge block on grid") : "Place block on grid" });
       }
-      if (d.type === "TEXT_EDIT_START") { inlineEditingRef.current = true; setInlineEditing(typeof d.label === "string" ? d.label : "Text"); }
+      if (d.type === "TEXT_EDIT_START") { inlineEditingRef.current = true; setInlineEditing(typeof d.label === "string" ? d.label : "Text");
+        // The words being typed in open their own short panel beside the page. On a phone the keyboard has that room.
+        if (!narrowRef.current && !typedForPrompt.current) openPiece(d);
+      }
+      if (d.type === "PIECE_PANEL") openPiece(d);
+      function openPiece(d: any) {
+        if (typeof d.sectionId === "string" && typeof d.key === "string") {
+          setPiece({ sectionId: d.sectionId, blockId: typeof d.blockId === "string" ? d.blockId : null, key: d.key, styled: d.styled !== false, color: typeof d.color === "string" ? d.color : undefined, button: d.button || null });
+          setPhotoPick(null); setMobilePanel("settings");
+        }
+      }
       if (d.type === "TEXT_EDIT_END") {
         // Words the green prompt asked for: done with them, the prompt comes back with what is next.
         if (typedForPrompt.current) { typedForPrompt.current = false; setSelectedId(null); setBlockId(null); }
@@ -2877,7 +2894,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             addAsked={addPiece} onAddSeen={() => setAddPiece(false)} />
   );
   const inspectorPanel = partPanel || selected && (
-          <StudioInspector section={selected} blockId={blockId} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} showKey={sectionField?.key}
+          <StudioInspector section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null}
+            onPiece={next => afterTyping(() => setPiece(p => next && p ? { ...p, key: next.key } : null))}
+            onSaveColours={async colours => {
+              const name = await askText({ title: "Save these colours", label: "Name", defaultValue: "My colours", confirmLabel: "Save colours" });
+              if (!name?.trim()) return;
+              const list = editableSchemes(designRef.current), id = newSchemeId(list), { id: _own, ...full } = ownScheme(colours)!;
+              change(d => patchPart(writeSchemes(d, [...list, { ...full, id, name: name.trim() }]), selected.id, null, { colorSchemeId: id }, getBlocksKey), { label: `Save colours: ${name.trim()}` });
+              say("ok", `“${name.trim()}” is now under Colours on every part.`, undoAction());
+            }} showField={sectionField?.sectionId === selected.id ? sectionField.nonce : undefined} showKey={sectionField?.key}
             onSpacingHandles={() => { setMode("edit"); if (narrow) setMobilePanel("preview"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "SPACING_HANDLES", on: true }), 60); }} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
@@ -2889,7 +2914,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               if (where === (template.id === "storefront" ? "categories" : "shop")) say("ok", `It now shows only on ${words}, so it isn't on the page you are looking at.`, undoAction()); }}
             onPatch={patchSelected} onDelete={() => delSection(selected.id)}
             onToggle={() => setList((l) => toggleSection(l, selected.id))} onNotice={(text) => say("ok", text)}
-            onPosition={positionSection} positions={sections.map(item => ({ id: item.id, label: sectionTitle(item).label }))}
+            onPosition={positionSection} positions={sections.map(item => ({ id: item.id, label: [sectionTitle(item).label, partSays(item.settings)].filter(Boolean).join(": ") }))}
             onMoveBlock={outlineActions.moveBlock}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }}
@@ -2955,6 +2980,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // ── Choose a photo (computers): the photo clicked on the page, in the panel ──
   const photoSchema = { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey };
   const photoNow = photoPick && selected?.id === photoPick.sectionId ? photoTarget(design, photoPick, photoSchema) : null;
+  const photoAlt = photoNow ? altKeyOf(photoNow.key, photoNow.fields) : undefined;
   const usedPhotos = useMemo(() => photoPick ? [...new Set(collectStrings(design)
     .filter(s => /(image|photo|picture|poster)url$|^(image|photo|src)$/i.test(String(s.path[s.path.length - 1])) && /^(https?:\/\/|\/|data:image)/.test(s.value)).map(s => s.value))].slice(0, 24) : [], [photoPick, design]);
   const putPhoto = (patch: (record: any) => Record<string, any>) => {
@@ -2965,7 +2991,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const photoPanel = photoNow && selected && <div className="studio-inspector">
     <div className="studio-inspector-top"><BackPill label={sectionTitle(selected).label} onClick={() => setPhotoPick(null)} /></div>
     <StudioPhotoPanel lib={mediaLib} current={String(photoNow.record?.[photoNow.key] || "")} used={usedPhotos} say={(kind, text) => say(kind, text)}
-      onPick={item => putPhoto(record => pickPatch(photoNow.key, item, record))} onUse={url => putPhoto(() => ({ [photoNow.key]: url, [`${photoNow.key}__media`]: undefined }))} />
+      onPick={item => putPhoto(record => pickPatch(photoNow.key, item, record))} onUse={url => putPhoto(() => ({ [photoNow.key]: url, [`${photoNow.key}__media`]: undefined }))}
+      shows={photoAlt ? String(photoNow.record?.[photoAlt] ?? "") : undefined} onShows={text => { const where = photoPick!; change(current => applyPhotoAlt(current, where, text, photoSchema), { label: "Photo description" }); }}
+      onMore={() => { const where = photoPick!; setPhotoPick(null); setSectionField({ sectionId: where.sectionId, key: where.key, nonce: Date.now() }); }} />
   </div>;
 
   // Where the part being added will sit, in words.
@@ -2977,6 +3005,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const panelOpen = mode === "edit" && (!!blockPicker || mobilePanel === "outline" || Boolean(picked));
   const openNow: "parts" | "add" | "look" | null = adding !== null ? "add" : !panelOpen || picked || blockPicker ? null : brandKit || makeIt ? null : leftTab === "sections" ? "parts" : railHome(leftTab) === "style" ? "look" : null;
   const shopperView = mode === "browse";
+  const siteColours = useMemo(() => websiteColours(design, colorSchemes), [design.backgroundColor, design.textColor, design.primaryColor, design.buttonColor, colorSchemes]);
   const statusChip = (
         <span className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100" role="status" data-studio-status={dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
           title={statusTitle}>
@@ -3006,6 +3035,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   ];
 
   return (
+    <WebsiteColoursProvider value={siteColours}>
     <StudioPickerProvider value={pickerData}>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
@@ -3203,5 +3233,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     </StudioAiContext.Provider>
     </DynamicSourcesContext.Provider>
     </StudioPickerProvider>
+    </WebsiteColoursProvider>
   );
 }

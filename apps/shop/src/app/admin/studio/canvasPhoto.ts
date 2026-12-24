@@ -17,6 +17,8 @@ export type PhotoItem = {
 };
 export type PhotoAction = { sectionId?: unknown; blockId?: unknown; key?: unknown };
 
+/** Where a photo's description is kept, when its part has a box for one. */
+export const altKeyOf = (key: string, fields: { key: string; kind?: string }[]) => ALT_KEYS(key).find(k => fields.some(x => x.key === k && (x.kind === "text" || x.kind === "textarea")));
 const ALT_KEYS = (key: string) => [`${key}Alt`, key === "imageUrl" ? "imageAlt" : "", "alt"].filter(Boolean);
 const pct = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : 50);
 
@@ -75,7 +77,7 @@ export function applyPhotoFocus(design: any, action: PhotoAction & { x?: unknown
 export function applyPhotoAlt(design: any, action: PhotoAction, text: string, schema: PhotoSchema): any {
   const target = photoTarget(design, action, schema);
   if (!target) return design;
-  const altKey = ALT_KEYS(target.key).find(k => target.fields.some(x => x.key === k && (x.kind === "text" || x.kind === "textarea")));
+  const altKey = altKeyOf(target.key, target.fields);
   if (!altKey) return design;
   return patchPart(design, target.sectionId, target.blockId, { [altKey]: text.trim() }, schema.blocksKey);
 }

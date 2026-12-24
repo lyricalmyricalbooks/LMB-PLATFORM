@@ -190,6 +190,23 @@ export function softScheme(design: any): FullScheme {
     buttonBg: hex(design?.buttonColor, accent), ...(parseColor(design?.buttonTextColor || "") ? { buttonText: design.buttonTextColor } : {}),
   });
 }
+/** "Yours" (a picked part's Colours): the three colours the owner chose for this one part, kept on it as `settings.ownColours`. */
+export const OWN_SCHEME_ID = "scheme-yours";
+export type OwnColours = { background: string; text: string; button: string };
+export function ownScheme(own: Partial<OwnColours> | null | undefined): FullScheme | null {
+  const background = own?.background, text = own?.text, button = own?.button;
+  if (!parseColor(background) || !parseColor(text)) return null;
+  const buttonBg = parseColor(button) ? button! : text!;
+  // The accent also colours small words, so a button colour that disappears on this background stays on the buttons.
+  const accent = (contrastRatio(buttonBg, background!) ?? 0) >= 3 ? buttonBg : text!;
+  return resolveScheme({ id: OWN_SCHEME_ID, name: "Yours", v: 2, background, text, accent, buttonBg, buttonText: readableOn(buttonBg), surface: mixColors(text!, background!, 0.07) });
+}
+/** What a part draws for its own colours. Words and buttons over a photo follow them too, which a shared set doesn't do. */
+export function ownSchemeStyle(scheme: FullScheme): Record<string, string> {
+  const shade = (contrastRatio(scheme.text, scheme.background) ?? 0) >= 4.5 ? scheme.background : readableOn(scheme.text);
+  return { ...schemeStyle(scheme), "--photo-ink": cssValue(scheme.text), "--photo-shade-rgb": triplet(shade) || "0, 0, 0",
+    "--own-btn-bg": cssValue(scheme.buttonBg), "--own-btn-text": cssValue(scheme.buttonText) };
+}
 /** `schemeVars` as a style object, for a scheme that has no rule of its own on the page. */
 export const schemeStyle = (scheme: Partial<ColorScheme>): Record<string, string> =>
   Object.fromEntries(schemeVars(scheme).split(";").filter(Boolean).map((d) => { const at = d.indexOf(":"); return [d.slice(0, at), d.slice(at + 1)]; }));

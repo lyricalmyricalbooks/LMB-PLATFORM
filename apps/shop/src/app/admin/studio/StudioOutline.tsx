@@ -12,7 +12,7 @@ import { updateBlocks } from "./studioWorkflow";
 import { moveBlockBy } from "./inspectorState";
 import { sectionPreviewNote } from "./sectionStatus";
 import { isPagePart, isRequiredPart } from "../../features/site/pageParts";
-import { partName, partPhoto } from "./partNames";
+import { partName, partPhoto, partSays } from "./partNames";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 
 /** Extra list tools the editor provides (menus, copy/paste, moving, bulk actions). */
@@ -261,7 +261,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
         const note = section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : section.visible === false ? "Hidden" : sectionPreviewNote(section, device, previewAt, templateId) || notes[section.id] || "";
         const part = isPagePart(section.type), fixed = isRequiredPart(section.type);
         const name = (section as any).label || partName(section.type, meta?.label);
-        const photo = partPhoto(section.settings, blocks);
+        const photo = partPhoto(section.settings, blocks), says = (section as any).label ? "" : partSays(section.settings);
         const patchBlocks = (fn: (blocks: any[]) => any[]) => onPatch(section.id, updateBlocks(section, key, fn));
         return <div key={section.id}>
           <SortableRow id={section.id} className="studio-tree-section">
@@ -276,7 +276,7 @@ export function StudioOutline({ previewAt, onPreviewAt, sections, selectedId, bl
                   onClick={e => { if (actions && !part && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pick(section.id, e.shiftKey); return; } setPicked([]); onSelect(section.id); }}>
                   {photo ? <img className="studio-row-photo" src={photo} alt="" loading="lazy" decoding="async" /> : <span className="studio-row-photo" aria-hidden="true"><LayoutTemplate size={16} /></span>}
                   <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{name}</strong>
-                  {note && <small>{note}</small>}
+                  {(note || says) && <small>{note || says}</small>}
                 </button>
                 {!fixed && <IconButton label={section.visible === false ? "Show section" : "Hide section"} onClick={() => onToggle(section.id)}>{section.visible === false ? <EyeOff size={14} /> : <Eye size={14} />}</IconButton>}
                 <details className="studio-row-menu" ref={el => { if (el) menus.current.set(section.id, el); else menus.current.delete(section.id); }}

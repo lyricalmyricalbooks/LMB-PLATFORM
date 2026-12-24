@@ -21,6 +21,9 @@ import type { ShowOn } from "../../features/site/pageParts";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { ColourChoice, LayoutChoice, PlaceChoice, SpaceChoice } from "./StudioPartChoices";
+import { StudioPiecePanel, type Piece } from "./StudioPiecePanel";
+import { linkKeyFor, mergeWordStyle } from "../../features/site/wordStyles";
+import { OWN_SCHEME_ID, findScheme, ownScheme, resolveScheme, schemeList, softScheme, SOFT_SCHEME_ID, type OwnColours } from "../../features/site/colorSchemes";
 import { partName } from "./partNames";
 import type { SectionDesign } from "./sectionDesigns";
 import type { ThumbLook } from "./sectionThumbs";
@@ -28,9 +31,16 @@ import { positionBlock, appliesNow, siblingsOf, HIDE_DEVICES, splitCommon, WHICH
 
 const SHOW_ON: { id: ShowOn; label: string }[] = [{ id: "shop", label: "Shop only" }, { id: "all", label: "Categories too" }, { id: "categories", label: "Categories only" }];
 
-export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
+/** Boxes for what a part says, shows or links to. */
+const SAYS = new Set(["text", "textarea", "html", "richtext", "image", "video", "link", "list"]);
+
+export function StudioInspector({ piece, onPiece, onSaveColours, outcome, showOn, onShowOn, onCategoryPage, showField, showKey, onSpacingHandles, onKeepSample, onBlankSample, section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDelete, onToggle, onNotice, positions, onPosition, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, onMoveBlock, designs, designId, onDesign, design, look, listProps }: {
   /** The website being edited and its look, for the pictures of layouts and colours. */
   design?: any; look?: ThumbLook;
+  /** One piece of words clicked on the page: its own short panel shows instead of the part's (null = back to the part). */
+  piece?: Piece | null; onPiece?: (next: { key: string } | null) => void;
+  /** Keeps this part's own colours as a set for other parts. */
+  onSaveColours?: (colours: OwnColours) => void;
   section: Section; blockId: string | null; colorSchemes: any[];
   /** Changes each time words of this section are clicked on the page, and which setting holds those words. */
   showField?: number; showKey?: string | null;
@@ -39,7 +49,7 @@ export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, sho
   device: "desktop" | "tablet" | "mobile"; sharedBlocks: SharedBlock[];
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
   onPatchShared: (sharedId: string, patch: Record<string, any>) => void;
-  onPatch: (patch: Record<string, any>, meta?: { label: string }) => void; onSelectBlock: (id: string | null) => void;
+  onPatch: (patch: Record<string, any>, meta?: { label: string; coalesce?: string }) => void; onSelectBlock: (id: string | null) => void;
   onDelete: () => void; onToggle: () => void; 
   /** The shop page and the category pages share one list of sections: where this one shows. Unset = any other page. */
   showOn?: ShowOn; onShowOn?: (where: ShowOn) => void;
@@ -98,17 +108,23 @@ export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, sho
   // A photo that isn't there yet can't be clicked either, so its box shows (and stays while this part is picked).
   const noPhoto = useMemo(() => new Set(["imageUrl", "sideImageUrl", ...(section.settings.layout === "pair" ? ["secondImageUrl"] : [])].filter(k => !section.settings[k])), [section.id, section.type, section.settings.layout]);
   const inSight = (f: { key: string; kind?: string }) => (WHICH_KEYS.has(f.key) && f.kind !== "richtext") || noPhoto.has(f.key);
-  const top = pictured ? common.filter(inSight) : common, words = pictured ? common.filter(f => !inSight(f)) : [];
+  const top = pictured ? common.filter(inSight) : common;
+  // Under More choices the boxes are sorted by what you want to change: what it says and shows, then how it is set out.
+  // The older Layout list is left out when the pictures above already offer everything in it.
+  const waiting = pictured ? [...common.filter(f => !inSight(f)), ...rest].filter(f => !(f.key === "layout" && Array.isArray(f.options) && f.options.every((o: any) => designs!.some(d => d.type === section.type && d.settings?.layout === o.value)))) : rest;
+  const words = pictured ? waiting.filter(f => SAYS.has(f.kind)) : [], setOut = pictured ? waiting.filter(f => !SAYS.has(f.kind)) : rest;
   // Words clicked on the page: their own box shows, opening More choices when it waits in there.
   useEffect(() => {
-    if (!showField) return;
+    if (!showField || piece) return;
     setSearch("");
     if (showKey && words.some(f => f.key === showKey)) { setMoreOpen(true); setTab("words"); }
-    else if (showKey && rest.some(f => f.key === showKey)) { setMoreOpen(true); setTab("details"); }
+    else if (showKey && setOut.some(f => f.key === showKey)) { setMoreOpen(true); setTab("details"); }
   }, [showField]);
-  const patchBlock = (patch: any) => {
+  // Words clicked on the page open their own short panel, with More choices closed until it is asked for.
+  useEffect(() => { if (piece) setMoreOpen(false); }, [piece?.sectionId, piece?.blockId, piece?.key]);
+  const patchBlock = (patch: any, meta?: { label: string; coalesce?: string }) => {
     if (placement?.sharedBlockId && !Object.keys(patch).some(k => k === "grid" || k === "responsive" || k === "hidden")) onPatchShared(placement.sharedBlockId, patch);
-    else if (block) onPatch(updateBlocks(section, key, list => mapBlock(list, block.id, b => ({ ...b, ...patch }))));
+    else if (block) onPatch(updateBlocks(section, key, list => mapBlock(list, block.id, b => ({ ...b, ...patch }))), meta);
   };
   const patchResponsive = (group: "responsive" | "grid", field: string, value: any) => patchBlock({
     [group]: { ...(block?.[group] || {}), [device]: { ...(block?.[group]?.[device] || {}), [field]: value } },
@@ -152,6 +168,29 @@ export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, sho
         <SectionFieldEditor field={f as any} value={section.settings[f.key]} settings={section.settings} onChange={v => onPatch({ [f.key]: v })} onPatch={onPatch} uploadFile={uploadStudioImage} />
       </ConnectableField>}
   </div>;
+
+  // One piece of words clicked on the page: a line of text or a button, with only its own few choices.
+  const pieceFields: any[] = piece ? (block ? getBlockFields(section.type) : getSectionFields(section.type)) as any[] : [];
+  const pieceField = piece && (piece.blockId || null) === (blockId || null) ? pieceFields.find(f => f.key === piece.key) : undefined;
+  const holder: any = block || section.settings;
+  const pieceKeys = pieceFields.map(f => f.key), pieceLink = pieceField && pieceFields.find(f => f.key === linkKeyFor(pieceField.key, pieceKeys));
+  const spare = pieceLink && pieceFields.find(f => f.kind === "text" && f.key !== pieceField.key && linkKeyFor(f.key, pieceKeys) && !holder[f.key] && appliesNow(f, pieceFields, holder));
+  // Only the box itself: writing help and connecting it to a product's details are the same box's buttons under More choices.
+  const plainField = (f: any) => holder[f.key] && typeof holder[f.key] === "object" ? field(f) : <div className="studio-field" data-section-field={f.key}>
+    {block ? <BlockFieldEditor field={f} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} uploadFile={uploadStudioImage} block={block} onPatchBlock={patchBlock} />
+      : <SectionFieldEditor field={f} value={section.settings[f.key]} settings={section.settings} onChange={v => onPatch({ [f.key]: v })} onPatch={onPatch} uploadFile={uploadStudioImage} />}
+  </div>;
+  const piecePanel = () => {
+    const id = section.settings.colorSchemeId;
+    const scheme = id === OWN_SCHEME_ID ? ownScheme(section.settings.ownColours) : id === SOFT_SCHEME_ID ? softScheme(design) : findScheme(schemeList({ colorSchemes }), id);
+    const c = resolveScheme(scheme || { background: design?.backgroundColor, text: design?.textColor, accent: design?.primaryColor, ...(design?.buttonColor && { buttonBg: design.buttonColor }), ...(design?.buttonTextColor && { buttonText: design.buttonTextColor }) });
+    const save = block ? patchBlock : onPatch;
+    return <StudioPiecePanel key={`${piece!.blockId}:${piece!.key}`} piece={piece!} words={String(holder[pieceField.key] || "")} rich={pieceField.kind === "html" || pieceField.kind === "richtext"} style={holder.wordStyles?.[pieceField.key] || {}}
+      says={plainField({ ...pieceField, label: "It says" })} goesTo={pieceLink && plainField({ ...pieceLink, label: "It goes to" })}
+      colours={{ background: c.background, text: c.text, soft: c.muted, accent: c.accent, button: c.buttonBg, buttonText: c.buttonText }}
+      onStyle={(patch, meta) => save({ wordStyles: mergeWordStyle(holder.wordStyles, pieceField.key, patch) }, meta)}
+      onAdd={spare && piece!.button ? () => { save({ [spare.key]: "See more", [linkKeyFor(spare.key, pieceKeys)!]: "/?catalog=true" }, { label: "Add another button" }); onPiece?.({ key: spare.key }); } : undefined} />;
+  };
 
   const styleSet = (list: SectionStyleField[], find = "") => <StudioSectionStyle fields={list} settings={section.settings} search={find} onPatch={onPatch} />;
   const isPhone = (f: SectionStyleField) => f.group === "Phones" || f.group === "Screen sizes";
@@ -231,9 +270,9 @@ export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, sho
     (onCopyBlock || onPasteBlock) && { id: "reuse", title: "Copy and reuse", hint: "Use it again somewhere else", render: reuseCard },
     orderGroup,
   ] : [
-    words.length > 0 && { id: "words", title: "Words, photos and links", hint: "The same words you can type on the page", render: () => <>{words.map(field)}</> },
-    rest.length > 0 && { id: "details", title: words.length ? "Small details" : "Words and details", hint: "Small labels, switches and the rest", render: () => <>{rest.map(field)}</> },
-    { id: "style", title: "Colours and type", hint: "This section only", render: () => <>
+    words.length > 0 && { id: "words", title: "Words, photos and links", hint: "What it says, shows and links to", render: () => <>{words.map(field)}</> },
+    setOut.length > 0 && { id: "details", title: pictured ? "How it's set out" : "Words and details", hint: pictured ? "How many, what shows, and where" : "Small labels, switches and the rest", render: () => <>{setOut.map(field)}</> },
+    { id: "style", title: "Colours and letters", hint: "Backgrounds, fades, outlines, letter sizes", render: () => <>
       {styleSet(fieldsOf("style"))}
       {onReplayMotion && <div className="studio-control-card" data-studio-panel="motion-preview">
         <strong>Motion</strong>
@@ -264,18 +303,18 @@ export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, sho
     orderGroup,
   ]).filter(Boolean) as MoreGroup[];
   const q = search.trim().toLowerCase();
-  const found = q ? [...words, ...rest].filter(f => `${f.label} ${f.key}`.toLowerCase().includes(q)) : [];
+  const found = q ? [...words, ...setOut].filter(f => `${f.label} ${f.key}`.toLowerCase().includes(q)) : [];
   const foundStyle = q ? styleFields.filter(f => `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) : [];
 
   return <aside ref={ref} className="studio-inspector" aria-label="Content settings" tabIndex={-1}>
     {promptNode}
     {/* The panel around these settings has the way to close them. */}
     <div className="studio-inspector-top">
-      {block && <BackPill label={plain} onClick={() => onSelectBlock(null)} />}
+      {pieceField ? <BackPill label={title} onClick={() => onPiece?.(null)} /> : block && <BackPill label={plain} onClick={() => onSelectBlock(null)} />}
     </div>
     <header className="studio-inspector-head">
-      <h2>{title}</h2>
-      {!block && section.sample && onKeepSample && <ActionMenu text="Sample words" size="sm" label="Sample words: keep them, start blank or remove" actions={[
+      <h2>{pieceField ? piece!.button ? "Button" : pieceField.kind === "html" || pieceField.kind === "richtext" ? "Text" : "Words" : title}</h2>
+      {!pieceField && !block && section.sample && onKeepSample && <ActionMenu text="Sample words" size="sm" label="Sample words: keep them, start blank or remove" actions={[
         { label: "Keep these words and pictures", onSelect: onKeepSample },
         ...(onBlankSample ? [{ label: "Start blank", onSelect: onBlankSample }] : []),
         { label: "Remove this section", tone: "danger" as const, onSelect: onDelete },
@@ -286,6 +325,7 @@ export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, sho
         <span>Hidden on your website.</span>
         <button type="button" className="studio-text-button" onClick={block ? () => patchBlock({ hidden: false }) : onToggle}>{block ? "Show it" : "Show this section"}</button>
       </div>}
+      {pieceField ? piecePanel() : <>
       {!block && section.sample && onKeepSample && sampleBanner(section) && <p className="studio-hint">Shoppers see this banner once you keep it or change it.</p>}
       {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
         <strong>Arrange on the page · {device}</strong>
@@ -309,7 +349,7 @@ export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, sho
       {!block && <>
         {pictured && <LayoutChoice key={section.id} designs={designs!} current={designId || ""} onPick={onDesign!} look={look} outcome={outcome} />}
         <PlaceChoice type={section.type} settings={section.settings} onPatch={onPatch} />
-        <ColourChoice settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
+        <ColourChoice id={section.id} onSave={onSaveColours} settings={section.settings} schemes={colorSchemes} design={design} onPatch={onPatch} />
         <SpaceChoice id={section.id} settings={section.settings} onPatch={onPatch} />
       </>}
       {top.map(field)}
@@ -330,6 +370,7 @@ export function StudioInspector({ outcome, showOn, onShowOn, onCategoryPage, sho
           {SHOW_ON.filter(o => o.id !== "categories" || showOn === "categories" || onCategoryPage).map(o => <button key={o.id} type="button" aria-pressed={showOn === o.id} data-pill={o.id} onClick={() => { if (showOn !== o.id) onShowOn(o.id); }}>{o.label}</button>)}
         </div>
       </div>}
+      </>}
       {moreOpen && device !== "desktop" && <p className="studio-hint">Sizes and places set here are for {device === "mobile" ? "phones" : "tablets"}. Words, photos and the layout are the same on every screen.</p>}
       <MoreChoices label={title} groups={groups} open={moreOpen} onOpen={on => { setMoreOpen(on); if (!on) { setTab("content"); setSearch(""); } }}
         group={sectionTab === "content" ? null : sectionTab} onGroup={id => setTab((id || "content") as InspectorTab)}

@@ -1,11 +1,15 @@
 // The choices at the top of a picked part (page fills the screen, 23 December 2026): its layouts and colours as pictures,
 // and how much room it has. Everything finer stays under More choices.
 import { useRef, useState } from "react";
-import { DEFAULT_COLOR_SCHEMES, SOFT_SCHEME_ID, resolveScheme, softScheme } from "../../features/site/colorSchemes";
+import { Check, Plus } from "lucide-react";
+import { DEFAULT_COLOR_SCHEMES, OWN_SCHEME_ID, SOFT_SCHEME_ID, contrastRatio, readableOn, resolveScheme, softScheme, type OwnColours } from "../../features/site/colorSchemes";
 import { googleFontHref } from "../../features/site/fonts";
 import { layoutName } from "./partNames";
+import { ColourRow } from "./StudioColour";
 import { SectionThumb, type ThumbLook } from "./sectionThumbs";
 
+/** `coalesce`: changes with the same name are one step to undo (a drag). */
+type Patch = (patch: Record<string, any>, meta?: { label: string; coalesce?: string }) => void;
 const FIRST = 6;
 
 /** Every way this kind of part can be laid out, drawn in the shop's own colours. The one in use is always among the first. */
@@ -33,34 +37,86 @@ export function LayoutChoice({ designs, current, onPick, look, outcome }: {
 }
 
 const TILE_NAMES: Record<string, string> = { "scheme-inverse": "Bold", "scheme-accent": "Bright" };
-/** A part's own colours, which a colour tile replaces so the pick always shows. */
-const OWN_COLOURS = ["bgColor", "bgGradientFrom", "bgGradientTo", "sectionBackground", "headingColor", "bodyColor"];
+/** Colours a part was given one by one under More choices, which picking a colour here replaces so the pick always shows. */
+const OWN_BACKGROUND = ["bgColor", "bgGradientFrom", "bgGradientTo", "sectionBackground"];
+const OWN_WORDS = ["headingColor", "bodyColor", "headingGradientFrom", "headingGradientTo"];
+const OWN_COLOURS = [...OWN_BACKGROUND, ...OWN_WORDS];
+/** The part's own fields for the same thing, on the kinds of part that have them. */
+const REPLACED: Record<keyof OwnColours, string[]> = {
+  background: [...OWN_BACKGROUND, "backgroundColor"], text: [...OWN_WORDS, "textColor", "slideTextColor"], button: ["accentColor"],
+};
+const ROWS: { key: keyof OwnColours; label: string }[] = [{ key: "background", label: "Background" }, { key: "text", label: "Words" }, { key: "button", label: "Buttons" }];
+const without = (settings: any, keys: string[]) => Object.fromEntries(keys.filter(k => settings?.[k]).map(k => [k, undefined]));
 
-export function ColourChoice({ settings, schemes, design, onPatch }: {
-  settings: any; schemes: any[]; design: any; onPatch: (patch: Record<string, any>, meta?: { label: string }) => void;
+export function ColourChoice({ id, settings, schemes, design, onPatch, onSave }: {
+  id?: string; settings: any; schemes: any[]; design: any; onPatch: Patch;
+  /** Keeps the part's own colours as a tile every part can use. */
+  onSave?: (colours: OwnColours) => void;
 }) {
   const page = { background: design?.backgroundColor || DEFAULT_COLOR_SCHEMES[0].background, text: design?.textColor || DEFAULT_COLOR_SCHEMES[0].text };
   const tiles = [
     { id: "", name: "Page", ...page },
     ...(schemes.some(s => s?.id === SOFT_SCHEME_ID) ? [] : [{ ...softScheme(design), name: "Soft" }]),
-    ...schemes.filter(s => s?.id && s.id !== "scheme-default").map(s => ({ ...resolveScheme(s), name: TILE_NAMES[s.id] || s.name || "Yours" })),
+    ...schemes.filter(s => s?.id && s.id !== "scheme-default").map(s => ({ ...resolveScheme(s), name: TILE_NAMES[s.id] || s.name || "Saved" })),
   ];
   const picked = settings?.colorSchemeId === "scheme-default" ? "" : settings?.colorSchemeId || "";
-  const own = !picked && OWN_COLOURS.some(k => settings?.[k]);
+  const mine = picked === OWN_SCHEME_ID;
+  const byHand = !picked && OWN_COLOURS.some(k => settings?.[k]);
+  // Yours starts from the colours the part has now, and remembers the last ones after another tile was tried.
+  const tile: any = tiles.find(t => t.id === picked) || tiles[0];
+  const now: OwnColours = {
+    background: (!picked && (settings?.bgColor || settings?.sectionBackground)) || tile.background,
+    text: (!picked && (settings?.headingColor || settings?.bodyColor)) || tile.text,
+    button: tile.buttonBg || design?.buttonColor || design?.primaryColor || tile.accent || tile.text,
+  };
+  const yours: OwnColours = { ...now, ...settings?.ownColours };
+  const [open, setOpen] = useState<{ id?: string; key: keyof OwnColours } | null>(null);
+  const openKey = open && open.id === id ? open.key : null;
+  const set = (key: keyof OwnColours, colour: string) => onPatch({ colorSchemeId: OWN_SCHEME_ID, ownColours: { ...yours, [key]: colour }, ...without(settings, REPLACED[key]) },
+    { label: `Your colours: ${ROWS.find(r => r.key === key)!.label.toLowerCase()}`, coalesce: `own-colour:${id}:${key}` });
+  const readable = (contrastRatio(yours.text, yours.background) ?? 21) >= 4.5;
+  const lost = mine && everyWordStyle(settings).some(s => String(s?.color).startsWith("#") && (contrastRatio(s.color, yours.background) ?? 21) < 3);
   return <section className="studio-choice" data-studio-colours>
     {/* The website's own heading font, so the pictures read like the page. */}
     {design?.headingFont && <link rel="stylesheet" href={googleFontHref(String(design.headingFont))} />}
     <h3>Colours</h3>
-    <div className="studio-choice-grid" data-four={tiles.length % 4 === 0 || undefined} role="group" aria-label="Colours">
-      {tiles.map(t => <button key={t.id} type="button" className="studio-choice-tile" aria-pressed={!own && picked === t.id} data-scheme-tile={t.id || "page"}
-        onClick={() => onPatch({ colorSchemeId: t.id || undefined, ...Object.fromEntries(OWN_COLOURS.filter(k => settings?.[k]).map(k => [k, undefined])) }, { label: `Colours: ${t.name}` })}>
-        <span className="studio-choice-aa" aria-hidden="true" style={{ background: t.background, color: t.text, fontFamily: design?.headingFont ? `"${design.headingFont}", serif` : undefined }}>Aa</span>
+    <div className="studio-choice-grid" data-five={tiles.length === 4 || undefined} data-four={(tiles.length + 1) % 4 === 0 || undefined} role="group" aria-label="Colours">
+      {tiles.map(t => <button key={t.id} type="button" className="studio-choice-tile" aria-pressed={!byHand && picked === t.id} data-scheme-tile={t.id || "page"}
+        onClick={() => onPatch({ colorSchemeId: t.id || undefined, ...without(settings, OWN_COLOURS) }, { label: `Colours: ${t.name}` })}>
+        <ColourPicture design={design} background={t.background} text={t.text} />
         <span>{t.name}</span>
       </button>)}
+      <button type="button" className="studio-choice-tile" aria-pressed={mine || byHand} data-scheme-tile="yours" title="Your own colours for this part"
+        onClick={() => { if (!mine) onPatch({ colorSchemeId: OWN_SCHEME_ID, ownColours: byHand ? now : yours, ...without(settings, OWN_COLOURS) }, { label: "Your own colours" }); setOpen({ id, key: "background" }); }}>
+        {mine || byHand || settings?.ownColours ? <ColourPicture design={design} background={byHand ? now.background : yours.background} text={byHand ? now.text : yours.text} />
+          : <span className="studio-choice-aa" data-any aria-hidden="true"><Plus size={18} /></span>}
+        <span>Yours</span>
+      </button>
     </div>
-    {own && <p className="studio-hint">This part has colours of its own, set under More choices.</p>}
+    {mine && <div className="studio-colour-rows" data-own-colours>
+      {ROWS.map(r => <ColourRow key={r.key} label={r.label} value={yours[r.key]} open={openKey === r.key} onOpen={on => setOpen(on ? { id, key: r.key } : null)} onChange={c => set(r.key, c)} />)}
+      <div className="studio-colour-foot">
+        {readable && lost ? <p className="studio-colour-low" role="status">Some words have a colour of their own that is hard to read here. <button type="button" className="studio-text-button" onClick={() => onPatch(sameColour(settings), { label: "Words in this part's colour" })}>Use this part's colour</button></p>
+          : readable ? <p className="studio-colour-ok"><Check size={14} aria-hidden="true" /> Easy to read</p>
+          : <p className="studio-colour-low" role="status">These words are hard to read. <button type="button" className="studio-text-button" onClick={() => set("text", readableOn(yours.background, "#111111"))}>Fix the words</button></p>}
+        {onSave && <button type="button" className="studio-text-button" onClick={() => onSave(yours)}>Save for other parts</button>}
+      </div>
+    </div>}
   </section>;
 }
+
+/** Every set of word styles in a part: its own words and the ones in its blocks. */
+const everyWordStyle = (settings: any): any[] => [...Object.values(settings?.wordStyles || {}),
+  ...Object.values(settings || {}).flatMap(v => Array.isArray(v) ? v.flatMap(b => b && typeof b === "object" ? everyWordStyle(b) : []) : [])];
+/** The same part with its words back in the part's own colour (a button's own colour stays). */
+const sameColour = (settings: any): Record<string, any> => Object.fromEntries(Object.entries(settings || {}).flatMap(([k, v]: [string, any]) => {
+  if (k === "wordStyles" && v) return [[k, Object.fromEntries(Object.entries(v).map(([key, s]: [string, any]) => { const { color, ...rest } = s || {}; return [key, String(color).startsWith("#") ? rest : s]; }))]];
+  if (Array.isArray(v) && v.some(b => b && typeof b === "object" && everyWordStyle(b).length)) return [[k, v.map(b => b && typeof b === "object" ? { ...b, ...sameColour(b) } : b)]];
+  return [];
+}));
+
+const ColourPicture = ({ design, background, text }: { design: any; background: string; text: string }) =>
+  <span className="studio-choice-aa" aria-hidden="true" style={{ background, color: text, fontFamily: design?.headingFont ? `"${design.headingFont}", serif` : undefined }}>Aa</span>;
 
 const PLACES = ["top", "center", "bottom"].flatMap(v => ["left", "center", "right"].map(h => ({ id: `${v}-${h}`, name: `${v === "center" ? "Middle" : v === "top" ? "Top" : "Bottom"} ${h === "center" ? "centre" : h}` })));
 /** Openings with words over a photo: where the words sit and how tall it is, as the part's own settings name them. */
