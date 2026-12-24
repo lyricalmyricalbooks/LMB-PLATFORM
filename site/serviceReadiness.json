@@ -47,6 +47,10 @@
     "adapter": "optional",
     "gate": "Withhold each place until its company approves Colophon making ads and a paused test ad has been checked."
   },
+  "marketplaces": {
+    "adapter": "optional",
+    "gate": "Withhold each marketplace until its company approves Colophon and one real listing, sale and tracking number have been tried on a test shop."
+  },
   "social": {
     "adapter": "optional",
     "gate": "Withhold unapproved channels until provider review and sync tests pass."

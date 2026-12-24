@@ -34,7 +34,7 @@ function make({ seed = {}, answers = {} } = {}) {
       const { op, args } = JSON.parse(init.body);
       calls.push({ op, args, headers: init.headers });
       if (at.down || (op === "market.ship" && at.shipDown)) return { ok: false, status: 502, json: async () => ({ error: { code: "no_answer", message: "eBay didn't answer. Try again in a few minutes." } }) };
-      const answer = { "market.orders": () => ({ orders: at.orders, until: new Date(at.now - 300_000).toISOString(), listed: at.listed.map(productId => ({ productId })), erase: at.erase }), "market.sync": () => ({ updated: args.products.length, problems: [] }), "market.ship": () => ({ told: true }), "market.list": () => ({ listing: { productId: args.productId, state: "on" } }), "market.status": () => ({ enabled: true, places: [{ place: "ebay", name: "eBay" }], listings: [] }), "market.suggest": () => ({ categories: [{ id: "1", name: "Mugs", path: "Home" }], categoryId: "1", asks: [{ name: "Brand", own: true, values: [] }, { name: "Material", own: true, values: ["Ceramic"] }] }) }[op]();
+      const answer = { "market.orders": () => ({ orders: at.orders, ...(at.mark ? { mark: at.mark } : {}), until: new Date(at.now - 300_000).toISOString(), listed: at.listed.map(productId => ({ productId })), erase: at.erase }), "market.sync": () => { const left = at.left || []; at.left = null; return { updated: args.products.length - left.length, problems: [], left }; }, "market.ship": () => ({ told: true }), "market.list": () => ({ listing: { productId: args.productId, state: "on" } }), "market.status": () => ({ enabled: true, places: [{ place: "ebay", name: "eBay" }], listings: [] }), "market.suggest": () => at.suggest || ({ categories: [{ id: "1", name: "Mugs", path: "Home" }], categoryId: "1", asks: [{ name: "Brand", own: true, values: [] }, { name: "Material", own: true, values: ["Ceramic"] }] }) }[op]();
       return { ok: true, status: 200, json: async () => answer };
     },
   });
@@ -227,5 +227,75 @@ describe("looking for a category", () => {
     expect((await shop.run({ step: "prepare", place: "ebay", productId: "mug" })).statusCode).toBe(200);
     expect((await shop.run({ step: "prepare", place: "ebay", productId: "mug", words: "  enamel camping cup " })).statusCode).toBe(200);
     expect(shop.of("market.suggest").map((c) => c.args.words)).toEqual(["Blue mug", "enamel camping cup"]);
+  });
+});
+
+describe("Amazon", () => {
+  const ON_AMAZON = { "marketplaces/amazon": { since: "2026-12-24T19:00:00.000Z", listed: { mug: [] }, markup: 0, syncAt: "2026-12-24T19:59:00.000Z" } };
+  const SOLD = { ...SALE, id: "701-1234567-1234567", fee: null, buyer: null };
+  const AID = "orders/AMAZON-701-1234567-1234567";
+  const DAY = 86_400_000;
+
+  test("the owner picks a page for each choice, and only pages, prices and copies are sent", async () => {
+    const shop = make();
+    const suggest = { lines: [{ variantId: "r", page: "B0REDSHIRT", sure: true, pages: [{ page: "B0REDSHIRT", title: "Shirt, red" }] }], closed: {}, addLink: "https://central.example" };
+    shop.at.suggest = suggest;
+    const { body } = await shop.run({ step: "prepare", place: "amazon", productId: "shirt", pages: { r: "B0REDSHIRT" } });
+    expect(body).toMatchObject({ byPage: true, addLink: "https://central.example", choices: [{ variantId: "r", page: "B0REDSHIRT", sure: true, price: 30 }, { variantId: "b", page: "", sure: false, pages: [] }] });
+    expect(shop.of("market.suggest")[0].args.lines[0]).toEqual({ variantId: "r", name: "Red", gtin: "", page: "B0REDSHIRT" });
+    await shop.run({ step: "prepare", place: "amazon", productId: "shirt", variantId: "b", words: "blue shirt" });
+    expect(shop.of("market.suggest")[1].args).toMatchObject({ words: "blue shirt", lines: [{ variantId: "b" }] });
+    await shop.run({ step: "list", place: "amazon", productId: "shirt", condition: "new", pages: { r: "B0REDSHIRT" } });
+    const { args } = shop.of("market.list")[0];
+    expect(args.lines).toEqual([{ variantId: "r", name: "Red", price: 30, quantity: 2, page: "B0REDSHIRT" }, { variantId: "b", name: "Blue", price: 30, quantity: 4, page: "" }]);
+    expect(args).not.toHaveProperty("photos");
+  });
+
+  test("a fee Amazon hasn't told yet stays open, then lands once, and never goes back to nothing", async () => {
+    const shop = make({ seed: ON_AMAZON, answers: { orders: [SOLD], mark: { at: "a", seen: ["1"] } } });
+    await shop.look();
+    expect(shop.doc(AID)).toMatchObject({ source: "amazon", paymentMethod: "Amazon", fee: null, marketplace: { fee: null } });
+    expect(shop.doc("marketplaces/amazon").mark).toEqual({ at: "a", seen: ["1"] });
+    shop.at.orders = [{ ...SOLD, fee: 9.78 }];
+    await shop.look();
+    expect(shop.of("market.orders")[1].args.mark).toEqual({ at: "a", seen: ["1"] });
+    expect(shop.doc(AID)).toMatchObject({ fee: 978, marketplace: { fee: 9.78 } });
+    shop.at.orders = [SOLD];
+    await shop.look();
+    expect(shop.doc(AID).fee).toBe(978);
+  });
+
+  test("a cancelled order that comes back empty is refunded for all it came to", async () => {
+    const shop = make({ seed: ON_AMAZON, answers: { orders: [SOLD] } });
+    await shop.look();
+    shop.at.orders = [{ ...SOLD, status: "cancelled", total: 0, subtotal: 0, shipping: 0, lines: SOLD.lines.map(l => ({ ...l, price: 0 })) }];
+    await shop.look();
+    expect(shop.doc(AID)).toMatchObject({ paymentStatus: "refunded", refundedAmountMinor: 6800 });
+    expect(shop.doc("books/mug").stockLevel).toBe(5);
+  });
+
+  test("a buyer's name and address go a month after the parcel left, never before it is sent, and only at Amazon", async () => {
+    const shop = make({ seed: { ...ON_AMAZON, ...LISTED }, answers: { orders: [SOLD] } });
+    await shop.look();
+    const later = async days => { shop.at.now += days * DAY; shop.at.orders = []; await shop.look(); return shop.doc(AID).customer.name; };
+    expect(await later(31)).toBe("Dana Buyer");
+    shop.db.store.set(AID, { ...shop.doc(AID), status: "completed", fulfillmentStatus: "shipped", shippedAt: new Date(shop.at.now).toISOString() });
+    expect(await later(8)).toBe("Dana Buyer");
+    expect(await later(23)).toBe("Amazon buyer");
+    expect(shop.doc(AID)).toMatchObject({ total: 68, customer: { address: { street: "", state: "NS", country: "Canada" } }, marketplace: { namesUntil: null, orderId: SOLD.id } });
+  });
+
+  test("a buyer's name and address still go on time after the owner disconnected", async () => {
+    const shop = make({ seed: { ...ON_AMAZON, ...LISTED }, answers: { orders: [SOLD] } });
+    await shop.look();
+    shop.db.store.set(AID, { ...shop.doc(AID), status: "completed", fulfillmentStatus: "shipped", shippedAt: new Date(shop.at.now).toISOString() });
+    for (const days of [31, 31]) { shop.at.now += days * DAY; shop.at.down = true; await shop.look(); }
+    expect(shop.doc(AID).customer.name).toBe("Amazon buyer");
+  });
+
+  test("a place too slow to take everything at once is asked again for the rest", async () => {
+    const shop = make({ seed: { "marketplaces/amazon": { ...ON_AMAZON["marketplaces/amazon"], listed: { mug: [], shirt: [] } } }, answers: { left: ["shirt"] } });
+    expect((await shop.run({ step: "markup", place: "amazon", percent: 10 })).body).toMatchObject({ markup: 10 });
+    expect(shop.of("market.sync").map(c => c.args.products.map(p => p.productId))).toEqual([["mug", "shirt"], ["shirt"]]);
   });
 });

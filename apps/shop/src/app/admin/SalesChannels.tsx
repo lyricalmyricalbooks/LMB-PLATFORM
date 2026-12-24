@@ -15,6 +15,7 @@ import { adminApi } from "./api";
 import { channelSales, salesWindow, type ChannelSales } from "./channels/channelSales";
 import { MARKETS, marketById, type Market, type MarketStatus } from "./channels/market";
 import { MarketPage } from "./channels/MarketPage";
+import { PlaceLogo } from "./channels/PlaceLogo";
 import { PlacePage } from "./channels/PlacePage";
 import { PLACES, addedPlaces, checkPlace, listedProducts, placeById, type AddedPlaces, type Place, type PlaceId } from "./channels/places";
 import { usePhotoSides } from "./channels/usePhotoSides";
@@ -142,7 +143,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
     } catch (err) { setNotice({ tone: "danger", text: socialError(err, `send your products to ${placeOf(n)}`) }); }
   });
   const disconnect = async (n: NetworkStatus) => {
-    if (!(await confirm({ title: `Disconnect ${n.name}?`, message: n.network === "ebay" ? "Your listings there come down first, and new orders stop arriving here." : n.canPost === false ? `${placeOf(n)} keeps the products it has until you delete them there.` : `Scheduled posts to ${n.name} won't go out.`, confirmLabel: "Disconnect" }))) return;
+    if (!(await confirm({ title: `Disconnect ${n.name}?`, message: MARKETS.some((m) => m.network === n.network) ? "Your listings there come down first, and new orders stop arriving here." : n.canPost === false ? `${placeOf(n)} keeps the products it has until you delete them there.` : `Scheduled posts to ${n.name} won't go out.`, confirmLabel: "Disconnect" }))) return;
     await run(`disconnect-${n.network}`, async () => {
       try { await adminApi.social("disconnect", { network: n.network }); setNotice({ tone: "success", text: `${n.name} is disconnected.` }); await load(); }
       catch (err) { setNotice({ tone: "danger", text: socialError(err, `disconnect ${n.name}`) }); }
@@ -212,7 +213,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
       <Board label="At a glance">
         <BoardTile title="Sold from other places" aside="Last 4 weeks" tone="mint" className="ch-sold" media={topSold.length ? (
           <ul className="ch-rank">{topSold.map((r) => (
-            <li key={r.place.id}><BrandLogo id={r.place.logos[0]} /><span>
+            <li key={r.place.id}><PlaceLogo id={r.place.logos[0]} /><span>
               <span><b>{r.place.name}</b><em>{r.sold ? money(r.sold) : plural(r.visits, "visit", "visits")}</em></span>
               <Meter value={r.sold} of={most} label={`${r.place.name}: ${money(r.sold)}`} /></span></li>))}</ul>
         ) : <ul className="ch-logos" aria-hidden="true">{PLACES.flatMap((p) => p.logos.slice(0, 2)).slice(0, 9).map((id) => <li key={id}><BrandLogo id={id} size="lg" /></li>)}</ul>}>
@@ -250,11 +251,11 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
             <li key={m.id} data-channel={m.id}>
               <button type="button" className="ch-card" onClick={() => goTo(m.id)}>
                 <span className="sc-place" data-tone={m.tone} data-of={m.id} aria-hidden="true"><span className="sc-post">
-                  {item ? <img src={item.photo} alt="" loading="lazy" /> : <span className="sc-post-blank"><BrandLogo id={m.logos[0]} size="lg" /></span>}
+                  {item ? <img src={item.photo} alt="" loading="lazy" /> : <span className="sc-post-blank"><PlaceLogo id={m.logos[0]} size="lg" /></span>}
                   {item ? <span className="sc-post-words"><b>{item.title}</b><span>{priceOf(item.id)}</span></span> : <span className="sc-post-lines"><i /><i /></span>}
                 </span></span>
                 <span className="ch-card-words">
-                  <span className="ch-card-logos">{m.logos.map((l) => <BrandLogo key={l} id={l} />)}{lost && <StatusBadge tone="warning" glyph={false}>Connection lost</StatusBadge>}</span>
+                  <span className="ch-card-logos"><PlaceLogo id={m.logos[0]} />{lost && <StatusBadge tone="warning" glyph={false}>Connection lost</StatusBadge>}</span>
                   <strong>{m.name}</strong>
                   <span>{lost ? "Connect it again to keep selling there" : n === null ? "Connected" : n ? `${plural(n, "product", "products")} listed` : "Connected, nothing listed yet"}</span>
                 </span>
@@ -286,7 +287,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
       {more.length + offered.length > 0 && <>
         <h2 className="ch-h">{on.length + joined.length ? "Add a place" : "Where to sell next"}</h2>
         <ul className="ch-more" aria-label="Add a place" data-n={more.length + offered.length}>{[...offered, ...more].map((p) => (
-          <li key={p.id} data-channel={p.id}><BrandLogo id={p.logos[p.id === "meta" ? 1 : 0]} size="lg" /><span><strong>{p.name}</strong><em>{p.does}</em></span>
+          <li key={p.id} data-channel={p.id}><PlaceLogo id={p.logos[p.id === "meta" ? 1 : 0]} size="lg" /><span><strong>{p.name}</strong><em>{p.does}</em></span>
             <SecondaryButton size="sm" aria-label={`Add ${p.name}`} onClick={() => goTo(p.id)}>Add</SecondaryButton></li>))}
         </ul>
       </>}

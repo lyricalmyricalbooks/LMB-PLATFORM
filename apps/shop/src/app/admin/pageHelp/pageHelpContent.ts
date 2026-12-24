@@ -299,6 +299,14 @@ export const PAGE_HELP: Record<string, PageHelpEntry> = {
       { title: "Listed", text: "Stock and prices follow your shop by themselves. More takes something off eBay.", at: ["Listed"] },
     ],
   },
+  "channels/amazon": {
+    intro: "Sell on Amazon's product pages and pack the orders here. Amazon takes the payment and its own fee.",
+    parts: [
+      { title: "List products", text: "Tick what to list, then say which product it is on Amazon. A barcode finds it for you.", at: ["List products"] },
+      { title: "Your Amazon prices", text: "Ask a little more there to cover Amazon's fee. Your website prices don't change.", at: ["Change"] },
+      { title: "Listed", text: "Stock and prices follow your shop by themselves. More takes something off Amazon.", at: ["Listed"] },
+    ],
+  },
   ads: {
     intro: "Ads for your products at Google, Instagram and other places, made here. Each company charges your own card. No money passes through Colophon.",
     parts: [

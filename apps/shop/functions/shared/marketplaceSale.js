@@ -1,6 +1,6 @@
 // GENERATED from src/shared/marketplaceSale.ts by scripts/build-shared.mjs. Do not edit: change the .ts and run the script.
 "use strict";
-// A sale made on a marketplace (eBay) that arrived in Orders (functions/marketplaceLink.js): paid, refunded and written
+// A sale made on a marketplace (eBay, Amazon) that arrived in Orders (functions/marketplaceLink.js): paid, refunded and written
 // about there. One rule for the admin and the server, which both leave those things to the marketplace.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.isMarketplaceOrder = exports.soldOn = void 0;

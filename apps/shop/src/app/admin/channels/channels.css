@@ -127,3 +127,33 @@
   .mk-rows label { gap: 14px; }
   .mk-asks { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Amazon: which page there each choice is on (ListOnPages.tsx), and the plain tile for a place with no logo to show. */
+.ch-plain { background: var(--rp-surface-2); color: var(--rp-text); }
+.brand-logo.ch-plain svg { width: auto; height: auto; fill: none; }
+.mk-pages { display: grid; gap: 12px; min-width: 0; }
+.rp:not(.studio-editor) .mk-pages h3 { margin: 0; font: 600 16px/1.35 var(--rp-font-body); letter-spacing: -.01em; text-transform: none; color: var(--rp-text); }
+.mk-pages ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mk-pick { display: grid; gap: 14px; min-width: 0; }
+.mk-pick li { display: flex; align-items: center; gap: 6px; padding-right: 8px; border: 2px solid transparent; border-radius: 18px; background: var(--rp-surface-2); }
+.mk-pick li[data-on] { border-color: var(--rp-text); }
+.mk-pick li label { display: grid; flex: 1; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 14px; min-width: 0; padding: 10px 4px 10px 14px; cursor: pointer; }
+.mk-pick li .mk-none { grid-template-columns: auto minmax(0, 1fr); min-height: 52px; }
+.mk-pick input[type="radio"] { width: 20px; height: 20px; margin: 0; accent-color: var(--rp-text); }
+.mk-pick .ch-name strong { font-size: 15px; font-weight: 500; }
+.mk-pick li > a { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--rp-text-muted); }
+.mk-pick li > a:hover { background: var(--rp-surface); color: var(--rp-text); }
+.mk-choices > li { border-top: 1px solid var(--rp-divider); }
+.mk-choices > li:first-child { border-top: 0; }
+.mk-pages ul.mk-choices { gap: 0; }
+.mk-choices > li > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 2px; border: 0; background: none; color: var(--rp-text); font: inherit; text-align: left; cursor: pointer; }
+.mk-choices > li > button .ch-name { flex: 1; }
+.mk-choices > li > button svg { flex: none; transition: transform .18s; }
+.mk-choices > li > button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.mk-choices .mk-pick { padding: 4px 0 18px; }
+.mk-form .mk-line a { color: var(--rp-text); }
+@media (prefers-reduced-motion: reduce) { .mk-choices > li > button svg { transition: none; } }
+@media (max-width: 767px) { .mk-pick li label { gap: 10px; padding-left: 10px; } }
+/* Words under the box never push its button down. 23px is the label above the box. */
+.mk-pick .mk-search { align-items: start; }
+.mk-pick .mk-search .rp-btn { margin-top: 23px; }

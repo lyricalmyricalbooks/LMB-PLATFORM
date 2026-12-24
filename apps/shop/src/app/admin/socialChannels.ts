@@ -2,7 +2,7 @@
 // The platform's social service (LMB-PLATFORM services/social) does the connecting and posting; see socialLink.js.
 
 /** TikTok is two connections, because TikTok runs two programmes: `tiktok` posts, `tiktokads` takes the product list. */
-export type SocialNetwork = "meta" | "pinterest" | "tiktok" | "tiktokads" | "snapchat" | "reddit" | "ebay";
+export type SocialNetwork = "meta" | "pinterest" | "tiktok" | "tiktokads" | "snapchat" | "reddit" | "ebay" | "amazon";
 export type PlaceKind = "facebookPage" | "instagram" | "pinterestBoard" | "tiktok" | "business";
 export type SocialPlace = { id: string; kind: PlaceKind; name: string };
 export type NetworkStatus = {
@@ -38,12 +38,16 @@ const PRODUCT_ONLY: Partial<Record<string, { name: string; needs: string }>> = {
   reddit: { name: "Reddit", needs: "a business account. Make a free one at ads.reddit.com" },
 };
 
+/** Marketplaces: the sale itself happens there (channels/market.ts). */
+const MARKET_NAMES: Partial<Record<string, string>> = { ebay: "eBay", amazon: "Amazon" };
+
 /** Words for coming back from a network's sign-in page (`?social=…&network=…`). */
 export function connectOutcome(outcome: string | null, network: string | null): { tone: "success" | "warning" | "danger"; text: string } | null {
   if (!outcome) return null;
-  if (network === "ebay" && outcome === "connected") return { tone: "success", text: "eBay is connected. Pick what to list there next." };
+  const market = MARKET_NAMES[network || ""];
+  if (market && outcome === "connected") return { tone: "success", text: `${market} is connected. Pick what to list there next.` };
   const products = PRODUCT_ONLY[network || ""];
-  const name = products?.name || (network === "ebay" ? "eBay" : "") || CHANNELS.find((c) => c.id === network)?.name || "That account";
+  const name = products?.name || market || CHANNELS.find((c) => c.id === network)?.name || "That account";
   if (products && outcome === "connected") return { tone: "success", text: `${name} is connected. Send your products there next.` };
   if (products && outcome === "no_places") return { tone: "warning", text: `${name} is connected, but it needs ${products.needs}, then connect again.` };
   if (outcome === "connected") return { tone: "success", text: `${name} is connected. You can post your products there now.` };

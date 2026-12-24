@@ -123,6 +123,8 @@ export const HELP_FR = Object.freeze({
     "Copiez le lien public de la fiche et ajoutez-le à votre publication. Si un canal de vente est offert dans votre compte, vérifiez son état de connexion avant de synchroniser votre catalogue."],
   "sell-on-ebay": ["Puis-je aussi vendre sur eBay?",
     "Oui, dès qu’eBay apparaît dans Channels. Connectez votre compte de vendeur, puis choisissez les produits à annoncer. eBay encaisse le paiement; la commande arrive dans Orders et le stock baisse aux deux endroits. Les remboursements se font sur eBay."],
+  "sell-on-amazon": ["Puis-je aussi vendre sur Amazon?",
+    "Oui, dès qu’Amazon apparaît dans Channels. Il vous faut un compte de vendeur Amazon avec le forfait Professionnel. Connectez-le, choisissez vos produits, puis indiquez à quelle page d’Amazon chacun correspond; un code-barres la trouve pour vous. Amazon encaisse le paiement; la commande arrive dans Orders et le stock baisse aux deux endroits. Ajoutez un numéro de suivi à l’expédition. Les remboursements se font sur Amazon."],
   "policies": ["Où préparer les politiques de ma boutique?",
     "Préparez vos textes sur la livraison, les retours, la confidentialité et les conditions de vente. Relisez-les dans l’aperçu, puis faites vérifier qu’ils conviennent à votre entreprise."],
   "look": ["Comment changer l’apparence de ma boutique?",

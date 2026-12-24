@@ -39,7 +39,7 @@ import type { DomainCheck, DomainList, DomainStep } from "./customDomains";
 import type { BookkeepingOptions, BookkeepingSave, BookkeepingStatus } from "./quickbooksLink";
 import type { SocialPost, SocialStatus } from "./socialChannels";
 import type { AdReady, AdsStatus, AdsStep, ShopAd } from "./ads/adsView";
-import type { Listing, MarketReady, MarketStatus, Prepared } from "./channels/market";
+import type { Listing, MarketReady, MarketStatus, Prepared, PreparedPages } from "./channels/market";
 /** Cache-Control for uploaded shop pictures (mirrors functions/imageCopies.js IMMUTABLE). */
 export const PUBLIC_FILE_CACHE = "public, max-age=31536000, immutable";
 
@@ -1684,7 +1684,7 @@ export const adminApi = {
     return result as AdsStatus & AdReady & { ad?: ShopAd };
   },
 
-  // Channels › eBay: listing products on a marketplace through the platform's marketplaces service (functions/marketplaceLink.js).
+  // Channels › eBay and Amazon: listing products on a marketplace through the platform's marketplaces service (functions/marketplaceLink.js).
   // A shop without it answers status { enabled: false }.
   marketplaces: async (step: "status" | "ready" | "prepare" | "list" | "end" | "markup", args: Record<string, unknown> = {}) => {
     const idToken = await auth.currentUser?.getIdToken();
@@ -1696,7 +1696,7 @@ export const adminApi = {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(result.error || "That didn't get an answer. Try again in a minute."), { code: result.code });
-    return result as MarketStatus & MarketReady & Prepared & { listing?: Listing };
+    return result as MarketStatus & MarketReady & Prepared & Omit<PreparedPages, "byPage"> & { listing?: Listing };
   },
 
   // Deletes a stored PayPal client secret (admin-only adminSecrets/paypal). Live then falls back to the Functions secret.

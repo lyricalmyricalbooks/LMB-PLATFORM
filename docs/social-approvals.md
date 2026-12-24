@@ -9,6 +9,9 @@ short screen recording for the three that ask for one. Your part is the sign-ins
 | eBay | About 1 business day for the developer account | No |
 | Snapchat | None said. The keys show as soon as the app is made | No |
 | TikTok for Business (product list) | Up to 3 business days for the developer profile, then 2 to 3 for the app | No |
+| Amazon | Weeks: papers about the company, then a review of how Colophon is built and kept safe | No |
+| Etsy | No date. In July 2026 developers said every ask for shops other than their own was refused by itself | No |
+| TikTok Shop | Not possible yet: see the end of this page | |
 | Meta, Pinterest, TikTok (posting) | Days to weeks | Yes |
 
 Start with Reddit and Snapchat: they can be switched on the same day. eBay is next.
@@ -24,7 +27,7 @@ Things every form asks for:
 | Terms of service | https://lmb-platform-prod.web.app/terms/#terms |
 | Data deletion | "A press disconnects in Channels, which deletes its saved access at once. A press that leaves Colophon has all its data deleted within 90 days (privacy policy, Data section)." |
 | Icon | The Colophon mark, 1024 × 1024 |
-| Sign-in answer addresses | `<SOCIAL_REDIRECT_BASE>/meta/oauth`, `/pinterest/oauth`, `/tiktok/oauth`, `/tiktokads/oauth`, `/snapchat/oauth`, `/reddit/oauth`, `/ebay/oauth` (the social service's address once it is hosted) |
+| Sign-in answer addresses | `<SOCIAL_REDIRECT_BASE>/meta/oauth`, `/pinterest/oauth`, `/tiktok/oauth`, `/tiktokads/oauth`, `/snapchat/oauth`, `/reddit/oauth`, `/ebay/oauth`, `/amazon/oauth` (the social service's address once it is hosted) |
 
 The app keys each network gives go into the social service's settings (names in `docs/social.md`), never anywhere else.
 
@@ -128,6 +131,62 @@ A different place from the TikTok above: business-api.tiktok.com.
 6. If eBay asks what the app does: "Colophon is an online shop builder for small businesses. A shop owner connects their own eBay
    seller account, lists products from their shop, and packs the orders from the same place. Stock and prices stay the same in
    both. We only read orders for listings the owner made with Colophon."
+
+## Amazon
+
+Needs: the company's registration number, a government ID, a recent bank or card statement, and a public website that shows what
+Colophon does, its price, privacy, terms and a way to write to you. Every link on it has to work and nothing may need a sign-in.
+Answer anything Amazon asks within 5 days, or it closes the ask. Amazon charges app makers nothing for now (it dropped its planned
+fees on 12 May 2026, "at this time").
+
+1. At solutionproviderportal.amazon.com, register as a **public** app maker and send the papers.
+2. In the developer profile, ask for these roles, pasting the use:
+
+| Role | How Colophon uses it |
+| --- | --- |
+| Product Listing | Finds the Amazon page for a product the shop owner picked and adds their offer to it. |
+| Inventory and Order Tracking | Keeps the number for sale right, and reads orders for offers made with Colophon. |
+| Direct-to-Consumer Shipping (restricted) | Reads the buyer's name and address so the shop owner can post the parcel, and nothing else. Deleted 30 days after the parcel is sent. |
+| Finance and Accounting | Reads Amazon's fee on each of those orders, to show the owner what they kept. |
+
+3. What the app does: "Colophon is an online shop builder for small businesses. A shop owner connects their own Amazon seller
+   account, adds offers for products from their shop, and packs the orders from the same place. Stock and prices stay the same in
+   both. We only read orders for offers the owner made with Colophon."
+4. How buyer details are kept safe: "Sign-ins are encrypted. Every shop's records are separate and only that shop's owner and
+   staff can open them. Names and addresses are encrypted when stored and sent, are never used for marketing, and are deleted 30
+   days after the order is sent."
+5. Add the app: name Colophon, sign-in address `https://lmb-platform-prod.web.app/shop/admin`, answer address the `/amazon/oauth`
+   one. Copy its app id, client id and client secret into the settings (`docs/marketplaces.md`).
+6. While it is a draft, only your own test sign-in works. Amazon lists the app in its Selling Partner Appstore before other shops
+   can connect.
+
+## Etsy
+
+Etsy gives new apps access to the maker's own shop only. Access for other people's shops has to be asked for, and has been refused
+without a reason. This is the email to send first, to the developer team's address on Etsy's developer site, from the address of the Etsy account the app is under:
+
+> Subject: Commercial access for Colophon, a shop builder for small makers
+>
+> Hello,
+>
+> I run Colophon, an online shop builder for small makers and presses in Canada and the United States. Many of them sell on Etsy
+> as well, and count their stock twice.
+>
+> I would like to ask for commercial access, so a seller can connect their own Etsy shop and keep one count. Colophon would list
+> products the seller picks, keep stock and prices in step, and show Etsy orders beside their others so they can pack them. The
+> sale, the payment and any refund stay on Etsy. We would read only what the seller allows, keep a buyer's address only to send
+> their parcel, and follow Etsy's API terms.
+>
+> Is this kind of app something Etsy approves today, and what would you need from me? I can show it working on a test shop.
+>
+> Thank you,
+
+## TikTok Shop (Canada opens in 2027)
+
+Checked 24 December 2026. TikTok said on 9 December that TikTok Shop opens in Canada in the first half of 2027; it hasn't said the
+month, the fees or who may sell. An app maker needs a business certificate from a country where it already runs, and a US app needs
+a US-registered company, so Colophon can't register yet. Look again in the new year: a Canadian company should be able to register
+once it opens. TikTok's product list and ads are separate and work without it.
 
 ## Screen recording (about 2 minutes, once, for Meta, Pinterest and TikTok posting)
 

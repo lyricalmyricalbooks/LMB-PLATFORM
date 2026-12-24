@@ -1,5 +1,5 @@
 // Selling on marketplaces (ads and channels plan, stage 4): the shop's side of the platform's marketplaces service
-// (LMB-PLATFORM services/marketplaces, PLATFORM_MARKETPLACES_URL). The owner lists products from Channels › eBay; what
+// (LMB-PLATFORM services/marketplaces, PLATFORM_MARKETPLACES_URL). The owner lists products from Channels › eBay and Amazon; what
 // sells there arrives in Orders like any other order, the copies leave the same stock the website sells from, and the
 // tracking goes back. The sale, the payment and every refund happen at the marketplace.
 //
@@ -7,18 +7,22 @@
 //     status                               the places on offer, their listings, the uplift and what went wrong
 //     ready { place }                      what is still missing there, in plain words
 //     prepare { place, productId, categoryId?, words? }  categories, the details it asks for (filled in), price and copies
+//                                          at Amazon instead the pages there each choice could go on ({ byPage, choices });
+//                                          with variantId, only that choice
+//     list { place, productId, condition, pages: { variantId: page } }  at Amazon
 //     list { place, productId, condition, categoryId, categoryName, details, policies? }
 //     end { place, productIds }
 //     markup { place, percent }            what is added to every price there; listed products follow at once
 //
 // Kept in `marketplaces/<place>` (server only): { listed: { productId: [ids of the products inside a set] }, markup,
-// since, syncAt, checkedAt, problem, erased: [buyer], untold: { orderId: true } }. A shop that never listed anything has no document, and
+// since, mark, syncAt, checkedAt, problem, erased: [buyer], untold: { orderId: true } }. A shop that never listed anything has no document, and
 // the regular look (`look`, inside socialPostSweep) stops there.
 //
 // **An order from a marketplace** is `orders/EBAY-<their number>` with `source: "ebay"` and
 // `marketplace: { place, orderId, fee, collectedTax, buyer, lines }`. The id is made from their number, so reading the
-// same sale twice can never make two orders or take the stock twice. It has no email address: eBay writes to its own
-// buyers and allows no marketing to them.
+// same sale twice can never make two orders or take the stock twice. It has no email address: these places write to their
+// own buyers and allow no marketing to them. Amazon also wants a buyer's name and address gone 30 days after delivery
+// (`forgetSent`). `fee` is null while the place hasn't said what it kept (Amazon says a day or two later).
 const { readBooks, writeStock } = require("./inventory");
 const { leftTheShop } = require("./refundRestock");
 const { addressKey } = require("./fulfillmentGuard");
@@ -26,7 +30,11 @@ const { addressMissing } = require("./shared/addressRules");
 const { shopCountry, shopCurrency } = require("./shopMoney");
 const { MAX_MARKUP, whyNot, linesOf, listingOf, filledIn, partsOf } = require("./marketplaceCatalog");
 
-const PLACE_NAMES = Object.freeze({ ebay: "eBay" });
+const PLACE_NAMES = Object.freeze({ ebay: "eBay", amazon: "Amazon" });
+/** Places with one shared page for each product: the owner picks the page, and no words or photos are sent. */
+const BY_PAGE = new Set(["amazon"]);
+/** Places that want a buyer's name and address gone, this long after the parcel left (30 days after delivery is their limit). */
+const FORGET_AFTER_MS = Object.freeze({ amazon: 30 * 24 * 60 * 60 * 1000 });
 const nameOf = place => PLACE_NAMES[place] || place;
 const orderIdOf = (place, id) => `${place.toUpperCase()}-${String(id).replace(/[^A-Za-z0-9_-]/g, "-")}`.slice(0, 80);
 /** Every listed product is compared with the marketplace at least this often; a change to one goes out at once. */
@@ -103,7 +111,15 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
       return { productId: id, ...(again ? { again: true } : {}), lines: whyNot(book, { getBook, approvals, nowISO: iso() }) ? [] : linesOf(book, { getBook, markup }).map(({ variantId, price, quantity }) => ({ variantId, price, quantity })) };
     });
     let updated = 0;
-    for (let i = 0; i < products.length; i += 200) updated += (await platform("market.sync", { place, products: products.slice(i, i + 200) })).updated || 0;
+    let waiting = products;
+    // A slow place answers with what it had no time for. What is left after a few rounds goes with the next look.
+    for (let round = 0; waiting.length && round < 4 + products.length / 200; round += 1) {
+      const answer = await platform("market.sync", { place, products: waiting.slice(0, 200) });
+      updated += answer.updated || 0;
+      const left = new Set(answer.left || []);
+      waiting = [...waiting.slice(200), ...waiting.slice(0, 200).filter(p => left.has(p.productId))];
+    }
+    if (waiting.length) throw new StepError(409, "more", `${nameOf(place)} is still taking your changes. The rest go by themselves in a few minutes.`);
     return updated;
   }
 
@@ -121,6 +137,22 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
   }
   const markupOf = saved => Math.min(MAX_MARKUP, Math.max(0, Number(saved?.markup) || 0));
 
+  /** Which page there each choice could go on, one the owner picked before first. */
+  async function pagesFor(place, book, getBook, markup, body) {
+    const kept = body.pages && typeof body.pages === "object" ? body.pages : {};
+    const one = typeof body.variantId === "string";
+    const lines = linesOf(book, { getBook, markup }).filter(l => !one || l.variantId === body.variantId);
+    const found = await platform("market.suggest", {
+      place, country: shopCountry(), title: text(book.title, 200), words: text(body.words, 200), condition: body.condition === "used" ? "used" : "new",
+      lines: lines.map(({ variantId, name, gtin }) => ({ variantId, name, gtin, page: text(kept[variantId], 20) })),
+    });
+    const pages = new Map((found.lines || []).map(l => [l.variantId, l]));
+    return {
+      byPage: true, title: text(book.title, 200), addLink: found.addLink || "", closed: found.closed || {},
+      choices: lines.map(({ variantId, name, price, quantity }) => ({ variantId, name, price, quantity, page: pages.get(variantId)?.page || "", sure: pages.get(variantId)?.sure === true, pages: pages.get(variantId)?.pages || [] })),
+    };
+  }
+
   const steps = {
     async status() {
       const answer = await platform("market.status", {});
@@ -135,6 +167,7 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
       const place = placeOf(body);
       const { book, getBook } = await productOf(body);
       const markup = markupOf(await read(place));
+      if (BY_PAGE.has(place)) return pagesFor(place, book, getBook, markup, body);
       const listing = listingOf(book, { site: site(), getBook, markup });
       const words = text(body.words, 200) || [listing.title, listing.book ? "book" : ""].filter(Boolean).join(" ");
       const found = await platform("market.suggest", { place, country: shopCountry(), words, categoryId: text(body.categoryId, 20) });
@@ -148,7 +181,11 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
       const { id, book, getBook } = await productOf(body);
       const markup = markupOf(await read(place));
       const from = await shopFrom();
-      const args = {
+      const pages = body.pages && typeof body.pages === "object" ? body.pages : {};
+      const args = BY_PAGE.has(place) ? {
+        place, productId: id, title: text(book.title, 200), condition: body.condition === "used" ? "used" : "new", country: shopCountry(),
+        lines: linesOf(book, { getBook, markup }).map(({ variantId, name, price, quantity }) => ({ variantId, name, price, quantity, page: text(pages[variantId], 20) })),
+      } : {
         place, productId: id, ...listingOf(book, { site: site(), getBook, markup }), condition: body.condition === "used" ? "used" : "new",
         categoryId: text(body.categoryId, 20), categoryName: text(body.categoryName, 200), details: body.details && typeof body.details === "object" ? body.details : {},
         country: shopCountry(), from: { postalCode: from.zip || "", city: from.city || "", region: from.state || "" }, ...(body.policies && typeof body.policies === "object" ? { policies: body.policies } : {}),
@@ -170,8 +207,11 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
       const markup = Math.round(percent * 10) / 10;
       await patch(place, () => ({ markup, syncAt: null }));
       const listed = Object.keys((await read(place)).listed || {});
-      const updated = listed.length ? await sync(place, listed, markup) : 0;
-      if (listed.length) await patch(place, () => ({ syncAt: iso() }));
+      let updated = 0;
+      try {
+        updated = listed.length ? await sync(place, listed, markup) : 0;
+        if (listed.length) await patch(place, () => ({ syncAt: iso() }));
+      } catch (err) { if (err.code !== "more") throw err; } // saved, and the regular look sends the rest
       return { markup, updated };
     },
   };
@@ -218,8 +258,8 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
       items, subtotal: inShop(sale.subtotal), discount: inShop(sale.discount), shipping: inShop(sale.shipping), tax: inShop(sale.tax), tip: 0, total: inShop(sale.total),
       shippingMethod: `Chosen on ${nameOf(place)}`, fulfillment: { method: "shipping" }, isTest: false,
       checkoutCurrency: sale.currency || shopCurrency(), exchangeRate: rate, ...(foreign ? { expectedAmountMinor: minor(sale.total), expectedCurrency: sale.currency } : {}),
-      fee: minor(sale.fee), refundedAmountMinor: 0,
-      marketplace: { place, orderId: sale.id, fee: cents(sale.fee), collectedTax: cents(sale.collectedTax), currency: sale.currency, buyer: sale.buyer || null, shipBy: sale.shipBy || null, lines: sale.lines.map(l => ({ lineId: l.lineId, quantity: l.quantity })) },
+      fee: sale.fee == null ? null : minor(sale.fee), refundedAmountMinor: 0,
+      marketplace: { place, orderId: sale.id, fee: sale.fee == null ? null : cents(sale.fee), collectedTax: cents(sale.collectedTax), currency: sale.currency, buyer: sale.buyer || null, ...(FORGET_AFTER_MS[place] ? { namesUntil: iso(now() + FORGET_AFTER_MS[place]) } : {}), shipBy: sale.shipBy || null, lines: sale.lines.map(l => ({ lineId: l.lineId, quantity: l.quantity })) },
       activity: [{ type: "event", message: `Sold and paid on ${nameOf(place)}.`, createdAt: at }],
     };
   }
@@ -258,7 +298,8 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
       const change = {};
       const said = [];
       const over = sale.status === "cancelled" || sale.status === "refunded";
-      const back = Math.max(minor(sale.refunded), over ? minor(sale.total) : 0);
+      // A place can empty a cancelled order: then all of what the order came to went back.
+      const back = Math.max(minor(sale.refunded), over ? minor(sale.total) || Number(order.expectedAmountMinor) || minor(order.total) : 0);
       const restock = sale.status === "cancelled" && order.inventoryRestockedAt == null && order.inventoryDecrementedAt != null && !leftTheShop(order);
       const books = restock && order.paymentStatus === "paid" ? await readBooks(tx, db, order.items || []) : null;
       if (order.paymentStatus === "paid" && over) {
@@ -277,11 +318,39 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
         said.push(`Marked as sent on ${nameOf(place)}.`);
       }
       const fee = minor(sale.fee);
-      if (fee !== (Number(order.fee) || 0)) Object.assign(change, { fee, marketplace: { ...(change.marketplace || order.marketplace), fee: cents(sale.fee) } });
+      if (sale.fee != null && (fee !== (Number(order.fee) || 0) || order.marketplace?.fee == null)) Object.assign(change, { fee, marketplace: { ...(change.marketplace || order.marketplace), fee: cents(sale.fee) } });
       if (!Object.keys(change).length) return "same";
       tx.update(ref, { ...change, updatedAt: at, activity: [...(order.activity || []), ...said.map(message => ({ type: "event", message, createdAt: at }))] });
       return "changed";
     });
+  }
+
+  /** `change(order)` looks at the newest copy: null leaves it alone. */
+  const forget = (ref, change = () => ({})) => db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return;
+    const order = snap.data();
+    const more = change(order);
+    if (more && "wait" in more) { tx.update(ref, { marketplace: { ...order.marketplace, namesUntil: more.wait } }); return; }
+    const { state = "", country = "" } = order.customer?.address || {};
+    tx.update(ref, {
+      customer: { name: `${order.paymentMethod} buyer`, email: "", phone: "", address: { street: "", unit: "", city: "", state, zip: "", country } }, customerErasedAt: iso(), updatedAt: iso(),
+      marketplace: { ...order.marketplace, namesUntil: null },
+    });
+  });
+  /** Amazon's rule: a buyer's name and address go a month after the parcel left, or after the order was called off. The sale stays. */
+  async function forgetSent() {
+    const snap = await db.collection("orders").where("marketplace.namesUntil", "<=", iso()).limit(100).get();
+    for (const doc of snap.docs) {
+      await forget(doc.ref, order => {
+        const over = order.paymentStatus !== "paid" || order.status === "cancelled";
+        const left = Date.parse(over ? order.refund?.createdAt || order.updatedAt : order.shippedAt);
+        const keep = FORGET_AFTER_MS[order.marketplace.place];
+        // Still to pack: asked again in a week.
+        if (!over && !leftTheShop(order) && order.status !== "completed") return { wait: iso(now() + 7 * 24 * 60 * 60 * 1000) };
+        return left > now() - keep ? { wait: iso(left + keep) } : {};
+      });
+    }
   }
 
   /** The buyer closed their account there: their name and address go, the sale stays. One with a parcel still to send waits. */
@@ -291,8 +360,7 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
     for (const doc of snap.docs) {
       const order = doc.data();
       if (order.paymentStatus === "paid" && !leftTheShop(order) && order.status !== "completed") { waiting = true; continue; }
-      const { state = "", country = "" } = order.customer?.address || {};
-      await doc.ref.update({ customer: { name: `${order.paymentMethod} buyer`, email: "", phone: "", address: { street: "", unit: "", city: "", state, zip: "", country } }, customerErasedAt: iso(), updatedAt: iso() });
+      await forget(doc.ref);
     }
     return !waiting;
   }
@@ -305,9 +373,13 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
     for (const doc of all.docs) {
       const place = doc.id;
       const saved = doc.data() || {};
-      if (!Object.hasOwn(PLACE_NAMES, place) || !saved.since) continue;
+      if (!Object.hasOwn(PLACE_NAMES, place)) continue;
+      const due = !(Date.parse(saved.syncAt) > now() - FULL_SYNC_MS);
+      // First, and on its own: buyers' details go on time even when the place is disconnected or not answering.
+      if (due && FORGET_AFTER_MS[place]) await forgetSent().catch(err => console.error(`${place} buyers' details couldn't be removed:`, err));
+      if (!saved.since) continue;
       try {
-        const answer = await platform("market.orders", { place, since: saved.since, erased: saved.erased || [] });
+        const answer = await platform("market.orders", { place, since: saved.since, erased: saved.erased || [], ...(saved.mark ? { mark: saved.mark } : {}) });
         let failed = null;
         const moving = new Set();
         for (const sale of answer.orders || []) {
@@ -322,15 +394,14 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
         for (const id of Object.keys(saved.untold || {})) await tellShipped(id);
         const listed = (answer.listed || []).map(l => l.productId);
         if (moving.size) await sync(place, [...moving].filter(id => listed.includes(id)), markupOf(saved), true);
-        const due = !(Date.parse(saved.syncAt) > now() - FULL_SYNC_MS);
         if (due && listed.length) await sync(place, listed, markupOf(saved));
         const before = saved.listed || {};
         const parts = due ? await booksOf(listed) : null;
         // A look that found nothing new writes nothing but its place in time, and that only now and then.
-        const moved = Date.parse(answer.until) - Date.parse(saved.since) > 15 * 60_000 || (answer.orders || []).length > 0;
+        const moved = Date.parse(answer.until) - Date.parse(saved.since) > 15 * 60_000 || (answer.orders || []).length > 0 || JSON.stringify(answer.mark || null) !== JSON.stringify(saved.mark || null);
         if (due || moved || failed || saved.problem || erased.length || (saved.erased || []).length) {
           await patch(place, fresh => ({
-            ...(failed ? {} : { since: answer.until || fresh.since }), problem: failed ? `One of your ${nameOf(place)} orders couldn't be brought over. We keep trying.` : null, checkedAt: iso(), erased,
+            ...(failed ? {} : { since: answer.until || fresh.since, ...(answer.mark ? { mark: answer.mark } : {}) }), problem: failed ? `One of your ${nameOf(place)} orders couldn't be brought over. We keep trying.` : null, checkedAt: iso(), erased,
             // A product being listed right now is not in their answer yet: it is only let go at the hourly look.
             ...(due ? { syncAt: iso(), listed: Object.fromEntries([...new Set([...listed, ...Object.keys(fresh.listed || {}).filter(id => !Object.hasOwn(before, id))])].map(id => [id, parts.has(id) ? partsOf(parts.get(id)) : fresh.listed?.[id] || []])) } : {}),
           }));
@@ -389,7 +460,7 @@ function marketplaceActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl
     let problem = null;
     if (!order.marketplace.toldAt && order.status !== "cancelled") {
       for (const { key, ...parcel } of parcelsToTell(order)) {
-        try { await platform("market.ship", { place, orderId: order.marketplace.orderId, ...parcel }); done.push(key); } catch (err) { problem = err.message; break; }
+        try { await platform("market.ship", { place, orderId: order.marketplace.orderId, country: shopCountry(), ...parcel }); done.push(key); } catch (err) { problem = err.message; break; }
       }
     }
     const waiting = (await read(place))?.untold?.[id];

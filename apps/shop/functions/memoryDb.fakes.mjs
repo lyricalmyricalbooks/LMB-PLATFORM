@@ -25,7 +25,7 @@ export function makeDb(seed = {}) {
         if (!key.startsWith(`${coll}/`) || key.slice(coll.length + 1).includes('/')) continue;
         const ok = filters.every(([f, op, v]) => {
           const x = dig(data, f);
-          return op === '==' ? x === v : op === '<' ? x < v : op === '>' ? x > v : op === '>=' ? x >= v : op === 'in' ? v.includes(x) : op === 'array-contains' ? Array.isArray(x) && x.includes(v) : op === '!=' ? x !== v : true;
+          return op === '==' ? x === v : op === '<' ? x < v : op === '>' ? x > v : op === '>=' ? x >= v : op === '<=' ? typeof x === typeof v && x <= v : op === 'in' ? v.includes(x) : op === 'array-contains' ? Array.isArray(x) && x.includes(v) : op === '!=' ? x !== v : true;
         });
         if (ok) { const id = key.slice(coll.length + 1); docs.push({ id, ref: docRef(coll, id), data: () => clone(data), get: f => dig(data, f), exists: true }); }
       }

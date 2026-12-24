@@ -791,6 +791,17 @@ export const ARTICLES = Object.freeze([
     plans: ["shop"],
   },
   {
+    id: "sell-on-amazon",
+    topic: "Selling",
+    question: "Can I sell on Amazon too?",
+    answer: [
+      "Yes, once Amazon shows in Channels. You need an Amazon seller account on its Professional plan. Connect it, tick your products, and say which one each is on Amazon. A barcode finds it for you. Something Amazon doesn't have yet is added there first.",
+      "Amazon takes the payment. The order shows in Orders with your others, and stock goes down in both places. Add a tracking number when you ship it, because Amazon asks for one. Refunds are made on Amazon.",
+    ],
+    where: ["Channels"],
+    plans: ["shop"],
+  },
+  {
     id: "policies",
     topic: "Selling",
     question: "Which store policies does my shop need?",

@@ -95,3 +95,9 @@ postmark is only for sponsors, media and schools. A shop that ships with it may 
 logo, but on a website that logo must always be a link to canadapost.ca, must never be placed on another shape, and
 must sit on a page that talks about Canada Post. A small square tile breaks those rules. If it is ever shown, use their
 downloaded "Shipped by" file unchanged, as a link, next to the shipping choice.
+
+## Left out on purpose
+
+- **Amazon.** Its website rules for connected apps (developer-docs.amazon.com/sp-api/docs/website-guidelines) let nobody show its
+  mark in a way that suggests it backs them, and it isn't in Simple Icons. Write the name beside a plain tile
+  (`PlaceLogo` in the shop's `admin/channels/`). Never draw a letter or a smile that imitates it.

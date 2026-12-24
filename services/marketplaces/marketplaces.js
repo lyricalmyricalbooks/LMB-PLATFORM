@@ -141,7 +141,7 @@ export function createMarketplacesService({ drivers, store, registry, auditLog, 
     if (categoryId && !/^\d+$/.test(categoryId)) throw bad("categoryId must be a number");
     const driver = driverOf(args.place);
     if (!driver.byPage) return driver.suggest(row, { country: countryOf(args), words: text(args.words, 300), categoryId });
-    const lines = (Array.isArray(args.lines) ? args.lines : []).slice(0, driver.maxLines).map((l) => ({ variantId: text(l?.variantId, 64), name: text(l?.name, 100), gtin: codeOf(l) }));
+    const lines = (Array.isArray(args.lines) ? args.lines : []).slice(0, driver.maxLines).map((l) => ({ variantId: text(l?.variantId, 64), name: text(l?.name, 100), gtin: codeOf(l), page: PAGE.test(String(l?.page ?? "")) ? l.page : "" }));
     if (!lines.length) throw bad("This product has nothing to sell yet.");
     return driver.suggest(row, { country: countryOf(args), words: text(args.words, 300), title: text(args.title, 200), lines, condition: args.condition === "used" ? "used" : "new" });
   }

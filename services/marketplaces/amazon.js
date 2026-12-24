@@ -121,6 +121,7 @@ export function createAmazon({ withPlace, now = () => Date.now(), wait = (ms) =>
     return as(row, async ({ call, seller }) => {
       const shown = { marketplaceIds: market.id, includedData: "summaries,images", pageSize: PAGES_SHOWN };
       const search = async (query) => ((await orNone(call(CATALOG, { query: { ...shown, ...query } })))?.items ?? []).map(pageOf(market));
+      const linkTo = (page) => `${market.site}/dp/${page}`;
       const byWords = new Map();
       const found = async (text) => {
         const key = cut(text, 200);
@@ -136,7 +137,9 @@ export function createAmazon({ withPlace, now = () => Date.now(), wait = (ms) =>
       };
       const answer = [];
       for (const line of lines) {
-        const exact = words ? [] : await found(line.gtin);
+        // The page it is on already comes first, then the ones that carry its barcode.
+        const kept = !words && line.page ? await found(linkTo(line.page)) : [];
+        const exact = words ? [] : kept.length ? kept : await found(line.gtin);
         const pages = words ? await found(words) : exact.length ? exact : await found([title, line.name].filter(Boolean).join(" "));
         // Only a barcode proves it is the same product. One found by its words waits for the owner to say so.
         answer.push({ variantId: line.variantId, pages: pages.slice(0, PAGES_SHOWN), page: exact[0]?.page ?? "", sure: exact.length > 0 });

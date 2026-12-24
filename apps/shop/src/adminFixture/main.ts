@@ -3129,13 +3129,20 @@ if ((new URLSearchParams(location.search).get("page") || "").startsWith("channel
     const listed = api.getFulfillmentOrders;
     api.getFulfillmentOrders = async () => (await listed()).map((o: any, i: number) => (from[i % 8] ? { ...o, referralSource: from[i % 8], ...(from[i % 8] === "ebay" ? { source: "ebay", paymentMethod: "eBay", marketplace: { place: "ebay", orderId: "12-34567-89012", lines: [] } } : {}) } : o));
     const ebay = new URLSearchParams(location.search).get("ebay") || "";
+    const amazon = new URLSearchParams(location.search).get("amazon") || "";
     const channels = api.social;
     api.social = async (step: string, ...rest: any[]) => {
       const found = await channels(step, ...rest);
-      return step === "status" ? { ...found, networks: [...found.networks, { network: "ebay", name: "eBay", available: true, connected: ebay !== "off" && ebay !== "lost", problem: ebay === "lost" ? "lost" : null, accountName: "examplepress", places: [], catalog: null, canSendCatalog: false, canPost: false }] } : found;
+      return step === "status" ? { ...found, networks: [...found.networks, { network: "ebay", name: "eBay", available: true, connected: ebay !== "off" && ebay !== "lost", problem: ebay === "lost" ? "lost" : null, accountName: "examplepress", places: [], catalog: null, canSendCatalog: false, canPost: false },
+        { network: "amazon", name: "Amazon", available: true, connected: amazon !== "off" && amazon !== "lost", problem: amazon === "lost" ? "lost" : null, accountName: "Example Press", places: [], catalog: null, canSendCatalog: false, canPost: false }] } : found;
     };
-    const { sampleMarket } = await import("./sampleMarket");
-    api.marketplaces = sampleMarket(ebay, () => api.getAllBooks());
+    const { sampleMarket, sampleAmazon } = await import("./sampleMarket");
+    const atEbay = sampleMarket(ebay, () => api.getAllBooks()), atAmazon = sampleAmazon(amazon, () => api.getAllBooks());
+    api.marketplaces = async (step: string, args: any = {}) => {
+      if (step !== "status") return (args.place === "amazon" ? atAmazon : atEbay)(step, args);
+      const both: any = await atEbay(step), more: any = await atAmazon(step);
+      return { ...both, places: [...both.places, more.place], listings: [...both.listings, ...more.listings] };
+    };
     const visits = api.getDailyAnalyticsBetween;
     api.getDailyAnalyticsBetween = async (...a: any[]) => (await visits(...a)).map((r: any, i: number) => ({ ...r, sources: { ...r.sources, pinterest: 2 + (i % 4), reddit: i % 3 } }));
     const books = api.getAllBooks;

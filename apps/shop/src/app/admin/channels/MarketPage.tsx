@@ -1,4 +1,4 @@
-// A marketplace's own page (`#channels/ebay`): what sold there, the prices there, and each product listed or not yet.
+// A marketplace's own page (`#channels/ebay`, `#channels/amazon`): what sold there, the prices there, and each product listed or not yet.
 // The sale, the payment and refunds happen at the marketplace; orders arrive in Orders and stock is shared.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
@@ -14,7 +14,8 @@ import { useShopWords } from "../shopWords";
 import type { NetworkStatus } from "../socialChannels";
 import type { ChannelSales } from "./channelSales";
 import { ListOnMarket } from "./ListOnMarket";
-import { MAX_MARKUP, listingFigures, notThere, priceThere, toPack, type Listing, type Market, type MarketReady, type MarketStatus } from "./market";
+import { ListOnPages } from "./ListOnPages";
+import { MAX_MARKUP, listingFigures, notThere, priceThere, toPack, type Listing as ListingOf, type Market, type MarketReady, type MarketStatus } from "./market";
 
 const PAGE = 30;
 type Tab = "on" | "off" | "never";
@@ -47,7 +48,7 @@ export function MarketPage({ market, network, status, onStatus, onRetry, sales, 
   const listings = useMemo(() => new Map((known?.listings || []).filter((l) => l.place === market.id).map((l) => [l.productId, l])), [known, market.id]);
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
   const rows = useMemo(() => {
-    const out: Record<Tab, { id: string; title: string; photo: string; web: string; listing?: Listing; why?: string }[]> = { on: [], off: [], never: [] };
+    const out: Record<Tab, { id: string; title: string; photo: string; web: string; listing?: ListingOf; why?: string }[]> = { on: [], off: [], never: [] };
     for (const l of listings.values()) if (l.state === "on") { const b = byId.get(l.productId); out.on.push({ id: l.productId, title: b?.title || l.title, photo: photoOf(b), web: b ? priceInfo(b).text : "", listing: l, why: l.problem || (b ? "" : "It isn't in your products any more") }); }
     for (const b of books) {
       const l = listings.get(b.id);
@@ -62,10 +63,11 @@ export function MarketPage({ market, network, status, onStatus, onRetry, sales, 
   }, [listings, books, byId]);
 
   const open = ready && ready !== "failed" && ready.state === "ready" ? ready : null;
+  const Listing = market.byPage ? ListOnPages : ListOnMarket;
   const tab: Tab = picked || (rows.on.length ? "on" : "off");
   const row = sales && sales !== "failed" ? sales.of(market.id) : null;
   const waiting = toPack(orders, market.id);
-  const keep = (l: Listing) => { if (known) onStatus({ ...known, listings: [...known.listings.filter((x) => x.productId !== l.productId || x.place !== l.place), l] }); };
+  const keep = (l: ListingOf) => { if (known) onStatus({ ...known, listings: [...known.listings.filter((x) => x.productId !== l.productId || x.place !== l.place), l] }); };
   const go = (t: Tab) => { setPicked(t); setShown(PAGE); setTicked([]); };
   const start = () => { if (ticked.length) setListing(ticked); else { go("off"); window.setTimeout(() => document.querySelector<HTMLElement>(".mk-rows input")?.focus(), 0); } };
 
@@ -110,7 +112,7 @@ export function MarketPage({ market, network, status, onStatus, onRetry, sales, 
         <section className="ch-steps" aria-label={`Sell on ${market.name}`}>
           <h2 className="mk-lead">{lost ? `Connect ${market.name} again` : `Your shop, on ${market.name} too`}</h2>
           {lost ? <p className="mk-line">{market.name} stopped letting your shop in. Your listings are still up there, but stock and orders wait until you connect again.</p>
-            : <ol><li><span>Sign in to your {market.name} account.</span></li><li><span>{w("Pick the products to list.")}</span></li><li><span>Pack the orders here. Stock stays right in both places.</span></li></ol>}
+            : <ol><li><span>Sign in to your {market.account || `${market.name} account`}.</span></li><li><span>{market.byPage ? w(`Pick the products, and which one each is on ${market.name}.`) : w("Pick the products to list.")}</span></li><li><span>Pack the orders here. Stock stays right in both places.</span></li></ol>}
           <div className="ch-steps-foot">{network?.available
             ? <PrimaryButton disabled={!!busy} onClick={onConnect}>{busy === `connect-${market.network}` ? "Opening the sign-in page…" : lost ? "Connect again" : `Connect ${market.name}`}</PrimaryButton>
             : <p className="mk-line">{market.name} isn't open for new shops yet. It shows here by itself when it is.</p>}</div>
@@ -155,7 +157,7 @@ export function MarketPage({ market, network, status, onStatus, onRetry, sales, 
                 <span className="mk-fig"><b>{f!.left ? f!.left.toLocaleString("en-CA") : "Sold out"}</b><em>{f!.left ? "for sale" : "there"}</em></span>
                 <MoreMenu label={`More for ${r.title}`} actions={[
                   !!r.listing!.url && { label: `See it on ${market.name}`, onSelect: () => { window.open(r.listing!.url!, "_blank", "noopener"); } },
-                  open && byId.has(r.id) && !notThere(byId.get(r.id)) && { label: "Change its details", onSelect: () => setListing([r.id]) },
+                  open && byId.has(r.id) && !notThere(byId.get(r.id)) && { label: market.byPage ? "Change its page" : "Change its details", onSelect: () => setListing([r.id]) },
                   byId.has(r.id) && { label: w("Open the product"), onSelect: () => onOpenBook(r.id) },
                   { label: `Take it off ${market.name}`, tone: "danger" as const, onSelect: () => { void end(r.id, r.title); } },
                 ]} /></li>
@@ -165,8 +167,8 @@ export function MarketPage({ market, network, status, onStatus, onRetry, sales, 
         </ListCard>
       )}
 
-      {listing && open && <ListOnMarket market={market} ids={listing} books={byId} listings={listings} ready={open} price={price} onListed={keep}
-        onClose={(n) => { setListing(null); setTicked([]); if (n && !(listing.length === 1 && listings.get(listing[0])?.state === "on")) { go("on"); toast.success(`${n === 1 ? w("Your product is") : `${n} ${w("products")} are`} on ${market.name}`); } else if (n) toast.success("Saved"); }} />}
+      {listing && open && <Listing market={market} ids={listing} books={byId} listings={listings} ready={open} price={price} onListed={keep}
+        onClose={(n: number) => { setListing(null); setTicked([]); if (n && !(listing.length === 1 && listings.get(listing[0])?.state === "on")) { go("on"); toast.success(`${n === 1 ? w("Your product is") : `${n} ${w("products")} are`} on ${market.name}`); } else if (n) toast.success("Saved"); }} />}
       <Dialog open={percent !== null} onClose={() => { if (!saving) setPercent(null); }} title={`Your ${market.name} prices`} appearance="light"
         footer={<><SecondaryButton disabled={saving} onClick={() => setPercent(null)}>Cancel</SecondaryButton><PrimaryButton disabled={saving} onClick={() => { void save(); }}>{saving ? "Saving…" : "Save"}</PrimaryButton></>}>
         <TextField label="Add to every price, %" type="number" inputMode="decimal" min={0} max={MAX_MARKUP} step="any" value={percent ?? ""} disabled={saving} error={wrong || undefined}

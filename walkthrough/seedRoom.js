@@ -157,11 +157,14 @@ export async function seedRoom(world) {
     anAd({ shopId: "lantern-zines", adId: "walklanternads", place: "pinterest", name: "New arrivals", status: "on", problem: "lost", audience: "new", total: 56, days: { [day(5)]: { spent: 7.5, clicks: 6, shown: 700 } } }),
   );
 
-  // What Kestrel lists on eBay: one listing eBay turned down.
+  // What Kestrel lists on eBay (one listing eBay turned down) and on Amazon.
   await world.socialConnections.set("kestrel", "ebay", { sealed, accountName: "kestrel-books", places: [], connectedAt: at });
   const listed = (productId, title, more = {}) => ({ shopId: "kestrel", place: "ebay", productId, title, state: "on", lines: [{ variantId: "", price: 24, quantity: 6 }], ...more });
   world.marketRecords.listings.push(listed("p1", "Birdsong"), listed("p2", "Salt and Harbour"), listed("p3", "Tide tables tote bag", { state: "failed", problem: "eBay said: The item specific Colour is missing." }));
   world.marketRecords.notes.push({ shopId: "kestrel", place: "ebay", readAt: at, orderAt: daysAgo(2) });
+  await world.socialConnections.set("kestrel", "amazon", { sealed, accountName: "Kestrel Books", places: [], connectedAt: at });
+  world.marketRecords.listings.push({ ...listed("p1", "Birdsong"), place: "amazon" }, { ...listed("p2", "Salt and Harbour"), place: "amazon" });
+  world.marketRecords.notes.push({ shopId: "kestrel", place: "amazon", readAt: at, orderAt: daysAgo(4) });
 
   // Account recovery: one to check.
   await world.recovery.ask(person("uid-kit-new", "kit.kestrel@example.com", "Kit Kestrel"), {

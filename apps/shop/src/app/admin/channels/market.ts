@@ -11,9 +11,11 @@ import type { SocialNetwork } from "../socialChannels";
 import { MARKET_IDS, type MarketId } from "./placeIds";
 
 export type { MarketId };
-export type Market = { id: MarketId; name: string; logos: BrandId[]; tone: BoardTone; does: string; network: SocialNetwork; /** Whose orders these are, as `referralSource` stores them. */ sources: string[] };
+export type Market = { id: MarketId; name: string; logos: BrandId[]; tone: BoardTone; does: string; network: SocialNetwork; /** Whose orders these are, as `referralSource` stores them. */ sources: string[]; /** One page there for each product, shared by everyone who sells it: the owner picks the page. */ byPage?: boolean; /** What the owner signs in to, when it isn't just an account. */ account?: string };
 const MARKETS_BY_ID: Record<MarketId, Omit<Market, "id">> = {
   ebay: { name: "eBay", logos: ["ebay"], tone: "lilac", does: "List products there, pack the orders here", network: "ebay", sources: ["ebay", "ebay com", "ebay ca"] },
+  // No logo on purpose: Amazon lets nobody show its mark without asking (shared/brand-logos/README.md). MarketLogo draws a plain tile.
+  amazon: { name: "Amazon", logos: [], tone: "apricot", does: "Sell on Amazon's own product pages, pack the orders here", network: "amazon", sources: ["amazon", "amazon com", "amazon ca"], byPage: true, account: "Amazon seller account, on the Professional plan" },
 };
 export const MARKETS: Market[] = MARKET_IDS.map((id) => ({ id, ...MARKETS_BY_ID[id] }));
 export const marketById = (id: string | undefined): Market | undefined => MARKETS.find((m) => m.id === id);
@@ -21,13 +23,24 @@ export const marketById = (id: string | undefined): Market | undefined => MARKET
 export type Listing = {
   productId: string; place: MarketId; title: string; state: "on" | "listing" | "failed" | "ended"; url: string | null; problem: string | null;
   condition: "new" | "used"; categoryId: string; categoryName: string; details: Record<string, string[]>;
-  lines: { variantId: string; price: number; quantity: number }[]; listedAt: string | null; changedAt: string | null;
+  lines: { variantId: string; price: number; quantity: number; page?: string }[]; listedAt: string | null; changedAt: string | null;
 };
 export type MarketStatus = { enabled: boolean; places: { place: MarketId; name: string; markup: number; problem: string | null; checkedAt: string | null; untold: number }[]; listings: Listing[] };
 export type PolicyKind = "shipping" | "returns" | "payment";
-export type MarketReady = { state: string; words?: string; link?: string; policies?: Record<PolicyKind, { id: string; name: string }[]>; currency?: string };
+export type MarketReady = { state: string; words?: string; link?: string; addLink?: string; policies?: Record<PolicyKind, { id: string; name: string }[]>; currency?: string };
 export type Ask = { name: string; own: boolean; values: string[]; value: string };
 export type Prepared = { categories: { id: string; name: string; path: string }[]; categoryId: string; asks: Ask[]; title: string; photos: number; lines: { variantId: string; name: string; price: number; quantity: number }[] };
+
+/** A product page at a marketplace, and what each choice of a product found there (functions/marketplaceLink.js `pagesFor`). */
+export type SoldPage = { page: string; title: string; by: string; photo: string; link: string };
+export type PageChoice = { variantId: string; name: string; price: number; quantity: number; page: string; /** Its barcode matched, or it is on that page already. */ sure: boolean; pages: SoldPage[] };
+export type PreparedPages = { byPage: true; title: string; addLink: string; closed: Record<string, { ask: boolean; said: string; link: string }>; choices: PageChoice[] };
+/** Two choices on one page would sell the same thing twice: the later one's name, or "". */
+export function samePage(choices: Pick<PageChoice, "variantId" | "name">[], picked: Record<string, string>): string {
+  const seen = new Set<string>();
+  for (const c of choices) { const p = picked[c.variantId]; if (!p) continue; if (seen.has(p)) return c.name; seen.add(p); }
+  return "";
+}
 
 /** What the most a marketplace can add to a price is, as the server has it (functions/marketplaceCatalog.js MAX_MARKUP). */
 export const MAX_MARKUP = 200;

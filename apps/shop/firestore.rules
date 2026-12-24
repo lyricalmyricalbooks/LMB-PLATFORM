@@ -886,7 +886,7 @@ service cloud.firestore {
         allow read, write: if false;
       }
       match /marketplaces/{place} {
-        // Selling on eBay and the like: which products are listed there and how far their sales were read. Only the
+        // Selling on eBay, Amazon and the like: which products are listed there and how far their sales were read. Only the
         // server (functions/marketplaceLink.js) reads and writes it, so a browser can't skip a sale or change a price.
         allow read, write: if false;
       }
