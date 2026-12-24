@@ -1,6 +1,6 @@
 // Channels (ads and channels plan, 24 December 2026): every place the shop's products can sell besides its own website.
-// The page itself lists them; `#channels/<id>` opens one (channels/PlacePage.tsx). Facebook & Instagram, Pinterest and
-// TikTok connect in one tap when the platform's social service is on (services/social); every place also works by hand,
+// The page itself lists them; `#channels/<id>` opens one (channels/PlacePage.tsx). Facebook & Instagram, Pinterest,
+// TikTok, Snapchat and Reddit connect in one tap when the platform's social service is on (services/social); every place also works by hand,
 // with the link it reads the products from (channels/places.ts says which file and what it refuses).
 import { useEffect, useMemo, useState } from "react";
 import { Copy, Link2 } from "lucide-react";
@@ -54,14 +54,15 @@ function readOutcome() {
 export const money = (n: number) => `${MONEY_SIGN}${n.toLocaleString("en-CA", n % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : undefined)}`;
 const site = () => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}`;
 
-export type PlaceState = { on: boolean; how: "connected" | "added" | "off"; lost: boolean; network?: NetworkStatus; canConnect: boolean };
+export type PlaceState = { on: boolean; how: "connected" | "added" | "off"; lost: boolean; network?: NetworkStatus; posting?: NetworkStatus; canConnect: boolean };
 /** Where a place stands: connected in one tap, added by hand, or not yet. */
 export function placeState(place: Place, status: SocialStatus | null, added: AddedPlaces, googleSends: boolean, googleOffered: boolean): PlaceState {
   const network = place.network ? status?.networks.find((n) => n.network === place.network) : undefined;
+  const posting = place.postsNetwork ? status?.networks.find((n) => n.network === place.postsNetwork) : undefined;
   const connected = place.id === "google" ? googleSends : !!network?.connected;
   const lost = network?.problem === "lost";
   const canConnect = !connected && (place.id === "google" ? googleOffered : !!(status?.enabled && network?.available));
-  return { on: connected || lost || !!added[place.id], how: connected ? "connected" : added[place.id] ? "added" : "off", lost, network, canConnect };
+  return { on: connected || lost || !!added[place.id] || !!posting?.connected || posting?.problem === "lost", how: connected ? "connected" : added[place.id] ? "added" : "off", lost, network, posting, canConnect };
 }
 
 export function SalesChannels({ onOpen, openSignIn = (url) => window.location.assign(url), place: placeId, onPlace, settings, onSettingsChange, onOpenBook = () => {} }: Props) {
@@ -115,19 +116,21 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
   };
   const connect = (network: SocialNetwork) => run(`connect-${network}`, async () => {
     try {
-      const { url } = await adminApi.social("connect", { network, returnUrl: `${window.location.origin}${window.location.pathname}#channels` });
+      const { url } = await adminApi.social("connect", { network, returnUrl: `${window.location.origin}${window.location.pathname}#channels${place ? `/${place.id}` : ""}` });
       if (url) openSignIn(url);
     } catch (err) { setNotice({ tone: "danger", text: socialError(err, "open the sign-in page") }); }
   });
-  const sendCatalog = (n: NetworkStatus) => run(`catalog-${n.network}`, async () => {
+  /** The place a connection belongs to, by its own name: "TikTok", not "TikTok product list". */
+  const placeOf = (n: NetworkStatus) => PLACES.find((p) => p.network === n.network)?.name || n.name;
+  const sendCatalog = (n: NetworkStatus, placeId?: string) => run(`catalog-${n.network}`, async () => {
     try {
-      await adminApi.social("sendCatalog", { network: n.network });
-      setNotice({ tone: "success", text: `Products sent to ${n.name}. Updated daily.` });
+      await adminApi.social("sendCatalog", { network: n.network, ...(placeId ? { placeId } : {}) });
+      setNotice({ tone: "success", text: `Products sent to ${placeOf(n)}. Updated daily.` });
       await load();
-    } catch (err) { setNotice({ tone: "danger", text: socialError(err, `send your products to ${n.name}`) }); }
+    } catch (err) { setNotice({ tone: "danger", text: socialError(err, `send your products to ${placeOf(n)}`) }); }
   });
   const disconnect = async (n: NetworkStatus) => {
-    if (!(await confirm({ title: `Disconnect ${n.name}?`, message: `Scheduled posts to ${n.name} won't go out.`, confirmLabel: "Disconnect" }))) return;
+    if (!(await confirm({ title: `Disconnect ${n.name}?`, message: n.canPost === false ? `${placeOf(n)} keeps the products it has until you delete them there.` : `Scheduled posts to ${n.name} won't go out.`, confirmLabel: "Disconnect" }))) return;
     await run(`disconnect-${n.network}`, async () => {
       try { await adminApi.social("disconnect", { network: n.network }); setNotice({ tone: "success", text: `${n.name} is disconnected.` }); await load(); }
       catch (err) { setNotice({ tone: "danger", text: socialError(err, `disconnect ${n.name}`) }); }
@@ -157,7 +160,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
   if (place) return (
     <>
       <PlacePage key={place.id} place={place} state={stateOf(place)} check={checks.get(place.id)!} sales={sales} onSalesRetry={loadSales} busy={busy} notice={noticeNode} settings={settings} siteUrl={site()}
-        onBack={() => goTo(undefined)} onOpen={onOpen} onOpenBook={onOpenBook} onConnect={() => (place.network ? void connect(place.network) : onOpen("google"))}
+        onBack={() => goTo(undefined)} onOpen={onOpen} onOpenBook={onOpenBook} onConnect={(network) => (network ? void connect(network) : onOpen("google"))}
         onSend={sendCatalog} onDisconnect={(n) => { void disconnect(n); }} onAdded={(on) => { void setAdded(place.id, on); }} />
       {confirmNode}
     </>
@@ -227,7 +230,7 @@ export function SalesChannels({ onOpen, openSignIn = (url) => window.location.as
                 <span className="ch-card-words">
                   <span className="ch-card-logos">{p.logos.map((l) => <BrandLogo key={l} id={l} />)}{s.lost && <StatusBadge tone="warning" glyph={false}>Connection lost</StatusBadge>}</span>
                   <strong>{p.name}</strong>
-                  <span>{s.lost ? "Connect it again to keep selling there" : s.network?.connected && s.network.canSendCatalog && !s.network.catalog ? "Connected, products not sent yet" : `${plural(ready, "product", "products")} in your list`}</span>
+                  <span>{s.lost ? "Connect it again to keep selling there" : s.network?.connected && s.network.canSendCatalog && !s.network.catalog ? "Connected, products not sent yet" : s.how === "off" ? "Connected for posts" : `${plural(ready, "product", "products")} in your list`}</span>
                 </span>
               </button>
             </li>

@@ -95,4 +95,5 @@
   .ch-rows .ch-name { align-self: center; }
   .ch-rows .rp-btn { grid-column: 2; justify-self: start; margin-top: 6px; }
   .ch-set { padding: 18px; }
+  .ch-set[data-pick] { flex-direction: column; align-items: stretch; }
 }

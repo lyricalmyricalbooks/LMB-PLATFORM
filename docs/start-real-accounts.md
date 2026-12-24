@@ -41,7 +41,9 @@ so a stage that is added to the build also needs a line here.
   in Settings › Google, he switches Drive on and saves with Google, uses Try again on any part that didn't work, and
   disconnects at the end. With Drive on, he opens the stockroom's Settings › Google Sheet, presses **Make my sheet**, and
   checks the Stock, Sales and Expenses tabs in Drive. He voids a test sale, sends again, and checks that it is gone.
-  Status: built behind the switch that is still off.
+  Product lists for TikTok for
+  Business, Snapchat and Reddit work the same way with their own three apps; Reddit and Snapchat need no review, so
+  start there. Status: built behind the switch that is still off.
 - **Pay what you use** (10 November 2026): Julian checks the unit prices in
   `services/billing/runningCost.js` against Google's current price list for the region the shops run in, in CAD, and the
   Google Workspace mailbox's monthly price. Then, on the test shop with test-mode Stripe and a paid month behind it, he runs the

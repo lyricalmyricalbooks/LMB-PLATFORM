@@ -237,7 +237,7 @@ export function renderParcels({ el, found, day, when }) {
 
 /** Each social channel, and the posts that didn't go out. */
 export function renderSocial({ el, found, day, when }) {
-  return [rows({ el }, found.networks.map((n) => ({ mark: "chat", tint: n.problem === "lost" ? "apricot" : "lilac", title: n.name, sub: [n.accountName, n.connected ? `posts to ${plural(n.places, "place")}` : null, n.catalog?.sentAt ? `catalog sent ${day(n.catalog.sentAt)}` : n.network === "tiktok" ? null : "catalog not sent", n.problem === "lost" && n.lostAt ? `since ${day(n.lostAt)}` : null].filter(Boolean).join(", "),
+  return [rows({ el }, found.networks.map((n) => ({ mark: "chat", tint: n.problem === "lost" ? "apricot" : "lilac", title: n.name, sub: [n.accountName, n.connected && n.takesPosts !== false ? `posts to ${plural(n.places, "place")}` : null, n.catalog?.sentAt ? `products sent ${day(n.catalog.sentAt)}` : n.takesProducts === false || n.network === "tiktok" ? null : "products not sent", n.problem === "lost" && n.lostAt ? `since ${day(n.lostAt)}` : null].filter(Boolean).join(", "),
     level: !n.connected ? "none" : n.problem === "lost" ? "warn" : "good", words: !n.connected ? (n.disconnectedAt ? "Disconnected" : "Not connected") : n.problem === "lost" ? "Stopped working" : "Connected" })), { label: "Social channels" }),
   found.failedCount ? el("h3", { className: "cr-small-head", textContent: `${plural(found.failedCount, "post")} didn’t go out in 30 days` }) : null,
   found.failedCount ? rows({ el }, found.failed.map((f) => ({ mark: "alert", tint: "alert", title: f.detail ?? "No reason given", sub: `${f.name ?? "?"}, ${when(f.at)}` })), { label: "Posts that didn’t go out", shown: 4 }) : null];

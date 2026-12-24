@@ -1488,6 +1488,11 @@ const known: Record<string, (...a: any[]) => any> = {
       { network: "pinterest", name: "Pinterest", available: true, connected: true, problem: null, accountName: "examplepress", canSendCatalog: true,
         places: [{ id: "pin:900", kind: "pinterestBoard", name: "New books" }], catalog: null },
       { network: "tiktok", name: "TikTok", available: true, connected: false, problem: null, accountName: null, places: [], catalog: null, canSendCatalog: false },
+      { network: "tiktokads", name: "TikTok product list", available: true, connected: false, problem: null, accountName: null, places: [], catalog: null, canSendCatalog: true, canPost: false },
+      { network: "snapchat", name: "Snapchat", available: true, connected: true, problem: null, accountName: "Example Press", canSendCatalog: true, canPost: false,
+        places: [{ id: "snap:1", kind: "business", name: "Example Press" }, { id: "snap:2", kind: "business", name: "Example Events" }],
+        catalog: { sentAt: new Date(Date.now() - 86_400_000).toISOString(), feedUrl: "https://example.web.app/social-product-feed.csv", placeId: "snap:1" } },
+      { network: "reddit", name: "Reddit", available: true, connected: false, problem: null, accountName: null, places: [], catalog: null, canSendCatalog: true, canPost: false },
     ] };
     if (step === "posts") return { posts: [
       { id: "p1", bookId: "b1", bookTitle: "Salt Hours", imageUrl: img, caption: "Salt Hours, new this week.\n\n$20.00. Link in the post.", status: "scheduled",

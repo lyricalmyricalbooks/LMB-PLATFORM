@@ -34,8 +34,8 @@ const pick = async (channel: string, item: string) => {
 };
 
 const network = (id: string, fields: any = {}) => ({
-  network: id, name: { meta: "Facebook & Instagram", pinterest: "Pinterest", tiktok: "TikTok" }[id], available: true, connected: false,
-  problem: null, accountName: null, places: [], catalog: null, canSendCatalog: id !== "tiktok", ...fields,
+  network: id, name: { meta: "Facebook & Instagram", pinterest: "Pinterest", tiktok: "TikTok", tiktokads: "TikTok product list", snapchat: "Snapchat", reddit: "Reddit" }[id], available: true, connected: false,
+  problem: null, accountName: null, places: [], catalog: null, canSendCatalog: id !== "tiktok", canPost: !["tiktokads", "snapchat", "reddit"].includes(id), ...fields,
 });
 const META_ON = network("meta", { connected: true, accountName: "Jo Moth", places: [{ id: "fb:111", kind: "facebookPage", name: "Moth Press" }, { id: "ig:222", kind: "instagram", name: "@mothpress" }] });
 const BOOKS = [
@@ -90,6 +90,8 @@ describe("the words and rules both pages share", () => {
   it("says how a sign-in went, in plain words", () => {
     expect(connectOutcome("connected", "meta")?.text).toMatch(/Facebook & Instagram is connected/);
     expect(connectOutcome("denied", "tiktok")?.tone).toBe("warning");
+    expect(connectOutcome("connected", "tiktokads")?.text).toBe("TikTok is connected. Send your products there next.");
+    expect(connectOutcome("no_places", "reddit")?.text).toContain("ads.reddit.com");
     expect(connectOutcome("no_places", "pinterest")?.text).toMatch(/no boards/);
     expect(connectOutcome("failed", "meta")?.tone).toBe("danger");
     expect(connectOutcome(null, null)).toBeNull();
@@ -181,7 +183,7 @@ describe("Channels", () => {
     await mount(h(SalesChannels, { onOpen: vi.fn(), openSignIn }));
     await visit("pinterest");
     await click("Connect Pinterest");
-    expect(api.social).toHaveBeenCalledWith("connect", { network: "pinterest", returnUrl: expect.stringMatching(/#channels$/) });
+    expect(api.social).toHaveBeenCalledWith("connect", { network: "pinterest", returnUrl: expect.stringMatching(/#channels\/pinterest$/) });
     expect(openSignIn).toHaveBeenCalledWith("https://signin.example/?network=pinterest");
   });
 
@@ -207,6 +209,42 @@ describe("Channels", () => {
     await flush();
     const disconnects = api.social.mock.calls.filter(([s]) => s === "disconnect");
     expect(disconnects).toEqual([["disconnect", { network: "meta" }]]);
+  });
+
+  it("Snapchat: products only, and the owner picks which business holds them", async () => {
+    const businesses = [{ id: "snap:1", kind: "business", name: "Moth Press" }, { id: "snap:2", kind: "business", name: "Moth Events" }];
+    fakeService({ status: { enabled: true, networks: [network("snapchat", { connected: true, accountName: "Moth Press", places: businesses })] } });
+    await mount(h(SalesChannels, { onOpen: vi.fn() }));
+    await visit("snapchat");
+    expect(text()).toContain("Connected to Moth Press.");
+    expect(button("Create a post")).toBeUndefined();
+    const pickBusiness = async (id: string) => {
+      const select = document.querySelector("select") as HTMLSelectElement;
+      await act(async () => { select.value = id; select.dispatchEvent(new Event("change", { bubbles: true })); });
+      await flush();
+    };
+    await pickBusiness("snap:2");
+    expect(api.social).not.toHaveBeenCalledWith("sendCatalog", expect.anything());
+    await click("Send my products");
+    expect(api.social).toHaveBeenLastCalledWith("status");
+    expect(api.social).toHaveBeenCalledWith("sendCatalog", { network: "snapchat", placeId: "snap:2" });
+    expect(text()).toContain("Products sent to Snapchat");
+    await pickBusiness("snap:2");
+    await pick("Snapchat", "Disconnect");
+    expect(text()).toContain("Snapchat keeps the products it has");
+  });
+
+  it("TikTok: its product list and its posts connect apart, and by hand still works", async () => {
+    fakeService({ status: { enabled: true, networks: [network("tiktok"), network("tiktokads")] } });
+    const openSignIn = vi.fn();
+    await mount(h(SalesChannels, { onOpen: vi.fn(), openSignIn }));
+    await visit("tiktok");
+    await click("Connect TikTok");
+    expect(api.social).toHaveBeenCalledWith("connect", { network: "tiktokads", returnUrl: expect.stringMatching(/#channels\/tiktok$/) });
+    await click("Connect");
+    expect(api.social).toHaveBeenCalledWith("connect", { network: "tiktok", returnUrl: expect.stringMatching(/#channels\/tiktok$/) });
+    await pick("TikTok", "Add it by hand instead");
+    expect(text()).toContain("social-product-feed.csv");
   });
 
   it("a lost connection asks to connect again", async () => {

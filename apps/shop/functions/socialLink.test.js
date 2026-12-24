@@ -96,6 +96,20 @@ describe("the admin's Sales channels steps", () => {
     expect(calls[0].headers).toMatchObject({ "X-Shop-Id": "moth-press", Authorization: `Bearer ${KEY}` });
   });
 
+  test("each network gets the file it can read; a business account's network gets the country and the chosen business too", async () => {
+    const { run, calls } = make();
+    await run({ step: "sendCatalog", network: "reddit" });
+    await run({ step: "sendCatalog", network: "snapchat", placeId: "snap:org-2" });
+    await run({ step: "sendCatalog", network: "tiktokads", placeId: "../evil" });
+    await run({ step: "sendCatalog", network: "meta", placeId: "snap:org-2" });
+    expect(calls.map((c) => c.args)).toEqual([
+      { network: "reddit", feedUrl: `${SITE}/product-list.xml`, currency: "CAD", country: "CA" },
+      { network: "snapchat", feedUrl: `${SITE}/social-product-feed.csv`, currency: "CAD", country: "CA", placeId: "snap:org-2" },
+      { network: "tiktokads", feedUrl: `${SITE}/social-product-feed.csv`, currency: "CAD", country: "CA" },
+      { network: "meta", feedUrl: `${SITE}/social-product-feed.csv`, currency: "CAD" },
+    ]);
+  });
+
   test("off without the service: status says so, other platform steps are refused, nothing is sent", async () => {
     const { run, calls } = make({ url: "" });
     expect((await run({ step: "status" })).body).toEqual({ enabled: false, networks: [] });

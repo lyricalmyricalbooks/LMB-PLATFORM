@@ -1,8 +1,16 @@
 # Social media approvals: what Julian submits (code plan 27.9)
 
-Meta, Pinterest and TikTok each have to approve Colophon's app before a press can connect an account. This page has
-everything ready to paste in, plus a short screen recording to make on the test shop. Your part is the sign-ins, the
-forms and the recording. Each review takes days to weeks, so all three can be sent on the same day.
+Each company has to know Colophon before a shop can connect in one tap. This page has everything ready to paste in, plus a
+short screen recording for the three that ask for one. Your part is the sign-ins, the forms and the recording.
+
+| Company | Wait after sending (their own pages, 24 December 2026) | Recording |
+| --- | --- | --- |
+| Reddit | None. Open to every developer | No |
+| Snapchat | None said. The keys show as soon as the app is made | No |
+| TikTok for Business (product list) | Up to 3 business days for the developer profile, then 2 to 3 for the app | No |
+| Meta, Pinterest, TikTok (posting) | Days to weeks | Yes |
+
+Start with Reddit and Snapchat: they can be switched on the same day.
 
 Things every form asks for:
 
@@ -15,7 +23,7 @@ Things every form asks for:
 | Terms of service | https://lmb-platform-prod.web.app/terms/#terms |
 | Data deletion | "A press disconnects in Channels, which deletes its saved access at once. A press that leaves Colophon has all its data deleted within 90 days (privacy policy, Data section)." |
 | Icon | The Colophon mark, 1024 × 1024 |
-| Sign-in answer addresses | `<SOCIAL_REDIRECT_BASE>/meta/oauth`, `/pinterest/oauth`, `/tiktok/oauth` (the social service's address once it is hosted) |
+| Sign-in answer addresses | `<SOCIAL_REDIRECT_BASE>/meta/oauth`, `/pinterest/oauth`, `/tiktok/oauth`, `/tiktokads/oauth`, `/snapchat/oauth`, `/reddit/oauth` (the social service's address once it is hosted) |
 
 The app keys each network gives go into the social service's settings (names in `docs/social.md`), never anywhere else.
 
@@ -61,7 +69,35 @@ The app keys each network gives go into the social service's settings (names in 
 4. Submit the **audit** with the recording. Until it passes, posts are visible only to the posting account (the
    Social posts page says "private for now").
 
-## Screen recording (about 2 minutes, once, used for all three)
+## TikTok for Business (product list)
+
+A different place from the TikTok above: business-api.tiktok.com.
+
+1. Press **Become a Developer**. TikTok only accepts **an email at the company's own web address and a website on an address
+   the company owns**. A personal Gmail or a free hosted address is refused, so use Lyricalmyrical Books' own website and an
+   email there, or wait until Colophon has its own web address.
+2. User type: **Technology Company**. How the data is used: "Colophon is an online shop builder for small businesses. A shop
+   owner connects their TikTok Business Center, and Colophon makes one product catalog there that reads the shop's
+   product list every day, so prices and stock stay right. Colophon never makes or changes ads."
+3. Once accepted, press **Create an App**. Name: Colophon. Description: "Intended uses: make one product catalog in the shop
+   owner's Business Center and keep it up to date from the shop's product list. Access: shared with shops that use
+   Colophon, each only after its owner agrees."
+4. Advertiser redirect URL: the `/tiktokads/oauth` address. Permissions: **Business Center** (read) and **Catalog
+   Management**. Nothing else.
+
+## Snapchat
+
+1. At business.snapchat.com, open **Business Details** (you must be an Organization Admin) and add an **OAuth app** named
+   Colophon with the `/snapchat/oauth` address.
+2. The secret shows **once**: copy it straight into the settings.
+
+## Reddit
+
+1. At ads.reddit.com, as a business admin with a verified account, open **Business**, then **Developer Portal**.
+2. **Add Apps**, **Create an app**. Name: Colophon. Description: "Lets a shop owner send their product list to their own
+   Reddit catalog." About URL: the website above. Redirect URL: the `/reddit/oauth` address. Primary contact: you.
+
+## Screen recording (about 2 minutes, once, for Meta, Pinterest and TikTok posting)
 
 On the test shop, with the social switch on and each network in its test mode:
 
@@ -75,7 +111,7 @@ On the test shop, with the social switch on and each network in its test mode:
 5. Create a second post set for later and show it under Scheduled.
 6. Back on Channels, press **Disconnect**, confirm, and show the card back to "Not connected".
 
-For Pinterest and TikTok, repeat steps 2, 4 and 6 with that network (Pinterest also step 3).
+For Pinterest and TikTok (its **Post photos to TikTok** row), repeat steps 2, 4 and 6 with that network (Pinterest also step 3).
 
 ## After approval
 

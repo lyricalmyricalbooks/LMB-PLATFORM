@@ -7,8 +7,8 @@ import { AD_APPS } from "../apps/appIds";
 import { copyText } from "../clipboard";
 import { Bars, Board, BoardTile, FilterTabs, ListCard, Photo } from "../riso/board";
 import { MoreMenu } from "../riso/calm";
-import { PageActions, PageHead, PrimaryButton, SecondaryButton } from "../riso/components";
-import { PLACE_WORDS, PROFILE_LINKS, profileLink, whenText, type NetworkStatus } from "../socialChannels";
+import { PageActions, PageHead, PrimaryButton, SecondaryButton, SelectField } from "../riso/components";
+import { PLACE_WORDS, PROFILE_LINKS, profileLink, whenText, type NetworkStatus, type SocialNetwork } from "../socialChannels";
 import { useShopWords } from "../shopWords";
 import type { PlaceState } from "../SalesChannels";
 import type { ChannelSales } from "./channelSales";
@@ -22,8 +22,8 @@ const PROFILES: Partial<Record<Place["id"], string[]>> = { meta: ["instagram", "
 type Tab = "fix" | "ready" | "left";
 type Props = {
   place: Place; state: PlaceState; check: PlaceCheck; sales: ChannelSales | null | "failed"; onSalesRetry: () => void; busy: string | null; notice: ReactNode; settings: any; siteUrl: string;
-  onBack: () => void; onOpen: (page: string) => void; onOpenBook: (id: string) => void; onConnect: () => void;
-  onSend: (n: NetworkStatus) => void; onDisconnect: (n: NetworkStatus) => void; onAdded: (on: boolean) => void;
+  onBack: () => void; onOpen: (page: string) => void; onOpenBook: (id: string) => void; onConnect: (network?: SocialNetwork) => void;
+  onSend: (n: NetworkStatus, placeId?: string) => void; onDisconnect: (n: NetworkStatus) => void; onAdded: (on: boolean) => void;
 };
 
 export function PlacePage({ place, state, check, sales, onSalesRetry, busy, notice, settings, siteUrl, onBack, onOpen, onOpenBook, onConnect, onSend, onDisconnect, onAdded }: Props) {
@@ -33,6 +33,7 @@ export function PlacePage({ place, state, check, sales, onSalesRetry, busy, noti
   const [byHand, setByHand] = useState(false);
   const [picked, setPicked] = useState<Tab | null>(null);
   const [shown, setShown] = useState(PAGE);
+  const [chosen, setChosen] = useState("");
   useEffect(() => {
     let here = true;
     fetch(link, { method: "HEAD", cache: "no-store" })
@@ -51,7 +52,15 @@ export function PlacePage({ place, state, check, sales, onSalesRetry, busy, noti
   const sending = busy === `catalog-${place.network}`;
   const connecting = busy === `connect-${place.network}`;
 
-  const line = connected
+  // A connection that takes no posts keeps the products in a business account; with several, the owner says which.
+  const productsOnly = n?.canPost === false;
+  const businesses = connected && productsOnly && n ? n.places : [];
+  const business = businesses.find((p) => p.id === (chosen || n?.catalog?.placeId)) || businesses[0];
+  const posting = state.posting;
+
+  const line = connected && n && productsOnly
+    ? [business ? `Connected to ${business.name}.` : "Connected.", n.catalog ? `Products sent ${whenText(n.catalog.sentAt)}, then read again every day.` : w("Products not sent yet.")].join(" ")
+    : connected
     ? [n?.accountName ? `Connected as ${n.accountName}.` : "Connected.", n?.places.length ? `${n.places.map((p) => `${PLACE_WORDS[p.kind]} ${p.name}`).join(", ")}.` : "",
         n ? (n.canSendCatalog ? (n.catalog ? `Products sent ${whenText(n.catalog.sentAt)}.` : w("Products not sent yet.")) : "") : "Prices and stock are sent every day."].filter(Boolean).join(" ")
     : state.lost ? `${place.name} stopped letting your shop in. Connect again to keep selling there.`
@@ -60,8 +69,9 @@ export function PlacePage({ place, state, check, sales, onSalesRetry, busy, noti
     : `Ready for ${place.name}. Prices and stock stay right by themselves.`;
 
   const lead = state.canConnect
-    ? <PrimaryButton disabled={!!busy} onClick={onConnect}>{connecting ? "Opening the sign-in page…" : state.lost ? "Connect again" : `Connect ${place.name}`}</PrimaryButton>
-    : connected && n?.canSendCatalog && !n.catalog ? <PrimaryButton disabled={!!busy} onClick={() => onSend(n)}>{sending ? "Sending…" : w("Send my products")}</PrimaryButton>
+    ? <PrimaryButton disabled={!!busy} onClick={() => onConnect(place.network)}>{connecting ? "Opening the sign-in page…" : state.lost ? "Connect again" : `Connect ${place.name}`}</PrimaryButton>
+    : connected && n?.canSendCatalog && !n.catalog ? <PrimaryButton disabled={!!busy} onClick={() => onSend(n, businesses.length > 1 ? business?.id : undefined)}>{sending ? "Sending…" : w("Send my products")}</PrimaryButton>
+    : connected && productsOnly ? <a className="rp-btn rp-btn-secondary" href={place.open.url} target="_blank" rel="noopener noreferrer">Open {place.name} <ExternalLink size={15} aria-hidden /></a>
     : connected && n ? <SecondaryButton onClick={() => onOpen("socialPosts")}>Create a post</SecondaryButton>
     : connected ? <SecondaryButton onClick={() => onOpen("google")}>Open Google settings</SecondaryButton>
     : state.how === "added" ? <SecondaryButton icon={<Copy size={16} aria-hidden />} onClick={() => { void copyText(link, "Link"); }}>Copy your link</SecondaryButton> : null;
@@ -76,6 +86,7 @@ export function PlacePage({ place, state, check, sales, onSalesRetry, busy, noti
         !connected && state.canConnect && !byHand && { label: "Add it by hand instead", onSelect: () => setByHand(true) },
         (connected || state.canConnect) && { label: "Copy your list's link", onSelect: () => { void copyText(link, "Link"); } },
         state.how === "added" && { label: "Take it off this list", onSelect: () => onAdded(false) },
+        posting?.connected && { label: "Stop posting there", onSelect: () => onDisconnect(posting) },
         connected && n && { label: "Disconnect", tone: "danger" as const, onSelect: () => onDisconnect(n) },
       ]} /></PageActions>
       {notice}
@@ -120,6 +131,28 @@ export function PlacePage({ place, state, check, sales, onSalesRetry, busy, noti
           })}</ul> : <p className="ch-none">{tab === "fix" ? `Nothing to fix. ${place.name} can take everything here.` : "None yet. Fix the ones that need you first."}</p>}
           {rows.length > shown && <div className="ch-showmore"><SecondaryButton onClick={() => setShown(shown + PAGE)}>Show more</SecondaryButton></div>}
         </ListCard>
+      )}
+
+      {businesses.length > 1 && n && (
+        <section className="ch-set" data-pick aria-label="Business account">
+          <div><strong>Which business holds your products?</strong><em>{w("Your products and their ads belong to it")}</em></div>
+          <SelectField label="Business account" hideLabel value={business?.id} disabled={!!busy} onChange={(e) => {
+            const id = e.target.value;
+            if (id === "else") { onConnect(place.network); return; }
+            if (n.catalog) onSend(n, id); else setChosen(id);
+          }}>
+            {businesses.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            <option value="else">Something else…</option>
+          </SelectField>
+        </section>
+      )}
+
+      {posting && (posting.available || posting.connected) && (
+        <section className="ch-set" aria-label={`Post to ${place.name}`}>
+          <div><strong>Post photos to {place.name}</strong><em>{posting.connected ? `Posting as ${posting.accountName || place.name}` : posting.problem === "lost" ? "The connection was lost. Connect again to keep posting" : w("Share a product with your followers, now or later")}</em></div>
+          {posting.connected ? <SecondaryButton size="sm" onClick={() => onOpen("socialPosts")}>Create a post</SecondaryButton>
+            : <SecondaryButton size="sm" disabled={!!busy} onClick={() => onConnect(posting.network)}>{busy === `connect-${posting.network}` ? "Opening…" : posting.problem === "lost" ? "Connect again" : "Connect"}</SecondaryButton>}
+        </section>
       )}
 
       <section className="ch-set" aria-label="Count sales from ads">

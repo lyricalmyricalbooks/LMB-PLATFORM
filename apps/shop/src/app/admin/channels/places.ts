@@ -25,8 +25,10 @@ export type Place = {
   /** What to do there once the link is copied, one line each. */
   steps: string[];
   adApp: AdAppId;
-  /** The social service's name for it, when Colophon can connect it in one tap (services/social). */
+  /** The connection its products go through, when Colophon can connect it in one tap (services/social). */
   network?: SocialNetwork;
+  /** A second connection that only posts, where the place keeps the two apart. */
+  postsNetwork?: SocialNetwork;
   /** The names a visit from here carries (lib/visitSource.ts, as analyticsKey stores them). */
   sources: string[];
   /** The smallest photo it takes, on its shorter side; clothes and shoes can need more. */
@@ -54,19 +56,19 @@ const PLACES_BY_ID: Record<PlaceId, Omit<Place, "id">> = {
     sources: ["pinterest", "pin it", "pinterest com"],
   },
   tiktok: {
-    name: "TikTok", logos: ["tiktok"], tone: "lilac", does: "Product posts and ads", file: SOCIAL_FEED_FILE, adApp: "tiktok", network: "tiktok",
+    name: "TikTok", logos: ["tiktok"], tone: "lilac", does: "Product posts and ads", file: SOCIAL_FEED_FILE, adApp: "tiktok", network: "tiktokads", postsNetwork: "tiktok",
     open: { url: "https://ads.tiktok.com", label: "Open TikTok Ads Manager" },
     steps: ["Open Catalogs and make one for your shop.", "Add products with a data feed.", "Paste the link and pick a daily update."],
     sources: ["tiktok", "tiktok com"], minPhoto: { side: 500 },
   },
   snapchat: {
-    name: "Snapchat", logos: ["snapchat"], tone: "apricot", does: "Product ads", file: SOCIAL_FEED_FILE, adApp: "snapchat",
+    name: "Snapchat", logos: ["snapchat"], tone: "apricot", does: "Product ads", file: SOCIAL_FEED_FILE, adApp: "snapchat", network: "snapchat",
     open: { url: "https://ads.snapchat.com", label: "Open Snapchat Ads Manager" },
     steps: ["Open Catalogs and make one for your shop.", "Add products with a product feed.", "Paste the link and pick a daily update."],
     sources: ["snapchat", "snapchat com"], minPhoto: { side: 200 },
   },
   reddit: {
-    name: "Reddit", logos: ["reddit"], tone: "apricot", does: "Product ads", file: PRODUCT_LIST_FILE, adApp: "reddit",
+    name: "Reddit", logos: ["reddit"], tone: "mint", does: "Product ads", file: PRODUCT_LIST_FILE, adApp: "reddit", network: "reddit",
     open: { url: "https://ads.reddit.com", label: "Open Reddit Ads Manager" },
     steps: ["Set up Reddit's ad tracking here first. It needs it for product ads.", "Open Catalogs and make one for your shop.", "Paste the link as the product feed."],
     sources: ["reddit", "reddit com", "old reddit com", "out reddit com"], minPhoto: { side: 500 },

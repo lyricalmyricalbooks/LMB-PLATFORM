@@ -1,5 +1,6 @@
-// The social service (code plan 27.1-27.3): a press's shop connects its Facebook Page and Instagram account, Pinterest
-// and TikTok, sends its product file to their catalogs, and posts a product. The shop's server calls it with the shop's
+// The social service (code plan 27.1-27.3): a press's shop connects its Facebook Page and Instagram account, Pinterest,
+// TikTok, Snapchat and Reddit, sends its product file to their catalogs, and posts a product (Snapchat and Reddit take no
+// posts, and TikTok's posts and product list are two connections: endpoints.js NETWORK_CAN). The shop's server calls it with the shop's
 // service key (`X-Shop-Id` + `Authorization: Bearer`), like the payment, email, domain and bookkeeping services; nothing
 // here is reachable without it except the networks' sign-in answers. **Off unless the platform turns it on**
 // (config.js `SOCIAL_ENABLED`); while off, `social.status` says so and the shop offers the by-hand steps instead.
@@ -8,8 +9,9 @@
 //                                                  Instagram accounts, boards), the catalog, and a lost connection
 //   social.connectLink { network, returnUrl }      the network's sign-in page; it sends the press back to
 //                                                  `oauthCallback` (GET /<network>/oauth), which seals the tokens
-//   social.sendCatalog { network, feedUrl, currency }  Meta: a catalog with a daily scheduled feed of the shop's product
-//                                                  file; Pinterest: a catalog feed. Re-runnable: what exists is kept
+//   social.sendCatalog { network, feedUrl, currency, country?, placeId? }  a catalog that reads the shop's product file
+//                                                  daily (Pinterest: a catalog feed), in the business account `placeId`
+//                                                  or the one used before or the first. Re-runnable: what exists is kept
 //   social.publish { postId, placeId, imageUrl, caption, link, title?, altText?, retailerId?, tagProduct? }
 //                                                  one post in one place. Never twice: `sent` holds one record per
 //                                                  shop, post and place, claimed before the network is called
@@ -19,7 +21,7 @@
 // says to connect again. Each change is logged in the registry and the shop's audit log.
 //
 // Clients (fakes in fakes.js):
-//   clients      { meta?, pinterest?, tiktok? } from networks.js (only the networks whose keys are set)
+//   clients      { meta?, pinterest?, tiktok?, … } from networks.js (only the networks whose keys are set)
 //   registry     getShop(shopId), recordEvent(shopId, entry)
 //   auditLog     write(shopId, id, entry)
 //   connections  get(shopId, network), set(shopId, network, record), listFor(shopId)
@@ -29,7 +31,7 @@ import { randomBytes } from "node:crypto";
 import { serviceKeyMatches } from "../email/http.js";
 import { seal, unseal } from "../payments/tokenSeal.js";
 import { shopHosts } from "../payments/service.js";
-import { CAPTION_MAX, NETWORKS, NETWORK_NAMES } from "./endpoints.js";
+import { CAPTION_MAX, NETWORKS, NETWORK_CAN, NETWORK_NAMES } from "./endpoints.js";
 import { SocialApiError } from "./networks.js";
 
 export class SocialError extends Error {
@@ -59,12 +61,20 @@ function httpsUrl(value, what) {
   return url;
 }
 
+const NO_BUSINESS = Object.freeze({
+  tiktokads: "TikTok needs a Business Center to hold your products. Make a free one at business.tiktok.com, then connect again.",
+  snapchat: "Snapchat needs a business account to hold your products. Make a free one at business.snapchat.com, then connect again.",
+  reddit: "Reddit needs a business account to hold your products. Make a free one at ads.reddit.com, then connect again.",
+});
+
 /** Plain words for a network's refusal: what the press sees. The network's own words go to the control room only. */
 function refusalWords(network, err) {
   if (err.lost) return `${nameOf(network)} stopped accepting this shop's connection. Connect it again from Channels.`;
+  if (err.code === "no_business" && network !== "meta") return NO_BUSINESS[network] ?? `${nameOf(network)} needs a business account to hold your products.`;
   if (err.code === "no_business") return "Facebook needs a business portfolio to hold your catalog. Make one in Meta Business Suite, then try again.";
-  if (err.code === "no_catalog") return "TikTok's catalog comes with TikTok Shop, which isn't linked yet. Your TikTok posts still link to your shop.";
-  if (err.status >= 500) return `${nameOf(network)} didn't answer. Try again in a few minutes.`;
+  if (err.code === "no_catalog") return "This connection only posts. Connect your TikTok product list to send your products.";
+  if (err.status >= 500 || err.status === 429) return `${nameOf(network)} didn't answer. Try again in a few minutes.`;
+  if (!NETWORK_CAN[network]?.posts) return `${nameOf(network)} turned that down. Check that you can manage its business account, then try again.`;
   return `${nameOf(network)} turned that down. Check the photo and the words, then try again.`;
 }
 
@@ -102,8 +112,9 @@ export function createSocialService({ clients, registry, auditLog, connections, 
         problem: linked ? conn.problem ?? null : null,
         accountName: linked ? conn.accountName ?? null : null,
         places: linked ? (conn.places ?? []).map(({ id, kind, name }) => ({ id, kind, name })) : [],
-        catalog: conn?.catalog?.feedId ? { sentAt: conn.catalog.sentAt, feedUrl: conn.catalog.feedUrl } : null,
-        canSendCatalog: network !== "tiktok",
+        catalog: conn?.catalog?.feedId ? { sentAt: conn.catalog.sentAt, feedUrl: conn.catalog.feedUrl, ...(conn.catalog.placeId ? { placeId: conn.catalog.placeId } : {}) } : null,
+        canSendCatalog: NETWORK_CAN[network].catalog,
+        canPost: NETWORK_CAN[network].posts,
         connectedAt: linked ? conn.connectedAt ?? null : null,
       });
     }
@@ -148,23 +159,36 @@ export function createSocialService({ clients, registry, auditLog, connections, 
 
   async function sendCatalog(row, args = {}) {
     const network = networkArg(args);
-    if (network === "tiktok") throw new SocialApiError("tiktok", 409, "no catalog", { code: "no_catalog" });
+    if (!NETWORK_CAN[network].catalog) throw new SocialApiError(network, 409, "no catalog", { code: "no_catalog" });
     const feed = httpsUrl(args.feedUrl, "feedUrl");
     if (!shopHosts(row).has(feed.hostname.toLowerCase())) throw bad("feedUrl must be on one of the shop's own addresses");
     const currency = String(args.currency ?? "CAD").toUpperCase();
     if (!/^[A-Z]{3}$/.test(currency)) throw bad("currency must be a three-letter code");
+    const country = String(args.country ?? (currency === "USD" ? "US" : "CA")).toUpperCase();
+    if (!/^[A-Z]{2}$/.test(country)) throw bad("country must be a two-letter code");
+    const feedUrl = feed.toString();
+    // Networks that only take products keep them in a business account; the ones that post work it out themselves.
+    const inBusiness = !NETWORK_CAN[network].posts;
     return withTokens(row, network, async (tokens, client, conn) => {
-      const existing = conn.catalog?.feedUrl === feed.toString() ? conn.catalog : { catalogId: conn.catalog?.catalogId ?? null };
+      const before = conn.catalog ?? {};
+      const places = conn.places ?? [];
+      const place = inBusiness ? places.find((p) => p.id === (args.placeId ?? before.placeId)) ?? (args.placeId ? null : places[0]) : null;
+      if (inBusiness && args.placeId && !place) throw new SocialError(409, "no_place", "That business isn't shared with your shop any more. Connect again to choose another.");
+      // Another business means another catalog. The same one keeps its catalog, and a moved file keeps its feed too.
+      const same = !inBusiness || !before.placeId || before.placeId === place?.id;
+      const existing = !same ? {} : inBusiness || before.feedUrl === feedUrl ? before : { catalogId: before.catalogId ?? null };
+      const save = async (catalog) => connections.set(row.shopId, network, { ...(await connections.get(row.shopId, network)), catalog });
       const done = await client.sendCatalog(tokens, {
-        feedUrl: feed.toString(), name: `${row.pressName || "Shop"} products`, currency, locale: "en-CA", existing,
+        feedUrl, name: `${row.pressName || "Shop"} products`, currency, country, locale: country === "US" ? "en-US" : "en-CA", place, existing,
+        keep: (catalogId) => save({ catalogId, ...(place ? { placeId: place.id } : {}) }),
       });
-      const unchanged = existing.feedId && existing.feedId === done.feedId && existing.catalogId === done.catalogId;
-      if (unchanged) return { catalog: { sentAt: conn.catalog.sentAt, feedUrl: conn.catalog.feedUrl }, changed: false };
-      const catalog = { catalogId: done.catalogId, feedId: done.feedId, feedUrl: feed.toString(), sentAt: iso() };
-      const latest = await connections.get(row.shopId, network);
-      await connections.set(row.shopId, network, { ...latest, catalog });
+      if (existing.feedId && existing.feedId === done.feedId && existing.catalogId === done.catalogId && existing.feedUrl === feedUrl) {
+        return { catalog: { sentAt: before.sentAt, feedUrl }, changed: false };
+      }
+      const catalog = { catalogId: done.catalogId, feedId: done.feedId, feedUrl, sentAt: iso(), ...(place ? { placeId: place.id } : {}) };
+      await save(catalog);
       await logChange(row.shopId, `social-catalog-${network}-${now()}`, { kind: "social.catalog", network, catalogId: done.catalogId, feedId: done.feedId });
-      return { catalog: { sentAt: catalog.sentAt, feedUrl: catalog.feedUrl }, changed: true };
+      return { catalog: { sentAt: catalog.sentAt, feedUrl }, changed: true };
     });
   }
 
@@ -300,12 +324,13 @@ export function createSocialService({ clients, registry, auditLog, connections, 
       }
       const row = await registry.getShop(saved.shopId);
       if (!row || !offered(network)) return backTo(saved.returnUrl, network, "failed");
-      if (query.error || typeof query.code !== "string" || !query.code) return backTo(saved.returnUrl, network, "denied");
       const client = clients[network];
+      const code = client.codeOf ? client.codeOf(query) : query.code;
+      if (query.error || typeof code !== "string" || !code) return backTo(saved.returnUrl, network, "denied");
       let tokens;
       let found;
       try {
-        tokens = await client.exchangeCode({ code: query.code, redirectUrl: config.redirectUrl(network) });
+        tokens = await client.exchangeCode({ code, redirectUrl: config.redirectUrl(network) });
         found = await client.places(tokens);
       } catch (err) {
         console.error(`${network} sign-in for ${saved.shopId} failed:`, err?.message || err);
@@ -333,7 +358,8 @@ export function createSocialService({ clients, registry, auditLog, connections, 
         out.push({
           network, name: nameOf(network), connected: connected(conn), problem: conn.problem ?? null, lostAt: conn.lostAt ?? null,
           lostDetail: conn.lostDetail ?? null, accountName: conn.accountName ?? null, places: (conn.places ?? []).length,
-          catalog: conn.catalog ? { sentAt: conn.catalog.sentAt, feedUrl: conn.catalog.feedUrl } : null,
+          takesProducts: NETWORK_CAN[network].catalog, takesPosts: NETWORK_CAN[network].posts,
+          catalog: conn.catalog?.feedId ? { sentAt: conn.catalog.sentAt, feedUrl: conn.catalog.feedUrl } : null,
           connectedAt: conn.connectedAt ?? null, disconnectedAt: conn.disconnectedAt ?? null,
         });
       }
