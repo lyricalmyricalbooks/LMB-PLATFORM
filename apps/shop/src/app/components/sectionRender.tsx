@@ -22,6 +22,8 @@ import { UP_TO } from "../features/site/breakpoints";
 import { SectionDesignContext, useSectionPage } from "./sectionCopy";
 import { HTML_SETTING_KEYS, resolveDynamicSettings } from "../features/site/dynamicSources";
 import { shopName } from "../features/site/shopIdentity";
+import { withProductsOnHome } from "../features/site/merchandising";
+import { getCopy } from "../features/site/storeCopy";
 import { sectionsSurface } from "../features/site/templateAlternates";
 import { SectionPriorityContext, sectionHasPriority } from "./ResponsiveImage";
 import {
@@ -316,7 +318,10 @@ export function SectionList({
 }: SectionListProps) {
   const preview = typeof window !== "undefined" && window.location.search.includes("preview=true");
   useSectionSchedule(sections);
-  const list = (sections || []).filter((section: any) => section.visible !== false && sectionInWindow(section) && (preview || !sampleBanner(section)));
+  const shown = (sections || []).filter((section: any) => section.visible !== false && sectionInWindow(section) && (preview || !sampleBanner(section)));
+  const list = dataSection === "homepage"
+    ? withProductsOnHome(shown, books, design?.categories, { title: getCopy(design, "searchNewInLabel"), link: getCopy(design, "headerButtonLabel") })
+    : shown;
   const page = useSectionPage();
   const parts = useContext(ProductPartsContext);
   // `{{shop.name}}` in any section field is the site name (Text & labels › Site & sharing, plan 1.16).

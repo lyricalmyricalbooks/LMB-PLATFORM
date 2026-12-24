@@ -47,6 +47,19 @@ describe("the page as the AI reads it", () => {
   });
 });
 
+describe("a new colour set", () => {
+  const colours = { name: "Soft rose and cream", page: "#faf5f1", words: "#3a2f33", accent: "#a06a7d", band: "#f0e2e4" };
+  const footer = (r: Ref) => r.kind === "look" && r.field.key === "footerBg";
+  const both = (find: (test: (r: Ref) => boolean) => string) => ({ colours, edits: [edit({ do: "option", part: find(footer), value: "#a01020", words: [{ field: "value", value: "#a01020" }] })] });
+  it("drops a colour nobody asked for beside it", () => {
+    const { edits, missed } = ask(ctxFor(start()), both, "Make everything calmer and more muted");
+    expect([edits.map((e) => e.key), missed]).toEqual([["colours"], 0]);
+  });
+  it("keeps the one place the owner named", () => {
+    for (const words of ["Make it dark, and the footer deep red", "Plus sombre, avec le pied de page rouge foncé"]) expect(ask(ctxFor(start()), both, words).after.footerBg).toBe("#a01020");
+  });
+});
+
 describe("the AI's answer as edits", () => {
   const design = start(), ctx = ctxFor(design);
   it("puts the product page's photos in a grid, and back", () => {
