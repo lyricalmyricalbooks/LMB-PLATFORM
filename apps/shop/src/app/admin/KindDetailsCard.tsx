@@ -14,7 +14,7 @@ import { US_SHOP } from "./moneySign";
 
 const say = (text: string) => spelled(text, US_SHOP);
 import {
-  OWN_VALUE, spelled, cleanDetailNames, kindFacets, relabelFacets, cleanKindFacets, cleanKindDetails, detailsForKind, orderDetails, productDetails, topKindOf, valueLabel,
+  OWN_VALUE, spelled, cleanDetailNames, kindFacets, relabelFacets, cleanKindFacets, cleanKindDetails, detailFromChoices, detailsForKind, orderDetails, productDetails, topKindOf, valueLabel,
   type DetailNames, type DetailsFile, type KindDetails, type KindFacets,
 } from "../../shared/productDetails";
 
@@ -91,19 +91,60 @@ export function withKindFacets<T extends Record<string, any>>(form: T, giftCard 
   if (giftCard || isBookKind(productKind(form))) return "kindFacets" in form ? { ...form, kindFacets: {} } : form;
   const kind = effectiveKind(form);
   const file = kind.id === "na" ? null : files.get(topKindOf(kind.id));
-  if (kind.id === "na") return { ...form, kindFacets: {} };
+  if (kind.id === "na") return { ...form, kindFacets: ownDetails(form) };
   if (!file) return form;
-  return { ...form, kindFacets: { ...ownDetails(form, file), ...kindFacets(file, kind.id, cleanKindDetails(form.kindDetails), names ?? {}, US_SHOP) } };
+  const { own, kept } = sorted(form, file, kind.id);
+  return { ...form, ...(Object.keys(own).length || "kindDetails" in form ? { kindDetails: own } : {}), kindFacets: { ...kept, ...kindFacets(file, kind.id, own, names ?? {}, US_SHOP) } };
 }
 
-/** Details that came over from an old shop under a name the ready-made list doesn't have ("Leg length"): kept as they are. */
-function ownDetails(form: any, file: DetailsFile): KindFacets {
+/** Details matched to the kind's ready-made ones by name; the rest stay the shop's own. */
+export function matchFacets(facets: KindFacets, file: DetailsFile, kindId: string, us: boolean): { kindDetails: KindDetails; kindFacets: KindFacets } {
+  const american = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/colour/g, "color");
+  const allowed = detailsForKind(file, kindId);
+  const kindDetails: KindDetails = {};
+  const own: KindFacets = {};
+  for (const [handle, facet] of Object.entries(facets)) {
+    const hit = allowed.find((h) => h === handle || american(file.details[h][0]) === american(facet.name));
+    if (hit) kindDetails[hit] = [...new Set([...(kindDetails[hit] ?? []), ...detailFromChoices(file, hit, facet.values.map(([, label]) => label))])];
+    else own[handle] = facet;
+  }
+  return { kindDetails, kindFacets: { ...own, ...kindFacets(file, kindId, kindDetails, {}, us) } };
+}
+
+/** Details that came over from an old shop and aren't in the ready-made boxes yet: every value is in the old shop's words. */
+function ownDetails(form: any): KindFacets {
   const listed = cleanKindDetails(form?.kindDetails);
-  return Object.fromEntries(Object.entries(cleanKindFacets(form?.kindFacets)).filter(([handle]) => !(handle in listed) && !file.details[handle]));
+  return Object.fromEntries(Object.entries(cleanKindFacets(form?.kindFacets)).filter(([handle, facet]) => !(handle in listed) && facet.values.every(([v]) => v === OWN_VALUE)));
+}
+
+/** The product's details against its kind's list. One from an old shop fills the box of the same name as soon as the kind
+ *  has it, also when the owner picks the kind later; `kept` are the names no box has ("Leg length"). */
+function sorted(form: any, file: DetailsFile, kindId: string): { own: KindDetails; kept: KindFacets } {
+  const { kindDetails, kindFacets: all } = matchFacets(ownDetails(form), file, kindId, US_SHOP);
+  return { own: { ...kindDetails, ...cleanKindDetails(form?.kindDetails) }, kept: Object.fromEntries(Object.entries(all).filter(([handle]) => !(handle in kindDetails))) };
 }
 
 /** For tests: forget what was loaded. */
 export function resetKindDetails() { files.clear(); fileLoads.clear(); names = null; namesLoad = null; }
+
+function KeptDetails({ form, kept, onFacets }: { form: any; kept: KindFacets; onFacets?: (facets: KindFacets) => void }) {
+  return Object.entries(kept).map(([handle, facet]) => (
+    <div key={handle} className="be-kd-row" data-detail={handle}>
+      <div className="be-kd-head"><span className="be-kd-name">{facet.name}</span><span className="be-kd-note">From your old shop</span></div>
+      <div className="be-kd-values">
+        {facet.values.map(([, label]) => (
+          <span key={label} className="be-oval" data-own="">{label}
+            {onFacets && <button type="button" aria-label={`Remove ${label}`} onClick={() => {
+              const left = facet.values.filter(([, x]) => x !== label);
+              const { [handle]: _was, ...others } = cleanKindFacets(form?.kindFacets);
+              onFacets(left.length ? { ...others, [handle]: { ...facet, values: left } } : others);
+            }}><X size={14} aria-hidden /></button>}
+          </span>
+        ))}
+      </div>
+    </div>
+  ));
+}
 
 export function KindDetailsCard({ form, onDetails, onFacets }: { form: any; onDetails: (details: KindDetails) => void; onFacets?: (facets: KindFacets) => void }) {
   const index = useKinds();
@@ -113,9 +154,13 @@ export function KindDetailsCard({ form, onDetails, onFacets }: { form: any; onDe
   const shopNames = useDetailNames();
   const [moreOpen, setMoreOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  if (!top) return null;
+  if (!top) {
+    // No kind to give a list: only what came over from an old shop, if anything did.
+    const kept = ownDetails(form);
+    if (!Object.keys(kept).length) return null;
+    return <SectionCard title="Details" description="What shoppers can filter by."><div className="be-kd"><KeptDetails form={form} kept={kept} onFacets={onFacets} /></div></SectionCard>;
+  }
 
-  const own = cleanKindDetails(form?.kindDetails);
   const options = productOptions(form);
   const leaf = kindLeaf(kind);
   if (!file) {
@@ -126,14 +171,17 @@ export function KindDetailsCard({ form, onDetails, onFacets }: { form: any; onDe
     );
   }
   const handles = detailsForKind(file, kind.id);
-  const kept = Object.entries(ownDetails(form, file));
-  if (!handles.length && !kept.length) return null;
+  const { own, kept } = sorted(form, file, kind.id);
+  if (!handles.length && !Object.keys(kept).length) return null;
   const { details, from } = productDetails(file, kind.id, own, options, shopNames);
   const { main, more } = orderDetails(file, handles);
   const setOwn = (handle: string, values: string[] | null) => {
     const next = { ...own };
     if (values === null) delete next[handle]; else next[handle] = values;
     onDetails(cleanKindDetails(next));
+    // Its saved copy goes too, so a cleared detail from an old shop doesn't fill the box again.
+    const facets = cleanKindFacets(form?.kindFacets);
+    if (!values?.length && facets[handle]) { const { [handle]: _was, ...others } = facets; onFacets?.(others); }
   };
   const filledMore = more.filter((h) => details[h]?.length).length;
   const usedListValues = Object.entries(details).flatMap(([h, list]) => list.filter((v) => !v.startsWith(OWN_VALUE)).map((v) => [h, v] as const));
@@ -149,22 +197,7 @@ export function KindDetailsCard({ form, onDetails, onFacets }: { form: any; onDe
       description="What shoppers can filter by, and what Google reads. Empty ones don't show.">
       <div className="be-kd">
         {main.map(row)}
-        {kept.map(([handle, facet]) => (
-          <div key={handle} className="be-kd-row" data-detail={handle}>
-            <div className="be-kd-head"><span className="be-kd-name">{facet.name}</span><span className="be-kd-note">From your old shop</span></div>
-            <div className="be-kd-values">
-              {facet.values.map(([, label]) => (
-                <span key={label} className="be-oval" data-own="">{label}
-                  {onFacets && <button type="button" aria-label={`Remove ${label}`} onClick={() => {
-                    const left = facet.values.filter(([, x]) => x !== label);
-                    const { [handle]: _was, ...others } = cleanKindFacets(form?.kindFacets);
-                    onFacets(left.length ? { ...others, [handle]: { ...facet, values: left } } : others);
-                  }}><X size={14} aria-hidden /></button>}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
+        <KeptDetails form={form} kept={kept} onFacets={onFacets} />
         {more.length > 0 && (
           <div className="be-kd-more">
             <button type="button" className="be-kd-toggle" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>

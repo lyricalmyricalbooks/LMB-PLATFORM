@@ -2944,9 +2944,7 @@ if (new URLSearchParams(location.search).get("busy")) {
   }
 }
 
-// Products › Launches: three coming up and two past, with the busy shop's photos (`&launches=none`: nothing yet,
-// `&launches=one`: a first launch nobody has joined, `&launches=error`: they can't be read).
-// Products › Filters.
+// Products › Filters: saves stay in memory (`&filters=off`: not shown yet, `&busy=1`: a clothes shop).
 {
   const filtersQuery = new URLSearchParams(location.search);
   if (filtersQuery.get("page") === "filters") {
@@ -2960,13 +2958,17 @@ if (new URLSearchParams(location.search).get("busy")) {
         const second = i % 3 === 0 ? { name: "Leg length", values: ["28", "30", "32", "34"] } : { name: "Size", values: ["XS", "S", "M", "L", "XL"] };
         return { id: `wear-${i}`, title: `Sample ${i + 1}`, status: "published", kind: "clothing", retailPrice: 28 + i * 6, subtitle: ["Northline", "Moss & Co", "Tidewear"][i % 3],
           options: [{ name: "Colour", values: colours }, second], swatches: { Colour: Object.fromEntries(shades.filter(([, dot]) => dot).map(([name, color]) => [name, { color }])) },
-          kindFacets: { fabric: { name: "Fabric", values: [["~", ["Cotton", "Wool", "Linen"][i % 3]]] }, fit: { name: "Fit", values: [["~", ["Regular", "Relaxed"][i % 2]]] } } };
+          kindFacets: { fabric: { name: "Fabric", values: [["~", ["Cotton", "Wool", "Linen"][i % 3]]] }, fit: { name: "Fit", values: [["~", ["Regular", "Relaxed"][i % 2]]] },
+            // One detail that came from an old shop under a name the ready-made list doesn't have.
+            ...(i === 0 ? { "wash-care": { name: "Wash care", values: [["~", "Cold wash"], ["~", "Line dry"]] } } : {}) } };
       });
       (adminApi as any).getAllBooks = async () => wear;
     }
   }
 }
 
+// Products › Launches: three coming up and two past, with the busy shop's photos (`&launches=none`: nothing yet,
+// `&launches=one`: a first launch nobody has joined, `&launches=error`: they can't be read).
 if (new URLSearchParams(location.search).get("page") === "launches") {
   const { launchesApi } = await import("../app/admin/launches/launchesApi");
   const { sampleLaunches } = await import("./sampleLaunches");

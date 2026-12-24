@@ -2,10 +2,10 @@
 // "Fit: Regular". Reading is pure and works on any of the files shopMove.ts knows, by column heading. `placeDetails`
 // then matches each one to the ready-made details of the product's own kind (shared/productDetails.ts), so it fills in
 // the editor's boxes, the shop's filters and Google; a name the list doesn't have is kept as the shop's own detail.
-import { MAX_DETAIL_TEXT, MAX_DETAIL_VALUES, OWN_VALUE, cleanKindFacets, detailFromChoices, detailsForKind, kindFacets, topKindOf, type DetailsFile, type KindDetails, type KindFacets } from "../../shared/productDetails";
+import { MAX_DETAIL_TEXT, MAX_DETAIL_VALUES, OWN_VALUE, cleanKindFacets, topKindOf, type KindFacets } from "../../shared/productDetails";
 import { isBookKind, productKind } from "../../shared/productOptions";
 import { effectiveKind, loadKinds } from "./ProductKindField";
-import { loadDetailsFile } from "./KindDetailsCard";
+import { loadDetailsFile, matchFacets } from "./KindDetailsCard";
 import { US_SHOP } from "./moneySign";
 
 export type MovedDetail = { name: string; values: string[] };
@@ -73,20 +73,6 @@ const handleOf = (name: string) => name.normalize("NFKD").replace(/[\u0300-\u036
 /** The details as the shop reads them, each value in the old shop's own words. */
 export function ownFacets(details: MovedDetail[]): KindFacets {
   return cleanKindFacets(Object.fromEntries(details.map((d) => [handleOf(d.name), { name: d.name, values: d.values.map((v) => [OWN_VALUE, v]) }])));
-}
-
-/** Details matched to the kind's ready-made ones by name; the rest stay the shop's own. */
-export function matchFacets(facets: KindFacets, file: DetailsFile, kindId: string, us: boolean): { kindDetails: KindDetails; kindFacets: KindFacets } {
-  const american = (s: string) => words(s).replace(/colour/g, "color");
-  const allowed = detailsForKind(file, kindId);
-  const kindDetails: KindDetails = {};
-  const own: KindFacets = {};
-  for (const [handle, facet] of Object.entries(facets)) {
-    const hit = allowed.find((h) => h === handle || american(file.details[h][0]) === american(facet.name));
-    if (hit) kindDetails[hit] = [...new Set([...(kindDetails[hit] ?? []), ...detailFromChoices(file, hit, facet.values.map(([, label]) => label))])];
-    else own[handle] = facet;
-  }
-  return { kindDetails, kindFacets: { ...own, ...kindFacets(file, kindId, kindDetails, {}, us) } };
 }
 
 /** A product about to be made from an old shop's file, its details put where this shop keeps them. A list that can't

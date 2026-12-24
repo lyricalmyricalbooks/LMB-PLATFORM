@@ -10,5 +10,5 @@
   `planShopMove` keeps them for new products only, and only in shops that keep choices (not a books shop).
 - `placeDetails` runs just before a product is made: names the product's kind knows fill its ready-made details, the rest stay
   as the shop's own under the old name. If the lists can't load, the old words come over as they are.
-- `KindDetailsCard` lists those own details ("From your old shop") and lets the owner remove a value; `withKindFacets` keeps
-  them when a product is saved.
+- `KindDetailsCard` shows those own details ("From your old shop") and lets the owner remove a value; `withKindFacets` keeps them
+  when a product is saved. When the owner picks a kind later, one with a matching name moves into its ready-made box.

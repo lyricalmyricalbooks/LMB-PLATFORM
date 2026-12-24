@@ -1,7 +1,8 @@
 // Details from an old shop's product file (shopper filters, 24 December 2026).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { detailsInRow, matchFacets, ownFacets, placeDetails } from "./movedDetails";
+import { detailsInRow, ownFacets, placeDetails } from "./movedDetails";
+import { loadDetailsFile, matchFacets, resetKindDetails, withKindFacets } from "./KindDetailsCard";
 import { planShopMove, readProductExport } from "./shopMove";
 import { filterRowsIn } from "../features/site/catalogFilters";
 
@@ -24,6 +25,25 @@ describe("details in an old shop's file", () => {
     const { kindDetails, kindFacets } = matchFacets(ownFacets([{ name: "Fabric", values: ["Cotton", "Moon wool"] }, { name: "Leg length", values: ["30"] }]), apparel, "aa-1-13-8", false);
     expect(kindDetails).toEqual({ fabric: ["cotton", "~Moon wool"] });
     expect(kindFacets).toEqual({ fabric: { name: "Fabric", values: [["cotton", "Cotton"], ["~", "Moon wool"]] }, "leg-length": { name: "Leg length", values: [["~", "30"]] } });
+  });
+
+  it("stay on the product when it is saved again, with or without a kind picked", () => {
+    const kindFacets = ownFacets([{ name: "Wash care", values: ["Cold wash"] }]);
+    expect(withKindFacets({ title: "Thing", kind: "other", standardKind: { id: "na", path: "", auto: false }, kindFacets }).kindFacets).toEqual(kindFacets);
+    expect(withKindFacets({ title: "Poems", kind: "book", kindFacets }).kindFacets).toEqual({});
+  });
+
+  it("fill the ready-made box once the owner picks a kind, and stay cleared when the owner clears them", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => apparel })));
+    await loadDetailsFile("aa");
+    const kindFacets = ownFacets([{ name: "Fabric", values: ["Cotton"] }, { name: "Leg length", values: ["30"] }]);
+    const picked = { title: "Tee", kind: "clothing", standardKind: { id: "aa-1-13-8", path: "T-Shirts", auto: false }, kindFacets };
+    const saved = withKindFacets(picked) as any;
+    expect(saved.kindDetails).toEqual({ fabric: ["cotton"] });
+    expect(saved.kindFacets).toEqual({ fabric: { name: "Fabric", values: [["cotton", "Cotton"]] }, "leg-length": { name: "Leg length", values: [["~", "30"]] } });
+    expect(Object.keys(withKindFacets({ ...picked, kindDetails: { fabric: [] } }).kindFacets)).toEqual(["leg-length"]);
+    resetKindDetails();
+    vi.unstubAllGlobals();
   });
 
   const csv = "Handle,Title,Option1 Name,Option1 Value,Variant Price,Fabric (product.metafields.shopify.fabric)\ntee,Tee,Size,S,30,cotton\ntee,,,M,30,\nwrap,Wrap,Title,Default Title,50,wool\n";
