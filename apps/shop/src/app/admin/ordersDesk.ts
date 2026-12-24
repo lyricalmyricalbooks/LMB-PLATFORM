@@ -109,8 +109,8 @@ export function rowStatus(o: any): { tone: "danger" | "warning" | "info" | "succ
   if (o.customerRequest?.status === "open") return { tone: "danger", text: o.customerRequest.type === "cancel" ? "⚠ Customer asks to cancel" : "⚠ Customer asks to return" };
   if (awaitingWebhook(o)) return { tone: "warning", text: `◷ Paid in ${providerName()} — waiting for confirmation` };
   if (Array.isArray(o.duplicatePayments) && o.duplicatePayments.length) return { tone: "danger", text: `⚠ Paid twice — refund the extra in ${providerName()}` };
-  if (o.disputeStatus === "needs_response" || o.disputeStatus === "warning_needs_response") return { tone: "danger", text: `⚠ Dispute — respond in ${providerName()}` };
-  if (disputeOpen(o)) return { tone: "danger", text: SHIPPED_QUEUES.includes(q) ? `⚠ Dispute open — follow it in ${providerName()}` : "⚠ Dispute open — hold the books" };
+  if (o.disputeStatus === "needs_response" || o.disputeStatus === "warning_needs_response") return { tone: "danger", text: "⚠ Answer the bank" };
+  if (disputeOpen(o)) return { tone: "danger", text: SHIPPED_QUEUES.includes(q) ? "◷ With the bank" : "⚠ With the bank, don't send it yet" };
   if (o.partiallyRefunded) return { tone: "warning", text: "⚠ Partly refunded" };
   if (q === "Needs attention") return { tone: "danger", text: attentionReason(o) };
   if (q === "Ready to pack") return { tone: "warning", text: "● Pack" };

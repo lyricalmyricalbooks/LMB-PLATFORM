@@ -719,7 +719,7 @@ function createSquareProvider({ db, platform = null }) {
 
   return {
     id: "square",
-    testMode: shopTestMode, readKeys, clientForMode, findOrderPayment, readAttempt, stopAttempt, checkReversal, refund,
+    testMode: shopTestMode, readKeys, clientForMode, findOrderPayment, readAttempt, stopAttempt, checkReversal, withDispute: async () => null, refund,
     webhookClient, verifyWebhookEvent, forCheckout, deployedLiveKey, checkKey, webhookEndpoints, registerPaymentDomain,
     paymentMoney, payoutMoney, standaloneCheckout,
   };

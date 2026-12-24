@@ -171,6 +171,28 @@ function createStripeProvider({ db, Stripe, liveSecretKey, readAdminSecret, plat
     });
   }
 
+  // The bank's question about this order's card payment, handed to `ask({ dispute, charge, answer, giveUp, addFile })`.
+  // null when the order has none, or the one it names is about another payment. A bank takes one answer only, so the
+  // caller reads `dispute.status` before it sends.
+  async function withDispute(orderId, order, ask) {
+    const pi = String(order.stripePaymentIntentId || "");
+    if (!pi.startsWith("pi_")) return null;
+    return inOrderAccounts(order, null, async stripe => {
+      const intent = await stripe.paymentIntents.retrieve(pi, { expand: ["latest_charge"] });
+      if (intent.metadata?.order_id !== orderId) return null;
+      const found = order.disputeId ? await stripe.disputes.retrieve(order.disputeId) : (await stripe.disputes.list({ payment_intent: pi, limit: 1 })).data[0];
+      const about = typeof found?.payment_intent === "string" ? found.payment_intent : found?.payment_intent?.id;
+      if (!found || about !== pi) return null;
+      return ask({
+        dispute: found,
+        charge: intent.latest_charge && typeof intent.latest_charge === "object" ? intent.latest_charge : null,
+        answer: evidence => stripe.disputes.update(found.id, { evidence, submit: true }),
+        giveUp: () => stripe.disputes.close(found.id),
+        addFile: async ({ name, type, data }) => (await stripe.files.create({ purpose: "dispute_evidence", file: { name, type, data } })).id,
+      });
+    });
+  }
+
   // Refunds a Stripe payment in the order's own mode and account. `onCalling` runs once the client is ready, just
   // before Stripe is asked (the caller then knows a refund may have been taken). Throws when Stripe answers with
   // anything but succeeded/pending. Returns { refundId, amountMinor, currency, status }.
@@ -612,7 +634,7 @@ function createStripeProvider({ db, Stripe, liveSecretKey, readAdminSecret, plat
     id: "stripe",
     // The provider interface (payments/index.js), under its provider-neutral names.
     testMode: shopTestMode, readKeys: readStripeKeys, clientForMode: getStripeClientForMode,
-    findOrderPayment: retrieveOrderPayment, readAttempt, stopAttempt, checkReversal, refund: refundPayment,
+    findOrderPayment: retrieveOrderPayment, readAttempt, stopAttempt, checkReversal, withDispute, refund: refundPayment,
     webhookClient, verifyWebhookEvent, forCheckout, deployedLiveKey, checkKey, webhookEndpoints, registerPaymentDomain,
     paymentMoney, payoutMoney, standaloneCheckout,
     // Stripe-only helpers, for this provider's own tests.

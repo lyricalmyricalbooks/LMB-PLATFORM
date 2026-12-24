@@ -77,6 +77,7 @@ import PdpBulkQuote from "./extras/pdp-bulk-quote/PdpBulkQuote";
 import PdpInBag from "./extras/pdp-in-bag/PdpInBag";
 import RepeatChoice from "./extras/pdp-repeat/RepeatChoice";
 import { repeatOfferFor, repeatUnitPrice } from "../../../shared/repeatDeliveries";
+import { extraOn } from "../../../shared/extraFeatures";
 import PayWhatYouWant from "./extras/pdp-pay-what-you-want/PayWhatYouWant";
 import MemberFree from "./extras/pdp-member-free/MemberFree";
 import { returnsPromise } from "../../../shared/returnRequests";
@@ -841,7 +842,7 @@ export default function BookDetail() {
   const isOutOfStock  = !isComingSoon && (isExample || Number(stockLevel) <= 0 || (!!book && !Number.isFinite(catalogUnitPrice(book, selectedVariant || undefined))));
   // Repeat deliveries: what this size offers, and the shopper's pick while it is still offered. Paid by card only, so a shop without cards doesn't show it.
   const takesCards    = inPreview || Boolean((settings as any)?.payments?.stripe?.connected) || platformTakesCards();
-  const repeatOffer   = book && !isOutOfStock && !isComingSoon && takesCards && regionVisible(regionDesign, "productRepeat") ? repeatOfferFor(book, selectedVariant || undefined) : null;
+  const repeatOffer   = book && !isOutOfStock && !isComingSoon && takesCards && regionVisible(regionDesign, "productRepeat") && extraOn(settings, "repeats") ? repeatOfferFor(book, selectedVariant || undefined) : null;
   const repeatEvery   = repeatOffer?.every.includes(repeatPick) ? repeatPick : "";
   const repeatOnce    = repeatOffer ? catalogUnitPrice(book!, selectedVariant || undefined) : 0;
   const repeatEach    = repeatOffer ? repeatUnitPrice(repeatOnce, repeatOffer.percentOff) : 0;

@@ -121,7 +121,7 @@ export function FulfillmentWorkbench({
   const addressActive = active && method !== "pickup" && !reviewed && !hold;
   const packingActive = queue === "Ready to pack";
   const shippingActive = queue === "Ready to ship";
-  // Lines with copies still to go in this parcel (some may have gone ahead, or been taken off with a refund).
+  // Lines with copies still to go in this parcel (some may have gone ahead, or been taken off the order).
   const packLines = (order.items || []).map((item: any, index: number) => (!isDigitalItem(item) && copiesToSend(order, index) > 0 ? index : -1))
     .filter((index: number) => index >= 0);
   const toPack = (index: number) => packLines.includes(index);
@@ -727,6 +727,6 @@ function packNote(order: any, index: number): string {
   const off = copiesTakenOff(order, index);
   const left = copiesToSend(order, index);
   const ahead = Math.max(0, ordered - left - off);
-  const why = [ahead ? `${ahead} sent ahead` : "", off ? `${off} taken off with a refund` : ""].filter(Boolean).join(", ");
+  const why = [ahead ? `${ahead} sent ahead` : "", off ? `${off} taken off the order` : ""].filter(Boolean).join(", ");
   return left ? `Pack ${left} of ${ordered} (${why})` : `Nothing to pack: ${why}`;
 }

@@ -36,6 +36,8 @@ import { cleanShift, clockState, clockStep, forgotten, shiftMinutes, type ClockS
 import { cardTaken, DEFAULT_BOOKING_SETTINGS, addDays, cleanBlocks, dayOf, zonedTime, type BookingService, type BookingSettings } from "../shared/bookingTimes";
 import { shopTimeZone } from "../shared/shopTimeZone";
 import { waysData } from "../app/admin/waysApi";
+import { extrasData } from "../app/admin/extrasApi";
+import { EXTRA_FEATURES } from "../shared/extraFeatures";
 import { startersData } from "../app/admin/platformStarters";
 import { shopProfile } from "../lib/shopProfile";
 import { typeApprovalData } from "../app/admin/typeApprovalApi";
@@ -134,6 +136,14 @@ const NEWSLETTERS = new URLSearchParams(window.location.search).get("newsletters
   waysData.watchAllowed = (onChange) => { onChange(allowed); return () => {}; };
   // The fixture's owner has switched on every way the platform offers, so each page shows.
   waysData.watchChosen = (onChange) => { onChange(allowed); return () => {}; };
+}
+
+// ── Settings › General › Extra features: all on, so each page shows; `?extras=none` is a new shop, `?extras=trade` just that one. ──
+{
+  const asked = new URLSearchParams(window.location.search).get("extras");
+  const extras = Object.fromEntries(EXTRA_FEATURES.map((f) => [f.id, asked === null || asked.split(",").includes(f.id)]));
+  extrasData.watch = (onChange) => { onChange({ extras }); return () => {}; };
+  extrasData.leftover = async () => false;
 }
 
 // ── Donations (beta, `?ways=giving&page=giving`): four gifts, one refunded, and a few blocked tries (`&giving=new`: none
@@ -2945,6 +2955,18 @@ if (new URLSearchParams(location.search).get("busy")) {
     api.getRecentFulfillmentOrders = async (count = 100) => orders.slice(0, count);
   }
   api.getOrderById = async (id: string) => orders.find((o) => o.id === id) || (id.startsWith("P-") ? { ...busy.BUSY_ORDERS[0], id } : null);
+  const { changeApi } = await import("../app/admin/orderChange/changeApi");
+  const { sampleChange } = await import("./sampleChange");
+  Object.assign(changeApi, sampleChange(new URLSearchParams(location.search).get("change") || "", orders, products));
+  const { disputeApi } = await import("../app/admin/dispute/disputeApi");
+  const { sampleDispute } = await import("./sampleDispute");
+  Object.assign(disputeApi, sampleDispute(new URLSearchParams(location.search).get("bank") || "", orders));
+  // Settings › Rules (`&rules=none|all|error`), with the mark and reminder a rule leaves on an order.
+  if (new URLSearchParams(location.search).has("rules")) {
+    const { rulesApi } = await import("../app/admin/rules/rulesApi");
+    const { sampleRules } = await import("./sampleRules");
+    Object.assign(rulesApi, sampleRules(new URLSearchParams(location.search).get("rules") || "", orders, products));
+  }
   // Checkout questions, and the newest order to pack with its answers.
   const settingsNow = api.getSettings;
   api.getSettings = async () => ({ ...(await settingsNow()), checkoutQuestions: busy.BUSY_QUESTIONS });
@@ -3019,6 +3041,13 @@ if (new URLSearchParams(location.search).get("page") === "repeats") {
   const { repeatsApi } = await import("../app/admin/repeats/repeatsApi");
   const { sampleRepeats } = await import("./sampleRepeats");
   Object.assign(repeatsApi, sampleRepeats(new URLSearchParams(location.search).get("repeats") || ""));
+}
+
+// Customers › Trade accounts: a busy list (`&trade=none`: not set up, `first`: nobody yet, `asked`: two waiting, `error`).
+if (new URLSearchParams(location.search).get("page") === "trade") {
+  const { tradeApi } = await import("../app/admin/trade/tradeApi");
+  const { sampleTrade } = await import("./sampleTrade");
+  Object.assign(tradeApi, sampleTrade(new URLSearchParams(location.search).get("trade") || ""));
 }
 
 // Products › Launches: three coming up and two past, with the busy shop's photos (`&launches=none`: nothing yet,

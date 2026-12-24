@@ -222,7 +222,8 @@ module.exports = { platformRefusedRefund, sameOrderLines, cancelRefusal, mismatc
  */
 function paypalRefundedTotalMinor(order, refund) {
   const total = refund?.seller_payable_breakdown?.total_refunded_amount?.value;
-  if (total != null && Number.isFinite(Number(total))) return toMinor(total);
+  // Money that went back outside PayPal (store credit for a changed order, orderEdits.js) is on top of PayPal's total.
+  if (total != null && Number.isFinite(Number(total))) return toMinor(total) + (Number(order?.refundedOutsideMinor) || 0);
   const thisRefund = refund?.amount?.value != null ? toMinor(refund.amount.value) : null;
   if (thisRefund == null) return null;
   const seen = Array.isArray(order?.paypalRefundIds) ? order.paypalRefundIds : [];

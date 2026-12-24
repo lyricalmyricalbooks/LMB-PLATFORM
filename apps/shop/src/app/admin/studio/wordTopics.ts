@@ -168,6 +168,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
       ["Gift cards", "card", /^coGiftCard/],
       ["Tip", "star", /^coTip/],
       ["Repeat deliveries", "reuse", /^coRepeat/],
+      ["Trade account", "price", /^coTrade/],
       ["Your own questions", "words", /^coAsk/],
       ["Practice & test notices", "eye", /^co(TestMode|PracticeMode|PreviewNoPay)/],
     ],
@@ -236,6 +237,8 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
       ["Points & rewards", "star", /^account(Points|Reward)/],
       ["Leave a review", "star", /^accountAskReview/],
       ["Tell a friend", "link", /^referral/],
+      ["Asking for trade prices", "mail", /^accountTradeAsk/],
+      ["Trade order", "price", /^accountTrade(Title|Shops|Step|Each|SoldOut|Qty|Find|Nothing|Pieces|Saved|Smallest|More|Reached|Number|OrderNumber|Total|Go)$/],
       ["Trade account", "price", /^accountTrade/],
     ],
     "Orders": [

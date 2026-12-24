@@ -14,6 +14,13 @@ test("packing slip carries the shop, its return address, a thank-you and the gif
   expect(html).not.toContain("<3");
 });
 
+test("a trade order's slip carries the buyer's own order number (escaped), and other slips say nothing of it", () => {
+  const html = packingSlipHtml({ ...order, poNumber: "HG-<2041>" });
+  expect(html).toContain("Your order number");
+  expect(html).toContain("HG-&lt;2041&gt;");
+  expect(packingSlipHtml(order)).not.toContain("Your order number");
+});
+
 test("no settings: still a plain slip", () => {
   expect(packingSlipHtml({ ...order, orderNote: "" })).not.toContain("Return address");
   expect(shopAddressLines({})).toEqual([]);

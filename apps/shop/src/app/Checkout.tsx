@@ -46,7 +46,10 @@ import { shopName } from "./features/site/shopIdentity";
 import { DEFAULT_SETTINGS } from "./features/site/constants";
 import { subscribePreview } from "./features/site/previewTab";
 import { dutiesNote } from "./features/site/importDuties";
-import { claimTradePricing, tradeInvoiceTerms, tradeAuthHeader, INVOICE_METHOD_ID } from "./lib/tradePricing";
+import { claimTradePricing, tradeAuthHeader, INVOICE_METHOD_ID } from "./lib/tradePricing";
+import { rememberTradeNumber, savedTradeNumber, tradePricesFor, type TradePrices } from "./lib/tradeSheet";
+import { tradeSum } from "./features/site/account/tradeOrder";
+import { CheckoutTrade } from "./features/site/CheckoutTrade";
 import { claimMemberPricing } from "./lib/memberPricing";
 import { CHECKOUT_ATTEMPT_KEY, orderAccessHeaders, rememberOrderAccess, savedOrderAccess } from "./lib/orderAccessClient";
 import { StripeCardForm, type StripeCardFormHandle } from "./features/site/StripeCardForm";
@@ -140,7 +143,7 @@ function forgetAttempt(orderId: string) {
 export function Checkout() {
   const { cart: shopperCart, cartTotal: shopperTotal, cartCount: shopperCount, clearCart: emptyBag, setCart: setShopperCart } = useCart();
   // The order went through: the next one is asked afresh.
-  const clearCart = () => { emptyBag(); clearAnswers(); };
+  const clearCart = () => { emptyBag(); clearAnswers(); rememberTradeNumber(""); };
   const paypalConfirmedAmount = useRef<{ amount: number; currency: string } | null>(null);
   const { currency, formatPrice, convertPrice } = useCurrency();
 
@@ -231,10 +234,21 @@ export function Checkout() {
   // look, words and Cart sections can be edited. Shoppers always get their real bag.
   const previewSample = useMemo(() => inEditorPreview() && shopperCart.length === 0
     ? previewSampleCart(books.length ? books : (window as any).__studioPreviewState?.books || []) : [], [shopperCart.length, books]);
-  const cart = previewSample.length ? previewSample : shopperCart;
+  // A signed-in trade account sees its own prices (display only: the server works them out again). Below its smallest order
+  // the bag stays at the shop's prices, as on the server.
+  const [tradePrices, setTradePrices] = useState<TradePrices | null>(null);
+  const [tradeNumber, setTradeNumber] = useState(savedTradeNumber);
+  const trade = useMemo(() => {
+    if (!tradePrices || previewSample.length || !shopperCart.length || !books.length) return null;
+    const byId = new Map(books.map((b: any) => [b.id, b]));
+    return tradeSum(shopperCart, id => byId.get(id), tradePrices);
+  }, [tradePrices, previewSample, shopperCart, books]);
+  const tradeOn = !!trade && trade.short === 0;
+  const poNumber = tradeOn && tradeNumber.trim() ? { poNumber: tradeNumber.trim() } : {};
+  const cart = previewSample.length ? previewSample : tradeOn ? trade.cart : shopperCart;
   // Repeat deliveries: paid by card only, and the card is kept for the next ones.
   const hasRepeat = cart.some((item) => item.repeat);
-  const cartTotal = previewSample.length ? previewSample.reduce((sum, item) => sum + item.price * item.quantity, 0) : shopperTotal;
+  const cartTotal = previewSample.length ? previewSample.reduce((sum, item) => sum + item.price * item.quantity, 0) : tradeOn ? trade.cart.reduce((sum, item) => sum + item.price * item.quantity, 0) : shopperTotal;
   const cartCount = previewSample.length ? previewSample.length : shopperCount;
   const setCart: typeof setShopperCart = previewSample.length ? () => {} : setShopperCart;
   const cartRef = useRef(cart);
@@ -255,7 +269,6 @@ export function Checkout() {
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>("stripe");
   // A trade account with invoice terms may order now and pay later (plan 12.10); the server checks it again on placing.
   const [invoiceTerms, setInvoiceTerms] = useState<{ days: number; name: string } | null>(null);
-  useEffect(() => { let live = true; void tradeInvoiceTerms().then(t => { if (live) setInvoiceTerms(t); }); return () => { live = false; }; }, []);
   const [successOrder, setSuccessOrder] = useState<any>(null);
   // Stripe card form shown on this page; a failed attempt keeps its order +
   // PaymentIntent so retrying with the same bag doesn't create another order.
@@ -296,6 +309,17 @@ export function Checkout() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   // A signed-in customer's other addresses and gift cards, offered here. An extra: checkout never waits for it or needs it.
   const [accountHome, setAccountHome] = useState<AccountHome | null>(null);
+  const bagIds = [...new Set(shopperCart.map(item => item.id))].sort().join(",");
+  useEffect(() => {
+    if (!currentUser || !bagIds) { setTradePrices(null); setInvoiceTerms(null); return; }
+    let on = true;
+    void tradePricesFor(bagIds.split(",")).then(prices => {
+      if (!on) return;
+      setTradePrices(prices);
+      setInvoiceTerms(prices && prices.terms > 0 ? { days: prices.terms, name: prices.name } : null);
+    });
+    return () => { on = false; };
+  }, [currentUser?.uid, bagIds]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAccountHome(null);
     if (!currentUser) return;
@@ -537,7 +561,7 @@ export function Checkout() {
   useEffect(() => {
     if (catalogState !== "ready" || !cart.length) return;
     const changes: CartChange[] = [];
-    const next = repriceCart(cart, books, changes);
+    const next = repriceCart(previewSample.length ? cart : shopperCart, books, changes);
     if (!next.changed) return;
     setCart(next.cart);
     if (changes.length) {
@@ -1335,8 +1359,8 @@ export function Checkout() {
   }), [customer.name, customer.email, customer.address, digitalOnly, needsDeliveryAddress]);
   // Bags the server will refuse at Pay (functions/stockHolds.js caps): say so before the card is typed.
   const holdIssues = useMemo(
-    () => (catalogState === "ready" ? holdWarnings(cart, booksMap, holdLimitsFrom(settings)) : []),
-    [cart, booksMap, settings?.stockHolds, catalogState],
+    () => (catalogState === "ready" && !tradeOn ? holdWarnings(cart, booksMap, holdLimitsFrom(settings)) : []),
+    [cart, booksMap, settings?.stockHolds, catalogState, tradeOn],
   );
   // A field's message goes away as soon as it is fixed.
   useEffect(() => {
@@ -1505,6 +1529,7 @@ export function Checkout() {
         ...(orderNoteBoxOn(checkoutDesign) && orderNote.trim() ? { orderNote: orderNote.trim().slice(0, 500) } : {}),
         ...giftFields(giftBoxOn(checkoutDesign) && !digitalOnly, isGift, giftMessage),
         ...sentAnswers,
+        ...poNumber,
         addressVerified,
         addressError,
         items: cart.map(item => ({
@@ -1549,7 +1574,7 @@ export function Checkout() {
       localStorage.setItem("last_customer_email", customer.email);
       
       // The code is part of the key: removing a refused code must make a fresh order, even when the total is unchanged.
-      const cardKey = cardAttemptKey({ items: orderData.items, total: orderData.total, customer: orderData.customer, currency, fulfillmentSelection: sentSelection, discountCode: orderData.appliedDiscount?.code || null, giftCardCodes: giftCards.map(card => card.code), orderNote: (orderData as any).orderNote, gift: (orderData as any).gift ? (orderData as any).giftMessage || "" : null, addressVerified, answers: sentAnswers.answers });
+      const cardKey = cardAttemptKey({ items: orderData.items, total: orderData.total, customer: orderData.customer, currency, fulfillmentSelection: sentSelection, discountCode: orderData.appliedDiscount?.code || null, giftCardCodes: giftCards.map(card => card.code), orderNote: (orderData as any).orderNote, gift: (orderData as any).gift ? (orderData as any).giftMessage || "" : null, addressVerified, answers: sentAnswers.answers, ...poNumber });
       // Same bag = same order; its PaymentIntent only while the server's holds are still alive.
       const reuse = payingByCardForm ? reusableCardOrder(pendingCardOrder.current, cardKey) : null;
       let orderId: string;
@@ -1584,6 +1609,7 @@ export function Checkout() {
         serverSaysFree.current = false;
         const freeOrderId = await createGuestOrderOnServer({ ...orderData, paymentMethod: "Free" }, consentNotes, `free-${cardKey}`);
         // A member's download that is Free for members: the server needs the membership on this order too.
+        if (tradeOn) await claimTradePricing(freeOrderId, savedOrderAccess(freeOrderId));
         if (memberClaimed.current) await claimMemberPricing(freeOrderId, savedOrderAccess(freeOrderId));
         const response = await functionFetch("createStripeCheckoutSession", {
           method: "POST",
@@ -1604,11 +1630,11 @@ export function Checkout() {
       if (isManual) {
         const response = await functionFetch("createStripeCheckoutSession", {
           method: "POST",
-          headers: { "Content-Type": "application/json", ...(manualMethod?.id === INVOICE_METHOD_ID ? await tradeAuthHeader() : {}) },
+          headers: { "Content-Type": "application/json", ...(tradeOn || manualMethod?.id === INVOICE_METHOD_ID ? await tradeAuthHeader() : {}) },
           body: JSON.stringify({
             action: "createManualLocalOrder",
             manualMethodId: manualMethod?.id,
-            ...(manualMethod?.id === INVOICE_METHOD_ID ? { tradeInvoice: true } : {}),
+            ...(manualMethod?.id === INVOICE_METHOD_ID ? { tradeInvoice: true } : tradeOn ? { tradePrices: true } : {}),
             previousOrderId: previousAttempt(),
             currency: currency.toLowerCase(),
             orderDraft: {
@@ -1628,6 +1654,7 @@ export function Checkout() {
               ...(orderNoteBoxOn(checkoutDesign) && orderNote.trim() ? { orderNote: orderNote.trim().slice(0, 500) } : {}),
               ...giftFields(giftBoxOn(checkoutDesign) && !digitalOnly, isGift, giftMessage),
               ...sentAnswers,
+              ...poNumber,
               ...(digitalConsentNeeded && digitalConsent ? { digitalConsent: true } : {}),
               ...(tipMinor > 0 ? { tipMinor } : {}),
             },
@@ -1651,6 +1678,7 @@ export function Checkout() {
       }
 
       if (selectedPaymentMethod === "paypal") {
+        if (tradeOn) await claimTradePricing(orderId, savedOrderAccess(orderId));
         const returnUrl = `${window.location.origin}${import.meta.env.BASE_URL}checkout`;
         const paypalResponse = await functionFetch("createPayPalOrder", {
           method: "POST",
@@ -2337,6 +2365,9 @@ export function Checkout() {
                 <span>{c("coStepPayment")}</span>
               </div>
             )}
+
+            {trade && tradePrices && <CheckoutTrade c={c} name={tradePrices.name} minimum={tradePrices.minimum} short={trade.short} formatPrice={formatPrice} disabled={isCompleting}
+              number={tradeNumber} setNumber={value => { setTradeNumber(value); rememberTradeNumber(value); }} />}
 
             <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} onSignIn={() => openSignIn({ email: customer.email.trim(), from: "checkout" })} customer={customer} setCustomer={setCustomer}
               fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly}

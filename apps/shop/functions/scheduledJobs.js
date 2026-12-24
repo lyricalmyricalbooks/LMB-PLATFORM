@@ -19,6 +19,7 @@ const { passFor } = require("./earlyAccess");
 const { watchesPermits, newPermitStates, permitSection, permitWatchSince, permitEmailEnabled, isWatchDay } = require("./permitAlert");
 const { taxDateEmailEnabled, sendTaxDateReminders } = require("./taxDateAlert");
 const { shopCountry, shopSign } = require("./shopMoney");
+const { cleanOwnerRules } = require("./shared/ownerRules");
 
 // Of the sweep's five minutes; the rest are for launch day and back in stock.
 const EARLY_BUDGET_MS = 60000;
@@ -31,6 +32,7 @@ function scheduledJobs({
   reminderFirstName, runInBatches, sendEmail, sendRestockAlerts, sendWeeklySummary, siteLink,
   stockOf, unsubscribeToken, weeklySummaryEnabled, sendFairDaySummary, fairDayEmailEnabled, launchDesk,
 }) {
+  const ownerRules = async () => { const snap = await db.collection("ruleBook").doc("main").get(); return cleanOwnerRules(snap.exists ? snap.data() : null); };
   // ──────────────────────────────────────────────────────────────
   // 7. Abandoned cart sweep: every hour, recover carts older than 1h
   // ──────────────────────────────────────────────────────────────
@@ -50,6 +52,9 @@ function scheduledJobs({
       const notificationSettings = notificationDoc?.data?.() || {};
       const ordersOn = dailyDigestEnabled(notificationSettings);
       const lowOn = lowStockEmailEnabled(notificationSettings);
+      // Settings › Rules "not packed after … days": sets how long the email waits, and sends that part alone when the
+      // daily email is off. Never a second email.
+      const late = await ownerRules().then(rules => rules.late).catch(() => ({ on: false }));
       const nowMs = Date.now();
       const permitOn = permitEmailEnabled(notificationSettings) && isWatchDay(nowMs, shopTimeZone());
       // Tax dates (Tax & Bookkeeping round two): an email of its own, a week before and the day before.
@@ -64,11 +69,11 @@ function scheduledJobs({
           console.error("Tax date reminders failed", err);
         }
       }
-      if (!ordersOn && !lowOn && !permitOn) return;
+      if (!ordersOn && !lowOn && !permitOn && !late.on) return;
       let digest = { total: 0, unshipped: [], stuck: [], labelChecks: [] };
       // Reuse the existing bounded scans. No customer data, product IDs or alert delivery marks.
       const morning = { asOf: new Date(nowMs).toISOString(), stock: null, shipping: null };
-      if (ordersOn) {
+      if (ordersOn || late.on) {
         // Bounded: paid orders of the last DIGEST_WINDOW_DAYS (newest first, at most DIGEST_ORDER_LIMIT), and the private
         // record only for orders that are still open, so reads no longer grow with every order the shop has ever taken.
         const paidSnap = await db.collection("orders").where("paymentStatus", "==", "paid")
@@ -80,10 +85,11 @@ function scheduledJobs({
           const refs = openIds.slice(i, i + 300).map(id => db.collection("order-operations").doc(id));
           for (const snap of await db.getAll(...refs)) if (snap.exists) ops.set(snap.id, snap.data());
         }
-        digest = buildOrderDigest(orders, ops);
+        digest = buildOrderDigest(orders, ops, nowMs, late.on ? late.days : undefined);
+        if (!ordersOn) digest = { total: digest.unshipped.length, unshipped: digest.unshipped, stuck: [], labelChecks: [] };
         const real = orders.filter(o => !o.isTest && !o.sandboxPayment && !o.practice && !o.practiceOrder && o.source !== "import");
-        const work = real.length === orders.length ? digest : buildOrderDigest(real, ops);
-        morning.shipping = {
+        const work = buildOrderDigest(real, ops);
+        if (ordersOn) morning.shipping = {
           unshipped: work.unshipped.length, delayed: work.stuck.length, labels: work.labelChecks.length,
           limited: orders.length >= DIGEST_ORDER_LIMIT,
         };

@@ -808,6 +808,17 @@ service cloud.firestore {
         allow read: if isAdminReader();
         allow write: if isAdmin();
       }
+      // What those shops pay and their smallest order (shared/tradeRules.ts, one document "main"). Not public: a shop sees its
+      // own prices through Functions once it signs in.
+      match /tradeRules/{docId} {
+        allow read: if isAdminReader();
+        allow write: if isAdmin();
+      }
+      // The owner's rules (shared/ownerRules.ts): "main" is theirs to change; "runs" (how often each one ran) is counted by Functions.
+      match /ruleBook/{docId} {
+        allow read: if isAdminReader();
+        allow write: if isAdmin() && docId == "main";
+      }
       // Payment links (functions/paymentLinks.js, plan 21.1): the prices the owner agreed for an order they made. Only
       // Functions write them (checkout prices from them); the owner's team reads them.
       match /paymentLinks/{orderId} {

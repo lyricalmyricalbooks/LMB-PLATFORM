@@ -80,13 +80,13 @@ function packingTable(items: any[], shop: SlipShop, order?: any) {
  );
 }
 
-/** One packing slip's HTML (pure, tested). `added`: orders of items added to it later (code plan 24.6). */
 /** What the shopper answered at checkout, where the packer reads it: the day to arrive, the name to engrave. */
 function answersNote(o: any, fr: boolean): string {
  const answers = orderAnswers(o);
  return answers.length ? `<div class="note asked">${answers.map(a => `<p>${escape(a.label)}<br><strong>${escape(answerWords(a, fr))}</strong></p>`).join("")}</div>` : "";
 }
 
+/** One packing slip's HTML (pure, tested). `added`: orders of items added to it later (code plan 24.6). */
 export function packingSlipHtml(o: any, shop: SlipShop = {}, added: any[] = []): string {
  const a = o.customer?.address || {};
  const address = shopAddressLines(shop.location);
@@ -100,7 +100,7 @@ export function packingSlipHtml(o: any, shop: SlipShop = {}, added: any[] = []):
  const shipTo = [o.customer?.name, [a.street, a.unit].filter(Boolean).join(", "), [a.city, [a.state, a.zip].filter(Boolean).join(" ")].filter(Boolean).join(", "), a.country].filter(Boolean).map(escape).join("<br>");
  return documentFrame({
   press, title: shop.fr ? "Bon de préparation" : "Packing slip", reference: String(o.orderId || o.id),
-  details: [...(shipTo ? [{ label: shop.fr ? "Destinataire" : "Ship to", value: docRaw(shipTo) }] : []), { label: shop.fr ? "Articles à emballer" : "Items to pack", value: docRaw(`<span class="count">${count}</span>`) }],
+  details: [...(o.poNumber ? [{ label: shop.fr ? "Votre numéro de commande" : "Your order number", value: String(o.poNumber) }] : []), ...(shipTo ? [{ label: shop.fr ? "Destinataire" : "Ship to", value: docRaw(shipTo) }] : []), { label: shop.fr ? "Articles à emballer" : "Items to pack", value: docRaw(`<span class="count">${count}</span>`) }],
   body: giftHtml + packingTable(items, shop, o) + addedHtml(added, shop, !o.paymentStatus || packingStatus(o) === "ready")
    + answersNote(o, !!shop.fr)
    + (o.orderNote ? `<div class="note"><strong>${shop.fr ? "Note ou message cadeau du client" : "Note / gift message from the customer"}</strong><p>${escape(o.orderNote)}</p></div>` : "")
