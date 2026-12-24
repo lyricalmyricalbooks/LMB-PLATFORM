@@ -231,6 +231,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "sign-in-codes",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "contact-email-throttle",
       "fieldPath": "expiresAt",
       "ttl": true,

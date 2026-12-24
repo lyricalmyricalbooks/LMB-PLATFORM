@@ -97,6 +97,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     target: { kind: "settings", tab: "plan" },
   },
   {
+    id: "topic-refer",
+    label: "Settings · Refer a shop",
+    group: "Settings",
+    keywords: ["refer", "referral", "invite", "recommend", "free month"],
+    target: { kind: "settings", tab: "refer" },
+  },
+  {
     id: "topic-backups",
     label: "Settings · Backups & data export",
     group: "Settings",
@@ -123,6 +130,13 @@ export const SEARCH_TOPICS: readonly SearchTopic[] = [
     group: "Settings",
     keywords: ["collections", "group", "tags", "featured"],
     target: { kind: "page", page: "collections" },
+  },
+  {
+    id: "topic-launches",
+    label: "Launches · Waiting lists for something new",
+    group: "Settings",
+    keywords: ["launch", "waitlist", "waiting list", "coming soon", "early access", "release"],
+    target: { kind: "page", page: "launches" },
   },
   {
     id: "topic-fair-mode",

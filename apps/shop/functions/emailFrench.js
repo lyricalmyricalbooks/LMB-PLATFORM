@@ -9,6 +9,7 @@
 
 const { sellsBooks } = require("./shared/shopSells");
 const { CART_REMINDER_WORDS_FR } = require("./shared/cartReminders");
+const { WELCOME_OFFER_WORDS_FR } = require("./shared/welcomeOffer");
 
 /** "fr" when the shop is written in French (settings/website design.language), else "en". Never throws. */
 async function shopLanguage(db) {
@@ -129,6 +130,7 @@ const DEFAULT_NOTIFICATIONS_FR = Object.freeze({
     signoff: SIGN,
   },
   ...CART_REMINDER_WORDS_FR,
+  welcome_offer: WELCOME_OFFER_WORDS_FR,
   review_request: {
     subject: "Comment trouvez-vous votre livre?",
     body: "Bonjour {{customer_name}},\n\nNous espérons que les livres de votre commande {{order_id}} sont bien arrivés. Si vous avez un moment, nous aimerions savoir ce que vous en pensez : un court avis aide d'autres lecteurs à trouver leur prochain livre. Chaque titre ci-dessous ouvre sa page, où se trouve le formulaire d'avis.",
@@ -145,6 +147,18 @@ const DEFAULT_NOTIFICATIONS_FR = Object.freeze({
     subject: "Votre coup de cœur coûte {{price_off}} de moins",
     body: "Vous aviez gardé {{item_title}}. Prix actuel : {{item_price}}.\n\n{{items_table}}",
     buttonText: "En profiter",
+    signoff: "L'équipe {{shop_name}}",
+  },
+  launch_joined: {
+    subject: "Vous êtes sur la liste",
+    body: "{{item_title}} : en vente {{launch_date}}. Nous vous écrirons à ce moment-là.\n\n{{items_table}}",
+    buttonText: "Revoir",
+    signoff: "L'équipe {{shop_name}}",
+  },
+  launch_out: {
+    subject: "En vente maintenant : {{item_title}}",
+    body: "Vous nous aviez demandé de vous prévenir : voilà!\n\n{{items_table}}",
+    buttonText: "Obtenir le mien",
     signoff: "L'équipe {{shop_name}}",
   },
   first_hello: {

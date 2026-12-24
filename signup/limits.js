@@ -57,6 +57,8 @@ export const COSTLY_ROUTES = Object.freeze([
 /** Public calls held to a per-network limit, by route. */
 export const NETWORK_ROUTES = Object.freeze({
   "GET /api/plans": "plans",
+  // Who sent an invite link (Refer a shop): a shop's public name, read on every visit through one.
+  "GET /api/invite": "plans",
   "POST /api/signin-link": "signinLink",
   "POST /api/code/send": "signinLink",
   "POST /api/code/check": "codeCheck",

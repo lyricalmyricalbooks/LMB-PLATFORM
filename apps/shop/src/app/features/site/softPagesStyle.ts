@@ -128,28 +128,8 @@ function wishlistCss(): string {
 }
 
 function accountCss(): string {
-  const A = `${X} [data-store-region=accountLogin]`;
   return [
-    `${X} [data-store-region=accountGlow]{display:none;}`,
-    `${A}{${card}border-radius:${R(28)};padding:44px 40px;backdrop-filter:none;-webkit-backdrop-filter:none;max-width:480px;}`,
-    `${PHONE}{${A}{padding:32px 20px;border-radius:${R(24)};}}`,
-    `${A} [data-store-region=accountIntro]{text-align:left;}`,
-    `${A} [data-store-region=accountIntro] > div:first-child{display:none;}`,
-    `${A} h1{${heading}font-size:44px;line-height:1.05;}`,
-    `${A} h2{${heading}font-size:28px;line-height:1.15;}`,
-    `${A} [data-store-region=accountIntro] p{margin:0;max-width:none;font-size:15px;}`,
-    `${A} button{${pill}min-height:52px;}`,
-    `${A} > button.fm-active{${outline}min-height:52px;}`,
-    `${A} form button[type=submit],${A} [role=status] > button:first-of-type{${berry}min-height:52px;}`,
-    `${A} [role=status] > button:last-of-type{min-height:44px;background:none;border:0;color:var(--muted);font-weight:500;}`,
-    `${A} [aria-hidden=true] > div{border-color:${hair};}`,
-    `${A} [aria-hidden=true] > span{${small}font-size:13px;color:var(--muted);}`,
-    `${A} label{${small}font:600 14px/1.3 var(--body-font, inherit);color:rgb(var(--fg-rgb));}`,
-    `${A} input{${field}height:52px;}`,
-    `${A} input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb), .18);}`,
-    `${A} form p{text-align:left;font-size:13px;}`,
-    `${A} a{${small}font-size:14px;color:var(--muted);}`,
-    // The signed-in account (account/accountStyle.ts): headings in sentence case, as on the pages above.
+    // The account, signed in or not (account/accountStyle.ts): headings in sentence case, as on the pages above.
     `${X}.fm-acct{--acct-case:none;}`,
   ].join("\n");
 }

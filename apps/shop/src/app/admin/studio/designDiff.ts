@@ -58,11 +58,12 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   alternateTemplates: { area: "Page", label: "Book & collection templates" },
   shopPieces: { area: "Page", label: "Products on the shop page: the pieces and their order" },
   productInfoBlocks: { area: "Page", label: "Photos and buying: the pieces and their order" },
+  ownFonts: { area: "Style · Typography", label: "Your own fonts" },
   colorSchemes: { area: "Style · Colour schemes", label: "Colour schemes" },
   announcements: { area: "Style · Header & announcement bar", label: "Announcement messages" },
 };
 /** Bookkeeping, not design. */
-const IGNORED = new Set(["designFormat", "publishedAt", "updatedAt", "savedAt", "rev"]);
+const IGNORED = new Set(["onePhotoShape", "designFormat", "publishedAt", "updatedAt", "savedAt", "rev"]);
 
 const humanise = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[._-]+/g, " ").replace(/^./, c => c.toUpperCase());
 const stable = (v: any): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x)

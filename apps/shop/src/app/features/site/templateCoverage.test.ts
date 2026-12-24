@@ -61,7 +61,7 @@ const OWNED: { what: string; sel: RegExp; props: Record<string, string[]> }[] = 
 // A value for every knob key, so the test can set each control and see the page change.
 const SAMPLE: Record<string, any> = {
   buttonRadius: 7, buttonUppercase: false, buttonShadow: true, templateHeadingCase: "uppercase", catalogTitleTransform: "capitalize",
-  photoOutline: "circle", radiusScale: "soft", cardRadius: 9, templateOutlineColor: "#123456", templateOutlineWidth: 4,
+  photoOutline: "circle", siteCorners: "round", radiusScale: "soft", cardRadius: 9, templateOutlineColor: "#123456", templateOutlineWidth: 4,
   templateShadowColor: "#654321", templateShadowOffset: 7, templateRuleWidth: 5, templateFrameWidth: 3, templateCardTilt: 2,
   templateFooterCurve: 40, catalogPriceStyle: "boxed",
 };

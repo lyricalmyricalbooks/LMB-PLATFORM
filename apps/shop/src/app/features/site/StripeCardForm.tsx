@@ -57,6 +57,8 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   onStateChange?: (state: "loading" | "ready" | "error") => void;
   /** Google Font used inside Stripe's fields (Studio › Checkout form field font). */
   fontName?: string;
+  /** The files of that font when it is the shop's own (ownFonts.ts). */
+  fontFaces?: { family: string; src: string; weight: string; style: "normal" | "italic" }[];
   fieldBackground?: string;
   fieldText?: string;
   fieldBorder?: string;
@@ -66,7 +68,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   /** The shopper's email and name from checkout, so Link recognises a saved card (fast saved-card checkout). */
   payerEmail?: string;
   payerName?: string;
-}>(function StripeCardForm({ publishableKey, stripeAccount, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, showExpress = true, wallets, expressEnabled = true, onExpressConfirm, fontName, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style, payerEmail, payerName }, ref) {
+}>(function StripeCardForm({ publishableKey, stripeAccount, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, showExpress = true, wallets, expressEnabled = true, onExpressConfirm, fontName, fontFaces, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style, payerEmail, payerName }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const expressHost = useRef<HTMLDivElement>(null);
   const expressCallbacks = useRef({ expressEnabled, onExpressConfirm });
@@ -126,7 +128,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
           mode: "payment",
           amount: initial.amount,
           currency: initial.currency,
-          fonts: fontName ? [{ cssSrc: googleFontHref(fontName) }] : [],
+          fonts: fontFaces?.length ? fontFaces : fontName ? [{ cssSrc: googleFontHref(fontName) }] : [],
           appearance: {
             theme: "flat",
             inputs: "spaced",

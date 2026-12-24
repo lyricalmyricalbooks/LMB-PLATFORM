@@ -44,6 +44,8 @@
 // The control room can change the settings in EDITABLE without a release (plan 9.4): they are saved in the platform
 // project and `liveSettings` puts them on top of these. The rest (name, domain, addresses, currency) stay here.
 
+import { DEFAULT_OFFER } from "./billing/referralOffer.js";
+
 export const DEFAULT_SETTINGS = Object.freeze({
   platformName: "Colophon",
   domain: "platform.example",
@@ -63,6 +65,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   signupDailyCap: 10,
   openCountries: Object.freeze(["CA", "US"]),
   payAsYouSell: Object.freeze({ basisPoints: 0 }),
+  // Refer a shop (services/billing/referralOffer.js): what each side gets, and the most one shop earns in a year.
+  referrals: DEFAULT_OFFER,
 });
 
 export const PLAN_NAMES = Object.freeze({ shop: "Shop", stockroom: "Stockroom", both: "Shop and stockroom" });
@@ -76,6 +80,9 @@ const LIMITS = Object.freeze({
   trialDays: { min: 0, max: 730 },
   signupDailyCap: { min: 0, max: 1000 },
   "payAsYouSell.basisPoints": { min: 0, max: 2000 },
+  "referrals.months": { min: 1, max: 12 },
+  "referrals.cents": { min: 0, max: 10_000 },
+  "referrals.yearlyCap": { min: 1, max: 60 },
 });
 
 const EMAIL = /^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/;
@@ -173,6 +180,8 @@ export function platformSettings(env = process.env) {
     openCountries,
     signupDailyCap: whole("SIGNUP_DAILY_CAP", DEFAULT_SETTINGS.signupDailyCap, LIMITS.signupDailyCap),
     payAsYouSell: { basisPoints: whole("PAY_AS_YOU_SELL_BASIS_POINTS", DEFAULT_SETTINGS.payAsYouSell.basisPoints, LIMITS["payAsYouSell.basisPoints"]) },
+    // Changed only in the control room (Money › Referrals), so there is no environment value to read.
+    referrals: { ...DEFAULT_SETTINGS.referrals },
   };
   if (problems.length) throw new Error(`The platform settings have problems: ${problems.join("; ")}`);
   return settings;
@@ -203,6 +212,10 @@ export const EDITABLE = Object.freeze({
   "prices.stockroom": { kind: "cents", ...LIMITS["prices.stockroom"], label: "Older stockroom-only plan's fee", hidden: true },
   trialDays: { kind: "whole", ...LIMITS.trialDays, label: "Free trial days", reach: "Changes shops that sign up from now on. A trial already running keeps its length." },
   "payAsYouSell.basisPoints": { kind: "basisPoints", ...LIMITS["payAsYouSell.basisPoints"], label: "Pay as you sell: share of each website sale (0 turns it off)" },
+  // Refer a shop: hidden here because Money › Referrals shows and saves them (control-room/referralDesk.js).
+  "referrals.months": { kind: "whole", ...LIMITS["referrals.months"], label: "Refer a shop: free months each side gets", hidden: true },
+  "referrals.cents": { kind: "cents", ...LIMITS["referrals.cents"], label: "Refer a shop: a set amount instead of months (0 uses months)", hidden: true },
+  "referrals.yearlyCap": { kind: "whole", ...LIMITS["referrals.yearlyCap"], label: "Refer a shop: most free months one shop can earn in a year", hidden: true },
 });
 
 /**

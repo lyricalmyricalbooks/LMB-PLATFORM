@@ -11,8 +11,8 @@ import { starterSummary } from "../control-room/starterScores.js";
 /** Presses owned by other people than owner@example.com (whose account page keeps its three). */
 export const ROOM_PRESSES = Object.freeze([
   { pressName: "Kestrel Books", address: "kestrel", plan: "both", owner: person("uid-kit", "kit@example.com", "Kit Kestrel"), pays: true, publishes: "books" },
-  { pressName: "Lantern Zines", address: "lantern-zines", plan: "shop", owner: person("uid-lou", "lou@example.com", "Lou Lantern"), pays: true, publishes: "zines" },
-  { pressName: "Driftwood Prints", address: "driftwood", plan: "stockroom", owner: person("uid-dee", "dee@example.com", "Dee Driftwood"), card: true, publishes: "prints" },
+  { pressName: "Lantern Zines", address: "lantern-zines", plan: "shop", owner: person("uid-lou", "lou@example.com", "Lou Lantern"), pays: true, publishes: "zines", from: "kestrel" },
+  { pressName: "Driftwood Prints", address: "driftwood", plan: "stockroom", owner: person("uid-dee", "dee@example.com", "Dee Driftwood"), card: true, publishes: "prints", from: "kestrel" },
 ]);
 
 const subscriptionOf = (world, shopId) => [...world.stripe.world.subscriptions.values()].find((sub) => sub.metadata?.lmb_shop_id === shopId)?.id;
@@ -23,12 +23,23 @@ async function addCard(world, owner, shopId) {
   await world.stripeEvent("checkout.session.completed", world.stripe.completeSetup(asked.body.url.split("/").pop()));
 }
 
+/** A referred shop's first real bill, paid: its fee off, a little running cost on. The shop that invited it earns its month. */
+async function payReferred(world, press, sub) {
+  const { customer } = world.stripe.world.subscriptions.get(sub);
+  await world.stripeEvent("invoice.paid", {
+    id: `in_walk_${press.address.replace(/-/g, "_")}`, customer, subscription: sub, currency: "cad", amount_paid: 214, total: 214,
+    lines: { data: [{ amount: 500, metadata: {} }, { amount: -500, metadata: { lmb_kind: "free-month" } }, { amount: 214, metadata: { lmb_kind: "running-cost" } }] },
+  });
+}
+
 /** Fills the control room. Safe to run on a fresh world only (the walkthrough runs it once at start). */
 export async function seedRoom(world) {
   const admin = () => adminClaims(world.clock);
 
   for (const press of ROOM_PRESSES) {
-    await world.signup.start(press.owner, { pressName: press.pressName, plan: press.plan, country: "CA", address: press.address, termsAccepted: true, termsVersion: TERMS_VERSION, sellingToday: "online", publishes: press.publishes });
+    // Refer a shop: a shop can only be invited by one that is already open, so each is made before the next signs up.
+    if (press.from) await world.shopMaker.sweep();
+    await world.signup.start(press.owner, { ...(press.from ? { from: press.from } : {}), pressName: press.pressName, plan: press.plan, country: "CA", address: press.address, termsAccepted: true, termsVersion: TERMS_VERSION, sellingToday: "online", publishes: press.publishes });
   }
   await world.shopMaker.sweep();
   for (const press of ROOM_PRESSES) {
@@ -36,6 +47,7 @@ export async function seedRoom(world) {
     await addCard(world, press.owner, press.address);
     const sub = subscriptionOf(world, press.address);
     if (press.pays && sub) await world.stripeEvent("customer.subscription.updated", world.stripe.payMonth(sub));
+    if (press.from && press.pays && sub) await payReferred(world, press, sub);
   }
 
   // One shop past its date, for the Shops page's Delete for good: closed 100 days ago, both warnings sent.

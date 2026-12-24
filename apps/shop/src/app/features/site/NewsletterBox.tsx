@@ -5,6 +5,7 @@ import { Send } from "lucide-react";
 import { getCopy } from "./storeCopy";
 import { isEmailAddress, subscribeNewsletter } from "./newsletterSignup";
 import { regionProps } from "./storefrontRegions";
+import { WelcomeLine } from "./WelcomeLine";
 
 // ──────────────────────────────
 // The newsletter box: under every page but home, or inside the footer when the footer design is "card" (Larder's
@@ -40,6 +41,7 @@ export function NewsletterBox({ design, inFooter = false, footerLook = false }: 
     <div {...regionProps("newsletterPanel")} data-studio-target="style:catalogElements|copy:Newsletter" data-studio-label="Newsletter box" className={inFooter ? "fm-footer-signup space-y-5 text-left" : "py-16 border-t border-white/10 text-center space-y-6"}>
       <div className="space-y-3">
         <h3 {...regionProps("newsletterHeading")} className="text-lg font-bold tracking-tight">{getCopy(design, "newsletterHeading")}</h3>
+        <WelcomeLine design={design} />
         <p {...regionProps("newsletterText")} className={`text-white/40 text-xs tracking-widest max-w-sm ${inFooter ? "" : "mx-auto"}`} data-empty={String(getCopy(design, "newsletterText") ?? "").trim() ? undefined : ""}>
           {getCopy(design, "newsletterText")}
         </p>

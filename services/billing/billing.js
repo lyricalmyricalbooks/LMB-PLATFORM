@@ -52,6 +52,7 @@
 // after a short wait when Stripe can't be reached, is busy (429) or fails on its side (5xx): stripeRetry.js (22.4).
 import { createHash } from "node:crypto";
 import { verifySignature } from "../payments/stripeSignature.js";
+import { createShopReferrals } from "./shopReferrals.js";
 import { isPlan, planPrice, PLAN, PLAN_APPS, PLAN_IDS, OLD_PLANS } from "./plans.js";
 import { billingCurrencyFor, currencyOf, homeCurrency, moneyWords } from "./currencies.js";
 import { taxWatch as watchTaxLines, WATCH_WINDOW_DAYS } from "./taxWatch.js";
@@ -232,7 +233,7 @@ export class BillingError extends Error {
   }
 }
 
-export function createBilling({ stripe, mode = "test", settings, customers, subscriptions, events, registry, auditLog, email, webhookSecrets = [], tax = false, closeApp, deleteApp = null, shopPlan = null, live = null, exchange = null, sleep, now = () => Date.now() }) {
+export function createBilling({ stripe, mode = "test", settings, customers, subscriptions, events, registry, auditLog, email, webhookSecrets = [], tax = false, closeApp, deleteApp = null, shopPlan = null, presses = null, live = null, exchange = null, sleep, now = () => Date.now() }) {
   if (mode !== "test" && mode !== "live") throw new Error('billing mode must be "test" or "live"');
   // Money in words: "$5.00" in Canadian dollars, "US$5.00" in US dollars (currencies.js).
   const moneyText = (cents, currency) => moneyWords(cents, currency, settings);
@@ -587,6 +588,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     // Invoices in the same language (a shop billed before this was kept, or a change Stripe didn't take yesterday).
     await syncInvoiceLanguage(row.shopId);
     await endPayAsYouSell(row);
+    // Free months from Refer a shop: the next one goes on the next bill, once the last has left.
+    if (row.feeCredits?.length || row.referredBy) await refer.settle(row.shopId);
     if (shouldAutoResumePause(row.seasonPause, new Date(now())) && !ENDED.has(row.status)) await resumeSeason(row.shopId, "season-ended");
     if (Object.keys(row.closedApps ?? {}).length) await afterClosing(row.shopId);
     if (!row.appsClosing?.apps?.length) return;
@@ -710,11 +713,21 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     },
   });
 
+  // Refer a shop: a month's fee free for a shop and the one it invited (shopReferrals.js).
+  const refer = createShopReferrals({
+    call, save, logChange, ownPrice, cur, money: moneyText, subscriptions, registry, settings, tax, live, presses, now,
+    ended: (row) => ENDED.has(row.status), paysAsTheySell: (row) => currentPaymentWay(row, now()) === "payAsYouSell", upcomingBill: hub.upcomingBill,
+  });
+
   // Named, so a call can use another (keepClosingApps goes through changePlan).
   const api = {
     ensurePrice,
     ensureCustomer,
     ...hub,
+    referrals: refer.referrals,
+    referralInvite: refer.invite,
+    referralPairs: refer.referralPairs,
+    referralOffer: refer.offerNow,
 
     /**
      * Is this person the one whose account pays for the shop's plan? The card and billing details sit on that account's
@@ -743,9 +756,10 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
     /**
      * Starts a shop's plan. A press's first plan has the free trial and needs no card; a plan started again after one
      * ended (or for a second shop of an account that already had a trial) starts unpaid until a card is added.
-     * Safe to repeat: a shop with a plan that hasn't ended gets that plan back.
+     * Safe to repeat: a shop with a plan that hasn't ended gets that plan back. `from` is the shop whose invite the press
+     * came through (shopReferrals.js); it counts only for someone new here.
      */
-    async startTrial({ account, shopId, pressName, plan = PLAN, language = null, country = null }) {
+    async startTrial({ account, shopId, pressName, plan = PLAN, language = null, country = null, from = null }) {
       await freshFees();
       if (!isPlan(plan)) throw new BillingError(400, "Choose a plan: shop, stockroom or both.");
       if (!account?.accountId || !account?.email) throw new BillingError(400, "The account is missing.");
@@ -780,11 +794,15 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       if (trial) await customers.set(account.accountId, { ...customer, trialUsedAt: at() });
       const others = await subscriptions.list();
       const chosen = language === "fr" || language === "en" ? language : null;
+      const feeCents = planPrice(plan, fees, currency).amount;
+      const invited = await refer.welcome({ from, isNew: !billedBefore && !customer.trialUsedAt, row: { ...(existing ?? {}), shopId, plan, currency, feeCents } })
+        .catch((failure) => { console.warn(`The invite behind ${shopId} couldn't be read, so no free month was given:`, failure?.message || failure); return {}; });
       const saved = await save(shopId, {
         ...fromSubscription(sub), accountId: account.accountId, billingEmail: account.email, pressName: pressName ?? "", starts, planChanges: 0, currency,
         // The fee this plan started on, which it keeps (ownPrice).
-        feeCents: planPrice(plan, fees, currency).amount,
+        feeCents,
         seasonPause: null,
+        ...invited,
         // The language is the person's, like setEmailLanguage: one chosen now is the account's; none keeps the account's.
         ...(chosen ? { language: chosen } : languageOf(others, customer.customerId)),
         // A second shop of an account billed in Quebec writes in French too (hub.js saveBillingDetails sets it per account).
@@ -793,6 +811,7 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
       // Every shop the account pays for (one Stripe customer, one invoice language) follows a language chosen now.
       if (chosen) for (const other of others.filter((r) => r.customerId === customer.customerId && r.shopId !== shopId && r.language !== chosen)) await save(other.shopId, { language: chosen }, null);
       await syncInvoiceLanguage(shopId);
+      if (invited.referredBy) await refer.settle(shopId);
       return saved;
     },
 
@@ -1653,7 +1672,8 @@ export function createBilling({ stripe, mode = "test", settings, customers, subs
         if (!row) return "not ours";
         const problem = row.paymentProblem;
         const settles = problem && (!problem.invoiceId || problem.invoiceId === object.id);
-        await save(row.shopId, { lastPaidAt: at(), lastPaidInvoiceId: object.id ?? null, ...((object.amount_paid ?? 0) > 0 ? { paidOnce: true } : {}), ...(settles ? { paymentProblem: null } : {}) }, null);
+        await save(row.shopId, { lastPaidAt: at(), lastPaidInvoiceId: object.id ?? null, ...((object.amount_paid ?? 0) > 0 ? { paidOnce: true } : {}), ...(settles ? { paymentProblem: null } : {}), ...((object.amount_paid ?? 0) > 0 ? refer.paidFields(row, object) : {}) }, null);
+        if (row.referredBy || row.feeCredits?.length) await refer.settle(row.shopId);
         const paid = moneyText(object.amount_paid ?? object.total ?? 0, object.currency ?? cur(row));
         const bill = httpsOrNull(object.hosted_invoice_url);
         if (!settles) {

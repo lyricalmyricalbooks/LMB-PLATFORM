@@ -10,6 +10,7 @@ import { designTokensCss } from "./designTokens";
 import { shopFilterBarCss, shopFilterBarFontNames } from "./shopFilterBar";
 import { shopTypographyCss } from "./shopTypography";
 import { headerSizesCss, pageGridCss } from "./pageGrid";
+import { ownFontsCss } from "./ownFonts";
 
 // The Studio › Style controls that are turned into CSS rules (book-card title & price, small print)
 // live in ONE place so every storefront surface obeys them — the shop grid (MainSite), the standalone
@@ -20,7 +21,7 @@ import { headerSizesCss, pageGridCss } from "./pageGrid";
 /** CSS for the merchant overrides. Empty until a control is set, so defaults are untouched — except the
  *  wordmark's pointed-at/clicked colour, which defaults to the link hover colour. */
 // Colour schemes (`[data-scheme]` and element-scheme variables) come first; see colorSchemes.ts.
-export const storefrontOverridesCss = (design: any): string => schemeCss(design) + pageGridCss(design) + headerSizesCss(design) + shopTypographyCss(design) + smallPrintCss(design) + cardTypographyCss(design) + photoOutlineCss(design) + storefrontRegionCss(design) + logoHoverCss(design) + phoneHeaderCss(design) + designTokensCss(design) + shopFilterBarCss(design);
+export const storefrontOverridesCss = (design: any): string => ownFontsCss(design) + schemeCss(design) + pageGridCss(design) + headerSizesCss(design) + shopTypographyCss(design) + smallPrintCss(design) + cardTypographyCss(design) + photoOutlineCss(design) + storefrontRegionCss(design) + logoHoverCss(design) + phoneHeaderCss(design) + designTokensCss(design) + shopFilterBarCss(design);
 
 /** Google Fonts the override controls may ask for. */
 export const storefrontOverridesFontNames = (design: any): string[] => [...cardFontNames(design), ...smallPrintFontNames(design), ...regionFontNames(design), ...shopFilterBarFontNames(design)];

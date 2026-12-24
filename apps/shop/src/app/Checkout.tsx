@@ -31,7 +31,7 @@ import { useSEO } from "./lib/seo";
 import { useCurrency } from "./CurrencyContext";
 import { quoteShipping, parseWeightGrams } from "./features/site/shippingEngine";
 import { TemplateSections, GlobalSections } from "./components/sectionRender";
-import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, collection } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
 import { AppVerificationError } from "../lib/appVerification";
@@ -86,9 +86,11 @@ import { inEditorPreview } from "./lib/trackingGuard";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
 import { smallPhotoUrl } from "./features/site/photoSources";
 import { googleFontHref } from "./features/site/fonts";
+import { ownFontFaces } from "./features/site/ownFonts";
 import { checkoutLabelsAbove, checkoutMarker, checkoutPayBarOn, checkoutPayTabs, checkoutSlipCss, checkoutSlipFontNames, splitBrand } from "./features/site/checkoutSlipStyle";
 
 import { LabelsAbove } from "./features/site/CheckoutFields";
+import { openSignIn } from "./features/site/account/openSignIn";
 import { CheckoutAddressStep, type CheckoutCustomer } from "./features/site/CheckoutAddressStep";
 import { CheckoutDeliveryStep } from "./features/site/CheckoutDeliveryStep";
 import { CheckoutPaymentStep } from "./features/site/CheckoutPaymentStep";
@@ -172,6 +174,8 @@ export function Checkout() {
   }, [notice]);
   const [appliedDiscount, setAppliedDiscount] = useState<any>(null);
   const [discountError, setDiscountError]     = useState("");
+  // A code from a link in an email is for one person, so it waits here until their email is filled in.
+  const [codeWaits, setCodeWaits] = useState(false);
   // Automatic offers (Discounts › Automatic) — the server applies the same choice when no code is used.
   const [autoOffers, setAutoOffers] = useState<any[]>([]);
   // Gift cards typed into checkout's "Gift card" box (balances as last checked; the server re-checks).
@@ -224,6 +228,7 @@ export function Checkout() {
   const [settings, setSettings] = useState<any>(() => cachedSite?.settings || null);
   // Until the saved settings arrive (or if they never do) checkout wears the Riso Noir defaults.
   const checkoutDesign = resolveSurfaceDesign(settings?.design ?? DEFAULT_SETTINGS.design, "/checkout");
+  const cardFont = checkoutDesign.checkoutFieldFont || checkoutDesign.checkoutFont || checkoutDesign.font || checkoutDesign.bodyFont || undefined;
   const checkoutPolicies = SALE_POLICY_KEYS.filter(k => Boolean(String((settings as any)?.policies?.[k] || "").trim()));
   // Only with a policy to agree to; a ticked box needs no reminder.
   const termsRequired = Boolean(checkoutDesign.requireCheckoutTerms) && checkoutPolicies.length > 0;
@@ -311,18 +316,6 @@ export function Checkout() {
     });
     return () => unsub();
   }, []);
-
-  const handleGoogleLogin = async () => {
-    try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-    } catch (err: any) {
-      console.warn("Checkout login failed:", err);
-      // Closing the pop-up is the shopper's own choice, not an error.
-      if (err?.code === "auth/popup-closed-by-user" || err?.code === "auth/cancelled-popup-request") return;
-      setNotice({ tone: "error", text: c("coGoogleSignInError") });
-    }
-  };
 
   useEffect(() => {
     async function loadFulfillmentSettings() {
@@ -1022,7 +1015,7 @@ export function Checkout() {
     setTaxCost(parts.reduce((sum, part) => sum + part.amount, 0));
   }, [customer.address.country, customer.address.state, customer.billingAddress.country, customer.billingAddress.state, fulfillmentSelection, localQuotes, physicalSubtotalAfterDiscount, cartTotal, appliedDiscount, activeDiscount, shownTaxRates, discountAmount, giftCardLinesTotal, freeGiftPrice, taxLines, booksMap]);
 
-  const applyDiscount = async () => {
+  const applyDiscount = async (fromLink = false) => {
     // Pasted codes often carry spaces; the server trims too.
     const code = discountCode.trim();
     // Enter in the box bypasses the disabled Apply button: one check at a time.
@@ -1042,8 +1035,11 @@ export function Checkout() {
       const discount = expandDiscountCategories(data.discount, settings?.design?.categories);
       validateDiscountRestrictions(discount, customer.email, discountableLines, booksMap, discountableCount, discountableTotal);
       setAppliedDiscount(discount);
+      setCodeWaits(false);
     } catch (err: any) {
-      setDiscountError(copyErrorText(err, checkoutDesign, "coDiscountExpired"));
+      const waits = fromLink && err instanceof CopyError && err.key === "coErrNeedEmail";
+      if (waits) setCodeWaits(true);
+      setDiscountError(waits ? "" : copyErrorText(err, checkoutDesign, "coDiscountExpired"));
       setAppliedDiscount(null);
     } finally {
       setIsApplying(false);
@@ -1092,13 +1088,20 @@ export function Checkout() {
     if (sharedCode.current !== "filled" || !discountCode || discountCode !== sharedDiscount()) return;
     sharedCode.current = "done";
     clearSharedDiscount();
-    void applyDiscount();
+    void applyDiscount(true);
   }, [discountCode]);
+  // Tried again a moment after each change to the email, until it is the one the code was made for.
+  useEffect(() => {
+    if (!codeWaits || appliedDiscount || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(customer.email.trim())) return;
+    const timer = window.setTimeout(() => { void applyDiscount(true); }, 700);
+    return () => window.clearTimeout(timer);
+  }, [codeWaits, appliedDiscount, customer.email]);
 
   const removeDiscount = () => {
     setAppliedDiscount(null);
     setDiscountCode("");
     setDiscountError("");
+    setCodeWaits(false);
   };
 
 
@@ -2116,7 +2119,7 @@ export function Checkout() {
               <input
                 type="text"
                 value={discountCode}
-                onChange={e => setDiscountCode(e.target.value.toUpperCase())}
+                onChange={e => { setDiscountCode(e.target.value.toUpperCase()); setCodeWaits(false); }}
                 onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyDiscount(); } }}
                 placeholder={c("coDiscount")}
                 aria-label={c("coDiscount")}
@@ -2130,13 +2133,14 @@ export function Checkout() {
               {appliedDiscount ? (
                 <button type="button" onClick={removeDiscount} className="fm-co-btn-outline" aria-label={c("coDiscountRemove")}><X size={16} /></button>
               ) : (
-                <button type="button" onClick={applyDiscount} disabled={isApplying || !discountCode} className="fm-co-btn-outline fm-co-mono">
+                <button type="button" onClick={() => void applyDiscount()} disabled={isApplying || !discountCode} className="fm-co-btn-outline fm-co-mono">
                   {isApplying ? <Loader2 size={16} className="animate-spin" /> : c("coApply")}
                 </button>
               )}
             </div>
           )}
           {discountError && <p className="mt-2 flex items-center gap-1.5 text-xs text-red-600"><AlertCircle size={13} />{discountError}</p>}
+          {codeWaits && !appliedDiscount && !discountError && <p role="status" className="mt-2 text-xs font-medium">{c("coDiscountWaits")}</p>}
           {appliedDiscount && <p className="mt-2 flex items-center gap-1.5 text-xs font-medium" style={{ color: "var(--success)" }}><CheckCircle2 size={13} />{c("coDiscountApplied", { code: appliedDiscount.code })}</p>}
         </div>
       )}
@@ -2253,7 +2257,7 @@ export function Checkout() {
               </div>
             )}
 
-            <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} handleGoogleLogin={handleGoogleLogin} customer={customer} setCustomer={setCustomer}
+            <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} onSignIn={() => openSignIn({ email: customer.email.trim(), from: "checkout" })} customer={customer} setCustomer={setCustomer}
               fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly} />
 
             {!digitalOnly && (
@@ -2341,7 +2345,8 @@ export function Checkout() {
                   wallets={platformCard ? undefined : settings?.payments?.stripe}
                   expressEnabled={expressWalletEnabled({ isCompleting, canPay: stripeRoute.canPay, needsDeliveryChoice, catalogReady: catalogState === "ready", total: finalTotal, problems: detailProblems, termsAccepted: (!termsRequired || termsAccepted) && (!digitalConsentNeeded || digitalConsent) })}
                   onExpressConfirm={async () => { await handleCompletePurchase(); return purchaseNavigating.current; }}
-                  fontName={checkoutDesign.checkoutFieldFont || checkoutDesign.checkoutFont || checkoutDesign.font || checkoutDesign.bodyFont || undefined}
+                  fontName={cardFont}
+                  fontFaces={ownFontFaces(checkoutDesign, cardFont)}
                   fieldBackground={checkoutDesign.checkoutFieldBg || undefined}
                   fieldText={checkoutDesign.checkoutFieldText || undefined}
                   fieldBorder={checkoutDesign.checkoutFieldBorder || undefined}

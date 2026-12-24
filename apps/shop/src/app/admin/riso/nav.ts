@@ -1,7 +1,7 @@
 import {
   BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift, UserRoundCheck, UserRoundPlus, Newspaper,
   SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, UserPlus, Calculator, Wallet, FileText, Store, Megaphone, PiggyBank, ShieldCheck, Plug, Blocks,
-  Share2, Send, ChartLine, SearchCheck, CalendarDays, HandCoins, Ticket,
+  Share2, Send, ChartLine, SearchCheck, CalendarDays, CalendarClock, HandCoins, Ticket,
   GraduationCap, HeartHandshake, BadgeCheck, KeyRound,
   Shapes, Layers,
   Database,
@@ -23,6 +23,7 @@ export const NAV: NavEntry[] = [
   { id: "catalog", label: "Books", icon: BookOpen },
   // Collections (products round two, step 9): extra groups beside the categories, each with its own page.
   { id: "collections", label: "Collections", icon: Layers },
+  { id: "launches", label: "Launches", icon: CalendarClock },
   { id: "discounts", label: "Discounts", icon: BadgePercent },
   { id: "giftCards", label: "Gift cards", icon: Gift },
   { id: "newsletter", label: "Newsletter", icon: Newspaper },
@@ -75,6 +76,8 @@ export const NAV: NavEntry[] = [
     // Bills, saved cards, billing details and paying a declined bill (22.3) sit on the same page since the simpler admin
     // (change 7); the old Billing address (`#settings/billing`) opens it.
     { id: "plan", label: "Plan & billing", icon: Wallet },
+    // This shop invites another onto Colophon (ReferShop.tsx, 24 December 2026); hidden on a shop not run by Colophon.
+    { id: "refer", label: "Refer a shop", icon: HeartHandshake },
     // Close your shop (18 November 2026, Julian: "where do i even close the shop?"): its own page, last in Settings.
     { id: "close", label: "Close shop", icon: DoorClosed },
   ] },
@@ -104,7 +107,7 @@ export const MENU: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders", "bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals", "customers", "discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "socialPosts", "searchCheck", "messages"] },
   // Sales channels sit with the products: where each one is listed (Studio opens full screen, so not under Design).
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
@@ -125,7 +128,7 @@ export const WEBSITE_SIDE: Menu = [
   // Stockroom › Sales (calmer admin, choice B), so there is one list of every sale.
   { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
   { label: "Customers", icon: Users, pages: ["customers"] },
   // Simpler admin, change 6 (after Books, so a phone's first four pills stay Home, Orders, Messages, Books): every way to sell beyond products sits under one item, a pill for each one switched on.
   { label: "Ways to sell", icon: Shapes, pages: ["bookings", "takePayment", "events", "classes", "giving", "memberships", "rentals"] },
@@ -178,7 +181,7 @@ export const FAIR_MENU: Menu = [
  * missing here (one added later) is listed under the last group, so nothing goes missing.
  */
 export const SETTINGS_SECTIONS: { label: string; pages: string[] }[] = [
-  { label: "Shop", pages: ["general", "move", "notifications", "team", "plan"] },
+  { label: "Shop", pages: ["general", "move", "notifications", "team", "plan", "refer"] },
   { label: "Selling", pages: ["shipping", "payments", "taxes"] },
   { label: "Connections", pages: ["google", "apps"] },
   { label: "Safety", pages: ["security", "data", "close"] },
@@ -261,7 +264,7 @@ export const BOTH_BY_BOOKINGS_SIDE: Menu = [
   { label: "Clients", icon: Users, pages: ["customers"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
   { label: "Marketing", icon: Megaphone, pages: ["discounts", "giftCards", "newsletter", "tellFriend", "bringBack", "socialPosts", "searchCheck", "channels"] },
   { label: "Analytics", icon: ChartLine, pages: ["analytics"] },
@@ -273,7 +276,7 @@ export const BOTH_BY_PRODUCTS_SIDE: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ["orders"] },
   { label: "Messages", icon: Inbox, pages: ["messages"] },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "reviews"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "reviews"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Customers", icon: Users, pages: ["customers"] },
   { label: "Ways to sell", icon: Shapes, pages: WAYS_ONLY },
@@ -289,7 +292,7 @@ export const BOTH_BY_BOOKINGS_MENU: Menu = [
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "inventory", "reviews", "channels"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
 ];
@@ -297,7 +300,7 @@ export const BOTH_BY_PRODUCTS_MENU: Menu = [
   { label: "Home", icon: LayoutDashboard, pages: ["overview", "analytics"] },
   { label: "Helper", icon: HelperIcon, pages: ["helper"] },
   { label: "Orders", icon: ShoppingCart, pages: ORDERS_WITHOUT_BOOKINGS },
-  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "inventory", "reviews", "channels"] },
+  { label: "Books", icon: BookOpen, pages: ["catalog", "collections", "launches", "inventory", "reviews", "channels"] },
   { label: "Calendar", icon: CalendarDays, pages: ["bookings", "takePayment"] },
   { label: "Design", icon: Palette, pages: ["design"] },
   { label: "Settings", icon: Settings, pages: SETTINGS_PAGES },
@@ -403,6 +406,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   tellFriend: { title: "Tell a friend", description: "Customers share a link, a friend saves, and the sharer earns a gift card." },
   bringBack: { title: "Bring people back", description: "Emails that go by themselves: about a cart left behind, and after an order." },
   giftCards: { title: "Gift cards", description: "Bought and issued gift cards, with balances and history." },
+  launches: { title: "Launches", description: "People sign up for something new, and hear the moment it's on sale." },
   collections: { title: "Collections", description: "Extra groups of products, each with its own page on your website." },
   reviews: { title: "Reviews", description: "Check customer reviews before they show on your website." },
   channels: { title: "Sales channels", description: "Sell on Facebook, Instagram, Pinterest, TikTok and Google." },
@@ -422,6 +426,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   taxes: { title: "Sales tax", description: "Turn tax on and get the right rates." },
   team: { title: "Team", description: "People who help run your shop, and what each can do." },
   plan: { title: "Plan & billing", description: "Your plan, your card, your bills and the next payment." },
+  refer: { title: "Refer a shop", description: "Invite another shop, and you both save." },
   close: { title: "Close your shop", description: "Take everything with you, then close. You have 90 days to change your mind." },
   billing: { title: "Billing", description: "Your card, invoices and the next bill." },
 };

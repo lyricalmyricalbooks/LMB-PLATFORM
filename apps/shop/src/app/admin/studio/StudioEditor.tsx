@@ -72,6 +72,8 @@ import { editableSchemes, newSchemeId, writeSchemes } from "./colorSchemeOps";
 import { ownScheme } from "../../features/site/colorSchemes";
 import type { Piece } from "./StudioPiecePanel";
 import { WebsiteColoursProvider } from "./StudioColour";
+import { inSiteStyle, matchTheRest } from "./siteStyle";
+import { ownFonts, ownFontsCss } from "../../features/site/ownFonts";
 import { websiteColours } from "./colourMath";
 import { StudioSearch } from "./StudioSearch.tsx";
 import { buildStudioIndex, contextCommands, searchedDevice, type SearchEntry } from "./studioSearch";
@@ -312,7 +314,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Link / book / category / page pickers search what Studio already loaded (StudioPickers.tsx).
   // Blocks from apps added in Settings › Apps (plan phase 4.5), kept by the platform in settings/website.appBlocks.
   const appBlocks = useMemo(() => cleanAppBlocks(settings?.appBlocks), [settings?.appBlocks]);
-  const pickerData = useMemo(() => ({ books, pages, categories: design?.categories || [], appBlocks }), [books, pages, design?.categories, appBlocks]);
+  const pickerData = useMemo(() => ({ books, pages, categories: design?.categories || [], appBlocks, ownFonts: ownFonts(design) }), [books, pages, design?.categories, appBlocks, design?.ownFonts]); // eslint-disable-line react-hooks/exhaustive-deps
   // The page open in Studio › Pages with unsaved edits — shown in the preview only, never saved from here.
   const [draftPage, setDraftPage] = useState<any | null>(null);
   // Where you were last time (this browser): page, workspace, device, zoom.
@@ -1858,7 +1860,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const addSection = (designId: string) => {
     const s = ready(designId), meta = getSectionMeta(s.type);
     const at = adding ?? sections.length;
-    setList((l) => keepPageText(insertSection(l, s, at)), { label: `Add ${meta?.label || "section"}` });
+    setList((l) => keepPageText(insertSection(l, inSiteStyle(designRef.current, s), at)), { label: `Add ${meta?.label || "section"}` });
     setSelectedId(s.id);
     setAdding(null);
     setBlockId(null);
@@ -1871,7 +1873,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const added = drafted.map(d => ({ ...d, id: newId() }));
     const at = adding ?? sections.length;
     const label = added.length > 1 ? `Add ${added.length} sections drafted with AI` : `Add ${getSectionMeta(added[0].type)?.label || "section"} drafted with AI`;
-    setList((l) => added.reduce((acc, s, i) => insertSection(acc, s, at + i), l), { label });
+    setList((l) => added.reduce((acc, s, i) => insertSection(acc, inSiteStyle(designRef.current, s), at + i), l), { label });
     say("ok", added.length > 1 ? `Added the ${added.length} sections the AI drafted. Check their words before publishing.` : "Added the section the AI drafted. Check its words before publishing.", undoAction());
     setSelectedId(added[0].id); setAdding(null); setBlockId(null); setMobilePanel("settings");
     setTimeout(() => highlight(added[0].id, true), 400);
@@ -2459,7 +2461,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               logoField={(() => { const hit = essentialStyleField("logoUrl"); return hit ? renderStyleField(hit.group, hit.field) : null; })()}
               nextFour={makeItNext} stillSample={makeItSample} onGo={item => goSetup(item)} onClose={() => setMakeIt(false)} />}
             {lookOpen && !brandKit && !makeIt && <StudioLook design={design} change={change} picture={lookPicture}
-              starterStyles={design.themeBase?.id ? offeredStyles(design.themeBase.id, starterChoice) : []} surfaceIds={surfaceIds}
+              starterStyles={design.themeBase?.id ? offeredStyles(design.themeBase.id, starterChoice) : []} surfaceIds={surfaceIds} pageName={surfaceLabel} onPart={id => { setLookOn(false); openSectionAnywhere(id); }}
               field={(key, label) => { const hit = essentialStyleField(key); return hit ? renderStyleField(hit.group, { ...hit.field, label }) : null; }}
               onEverySetting={() => { setLookOn(false); setLeftTab("style"); }}
               onOwnSchemes={() => { setLookOn(false); openTarget("style:schemes", "Colour schemes"); }} />}
@@ -2906,6 +2908,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const inspectorPanel = partPanel || selected && (
           <StudioInspector section={selected} blockId={blockId} piece={piece?.sectionId === selected.id ? piece : null} onPhones={() => { if (!narrow) setDevice("mobile"); }}
             onPiece={next => afterTyping(() => setPiece(p => next && p ? { ...p, key: next.key } : null))}
+            onMatchRest={() => { change(d => matchTheRest(d, [selected.id]), { label: "Match the rest" }); say("ok", "This part follows the website's look again.", undoAction()); }}
             onSaveColours={async colours => {
               const name = await askText({ title: "Save these colours", label: "Name", defaultValue: "My colours", confirmLabel: "Save colours" });
               if (!name?.trim()) return;
@@ -3053,6 +3056,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   return (
     <WebsiteColoursProvider value={siteColours}>
     <StudioPickerProvider value={pickerData}>
+    <style>{ownFontsCss(design)}</style>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
     <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-panel={panelOpen || undefined} data-typing={!!inlineEditing || undefined} data-shopper={shopperView || undefined} data-helper={helperOpen || undefined}>

@@ -6,7 +6,7 @@ import { STOREFRONT_FEATURES } from "./extras/registry";
 export type Region = { id: string; label: string; required?: boolean; grid?: boolean; image?: boolean; copy?: string };
 export type RegionGroup = { id: string; title: string; copy: string; files: string[]; regions: Region[] };
 export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
-  { id: "catalogElements", title: "Catalog & shared content · layout", copy: "Search & filters", files: ["features/site/CatalogControls.tsx", "features/site/RecentlyViewedRow.tsx", "components/MainSite.tsx", "features/site/NewsletterBox.tsx", "features/site/StoreFooter.tsx"], regions: [
+  { id: "catalogElements", title: "Catalog & shared content · layout", copy: "Search & filters", files: ["features/site/CatalogControls.tsx", "features/site/RecentlyViewedRow.tsx", "components/MainSite.tsx", "features/site/NewsletterBox.tsx", "features/site/WelcomeLine.tsx", "features/site/StoreFooter.tsx"], regions: [
     { id: "catalogSearch", label: "Catalog search field" }, { id: "catalogSort", label: "Catalog sort selector" },
     { id: "catalogStock", label: "In-stock filter" }, { id: "catalogSale", label: "On-sale filter" }, { id: "catalogResults", label: "Filter result count" },
     { id: "catalogFormat", label: "Format filter" }, { id: "catalogPrice", label: "Price filter" },
@@ -23,7 +23,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "recentGrid", label: "Recently viewed grid", grid: true, copy: "Collection & wishlist pages" },
     { id: "recentPhoto", label: "Recently viewed book photo", image: true, copy: "Collection & wishlist pages" },
     { id: "newsletterPanel", label: "Newsletter box", copy: "Newsletter" },
-    { id: "newsletterHeading", label: "Newsletter heading", copy: "Newsletter" }, { id: "newsletterText", label: "Newsletter description", copy: "Newsletter" },
+    { id: "newsletterHeading", label: "Newsletter heading", copy: "Newsletter" }, { id: "newsletterOffer", label: "Newsletter welcome offer", copy: "Newsletter" }, { id: "newsletterText", label: "Newsletter description", copy: "Newsletter" },
     { id: "newsletterForm", label: "Newsletter form", copy: "Newsletter" }, { id: "newsletterButton", label: "Newsletter button", copy: "Newsletter", required: true },
     { id: "newsletterStatus", label: "Newsletter success & error", copy: "Newsletter" },
     { id: "footerPanel", label: "Footer layout", required: true, copy: "Footer" },
@@ -57,7 +57,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "wishlistActions", label: "Saved-book actions" },
     { id: "wishlistShareBar", label: "Share wishlist / shared list bar" },
   ] },
-  { id: "accountLayout", title: "Customer account · layout & elements", copy: "Customer account", files: ["features/site/Account.tsx", "features/site/YourDataCard.tsx", "features/site/AccountMembership.tsx", "features/site/AccountBookings.tsx", "features/site/AccountLibrary.tsx", "features/site/MediaPlayer.tsx", "features/site/FriendShare.tsx", "features/site/account/AccountMenu.tsx", "features/site/account/AccountOrders.tsx", "features/site/account/AddressForm.tsx", "features/site/account/SavedItems.tsx"], regions: [
+  { id: "accountLayout", title: "Customer account · layout & elements", copy: "Customer account", files: ["features/site/Account.tsx", "features/site/YourDataCard.tsx", "features/site/AccountMembership.tsx", "features/site/AccountBookings.tsx", "features/site/AccountLibrary.tsx", "features/site/MediaPlayer.tsx", "features/site/FriendShare.tsx", "features/site/account/AccountMenu.tsx", "features/site/account/AccountOrders.tsx", "features/site/account/AddressForm.tsx", "features/site/account/SavedItems.tsx", "features/site/account/SignInBox.tsx"], regions: [
     { id: "accountLogin", label: "Sign-in panel", required: true }, { id: "accountIntro", label: "Sign-in heading & description" },
     { id: "accountHeader", label: "Account menu", required: true }, { id: "accountProfile", label: "Page heading (the greeting)", required: true },
     { id: "accountSaved", label: "Saved items" },
@@ -67,7 +67,6 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "accountTrackOrder", label: "Track order link" }, { id: "accountBuyAgain", label: "Buy again button" },
     { id: "accountRequests", label: "Return & cancel requests" },
     { id: "accountLineDetails", label: "Extras, gift cards & box sets under ordered books" },
-    { id: "accountGlow", label: "Account background glow" },
   ] },
   { id: "trackingLayout", title: "Order tracking · layout & elements", copy: "Order tracking", files: ["features/site/OrderTracking.tsx", "features/site/OrderRequests.tsx", "features/site/AddToOrderBox.tsx"], regions: [
     { id: "trackingHeader", label: "Tracking navigation" }, { id: "trackingForm", label: "Order lookup form", required: true },

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Menu as MenuIcon, Minus, Plus, X } from "lucide-react";
+import { signInClick } from "./account/openSignIn";
 import { accountsEnabled } from "./customerAccounts";
 import { Link, useLocation } from "react-router";
 import { navActiveColor } from "./headerNav";
@@ -79,7 +80,7 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
     {supportLinkShown(giving, d) && <Link {...rest} onClick={close} to="/support" {...here("/support")}>{getCopy(design, "supportNavLink")}</Link>}
     {headerButtonTo(d) && <SmartLink className={big?.className || linkClass} style={big?.style} onClick={close} to={headerButtonTo(d)}>{getCopy(design, "headerButtonLabel")}</SmartLink>}
     {!d.hideHeaderWishlist && <Link {...rest} onClick={close} to="/wishlist">{getCopy(design, "ariaWishlist")}</Link>}
-    {!d.hideHeaderAccount && accountsEnabled(design) && <Link {...rest} onClick={close} to="/account">{getCopy(design, "ariaAccount")}</Link>}
+    {!d.hideHeaderAccount && accountsEnabled(design) && <Link {...rest} onClick={e => { close(); signInClick(e); }} to="/account">{getCopy(design, "ariaAccount")}</Link>}
     {!d.hideCurrencySelector && <div className="px-6 py-3 [&_select]:-my-3 [&_select]:py-3"><CurrencySelector label={getCopy(design, "currencyLabel")} ariaLabel={getCopy(design, "ariaCurrency")} /></div>}
     {showThemeToggle && <div className="px-6 py-3"><ThemeToggle label={getCopy(design, "ariaThemeToggle")} /></div>}
     {menuSocial.length > 0 && <MenuSocial design={design} links={menuSocial} />}
@@ -274,7 +275,7 @@ function MobileNavTabs({ design, d, groups, bookings, showThemeToggle, pathname,
         entries={t.children.map(c => ({ ...c, active: c.key === activeKey }))} />;
     }
     const on = t.key === activeKey;
-    return <SmartLink newTab={t.own} key={t.key} to={t.to} aria-current={on ? "page" : undefined}
+    return <SmartLink newTab={t.own} key={t.key} to={t.to} onClick={t.key === "account" ? signInClick : undefined} aria-current={on ? "page" : undefined}
       className={`flex min-h-11 shrink-0 items-center border-b-2 font-semibold ${on ? "" : "border-transparent opacity-80 hover:opacity-100"}`}
       style={on ? { color: navActiveColor(d), borderColor: "currentColor" } : undefined}>{t.label}</SmartLink>;
   };
