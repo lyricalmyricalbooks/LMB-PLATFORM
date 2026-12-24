@@ -100,7 +100,7 @@
 .rp-mo-day { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rp-divider); }
 .rp-mo-date { padding-top: 10px; font-size: 12.5px; line-height: 1.2; color: var(--rp-text-muted); }
 .rp-mo-date b { display: block; color: var(--rp-text); font-size: 27px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.rp-mo-day > ul, .rp-mo-inside { margin: 0; padding: 0; list-style: none; }
+.rp-mo-days, .rp-mo-day > ul, .rp-mo-inside { margin: 0; padding: 0; list-style: none; }
 .rp-mo-entry { position: relative; }
 .rp-mo-row { display: grid; grid-template-columns: var(--mo-cols); gap: 12px; align-items: center; width: 100%; min-height: 58px; padding: 9px 8px; border: 0; border-radius: 12px; background: none; color: var(--rp-text); font: inherit; text-align: left; }
 button.rp-mo-row { cursor: pointer; }

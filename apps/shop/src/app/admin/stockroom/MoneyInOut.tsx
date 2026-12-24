@@ -156,9 +156,9 @@ function Months<T extends { day: string }>({ list, start = 1, menus, children, m
       {own.map((m) => (
         <section key={m.month} className="rp-mo-month" data-menus={menus ? "" : undefined} aria-label={monthName(m.month, true)}>
           <header><h3>{monthName(m.month, years)}</h3><span>In</span><span>Out</span></header>
-          {m.days.map((d) => (
-            <div key={d.day} className="rp-mo-day"><div className="rp-mo-date"><b>{Number(d.day.slice(8)) || "–"}</b> {weekday(d.day)}</div><ul>{d.list.map(children)}</ul></div>
-          ))}
+          <ul className="rp-mo-days">{m.days.map((d) => (
+            <li key={d.day} className="rp-mo-day"><div className="rp-mo-date"><b>{Number(d.day.slice(8)) || "–"}</b> {weekday(d.day)}</div><ul>{d.list.map(children)}</ul></li>
+          ))}</ul>
         </section>
       ))}
       {finding && list.length > found && <div className="rp-mo-next"><SecondaryButton size="sm" onClick={() => setFound((n) => n + FOUND)}>Show more</SecondaryButton></div>}
