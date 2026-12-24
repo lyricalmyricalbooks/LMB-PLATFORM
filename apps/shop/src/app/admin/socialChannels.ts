@@ -1,12 +1,15 @@
 // Sales channels and Social posts (code plan 27.5, 27.6): the words and small rules both pages share. Pure and tested.
 // The platform's social service (LMB-PLATFORM services/social) does the connecting and posting; see socialLink.js.
 
-export type SocialNetwork = "meta" | "pinterest" | "tiktok";
-export type PlaceKind = "facebookPage" | "instagram" | "pinterestBoard" | "tiktok";
+/** TikTok is two connections, because TikTok runs two programmes: `tiktok` posts, `tiktokads` takes the product list. */
+export type SocialNetwork = "meta" | "pinterest" | "tiktok" | "tiktokads" | "snapchat" | "reddit";
+export type PlaceKind = "facebookPage" | "instagram" | "pinterestBoard" | "tiktok" | "business";
 export type SocialPlace = { id: string; kind: PlaceKind; name: string };
 export type NetworkStatus = {
   network: SocialNetwork; name: string; available: boolean; connected: boolean; problem: "lost" | null;
-  accountName: string | null; places: SocialPlace[]; catalog: { sentAt: string; feedUrl: string } | null; canSendCatalog: boolean;
+  accountName: string | null; places: SocialPlace[]; catalog: { sentAt: string; feedUrl: string; placeId?: string } | null; canSendCatalog: boolean;
+  /** False where the connection takes products and no posts. */
+  canPost?: boolean;
 };
 export type SocialStatus = { enabled: boolean; networks: NetworkStatus[] };
 export type PostState = "posted" | "failed" | "sending";
@@ -17,7 +20,7 @@ export type SocialPost = {
   createdAt: string;
 };
 
-/** The channels the page lists, in Shopify's order, with what each one does for the press. */
+/** The networks a post can go to, in the order Social posts lists them. */
 export const CHANNELS: { id: SocialNetwork; name: string; does: string }[] = [
   { id: "meta", name: "Facebook & Instagram", does: "Post products and tag them for shoppers." },
   { id: "pinterest", name: "Pinterest", does: "Pin products as shoppable pins." },
@@ -25,13 +28,23 @@ export const CHANNELS: { id: SocialNetwork; name: string; does: string }[] = [
 ];
 
 export const PLACE_WORDS: Record<PlaceKind, string> = {
-  facebookPage: "Facebook Page", instagram: "Instagram", pinterestBoard: "Pinterest board", tiktok: "TikTok",
+  facebookPage: "Facebook Page", instagram: "Instagram", pinterestBoard: "Pinterest board", tiktok: "TikTok", business: "Business account",
+};
+
+/** The connections that only take products, by what they are called here and what each needs to hold them. */
+const PRODUCT_ONLY: Partial<Record<string, { name: string; needs: string }>> = {
+  tiktokads: { name: "TikTok", needs: "a Business Center. Make a free one at business.tiktok.com" },
+  snapchat: { name: "Snapchat", needs: "a business account. Make a free one at business.snapchat.com" },
+  reddit: { name: "Reddit", needs: "a business account. Make a free one at ads.reddit.com" },
 };
 
 /** Words for coming back from a network's sign-in page (`?social=…&network=…`). */
 export function connectOutcome(outcome: string | null, network: string | null): { tone: "success" | "warning" | "danger"; text: string } | null {
   if (!outcome) return null;
-  const name = CHANNELS.find((c) => c.id === network)?.name || "That account";
+  const products = PRODUCT_ONLY[network || ""];
+  const name = products?.name || CHANNELS.find((c) => c.id === network)?.name || "That account";
+  if (products && outcome === "connected") return { tone: "success", text: `${name} is connected. Send your products there next.` };
+  if (products && outcome === "no_places") return { tone: "warning", text: `${name} is connected, but it needs ${products.needs}, then connect again.` };
   if (outcome === "connected") return { tone: "success", text: `${name} is connected. You can post your products there now.` };
   if (outcome === "no_places") return { tone: "warning", text: network === "pinterest"
     ? "Pinterest is connected, but it has no boards yet. Make a board on Pinterest, then connect again."

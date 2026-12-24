@@ -23,6 +23,16 @@ describe("describeBackup", () => {
     expect(describeBackup({ ok: true, lastAttemptAt: "2026-10-01T07:17:00Z", lastSuccessAt: "2026-10-01T07:17:00Z" }, now).tone).toBe("warning");
     expect(describeBackup({ ok: true, lastAttemptAt: at, lastSuccessAt: at }, now).tone).toBe("success");
   });
+  it("a shop whose own copy runs weekly is late only after the week and two more nights", () => {
+    const good = (iso: string) => ({ ok: true, lastAttemptAt: iso, lastSuccessAt: iso });
+    expect(describeBackup(good("2026-10-07T07:17:00Z"), now, true).tone).toBe("success");
+    expect(describeBackup(good("2026-10-02T07:17:00Z"), now, true).tone).toBe("success");
+    const late = describeBackup(good("2026-09-30T07:17:00Z"), now, true);
+    expect(late).toMatchObject({ tone: "warning", label: "Backup is overdue" });
+    expect(late.detail).not.toContain("nightlyFirestoreBackup");
+    expect(describeBackup(good("2026-10-07T07:17:00Z"), now, false).tone).toBe("warning");
+    expect(describeBackup({ ...good("2026-10-07T07:17:00Z"), ok: false, error: "x" }, now, true).tone).toBe("danger");
+  });
   it("a refused export with a good document copy is a good backup, with a note about the role", () => {
     const v = describeBackup({ ok: true, lastAttemptAt: at, lastSuccessAt: at, serviceAccount: "123-compute@developer.gserviceaccount.com",
       export: { ok: false, permission: true, error: "7 PERMISSION_DENIED" }, copy: { ok: true, documents: 1234, folder: "backups/2026-10-10/json" } }, now);

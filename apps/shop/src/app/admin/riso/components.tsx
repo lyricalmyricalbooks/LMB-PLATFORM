@@ -234,7 +234,7 @@ export function Breadcrumbs({ trail }: { trail: Array<{ label: string; onClick?:
   );
 }
 
-export function PageHeader({ title, description, breadcrumbs, actions, onHelp, badge, icon: Mark, tone = "sky" }: {
+export function PageHeader({ title, description, breadcrumbs, actions, onHelp, badge, icon: Mark, logo, tone = "sky" }: {
   title: string; description?: string; breadcrumbs?: ReactNode; actions?: ReactNode;
   /** One status word beside the title (an order's "Paid"), so it reads with the number it belongs to. */
   badge?: TitleBadge;
@@ -242,10 +242,13 @@ export function PageHeader({ title, description, breadcrumbs, actions, onHelp, b
   onHelp?: () => void;
   /** The page's picture on its part of the admin's colour, beside the title (riso/areas.ts). */
   icon?: React.ComponentType<any>; tone?: EmptyTone;
+  /** A page about one company shows its logo in the picture's place. */
+  logo?: BrandId;
 }) {
   return (
-    <div className="rp-page-header" data-mark={Mark ? "" : undefined}>
-      {Mark && <span className="rp-page-pic" data-tone={tone} aria-hidden="true"><Mark size={30} strokeWidth={1.75} /></span>}
+    <div className="rp-page-header" data-mark={Mark || logo ? "" : undefined}>
+      {logo ? <span className="rp-page-pic rp-page-logo" aria-hidden="true"><BrandLogo id={logo} size="lg" /></span>
+        : Mark && <span className="rp-page-pic" data-tone={tone} aria-hidden="true"><Mark size={30} strokeWidth={1.75} /></span>}
       <div className="rp-page-words">
         {breadcrumbs}
         <div className="rp-page-titlerow">
@@ -285,14 +288,14 @@ export function PageBadge({ beta }: { beta: true }) {
   }, [set, beta]);
   return null;
 }
-export type PageHeadOverride = { title: string; description?: string; back?: { label: string; onClick: () => void }; badge?: TitleBadge };
+export type PageHeadOverride = { title: string; description?: string; back?: { label: string; onClick: () => void }; badge?: TitleBadge; logo?: BrandId };
 export const PageHeadSlot = createContext<((head: PageHeadOverride | null) => void) | null>(null);
 
 export function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
   return <button type="button" className="rp-back-link" onClick={onClick}>← {label}</button>;
 }
 
-export function PageHead({ title, description, back, badge }: PageHeadOverride) {
+export function PageHead({ title, description, back, badge, logo }: PageHeadOverride) {
   const set = useContext(PageHeadSlot);
   // The latest Back handler, so the shell's copy never calls a stale one (and re-renders don't loop through the shell).
   const onBack = useRef(back?.onClick);
@@ -302,11 +305,11 @@ export function PageHead({ title, description, back, badge }: PageHeadOverride) 
   const badgeTone = badge?.tone;
   useEffect(() => {
     if (!set) return;
-    set({ title, description, back: backLabel ? { label: backLabel, onClick: () => onBack.current?.() } : undefined, badge: badgeLabel && badgeTone ? { label: badgeLabel, tone: badgeTone } : undefined });
+    set({ title, description, back: backLabel ? { label: backLabel, onClick: () => onBack.current?.() } : undefined, badge: badgeLabel && badgeTone ? { label: badgeLabel, tone: badgeTone } : undefined, logo });
     return () => set(null);
-  }, [set, title, description, backLabel, badgeLabel, badgeTone]);
+  }, [set, title, description, backLabel, badgeLabel, badgeTone, logo]);
   if (set) return null;
-  return <PageHeader title={title} description={description} badge={badge} breadcrumbs={back ? <BackLink label={back.label} onClick={back.onClick} /> : undefined} />;
+  return <PageHeader title={title} description={description} badge={badge} logo={logo} breadcrumbs={back ? <BackLink label={back.label} onClick={back.onClick} /> : undefined} />;
 }
 export function PageActions({ children }: { children: ReactNode }) {
   const target = useContext(PageActionsSlot);

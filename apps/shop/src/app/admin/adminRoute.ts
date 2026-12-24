@@ -5,6 +5,7 @@
 // the first (default) sub tab has none, so the older addresses stay as they were.
 
 import { APP_IDS } from "./apps/appIds";
+import { PLACE_IDS } from "./channels/placeIds";
 import { DEFAULT_STOCKROOM_PAGE, REORDER_TAB, SALES_TAB, STOCKROOM_TAB, combinedAdmin, stockroomPage } from "./combined";
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
@@ -28,6 +29,8 @@ export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
   // Newsletter › Welcome offer (`#newsletter/welcome`).
   newsletter: [["issues", "nl-issues"], ["welcome", "nl-welcome"]],
   searchCheck: [["fix", "search-fix"], ["searched", "search-words"]],
+  // Channels, then a page for each place (`#channels/google`).
+  channels: [["", "channels"], ...PLACE_IDS.map((id): [string, string] => [id, id])],
   google: [["", "google"], ["near", "google-near"]],
   // Settings › Apps: its other two tabs, then a page for each app (`#settings/apps/klaviyo`).
   apps: [["", "apps"], ["connected", "connected"], ["activity", "activity"], ...APP_IDS.map((id): [string, string] => [id, id])],

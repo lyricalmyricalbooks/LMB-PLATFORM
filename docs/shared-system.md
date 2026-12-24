@@ -184,7 +184,8 @@ live shop until phase 8 (the per-project test shop build is on hold).
   Cloud console (shops folder, billing linked), then readied by the "Shared system" workflow's `ready-project` job
   (`setup/ready-shared-project.js`, the same steps as the test project; `only` runs a single step by its number). Its id then goes in the server's settings
   as `SHARED_SHOPS_PROJECT`, with `SHARED_SHOPS_DOMAIN`.
-- The same workflow runs the restore drill once (`restore-drill`). Updates have their own workflows
+- The same workflow runs the restore drill (`restore-drill`): the server asks for it on the 1st of each month and the
+  Backups page's button asks for it any time (`services/health/drillRequest.js`), or a person starts it by hand. Updates have their own workflows
   (`docs/updating.md`): every merge goes to the test shop by itself ("Update the test shop"), and "Send the update to
   shops" sends the version the test shop runs on to the live project, test project first. The "Make the test shop" workflow hands the test shop's payment and email steps the platform's
   test keys from Secret Manager when they are there, so the test shop takes test-mode payments.

@@ -319,9 +319,15 @@ export function googleClients({ fetch, token, sleep, today = () => new Date().to
             query: { databaseId: database }, body: { locationId: live?.locationId, type: "FIRESTORE_NATIVE", deleteProtectionState: "DELETE_PROTECTION_DISABLED" },
           }), FIRESTORE_ADMIN);
         }
-        await wait(await call("POST", `${FIRESTORE_ADMIN}/projects/${projectId}/databases/${database}:importDocuments`, {
-          body: { inputUriPrefix: `gs://${bucket}/${metadata}` },
-        }), FIRESTORE_ADMIN);
+        try {
+          await wait(await call("POST", `${FIRESTORE_ADMIN}/projects/${projectId}/databases/${database}:importDocuments`, {
+            body: { inputUriPrefix: `gs://${bucket}/${metadata}` },
+          }), FIRESTORE_ADMIN);
+        } catch (error) {
+          // The caller never learns the name, so the half-made copy is removed here.
+          await this.removeScratch(projectId, database).catch(() => { error.message += `; the scratch copy ${database} was not removed`; });
+          throw error;
+        }
         return { database };
       },
       async removeScratch(projectId, database) {

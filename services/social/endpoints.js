@@ -1,4 +1,5 @@
-// Every Meta, Pinterest and TikTok address, scope and field name the social service uses, in one place (code plan 27).
+// Every network address, scope and field name the social service uses, in one place (code plan 27; the last three
+// networks from the ads and channels plan, 24 December 2026).
 // Nothing else in this folder spells a network's path; add one here, with where it was confirmed, or not at all.
 //
 // Where these were confirmed (4 November 2026):
@@ -21,6 +22,19 @@
 //         video.publish; the photo's site must be verified with TikTok; unaudited apps post privately only.
 //         Sign-in, token, revoke, user info and creator info addresses from TikTok's Login Kit and Content Posting
 //         references; checked again in TikTok's audit.
+//
+// Confirmed on 24 December 2026:
+//   [TA]  business-api.tiktok.com/portal/docs, v1.3 pages "Marketing API Authorization", "Marketing API Authentication",
+//         "Get Business Centers", "Create a catalog", "Create a feed", "Return codes", and TikTok's own SDK on GitHub for "Update a
+//         feed". A separate app from [T]: the answer comes back as `auth_code`, the token goes in `Access-Token` and
+//         doesn't end, every answer carries `code` (0 is fine). The product file may be CSV or XML.
+//   [S]   developers.snap.com/api/marketing-api/Ads-API: "Authentication", "Organizations", "Dynamic Product Ads". One
+//         feed per catalog, so a changed address updates the feed (PUT) instead of making another. Making a catalog needs
+//         an organization admin.
+//   [R]   ads-api-reddit.netlify.app/docs/v3 (Reddit's Ads API pages): "Set Up a Catalog", "Fetch Ad Accounts", "Update
+//         Product Feed". Open to every developer, no approval; asks for a plain, honest User-Agent.
+// Microsoft is left out on purpose: its Merchant Center reads a file from a link daily already, and its API can't find a
+// shop's store ("closed-beta participants only", learn.microsoft.com/advertising/shopping-content/store-resource).
 
 /** Meta's Graph API version. Meta keeps each version two years; move it forward with the app's own version. [MF] */
 export const META_VERSION = "v23.0";
@@ -56,9 +70,46 @@ export const TIKTOK = Object.freeze({
   descriptionMax: 4000,
 });
 
-/** The networks a press can connect, in the order the admin lists them. */
-export const NETWORKS = Object.freeze(["meta", "pinterest", "tiktok"]);
-/** What each network calls itself to a press. */
-export const NETWORK_NAMES = Object.freeze({ meta: "Facebook & Instagram", pinterest: "Pinterest", tiktok: "TikTok" });
-/** Instagram's caption limit is the shortest of the three. [MI] */
+/** TikTok's product catalogs: the TikTok for Business app, a different one from the app that posts. [TA] */
+export const TIKTOK_ADS = Object.freeze({
+  authorize: "https://business-api.tiktok.com/portal/auth",
+  api: "https://business-api.tiktok.com/open_api/v1.3",
+  /** Its codes for access it no longer accepts, and for being asked too often. */
+  lostTokenCodes: Object.freeze([40102, 40104, 40105]),
+  busyCodes: Object.freeze([40016, 40100, 40133]),
+});
+
+export const SNAPCHAT = Object.freeze({
+  authorize: "https://accounts.snapchat.com/login/oauth2/authorize", // [S]
+  token: "https://accounts.snapchat.com/login/oauth2/access_token", // [S]
+  api: "https://adsapi.snapchat.com/v1", // [S]
+  scopes: Object.freeze(["snapchat-marketing-api"]),
+});
+
+export const REDDIT = Object.freeze({
+  authorize: "https://www.reddit.com/api/v1/authorize", // [R]
+  token: "https://www.reddit.com/api/v1/access_token", // [R]
+  api: "https://ads-api.reddit.com/api/v3", // [R]
+  scopes: Object.freeze(["adsread", "adsedit"]),
+  userAgent: "web:colophon-shops:v1.0",
+});
+
+/**
+ * The networks a shop can connect, in the order the admin lists them, and what each can do: `posts` is a place for Social
+ * posts, `catalog` takes the shop's product file. TikTok is two connections because TikTok runs two separate programmes.
+ */
+export const NETWORK_CAN = Object.freeze({
+  meta: Object.freeze({ posts: true, catalog: true }),
+  pinterest: Object.freeze({ posts: true, catalog: true }),
+  tiktok: Object.freeze({ posts: true, catalog: false }),
+  tiktokads: Object.freeze({ posts: false, catalog: true }),
+  snapchat: Object.freeze({ posts: false, catalog: true }),
+  reddit: Object.freeze({ posts: false, catalog: true }),
+});
+export const NETWORKS = Object.freeze(Object.keys(NETWORK_CAN));
+/** What each network calls itself to a shop. */
+export const NETWORK_NAMES = Object.freeze({
+  meta: "Facebook & Instagram", pinterest: "Pinterest", tiktok: "TikTok", tiktokads: "TikTok product list", snapchat: "Snapchat", reddit: "Reddit",
+});
+/** Instagram's caption limit is the shortest of the three that take posts. [MI] */
 export const CAPTION_MAX = 2200;

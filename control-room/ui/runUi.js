@@ -332,12 +332,19 @@ export function addressLine({ counts }) {
 // ── Backups ──
 const copyWords = (shop) => (shop.backupOk ? ["good", `Copied ${agoWords(shop.backupAt)}`] : shop.copies?.some((c) => c.at) || shop.backupAt ? ["bad", "The last copy is old"] : ["bad", "No copy yet"]);
 const RECORDS = { books: "products", authors: "authors", orders: "orders", reviews: "reviews", settings: "settings", ledger: "money entries", catalog: "products" };
+/** One pass a month is enough (services/health/restoreDrill.js counts by Toronto's months). */
+export const drillDone = (last, now = new Date()) => {
+  const month = (at) => new Date(at).toLocaleDateString("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit" });
+  return last?.ok === true && month(last.at) === month(now);
+};
 /** The copies: the proof that one opens, then each shop with what was copied and when. */
 export function renderBackups({ el, data, siteOf, onTry, onOpen }) {
   const last = data.lastDrill;
   const proof = board({ el }, { title: "Does a copy really open?" },
     para({ el }, last ? `${last.ok ? "Yes." : "Not the last time."} ${last.pressName}’s copy was opened ${agoWords(last.at)}${last.ok ? " and everything was in it." : ", and something was missing. Open the shop below to see what."}` : "Not tried yet. Once a month one shop’s copy is opened somewhere separate and counted against the real shop."),
-    el("div", { className: "cr-run-actions" }, outline({ el }, last && !last.ok ? "Try again" : "Try one now", onTry)));
+    data.drillAsked ? para({ el }, "A new try is on its way. It starts by itself within a few hours, and the answer shows here.")
+      : drillDone(last, data.asOf) ? para({ el }, "The next one opens on the 1st.")
+        : el("div", { className: "cr-run-actions" }, outline({ el }, last && !last.ok ? "Try again" : "Try one now", onTry)));
   if (!data.shops.length) return [blank({ el }, { art: "boxes", tint: "apricot", title: "No open shops to copy yet", words: "Each one is copied from its first night." })];
   const wrong = (s) => !s.backupOk || s.drillOk === false;
   const shops = [...data.shops].sort((a, b) => wrong(b) - wrong(a) || Boolean(a.testShop) - Boolean(b.testShop) || a.pressName.localeCompare(b.pressName));

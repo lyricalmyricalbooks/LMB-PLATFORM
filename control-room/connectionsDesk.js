@@ -23,7 +23,7 @@ const lastSegment = (path) => String(path ?? "").split("/").pop();
 export const RECONNECT_WHERE = Object.freeze({
   google: "Settings › Google",
   quickbooks: "Settings › Apps › QuickBooks",
-  social: "Sales channels",
+  social: "Channels",
 });
 
 /**

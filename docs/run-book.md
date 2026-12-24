@@ -113,8 +113,9 @@ failed, or the scratch copy could not be removed. A backup that does not restore
 
 1. Read the detail. "books: 0 restored, 40 live" means the backup is empty or damaged. "couldn't restore: …" means
    the export could not be imported (often a permission, or the day's export is incomplete).
-2. Run the nightly job by hand (`node services/health/run.js nightly`), then run the drill again
-   (`node services/health/run.js drill`). A passing drill clears the alert.
+2. Run the nightly job by hand (`node services/health/run.js nightly`), then press **Try again** on the control room's
+   Backups page (it starts within a few hours), or start it at once: GitHub › Actions › "Shared system" › Run workflow ›
+   `restore-drill`. The failed shop is tried first, and a passing drill clears the alert.
 3. If the restore keeps failing, use the shop's own document copy under `backups/<day>/json/` (see "Restore a backup")
    and tell the press nothing is lost yet.
 4. A scratch database named `drill-<day>` that was not removed can be deleted from the shop's Google project by hand;

@@ -1,4 +1,4 @@
-// The social service (code plan 27.1-27.3) against pretend Meta, Pinterest and TikTok (fakes.js): connecting, the
+// The social service (code plan 27.1-27.3) against pretend networks (fakes.js): connecting, the
 // catalog, posting never twice, a lost connection, refreshing, disconnecting, the doors and the press's words.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -6,7 +6,7 @@ import { readSocialConfig } from "./config.js";
 import { createSocialService, SENDING_STALE_MS } from "./social.js";
 import { createNetworkClients } from "./networks.js";
 import { handleSocial } from "./http.js";
-import { META, PINTEREST, TIKTOK } from "./endpoints.js";
+import { META, PINTEREST, REDDIT, SNAPCHAT, TIKTOK } from "./endpoints.js";
 import { fakeConnections, fakeSent, fakeSocialFetch, fakeStates } from "./fakes.js";
 import { unseal } from "../payments/tokenSeal.js";
 import { fakeAuditLog, fakeRegistry } from "../../setup/fakes.js";
@@ -22,6 +22,9 @@ const ENV = {
   META_APP_ID: "1234", META_APP_SECRET: "meta-secret",
   PINTEREST_APP_ID: "5678", PINTEREST_APP_SECRET: "pin-secret",
   TIKTOK_CLIENT_KEY: "awtiktok", TIKTOK_CLIENT_SECRET: "tt-secret",
+  TIKTOK_ADS_APP_ID: "7171", TIKTOK_ADS_APP_SECRET: "ttb-secret",
+  SNAPCHAT_CLIENT_ID: "snap-id", SNAPCHAT_CLIENT_SECRET: "snap-secret",
+  REDDIT_APP_ID: "red-id", REDDIT_APP_SECRET: "red-secret",
   SOCIAL_REDIRECT_BASE: "https://social.platform.example",
   SOCIAL_TOKEN_KEY: Buffer.alloc(32, 7).toString("base64"),
 };
@@ -41,11 +44,11 @@ async function setup({ env = ENV } = {}) {
   const service = createSocialService({ clients: createNetworkClients({ fetch: pretend.fetch, config, now }), registry, auditLog, connections, states, sent, config, now });
   const call = (op, args = {}, { key = KEY } = {}) =>
     handleSocial({ method: "POST", path: "/shop", headers: { "X-Shop-Id": SHOP, Authorization: `Bearer ${key}` }, body: { op, args } }, { service });
-  const connect = async (network, code) => {
+  const connect = async (network, code, name = "code") => {
     const link = await call("social.connectLink", { network, returnUrl: `${SITE}/admin#channels` });
     assert.equal(link.status, 200, JSON.stringify(link.body));
     const state = new URL(link.body.url).searchParams.get("state");
-    return handleSocial({ method: "GET", path: `/${network}/oauth`, query: { state, code } }, { service });
+    return handleSocial({ method: "GET", path: `/${network}/oauth`, query: { state, [name]: code } }, { service });
   };
   const post = (placeId, fields = {}) => call("social.publish", {
     postId: "post1", placeId, imageUrl: "https://firebasestorage.example/cover.jpg", caption: "New: Night Moths", link: `${SITE}/books/night-moths?utm_source=social`, title: "Night Moths", retailerId: "nm-paperback", ...fields,
@@ -55,7 +58,7 @@ async function setup({ env = ENV } = {}) {
 
 test("settings: off by default, keys go in pairs, a token key and an answer address come with keys", () => {
   assert.equal(readSocialConfig({}).enabled, false);
-  assert.deepEqual(Object.values(readSocialConfig({}).apps), [null, null, null]);
+  assert.deepEqual(Object.values(readSocialConfig({}).apps), [null, null, null, null, null, null]);
   assert.throws(() => readSocialConfig({ META_APP_ID: "1" }), /go together/);
   assert.throws(() => readSocialConfig({ ...ENV, SOCIAL_TOKEN_KEY: "" }), /SOCIAL_TOKEN_KEY/);
   assert.throws(() => readSocialConfig({ ...ENV, SOCIAL_REDIRECT_BASE: "http://x.example" }), /https/);
@@ -76,7 +79,7 @@ test("while off, status says so and nothing else runs", async () => {
 test("a network without keys is not offered", async () => {
   const { call } = await setup({ env: { ...ENV, TIKTOK_CLIENT_KEY: "", TIKTOK_CLIENT_SECRET: "" } });
   const status = await call("social.status");
-  assert.deepEqual(status.body.networks.map((n) => [n.network, n.available]), [["meta", true], ["pinterest", true], ["tiktok", false]]);
+  assert.deepEqual(status.body.networks.map((n) => [n.network, n.available]), [["meta", true], ["pinterest", true], ["tiktok", false], ["tiktokads", true], ["snapchat", true], ["reddit", true]]);
   assert.equal((await call("social.connectLink", { network: "tiktok", returnUrl: `${SITE}/admin` })).body.error.code, "network_off");
 });
 
@@ -171,7 +174,7 @@ test("Meta without a business portfolio gets plain words to make one", async () 
   assert.match(res.body.error.message, /business portfolio/);
 });
 
-test("Pinterest gets a CSV catalog feed in Canadian dollars; TikTok's catalog waits for TikTok Shop", async () => {
+test("Pinterest gets a CSV catalog feed in Canadian dollars; TikTok's posting connection takes no products", async () => {
   const { connect, call, pretend } = await setup();
   await connect("pinterest", "pin-code");
   await connect("tiktok", "tt-code");
@@ -355,7 +358,7 @@ test("addresses come only from endpoints.js", async () => {
   const { readFileSync } = await import("node:fs");
   for (const file of ["networks.js", "social.js"]) {
     const src = readFileSync(new URL(file, import.meta.url), "utf8");
-    assert.doesNotMatch(src, /https:\/\/(graph\.facebook|www\.facebook|api\.pinterest|www\.pinterest|open\.tiktokapis|www\.tiktok)/, file);
+    assert.doesNotMatch(src, /https:\/\/(graph\.facebook|www\.facebook|api\.pinterest|www\.pinterest|open\.tiktokapis|www\.tiktok|business-api|accounts\.snapchat|adsapi|www\.reddit|ads-api)/, file);
   }
   assert.ok(TIKTOK.scopes.includes("video.publish"));
 });
@@ -369,4 +372,107 @@ test("a new shop address (the press's own domain) keeps the catalog and adds a f
   assert.equal(res.body.changed, true);
   assert.deepEqual(pretend.world.catalogs.map((c) => c.kind), ["catalog", "feed", "feed"]);
   assert.equal(pretend.world.catalogs[2].catalog, pretend.world.catalogs[0].id);
+});
+
+const PRODUCT_NETWORKS = [
+  { network: "tiktokads", code: "ttb-auth", name: "auth_code", place: "ttb:71", file: "social-product-feed.csv" },
+  { network: "snapchat", code: "snap-code", name: "code", place: "snap:org-1", file: "social-product-feed.csv" },
+  { network: "reddit", code: "red-code", name: "code", place: "red:biz-1", file: "product-list.xml" },
+];
+const madeBy = (pretend, network) => pretend.world.catalogs.filter((c) => c.network === network);
+const feedAddress = (f) => f.schedule_param?.source.uri ?? f.schedule?.url ?? f.url;
+
+for (const { network, code, name, place, file } of PRODUCT_NETWORKS) {
+  test(`${network}: connects, sends the product file once in the shop's money, follows a new address, and takes no posts`, async () => {
+    const { connect, call, post, pretend, registry } = await setup();
+    const back = await connect(network, code, name);
+    assert.match(back.headers.Location, /social=connected/);
+    const status = (await call("social.status")).body.networks.find((n) => n.network === network);
+    assert.equal(status.connected, true);
+    assert.equal(status.canPost, false);
+    assert.equal(status.canSendCatalog, true);
+    assert.equal(status.places[0].id, place);
+    assert.equal((await post(place)).status, 400, "a business account is never a place to post");
+
+    const args = { network, feedUrl: `${SITE}/${file}`, currency: "USD", country: "US" };
+    const first = await call("social.sendCatalog", args);
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.equal(first.body.changed, true);
+    const [catalog, feed] = madeBy(pretend, network);
+    assert.equal(feedAddress(feed), `${SITE}/${file}`);
+    assert.match(JSON.stringify([catalog, feed]), /"USD"/);
+    assert.equal((await call("social.sendCatalog", args)).body.changed, false);
+    assert.equal(madeBy(pretend, network).length, 2, "sending again makes nothing new");
+
+    await registry.updateShop(SHOP, { siteUrl: "https://mothpress.example" });
+    const moved = await call("social.sendCatalog", { ...args, feedUrl: `https://mothpress.example/${file}` });
+    assert.equal(moved.body.changed, true);
+    const last = madeBy(pretend, network).at(-1);
+    assert.deepEqual([last.kind, last.id, feedAddress(last)], ["feedUpdate", feed.id, `https://mothpress.example/${file}`]);
+  });
+
+  test(`${network}: a try that stops half-way never makes a second catalog`, async () => {
+    const { connect, call, pretend } = await setup();
+    await connect(network, code, name);
+    const args = { network, feedUrl: `${SITE}/${file}`, currency: "CAD" };
+    pretend.world.fail(network === "tiktokads" ? "/catalog/feed/create/" : "/product_feeds", { status: 500, body: {} });
+    const failed = await call("social.sendCatalog", args);
+    assert.notEqual(failed.status, 200);
+    assert.deepEqual(findBanned(failed.body.error.message), []);
+    assert.equal((await call("social.status")).body.networks.find((n) => n.network === network).catalog, null, "not shown as sent");
+    assert.equal((await call("social.sendCatalog", args)).status, 200);
+    assert.equal(madeBy(pretend, network).filter((c) => c.kind === "catalog").length, 1);
+  });
+
+  test(`${network}: no business account gets plain words, and a cut-off connection is marked lost`, async () => {
+    const { connect, call, pretend } = await setup();
+    const was = pretend.world[network].businesses;
+    pretend.world[network].businesses = [];
+    assert.match((await connect(network, code, name)).headers.Location, /social=no_places/);
+    const none = await call("social.sendCatalog", { network, feedUrl: `${SITE}/${file}` });
+    assert.equal(none.body.error.code, "no_business");
+    assert.deepEqual(findBanned(none.body.error.message), []);
+    pretend.world[network].businesses = was;
+    await connect(network, code, name);
+    pretend.world.cutOff(network);
+    assert.equal((await call("social.sendCatalog", { network, feedUrl: `${SITE}/${file}` })).body.error.code, "lost");
+    assert.equal((await call("social.status")).body.networks.find((n) => n.network === network).problem, "lost");
+  });
+}
+
+test("a shop with two business accounts chooses one, and choosing the other makes a catalog there", async () => {
+  const { connect, call, pretend } = await setup();
+  await connect("snapchat", "snap-code");
+  const args = { network: "snapchat", feedUrl: `${SITE}/social-product-feed.csv` };
+  await call("social.sendCatalog", { ...args, placeId: "snap:org-2" });
+  assert.equal(madeBy(pretend, "snapchat")[0].business, "org-2");
+  assert.equal((await call("social.status")).body.networks.find((n) => n.network === "snapchat").catalog.placeId, "snap:org-2");
+  assert.equal((await call("social.sendCatalog", args)).body.changed, false, "the one chosen before is kept");
+  await call("social.sendCatalog", { ...args, placeId: "snap:org-1" });
+  assert.equal(madeBy(pretend, "snapchat").filter((c) => c.kind === "catalog").length, 2);
+  assert.equal((await call("social.sendCatalog", { ...args, placeId: "snap:org-9" })).body.error.code, "no_place");
+});
+
+test("a network that is down while access is refreshed keeps the connection; one that says no ends it", async () => {
+  for (const [network, code, token] of [["snapchat", "snap-code", SNAPCHAT.token], ["reddit", "red-code", REDDIT.token], ["pinterest", "pin-code", PINTEREST.token]]) {
+    const { connect, call, pretend, tick } = await setup();
+    if (network === "pinterest") pretend.world.pinterest.expiresIn = 3600;
+    await connect(network, code);
+    tick(3600 * 1000);
+    const send = () => call("social.sendCatalog", { network, feedUrl: `${SITE}/product-list.xml` });
+    const problem = async () => (await call("social.status")).body.networks.find((n) => n.network === network).problem;
+    pretend.world.fail(token, { status: 503, body: {} });
+    assert.equal((await send()).status, 502, network);
+    assert.equal(await problem(), null, network);
+    pretend.world.fail(token, { status: 400, body: { error: "invalid_grant" } });
+    assert.equal((await send()).body.error.code, "lost", network);
+    assert.equal(await problem(), "lost", network);
+  }
+});
+
+test("disconnecting TikTok's product list gives the permission back", async () => {
+  const { connect, call, pretend } = await setup();
+  await connect("tiktokads", "ttb-auth", "auth_code");
+  await call("social.disconnect", { network: "tiktokads" });
+  assert.equal(pretend.world.tiktokads.revoked, 1);
 });

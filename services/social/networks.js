@@ -1,16 +1,19 @@
-// The three networks' clients, each with the same shape, so the service (social.js) never spells a network's call:
+// The networks' clients, each with the same shape, so the service (social.js) never spells a network's call:
 //
 //   authorizeUrl({ state, redirectUrl })              the press's browser goes here to say yes
 //   exchangeCode({ code, redirectUrl })               -> tokens { accessToken, refreshToken?, accessExpiresAt?, refreshExpiresAt? }
 //   refresh(tokens)                                   -> fresh tokens (Pinterest, TikTok); Meta's Page tokens don't end
 //   places(tokens)                                    -> { accountName, places: [{ id, kind, name }], placeTokens: { id: token } }
-//   sendCatalog(tokens, { feedUrl, name, currency, locale, existing })  -> { catalogId, feedId } (Meta, Pinterest)
-//   publish(tokens, place, post, extra)               -> { remoteId }
+//   sendCatalog(tokens, { feedUrl, name, currency, country, locale, place, existing, keep })  -> { catalogId, feedId }
+//                                                     (all but the TikTok that posts). `existing` holds what was made
+//                                                     before; `keep(catalogId)` saves a new catalog before its feed is
+//                                                     made, so a try that stops half-way never makes a second one
+//   publish(tokens, place, post, extra)               -> { remoteId } (Meta, Pinterest, TikTok)
 //   revoke(tokens)                                    gives the press's permission back (best effort)
 //
 // Every address comes from endpoints.js. `fetch` is injected; tests use fakes.js. A network's refusal is a
 // SocialApiError; `lost` marks a token that no longer works (the press must connect again).
-import { META, META_VERSION, PINTEREST, TIKTOK } from "./endpoints.js";
+import { META, META_VERSION, PINTEREST, REDDIT, SNAPCHAT, TIKTOK, TIKTOK_ADS } from "./endpoints.js";
 
 export class SocialApiError extends Error {
   constructor(network, status, message, { lost = false, code = null } = {}) {
@@ -30,6 +33,9 @@ const withQuery = (url, query = {}) => {
   return u.toString();
 };
 const secondsFrom = (now, seconds) => (Number.isFinite(Number(seconds)) && Number(seconds) > 0 ? now + Number(seconds) * 1000 : null);
+
+/** A network saying no to a sign-in, as against being down for a moment: only a no ends the connection. */
+const refused = (status) => status >= 400 && status < 500 && status !== 429;
 
 async function send(fetch, network, url, { method = "GET", headers = {}, body, timeoutMs = 20000 } = {}) {
   let response;
@@ -91,13 +97,14 @@ export function createMetaClient({ fetch, app, version = META_VERSION, now = () 
       }
       return { accountName: me.name || null, places, placeTokens };
     },
-    async sendCatalog(tokens, { feedUrl, name, currency, existing = {} }) {
+    async sendCatalog(tokens, { feedUrl, name, currency, existing = {}, keep = async () => {} }) {
       let catalogId = existing.catalogId ?? null;
       if (!catalogId) {
         const businesses = await gx("/me/businesses", { token: tokens.accessToken, query: { fields: "id,name" } });
         const business = businesses.data?.[0];
         if (!business?.id) throw new SocialApiError("meta", 409, "No business account", { code: "no_business" });
         catalogId = (await gx(`/${business.id}/owned_product_catalogs`, { method: "POST", token: tokens.accessToken, fields: { name } })).id;
+        await keep(String(catalogId));
       }
       let feedId = existing.feedId ?? null;
       if (!feedId) {
@@ -150,7 +157,7 @@ export function createPinterestClient({ fetch, app, now = () => Date.now() }) {
     const { status, ok, answer } = await send(fetch, "pinterest", PINTEREST.token, {
       method: "POST", headers: { Authorization: basic, "Content-Type": "application/x-www-form-urlencoded" }, body: form(fields),
     });
-    if (!ok || !answer.access_token) throw new SocialApiError("pinterest", status || 400, answer.message || "Pinterest refused the sign-in.", { lost: fields.grant_type === "refresh_token" });
+    if (!ok || !answer.access_token) throw new SocialApiError("pinterest", status || 400, answer.message || "Pinterest refused the sign-in.", { lost: fields.grant_type === "refresh_token" && refused(status) });
     const at = now();
     return {
       accessToken: answer.access_token,
@@ -242,7 +249,7 @@ export function createTikTokClient({ fetch, app, now = () => Date.now() }) {
       try {
         return { ...old, ...(await tokens({ grant_type: "refresh_token", refresh_token: old.refreshToken })) };
       } catch (err) {
-        if (err instanceof SocialApiError) err.lost = true;
+        if (err instanceof SocialApiError && refused(err.status)) err.lost = true;
         throw err;
       }
     },
@@ -279,10 +286,186 @@ export function createTikTokClient({ fetch, app, now = () => Date.now() }) {
   };
 }
 
+// ── The product list networks: TikTok for Business, Snapchat, Reddit ──────────────────────────────────────────────
+//
+// Each holds catalogs in a business account and reads the shop's product file by itself every day, at three in the
+// morning UTC. They take no posts.
+
+const noPosts = (network) => async () => { throw new SocialApiError(network, 409, "This network takes no posts", { code: "no_posts" }); };
+const businessPlace = (prefix, id, name, fallback) => ({ id: `${prefix}:${id}`, kind: "business", name: name || fallback });
+const businessId = (network, place) => {
+  if (!place?.id) throw new SocialApiError(network, 409, "No business account", { code: "no_business" });
+  return place.id.slice(place.id.indexOf(":") + 1);
+};
+
+export function createTikTokAdsClient({ fetch, app }) {
+  async function tx(path, { token, json, query } = {}) {
+    const { status, ok, answer } = await send(fetch, "tiktokads", withQuery(`${TIKTOK_ADS.api}${path}`, query), {
+      method: json ? "POST" : "GET",
+      headers: { ...(token ? { "Access-Token": token } : {}), ...(json ? { "Content-Type": "application/json" } : {}) },
+      body: json ? JSON.stringify(json) : undefined,
+    });
+    // TikTok answers 200 with its own code; 0 is the only good one. [TA]
+    if (!ok || answer.code !== 0) {
+      throw new SocialApiError("tiktokads", TIKTOK_ADS.busyCodes.includes(answer.code) ? 429 : ok ? 400 : status, answer.message || "TikTok refused the call.", { lost: status === 401 || TIKTOK_ADS.lostTokenCodes.includes(answer.code), code: answer.code ?? null });
+    }
+    return answer.data ?? {};
+  }
+  return {
+    network: "tiktokads",
+    authorizeUrl: ({ state, redirectUrl }) => withQuery(TIKTOK_ADS.authorize, { app_id: app.id, state, redirect_uri: redirectUrl }),
+    /** The answer comes back as `auth_code`; its `code` is an older name for the same thing. [TA] */
+    codeOf: (query) => query.auth_code || query.code,
+    async exchangeCode({ code }) {
+      const data = await tx("/oauth2/access_token/", { json: { app_id: app.id, secret: app.secret, auth_code: code } });
+      if (!data.access_token) throw new SocialApiError("tiktokads", 400, "TikTok gave no access.");
+      return { accessToken: data.access_token };
+    },
+    async refresh(tokens) { return tokens; },
+    async places(tokens) {
+      const data = await tx("/bc/get/", { token: tokens.accessToken, query: { page: 1, page_size: 50 } });
+      const places = (data.list ?? []).map((row) => row?.bc_info).filter((b) => b?.bc_id).map((b) => businessPlace("ttb", b.bc_id, b.name, "TikTok business"));
+      return { accountName: places[0]?.name ?? null, places, placeTokens: {} };
+    },
+    async sendCatalog(tokens, { feedUrl, name, currency, country, place, existing = {}, keep = async () => {} }) {
+      if (existing.feedId && existing.feedUrl === feedUrl) return { catalogId: existing.catalogId, feedId: existing.feedId };
+      const token = tokens.accessToken;
+      const bc = businessId("tiktokads", place);
+      let catalogId = existing.catalogId ?? null;
+      if (!catalogId) {
+        const made = await tx("/catalog/create/", { token, json: { bc_id: bc, name: name.slice(0, 128), catalog_type: "ECOM", catalog_conf: { region_code: country, currency } } });
+        catalogId = String(made.catalog_id);
+        await keep(catalogId);
+      }
+      const feed = {
+        bc_id: bc, catalog_id: catalogId, feed_name: name.slice(0, 128), update_mode: "OVERWRITE",
+        schedule_param: { source: { uri: feedUrl }, interval_type: "DAILY", timezone: "UTC", hour: 3, minute: 0 },
+      };
+      if (existing.feedId) {
+        await tx("/catalog/feed/update/", { token, json: { ...feed, feed_id: existing.feedId } });
+        return { catalogId, feedId: existing.feedId };
+      }
+      const made = await tx("/catalog/feed/create/", { token, json: feed });
+      return { catalogId, feedId: String(made.feed_id) };
+    },
+    publish: noPosts("tiktokads"),
+    async revoke(tokens) { await tx("/oauth2/revoke_token/", { json: { app_id: app.id, secret: app.secret, access_token: tokens.accessToken } }); },
+  };
+}
+
+export function createSnapchatClient({ fetch, app, now = () => Date.now() }) {
+  /** Snapchat puts each answer in a list, each with its own yes or no. [S] */
+  async function sx(path, { method = "GET", token, json, list, item } = {}) {
+    const { status, ok, answer } = await send(fetch, "snapchat", `${SNAPCHAT.api}${path}`, {
+      method, headers: { Authorization: `Bearer ${token}`, ...(json ? { "Content-Type": "application/json" } : {}) }, body: json ? JSON.stringify(json) : undefined,
+    });
+    const rows = Array.isArray(answer[list]) ? answer[list] : [];
+    const no = rows.find((r) => String(r?.sub_request_status ?? "SUCCESS").toUpperCase() !== "SUCCESS");
+    if (!ok || no || String(answer.request_status ?? "SUCCESS").toUpperCase() !== "SUCCESS") {
+      throw new SocialApiError("snapchat", ok ? 400 : status, no?.sub_request_error_reason || answer.display_message || answer.debug_message || "Snapchat refused the call.", { lost: status === 401, code: answer.error_code ?? null });
+    }
+    return rows.map((r) => r[item]).filter((r) => r?.id);
+  }
+  async function tokenCall(fields) {
+    const { status, ok, answer } = await send(fetch, "snapchat", SNAPCHAT.token, {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form({ client_id: app.id, client_secret: app.secret, ...fields }),
+    });
+    if (!ok || !answer.access_token) throw new SocialApiError("snapchat", ok ? 400 : status, answer.error_description || "Snapchat refused the sign-in.", { lost: fields.grant_type === "refresh_token" && refused(status) });
+    return { accessToken: answer.access_token, refreshToken: answer.refresh_token ?? fields.refresh_token ?? null, accessExpiresAt: secondsFrom(now(), answer.expires_in) };
+  }
+  return {
+    network: "snapchat",
+    authorizeUrl: ({ state, redirectUrl }) => withQuery(SNAPCHAT.authorize, { client_id: app.id, redirect_uri: redirectUrl, response_type: "code", scope: SNAPCHAT.scopes.join(" "), state }),
+    exchangeCode: ({ code, redirectUrl }) => tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl }),
+    refresh: async (tokens) => ({ ...tokens, ...(await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken })) }),
+    async places(tokens) {
+      const found = await sx("/me/organizations", { token: tokens.accessToken, list: "organizations", item: "organization" });
+      const places = found.map((o) => businessPlace("snap", o.id, o.name, "Snapchat business"));
+      return { accountName: places[0]?.name ?? null, places, placeTokens: {} };
+    },
+    async sendCatalog(tokens, { feedUrl, name, currency, place, existing = {}, keep = async () => {} }) {
+      if (existing.feedId && existing.feedUrl === feedUrl) return { catalogId: existing.catalogId, feedId: existing.feedId };
+      const token = tokens.accessToken;
+      const org = businessId("snapchat", place);
+      let catalogId = existing.catalogId ?? null;
+      if (!catalogId) {
+        const [made] = await sx(`/organizations/${encodeURIComponent(org)}/catalogs`, { method: "POST", token, list: "catalogs", item: "catalog", json: { catalogs: [{ organization_id: org, name, vertical: "COMMERCE" }] } });
+        if (!made) throw new SocialApiError("snapchat", 502, "Snapchat made no catalog.");
+        catalogId = made.id;
+        await keep(catalogId);
+      }
+      const feed = {
+        ...(existing.feedId ? { id: existing.feedId } : {}), catalog_id: catalogId, name, default_currency: currency, status: "ACTIVE",
+        schedule: { url: feedUrl, interval_type: "DAILY", timezone: "UTC", hour: 3, minute: 0 },
+      };
+      const [made] = await sx(`/catalogs/${encodeURIComponent(catalogId)}/product_feeds`, { method: existing.feedId ? "PUT" : "POST", token, list: "product_feeds", item: "product_feed", json: { product_feeds: [feed] } });
+      if (!made) throw new SocialApiError("snapchat", 502, "Snapchat made no feed.");
+      return { catalogId, feedId: made.id };
+    },
+    publish: noPosts("snapchat"),
+    async revoke() { /* Snapchat has no revoke call; the shop removes the app in its Snapchat settings. Tokens are deleted here. */ },
+  };
+}
+
+export function createRedditClient({ fetch, app, now = () => Date.now() }) {
+  const basic = `Basic ${Buffer.from(`${app.id}:${app.secret}`).toString("base64")}`;
+  const agent = { "User-Agent": REDDIT.userAgent };
+  async function rx(path, { method = "GET", token, data } = {}) {
+    const { status, ok, answer } = await send(fetch, "reddit", `${REDDIT.api}${path}`, {
+      method, headers: { ...agent, Authorization: `Bearer ${token}`, ...(data ? { "Content-Type": "application/json" } : {}) }, body: data ? JSON.stringify({ data }) : undefined,
+    });
+    if (!ok) throw new SocialApiError("reddit", status, answer.error?.message || answer.message || "Reddit refused the call.", { lost: status === 401, code: answer.error?.code ?? null });
+    return answer.data ?? null;
+  }
+  async function tokenCall(fields) {
+    const { status, ok, answer } = await send(fetch, "reddit", REDDIT.token, {
+      method: "POST", headers: { ...agent, Authorization: basic, "Content-Type": "application/x-www-form-urlencoded" }, body: form(fields),
+    });
+    // Reddit can answer 200 with an `error` in it.
+    if (!ok || !answer.access_token) throw new SocialApiError("reddit", ok ? 400 : status, String(answer.error || "Reddit refused the sign-in."), { lost: fields.grant_type === "refresh_token" && (ok || refused(status)) });
+    return { accessToken: answer.access_token, refreshToken: answer.refresh_token ?? fields.refresh_token ?? null, accessExpiresAt: secondsFrom(now(), answer.expires_in) };
+  }
+  return {
+    network: "reddit",
+    // "permanent" is what makes Reddit give a refresh token; without it the connection ends after an hour. [R]
+    authorizeUrl: ({ state, redirectUrl }) => withQuery(REDDIT.authorize, { client_id: app.id, response_type: "code", state, redirect_uri: redirectUrl, duration: "permanent", scope: REDDIT.scopes.join(" ") }),
+    exchangeCode: ({ code, redirectUrl }) => tokenCall({ grant_type: "authorization_code", code, redirect_uri: redirectUrl }),
+    refresh: async (tokens) => ({ ...tokens, ...(await tokenCall({ grant_type: "refresh_token", refresh_token: tokens.refreshToken })) }),
+    async places(tokens) {
+      const found = (await rx("/me/businesses", { token: tokens.accessToken })) ?? [];
+      const places = found.filter((b) => b?.id).map((b) => businessPlace("red", b.id, b.name, "Reddit business"));
+      return { accountName: places[0]?.name ?? null, places, placeTokens: {} };
+    },
+    async sendCatalog(tokens, { feedUrl, name, currency, place, existing = {}, keep = async () => {} }) {
+      if (existing.feedId && existing.feedUrl === feedUrl) return { catalogId: existing.catalogId, feedId: existing.feedId };
+      const token = tokens.accessToken;
+      const business = businessId("reddit", place);
+      let catalogId = existing.catalogId ?? null;
+      if (!catalogId) {
+        catalogId = String((await rx(`/businesses/${encodeURIComponent(business)}/product_catalogs`, { method: "POST", token, data: { name: name.slice(0, 200), default_language: "en", default_currency: currency } })).id);
+        await keep(catalogId);
+      }
+      if (existing.feedId) {
+        await rx(`/product_feeds/${encodeURIComponent(existing.feedId)}`, { method: "PATCH", token, data: { url: feedUrl } });
+        return { catalogId, feedId: existing.feedId };
+      }
+      const made = await rx(`/product_catalogs/${encodeURIComponent(catalogId)}/product_feeds`, {
+        method: "POST", token, data: { name: name.slice(0, 200), url: feedUrl, mode: "REPLACE", schedule: { interval: "DAILY", interval_count: 1, hour: 3, minute: 0, timezone: "UTC" } },
+      });
+      return { catalogId, feedId: String(made.id) };
+    },
+    publish: noPosts("reddit"),
+    async revoke() { /* The shop removes the app in its Reddit settings. Tokens are deleted here. */ },
+  };
+}
+
+const MAKERS = {
+  meta: (deps, config) => createMetaClient({ ...deps, version: config.metaVersion || undefined }),
+  pinterest: createPinterestClient, tiktok: createTikTokClient, tiktokads: createTikTokAdsClient, snapchat: createSnapchatClient, reddit: createRedditClient,
+};
+
+/** One client for each network whose keys are set. */
 export function createNetworkClients({ fetch, config, now }) {
-  const clients = {};
-  if (config.apps.meta) clients.meta = createMetaClient({ fetch, app: config.apps.meta, version: config.metaVersion || undefined, now });
-  if (config.apps.pinterest) clients.pinterest = createPinterestClient({ fetch, app: config.apps.pinterest, now });
-  if (config.apps.tiktok) clients.tiktok = createTikTokClient({ fetch, app: config.apps.tiktok, now });
-  return clients;
+  return Object.fromEntries(Object.entries(MAKERS).filter(([network]) => config.apps[network])
+    .map(([network, make]) => [network, make({ fetch, app: config.apps[network], now }, config)]));
 }

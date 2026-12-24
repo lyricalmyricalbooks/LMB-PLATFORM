@@ -4210,6 +4210,8 @@ await check("a shop that doesn't sell books: Find and Reset to default use its o
   const field = page.locator('[data-copy-key="searchPlaceholder"]');
   const input = field.locator("input, textarea");
   await input.fill("Look for anything");
+  // Wider letters, as on a computer without the designer's font: a long name wraps before the AI button, never under it.
+  await page.addStyleTag({ content: "#studio-left .studio-row-name { letter-spacing: 1.4px; }" });
   await field.getByRole("button", { name: /^Reset to default/ }).click();
   const value = await input.inputValue();
   if (value !== "Products, makers, collections…") throw new Error(`Reset gave "${value}", not the shop's own starter words`);

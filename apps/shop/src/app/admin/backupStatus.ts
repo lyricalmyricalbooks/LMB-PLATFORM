@@ -2,6 +2,7 @@
 // The record is written by functions runFirestoreBackup (nightly, and Back up now) to admin-only systemStatus/backup.
 // A run does two things: the managed Firestore export (needs an extra IAM role) and the Functions' own copy of every
 // document (needs nothing extra). Either one counts as a good backup.
+import { weeklyOwnCopy } from "../../lib/shopProfile";
 
 type ExportPart = { ok?: boolean; error?: string; permission?: boolean; operation?: string };
 type CopyPart = { ok?: boolean; error?: string; documents?: number; folder?: string; failed?: string[] };
@@ -28,7 +29,11 @@ function exportRefused(e?: ExportPart): boolean {
   return !!e && e.ok === false && (e.permission === true || /PERMISSION_DENIED|does not have permission/i.test(String(e.error || "")));
 }
 
-export function describeBackup(record: BackupRecord, now = Date.now()): BackupView {
+/** Days without a good copy before it counts as late: the usual gap, then two nights to try again. */
+const LATE_DAYS = { nightly: 2, weekly: 9 };
+
+/** `weekly`: a shop in the shared system copies its own folder once a week (functions/shopSettings.js ownCopyDue). */
+export function describeBackup(record: BackupRecord, now = Date.now(), weekly = weeklyOwnCopy()): BackupView {
   const base = { notes: [] as string[], exportNeedsRole: false, serviceAccount: record?.serviceAccount || "", running: false };
   if (record?.runningSince && now - Date.parse(record.runningSince) < 10 * 60 * 1000) base.running = true;
   if (!record || !record.lastAttemptAt) {
@@ -46,7 +51,11 @@ export function describeBackup(record: BackupRecord, now = Date.now()): BackupVi
     return { ...base, tone: "danger", label: "Last backup failed", detail: `${reason} Last good backup: ${last}.` };
   }
   const age = now - Date.parse(record.lastSuccessAt || record.lastAttemptAt);
-  if (age > 2 * DAY) return { ...base, tone: "warning", label: "Backup is overdue", detail: `Last good backup: ${last}. Press Back up now, or check the nightlyFirestoreBackup function's logs.` };
+  if (age > (weekly ? LATE_DAYS.weekly : LATE_DAYS.nightly) * DAY) {
+    return { ...base, tone: "warning", label: "Backup is overdue", detail: weekly
+      ? `Your shop's own copy runs every week, and the last good one was ${last}. Press Back up now to make one.`
+      : `Last good backup: ${last}. Press Back up now, or check the nightlyFirestoreBackup function's logs.` };
+  }
 
   const copy = record.copy;
   const copied = copy?.ok ? `${(copy.documents ?? 0).toLocaleString()} records copied` : "";

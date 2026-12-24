@@ -30,6 +30,8 @@ describe("admin route ↔ hash", () => {
     expect(routeFromHash("#search-check")).toEqual({ tab: "searchCheck" });
     expect(hashForRoute({ tab: "searchCheck" })).toBe("#search-check");
     expect(routeFromHash("#channels")).toEqual({ tab: "channels" });
+    expect(routeFromHash("#channels/reddit")).toEqual({ tab: "channels", subTab: "reddit" });
+    expect(routeFromHash("#channels/nowhere")).toEqual({ tab: "channels" });
   });
   it("leaves Studio links and unknown hashes alone", () => {
     expect(routeFromHash("#designer?t=productPage")).toBeNull();
@@ -47,7 +49,7 @@ describe("admin route ↔ hash", () => {
 
   it("round-trips every sub tab with a readable slug, the default tab with none", () => {
     for (const [page, tabs] of Object.entries(SUB_TABS)) {
-      const base = page === "inventory" || page === "analytics" || page === "newsletter" || page === "searchCheck" ? { tab: page } : { tab: "settings", settingsTab: page };
+      const base = page === "inventory" || page === "analytics" || page === "newsletter" || page === "channels" || page === "searchCheck" ? { tab: page } : { tab: "settings", settingsTab: page };
       tabs.forEach(([slug, id], i) => {
         const hash = hashForRoute({ ...base, subTab: id });
         expect(hash.endsWith(i === 0 ? (page === "searchCheck" ? "search-check" : page) : `/${slug}`)).toBe(true);

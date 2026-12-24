@@ -463,3 +463,30 @@ export function socialFeedCsv(items) {
   const rows = items.map(item => SOCIAL_COLUMNS.map(([, read]) => csvField(read(item))).join(','));
   return [header, ...rows].join('\n') + '\n';
 }
+
+// ── The product list other places read (ads and channels plan, 24 December 2026) ────────────────────────────────────
+// Reddit, Microsoft and most other places take Google's file, but only with JPG or PNG photos, and the shop keeps its
+// photos as WebP. So this file, and the CSV above, name each photo's JPG twin: /product-photo/<shop>/<file>.jpg, made
+// from the shop's own copy when a place asks for it (functions/productPhoto.js). Google takes WebP and keeps the real one.
+export const PRODUCT_LIST_FILE = 'product-list.xml';
+/** The smallest copy that is still large everywhere (Google asks for 500, and recommends 1500). */
+const LIST_PHOTO_WIDTH = 1500;
+const OWN_WEBP = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[^/]+\/o\/shops%2F([a-z0-9-]+)%2Fproducts%2F([A-Za-z0-9._-]+)\.webp(?:\?|$)/i;
+
+/** A photo's address as every place can read it. A photo that isn't one of the shop's own WebP copies stays as it is. */
+export function listPhoto(siteUrl, url, copies = []) {
+  const large = [...copies].filter(c => c && c.url && Number(c.w) >= LIST_PHOTO_WIDTH).sort((a, b) => a.w - b.w)[0];
+  const m = OWN_WEBP.exec(large?.url || '') || OWN_WEBP.exec(url || '');
+  return m ? `${siteUrl.replace(/\/$/, '')}/product-photo/${m[1]}/${m[2]}.jpg` : url;
+}
+
+/** merchantFeedItems' items with photos every place accepts. `books` carries each photo's copies. */
+export function listItems(siteUrl, items, books) {
+  const copies = new Map(books.flatMap(b => (Array.isArray(b.photos) ? b.photos : [])).filter(p => p?.url && Array.isArray(p.srcset)).map(p => [p.url, p.srcset]));
+  const photo = url => (url ? listPhoto(siteUrl, url, copies.get(url)) : url);
+  return items.map(item => ({ ...item, image: photo(item.image), additionalImages: (item.additionalImages || []).map(photo) }));
+}
+
+/** The product list link's file: Google's shape, with plain titles (only Google knows its mark for AI-written words). */
+export const productListXml = (siteUrl, items, options) =>
+  merchantFeedXml(siteUrl, items.map(item => ({ ...item, aiTitle: false, aiDescription: false })), options);

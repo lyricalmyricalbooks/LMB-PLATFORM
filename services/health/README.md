@@ -48,16 +48,16 @@ the shop's own project), counts its books, orders and reviews there and in the l
 row and the check `drill` (so a failure shows as a shop with a problem and sends the usual `health-alert` email), and
 removes the scratch database. A shop in the shared system is drilled from the shared project's nightly export, and only
 its own folder (`shops/<id>/…`) is counted, in the scratch copy and in the live database. Counts match when within 10% (at least 5 documents); an empty restore of a shop with
-documents always fails. It does nothing when the last drill, of any shop, was under 28 days ago; the shop drilled longest
-ago goes next. Nothing in the live shop is written, and only a database named `drill-<day>` is ever removed.
+documents always fails. It does nothing once a drill of any shop has passed this calendar
+month; a shop whose last drill failed goes first, then the one drilled longest ago. Nothing in the live shop is written, and only a database named `drill-<day>` is ever removed.
 
 New databases (shop and stockroom) are made with seven days of roll-back to the minute (point-in-time recovery), and
 step 5 switches it on for an existing one when it is re-run. See "Restore a backup" in `docs/run-book.md`.
 
-**Switched on by Julian:** a monthly schedule for the drill job, and the platform's service account needs the
-Cloud Datastore Import Export Admin role on shop projects. **Not tested against Google:** `restoreScratch`,
-`removeScratch` and `count` in `clients/google.js` follow Google's Firestore API but have only run against fakes.
-Run the drill once against the test shop before trusting it.
+**Where it runs (24 December 2026):** on GitHub ("Shared system" › `restore-drill`), as the deploy account. The server's
+own account may copy a shop's data but not make or remove a database, so the server only asks (`drillRequest.js`): on the
+1st of each month and from the Backups page's button. The "Draw changed shops' pages" look starts what was asked for, a
+few times a day. December's first drill failed on that missing permission, which is why it moved.
 
 ## Spending limits per shop (`spending.js`, plan 8.9)
 

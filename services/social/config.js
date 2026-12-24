@@ -1,5 +1,5 @@
 // The social service's settings, from its own environment only (Secret Manager in the platform project). The platform's
-// Meta, Pinterest and TikTok app keys are read here and nowhere else; no shop project ever holds them. **Off unless
+// app keys for each network are read here and nowhere else; no shop project ever holds them. **Off unless
 // SOCIAL_ENABLED is "true"** (code plan 27.9 waits on Julian: each network's developer app and its review).
 //
 //   SOCIAL_ENABLED                          "true" turns social channels on for every shop
@@ -7,6 +7,9 @@
 //   META_GRAPH_VERSION                      optional, e.g. "v23.0" (endpoints.js has the default)
 //   PINTEREST_APP_ID / PINTEREST_APP_SECRET the Pinterest app
 //   TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET the TikTok app
+//   TIKTOK_ADS_APP_ID / TIKTOK_ADS_APP_SECRET the TikTok for Business app (product catalogs), not the one above
+//   SNAPCHAT_CLIENT_ID / SNAPCHAT_CLIENT_SECRET the app in Snapchat's Business Manager
+//   REDDIT_APP_ID / REDDIT_APP_SECRET       the Reddit app
 //   SOCIAL_REDIRECT_BASE                    this service's https address; each network's sign-in answer comes back to
 //                                           <base>/<network>/oauth, listed exactly so in that network's app
 //   SOCIAL_TOKEN_KEY                        32 random bytes in Base64: seals each press's tokens (../payments/tokenSeal.js)
@@ -20,6 +23,9 @@ const KEYS = Object.freeze({
   meta: ["META_APP_ID", "META_APP_SECRET"],
   pinterest: ["PINTEREST_APP_ID", "PINTEREST_APP_SECRET"],
   tiktok: ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"],
+  tiktokads: ["TIKTOK_ADS_APP_ID", "TIKTOK_ADS_APP_SECRET"],
+  snapchat: ["SNAPCHAT_CLIENT_ID", "SNAPCHAT_CLIENT_SECRET"],
+  reddit: ["REDDIT_APP_ID", "REDDIT_APP_SECRET"],
 });
 
 function app(env, network) {
@@ -39,12 +45,18 @@ export const SOCIAL_SECRETS = Object.freeze([
   { env: "PINTEREST_APP_SECRET", secret: "pinterest-app-secret", api: true, jobs: true },
   { env: "TIKTOK_CLIENT_KEY", secret: "tiktok-client-key", api: true, jobs: true },
   { env: "TIKTOK_CLIENT_SECRET", secret: "tiktok-client-secret", api: true, jobs: true },
+  { env: "TIKTOK_ADS_APP_ID", secret: "tiktok-ads-app-id", api: true, jobs: true },
+  { env: "TIKTOK_ADS_APP_SECRET", secret: "tiktok-ads-app-secret", api: true, jobs: true },
+  { env: "SNAPCHAT_CLIENT_ID", secret: "snapchat-client-id", api: true, jobs: true },
+  { env: "SNAPCHAT_CLIENT_SECRET", secret: "snapchat-client-secret", api: true, jobs: true },
+  { env: "REDDIT_APP_ID", secret: "reddit-app-id", api: true, jobs: true },
+  { env: "REDDIT_APP_SECRET", secret: "reddit-app-secret", api: true, jobs: true },
   { env: "SOCIAL_TOKEN_KEY", secret: "social-token-key", api: true, jobs: true },
 ]);
 
 export function readSocialConfig(env = {}) {
   const enabled = text(env.SOCIAL_ENABLED).toLowerCase() === "true";
-  const apps = Object.freeze({ meta: app(env, "meta"), pinterest: app(env, "pinterest"), tiktok: app(env, "tiktok") });
+  const apps = Object.freeze(Object.fromEntries(Object.keys(KEYS).map((network) => [network, app(env, network)])));
   const any = Object.values(apps).some(Boolean);
   const base = text(env.SOCIAL_REDIRECT_BASE).replace(/\/+$/, "");
   if (base && !/^https:\/\/[^/\s]+(\/\S*)?$/.test(base)) throw new Error("SOCIAL_REDIRECT_BASE must be an https address");

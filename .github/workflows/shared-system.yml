@@ -2,7 +2,8 @@ name: Shared system
 
 # The shared system's rare by-hand jobs (docs/shared-system.md), run from main by someone pressing Run workflow:
 #   ready-project    readies a shared project for shops once a person has made it (setup/ready-shared-project.js)
-#   restore-drill    the monthly restore drill once, now (services/health/run.js drill)
+#   restore-drill    the monthly restore drill once, now (services/health/run.js drill). shop-pages.yml's look also presses
+#                    this one, when the server or the control room asked for it (services/health/drillRequest.js)
 # Updates have their own workflows (docs/updating.md): every merge goes to the test shop by itself
 # (update-test-shop.yml), and "Send the update to shops" (send-to-shops.yml) sends it on to real shops.
 on:

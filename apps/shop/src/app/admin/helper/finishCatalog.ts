@@ -155,7 +155,7 @@ const socialPost: Finisher = {
   busy: "Posting…",
   async check({ bookId, where, sendAt }) {
     const [places, book] = await Promise.all([placesFor(where), adminApi.getBook(bookId)]);
-    if (!places.length) return { stop: where.length ? "That place isn't connected. Connect it under Sales channels first." : "No place to post is connected yet. Connect one under Sales channels first." };
+    if (!places.length) return { stop: where.length ? "That place isn't connected. Connect it under Channels first." : "No place to post is connected yet. Connect one under Channels first." };
     if (!postPhotos(book).length) return { stop: "This product has no photo to post. Add one first." };
     return { yes: sendAt ? "Plan it" : "Post it", rows: [["Goes on", places.map((p) => `${PLACE_WORDS[p.kind]}, ${p.name}`).join("; ")], ["Photo", "The product's main one"], ["After", sendAt ? "You can stop it until then" : "Take it down on the network itself"]] };
   },

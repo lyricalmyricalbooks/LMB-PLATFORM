@@ -182,9 +182,9 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
 
 // The nightly backup failed or is overdue (systemStatus/backup, written by nightlyFirestoreBackup).
 // "Not recorded yet" is not an alarm: the first run after deploying records it.
-export function backupAlert(record: BackupRecord | undefined, now = Date.now()): AdminAlert | null {
+export function backupAlert(record: BackupRecord | undefined, now = Date.now(), weekly?: boolean): AdminAlert | null {
   if (!record) return null;
-  const view = describeBackup(record, now);
+  const view = describeBackup(record, now, weekly);
   if (view.tone !== "danger" && view.tone !== "warning") return null;
   return { id: "backup", tone: view.tone === "danger" ? "danger" : "warning", title: view.label, detail: view.detail, orderIds: [], action: "backups" };
 }

@@ -66,6 +66,11 @@ describe("one shape everywhere", () => {
     expect(rules).toContain(`request.resource.data.acquisition.size() <= ${ACQUISITION_JSON_MAX}`);
   });
 
+  it("knows a click on a Snapchat, Reddit or Pinterest ad by its own mark", () => {
+    const from = (mark: string) => visitSourceFrom(`https://shop.example/?${mark}=abc`, "", NOW);
+    expect([from("ScCid"), from("rdt_cid"), from("epik")].map((v) => v?.source)).toEqual(["snapchat", "reddit", "pinterest"]);
+  });
+
   it("encodes to a JSON string that always fits, the same way on both sides", () => {
     const huge = Object.fromEntries(ACQUISITION_KEYS.map(k => [k, "\"".repeat(400)]));
     const text = encodeAcquisition(huge)!;

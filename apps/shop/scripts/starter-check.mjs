@@ -281,7 +281,8 @@ async function wordsOnPhotos(starter) {
             const c = cs.color.match(/[\d.]+/g).map(Number);
             out.push({ words, colour: c, big, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height });
           }
-          document.documentElement.insertAdjacentHTML("beforeend", "<style id=no-words>main *{color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important}</style>");
+          // No fading either: words halfway through a slow colour change would be measured against themselves.
+          document.documentElement.insertAdjacentHTML("beforeend", "<style id=no-words>main *{transition:none!important;color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important}</style>");
           return out;
         });
         const shot = words.length ? (await page.screenshot({ fullPage: true })).toString("base64") : "";

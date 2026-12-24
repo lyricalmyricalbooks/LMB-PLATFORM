@@ -1,5 +1,5 @@
 // Sales channels and Social posts (code plan 27.4-27.6): the shop's side of the platform's social service
-// (LMB-PLATFORM services/social, PLATFORM_SOCIAL_URL). The platform holds the Meta, Pinterest and TikTok keys and the
+// (LMB-PLATFORM services/social, PLATFORM_SOCIAL_URL). The platform holds every network's keys and the
 // press's tokens and makes every post; this passes the admin's steps on, as this shop, with its service key, and keeps
 // the shop's posts in `socialPosts` (server only: the rules let no browser read or write them). Admin-only.
 //
@@ -7,7 +7,8 @@
 //     status                                  is it on; each network: connected, the account, its places, the catalog
 //     connect { network, returnUrl }          the network's sign-in page
 //     disconnect { network }
-//     sendCatalog { network }                 the shop's product file (social-product-feed.csv) to the network's catalog
+//     sendCatalog { network, placeId? }       the shop's product file to the network's catalog; `placeId` is the business
+//                                             account that holds it, where the owner has more than one
 //     posts                                   the latest 100 posts, newest first
 //     savePost { bookId, imageUrl, caption, placeIds, sendAt?, tagProduct?, square? }
 //                                             a post of one product: now (no sendAt) or at `sendAt`
@@ -22,7 +23,12 @@
 const { productBase } = require("./shared/shopSells");
 const COLLECTION = "socialPosts";
 const FEED_FILE = "social-product-feed.csv";
-const { shopCurrency } = require("./shopMoney");
+/** Reddit doesn't take that file; it reads the general one (channels/places.ts says which file each place reads). */
+const FEED_FILES = Object.freeze({ reddit: "product-list.xml" });
+const BUSINESS_ID = /^(ttb|snap|red):[A-Za-z0-9_.-]{1,80}$/;
+/** The networks that keep products in a business account and want the country too. */
+const IN_BUSINESS = new Set(["tiktokads", "snapchat", "reddit"]);
+const { shopCountry, shopCurrency } = require("./shopMoney");
 const CAPTION_MAX = 2200;
 const MAX_PLACES = 10;
 const CLAIM_STALE_MS = 15 * 60 * 1000;
@@ -269,7 +275,8 @@ function socialActions({ url, shopId, serviceKey, requireAdmin, db, siteUrl, sel
       if (step === "retryPost") { res.json(await retryPost(body)); return; }
       const network = typeof body.network === "string" ? body.network.slice(0, 20) : "";
       const args = step === "connect" ? { network, returnUrl: typeof body.returnUrl === "string" ? body.returnUrl.slice(0, 500) : "" }
-        : step === "sendCatalog" ? { network, feedUrl: `${(typeof siteUrl === "function" ? siteUrl() : siteUrl).replace(/\/+$/, "")}/${FEED_FILE}`, currency: shopCurrency() }
+        : step === "sendCatalog" ? { network, feedUrl: `${(typeof siteUrl === "function" ? siteUrl() : siteUrl).replace(/\/+$/, "")}/${FEED_FILES[network] || FEED_FILE}`, currency: shopCurrency(),
+            ...(IN_BUSINESS.has(network) ? { country: shopCountry(), ...(BUSINESS_ID.test(body.placeId) ? { placeId: body.placeId } : {}) } : {}) }
           : step === "disconnect" ? { network } : {};
       res.json(await platform(NETWORK_STEPS[step], args));
     } catch (err) {

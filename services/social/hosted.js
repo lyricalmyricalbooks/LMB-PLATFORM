@@ -3,7 +3,7 @@
 //
 //   hostedSocial({ env, fetch, platform, registry, auditLog, now, log })
 //     -> { service, handle(request) }, or null when the social settings are broken (the door then answers "not
-//        switched on" and every shop's Sales channels page shows the by-hand steps, as before)
+//        switched on" and every shop's Channels page shows the by-hand steps, as before)
 //
 // Without the networks' keys or SOCIAL_ENABLED the service is still built: `social.status` answers that it is off and the
 // shop shows the by-hand steps, so adding the keys and turning it on needs no other change.

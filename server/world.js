@@ -151,6 +151,7 @@ import { askRoutes, createAsk } from "../control-room/ask.js";
 import { createDraftAnswers, draftAnswerRoutes } from "../control-room/draftAnswers.js";
 import { createFindOrders, findOrderRoutes } from "../control-room/findOrders.js";
 import { createReminders, reminderRoutes } from "../control-room/reminders.js";
+import { askForDrill } from "../services/health/drillRequest.js";
 import { createSendUpdate, sendUpdateRoutes } from "../control-room/sendUpdate.js";
 import { createThirtyDays, thirtyDaysRoutes } from "../control-room/thirtyDays.js";
 import { createPhoneAlerts, phoneAlertRoutes } from "../control-room/phoneAlerts.js";
@@ -638,7 +639,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
   const drawing = hostedDrawing({ env, fetch, token, project: projectId, region: REGION, registry, storesOf, siteFiles: googleClients({ fetch, token }).siteFiles, now: nowMs });
 
   // What the jobs can run (server/jobs.js reads these); the jobs page's "Run now" runs the ones that need nothing more.
-  const parts = { drawing, selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, connectors, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
+  const parts = { platformState, drawing, selfCheck, bankFeed, texts, helper, sharedShops: Boolean(sharedRun), accounting, social, googleLink, domains, usage, usageMeters, costReader, ownApps, chitchats, chitchatsStores, mailchimp, connectors, env, fetch, token, projectId, now, settings, live, platform, registry, auditLog, shopData, email, billing, closing, shopMaker, pressMessages, incomeHistory, trialTips, checkups, termsNotice };
   const runNow = {
     "shop-pages": () => drawing.run(),
     "dropped-apps": () => billing.closeDroppedApps(),
@@ -651,6 +652,7 @@ export function hostedWorld({ env = process.env, fetch = globalThis.fetch, token
     "morning-look": () => morning.run(),
     "setup-clock": () => setupClock.sweep(),
     "drift-watch": () => driftWatch.sweep(),
+    "restore-drill": () => askForDrill({ state: platformState, now }),
     "chitchats-tracking": () => chitchats.sweep(),
     "mailchimp-sync": () => mailchimp.sweep(),
     connectors: () => connectors.sweep(),

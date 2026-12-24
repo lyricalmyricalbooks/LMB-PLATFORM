@@ -1,13 +1,14 @@
 // Nightly backup status and monthly restore-drill compliance radar (P2).
 
 import { BACKUP_MAX_HOURS } from "../services/health/checks.js";
+import { drillOnItsWay } from "../services/health/drillRequest.js";
 import { appsOf } from "../setup/later-steps.js";
 
 export const STALE_BACKUP_HOURS = BACKUP_MAX_HOURS;
 const HOUR_MS = 3_600_000;
 
 /** Summarizes backup freshness and monthly restore-drill status across live non-deleted shops. */
-export function summarizeBackupRadar({ rows = [], now = new Date() } = {}) {
+export function summarizeBackupRadar({ rows = [], drillRequest = null, now = new Date() } = {}) {
   const nowMs = now.getTime();
   const shops = [];
   let lastDrill = null;
@@ -65,6 +66,8 @@ export function summarizeBackupRadar({ rows = [], now = new Date() } = {}) {
 
   return {
     lastDrill,
+    // Only while one is asked for and not back yet (the page shows no button then).
+    ...(drillOnItsWay(drillRequest, { lastAt: lastDrill?.at, now }) ? { drillAsked: true } : {}),
     asOf: now.toISOString(),
     maxHours: STALE_BACKUP_HOURS,
     counts: {

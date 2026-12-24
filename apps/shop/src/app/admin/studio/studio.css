@@ -1699,7 +1699,7 @@ ul.studio-update-notes { padding-left: 18px; }
   .studio-inspector .studio-field { position: relative; }
   .studio-inspector .studio-field-tools:not(:has(.studio-ai-menu)):empty { display: none; }
   :is(.studio-inspector, .studio-words) .studio-copy-field { position: relative; margin: 14px 0 18px; }
-  :is(.studio-inspector, .studio-words) .studio-copy-field > label { padding-right: 36px; }
+  :is(.studio-inspector, .studio-words) .studio-copy-field > :is(label, .studio-row-name) { padding-right: 36px; }
   /* A word still on its default says so to screen readers only; Rewrite with AI is the small button by the name. */
   :is(.studio-inspector, .studio-words) .studio-copy-field > .studio-field-status:first-of-type:not(:has(.studio-reset, .studio-ai-menu)) { position: static; margin: 0; }
   :is(.studio-inspector, .studio-words) .studio-copy-field > .studio-field-status:not(.studio-idea, :has(.studio-reset)) > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

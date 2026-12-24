@@ -29,11 +29,12 @@ export const VISIT_SOURCE_KEY = "lm:visit-source";
 export const VISIT_SOURCE_DAYS = 30;
 
 const SEARCH = ["google", "bing", "duckduckgo", "yahoo", "ecosia", "baidu", "yandex", "qwant", "startpage", "brave"];
-const SOCIAL = ["instagram", "facebook", "twitter", "tiktok", "pinterest", "linkedin", "reddit", "threads", "bsky", "youtube", "x.com", "lnkd", "messenger", "whatsapp"];
+const SOCIAL = ["instagram", "facebook", "twitter", "tiktok", "pinterest", "linkedin", "reddit", "snapchat", "threads", "bsky", "youtube", "x.com", "lnkd", "messenger", "whatsapp"];
 // Ad click ids: which ad network the click came from when no utm tags say so.
 const CLICK_IDS: Array<[string, string, string]> = [
   ["gclid", "google", "cpc"], ["gbraid", "google", "cpc"], ["wbraid", "google", "cpc"],
   ["fbclid", "facebook", "social"], ["msclkid", "bing", "cpc"], ["ttclid", "tiktok", "cpc"], ["li_fat_id", "linkedin", "cpc"],
+  ["ScCid", "snapchat", "cpc"], ["rdt_cid", "reddit", "cpc"], ["epik", "pinterest", "social"],
 ];
 
 const clip = (v: unknown) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, ACQUISITION_MAX);

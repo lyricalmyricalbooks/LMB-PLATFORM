@@ -199,6 +199,14 @@ describe("Studio theme store", () => {
     expect(store.get("settings/website").accountChoices.addItems).toBe(false);
   });
 
+  it("only Channels changes the places a shop sells, and taking one off removes it", async () => {
+    await adminApi.setChannelPlaces({ google: "2026-12-24T10:00:00Z", reddit: "2026-12-24T10:00:00Z" });
+    await adminApi.updateSettings({ info: { name: "Moth" }, channelPlaces: {} });
+    expect(Object.keys(store.get("settings/website").channelPlaces)).toEqual(["google", "reddit"]);
+    await adminApi.setChannelPlaces({ google: "2026-12-24T10:00:00Z" });
+    expect(Object.keys(store.get("settings/website").channelPlaces)).toEqual(["google"]);
+  });
+
   it("Products › Filters saves its own field alone, and turning filters on reaches the shop and the draft", async () => {
     store.set("settings/website", { ...store.get("settings/website"), design: { ...draft, showCatalogControls: false, storefront: { gap: 4, showCatalogControls: false } } });
     await openWorkspace(clone(store.get("settings/website")));

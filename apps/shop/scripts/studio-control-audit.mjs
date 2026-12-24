@@ -203,10 +203,22 @@ const FINGERPRINT = () => {
   return { out, css, html };
 };
 
+/**
+ * The look every change is compared with. Parts still moving are left out of the comparison, so a page caught while its
+ * cards were settling would hide what a card setting does (24 December 2026: "Book card shadow", whenever it was the
+ * first control after a page change). It looks again until the page is still, up to six times.
+ */
 async function baseline() {
-  await frame().evaluate(fp => {
+  await frame().evaluate(async fp => {
     const f = eval("(" + fp + ")");
-    const a = f(); return new Promise(r => setTimeout(() => { const b = f(); window.__auditBase = b; window.__auditNoisy = new Set(a.out.map((s, i) => s !== b.out[i] ? i : -1).filter(i => i >= 0)); r(); }, 400));
+    let last = f();
+    for (let i = 0; i < 6; i++) {
+      await new Promise(r => setTimeout(r, 400));
+      const now = f(), before = last;
+      window.__auditBase = last = now;
+      window.__auditNoisy = new Set(before.out.map((s, n) => s !== now.out[n] ? n : -1).filter(n => n >= 0));
+      if (!window.__auditNoisy.size) break;
+    }
   }, FINGERPRINT.toString());
 }
 async function compare() {
