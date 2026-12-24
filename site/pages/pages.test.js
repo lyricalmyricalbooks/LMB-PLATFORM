@@ -7,6 +7,8 @@ import { platformSettings } from "../../services/settings.js";
 import { PATHS } from "./layout.js";
 import { pageAt, pagePrices, publicPages } from "./index.js";
 import { HELPER_OPEN } from "./switches.js";
+import { WEBSITES } from "./websiteList.js";
+import { STARTERS } from "../../control-room/starterSites.js";
 import { EXTRA_PAGES } from "../build.js";
 import { LIVE_PAGES } from "../check-live.js";
 
@@ -88,4 +90,10 @@ test("the addresses people visit are published and checked after each deploy", (
     const html = pageAt(path, pages);
     if (html) assert.ok(html.includes(expected), `${path} says "${expected}"`);
   }
+});
+
+test("the Websites page shows every website an owner can choose, under the same name", () => {
+  const byId = (list) => Object.fromEntries([...list].sort((a, b) => a[0].localeCompare(b[0])));
+  assert.deepEqual(byId(WEBSITES.map(([id, name]) => [id, name])), byId(STARTERS.map(({ id, name }) => [id, name])));
+  assert.equal(WEBSITES.length, 14, "the page's words say fourteen, in English and French");
 });
