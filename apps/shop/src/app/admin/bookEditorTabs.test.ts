@@ -9,6 +9,8 @@ describe("bookEditorTabs", () => {
   it("maps jump-list sections and legacy BookTabs to the matching sub-tab", () => {
     expect(subTabForSection("media")).toBe("basics");
     expect(subTabForSection("editions")).toBe("pricing");
+    expect(subTabForSection("pricing")).toBe("pricing");
+    expect(subTabForSection("stock-level")).toBe("pricing");
     expect(subTabForSection("customs")).toBe("shipping");
     expect(subTabForSection("seo")).toBe("more");
 
