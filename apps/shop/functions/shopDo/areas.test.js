@@ -571,6 +571,8 @@ describe("bookings and the ways to sell (step 5)", () => {
     // "A pack of 5 cuts" asked for as a service of its own goes on the cut.
     const c = await yes({ action: "booking.service_add", name: `${was.name} (pack of 5)`, minutes: 45, price: 240, pack_visits: 5 });
     expect(at("bookingServices/cut")).toMatchObject({ name: was.name, packVisits: 5, packPriceMinor: 24000 }); await c.undo();
+    const d = await yes({ action: "offer.create", title: "5 for 4", type: "buy_get", buy: 5, get: 1, products: "cut", pack: "5 for 4" });
+    expect(at("bookingServices/cut")).toMatchObject({ packVisits: 5, packPriceMinor: was.priceMinor * 4 }); await d.undo();
     expect((await actions.preview({ action: "booking.service_add", name: "Gloss", minutes: 30, price: 80, deposit: 20 })).make.rows).toContainEqual(["Deposit", "$20.00"]);
     expect((await actions.open({ action: "booking.texts" })).prefill).toEqual({ calendar: { tab: "hours" } });
   });
