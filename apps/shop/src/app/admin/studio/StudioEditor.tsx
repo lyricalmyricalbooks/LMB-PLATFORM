@@ -2328,13 +2328,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
 
   const sidebarTabs: [LeftTab, string][] = WORKSPACES.map(w => [w.id, w.label]);
-  // Add section pictures in the shop's own look: its page colours, accent, heading font and sample photos.
+  // Drawings in the shop's own look: its page colours, accent and heading font. Add a part's stand in for a moment until the
+  // shop's own pictures are ready, so they hold no photos: sample ones looked like someone else's shop.
   const pictures = adding !== null || selectedId !== null;
   const thumbLook = useMemo(() => !pictures ? undefined : {
     bg: design.backgroundColor, fg: design.textColor, accent: design.primaryColor || design.accentColor, font: design.headingFont,
     // A picked part's layouts are drawn with its own photo, then the website's own, then samples.
     photos: [...new Set([...(selected && adding === null ? [partPhoto(selected.settings, selected.settings?.[getBlocksKey(selected.type)])] : []), ...(adding === null ? sections.map(x => partPhoto(x.settings)) : []),
-      ...starterPhotos(shopSells).photos.map(ph => ph.url)].filter((x): x is string => !!x))].slice(0, 8),
+      ...(adding === null ? starterPhotos(shopSells).photos.map(ph => ph.url) : [])].filter((x): x is string => !!x))].slice(0, 8),
   }, [pictures, adding === null, selected, sections, design.backgroundColor, design.textColor, design.primaryColor, design.accentColor, design.headingFont, shopSells]);
   const q = copyFilter.trim().toLowerCase();
   const visibleStyleGroups = filterSettingGroups(STYLE_GROUPS, styleSearch, styleCategory);

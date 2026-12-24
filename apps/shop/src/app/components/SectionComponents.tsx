@@ -48,6 +48,7 @@ import { mediaKey } from "../features/site/mediaRef";
 import { wantsLightText } from "../features/site/colorSchemes";
 import { placeholderImage } from "../features/site/constants";
 import { gridPhotoSizes, photoSrcSet, FEATURE_PHOTO_SIZES, smallPhotoUrl } from "../features/site/photoSources";
+import { roomForBar } from "../features/site/roomForBar";
 import { framingStyle } from "../features/site/photoFraming";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { shopInstant } from "../features/site/shopTime";
@@ -4911,6 +4912,7 @@ export function StickyAddToBagSection({ settings }: any) {
   return (
     <section aria-label={book.title} className={settings.showOnPhonesOnly ? "lg:hidden" : ""}>
       <div
+        ref={show ? roomForBar : undefined}
         className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 transition-transform duration-300 ${show ? "translate-y-0" : "translate-y-full"}`}
         style={{ background: "var(--bg-color, Canvas)", ...bgStyle(settings) }}
         aria-hidden={!show || undefined}

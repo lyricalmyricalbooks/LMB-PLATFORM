@@ -131,6 +131,7 @@ export function StudioProductPart(p: PartProps) {
   const hidden = piece ? Boolean(piece.hidden) : !main && p.section.visible === false;
   const showAgain = () => piece ? write(applyPieceAction(list, piece.id, "hide", apart), `Show ${name}`) : p.onToggle();
   const lead = <>
+    {piece && !isBuiltIn(piece.type) && <p className="studio-hint studio-piece-intro">{p.surface === "productPage" ? "Shows on every product." : "Shows on every product that uses this page."}</p>}
     {hidden && <div className="studio-note-row"><span>Hidden on your website.</span><button type="button" className="studio-text-button" onClick={showAgain}>Show it</button></div>}
     {id === "main" && <MainLead look={look} list={list} apart={apart} books={books} onLayout={pickLayout} onPick={p.onPick} onAdd={() => setAdding(true)} write={write}
       onReset={own ? () => { write(undefined, "Back to the standard order"); p.onNotice(p.surface === "productPage" ? "The pieces are back in the standard order." : "This page follows the main product page's pieces again.", true); } : undefined}
