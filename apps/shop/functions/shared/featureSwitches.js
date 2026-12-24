@@ -1,0 +1,153 @@
+// GENERATED from src/shared/featureSwitches.ts by scripts/build-shared.mjs. Do not edit: change the .ts and run the script.
+"use strict";
+// Which features the platform's control room has switched off for this shop (24 December 2026). The control room keeps the
+// list (control-room/features.js) and writes the ids that are off to settings/website `featuresOff`, for the website and
+// the server, and to platform/features { off, kept } for the admin. Nothing here ever deletes anything: a feature that
+// comes back finds everything the shop made with it.
+//
+// Bookings and the six ways to sell have their own switches (waysToSell.ts); `closed.<id>` beside them means nobody new
+// may start while the shop looks after what it already sold (`closedToNew`). settings/website `waysClosed` lists the ones
+// the control room took away, so their links leave the website at once.
+//
+// Kept in step with the control room's list by control-room/features.test.js; featureSwitches.test.ts checks that every
+// feature with no page and nothing on the website is stopped on the server by name.
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.soldHere = exports.closedToNew = exports.featureOn = exports.featuresOff = exports.FEATURE_SWITCHES = void 0;
+exports.adminFeatures = adminFeatures;
+exports.pagesOff = pagesOff;
+exports.withFeaturesOff = withFeaturesOff;
+const without = (value, keys) => {
+    if (!value || typeof value !== "object")
+        return value;
+    const next = { ...value };
+    for (const key of keys)
+        delete next[key];
+    return next;
+};
+exports.FEATURE_SWITCHES = {
+    repeats: { pages: ["repeats"], parts: ["productRepeat"], settings: (s) => ({ ...s, extras: { ...s.extras, repeats: false } }) },
+    trade: { pages: ["trade"], parts: ["checkoutTrade"], settings: (s) => ({ ...s, extras: { ...s.extras, trade: false } }) },
+    // Cards already bought are spent at checkout as always; the shop only stops selling and making new ones.
+    giftcards: { pages: ["giftCards"] },
+    paylinks: {},
+    till: { pages: ["stockroom/pos", "stockroom/qrcodes"] },
+    collections: { pages: ["collections"], settings: (s) => ({ ...s, collections: [] }) },
+    filters: { pages: ["filters"], look: { showCatalogControls: false }, settings: (s) => ({ ...s, shopFilters: null }) },
+    launches: { pages: ["launches"], look: { showPdpLaunchList: false, showPdpLaunchCountdown: false }, parts: ["productEarlyAccess", "productLaunchList"], sections: ["LaunchSection"] },
+    reviews: { pages: ["reviews"], look: { showCardRating: false }, parts: ["productReviews"], sections: ["ProductReviewsSection", "ClientReviewsSection"] },
+    blog: { sections: ["BlogPostsSection"] },
+    accounts: { pages: ["settings/accounts"], look: { customerAccounts: false }, parts: ["checkoutAccountOffer"] },
+    questions: { pages: ["settings/questions"], parts: ["checkoutQuestions"], settings: (s) => ({ ...s, checkoutQuestions: [] }) },
+    pickthree: { settings: (s) => ({ ...s, setsLive: false }) },
+    wishlist: { look: { hideHeaderWishlist: true, showCardWishlist: false, showPdpWishlist: false }, settings: (s) => ({ ...s, accountChoices: { ...s.accountChoices, savedProducts: false } }) },
+    backinstock: {},
+    nearyou: { settings: (s) => ({ ...s, shelf: null }) },
+    discounts: { pages: ["discounts"], look: { cartDrawerShowDiscountCode: false }, parts: ["checkoutDiscount"], settings: (s) => ({ ...s, setsLive: false }) },
+    newsletter: { pages: ["newsletter"], look: { hideNewsletter: true }, parts: ["newsletterPanel", "constructionSignup"], sections: ["NewsletterSection", "NewsletterPopupSection"], settings: (s) => ({ ...s, welcomeOffer: null }) },
+    friend: { pages: ["tellFriend"], parts: ["checkoutFriend", "accountFriend"], settings: (s) => ({ ...s, referrals: { ...s.referrals, on: false } }) },
+    bringback: { pages: ["bringBack"] },
+    welcome: { settings: (s) => ({ ...s, welcomeOffer: null }) },
+    campaign: { pages: ["campaignLinks"] },
+    social: { pages: ["socialPosts"] },
+    channels: { pages: ["channels"] },
+    searchcheck: { pages: ["searchCheck"] },
+    stockists: { pages: ["stockroom/consignment"] },
+    invoices: { pages: ["stockroom/invoices", "stockroom/quotes", "stockroom/recurring"] },
+    suppliers: { pages: ["reorder"] },
+    tax: { pages: ["stockroom/books", "stockroom/reconcile", "stockroom/expenses", "stockroom/taxcenter", "stockroom/artists", "stockroom/bkreports"] },
+    shares: { pages: ["stockroom/artists"] },
+    sheet: { pages: ["stockroom/sheets"] },
+    rules: { pages: ["settings/rules"] },
+    apps: { pages: ["settings/apps"] },
+    google: { pages: ["settings/google"], settings: (s) => ({ ...s, shelf: null, analytics: without(s.analytics, ["ga4MeasurementId"]) }) },
+    // The platform's own setting (Colophon's refer-a-shop), sent along with the rest while it is off.
+    refer: { pages: ["settings/refer"] },
+};
+const entryOf = (id) => (Object.prototype.hasOwnProperty.call(exports.FEATURE_SWITCHES, id) ? exports.FEATURE_SWITCHES[id] : null);
+const idsIn = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === "string" && !!entryOf(id)) : []);
+/** The features that are off, from settings/website (`featuresOff`). */
+const featuresOff = (settings) => idsIn(settings?.featuresOff);
+exports.featuresOff = featuresOff;
+/** Whether this shop has a feature. On unless the control room said otherwise. */
+const featureOn = (settings, id) => !(0, exports.featuresOff)(settings).includes(id);
+exports.featureOn = featureOn;
+/** The admin's side, from platform/features: what is off, and which of those keep their page for what was already sold. */
+function adminFeatures(platform) {
+    const off = idsIn(platform?.off);
+    return { off, kept: idsIn(platform?.kept).filter((id) => off.includes(id)), closed: Object.keys(platform?.closed || {}).filter((id) => platform.closed[id] === true) };
+}
+/** The admin pages that leave the menu. */
+function pagesOff({ off, kept }) {
+    return [...new Set(off.filter((id) => !kept.includes(id)).flatMap((id) => entryOf(id)?.pages || []))];
+}
+/** The hint each way (and Bookings) has the website show its link by; `waysClosed` puts it out. */
+const WAY_HINTS = {
+    bookings: { bookingsLive: false }, classes: { classesLive: false }, events: { eventsLive: false, eventPages: [] },
+    giving: { givingLive: false, givingTips: [] }, memberships: { membershipsLive: false }, rentals: { rentalsLive: false },
+};
+/** True while a way to sell (or Bookings) takes nobody new, though the shop still looks after what it sold. */
+const closedToNew = (platform, id) => platform?.closed?.[id] === true;
+exports.closedToNew = closedToNew;
+/** A gift card product is not sold while gift cards are off. */
+const soldHere = (settings, product) => product?.productType !== "giftCard" || (0, exports.featureOn)(settings, "giftcards");
+exports.soldHere = soldHere;
+/** Every page of a design with one style control held at a value: the shop's own, and any page that set its own. */
+function holdLook(design, look) {
+    const next = { ...design, ...look, storefront: { ...design.storefront, ...look } };
+    const keys = Object.keys(look);
+    for (const [name, page] of Object.entries(design)) {
+        if (name === "storefront" || !page || typeof page !== "object" || Array.isArray(page) || !keys.some((key) => key in page))
+            continue;
+        next[name] = { ...page, ...Object.fromEntries(keys.filter((key) => key in page).map((key) => [key, look[key]])) };
+    }
+    return next;
+}
+/** The design with some parts hidden at every screen size, wherever a page keeps its own answers. */
+function hideParts(design, parts) {
+    const hidden = Object.fromEntries(parts.flatMap((id) => ["", "Tablet", "Mobile"].map((size) => [`${id}${size}Visible`, false])));
+    const next = { ...design, regions: { ...design.regions, ...hidden } };
+    for (const [name, page] of Object.entries(design)) {
+        if (page && typeof page === "object" && !Array.isArray(page) && page.regions && typeof page.regions === "object")
+            next[name] = { ...page, regions: { ...page.regions, ...hidden } };
+    }
+    return next;
+}
+/** The design with some kinds of section left out of every page. */
+function dropSections(design, kinds) {
+    const keep = (list) => (Array.isArray(list) ? list.filter((one) => !kinds.includes(one?.type)) : list);
+    const next = { ...design };
+    for (const key of ["sections", "homepageSections"])
+        if (Array.isArray(design[key]))
+            next[key] = keep(design[key]);
+    for (const [name, page] of Object.entries(design)) {
+        if (page && typeof page === "object" && !Array.isArray(page) && Array.isArray(page.sections))
+            next[name] = { ...page, sections: keep(page.sections) };
+    }
+    return next;
+}
+/**
+ * The shop's settings as its website and server should use them: a feature that is off reads as one the owner never set
+ * up. Never save what this returns; the owner's own answers are in the settings it was given.
+ */
+function withFeaturesOff(settings) {
+    const off = (0, exports.featuresOff)(settings);
+    const closed = Array.isArray(settings?.waysClosed) ? settings.waysClosed.filter((id) => typeof id === "string") : [];
+    if (!off.length && !closed.length)
+        return settings;
+    let next = Object.assign({ ...settings }, ...closed.map((id) => WAY_HINTS[id] || {}));
+    let design = next.design && typeof next.design === "object" ? next.design : null;
+    for (const id of off) {
+        const one = entryOf(id);
+        if (one.settings)
+            next = one.settings(next);
+        if (!design)
+            continue;
+        if (one.look)
+            design = holdLook(design, one.look);
+        if (one.parts)
+            design = hideParts(design, one.parts);
+        if (one.sections)
+            design = dropSections(design, one.sections);
+    }
+    return design ? { ...next, design } : next;
+}

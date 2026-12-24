@@ -31,6 +31,7 @@ const {
   TICKET_MESSAGES, MAX_EVENTS,
 } = require("./shared/eventTickets");
 const { waysOn } = require("./shared/waysToSell");
+const { closedToNew } = require("./shared/featureSwitches");
 const { markPagesChanged } = require("./catalogVersion");
 const { watchReads, worthWaiting } = require("./cardPages");
 const { ticketDiscountMinor, tooSmallForCard, TicketCodeProblem, NOT_FOR_TICKETS } = require("./eventDiscount");
@@ -177,12 +178,15 @@ function eventActions({
   const placesRef = (eventId) => db.collection("eventPlaces").doc(eventId);
 
   /** Both switches: the platform lets this shop sell tickets, and the owner turned it on. */
-  async function featureOn() {
+  async function featureOn({ forNew = false } = {}) {
     const [features, start] = await Promise.all([
       db.collection("platform").doc("features").get().catch(() => null),
       db.collection("firstWeek").doc("start").get().catch(() => null),
     ]);
-    return waysOn(features?.exists ? features.data() : null, start?.exists ? start.data() : null).includes("events");
+    const platform = features?.exists ? features.data() : null;
+    // `forNew`: may somebody new start? Not once the control room closed it, though what was already sold is looked after.
+    if (forNew && closedToNew(platform, "events")) return false;
+    return waysOn(platform, start?.exists ? start.data() : null).includes("events");
   }
   /** Whether members-first applies: only asked when one of these events uses it, and never without the hook. */
   async function membersAreOn(list) {
@@ -198,7 +202,7 @@ function eventActions({
   // settings yet is left alone (a record holding only this would stand in for the starting design).
   async function tellWebsite() {
     try {
-      const coming = (await featureOn()) ? comingLive(await readEvents(), now().getTime()) : [];
+      const coming = (await featureOn({ forNew: true })) ? comingLive(await readEvents(), now().getTime()) : [];
       const live = coming.length > 0;
       // When the last of them is over, so the pages take the link down by themselves with no scheduled job.
       // Each one's own address, for the list Google gets (shared/sectionPages.js liveEventPages).
@@ -486,7 +490,7 @@ function eventActions({
         const o = await refreshOrder(id, snap.data(), snap.data().status === "held" ? (await standalone()).checkout : null);
         return res.status(200).json({ order: publicOrder(id, o, await readEvent(o.eventId)), zone: zone() });
       }
-      if (!(await featureOn())) return res.status(200).json({ on: false });
+      if (!(await featureOn({ forNew: true }))) return res.status(200).json({ on: false });
       if (action === "eventsInfo") {
         // Live events that haven't ended (one with no end shows until a few hours after it starts).
         const coming = comingLive(await readEvents(), nowMs).slice(0, MAX_SHOWN);

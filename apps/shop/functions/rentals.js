@@ -20,6 +20,7 @@
 const crypto = require("crypto");
 const { cleanRentalItem, rentalPrice, rentalWhen, liveSpans, freeUnit, hourChoices, dayChoices, lateFeeFor, lateLength, feeRoom, RENTAL_MESSAGES, MAX_ITEMS, MAX_SPANS, MINUTE } = require("./shared/rentalRules");
 const { waysOn } = require("./shared/waysToSell");
+const { closedToNew } = require("./shared/featureSwitches");
 const { markPagesChanged } = require("./catalogVersion");
 const { watchReads, worthWaiting } = require("./cardPages");
 
@@ -119,18 +120,21 @@ function rentalActions({
   const rentals = () => db.collection("rentals");
   const calRef = (itemId) => db.collection("rentalCalendar").doc(itemId);
 
-  async function featureOn() {
+  async function featureOn({ forNew = false } = {}) {
     const [features, start] = await Promise.all([
       db.collection("platform").doc("features").get().catch(() => null),
       db.collection("firstWeek").doc("start").get().catch(() => null),
     ]);
-    return waysOn(features?.exists ? features.data() : null, start?.exists ? start.data() : null).includes("rentals");
+    const platform = features?.exists ? features.data() : null;
+    // `forNew`: may somebody new start? Not once the control room closed it, though what was already sold is looked after.
+    if (forNew && closedToNew(platform, "rentals")) return false;
+    return waysOn(platform, start?.exists ? start.data() : null).includes("rentals");
   }
   // The website shows its Rentals link from `settings/website.rentalsLive`; kept in step after a save, a delete and the
   // owner's switch (op `hint`). Only a hint for the link: every public action checks the real switches.
   async function tellWebsite() {
     try {
-      const live = (await featureOn()) && (await readItems()).some((i) => i.status === "live");
+      const live = (await featureOn({ forNew: true })) && (await readItems()).some((i) => i.status === "live");
       const ref = db.collection("settings").doc("website");
       const snap = await ref.get();
       const had = snap.exists ? snap.data() : null;
@@ -384,7 +388,7 @@ function rentalActions({
         if (r.extraOpen) r = await refreshExtras(id, r, await payments.standaloneCheckout(r.mode === "test" ? "test" : "live").catch(() => null));
         return res.status(200).json({ rental: publicRental(id, r), zone: zone() });
       }
-      if (!(await featureOn())) return res.status(200).json({ on: false });
+      if (!(await featureOn({ forNew: true }))) return res.status(200).json({ on: false });
       if (action === "rentalsInfo") {
         const live = (await readItems()).filter((i) => i.status === "live");
         return res.status(200).json({ on: true, zone: zone(), currency: currency(), items: live.map(publicItem) });

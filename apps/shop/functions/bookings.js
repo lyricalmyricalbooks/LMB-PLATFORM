@@ -79,6 +79,7 @@ const {
   activeLocations, settingsForLocation, serviceAtLocation, channelRoiRows,
 } = require("./shared/bookingTimes");
 const { waysAllowed, waysOn } = require("./shared/waysToSell");
+const { closedToNew } = require("./shared/featureSwitches");
 const { markPagesChanged } = require("./catalogVersion");
 const { servicePages } = require("./shared/servicePages");
 const { hooksFor } = require("./bookingHooks");
@@ -136,6 +137,20 @@ async function classesOn(shop) {
   if (!waysAllowed(data).includes("classes")) return false;
   const start = await shop.collection("firstWeek").doc("start").get().catch(() => null);
   return waysOn(data, start?.exists === true ? start.data() : null).includes("classes");
+}
+/**
+ * What still takes new bookings once the control room closed Bookings or Classes (platform/features `closed`): a test
+ * for a service. The engine keeps running for visits already booked; only the ways in follow this. null when nothing is
+ * closed, so an ordinary shop reads one record and nothing changes.
+ */
+async function openToNew(shop) {
+  const features = await shop.collection("platform").doc("features").get().catch(() => null);
+  const data = features?.exists === true ? features.data() : null;
+  const visits = !closedToNew(data, "bookings");
+  const shut = closedToNew(data, "classes");
+  if (visits && !shut) return null;
+  const classes = !shut && (visits || (await classesOn(shop)));
+  return (s) => (isClass(s) ? classes : visits);
 }
 /** A class the website's Timetable lists: customers can book it, it has places for a group, and it runs at set weekly times. */
 const onTimetable = (s) => s.active && isClass(s) && s.classTimes.length > 0;
@@ -534,7 +549,8 @@ function bookingActions({
       if (!snap.exists) return;
       const had = snap.data() || {};
       const nowMs = now().getTime();
-      const listed = live === true ? await readServices() : [];
+      const open = live === true ? await openToNew(db) : null;
+      const listed = live === true ? (await readServices()).filter((s) => !open || open(s)) : [];
       const classes = live === true && (await classesOn(db)) && listed.some((s) => onTimetable(s) || courseOpen(s, zone(), nowMs));
       // A "Book a time" link with nothing to book is an empty part (plan "Starters on a real shop", idea 3): the link
       // shows once at least one service is on.
@@ -544,7 +560,7 @@ function bookingActions({
       if ((had.classesLive === true) !== classes) changes.classesLive = classes;
       // Every service's own page (/book/<slug>, shared/servicePages.js). Left alone while bookings are off, so the same
       // addresses come back with them.
-      if (live === true) {
+      if (live === true && !open) {
         const pages = servicePages(listed, had.servicePages);
         if (JSON.stringify(pages) !== JSON.stringify(had.servicePages ?? [])) changes.servicePages = pages;
       }
@@ -583,13 +599,18 @@ function bookingActions({
     const snap = await services().limit(MAX_SERVICES).get();
     return snap.docs.map((d) => cleanService(d.data(), d.id)).filter((s) => !s.problem).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
   }
+  /** The services somebody new may book: all of them, less any kind the control room closed. */
+  async function openServices() {
+    const [all, open] = await Promise.all([readServices(), openToNew(db)]);
+    return open ? all.filter(open) : all;
+  }
   /**
    * A service as a public action sees it: active, and a course as someone signing up now gets it (only the dates left,
    * at their price, when it lets people join late). A course that can't be joined any more comes back whole, so the
    * "already started" answer still applies. null when there is no such active service.
    */
   async function publicService(id) {
-    const s = (await readServices()).find((x) => x.id === id && x.active);
+    const s = (await openServices()).find((x) => x.id === id && x.active);
     return s ? joinableCourse(s, zone(), now().getTime()) ?? s : null;
   }
   /**
@@ -601,7 +622,7 @@ function bookingActions({
     if (!raw.length) return { more: [] };
     if (raw.length > MAX_VISIT_PARTS) return { problem: `One visit can hold at most ${MAX_VISIT_PARTS + 1} services.` };
     if (!joinsVisit(first)) return { problem: "A class can't share a visit with other services. Please book it on its own." };
-    const listed = await readServices();
+    const listed = await openServices();
     const more = [];
     for (const a of raw) {
       const s = listed.find((x) => x.id === a?.serviceId && x.active);
@@ -2278,7 +2299,9 @@ function bookingActions({
       if (action === "bookingInfo") {
         if (!settings.live) return res.status(200).json({ on: false });
         // A course already under way that lets people join late is offered as the dates left, at their price.
-        const list = (await readServices()).filter((s) => s.active).map((s) => joinableCourse(s, zone(), nowMs) ?? s);
+        const list = (await openServices()).filter((s) => s.active).map((s) => joinableCourse(s, zone(), nowMs) ?? s);
+        // Everything it sells was closed by the platform: the page says it isn't taking bookings.
+        if (!list.length && (await openToNew(db))) return res.status(200).json({ on: false });
         const calc = list.some((s) => s.chargeTax) && shopTax ? await shopTax() : null;
         const taxes = await Promise.all(list.map((s) => taxOn(s, s.priceMinor, calc)));
         // The rate as tax on a million cents, so the page works out the tax on a price with add-ons or a person's own
@@ -2346,7 +2369,8 @@ function bookingActions({
         // The Timetable page (/classes): one week of dated classes with the places left in each. Only while the shop
         // sells Classes; signing up goes through Book a time (bookingStart), so this only reads.
         if (!settings.live || !(await classesOn(db))) return res.status(200).json({ on: false });
-        const every = await readServices();
+        const every = await openServices();
+        if (!every.length && (await openToNew(db))) return res.status(200).json({ on: false });
         const list = every.filter(onTimetable);
         // Courses still open for sign-up, with the fewest places left across their dates (one read per day they touch).
         const open = every.filter((s) => courseOpen(s, zone(), nowMs)).map((s) => joinableCourse(s, zone(), nowMs));
@@ -2482,7 +2506,7 @@ function bookingActions({
       }
       if (action === "bookingNextAvailableBatch") {
         if (!settings.live) return res.status(200).json({ on: false, nextByService: {}, openingsToday: 0, weekSlots: [] });
-        const allServices = (await readServices()).filter((s) => s.active);
+        const allServices = (await openServices()).filter((s) => s.active);
         const requestedIds = Array.isArray(req.body?.serviceIds)
           ? [...new Set(req.body.serviceIds.filter((id) => typeof id === "string" && id.trim()))].slice(0, 12)
           : [];
@@ -2652,7 +2676,7 @@ function bookingActions({
       if (action === "bookingRunCheck") {
         // Before booking a standing appointment: is each later visit free? (The page lists the dates with this.)
         if (!settings.live) return fail(res, 409, "Bookings are closed right now.");
-        const listed = (await readServices()).find((s) => s.id === req.body?.serviceId && s.active);
+        const listed = (await openServices()).find((s) => s.id === req.body?.serviceId && s.active);
         if (!listed) return fail(res, 404, "This service isn't taking bookings right now.");
         const asked = askedFor(listed, settings, req.body);
         if (asked.problem) return fail(res, 400, asked.problem, asked.code);

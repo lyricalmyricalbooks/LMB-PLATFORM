@@ -35,6 +35,7 @@ const {
   GIFT_MONTHS, giftPriceMinor, cleanGift, giftEnd, cleanPost, postFor, MAX_POSTS,
 } = require("./shared/membershipRules");
 const { waysOn } = require("./shared/waysToSell");
+const { closedToNew } = require("./shared/featureSwitches");
 
 const PUBLIC_MEMBERSHIP_ACTIONS = Object.freeze(["membershipInfo", "membershipJoin", "membershipMine", "membershipCancel", "membershipResume", "membershipCard", "membershipPage", "membershipAddress", "membershipSkip", "membershipUnskip", "membershipPause", "membershipUnpause", "membershipGift", "membershipGiftStatus", "membershipPosts"]);
 const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/;
@@ -196,12 +197,15 @@ function membershipActions({
     return { taxMinor: out.taxMinor, fields: { taxMinor: out.taxMinor, taxLines: out.taxLines }, words: " (includes sales tax)" };
   }
 
-  async function featureOn() {
+  async function featureOn({ forNew = false } = {}) {
     const [features, start] = await Promise.all([
       db.collection("platform").doc("features").get().catch(() => null),
       db.collection("firstWeek").doc("start").get().catch(() => null),
     ]);
-    return waysOn(features?.exists ? features.data() : null, start?.exists ? start.data() : null).includes("memberships");
+    const platform = features?.exists ? features.data() : null;
+    // `forNew`: may somebody new start? Not once the control room closed it, though what was already sold is looked after.
+    if (forNew && closedToNew(platform, "memberships")) return false;
+    return waysOn(platform, start?.exists ? start.data() : null).includes("memberships");
   }
   /** The card account of one mode, and its subscriptions (null on a provider that has none yet). */
   async function account(mode) {
@@ -215,7 +219,7 @@ function membershipActions({
     try {
       // The Membership link shows only while there is a plan to join (8 December 2026): before, it showed as soon as
       // the switch was on and led to "We aren't taking new members right now".
-      const live = (await featureOn()) && (await listPlans()).length > 0;
+      const live = (await featureOn({ forNew: true })) && (await listPlans()).length > 0;
       const ref = db.collection("settings").doc("website");
       const snap = await ref.get();
       if (snap.exists && (snap.data().membershipsLive === true) !== live) await ref.set({ membershipsLive: live }, { merge: true });
@@ -696,7 +700,7 @@ function membershipActions({
     try {
       const nowMs = now().getTime();
       if (action === "membershipInfo") {
-        if (!(await featureOn())) return res.status(200).json({ on: false });
+        if (!(await featureOn({ forNew: true }))) return res.status(200).json({ on: false });
         const acc = await account(await currentMode());
         // plusTax: the shop collects sales tax, so the card page adds it to every payment (tax plan step 3).
         const plusTax = (await taxOn(10000)).taxMinor > 0;
@@ -737,7 +741,7 @@ function membershipActions({
       }
 
       if (action === "membershipJoin") {
-        if (!(await featureOn())) return fail(res, 409, "This shop isn't taking new members right now.", "off");
+        if (!(await featureOn({ forNew: true }))) return fail(res, 409, "This shop isn't taking new members right now.", "off");
         const planId = String(req.body?.planId || "");
         const planSnap = ID.test(planId) ? await plans().doc(planId).get() : null;
         if (!planSnap?.exists || planSnap.data().hidden === true) return fail(res, 404, "That plan isn't available any more. Reload the page to see the plans.", "plan");
@@ -799,7 +803,7 @@ function membershipActions({
       }
 
       if (action === "membershipGift") {
-        if (!(await featureOn())) return fail(res, 409, "This shop isn't taking new members right now.", "off");
+        if (!(await featureOn({ forNew: true }))) return fail(res, 409, "This shop isn't taking new members right now.", "off");
         const planId = String(req.body?.planId || "");
         const planSnap = ID.test(planId) ? await plans().doc(planId).get() : null;
         const plan = planSnap?.exists ? planSnap.data() : null;
