@@ -180,7 +180,7 @@ export function mixThree(answers: MixAnswers, shop: MixShop, set = 0): Mix[] {
       { ...top, own: !!own.title },
       ...shelves,
       wants("story") && story,
-      wants("other") && other && { type: "RichTextSection", settings: { align: "left", html: `<h2>${escapeHtml(other)}</h2><p>Add your words here in Studio.</p>` } },
+      wants("other") && other && { type: "RichTextSection", settings: { align: "left", html: `<h2>${escapeHtml(other)}</h2><p>Add your words here in the designer.</p>` } },
       wants("questions") && { type: "FAQSection", settings: { subtitle: "", showSearch: false, contactText: "Ask us something else", contactUrl: "/page/contact", ...(own.questions || { title: "Questions", items: QUESTIONS }) }, own: !!own.questions },
       wants("signup") && { type: "NewsletterSection", settings: {} },
     ].filter(Boolean) as Spec[];

@@ -62,7 +62,7 @@ export function setupChecklist(i: SetupInput): SetupItem[] {
       done: writtenPolicies === SALE_POLICY_KEYS.length },
     { id: "phone", title: "Look at your shop on a phone", detail: "Most shoppers visit on a phone. Switch the preview to phone size.",
       done: Boolean(i.phoneChecked), go: { kind: "device", device: "mobile" } },
-    { id: "health", title: "Run Studio Health with nothing to fix", detail: "Checks contrast, picture descriptions, links and tap targets: on the page in the preview, or every page at once with Check every page.",
+    { id: "health", title: "Run the website check with nothing to fix", detail: "Checks contrast, picture descriptions, links and tap targets: on the page in the preview, or every page at once with Check every page.",
       done: i.healthIssues === 0 || i.siteIssues === 0, go: { kind: "health" } },
     { id: "publish", title: "Publish your design", detail: "Shoppers only see what you publish.",
       done: Boolean(i.published), go: { kind: "publish" } },

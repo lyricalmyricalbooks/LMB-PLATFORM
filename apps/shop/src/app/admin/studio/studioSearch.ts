@@ -198,7 +198,7 @@ const ACTIONS: { id: StudioActionId; title: string; keywords: string }[] = [
   { id: "discard", title: "Discard draft", keywords: "throw away reset revert to live start over cancel changes" },
   { id: "history", title: "Version history", keywords: "restore previous older versions checkpoint save compare differences pin undo published go back" },
   { id: "schedule", title: "Schedule publishing or a campaign", keywords: "schedule later timer date time campaign sale seasonal switch back automatically launch black friday christmas" },
-  { id: "check", title: "Studio Health (check before publishing)", keywords: "review accessibility problems warnings contrast alt text tap targets broken links speed seo pre-publish check errors mistakes" },
+  { id: "check", title: "Website check (before publishing)", keywords: "health review accessibility problems warnings contrast alt text tap targets broken links speed seo pre-publish check errors mistakes" },
   { id: "preview-tab", title: "View website (your draft, in a new tab)", keywords: "preview in new tab full screen window open see my shop before publish draft" },
   { id: "undo", title: "Undo", keywords: "step back ctrl z mistake oops" },
   { id: "redo", title: "Redo", keywords: "step forward" },
@@ -212,8 +212,8 @@ const ACTIONS: { id: StudioActionId; title: string; keywords: string }[] = [
   { id: "workbench-changes", title: "Show this session's changes (undo history)", keywords: "workbench history steps go back undo several timeline what did i change edits list" },
   { id: "workbench-setup", title: "Setup checklist (get the shop ready)", keywords: "workbench launch onboarding getting started to do progress logo fonts colours share image" },
   { id: "brand-kit", title: "Brand kit (logo, colours, type and Home page in one go)", keywords: "brand kit wizard setup logo palette colours personality fonts starter home page onboarding" },
-  { id: "site-health", title: "Check every page (Studio Health for the whole shop)", keywords: "site wide all pages health audit speed scan every route whole shop crawl check everything problems" },
-  { id: "workbench-health", title: "Open Studio Health in the Workbench", keywords: "workbench docked panel accessibility check problems" },
+  { id: "site-health", title: "Check every page (website check for the whole shop)", keywords: "site wide all pages health audit speed scan every route whole shop crawl check everything problems" },
+  { id: "workbench-health", title: "Open the website check in the Workbench", keywords: "health workbench docked panel accessibility check problems" },
   { id: "fill-page-seo", title: "Fill in missing search listings (pages)", keywords: "seo auto fill autofill meta description search title google listing pages blank" },
 ];
 
@@ -291,8 +291,8 @@ const COPY_GROUP_WORDS: Record<string, string> = {
 export function buildStudioIndex(input: IndexInput): SearchEntry[] {
   const out: SearchEntry[] = [];
 
-  for (const a of ACTIONS) if (a.id !== "ai-draft" || input.ai !== false) out.push(staticEntry(`action:${a.id}`, "action", a.title, "Studio", a.keywords, { type: "action", id: a.id }, keysFor(ACTION_KEYS[a.id])));
-  for (const t of TABS) out.push(staticEntry(`tab:${t.tab}`, "area", t.title, "Studio", t.keywords, { type: "tab", tab: t.tab }, keysFor(`go:${t.tab}` as ShortcutAction), { bias: 1 }));
+  for (const a of ACTIONS) if (a.id !== "ai-draft" || input.ai !== false) out.push(staticEntry(`action:${a.id}`, "action", a.title, "Designer", a.keywords, { type: "action", id: a.id }, keysFor(ACTION_KEYS[a.id])));
+  for (const t of TABS) out.push(staticEntry(`tab:${t.tab}`, "area", t.title, "Designer", t.keywords, { type: "tab", tab: t.tab }, keysFor(`go:${t.tab}` as ShortcutAction), { bias: 1 }));
   for (const m of MENU_PANELS) out.push(staticEntry(m.panel, "menu", m.title, /^menus:(header|footer|links)/.test(m.panel) ? "Page" : "Menus", m.keywords, { type: "menus", panel: m.panel }, undefined,
     { trail: m.panel === "menus:header-main" ? "Page › Header and menu" : m.panel === "menus:header-links" ? "Page › Header and menu › Menu links" : m.panel === "menus:footer-main" ? "Page › Footer" : m.panel === "menus:links" ? "Page › Footer › Links" : `Menus › ${m.title}`, bias: 3 }));
   for (const h of HOW_TO) out.push(staticEntry(h.id, "area", h.title, h.where.split(" › ")[0], h.keywords, h.target, undefined, { trail: h.where, bias: 2 }));

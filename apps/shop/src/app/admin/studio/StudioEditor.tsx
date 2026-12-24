@@ -575,7 +575,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         // The same step may have absorbed a follow-up edit of the same field (coalescing keeps `past` as it was), e.g. the
         // rich-text editor rewriting the HTML into its own form: that is still the change this toast names.
         if (expect.present === undefined || !h.past.length || (h.present !== expect.present && h.past !== expect.past)) {
-          say("err", "That change is no longer the latest one. Use Undo (Ctrl+Z) step by step, or Studio actions › Version history.");
+          say("err", "That change is no longer the latest one. Use Undo (Ctrl+Z) step by step, or ⋯ menu › Version history.");
           return;
         }
         setHist(cur => cur.present === expect.present ? undo(cur) : cur);
@@ -605,12 +605,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const loadPages = useCallback(async () => {
     setPageLoadError(false);
     try { setPages(await adminApi.getPages() || []); }
-    catch { setPageLoadError(true); say("err", "Could not load pages for Studio preview. Check your connection and retry."); }
+    catch { setPageLoadError(true); say("err", "Could not load your pages for the preview. Check your connection and retry."); }
   }, []);
   useEffect(() => {
     loadPages();
     adminApi.getCategoryBooks().then((b: any[]) => { // Same collision-safe routes as the storefront (missing or shared slugs use the book id).
-    const published = resolveProductRoutes((b || []).filter(x => x.status === "published" || !x.status)); setBooks(published); setProductSlug(current => published.some(x => x.slug === current) ? current : published[0]?.slug || ""); }).catch(() => say("err", "Could not load preview products. Reopen Studio to retry."));
+    const published = resolveProductRoutes((b || []).filter(x => x.status === "published" || !x.status)); setBooks(published); setProductSlug(current => published.some(x => x.slug === current) ? current : published[0]?.slug || ""); }).catch(() => say("err", "Could not load preview products. Reopen the designer to retry."));
   }, [loadPages]);
   // Media's delete guard reads the retained versions itself (they may not be loaded in History yet).
   // Custom book fields (Books › Book fields) — offered by "Connect to a detail" in the inspector.
@@ -1189,7 +1189,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const previous = el.style.outline, offset = el.style.outlineOffset;
     el.style.outline = "3px solid #e8402a"; el.style.outlineOffset = "2px";
     setTimeout(() => { el.style.outline = previous; el.style.outlineOffset = offset; }, 2400);
-    say("ok", `Showing: ${f.title}`, { label: "Back to Health", run: openHealth });
+    say("ok", `Showing: ${f.title}`, { label: "Back to the check", run: openHealth });
   };
   const fixFinding = (f: HealthFinding | SiteFinding) => {
     if (!f.owner) return;
@@ -1204,7 +1204,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setHealthRun(n => n + 1);
   };
   const openWorkbench = (tab: WorkbenchTab) => {
-    if (narrow) { if (tab === "health") setChecksOpen(true); else say("ok", "The Workbench is shown on tablets and computers. Studio Health is in Studio actions."); return; }
+    if (narrow) { if (tab === "health") setChecksOpen(true); else say("ok", "The Workbench is shown on tablets and computers. The website check is in the ⋯ menu at the top."); return; }
     setWorkbench({ open: true, tab });
     if (tab === "health") setHealthRun(n => n + 1);
   };
@@ -1301,7 +1301,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   const renameSection = async (id: string) => {
     const section = sections.find(x => x.id === id); if (!section) return;
-    const name = await askText({ title: "Rename section", label: "Name shown in Studio (shoppers never see it). Leave empty to use the section type.", defaultValue: section.label || "", confirmLabel: "Rename" });
+    const name = await askText({ title: "Rename section", label: "Name shown in the designer (shoppers never see it). Leave empty to use the section type.", defaultValue: section.label || "", confirmLabel: "Rename" });
     if (name === null) return;
     const label = name.trim().slice(0, 80);
     setList(list => list.map(x => {
@@ -2828,7 +2828,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             {previewAt !== undefined && <button type="button" className={btn} onClick={() => setPreviewAt(undefined)}>
               {/^fr/i.test(document.documentElement.lang) ? "Revenir à maintenant" : "Back to now"}
             </button>}
-            {linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. {narrow ? "To follow them, press Studio actions, then See it as a shopper." : "Press the eye at the top to use the page as a shopper."}</span>}
+            {linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. {narrow ? "To follow them, press ⋯ at the top, then See it as a shopper." : "Press the eye at the top to use the page as a shopper."}</span>}
             <span role="status" className={previewStatus === "error" ? "studio-preview-status is-error" : previewStatus === "loading" ? "studio-preview-status" : "studio-preview-status is-ready"}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             {viewTools && <>
               {device === "desktop" && <label className="studio-zoom"><span className="studio-zoom-word">Screen width</span><select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
@@ -2993,7 +2993,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           ...(!beforeShop ? [{ label: "Share a preview link…", icon: <Link2 size={14} />, onSelect: () => setShareDraft({ name: "Your draft", design: designRef.current }) }] : []),
           { label: "Brand kit…", icon: <Sparkles size={14} />, onSelect: openBrandKit },
           ...(beforeShop ? [] : [{ label: "Schedule publishing…", icon: <Clock size={14} />, onSelect: () => setSchedule({ themeId: null }) }]),
-          { label: "Studio Health", icon: <ShieldCheck size={14} />, onSelect: openHealth },
+          { label: "Website check", icon: <ShieldCheck size={14} />, onSelect: openHealth },
           ...(!narrow ? [{ label: device === "tablet" ? "Back to the computer size" : "Tablet preview", icon: <Tablet size={14} />, onSelect: () => setDevice(device === "tablet" ? "desktop" : "tablet") },
             { label: "Screen width and zoom", icon: <Monitor size={14} />, onSelect: () => setViewTools(true) }] : []),
           { label: "Take the tour", onSelect: () => setTipsNonce(n => n + 1) },
@@ -3025,7 +3025,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         <SecondaryButton size="sm" onClick={() => setLookUpdateSeen(true)}>Not now</SecondaryButton>
       </div>}
       {recovery && <div className="studio-recovery" role="status"><span>Local edits from {new Date(recovery.savedAt).toLocaleString()}.{recovery.conflict ? " The server draft has changed; recovering will load your local version as unsaved edits." : " Recover your unsaved work?"}</span><SecondaryButton onClick={recover}>Recover local changes</SecondaryButton><SecondaryButton onClick={() => { void askConfirm({ title: "Discard local edits?", message: "The unsaved edits kept on this device will be deleted. This can't be undone.", confirmLabel: "Discard local edits" }).then(ok => { if (ok) dismissRecovery(); }); }}>Discard local recovery</SecondaryButton></div>}
-      {liveSyncPaused && <div className="studio-recovery" role="status" data-studio-live-sync-paused><span>Live updates from other tabs are paused. Reload Studio before publishing to be safe.</span></div>}
+      {liveSyncPaused && <div className="studio-recovery" role="status" data-studio-live-sync-paused><span>Live updates from other tabs are paused. Reload the designer before publishing to be safe.</span></div>}
       {themePreview && <div className="studio-recovery studio-incoming" role="status" data-studio-theme-preview>
         <span>Previewing “{themePreview.label}” in the canvas. Your draft hasn't changed.</span>
         {themePreview.id === LOOK_UPDATE_PREVIEW && <SecondaryButton size="sm" onClick={() => { setThemePreview(null); setHistoryOnStarter(true); setHistoryOpen(true); }}>Back to the update</SecondaryButton>}
@@ -3040,7 +3040,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </span>
         <PrimaryButton size="sm" onClick={() => resolveIncoming("combine")}>{incoming.paths.length ? "Bring in theirs, keep mine" : "Bring in their changes"}</PrimaryButton>
         <SecondaryButton size="sm" onClick={async () => {
-          const ok = await askConfirm({ title: "Use their version?", message: "Your unsaved edits in this tab will be replaced by the version saved in the other tab or device. To keep a copy first, use Studio actions › Version history › Save checkpoint.", confirmLabel: "Use their version" });
+          const ok = await askConfirm({ title: "Use their version?", message: "Your unsaved edits in this tab will be replaced by the version saved in the other tab or device. To keep a copy first, use ⋯ menu › Version history › Save checkpoint.", confirmLabel: "Use their version" });
           if (ok) resolveIncoming("theirs");
         }}>Use their version</SecondaryButton>
         <SecondaryButton size="sm" onClick={() => resolveIncoming("later")}>Later</SecondaryButton>
@@ -3141,7 +3141,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         askText={askText} askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />
       {confirmAction === "publish" && <StudioPublish items={publishItems} firstTime={!everPublished} picture={publishPicture}
         sample={sample.text} onFixSample={() => { setConfirmAction(null); const next = yours.find(i => !i.done && i.id !== "look"); if (next) goYours(next); else if (sample.partId) openSectionAnywhere(sample.partId); }}
-        warning={liveCheckFailed ? "Couldn't check the live shop just now. The changes above compare with the last version Studio saw, so they may miss changes made elsewhere." : null}
+        warning={liveCheckFailed ? "Couldn't check the live shop just now. The changes above compare with the last version the designer saw, so they may miss changes made elsewhere." : null}
         health={publishHealth?.issues ? { text: `${publishHealth.issues === 1 ? "One thing" : `${publishHealth.issues} things`} on this page could work better for shoppers.`, onReview: () => { setConfirmAction(null); openHealth(); } } : null}
         busy={busy !== null && busy !== "draft"} onSchedule={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}
         onPublish={() => { setConfirmAction(null); void publish(); }} onClose={() => setConfirmAction(null)} />}
@@ -3160,7 +3160,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </div>
       </Dialog>
       <Dialog open={!!conflict} onClose={() => resolveConflict("cancel")} title="Saved in another tab or device"
-        description="Since you opened Studio, this design was also saved somewhere else, and both versions changed the same settings.">
+        description="Since you opened the designer, this design was also saved somewhere else, and both versions changed the same settings.">
         {conflict && <div className="space-y-4">
           <p className="text-sm">Changed in both places:</p>
           <ul className="list-disc pl-5 text-sm space-y-1">{conflict.paths.slice(0, 8).map(path => <li key={path}>{shopWords(conflictLabel(path, templates))}</li>)}

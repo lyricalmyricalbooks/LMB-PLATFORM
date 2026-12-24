@@ -122,7 +122,7 @@ async function go(route, overlay, device) {
   if (device !== current.device) {
     // The phone button switches between the phone and the computer; the tablet is in the ⋯ menu.
     if (device === "tablet" || current.device === "tablet") {
-      await page.getByRole("button", { name: "Studio actions" }).click();
+      await page.getByRole("button", { name: "Designer menu" }).click();
       await page.getByRole("menuitem", { name: device === "tablet" ? "Tablet preview" : "Back to the computer size" }).click();
     }
     if (device === "mobile" || current.device === "mobile" && device === "desktop") await page.getByRole("button", { name: "Phone preview" }).click();

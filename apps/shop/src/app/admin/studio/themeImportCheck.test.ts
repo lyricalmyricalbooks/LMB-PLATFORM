@@ -35,9 +35,9 @@ describe("theme import warnings", () => {
       palettePreset: "neon-dream",
     }, KNOWN);
     expect(problems).toEqual([
-      "2 settings have no control in Studio, so you couldn't change them afterwards: “sparkleCursor”, “palette neon-dream”.",
+      "2 settings have no control in the designer, so you couldn't change them afterwards: “sparkleCursor”, “palette neon-dream”.",
       "1 piece of text isn't in Text & labels, so it would never show: “secretSlogan”.",
-      "1 kind of section isn't one Studio has, so it wouldn't show or be editable: “HologramSection”.",
+      "1 kind of section isn't one the designer has, so it wouldn't show or be editable: “HologramSection”.",
     ]);
   });
 
